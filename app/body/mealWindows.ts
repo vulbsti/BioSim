@@ -326,6 +326,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         axis?: T.Vector3;
         center?: T.Vector3;
         posed?: boolean;
+        follow?: boolean;
         below?: boolean;
         mark?: readonly number[];
       }[],
@@ -477,7 +478,11 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
             detail.update(f, dt, breath, target, 1);
           }
           const [x, y, z] = item.offset ?? [0, 0, 0];
-          if (item.direction) {
+          if (item.follow && detail.follow) {
+            lens.position.copy(detail.follow);
+            lens.position.z += range;
+            lens.quaternion.identity();
+          } else if (item.direction) {
             spot.set(x, y, z);
             lens.position.fromArray(item.direction).setLength(range).add(spot);
             lens.lookAt(spot);

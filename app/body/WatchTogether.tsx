@@ -82,7 +82,7 @@ const meals = {
   Protein: ["Protein", "stomachProtein", "proteinUptake"],
   Fat: ["Fat", "stomachFat", "fatUptake"],
 } as const;
-export function liveSections(id: Case, portion: Portion) {
+export function liveSections(id: Case, portion: Portion, follow = false) {
   if (id === "drink") return water;
   if (id === "heat") return heat;
   if (id === "run") return exercise;
@@ -107,7 +107,8 @@ export function liveSections(id: Case, portion: Portion) {
       action: food + " absorbed",
       metric: uptake,
       point: [63, 1031, 78],
-      scale: 103,
+      scale: follow ? 30 : 103,
+      follow,
       offset: [0, 8, 0],
     },
   ] as const;

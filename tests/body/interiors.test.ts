@@ -11031,3 +11031,29 @@ test("At a held pore the same liquid spreads, drains and recedes without changin
   assert.ok(cap.material.opacity < 0.2);
   scene.dispose();
 });
+test("The paired meal follows only a nutrient actually crossing the wall at this minute", async () => {
+  const { mealCrossing } = await import("../../app/body/absorptionStudy");
+  const { timeline } = await import("../../app/body/model");
+  const { liveSections } = await import("../../app/body/WatchTogether");
+  const { viewLink, readView } = await import("../../app/body/viewLink");
+  const meal = timeline("meal", 75, false, null, "mixed"),
+    plain = timeline("meal", 75);
+  for (const [food, k] of [
+    ["Carbs", "glucose"],
+    ["Protein", "amino"],
+    ["Fat", "fat"],
+  ] as const) {
+    assert.equal(mealCrossing(meal[0], food), undefined);
+    assert.equal(mealCrossing(meal[48], food), k);
+    assert.equal(mealCrossing(plain[48], food), k === "glucose" ? k : undefined);
+    const active = liveSections("meal", food, true)[1];
+    assert.ok(
+      "follow" in active && active.follow && active.scale < liveSections("meal", food, false)[1].scale,
+    );
+    const sample = studyFor("gut", "villus~~~" + k, "meal", true)!;
+    assert.equal(sample.transfer, k);
+    assert.ok(sample.replay);
+  }
+  const marked = readView(new URLSearchParams("still=1&phase=.43&across=.59&waveAt=.21"))!;
+  assert.deepEqual(readView(new URL(viewLink("http://localhost/body/", marked)).searchParams), marked);
+});

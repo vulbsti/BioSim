@@ -20,7 +20,7 @@ import {
   onTree,
   type LiverMode,
 } from "./liverConnections";
-import { opportunities, uptakeKinds, type Crossing } from "./absorptionStudy";
+import { opportunities, uptakeKinds, mealCrossing, type Crossing } from "./absorptionStudy";
 import { BladderControls, InletReplay, showInletPhase } from "./BladderControls";
 import { releaseAt, traceSeconds } from "../simulation/duplex";
 import { CapacityLabels, CapacityControl, alignSamples } from "./Capacity";
@@ -327,7 +327,7 @@ type Props = {
   windows: boolean;
   showWindows: (on: boolean) => void;
   changeCondition?: () => void;
-  visitWindow: (s: LiveSection) => void;
+  visitWindow: (s: LiveSection, sample?: { material: Crossing; position: number }) => void;
   enterInside: Ref<InsideView>;
   guidedPassage: boolean;
   locate: (region: Region) => void;
@@ -1183,8 +1183,11 @@ export function BodyView(props: Props) {
       ? depth.portionPhase * portionSeconds
       : (gastricPanel || tractOpen || openInPlace || bowelOpen) && mark?.moment !== undefined
         ? mark.moment * (onPortion(mark.zone) && canFollowPortion ? portionSeconds : squeezeSeconds)
-        : 0,
+        : (mark?.waveAt ?? 0) * squeezeSeconds,
   );
+  const pairWave = useRef<HTMLInputElement>(null),
+    pairAcross = useRef<HTMLInputElement>(null);
+  const across = useRef(mark?.across ?? 0.34);
   const enterWall = (target: string, n = 0) => {
     setOpenings((prev) => ({ ...prev, cutaway: n }));
     study(address("cutaway", props.view, target));
@@ -1985,7 +1988,17 @@ export function BodyView(props: Props) {
     if (!props.focus) holdStride(props.preview === "muscle" && treadmill);
   }, [props.focus, props.preview, treadmill]);
   const stepping = treadmill && !standing;
-  const experimentPair = useMemo(() => liveSections(props.id, portion), [props.id, portion]);
+  const material = props.id === "meal" ? mealCrossing(props.frame, portion) : undefined;
+  const mixed = props.digestion.mixed;
+  const intakeStudy = useMemo(
+    () => (material ? studyFor("gut", "villus~~~" + material, "meal", mixed) : null),
+    [material, mixed],
+  );
+  const followUptake = !!intakeStudy?.transfer;
+  const experimentPair = useMemo(
+    () => liveSections(props.id, portion, followUptake),
+    [props.id, portion, followUptake],
+  );
   const canWatch =
     sectionLayout !== "small" &&
     props.stage < 0 &&
@@ -2113,6 +2126,7 @@ export function BodyView(props: Props) {
     passage.current = 0.512;
     isletAt.current = 0.36;
     filmAt.current = 0.42;
+    across.current = 0.34;
   }, [props.experiment]);
   // These interiors surround the camera. A larger frame can extend under
   // the controls without cropping an isolated specimen or a data plot.
@@ -2208,6 +2222,7 @@ export function BodyView(props: Props) {
     live = useRef({
       ...props,
       together,
+      intakeStudy,
       legTrace,
       legSite,
       tissueAtLeg,
@@ -2247,6 +2262,7 @@ export function BodyView(props: Props) {
   live.current = {
     ...props,
     together,
+    intakeStudy,
     legTrace,
     legSite,
     tissueAtLeg,
@@ -4943,6 +4959,8 @@ export function BodyView(props: Props) {
       oldDrop = -1,
       lastUse = -1,
       lastFilm = -1,
+      lastAcross = -1,
+      lastFood: Study | null = null,
       lastWave = -1,
       oldMouthful = -1,
       oldBranch: Study["branch"],
@@ -5087,6 +5105,8 @@ export function BodyView(props: Props) {
       const pair = live.current.together;
       const exercisingPair = pair?.[0].kind === "air-sac";
       const wet = mode === "sweat" || pair?.[0].kind === "sweat";
+      const pairMeal = pair?.[0].key === "mix";
+      const pairedUptake = pairMeal ? live.current.intakeStudy : null;
       const sectionKey = pair?.[0].key ?? "";
       if (
         (canvas.dataset.together ?? "") !== sectionKey ||
@@ -5469,6 +5489,8 @@ export function BodyView(props: Props) {
         inflowSeek.current === null &&
         (!exercisingPair || lastUse === passage.current) &&
         (!wet || lastFilm === filmAt.current) &&
+        lastFood === pairedUptake &&
+        (!pairedUptake || lastAcross === across.current) &&
         oldResp === airPhase.current &&
         oldNerve === nervePhase.current &&
         (zone !== "urine-ride" || (oldRide === ridePhase.current && !!rideBar.current?.dataset.position)) &&
@@ -5700,6 +5722,16 @@ export function BodyView(props: Props) {
       oldNerve = nervePhase.current;
       if (mode === "heat-path") heatRead(heatBar.current, oldNerve);
       lastWave = gastricTime.current;
+      lastFood = pairedUptake;
+      if (pairMeal) {
+        const u = (lastWave / squeezeSeconds) % 1;
+        fieldProgress(pairWave.current, u, u < 0.46 ? "Squeezing" : u < 0.82 ? "Outlet opens" : "Closing");
+        if (pairedUptake?.replay) {
+          if (moving) across.current = wrap(across.current + dt / pairedUptake.replay.span);
+          lastAcross = across.current;
+          fieldProgress(pairAcross.current, lastAcross, pairedUptake.replay.label(lastAcross));
+        }
+      }
       if (gastricBar.current) {
         if (onPortion(zone)) locatePortion(gastricBar.current, lastWave);
         else locateSqueeze(gastricBar.current, lastWave);
@@ -5737,6 +5769,7 @@ export function BodyView(props: Props) {
           at.current = carrier ? next % 3 : replay ? Math.min(1, next) : next % 1;
         }
         oldDrop = at.current;
+        if (id === "meal" && mode === "villus" && depth?.transfer) across.current = oldDrop;
         const scrub = carrier
           ? transitFraction(oldDrop, carrier - 1)
           : mode === "fibres"
@@ -6776,17 +6809,19 @@ export function BodyView(props: Props) {
               breath,
               "",
               1,
-              kind === "cutaway"
-                ? lastWave
-                : kind === "reservoir"
-                  ? travel + tubeOffset
-                  : kind === "fibres"
-                    ? passage.current
-                    : kind === "sweat"
-                      ? filmAt.current
-                      : undefined,
+              kind === "villus" && pairedUptake
+                ? lastAcross
+                : kind === "cutaway"
+                  ? lastWave
+                  : kind === "reservoir"
+                    ? travel + tubeOffset
+                    : kind === "fibres"
+                      ? passage.current
+                      : kind === "sweat"
+                        ? filmAt.current
+                        : undefined,
               false,
-              undefined,
+              kind === "villus" ? (pairedUptake ?? undefined) : undefined,
               cycle,
             );
             return q;
@@ -13260,28 +13295,57 @@ export function BodyView(props: Props) {
         <LiveSections
           pair={together}
           motion={(s) => {
-            const onSkin = s.key === "evaporation";
-            if (!onSkin && s.kind !== "air-sac" && s.kind !== "fibres") return null;
-            const air = s.kind === "air-sac";
-            const clock = onSkin ? filmAt : air ? airPhase : passage;
+            if (s.kind === "villus" && !followUptake)
+              return <span className="notCrossing">No uptake now</span>;
+            const field =
+              s.kind === "cutaway"
+                ? {
+                    title: "Contraction",
+                    name: "Contraction in the stomach window",
+                    time: gastricTime,
+                    bar: pairWave,
+                    period: squeezeSeconds,
+                  }
+                : s.kind === "villus"
+                  ? {
+                      title: material === "fat" ? "To lymph" : "To blood",
+                      name: "Absorption in the villus window",
+                      time: across,
+                      bar: pairAcross,
+                    }
+                  : s.key === "evaporation"
+                    ? { title: "Wetting", name: "Wetting in the skin window", time: filmAt, bar: surfaceTime }
+                    : s.kind === "air-sac"
+                      ? {
+                          title: "Breath",
+                          name: "Breath in the air sac window",
+                          time: airPhase,
+                          bar: pairAir,
+                        }
+                      : s.kind === "fibres"
+                        ? {
+                            title: "O₂ crossing",
+                            name: "Oxygen in the muscle window",
+                            time: passage,
+                            bar: pairUse,
+                          }
+                        : undefined;
+            if (!field) return null;
+            const { title, name, time, bar, period } = field;
             return (
               <label className="fieldScrub">
-                <span>{onSkin ? "Wetting" : air ? "Breath" : "O₂ crossing"}</span>
+                <span>{title}</span>
                 <input
                   type="range"
                   min={0}
-                  max={100}
-                  ref={onSkin ? surfaceTime : air ? pairAir : pairUse}
-                  defaultValue={Math.round(localPassage(clock.current) * 100)}
-                  aria-label={
-                    onSkin
-                      ? "Wetting in the skin window"
-                      : air
-                        ? "Breath in the air sac window"
-                        : "Oxygen in the muscle window"
-                  }
+                  max={period ? 99 : 100}
+                  ref={bar}
+                  defaultValue={Math.round(
+                    (period ? (time.current / period) % 1 : localPassage(time.current)) * 100,
+                  )}
+                  aria-label={name}
                   onInput={(e) => {
-                    clock.current = Number(e.currentTarget.value) / 100;
+                    time.current = (Number(e.currentTarget.value) / 100) * (period ?? 1);
                     live.current.moving = false;
                     props.freeze();
                   }}
@@ -13297,7 +13361,12 @@ export function BodyView(props: Props) {
             if (s.kind === "fibres") seeFibre(true);
             if (s.kind === "sweat") magnifyOriginal(s.key === "evaporation");
             setOpenings((prev) => ({ ...prev, [s.kind]: 100 }));
-            props.visitWindow(s);
+            const sample =
+              s.kind === "villus" && intakeStudy?.transfer
+                ? { material: intakeStudy.transfer, position: across.current }
+                : undefined;
+            if (s.kind === "villus") trackNutrient(!!sample);
+            props.visitWindow(s, sample);
           }}
         />
       )}
@@ -14098,6 +14167,14 @@ export function BodyView(props: Props) {
                       : undefined,
                   fibreAt:
                     props.id === "run" && (together || atSac) ? localPassage(passage.current) : undefined,
+                  across:
+                    props.id === "meal" && (together || depth?.kind === "cutaway") && intakeStudy?.transfer
+                      ? across.current
+                      : undefined,
+                  waveAt:
+                    props.id === "meal" && depth?.kind === "villus"
+                      ? (gastricTime.current / squeezeSeconds) % 1
+                      : undefined,
                   noWindows: maximized && !props.windows,
                   leg: depth?.parent === "leg" ? traceLeg : legTrace,
                   legWall: depth?.parent === "leg" ? chosenLegWall : legSite || undefined,

@@ -1720,3 +1720,8 @@
     top: 89px;
   }
 }
+.whole .fieldCaption .notCrossing {
+  font-size: 11px;
+  color: #ffd59f;
+  padding-block: 4px;
+}

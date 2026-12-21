@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 21 December 2026
 
-**Current work.** [Watch a sweat pore](http://localhost:3016/body/?case=heat&dose=38&t=48&organ=skin&view=sweat&angle=sweat-pore&cut=100&pose=.0833,.71497,.69415,0,0,0&full=1&still=1&phase=.54) · [Hold the same phase with less evaporation](http://localhost:3016/body/?case=heat&dose=38&t=48&organ=skin&view=sweat&angle=sweat-pore&cut=100&pose=.0833,.71497,.69415,0,0,0&full=1&still=1&phase=.54&compare=runoff) · [PR 436](https://github.com/vulbsti/BioSim/pull/436). Hold 12:00 and drag Wetting. Tap the wet film, the salt left on the skin or the duct. Compare 75% and 25% evaporation at the same point.
+**Current work.** [Hold stomach mixing and fat absorption](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&angle=surface&pose=0,0,1,0,0,0&full=1&still=1&trace=fatDigest&phase=.42&across=.36) · [PR 437](https://github.com/vulbsti/BioSim/pull/437). Drag either window while the meal is held. Follow that material through the lining. Come back to the same point in both movements. Change nutrients to see where each goes.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Keep the stomach movement and the intestinal wall activity inspectable while the same meal is on the body. Check the transfer into blood and lymph with different meal compositions. Then hold kidney filtration and bladder filling across both scales.
+**Next visible work.** Keep the carrier, products and new package visible and selectable throughout fat absorption. Then hold kidney filtration and bladder filling across both scales.
 
-**Verification so far.** The full Body, Pulse and oxygen browser walkthroughs passed through PR 423, including the fallback without WebGL and the oxygen journey at 1366 and 390 pixels. At PR 436 all 385 Body checks passed. Pulse passed 15 checks at PR 421 and its browser walkthrough at PR 423. The anatomy and physiology suites passed 40 and 18 checks at PR 421. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full Body, Pulse and oxygen browser walkthroughs passed through PR 423, including the fallback without WebGL and the oxygen journey at 1366 and 390 pixels. At PR 437 all 386 Body checks passed. Pulse passed 15 checks at PR 421 and its browser walkthrough at PR 423. The anatomy and physiology suites passed 40 and 18 checks at PR 421. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 21 December · Two windows on the same meal · [PR 437](https://github.com/vulbsti/BioSim/pull/437)
+
+- Hold a meal and scrub the stomach wave and intestinal crossing independently. The two windows sample the same scenes as their full views. Enter the villus to follow the material under inspection. Selecting Fat follows a new package to lymph. Protein and Carbs follow an amino acid and glucose into blood. At a minute without uptake the lining remains available with the replay off.
+- Preserve each phase through entry, scrubbing inside, return, switching nutrient and restoring a link. Changes to the simulated minute still come from the experiment clock. These are separate magnified sample motions at that minute.
+- Check both views in a browser. Compare the pixels inside both windows, move one clock at a time and confirm the other view holds still. The fat example still needs a clearer transition during assembly.
 
 ### 21 December · Follow liquid over the skin · [PR 436](https://github.com/vulbsti/BioSim/pull/436)
 
