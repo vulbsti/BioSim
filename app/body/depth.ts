@@ -99,6 +99,7 @@ import { elbowStudy, turnStudy } from "./elbowStudy";
 import { kneeStudy } from "./movement";
 import { colonWallStudy, colonStudy, floraStudy, colonPathStudy } from "./colonStudy";
 import { mixingStudy } from "./mixingStudy";
+import { juicePathStudy } from "./pancreaticJourneyStudy";
 import { biliaryStudy } from "./biliaryStudy";
 import { fatStudy } from "./lipids";
 import { capacityStudy } from "./capacityStudy";
@@ -184,6 +185,7 @@ export type StudyKind =
   | "trypsin-start"
   | "proteolysis"
   | "mixing"
+  | "juice-path"
   | "biliary"
   | "adipose"
   | "lymph"
@@ -270,6 +272,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   "trypsin-start": "Duodenum · brush border",
   proteolysis: "Duodenum · enlarged chain",
   mixing: "Duodenum · magnified cycle",
+  "juice-path": "Pancreas · main duct",
   biliary: "Digestive ducts · illustrated join",
   adipose: "Fat tissue · representative",
   lymph: "Illustrated duct · atlas veins",
@@ -919,6 +922,13 @@ export function studyFor(
       : elbowStudy(parent, target, sample === "joint", focus === "bones");
   if ((focus === "muscle" || focus === "bones") && (name === "knee" || name === "joint"))
     return kneeStudy(name === "joint", focus === "bones", parent, target);
+  if (
+    (focus === "pancreas" || focus === "gut" || focus === "liver" || focus === "gallbladder") &&
+    id === "meal" &&
+    mixed &&
+    name === "juice-path"
+  )
+    return juicePathStudy(parent, target);
   if ((focus === "gut" || focus === "pancreas") && id === "meal" && mixed && name === "trypsin-start")
     return activationStudy(parent, target, sample === "held");
   if ((focus === "gut" || focus === "pancreas") && id === "meal" && name === "proteolysis")

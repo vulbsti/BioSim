@@ -108,11 +108,13 @@ export function activationStudy(parent: string, target: string, held: boolean): 
       (held
         ? "The red link stays intact on this one example. The green end cannot tuck in. Turn off Keep link to compare the same instant. The meal continues unchanged."
         : "An enzyme on the intestinal lining cuts a short gold chain off the incoming blue protein. The blue protein can then cut food. The shapes follow human structures. The docking and motion are illustrated."),
-    back: parent.startsWith("acinus")
-      ? "Back to acinus"
-      : parent.startsWith("biliary")
-        ? "Back to ducts"
-        : "Back to trypsin",
+    back: parent.startsWith("bend")
+      ? "Back to bend"
+      : parent.startsWith("acinus")
+        ? "Back to acinus"
+        : parent.startsWith("biliary")
+          ? "Back to ducts"
+          : "Back to trypsin",
     scope: "Model · whole intestine",
     metrics: ["protease", "gutPeptides", "proteinReady", "proteinUptake"],
     reading: (f) =>

@@ -98,17 +98,19 @@ export function bendStudy(id: Case, mixed: boolean, parent: string, target: stri
     opening: "Open the duodenum",
     back: parent.startsWith("surface~pancreaticBend")
       ? "Back to pancreas"
-      : from === "biliary"
-        ? "Back to ducts"
-        : from === "activity"
-          ? "Back to transfer"
-          : from === "antrum"
-            ? "Back inside stomach"
-            : from === "cutaway"
-              ? "Back to cutaway"
-              : from === "passage"
-                ? "Back to passage"
-                : "Back to intestine",
+      : from === "juice-path"
+        ? "Back to juice"
+        : from === "biliary"
+          ? "Back to ducts"
+          : from === "activity"
+            ? "Back to transfer"
+            : from === "antrum"
+              ? "Back inside stomach"
+              : from === "cutaway"
+                ? "Back to cutaway"
+                : from === "passage"
+                  ? "Back to passage"
+                  : "Back to intestine",
     tipFlow: single ? part.flow : undefined,
     tipCell: single ? part.cell : undefined,
     title: detail?.title ?? site?.name ?? "The first bend",

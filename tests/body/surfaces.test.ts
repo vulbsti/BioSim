@@ -1,3 +1,10 @@
+import {
+  juiceStations,
+  juicePathScene,
+  fluidDistance,
+  juicePosition,
+} from "../../app/body/pancreaticJourney";
+import { ductEnds } from "../../app/body/inletGeometry";
 import { prepareCast, onBranch, splitStops } from "../../app/body/bronchialCast";
 import { branches } from "../../app/body/bronchialRoutes";
 import { alongAirway } from "../../app/body/insideBreath";
@@ -196,6 +203,46 @@ test("the assembled body retains every selectable range, group and connection", 
     return new Response(new Uint8Array(readFileSync("public" + url)));
   });
   const body = await loadBody(new AbortController().signal);
+  await t.test(
+    "A small pancreatic tributary and main duct contain the journey up to the illustrated join",
+    () => {
+      const source = body.structures.get("FJ1896")!;
+      const cast = new T.Mesh(source, new T.MeshBasicMaterial({ side: T.DoubleSide }));
+      const course = new T.CatmullRomCurve3(juiceStations.map((p) => new T.Vector3(...p)));
+      const frames = course.computeFrenetFrames(180, false);
+      // An outward-facing first hit distinguishes the inside from a
+      // neighbouring branch or a line drawn over the outer surface.
+      const view = studyFor("pancreas", address("juice-path", "biliary~~juice"), "meal", true)!;
+      const room = juicePathScene(body);
+      const frame = snapshot(createBody());
+      try {
+        assert.equal(view.parent, "biliary~~juice");
+        assert.equal(studyFor("pancreas", "juice-path", "drink"), null);
+        assert.equal(studyFor("gut", "juice-path", "meal", false), null);
+        let previous = -1;
+        for (let k = 0; k <= 100; k++) {
+          const t = k / 100;
+          assert.ok(fluidDistance(t) > previous);
+          previous = fluidDistance(t);
+          room.update(frame, 0, 0, "", 1, t, false, view);
+          assert.ok(juicePosition(t).distanceTo(room.follow!) < 1e-7);
+        }
+        assert.equal(previous, 1);
+        assert.ok(room.follow!.distanceTo(new T.Vector3(...ductEnds.juice.at(-1)!)) < 1e-5);
+        for (let i = 0; i <= 180 * fluidDistance(0.928); i++) {
+          const origin = course.getPointAt(i / 180);
+          for (let j = 0; j < 4; j++) {
+            const d = frames.normals[i].clone().applyAxisAngle(frames.tangents[i], (j * Math.PI) / 2);
+            const hit = new T.Raycaster(origin, d, 0.001, 5).intersectObject(cast, false)[0];
+            assert.ok(hit && hit.face!.normal.dot(d) > 0, `Outside FJ1896 at ${i} in direction ${j}`);
+          }
+        }
+      } finally {
+        room.dispose();
+        cast.material.dispose();
+      }
+    },
+  );
   await t.test("The moving chest shares a breath and hit positions with both lungs", () => {
     const bones = body.get("bones")!,
       skin = body.get("skin")!;
