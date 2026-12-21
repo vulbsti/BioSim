@@ -11179,3 +11179,23 @@ test("The filtered band stays in the open tube and reaches the same exchange str
     room.dispose();
   }
 });
+test("Opening a surface holds its selection through a branch, a tissue sample, and a return", () => {
+  for (const [organ, exterior, target, layer] of [
+    ["liver", "surface~caudate", "FJ3074", "sinusoids"],
+    ["pancreas", "surface~head", "cluster-12", "islet"],
+  ] as const) {
+    const name = organ === "liver" ? "liver-cut" : "pancreas-cut";
+    const panel = address(name, exterior);
+    const view = studyFor(organ, panel + "~~wall", "meal")!;
+    assert.equal(view.surfaceWall, true);
+    assert.equal(view.parent, exterior);
+    const link = targetAddress(view, target),
+      selected = studyFor(organ, link, "meal")!;
+    assert.equal(selected.target, target);
+    assert.ok(selected.surfaceWall);
+    const deeper = studyFor(organ, address(layer, link), "meal")!;
+    assert.equal(deeper.parent, link);
+    assert.equal(targetAddress(selected, target), panel + "~~wall");
+    assert.ok(!studyFor(organ, panel, "meal")!.surfaceWall);
+  }
+});

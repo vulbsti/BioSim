@@ -1838,3 +1838,96 @@
     height: calc(100% - 199px);
   }
 }
+/* Keep the two ends stationary while the section replaces the surface. */
+.whole .dissection > .opening.surfaceWall {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: min(94%, 372px);
+}
+.whole .dissection .surfaceWall > button {
+  color: #bdd2dd;
+  font-size: 12px;
+  min-height: 32px;
+  width: 64px;
+  flex: none;
+  border-radius: 16px;
+  background: rgba(16, 31, 46, 0.85);
+}
+.whole .dissection .surfaceWall > button:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  color: #a2f8e9;
+  background: #173638;
+}
+.whole .dissection > .opening.surfaceWall > input {
+  flex: 1;
+  height: 34px;
+  cursor: pointer;
+  touch-action: none;
+  background: linear-gradient(#546476, #546476) center/100% 6px no-repeat;
+}
+
+/* One canvas rect throughout the drag. Sites scroll horizontally on
+   small screens instead of pushing the organ out from under the user. */
+.lab.whole .bodyScene.study.fittedRows.dissection {
+  display: grid;
+  justify-items: center;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(52px, auto) minmax(0, 1fr) 47px 37px 43px;
+}
+.lab.whole
+  .bodyScene.study.fittedRows.dissection
+  > :is(.lenses, .depthTop, .partPick, .sites, .opening, .camera) {
+  grid-column: 1;
+  position: relative;
+  inset: auto;
+  margin: 0;
+  transform: none;
+  max-width: 100%;
+}
+.lab.whole .bodyScene.study.fittedRows.dissection > :is(.lenses, .depthTop) {
+  grid-row: 1;
+}
+.lab.whole .bodyScene.study.fittedRows.dissection > canvas {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  grid-area: 2/1/3/2;
+}
+.lab.whole .bodyScene.study.fittedRows.dissection > :is(.partPick, .sites) {
+  grid-row: 3;
+  min-width: 0;
+  white-space: nowrap;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  justify-content: safe center;
+  scrollbar-width: thin;
+  padding: 2px 0;
+}
+.lab.whole .bodyScene.study.fittedRows.dissection > .sites > button {
+  flex-shrink: 0;
+}
+.lab.whole .bodyScene.study.fittedRows.dissection > .opening {
+  grid-row: 4;
+}
+.lab.whole .bodyScene.study.fittedRows.dissection > .camera {
+  grid-row: 5;
+}
+@media (max-width: 710px) {
+  .lab.whole .bodyScene.study.fittedRows.dissection {
+    grid-template-rows: minmax(74px, auto) minmax(0, 1fr) 46px 35px 42px;
+  }
+}
+
+@media (min-width: 961px) {
+  .lab.whole .bodyScene.study.fittedRows.dissection:not(.maximized) > :is(.sites, .depthTop) {
+    max-width: calc(100% - 106px);
+  }
+  .lab.whole .bodyScene.study.fittedRows.dissection > .sites button {
+    font-size: 12px;
+    padding: 8px 7px;
+  }
+}
