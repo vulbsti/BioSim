@@ -1,4 +1,5 @@
 import * as T from "three";
+import { filtrateSeconds, tintAt, tintLumen, tintOn } from "./filtrate";
 import { pi, cos, sin, smooth, tissue, sheet, v3 } from "./tissue";
 import type { Section } from "./cells";
 import { type Point, conduit, current } from "./ducts";
@@ -99,6 +100,7 @@ export function transport(scene: Section, duct: boolean, parts: Set<T.Material>)
   const pieces = duct
     ? [{ name: "duct" as const, start: 0, end: last }]
     : tubularSites.map((name, i) => ({ name, start: [0, 10, 13, 18][i], end: [10, 13, 18, last][i] }));
+  const clock = { value: -1 };
   const sections = pieces.map(({ name, start, end }) => {
     const wall = epithelium(name);
     const g = sheet((end - start) * 11, 58);
@@ -123,17 +125,20 @@ export function transport(scene: Section, duct: boolean, parts: Set<T.Material>)
     const core = scene.add(name, new T.Mesh(tube, stream.paint));
     const uv = tube.getAttribute("uv");
     for (let i = 0; i < uv.count; i++) uv.setX(i, a + uv.getX(i) * (b - a));
+    tintOn(tube, (i) => tintAt(path.getUtoTmapping(Math.min(1, uv.getX(i)), 0), duct));
+    tintLumen(stream.paint, clock, duct);
     const base = tube.attributes.position.array.slice();
     const centers = Array.from({ length: g.rows + 1 }, (_, i) => tube.parameters.path.getPointAt(i / g.rows));
     return { name, start, end, stream, g, base, core, centers };
   });
   let previous = -1,
     prevSize = -1;
-  function update(opening: number, state: Water, dt: number) {
+  function update(opening: number, state: Water, dt: number, phase?: number) {
+    clock.value = phase === undefined || state.filtered <= 0 || (duct && state.leaving <= 0) ? -1 : phase;
     const side = duct ? 0.4 + 0.64 * state.outflow : 0.89 + (0.11 * state.filtered) / 120;
     for (const { g, start, end, stream, core, base, centers } of sections) {
-      stream.update(
-        dt,
+      (phase === undefined ? stream.update : stream.seek)(
+        phase === undefined ? dt : phase * filtrateSeconds,
         duct ? 0.14 + 0.83 * state.outflow : 0.72,
         duct ? 2.3 * state.outflow : (1.6 * state.filtered) / 120,
       );

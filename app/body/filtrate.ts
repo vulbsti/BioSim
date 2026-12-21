@@ -1,0 +1,59 @@
+import * as T from "three";
+
+// A teaching tint in the fluid, attached to the open tube. The repeated
+// illustration does not add a bolus to the urine or set a transit rate.
+export const filtrateSeconds = 13;
+const join = 0.78,
+  from = 0.21;
+export function tintAt(t: number, duct = false) {
+  if (!duct) return t * join;
+  return t < from - 1e-8 ? -1 : join + ((1 - join) * (t - from)) / (1 - from);
+}
+export function filtratePosition(u: number) {
+  const duct = u >= join;
+  return { duct, t: duct ? from + ((1 - from) * (u - join)) / (1 - join) : u / join };
+}
+export function filtrateStage(u: number) {
+  const { duct, t } = filtratePosition(u);
+  if (duct) return t > 0.89 ? "Urine exits" : "Collecting duct";
+  const k = t * 29;
+  return k < 10 ? "First coil" : k < 13 ? "Down the loop" : k < 18 ? "Up the loop" : "Last coil";
+}
+// TubeGeometry uses distance along the curved lumen for its texture.
+// The tissue bands instead use knots on the original spline. Publish
+// the same coordinate on both sides, including around the hairpin.
+export function tintOn(g: T.BufferGeometry, phaseAt: (i: number) => number) {
+  const a = new T.BufferAttribute(new Float32Array(g.attributes.position.count), 1);
+  for (let i = 0; i < a.count; i++) a.setX(i, phaseAt(i));
+  g.setAttribute("wash", a);
+}
+export function tintShader(s: Parameters<T.Material["onBeforeCompile"]>[0], clock: { value: number }) {
+  s.uniforms.filtratePhase = clock;
+  s.vertexShader =
+    "attribute float wash;varying float arrival;\n" +
+    s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\narrival=wash;");
+  s.fragmentShader = "varying float arrival;uniform float filtratePhase;\n" + s.fragmentShader;
+}
+export function tintLumen(m: T.MeshStandardMaterial, clock: { value: number }, duct: boolean) {
+  const base = m.onBeforeCompile,
+    key = m.customProgramCacheKey();
+  m.customProgramCacheKey = () => key + "-filtrate";
+  m.onBeforeCompile = (s, r) => {
+    base.call(m, s, r);
+    tintShader(s, clock);
+    s.fragmentShader = s.fragmentShader.replace(
+      "#include <emissivemap_fragment>",
+      `
+      #include <emissivemap_fragment>
+      float behind=filtratePhase-arrival;
+      float falloff=behind+.003*sin(surfaceUV.y*12.566+surfaceUV.x*23.)+.007*(medium-.45);
+      float front=smoothstep(-.014,.003,falloff)*(1.-smoothstep(.008,.093,falloff));
+      front*=step(${duct ? ".77999" : ".0"},arrival)*step(.0,filtratePhase);
+      float lightEdge=1.-smoothstep(.001,.014,abs(falloff-.004));
+      vec3 hue=${duct ? "vec3(1.,.65,.15)" : "vec3(.22,.96,1.)"};
+      diffuseColor.rgb=mix(diffuseColor.rgb,hue,front*.76);
+      totalEmissiveRadiance+=front*(hue*.47+lightEdge*.61);
+   `,
+    );
+  };
+}

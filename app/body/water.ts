@@ -176,7 +176,7 @@ export function nephronStudy(parent: string, target: string): Study {
         : "Back to section",
     note:
       site?.note ??
-      "Follow the blue current around this unfolded tubule. Water crosses the wall where blue spreads toward red vessels. The gold stream carries what remains.",
+      "Drag the slider to follow a bright band of filtered fluid. Where blue spreads out toward red vessels, water returns to blood. The gold duct carries what remains. Rates cover both kidneys.",
     metrics:
       target === "duct"
         ? ["urine", "urinarySodium", "saltResponse", "kidneySodium"]

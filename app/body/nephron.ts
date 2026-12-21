@@ -1,4 +1,5 @@
 import * as T from "three";
+import { filtratePosition, filtrateSeconds } from "./filtrate";
 import { diorama, type InteriorScene } from "./tissue";
 import { type Point, conduit, current } from "./ducts";
 import type { Section } from "./cells";
@@ -56,9 +57,11 @@ export function nephronScene(): InteriorScene {
     tuft = install(scene, tubule),
     duct = transport(scene, true, all);
   const returnToBlood = nephronRecovery(scene, tubule.path, duct.path);
+  const follow = new T.Vector3();
   return {
     ...scene,
-    update(f, dt, _breath, target, opening) {
+    follow,
+    update(f, dt, _breath, target, opening, phase) {
       const state = waterState(f);
       scene.focus(
         target,
@@ -72,11 +75,17 @@ export function nephronScene(): InteriorScene {
                 ? tuft.vessels
                 : undefined,
       );
-      tuft.render(f, dt, target, opening);
-      tuft.blood.update(dt, 0.54, (1.1 * f.heartRate) / 60);
-      tubule.update(opening, state, dt);
-      duct.update(opening, state, dt);
-      returnToBlood.update(dt, state, f.heartRate, opening);
+      const held = phase === undefined ? undefined : phase * filtrateSeconds;
+      tuft.render(f, dt, target, opening, held);
+      (held === undefined ? tuft.blood.update : tuft.blood.seek)(held ?? dt, 0.54, (1.1 * f.heartRate) / 60);
+      tubule.update(opening, state, dt, phase);
+      duct.update(opening, state, dt, phase);
+      returnToBlood.update(dt, state, f.heartRate, opening, phase);
+      if (phase !== undefined) {
+        const pos = filtratePosition(phase);
+        (pos.duct ? duct : tubule).path.getPoint(pos.t, follow);
+        scene.group.localToWorld(follow);
+      }
     },
   };
 }

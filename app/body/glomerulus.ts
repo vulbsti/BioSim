@@ -211,9 +211,10 @@ export function mountFilter(scene: ReturnType<typeof diorama>, mouth?: Mouth) {
   });
   const open = capsule(scene, drain, mouth);
   let selected = "";
-  return (f: Frame, dt: number, target: string, opening: number) => {
-    pulse.value += (dt * f.heartRate) / 60;
-    drain.value += (dt * f.gfr) / 138;
+  return (f: Frame, dt: number, target: string, opening: number, heldSeconds?: number) => {
+    const delta = heldSeconds ?? dt;
+    pulse.value = (heldSeconds === undefined ? pulse.value : 0) + (delta * f.heartRate) / 60;
+    drain.value = (heldSeconds === undefined ? drain.value : 0) + (delta * f.gfr) / 138;
     open(opening);
     for (const show of vessels) show(pulse.value, opening);
     if (selected === target) return;

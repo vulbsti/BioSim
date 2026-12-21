@@ -36,7 +36,8 @@ const water = [
     action: "Urine made",
     metric: "urine",
     point: [-62, 1104, -24],
-    scale: 154,
+    scale: 69,
+    follow: true,
     offset: [0, 6, 0],
   },
   {
