@@ -1235,6 +1235,20 @@ export default function Body() {
     study(facial.view);
   }
   function navigateStudy(next: string) {
+    if (!focus && id === "meal" && /^adipose~(transit|storage)(~|$)/.test(next)) {
+      run(false);
+      choose("vessels");
+      study(next);
+      pick(siteTrace(studyFor("vessels", next, id, mixed)) ?? "fatChange");
+      return;
+    }
+    if (depth?.kind === "adipose" && id === "meal" && (next === "storage" || next === "transit")) {
+      const m = next === "storage" ? "fatStored" : "fatCirculating";
+      choose(null);
+      saveMetric(m);
+      pick(m);
+      return;
+    }
     if (!focus && id === "meal" && (next === "lobule~body" || next === "reserve~body")) {
       run(false);
       choose(next === "lobule~body" ? "liver" : "muscle");

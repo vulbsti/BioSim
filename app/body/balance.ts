@@ -131,6 +131,10 @@ export function intestinalBalance(drink: boolean, portion: Portion) {
 export function mealLocation(key?: Metric) {
   if (mealFuel(key)) return "used";
   switch (key) {
+    case "fatCirculating":
+      return "fatTransit";
+    case "fatStored":
+      return "fatStore";
     case "mealStored":
       return "glycogen";
     case "mealDigest":
@@ -149,6 +153,22 @@ export function mealLocationNote(key: Metric, f: Frame) {
   if (place === "used") return usageNote(f, key);
   const part = tracing(f, key);
   const what = part === "Carbs" ? "carbs" : part.toLowerCase();
+  if (place === "fatTransit")
+    return {
+      title: "Fat on the move",
+      note:
+        f.fatCirculating > 0
+          ? "Open the capillary and the tissue beside it. The labels count meal fat across all blood and tissues. They exclude lymph and stored fat."
+          : "No fat from the meal has passed from lymph into blood yet. Move the clock forward.",
+    };
+  if (place === "fatStore")
+    return {
+      title: "Fat set aside",
+      note:
+        f.fatStored > 0
+          ? "The left window shows fat arriving and how fast storage is changing. The orange rim on the right marks what is stored so far. Both readings cover all fat tissue."
+          : "These droplets were already here. Drag toward minute 90 to see whether this meal contributes to the reserve.",
+    };
   if (place === "glycogen")
     return {
       title: "Sugar set aside",

@@ -113,13 +113,15 @@ export function fatStudy(
     targetGroup: droplet ? "reserve" : undefined,
     title: droplet ? "Droplet " + droplet : (site?.name ?? (route ? "Lymph to blood" : "Inside fat tissue")),
     back:
-      route && parent === "fat-body"
-        ? "Back to route"
-        : route
-          ? gut
-            ? "Back to villus"
-            : "Back to vessels"
-          : "Back to lymph",
+      !route && (parent === "storage" || parent === "transit")
+        ? "Back to meal fat"
+        : route && parent === "fat-body"
+          ? "Back to route"
+          : route
+            ? gut
+              ? "Back to villus"
+              : "Back to vessels"
+            : "Back to lymph",
     note: droplet
       ? "The large pale center was here before this meal. The orange rim shows new storage across all fat cells, magnified for visibility. Try the clock at the start and at minute 90."
       : (site?.note ??

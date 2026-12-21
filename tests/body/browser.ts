@@ -12624,6 +12624,47 @@ try {
     await p.locator("canvas[data-tissue=lymph]").waitFor();
     assert.equal(await clock.inputValue(), "180");
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=180&still=1&trace=fatCirculating");
+    await ready();
+    const cv = p.locator(".bodyScene canvas[data-camera]"),
+      clock = p.getByLabel("Experiment time");
+    const sample = (key: string) => p.locator('[data-loupe="' + key + '"][data-rect] button');
+    await sample("fat-blood").waitFor();
+    await p.waitForTimeout(520);
+    const eye = await cv.getAttribute("data-camera"),
+      b = await cv.boundingBox();
+    const enter = async (key: string, title: string, amount: string, value: string) => {
+      const door = sample(key);
+      assert.ok((await door.innerText()).includes(amount), await door.innerText());
+      await door.click();
+      await p.locator("canvas[data-tissue=adipose]").waitFor();
+      await heading(title);
+      assert.ok(
+        (await p.locator(".readout strong").first().innerText()).includes(value),
+        await p.locator(".readout strong").first().innerText(),
+      );
+      await click("Back to meal fat");
+      await door.waitFor();
+      await p.waitForTimeout(520);
+      assert.equal(await cv.getAttribute("data-camera"), eye);
+      assert.deepEqual(await cv.boundingBox(), b);
+      assert.equal(await clock.inputValue(), "180");
+    };
+    await enter("fat-blood", "Capillary", "1.69 g", "30.11 mg");
+    await enter("fat-field", "Fatty acids", "3.88 g", "399.80 mg");
+    await p.locator(".shares button").filter({ hasText: "Stored" }).click();
+    await sample("fat-oil").waitFor();
+    await enter("fat-transfer", "Inside fat tissue", "0.95 mg/min", "0.95 mg/min");
+    await enter("fat-oil", "Droplet 9", "33.1 mg", "33.1 mg");
+    await clock.fill("0");
+    await p.waitForTimeout(450);
+    assert.match(await sample("fat-oil").innerText(), /0\.0 mg/);
+    assert.match(await sample("fat-transfer").innerText(), /—/);
+    await click("Carbs");
+    await p.locator("canvas[data-nutrient=Carbs]").waitFor();
+    assert.equal(await p.locator(".storeGlass").count(), 0);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
