@@ -12978,6 +12978,49 @@ try {
     await click("Restore panels");
     await p.setViewportSize(initial);
   }
+  {
+    for (const [input, original, other, name, value] of [
+      ["case=heat&dose=38", "Evaporates · 75%", "Evaporates · 25%", "compare", "runoff"],
+      ["case=run&dose=60", "Effort · 60%", "Effort · 30%", "compare", "60"],
+      ["case=drink&dose=600", "Water (mL) · 600", "Water (mL) · 300", "compare", "600"],
+      ["case=meal&dose=75", "75 g carbs · Alone", "75 g carbs · Mixed", "food", "mixed"],
+    ]) {
+      await p.goto(url + "?" + input + "&t=48&still=1&full=1");
+      await ready();
+      const pair = p.locator(".fieldGlass[data-rect]"),
+        now = p.locator(".fieldCaption b"),
+        control = p.locator(".pairCondition");
+      await pair.nth(1).waitFor();
+      const pos = () => p.locator(".bodyScene canvas").getAttribute("data-camera"),
+        clock = p.getByLabel("Experiment time");
+      await p.waitForTimeout(350);
+      const baseline = await now.allInnerTexts(),
+        site = await pos();
+      assert.equal(await control.locator("[aria-pressed=true]").getAttribute("aria-label"), original);
+      await click(other);
+      await ready();
+      await now.last().locator("em").waitFor();
+      assert.equal(await pos(), site);
+      assert.equal(await clock.inputValue(), "48");
+      assert.equal(new URL(p.url()).searchParams.get(name), value);
+      assert.equal(await control.locator("[aria-pressed=true]").getAttribute("aria-label"), other);
+      const readings = await now.allInnerTexts();
+      assert.equal(readings.length, 2);
+      for (const [i, current] of readings.entries()) {
+        assert.ok(current.startsWith(baseline[i].split(" ")[0] + " → "), current);
+        assert.ok(!current.includes("\n"));
+      }
+      if (value === "runoff") {
+        assert.match(readings[0], /5\.8 → 6\.0 mL\/min/);
+        assert.match(readings[1], /175 → 61 W/);
+      }
+      await click(original);
+      await ready();
+      await now.last().locator("em").waitFor({ state: "detached" });
+      assert.deepEqual(await now.allInnerTexts(), baseline);
+      assert.equal(await pos(), site);
+    }
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

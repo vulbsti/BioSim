@@ -1,7 +1,9 @@
 import { ChevronRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Region } from "./organs";
-import { display, readings, type Frame, type Case, type Metric } from "./model";
+import { display, readings, alternateDose, type Frame, type Case, type Metric, type Series } from "./model";
+import { usualEvaporation, reducedEvaporation } from "../simulation/thermal";
+import { additions } from "./recipe";
 import type { Portion } from "./balance";
 import { oxygenWindows } from "./mealWindows";
 
@@ -133,13 +135,107 @@ export function useStageLayout() {
   return layout;
 }
 
+type Condition = {
+  what: string;
+  left: string;
+  right: string;
+  changed: boolean;
+  hint: string;
+};
+export function conditionFor({
+  id,
+  dose,
+  trial,
+  recipe,
+}: Pick<Series, "id" | "dose" | "trial" | "recipe">): Condition | undefined {
+  // A lab example, local recording or existing comparison owns its inputs.
+  if (trial !== null && trial !== "runoff" && typeof trial !== "number") return;
+  if (id === "heat")
+    return {
+      what: "Evaporates",
+      left: Math.round(usualEvaporation * 100) + "%",
+      right: Math.round(reducedEvaporation * 100) + "%",
+      changed: trial === "runoff",
+      hint: "Keep the air at " + dose + " °C. Change how much of the sweat can evaporate.",
+    };
+  if (id === "meal")
+    return {
+      what: dose + " g carbs",
+      left: "Alone",
+      right: "Mixed",
+      changed: recipe === "mixed",
+      hint:
+        "Keep " +
+        dose +
+        " g carbohydrate. Mixed adds " +
+        additions.protein +
+        " g protein and " +
+        additions.fat +
+        " g fat.",
+    };
+  const drink = id === "drink",
+    unit = drink ? "" : "%";
+  const changed = typeof trial === "number";
+  return {
+    what: drink ? "Water (mL)" : "Effort",
+    left: (changed ? trial : dose) + unit,
+    right: (changed ? dose : alternateDose(id, dose)) + unit,
+    changed,
+    hint: drink
+      ? "Compare two drinks at the same minute."
+      : "Change exertion at the same minute. The walking pose is an illustration at a fixed speed.",
+  };
+}
+
+export function CompareSections({
+  choice,
+  pending,
+  change,
+}: {
+  choice: Condition;
+  pending: boolean;
+  change: () => void;
+}) {
+  return (
+    <div
+      className="pairCondition"
+      role="group"
+      aria-label={"Compare · " + choice.what}
+      aria-busy={pending}
+      title={choice.hint}
+    >
+      <span>{choice.what}</span>
+      <div>
+        {[choice.left, choice.right].map((text, index) => {
+          const here = Boolean(index) === choice.changed;
+          return (
+            <button
+              type="button"
+              key={index}
+              aria-pressed={here}
+              aria-label={choice.what + " · " + text}
+              disabled={pending}
+              onClick={() => {
+                if (!here) change();
+              }}
+            >
+              {text}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 export function LiveSections({
   pair,
   frame,
   inspect,
   enter,
   selected,
+  before,
 }: {
+  before?: Frame;
   pair: readonly LiveSection[];
   frame: Frame;
   inspect: (region: Region) => void;
@@ -177,6 +273,7 @@ export function LiveSections({
               <div>
                 {action}{" "}
                 <b>
+                  {before && <em>{display(before, metric) + " → "}</em>}
                   {display(frame, metric)} {readings[metric][1]}
                 </b>
               </div>
