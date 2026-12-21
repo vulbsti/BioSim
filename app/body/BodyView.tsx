@@ -11,6 +11,7 @@ function inspectTip(key: string, part?: string) {
 import { transitSeconds, setTransit, timeForWave, inletTime, inletPhase } from "./urinaryTransit";
 import { traceOrganVessels } from "./organVessels";
 import { openKidneys } from "./kidneySurface";
+import { urinaryArrival } from "./urinaryArrival";
 import { renalWall } from "./renalConnections";
 import {
   hepaticTree,
@@ -1150,8 +1151,10 @@ export function BodyView(props: Props) {
       : selection?.key === "bronchi" || airwayWindow
         ? "bronchi"
         : (keys.find((k) => k === view) ?? null);
-  const [rideTube, followTube] = useState(mark?.zone === "urine-ride" ? props.view : "");
-  const ridePhase = useRef(mark?.zone === "urine-ride" ? (mark.moment ?? 0.18) : 0.18);
+  const returningRide =
+    depth?.kind === "reservoir" && depth.parent.startsWith("surface~ureter-") ? depth.parent : "";
+  const [rideTube, followTube] = useState(mark?.zone === "urine-ride" ? props.view : returningRide);
+  const ridePhase = useRef(mark?.zone === "urine-ride" ? (mark.moment ?? 0.18) : returningRide ? 1 : 0.18);
   const rideBar = useRef<HTMLInputElement>(null);
   const inBladder = bladderSection || depth?.kind === "reservoir";
   const bladderPhase = useRef(inBladder ? (mark?.moment ?? inletPhase(0)) : (mark?.jetAt ?? inletPhase(0)));
@@ -1159,6 +1162,16 @@ export function BodyView(props: Props) {
   const inletBar = useRef<HTMLInputElement>(null);
   const inflowSeek = useRef<number | null>(null);
   const onTube = selection?.key === "ureters" && onActivity && selection.id === rideTube;
+  function seeArrival() {
+    if (!onTube) return;
+    live.current.moving = false;
+    props.freeze();
+    const side = selection.id.includes("-right") ? "right" : "left";
+    inflowSeek.current = side === "right" ? 0.25 : 0.75;
+    setOpenings((s) => ({ ...s, reservoir: 100 }));
+    seeInlets(true);
+    study(address("reservoir", selection.id, side + "-inlet"));
+  }
   useEffect(() => {
     if (!depth && rideTube && props.view !== rideTube) followTube("");
   }, [props.view, depth, rideTube]);
@@ -2346,6 +2359,7 @@ export function BodyView(props: Props) {
       opening,
       openOnSurface,
       renalPanel,
+      seeArrival,
       lungWall,
       stomachSurface,
       requiresAtlas,
@@ -2397,6 +2411,7 @@ export function BodyView(props: Props) {
             : opening,
     openOnSurface,
     renalPanel,
+    seeArrival,
     lungWall,
     stomachSurface,
     requiresAtlas,
@@ -2555,6 +2570,7 @@ export function BodyView(props: Props) {
     let inlet: InteriorScene | undefined, outlet: InteriorScene | undefined;
     let pancreaticOutlet: InteriorScene | undefined;
     let oneCoil: InteriorScene | undefined;
+    let arrival: ReturnType<typeof urinaryArrival> | undefined;
     let renalFace: ReturnType<typeof openKidneys> | undefined;
     let renalPlanes = new T.Vector2(200, 200);
     let lungFace: ReturnType<typeof lungSection> | undefined;
@@ -4471,6 +4487,8 @@ export function BodyView(props: Props) {
         if (wall)
           return choice(wall.name, () => pickLegWall(live.current.legSite === wall.id ? "" : wall.id));
       }
+      if (zone === "urine-ride" && arrival?.pick(ray))
+        return choice("Inspect bladder inlet", live.current.seeArrival);
       const section = live.current.bodySection;
       if (section && loupes?.hitSection(e.clientX - b.left, e.clientY - b.top, ray)) {
         const hit = details.get(section.kind)?.pick(ray);
@@ -6399,6 +6417,7 @@ export function BodyView(props: Props) {
           );
         else pathTime.x = 0;
       }
+      if (arrival) arrival.group.visible = false;
       if (zone === "urine-ride" && selection?.key === "ureters") {
         if (moving) {
           if (ridePhase.current >= 1) ridePhase.current = 0;
@@ -6414,6 +6433,14 @@ export function BodyView(props: Props) {
         const path = tube.geometry.userData.tubes[side] as T.CatmullRomCurve3;
         const u = tube.material.uniforms;
         tubeOffset = timeForWave(oldRide, side) - travel;
+        const bladder = meshes.get("bladder");
+        if (bladder && oldRide > 0.7) {
+          if (!arrival) {
+            arrival = urinaryArrival(bladder.geometry, tube.geometry);
+            scene.add(arrival.group);
+          }
+          arrival.update(side, oldRide, f);
+        }
         path.getPointAt(oldRide, anchor);
         anchor.addScaledVector(u[side + "Join"].value, T.MathUtils.smoothstep(oldRide, 0.84, 1));
         anchor.sub(center);
@@ -7362,6 +7389,7 @@ export function BodyView(props: Props) {
       enlarged?.material.dispose();
       pump?.dispose();
       pancreaticOutlet?.dispose();
+      arrival?.dispose();
       renalFace?.dispose();
       lungFace?.dispose();
       firstBend?.dispose();
@@ -14273,6 +14301,14 @@ export function BodyView(props: Props) {
               }}
             />
           </label>
+          <button
+            className="depthEntry"
+            type="button"
+            onClick={seeArrival}
+            title="See this wave arrive inside the bladder"
+          >
+            At inlet
+          </button>
         </div>
       )}
       {state !== "loading" && showBar && !onTube && (

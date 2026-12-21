@@ -255,7 +255,11 @@ export function bladderStudy(parent: string, target: string, bladderView?: "surf
     target: site?.id ?? "",
     title: site?.name ?? "Bladder",
     scope: "Stored and released",
-    back: parent.startsWith("ureter~") ? "Back to ureter" : "Back to bladder",
+    back: parent.startsWith("surface~ureter-")
+      ? "Back to wave"
+      : parent.startsWith("ureter~")
+        ? "Back to ureter"
+        : "Back to bladder",
     opening: "Open bladder wall",
     note:
       site?.note ??

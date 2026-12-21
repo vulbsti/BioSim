@@ -1255,6 +1255,15 @@ export default function Body() {
     study(facial.view);
   }
   function navigateStudy(next: string) {
+    if (focus === "kidneys" && next.startsWith("reservoir~surface!ureter-")) {
+      select("bladder");
+      pick("bladder");
+    }
+    if (depth?.kind === "reservoir" && next.startsWith("surface~ureter-") && next === depth.parent) {
+      pauseClocks();
+      select("kidneys");
+      pick("urine");
+    }
     if (id === "run" && !focus && (next === "fibres~leg" || next === "calf-section~leg")) {
       pauseClocks();
       choose("muscle");
@@ -1609,7 +1618,10 @@ export default function Body() {
         : { label: "See sugar storage", view: address("lobule", view) };
   }
   const inGland =
-    depth?.kind === "reservoir" && depth.target.endsWith("-inlet") && !depth.parent.startsWith("ureter~")
+    depth?.kind === "reservoir" &&
+    depth.target.endsWith("-inlet") &&
+    !depth.parent.startsWith("ureter~") &&
+    !depth.parent.startsWith("surface~ureter-")
       ? { label: "See " + depth.target.split("-")[0] + " ureter", view: address("ureter", view) }
       : depth?.kind === "ureter"
         ? {

@@ -203,6 +203,45 @@ test("the assembled body retains every selectable range, group and connection", 
     return new Response(new Uint8Array(readFileSync("public" + url)));
   });
   const body = await loadBody(new AbortController().signal);
+  await t.test(
+    "Both ureter rides carry the final wave to the moving inlet and stop when production falls to zero",
+    async () => {
+      const { inletPosition, urinaryArrival } = await import("../../app/body/urinaryArrival");
+      const bladder = body.get("bladder")!.geometry,
+        tubes = body.get("ureters")!.geometry;
+      const landing = urinaryArrival(bladder, tubes);
+      const sample = (bladder: number, urine = 3.4) =>
+        ({ bladder, urine }) as import("../../app/body/model").Frame;
+      try {
+        for (const side of ["left", "right"] as const) {
+          for (const stored of [42, 390, 704]) {
+            const fill = 0.7 + Math.min(1.1, Math.cbrt(stored / 600)),
+              path = tubes.userData.tubes[side] as T.CatmullRomCurve3;
+            assert.equal(landing.update(side, 0.45, sample(stored)), undefined);
+            assert.equal(landing.group.visible, false);
+            assert.equal(landing.update(side, 0.76, sample(stored))!.jet.visible, false);
+            assert.equal(landing.update(side, 0.89, sample(stored))!.jet.visible, false);
+            assert.equal(landing.update(side, 0.96, sample(stored))!.jet.visible, true);
+            const tip = landing.update(side, 1, sample(stored))!;
+            const here = inletPosition(path, side, fill);
+            assert.ok(here.distanceTo(tip.mouth.position) < 0.001);
+            assert.ok(here.distanceTo(path.getPointAt(1).add(bladderJoin(side, fill))) < 0.001);
+            assert.ok(tip.jet.visible);
+            const aim = new T.Raycaster(here.clone().add(new T.Vector3(0, 0, 20)), new T.Vector3(0, 0, -1));
+            landing.group.updateMatrixWorld(true);
+            assert.ok(landing.pick(aim));
+            assert.equal(landing.update(side, 1, sample(stored, 0))!.jet.visible, false);
+            assert.equal(landing.update(side, 1, sample(0))!.jet.visible, false);
+            assert.ok(landing.update(side, 1, sample(stored))!.jet.visible);
+            landing.update(side, 0.1, sample(stored));
+            assert.equal(landing.pick(aim), false);
+          }
+        }
+      } finally {
+        landing.dispose();
+      }
+    },
+  );
   await t.test("Both renal walls cover their own collecting branches before a cut reveals them", async () => {
     const { openKidneys, cupTips } = await import("../../app/body/kidneySurface");
     const shell = body.get("kidneys")!,
