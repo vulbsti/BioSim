@@ -14,7 +14,7 @@ import { lungCircuit } from "../../app/body/pulmonaryCircuit";
 import { headSupply } from "../../app/body/headSupply";
 import { cavalReturn } from "../../app/body/cavalReturn";
 import { traceOrganVessels } from "../../app/body/organVessels";
-import { viewsInHeart } from "../../app/body/heartVisit";
+import { viewsInHeart, fansInHeart } from "../../app/body/heartVisit";
 import { sectionFromBody } from "../../app/pulse/anatomy";
 import { prepareTouch } from "../../app/body/touchPath";
 import { touchScene } from "../../app/body/touch";
@@ -2888,7 +2888,7 @@ test("the assembled body retains every selectable range, group and connection", 
         new T.Vector3().fromBufferAttribute(id.attributes.position, 0).toArray();
       const lv = body.structures.get("FJ2422")!;
       const before = [at(surface), at(lv)];
-      for (const visit of viewsInHeart) {
+      for (const visit of [...viewsInHeart, ...fansInHeart]) {
         const id = { lv: "FJ2422", rv: "FJ2423", la: "FJ2425", ra: "FJ2424" }[visit.from];
         const cast = body.structures.get(id)!;
         const geometry = cast.clone().translate(-20, -1332, -22);

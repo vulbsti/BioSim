@@ -12090,6 +12090,68 @@ try {
     assert.equal(await cut.inputValue(), "93");
     assert.equal(await beat.inputValue(), "313");
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=heart&view=chambers~~mitral-inner&beat=.775&still=1&angle=in-lv-mitral&cut=93&pose=.498348,-.496996,.710383,0,0,0&full=1",
+    );
+    await ready();
+    const dial = p.locator(".chamberDial"),
+      beat = p.getByLabel("Scrub one heartbeat"),
+      seat = p.getByLabel("Heart viewpoint"),
+      parts = p.getByLabel("Inspect a heart structure"),
+      scene = p.locator("canvas[data-tissue=chambers][data-camera]"),
+      pose = () => scene.getAttribute("data-camera"),
+      flaps = p.getByRole("group", { name: "Flaps held by this muscle" });
+    await seat.waitFor();
+    await scene.waitFor();
+    await p.waitForTimeout(410);
+    const start = await pose();
+    await parts.selectOption("mitral-outer");
+    await p.locator('canvas[data-target="mitral-outer"]').waitFor();
+    assert.equal(await pose(), start);
+    await click("See both ends");
+    await flaps.waitFor();
+    await p.waitForTimeout(460);
+    const angle = await pose();
+    assert.notEqual(angle, start);
+    assert.equal(await seat.inputValue(), "cord-mitral-outer");
+    assert.equal(await beat.inputValue(), "775");
+    assert.deepEqual(await flaps.locator("button").allInnerTexts(), ["Anterior", "Posterior"]);
+    await click("Inspect posterior mitral leaflet");
+    await p.locator('canvas[data-target="FJ2432"]').waitFor();
+    assert.equal(await pose(), angle);
+    await beat.fill("315");
+    await p.locator('.chamberDial[data-stage="Closed"]').waitFor();
+    await click("Prior view");
+    await p.waitForTimeout(480);
+    assert.equal(await pose(), start);
+    assert.equal(await parts.inputValue(), "FJ2432");
+    assert.equal(await beat.inputValue(), "315");
+    await seat.selectOption("in-rv-tricuspid");
+    await parts.selectOption("tricuspid-back");
+    await click("See both ends");
+    await flaps.waitFor();
+    await p.waitForTimeout(370);
+    assert.deepEqual(await flaps.locator("button").allInnerTexts(), ["Posterior", "Septal"]);
+    const rear = await pose();
+    await click("Link to this view");
+    const link = await p.locator(".viewUrl input").inputValue();
+    assert.equal(new URL(link).searchParams.get("angle"), "cord-tricuspid-back");
+    await p.goto(link);
+    await ready();
+    await flaps.waitFor();
+    await scene.waitFor();
+    await p.waitForTimeout(440);
+    assert.equal(await pose(), rear);
+    await click("Inspect septal tricuspid leaflet");
+    await p.locator('canvas[data-target="FJ2436"]').waitFor();
+    assert.equal(await beat.inputValue(), "315");
+    assert.equal(await pose(), rear);
+    await click("Prior view");
+    assert.equal(await seat.inputValue(), "in-rv-tricuspid");
+    assert.equal(await dial.getAttribute("data-valve"), "tricuspid");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

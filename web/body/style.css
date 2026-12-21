@@ -13205,3 +13205,46 @@ body:has(.whereAtlas[open]) {
     min-width: 40px;
   }
 }
+
+/* Trace a selected cord without hiding the live valve reading. */
+.whole .valveRates {
+  align-items: center;
+}
+.whole .valveRates .cordAction {
+  font: inherit;
+  font-weight: 600;
+  min-height: 33px;
+  pointer-events: auto;
+  color: #a4f3e1;
+  background: #123337f5;
+  border: 1px solid #548581;
+  border-radius: 14px;
+  padding: 2px 11px;
+  cursor: pointer;
+}
+.whole .valveRates .cordAction:focus-visible {
+  color: #123337;
+  background: #9ce8d7;
+}
+.whole .heldFlaps {
+  color: #f6eee2;
+  background: #101c25e8;
+  border-radius: 16px;
+  padding-left: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+@media (max-width: 710px) {
+  .whole .heldFlaps {
+    gap: 3px;
+    padding-left: 4px;
+  }
+  .whole .valveRates .cordAction {
+    padding: 2px 7px;
+  }
+  .whole .valveRates span:has(b) {
+    font-size: 10px;
+    padding: 4px;
+  }
+}

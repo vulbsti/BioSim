@@ -169,13 +169,14 @@ ${sectionMotion}
  attribute float span;
  varying float along;
  attribute vec2 tethers;
+ attribute vec3 cordUV; varying vec3 cordFrame;
  varying vec2 linkWeight;
  varying vec3 local;
  varying vec3 E,N,P;
  void main(){
  vec3 q=mix(position,opened,amount),normalAtPose=mix(normal,openNormal,amount);
  deform(q,normalAtPose,squeeze,atrium);
- local=q;contact=rim;linkWeight=tethers;along=span;
+ local=q;cordFrame=cordUV;contact=rim;linkWeight=tethers;along=span;
  vec4 p=modelViewMatrix*vec4(q,1.);
  E=-p.xyz;N=normalMatrix*normalAtPose;P=position;
  gl_Position=projectionMatrix*p;
@@ -190,6 +191,7 @@ ${pickGLSL}
  uniform vec2 muscles;
  varying float along;
  varying vec2 linkWeight;
+ varying vec3 cordFrame;
  varying float contact;
  varying vec3 E,N,P;
  void main(){
@@ -219,6 +221,16 @@ ${pickGLSL}
    vec3 tone=mix(vec3(.46,.19,.115),vec3(.97,.702,.509),.39*soft+.41*fiber+.2*vein);
    c=mix(c,tone*(.36+.64*diffuse)+vec3(.4,.36,.29)*(spec+.51*edge),.69);
    c*=1.-.54*crease;
+   if(contact<0.){
+     // Anchor the grain to each fibre from the muscle into the flap.
+     float t=cordFrame.x;
+     float angle=atan(cordFrame.z,cordFrame.y);
+     float threads=.5+.5*sin(8.*angle+5.*t+.6*sin(3.*angle-11.*t));
+     float endBand=smoothstep(.75,1.,t);
+     float strength=smoothstep(.0,.14,t)*(1.-.47*endBand);
+     vec3 cord=mix(vec3(.62,.29,.18),vec3(.95,.778,.563),strength);
+     c=cord*(.38+.51*diffuse+.21*fiber+.12*threads)+vec3(.49,.36,.289)*(.65*edge+.58*spec);
+   }
    c*=1.-.65*smoothstep(32.,74.,length(E));
  }
  if(closeView>.5&&focus==part)c+=vec3(.11,.079,.039);
@@ -269,7 +281,7 @@ ${pickGLSL}
         }
    float activeLink=focus==2.?support:focus==muscles.x?linkWeight.x:focus==muscles.y?linkWeight.y:0.;
    if(activeLink>0.){
-     c+=vec3(.28,.17,.084)*activeLink;
+     c+=vec3(.28,.17,.084)*activeLink*(contact<0.?.64:1.);
      alpha=max(alpha,mix(.17,1.,smoothstep(.0,.81,activeLink)));
    }
    if(focus>0.&&(focus==2.||focus==muscles.x||focus==muscles.y)&&contact>=0.&&muscles.x>0.)alpha=max(alpha,.39);
