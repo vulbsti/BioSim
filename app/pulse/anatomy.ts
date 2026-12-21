@@ -40,8 +40,8 @@ attribute float papillaryId;
 varying float muscleKey;
 #endif
 #ifdef TRABECULAE
-attribute float attachment;
-varying float rise;
+attribute float attachment,exposure;
+varying float rise,crest;
 #endif
 #ifdef SURFACE
 attribute float contact,fat;
@@ -62,7 +62,7 @@ void main(){
  muscleKey=papillaryId;
  #endif
  #ifdef TRABECULAE
- rise=attachment;
+ rise=attachment;crest=exposure;
  #endif
  vec3 p=position;
  vec3 n=normal;
@@ -104,7 +104,7 @@ float chamber(vec3 p){
 varying float muscleKey;
 #endif
 #ifdef TRABECULAE
- varying float rise;
+ varying float rise,crest;
 #endif
 // Close range from the blood side. Anchor the fine folds to
 // undeformed muscle so the texture follows the contraction.
@@ -114,12 +114,18 @@ vec3 endocardium(vec3 p,vec3 E,vec3 N){
  vec3 axis=normalize(vec3(30.,-22.,31.));
  vec3 lateral=normalize(cross(axis,vec3(0.,1.,0.)));
  vec3 st=vec3(dot(p,lateral),dot(p,cross(lateral,axis)),dot(p,axis));
- float broad=field(p*.177),sinew=field(st*vec3(.82,.57,.133)+broad*1.21);
- float ribbon=field(st*vec3(1.87,1.29,.32)+sinew*1.3+broad);
- float pores=field(p*3.7+ribbon);
- float fold=1.-abs(.5-sinew)*2.;
- float line=pow(max(.0,1.-2.*abs(.52-.68*ribbon-.32*sinew)),5.);
- float relief=.23*broad+.071*fold+.047*ribbon+.013*pores;
+ float broad=field(p*.139);
+ float cloud=field(st*vec3(.32,.42,.091)+broad*.57);
+ vec2 lateralGrain=st.xy+vec2(.45*cloud+.14*sin(st.z*.49),.46*broad);
+ float sinew=field(vec3(lateralGrain*1.69,st.z*.21)+cloud*.78);
+ float ribbon=field(vec3(lateralGrain*4.35,st.z*.62)+sinew*.94);
+ float pores=field(p*7.17+.54*ribbon);
+ float fold=smoothstep(.14,.86,.64*cloud+.36*sinew);
+ float line=smoothstep(.56,.83,ribbon*.63+sinew*.37);
+ float relief=.154*broad+.092*fold+.039*sinew+.022*ribbon+.011*pores;
+ #ifdef PAPILLARY
+ relief+=.086*cloud+.081*sinew;
+ #endif
  vec3 dx=dFdx(-E),dy=dFdy(-E),a=cross(dy,n),b=cross(n,dx);
  float det=dot(dx,a);
  n=normalize(n-sign(det)*(a*dFdx(relief)+b*dFdy(relief))/max(abs(det),.000002));
@@ -127,17 +133,19 @@ vec3 endocardium(vec3 p,vec3 E,vec3 N){
  float spark=pow(max(.0,dot(n,normalize(v+key))),48.);
  float second=pow(max(.0,dot(n,normalize(v+rim))),94.);
  float facing=clamp(dot(n,v),.0,1.);
- float diffuse=.52+.36*max(.0,dot(key,n))+.27*facing+.2*max(.0,dot(rim,n));
- float gloss=.68+.66*pores;
- vec3 c=mix(vec3(.205,.039,.051),vec3(.71,.193,.141),.49*broad+.32*sinew+.19*ribbon);
- c=c*diffuse+vec3(.17,.089,.063)*line*.63;
+ float diffuse=.285+.49*max(.0,dot(key,n))+.29*facing+.19*max(.0,dot(rim,n));
+ float gloss=(.64+.68*pores)*(.55+.62*fold);
+ vec3 c=mix(vec3(.19,.036,.042),vec3(.675,.206,.153),.46*broad+.32*cloud+.14*sinew+.08*ribbon);
+ c=c*diffuse+vec3(.119,.068,.047)*line+vec3(.083,.012,.004)*pow(1.-facing,1.4);
  #ifdef PAPILLARY
- c=c*vec3(1.16,1.21,1.22)+vec3(.049,.008,.006);
+ c=c*vec3(1.16,1.23,1.2)+vec3(.041,.019,.014)*sinew;
  #elif defined(TRABECULAE)
- c*=.65+.55*smoothstep(.023,.88,rise);
+ c*=(.53+.63*crest)*(.89+.17*rise);
+ gloss*=.34+.76*crest;
  #endif
- c+=vec3(1.,.81,.79)*(.62*spark+.34*second+.13*pow(1.-facing,3.))*gloss;
- return mix(c,vec3(.096,.012,.019),smoothstep(12.,80.,length(E))*.89);
+ c+=vec3(1.,.86,.8)*(.41*spark+.29*second+.08*pow(1.-facing,3.))*gloss;
+ float depth=smoothstep(9.,61.,length(E));
+ return mix(c,vec3(.083,.012,.016),.73*depth);
 }
 uniform float deficit,highlight,chest,section,sideGlow,lensOn,roomKey,outletDepth;
 uniform vec3 seatCenter,seatNormal;

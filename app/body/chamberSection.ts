@@ -70,7 +70,7 @@ const sites: Site[] = [
   {
     id: "ridges",
     name: "Muscle ridges",
-    note: "These raised bundles line the ventricles. Follow them as the space narrows during ejection and widens during filling.",
+    note: "Raised muscle bundles line both pumping chambers. Compare the finer ridges on the left with the thicker ones on the right. Watch the spaces narrow during ejection.",
   },
 ];
 export function chamberStudy(parent: string, target: string): Study {
