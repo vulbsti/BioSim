@@ -13134,6 +13134,64 @@ try {
     await p.locator(".legInspection").getByRole("button", { name: "Done" }).click();
     await cv.waitFor({ state: "detached" });
   }
+  {
+    const cv = p.locator(".bodyScene canvas"),
+      bar = p.locator(".legGlass input"),
+      spot = p.locator(".legGlass .glass");
+    const clock = p.getByLabel("Experiment time");
+    for (const [q, part, value, kind, inside] of [
+      [
+        "case=run&dose=60&t=48&still=1&angle=surface&full=1&windows=off&pose=0,0,1,0,0,0&leg=supply&legWall=FJ2143&legPass=.41",
+        "FJ2143",
+        "41",
+        "fibres",
+        "Follow oxygen from blood into the fibre",
+      ],
+      [
+        "case=run&dose=60&t=48&still=1&angle=surface&full=1&windows=off&pose=0,0,1,0,0,0&leg=return&legWall=FJ2102&phase=.36",
+        "FJ2102",
+        "86",
+        "calf-section",
+        "Scrub one stride",
+      ],
+    ]) {
+      await p.goto(url + "?" + q);
+      await ready();
+      await p.locator(".legGlass[data-rect]").waitFor();
+      const pose = await cv.getAttribute("data-camera"),
+        step = async () => Number(await cv.getAttribute("data-stride"));
+      assert.equal(await bar.inputValue(), value);
+      await bar.fill("33");
+      await p.waitForTimeout(230);
+      const phase = kind === "fibres" ? 0.08 : 0.83;
+      assert.ok(Math.abs((await step()) - phase) < 1e-6);
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      if (p.viewportSize()!.width < 711) await spot.tap();
+      else await spot.click();
+      await p.locator("canvas[data-tissue=" + kind + "]").waitFor();
+      const slider = p.getByLabel(inside);
+      await slider.waitFor();
+      assert.equal(await slider.inputValue(), "33");
+      if (kind === "calf-section") assert.match(await p.locator(".stepControl").innerText(), /Left leg/);
+      assert.equal(await clock.inputValue(), "48");
+      await slider.fill("57");
+      await p.waitForTimeout(260);
+      await click("Back to leg vessel");
+      await p.locator(".legGlass[data-rect]").waitFor();
+      assert.equal(await cv.getAttribute("data-leg-wall"), part);
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      assert.equal(await bar.inputValue(), "57");
+      assert.ok(Math.abs((await step()) - (kind === "fibres" ? 0.08 : 0.07)) < 1e-6);
+      await click("Link to this view");
+      const link = await p.getByLabel("View link", { exact: true }).inputValue();
+      assert.equal(new URL(link).searchParams.get("legWall"), part);
+      await p.goto(link);
+      await ready();
+      await p.locator(".legGlass[data-rect]").waitFor();
+      assert.equal(await bar.inputValue(), "57");
+      assert.equal(await clock.inputValue(), "48");
+    }
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

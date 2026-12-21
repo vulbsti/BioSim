@@ -10890,3 +10890,30 @@ test("Leg vessel choices match every wall on the two recorded atlas routes", asy
   }
   assert.equal(legWall("return", "FJ2170"), undefined);
 });
+test("Each leg has its own muscle example and calf phase", async () => {
+  const { legSample, calfMoment } = await import("../../app/body/legTrace");
+  const left = legSample("return", "FJ2117", true)!,
+    right = legSample("return", "FJ2171", true)!;
+  assert.equal(left.kind, "calf-section");
+  assert.equal(right.kind, "calf-section");
+  assert.ok(left.point[0] === -right.point[0] && left.point[0] > 0);
+  assert.equal(legSample("return", "FJ2117", false)?.kind, "fibres");
+  assert.equal(legSample("supply", "FJ2170", true)?.kind, "fibres");
+  assert.equal(legSample("return", "FJ2173", true)?.kind, "fibres");
+  assert.equal(legSample("return", "FJ3441", true), undefined);
+  assert.equal(legSample("return", "FJ2170", true), undefined);
+  for (const t of [0.03, 0.22, 0.44, 0.61, 0.9]) {
+    assert.equal(calfMoment(t, right.left), t);
+    assert.ok(Math.abs(Math.abs(calfMoment(t, left.left) - t) - 0.5) < 1e-9);
+    assert.ok(Math.abs(calfMoment(calfMoment(t, true), true) - t) < 1e-9);
+  }
+  for (const [kind, expected] of [
+    ["fibres", "fibres"],
+    ["calf-section", "calf-section"],
+  ] as const) {
+    const sample = studyFor("muscle", kind + "~leg", "run")!;
+    assert.equal(sample.kind, expected);
+    assert.equal(sample.back, "Back to leg vessel");
+    assert.equal(studyFor("muscle", targetAddress(sample, sample.sites[0].id), "run")?.parent, "leg");
+  }
+});

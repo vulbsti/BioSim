@@ -105,3 +105,31 @@ pair(
 export function legWall(direction?: LegTrace, id?: string) {
   return direction && id ? legWalls[direction].find((wall) => wall.id === id) : undefined;
 }
+
+// The link ends at representative muscle, not on the large vessel.
+// A gastrocnemius sinus drains toward the popliteal vein. The two named
+// tibial veins have an exchange sample instead of that particular sinus.
+export function legSample(trace: LegTrace | undefined, site: string, walking: boolean) {
+  const selected = legWall(trace, site);
+  if (!selected?.side) return;
+  const left = selected.side === "left",
+    sign = left ? 1 : -1;
+  const tibial = shin.has(site);
+  const lower = tibial || site === "FJ2086" || site === "FJ2170";
+  const anterior = site === "FJ2193" || site === "FJ2183" || site === "FJ2065" || site === "FJ2130";
+  const pump = walking && trace === "return" && !tibial;
+  return {
+    left,
+    kind: pump ? ("calf-section" as const) : ("fibres" as const),
+    point:
+      pump || (lower && !anterior)
+        ? [sign * 92, 342, -75]
+        : lower
+          ? [sign * 99, 292, 26]
+          : [sign * 104, 681, 34],
+  };
+}
+export function calfMoment(t: number, left: boolean) {
+  // The walking example repeats the same stride half a cycle apart.
+  return left ? (t + 0.5) % 1 : t;
+}

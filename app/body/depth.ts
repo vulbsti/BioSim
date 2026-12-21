@@ -1223,7 +1223,9 @@ export function studyFor(
           ? ["content", "saturation", "bound", "dissolved"]
           : ["uptake", "clearance", "ventilation"],
     back: muscle
-      ? "Back to muscles"
+      ? parent === "leg"
+        ? "Back to leg vessel"
+        : "Back to muscles"
       : parent.startsWith("lung-outlet")
         ? "Back to the split"
         : parent.startsWith("lung-loop")

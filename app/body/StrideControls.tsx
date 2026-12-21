@@ -28,12 +28,14 @@ export function walkRead(el: HTMLDivElement | null, pace: Pace, t: number, activ
   }
 }
 export function WalkControl({
+  left = false,
   active,
   control,
   playing,
   toggle,
   seek,
 }: {
+  left?: boolean;
   active: boolean;
   control: RefObject<HTMLDivElement | null>;
   playing: boolean;
@@ -49,7 +51,7 @@ export function WalkControl({
       >
         {active && playing ? <Pause /> : <Play />}
       </button>
-      <span>Right leg</span>
+      <span>{left ? "Left leg" : "Right leg"}</span>
       <input
         disabled={!active}
         aria-label="Scrub one stride"
