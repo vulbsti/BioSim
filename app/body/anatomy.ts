@@ -250,7 +250,7 @@ mainSupply=coronaryPath;
    // Consistent display width even at low flow. This only makes
    // the named atlas walls legible at the scale of the body.
    float width=workload>0.?smoothstep(.7,2.9,traffic.z):1.;
-   if(transit.x==1. && transit.w>0. && traffic.y>.04) {
+   if(transit.x==1. && abs(transit.w)>0. && traffic.y>.04) {
      // Magnify the chosen wall for the body view without moving its centerline.
      p+=normal*(2.7+1.1*(1.-smoothstep(514.,875.,p.y)));
    } else p+=normal*(.51+.82*(1.-smoothstep(742.,1220.,p.y)))*width;
@@ -547,15 +547,18 @@ if(context<0.){
   vec3 light=mix(vec3(.23,.78,1.),vec3(1.,.52,.26),circulation.y);
   vec3 c=blood*(.65+.62*d)+light*((.18+.8*wave+.5*line)*amount+.12*edge)+.23*glint;
   if(transit.x<1.5){
-   if(transit.w>0.){
+   if(abs(transit.w)>0.){
      if(onPath<.04)discard;
-     float through=smoothstep(.25,.90,onPath);
+     float chosen=smoothstep(1.15,2.16,onPath);
+     float through=smoothstep(.25,.90,onPath-2.*chosen);
      vec3 hot=circulation.y>.5 ? vec3(1.,.31,.084):vec3(.037,.638,.991);
      vec3 flash=circulation.y>.5 ? vec3(1.,.837,.323):vec3(.527,.99,1.);
      float ridge=pow(wave,1.45);
      vec3 tone=hot*(.52+.53*d+.16*edge)+.16*glint;
      tone=mix(tone,flash,through*(.58*ridge+.32*line))+.13*light*amount;
-     gl_FragColor=vec4(tone,.89+.11*wave);
+     float emphasis=transit.w<0. ? mix(.22,1.,chosen) : 1.;
+     tone+=flash*chosen*(.13+.16*edge);
+     gl_FragColor=vec4(tone,(.89+.11*wave)*emphasis);
      return;
    }
    float gain=workload>0.?1.:0.;

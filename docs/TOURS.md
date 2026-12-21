@@ -443,6 +443,8 @@ Oxygen uptake is the change in cumulative net lung transfer per minute over the 
 
 ## Muscle and movement
 
+[Behind the right knee](http://localhost:3016/body/?case=run&dose=60&t=48&still=1&phase=.15&angle=surface&pose=.29,.016,.957,0,0,0&leg=supply&legWall=FJ2170). Try **To heart** and watch the popliteal vein replace the artery behind the same knee. Select a different bright wall by tapping it or using the vessel list. **Clear** shows the route again. **Done** restores the full body.
+
 [Heart to both legs](http://localhost:3016/body/?case=run&dose=60&t=48&still=1&phase=.15&angle=surface&pose=.29,.016,.957,0,0,0&leg=supply) · [Both legs to heart](http://localhost:3016/body/?case=run&dose=60&t=48&still=1&phase=.15&angle=surface&pose=.29,.016,.957,0,0,0&leg=return). Choose **To legs** to follow the orange arteries. Switch to **To heart** for the blue veins. The larger wall width is a display aid. Press the active direction again to see the working muscles. Tap **Resume motion** to see the vessels follow the stride.
 
 [Hold the walking body](http://localhost:3016/body/?case=run&dose=60&t=48&still=1&angle=surface&full=1&windows=off&pose=0,0,1,0,0,0). Select the forehead, then the long muscle on the front of the right thigh. The step stays still while the surrounding anatomy fades. Rotate to look from behind or press **Clear** to return to the full figure.

@@ -13079,6 +13079,61 @@ try {
     await p.locator("canvas[data-leg-trace]").waitFor({ state: "detached" });
     await shot();
   }
+  {
+    await p.goto(
+      url + "?case=run&dose=60&t=48&still=1&angle=surface&full=1&windows=off&pose=0,0,1,0,0,0&leg=supply",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-leg-trace]"),
+      list = p.getByLabel("Inspect a leg vessel");
+    await cv.waitFor();
+    const site = async (id: string) => {
+      await p.locator('canvas[data-leg-wall="' + id + '"][data-stride="0.08"]').waitFor();
+      assert.equal(await list.inputValue(), id);
+      assert.equal(await cv.getAttribute("data-camera"), camera);
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    };
+    const camera = await cv.getAttribute("data-camera");
+    const hit = async (dx: number, dy: number) => {
+      const c = (await cv.boundingBox())!,
+        x = c.x + c.width / 2 + c.height * dx,
+        y = c.y + c.height * dy;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+    };
+    assert.equal(await list.locator("option").count(), 17);
+    await hit(-0.031, 0.6);
+    await site("FJ2143");
+    assert.match(await p.locator(".legExplanation").innerText(), /thigh/);
+    await click("To heart");
+    await site("FJ2144");
+    assert.equal(await list.locator("option").count(), 15);
+    await hit(-0.05, 0.72);
+    await site("FJ2171");
+    assert.match(await p.locator(".legExplanation").innerText(), /knee/);
+    await hit(0.002, 0.4);
+    await site("FJ3659");
+    await list.selectOption("FJ2118");
+    await site("FJ2118");
+    await click("To legs");
+    await site("FJ2087");
+    const area = (await p.locator(".legExplanation").boundingBox())!;
+    const controls = (await p.locator(".legChoice").boundingBox())!;
+    assert.ok(area.y + area.height < controls.y, "Small-screen labels must leave both directions available");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(link).searchParams.get("legWall"), "FJ2087");
+    await p.goto(link);
+    await ready();
+    await site("FJ2087");
+    await click("Resume motion");
+    await p.waitForTimeout(320);
+    await site("FJ2087");
+    await p.locator(".legInspection").getByRole("button", { name: "Clear" }).click();
+    await p.locator('canvas[data-stride]:not([data-stride="0.08"]):not([data-leg-wall])').waitFor();
+    await p.locator(".legInspection").getByRole("button", { name: "Done" }).click();
+    await cv.waitFor({ state: "detached" });
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

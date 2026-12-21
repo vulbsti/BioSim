@@ -510,6 +510,12 @@ The four traces follow surface electromyography envelopes for vastus lateralis, 
 
 The skeleton uses reference hip, knee and ankle flexion curves with foot roll and ground contact constraints. During stance the contact point follows a moving belt. The knee and hip are solved to reach the foot with fixed segment lengths. Arm swing, trunk motion, the kneecap, toe bending, muscle shape and shading are illustrative. The accent under the foot follows aggregate vertical loading. It cannot locate pressure within a foot. The atlas gives one anatomy, distinct from the recorded group.
 
+### Supply and return in both legs
+
+**To legs** follows the [arteries](https://pmc.ncbi.nlm.nih.gov/articles/PMC5381852/) from the aorta through the pelvis, thigh and knee to the anterior and posterior tibial arteries. **To heart** follows [deep venous return](https://www.ncbi.nlm.nih.gov/books/NBK27355/) from the lower legs through the [popliteal veins](https://www.ncbi.nlm.nih.gov/sites/books/NBK541078/) and up the thighs. Follow the iliac veins to the inferior vena cava. A colored wall is an enlarged atlas surface. Choose a highlighted part to hold the step. Change direction at a paired leg vessel to see its counterpart on the same side.
+
+[Route selection](../app/body/legTrace.ts) walks the vessel graph toward the roots through atlas source and contact segments. Small junction surfaces of the same named wall stay visible. Only the selected route carries the moving light. We display one route per named lower-leg vein even where the anatomy commonly has paired vessels around an artery. We omit the intervening microcirculation at this scale. The muscle reading covers the whole skeletal muscle bed. Neither local blood speed nor the contribution of a single muscle follows from that reading.
+
 ## Calf venous return
 
 In Walk, **Veins** follows the return path from the right calf. The small branches and single sinus inside the lateral gastrocnemius are illustrative. They drain into the atlas [popliteal vein behind the knee](https://pmc.ncbi.nlm.nih.gov/articles/PMC3036282/). Follow the femoral vein into the external and common iliac veins, then the inferior vena cava up to the right atrium. The label Chest includes the abdominal segment of that last route. Moving light indicates direction along this pathway. One band has no assigned transit time, blood volume or speed.

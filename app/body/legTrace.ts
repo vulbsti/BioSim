@@ -21,3 +21,87 @@ export function legSegments(graph: VesselGraph, valid: Uint8Array) {
   }
   return route;
 }
+
+type Wall = { id: string; name: string; note: string; side: "left" | "right" | ""; other?: string };
+export const legWalls: Record<LegTrace, Wall[]> = { supply: [], return: [] };
+function trunk(direction: LegTrace, id: string, name: string, note: string) {
+  legWalls[direction].push({ id, name, note, side: "" });
+}
+trunk("supply", "FJ3413", "Ascending aorta", "Blood leaves the left ventricle here with each beat.");
+trunk("supply", "FJ3411", "Aortic arch", "The aorta curves over the heart. Follow the bend into the chest.");
+trunk(
+  "supply",
+  "FJ1931",
+  "Descending thoracic aorta",
+  "This part of the aorta runs down the chest toward the diaphragm.",
+);
+trunk(
+  "supply",
+  "FJ1932",
+  "Abdominal aorta",
+  "Here the aorta divides. Each branch serves one side of the pelvis and leg.",
+);
+trunk(
+  "return",
+  "FJ3441",
+  "Inferior vena cava · upper",
+  "Blood from below the diaphragm enters the right atrium here.",
+);
+trunk(
+  "return",
+  "FJ3659",
+  "Inferior vena cava · lower",
+  "The two common iliac veins merge here, returning blood toward the heart.",
+);
+function pair(name: string, arteries: [string, string], veins: [string, string], out: string, back: string) {
+  for (const [i, side] of (["right", "left"] as const).entries()) {
+    const label = (i ? "Left " : "Right ") + name;
+    legWalls.supply.push({ id: arteries[i], name: label + " artery", note: out, side, other: veins[i] });
+    legWalls.return.push({ id: veins[i], name: label + " vein", note: back, side, other: arteries[i] });
+  }
+}
+pair(
+  "common iliac",
+  ["FJ3565", "FJ3464"],
+  ["FJ3566", "FJ3465"],
+  "This branch of the aorta carries blood toward the pelvis and leg.",
+  "Pelvic blood joins blood from the leg before the two sides meet.",
+);
+pair(
+  "external iliac",
+  ["FJ3567", "FJ3466"],
+  ["FJ3568", "FJ3484"],
+  "This artery continues into the thigh as the femoral artery.",
+  "The femoral vein continues here after it leaves the thigh.",
+);
+pair(
+  "femoral",
+  ["FJ2143", "FJ2074"],
+  ["FJ2144", "FJ2102"],
+  "Branches supply the thigh. The main artery continues behind the knee.",
+  "This deep vein carries blood up the thigh into the pelvis.",
+);
+pair(
+  "popliteal",
+  ["FJ2170", "FJ2086"],
+  ["FJ2171", "FJ2117"],
+  "Behind the knee, this artery branches to supply the lower leg.",
+  "Lower-leg veins feed this vein behind the knee. It continues up the thigh.",
+);
+pair(
+  "anterior tibial",
+  ["FJ2130", "FJ2065"],
+  ["FJ2193", "FJ2183"],
+  "Blood travels down the front of the lower leg toward the top of the foot.",
+  "Blood from the front of the lower leg travels toward the knee.",
+);
+pair(
+  "posterior tibial",
+  ["FJ2172", "FJ2087"],
+  ["FJ2173", "FJ2118"],
+  "Blood reaches the back of the lower leg and the sole of the foot.",
+  "Blood from the sole and deep calf travels toward the knee.",
+);
+export function legWall(direction?: LegTrace, id?: string) {
+  return direction && id ? legWalls[direction].find((wall) => wall.id === id) : undefined;
+}
