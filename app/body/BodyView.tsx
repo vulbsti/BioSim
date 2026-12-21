@@ -285,6 +285,8 @@ import {
   Plus,
   Crosshair,
   Footprints,
+  Play,
+  Pause,
   Rotate3D,
   Maximize2,
   Eye,
@@ -502,7 +504,7 @@ export function BodyView(props: Props) {
   const sectionLayout = useStageLayout();
   const resumePhase = (kind: StudyKind, fallback: number) =>
     props.depth?.kind === kind ? (mark?.moment ?? fallback) : fallback;
-  const returnToStep = useRef("");
+  const returnToPart = useRef("");
   const savedClose = useRef(mark?.zone === "close");
   const [available, setAvailable] = useState<Set<Piece>>(new Set()),
     [parts, setParts] = useState<Detail[]>([]),
@@ -609,7 +611,6 @@ export function BodyView(props: Props) {
         : props.focus
           ? (fades[props.focus] ?? 75)
           : 75;
-  const wallAmount = sectionKind ? (bodySection ? bodyCut : 0) : reveal;
   const openDigestiveWall = (amount: number) => {
     if (sectionKind) {
       setBodyCut(amount);
@@ -621,6 +622,12 @@ export function BodyView(props: Props) {
         props.study(address(sectionKind, parent));
       }
       if (!amount && bodySection) props.study(bodySection.parent);
+      return;
+    }
+    if (bowelPanel && !bowelOpen && amount > 0) {
+      const active = exteriorId(outside?.id ?? "", true);
+      setBowelCut(amount);
+      props.study(active);
       return;
     }
     // Selecting either organ inherits the overview cut. Subsequent edits
@@ -1142,7 +1149,14 @@ export function BodyView(props: Props) {
   }, [props.view, depth, rideTube]);
   // A muscle keeps its part ID across Enter and Back. Close-up belongs
   // to the isolated layer and must never override the body camera.
-  const close = !inspectingMuscle && !!selection && (savedClose.current || closeId === selection.id);
+  // Activity adds a suffix to a surface ID. The selected piece of
+  // intestine, including its optional close-up, has not moved.
+  const sameLoop =
+    props.focus === "gut" &&
+    selection?.key === "gut" &&
+    closeId.replace(/~activity$/, "") === selection.id.replace(/~activity$/, "");
+  const close =
+    !inspectingMuscle && !!selection && (savedClose.current || closeId === selection.id || sameLoop);
   const partPicker = layer || isolated === "bronchi";
   const displayedPart = wallPart === undefined ? selection : (ribs.find((s) => s.id === wallPart) ?? null);
   useEffect(() => props.onPart(displayedPart), [props.onPart, displayedPart]);
@@ -1171,6 +1185,17 @@ export function BodyView(props: Props) {
   // Surface and Cutaway use opposite sides of the same moving sheet.
   // Activity and Connections retain the registered, in-body atlas.
   const showSurface = !!organ && !depth && (lens === "Surface" || onActivity) && surfaces.length > 0;
+  // Enter the working view at the first drag. Both lenses have the same
+  // registered coils and retain the chosen bowel section and camera.
+  const bowelPanel =
+    props.focus === "gut" &&
+    props.stage < 0 &&
+    !depth &&
+    (lens === "Surface" || bowelOpen) &&
+    (props.id === "meal" || props.id === "drink");
+  const smallBowel = bowelPanel && !selection?.id.includes("~large");
+  const wallAmount = sectionKind ? (bodySection ? bodyCut : 0) : bowelPanel && !bowelOpen ? 0 : reveal;
+  const bowelWave = useRef<HTMLInputElement>(null);
   const stomachSurface = organ === "stomach" && !depth && lens === "Surface";
   // Keep the input mounted across the very first opening as well as
   // subsequent picks. A range drag may go out to the wall and back.
@@ -1219,7 +1244,7 @@ export function BodyView(props: Props) {
   const gastricTime = useRef(
     depth?.portionPhase !== undefined
       ? depth.portionPhase * portionSeconds
-      : (gastricPanel || tractOpen || openInPlace || bowelOpen) && mark?.moment !== undefined
+      : (gastricPanel || tractOpen || openInPlace || bowelOpen || bowelPanel) && mark?.moment !== undefined
         ? mark.moment * (onPortion(mark.zone) && canFollowPortion ? portionSeconds : squeezeSeconds)
         : (mark?.waveAt ?? 0) * squeezeSeconds,
   );
@@ -2087,11 +2112,11 @@ export function BodyView(props: Props) {
         ? (props.frame[active] / props.rest[active]).toFixed(2) + "× rest"
         : "";
   useEffect(() => {
-    if (selection && (savedClose.current || returnToStep.current === selection.id)) {
+    if (selection && (savedClose.current || returnToPart.current === selection.id || sameLoop)) {
       savedClose.current = false;
       setClose(selection.id);
     } else setClose("");
-    if (!depth) returnToStep.current = "";
+    if (!depth) returnToPart.current = "";
     setFilter("");
   }, [selection, inside, inspectingMuscle]);
   // Keep cuts, context and chosen viewpoints through cross-organ jumps.
@@ -5290,7 +5315,8 @@ export function BodyView(props: Props) {
           depth?.glandSide ?? "",
           zone,
           zone === "close"
-            ? (stepping ? "stride:" : "") + (selection?.id ?? "")
+            ? (stepping ? "stride:" : "") +
+              (focus === "gut" ? selection?.id.replace(/~activity$/, "") : (selection?.id ?? ""))
             : zone === "skin-near"
               ? skin?.anchor?.toArray().join(",")
               : "",
@@ -5845,6 +5871,10 @@ export function BodyView(props: Props) {
           lastAcross = across.current;
           fieldProgress(pairAcross.current, lastAcross, pairedUptake.replay.label(lastAcross));
         }
+      }
+      if (bowelWave.current) {
+        const t = (lastWave / squeezeSeconds) % 1;
+        fieldProgress(bowelWave.current, t, Math.round(t * 100) + "% of one mixing cycle");
       }
       if (gastricBar.current) {
         if (onPortion(zone)) locatePortion(gastricBar.current, lastWave);
@@ -7304,6 +7334,7 @@ export function BodyView(props: Props) {
         "bodyScene" +
         (showSurface ? " outerInspection" : "") +
         (lungPanel ? " dissection lungWall fittedRows" : "") +
+        (bowelPanel ? " dissection bowelWall" : "") +
         (depth?.kind === "reservoir" ? " bladderRoom" : "") +
         (depth?.kind === "capacity"
           ? " capacityRoom fittedRows"
@@ -7589,11 +7620,11 @@ export function BodyView(props: Props) {
         </div>
       )}
       {state === "ready" &&
-        (tractOpen || openInPlace || bowelOpen || sectionKind) &&
+        (tractOpen || openInPlace || bowelOpen || bowelPanel || sectionKind) &&
         selectedPlace !== "portal" &&
         !samplesHere &&
         !fuel &&
-        (!bowelOpen || !selection?.id.includes("~large")) && (
+        (!(bowelPanel || bowelOpen) || !selection?.id.includes("~large")) && (
           <div
             role="group"
             aria-label={
@@ -7603,7 +7634,11 @@ export function BodyView(props: Props) {
                   ? "Separate kidney reference"
                   : "Digestive wall"
             }
-            className={"mealPeek digestivePeek" + (bowelOpen && showSurface ? " deeperPeek" : "")}
+            className={
+              bowelPanel
+                ? "opening surfaceWall"
+                : "mealPeek digestivePeek" + (bowelOpen && showSurface ? " deeperPeek" : "")
+            }
           >
             <button
               type="button"
@@ -7627,7 +7662,7 @@ export function BodyView(props: Props) {
                       : "Open " + props.preview + " in place"
                   : tractOpen
                     ? "Open stomach and intestine together"
-                    : bowelOpen
+                    : bowelOpen || bowelPanel
                       ? "Open intestine in place"
                       : "Open stomach in place"
               }
@@ -12562,6 +12597,30 @@ export function BodyView(props: Props) {
           }}
         />
       )}
+      {state === "ready" && smallBowel && (
+        <div className="bowelMix">
+          <button
+            type="button"
+            onClick={props.toggleMotion}
+            aria-label={props.moving ? "Pause intestinal mixing" : "Play intestinal mixing"}
+          >
+            {props.moving ? <Pause size={13} /> : <Play size={13} />} Mixing
+          </button>
+          <input
+            ref={bowelWave}
+            aria-label="Scrub intestinal mixing"
+            type="range"
+            min={0}
+            max={100}
+            defaultValue={Math.round(((gastricTime.current / squeezeSeconds) % 1) * 100)}
+            onInput={(e) => {
+              live.current.moving = false;
+              props.freeze();
+              gastricTime.current = Math.min(0.9999, +e.currentTarget.value / 100) * squeezeSeconds;
+            }}
+          />
+        </div>
+      )}
       {state === "ready" && lungPanel && (
         <div className="opening surfaceWall">
           <button aria-label="Close lung wall" aria-pressed={!lungWall} onClick={() => dissectLungs(0)}>
@@ -12797,7 +12856,7 @@ export function BodyView(props: Props) {
                   if (stepping && selection?.key === "muscle") {
                     props.share.pause();
                     stepAt.current = strideAt.current;
-                    if (close) returnToStep.current = selection.id;
+                    if (close) returnToPart.current = selection.id;
                     study(address("stride", view, walkingSignal(selection.id)));
                   } else study(address("stride", view));
                 }}
@@ -12948,6 +13007,8 @@ export function BodyView(props: Props) {
                 ) : undefined
               }
               choose={(next) => {
+                if (bowelPanel && close && selection && next === selection.site?.action?.[1])
+                  returnToPart.current = selection.id;
                 if (organ === "heart" && next.startsWith("aorta~")) {
                   showOrigins("coronary-root");
                   showBulb(false);
@@ -14387,7 +14448,7 @@ export function BodyView(props: Props) {
                                   ? stepAt.current
                                   : onPortion(zone)
                                     ? elapsedPart(gastricTime.current)
-                                    : gastricPanel || tractOpen || openInPlace || bowelOpen
+                                    : gastricPanel || tractOpen || openInPlace || bowelOpen || bowelPanel
                                       ? (gastricTime.current / squeezeSeconds) % 1
                                       : delivery || pairedDelivery
                                         ? deliveryAt.current
@@ -14437,6 +14498,7 @@ export function BodyView(props: Props) {
                   tractOpen ||
                   openInPlace ||
                   bowelOpen ||
+                  bowelPanel ||
                   depth?.kind === "fibres"
                 )
                   props.freeze();

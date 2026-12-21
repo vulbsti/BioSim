@@ -11359,6 +11359,52 @@ try {
   }
   await inspectWorkingStructures(p, click, ready, heading);
   await followThroughTissues(p, click, ready, heading);
+  await inspectSharedControls(p, click, ready, heading);
+  // Simulate a proxy returning HTML instead of the compressed brain.
+  await p.route("**/models/surfaces/brain.bin.gz", (route) =>
+    route.fulfill({ status: 200, body: "<html/>" }),
+  );
+  await p.goto(new URL("?case=run&organ=brain", url).href);
+  await p.locator(".bodyScene[data-state=ready]").waitFor();
+  await heading("Brain");
+  assert.deepEqual(await p.locator(".lenses button").allTextContents(), [
+    "Surface",
+    "Activity",
+    "Touch",
+    "Balance",
+    "Hearing",
+    "Pupils",
+  ]);
+  await click("Activity");
+  await p.locator('canvas[data-lens="Activity"]').waitFor();
+  await click("Touch");
+  await p.locator("canvas[data-tissue=touch]").waitFor();
+  await p.getByLabel("Touch signal", { exact: true }).fill("96");
+  await p.locator("canvas[data-touch=right]").waitFor();
+  assert.deepEqual(errors, []);
+  console.log(
+    "Body scenarios, surface modes, interiors, asset fallback, all regions, flow, heart handoff, valves, time, and responsive layout passed.",
+  );
+} finally {
+  await browser.close();
+}
+const fallback = await chromium.launch({ args: ["--disable-webgl"] });
+try {
+  const p = await fallback.newPage();
+  await p.goto(url);
+  await p.locator(".listOnly").getByText("Brain").click();
+  await p.getByText("Brain flow", { exact: true }).first().waitFor();
+  console.log("Organ readings available without WebGL.");
+} finally {
+  await fallback.close();
+}
+
+async function inspectSharedControls(
+  p: import("@playwright/test").Page,
+  click: (name: string) => Promise<void>,
+  ready: () => Promise<unknown>,
+  heading: (name: string) => Promise<void>,
+) {
   {
     await p.goto(
       url +
@@ -13832,43 +13878,76 @@ try {
     assert.equal(await wall.inputValue(), "0");
     assert.equal(await breath.inputValue(), "38");
   }
-  // Simulate a proxy returning HTML instead of the compressed brain.
-  await p.route("**/models/surfaces/brain.bin.gz", (route) =>
-    route.fulfill({ status: 200, body: "<html/>" }),
-  );
-  await p.goto(new URL("?case=run&organ=brain", url).href);
-  await p.locator(".bodyScene[data-state=ready]").waitFor();
-  await heading("Brain");
-  assert.deepEqual(await p.locator(".lenses button").allTextContents(), [
-    "Surface",
-    "Activity",
-    "Touch",
-    "Balance",
-    "Hearing",
-    "Pupils",
-  ]);
-  await click("Activity");
-  await p.locator('canvas[data-lens="Activity"]').waitFor();
-  await click("Touch");
-  await p.locator("canvas[data-tissue=touch]").waitFor();
-  await p.getByLabel("Touch signal", { exact: true }).fill("96");
-  await p.locator("canvas[data-touch=right]").waitFor();
-  assert.deepEqual(errors, []);
-  console.log(
-    "Body scenarios, surface modes, interiors, asset fallback, all regions, flow, heart handoff, valves, time, and responsive layout passed.",
-  );
-} finally {
-  await browser.close();
-}
-const fallback = await chromium.launch({ args: ["--disable-webgl"] });
-try {
-  const p = await fallback.newPage();
-  await p.goto(url);
-  await p.locator(".listOnly").getByText("Brain").click();
-  await p.getByText("Brain flow", { exact: true }).first().waitFor();
-  console.log("Organ readings available without WebGL.");
-} finally {
-  await fallback.close();
+  {
+    await p.goto(
+      url + "?case=meal&food=mixed&dose=75&t=48&organ=gut&still=1&phase=.43&angle=surface&pose=0,0,1,0,0,0",
+    );
+    await ready();
+    const bar = p.getByLabel("Open intestine in place"),
+      mix = p.getByLabel("Scrub intestinal mixing"),
+      sect = p.getByLabel("Bowel sections"),
+      cv = p.locator(".bodyScene canvas");
+    await sect.waitFor();
+    await p.waitForTimeout(420);
+    const camera = () => cv.getAttribute("data-camera");
+    const first = await camera(),
+      box = await cv.boundingBox();
+    assert.equal(await bar.inputValue(), "0");
+    assert.equal(await mix.inputValue(), "43");
+    await sect.selectOption({ label: "Jejunum" });
+    await p.waitForTimeout(360);
+    assert.equal(await camera(), first);
+    assert.deepEqual(await cv.boundingBox(), box);
+    await click("Close-up");
+    await p.waitForTimeout(640);
+    const near = await camera(),
+      wall = await cv.screenshot();
+    assert.notEqual(near, first);
+    const b = (await bar.boundingBox())!,
+      y = b.y + b.height * 0.5;
+    await p.mouse.move(b.x + 8, y);
+    await p.mouse.down();
+    await p.mouse.move(b.x + 0.8 * b.width, y, { steps: 9 });
+    await p.mouse.up();
+    await p.waitForTimeout(430);
+    assert.ok(Number(await bar.inputValue()) > 77);
+    assert.equal(await sect.inputValue(), "surface~jejunum~activity");
+    assert.equal(await camera(), near);
+    await bar.fill("93");
+    await p.waitForTimeout(330);
+    const pool = await cv.screenshot();
+    assert.ok(!pool.equals(wall));
+    await mix.fill("77");
+    await p.waitForTimeout(360);
+    assert.ok(!pool.equals(await cv.screenshot()));
+    await mix.fill("43");
+    await p.waitForTimeout(360);
+    assert.ok(pool.equals(await cv.screenshot()));
+    await click("See uptake");
+    await p.locator("canvas[data-target=uptake][data-tissue=passage]").waitFor();
+    await click("Back to intestine");
+    await sect.waitFor();
+    await p.waitForTimeout(610);
+    assert.equal(await camera(), near);
+    assert.equal(await bar.inputValue(), "93");
+    assert.equal(await mix.inputValue(), "43");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await click("Back to position");
+    await p.waitForTimeout(650);
+    assert.equal(await camera(), first);
+    await click("Show outer wall");
+    await mix.fill("71");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await sect.waitFor();
+    assert.equal(await mix.inputValue(), "71");
+    assert.equal(await bar.inputValue(), "0");
+    await sect.selectOption({ label: "Large intestine" });
+    assert.equal(await bar.count(), 0);
+    assert.equal(await mix.count(), 0);
+  }
 }
 
 async function followThroughTissues(
@@ -17210,11 +17289,11 @@ async function inspectWorkingStructures(
       cv = p.locator(".bodyScene canvas[data-camera]"),
       time = p.getByLabel("Experiment time");
     const seeInside = async () => {
-      await p.locator(".entryViews button").first().waitFor();
+      await p.locator(".entryViews > button").first().waitFor();
       assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), p.viewportSize()!.width);
       // Check the actual label and chevron. An absolutely positioned menu
       // can obscure them while the thumbnail still passes a visibility check.
-      const hits = await p.locator(".entryViews button").evaluateAll((buttons) =>
+      const hits = await p.locator(".entryViews > button").evaluateAll((buttons) =>
         buttons.map((btn) => {
           const r = btn.getBoundingClientRect();
           return (
@@ -18313,7 +18392,7 @@ async function inspectWorkingStructures(
     const body = p.locator(".bodyScene canvas");
     const fits = async () => {
       await p.locator(".bodyScene[data-state=ready]").waitFor();
-      const hits = await p.locator(".entryViews button,.quick button").evaluateAll((btns) =>
+      const hits = await p.locator(".entryViews > button,.quick button").evaluateAll((btns) =>
         btns.flatMap((btn) => {
           const r = btn.getBoundingClientRect();
           const fits =
