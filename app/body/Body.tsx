@@ -1,4 +1,4 @@
-import { useStageLayout } from "./WatchTogether";
+import { useStageLayout, liveSections, sectionInfo, type LiveSection } from "./WatchTogether";
 import { SlidersHorizontal } from "lucide-react";
 import { bloodInspection } from "./mealBlood";
 import { organNow } from "./organNow";
@@ -491,6 +491,7 @@ export default function Body() {
   const [experiment, restart] = useState(0);
   const [part, setPart] = useState<Detail | null>(null);
   const [preview, previewAt] = useState(initialStage < 0 && !!initialFocus && params.get("scope") === "body");
+  const [pin, pinSection] = useState(() => params.get("sampleAt") ?? "");
   const [entered, rememberEntry] = useState<Region | null>(null);
   const localBrowser = useRef<BrowseHere>(null);
   const enterInside = useRef<InsideView>(null);
@@ -536,6 +537,7 @@ export default function Body() {
     if (currentTag) setPathTag(currentTag);
   }
   function inspect(r: Region, locating = false) {
+    pinSection("");
     setPathTag(null);
     if (preview && focus === r && !locating) {
       choose(null);
@@ -697,6 +699,7 @@ export default function Body() {
     return () => clearTimeout(t);
   }, [play, pending, i, focus, view, id]);
   function choose(r: Region | null) {
+    pinSection("");
     setPathTag(null);
     previewAt(false);
     rememberEntry(null);
@@ -839,6 +842,14 @@ export default function Body() {
   // close-up gives the space to its section and exposes a Body return.
   const watchHome =
     showHome && layout !== "small" && !maximized && !step && !position && !watch && (!focus || preview);
+  const onOverview =
+    (maximized || watchHome) && windows && layout !== "small" && !step && !view && preview && focus && !watch;
+  const selectedSection =
+    onOverview && pin && data
+      ? liveSections(id, tracing(data.frames[i], wholeMetric)).find(
+          (s) => s.region === focus && s.key === pin,
+        )
+      : undefined;
   const query =
     "case=" +
     id +
@@ -859,6 +870,7 @@ export default function Body() {
     (focus ? "&organ=" + focus : "") +
     (preview ? "&scope=body" : "") +
     (watchHome ? "&live=1" : "") +
+    (selectedSection ? "&sampleAt=" + selectedSection.key : "") +
     branch.query +
     replay.query +
     passage.query +
@@ -2222,8 +2234,9 @@ export default function Body() {
   const pickingOnBody = !focus || preview;
   const linked = !focus && (id !== "heat" || waterOverview);
   const labels = usual ? ["Usual sensitivity", "Half sensitivity"] : comparison(data);
-  const k =
-      delivery && metric === wholeMetric
+  const k = selectedSection
+      ? selectedSection.metric
+      : delivery && metric === wholeMetric
         ? keys[0]
         : metric &&
             ((recordShown && metric === "glucose") ||
@@ -2456,6 +2469,7 @@ export default function Body() {
     if (!entered || !focus) return returnToBodyOnOverview();
     if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
     inspect(entered, true);
+    pinSection(pin);
   }
   const siteAction = direct
     ? {
@@ -3815,9 +3829,17 @@ export default function Body() {
                 ? toggleComposition
                 : () => compare(trial !== null ? null : id === "heat" ? "runoff" : dose)
           }
-          visitWindow={({ region, kind }, sample) => {
+          selectedSection={selectedSection}
+          inspectWindow={(section: LiveSection) => {
+            const isNew = selectedSection?.key !== section.key;
+            inspect(section.region, isNew);
+            pinSection(isNew ? section.key : "");
+          }}
+          visitWindow={({ region, kind, key }, sample) => {
             pauseClocks();
             choose(region);
+            pinSection(key);
+            if (key === "evaporation") pick("cooling");
             enteredPatch.current = "";
             rememberEntry(region);
             if (kind === "villus" && sample && inTransit(data.frames[i], sample.material)) {
@@ -4007,7 +4029,11 @@ export default function Body() {
           returnOrbit={returnOrbit}
           breathDot={breathDot}
           selectionInfo={
-            inspecting || depth ? { title, note: atOrgan?.note ?? note, scope: readingScope } : undefined
+            selectedSection
+              ? sectionInfo(selectedSection)
+              : inspecting || depth
+                ? { title, note: atOrgan?.note ?? note, scope: readingScope }
+                : undefined
           }
           knee={leg && !involuntary ? knee : undefined}
           sound={hearing ? sound : undefined}

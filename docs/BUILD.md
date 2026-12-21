@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 21 December 2026
 
-**Current work.** [Open BioSim](http://localhost:3016/body/) · [PR 449](https://github.com/vulbsti/BioSim/pull/449). Two live sections show what the body is doing. Select a circle, then use its name to enter. Switch experiments along the top or choose **All controls** for readings, layers and inputs.
+**Current work.** [Watch a cooling surface](http://localhost:3016/body/?case=heat&dose=38&t=48&live=1&still=1&organ=skin&scope=body&sampleAt=evaporation) · [PR 450](https://github.com/vulbsti/BioSim/pull/450). Compare the skin surface with the sweat gland in place. **About** explains the selected process and its measurement. Change the assumed evaporation fraction there and compare at the same time.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Give each functional site its own selection and explanation. Start with two close-ups that share the skin. A visitor should be able to distinguish release from evaporation, then change the environment and see the difference.
+**Next visible work.** Open a cross-section directly through the brain while keeping the surface, camera and interior anatomy registered. Connect the exposed fluid spaces to a local moving example. Distinguish modeled whole-brain readings from illustrative activity.
 
 **Verification so far.** The full Body, Pulse and oxygen browser walkthroughs passed through PR 423, including the fallback without WebGL and the oxygen journey at 1366 and 390 pixels. At PR 447 all 394 Body checks passed. Pulse passed 15 checks at PR 442 and its browser walkthrough at PR 423. The anatomy and physiology suites passed 40 and 18 checks at PR 421. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 21 December · Two processes in the same organ · [PR 450](https://github.com/vulbsti/BioSim/pull/450)
+
+- A selected close-up now names its own process, explains the reading scale and keeps its identity on a round trip. Test both Heat circles. The coiled gland shows the rate of secretion. The wet surface shows cooling power. Switch without first clearing the organ or moving the camera.
+- **About** can now change the same condition as the overview. The Heat example at minute 12, 38 °C, changed from 175 W to 61 W at the lower assumed evaporation fraction. Changing back restored the original reading. Tested both viewport sizes, one active circle, entering the pore, a saved selection and a return to the original condition.
+- See [sweat production and cooling](PHYSIOLOGY_MODEL.md#sweat-production-and-cooling), [air sacs](https://www.nhlbi.nih.gov/health/lungs/respiratory-system), [digestion](https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works) and [urine storage](https://www.niddk.nih.gov/health-information/urologic-diseases/urinary-tract-how-it-works). A close-up is an example, while each number describes a larger part of the model.
 
 ### 21 December · Start inside a running example · [PR 449](https://github.com/vulbsti/BioSim/pull/449)
 

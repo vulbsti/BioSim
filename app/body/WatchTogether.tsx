@@ -116,6 +116,49 @@ export function liveSections(id: Case, portion: Portion, follow = false) {
 }
 export type LiveSection = ReturnType<typeof liveSections>[number];
 
+// A magnified section and the reading beside it have different scales.
+// Keep the part a visitor picked even when two sections share an organ.
+export function sectionInfo(s: LiveSection) {
+  const text = {
+    air: [
+      "This air sac expands with a breath. Oxygen crosses the thin wall into passing blood. Carbon dioxide travels back into the air sac.",
+      "Total uptake by both lungs",
+    ],
+    use: [
+      "The red cells carry oxygen into the capillary. Watch oxygen reach the working fibres, where it helps release energy from fuel.",
+      "Total oxygen use by muscle",
+    ],
+    mix: [
+      "The wall squeezes the meal back through the liquid. When the outlet opens, some of the mixture can enter the small intestine.",
+      "Amount left in the whole stomach",
+    ],
+    absorb: [
+      s.metric === "fatUptake"
+        ? "This projection of the intestinal lining takes up digested fat. Follow a package of fat into the central lymph vessel."
+        : "This projection of the intestinal lining is a villus. Nutrients cross the cells on its surface and enter small blood vessels.",
+      "Total uptake in the small intestine",
+    ],
+    filter: [
+      "A filter passes water and small solutes into this tubule. Much of that water goes back to the blood. The remainder contributes to urine.",
+      "Urine production by both kidneys",
+    ],
+    filling: [
+      "Both ureters deliver urine in pulses. Watch the wall stretch as urine accumulates between visits to the bathroom.",
+      "Total volume in the bladder",
+    ],
+    gland: [
+      "The coiled gland makes sweat. The duct carries it up to a pore. Choose Skin surface to see how much of that sweat can cool the body.",
+      "Sweat production across the body",
+    ],
+    evaporation: [
+      "Sweat spreads from the pore into a film. Evaporation draws heat from the skin. Water that runs off leaves less available to evaporate.",
+      "Cooling across the body",
+    ],
+  } as const;
+  const [note, scope] = text[s.key];
+  return { title: s.name, note, scope };
+}
+
 export function useStageLayout() {
   const wide = "(min-width:1120px) and (min-height:600px)";
   const compact = "(min-width:320px) and (max-width:1119px) and (min-height:560px)";
@@ -193,14 +236,16 @@ export function CompareSections({
   choice,
   pending,
   change,
+  within = false,
 }: {
+  within?: boolean;
   choice: Condition;
   pending: boolean;
   change: () => void;
 }) {
   return (
     <div
-      className="pairCondition"
+      className={within ? "sampleCondition" : "pairCondition"}
       role="group"
       aria-label={"Compare · " + choice.what}
       aria-busy={pending}
@@ -235,6 +280,7 @@ export function LiveSections({
   inspect,
   enter,
   selected,
+  pinned,
   before,
   motion,
 }: {
@@ -242,7 +288,8 @@ export function LiveSections({
   before?: Frame;
   pair: readonly LiveSection[];
   frame: Frame;
-  inspect: (region: Region) => void;
+  inspect: (s: LiveSection) => void;
+  pinned?: LiveSection;
   enter: (section: LiveSection) => void;
   selected: Region | null;
 }) {
@@ -251,7 +298,7 @@ export function LiveSections({
       {pair.map((section) => {
         const { key, region, name, action } = section;
         const metric: Metric = section.metric;
-        const active = selected === region;
+        const active = pinned ? pinned.key === key : selected === region;
         return (
           <div
             key={key}
@@ -265,7 +312,7 @@ export function LiveSections({
               title={"Select " + name + " in the body"}
               aria-pressed={active}
               aria-label={"Select in place · " + name}
-              onClick={() => inspect(region)}
+              onClick={() => inspect(section)}
             />
             <div className="fieldCaption">
               <button type="button" onClick={() => enter(section)} aria-label={"Enter · " + name}>
