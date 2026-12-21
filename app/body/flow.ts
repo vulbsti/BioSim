@@ -134,8 +134,40 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
     route: FlowRegion | undefined,
     signal = 0,
     leg = 0,
+    pickedWall = "",
     count = 0;
   return {
+    // Project the actual route through the stride rig. A long segment can
+    // cross a joint, so bend short spans instead of just its endpoints.
+    pickLeg(ray: T.Ray, tolerance: number, pose?: (p: T.Vector3, key: "veins" | "vessels") => void) {
+      if (clock.x !== 1 || !leg) return;
+      const start = new T.Vector3(),
+        end = new T.Vector3(),
+        along = new T.Vector3();
+      const key = leg === 1 ? "vessels" : "veins";
+      let best = tolerance,
+        hit = "";
+      for (const id of parts)
+        for (const { segment, from, dir, span } of paths.get(id) ?? []) {
+          if (calf[segment] !== leg || !levels[segment]) continue;
+          const n = pose ? Math.ceil(span / 18) : 1;
+          start.copy(from);
+          pose?.(start, key);
+          for (let i = 1; i <= n; i++) {
+            end.copy(from).addScaledVector(dir, (span * i) / n);
+            pose?.(end, key);
+            const radius = graph.segments[segment].radiusMm + 2.7;
+            const distance = Math.sqrt(ray.distanceSqToSegment(start, end, along));
+            const gap = (distance - radius) / Math.max(1, along.distanceTo(ray.origin));
+            if (gap < best) {
+              best = gap;
+              hit = id;
+            }
+            start.copy(end);
+          }
+        }
+      return hit || undefined;
+    },
     // At body scale a visible artery may be narrower than a fingertip.
     // Only use this fallback after testing exact hits on flowing walls.
     near(ray: T.Ray, tolerance: number) {
@@ -168,10 +200,12 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
       metric?: Metric,
       cursor = -1,
       trace?: LegTrace,
+      chosen = "",
     ) {
       signalTime.value = mode === 3 ? cursor : -1;
       clock.x = mode;
       const direction = mode === 1 && trace ? (trace === "supply" ? 1 : 2) : 0;
+      const selected = direction ? chosen : "";
       if (fibre) fibre.value = direction;
       if (!mode) return 0;
       const insulin = mode === 3;
@@ -185,7 +219,14 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
         const levels = f.mealBlood[metric === "proteinCirculating" ? "aminoAcids" : "glucose"];
         foodBlood.set(levels.liver, levels.returning, levels.lungs, levels.arterial);
       }
-      if (previous !== f || route !== key || signal !== mode || direction !== leg) {
+      if (
+        previous !== f ||
+        route !== key ||
+        signal !== mode ||
+        direction !== leg ||
+        selected !== pickedWall
+      ) {
+        pickedWall = selected;
         leg = direction;
         signal = mode;
         network.setFlows(f.beds);
@@ -214,6 +255,11 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
               : insulin
                 ? sections[i]
                 : +parts.has(graph.segments[i].part);
+        // Keep the signed distance and flow cadence of each wall during
+        // inspection. The extra bit of emphasis marks just the chosen wall.
+        if (selected)
+          for (let i = 0; i < valid.length; i++)
+            if (onPath[i] && graph.segments[i].part === selected) onPath[i] += 2;
         for (const { part, traffic } of walls) {
           for (let i = 0; i < part.length; i++) {
             const segment = part[i];
@@ -229,7 +275,16 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
       const step = dt * Math.sqrt(Math.max(0, f.output) / 5);
       clock.y = (clock.y + step * (0.46 + 1.75 * pulse)) % 1;
       clock.z = (clock.z + step * 0.68) % 1;
-      clock.w = mode === 1 ? leg : food ? +(metric === "proteinCirculating") : key === "all" ? 0 : 1;
+      clock.w =
+        mode === 1
+          ? selected
+            ? -leg
+            : leg
+          : food
+            ? +(metric === "proteinCirculating")
+            : key === "all"
+              ? 0
+              : 1;
       return count;
     },
   };

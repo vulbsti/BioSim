@@ -1353,7 +1353,7 @@
     color: #daebf4;
     white-space: nowrap;
     --hue: #ffa575;
-    &:last-child {
+    &:last-of-type {
       --hue: #79d8ff;
     }
     & svg {
@@ -1390,5 +1390,93 @@
     left: 0;
     right: auto;
     top: calc(71% - 108px);
+  }
+}
+
+.bodyScene .mealSwitch.legInspection {
+  max-width: 100%;
+  & select {
+    min-width: 0;
+    max-width: min(232px, 100%);
+    border: none;
+    outline-offset: 2px;
+    background: #152833;
+    color: #d5f7fb;
+    font: inherit;
+    font-size: 13px;
+    border-radius: 20px;
+    padding: 7px 10px;
+    cursor: pointer;
+  }
+  & button {
+    padding: 7px 10px;
+  }
+}
+.bodyScene .legExplanation {
+  position: absolute;
+  right: min(71%, calc(100% - 142px));
+  top: 15%;
+  width: min(27%, 180px);
+  padding: 10px 8px;
+  border-left: 2px solid #74dbe8;
+  background: #0e202ce3;
+  border-radius: 0 8px 8px 0;
+  font-size: 12px;
+  line-height: 1.4;
+  z-index: 2;
+  pointer-events: none;
+  color: #dce8ed;
+  & b {
+    display: block;
+    font-size: 12px;
+    line-height: 1.3;
+    margin-bottom: 5px;
+    color: #9eeaf2;
+  }
+}
+.bodyScene:has(canvas[data-leg-trace="supply"]) .legExplanation {
+  border-color: #ffad7f;
+  & b {
+    color: #ffbd96;
+  }
+}
+.bodyScene:has(.legExplanation) .tag.left {
+  visibility: hidden;
+}
+.whole .bodyScene:has(.legInspection) .legChoice {
+  top: auto;
+  bottom: max(17%, 55px);
+}
+@media (min-width: 791px) and (min-height: 661px) {
+  .whole .legExplanation .legSiteName {
+    display: block;
+  }
+  .whole .legExplanation .legWay {
+    display: none;
+  }
+}
+@media (max-width: 790px), (max-height: 660px) {
+  .bodyScene .legExplanation .legSiteName {
+    display: none;
+  }
+}
+@media (max-width: 790px), (max-height: 660px) {
+  .whole .bodyScene .mealSwitch.legInspection select {
+    font-size: 11px;
+    max-width: calc(100vw - 150px);
+    padding: 7px 6px;
+  }
+  .whole .bodyScene .legExplanation {
+    top: max(12%, 44px);
+    left: 0;
+    right: auto;
+    width: 34%;
+    padding: 6px;
+    font-size: 11px;
+    line-height: 1.3;
+  }
+  .whole .bodyScene .legExplanation b {
+    font-size: 10px;
+    margin-bottom: 3px;
   }
 }

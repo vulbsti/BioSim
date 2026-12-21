@@ -181,7 +181,8 @@ import {
 import { Pitch } from "./Sound";
 import { TargetDistance } from "./FocusPanel";
 import { walkRead, WalkControl, Signals } from "./StrideControls";
-import type { LegTrace } from "./legTrace";
+import { legWall, type LegTrace } from "./legTrace";
+import { LegInspection } from "./LegInspection";
 import { exercisePose } from "./exercisePose";
 import { MovementLink } from "./MovementLink";
 import { HeldStride } from "./HeldStride";
@@ -1682,6 +1683,7 @@ export function BodyView(props: Props) {
   const [standing, stand] = useState(!!mark?.stand);
   const [allLabels, labelAnatomy] = useState(false);
   const [traceLeg, setTraceLeg] = useState<LegTrace | undefined>(mark?.leg);
+  const [chosenLegWall, pickLegWall] = useState(mark?.legWall ?? "");
   const showOutput = showPump(props.series, props.metric);
   const stepAt = useRef(props.depth?.pace ? (mark?.moment ?? (props.depth.veins ? 0.44 : 0.08)) : 0.08);
   const stepBar = useRef<HTMLDivElement>(null);
@@ -1965,6 +1967,12 @@ export function BodyView(props: Props) {
     zone === "surface" &&
     props.stage < 0;
   const legTrace = runningLabels && !together && !allLabels ? traceLeg : undefined;
+  const legSite = legWall(legTrace, chosenLegWall)?.id ?? "";
+  function followLeg(next?: LegTrace) {
+    const matching = next && next !== legTrace ? legWall(legTrace, legSite)?.other : "";
+    pickLegWall(matching ?? "");
+    setTraceLeg(next === legTrace ? undefined : next);
+  }
   const tint =
     active && (active === "stomach" || active === "water" || props.rest[active] <= 0)
       ? display(props.frame, active) + " " + readings[active][1]
@@ -1988,6 +1996,7 @@ export function BodyView(props: Props) {
     setOpenings({});
     labelAnatomy(false);
     setTraceLeg(undefined);
+    pickLegWall("");
     seeInlets(false);
     seeCava(false);
     seeAtrialWall(false);
@@ -2150,6 +2159,7 @@ export function BodyView(props: Props) {
       ...props,
       together,
       legTrace,
+      legSite,
       branch,
       cellClock,
       selectedLayer,
@@ -2185,6 +2195,7 @@ export function BodyView(props: Props) {
     ...props,
     together,
     legTrace,
+    legSite,
     branch,
     cellClock,
     selectedLayer,
@@ -4248,6 +4259,14 @@ export function BodyView(props: Props) {
         new T.Vector2(((e.clientX - b.left) * 2) / b.width - 1, 1 - ((e.clientY - b.top) * 2) / b.height),
         camera,
       );
+      if (live.current.legTrace) {
+        const tolerance =
+          ((e.pointerType === "touch" ? 9 : 4) * 2 * Math.tan((camera.fov * Math.PI) / 360)) / b.height;
+        const id = flow?.pickLeg(ray.ray, tolerance, walker?.active ? walker.project : undefined);
+        const wall = legWall(live.current.legTrace, id);
+        if (wall)
+          return choice(wall.name, () => pickLegWall(live.current.legSite === wall.id ? "" : wall.id));
+      }
       const section = live.current.bodySection;
       if (section && loupes?.hitSection(e.clientX - b.left, e.clientY - b.top, ray)) {
         const hit = details.get(section.kind)?.pick(ray);
@@ -4973,6 +4992,11 @@ export function BodyView(props: Props) {
           : undefined;
       const delivery = foodPlace === "portal" && (zone === "meal-route" || !detail);
       const samples = mealSamples(foodPlace);
+      if ((canvas.dataset.legWall ?? "") !== live.current.legSite) {
+        if (live.current.legSite) canvas.dataset.legWall = live.current.legSite;
+        else delete canvas.dataset.legWall;
+        dirty = true;
+      }
       const traceName = live.current.legTrace ?? "";
       if ((canvas.dataset.legTrace ?? "") !== traceName) {
         if (traceName) canvas.dataset.legTrace = traceName;
@@ -6188,6 +6212,7 @@ export function BodyView(props: Props) {
             live.current.metric,
             journeyAt,
             live.current.legTrace,
+            live.current.legSite,
           ),
         );
       if (enlarged && selection?.key === "pancreaticPouch") {
@@ -6250,7 +6275,15 @@ export function BodyView(props: Props) {
       canvas.dataset.example = branch || "";
       canvas.dataset.cellInterval = cellClock ? String(cellClock.value) : "";
       if (walker) {
-        if (stepping && moving && !pressing && !selection && !live.current.preview && !focus)
+        if (
+          stepping &&
+          moving &&
+          !pressing &&
+          !selection &&
+          !live.current.legSite &&
+          !live.current.preview &&
+          !focus
+        )
           strideAt.current = wrap(strideAt.current + dt / strideProfile(4).duration);
         walker.show(stepping, strideAt.current, enlarged, selection?.key, selection ?? undefined);
         oldStride = strideAt.current;
@@ -13017,6 +13050,8 @@ export function BodyView(props: Props) {
               }}
               onRoute
             />
+          ) : legTrace ? (
+            <LegInspection trace={legTrace} site={legSite} pick={pickLegWall} close={() => followLeg()} />
           ) : (
             !inspectingMuscle &&
             !lungWindow &&
@@ -13194,7 +13229,7 @@ export function BodyView(props: Props) {
         <div className="legChoice" role="group" aria-label="Follow blood in the legs">
           <button
             aria-pressed={legTrace === "supply"}
-            onClick={() => setTraceLeg(legTrace === "supply" ? undefined : "supply")}
+            onClick={() => followLeg("supply")}
             title="From the heart down both legs · arteries enlarged"
           >
             <ArrowDown aria-hidden size={15} />
@@ -13202,7 +13237,7 @@ export function BodyView(props: Props) {
           </button>
           <button
             aria-pressed={legTrace === "return"}
-            onClick={() => setTraceLeg(legTrace === "return" ? undefined : "return")}
+            onClick={() => followLeg("return")}
             title="From the lower legs up to the heart · veins enlarged"
           >
             <ArrowUp aria-hidden size={15} />
@@ -13211,7 +13246,7 @@ export function BodyView(props: Props) {
           {legTrace && <small>{legTrace === "supply" ? "Arteries" : "Veins"} enlarged</small>}
         </div>
       )}
-      {runningLabels && state === "ready" && (
+      {runningLabels && state === "ready" && !legTrace && (
         <button
           className="labelChoice"
           aria-label="Show all organ labels"
@@ -13631,7 +13666,7 @@ export function BodyView(props: Props) {
                   onClick={() => stand(!standing)}
                 >
                   <Footprints size={14} />
-                  {standing ? "Stand" : props.preview || inStep ? "Step held" : "4 km/h demo"}
+                  {standing ? "Stand" : props.preview || inStep || legSite ? "Step held" : "4 km/h demo"}
                 </button>
               )}
               <button title="Zoom out" onClick={() => zoom.current(1.2)}>
@@ -13745,6 +13780,7 @@ export function BodyView(props: Props) {
                   expanded: maximized,
                   noWindows: maximized && !props.windows,
                   leg: legTrace,
+                  legWall: legSite || undefined,
                   frozen:
                     !!props.signalReplay?.active ||
                     !!cellClock ||

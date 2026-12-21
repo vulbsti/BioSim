@@ -10862,3 +10862,31 @@ test("A shared leg trace is reversible and does not alter the held pose", () => 
   where.searchParams.set("leg", "side");
   assert.equal(readView(where.searchParams)?.leg, undefined);
 });
+test("Leg vessel choices match every wall on the two recorded atlas routes", async () => {
+  const { legSegments, legWalls, legWall } = await import("../../app/body/legTrace");
+  const { readFileSync } = await import("node:fs");
+  const g: import("../../app/physical/vessel-flow").VesselGraph = JSON.parse(
+    readFileSync("public/models/vessel-graph.json", "utf8"),
+  );
+  const valid = new Uint8Array(g.segments.length);
+  g.segments.forEach(
+    (s, i) =>
+      (valid[i] = +(["source", "contact"].includes(s.junction) && (s.parent === null || !!valid[s.parent]))),
+  );
+  const on = legSegments(g, valid);
+  for (const direction of ["supply", "return"] as const) {
+    const supply = direction === "supply";
+    const parts = new Set(g.segments.filter((s, i) => on[i] === (supply ? 1 : 2)).map((s) => s.part));
+    assert.equal(parts.size, supply ? 16 : 14);
+    assert.deepEqual(parts, new Set(legWalls[direction].map((w) => w.id)));
+    for (const id of parts) {
+      const one = legWall(direction, id)!;
+      if (one.side) {
+        const other = legWall(supply ? "return" : "supply", one.other)!;
+        assert.equal(other.other, id);
+        assert.equal(other.side, one.side);
+      }
+    }
+  }
+  assert.equal(legWall("return", "FJ2170"), undefined);
+});
