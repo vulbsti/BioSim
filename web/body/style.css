@@ -13344,3 +13344,23 @@ body:has(.whereAtlas[open]) {
   font-size: 12px;
   color: #ffd498;
 }
+.whole .bodyScene .tag[data-meal-pin="nearby"]:not(:hover, :focus-visible) {
+  opacity: 0.52;
+}
+.whole .bodyScene .tag[data-meal-pin="nearby"]:not(:hover, :focus-visible) :is(small, .level) {
+  visibility: hidden;
+}
+.whole .bodyScene .tag[data-meal-pin="contents"],
+.whole .bodyScene .tag[data-meal-pin="route"] {
+  color: #ffdbac;
+  font-weight: 650;
+}
+.whole .tag[data-meal-pin="contents"] i,
+.whole .tag[data-meal-pin="route"] i {
+  background-color: #ffbd72;
+}
+.whole .tag[data-meal-pin="contents"] i:after,
+.whole .tag[data-meal-pin="route"] i:after {
+  background: #ffdbac;
+  box-shadow: 0 0 10px #ffa24d;
+}

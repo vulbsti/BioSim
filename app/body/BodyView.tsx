@@ -212,7 +212,7 @@ import { chosenSkin, pickSkin, skinName } from "./skinSite";
 import { transfers } from "./transfers";
 import { absorptionField } from "./absorbed";
 import { mealRoute, regionsOfBowel, sectionName, type Territory } from "./mealRoute";
-import { type Portion, type Share } from "./balance";
+import { mealLocation, type Portion, type Share } from "./balance";
 import { pocketId, pocketCell, wallSample } from "./airwayStudy";
 import { span as capillarySpan, axis as capillaryHeight } from "./septum";
 import {
@@ -562,7 +562,13 @@ export function BodyView(props: Props) {
     }
     // Selecting either organ inherits the overview cut. Subsequent edits
     // inside a single organ stay local when the visitor steps back.
-    if (tractOpen) setTractCut(amount);
+    if (tractOpen) {
+      // The shared slider acts on the two organs, even if the
+      // collecting vessels were the most recent selection.
+      if (selectedPlace && selectedPlace !== "digesting")
+        props.trace(portion === "Carbs" ? "mealDigest" : portion === "Fat" ? "fatDigest" : "proteinDigest");
+      setTractCut(amount);
+    }
     if (tractOpen || bowelOpen) setBowelCut(amount);
     if (tractOpen || openInPlace) setMealCut(amount);
   };
@@ -570,6 +576,10 @@ export function BodyView(props: Props) {
     if (props.focus) setFades((prev) => ({ ...prev, [props.focus!]: n }));
   };
   const portion = props.nutrient;
+  const selectedPlace =
+    props.id === "meal" && !props.preview && !props.focus && props.stage < 0 && !props.watch?.active
+      ? mealLocation(props.metric)
+      : undefined;
   const routePin = mealRoute(props.id === "drink" ? "Water" : portion, props.territory);
   const markers: Partial<Record<Region, Metric>> = bloodInput(props.series.trial)
     ? { lungs: "content", heart: "carried", muscle: "delivery" }
@@ -4865,6 +4875,11 @@ export function BodyView(props: Props) {
       const deliveryNow = mode === "uptake" || (showPair && !branch && live.current.metric === "action");
       const replay = live.current.clip;
       const moving = replay?.playing ?? animation;
+      const foodPlace =
+        id === "meal" && !focus && !mode && !live.current.preview && stage < 0 && zone !== "insulin"
+          ? mealLocation(live.current.metric)
+          : undefined;
+      if ((canvas.dataset.mealPlace || undefined) !== foodPlace) dirty = true;
       const sweatMetric =
         id === "heat" && !focus && !mode && !live.current.preview && zone !== "adh"
           ? live.current.metric
@@ -5943,12 +5958,15 @@ export function BodyView(props: Props) {
       mealField?.update(
         f,
         tracking ? intake : undefined,
-        onRoute,
+        onRoute || foodPlace === "portal" || foodPlace === "lymph",
         !detail,
         travel,
         moving ? dt : 0,
         live.current.territory,
+        foodPlace === "digesting",
       );
+      if (foodPlace) canvas.dataset.mealPlace = foodPlace;
+      else if (canvas.dataset.mealPlace) delete canvas.dataset.mealPlace;
       if (tracking && live.current.territory) canvas.dataset.territory = live.current.territory;
       else delete canvas.dataset.territory;
       if (tracking) {
@@ -12924,9 +12942,22 @@ export function BodyView(props: Props) {
             key={k}
             aria-label={k === "vessels" ? routePin.pin : organs[k][0]}
             className={
-              "tag " + (dir < 0 ? "left" : "right") + (k === (props.preview ?? marked) ? " marked" : "")
+              "tag " +
+              (dir < 0 ? "left" : "right") +
+              (k === (props.preview ?? (!selectedPlace && marked)) ? " marked" : "")
             }
             aria-pressed={props.preview === k}
+            data-meal-pin={
+              selectedPlace
+                ? selectedPlace === "digesting"
+                  ? k === "stomach" || k === "gut"
+                    ? "contents"
+                    : "nearby"
+                  : k === "vessels"
+                    ? "route"
+                    : "nearby"
+                : undefined
+            }
             data-flow-rate={
               props.id === "drink" && props.metric === "urine" && !props.focus && !props.preview
                 ? k === "vessels"
@@ -13130,7 +13161,13 @@ export function BodyView(props: Props) {
                   props.trace(
                     props.id === "heat" && (key === "vapor" || key === "runoff") && props.metric === key
                       ? "sweat"
-                      : key,
+                      : selectedPlace && props.metric === key
+                        ? portion === "Carbs"
+                          ? "glucose"
+                          : portion === "Protein"
+                            ? "stomachProtein"
+                            : "stomachFat"
+                        : key,
                   )
                 }
               >

@@ -12440,6 +12440,44 @@ try {
     assert.equal(await wave.inputValue(), "11");
     assert.ok(before.equals(await organFrame()), "The same liquid and streaks return after travel");
   }
+  {
+    await p.goto(url + "?case=meal&food=mixed&dose=75&t=90&still=1");
+    await ready();
+    const cv = p.locator("canvas[data-nutrient][data-camera]");
+    await cv.waitFor();
+    await p.waitForTimeout(580);
+    const eye = await cv.getAttribute("data-camera"),
+      box = (await cv.boundingBox())!;
+    const pick = async (label: string, stage: string) => {
+      const button = p.locator(".balance .shares button").filter({ hasText: label });
+      await button.click();
+      await p.locator("canvas[data-meal-place=" + stage + "]").waitFor();
+      await p.waitForTimeout(500);
+      assert.equal(await button.getAttribute("aria-pressed"), "true");
+      assert.equal(await cv.getAttribute("data-camera"), eye);
+      assert.deepEqual(await cv.boundingBox(), box);
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "90");
+      return p.screenshot({ clip: { ...box, x: box.x + 0.3 * box.width, width: 0.4 * box.width } });
+    };
+    const food = await pick("Digesting", "digesting");
+    assert.equal(await p.locator(".tag[data-meal-pin=contents]:visible").count(), 2);
+    const blood = await pick("Blood + tissue", "portal");
+    assert.ok(!food.equals(blood));
+    assert.equal(await p.locator(".tag[data-meal-pin=route]").getAttribute("aria-label"), "Portal vein");
+    await click("Protein");
+    const protein = await pick("Blood + tissue", "portal");
+    assert.ok(!protein.equals(blood));
+    await click("Fat");
+    const fat = await pick("Lymph", "lymph");
+    assert.ok(!protein.equals(fat));
+    assert.equal(await p.locator(".tag[data-meal-pin=route]").getAttribute("aria-label"), "Lymph duct");
+    await click("Show outer wall");
+    await p.locator("canvas[data-meal-place=digesting][data-nutrient=Fat]").waitFor();
+    assert.equal(await p.getByLabel("Open stomach and intestine together").inputValue(), "0");
+    await p.locator(".shares button").filter({ hasText: "Digesting" }).click();
+    await p.locator("canvas[data-nutrient=Fat]:not([data-meal-place])").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), eye);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
