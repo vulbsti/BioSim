@@ -12403,6 +12403,43 @@ try {
     assert.equal(await clock.inputValue(), "48");
     assert.equal(await lens.count(), 0);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~~juice&cut=100&still=1&phase=.62&angle=surface&pose=0,0,1,0,0,0",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-tissue=cutaway][data-target=juice]"),
+      wave = p.getByLabel("Scrub stomach contraction");
+    await cv.waitFor();
+    // The reading and experiment panels overlap the outer edges of this canvas.
+    // Compare the entire organ without picking up text antialiasing from those panels.
+    const organFrame = async () => {
+      const rect = (await cv.boundingBox())!;
+      return p.screenshot({ clip: { ...rect, x: rect.x + 0.078 * rect.width, width: rect.width * 0.844 } });
+    };
+    const view = async (phase: number) => {
+      await wave.fill(String(phase));
+      await p.waitForTimeout(580);
+      return organFrame();
+    };
+    const eye = await cv.getAttribute("data-camera"),
+      before = await view(11);
+    assert.ok(!before.equals(await view(74)));
+    assert.equal(await cv.getAttribute("data-camera"), eye);
+    await click("Through inlet");
+    await p.locator("canvas[data-extent=gastric-cavity][data-target=juice]").waitFor();
+    await click("By folds");
+    const along = await view(74);
+    assert.ok(!along.equals(await view(11)));
+    assert.equal(await p.getByLabel("Travel inside stomach").inputValue(), "57");
+    await click("Back to cutaway");
+    await p.getByLabel("Open stomach wall").waitFor();
+    await p.waitForTimeout(620);
+    assert.equal(await cv.getAttribute("data-camera"), eye);
+    assert.equal(await wave.inputValue(), "11");
+    assert.ok(before.equals(await organFrame()), "The same liquid and streaks return after travel");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

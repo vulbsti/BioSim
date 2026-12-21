@@ -1275,7 +1275,7 @@ function gastricStudy(id: Case, parent: string, target: string, mixed: boolean, 
       color: "#ffdf9a",
       note: inside
         ? "The pale streams show juice emerging at openings in the folds. One gland shows the cells that supply acid and enzymes. The colour helps you track the liquid."
-        : "Step inside to follow the pale glints of juice down the folds. One gland shows which cells release acid and enzymes.",
+        : "Watch pale streams run from the folds and spread over the contents. Choose One gland to see where acid and enzymes come from.",
     },
     {
       id: "gate",

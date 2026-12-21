@@ -55,12 +55,12 @@ export function gastricFilm(scene: Section, wall: Grid) {
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <opaque_fragment>",
       `
-       float glintY=surfaceUV.y+.052*(medium-.46)+.08*sin(surfaceUV.x*7.)+.041*sin(surfaceUV.x*18.);
+       float glintY=surfaceUV.y+.052*(medium-.46)+.08*sin(surfaceUV.x*7.)+.041*sin(surfaceUV.x*18.) + .056*(pores-.5);
        float glint=exp(-255.*(glintY-.28)*(glintY-.28))+.65*exp(-664.*(glintY-.86)*(glintY-.86));
        float end=exp(-222.*(surfaceUV.x-.898)*(surfaceUV.x-.898));
        float pearl=smoothstep(.32,.83,pores);
        float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);
-       outgoingLight=outgoingLight*(.69+.29*medium+.18*pearl)+vec3(1.,.89,.62)*(.47*rim+glint*(.19+.87*pearl+.95*end));
+       outgoingLight=outgoingLight*(.62+.32*medium+.11*pearl)+vec3(1.,.92,.73)*(.62*rim+glint*(.19+1.08*pearl+1.45*end));
        diffuseColor.a*=.54+.26*glint+.21*end+.18*rim;
        #include <opaque_fragment>
     `,
@@ -73,7 +73,7 @@ export function gastricFilm(scene: Section, wall: Grid) {
     origin: 3 + 2.27 * noise(i * 2 + 134),
     offset: noise(i + 45),
     seed: noise(i + 77),
-    field: sheet(51, 12),
+    field: sheet(72, 12),
   }));
   const pits = scene.add("juice", new T.InstancedMesh(new T.SphereGeometry(1, 15, 8), dark, points.length));
   const rims = scene.add(
@@ -89,9 +89,23 @@ export function gastricFilm(scene: Section, wall: Grid) {
   });
   const sample = new T.Object3D(),
     out = v3(),
+    lip = v3(),
     up = v3(0, 0, 1),
     n = v3();
-  return (load: ReturnType<typeof gastricState>, phase: number, opening: number) => {
+  return (
+    load: ReturnType<typeof gastricState>,
+    phase: number,
+    opening: number,
+    pool:
+      | {
+          first: number[];
+          coordinate: (u: number) => number;
+          sample: (u: number, v: number, out: T.Vector3) => T.Vector3;
+        }
+      | undefined,
+    inside: boolean,
+    selected: boolean,
+  ) => {
     const fed = load.amountVisible && !load.water;
     const count = fed ? 8 + Math.round(12 * load.fill) : 3;
     for (let i = 0; i < points.length; i++) {
@@ -102,39 +116,99 @@ export function gastricFilm(scene: Section, wall: Grid) {
       follow(origin, angle, opening, 0.092, sample.position);
       follow(origin, angle, opening, 1, n).sub(sample.position).normalize();
       sample.quaternion.setFromUnitVectors(up, n);
-      sample.scale.set(0.87, 1.16, 0.62);
+      sample.scale.set(1.04, 1.31, 0.62);
       sample.updateMatrix();
       rims.setMatrixAt(i, sample.matrix);
       sample.scale.set(0.58, 0.74, 0.125);
       sample.updateMatrix();
       pits.setMatrixAt(i, sample.matrix);
-      const cycle = (phase * 2 + offset) % 1;
-      const head = Math.pow(cycle, 1.18);
-      const width = (fed ? 0.022 : 0.016) * (0.68 + 0.67 * seed);
-      for (let j = 0; j <= field.rows; j++) {
-        const s = j / field.rows;
-        const v = head - (1 - s) * Math.min(head, 0.285 + 0.13 * seed);
-        const t = origin + v * (8.2 - origin);
+      const cycle = (phase + offset) % 1;
+      const release = smooth(0, 0.086, cycle) * smooth(0.41, 0.092, cycle);
+      const head = Math.pow(Math.min(1, cycle / 0.73), 1.22);
+      const tail = 0.67 * smooth(0.24, 0.85, cycle);
+      const fade = smooth(0, 0.031, cycle) * smooth(1, 0.84, cycle);
+
+      // Aim for the liquid edge computed during this particular squeeze.
+      // Its width and position both change as the meal empties. The inner
+      // view extends the edge beneath the folds, so intersect it by depth.
+      const u = 0.5 + 0.37 * cos(angle);
+      let endT = 8.2,
+        endAngle = angle,
+        edge = 1;
+      if (pool) {
+        const j = u * (pool.first.length - 1),
+          k = Math.floor(j);
+        endT = T.MathUtils.lerp(pool.first[k], pool.first[k + 1], j - k) / 12;
+        endAngle = Math.acos(pool.coordinate(u));
+        follow(endT, endAngle, opening, 0.12, lip);
+        if (inside) {
+          let lo = 0.55,
+            hi = 1;
+          for (let k = 0; k < 7; k++) {
+            const v = (lo + hi) * 0.5;
+            if (pool.sample(u, v, out).z > lip.z) lo = v;
+            else hi = v;
+          }
+          edge = (lo + hi) * 0.5;
+        }
+      }
+      const width = (fed ? 0.032 : 0.021) * (0.78 + 0.59 * seed);
+      const landed = pool && cycle >= 0.73;
+      const wallRows = landed ? 54 : field.rows;
+      for (let j = 0; j <= wallRows; j++) {
+        // Concentrate samples around the curved leading edge.
+        const fraction = j / wallRows;
+        const s = fraction + 0.59 * fraction ** 3 * (1 - fraction);
+        const v = tail + s * (head - tail);
+        const t = origin + v * (endT - origin);
         const wave = sin(v * 19 + 0.58 * i);
-        const a = angle + 0.056 * sin(5 * v + i) * sin(3.5 * v) + 0.011 * wave;
-        const front = Math.exp(-131 * (s - 0.906) ** 2);
-        const neck = smooth(0, 0.125, s) * Math.sqrt(Math.max(0, 1 - Math.max(0, (s - 0.919) / 0.081) ** 2));
-        const shape =
-          (0.17 + 0.34 * s + 0.73 * front + 0.092 * wave) *
-          neck *
-          smooth(0, 0.032, cycle) *
-          smooth(1, 0.89, cycle);
+        const a =
+          T.MathUtils.lerp(angle, endAngle, smooth(0.08, 1, v)) +
+          (0.045 * sin(5 * v + i) + 0.014 * wave) * sin(pi * v);
+        const front = Math.exp(-448 * (s - 0.968) ** 2) * smooth(0.83, 0.68, cycle);
+        const bead = release * Math.exp(-364 * (s - 0.092) ** 2);
+        const cap = Math.sqrt(Math.max(0, 1 - (Math.max(0, s - 0.966) / 0.034) ** 2));
+        const neck = smooth(0, 0.076, s) * T.MathUtils.lerp(cap, 1, smooth(0.73, 0.79, cycle));
+        const shape = (0.21 + 0.126 * s + 0.6 * front + 0.061 * wave + 0.77 * bead) * neck * fade;
         for (let b = 0; b <= field.columns; b++) {
           const theta = (pi * b) / field.columns;
-          const lift = 0.075 + (0.182 + 0.47 * front) * shape * sin(theta);
-          const pos = follow(t, a + width * cos(theta) * shape, opening, lift, out);
-          field.points.setXYZ(j * (field.columns + 1) + b, pos.x, pos.y, pos.z);
+          const lift = 0.092 + (0.21 + 0.59 * front + 0.78 * bead) * shape * sin(theta);
+          follow(t, a + width * cos(theta) * shape, opening, lift, out);
+          // Let the wet edge bend onto the meniscus without jumping a
+          // gap between the folded mucosa and the smoother pool boundary.
+          if (pool && v > 0.934) {
+            const join = smooth(0.934, 1, v);
+            pool.sample(u - 0.017 * cos(theta) * shape, edge, lip);
+            lip.y += 0.093 + 0.14 * shape * sin(theta);
+            out.lerp(lip, join);
+          }
+          field.points.setXYZ(j * (field.columns + 1) + b, out.x, out.y, out.z);
+        }
+      }
+      if (pool && landed) {
+        const reach = smooth(0.73, 0.975, cycle);
+        for (let j = wallRows + 1; j <= field.rows; j++) {
+          const s = (j - wallRows) / (field.rows - wallRows);
+          const distance = reach * s;
+          const width = (0.008 + 0.044 * distance) * fade * (1 - smooth(0.74, 1, s));
+          for (let b = 0; b <= field.columns; b++) {
+            const theta = (pi * b) / field.columns;
+            const across = u - width * cos(theta) + 0.024 * sin(i + 5 * distance) * distance;
+            const v = edge - distance * (0.32 + 0.23 * seed) * (0.91 + 0.09 * sin(theta));
+            pool.sample(across, v, out);
+            field.points.setXYZ(
+              j * (field.columns + 1) + b,
+              out.x,
+              out.y + 0.093 + 0.21 * fade * sin(theta) * (1 - s),
+              out.z,
+            );
+          }
         }
       }
       field.finish();
     }
     paint.emissive.setHex(fed ? 0xbd7843 : 0x77614e);
-    paint.emissiveIntensity = 0.235;
+    paint.emissiveIntensity = selected ? (inside ? 0.39 : 0.83) : 0.235;
     for (const mesh of [pits, rims]) {
       mesh.count = count;
       mesh.boundingSphere = null;
