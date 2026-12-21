@@ -1874,7 +1874,7 @@
   justify-items: center;
   align-items: center;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(52px, auto) minmax(0, 1fr) 47px 37px 43px;
+  grid-template-rows: minmax(52px, auto) minmax(var(--stage-min, 0px), 1fr) 47px 37px 43px;
 }
 .lab.whole
   .bodyScene.study.fittedRows.dissection
@@ -1918,7 +1918,9 @@
 }
 @media (max-width: 710px) {
   .lab.whole .bodyScene.study.fittedRows.dissection {
-    grid-template-rows: minmax(74px, auto) minmax(0, 1fr) 46px 35px 42px;
+    /* Let the scene grow when the beat or balance needs a second row. */
+    --stage-min: clamp(177px, 100svh - 485px, 232px);
+    grid-template-rows: minmax(74px, auto) minmax(var(--stage-min, 0px), 1fr) 46px 35px 42px;
   }
 }
 
@@ -1934,14 +1936,14 @@
 /* A heartbeat stays below the heart even when the wall closes.
    The beat and cut sliders need their own touch rows on a phone. */
 .lab.whole .bodyScene.study.fittedRows.dissection.heartWall {
-  grid-template-rows: minmax(52px, auto) minmax(0, 1fr) 59px 37px 43px;
+  grid-template-rows: minmax(52px, auto) minmax(var(--stage-min, 0px), 1fr) 59px 37px 43px;
 }
 .lab.whole .bodyScene.study.fittedRows.dissection.heartWall > .sites {
   padding-top: 12px;
 }
 @media (max-width: 1190px) {
   .lab.whole .bodyScene.study.fittedRows.dissection.heartWall {
-    grid-template-rows: minmax(68px, auto) minmax(0, 1fr) 96px 35px 42px;
+    grid-template-rows: minmax(68px, auto) minmax(var(--stage-min, 0px), 1fr) 96px 35px 42px;
   }
   .lab.whole .bodyScene.study.fittedRows.dissection.heartWall > .sites {
     padding: 0 0 2px;
@@ -1984,7 +1986,7 @@
   touch-action: none;
 }
 .lab.whole .bodyScene.study.fittedRows.dissection.lungWall {
-  grid-template-rows: minmax(54px, auto) minmax(0, 1fr) 78px 37px 42px;
+  grid-template-rows: minmax(54px, auto) minmax(var(--stage-min, 0px), 1fr) 78px 37px 42px;
 }
 .lab.whole .bodyScene.study.dissection.lungWall > :is(.airControl, .partPick) {
   position: relative;
@@ -2026,13 +2028,13 @@
 }
 @media (max-width: 710px) {
   .lab.whole .bodyScene.study.fittedRows.dissection.lungWall {
-    grid-template-rows: minmax(74px, auto) minmax(0, 1fr) 78px 35px 42px;
+    grid-template-rows: minmax(74px, auto) minmax(var(--stage-min, 0px), 1fr) 78px 35px 42px;
   }
 }
 /* Cutting and replaying are independent. Keep the same picking area on
    the intact surface, through the sweep and after selecting one loop. */
 .lab.whole .bodyScene.study.fittedRows.dissection.cycleWall {
-  grid-template-rows: minmax(52px, auto) minmax(0, 1fr) 46px 38px 34px 42px;
+  grid-template-rows: minmax(52px, auto) minmax(var(--stage-min, 0px), 1fr) 46px 38px 34px 42px;
 }
 .lab.whole .bodyScene.study.dissection.cycleWall > .camera {
   grid-row: 6;
@@ -2067,7 +2069,7 @@
 }
 @media (max-width: 710px) {
   .lab.whole .bodyScene.study.fittedRows.dissection.cycleWall {
-    grid-template-rows: minmax(74px, auto) minmax(0, 1fr) 46px 36px 34px 42px;
+    grid-template-rows: minmax(74px, auto) minmax(var(--stage-min, 0px), 1fr) 46px 36px 34px 42px;
   }
 }
 /* The filtration balance and the sweep stay reachable together. */
@@ -2099,7 +2101,7 @@
 }
 @media (max-width: 1100px) {
   .lab.whole .bodyScene.study.fittedRows.dissection.cycleWall.accounting {
-    grid-template-rows: minmax(89px, auto) minmax(0, 1fr) 46px 36px 34px 42px;
+    grid-template-rows: minmax(89px, auto) minmax(var(--stage-min, 0px), 1fr) 46px 36px 34px 42px;
   }
   .lab.whole .bodyScene.study.fittedRows.dissection.cycleWall.accounting > .lenses {
     align-self: start;

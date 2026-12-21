@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 21 December 2026
 
-**Current work.** [Open both kidneys](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=kidneys&still=1&angle=surface&pose=0,0,1,0,0,0&cut=57&jetAt=.42) · [Right collecting system](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=kidneys&still=1&angle=surface&pose=0,0,1,0,0,0&cut=72&view=surface~ureter-right&jetAt=.42) · [PR 445](https://github.com/vulbsti/BioSim/pull/445). Slide through both kidneys. The cut exposes the branching cups in their actual positions. Drag Urine to replay the gold wash. Touch an exposed branch and enter its tube or follow the squeeze with Ride wave. Section still opens a separate, more detailed reference.
+**Current work.** [Open the heart](http://localhost:3016/body/?case=run&dose=60&t=48&still=1&organ=heart&beat=.715&view=chambers~surface~~wall&cut=93) · [Both kidneys](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=kidneys&still=1&angle=surface&pose=0,0,1,0,0,0&cut=57&jetAt=.42) · [PR 446](https://github.com/vulbsti/BioSim/pull/446). Small screens keep room for the organ while the beat or the drainage controls are present. Drag the wall across a selected part and back.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Connect the chosen upper branch to a visible arrival at the correct bladder inlet. Check the time and side through the change of scale, then audit how easy these routes are to discover from the first screen.
+**Next visible work.** Connect the end of the ureter ride to a working bladder inlet. Keep the side, camera and clock on return, then check how people discover these routes from the first screen.
 
 **Verification so far.** The full Body, Pulse and oxygen browser walkthroughs passed through PR 423, including the fallback without WebGL and the oxygen journey at 1366 and 390 pixels. At PR 445 all 393 Body checks passed. Pulse passed 15 checks at PR 442 and its browser walkthrough at PR 423. The anatomy and physiology suites passed 40 and 18 checks at PR 421. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 21 December · Preserve the drawing area on phones · [PR 446](https://github.com/vulbsti/BioSim/pull/446)
+
+- The long walkthrough caught a 218 px heart canvas on a 360 by 800 screen after adding beat control. Reserving space for the drawing inside the grid keeps both the heart and kidney views at 232 px on that screen. Shorter layouts allow vertical scroll while preserving the controls.
+- Checked seven organs and selection in place at phone and tablet sizes. Replayed the heart and kidney journeys with their separate clock and opening controls.
 
 ### 21 December · Inside both kidneys in the body atlas · [PR 445](https://github.com/vulbsti/BioSim/pull/445)
 
