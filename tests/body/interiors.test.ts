@@ -10976,3 +10976,17 @@ test("One muscle carrier keeps its load, landing site and identity across the sh
   assert.ok(cells.every((m) => m.material.opacity === 1));
   example.dispose();
 });
+test("One held step retains distinct breath and muscle passage positions", async () => {
+  const { readView, viewLink } = await import("../../app/body/viewLink");
+  const mark = readView(new URLSearchParams("still=1&phase=.13&airAt=.39&fibreAt=.61&full=1"))!;
+  const link = new URL(viewLink("http://localhost/body/?case=run", mark));
+  const restored = readView(link.searchParams)!;
+  assert.equal(restored.airAt, 0.39);
+  assert.equal(restored.fibreAt, 0.61);
+  assert.equal(restored.moment, 0.13);
+  const invalid = readView(new URLSearchParams("still=1&phase=.7&airAt=-.1&fibreAt=2.9"))!;
+  assert.equal(invalid.airAt, undefined);
+  assert.equal(invalid.fibreAt, undefined);
+  const fresh = new URL(viewLink(link.href, invalid));
+  assert.ok(!fresh.searchParams.has("airAt") && !fresh.searchParams.has("fibreAt"));
+});

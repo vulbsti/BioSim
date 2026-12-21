@@ -443,6 +443,8 @@ Oxygen uptake is the change in cumulative net lung transfer per minute over the 
 
 ## Muscle and movement
 
+[Hold one breath and one muscle passage](http://localhost:3016/body/?case=run&dose=60&t=48&angle=surface&pose=0,0,1,0,0,0&full=1&still=1&phase=.13&airAt=.39&fibreAt=.61). Drag just the orange slider to change the breath or just the green one for muscle. Use the name below a circle to enter it. The step and time stay fixed.
+
 [Select a red cell in muscle](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=fibres~leg~carrier-1&angle=fibre-wall&pose=.0583,.1384,.9887,0,0,0&cut=100&still=1&phase=.54&full=1&leg=supply&legWall=FJ2143&stride=.08&windows=off) · [Travel with the cell](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=fibres~leg~carrier-1&angle=along-wall&pose=.0583,.1384,.9887,0,0,0&cut=100&still=1&phase=.563&full=1&leg=supply&legWall=FJ2143&stride=.08&windows=off). Scrub from the capillary entrance through release. Compare this moment at 8:00 and 20:30. Blue stays with the cell. Gold reaches the lit mitochondrion. The reading is per litre of blood.
 
 [Oxygen at the thigh](http://localhost:3016/body/?case=run&dose=60&t=48&still=1&angle=surface&full=1&windows=off&pose=0,0,1,0,0,0&leg=supply&legWall=FJ2143&legPass=.41) · [A vein in the left calf](http://localhost:3016/body/?case=run&dose=60&t=48&still=1&angle=surface&full=1&windows=off&pose=0,0,1,0,0,0&leg=return&legWall=FJ2102&phase=.36). Drag the slider below the tissue. At the muscle, follow oxygen across the wall. At the calf, watch both the foot and the space between the vein walls. Tap the circle to enter. **Back to leg vessel** keeps your place. The examples are magnified views of typical tissue at that level of the leg.

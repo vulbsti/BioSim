@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 21 December 2026
 
-**Current work.** [Select a red cell in muscle](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=fibres~leg~carrier-1&angle=fibre-wall&pose=.0583,.1384,.9887,0,0,0&cut=100&still=1&phase=.54&full=1&leg=supply&legWall=FJ2143&stride=.08&windows=off) · [Travel with the cell](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=fibres~leg~carrier-1&angle=along-wall&pose=.0583,.1384,.9887,0,0,0&cut=100&still=1&phase=.563&full=1&leg=supply&legWall=FJ2143&stride=.08&windows=off) · [PR 434](https://github.com/vulbsti/BioSim/pull/434). Select a passing cell in place, scrub its journey or press **Follow**. Compare the remaining blue pairs and the gold pairs reaching a highlighted mitochondrion at 8:00 and 20:30. Go back to the same leg vessel.
+**Current work.** [Hold one breath and one muscle passage](http://localhost:3016/body/?case=run&dose=60&t=48&angle=surface&pose=0,0,1,0,0,0&full=1&still=1&phase=.13&airAt=.39&fibreAt=.61) · [PR 435](https://github.com/vulbsti/BioSim/pull/435). Use the two separate sliders, enter either window and return to the held step. The breath and capillary positions also survive a shared link.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Hold a moment in Watch together and enlarge either window. Check that the illustrated action, time and selected side survive the change of scale, a shared link and the way back. Check all four experiments. Review whether someone can see a cause and its consequence at each scale.
+**Next visible work.** Heat, meals and water need the same test. Begin at the sweat pore. Follow the surface wetting and liquid left behind at the same phase with 75% and 25% evaporation. Hold an event on the body, inspect it inside and return. Then review the meal and water windows for independent clocks.
 
-**Verification so far.** The full Body, Pulse and oxygen browser walkthroughs passed through PR 423, including the fallback without WebGL and the oxygen journey at 1366 and 390 pixels. At PR 434 all 383 Body checks passed. Pulse passed 15 checks at PR 421 and its browser walkthrough at PR 423. The anatomy and physiology suites passed 40 and 18 checks at PR 421. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full Body, Pulse and oxygen browser walkthroughs passed through PR 423, including the fallback without WebGL and the oxygen journey at 1366 and 390 pixels. At PR 435 all 384 Body checks passed. Pulse passed 15 checks at PR 421 and its browser walkthrough at PR 423. The anatomy and physiology suites passed 40 and 18 checks at PR 421. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 21 December · One exercise moment across scales · [PR 435](https://github.com/vulbsti/BioSim/pull/435)
+
+- Both windows now share the enlarged scenes’ actual clocks. The lung used an independent fallback for moving cells and the fibre had separate timing for vessel transit and shortening. Holding one changes neither the other window nor the step or workload. Selecting stays in place. Entering the muscle window goes to the capillary.
+- Stored breath and passage independently of the stride in a view link. The comparison is between local processes. It does not claim that a particular cell in the air sac is the cell beside the muscle.
+- On desktop and phone, compared the pixels in each window before and after scrubbing. Checked movement in the chosen image, an unchanged companion, the camera and time through a round trip into each view, and both positions after reopening a link.
 
 ### 21 December · One red cell passing a muscle fibre · [PR 434](https://github.com/vulbsti/BioSim/pull/434)
 

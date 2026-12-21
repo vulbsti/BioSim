@@ -234,7 +234,9 @@ export function LiveSections({
   enter,
   selected,
   before,
+  motion,
 }: {
+  motion?: (section: LiveSection) => React.ReactNode;
   before?: Frame;
   pair: readonly LiveSection[];
   frame: Frame;
@@ -277,6 +279,7 @@ export function LiveSections({
                   {display(frame, metric)} {readings[metric][1]}
                 </b>
               </div>
+              {motion?.(section)}
             </div>
           </div>
         );

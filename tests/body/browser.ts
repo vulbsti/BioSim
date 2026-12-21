@@ -13256,6 +13256,59 @@ try {
     assert.equal(await p.locator(".legGlass input").inputValue(), "54");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "123");
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&angle=surface&pose=0,0,1,0,0,0&full=1&still=1&phase=.13&airAt=.39&fibreAt=.61",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas");
+    const air = p.getByLabel("Breath in the air sac window"),
+      use = p.getByLabel("Oxygen in the muscle window");
+    const images = p.locator(".fieldGlass[data-rect] .glass");
+    const hold = async (a: string, b: string) => {
+      await images.last().waitFor();
+      await p.waitForTimeout(425);
+      assert.equal(await air.inputValue(), a);
+      assert.equal(await use.inputValue(), b);
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+      assert.equal(await cv.getAttribute("data-stride"), "0.13");
+    };
+    await hold("39", "61");
+    const before = await cv.getAttribute("data-camera");
+    const first = await images.first().screenshot(),
+      last = await images.last().screenshot();
+    await use.fill("42");
+    await hold("39", "42");
+    assert.ok(!(await images.last().screenshot()).equals(last));
+    assert.ok((await images.first().screenshot()).equals(first));
+    await air.fill("27");
+    await hold("27", "42");
+    assert.ok(!(await images.first().screenshot()).equals(first));
+    assert.equal(await cv.getAttribute("data-camera"), before);
+    await click("Link to this view");
+    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(saved).searchParams.get("still"), "1");
+    await p.goto(saved);
+    await ready();
+    await hold("27", "42");
+    await click("Enter · Muscle fibres");
+    const muscle = p.getByLabel("Follow oxygen from blood into the fibre");
+    await muscle.waitFor();
+    assert.equal(await muscle.inputValue(), "42");
+    await muscle.fill("71");
+    await click("Back to body");
+    await hold("27", "71");
+    await click("Enter · Air sac");
+    const breathe = p.getByLabel("Air sac breath phase");
+    await breathe.waitFor();
+    await p.waitForTimeout(260);
+    assert.equal(await breathe.inputValue(), "27");
+    await breathe.fill("60");
+    await click("Back to body");
+    await hold("60", "71");
+    assert.equal(await cv.getAttribute("data-camera"), before);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

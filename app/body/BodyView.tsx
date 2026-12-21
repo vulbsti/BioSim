@@ -482,6 +482,17 @@ function extent(r: Region | null, lens: Lens) {
   return "surface";
 }
 
+function fieldProgress(input: HTMLInputElement | null, t: number, label: string) {
+  if (!input) return;
+  const n = String(Math.round(t * 100));
+  if (input.value !== n) input.value = n;
+  if (input.style.getPropertyValue("--at") !== n + "%") input.style.setProperty("--at", n + "%");
+  if (input.getAttribute("aria-valuetext") !== label) {
+    input.setAttribute("aria-valuetext", label);
+    input.title = label;
+  }
+}
+
 export function BodyView(props: Props) {
   const mark = props.share.mark;
   const { maximized, maximize } = props;
@@ -1438,12 +1449,14 @@ export function BodyView(props: Props) {
   const passage = useRef(
     cellAtWork && mark?.moment !== undefined
       ? phaseAtCell(cellAtWork, mark.moment)
-      : resumePhase("fibres", mark?.legPass ?? 0.512),
+      : resumePhase("fibres", mark?.legPass ?? mark?.fibreAt ?? 0.512),
   );
   useEffect(() => {
     if (!cellAtWork) setTravelCell(false);
   }, [cellAtWork]);
   const split = cellAtWork ? oxygenSplit(props.frame) : null;
+  const pairAir = useRef<HTMLInputElement>(null),
+    pairUse = useRef<HTMLInputElement>(null);
   const legBar = useRef<HTMLInputElement>(null);
   const isletAt = useRef(resumePhase("islet", 0.36));
   const airDuct = depth?.kind === "alveoli";
@@ -2176,7 +2189,7 @@ export function BodyView(props: Props) {
     airPhase = useRef(
       nasal || lungWindow || breathing || airway || airDuct || atSac || (monitoring && oxygenResponse)
         ? (mark?.moment ?? 0.16)
-        : 0.16,
+        : (mark?.airAt ?? 0.16),
     );
   const marker = useRef<HTMLDivElement>(null);
   const beyond = useRef<HTMLButtonElement>(null);
@@ -4920,6 +4933,7 @@ export function BodyView(props: Props) {
       oldStride = -1,
       oldRide = -1,
       oldDrop = -1,
+      lastUse = -1,
       lastWave = -1,
       oldMouthful = -1,
       oldBranch: Study["branch"],
@@ -5062,6 +5076,7 @@ export function BodyView(props: Props) {
         dirty = true;
       }
       const pair = live.current.together;
+      const exercisingPair = pair?.[0].kind === "air-sac";
       const sectionKey = pair?.[0].key ?? "";
       if (
         (canvas.dataset.together ?? "") !== sectionKey ||
@@ -5442,6 +5457,7 @@ export function BodyView(props: Props) {
             canvas.dataset.signalAt === String(journeyAt))) &&
         (!sweatMetric || branch || canvas.dataset.highlight === sweatMetric) &&
         inflowSeek.current === null &&
+        (!exercisingPair || lastUse === passage.current) &&
         oldResp === airPhase.current &&
         oldNerve === nervePhase.current &&
         (zone !== "urine-ride" || (oldRide === ridePhase.current && !!rideBar.current?.dataset.position)) &&
@@ -6710,6 +6726,13 @@ export function BodyView(props: Props) {
         );
       }
       if (pair) {
+        if (exercisingPair) {
+          if (moving) passage.current = wrap(passage.current + dt / passageSeconds(f.muscleFlow));
+          lastUse = passage.current;
+          const t = localPassage(lastUse);
+          fieldProgress(pairAir.current, oldResp, cycle.label);
+          fieldProgress(pairUse.current, t, passageLabel(t));
+        }
         loupes ??= mealWindows(renderer, canvas);
         loupes.draw<LiveSection["kind"]>(
           camera,
@@ -6732,7 +6755,16 @@ export function BodyView(props: Props) {
               breath,
               "",
               1,
-              kind === "cutaway" ? lastWave : kind === "reservoir" ? travel + tubeOffset : undefined,
+              kind === "cutaway"
+                ? lastWave
+                : kind === "reservoir"
+                  ? travel + tubeOffset
+                  : kind === "fibres"
+                    ? passage.current
+                    : undefined,
+              false,
+              undefined,
+              cycle,
             );
             return q;
           },
@@ -13185,11 +13217,35 @@ export function BodyView(props: Props) {
       {together && state === "ready" && (
         <LiveSections
           pair={together}
+          motion={(s) => {
+            if (s.kind !== "air-sac" && s.kind !== "fibres") return null;
+            const air = s.kind === "air-sac";
+            const clock = air ? airPhase : passage;
+            return (
+              <label className="fieldScrub">
+                <span>{air ? "Breath" : "O₂ crossing"}</span>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  ref={air ? pairAir : pairUse}
+                  defaultValue={Math.round(localPassage(clock.current) * 100)}
+                  aria-label={air ? "Breath in the air sac window" : "Oxygen in the muscle window"}
+                  onInput={(e) => {
+                    clock.current = Number(e.currentTarget.value) / 100;
+                    live.current.moving = false;
+                    props.freeze();
+                  }}
+                />
+              </label>
+            );
+          }}
           frame={props.frame}
           before={pairChoice?.changed && !props.preview ? props.reference : undefined}
           selected={props.preview}
           inspect={props.inspect}
           enter={(s) => {
+            if (s.kind === "fibres") seeFibre(true);
             if (s.kind === "sweat") magnifyOriginal(s.key === "evaporation");
             setOpenings((prev) => ({ ...prev, [s.kind]: 100 }));
             props.visitWindow(s);
@@ -13941,6 +13997,7 @@ export function BodyView(props: Props) {
                         ? archAt
                         : (props.clip?.current ?? phase);
                 if (
+                  together ||
                   stepping ||
                   onTube ||
                   inBladder ||
@@ -13983,11 +14040,18 @@ export function BodyView(props: Props) {
                       ? strideAt.current
                       : undefined,
                   expanded: maximized,
+                  airAt:
+                    props.id === "run" && (together || depth?.kind === "fibres")
+                      ? airPhase.current
+                      : undefined,
+                  fibreAt:
+                    props.id === "run" && (together || atSac) ? localPassage(passage.current) : undefined,
                   noWindows: maximized && !props.windows,
                   leg: depth?.parent === "leg" ? traceLeg : legTrace,
                   legWall: depth?.parent === "leg" ? chosenLegWall : legSite || undefined,
                   legPass: tissueAtLeg?.kind === "fibres" ? localPassage(passage.current) : undefined,
                   frozen:
+                    !!together ||
                     !!props.signalReplay?.active ||
                     !!cellClock ||
                     conduction ||

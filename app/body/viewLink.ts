@@ -12,6 +12,8 @@ export function readView(params: URLSearchParams) {
   const pose = cameraOrbit(params.get("pose"));
   const frozen = params.get("still") === "1";
   const moment = bounded(params, "phase", 1);
+  const airAt = bounded(params, "airAt", 1),
+    fibreAt = bounded(params, "fibreAt", 1);
   const leg = params.get("leg");
   const legPass = bounded(params, "legPass", 1);
   const wall = params.get("legWall");
@@ -26,6 +28,8 @@ export function readView(params: URLSearchParams) {
     ductAt = bounded(params, "ductAt", 100),
     rimAt = bounded(params, "rimAt", 48);
   return {
+    ...(airAt !== undefined ? { airAt } : {}),
+    ...(fibreAt !== undefined ? { fibreAt } : {}),
     ...(branchAt !== undefined ? { branchAt } : {}),
     ...(airwayAt !== undefined ? { airwayAt } : {}),
     ...(ductAt !== undefined ? { ductAt } : {}),
@@ -57,6 +61,11 @@ export function viewLink(url: string, mark: ViewMark) {
   if (mark.moment !== undefined) q.set("phase", String(Number(mark.moment.toFixed(6))));
   for (const name of ["branchAt", "airwayAt", "ductAt", "rimAt"] as const) {
     if (mark[name] !== undefined) q.set(name, String(mark[name]));
+  }
+  for (const name of ["airAt", "fibreAt"] as const) {
+    const value = mark[name];
+    if (value === undefined) q.delete(name);
+    else q.set(name, String(Number(value.toFixed(6))));
   }
   if (mark.stride !== undefined) q.set("stride", String(Number(mark.stride.toFixed(6))));
   if (mark.wide) q.set("wide", "1");
