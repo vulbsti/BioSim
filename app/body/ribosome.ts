@@ -49,13 +49,13 @@ export function ribosomeDepth(x: number, y: number, open: number) {
   const q = (x / 92) ** 2 + (y / 131) ** 2;
   return 165 - 203 * open + 115 * q * q;
 }
-function surface(scene: Section, key: "L" | "S", cut: { value: number }) {
+export function ribosomeEnvelope(key: "L" | "S", compact = false) {
   const part = atlas[key],
     initial = packedSurface(part.mesh, 0);
   const count = initial.attributes.position.count;
   // Each unique edge adds one vertex. Carry its material and local
   // occlusion across the same subdivision as the surface.
-  const rgb = new Float32Array(3 * count + 3 * initial.index!.count);
+  const rgb = new Float32Array(3 * count + (compact ? 0 : 3 * initial.index!.count));
   const pigment = unzlibSync(Uint8Array.from(atob(part.pigment), (s) => s.charCodeAt(0)));
   const a = new T.Color(key === "L" ? 0x784660 : 0x31558b);
   const b = new T.Color(key === "L" ? 0xc57a75 : 0x43a2a5);
@@ -66,6 +66,10 @@ function surface(scene: Section, key: "L" | "S", cut: { value: number }) {
       .lerp(b, pigment[2 * i + 1] / 255)
       .multiplyScalar((pigment[2 * i] / 255) ** 1.3)
       .toArray(rgb, 3 * i);
+  if (compact) {
+    initial.setAttribute("color", new T.BufferAttribute(rgb, 3));
+    return initial;
+  }
   const geometry = refine(initial, 1, undefined, (i, a, b) => {
     for (let j = 0; j < 3; j++) rgb[3 * i + j] = 0.5 * (rgb[3 * a + j] + rgb[3 * b + j]);
   });
@@ -74,6 +78,10 @@ function surface(scene: Section, key: "L" | "S", cut: { value: number }) {
     "color",
     new T.BufferAttribute(rgb.subarray(0, geometry.attributes.position.count * 3), 3),
   );
+  return geometry;
+}
+function surface(scene: Section, key: "L" | "S", cut: { value: number }) {
+  const geometry = ribosomeEnvelope(key);
   const paint = tissue(0xffffff, "edge", 0.51, 0.34, 0.1);
   const base = paint.onBeforeCompile;
   paint.customProgramCacheKey = () => "ribosome-window";

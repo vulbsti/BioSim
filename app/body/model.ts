@@ -237,6 +237,11 @@ export function snapshot(
     proteinDigest: s.stomach.protein + s.gut.protein,
     proteinCirculating: protein ? protein.blood + protein.tissues : 0,
     proteinStored: protein?.stored ?? 0,
+    // Tagged meal amino acids only. The muscle tissue compartment
+    // includes the space outside the fibre and the free pool inside it.
+    muscleAminoBlood: 1000 * s.transport.mark.pools["muscle-blood"].aminoAcids,
+    muscleAmino: 1000 * s.transport.mark.pools["muscle-tissue"].aminoAcids,
+    proteinGain: 0,
     proteinUsed: protein?.burned ?? 0,
     proteinUptake: 0,
     proteinOutflow: 0,
@@ -433,6 +438,7 @@ export function timeline(
     // return. Uptake and inventory are in grams. Convert storage to mg/min.
     f.lymphOutflow = Math.max(0, f.fatUptake - ((f.lymphFat - last.lymphFat) * 60) / interval);
     f.fatChange = (60000 * (f.fatStored - last.fatStored)) / interval;
+    f.proteinGain = (60000 * (f.proteinStored - last.proteinStored)) / interval;
     f.drinkOutflow = ((last.water - f.water) * 60) / interval;
     f.absorption = Math.max(0, ((last.mealDigest - f.mealDigest) * 60) / interval);
     f.waterUptake = Math.max(0, ((f.absorbed - last.absorbed) * 60) / interval);
@@ -526,6 +532,9 @@ export const readings = {
   proteinDigest: ["Protein digesting", "g", 1],
   proteinCirculating: ["Amino acids in transit", "g", 1],
   proteinStored: ["Protein stored", "g", 2],
+  muscleAminoBlood: ["Muscle blood", "mg", 1],
+  muscleAmino: ["Free in muscle", "mg", 1],
+  proteinGain: ["Added to protein", "mg/min", 2],
   proteinUsed: ["Protein converted", "g", 3],
   gutProtein: ["Gut protein", "g", 1],
   longProtein: ["Long chains in gut", "g", 2],

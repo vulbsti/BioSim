@@ -109,6 +109,7 @@ const examples = {
     "One smell signal",
     meal + "&t=48&cut=100&phase=.75&angle=smell-cells&pose=.213,-.125,.969,0,0,0&still=1",
   ],
+  toMuscle: ["Mixed meal · 90 min", meal + "&t=180&still=1&angle=surface&pose=0,0,1,0,0,0"],
   proteinLink: [
     "Protein · 90 min",
     meal + "&t=180&phase=.345&cut=100&still=1&angle=ribosome&pose=0,0,1,0,0,0",
@@ -1070,6 +1071,14 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Fuel",
+    title: "Follow meal protein into muscle",
+    region: "muscle",
+    view: "muscle-amino~protein-body",
+    preset: "toMuscle",
+    words: "amino acids incorporation synthesis capillary ribosomes sarcolemma transport protein storage",
+  },
+  {
+    subject: "Fuel",
     title: "Add an amino acid to a protein",
     region: "muscle",
     view: "ribosome~protein-body",
@@ -1480,7 +1489,7 @@ export function localTitle(d: Destination, id: Case) {
 }
 export function available(d: Destination, id: Case, mixed = false, comparingLipase = false) {
   if (d.preset === "drops") return id === "meal" && mixed && comparingLipase;
-  if (["proteinLink", "activate", "split", "packet", "valveJoin"].includes(d.preset))
+  if (["toMuscle", "proteinLink", "activate", "split", "packet", "valveJoin"].includes(d.preset))
     return id === "meal" && mixed;
   if (d.preset === "colonWall" || d.preset === "crossing") return id === "meal";
   if (d.preset === "submerged") return id === "meal";

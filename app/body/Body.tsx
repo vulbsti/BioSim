@@ -1235,7 +1235,18 @@ export default function Body() {
     study(facial.view);
   }
   function navigateStudy(next: string) {
-    if (next === "protein-body" && id === "meal" && depth?.kind === "ribosome") {
+    if (!focus && id === "meal" && /^muscle-amino~protein-body(~|$)/.test(next)) {
+      run(false);
+      choose("muscle");
+      study(next);
+      pick(siteTrace(studyFor("muscle", next, id, mixed)) ?? "proteinGain");
+      return;
+    }
+    if (
+      next === "protein-body" &&
+      id === "meal" &&
+      (depth?.kind === "ribosome" || depth?.kind === "muscle-amino")
+    ) {
       choose(null);
       saveMetric("proteinStored");
       pick("proteinStored");
@@ -2230,6 +2241,7 @@ export default function Body() {
   // An example can include a fictional finding. A local visit keeps the
   // observations and selected anatomy already under inspection.
   function visitAddress(d: Destination) {
+    if (d.preset === "toMuscle" && focus === "muscle") return address("muscle-amino", view || "activity");
     if (d.preset === "proteinLink" && focus === "muscle") return address("ribosome", view || "activity");
     if (d.preset === "palm" || d.preset === "elbow") {
       if (depth?.elbow?.turn !== undefined) return depth.parent;

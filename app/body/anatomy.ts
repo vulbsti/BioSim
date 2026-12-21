@@ -1880,6 +1880,11 @@ export function paint(
       dim = true;
       u.nearby.value =
         (location === "fatTransit" ? 0.46 : 0.22) + 0.37 * (1 - Math.exp(-f.fatInBlood / 0.64));
+    } else if (location === "proteinStore" && (k === "muscle" || k === "vessels" || k === "veins")) {
+      obj.visible = true;
+      dim = true;
+      const reached = 1 - Math.exp(-f.muscleAminoBlood / 123);
+      u.nearby.value = k === "muscle" ? 0.17 + 0.25 * reached : 0.16 + 0.31 * reached;
     } else if (location === "glycogen" && k === "muscle") {
       // The abdominal wall and limbs provide context for a muscle
       // sample. The amount is for all muscle, without a regional split.

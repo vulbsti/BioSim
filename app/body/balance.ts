@@ -26,7 +26,14 @@ export type Portion = "Carbs" | "Protein" | "Fat";
 export function tracing(f: Frame, m: Metric | null): Portion {
   if (!f.fatIn || !m) return "Carbs";
   if (m.endsWith("Fat") || m.startsWith("fat") || m === "lymphOutflow") return "Fat";
-  if (m.endsWith("Protein") || m.startsWith("protein") || m === "gutPeptides" || m === "protease")
+  if (
+    m.endsWith("Protein") ||
+    m.startsWith("protein") ||
+    m === "muscleAmino" ||
+    m === "muscleAminoBlood" ||
+    m === "gutPeptides" ||
+    m === "protease"
+  )
     return "Protein";
   return "Carbs";
 }
@@ -135,6 +142,8 @@ export function mealLocation(key?: Metric) {
       return "fatTransit";
     case "fatStored":
       return "fatStore";
+    case "proteinStored":
+      return "proteinStore";
     case "mealStored":
       return "glycogen";
     case "mealDigest":
@@ -160,6 +169,14 @@ export function mealLocationNote(key: Metric, f: Frame) {
         f.fatCirculating > 0
           ? "Open the capillary and the tissue beside it. The labels count meal fat across all blood and tissues. They exclude lymph and stored fat."
           : "No fat from the meal has passed from lymph into blood yet. Move the clock forward.",
+    };
+  if (place === "proteinStore")
+    return {
+      title: "Muscle builds protein",
+      note:
+        f.muscleAminoBlood >= 0.05
+          ? "Gold marks amino acids from this meal. Follow them from the capillary into muscle, then open one ribosome. The rate covers all muscle."
+          : "The ribosomes were already here. Move toward minute 90 to see gold amino acids in blood and in the growing chains.",
     };
   if (place === "fatStore")
     return {
