@@ -208,6 +208,11 @@ test("both ventricular linings retain closed muscle bundles in the clipped heart
         ends = g.getAttribute("attachment");
       assert.ok(v.count > 1000 && v.array.every(Number.isFinite));
       count.push(v.count);
+      const crest = g.getAttribute("exposure");
+      assert.equal(crest.count, v.count);
+      assert.ok(crest.array.every((x) => x >= 0 && x <= 1));
+      assert.ok(crest.array.some((x) => x < 0.05) && crest.array.some((x) => x > 0.85));
+      assert.ok(g.getAttribute("normal").array.every(Number.isFinite));
       assert.ok(ends.array.some((x) => x < 0.1) && ends.array.some((x) => x > 0.9));
       assert.equal(mesh.material.uniforms.focus.value, partId("ridges"));
       // A boundary edge would leave a hole in the stencil cap.

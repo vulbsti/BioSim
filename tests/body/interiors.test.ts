@@ -10412,3 +10412,19 @@ test("Selecting a related organ describes the same nutrient at the same time", (
   assert.ok(bladder.note.includes(drink.urine.toFixed(2) + " mL/min"));
   assert.equal(organNow("drink", "pancreas", drink, "Carbs"), undefined);
 });
+test("The muscle views retain the ventricular side and stay distinct from the inlet and outlet views", () => {
+  const tips = viewsInHeart.filter((s) => !s.to);
+  assert.deepEqual(
+    tips.map((s) => s.from),
+    ["lv", "rv"],
+  );
+  assert.equal(seatFor("ridges").zone, "in-lv-apex");
+  for (const v of tips) {
+    assert.ok(inSight(v, "ridges"));
+    assert.equal(v.eye.distanceTo(v.center).toFixed(2), v.radius.toFixed(2));
+    const valves = viewsInHeart.filter((s) => s.from === v.from && s.to);
+    assert.equal(valves.length, 2);
+    for (const valve of valves) assert.ok(v.axis.dot(valve.axis) < 0);
+  }
+  for (const v of viewsInHeart) if (v.from.endsWith("a")) assert.equal(inSight(v, "ridges"), false);
+});

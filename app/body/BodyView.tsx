@@ -727,7 +727,17 @@ export function BodyView(props: Props) {
     );
   }
   function compareValve() {
-    if (!depth || !heartVisit || !facing) return;
+    if (!depth || !heartVisit) return;
+    if (!heartVisit.to) {
+      const selected = valveIn(depth.target);
+      const here = viewsInHeart.find(
+        (s) => s.from === heartVisit.from && s.to && (!selected || selected === s.to),
+      );
+      goInHeart((here ?? seatFor(heartVisit.from)).zone);
+      if (depth.target === "ridges" || depth.target === "wall") study(address("chambers", depth.parent));
+      return;
+    }
+    if (!facing) return;
     setHeartTime(beatPhase.current);
     if (facing === "mitral" || facing === "tricuspid") {
       const other = viewsInHeart.find((s) => s.to === facing && s.from !== heartVisit.from)!;
@@ -5543,7 +5553,7 @@ export function BodyView(props: Props) {
               : mode === "chambers" && isHead(target)
                 ? heads[target].valve
                 : mode === "chambers" && !target
-                  ? (heartSeat(zone)?.to ?? target)
+                  ? (heartSeat(zone)?.to ?? heartSeat(zone)?.from ?? target)
                   : mode === "chambers" && (target === "wall" || target === "ridges" || target === "supports")
                     ? (heartSeat(zone)?.from ?? target)
                     : target,
@@ -10795,6 +10805,19 @@ export function BodyView(props: Props) {
                   const next = heartSeat(e.target.value);
                   if (next) {
                     goInHeart(next.zone);
+                    if (!next.to) {
+                      if (
+                        depth.target &&
+                        !(
+                          depth.target === "ridges" ||
+                          depth.target === "wall" ||
+                          depth.target === next.from ||
+                          (isHead(depth.target) && inSight(next, depth.target))
+                        )
+                      )
+                        study(address("chambers", depth.parent));
+                      return;
+                    }
                     if (
                       depth.target &&
                       valveIn(depth.target) !== next.to &&
@@ -10807,7 +10830,7 @@ export function BodyView(props: Props) {
               >
                 {viewsInHeart.map((v) => (
                   <option key={v.zone} value={v.zone}>
-                    {v.name} → {v.to}
+                    {v.name} → {v.to ?? "muscle ridges"}
                   </option>
                 ))}
               </select>
@@ -11148,7 +11171,9 @@ export function BodyView(props: Props) {
                 toggle={props.moving ? props.freeze : props.toggleMotion}
                 entryName={
                   heartVisit
-                    ? "Other side"
+                    ? heartVisit.to
+                      ? "Other side"
+                      : "To valve"
                     : outlet
                       ? valveView
                         ? "Ventricle"

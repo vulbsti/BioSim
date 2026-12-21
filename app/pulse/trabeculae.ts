@@ -29,16 +29,17 @@ export function trabeculae(source: T.BufferGeometry, side: "lv" | "rv") {
   }
   const vertices: number[] = [],
     indices: number[] = [],
-    joins: number[] = [];
+    joins: number[] = [],
+    exposure: number[] = [];
   let seed = left ? 178 : 733;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const ring = 9;
+  const ring = 16;
   function ridge(z0: number, z1: number, angle: number, splay: number, width: number) {
-    const steps = Math.ceil(Math.hypot(z1 - z0, splay * 18) / 2.9);
+    const stations = Math.ceil(Math.hypot(z1 - z0, splay * 18) / 2.1);
     const trail: { p: T.Vector3; n: T.Vector3 }[] = [];
     const bend = random() * 6.28;
-    for (let j = 0; j <= steps; j++) {
-      const t = j / steps;
+    for (let j = 0; j <= stations; j++) {
+      const t = j / stations;
       const sample = trace(
         z0 + t * (z1 - z0),
         angle + t * splay + 0.061 * Math.sin(t * 5.6 + bend) + 0.023 * Math.sin(t * 10),
@@ -46,26 +47,47 @@ export function trabeculae(source: T.BufferGeometry, side: "lv" | "rv") {
       if (!sample || (j > 0 && sample.p.distanceTo(trail[j - 1].p) > 7.5)) return;
       trail.push(sample);
     }
+    // Interpolate the sparse casts. Broad, flattened feet return into
+    // the wall at each end. Roll the intervening crest along its length.
+    const path = new T.CatmullRomCurve3(trail.map((p) => p.p)),
+      steps = stations * 2;
     const offset = vertices.length / 3;
+    const v = new T.Vector3();
     for (let j = 0; j <= steps; j++) {
-      const prev = trail[Math.max(0, j - 1)],
-        next = trail[Math.min(j + 1, steps)];
-      const tangent = next.p.clone().sub(prev.p).normalize();
-      const normal = trail[j].n.clone().multiplyScalar(0.6).add(prev.n).add(next.n).normalize();
+      const t = j / steps;
+      const point = path.getPoint(t),
+        tangent = path.getTangent(t);
+      const s = Math.min(stations - 1, Math.floor(t * stations));
+      const normal = trail[s].n
+        .clone()
+        .lerp(trail[s + 1].n, t * stations - s)
+        .normalize();
       const transverse = tangent.clone().cross(normal).normalize();
       normal.crossVectors(transverse, tangent).normalize();
-      const t = j / steps,
-        wave = Math.pow(Math.sin(Math.PI * t), 0.63);
-      const r = width * (0.48 + 0.65 * wave) * (0.88 + 0.115 * Math.sin(t * 14 + bend));
-      const lift = (0.61 - 1.14 * wave) * width;
+      const wave = Math.pow(Math.sin(Math.PI * t), 0.56);
+      const roll = bend + 1.5 * t + 0.27 * Math.sin(7 * t + bend);
+      const r =
+        width *
+        (0.67 + 0.36 * wave) *
+        (0.96 + 0.09 * Math.sin(14 * t + bend) + 0.041 * Math.cos(27 * t - roll));
+      const lift = width * (1.33 - 1.24 * wave);
       for (let k = 0; k < ring; k++) {
-        const a = (k * 2 * Math.PI) / ring;
-        const v = trail[j].p
-          .clone()
-          .addScaledVector(normal, lift + r * 0.96 * Math.cos(a))
-          .addScaledVector(transverse, 1.17 * r * Math.sin(a));
+        const a = (2 * Math.PI * k) / ring;
+        const flank = Math.sin(a),
+          reach = -Math.cos(a);
+        const twist = 1 + 0.063 * Math.sin(3 * a + roll) + 0.049 * Math.cos(4 * a + roll);
+        const h = reach * r * twist * (0.58 + 0.43 * wave);
+        v.copy(point)
+          .addScaledVector(normal, lift - h)
+          .addScaledVector(
+            transverse,
+            flank * r * twist * (1.73 - 0.71 * reach + 0.23 * (1 - wave)) + 0.066 * width * Math.sin(roll),
+          );
         vertices.push(v.x, v.y, v.z);
         joins.push(wave);
+        // A wet crest catches light. Where neighbouring bundles meet
+        // the wall, reduce the light reflected back into the cavity.
+        exposure.push(T.MathUtils.smoothstep(h - lift, -0.37 * width, 0.82 * width));
         if (j) {
           const h = offset + j * ring + k,
             b = offset + j * ring + ((k + 1) % ring);
@@ -78,23 +100,23 @@ export function trabeculae(source: T.BufferGeometry, side: "lv" | "rv") {
       indices.push(offset, offset + j + 1, offset + j, end, end + j, end + j + 1);
     }
   }
-  const count = left ? 23 : 16;
+  const count = left ? 28 : 23;
   for (let i = 0; i < count; i++) {
     const a = ((i + 0.78 * random()) * 2 * Math.PI) / count;
     const z0 = 18 + random() * 19;
-    const z1 = (left ? 66 : 61) - random() * 6;
+    const z1 = (left ? 69 : 62) - random() * 5;
     const splay = (random() - 0.5) * 1.14;
-    const size = (left ? 1.19 : 1.98) * (0.8 + random() * 0.46);
+    const size = (left ? 1.17 : 1.86) * (0.82 + random() * 0.43);
     ridge(z0, z1, a, splay, size);
-    for (let k = 0; k < (left ? 3 : 2); k++) {
-      const t = 0.1 + 0.57 * random();
+    for (let k = 0; k < (left ? 4 : 3); k++) {
+      const t = 0.17 + 0.58 * random();
       const start = z0 + (z1 - z0) * t;
       const sign = k % 2 === 0 ? -1 : 1;
       ridge(
         start,
         Math.min(z1 + 1, start + 6 + random() * 13),
         a + t * splay,
-        sign * (0.31 + 0.6 * random()),
+        sign * ((left ? 0.41 : 0.29) + 0.6 * random()),
         size * (0.46 + 0.42 * random()),
       );
     }
@@ -104,6 +126,7 @@ export function trabeculae(source: T.BufferGeometry, side: "lv" | "rv") {
   g.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));
   g.setAttribute("kind", new T.Float32BufferAttribute(new Float32Array(vertices.length / 3), 1));
   g.setAttribute("attachment", new T.Float32BufferAttribute(joins, 1));
+  g.setAttribute("exposure", new T.Float32BufferAttribute(exposure, 1));
   g.setIndex(indices);
   g.computeVertexNormals();
   return g;

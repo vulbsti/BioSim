@@ -7606,7 +7606,7 @@ try {
       assert.ok(await dial.locator("output").textContent());
       seen.add((await pose())!);
     }
-    assert.equal(seen.size, 6);
+    assert.equal(seen.size, 8);
     const last = await pose();
     await click("Link to this view");
     const link = await p.locator(".viewUrl input").inputValue();
@@ -12031,6 +12031,64 @@ try {
     await heading("Lymph duct");
     assert.equal(await cam.getAttribute("data-camera"), start);
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "90");
+  }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.775&still=1&angle=in-lv-apex&pose=-.365,.764,-.531,0,0,0&cut=93&full=1",
+    );
+    await ready();
+    const dial = p.locator(".chamberDial"),
+      beat = p.getByLabel("Scrub one heartbeat"),
+      seat = p.getByLabel("Heart viewpoint"),
+      panel = p.locator("canvas[data-tissue=chambers][data-camera]"),
+      cut = p.getByLabel("Open the heart wall");
+    await seat.waitFor();
+    await panel.waitFor();
+    await p.waitForTimeout(400);
+    const pos = () => panel.getAttribute("data-camera");
+    const start = await pos(),
+      b = (await panel.boundingBox())!;
+    assert.equal(await seat.inputValue(), "in-lv-apex");
+    assert.equal(await beat.inputValue(), "775");
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(b.x + b.width * 0.5, b.y + b.height * 0.5);
+    else await panel.click({ position: { x: b.width * 0.5, y: b.height * 0.5 } });
+    await p.locator('canvas[data-target="ridges"]').waitFor();
+    assert.equal(await p.getByLabel("Inspect a heart structure").inputValue(), "ridges");
+    assert.equal(await pos(), start);
+    assert.equal(await dial.locator("small").first().innerText(), "Left ventricle");
+    const volume = async () => parseInt(await dial.locator("output").first().innerText());
+    const full = await volume(),
+      before = await panel.screenshot();
+    await beat.fill("313");
+    await p.waitForTimeout(410);
+    assert.ok((await volume()) < full);
+    assert.equal(await pos(), start);
+    assert.ok(!before.equals(await panel.screenshot()));
+    await seat.selectOption("in-rv-apex");
+    await p.waitForTimeout(390);
+    assert.equal(await dial.locator("small").first().innerText(), "Right ventricle");
+    assert.equal(await panel.getAttribute("data-target"), "ridges");
+    assert.equal(await dial.getAttribute("data-valve"), null);
+    assert.equal(await beat.inputValue(), "313");
+    const right = await pos();
+    assert.notEqual(right, start);
+    await click("Link to this view");
+    const link = await p.locator(".viewUrl input").inputValue();
+    assert.equal(new URL(link).searchParams.get("angle"), "in-rv-apex");
+    await p.goto(link);
+    await ready();
+    await seat.waitFor();
+    await p.waitForTimeout(450);
+    assert.equal(await pos(), right);
+    assert.equal(await panel.getAttribute("data-target"), "ridges");
+    await click("To valve");
+    await p.locator('.chamberDial[data-valve="tricuspid"]').waitFor();
+    assert.equal(await seat.inputValue(), "in-rv-tricuspid");
+    await click("Back to section");
+    await cut.waitFor();
+    assert.equal(await cut.inputValue(), "93");
+    assert.equal(await beat.inputValue(), "313");
   }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
