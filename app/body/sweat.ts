@@ -42,7 +42,7 @@ const parts: Site[] = [
     trace: "sweat",
     name: "Sweat",
     color: "#79cffe",
-    note: "Sweat emerges at the pore. Droplets that stay liquid or run off carry water away without the cooling effect of evaporation.",
+    note: "Sweat wells up at the pore and spreads across the skin. Water that runs off leaves without the cooling effect of evaporation. The enlarged film shows an example wetting cycle.",
   },
   {
     id: "salt",
@@ -78,7 +78,7 @@ export function sweatStudy(parent: string, target: string): Study {
       site?.note ??
       (parent.startsWith("sweat-duct")
         ? "Sweat beads at the pore. This view returns to whole-skin rates. The forearm patch does not set these values."
-        : "Watch sweat rise through the coiled gland and bead at the pore. Compare fine vapor rising with water that runs down the surface."),
+        : "Watch liquid emerge from the duct and spread over the skin. The fine rising marks represent invisible vapor. Compare the wet edge at the two evaporation settings."),
     metrics:
       target === "salt"
         ? ["saltSweat", "saltUrine", "sodiumLoss", "cooling"]

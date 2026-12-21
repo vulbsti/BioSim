@@ -13309,6 +13309,65 @@ try {
     await hold("60", "71");
     assert.equal(await cv.getAttribute("data-camera"), before);
   }
+  {
+    await p.goto(url + "?case=heat&dose=38&t=48&angle=surface&pose=0,0,1,0,0,0&full=1&still=1&phase=.54");
+    await ready();
+    const outside = p.getByLabel("Wetting in the skin window"),
+      clock = p.getByLabel("Experiment time"),
+      cv = p.locator(".bodyScene canvas");
+    await p.locator(".fieldGlass[data-loupe=evaporation][data-rect]").waitFor();
+    await p.waitForTimeout(360);
+    const home = await cv.getAttribute("data-camera");
+    assert.equal(await outside.inputValue(), "54");
+    await outside.fill("9");
+    await p.waitForTimeout(280);
+    await click("Enter · Skin surface");
+    const surface = p.getByLabel("Wetting at this pore");
+    await p.locator("canvas[data-extent=sweat-pore]").waitFor();
+    await p.waitForTimeout(580);
+    const pose = await cv.getAttribute("data-camera"),
+      a = await cv.screenshot();
+    assert.equal(await surface.inputValue(), "9");
+    await surface.fill("54");
+    await p.waitForTimeout(360);
+    assert.equal(await surface.getAttribute("aria-valuetext"), "Draining");
+    const spread = await cv.screenshot();
+    assert.ok(!a.equals(spread));
+    const box = (await cv.boundingBox())!,
+      small = p.viewportSize()!.width < 711;
+    if (small) await p.touchscreen.tap(box.x + box.width * 0.433, box.y + box.height * 0.542);
+    else await p.mouse.click(box.x + box.width * 0.416, box.y + box.height * 0.48);
+    await p.locator("canvas[data-target=drop]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Sweat");
+    await p.waitForTimeout(210);
+    await click("25%");
+    await ready();
+    await p.waitForTimeout(480);
+    assert.equal(await clock.inputValue(), "48");
+    assert.equal(await surface.inputValue(), "54");
+    assert.ok(!spread.equals(await cv.screenshot()));
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await surface.fill("88");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(link).searchParams.get("phase"), "0.88");
+    await p.keyboard.press("Escape");
+    await click("Back to body");
+    await outside.waitFor();
+    await p.waitForTimeout(680);
+    assert.equal(await cv.getAttribute("data-camera"), home);
+    assert.equal(await outside.inputValue(), "88");
+    await p.goto(link);
+    await ready();
+    await surface.waitFor();
+    assert.equal(await surface.inputValue(), "88");
+    assert.equal(await clock.inputValue(), "48");
+    assert.equal(
+      await p.getByRole("button", { name: "25%", exact: true }).getAttribute("aria-pressed"),
+      "true",
+    );
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

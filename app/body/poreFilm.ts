@@ -1,0 +1,134 @@
+import * as T from "three";
+import type { Section } from "./cells";
+import type { glandState } from "./sweat";
+import { cos, sin, pi, smooth, sheet } from "./tissue";
+
+type Patch = ReturnType<typeof glandState>;
+
+// A slow example of wetting and retreat. Model inputs cover the whole
+// skin. The enlarged footprint and duration are illustration choices.
+export const wettingSeconds = 7.5;
+export function wetting(t: number, { production, runoff }: Patch) {
+  const emerge = smooth(0, 0.21, t) * (1 - smooth(0.25, 0.64, t));
+  const wash = smooth(0.095, 0.54, t) * (1 - smooth(0.55, 1, t));
+  const overflow = smooth(0.36, 0.69, t) * (1 - smooth(0.71, 1, t));
+  const previous = 0.07 + 0.53 * runoff;
+  const wet = previous + (1 - previous) * wash;
+  const radius = 2.28 + Math.sqrt(production) * (6.8 + 5 * runoff) * wet;
+  const neck = production * (0.38 + 1.34 * emerge + 0.66 * wet);
+  const film = production * wet * (1.3 + 0.77 * runoff);
+  const length = (10 + 44 * runoff) * (0.79 * runoff + (1 - 0.79 * runoff) * overflow);
+  return { radius, neck, film, length, wet };
+}
+export function wettingLabel(t: number) {
+  return t < 0.15 ? "At pore" : t < 0.47 ? "Spreading" : t < 0.7 ? "Draining" : "Receding";
+}
+
+// A transparent cap and ribbon use the same surface height as the
+// epidermis. Reflections delineate shallow transparent parts against it.
+function glint() {
+  const material = new T.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: T.DoubleSide,
+    forceSinglePass: true,
+    uniforms: { alpha: { value: 1 } },
+    vertexShader: `
+      varying vec3 N, V;
+      varying float rim;
+      void main(){
+        vec4 p=modelViewMatrix*vec4(position,1.);
+        V=-p.xyz;N=normalMatrix*normal;
+        rim=color.r;
+        gl_Position=projectionMatrix*p;
+      }`,
+    vertexColors: true,
+    fragmentShader: `
+      varying vec3 N,V;varying float rim;
+      uniform float alpha;
+      void main(){
+        vec3 v=normalize(V);
+        vec3 n=normalize(N);
+        if(dot(n,v)<0.) n=-n;
+        vec3 ray=reflect(-v,n);
+        float edge=pow(1.-max(dot(n,v),0.),3.);
+        float line=smoothstep(.6,1.,rim);
+        float key=pow(max(0.,dot(ray,normalize(vec3(-.32,.6,.7)))),58.);
+        float fill=pow(max(0.,dot(ray,normalize(vec3(.41,.15,.89)))),126.);
+        float glimmer=pow(max(0.,1.-abs(ray.y-.71+.13*ray.x)),58.)*.32;
+        float gleam=key+fill+glimmer;
+        vec3 col=mix(vec3(.009,.136,.26),vec3(.078,.48,.69),.44+.38*ray.y);
+        col+=vec3(.6,.91,1.)*(.53*edge+1.24*gleam)+vec3(.08,.13,.15)*line;
+        gl_FragColor=vec4(col,alpha*min(.96,.6+.23*edge+.55*gleam+.12*line));
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+  return material;
+}
+type Surface = (x: number, z: number) => number;
+export function liquidSurface(scene: Section, x0: number, z0: number, height: Surface) {
+  const cap = sheet(112, 32),
+    trail = sheet(96, 20);
+  const wet = glint();
+  for (const shape of [cap, trail]) {
+    const mesh = scene.add("drop", new T.Mesh(shape.g, wet));
+    mesh.renderOrder = 2;
+    mesh.onBeforeRender = () => {
+      wet.uniforms.alpha.value = wet.opacity;
+    };
+  }
+  // Coordinates follow the gentle slope. The front edge of the cut is
+  // z=6 when fully open. Leave room for the stream on the exposed patch.
+  return (t: number, state: Patch) => {
+    const { radius, neck, film, length } = wetting(t, state);
+    for (let i = 0; i <= cap.rows; i++) {
+      const a = (2 * pi * i) / cap.rows;
+      const ux = cos(a),
+        uz = sin(a);
+      const contour =
+        0.992 +
+        0.068 * cos(3 * a + 0.43) +
+        0.052 * sin(5 * a - 1.8) +
+        0.027 * sin(11 * a + 2 * pi * t) +
+        0.019 * cos(17 * a);
+      const span = radius * contour;
+      const dx = ux * span * (1.03 + 0.24 * ux);
+      const dz = uz > 0 ? 2.76 * Math.tanh((uz * span) / 2.76) : uz * span * 0.96;
+      for (let j = 0; j <= cap.columns; j++) {
+        const u = j / cap.columns,
+          k = i * (cap.columns + 1) + j;
+        const x = x0 + u * dx,
+          z = z0 + u * dz;
+        const d = (x - x0) ** 2 + (z - z0) ** 2;
+        const ground = height(x, z);
+        const plane = 24 - 0.129 * x + 1.15 * cos(x * 0.14 + z * 0.1);
+        const lift = film * (1 - 0.46 * u * u) + neck * Math.exp(-d * 0.095);
+        const margin = 1 - smooth(0.81, 1, u);
+        const y = ground - 0.066 + margin * (0.25 + lift + 0.84 * Math.max(-lift * 0.4, plane - ground));
+        cap.points.setXYZ(k, x, y, z);
+        cap.color.setX(k, u);
+      }
+    }
+    cap.finish();
+    for (let i = 0; i <= trail.rows; i++) {
+      const u = i / trail.rows,
+        x = x0 + radius * 0.71 + u * length;
+      const bend = z0 - 1.15 + 0.97 * sin(0.37 * x) + 0.26 * cos(0.91 * x);
+      const ends = smooth(0, 0.15, u) * (1 - smooth(0.89, 1, u));
+      const head = 1.06 * Math.exp(-((u - 0.87) ** 2) / 0.007);
+      const width = (0.31 + state.runoff * 1.47) * (0.86 + 0.15 * cos(x * 0.57) + head) * Math.sqrt(ends);
+      for (let j = 0; j <= trail.columns; j++) {
+        const v = (2 * j) / trail.columns - 1,
+          k = i * (trail.columns + 1) + j;
+        const z = Math.min(5.91, bend + width * v);
+        const y =
+          height(x, z) - 0.074 + smooth(1, 3, length) * ends * (0.24 + 0.41 * width) * Math.sqrt(1 - v * v);
+        trail.points.setXYZ(k, x, y, z);
+        trail.color.setX(k, Math.abs(v));
+      }
+    }
+    trail.finish();
+    return { radius, neck, film, length };
+  };
+}

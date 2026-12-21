@@ -10990,3 +10990,44 @@ test("One held step retains distinct breath and muscle passage positions", async
   const fresh = new URL(viewLink(link.href, invalid));
   assert.ok(!fresh.searchParams.has("airAt") && !fresh.searchParams.has("fibreAt"));
 });
+test("At a held pore the same liquid spreads, drains and recedes without changing the experiment", async () => {
+  const { wetting, wettingLabel } = await import("../../app/body/poreFilm");
+  const { glandState } = await import("../../app/body/sweat");
+  const { sweatScene } = await import("../../app/body/skin");
+  const { timeline } = await import("../../app/body/model");
+  const high = timeline("heat", 38)[48],
+    low = timeline("heat", 38, false, "runoff")[48];
+  const both = [glandState(high), glandState(low)];
+  assert.ok(wetting(0.54, both[1]).length > wetting(0.54, both[0]).length);
+  for (const f of both) {
+    const pulse = wetting(0.54, f);
+    assert.ok(pulse.radius > wetting(0.09, f).radius);
+    assert.ok(pulse.radius > wetting(0.92, f).radius);
+    assert.deepEqual(wetting(0, f), wetting(1, f));
+    assert.equal(wettingLabel(0.54), "Draining");
+  }
+  const scene = sweatScene();
+  const [cap, trail] = scene.group.children.filter(
+    (m) => m.name === "drop" && !(m instanceof T.InstancedMesh),
+  ) as T.Mesh<T.BufferGeometry, T.Material>[];
+  const sample = (phase: number, frame = high) => {
+    scene.update(frame, 0, 0, "drop", 1, phase);
+    const points = (m: typeof cap) => m.geometry.getAttribute("position").array.slice();
+    for (const part of [cap, trail]) {
+      part.geometry.computeBoundingBox();
+      assert.ok(part.geometry.boundingBox!.max.z <= 6);
+      assert.ok(points(part).every(Number.isFinite));
+    }
+    return [cap.geometry.boundingBox!.max.x, trail.geometry.boundingBox!.max.x, points(cap)];
+  };
+  const full = sample(0.54),
+    start = sample(0.09),
+    run = sample(0.54, low);
+  assert.ok(Number(full[0]) > Number(start[0]));
+  assert.ok(Number(run[1]) > Number(full[1]));
+  assert.deepEqual(sample(0.54), full);
+  assert.equal(cap.material.opacity, 1);
+  scene.update(high, 0, 0, "salt", 1, 0.54);
+  assert.ok(cap.material.opacity < 0.2);
+  scene.dispose();
+});
