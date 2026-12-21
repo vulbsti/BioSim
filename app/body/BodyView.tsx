@@ -4449,6 +4449,7 @@ export function BodyView(props: Props) {
         }
         if (!target && !d.target) return;
         return choice(tissueName(d, target), () => {
+          if (d.kind === "villus" && d.transfer && target) live.current.clip?.pause();
           if (d.kind === "swallow" && target && live.current.swallow?.playing)
             live.current.swallow.seek(live.current.swallow.frame);
           if (

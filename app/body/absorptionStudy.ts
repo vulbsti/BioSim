@@ -133,9 +133,15 @@ export function withCrossing(d: Study, id: Case, mixed: boolean, sample?: string
           " from the liquid through the highlighted cell. Travel with it for a closer look. The symbol changes size to fit the view."
         : d.target && d.target !== "uptake"
           ? d.note
-          : "Follow the " +
-            cue +
-            " at the right edge of the section. This replay enlarges one example and slows the crossing.",
+          : d.target === "uptake"
+            ? fat
+              ? "The green carrier stays outside. The pink backbone and gold chains enter the lining. A new gold coat forms inside the cell."
+              : "The " +
+                cue +
+                " shows one enlarged example. Drag the replay to trace it from the lining to flowing blood."
+            : "Tap the " +
+              cue +
+              " to pause and isolate this enlarged example. Drag the replay to follow each stage.",
     reading: (f) =>
       display(f, metric) +
       (k === "water" ? " mL/min" : " g/min") +

@@ -11057,3 +11057,42 @@ test("The paired meal follows only a nutrient actually crossing the wall at this
   const marked = readView(new URLSearchParams("still=1&phase=.43&across=.59&waveAt=.21"))!;
   assert.deepEqual(readView(new URL(viewLink("http://localhost/body/", marked)).searchParams), marked);
 });
+test("A visitor can isolate a micelle, its products and the new package in front of the correct cell", () => {
+  const frame = timeline("meal", 75, false, null, "mixed")[48];
+  const room = villusScene(),
+    d = studyFor("gut", "villus~~~fat", "meal", true)!;
+  const active = room.group.getObjectByName("dietary-lipid")!,
+    products = active.getObjectByName("lipid-products")!,
+    coat = active.getObjectByName("chylomicron")!;
+  const paint = (p: T.Object3D, i = 0) =>
+    (p.children[i] as T.Mesh<T.BufferGeometry, T.Material>).material.opacity;
+  const visible = (t: number, key = "", view = d) => {
+    room.update(frame, 0, 0, key, 1, t, false, view);
+    room.group.updateMatrixWorld(true);
+    const ray = new T.Raycaster(room.follow!.clone().add(new T.Vector3(0, 0, 51)), new T.Vector3(0, 0, -1));
+    return room.pick(ray);
+  };
+  try {
+    for (const t of [0.08, 0.2, 0.27, 0.36, 0.59, 0.79, 0.92, 0.36]) {
+      assert.equal(visible(t), "uptake");
+      if (t < 0.4) assert.ok(products.visible && paint(products) > 0.95);
+      if (t > 0.45) assert.ok(coat.visible && paint(coat, 1) > 0.95);
+    }
+    visible(0.79, "lymph");
+    assert.ok(paint(coat, 0) < 0.2 && paint(coat, 1) < 0.2);
+    visible(0.79, "uptake");
+    assert.ok(paint(coat, 0) > 0.9 && paint(coat, 1) > 0.95);
+    const hidden = coat.getWorldPosition(new T.Vector3());
+    const ray = new T.Raycaster(hidden.clone().add(new T.Vector3(0, 0, 50)), new T.Vector3(0, 0, -1));
+    assert.ok(ray.intersectObject(coat, true).length > 0);
+    for (const k of ["glucose", "amino"]) {
+      const other = studyFor("gut", "villus~~~" + k, "meal", true)!;
+      assert.equal(visible(0.26, "", other), "uptake");
+      assert.equal(ray.intersectObject(coat, true).length, 0);
+    }
+    visible(0.09);
+    assert.equal(ray.intersectObject(coat, true).length, 0);
+  } finally {
+    room.dispose();
+  }
+});
