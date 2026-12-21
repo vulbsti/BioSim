@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 21 December 2026
 
-**Current work.** [Watch a bladder inlet](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=kidneys&still=1&view=surface~ureter-left~activity&angle=urine-ride&pose=.425,-.055,.903,0,0,0&phase=1) · [PR 447](https://github.com/vulbsti/BioSim/pull/447). Drag back toward the kidney, then ride the wave to see it reach the bladder. Touch the opening to follow it into a magnified view. **Back to wave** preserves the side and viewpoint.
+**Current work.** [Exercise](http://localhost:3016/body/) · [PR 448](https://github.com/vulbsti/BioSim/pull/448). The coral clock advances the experiment. The other play control freezes or resumes short movements at the chosen time. Test the two independently.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review the four starting views with fresh eyes on phone, tablet and desktop. Make the first useful action easy to find, including the route from an overview into a moving interior.
+**Next visible work.** Open a fresh session on the connected body and its live close-ups. Try changing the experiment, selecting an organ, entering a close-up and returning with time and selection intact. Keep incoming links and all controls accessible.
 
 **Verification so far.** The full Body, Pulse and oxygen browser walkthroughs passed through PR 423, including the fallback without WebGL and the oxygen journey at 1366 and 390 pixels. At PR 447 all 394 Body checks passed. Pulse passed 15 checks at PR 442 and its browser walkthrough at PR 423. The anatomy and physiology suites passed 40 and 18 checks at PR 421. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 21 December · Time and movement on the first screen · [PR 448](https://github.com/vulbsti/BioSim/pull/448)
+
+- A running body with a clock labelled simply “Paused” looked inconsistent. The clock now specifies what is paused. Repeating motion has a distinct play or pause symbol and a separate explanation. The slow beat and specialist replays keep their own controls.
+- Checked a changing image at constant experiment time, identical images after a freeze, advancing minutes while motion remained held and both controls in reach at phone width. Reviewed the four first screens. The live views show the connection between scales well, but the way to reach them is easy to miss among the other controls.
 
 ### 21 December · From the ureter into the bladder · [PR 447](https://github.com/vulbsti/BioSim/pull/447)
 

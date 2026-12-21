@@ -4643,10 +4643,16 @@ export default function Body() {
         <SwallowPlayer s={replay} water={id === "drink"} collect={showFilling} />
       ) : (
         <footer className={insideBeat ? "bodyDuringBeat" : undefined}>
-          <div className="transport">
+          <div className="transport" role="group" aria-label="Experiment clock">
             <button
               className="pause"
-              title={play ? "Pause timeline" : "Play timeline"}
+              aria-label={play ? "Pause timeline" : "Play timeline"}
+              aria-describedby="bodyClockHint"
+              title={
+                play
+                  ? "Hold this experiment time. Body motion has its own control."
+                  : "Advance the experiment. Body motion has its own control."
+              }
               onClick={() => {
                 if (i === steps) move(0);
                 if (insideBeat) animate(false);
@@ -4656,16 +4662,19 @@ export default function Body() {
               {play ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
             </button>
             <div>
-              <b>{timeLabel(frame.time)}</b>
+              <b>
+                {timeLabel(frame.time)}
+                {!insideBeat && <em className="msUnit">m:s</em>}
+              </b>
               <small>
                 {insideBeat ? (
                   <>
                     <span>Body</span> · m:s
                   </>
                 ) : play ? (
-                  "Playing · m:s"
+                  "Time running"
                 ) : (
-                  "Paused · m:s"
+                  "Time paused"
                 )}
               </small>
             </div>
@@ -4737,11 +4746,34 @@ export default function Body() {
             {insideBeat ? (
               <span>{play ? "Beat held" : moving ? "Beat in slow motion" : "Beat paused"}</span>
             ) : (
-              <button onClick={() => animate(!moving)}>{moving ? "Freeze motion" : "Resume motion"}</button>
+              <button
+                className="bodyMotion"
+                data-active={moving}
+                aria-describedby="bodyMotionHint"
+                title={
+                  moving
+                    ? "Stop the repeating motion without changing the experiment clock"
+                    : "See the repeating motion at this time in the experiment"
+                }
+                onClick={() => animate(!moving)}
+              >
+                {moving ? (
+                  <Pause size={12} fill="currentColor" aria-hidden />
+                ) : (
+                  <Play size={12} fill="currentColor" aria-hidden />
+                )}
+                {moving ? "Freeze motion" : "Resume motion"}
+              </button>
             )}
           </div>
         </footer>
       )}
+      <span id="bodyClockHint" hidden>
+        Move through minutes of the experiment. The shorter movements in the body have their own control.
+      </span>
+      <span id="bodyMotionHint" hidden>
+        Repeat or hold the movements at the current time. This leaves the experiment clock alone.
+      </span>
       <dialog ref={dialog}>
         <article>
           <div className="heading">
@@ -4758,10 +4790,11 @@ export default function Body() {
             meal. The dashed line follows the comparison printed beside it.
           </p>
           <p>
-            Breathing and heartbeat illustrate the rates at the selected time, even when the timeline is
-            paused. Freeze motion to stop them. Surface changes and warm highlights are illustrative. Moving
-            dots follow vessel paths at display speeds derived from organ flows. Some paths are inferred. Dots
-            stand for motion, not cell counts. Heart opens a single beat at this instant.
+            Use the coral play button to advance the experiment by minutes. Pause it to study one moment.
+            Breaths, heartbeats and other short movements can repeat while time is paused. Use
+            <strong> Freeze motion</strong> to hold those still, too. The cutaway heart has its own beat
+            control. Surface changes and warm highlights are illustrations. Marks along vessel paths show flow
+            at display speed. Some routes are inferred. The number of marks has no relation to cell count.
           </p>
           <p>
             Exercise ends at 20 minutes. The 4 km/h example repeats during effort. Tap the footprints to

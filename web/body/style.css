@@ -13466,3 +13466,77 @@ body:has(.whereAtlas[open]) {
 .whole .tag[data-beyond="right"]:before {
   content: "→";
 }
+
+/* A run spans minutes. Bodies can still breathe at a held time. */
+.whole footer .transport .msUnit {
+  font-size: 10px;
+  font-weight: 500;
+  font-style: normal;
+  color: var(--muted);
+  margin-left: 4px;
+}
+.whole footer .transport:has(.msUnit) b {
+  display: flex;
+  align-items: baseline;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.whole footer .readout .bodyMotion {
+  display: inline-flex;
+  border-radius: 16px;
+  min-height: 28px;
+  padding: 3px 9px;
+  align-items: center;
+  gap: 5px;
+  color: #92e5d7;
+  background: #7bcab80f;
+  border: 1px solid #60c7b24f;
+  white-space: nowrap;
+  margin-top: 3px;
+  font-size: 11.5px;
+}
+.whole footer .readout .bodyMotion[data-active="false"] {
+  background: #b9e4ff0c;
+  border-color: #899fab61;
+  color: #e0edf6;
+}
+.whole footer .readout .bodyMotion:hover {
+  color: white;
+  border-color: #8bcbbe;
+}
+@media (max-width: 960px) {
+  .whole footer .readout .bodyMotion {
+    margin-top: 0;
+    font-size: 11px;
+    min-height: 30px;
+    padding: 3px 7px;
+  }
+  .whole footer .transport:has(.msUnit) small {
+    font-size: 10px;
+  }
+  .whole footer .transport:has(.msUnit) b {
+    font-size: 16px;
+  }
+}
+@media (max-width: 500px) {
+  .whole footer .readout .bodyMotion {
+    padding-inline: 6px;
+    font-size: 10.5px;
+  }
+}
+@media (max-width: 344px) {
+  .whole footer .transport:has(.msUnit) {
+    gap: 5px;
+  }
+  .whole footer .transport:has(.msUnit) b {
+    font-size: 14px;
+  }
+  .whole footer .transport .msUnit {
+    font-size: 9px;
+    margin-left: 2px;
+  }
+  .whole footer .readout .bodyMotion {
+    font-size: 10px;
+    gap: 3px;
+  }
+}
