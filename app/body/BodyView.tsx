@@ -80,6 +80,7 @@ import {
   OutletWindows,
 } from "./GastricCycle";
 import { batches, biteId } from "./receiving";
+import { biteWindow } from "./bolus";
 import { bodyBend } from "./bend";
 import { gastricState, squeezeSeconds } from "./gastric";
 import { sampleLens, isolatedCoil } from "./foodProtein";
@@ -1215,6 +1216,12 @@ export function BodyView(props: Props) {
   const [ride, trackNutrient] = useState(mark?.zone === "with-nutrient");
   const [pitView, facePits] = useState(mark?.zone === "gastric-pits" || !!depth?.gastricPit);
   const [tracedBite, traceBite] = useState(biteId(mark?.zone.replace(/^at-/, "") ?? ""));
+  function goToOutlet() {
+    if (!depth) return;
+    traceBite(biteId(depth.target));
+    facePits(depth.target === "juice");
+    study(address("antrum", props.view, depth.target === "muscle" ? "wall" : depth.target));
+  }
   const withBite = !submerged && depth?.kind === "antrum" && props.id === "meal" && tracedBite > 0;
   useEffect(() => {
     if (
@@ -5237,6 +5244,11 @@ export function BodyView(props: Props) {
         (mode !== "swallow" ||
           zone !== "route" ||
           !!board.querySelector("[data-loupe=travelling][data-rect]")) &&
+        (mode !== "cutaway" ||
+          !depth ||
+          depth.lumen ||
+          !biteId(depth.target) ||
+          !!board.querySelector("[data-loupe=bite][data-read]")) &&
         (zone !== "calf-view" || !!board.querySelector("[data-loupe=sinus][data-rect]")) &&
         (zone !== "delivery" || !!board.querySelector("[data-loupe=feed][data-rect]")) &&
         (!slice || !!board.querySelector("[data-loupe=section][data-rect]")) &&
@@ -6319,6 +6331,19 @@ export function BodyView(props: Props) {
             Math.abs(camera.matrixWorld.elements[10]) < 0.78;
           tag.style.left = canvas.offsetLeft + ((p.x + 1) * canvas.clientWidth) / 2 + "px";
           tag.style.top = canvas.offsetTop + ((1 - p.y) * canvas.clientHeight) / 2 + "px";
+        }
+      }
+      if (mode === "cutaway" && depth && !depth.lumen && biteId(depth.target)) {
+        const tag = board.querySelector<HTMLElement>("[data-loupe=bite]");
+        if (tag) {
+          const stomach = details.get(mode)!;
+          const lens = biteWindow(stomach.group);
+          tag.dataset.read = depth.target;
+          tag.hidden = !lens;
+          if (lens) {
+            loupes ??= mealWindows(renderer, canvas);
+            loupes.draw(camera, board, f, 0, null, [lens], () => stomach);
+          }
         }
       }
       if (mode === "gland" && zone === "food-level" && portionNumber(target)) {
@@ -9925,14 +9950,7 @@ export function BodyView(props: Props) {
                   )
                 )}
                 {depth.kind === "cutaway" && (inStomach || depth.target !== "entry") && (
-                  <button
-                    className="depthBack"
-                    onClick={() => {
-                      traceBite(biteId(depth.target));
-                      facePits(depth.target === "juice");
-                      study(address("antrum", props.view, depth.target === "muscle" ? "wall" : depth.target));
-                    }}
-                  >
+                  <button className="depthBack" onClick={goToOutlet}>
                     {depth.targetGroup === "meal"
                       ? "Follow this bite"
                       : inStomach
@@ -12581,6 +12599,20 @@ export function BodyView(props: Props) {
             </span>
           )}
         </>
+      )}
+      {depth?.kind === "cutaway" && !depth.lumen && biteId(depth.target) > 0 && state === "ready" && (
+        <div className="liveTissue" data-loupe="bite">
+          <i aria-hidden="true" />
+          <button
+            className="glass"
+            aria-label={"Follow Bite " + biteId(depth.target) + " inside the stomach"}
+            onClick={goToOutlet}
+          >
+            <span className="insideGlass">
+              <span>Bite {biteId(depth.target)} ↗</span>
+            </span>
+          </button>
+        </div>
       )}
       {atFood &&
         selectedCoil > 0 &&

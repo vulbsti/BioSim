@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 21 December 2026
 
-**Current work.** [Pick a bite in the open stomach](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway&cut=100&still=1&phase=.62&angle=surface&pose=0,0,1,0,0,0) · [PR 416](https://github.com/vulbsti/BioSim/pull/416). On a phone, switching from a fold to the liquid or a particular bite keeps the work in frame. Selected details appear near the controls.
+**Current work.** [Find the separating pieces of Bite 3](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~~bite-3&cut=100&still=1&phase=.62&angle=surface&pose=0,0,1,0,0,0) · [PR 417](https://github.com/vulbsti/BioSim/pull/417). A small moving view beside the section enlarges the chosen food in its liquid. Keep the stomach in view or deliberately travel to those pieces.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make the selected contents and secretions easier to see at body and organ scale. The full-size camera stays put by design, so a group of fragments or thin film can still disappear against the wall. Verify visibility before and during a squeeze with both an early meal and a late one. Keep an explicit way to travel in.
+**Next visible work.** Select the gastric juice from the same section. Show where the liquid starts in the folds and where it reaches the food. Compare early and late meals, in motion and paused. Then check how much of this work is visible from outside the organ.
 
-**Verification so far.** The full Body, Pulse and oxygen browser walkthroughs passed through PR 406, including the fallback without WebGL and the oxygen journey at 1366 and 390 pixels. At PR 416 all 369 Body checks passed. Pulse passed 15 checks at PR 412 and its browser walkthrough at PR 406. The anatomy and physiology suites passed 40 and 18 checks at PR 251. At PR 413 all 195 previews decoded, including 150 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full Body, Pulse and oxygen browser walkthroughs passed through PR 406, including the fallback without WebGL and the oxygen journey at 1366 and 390 pixels. At PR 417 all 370 Body checks passed. Pulse passed 15 checks at PR 412 and its browser walkthrough at PR 406. The anatomy and physiology suites passed 40 and 18 checks at PR 251. At PR 413 all 195 previews decoded, including 150 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 21 December · Watch the chosen food separate · [PR 417](https://github.com/vulbsti/BioSim/pull/417)
+
+- [Find the separating pieces of Bite 3](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~~bite-3&cut=100&still=1&phase=.62&angle=surface&pose=0,0,1,0,0,0). The bright sliver in the section can be only a few pixels high on a phone. Render the same 19 pieces, pool surface and cut face with their existing lights in a second view. Mark the group in place, fit the enlarged view around its moving extent and stop magnifying further when the pieces become small. The view is for observing breakup, not measuring diameter.
+- Recompute surface contact on a paused selection. Limit the ripple to a neighborhood in three dimensions. Let the enlargement and the marker disappear when the selected food is gone. Compare the early meal, 12, 24, 60 and 120 minutes. Check that the original frame returns on rewind, then switch groups and choose the enlargement to travel to the second bite.
 
 ### 21 December · Keep the food and explanation in reach · [PR 416](https://github.com/vulbsti/BioSim/pull/416)
 

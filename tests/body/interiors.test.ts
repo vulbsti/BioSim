@@ -10534,3 +10534,33 @@ test("The two colored bands cross their duct ends at the papilla and move in a f
     room.dispose();
   }
 });
+import { biteWindow } from "../../app/body/bolus";
+test("The stomach lens follows the chosen pieces on the liquid and vanishes with them", () => {
+  const s = stomachScene(),
+    meal = timeline("meal", 75, false, null, "mixed");
+  const at = (target: string, n = 48, part = 0.62) => {
+    s.update(meal[n], 0, 0, target, 1, squeezeSeconds * part);
+    s.group.updateMatrixWorld(true);
+    return biteWindow(s.group);
+  };
+  assert.equal(at("meal"), undefined);
+  const picked = at("bite-3")!;
+  assert.equal(picked.kind, "cutaway");
+  const layer = s.group.children.filter((o) => o.visible && o instanceof T.Mesh && o.layers.isEnabled(1));
+  assert.equal(layer.filter((o) => o.name === "chosen-bite").length, 19);
+  assert.equal(layer.filter((o) => o.name === "meal" && !o.userData.crumb).length, 2);
+  for (const part of layer) {
+    assert.ok(part.layers.isEnabled(0));
+    if (!(part instanceof T.InstancedMesh)) continue;
+    const matrix = new T.Matrix4();
+    part.getMatrixAt(0, matrix);
+    const c = new T.Vector3().setFromMatrixPosition(matrix).applyMatrix4(part.matrixWorld);
+    assert.ok(c.distanceTo(picked.center) < picked.scale / 2);
+  }
+  assert.notDeepEqual(at("bite-3", 48, 0.1)?.point, picked.point);
+  assert.notDeepEqual(at("bite-7")?.point, picked.point);
+  assert.equal(at("bite-3", 240), undefined);
+  assert.deepEqual(at("bite-3"), picked);
+  assert.equal(at("juice"), undefined);
+  s.dispose();
+});
