@@ -13483,6 +13483,54 @@ try {
     await p.waitForTimeout(410);
     assert.equal(await bar.inputValue(), stopped);
   }
+  {
+    await p.goto(url + "?case=drink&dose=600&t=48&angle=surface&pose=0,0,1,0,0,0&full=1&still=1&jetAt=.25");
+    await ready();
+    const input = p.getByLabel("Inflow in the bladder window"),
+      cv = p.locator(".bodyScene canvas"),
+      clock = p.getByLabel("Experiment time");
+    await input.waitFor();
+    const hold = async (t: number) => {
+      await p.locator('canvas[data-inlet="' + (t / 100).toFixed(4) + '"]').waitFor();
+      await p.waitForTimeout(300);
+      assert.equal(await clock.inputValue(), "48");
+    };
+    await hold(25);
+    assert.equal(await input.inputValue(), "25");
+    const baseline = await cv.getAttribute("data-camera");
+    const glass = p.locator("[data-loupe=filling] .glass");
+    const caption = p.locator("[data-loupe=filling] .fieldCaption b");
+    const amount = await caption.innerText();
+    const right = await glass.screenshot();
+    await input.fill("75");
+    await hold(75);
+    assert.ok(!right.equals(await glass.screenshot()));
+    assert.match((await input.getAttribute("aria-valuetext")) ?? "", /Left jet/);
+    assert.equal(await caption.innerText(), amount);
+    await click("Enter · Bladder");
+    await p.locator("canvas[data-extent=inlet-view]").waitFor();
+    await hold(75);
+    assert.equal(await p.getByLabel("Compare inlet pulses").inputValue(), "75");
+    await click("Right jet");
+    await hold(25);
+    await click("Back to body");
+    await input.waitFor();
+    await hold(25);
+    assert.equal(await input.inputValue(), "25");
+    assert.equal(await cv.getAttribute("data-camera"), baseline);
+    await click("Link to this view");
+    const shared = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(shared).searchParams.get("jetAt"), "0.25");
+    await p.goto(shared);
+    await ready();
+    await input.waitFor();
+    await hold(25);
+    assert.equal(await caption.innerText(), amount);
+    await clock.fill("0");
+    await ready();
+    await p.locator("[data-loupe=filling] .notCrossing").waitFor();
+    assert.equal(await input.count(), 0);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

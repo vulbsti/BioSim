@@ -968,6 +968,12 @@
     background: #1d3943;
   }
   .whole .bodyScene.maximized:has(.showSections) {
+    /* Only the visible About label receives the click. Its adjacent
+       Enter action has a separate target, even on a wide study. */
+    & > .spot:has(.enterOrgan) .spotInfo summary {
+      width: fit-content;
+      max-width: 76px;
+    }
     & > .spot:not(:has(.spotInfo[open])) .enterOrgan {
       position: absolute;
       top: 40px;
