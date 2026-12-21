@@ -78,6 +78,8 @@ export type MealMark = {
   at: number;
   eaten: Record<Nutrient, number>;
   pools: Record<string, Record<Nutrient, number>>;
+  /** Breakdown of the oxidation and conversion pools by source. Already counted in pools. */
+  usedBy?: Partial<Record<Organ, Record<Nutrient, number>>>;
 };
 export type Compartment = {
   id: string;

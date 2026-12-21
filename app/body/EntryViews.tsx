@@ -3,7 +3,7 @@ import type { Region } from "./organs";
 import { sceneKey } from "./activityAreas";
 import { destinations, available, localTitle, type Destination } from "./activities";
 import { previewId, localPicture, usePreviews, Placeholder, stopPicture } from "./gallery";
-import type { Case, Trial, Frame } from "./model";
+import type { Case, Trial, Frame, Metric } from "./model";
 import { atLining } from "./paths";
 import { inTransit, type Crossing } from "./absorptionStudy";
 import type { Portion } from "./balance";
@@ -48,8 +48,20 @@ export function entryViews(
   trial: Trial = null,
   frame?: Frame,
   nutrient: Portion = "Carbs",
+  reading?: Metric,
 ) {
   if (watch) return signals[id];
+  if (id === "meal") {
+    if (reading === "mealStored")
+      return [inside("liver-lobule", "Liver stores"), inside("muscle-reserve", "Muscle stores")];
+    if (reading === "mealUsed")
+      return [
+        inside("brain-brain-barrier", "Sugar into brain"),
+        inside("muscle-mitochondrion", "Muscle energy"),
+      ];
+    if (reading === "fatUsed")
+      return [inside("gut-adipose", "Fat delivery"), inside("muscle-mitochondrion", "Muscle energy")];
+  }
   if (typeof trial === "string" && Object.hasOwn(comparisons, trial))
     return comparisons[trial as keyof typeof comparisons];
   if (id === "meal" && frame) {
@@ -244,11 +256,13 @@ export function EntryViews({
   trial,
   frame,
   nutrient,
+  reading,
   enter,
   selected,
   mixed = false,
 }: {
   selected?: Region;
+  reading?: Metric;
   mixed?: boolean;
   id: Case;
   watch: boolean;
@@ -259,7 +273,7 @@ export function EntryViews({
 }) {
   const cards = selected
     ? organEntries(selected, id, mixed, frame, nutrient)
-    : entryViews(id, watch, trial, frame, nutrient);
+    : entryViews(id, watch, trial, frame, nutrient, reading);
   const pics = usePreviews(cards.length > 0, cards.map((c) => c.key).join(" "));
   if (!cards.length) return null;
   return (

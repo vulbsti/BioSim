@@ -12520,6 +12520,68 @@ try {
     assert.equal(await p.locator(".storeGlass").count(), 0);
     assert.equal(await cv.getAttribute("data-camera"), pose);
   }
+  {
+    await p.goto(url + "?case=meal&food=mixed&dose=75&t=90&still=1&trace=mealUsed");
+    await ready();
+    await heading("Who used the sugar?");
+    const cv = p.locator("canvas[data-meal-place=used]"),
+      clock = p.getByLabel("Experiment time"),
+      pins = p.locator('.tag[data-meal-pin="used"]:visible'),
+      brain = pins.filter({ hasText: "Brain" }),
+      muscle = pins.filter({ hasText: "Muscles" });
+    await cv.waitFor();
+    await p.waitForTimeout(610);
+    const camera = await cv.getAttribute("data-camera");
+    assert.equal(await pins.count(), 6);
+    assert.match(await brain.innerText(), /1\.21 g/);
+    assert.match(await muscle.innerText(), /254 mg/);
+    const beforeWalk = await cv.screenshot();
+    if (!(await p.getByRole("button", { name: "Add a walk", exact: true }).isVisible()))
+      await p.locator(".quick button[aria-controls=experiment]").click();
+    await click("Add a walk");
+    await ready();
+    await p.waitForTimeout(660);
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    assert.equal(await clock.inputValue(), "90");
+    assert.match(await muscle.innerText(), /1\.44 g/);
+    assert.ok(!beforeWalk.equals(await cv.screenshot()));
+    assert.ok(
+      await muscle.evaluate(
+        (el) =>
+          parseFloat(el.querySelector<HTMLElement>(".level span")!.style.width) >
+          parseFloat(el.querySelector<HTMLElement>(".level b")!.style.left),
+      ),
+    );
+    await click("Full body");
+    await p.waitForTimeout(970);
+    assert.equal(await brain.getAttribute("data-beyond"), null);
+    const wide = await cv.getAttribute("data-camera");
+    assert.notEqual(wide, camera);
+    const part = async (name: string) => {
+      await click(name);
+      await p.locator(".shares button").filter({ hasText: "Used" }).click();
+      await cv.waitFor();
+      await p.waitForTimeout(465);
+      assert.equal(await cv.getAttribute("data-camera"), wide);
+    };
+    await part("Protein");
+    await heading("Making sugar");
+    assert.equal(await pins.count(), 1);
+    assert.match(await pins.first().innerText(), /Liver\s+2 mg/);
+    assert.match(await p.locator(".shares button[aria-pressed=true]").innerText(), /2 mg/);
+    await part("Fat");
+    assert.equal(await pins.count(), 6);
+    assert.match(await brain.innerText(), /0 g/);
+    assert.match(await muscle.innerText(), /56 mg/);
+    await clock.fill("0");
+    await p.waitForTimeout(395);
+    assert.match(await muscle.innerText(), /0 g/);
+    await clock.fill("90");
+    await p.waitForTimeout(415);
+    await click("Go inside · Muscle energy");
+    await p.locator("canvas[data-tissue=mitochondrion]").waitFor();
+    assert.equal(await clock.inputValue(), "90");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

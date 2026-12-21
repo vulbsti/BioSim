@@ -1,4 +1,5 @@
 import type { Case, Metric, Frame } from "./model";
+import { usageNote, mealFuel } from "./mealUse";
 import type { Region } from "./organs";
 
 export type Share = [Metric, string, string];
@@ -128,6 +129,7 @@ export function intestinalBalance(drink: boolean, portion: Portion) {
 // The venous route shows entry to the blood, not the location of every
 // gram outside the stores. Keep combined pools as whole-body totals.
 export function mealLocation(key?: Metric) {
+  if (mealFuel(key)) return "used";
   switch (key) {
     case "mealStored":
       return "glycogen";
@@ -144,6 +146,7 @@ export function mealLocation(key?: Metric) {
 }
 export function mealLocationNote(key: Metric, f: Frame) {
   const place = mealLocation(key);
+  if (place === "used") return usageNote(f, key);
   const part = tracing(f, key);
   const what = part === "Carbs" ? "carbs" : part.toLowerCase();
   if (place === "glycogen")

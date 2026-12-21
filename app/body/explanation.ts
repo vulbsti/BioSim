@@ -1,5 +1,6 @@
 import { samples, sampleId, bloodInput, coronaryFinding } from "../simulation/prepared";
 import { display, type Metric, type Frame, type Series, type Case, type Trial } from "./model";
+import { amount, mealFuel, used } from "./mealUse";
 import type { Region } from "./organs";
 
 // These are linked readings at one instant. They can change together.
@@ -318,6 +319,19 @@ export function insight(data: Series, i: number, k: Metric) {
     );
   }
   if (data.id === "meal") {
+    const fuel = mealFuel(k);
+    if (fuel === "aminoAcids")
+      return "The original amino acids leave the protein count here. The model does not follow their label into the new sugar.";
+    if (fuel) {
+      const g = used(f, "muscle", fuel);
+      return data.trial === "walk"
+        ? "Muscles used " +
+            amount(g) +
+            " with a walk and " +
+            amount(used(r, "muscle", fuel)) +
+            " without one. White ticks show the amount without walking."
+        : "Muscles have used " + amount(g) + " so far. Add a walk and compare the same meal at minute 45.";
+    }
     if (k === "mealStored")
       return (
         "The liver holds " +
