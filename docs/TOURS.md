@@ -443,6 +443,8 @@ Oxygen uptake is the change in cumulative net lung transfer per minute over the 
 
 ## Muscle and movement
 
+[Heart to both legs](http://localhost:3016/body/?case=run&dose=60&t=48&still=1&phase=.15&angle=surface&pose=.29,.016,.957,0,0,0&leg=supply) · [Both legs to heart](http://localhost:3016/body/?case=run&dose=60&t=48&still=1&phase=.15&angle=surface&pose=.29,.016,.957,0,0,0&leg=return). Choose **To legs** to follow the orange arteries. Switch to **To heart** for the blue veins. The larger wall width is a display aid. Press the active direction again to see the working muscles. Tap **Resume motion** to see the vessels follow the stride.
+
 [Hold the walking body](http://localhost:3016/body/?case=run&dose=60&t=48&still=1&angle=surface&full=1&windows=off&pose=0,0,1,0,0,0). Select the forehead, then the long muscle on the front of the right thigh. The step stays still while the surrounding anatomy fades. Rotate to look from behind or press **Clear** to return to the full figure.
 
 [See the three readings](http://localhost:3016/body/?case=run&dose=60&t=48&still=1). Read total output at the heart and muscle’s share at the thigh. Compare **Rest** with **Effort**, then **Try lighter effort**. Each full bar in the muscle comparison represents that run’s entire output. **All labels** brings back names for seven surrounding regions. Tap the stomach and choose **Clear** to return to the same view. **Fewer labels** keeps only the three readings.

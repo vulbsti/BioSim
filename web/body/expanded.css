@@ -1323,3 +1323,72 @@
     }
   }
 }
+
+/* Pair the two directions with the visible legs. Keep the center free
+   for a tap on either muscle or a drag through the body. */
+.bodyScene .legChoice {
+  display: none;
+  z-index: 2;
+  position: absolute;
+  right: min(71%, calc(100% - 114px));
+  top: calc(64% - 121px);
+  & small {
+    font-size: 10px;
+    color: #bcd0de;
+    text-align: center;
+    line-height: 1.3;
+  }
+  gap: 4px;
+  & button {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid #b6cee82c;
+    border-radius: 11px;
+    padding: 7px 10px;
+    font-size: 12px;
+    line-height: 1.32;
+    font-weight: 650;
+    background: #142331cc;
+    color: #daebf4;
+    white-space: nowrap;
+    --hue: #ffa575;
+    &:last-child {
+      --hue: #79d8ff;
+    }
+    & svg {
+      color: var(--hue);
+      stroke-width: 2.7;
+    }
+    &:is(:hover, :focus-visible, [aria-pressed="true"]) {
+      border-color: var(--hue);
+      color: var(--hue);
+      background: #15222ef8;
+    }
+  }
+}
+.bodyScene:has(.tag[data-label="reading"]:not([hidden])) .legChoice {
+  display: grid;
+}
+@media (max-width: 1120px) {
+  .bodyScene .legChoice {
+    right: min(70%, calc(100% - 104px));
+    & button {
+      font-size: 11px;
+      min-height: 34px;
+      padding: 6px;
+    }
+  }
+}
+@media (max-width: 710px) {
+  .whole .bodyScene.maximized:has(.legChoice) button.labelChoice {
+    bottom: auto;
+    top: 71%;
+    left: 0;
+  }
+  .whole .bodyScene.maximized .legChoice {
+    left: 0;
+    right: auto;
+    top: calc(71% - 108px);
+  }
+}

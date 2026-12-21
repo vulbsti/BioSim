@@ -4,6 +4,7 @@ import type { Frame, Metric } from "./model";
 import type { BodyMeshes } from "./anatomy";
 import { stations, locate } from "./vascular";
 import { detailsFor } from "./explore";
+import { legSegments, type LegTrace } from "./legTrace";
 import { bloodSection } from "./mealBlood";
 import { insulinSection, insulinStep, signalStation } from "./insulinRoute";
 
@@ -72,6 +73,8 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
       (s.parent === null || valid[s.parent] === 1)
     );
   }
+  const calf = legSegments(graph, valid);
+  const fibre = meshes.get("muscle")?.material.uniforms.legFocus;
   const clock = new T.Vector4(0, 0, 0, 0);
   const hormoneLevels = new T.Vector4(),
     liverOut = { value: 0 },
@@ -125,11 +128,12 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
     return [{ part, traffic }];
   });
   const levels = new Float32Array(valid.length);
-  const onPath = new Uint8Array(valid.length),
+  const onPath = new Float32Array(valid.length),
     parts = new Set<string>();
   let previous: Frame | undefined,
     route: FlowRegion | undefined,
     signal = 0,
+    leg = 0,
     count = 0;
   return {
     // At body scale a visible artery may be narrower than a fingertip.
@@ -163,9 +167,12 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
       key: FlowRegion = "all",
       metric?: Metric,
       cursor = -1,
+      trace?: LegTrace,
     ) {
       signalTime.value = mode === 3 ? cursor : -1;
       clock.x = mode;
+      const direction = mode === 1 && trace ? (trace === "supply" ? 1 : 2) : 0;
+      if (fibre) fibre.value = direction;
       if (!mode) return 0;
       const insulin = mode === 3;
       if (insulin) {
@@ -178,7 +185,8 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
         const levels = f.mealBlood[metric === "proteinCirculating" ? "aminoAcids" : "glucose"];
         foodBlood.set(levels.liver, levels.returning, levels.lungs, levels.arterial);
       }
-      if (previous !== f || route !== key || signal !== mode) {
+      if (previous !== f || route !== key || signal !== mode || direction !== leg) {
+        leg = direction;
         signal = mode;
         network.setFlows(f.beds);
         count = 0;
@@ -188,14 +196,24 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
           const lit = on && mapped[i] && valid[i] && s.flow > 0;
           if (lit) {
             count++;
-            if (key !== "all") parts.add(graph.segments[i].part);
+            if (key !== "all" || (leg && calf[i] === leg)) parts.add(graph.segments[i].part);
           }
           levels[i] = lit ? 0.32 + 0.68 * Math.sqrt(s.speed / (0.18 + s.speed)) : 0;
         }
         // Short stubs on the same named wall keep their anatomical color
         // at a junction even when they carry none of this region's flow.
         for (let i = 0; i < valid.length; i++)
-          onPath[i] = food ? mealSections[i] : insulin ? sections[i] : +parts.has(graph.segments[i].part);
+          onPath[i] = leg
+            ? calf[i] === leg && levels[i] > 0
+              ? 1
+              : parts.has(graph.segments[i].part) && valid[i]
+                ? 0.25
+                : 0
+            : food
+              ? mealSections[i]
+              : insulin
+                ? sections[i]
+                : +parts.has(graph.segments[i].part);
         for (const { part, traffic } of walls) {
           for (let i = 0; i < part.length; i++) {
             const segment = part[i];
@@ -211,7 +229,7 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
       const step = dt * Math.sqrt(Math.max(0, f.output) / 5);
       clock.y = (clock.y + step * (0.46 + 1.75 * pulse)) % 1;
       clock.z = (clock.z + step * 0.68) % 1;
-      clock.w = food ? +(metric === "proteinCirculating") : key === "all" ? 0 : 1;
+      clock.w = mode === 1 ? leg : food ? +(metric === "proteinCirculating") : key === "all" ? 0 : 1;
       return count;
     },
   };

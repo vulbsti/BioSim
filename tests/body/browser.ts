@@ -13043,6 +13043,42 @@ try {
       if (dx) await p.locator("canvas[data-part=FJ1433][data-preview=muscle]").waitFor();
     }
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&still=1&angle=surface&full=1&windows=off&pose=0,0,1,0,0,0");
+    await ready();
+    const cv = p.locator(".bodyScene canvas");
+    const arrows = p.locator(".legChoice button");
+    await arrows.first().waitFor();
+    const camera = await cv.getAttribute("data-camera");
+    const pose = await cv.getAttribute("data-stride");
+    const shot = async () => {
+      assert.equal(await cv.getAttribute("data-camera"), camera);
+      assert.equal(await cv.getAttribute("data-stride"), pose);
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+      await p.waitForTimeout(270);
+      return cv.screenshot();
+    };
+    const original = await shot();
+    await click("To legs");
+    await p.locator("canvas[data-leg-trace=supply]").waitFor();
+    assert.equal(await arrows.first().getAttribute("aria-pressed"), "true");
+    const out = await shot();
+    assert.ok(!original.equals(out));
+    await click("To heart");
+    await p.locator("canvas[data-leg-trace=return]").waitFor();
+    const back = await shot();
+    assert.ok(!back.equals(out));
+    await click("Link to this view");
+    const href = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(href).searchParams.get("leg"), "return");
+    await p.goto(href);
+    await ready();
+    await p.locator("canvas[data-leg-trace=return]").waitFor();
+    await shot();
+    await click("To heart");
+    await p.locator("canvas[data-leg-trace]").waitFor({ state: "detached" });
+    await shot();
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

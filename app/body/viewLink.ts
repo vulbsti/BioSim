@@ -12,6 +12,7 @@ export function readView(params: URLSearchParams) {
   const pose = cameraOrbit(params.get("pose"));
   const frozen = params.get("still") === "1";
   const moment = bounded(params, "phase", 1);
+  const leg = params.get("leg");
   const cut = bounded(params, "cut", 100);
   // A link may ask to hold an event using the normal fitted camera.
   // Keep rejecting a pose that was supplied but cannot be restored.
@@ -27,6 +28,7 @@ export function readView(params: URLSearchParams) {
     ...(airwayAt !== undefined ? { airwayAt } : {}),
     ...(ductAt !== undefined ? { ductAt } : {}),
     ...(rimAt && Number.isInteger(rimAt) ? { rimAt } : {}),
+    ...(leg === "supply" || leg === "return" ? { leg: leg as "supply" | "return" } : {}),
     pose,
     zone: params.get("angle") ?? "",
     cut,
@@ -54,6 +56,8 @@ export function viewLink(url: string, mark: ViewMark) {
   }
   if (mark.stride !== undefined) q.set("stride", String(Number(mark.stride.toFixed(6))));
   if (mark.wide) q.set("wide", "1");
+  if (mark.leg) q.set("leg", mark.leg);
+  else q.delete("leg");
   if (mark.stand) q.set("stance", "stand");
   if (mark.expanded) q.set("full", "1");
   if (mark.expanded && mark.noWindows) q.set("windows", "off");

@@ -3,6 +3,7 @@
 // within the limb is anatomical shading, never a set of local readings.
 export const workingMuscle = `
 #ifdef MUSCLE
+uniform float legFocus;
 vec4 perfusion(vec3 p,vec3 n,vec3 v,vec3 axis,float shadow,float flow,float exposed,float selected){
   vec3 transverse=p-axis*dot(p,axis);
   float fascicle=field(.071*transverse+.0082*p);
@@ -22,6 +23,10 @@ vec4 perfusion(vec3 p,vec3 n,vec3 v,vec3 axis,float shadow,float flow,float expo
   tissue*=.316+.752*light+.226*rim;
   tissue*=1.-.55*shadow;
   tissue+=vec3(.988,.734,.616)*(.163*shine+.051*rim+.089*color*color*light);
+  if(legFocus>0.){
+    float body=dot(tissue,vec3(.54,.38,.08));
+    tissue=mix(tissue*.52,vec3(.34,.51,.67)*body,.69);
+  }
   return vec4(tissue,mix(.104,.9+.095*running,exposed)+selected*.27);
 }
 #endif`;
