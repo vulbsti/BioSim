@@ -1130,7 +1130,8 @@ export function BodyView(props: Props) {
   const ridePhase = useRef(mark?.zone === "urine-ride" ? (mark.moment ?? 0.18) : 0.18);
   const rideBar = useRef<HTMLInputElement>(null);
   const inBladder = bladderSection || depth?.kind === "reservoir";
-  const bladderPhase = useRef(inBladder ? (mark?.moment ?? inletPhase(0)) : inletPhase(0));
+  const bladderPhase = useRef(inBladder ? (mark?.moment ?? inletPhase(0)) : (mark?.jetAt ?? inletPhase(0)));
+  const pairJet = useRef<HTMLInputElement>(null);
   const inletBar = useRef<HTMLInputElement>(null);
   const inflowSeek = useRef<number | null>(null);
   const onTube = selection?.key === "ureters" && onActivity && selection.id === rideTube;
@@ -6218,7 +6219,19 @@ export function BodyView(props: Props) {
       }
       bladderPhase.current = inletPhase(travel + tubeOffset);
       if (zone === "inlet-view") showInletPhase(inletBar.current, bladderPhase.current);
-      if (mode === "reservoir" || slice?.kind === "reservoir")
+      if (pair?.[1].kind === "reservoir") {
+        const jet = pairJet.current,
+          t = bladderPhase.current;
+        showInletPhase(jet, t);
+        if (jet) {
+          jet.style.setProperty("--at", Math.round(t * 100) + "%");
+          const name = jet.previousElementSibling;
+          const label =
+            Math.abs(t - 0.25) < 0.064 ? "Right jet" : Math.abs(t - 0.75) < 0.064 ? "Left jet" : "Inflow";
+          if (name && name.textContent !== label) name.textContent = label;
+        }
+      }
+      if (mode === "reservoir" || slice?.kind === "reservoir" || pair?.[1].kind === "reservoir")
         canvas.dataset.inlet = bladderPhase.current.toFixed(4);
       else if (canvas.dataset.inlet) delete canvas.dataset.inlet;
       const onRoute = live.current.routeActive;
@@ -13296,41 +13309,54 @@ export function BodyView(props: Props) {
         <LiveSections
           pair={together}
           motion={(s) => {
+            if (s.kind === "reservoir" && (props.frame.bladder <= 6 || props.frame.urine <= 0))
+              return (
+                <span className="notCrossing">
+                  {props.frame.bladder <= 6 ? "Jets shown over 6 mL" : "No inflow now"}
+                </span>
+              );
             if (s.kind === "villus" && !followUptake)
               return <span className="notCrossing">No uptake now</span>;
             const field =
-              s.kind === "cutaway"
-                ? {
-                    title: "Contraction",
-                    name: "Contraction in the stomach window",
-                    time: gastricTime,
-                    bar: pairWave,
-                    period: squeezeSeconds,
-                  }
-                : s.kind === "villus"
+              s.kind === "reservoir"
+                ? { title: "Inflow", name: "Inflow in the bladder window", time: bladderPhase, bar: pairJet }
+                : s.kind === "cutaway"
                   ? {
-                      title: material === "fat" ? "To lymph" : "To blood",
-                      name: "Absorption in the villus window",
-                      time: across,
-                      bar: pairAcross,
+                      title: "Contraction",
+                      name: "Contraction in the stomach window",
+                      time: gastricTime,
+                      bar: pairWave,
+                      period: squeezeSeconds,
                     }
-                  : s.key === "evaporation"
-                    ? { title: "Wetting", name: "Wetting in the skin window", time: filmAt, bar: surfaceTime }
-                    : s.kind === "air-sac"
+                  : s.kind === "villus"
+                    ? {
+                        title: material === "fat" ? "To lymph" : "To blood",
+                        name: "Absorption in the villus window",
+                        time: across,
+                        bar: pairAcross,
+                      }
+                    : s.key === "evaporation"
                       ? {
-                          title: "Breath",
-                          name: "Breath in the air sac window",
-                          time: airPhase,
-                          bar: pairAir,
+                          title: "Wetting",
+                          name: "Wetting in the skin window",
+                          time: filmAt,
+                          bar: surfaceTime,
                         }
-                      : s.kind === "fibres"
+                      : s.kind === "air-sac"
                         ? {
-                            title: "O₂ crossing",
-                            name: "Oxygen in the muscle window",
-                            time: passage,
-                            bar: pairUse,
+                            title: "Breath",
+                            name: "Breath in the air sac window",
+                            time: airPhase,
+                            bar: pairAir,
                           }
-                        : undefined;
+                        : s.kind === "fibres"
+                          ? {
+                              title: "O₂ crossing",
+                              name: "Oxygen in the muscle window",
+                              time: passage,
+                              bar: pairUse,
+                            }
+                          : undefined;
             if (!field) return null;
             const { title, name, time, bar, period } = field;
             return (
@@ -13346,7 +13372,9 @@ export function BodyView(props: Props) {
                   )}
                   aria-label={name}
                   onInput={(e) => {
-                    time.current = (Number(e.currentTarget.value) / 100) * (period ?? 1);
+                    const u = Number(e.currentTarget.value) / 100;
+                    if (s.kind === "reservoir") inflowSeek.current = Math.min(0.999999, u);
+                    else time.current = u * (period ?? 1);
                     live.current.moving = false;
                     props.freeze();
                   }}
@@ -13359,6 +13387,7 @@ export function BodyView(props: Props) {
           selected={props.preview}
           inspect={props.inspect}
           enter={(s) => {
+            if (s.kind === "reservoir") seeInlets(props.frame.bladder > 6 && props.frame.urine > 0);
             if (s.kind === "fibres") seeFibre(true);
             if (s.kind === "sweat") magnifyOriginal(s.key === "evaporation");
             setOpenings((prev) => ({ ...prev, [s.kind]: 100 }));
@@ -14162,6 +14191,10 @@ export function BodyView(props: Props) {
                       ? strideAt.current
                       : undefined,
                   expanded: maximized,
+                  jetAt:
+                    props.id === "drink" && (together || depth?.kind === "nephron")
+                      ? bladderPhase.current
+                      : undefined,
                   airAt:
                     props.id === "run" && (together || depth?.kind === "fibres")
                       ? airPhase.current

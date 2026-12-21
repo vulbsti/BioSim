@@ -11096,3 +11096,24 @@ test("A visitor can isolate a micelle, its products and the new package in front
     room.dispose();
   }
 });
+test("The water windows retain the ureter phase independently of feeding and the experiment minute", async () => {
+  const { viewLink, readView } = await import("../../app/body/viewLink");
+  const { inletPhase, inletTime, waveCenter } = await import("../../app/body/urinaryTransit");
+  const { liveSections } = await import("../../app/body/WatchTogether");
+  const bladder = liveSections("drink", "Carbs")[1];
+  assert.equal(bladder.kind, "reservoir");
+  assert.equal(bladder.metric, "bladder");
+  for (const [side, f] of [
+    ["right", 0.25],
+    ["left", 0.75],
+  ] as const) {
+    const marked = readView(new URLSearchParams("still=1&jetAt=" + f + "&phase=.63"))!;
+    const loaded = readView(new URL(viewLink("http://localhost/body/", marked)).searchParams)!;
+    assert.equal(loaded.moment, 0.63);
+    assert.equal(loaded.jetAt, f);
+    const t = inletTime(loaded.jetAt);
+    assert.ok(Math.abs(inletPhase(t) - f) < 1e-7);
+    assert.ok(Math.abs(waveCenter(t, side) - 1) < 1e-7);
+  }
+  assert.equal(readView(new URLSearchParams("still=1&jetAt=1.01"))!.jetAt, undefined);
+});

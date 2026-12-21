@@ -47,9 +47,9 @@ const water = [
     action: "Urine held",
     metric: "bladder",
     point: [0, 881, 35],
-    scale: 110,
-    offset: [0, -6, 0],
-    direction: [0.084, 0.01, 1],
+    scale: 61,
+    offset: [0, -16, -10],
+    direction: [0.084, 0.128, 1],
   },
 ] as const;
 // Two views of one model. Only the first projection advances it.

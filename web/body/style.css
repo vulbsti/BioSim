@@ -12899,6 +12899,11 @@ body:has(.whereAtlas[open]) {
   }
 }
 @media (max-width: 370px) {
+  /* Two rates occupy the same 29px row as a single organ reading.
+     This keeps the camera framing stable on selection and return. */
+  .whole .rateKey .rateLegend :is(b, strong) {
+    line-height: 14px;
+  }
   .whole .rateKey .rateLegend {
     display: grid;
     gap: 1px 7px;
