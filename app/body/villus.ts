@@ -204,13 +204,33 @@ export function villusScene(): InteriorScene {
   const crossing = illustrateCrossing(section, v, lymphPath);
   const bloodFocus = new Set<T.Material>(),
     lymphFocus = new Set<T.Material>();
-  for (const part of group.children)
+  const subjects: T.Mesh[] = [];
+  group.traverse((part) => {
     if (part instanceof T.Mesh) {
+      if (part.name === "uptake") subjects.push(part);
       if (part.name === "blood" || part.name === "uptake" || part.userData.enterocyte)
         bloodFocus.add(part.material);
       if (part.name === "lymph" || part.name === "uptake" || part.userData.enterocyte)
         lymphFocus.add(part.material);
     }
+  });
+  let showSample = false;
+  function hit(ray: T.Raycaster) {
+    // Enlarged symbols are drawn in front of the translucent section.
+    // Hit-test them first, including the pieces inside the lipid groups.
+    // Allow the centre of a glucose ring or the narrow spaces
+    // between fatty acid chains to register as part of that example.
+    if (
+      showSample &&
+      (ray.ray.distanceSqToPoint(follow) < 1.25 ** 2 ||
+        ray.intersectObjects(
+          subjects.filter((m) => m.visible),
+          false,
+        ).length)
+    )
+      return "uptake";
+    return pick(ray);
+  }
   let time = 0;
   function update(
     f: Frame,
@@ -228,7 +248,8 @@ export function villusScene(): InteriorScene {
     const cut = route ? 1 : sat(opening);
     wall(cut);
     capillaryActivity(local * (2.05 + 1.25 * sqrt(f.gutFlow)));
-    if (route && (!target || target === "uptake")) {
+    showSample = !!route;
+    if (route && !target) {
       focus(route === "fat" ? "lymph-crossing" : "blood-crossing", route === "fat" ? lymphFocus : bloodFocus);
     } else focus(target);
     fillLacteal(f, local, cut);
@@ -241,5 +262,5 @@ export function villusScene(): InteriorScene {
     if (p) group.localToWorld(follow.copy(p));
   }
   group.rotation.set(0.005, -0.09, 0);
-  return { group, update, pick, dispose, follow };
+  return { group, update, pick: hit, dispose, follow };
 }

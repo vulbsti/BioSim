@@ -68,20 +68,16 @@ export function illustrateCrossing(s: Section, vein: Path, lacteal: Path) {
     oxygen = particle(shape.oxygen, 0xfa6746, 0.35);
   oxygen.renderOrder = 6;
   const drop = new T.SphereGeometry(1, 16, 10);
-  const packet = fatParcel(s, s.group, "uptake"),
+  const packet = fatParcel(s, s.group, "uptake", true),
     release = position("fat", 0.165).p;
   const amino = [particle(drop, 0xff7048), particle(drop, 0xffad8f)];
   const water = Array.from({ length: 4 }, () => particle(drop, 0x68daff));
-  const flash = particle(new T.SphereGeometry(1, 24, 12), 0xffbc55, 0.2);
-  flash.material.opacity = 0.26;
-  flash.renderOrder = 4;
-  flash.raycast = () => {};
   return (k: Crossing | undefined, t: number) => {
     for (const object of pieces) object.visible = false;
     lining(k ? t : undefined);
     if (k !== "fat") packet(undefined, release, release, 0, 0);
     if (!k) return;
-    const { p, vessel } = position(k, t);
+    const { p } = position(k, t);
     const put = (m: T.Mesh, r: number, at = p) => {
       if (r < 0.001) return;
       m.visible = true;
@@ -89,9 +85,6 @@ export function illustrateCrossing(s: Section, vein: Path, lacteal: Path) {
       m.scale.setScalar(r);
     };
     const w = 0.94 - 0.36 * smooth(0.16, 0.28, t) + 0.14 * smooth(0.5, 0.7, t);
-    const entering = smooth(0.51, 0.675, t) * (1 - smooth(0.7, 0.8, t));
-    put(flash, entering * 4.5, vessel);
-    flash.material.color.setHex(k === "water" ? 0x3bdcff : k === "fat" ? 0xffedb2 : 0xff7952);
     if (k === "glucose") {
       put(glucose, w);
       glucose.rotation.set(0.28 * sin(17 * t), 0.25 * sin(9 * t) - 0.11, t * 4);

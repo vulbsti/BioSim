@@ -13443,6 +13443,46 @@ try {
     await p.getByText("No uptake now", { exact: true }).waitFor();
     assert.equal(await cargo.count(), 0);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=48&angle=with-nutrient&pose=0,0,1,0,0,0&full=1&still=1&organ=gut&view=villus~~~fat&phase=.36",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-extent=with-nutrient][data-crossing=fat]"),
+      bar = p.getByLabel("Scrub absorption");
+    await cv.waitFor();
+    await p.waitForTimeout(350);
+    const hit = async () => {
+      const { x, y, width, height } = (await cv.boundingBox())!;
+      await p.mouse.click(x + width / 2, y + height / 2);
+    };
+    for (const [v, label] of [
+      [8, "Mixed micelle"],
+      [27, "Pack inside a cell"],
+      [79, "Into lymph"],
+    ] as const) {
+      await bar.fill(String(v));
+      await p.waitForTimeout(320);
+      const pose = await cv.getAttribute("data-camera");
+      await hit();
+      await p.waitForURL(/villus~passage~uptake~fat/);
+      await p.locator(".currentStep").filter({ hasText: label }).waitFor({ state: "attached" });
+      assert.equal(await bar.inputValue(), String(v));
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      await hit();
+      await p.waitForURL(/villus~passage~~fat/);
+    }
+    await bar.fill("52");
+    await click("Play replay");
+    await p.waitForTimeout(240);
+    await hit();
+    await p.waitForURL(/villus~passage~uptake~fat/);
+    await p.getByRole("button", { name: "Play replay", exact: true }).waitFor();
+    const stopped = await bar.inputValue();
+    await p.waitForTimeout(410);
+    assert.equal(await bar.inputValue(), stopped);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

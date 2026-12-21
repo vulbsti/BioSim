@@ -36,7 +36,7 @@ export function lipidCoat(n: number, r: number, bile = false) {
   }
   return combined(pieces);
 }
-export function fatParcel(room: Section, holder: T.Group, part: string) {
+export function fatParcel(room: Section, holder: T.Group, part: string, selectable = false) {
   const active = new T.Group(),
     cargo = new T.Group(),
     salts = new T.Group(),
@@ -54,7 +54,15 @@ export function fatParcel(room: Section, holder: T.Group, part: string) {
     paint.depthWrite = false;
     paint.opacity = opacity;
     const o = room.add(part, new T.Mesh(g, paint), parent);
-    o.raycast = () => {};
+    // The larger villus exposes these meshes as touch targets. The tunnel
+    // handles touches at the level of a whole villus. A hidden parent
+    // must never leave an invisible salt or jacket in the picking list.
+    const cast = o.raycast;
+    o.raycast = selectable
+      ? (ray, hits) => {
+          if (active.visible && parent.visible && paint.opacity > 0.05) cast.call(o, ray, hits);
+        }
+      : () => {};
     o.renderOrder = order;
     return o;
   }
@@ -100,10 +108,10 @@ export function fatParcel(room: Section, holder: T.Group, part: string) {
       salts.rotation.set(-0.22 + drift, -0.25 * sin(t * 22), 0.32 + t * 3);
       salts.quaternion.premultiply(upright);
       salts.scale.setScalar((t < 0.165 ? r : releaseRadius) * (1 + 0.25 * drift));
-      ribbons.material.opacity = 1 - smooth(0.219, 0.29, t);
+      ribbons.material.opacity = (1 - smooth(0.219, 0.29, t)) * (selectable ? backbone.material.opacity : 1);
     }
     cargo.visible = pack < 1;
-    cargo.scale.setScalar(r * (0.78 + 0.22 * free) * (1 - 0.76 * pack));
+    cargo.scale.setScalar(r * (0.95 + 0.12 * free) * (1 - 0.76 * pack * pack));
     cargo.position.copy(p);
     cargo.rotation.set(0.11 * sin(19 * t), 0.17 * cos(17 * t), 0.16 - 0.61 * t);
     cargo.quaternion.premultiply(upright);
@@ -122,7 +130,7 @@ export function fatParcel(room: Section, holder: T.Group, part: string) {
     if (packet.visible) {
       packet.position.copy(p);
       packet.scale.setScalar(1.17 * r * pack);
-      core.material.opacity = 0.74 + 0.24 * pack;
+      core.material.opacity = (0.74 + 0.24 * pack) * (selectable ? jacket.material.opacity : 1);
       jacket.rotation.set(-0.32, 6 * t, 0.37);
     }
   };
