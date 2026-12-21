@@ -184,6 +184,12 @@ The [native structure of human pepsin 3A, PDB 1PSN](https://www.rcsb.org/structu
 
 [pepsin.ts](../app/body/pepsin.ts) draws a smoothed envelope, a schematic section of food protein, a water molecule and the two new ends. Their sizes, path, timing and intermediate positions are illustrative. The food and water do not come from the structure. The example omits other solvent and intermediate chemical steps.
 
+### Trypsin activation at the brush border
+
+[7WQW](https://www.rcsb.org/structure/7WQW) supplies the resolved human enteropeptidase core in its active state. [enteropeptidase.py](../scripts/molecules/enteropeptidase.py) retains the two backbone traces, helical intervals and one catalytic side chain. Follow its header to rebuild. Files are checked by digest in [iron.py](../scripts/molecules/iron.py). The arriving protein reuses the [1TRN](https://www.rcsb.org/structure/1TRN) coordinates described below. Both coordinate sets are distributed by wwPDB under CC0.
+
+The [cryo-EM study](https://www.nature.com/articles/s41467-022-34364-9) supports the placement of the precursor beside the catalytic chain but did not resolve individual residues in the bound substrate. The display illustrates docking, a flexible end and the short activation peptide. It uses a mature fold as the scaffold throughout. The connecting stalk, membrane, contact, colors and path through time are representative. They are not experimental positions.
+
 ### A peptide at human trypsin
 
 [Human trypsin 1TRN](https://www.rcsb.org/structure/1TRN) supplies the enzyme backbone and selected site atoms. To orient a short synthetic chain in the groove, [protease.py](../scripts/molecules/protease.py) aligns the trypsin in [2RA3](https://www.rcsb.org/structure/2RA3) with 1TRN and samples five positions on the bound inhibitor loop, retaining the lysine side chain. Both structures are distributed by wwPDB under CC0. Run the command in the script header with Python and NumPy. Cached downloads are verified in [iron.py](../scripts/molecules/iron.py).

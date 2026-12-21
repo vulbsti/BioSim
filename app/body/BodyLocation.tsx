@@ -241,11 +241,13 @@ export function BodyLocation({ focus, depth, id, mixed, step, name, locate, paus
               </div>
               <div className="wherePlace" aria-live="polite">
                 <strong>{label}</strong> ·{" "}
-                {chosen === "bend" && kind === "lipase-cut"
-                  ? "Lipase arrives through the duct and acts on a fat droplet here."
-                  : chosen === "leftVeins" && lymph
-                    ? "Lymph joins blood here in this example. The exact outlet varies."
-                    : place}
+                {chosen === "bend" && kind === "trypsin-start"
+                  ? "At the lining here, enteropeptidase switches on trypsin arriving in its inactive form."
+                  : chosen === "bend" && kind === "lipase-cut"
+                    ? "Lipase arrives through the duct and acts on a fat droplet here."
+                    : chosen === "leftVeins" && lymph
+                      ? "Lymph joins blood here in this example. The exact outlet varies."
+                      : place}
               </div>
               <div className="whereFoot">
                 <span>Atlas landmarks only. A sample can represent many sites.</span>

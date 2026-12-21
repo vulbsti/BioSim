@@ -115,6 +115,10 @@ const examples = {
   ],
   pepsin: ["Protein · 24 min", meal + "&t=48&phase=.4&angle=pepsin-fold&pose=0,-.158,.987,0,0,0&still=1"],
   meal: ["Mixed meal · 1 h", meal + "&t=120"],
+  activate: [
+    "Before the food cut · 24 min",
+    meal + "&t=48&phase=.37&angle=activation-site&pose=0,0,1,0,0,0&still=1",
+  ],
   protease: ["Half activity · 24 min", meal + "&t=48&compare=protease"],
   barrier: ["Mucus · acid pulse", meal + "&t=48"],
   section: ["Meal · 60 min", meal + "&t=120"],
@@ -861,6 +865,15 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Digestion",
+    title: "Activate trypsin at the lining",
+    region: "gut",
+    view: "trypsin-start~proteolysis!passage",
+    preset: "activate",
+    words:
+      "enzyme pancreas trypsinogen enteropeptidase activation brush border first cut precursor zymogen duodenum digestion",
+  },
+  {
+    subject: "Digestion",
     title: "Cut protein in the intestine",
     region: "gut",
     view: "proteolysis~passage",
@@ -1454,7 +1467,7 @@ export function localTitle(d: Destination, id: Case) {
 }
 export function available(d: Destination, id: Case, mixed = false, comparingLipase = false) {
   if (d.preset === "drops") return id === "meal" && mixed && comparingLipase;
-  if (["split", "packet", "valveJoin"].includes(d.preset)) return id === "meal" && mixed;
+  if (["activate", "split", "packet", "valveJoin"].includes(d.preset)) return id === "meal" && mixed;
   if (d.preset === "colonWall" || d.preset === "crossing") return id === "meal";
   if (d.preset === "submerged") return id === "meal";
   if (d.preset === "pepsin") return id === "meal" && mixed;

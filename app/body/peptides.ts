@@ -59,13 +59,15 @@ export function proteinCuts(mixed: boolean, parent: string, target: string): Stu
         ? "Look for the purple arm on the food chain. When it fits the blue enzyme, one link breaks. With half the activity, compare the surrounding chains at 24 minutes."
         : "This meal has no protein. Try the mixed meal and move forward a few minutes."),
     scope: "Whole intestine",
-    back: parent.startsWith("biliary")
-      ? "Back to ducts"
-      : parent.startsWith("gland")
-        ? "Back to gland"
-        : parent.startsWith("passage") || !parent
-          ? "Back to passage"
-          : "Back to intestine",
+    back: parent.startsWith("trypsin-start")
+      ? "Back to activation"
+      : parent.startsWith("biliary")
+        ? "Back to ducts"
+        : parent.startsWith("gland")
+          ? "Back to gland"
+          : parent.startsWith("passage") || !parent
+            ? "Back to passage"
+            : "Back to intestine",
     metrics: [
       "protease",
       hit?.trace === "proteinProcessed" ? "proteinProcessed" : "gutPeptides",
