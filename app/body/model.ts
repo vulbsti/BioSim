@@ -11,7 +11,7 @@ import { coarseFat, lipaseActivity } from "../simulation/fatDigestion";
 import { activePepsin, intestinalProtease, longInGut } from "../simulation/gastricProtein";
 import { sweatFate, usualEvaporation, reducedEvaporation } from "../simulation/thermal";
 import { portion, type Recipe } from "./recipe";
-import { mealFate } from "../physical/body-lens";
+import { mealFate } from "../physical/meal-fate";
 import { concentration } from "../simulation/transport";
 import { bedFlows } from "../physical/vessel-flow";
 import { advance, applyAction, createBody, insulinAction, sample } from "../simulation/engine";

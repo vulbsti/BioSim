@@ -50,6 +50,12 @@ export default defineConfig(({ command }) => {
           atlas: path("./web/atlas/index.html"),
           pulse: path("./web/pulse/index.html"),
         },
+        output: {
+          manualChunks(id) {
+            if (id.includes("/node_modules/three/")) return "three";
+            if (id.includes("/node_modules/react/") || id.includes("/node_modules/react-dom/")) return "react";
+          },
+        },
       },
     },
   };

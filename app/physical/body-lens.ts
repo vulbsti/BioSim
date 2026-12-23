@@ -1,13 +1,12 @@
 import {Color} from 'three';
-import {NUTRIENTS,type BodyState,type Nutrient,type Organ,type Substance} from '../simulation/types';
+import {type BodyState,type Nutrient,type Organ,type Substance} from '../simulation/types';
 import type {Bed} from './vessel-flow';
+import {fates,mealFate,type Fate} from './meal-fate';
+export {fates,mealFate,type Fate};
 
 /** What the body view colours by: vessel speed only, one transported substance, the latest meal's carbohydrate, or hormones by family. */
 export type Lens='flow'|Substance|'meal'|'hormones';
 export const lenses:{id:Lens;name:string;unit:string}[]=[{id:'flow',name:'Blood flow',unit:''},{id:'glucose',name:'Sugar (glucose)',unit:'g'},{id:'oxygen',name:'Oxygen',unit:'mL'},{id:'carbonDioxide',name:'Carbon dioxide',unit:'mL'},{id:'aminoAcids',name:'Protein (amino acids)',unit:'g'},{id:'lipids',name:'Fat (lipids)',unit:'g'},{id:'meal',name:'This meal',unit:'g'},{id:'hormones',name:'Hormones',unit:''}];
-/** Where a marked meal can be, in the order it travels. */
-export const fates=['stomach','intestine','blood','tissues','stored','burned','excreted'] as const;
-export type Fate=(typeof fates)[number];
 export const nutrientNames:Record<Nutrient,string>={glucose:'Carbohydrate',aminoAcids:'Protein',lipids:'Fat'};
 export type BloodLevels={bed:Record<Bed,number>;arterial:number;venous:number;lungs:number;portal:number;gut:number};
 const PERIPHERAL:Organ[]=['muscle','skin','adipose','endocrine'],COOL=new Color('#3f78ff'),REST=new Color('#ece7dc'),WARM=new Color('#ffa516');
@@ -83,9 +82,3 @@ export function createBodyLens(rest:BodyState){
  return {levels,organ,uptake,mealLevels,mealOrgan,mealHeld,mealFate,mealLumen};
 }
 export type BodyLens=ReturnType<typeof createBodyLens>;
-
- /** Grams of each of the meal's nutrients in each place. Every row sums to what the meal contained. */
-export const mealFate=(s:BodyState)=>{
-  const p=s.transport.mark.pools,sum=(kind:'blood'|'tissue',key:Nutrient)=>Object.values(s.transport.compartments).reduce((a,c)=>a+((kind==='blood'?c.kind!=='tissue':c.kind==='tissue')?p[c.id][key]:0),0);
-  return Object.fromEntries(NUTRIENTS.map(key=>[key,{stomach:p.stomach[key],intestine:p['intestinal lumen'][key],blood:sum('blood',key),tissues:sum('tissue',key),stored:p['hepatic glycogen'][key]+p['muscle glycogen'][key]+p['fat reserve'][key]+p['protein reserve'][key],burned:p['oxidized substrate'][key]+p.gluconeogenesis[key],excreted:p.urine[key]}])) as Record<Nutrient,Record<Fate,number>>;
- };

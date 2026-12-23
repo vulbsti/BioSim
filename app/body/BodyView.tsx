@@ -260,7 +260,7 @@ import {
   passagePhase,
   progressOfCell,
 } from "./oxygenCarrier";
-import { needsAtlas, specimens } from "./specimens";
+import { getSpecimen, needsAtlas, prepareSpecimen, specimenReady } from "./specimens";
 import { releasePigment, type InteriorScene } from "./tissue";
 import { legBlood, stationKey, checkpoints } from "./trails";
 import { bloodSample, bloodWindows } from "./bloodSample";
@@ -2522,26 +2522,69 @@ export function BodyView(props: Props) {
       alive = false;
     };
   }, [depth?.kind, waterPair]);
+  const primaryMode: StudyKind | undefined =
+    zone === "aortic-root"
+      ? "chambers"
+      : stomachSurface || isReceiving(zone)
+        ? "cutaway"
+        : depth?.kind;
+  const primarySpecimens = useMemo(() => {
+    const list: StudyKind[] = [];
+    if (primaryMode) list.push(primaryMode);
+    if (primaryMode === "aorta" && rootLook(zone)) list.push("chambers");
+    if (bodySection?.kind && !list.includes(bodySection.kind)) list.push(bodySection.kind);
+    return list;
+  }, [primaryMode, zone, bodySection?.kind]);
+  const primaryKey = primarySpecimens.join(",");
+  const [specimenState, setSpecimenState] = useState<"loading" | "ready" | "error">(() =>
+    primarySpecimens.every((k) => specimenReady(k)) ? "ready" : "loading",
+  );
+  useEffect(() => {
+    if (primarySpecimens.every((k) => specimenReady(k))) {
+      setSpecimenState("ready");
+      return;
+    }
+    setSpecimenState("loading");
+    let alive = true;
+    Promise.all(primarySpecimens.map((k) => prepareSpecimen(k))).then(
+      () => {
+        if (alive) setSpecimenState("ready");
+      },
+      () => {
+        if (alive) setSpecimenState("error");
+      },
+    );
+    return () => {
+      alive = false;
+    };
+  }, [primaryKey]);
+  const togetherKey = together?.map((item) => item.kind).join(",") ?? "";
+  useEffect(() => {
+    if (!together) return;
+    for (const item of together) void prepareSpecimen(item.kind).catch(() => {});
+  }, [togetherKey]);
   const loadingModel =
-    context === "ready" &&
-    (depth?.kind === "flavor" || depth?.kind === "smell-bulb" || nasal) &&
-    nasalState !== "ready"
-      ? nasalState
+    context === "ready" && primarySpecimens.length > 0 && specimenState !== "ready"
+      ? specimenState
       : context === "ready" &&
-          (depth?.kind === "nerves" || depth?.kind === "taste-path") &&
-          nerveState !== "ready"
-        ? nerveState
-        : context === "ready" && depth?.kind === "touch" && armState !== "ready"
-          ? armState
-          : context === "ready" && needsKidney && !kidneyLoaded
-            ? "loading"
-            : context === "ready" && depth?.kind === "pelvis"
-              ? pelvicState
-              : context === "ready" && (depth?.kind === "glomerulus" || depth?.kind === "nephron")
-                ? glomerulusState
-                : context === "ready" && requiresAtlas
-                  ? atlasState
-                  : context;
+          (depth?.kind === "flavor" || depth?.kind === "smell-bulb" || nasal) &&
+          nasalState !== "ready"
+        ? nasalState
+        : context === "ready" &&
+            (depth?.kind === "nerves" || depth?.kind === "taste-path") &&
+            nerveState !== "ready"
+          ? nerveState
+          : context === "ready" && depth?.kind === "touch" && armState !== "ready"
+            ? armState
+            : context === "ready" && needsKidney && !kidneyLoaded
+              ? "loading"
+              : context === "ready" && depth?.kind === "pelvis"
+                ? pelvicState
+                : context === "ready" && (depth?.kind === "glomerulus" || depth?.kind === "nephron")
+                  ? glomerulusState
+                  : context === "ready" && requiresAtlas
+                    ? atlasState
+                    : context;
   const waitingForBeat = loadingModel === "ready" && (cardiac || conduction);
   const state = waitingForBeat ? cycleState : loadingModel;
   // A selected structure can explain itself immediately in the side
@@ -5171,6 +5214,26 @@ export function BodyView(props: Props) {
       oldIsolate: Interior | null = null;
     const p = new T.Vector3();
     let boardState = board.dataset.state;
+    const fetchingSpecimens = new Set<StudyKind>();
+    function ensureSpecimens(kinds: Iterable<StudyKind | undefined | null>) {
+      let ready = true;
+      for (const k of kinds) {
+        if (!k || specimenReady(k)) continue;
+        ready = false;
+        if (!fetchingSpecimens.has(k)) {
+          fetchingSpecimens.add(k);
+          prepareSpecimen(k)
+            .then(() => {
+              fetchingSpecimens.delete(k);
+              if (!ctl.signal.aborted) dirty = true;
+            })
+            .catch(() => {
+              fetchingSpecimens.delete(k);
+            });
+        }
+      }
+      return ready;
+    }
     renderer.setAnimationLoop((now) => {
       const {
         frame: f,
@@ -5296,6 +5359,38 @@ export function BodyView(props: Props) {
       )
         dirty = true;
       if ((canvas.dataset.mealPlace || undefined) !== foodPlace) dirty = true;
+      const frameSpecimens: StudyKind[] = [];
+      if (mode) frameSpecimens.push(mode);
+      if (showVentricle) frameSpecimens.push("chambers");
+      if (specimenKind) frameSpecimens.push(specimenKind);
+      if (
+        (focus === "pancreas" || (focus === "liver" && liverMode(live.current.view) === "secreting")) &&
+        !mode &&
+        lens === "Activity" &&
+        (!selection || selection.key === "pancreaticBend") &&
+        stage < 0 &&
+        meshes.has("pancreaticBend")
+      )
+        frameSpecimens.push("bend");
+      if (zone === "emptying") for (const w of emptyingWindows) frameSpecimens.push(w.kind);
+      if (mode === "gland" && depth?.gastricPit && zone !== "food-level") frameSpecimens.push("antrum");
+      if (mode === "stride" && zone === "calf-view" && depth) frameSpecimens.push("calf-section");
+      if (legDetail) frameSpecimens.push(legDetail.kind);
+      if (pair) for (const item of pair) frameSpecimens.push(item.kind);
+      if (samples) for (const item of samples) frameSpecimens.push(item.kind);
+      if (!branch && (zone === "insulin" || zone === "adh" || zone === "oxygen")) {
+        if (showPair) frameSpecimens.push("islet", "reserve", "uptake");
+        else {
+          const list =
+            zone === "oxygen"
+              ? oxygenWindows
+              : zone === "adh"
+                ? waterWindows
+                : insulinWindows(live.current.watch?.liver, routeClock?.chest, routeClock?.stage.metric);
+          for (const item of list) frameSpecimens.push(item.kind);
+        }
+      }
+      if (frameSpecimens.length && !ensureSpecimens(frameSpecimens)) return;
       const sweatMetric =
         id === "heat" && !focus && !mode && !live.current.preview && zone !== "adh"
           ? live.current.metric
@@ -5518,7 +5613,7 @@ export function BodyView(props: Props) {
         const required: (StudyKind | undefined | null)[] = showVentricle ? [kind, "chambers"] : [kind];
         for (const view of required) {
           if (!view || details.has(view)) continue;
-          const specimen = specimens[view](meshes, depth?.glandSide);
+          const specimen = getSpecimen(view)!(meshes, depth?.glandSide);
           specimen.group.userData.side = depth?.glandSide;
           if (vessels) specimen.connect?.(vessels);
           scene.add(specimen.group);
@@ -6566,7 +6661,7 @@ export function BodyView(props: Props) {
         // Only add the local wall and its two terminal tubes. The
         // connected atlas above already supplies the gland and ducts.
         if (!pancreaticOutlet) {
-          pancreaticOutlet = specimens.bend();
+          pancreaticOutlet = getSpecimen("bend")!();
           scene.add(pancreaticOutlet.group);
         }
         pancreaticOutlet.group.visible = true;
@@ -6577,7 +6672,7 @@ export function BodyView(props: Props) {
         for (const { kind } of emptyingWindows) {
           let q = details.get(kind);
           if (!q) {
-            q = specimens[kind](meshes);
+            q = getSpecimen(kind)!(meshes);
             scene.add(q.group);
             details.set(kind, q);
           }
@@ -6960,7 +7055,7 @@ export function BodyView(props: Props) {
       if (mode === "gland" && depth?.gastricPit && zone !== "food-level") {
         let stomach = details.get("antrum");
         if (!stomach) {
-          stomach = specimens.antrum(meshes);
+          stomach = getSpecimen("antrum")!(meshes);
           stomach.group.visible = false;
           details.set("antrum", stomach);
           scene.add(stomach.group);
@@ -6981,7 +7076,7 @@ export function BodyView(props: Props) {
       if (mode === "stride" && zone === "calf-view" && depth) {
         let section = details.get("calf-section");
         if (!section) {
-          section = specimens["calf-section"](meshes);
+          section = getSpecimen("calf-section")!(meshes);
           section.group.visible = false;
           details.set("calf-section", section);
           scene.add(section.group);
@@ -7027,7 +7122,7 @@ export function BodyView(props: Props) {
           pump = kind === "calf-section";
         let specimen = details.get(kind);
         if (!specimen) {
-          specimen = specimens[kind](meshes);
+          specimen = getSpecimen(kind)!(meshes);
           specimen.group.visible = false;
           scene.add(specimen.group);
           details.set(kind, specimen);
@@ -7089,7 +7184,7 @@ export function BodyView(props: Props) {
           (kind) => {
             let q = details.get(kind);
             if (!q) {
-              q = specimens[kind](meshes);
+              q = getSpecimen(kind)!(meshes);
               q.group.visible = false;
               details.set(kind, q);
               scene.add(q.group);
@@ -7137,7 +7232,7 @@ export function BodyView(props: Props) {
           (kind) => {
             let q = details.get(kind);
             if (!q) {
-              q = specimens[kind](meshes);
+              q = getSpecimen(kind)!(meshes);
               q.group.visible = false;
               scene.add(q.group);
               details.set(kind, q);
@@ -7177,7 +7272,7 @@ export function BodyView(props: Props) {
         ) => {
           let q = details.get(kind);
           if (!q) {
-            q = specimens[kind](meshes);
+            q = getSpecimen(kind)!(meshes);
             if (vessels) q.connect?.(vessels);
             q.group.visible = false;
             scene.add(q.group);
