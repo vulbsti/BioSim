@@ -143,7 +143,7 @@ export default function BrainView({atlas,body,motion,focus,onClose}:Props){
   const leave=()=>{if(hover.current)hover.current.hidden=true;};
   const cancel=(e:PointerEvent)=>tap.cancel(e.pointerId);
   renderer.domElement.addEventListener('pointerdown',down);renderer.domElement.addEventListener('pointermove',move);renderer.domElement.addEventListener('pointerup',up);renderer.domElement.addEventListener('pointercancel',cancel);renderer.domElement.addEventListener('pointerleave',leave);
-  const tick=(now:number)=>{frame=requestAnimationFrame(tick);if(!ready)return;const v=view.current;
+  const tick=(now:number)=>{frame=requestAnimationFrame(tick);if(!ready||document.hidden)return;const v=view.current;
    if(turned!==v.turn){turned=v.turn;fit(ANGLES.find(a=>a.id===v.angle)!.dir);dirty=still.stale=true;}
    const key=`${v.selected?.job?.id??v.selected?.part?.id}|${v.cut}|${v.showHead}|${v.showVessels}`;
    if(key!==lastKey){lastKey=key;
@@ -170,8 +170,10 @@ export default function BrainView({atlas,body,motion,focus,onClose}:Props){
     if(solid){stem.material.emissive.copy(v.selected?CARRIES:stem.base);stem.material.emissiveIntensity=(v.selected?.12:0)+beat*.55;}
     stem.ghost.emissiveIntensity=!solid&&role==='helps'?.22+beat*.5:0;el.dataset.beat=beat.toFixed(2);beating=v.motion&&(solid||role==='helps');}
    controls.update();const paced=pacer.ready(now);if(!dirty&&(!beating||!paced))return;still.render(scene,camera);pacer.drew(now);dirty=false;};
+  const onVisibility=()=>{if(!document.hidden)dirty=true;};
+  document.addEventListener('visibilitychange',onVisibility);
   frame=requestAnimationFrame(tick);
-  return()=>{disposed=true;cancelAnimationFrame(frame);observer.disconnect();controls.dispose();for(const g of geometries)g.dispose();for(const m of materials)m.dispose();still.dispose();environment.dispose();renderer.dispose();renderer.domElement.remove();};
+  return()=>{disposed=true;document.removeEventListener('visibilitychange',onVisibility);cancelAnimationFrame(frame);observer.disconnect();controls.dispose();for(const g of geometries)g.dispose();for(const m of materials)m.dispose();still.dispose();environment.dispose();renderer.dispose();renderer.domElement.remove();};
  },[atlas,parts]);
  const rows=selected?live(selected,body):[];
  const showPart=(part:BrainPart)=>{setSelected({part});setTab('parts');},showJob=(job:BrainJob)=>{setSelected({job});setTab('jobs');};

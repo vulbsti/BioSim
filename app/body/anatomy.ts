@@ -1088,131 +1088,141 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
   const needed = chunks.filter(({ parts }) => parts.length);
   const bytes = needed.reduce((sum, { ch }) => sum + ch.bytes, 0);
   let done = 0;
+  let cursor = 0;
+  // Decode chunks with bounded concurrency and yield between chunks so
+  // peak decompression memory stays low and the UI stays responsive.
+  const workers = Math.min(4, needed.length);
   await Promise.all(
-    needed.map(async ({ ch, parts }) => {
-      const zipped = !!ch.gzip && typeof DecompressionStream !== "undefined";
-      const data = await decodeModelResponse(
-        await fetch(zipped ? ch.gzip! : ch.url, { signal }),
-        ch.bytes,
-        zipped,
-      );
-      done += ch.bytes;
-      if (!signal.aborted) progress?.(Math.round((done * 100) / bytes));
-      for (const [p, k] of parts) {
-        const g = new T.BufferGeometry();
-        // Source metres to atlas mm. A positive uniform scale leaves
-        // normals unchanged. Keep their packed source precision.
-        const xyz = new Float32Array(data, p.positions, p.vertexCount * 3).slice();
-        for (let i = 0; i < xyz.length; i++) xyz[i] *= 1000;
-        g.setAttribute("position", new T.BufferAttribute(xyz, 3));
-        g.setAttribute(
-          "normal",
-          new T.Int16BufferAttribute(new Int16Array(data, p.normals, p.vertexCount * 3), 3, true),
+    Array.from({ length: workers }, async () => {
+      while (cursor < needed.length) {
+        if (signal.aborted) return;
+        const { ch, parts } = needed[cursor++];
+        const zipped = !!ch.gzip && typeof DecompressionStream !== "undefined";
+        const data = await decodeModelResponse(
+          await fetch(zipped ? ch.gzip! : ch.url, { signal }),
+          ch.bytes,
+          zipped,
         );
-        g.setIndex(new T.BufferAttribute(new Uint32Array(data, p.indices, p.indexCount), 1));
-        if (k === null) {
-          structures.set(p.id, g);
-          continue;
-        }
-        if (k === "face") {
-          if (!bins.has(k)) bins.set(k, []);
-          if (!sources.has(k)) sources.set(k, []);
-          for (const { source, geo } of faceMeshes(p.id, g)) {
-            const { min, max } = geo.boundingBox!;
+        if (signal.aborted) return;
+        done += ch.bytes;
+        progress?.(Math.round((done * 100) / bytes));
+        for (const [p, k] of parts) {
+          const g = new T.BufferGeometry();
+          // Source metres to atlas mm. Copy attribute buffers so the 4 MB
+          // decompressed chunk ArrayBuffer is released immediately after decoding.
+          const xyz = new Float32Array(data, p.positions, p.vertexCount * 3).slice();
+          for (let i = 0; i < xyz.length; i++) xyz[i] *= 1000;
+          g.setAttribute("position", new T.BufferAttribute(xyz, 3));
+          g.setAttribute(
+            "normal",
+            new T.Int16BufferAttribute(new Int16Array(data, p.normals, p.vertexCount * 3).slice(), 3, true),
+          );
+          g.setIndex(new T.BufferAttribute(new Uint32Array(data, p.indices, p.indexCount).slice(), 1));
+          if (k === null) {
+            structures.set(p.id, g);
+            continue;
+          }
+          if (k === "face") {
+            if (!bins.has(k)) bins.set(k, []);
+            if (!sources.has(k)) sources.set(k, []);
+            for (const { source, geo } of faceMeshes(p.id, g)) {
+              const { min, max } = geo.boundingBox!;
+              sources.get(k)!.push({
+                ...p,
+                id: source,
+                indexCount: geo.index!.count,
+                bounds: [
+                  min.clone().multiplyScalar(0.001).toArray(),
+                  max.clone().multiplyScalar(0.001).toArray(),
+                ],
+              });
+              bins.get(k)!.push(geo);
+            }
+            continue;
+          }
+          if (urinaryTube(k)) {
+            let m = channels.get(p.id);
+            if (!m) {
+              m = ureterSurface(g, p.id === "FJ3144" ? "left" : "right");
+              channels.set(p.id, m);
+            }
+            if (k === "ureters") {
+              if (!sources.has(k)) sources.set(k, []);
+              sources.get(k)!.push({ ...p, indexCount: m.index!.count });
+            }
+            if (!bins.has(k)) bins.set(k, []);
+            bins.get(k)!.push(m);
+            continue;
+          }
+          if (k === "lungs") {
+            const weight = /lower/i.test(p.name) ? 1 : /upper/i.test(p.name) ? -1 : 0;
+            g.setAttribute("lobe", new T.BufferAttribute(new Float32Array(p.vertexCount).fill(weight), 1));
+          }
+          if (k === "muscle" || k === "bones" || k === "lungs" || k === "skin") {
+            const ao = shadows.get(p.id);
+            g.setAttribute(
+              "contact",
+              new T.BufferAttribute(ao?.length === p.vertexCount ? ao : new Uint8Array(p.vertexCount), 1, true),
+            );
+          }
+          if (k === "muscle") g.setAttribute("axis", direction(g));
+          if (k === "bronchi") {
+            const branch = airwaySurface(g, p.id);
+            if (!sources.has(k)) sources.set(k, []);
+            branch.computeBoundingBox();
+            const { min, max } = branch.boundingBox!;
             sources.get(k)!.push({
               ...p,
-              id: source,
-              indexCount: geo.index!.count,
+              indexCount: branch.index!.count,
               bounds: [
                 min.clone().multiplyScalar(0.001).toArray(),
                 max.clone().multiplyScalar(0.001).toArray(),
               ],
             });
-            bins.get(k)!.push(geo);
+            if (!bins.has(k)) bins.set(k, []);
+            bins.get(k)!.push(branch);
+            continue;
           }
-          continue;
-        }
-        if (urinaryTube(k)) {
-          let m = channels.get(p.id);
-          if (!m) {
-            m = ureterSurface(g, p.id === "FJ3144" ? "left" : "right");
-            channels.set(p.id, m);
-          }
-          if (k === "ureters") {
+          if (hasOrganPath(k)) {
+            const m = refine(g, renalWall(k) && g.getAttribute("position").count < 500 ? 2 : 1);
             if (!sources.has(k)) sources.set(k, []);
             sources.get(k)!.push({ ...p, indexCount: m.index!.count });
+            if (!bins.has(k)) bins.set(k, []);
+            bins.get(k)!.push(m);
+            continue;
           }
-          if (!bins.has(k)) bins.set(k, []);
-          bins.get(k)!.push(m);
-          continue;
-        }
-        if (k === "lungs") {
-          const weight = /lower/i.test(p.name) ? 1 : /upper/i.test(p.name) ? -1 : 0;
-          g.setAttribute("lobe", new T.BufferAttribute(new Float32Array(p.vertexCount).fill(weight), 1));
-        }
-        if (k === "muscle" || k === "bones" || k === "lungs" || k === "skin") {
-          const ao = shadows.get(p.id);
-          g.setAttribute(
-            "contact",
-            new T.BufferAttribute(ao?.length === p.vertexCount ? ao : new Uint8Array(p.vertexCount), 1, true),
-          );
-        }
-        if (k === "muscle") g.setAttribute("axis", direction(g));
-        if (k === "bronchi") {
-          const branch = airwaySurface(g, p.id);
-          if (!sources.has(k)) sources.set(k, []);
-          branch.computeBoundingBox();
-          const { min, max } = branch.boundingBox!;
-          sources.get(k)!.push({
-            ...p,
-            indexCount: branch.index!.count,
-            bounds: [
-              min.clone().multiplyScalar(0.001).toArray(),
-              max.clone().multiplyScalar(0.001).toArray(),
-            ],
-          });
-          if (!bins.has(k)) bins.set(k, []);
-          bins.get(k)!.push(branch);
-          continue;
-        }
-        if (hasOrganPath(k)) {
-          const m = refine(g, renalWall(k) && g.getAttribute("position").count < 500 ? 2 : 1);
-          if (!sources.has(k)) sources.set(k, []);
-          sources.get(k)!.push({ ...p, indexCount: m.index!.count });
-          if (!bins.has(k)) bins.set(k, []);
-          bins.get(k)!.push(m);
-          continue;
-        }
-        if (isLandmark(k) || pancreasConnection(k)) {
-          const m = refine(
-            g,
-            k === "pancreaticDuct" || k === "pancreaticBend" || k === "pancreaticPouch" || isLandmark(k)
-              ? 2
-              : 1,
-          );
-          if (pancreasConnection(k) || landmarks[k].ids.length > 1) {
+          if (isLandmark(k) || pancreasConnection(k)) {
+            const m = refine(
+              g,
+              k === "pancreaticDuct" || k === "pancreaticBend" || k === "pancreaticPouch" || isLandmark(k)
+                ? 2
+                : 1,
+            );
+            if (pancreasConnection(k) || landmarks[k].ids.length > 1) {
+              if (!sources.has(k)) sources.set(k, []);
+              m.computeBoundingBox();
+              const bb = m.boundingBox!;
+              sources.get(k)!.push({
+                ...p,
+                indexCount: m.index!.count,
+                bounds: [
+                  bb.min.clone().multiplyScalar(0.001).toArray(),
+                  bb.max.clone().multiplyScalar(0.001).toArray(),
+                ],
+              });
+            }
+            if (!bins.has(k)) bins.set(k, []);
+            bins.get(k)!.push(m);
+            continue;
+          }
+          if (isLayer(region(k)) || k === "cerebral" || k === "lungs" || k === "airway") {
             if (!sources.has(k)) sources.set(k, []);
-            m.computeBoundingBox();
-            const bb = m.boundingBox!;
-            sources.get(k)!.push({
-              ...p,
-              indexCount: m.index!.count,
-              bounds: [
-                bb.min.clone().multiplyScalar(0.001).toArray(),
-                bb.max.clone().multiplyScalar(0.001).toArray(),
-              ],
-            });
+            sources.get(k)!.push(p);
           }
           if (!bins.has(k)) bins.set(k, []);
-          bins.get(k)!.push(m);
-          continue;
+          bins.get(k)!.push(["pancreas", "kidneys", "stomach", "bladder"].includes(k) ? refine(g, 1) : g);
         }
-        if (isLayer(region(k)) || k === "cerebral" || k === "lungs" || k === "airway") {
-          if (!sources.has(k)) sources.set(k, []);
-          sources.get(k)!.push(p);
-        }
-        if (!bins.has(k)) bins.set(k, []);
-        bins.get(k)!.push(["pancreas", "kidneys", "stomach", "bladder"].includes(k) ? refine(g, 1) : g);
+        await new Promise<void>((resolve) => setTimeout(resolve, 0));
       }
     }),
   );

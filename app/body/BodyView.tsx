@@ -5115,10 +5115,18 @@ export function BodyView(props: Props) {
       },
       ctl.signal,
     );
-    const fail = () => {
+    const fail = (event: Event) => {
+      event.preventDefault();
       if (!ctl.signal.aborted) setContext("error");
     };
+    const restoreContext = () => {
+      if (ctl.signal.aborted) return;
+      dirty = true;
+      last = 0;
+      setContext("ready");
+    };
     canvas.addEventListener("webglcontextlost", fail, { signal: ctl.signal });
+    canvas.addEventListener("webglcontextrestored", restoreContext, { signal: ctl.signal });
     let releasePrograms: (() => void) | undefined;
     function requestAtlas() {
       requested = true;
@@ -5234,7 +5242,27 @@ export function BodyView(props: Props) {
       }
       return ready;
     }
-    renderer.setAnimationLoop((now) => {
+    const MAX_CACHED_DETAILS = 6;
+    function touchDetail(k: StudyKind, v: InteriorScene) {
+      details.delete(k);
+      details.set(k, v);
+    }
+    function pruneDetails(active: readonly StudyKind[]) {
+      if (details.size <= MAX_CACHED_DETAILS) return;
+      const keep = new Set(active);
+      for (const [k, d] of details) {
+        if (details.size <= MAX_CACHED_DETAILS) break;
+        if (keep.has(k)) continue;
+        scene.remove(d.group);
+        d.dispose();
+        details.delete(k);
+      }
+    }
+    const renderFrame = (now: number) => {
+      if (document.hidden) {
+        last = 0;
+        return;
+      }
       const {
         frame: f,
         rest,
@@ -5391,6 +5419,10 @@ export function BodyView(props: Props) {
         }
       }
       if (frameSpecimens.length && !ensureSpecimens(frameSpecimens)) return;
+      for (const k of frameSpecimens) {
+        const cached = details.get(k);
+        if (cached) touchDetail(k, cached);
+      }
       const sweatMetric =
         id === "heat" && !focus && !mode && !live.current.preview && zone !== "adh"
           ? live.current.metric
@@ -7471,9 +7503,23 @@ export function BodyView(props: Props) {
           line.style.transform = "rotate(" + Math.atan2(top - ty, x - left) + "rad)";
         });
       }
+      pruneDetails(frameSpecimens);
       dirty = false;
       previous = f;
-    });
+    };
+    const syncVisibility = () => {
+      if (ctl.signal.aborted) return;
+      if (document.hidden) {
+        last = 0;
+        renderer.setAnimationLoop(null);
+      } else {
+        last = 0;
+        dirty = true;
+        renderer.setAnimationLoop(renderFrame);
+      }
+    };
+    document.addEventListener("visibilitychange", syncVisibility, { signal: ctl.signal });
+    if (!document.hidden) renderer.setAnimationLoop(renderFrame);
     return () => {
       props.bookmark.current = null;
       ctl.abort();
