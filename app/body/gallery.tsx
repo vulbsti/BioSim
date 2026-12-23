@@ -91,6 +91,7 @@ export function usePreviews(active: boolean, renderMissing: boolean | string = t
     if (Object.keys(urls.current).length && keys.every((k) => urls.current[k])) return;
     let closed = false;
     let start: number | undefined;
+    let observer: MutationObserver | undefined;
     let worker: Worker | undefined;
     import("./presetPictures")
       .catch(() => ({ previews: {} }))
@@ -100,8 +101,8 @@ export function usePreviews(active: boolean, renderMissing: boolean | string = t
         show({ ...urls.current });
         const pending = keys.filter((k) => !urls.current[k]);
         if (!renderMissing || !pending.length || typeof OffscreenCanvas === "undefined") return;
-        start = window.setTimeout(() => {
-          if (!document.querySelector(".bodyScene canvas") || !window.Worker) return;
+        const launch = () => {
+          if (closed || !document.querySelector(".bodyScene canvas") || !window.Worker) return;
           try {
             worker = new Worker(new URL("./scenePreviews.worker.ts", import.meta.url), { type: "module" });
             worker.onmessage = ({ data }: { data: { key: PreviewKey; blob?: Blob; done?: boolean } }) => {
@@ -122,10 +123,26 @@ export function usePreviews(active: boolean, renderMissing: boolean | string = t
           } catch {
             /* Keep the illustrated links if a worker is blocked. */
           }
-        }, 160);
+        };
+        const sceneEl = document.querySelector<HTMLElement>(".bodyScene");
+        if (!sceneEl || sceneEl.dataset.state === "ready") {
+          start = window.setTimeout(launch, 160);
+        } else {
+          // Wait until the primary 3D body finishes loading so the offscreen
+          // WebGL worker never competes with initial anatomy decoding.
+          observer = new MutationObserver(() => {
+            if (sceneEl.dataset.state === "ready") {
+              observer?.disconnect();
+              observer = undefined;
+              start = window.setTimeout(launch, 160);
+            }
+          });
+          observer.observe(sceneEl, { attributes: true, attributeFilter: ["data-state"] });
+        }
       });
     return () => {
       closed = true;
+      observer?.disconnect();
       clearTimeout(start);
       worker?.terminate();
     };
