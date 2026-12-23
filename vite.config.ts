@@ -1,14 +1,17 @@
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 const path = (relative: string) => fileURLToPath(new URL(relative, import.meta.url));
 // The optional gallery can contain over a hundred tissue views. Keep
 // each still independently cacheable so entering the body fetches just two.
+const defaultManifest = path("./app/body/galleryManifest.json");
 const pictures: Record<string, string> = process.env.BIOSIM_GALLERY
   ? JSON.parse(readFileSync(process.env.BIOSIM_GALLERY, "utf8"))
-  : {};
+  : existsSync(defaultManifest)
+    ? JSON.parse(readFileSync(defaultManifest, "utf8"))
+    : {};
 export default defineConfig(({ command }) => {
   const previews = { ...pictures };
   const files = new Map<string, Buffer>();
@@ -51,9 +54,38 @@ export default defineConfig(({ command }) => {
           pulse: path("./web/pulse/index.html"),
         },
         output: {
-          manualChunks(id) {
-            if (id.includes("/node_modules/three/")) return "three";
-            if (id.includes("/node_modules/react/") || id.includes("/node_modules/react-dom/")) return "react";
+          codeSplitting: {
+            groups: [
+              { name: "three", test: /\/node_modules\/three\//, priority: 40 },
+              { name: "react", test: /\/node_modules\/(?:react|react-dom|scheduler)\//, priority: 40 },
+              {
+                name: "shared",
+                test: /\/(?:node_modules\/lucide-react|app\/(?:simulation|physical|surfaces|atlas-loader|anatomy|model-download)|app\/body\/(?:model|recipe|tissue|atlasField|hepaticFuel|hepaticInsulin|mealBlood|heartSurface|heartRegions)\.(?:ts|tsx|json)$)/,
+                priority: 30,
+              },
+              {
+                name(id, ctx) {
+                  if (!id.includes("/app/body/") || id.includes("/app/body/presetPictures")) return undefined;
+                  const seen = new Set<string>();
+                  const stack = [id];
+                  let fromBody = false;
+                  while (stack.length) {
+                    const cur = stack.pop()!;
+                    if (seen.has(cur)) continue;
+                    seen.add(cur);
+                    const info = ctx.getModuleInfo(cur);
+                    if (!info) continue;
+                    if (info.isEntry) {
+                      if (cur.includes("/web/body/") || cur.endsWith("/web/index.html")) fromBody = true;
+                      else return undefined;
+                    }
+                    for (const imp of info.importers) stack.push(imp);
+                  }
+                  return fromBody ? "body-core" : undefined;
+                },
+                priority: 20,
+              },
+            ],
           },
         },
       },

@@ -2536,28 +2536,29 @@ export function BodyView(props: Props) {
     return list;
   }, [primaryMode, zone, bodySection?.kind]);
   const primaryKey = primarySpecimens.join(",");
-  const [specimenState, setSpecimenState] = useState<"loading" | "ready" | "error">(() =>
-    primarySpecimens.every((k) => specimenReady(k)) ? "ready" : "loading",
-  );
+  const primaryReady = primarySpecimens.every((k) => specimenReady(k));
+  const [specimenError, setSpecimenError] = useState<string | null>(null);
+  const [, setSpecimenTick] = useState(0);
   useEffect(() => {
-    if (primarySpecimens.every((k) => specimenReady(k))) {
-      setSpecimenState("ready");
+    if (primaryReady) {
+      setSpecimenError(null);
       return;
     }
-    setSpecimenState("loading");
+    setSpecimenError(null);
     let alive = true;
     Promise.all(primarySpecimens.map((k) => prepareSpecimen(k))).then(
       () => {
-        if (alive) setSpecimenState("ready");
+        if (alive) setSpecimenTick((n) => n + 1);
       },
       () => {
-        if (alive) setSpecimenState("error");
+        if (alive) setSpecimenError(primaryKey);
       },
     );
     return () => {
       alive = false;
     };
-  }, [primaryKey]);
+  }, [primaryKey, primaryReady]);
+  const specimenState = primaryReady ? "ready" : specimenError === primaryKey ? "error" : "loading";
   const togetherKey = together?.map((item) => item.kind).join(",") ?? "";
   useEffect(() => {
     if (!together) return;
