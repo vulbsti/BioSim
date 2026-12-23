@@ -81,6 +81,7 @@ const dir = out + ".frames";
 await mkdir(dir, { recursive: true });
 const base = new URL(process.env.BIOSIM_URL || "http://localhost:3016");
 const browser = await chromium.launch({
+  executablePath: process.env.BIOSIM_CHROME || undefined,
   args: ["--use-angle=" + (process.env.BIOSIM_GL || "gl-egl"), "--enable-unsafe-swiftshader"],
 });
 try {
