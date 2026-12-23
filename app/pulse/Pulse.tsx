@@ -329,6 +329,11 @@ function Transport({
     let last = performance.now(),
       id = 0;
     const draw = (now: number) => {
+      if (document.hidden) {
+        last = now;
+        id = requestAnimationFrame(draw);
+        return;
+      }
       const dt = paused ? 0 : Math.max(0, Math.min(0.12, (now - last) / 1000)) * speed;
       last = now;
       const next = clock.phase + (dt * model.point.heartRate) / 60;
