@@ -1,5 +1,6 @@
 import { useMemo, useState, type RefObject } from "react";
 import { PassageTravel } from "./PassageTravel";
+import { lumen, outer } from "./bronchiole";
 import { chamber, limitNarrowing, inspiration, type Airway } from "../simulation/smallAirway";
 export function useSmallAirway(active: boolean, params: URLSearchParams, rate: number) {
   const [tight, constrict] = useState(() => {
@@ -68,7 +69,33 @@ export function BoreTravel({
     </div>
   );
 }
-export function UnitCompare({ unit, marker }: { unit: Airway; marker: RefObject<SVGCircleElement | null> }) {
+// An end-on section of the same folded airway as the larger sample.
+export function AirwaySection({ narrow }: { narrow: number }) {
+  const ring = (ratio: number) =>
+    Array.from({ length: 112 }, (_, i) => {
+      const a = (2 * Math.PI * i) / 112,
+        r = lumen(0.5, a, narrow);
+      const radius = r + (outer(0.5, a, narrow) - r) * ratio;
+      return (Math.cos(a) * radius).toFixed(1) + "," + (-Math.sin(a) * radius).toFixed(1);
+    }).join(" ");
+  return (
+    <svg aria-hidden="true" viewBox="-30 -30 60 60">
+      <polygon points={ring(1)} fill="#903f40" stroke="#d87969" strokeWidth="1.6" />
+      <polygon points={ring(0.45)} fill="#e48a78" stroke="#ad4a46" strokeWidth="1.6" />
+      <polygon points={ring(0)} fill="#11212b" stroke="#ffc19a" strokeWidth="1.4" />
+    </svg>
+  );
+}
+
+export function UnitCompare({
+  unit,
+  marker,
+  atSac,
+}: {
+  unit: Airway;
+  marker: RefObject<SVGCircleElement | null>;
+  atSac?: boolean;
+}) {
   const path = (p: number[]) =>
     p
       .map(
@@ -103,7 +130,9 @@ export function UnitCompare({ unit, marker }: { unit: Airway; marker: RefObject<
             share +
             "% as much air as when open."
           : "An open airway sets the reference. Narrow the tube without changing the pressure driving the breath."}{" "}
-        The marker follows the breath slider.
+        {atSac
+          ? "The comparison magnifies expansion. Blood and gas exchange still use the whole experiment."
+          : "The marker follows the breath slider."}
       </p>
     </div>
   );

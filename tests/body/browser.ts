@@ -13139,6 +13139,53 @@ try {
     await p.waitForTimeout(540);
     assert.equal(await cv.getAttribute("data-camera"), eye);
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=lungs&view=air-sac~bronchiole!activity%2521FJ2458!sacs&narrow=40&still=1&phase=.45&angle=surface&pose=0,0,1,0,0,0&cut=85",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-tissue=air-sac][data-camera]");
+    await cv.waitFor();
+    const eye = await cv.getAttribute("data-camera");
+    const phase = p.getByLabel("Air sac breath phase");
+    const aim = p.getByLabel("Experiment time");
+    const time = await aim.inputValue();
+    await click("Compare air");
+    const labels = p.locator(".fillingLabels b");
+    await labels.nth(1).waitFor();
+    const loss = p.getByLabel("Airway diameter loss");
+    assert.equal(await phase.inputValue(), "45");
+    assert.deepEqual(await labels.allTextContents(), ["Emptying", "Filling"]);
+    await click("See delay");
+    await p.waitForTimeout(370);
+    assert.equal(await phase.inputValue(), "48");
+    const box = (await cv.boundingBox())!;
+    for (const right of [true, false]) {
+      const x = box.x + box.width * (right ? 0.75 : 0.25);
+      const y = box.y + box.height * 0.482;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+      await p.locator(right ? "canvas[data-target=space-1]" : "canvas[data-target='']").waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), eye);
+    }
+    await loss.fill("0");
+    await p.locator(".fillingLabels b[data-action=Emptying]").nth(1).waitFor();
+    const walls = p.locator(".fillingLabels svg polygon:last-child");
+    assert.equal(await walls.nth(0).getAttribute("points"), await walls.nth(1).getAttribute("points"));
+    await click("Try 40%");
+    await p.locator(".fillingLabels b[data-action=Filling]").waitFor();
+    assert.notEqual(await walls.nth(0).getAttribute("points"), await walls.nth(1).getAttribute("points"));
+    await click("One view");
+    await cv.and(p.locator("[data-extent=surface]")).waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), eye);
+    await click("Back to airway");
+    await p.locator("canvas[data-tissue=bronchiole]").waitFor();
+    assert.equal(await loss.inputValue(), "40");
+    assert.equal(await p.getByLabel("Airway breath phase").inputValue(), "48");
+    assert.equal(await aim.inputValue(), time);
+  }
+
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

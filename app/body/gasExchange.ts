@@ -115,7 +115,8 @@ export function exchangeScene(): InteriorScene {
       return item?.userData.ride ?? item?.userData.space ?? item?.name;
     },
     update(f, dt, breath, target, opening, _t, _delayed, study, cycle) {
-      const amount = opening ?? 1;
+      const compare = study?.pairedFilling;
+      const amount = compare ? 1 : (opening ?? 1);
       if (amount !== before) {
         open.cut(amount);
         cut(amount);
@@ -134,7 +135,11 @@ export function exchangeScene(): InteriorScene {
             : open.pockets[spaceId(target) - 1]?.materials,
       );
       // Keep the contact surface registered throughout the breath.
-      const full = breath * Math.min(1.47, f.tidal / 760);
+      // The paired section uses one axis to display the same illustrative
+      // volume law as the duct. Do not rescale the blood cells with it.
+      const height = compare ? (0.83 + 0.72 * breath * Math.min(1.19, f.tidal / 930)) / 1.55 : 1;
+      for (const pocket of open.pockets) pocket.fill(height);
+      const full = compare ? 0 : breath * Math.min(1.47, f.tidal / 760);
       parent.scale.set(1 + 0.027 * full, 1 + 0.068 * full, 1 + 0.055 * full);
       const time = position * tau;
       cells.forEach((cell, i) => {
@@ -180,6 +185,12 @@ export function exchangeScene(): InteriorScene {
       // cell counts magnify the net exchange. This is a view of both-lung
       // rates, not an estimate of gas flux for an individual capillary.
       function transfer(oxygen: boolean) {
+        function atHeight(x: number, y: number) {
+          if (height === 1) return y;
+          const side = y > axis(x) ? 1 : -1;
+          const base = surfaceHeight(x, side);
+          return side * (y - base) > 0 ? base + (y - base) * height : y;
+        }
         const value = oxygen ? f.uptake : f.clearance;
         if (!value) return;
         const toBlood = oxygen ? value > 0 : value < 0;
@@ -198,10 +209,10 @@ export function exchangeScene(): InteriorScene {
             const point = open.pockets[id - 1].contacts[(2 * i + Number(oxygen)) % 17];
             const x = sample.x + (point.x - sample.x) * t + 0.047 * jitter * sin(i + 14 * t);
             const y = sample.y + (point.y - sample.y) * t + 0.032 * jitter * cos(i + 17 * t);
-            gas.at(x, y, point.z * t, 3 * time + i * 5.2, radius * 0.89);
+            gas.at(x, atHeight(x, y), point.z * t, 3 * time + i * 5.2, radius * 0.89);
             continue;
           }
-          gas.at(point.x, point.y, point.z, 3 * time + i * 5.2, radius);
+          gas.at(point.x, atHeight(point.x, point.y), point.z, 3 * time + i * 5.2, radius);
         }
       }
       transfer(true);

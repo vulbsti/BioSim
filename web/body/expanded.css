@@ -843,7 +843,7 @@
     }
   }
 }
-.whole .ductBranch .airwayFlow:has(.openFlow) {
+.whole :is(.ductBranch, .fillingPair) .airwayFlow:has(.openFlow) {
   gap: 8px;
   & strong,
   & .openFlow {

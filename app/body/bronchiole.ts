@@ -16,7 +16,7 @@ export function lumen(u: number, a: number, tight: number) {
   const relief = 0.95 + 0.32 * sin(14 * u - a) + 1.7 * (1 - d);
   return 20 * d + relief * fold + 0.24 * cos(a * 17 - u * 19);
 }
-function outer(u: number, a: number, tight: number) {
+export function outer(u: number, a: number, tight: number) {
   const d = diameterFraction(u, tight);
   return 27.8 - 12.6 * (1 - d) + 0.32 * cos(a * 8 + u * 15) + 0.52 * cos(5 * u - a * 3);
 }
