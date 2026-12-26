@@ -67,15 +67,24 @@ function epithelium(selected = false) {
       `
     float along=posLocal.z;
     float phi=6.2831853*surfaceUV.y;
-    float arc=phi*2.+.44*sin(posLocal.z*6.)+.74*(medium-.5);
-    float cap=sin(arc)*.17+.47*smoothstep(.76,.98,along)+.038*(marbling-.4);
-    float veinMask=(1.-smoothstep(.006,.03,abs(cap)))*(1.-smoothstep(.01,.08,fwidth(cap)));
-    float haze=1.-smoothstep(.015,.093,abs(cap));
-    diffuseColor.rgb*=vec3(1.+.09*haze,1.-.27*haze-.37*veinMask,1.-.13*haze-.21*veinMask);
-    float bump=1.-smoothstep(.018,.082,abs(tissueField(posLocal*vec3(12.,11.,26.)+medium*.4)-.45));
-    float seam=bump*(1.-smoothstep(.012,.028,fwidth(along)));
-    diffuseColor.rgb*=1.-.112*seam;
-    bumpHeight+=.14*haze-.139*seam;
+    // A narrow ascending and returning limb meet near the apex.
+    // Warp in material coordinates so the loops stay with the moving leaf.
+    float wobble=.46*sin(phi*3.+along*6.)+.58*sin(phi*2.-along*4.);
+    float arc=phi*7.+wobble+1.3*(medium-.5)+.43*(pores-.5);
+    float crown=.83+.066*sin(3.*phi+1.35)+.088*(marbling-.5);
+    float loop=cos(arc)*.126+.18*smoothstep(crown-.14,crown+.07,along);
+    float d=abs(loop+.032*sin(18.*along+phi*2.));
+    float resolve=1.-smoothstep(.04,.134,fwidth(loop));
+    float visible=smoothstep(.04,.34,along)*(1.-smoothstep(.93,1.,along));
+    float vessel=(1.-smoothstep(.002,.019,d))*resolve;
+    float soft=1.-smoothstep(.006,.058,d);
+    float cap=visible*(.41*vessel+.32*soft)*(.58+.66*medium);
+    diffuseColor.rgb*=vec3(1.-.09*cap,1.-.82*cap,1.-.39*cap);
+    // Thin diffuse surface relief between the loops and the wet film.
+    float ridges=tissueField(posLocal*vec3(21.,17.,36.)+medium*.68);
+    float seam=(1.-smoothstep(.022,.107,abs(ridges-.46)))*(1.-smoothstep(.012,.035,fwidth(along)));
+    diffuseColor.rgb*=1.-.147*seam+.064*(ridges-.5);
+    bumpHeight+=.18*cap-.135*seam;
     #include <roughnessmap_fragment>
     roughnessFactor+=.026*pores-.069*smoothstep(.38,.96,along);
     ${
@@ -89,7 +98,10 @@ function epithelium(selected = false) {
     roughnessFactor-=gloss*.097;
     totalEmissiveRadiance+=vec3(.72,.44,.23)*film;
     `
-        : ""
+        : `
+    // Recede smoothly when a nearer, unselected tip crosses the lens.
+    if(opacity < .99) diffuseColor.a*=mix(.16,1.,smoothstep(.24,.93,vViewPosition.z));
+    `
     }
   `,
     );
@@ -173,7 +185,7 @@ export function mucosalLeaves(scene: Scene, rows: Ring[], lining: ReturnType<typ
     const row = Math.floor(where / (cols + 1)),
       col = where % (cols + 1);
     close.visible = false;
-    close.material.opacity = selected !== undefined ? 0.67 : 1;
+    close.material.opacity = selected !== undefined ? 0.57 : 1;
     close.material.depthWrite = true;
     close.material.transparent = selected !== undefined;
     leaves.material.color.setHex(selected !== undefined ? 0xb39088 : 0xffffff);

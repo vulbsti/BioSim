@@ -74,11 +74,13 @@ export function besideVillus(a: Inlet, r: ReturnType<typeof crossSection>, basis
   const tip = new T.Vector3(0.08, 0, 0.52).applyMatrix4(basis);
   const inward = r.p.clone().sub(tip);
   inward.addScaledVector(r.along, -inward.dot(r.along)).normalize();
-  const back = inward.clone().multiplyScalar(0.74).addScaledVector(r.along, -1.21);
+  // Look across the film from just outside the tips. A longer view down
+  // the bend puts the previous row of villi in front of this contact.
+  const back = inward.clone().multiplyScalar(0.65).addScaledVector(r.along, -0.65);
   const h = passing(r, a);
   const dorsal = tip.clone().sub(r.p).dot(r.front);
   const ceiling = meniscus(h, 0.87)[1];
-  const amount = Math.max(0.36, ceiling - dorsal + 0.52 - back.dot(r.front));
+  const amount = Math.max(0.26, ceiling - dorsal + 0.32 - back.dot(r.front));
   back.addScaledVector(r.front, Math.min(amount, 2.45));
   const eye = tip.clone().add(back);
   back.normalize();
