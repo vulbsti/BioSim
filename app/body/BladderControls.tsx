@@ -1,5 +1,6 @@
 import type { RefObject } from "react";
 import { Pause, Play } from "lucide-react";
+import { bladderSeats, type BladderSeat } from "./bladderRoom";
 import { address, type Study } from "./depth";
 export function BladderControls({
   depth,
@@ -116,6 +117,8 @@ export function InletReplay({
   rate,
   opening,
   reveal,
+  inside,
+  travel,
 }: {
   bar: RefObject<HTMLInputElement | null>;
   phase: number;
@@ -126,14 +129,24 @@ export function InletReplay({
   rate: number;
   opening: number;
   reveal: () => void;
+  inside: boolean;
+  travel: () => void;
 }) {
   return (
     <div className="inletReplay" role="group" aria-label="Compare bladder inlets">
+      <button
+        className="enterBladder"
+        type="button"
+        onClick={travel}
+        aria-label={inside ? "Back to bladder section" : "Step inside bladder"}
+      >
+        {inside ? "Section" : "Inside"}
+      </button>
       {volume <= 6 ? (
         <span>This view shows jets above 6 mL</span>
       ) : rate <= 0 ? (
         <span>No urine entering at this moment</span>
-      ) : opening < 53 ? (
+      ) : !inside && opening < 53 ? (
         <button onClick={reveal}>Open wall to see inflow</button>
       ) : (
         <>
@@ -161,6 +174,26 @@ export function InletReplay({
           </button>
         </>
       )}
+    </div>
+  );
+}
+
+export function BladderBearings({ view, move }: { view: BladderSeat; move: (d: BladderSeat) => void }) {
+  return (
+    <div role="group" aria-label="Look around the bladder" className="opening bearings">
+      {bladderSeats.map((key, i) => (
+        <button
+          type="button"
+          key={key}
+          aria-pressed={view === key}
+          onClick={() => move(key)}
+          aria-label={
+            "Look at " + ["both openings", "the right opening", "the left opening", "the bladder neck"][i]
+          }
+        >
+          {["Both", "Right", "Left", "Neck"][i]}
+        </button>
+      ))}
     </div>
   );
 }

@@ -13993,3 +13993,36 @@ body:has(.whereAtlas[open]) {
     top: 46%;
   }
 }
+
+.whole .bladderRoom .opening.bearings {
+  display: flex;
+  gap: 3px;
+  justify-content: center;
+}
+.whole .bladderRoom .opening.bearings button,
+.whole .inletReplay button.enterBladder {
+  border: 1px solid #467670;
+  border-radius: 20px;
+  background: #152e33;
+  padding: 6px 10px;
+  color: #b6eee0;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.2;
+}
+.whole .bladderRoom .opening.bearings button[aria-pressed="true"] {
+  color: #142021;
+  background: #a4ebda;
+}
+@media (max-width: 390px) {
+  .whole .inletReplay button.enterBladder,
+  .whole .inletReplay button {
+    padding-inline: 5px;
+    font-size: 11px;
+  }
+  .whole .inletReplay input[type="range"] {
+    min-width: 38px;
+    width: 19vw;
+  }
+}

@@ -34,20 +34,26 @@ export function inletMouth(scene: Section, side: number) {
       float u=surfaceUV.x;
       float az=6.283185*surfaceUV.y;
       float twist=6.283185*jetPhase;
-      float streak=.5+.5*cos(az*5.+u*6.2+1.6*sin(9.*u+2.*az-twist));
-      float wisps=.5+.5*sin(3.*az+12.*u-twist+1.42*sin(2.*az-7.*u+twist));
+      vec3 flow=vec3(cos(az),sin(az),u*6.-jetPhase*1.14);
+      float eddy=tissueField(flow*.62+medium*.57);
+      float streak=.5+.5*cos(az*9.+u*5.1+2.6*sin(9.*u+3.*az-twist)+4.*eddy);
+      float wisps=.5+.5*sin(3.*az+17.*u-twist+2.*sin(2.*az-7.*u+twist)+3.*eddy);
       float tint=pow(streak,2.1)*(.42+.58*wisps);
       float core=abs(dot(normal,normalize(vViewPosition)));
-      float visible=(1.-smoothstep(.35+wisps*.28,1.,u))*(.35+.65*core);
-      diffuseColor.a*=visible*(.62+.35*tint+.19*wisps);
-      outgoingLight=vec3(.89,.47,.042)+vec3(1.12,1.12,.89)*(tint+.42*wisps)+.14*outgoingLight;
+      float mixOut=smoothstep(.018,.55,u);
+      float flutes=smoothstep(.18,.7,.5*eddy+.17*wisps+.29*tint+.17*pores);
+      float visible=(1.-smoothstep(.18+wisps*.23,.76+.22*tint,u))*(.13+.87*sqrt(core));
+      diffuseColor.a*=visible*mix(.83,.07+.43*flutes+.26*tint,mixOut);
+      outgoingLight=vec3(.94,.48,.048)+vec3(.99,.94,.81)*(tint+.41*wisps)+.11*outgoingLight;
       #include <opaque_fragment>`,
       );
   };
   material.transparent = true;
   material.opacity = 0.88;
   material.depthWrite = false;
-  material.side = T.FrontSide;
+  // Looking from inside the reservoir reveals the mixing shell from either side.
+  material.side = T.DoubleSide;
+  material.forceSinglePass = true;
   const stream = conduit(
     [
       [0, 0, 0],
@@ -55,10 +61,22 @@ export function inletMouth(scene: Section, side: number) {
       [-side * 4, 3.5, 6.9],
       [-side * 8.7, 11.8, 13.8],
     ],
-    (t) => 1.22 + 3.28 * t + 0.22 * sin(13 * t),
+    (t) => (0.84 + 3.24 * t + 0.102 * sin(14 * t)) * smooth(0, 0.052, t),
     46,
     23,
   );
+  // Widen unevenly as the jet entrains stored fluid. Alter the real
+  // surface so the pick still follows the visible edge.
+  const p = stream.attributes.position;
+  const at = new T.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    const u = stream.attributes.uv.getX(i);
+    const az = stream.attributes.uv.getY(i) * pi * 2;
+    const t = 1 + smooth(0.02, 0.77, u) * (0.22 * sin(4 * az - 8 * u) + 0.135 * sin(7 * az + 9 * u));
+    stream.parameters.path.getPointAt(u, at);
+    p.setXYZ(i, at.x + t * (p.getX(i) - at.x), at.y + t * (p.getY(i) - at.y), at.z + t * (p.getZ(i) - at.z));
+  }
+  stream.computeVertexNormals();
   const jet = scene.add(id, new T.Mesh(stream, material));
   jet.renderOrder = 3;
   const mouthPaint = tissue(0xf38c78, "vessel", 0.26, 1.2, 0.051);
@@ -98,7 +116,7 @@ export function inletMouth(scene: Section, side: number) {
     lip.position.copy(mouth.position);
     lip.position.z -= 0.285;
     lip.rotation.copy(mouth.rotation);
-    jet.position.set(x, y, z + 0.51);
+    jet.position.set(x + side * 0.42, y - 0.44, z - 0.96);
   }
   function update(wave: number, speed: number, amount: number, opening: number) {
     const arriving = pocketAt(1, wave, side).pocket;
@@ -111,6 +129,7 @@ export function inletMouth(scene: Section, side: number) {
     cap.scale.set(2.39, 2.07 * h, 0.54);
     jet.visible = amount > 6 && opening > 0.15 && gate > 0.032;
     jet.scale.set(0.46 + 0.94 * gate, 0.3 + 1.05 * gate, 0.24 + 1.11 * gate);
+    jet.scale.multiplyScalar(0.67 + 0.33 * smooth(6, 138, amount));
     jetPhase.value = wave * 8;
   }
   return { join, update, mouthPaint, capPaint, material, jet, mouth, lip, cap };
@@ -213,5 +232,12 @@ export function bladderInlet(scene: Section, side: number) {
     duct.computeVertexNormals();
     duct.boundingSphere = null;
   }
-  return { side, join, update, paints, openingPaints: [mouthPaint, capPaint, material] };
+  return {
+    side,
+    join,
+    update,
+    paints,
+    mouth: entry.mouth.position,
+    openingPaints: [mouthPaint, capPaint, material],
+  };
 }

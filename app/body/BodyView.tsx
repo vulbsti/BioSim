@@ -34,7 +34,8 @@ import {
   inTransit,
   type Crossing,
 } from "./absorptionStudy";
-import { BladderControls, InletReplay, showInletPhase } from "./BladderControls";
+import { BladderControls, InletReplay, showInletPhase, BladderBearings } from "./BladderControls";
+import { bladderSeat } from "./bladderRoom";
 import { releaseAt, traceSeconds } from "../simulation/duplex";
 import { CapacityLabels, CapacityControl, alignSamples } from "./Capacity";
 import { branchPanels } from "./arteryComparison";
@@ -761,7 +762,9 @@ export function BodyView(props: Props) {
     ["fibres", "sarcomere", "mitochondrion", "synthase", "crista", "hemoglobin", "air-sac"].includes(
       depth.kind,
     );
-  const [atInlets, seeInlets] = useState(mark?.zone === "inlet-view");
+  const [bladderLook, lookAroundBladder] = useState(() => bladderSeat(mark?.zone));
+  const [atInlets, seeInlets] = useState(mark?.zone === "inlet-view" || !!bladderLook);
+  const inReservoir = atInlets && depth?.kind === "reservoir" && !depth.bladderView ? bladderLook : undefined;
   const [renalPair, frameKidneys] = useState(mark?.zone === "renal-pair");
   const [atCava, seeCava] = useState(mark?.zone === "caval-inlet");
   const returning = depth?.kind === "caval-return";
@@ -1264,6 +1267,7 @@ export function BodyView(props: Props) {
     const side = selection.id.includes("-right") ? "right" : "left";
     inflowSeek.current = side === "right" ? 0.25 : 0.75;
     setOpenings((s) => ({ ...s, reservoir: 100 }));
+    lookAroundBladder(undefined);
     seeInlets(true);
     study(address("reservoir", selection.id, side + "-inlet"));
   }
@@ -2144,7 +2148,7 @@ export function BodyView(props: Props) {
                                                                           : depth?.kind === "reservoir" &&
                                                                               atInlets &&
                                                                               !depth.bladderView
-                                                                            ? "inlet-view"
+                                                                            ? (bladderLook ?? "inlet-view")
                                                                             : depth?.kind === "nerves"
                                                                               ? nerveZone +
                                                                                 ([
@@ -2466,6 +2470,7 @@ export function BodyView(props: Props) {
     setTraceLeg(undefined);
     pickLegWall("");
     seeInlets(false);
+    lookAroundBladder(undefined);
     seeCava(false);
     seeAtrialWall(false);
     approachWall(0);
@@ -3180,6 +3185,7 @@ export function BodyView(props: Props) {
           : (rootLook(live.current.zone) ?? (live.current.zone === "aortic-root" ? rootEye : undefined));
       const inBend = mode === "bend" && withinBend(live.current.zone);
       const inTube =
+        !!bladderSeat(live.current.zone) ||
         live.current.zone === "coronary-stream" ||
         live.current.zone === "in-colon" ||
         live.current.zone === "meal-current" ||
@@ -3941,6 +3947,10 @@ export function BodyView(props: Props) {
           center.set(0, -9, -7);
         }
         camera.near = 0.12;
+      } else if (mode === "reservoir" && inTube) {
+        size = 2 * passageEye.radius * Math.tan((passageEye.fov * Math.PI) / 360);
+        center.set(0, 0, 0);
+        camera.near = 0.022;
       } else if (mode === "reservoir") {
         const inlet = live.current.zone === "inlet-view";
         center.set(0, inlet ? -17 : 0, inlet ? -10 : 0);
@@ -6144,23 +6154,25 @@ export function BodyView(props: Props) {
                       ? new T.Fog(0x3f0910, 7, 43)
                       : zone === "with-bite"
                         ? new T.Fog(0x380907, 16, 118)
-                        : zone === "air-inside"
-                          ? new T.Fog(0x2e070b, 9, 48)
-                          : zone === "under-folds"
-                            ? new T.Fog(0x46100e, 10, 29)
-                            : zone === "coronary-stream"
-                              ? new T.Fog(0x410510, 7, 44)
-                              : zone === "in-colon"
-                                ? new T.Fog(0x370b0e, 12, 85)
-                                : withinBend(zone)
-                                  ? new T.Fog(0x421417, 6, 44)
-                                  : zone === "meal-current"
-                                    ? new T.Fog(0x8d491e, 4, 56)
-                                    : mode === "antrum"
-                                      ? new T.Fog(0x391011, 48, 157)
-                                      : mode === "tunnel"
-                                        ? new T.Fog(0x2a0d0b, 23, 162)
-                                        : null;
+                        : bladderSeat(zone)
+                          ? new T.Fog(0x713427, 14, 98)
+                          : zone === "air-inside"
+                            ? new T.Fog(0x2e070b, 9, 48)
+                            : zone === "under-folds"
+                              ? new T.Fog(0x46100e, 10, 29)
+                              : zone === "coronary-stream"
+                                ? new T.Fog(0x410510, 7, 44)
+                                : zone === "in-colon"
+                                  ? new T.Fog(0x370b0e, 12, 85)
+                                  : withinBend(zone)
+                                    ? new T.Fog(0x421417, 6, 44)
+                                    : zone === "meal-current"
+                                      ? new T.Fog(0x8d491e, 4, 56)
+                                      : mode === "antrum"
+                                        ? new T.Fog(0x391011, 48, 157)
+                                        : mode === "tunnel"
+                                          ? new T.Fog(0x2a0d0b, 23, 162)
+                                          : null;
         oldDepth = mode;
 
         oldStage = stage;
@@ -6203,6 +6215,7 @@ export function BodyView(props: Props) {
         zone === "in-aorta" ||
         atVeins(zone) ||
         inTrunk(zone) ||
+        bladderSeat(zone) ||
         zone === "coronary-stream" ||
         zone === "meal-current" ||
         zone === "in-colon" ||
@@ -6214,6 +6227,7 @@ export function BodyView(props: Props) {
         zone === "with-bite"
       ) {
         const seat =
+          bladderSeat(zone) ||
           zone === "coronary-stream" ||
           zone === "meal-current" ||
           zone === "in-colon" ||
@@ -6238,13 +6252,15 @@ export function BodyView(props: Props) {
           // Keep both main openings in reach in a portrait viewport.
           const spread = zone.startsWith("cord-")
             ? Math.max(1, Math.min(2, 1.15 / camera.aspect))
-            : zone === "air-inside"
-              ? Math.max(1, Math.min(2.08, 1.05 / camera.aspect))
-              : zone === "down-duct"
-                ? Math.max(0.92, Math.min(1.45, 0.68 / camera.aspect))
-                : zone === "bore"
-                  ? 0.73 * Math.max(1, Math.min(1.57, 0.74 / camera.aspect))
-                  : 1;
+            : zone === "bladder-floor"
+              ? Math.max(1, Math.min(2.2, 1.03 / camera.aspect))
+              : zone === "air-inside"
+                ? Math.max(1, Math.min(2.08, 1.05 / camera.aspect))
+                : zone === "down-duct"
+                  ? Math.max(0.92, Math.min(1.45, 0.68 / camera.aspect))
+                  : zone === "bore"
+                    ? 0.73 * Math.max(1, Math.min(1.57, 0.74 / camera.aspect))
+                    : 1;
           const fov =
             (360 / Math.PI) * Math.atan(Math.tan((seat.fov * Math.PI) / 360) * zoom * zoom * spread);
           if (Math.abs(fov - camera.fov) > 0.001) {
@@ -6955,24 +6971,26 @@ export function BodyView(props: Props) {
                                   ? { ...depth, lumen: zone === "with-juice" }
                                   : mode === "acid-gate" && depth
                                     ? { ...depth, lumen: zone === "potassium-site" }
-                                    : mode === "reflux" && depth
-                                      ? { ...depth, lumen: zone === "down-inlet" }
-                                      : mode === "alveoli" && depth
-                                        ? {
-                                            ...depth,
-                                            lumen: zone === "down-duct",
-                                            pocket: pocketId(
-                                              zone.replace(/^at-rim-(?:end|side)-/, "pocket-"),
-                                            ),
-                                          }
-                                        : mode === "bronchiole" && depth
+                                    : mode === "reservoir" && depth && bladderSeat(zone)
+                                      ? { ...depth, bladderSeat: bladderSeat(zone) }
+                                      : mode === "reflux" && depth
+                                        ? { ...depth, lumen: zone === "down-inlet" }
+                                        : mode === "alveoli" && depth
                                           ? {
                                               ...depth,
-                                              lumen: zone === "bore",
-                                              atLining: zone === "lining" || !!fleckId(zone),
-                                              ridingDust: fleckId(zone),
+                                              lumen: zone === "down-duct",
+                                              pocket: pocketId(
+                                                zone.replace(/^at-rim-(?:end|side)-/, "pocket-"),
+                                              ),
                                             }
-                                          : (depth ?? undefined),
+                                          : mode === "bronchiole" && depth
+                                            ? {
+                                                ...depth,
+                                                lumen: zone === "bore",
+                                                atLining: zone === "lining" || !!fleckId(zone),
+                                                ridingDust: fleckId(zone),
+                                              }
+                                            : (depth ?? undefined),
           cycle,
         );
         // Look back through the arch's moving cusps into the real
@@ -7216,7 +7234,7 @@ export function BodyView(props: Props) {
         bladderPhase.current,
         Math.round(bladderPhase.current * 100) + "% of one drainage cycle",
       );
-      if (zone === "inlet-view") showInletPhase(inletBar.current, bladderPhase.current);
+      if (zone === "inlet-view" || bladderSeat(zone)) showInletPhase(inletBar.current, bladderPhase.current);
       if (pair?.[1].kind === "reservoir") {
         const jet = pairJet.current,
           t = bladderPhase.current;
@@ -12101,7 +12119,10 @@ export function BodyView(props: Props) {
                 study={study}
                 opening={openings.reservoir ?? 100}
                 cut={cut}
-                zoom={() => seeInlets(!atInlets)}
+                zoom={() => {
+                  lookAroundBladder(undefined);
+                  seeInlets(!atInlets);
+                }}
                 near={atInlets}
                 empty={props.bladderAction}
               />
@@ -12636,8 +12657,10 @@ export function BodyView(props: Props) {
               choose={(key) => study(targetAddress(depth, key))}
             />
           )}
-          {zone === "inlet-view" && depth.kind === "reservoir" && (
+          {(zone === "inlet-view" || inReservoir) && depth.kind === "reservoir" && (
             <InletReplay
+              inside={!!inReservoir}
+              travel={() => lookAroundBladder(inReservoir ? undefined : "bladder-floor")}
               bar={inletBar}
               phase={bladderPhase.current}
               moving={props.moving}
@@ -13154,7 +13177,9 @@ export function BodyView(props: Props) {
               </div>
             )
           )}
+          {inReservoir && <BladderBearings view={inReservoir} move={lookAroundBladder} />}
           {depth.opening &&
+            !inReservoir &&
             !fillingPair &&
             zone !== "with-current" &&
             zone !== "with-flake" &&
@@ -15474,7 +15499,10 @@ export function BodyView(props: Props) {
           inspect={props.inspectWindow}
           enter={(s) => {
             if (s.kind === "sinusoids") seeTract(true);
-            if (s.kind === "reservoir") seeInlets(props.frame.bladder > 6 && props.frame.urine > 0);
+            if (s.kind === "reservoir") {
+              lookAroundBladder(undefined);
+              seeInlets(props.frame.bladder > 6 && props.frame.urine > 0);
+            }
             if (s.kind === "nephron") setWaterView("with-filtrate");
             if (s.kind === "fibres") seeFibre(true);
             if (s.kind === "sweat") magnifyOriginal(s.key === "evaporation");
@@ -16229,6 +16257,7 @@ export function BodyView(props: Props) {
                   <Rotate3D size={16} />
                   {receivingView ||
                   inStomach ||
+                  inReservoir ||
                   zone === "coronary-stream" ||
                   zone === "meal-current" ||
                   zone === "in-colon" ||

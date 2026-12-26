@@ -401,6 +401,7 @@ export type Study = {
   hand?: import("./touchSignal").Hand;
   kidneySide?: "left" | "right";
   bladderView?: "surface" | "activity";
+  bladderSeat?: import("./bladderRoom").BladderSeat;
   glandSide?: "left" | "right";
   kind: StudyKind;
   parent: string;
