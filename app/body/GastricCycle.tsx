@@ -12,6 +12,12 @@ const sortingSteps = [
   ["Through", 68, "The small flake crosses the outlet"],
   ["Return", 92, "The coarse piece rolls back"],
 ] as const;
+const tearingSteps = [
+  ["Joined", 7, "The pale flake sits on the soft edge"],
+  ["Tear", 22, "The flake tears away from the coarse piece"],
+  sortingSteps[1],
+  sortingSteps[2],
+] as const;
 const steps = [
   ["Squeeze", 39, "The wall squeezes toward the outlet"],
   ["Open", 68, "The outlet opens"],
@@ -22,23 +28,31 @@ export function locateSqueeze(bar: HTMLDivElement, seconds: number) {
   const pit = Number(bar.dataset.pit ?? 0);
   const position = releaseAt(pit, seconds / squeezeSeconds) * 100;
   const phase =
-    bar.dataset.sorting === "true"
-      ? position < 61
+    bar.dataset.tearing === "true"
+      ? position < 14
         ? 0
-        : position < 77
+        : position < 59
           ? 1
-          : 2
-      : pit
-        ? position < 23
+          : position < 77
+            ? 2
+            : 3
+      : bar.dataset.sorting === "true"
+        ? position < 61
           ? 0
-          : position < 62
+          : position < 77
             ? 1
             : 2
-        : position < 46
-          ? 0
-          : position < 79
-            ? 1
-            : 2;
+        : pit
+          ? position < 23
+            ? 0
+            : position < 62
+              ? 1
+              : 2
+          : position < 46
+            ? 0
+            : position < 79
+              ? 1
+              : 2;
   const input = bar.querySelector("input")!;
   const integer = String(Math.min(99, Math.round(position)));
   if (input.value !== integer) input.value = integer;
@@ -121,6 +135,7 @@ export function PortionCycle({
 
 export function GastricCycle({
   sorting = false,
+  tearing = false,
   initialSeconds,
   pit = 0,
   into,
@@ -130,6 +145,7 @@ export function GastricCycle({
   toggle,
 }: {
   sorting?: boolean;
+  tearing?: boolean;
   initialSeconds: number;
   pit?: number;
   into?: "meal" | "water";
@@ -148,14 +164,17 @@ export function GastricCycle({
           into ? "Juice reaches the " + into : "Juice wets the lining",
         ],
       ] as const)
-    : sorting
-      ? sortingSteps
-      : steps;
+    : tearing
+      ? tearingSteps
+      : sorting
+        ? sortingSteps
+        : steps;
   const select = (n: number) => seek(pit ? contractionAt(pit, n / 100) * 100 : n);
   return (
     <div
       ref={bar}
-      key={pit + "-" + (into ?? "") + sorting}
+      key={pit + "-" + (into ?? "") + sorting + tearing}
+      data-tearing={tearing}
       data-sorting={sorting}
       data-pit={pit}
       className="gastricCycle"

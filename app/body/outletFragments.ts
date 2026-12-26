@@ -25,8 +25,12 @@ export function rollCoarse(
 // Keep the porous pale fracture face and the folded brown crust distinct
 // even as the larger fragment rolls over in the returning current.
 export function morsel(scene: ReturnType<typeof diorama>, name: "coarse" | "flake") {
-  const large = name === "coarse";
-  const raw = new T.IcosahedronGeometry(1, large ? 23 : 14);
+  const { g, paint } = morselShape(name === "coarse");
+  return scene.add(name, new T.Mesh(g, paint));
+}
+
+export function morselShape(large: boolean, detail = large ? 23 : 14) {
+  const raw = new T.IcosahedronGeometry(1, detail);
   raw.deleteAttribute("uv");
   raw.deleteAttribute("normal");
   const g = mergeVertices(raw, 0.00001);
@@ -83,7 +87,7 @@ export function morsel(scene: ReturnType<typeof diorama>, name: "coarse" | "flak
   // points into the light. The thinnest side of the flake stays pale.
   if (large) paint.color.setHex(0x6b3727);
   else paint.emissive.setHex(0xc59849);
-  return scene.add(name, new T.Mesh(g, paint));
+  return { g, paint, age };
 }
 
 // A single flake is visible from the pool, at the gate and from

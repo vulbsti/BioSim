@@ -1,7 +1,7 @@
 import * as T from "three";
 import { sin, cos, smooth, noise, tissue, pi, v3 } from "./tissue";
 import type { Section } from "./cells";
-import { morsel, flakeAcross, rollFlake } from "./outletFragments";
+import { morsel, morselShape, flakeAcross, rollFlake } from "./outletFragments";
 import { portionDistance } from "./outletPortion";
 import { passageEye } from "./insideBend";
 import type { gastricState } from "./gastric";
@@ -17,7 +17,7 @@ export function coarsePath(f: number) {
     back = smooth(0.54, 0.93, f);
   const mid = forward - back;
   return {
-    z: 38 - 10.6 * mid,
+    z: 36.77 - 10.1 * mid,
     u: 0.073 - 0.157 * mid - 0.136 * sin(pi * back),
     d: 0.41 + 0.025 * mid,
     spin: 2 * pi * (0.33 * forward + 0.67 * back),
@@ -35,37 +35,39 @@ export function underMeal(s: Section, scope: T.PointLight) {
     decay = scope.decay;
   const tmp = new T.Object3D(),
     tau = pi * 2;
-  const mealGeometry = new T.IcosahedronGeometry(1, 3);
-  const pos = mealGeometry.getAttribute("position");
-  for (let i = 0; i < pos.count; i++) {
-    p.fromBufferAttribute(pos, i);
-    const { x, y, z } = p;
-    p.multiplyScalar(
-      1 +
-        0.109 * sin(6 * x + 4 * z) * cos(8 * y - 2 * x) +
-        0.064 * cos(11 * x + 4 * y + 8 * z) +
-        0.03 * sin(25 * y + 6 * x),
-    );
-    pos.setXYZ(i, p.x, p.y, p.z);
-  }
-  mealGeometry.computeVertexNormals();
   const flake = morsel(s, "flake");
-  const piece = s.add(
-    "returning",
-    new T.InstancedMesh(mealGeometry, tissue(0xfff5c5, "morsel", 0.34, 3, 0.069), 38),
-  );
-  piece.material.emissive.setHex(0x681b01);
+  const { g, paint, age } = morselShape(true);
+  paint.color.setHex(0xffa34c);
+  // Expose a soft, pale interior on the torn side of the crust.
+  const xyz = g.getAttribute("position"),
+    pigment = g.getAttribute("color");
+  const starch = new T.Color(0xfffee5),
+    rgb = new T.Color();
+  for (let i = 0; i < xyz.count; i++) {
+    p.fromBufferAttribute(xyz, i);
+    const boundary = -p.x + 0.54 * p.y + 0.25 * p.z + 0.17 * cos(p.x * 8 + p.y * 5) * sin(p.z * 11);
+    const amount = smooth(0.58, 1.16, boundary);
+    rgb.fromBufferAttribute(pigment, i).lerp(starch, amount * 0.86);
+    pigment.setXYZ(i, rgb.r * (1 + 0.092 * amount), rgb.g * (1 + 1.34 * amount), rgb.b * (1 + 3.29 * amount));
+  }
+  paint.emissive.setHex(0x471603);
+  const piece = s.add("returning", new T.InstancedMesh(g, paint, 1));
   const fines = s.add(
     "suspension",
     new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), tissue(0xffedd5, "morsel", 0.36, 3, 0.06), 364),
   );
   const pale = new T.Color(0xffd693),
     gold = new T.Color(0xff9127),
-    brown = new T.Color(0x9c4517),
     peach = new T.Color(0xff8457);
-  for (let j = 0; j < 38; j++)
-    piece.setColorAt(j, j === 0 ? brown : j % 4 === 0 ? peach : j % 5 === 0 ? pale : gold);
+
   for (let j = 0; j < 364; j++) fines.setColorAt(j, j % 7 === 0 ? peach : j % 4 === 0 ? gold : pale);
+  const crumb = morselShape(false, 3);
+  crumb.paint.emissive.setHex(0x6a3611);
+  crumb.age.value = 0.46;
+  const strands = s.add("returning", new T.InstancedMesh(crumb.g, crumb.paint, 84));
+  for (let j = 0; j < 84; j++) strands.setColorAt(j, j % 7 < 3 ? gold : pale);
+  const startEdge = v3(),
+    tipEdge = v3();
   const point = new T.Object3D();
   const dark = s.add(
     "",
@@ -76,12 +78,53 @@ export function underMeal(s: Section, scope: T.PointLight) {
   );
   dark.renderOrder = -100;
   dark.raycast = () => {};
-  flake.visible = piece.visible = fines.visible = dark.visible = false;
+  strands.visible = flake.visible = piece.visible = fines.visible = dark.visible = false;
   function show(m: T.InstancedMesh, n: number) {
     m.visible = n > 0;
     m.count = n;
     m.boundingSphere = null;
     if (n) m.instanceMatrix.needsUpdate = true;
+  }
+  // The two anchor points use the current transformations of the real
+  // pieces. Grains bridge the wet edge until strain pulls the layer
+  // apart. Loose fragments peel off in the direction of the outflow.
+  function drawEdge(size: number, f: number, join: number) {
+    const span = join * (1 - smooth(0.36, 0.54, f));
+    if (span <= 0) {
+      show(strands, 0);
+      return;
+    }
+    let n = 0;
+    for (let row = 0; row < 7; row++) {
+      const u = row / 6 - 0.5;
+      startEdge
+        .set(-0.757 + 0.065 * cos(row * 5), 0.17 + 0.83 * u, 0.314 + 0.17 * cos(row * 2.7))
+        .applyMatrix4(point.matrix);
+      tipEdge
+        .set(0.38 + u * 0.7, -0.17 + 0.13 * sin(row), 0.43 - 0.18 * sin(row * 2.4))
+        .applyMatrix4(flake.matrix);
+      const split = smooth(0.083 + 0.039 * noise(row), 0.193 + 0.052 * noise(row * 6.4), f);
+      const fly = smooth(0.16 + 0.07 * noise(row), 0.421 + 0.157 * noise(4 + row), f);
+      for (let i = 0; i < 12; i++) {
+        const j = row * 12 + i;
+        const t = (i + 0.31 + 0.34 * noise(j)) / 12;
+        const half = t < 0.55;
+        const near = half ? t : 1 - t;
+        const slip = split * (half ? -0.56 : 0.56) * near;
+        const loose = i >= 4 && i <= 8;
+        const drift = loose ? fly : 0;
+        tmp.position.copy(startEdge).lerp(tipEdge, t + slip);
+        tmp.position.x += 0.11 * sin(j * 15) - drift * (1.9 + 3.1 * noise(32 * j)) - 0.36 * sin(t * pi);
+        tmp.position.y += 0.13 * cos(j * 6.7) + drift * (4.55 * noise(71 * j) - 0.52);
+        tmp.position.z += 0.15 * cos(j * 18) + sin(t * pi) * 0.19 - drift * (3.4 + 6.7 * noise(j * 13));
+        const a = size * (0.064 + 0.074 * noise(j + 71)) * span * (1 - 0.53 * split * near * 2);
+        tmp.rotation.set(row * 4.6 + drift * j, j * 0.45 + drift * 6.7, j * 0.23 + f * 0.66);
+        tmp.scale.set(a * (1.04 + 0.18 * split), a * 0.83, a * 0.86);
+        tmp.updateMatrix();
+        strands.setMatrixAt(n++, tmp.matrix);
+      }
+    }
+    show(strands, n);
   }
   return (active: boolean, depth: number, l: Load, f: number, through: boolean, place: Place) => {
     const group = s.group;
@@ -92,7 +135,7 @@ export function underMeal(s: Section, scope: T.PointLight) {
         scope.position.copy(start);
         scope.intensity = intensity;
         scope.decay = decay;
-        flake.visible = piece.visible = fines.visible = dark.visible = false;
+        strands.visible = flake.visible = piece.visible = fines.visible = dark.visible = false;
       }
       return;
     }
@@ -123,27 +166,14 @@ export function underMeal(s: Section, scope: T.PointLight) {
     const path = coarsePath(f);
     const height = place(path.z, path.u, path.d, point.position);
     const size = Math.min(3.37 * (1 - 0.34 * l.broken) * portion, 0.27 * height);
-    point.rotation.set(-0.61 + 0.73 * sin(tau * f), path.spin + 0.3, 0.2 + path.spin);
-    point.scale.setScalar(size);
+    const pull = smooth(0.098, 0.334, f),
+      strain = smooth(0.04, 0.233, f) * (1 - smooth(0.23, 0.45, f));
+    age.value = 0.2 + 0.61 * l.broken + 0.084 * strain;
+    point.rotation.set(-0.34 + 0.31 * sin(tau * f), path.spin + 0.31, 0.18 + path.spin);
+    point.scale.set(1.25 * size * (1 + 0.08 * strain), size * (1 - 0.116 * strain), 0.94 * size);
     point.updateMatrix();
-    for (let j = 0; j < 38 && size > 0; j++) {
-      const angle = 2.39996 * j,
-        y = (j - 1) / 18 - 1,
-        r = Math.sqrt(Math.max(0, 1 - y * y));
-      if (j === 0) {
-        tmp.position.set(0, 0, 0);
-        tmp.scale.set(1.1, 0.68, 0.84);
-        tmp.rotation.set(0, 0, 0);
-      } else {
-        tmp.position.set(0.96 * r * cos(angle), 0.57 * y, 0.67 * r * sin(angle));
-        tmp.rotation.set(j, 0.23 * j, angle);
-        const a = 0.22 + 0.24 * noise(j * 31);
-        tmp.scale.set(a * 1.24, a * 0.79, a);
-      }
-      tmp.updateMatrix();
-      piece.setMatrixAt(j, tmp.matrix.premultiply(point.matrix));
-    }
-    show(piece, visible && size > 0.032 ? 38 : 0);
+    piece.setMatrixAt(0, point.matrix);
+    show(piece, visible && size > 0.032 ? 1 : 0);
     let count = 0;
     for (let i = 0, n = Math.round(l.particles * 3.6); i < n && visible; i++) {
       const turn = tau * (f + 0.4 * noise(i + 4)),
@@ -164,7 +194,7 @@ export function underMeal(s: Section, scope: T.PointLight) {
       fines.setMatrixAt(count++, tmp.matrix);
     }
     show(fines, count);
-    flake.visible = false;
+    flake.visible = strands.visible = false;
     if (through) {
       // Negative z runs downstream from the ring. The ring is at z=0
       // in this view and at pylorusAt along the reconstructed bend.
@@ -172,6 +202,16 @@ export function underMeal(s: Section, scope: T.PointLight) {
       const bank = flakeAcross(f) * (1 - 1.48 * smooth(0, 23, z));
       const span = place(z, bank, 0.32, flake.position);
       rollFlake(flake, f, Math.min(1.78, 0.22 * span));
+      // As the wave begins the pale piece sits against the cooked edge.
+      // Leave the axial path shared with the bend unchanged. The current
+      // pulls the two pieces apart laterally before the gate opens.
+      const join = smooth(0.41, 0.52, l.fill),
+        edge = (1 - pull) * join;
+      const separate = join * smooth(0.21, 0.323, f) * (1 - smooth(0.337, 0.49, f));
+      flake.position.x += (point.position.x - 1.07 * size - flake.position.x) * edge - 2.1 * separate;
+      flake.position.y += (point.position.y + (0.42 + 0.16 * strain) * size - flake.position.y) * edge;
+      flake.updateMatrix();
+      drawEdge(size, f, join);
     }
   };
 }

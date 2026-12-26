@@ -16243,7 +16243,7 @@ async function followThroughTissues(
     await p.waitForTimeout(540);
     const start = await cv.getAttribute("data-camera");
     const b = (await cv.boundingBox())!;
-    const at = { position: { x: b.width * 0.5 - b.height * 0.209, y: b.height * 0.486 } };
+    const at = { position: { x: b.width * 0.5 - b.height * 0.032, y: b.height * 0.553 } };
     if (p.viewportSize()!.width < 711) await cv.tap(at);
     else await cv.click(at);
     await p.locator("canvas[data-target=flake]").waitFor({ timeout: 4700 });
@@ -22763,5 +22763,33 @@ async function inspectTransfersAndMovement(
     await click("Back to absorption");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "78");
     assert.equal(new URL(p.url()).searchParams.get("dose"), "45");
+  }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=antrum~antrum!cutaway~~below&phase=.08&still=1&angle=meal-current&pose=0,0,1,0,0,0&cut=72",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas");
+    const pose = await cv.getAttribute("data-camera");
+    const wave = p.getByLabel("Scrub stomach contraction");
+    const see = async (name: string, n: string) => {
+      await click(name);
+      await p.getByRole("button", { name, exact: true, pressed: true }).waitFor();
+      assert.equal(await wave.inputValue(), n);
+      assert.equal(await wave.getAttribute("aria-valuetext"), name);
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      return cv.screenshot();
+    };
+    const start = await see("The pale flake sits on the soft edge", "7");
+    const tear = await see("The flake tears away from the coarse piece", "22");
+    assert.ok(!start.equals(tear));
+    const passing = await see("The small flake crosses the outlet", "68");
+    assert.ok(!passing.equals(tear));
+    await see("The coarse piece rolls back", "92");
+    await p.getByLabel("Experiment time").fill("0");
+    await ready();
+    assert.equal(await p.locator("[data-tearing=true]").count(), 0);
+    assert.equal(await p.getByRole("button", { name: "Pale flake", exact: true }).count(), 0);
   }
 }
