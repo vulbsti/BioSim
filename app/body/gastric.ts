@@ -1,3 +1,5 @@
+import { returningAt, morsel, rollCoarse, rollFlake, flakeAcross } from "./outletFragments";
+import { portionDistance } from "./outletPortion";
 import { squeezeSeconds, pulseSpan, gatePulse } from "./gastricTiming";
 import { gastricFilm } from "./gastricFilm";
 import { cavity, onPool, mealSurface, underFolds } from "./stomachCavity";
@@ -323,7 +325,8 @@ export function stomachScene(): InteriorScene {
   // front of the advancing portion bulges out of that plane. Its back
   // settles onto the floor of the duodenum, rather than dangling in air.
   const spout = sheet(78, liquid.columns);
-  const lastEdge = new Float32Array(liquid.columns + 1),
+  const firstEdge = new Float32Array(liquid.columns + 1),
+    lastEdge = new Float32Array(liquid.columns + 1),
     limits = new Float32Array(liquid.columns + 1),
     faceDepth = new Float32Array(liquid.columns + 1);
   const uv = spout.g.getAttribute("uv");
@@ -357,10 +360,13 @@ export function stomachScene(): InteriorScene {
     );
   };
   const grains = add("meal", new T.InstancedMesh(crumbGeometry, tissue(0xffcd68, "morsel", 0.43, 5), 22));
-  function stream(load: ReturnType<typeof gastricState>) {
+  const turning = morsel(base, "coarse"),
+    flake = morsel(base, "flake");
+  function stream(load: ReturnType<typeof gastricState>, section: boolean) {
     const wet = load.amountVisible && load.out > 0.001;
     waterStream.visible = wet && load.water;
     foodStream.visible = wet && !load.water;
+    turning.visible = flake.visible = section && foodStream.visible;
     if (!wet) {
       reset(grains, 0);
       return;
@@ -442,6 +448,38 @@ export function stomachScene(): InteriorScene {
       }
     }
     spout.finish();
+    if (!flake.visible) return;
+    // Find a point on the drawn cut surface at a distance from the
+    // pylorus. At low fill its join with the pool moves up the slope.
+    // Interpolate along a real column so that the piece cannot detach.
+    const seat = (piece: T.Mesh, distance: number, lane: number, wanted: number) => {
+      const j = Math.round(lane * liquid.columns),
+        stride = liquid.columns + 1;
+      const section = (exit + distance / 10.9) * 12;
+      const start = firstEdge[j],
+        end = lastEdge[j];
+      const before = section < end;
+      const grid = before ? liquid : spout;
+      const row = before
+        ? liquid.rows * sat((section - start) / max(0.001, end - start))
+        : distance < 0
+          ? gateRow * sat((section - end) / (exit * 12 - end))
+          : gateRow + (18 * distance) / 10.9;
+      const i = Math.min(grid.rows - 1, Math.floor(row)),
+        idx = i * stride + j;
+      piece.position
+        .fromBufferAttribute(grid.points, idx)
+        .lerp(scratch.fromBufferAttribute(grid.points, idx + stride), row - i);
+      const s = rows[Math.round(section)];
+      const size = min(wanted, s.width * radius(s, 0.85) * 0.53);
+      piece.position.z += size * 0.28;
+      return size;
+    };
+    const path = returningAt(phase);
+    const large = seat(turning, path.distance, 0.34 + 0.15 * path.rebound, 3.98 - 0.76 * load.broken);
+    rollCoarse(turning, path, large);
+    const size = seat(flake, portionDistance(phase), 0.5 + 0.42 * flakeAcross(phase), 1.78);
+    rollFlake(flake, phase, size);
   }
   // Project the same mouthfuls onto this view's section of the pool.
   // Coordinates follow the liquid, including its moving boundary.
@@ -540,6 +578,7 @@ export function stomachScene(): InteriorScene {
         finish += sat((y - h) / max(0.001, position(finish + 1, c, 0, scratch).y - h));
       }
       if (load.out > 0.001) finish = min((exit - 1) * 12, finish);
+      firstEdge[j] = start;
       lastEdge[j] = finish;
       limits[j] = c;
       first.push(start);
@@ -715,7 +754,7 @@ export function stomachScene(): InteriorScene {
     carve(inside ? pi / 2 : ((1 - opening) * pi) / 2);
     move(load, phase);
     const surface = pool(load, arrival, inside);
-    stream(load);
+    stream(load, !inside && arrival === undefined && f.time > 0);
     if (target === "juice") {
       // The pool has to stay visible where the stream meets it, especially
       // through the inlet where there is no cut face to mark the waterline.
