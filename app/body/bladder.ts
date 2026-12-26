@@ -1,3 +1,4 @@
+import { seeBladder } from "./bladderRoom";
 import { inletPhase } from "./urinaryTransit";
 import { detrusor } from "./detrusor";
 import { bladderInlet } from "./bladderInlets";
@@ -225,6 +226,33 @@ export function bladderScene(neck?: { radius: number; squeeze: number }): Interi
         );
         const c = 0.94 - 0.155 * rippling * (1 - 0.94 * smoothFloor) + 0.19 * relief;
         lining.color.setXYZ(k, c, c * (0.86 + 0.14 * smoothFloor), c * (0.81 + 0.22 * smoothFloor));
+        // Apposed folds meet along a curved slit while storing urine.
+        // Use the actual lining all the way to the closed outlet. The
+        // separate voiding replay instead has an open, changing collar.
+        if (!neck && opening === 0 && i < 11) {
+          const a = i / 11;
+          const weight = 1 - smooth(0.28, 1, a);
+          const seam = 1 - smooth(0, 0.65, a);
+          const fan =
+            sin(7 * angle + 1.61 * cos(3 * angle) + 1.5 * a) +
+            0.6 * cos(12 * angle + 2.3 * sin(2 * angle) - a);
+          const rise = smooth(0, 0.27, a);
+          const pad = 1.8 + 1.22 * sz * sz + 0.45 * sz + 0.43 * fan;
+          const tone = 0.245 + 0.69 * rise + 0.12 * rise * fan;
+          const p = lining.points;
+          p.setXYZ(
+            k,
+            p.getX(k) + 2.83 * sx * seam,
+            p.getY(k) + weight * (pad * rise - 0.94 * (1 - rise)),
+            p.getZ(k) * (1 - 0.39 * seam) + 0.62 * seam * (sx * sx + 0.22 * sx - 0.4),
+          );
+          lining.color.setXYZ(
+            k,
+            c * (1 + weight * (tone - 1)),
+            c * (0.88 + weight * (tone * rise - 0.88)),
+            c * (0.83 + weight * (0.865 * tone * rise - 0.83)),
+          );
+        }
       }
       for (let n = 0; n < 2; n++) {
         const lip = lips[n],
@@ -293,6 +321,7 @@ export function bladderScene(neck?: { radius: number; squeeze: number }): Interi
       mouths.value.setComponent(offset + 1, lipY);
     }
   }
+  const placeObserver = seeBladder(scene.group);
   let active = false;
   let last = -1,
     cut = -1,
@@ -314,6 +343,10 @@ export function bladderScene(neck?: { radius: number; squeeze: number }): Interi
       const first = hits[0],
         back = first?.object === water ? hits.find((h) => h.object !== water) : first;
       if (back?.object === mucosa && back.uv) {
+        if (!stem.visible && !neck) {
+          if (back.uv.x <= 7.5 / lining.rows) return "outlet";
+          if (back.uv.x > 44 / lining.rows) return "dome";
+        }
         const a = cut * pi * 0.5;
         const angle = a + (pi * 2 - 2 * a) * back.uv.y;
         if (bladderFloor(back.uv.x, angle).gap <= 0) return "trigone";
@@ -327,11 +360,28 @@ export function bladderScene(neck?: { radius: number; squeeze: number }): Interi
       return first?.object.name;
     },
     update(f, dt, _, selection, opening, elapsed, _late, study) {
-      const activity = study?.bladderView === "activity" || (selection === "urine" && opening === 0);
-      const floor = (bedPaint.floorOnly.value = selection === "trigone");
+      const seat = study?.bladderSeat;
+      if (seat) opening = 0;
+      stem.visible = !seat && !neck;
+      const activity =
+        !seat && (study?.bladderView === "activity" || (selection === "urine" && opening === 0));
+      const floor = selection === "trigone";
+      bedPaint.region.value = floor
+        ? 1
+        : seat && selection === "outlet"
+          ? 2
+          : seat && selection === "dome"
+            ? 3
+            : 0;
       scene.focus(
         selection,
-        floor ? corners : selection === "ureters" ? connections : selection === "wall" ? walls : undefined,
+        floor || (seat && selection === "urine")
+          ? corners
+          : selection === "ureters"
+            ? connections
+            : selection === "wall"
+              ? walls
+              : undefined,
       );
       for (const m of [outer, upper, inner]) {
         const solid =
@@ -369,12 +419,21 @@ export function bladderScene(neck?: { radius: number; squeeze: number }): Interi
         last = amount;
         cut = opening;
       }
+      const { radius, height, wall } = fullness(amount);
+      placeObserver(
+        seat,
+        inlet[0].mouth,
+        inlet[1].mouth,
+        base + wall * 0.78,
+        height - wall * 1.67,
+        radius - wall,
+      );
       output.update(dt, emptyTime > 0 ? 1 : 0, 4);
       const speed = state.outflow;
       wave = elapsed === undefined ? (wave + dt * speed * 0.82) % 1 : inletPhase(elapsed);
       pulse.value.x = wave;
       pulse.value.y = amount > 6 && (activity || opening > 0.15) ? sat(speed * 3) : 0;
-      for (const tip of inlet) tip.update(dt, wave, speed, amount, activity ? 1 : opening);
+      for (const tip of inlet) tip.update(dt, wave, speed, amount, seat || activity ? 1 : opening);
     },
   };
 }

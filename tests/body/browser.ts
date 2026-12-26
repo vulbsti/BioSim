@@ -22035,4 +22035,47 @@ async function inspectTransfersAndMovement(
     await p.locator("canvas[data-target=trigone]").waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
   }
+  {
+    await p.goto(
+      url +
+        "?case=drink&dose=600&t=120&organ=bladder&view=reservoir&angle=inlet-view&pose=.084,.01,1,0,0,0&cut=81&still=1&phase=.25&full=1",
+    );
+    await ready();
+    const section = p.locator("canvas[data-extent=inlet-view]");
+    await section.waitFor();
+    const opening = p.getByLabel("Open bladder wall");
+    assert.equal(await opening.inputValue(), "81");
+    await click("Step inside bladder");
+    await p.locator("canvas[data-extent=bladder-floor]").waitFor();
+    await click("Look at the right opening");
+    const right = p.locator("canvas[data-extent=bladder-right]");
+    await right.waitFor();
+    await p.waitForTimeout(380);
+    const camera = await right.getAttribute("data-camera");
+    const box = (await right.boundingBox())!;
+    const press = () => p.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await press();
+    await p.locator("canvas[data-target=right-inlet]").waitFor();
+    assert.equal(await right.getAttribute("data-camera"), camera);
+    await click("Left jet");
+    await click("Look at the left opening");
+    const held = p.locator("canvas[data-extent=bladder-left][data-target=left-inlet][data-inlet='0.7500']");
+    await held.waitFor();
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await held.waitFor();
+    await click("Look at the bladder neck");
+    await p.locator("canvas[data-extent=bladder-neck]").waitFor();
+    await p.waitForTimeout(450);
+    await press();
+    await p.locator("canvas[data-target=outlet]").waitFor();
+    await click("Back to bladder section");
+    await section.waitFor();
+    assert.equal(await section.getAttribute("data-target"), "outlet");
+    assert.equal(await section.getAttribute("data-inlet"), "0.7500");
+    assert.equal(await opening.inputValue(), "81");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+  }
 }

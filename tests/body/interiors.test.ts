@@ -10309,6 +10309,41 @@ test("A bladder section in the body connects its inlets, folds and outlet to the
   }
 });
 import { inletPhase, inletTime, transitSeconds } from "../../app/body/urinaryTransit";
+test("an observer stays inside the filling bladder and can touch either mouth or the closed neck", () => {
+  const frames = timeline("drink", 600),
+    scene = bladderScene();
+  const study = studyFor("bladder", "reservoir", "drink")!;
+  const water = scene.group.getObjectByName("urine")!;
+  const ray = new T.Raycaster(new T.Vector3(0, 0, 0.23), new T.Vector3(0, 0, -1));
+  try {
+    for (const index of [0, 16, 48, 120, 240]) {
+      const f = frames[index];
+      for (const [bladderSeat, focus] of [
+        ["bladder-right", "right-inlet"],
+        ["bladder-left", "left-inlet"],
+        ["bladder-neck", "outlet"],
+      ] as const) {
+        const entry = { ...study, bladderSeat };
+        for (const t of [0.25, 0.75]) {
+          scene.update(f, 0, 0, "", 0.81, inletTime(t), false, entry);
+          scene.group.updateMatrixWorld();
+          assert.equal(scene.pick(ray), focus, bladderSeat + " at " + index + " / " + t);
+          assert.equal(water.visible, false);
+          const m = scene.group.matrix.clone();
+          scene.update(f, 0, 0, focus, 0.81, inletTime(t), false, entry);
+          scene.group.updateMatrixWorld();
+          assert.ok(scene.group.matrix.equals(m));
+        }
+      }
+      scene.update(f, 0, 0, "", 0.81, inletTime(0.75), false, study);
+      scene.group.updateMatrixWorld();
+      assert.ok(scene.group.matrix.equals(new T.Matrix4()));
+      assert.equal(water.visible, f.bladder > 0.01);
+    }
+  } finally {
+    scene.dispose();
+  }
+});
 test("the smooth bladder floor stays selectable under the fluid, between folds and outlet", () => {
   const scene = bladderScene(),
     frames = timeline("drink", 600);
