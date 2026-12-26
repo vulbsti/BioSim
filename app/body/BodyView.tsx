@@ -2258,9 +2258,12 @@ export function BodyView(props: Props) {
     arch ||
     bodySection?.kind === "chambers" ||
     !!props.watch?.replay?.chest;
+  // Start loading the interior while looking at the outside. The
+  // surface and its control stay usable while that request is pending.
+  const warmRidges = needsRidges || wallKind === "chambers";
   const [ridgeState, setRidgeState] = useState(ridgesReady() ? "ready" : "loading");
   useEffect(() => {
-    if (!needsRidges) return;
+    if (!warmRidges) return;
     let active = true;
     prepareRidges().then(
       () => {
@@ -2273,7 +2276,7 @@ export function BodyView(props: Props) {
     return () => {
       active = false;
     };
-  }, [needsRidges]);
+  }, [warmRidges]);
   const [glomerulusState, setGlomerulusState] = useState(glomerulusReady() ? "ready" : "loading");
   const waterPair = offerPair && props.windows && props.id === "drink";
   // While a particular vessel is selected, make space for its own
@@ -13493,7 +13496,9 @@ export function BodyView(props: Props) {
           </button>
         </div>
       )}
-      {state === "ready" && wallKind && (
+      {/* Opening the wall can start an asynchronous load. Keep the same
+          range element mounted so the browser retains the ongoing drag. */}
+      {context === "ready" && wallKind && (
         <div className="opening surfaceWall">
           <button aria-label={"Close " + organ + " wall"} aria-pressed={!depth} onClick={() => moveWall(0)}>
             Closed
