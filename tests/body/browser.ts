@@ -23310,4 +23310,43 @@ async function inspectTransfersAndMovement(
       return !!beat && Number(beat) !== 0.23;
     });
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&live=1&still=1&beat=.23&angle=surface&pose=0,0,1,0,0,0");
+    const cv = p.locator('canvas[data-extent="surface"]'),
+      overview = p.getByRole("button", { name: "Ride a cell", exact: true });
+    await overview.waitFor();
+    const b = (await cv.boundingBox())!,
+      origin = await cv.getAttribute("data-camera");
+    // Hit the actual wall in the posed thigh. Positions are fractions
+    // of the fitted height in this fixed front view, at 8% of the stride.
+    const touch = p.viewportSize()!.width < 711;
+    async function tap(x: number, y: number) {
+      const xx = b.x + b.width * 0.5 + ((x - 683) * b.height) / 580,
+        yy = b.y + b.height * 0.5 + ((y - 363) * b.height) / 580;
+      if (touch) await p.touchscreen.tap(xx, yy);
+      else await p.mouse.click(xx, yy);
+    }
+    const check = async () => {
+      assert.equal(await cv.getAttribute("data-camera"), origin);
+      assert.equal(await cv.getAttribute("data-beat"), "0.23");
+      assert.equal(await cv.getAttribute("data-stride"), "0.08");
+    };
+    await tap(667, 390);
+    await p.locator('canvas[data-leg-wall="FJ2143"]').waitFor();
+    await p.getByRole("button", { name: "Open O₂ exchange" }).waitFor();
+    await check();
+    await tap(667, 390);
+    await overview.waitFor();
+    await check();
+    await tap(693, 390);
+    await p.locator('canvas[data-leg-wall="FJ2102"]').waitFor();
+    await p.getByRole("button", { name: "Open Calf pump" }).waitFor();
+    await check();
+    await p.locator(".legInspection").getByRole("button", { name: "Clear" }).click();
+    await overview.waitFor();
+    await check();
+    await tap(642, 390);
+    await p.locator('canvas[data-part="FJ1433"]').waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), origin);
+  }
 }

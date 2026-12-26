@@ -150,25 +150,31 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
     // Project the actual route through the stride rig. A long segment can
     // cross a joint, so bend short spans instead of just its endpoints.
     pickLeg(ray: T.Ray, tolerance: number, pose?: (p: T.Vector3, key: "veins" | "vessels") => void) {
-      if (clock.x !== 1 || !leg) return;
+      if (clock.x !== 1 || (!leg && !paired)) return;
       const start = new T.Vector3(),
         end = new T.Vector3(),
         along = new T.Vector3();
-      const key = leg === 1 ? "vessels" : "veins";
+
       let best = tolerance,
         hit = "";
       for (const id of parts)
         for (const { segment, from, dir, span } of paths.get(id) ?? []) {
-          const chest = lungs[segment] === leg;
-          if ((!chest && calf[segment] !== leg) || !levels[segment]) continue;
-          const poseKey = chest ? (leg === 1 ? "veins" : "vessels") : key;
+          const direction = lungs[segment] || calf[segment];
+          if (!direction || (!paired && direction !== leg) || !levels[segment]) continue;
+          const chest = !!lungs[segment];
+          const base = graph.segments[segment].radiusMm;
+          // Keep the dim arbor over each lung available as lung tissue.
+          // The isolated route still gives access to the fine branches.
+          if (paired && chest && base < 2.8) continue;
+          const poseKey = (direction === 1) !== chest ? "vessels" : "veins";
           const n = pose ? Math.ceil(span / 18) : 1;
           start.copy(from);
           pose?.(start, poseKey);
           for (let i = 1; i <= n; i++) {
             end.copy(from).addScaledVector(dir, (span * i) / n);
             pose?.(end, poseKey);
-            const radius = graph.segments[segment].radiusMm + (chest ? 0.69 : 2.7);
+            const radius =
+              base + (paired ? (chest ? 0.42 : 1.24 + (direction === 2 ? 0.79 : 0)) : chest ? 0.69 : 2.7);
             const distance = Math.sqrt(ray.distanceSqToSegment(start, end, along));
             const gap = (distance - radius) / Math.max(1, along.distanceTo(ray.origin));
             if (gap < best) {
@@ -257,7 +263,11 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
           const lit = on && mapped[i] && valid[i] && s.flow > 0;
           if (lit) {
             count++;
-            if (key !== "all" || (leg && (calf[i] === leg || lungs[i] === leg)))
+            if (
+              key !== "all" ||
+              (paired && (calf[i] || lungs[i])) ||
+              (leg && (calf[i] === leg || lungs[i] === leg))
+            )
               parts.add(graph.segments[i].part);
           }
           levels[i] = lit ? 0.32 + 0.68 * Math.sqrt(s.speed / (0.18 + s.speed)) : 0;

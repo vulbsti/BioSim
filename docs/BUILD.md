@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [Select a bite without moving the stomach](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway&cut=100&still=1&phase=.62&angle=surface&pose=0,0,1,0,0,0) · [PR 552](https://github.com/vulbsti/BioSim/pull/552). Compare the contents, juice and folds.
+**Current work.** [Pick a vessel on the full figure](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1&beat=.23&angle=surface&pose=0,0,1,0,0,0) · [PR 553](https://github.com/vulbsti/BioSim/pull/553). Hover over the lit thigh, or hold on touch, and select the artery or vein directly. Tap the same wall to clear.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Tap the visible arterial or venous wall on the unfiltered exercise figure to inspect it. Preserve the stride, camera and beat. Confirm that taps on the muscles, chest and abdominal organs still work.
+**Next visible work.** Measure the wait between first display and a working figure. Remove the largest avoidable delay and verify picking and honest loading feedback under a slow connection. Then walk the meal route from the organ into the wall and back.
 
 **Verification so far.** Body, Pulse and the oxygen journey passed the complete browser run pinned to PR 537 in sections with the updated branch and gallery checks in PRs 544 and 546, including the fallback without WebGL and oxygen at 1366 and 390 pixels. Body passed 448 checks and Pulse passed 15 at PR 546. At PR 462, anatomy passed 40 and physiology 18. At PR 537 the preview generator produced 210 images, including 163 Explore examples. See the implementation history for later targeted tests. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · Reach a working vessel directly from the walking view · [PR 553](https://github.com/vulbsti/BioSim/pull/553)
+
+Use the same posed path to name and pick a wall on the overview. It opens its direction, the anatomical name, its job and a representative exchange or pump example. A repeated tap or Clear returns to the unfiltered view. A route opened explicitly still clears to that route. Keep the margin small where the muscle and both vessels compete for the same few pixels. Smaller pulmonary branches are reached via a single route. Verified direct artery, repeated tap, vein, Clear and adjacent muscle on a fixed step at 1366 and 360 pixels, checking camera, stride and beat.
 
 ### 26 December · Hold the stomach and its controls steady · [PR 552](https://github.com/vulbsti/BioSim/pull/552)
 
