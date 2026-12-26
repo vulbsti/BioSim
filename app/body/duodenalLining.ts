@@ -186,5 +186,91 @@ export function mucosalLeaves(scene: Scene, rows: Ring[], lining: ReturnType<typ
     leaves.instanceMatrix.needsUpdate = true;
     if (leaves.instanceColor) leaves.instanceColor.needsUpdate = true;
   }
-  return { site, move, pinned, leaves, ids };
+  // Test only on an explicit selection. The liquid curves around the bend.
+  // A leaf grows from one wall triangle, so test its axis against the top
+  // of the stream in that row and its two neighbours. Use the same two
+  // triangles per quad as sheet() so that ripples count as contact.
+  function atLiquid(surface: ReturnType<typeof sheet>, camera: T.PerspectiveCamera) {
+    if (!leaves.visible) return;
+    const width = cols + 1;
+    const stride = surface.columns + 1,
+      points = surface.points;
+    const world = new T.Matrix4().multiplyMatrices(camera.matrixWorldInverse, leaves.matrixWorld);
+    const basis = new T.Matrix4(),
+      root = new T.Vector3(),
+      tip = new T.Vector3(),
+      ndc = new T.Vector3();
+    const a = new T.Vector3(),
+      b = new T.Vector3(),
+      c = new T.Vector3(),
+      d = new T.Vector3(),
+      hit = new T.Vector3();
+    const ray = new T.Ray();
+    const options: { id: number; x: number; y: number; score: number }[] = [];
+    const radial = v3();
+    // Outside the lower half of a cross-section only the highest
+    // waves can reach the lining. Skip distant, unexposed tissue.
+    const bounds = new Float32Array(rows.length);
+    bounds.fill(-Infinity);
+    for (let r = 1; r < rows.length - 1; r++) {
+      const { front, p } = rows[r];
+      for (let j = 0; j <= surface.columns; j++) {
+        if (j > surface.columns / 4 && j < surface.columns * 0.75) continue;
+        bounds[r] = Math.max(
+          bounds[r],
+          radial
+            .fromBufferAttribute(points, r * stride + j)
+            .sub(p)
+            .dot(front),
+        );
+      }
+    }
+    const w = surface.columns / 4;
+    for (let i = 0; i < leaves.count; i++) {
+      const id = ids[i];
+      leaves.getMatrixAt(i, basis);
+      tip.set(0.14, 0, 0.84).applyMatrix4(basis);
+      ndc.copy(tip).applyMatrix4(world);
+      if (ndc.z >= -1 || ndc.z < -36) continue;
+      const dist = -ndc.z;
+      ndc.applyMatrix4(camera.projectionMatrix);
+      if (Math.abs(ndc.x) > 0.92 || Math.abs(ndc.y) > 0.88) continue;
+      root.setFromMatrixPosition(basis);
+      const row = Math.floor(id / width);
+      const { p, front } = rows[row];
+      if (radial.copy(root).sub(p).dot(front) > 1.5 + Math.max(bounds[row - 1], bounds[row], bounds[row + 1]))
+        continue;
+      ray.origin.copy(root);
+      ray.direction.subVectors(tip, root);
+      const length = ray.direction.length();
+      ray.direction.normalize();
+      let depth = 0;
+      found: for (let r = row - 1; r <= row + 1; r++) {
+        for (let j = -w; j < w; j++) {
+          let k = r * stride + (j < 0 ? j + surface.columns : j);
+          a.fromBufferAttribute(points, k);
+          b.fromBufferAttribute(points, k + stride);
+          c.fromBufferAttribute(points, k + stride + 1);
+          d.fromBufferAttribute(points, k + 1);
+          if (!ray.intersectTriangle(a, b, c, false, hit) && !ray.intersectTriangle(c, d, a, false, hit))
+            continue;
+          depth = hit.distanceTo(root) / length;
+          if (depth > 0 && depth < 1) break found;
+        }
+      }
+      if (depth <= 0 || depth >= 1) continue;
+      const score =
+        dist * 0.021 + Math.abs(ndc.x) * 0.37 + Math.abs(ndc.y + 0.25) * 0.24 + Math.abs(depth - 0.39) * 0.3;
+      options.push({ id, score, x: ndc.x, y: ndc.y });
+    }
+    // A projection beyond a foreground fold can touch the liquid too.
+    // Use the same hit test as a real click through the current camera.
+    const check = new T.Raycaster();
+    for (const p of options.sort((a, b) => a.score - b.score).slice(0, 6)) {
+      check.setFromCamera(new T.Vector2(p.x, p.y), camera);
+      const hit = scene.firstHit(check);
+      if (hit && site(hit) === "leaf-" + p.id) return "leaf-" + p.id;
+    }
+  }
+  return { site, move, pinned, leaves, ids, atLiquid };
 }

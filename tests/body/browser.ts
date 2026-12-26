@@ -12222,6 +12222,47 @@ try {
     await p.locator("canvas[data-extent=one-portion][data-target=flake]").waitFor();
     assert.equal(await travel.inputValue(), "1000");
   }
+  {
+    const cv = p.locator(".bodyScene canvas");
+    const glass = p.locator("[data-loupe=villus][data-rect]");
+    for (const q of [
+      "case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~flake&angle=in-bend&pose=0,0,1,0,0,0&phase=1&still=1&cut=100",
+      "case=drink&dose=600&t=24&organ=gut&view=bend~cutaway&angle=in-bend&pose=0,0,1,0,0,0&phase=1&still=1&cut=100",
+    ]) {
+      await p.goto(url + "?" + q);
+      await ready();
+      await p.locator("canvas[data-extent=in-bend][data-camera]").waitFor();
+      await p.waitForTimeout(350);
+      const before = await cv.boundingBox(),
+        cam = await cv.getAttribute("data-camera");
+      await click("Villi");
+      await glass.waitFor();
+      await p.locator('canvas[data-extent=in-bend][data-target^="leaf-"]').waitFor();
+      await glass.locator("i").waitFor();
+      const site = await cv.getAttribute("data-target");
+      assert.match(site!, /^leaf-\d+$/);
+      assert.equal(await cv.getAttribute("data-camera"), cam);
+      assert.deepEqual(await cv.boundingBox(), before);
+      const box = (await glass.boundingBox())!;
+      assert.ok(
+        box.x >= before!.x &&
+          box.x + box.width <= before!.x + before!.width &&
+          box.y >= before!.y &&
+          box.y + box.height <= before!.y + before!.height,
+      );
+      await click("Open the magnified villus");
+      await p.getByLabel("Open selected villus").waitFor();
+      await p.locator('canvas[data-extent=bend-tip][data-target="' + site + '"]').waitFor();
+      assert.equal(await glass.count(), 0);
+      await click("Back to folds");
+      await glass.waitFor();
+      await p.locator('canvas[data-extent=in-bend][data-target="' + site + '"]').waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), cam);
+      assert.equal(await p.getByLabel("Follow one portion").inputValue(), "1000");
+      await click("Reach the duct opening");
+      await glass.waitFor({ state: "detached" });
+    }
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

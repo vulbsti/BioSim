@@ -66,7 +66,7 @@ import { alternateBranch, branchTo } from "./bronchialRoutes";
 import { BronchialMap, BronchialRoutes, BranchStops } from "./BronchialMap";
 import { atAirway, airLandmarks } from "./nasalStudy";
 import { ColonLocator } from "./ColonPlayer";
-import { passageEye, onPortion, withinBend } from "./insideBend";
+import { passageEye, onPortion, withinBend, villusWindow } from "./insideBend";
 import {
   followingAllowed,
   ductPhase,
@@ -4533,6 +4533,8 @@ export function BodyView(props: Props) {
       const bend = live.current.depth?.kind === "bend";
       const scene = details.get(bend ? "bend" : "tunnel");
       if (!scene) return;
+      const touching = scene.atLiquid?.(camera);
+      if (touching) return touching;
       // Keyboard entry should reach tissue in the current field of view,
       // even when the centre of the passage looks straight into the meal.
       for (const [x, y] of [
@@ -7131,6 +7133,18 @@ export function BodyView(props: Props) {
           tag.style.top = canvas.offsetTop + ((1 - p.y) * canvas.clientHeight) / 2 + "px";
         }
       }
+      if (mode === "bend" && withinBend(zone) && depth?.targetGroup === "villi") {
+        const tag = board.querySelector<HTMLElement>("[data-loupe=villus]");
+        if (tag) {
+          const bend = details.get(mode)!;
+          const lens = villusWindow(bend.group, camera);
+          tag.hidden = !lens;
+          if (lens) {
+            loupes ??= mealWindows(renderer, canvas);
+            loupes.draw(camera, board, f, 0, null, [lens], () => bend);
+          }
+        }
+      }
       if (mode === "cutaway" && depth && !depth.lumen && biteId(depth.target)) {
         const tag = board.querySelector<HTMLElement>("[data-loupe=bite]");
         if (tag) {
@@ -9214,7 +9228,7 @@ export function BodyView(props: Props) {
             {props.id === "meal" &&
               props.digestion?.mixed &&
               ((depth.kind === "proteolysis" && !depth.parent.startsWith("trypsin-start")) ||
-                (depth.kind === "bend" && (depth.target === "pancreas" || depth.targetGroup === "villi")) ||
+                (depth.kind === "bend" && (depth.target === "pancreas" || (bendTip && !atContact))) ||
                 (depth.kind === "acinus" && !depth.blocked)) && (
                 <button
                   className="depthBack"
@@ -14095,6 +14109,20 @@ export function BodyView(props: Props) {
             </span>
           )}
         </>
+      )}
+      {depth?.kind === "bend" && depth.targetGroup === "villi" && withinBend(zone) && state === "ready" && (
+        <div className="liveTissue" data-loupe="villus">
+          <i aria-hidden="true" />
+          <button
+            className="glass"
+            aria-label="Open the magnified villus"
+            onClick={() => study(variant(depth, "open", depth.target))}
+          >
+            <span className="insideGlass">
+              <span>Open villus ↗</span>
+            </span>
+          </button>
+        </div>
       )}
       {depth?.kind === "cutaway" && !depth.lumen && biteId(depth.target) > 0 && state === "ready" && (
         <div className="liveTissue" data-loupe="bite">

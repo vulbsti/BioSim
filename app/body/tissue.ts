@@ -27,6 +27,8 @@ export type InteriorScene = {
     x: number,
     y: number,
   ) => string | undefined;
+  // An explicit request to find a visible villus touching the food or water.
+  atLiquid?: (camera: T.PerspectiveCamera) => string | undefined;
   pick: (ray: T.Raycaster) => string | undefined;
 };
 

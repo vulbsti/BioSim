@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [Which piece gets through?](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~sorting&angle=pylorus&phase=.68&cut=100&pose=-.196,-.059,.979,0,0,0&still=1) · [PR 463](https://github.com/vulbsti/BioSim/pull/463). Compare both fragments at the outlet. Choose **Follow food** and **Step inside**. Stop at the ducts and travel to the folds.
+**Current work.** [At the receiving folds](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~flake&angle=in-bend&pose=0,0,1,0,0,0&phase=1&still=1&cut=100) · [PR 464](https://github.com/vulbsti/BioSim/pull/464). Choose **Villi** to find a visible projection touching the food. Tap the circle to open that villus and go **Back to folds**. Tap another above the liquid to compare.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Inspect the receiving fold from a first visit. Is it obvious which projection was touched, what crossed it, and how to enter that site and return to it? Compare a sugar and a fat in the same tissue. Then audit the whole-body entrance to these routes.
+**Next visible work.** Keep the crossing on the same projection even if Follow uptake is chosen directly. Make the film and its two destinations apparent when opening the tissue. Then audit the whole-body entrance to these routes as a first-time visitor.
 
-**Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 455, including the fallback without WebGL. At PR 462, Body passed 401 checks, Pulse 15, anatomy 40 and physiology 18. The oxygen journey passed at 1366 and 390 pixels after one earlier timeout returning from Pulse. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 455, including the fallback without WebGL. At PR 463, Body passed 402 checks. At PR 462, Pulse passed 15, anatomy 40 and physiology 18. The oxygen journey passed at 1366 and 390 pixels after one earlier timeout returning from Pulse. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · See the contact at the chosen fold · [PR 464](https://github.com/vulbsti/BioSim/pull/464)
+
+- Villi checks a projection against the triangles of the rippled surface, then checks that the camera can see it. Selection falls back to a nearby visible projection. A direct tap can still choose any exposed tip. The circular magnifier renders the neighbouring wall and liquid from the same scene. It opens the selected villus and follows it on return.
+- Verified the site and actual surface intersection at two meal times, in water and partway through the bend. Tested the magnifier on a desktop and phone layout. Moved Activate trypsin to the duct and opened section to prevent the controls from shifting the image when a projection is tapped. The local film illustrates the process. No local uptake rate is inferred.
 
 ### 26 December · Compare the pieces and enter the bend · [PR 463](https://github.com/vulbsti/BioSim/pull/463)
 
