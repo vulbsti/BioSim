@@ -587,7 +587,7 @@ export function BodyView(props: Props) {
             mark.branchAt !== undefined
               ? { "air-travel": 100 }
               : {}),
-            [props.depth.kind === "bend" && mark.zone === "bend-tip"
+            [props.depth.kind === "bend" && props.depth.atTip
               ? "bend-tip"
               : props.depth.esophagus?.wall
                 ? "esophageal-film"
@@ -741,6 +741,9 @@ export function BodyView(props: Props) {
         bendCrossing(depth, key, elapsedPart(gastricTime.current)),
         depth.atTip ? tipPhase.current : firstContact,
       );
+    } else if (onTip && !depth.transfer) {
+      followContact(false);
+      study(address("tunnel", props.view, villusPart(depth.target).key) + "~" + key, firstContact);
     } else if (depth.kind === "tunnel" || depth.kind === "bend")
       study(address("villus", props.view) + "~~" + key);
     else study(variant(depth, key, ""));
@@ -1528,7 +1531,10 @@ export function BodyView(props: Props) {
       mark?.zone === "gut-contact-track-wall",
   );
   const [tipLens, lookInTip] = useState(
-    !!depth?.tipFlow || !!depth?.tipCell || !!mark?.zone?.startsWith("gut-tip-"),
+    !!depth?.tipFlow ||
+      !!depth?.tipCell ||
+      (depth?.kind === "tunnel" && !!depth.atTip) ||
+      !!mark?.zone?.startsWith("gut-tip-"),
   );
   const atContact = (depth?.kind === "tunnel" || bendTip) && !!depth?.transfer;
   const [carry, followContact] = useState(!!mark?.zone?.startsWith("gut-contact-track"));
@@ -4998,7 +5004,7 @@ export function BodyView(props: Props) {
           if (k && options.includes(k) && k !== d.transfer)
             return path(
               target === "lymph" ? "Lymph" : "Blood",
-              d.kind === "bend" ? bendCrossing(d, k) : variant(d, k, "uptake"),
+              d.kind === "bend" ? bendCrossing(d, k) : variant(d, k, d.target),
             );
           return;
         }
@@ -11750,7 +11756,7 @@ export function BodyView(props: Props) {
                       study(
                         depth.kind === "bend"
                           ? bendCrossing(depth, e.target.value as Crossing)
-                          : variant(depth, e.target.value, "uptake"),
+                          : variant(depth, e.target.value, depth.target),
                       );
                     }}
                   >
@@ -11769,7 +11775,7 @@ export function BodyView(props: Props) {
                     else followNutrient(depth.transfer!);
                   }}
                 >
-                  {depth.kind === "bend" ? "Example section" : "At cell scale"}
+                  {depth.atTip ? "Example section" : "At cell scale"}
                 </button>
               </>
             ) : depth.kind === "passage" || depth.kind === "tunnel" ? (
@@ -16053,9 +16059,11 @@ export function BodyView(props: Props) {
                             ? bodyCut
                             : tractOpen || openInPlace || bowelOpen
                               ? reveal
-                              : depth?.opening || onTip || downTube
-                                ? live.current.opening
-                                : undefined,
+                              : depth?.atTip && depth.transfer && openingKey
+                                ? (openings[openingKey] ?? startingDepth)
+                                : depth?.opening || onTip || downTube
+                                  ? live.current.opening
+                                  : undefined,
                   fade: bodySection || tractOpen || openInPlace || bowelOpen ? undefined : reveal,
                   moment,
                   wide: wide === props.id,

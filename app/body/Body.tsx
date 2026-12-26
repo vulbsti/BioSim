@@ -1381,9 +1381,9 @@ export default function Body() {
         clockFor(replays, entry, false)?.seek(contactAt);
       }
     }
-    if (depth?.kind === "bend" && contactAt !== undefined) {
+    if ((depth?.kind === "bend" || depth?.kind === "tunnel") && contactAt !== undefined) {
       const entry = studyFor("gut", next, id, mixed);
-      if (entry?.kind === "bend" && entry.transfer) {
+      if (entry?.kind === depth.kind && entry.transfer) {
         run(false);
         animate(false);
         clockFor(replays, entry, false)?.seek(contactAt);

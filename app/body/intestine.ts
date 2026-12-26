@@ -263,6 +263,7 @@ export function intestineScene(tunnel = false): InteriorScene {
   }
   let mixingTime = 0,
     held = false,
+    heldSite: number | undefined,
     activeIndex: number | undefined,
     prev: Frame | undefined,
     oldOpen = -1;
@@ -304,8 +305,9 @@ export function intestineScene(tunnel = false): InteriorScene {
     // Hold the illustrated wave during a slow crossing. A return to the
     // wider field restores the same contractions, even after scrubbing.
     if (!material) mixingTime += dt;
-    const time = material ? 0 : mixingTime;
-    if ((!dt || material) && held === !!material && prev === f && opening === oldOpen) {
+    const site = material && study?.atTip ? index : undefined;
+    const time = material && site === undefined ? 0 : mixingTime;
+    if ((!dt || material) && held === !!material && heldSite === site && prev === f && opening === oldOpen) {
       lining.select(
         material ? activeIndex : index,
         f,
@@ -316,10 +318,12 @@ export function intestineScene(tunnel = false): InteriorScene {
         material,
         _elapsed,
         study?.tipCell,
+        site !== undefined,
       );
       return;
     }
     held = !!material;
+    heldSite = site;
     prev = f;
     oldOpen = opening;
     const state = intestinalState(f);
@@ -339,9 +343,20 @@ export function intestineScene(tunnel = false): InteriorScene {
     contents(f, state, time);
     current.start(time);
     lining.update(f, state, time, open);
-    activeIndex = material && state.visible ? lining.nearestWash() : undefined;
+    activeIndex = material ? (site ?? (state.visible ? lining.nearestWash() : undefined)) : undefined;
     if (material) index = activeIndex;
-    lining.select(index, f, time, close, opening, study?.tipFlow, material, _elapsed, study?.tipCell);
+    lining.select(
+      index,
+      f,
+      time,
+      close,
+      opening,
+      study?.tipFlow,
+      material,
+      _elapsed,
+      study?.tipCell,
+      site !== undefined,
+    );
   }
   if (tunnel) {
     body.rotation.set(0, pi / 2, 0);

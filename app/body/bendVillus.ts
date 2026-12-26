@@ -3,7 +3,7 @@ import { diorama, v3, tissue, sheet } from "./tissue";
 import { villusCore, villusSleeve } from "./selectedVillus";
 import { wallMaterial } from "./intestinalWall";
 import { firstContact, tipCrossings } from "./absorptionStudy";
-import { washContact } from "./villusContact";
+import { tipContact } from "./villusContact";
 import { surfaceCells, entryCell } from "./villusPatch";
 import type { mucosalLeaves } from "./duodenalLining";
 import type { Frame } from "./model";
@@ -90,15 +90,7 @@ export function bendVillus(source: ReturnType<typeof mucosalLeaves>, lining: Ret
     around.instanceMatrix.needsUpdate = true;
     if (around.instanceColor) around.instanceColor.needsUpdate = true;
   }
-  // The film and the enlarged cell use the scale of the long-passage
-  // illustration. Transform both through this exact villus so the point
-  // of exchange and the vessel path stay fixed even at a different tilt.
-  const stream = new T.Group();
-  stream.matrixAutoUpdate = false;
-  body.add(stream);
-  const units = new T.Matrix4().makeScale(7.6, 7.6, 7.6);
-  const toFold = units.clone().invert();
-  let contact: ReturnType<typeof washContact> | undefined;
+  const film = tipContact(scene, body, core.paths);
   let time = 0;
   let preview = false;
   return {
@@ -113,16 +105,11 @@ export function bendVillus(source: ReturnType<typeof mucosalLeaves>, lining: Ret
         time += dt;
         phase = info.tipPhase ?? firstContact;
       }
-      stream.visible = !!material;
+      film.draw(m, material, phase, follow);
       selected.material.userData.exchange.value = Number(!!material);
       if (material) {
         if (tracing) opening = 1;
         selected.material.userData.cutCell.value.copy(entryCell().pose).invert();
-        stream.matrix.multiplyMatrices(m, toFold);
-        stream.matrixWorldNeedsUpdate = true;
-        contact ??= washContact(scene, stream, undefined, undefined, core.paths);
-        contact.draw(units, material, phase);
-        stream.localToWorld(follow.copy(contact.active.userData.position));
       }
       sleeve.cut(opening);
       const flow = tracing ? (material === "fat" ? "lymph" : "blood") : info.tipFlow;
@@ -131,7 +118,7 @@ export function bendVillus(source: ReturnType<typeof mucosalLeaves>, lining: Ret
     },
     pick(ray: T.Raycaster) {
       const tissue = core.pick(ray, selected, layer.meshes);
-      return tissue ?? (preview && contact?.touches(ray) ? "uptake" : undefined);
+      return tissue ?? (preview && film.touches(ray) ? "uptake" : undefined);
     },
   };
 }
