@@ -42,6 +42,10 @@ export const routeReadings: Record<Portion, Metric[]> = {
   Protein: ["stomachProtein", "gutProtein", "proteinUptake", "proteinStored"],
   Fat: ["stomachFat", "gutFat", "fatUptake", "lymphFat"],
 };
+// The third share is cumulative. It never measures fluid still in the bowel.
+export function drinkIntake(metric?: Metric | null) {
+  return metric === "water" || metric === "intestinalWater" || metric === "absorbed";
+}
 const drink: Share[] = [
   ["water", "Stomach", "#a5caff"],
   ["intestinalWater", "Intestine", "#57dbff"],

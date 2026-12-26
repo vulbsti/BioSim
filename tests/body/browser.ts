@@ -13323,6 +13323,67 @@ try {
     await p.locator('.chamberDial[data-phase="0.48"]').waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(url + "?case=drink&dose=600&t=48&live=1&still=1");
+    await ready();
+    const cv = p.locator(".bodyScene canvas"),
+      share = (n: string) => p.locator(".shares button").filter({ hasText: n }),
+      wave = p.getByLabel("Contraction in the stomach window"),
+      wall = p.getByLabel("Absorption in the villus window"),
+      clock = p.getByLabel("Experiment time"),
+      downstream = p.locator('[data-loupe="filter"][data-rect] .glass');
+    await downstream.waitFor();
+    await p.waitForTimeout(460);
+    const pose = await cv.getAttribute("data-camera");
+    for (const [part, amount, place] of [
+      ["Stomach", "81 mL", "water"],
+      ["Intestine", "199 mL", "intestinalWater"],
+      ["Absorbed", "320 mL", "absorbed"],
+    ]) {
+      assert.ok((await share(part).innerText()).includes(amount));
+      await share(part).click();
+      await p.locator("canvas[data-drink-place=" + place + "]").waitFor();
+      await wall.waitFor();
+      await p.waitForTimeout(290);
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      assert.equal(await clock.inputValue(), "48");
+    }
+    await wave.fill("37");
+    await wall.fill("62");
+    await click("Enter · Intestinal villus");
+    await p.locator("canvas[data-crossing=water]").waitFor();
+    const slide = p.getByLabel("Scrub absorption");
+    assert.equal(await slide.inputValue(), "62");
+    await slide.fill("78");
+    await p.waitForTimeout(270);
+    await click("Back to body");
+    await wall.waitFor();
+    await p.waitForTimeout(370);
+    assert.equal(await wall.inputValue(), "78");
+    assert.equal(await wave.inputValue(), "37");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(link).searchParams.get("trace"), "absorbed");
+    await p.goto(link);
+    await ready();
+    await wall.waitFor();
+    assert.equal(await wall.inputValue(), "78");
+    assert.equal(await wave.inputValue(), "37");
+    assert.equal(await cv.getAttribute("data-preview"), "gut");
+    await share("Stomach").click();
+    await p.locator("canvas[data-drink-place=water]").waitFor();
+    await p.locator(".sum").getByRole("button", { name: "Kidneys", exact: true }).click();
+    await downstream.waitFor();
+    await share("Intestine").click();
+    await wall.waitFor();
+    await clock.fill("0");
+    await ready();
+    await p.getByText("No uptake now", { exact: true }).waitFor();
+    assert.equal(await wall.count(), 0);
+    await share("Intestine").click();
+    await downstream.waitFor();
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

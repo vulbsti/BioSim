@@ -81,6 +81,7 @@ import { Trend } from "./Trend";
 import { additions, recipeFor } from "./recipe";
 import {
   balance,
+  drinkIntake,
   mealLocation,
   mealLocationNote,
   tracing,
@@ -867,6 +868,7 @@ export default function Body() {
           tracing(data.frames[i], wholeMetric),
           false,
           ["portal", "lymph"].includes(mealLocation(wholeMetric ?? undefined) ?? ""),
+          id === "drink" && drinkIntake(wholeMetric),
         ).find((s) => s.region === focus && s.key === pin)
       : undefined;
   const foodAt = id === "meal" ? mealLocation(wholeMetric ?? undefined) : undefined;
@@ -2703,7 +2705,20 @@ export default function Body() {
   const tracingFold = depth?.transfer && (depth.kind !== "villus" || depth.target === "uptake");
   const inspecting = !tracingFold && !!(depth?.target || currentPart || localInfo || preview || landmarkView);
   const locationInfo =
-    id === "meal" && !focus && !watch && !step && stage < 0 ? mealLocationNote(k, frame) : undefined;
+    !focus && !watch && !step && stage < 0
+      ? id === "meal"
+        ? mealLocationNote(k, frame)
+        : id === "drink" && k === "absorbed"
+          ? {
+              title: "From gut to blood",
+              note:
+                frame.absorbed > 0
+                  ? display(frame, "absorbed") +
+                    " mL have crossed the intestinal wall so far. That water mixes with the water already in your body. The kidneys draw from this whole supply."
+                  : "No water from this drink has crossed into blood yet. Advance the time to see uptake begin.",
+            }
+          : undefined
+      : undefined;
   const title =
     locationInfo?.title ??
     tissueMatch?.title ??
@@ -4270,7 +4285,7 @@ export default function Body() {
             if (preview && id === "meal" && !watch && !transfer) {
               pick(m);
               saveMetric(m);
-            } else if (watch && preview) {
+            } else if (preview && (watch || (id === "drink" && drinkIntake(m)))) {
               choose(null);
               saveMetric(m);
               pick(m);

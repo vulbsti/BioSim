@@ -83,11 +83,18 @@ const meals = {
   Protein: ["Protein", "stomachProtein", "proteinUptake"],
   Fat: ["Fat", "stomachFat", "fatUptake"],
 } as const;
-export function liveSections(id: Case, portion: Portion, follow = false, downstream = false) {
-  if (id === "drink") return water;
+export function liveSections(
+  id: Case,
+  portion: Portion,
+  follow = false,
+  downstream = false,
+  drinking = false,
+) {
+  if (id === "drink" && !drinking) return water;
   if (id === "heat") return heat;
   if (id === "run") return exercise;
-  const [food, stomach, uptake] = meals[portion];
+  const [food, stomach, uptake] =
+    id === "drink" ? (["Water", "water", "waterUptake"] as const) : meals[portion];
   const gastric = {
     key: "mix",
     region: "stomach",
@@ -131,7 +138,7 @@ export function liveSections(id: Case, portion: Portion, follow = false, downstr
       region: "gut",
       kind: "villus",
       name: "Intestinal villus",
-      action: food + " absorbed",
+      action: id === "drink" ? "Into blood" : food + " absorbed",
       metric: uptake,
       point: [63, 1031, 78],
       scale: follow ? 30 : 103,
@@ -163,13 +170,17 @@ export function sectionInfo(s: LiveSection) {
       "From this meal in portal blood",
     ],
     mix: [
-      "The wall squeezes the meal back through the liquid. When the outlet opens, some of the mixture can enter the small intestine.",
+      s.metric === "water"
+        ? "Water leaves the stomach through a small outlet. The intestine absorbs it into the blood."
+        : "The wall squeezes the meal back through the liquid. When the outlet opens, some of the mixture can enter the small intestine.",
       "Amount left in the whole stomach",
     ],
     absorb: [
-      s.metric === "fatUptake"
-        ? "This projection of the intestinal lining takes up digested fat. Follow a package of fat into the central lymph vessel."
-        : "This projection of the intestinal lining is a villus. Nutrients cross the cells on its surface and enter small blood vessels.",
+      s.metric === "waterUptake"
+        ? "A blue cluster crosses this finger of the intestinal lining into blood. Absorbed water mixes with the rest of the body’s water. The kidneys filter blood from that shared supply."
+        : s.metric === "fatUptake"
+          ? "This projection of the intestinal lining takes up digested fat. Follow a package of fat into the central lymph vessel."
+          : "This projection of the intestinal lining is a villus. Nutrients cross the cells on its surface and enter small blood vessels.",
       "Total uptake in the small intestine",
     ],
     filter: [
@@ -361,6 +372,8 @@ export function sectionCue(s: LiveSection, f: Frame) {
           ? "Amino acids arrive in the larger opening."
           : "Glucose arrives in the larger opening.";
     case "mix":
+      if (s.metric === "water")
+        return f.water > 0 ? "Water leaves through the outlet." : "The drink has left the stomach.";
       return f[s.metric] <= 0
         ? "None of this nutrient remains here."
         : !f.time
@@ -369,11 +382,13 @@ export function sectionCue(s: LiveSection, f: Frame) {
     case "absorb":
       return f[s.metric] <= 0
         ? "No uptake at this instant."
-        : s.metric === "fatUptake"
-          ? "Packaged fat enters lymph."
-          : s.metric === "proteinUptake"
-            ? "Amino acids enter blood here."
-            : "Glucose enters the blood here.";
+        : s.metric === "waterUptake"
+          ? "Absorbed water mixes with body water."
+          : s.metric === "fatUptake"
+            ? "Packaged fat enters lymph."
+            : s.metric === "proteinUptake"
+              ? "Amino acids enter blood here."
+              : "Glucose enters the blood here.";
     case "gland":
       return f.sweat > 0 ? "Sweat moves from coil to pore." : "The gland is quiet at this instant.";
     case "evaporation":
