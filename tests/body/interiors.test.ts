@@ -12306,7 +12306,8 @@ test("A shared leg trace is reversible and does not alter the held pose", () => 
   assert.equal(readView(where.searchParams)?.leg, undefined);
 });
 test("Leg vessel choices match every wall on the two recorded atlas routes", async () => {
-  const { legSegments, legWalls, legWall, lungSide } = await import("../../app/body/legTrace");
+  const { legSegments, legWalls, legWall, lungSide, pulmonaryWalls, legSample, routeChamber } =
+    await import("../../app/body/legTrace");
   const { readFileSync } = await import("node:fs");
   const g: import("../../app/physical/vessel-flow").VesselGraph = JSON.parse(
     readFileSync("public/models/vessel-graph.json", "utf8"),
@@ -12329,6 +12330,23 @@ test("Leg vessel choices match every wall on the two recorded atlas routes", asy
     assert.ok(active.some((s) => s.points[0] < -400) && active.some((s) => s.points[0] > 400));
   }
   assert.ok(lung.every((side, i) => !side || (!on[i] && valid[i] === 1)));
+  for (const [side, direction, opposite] of [
+    [1, "supply", "return"],
+    [2, "return", "supply"],
+  ] as const) {
+    const sites = new Set<string>();
+    for (const [i, segment] of g.segments.entries()) {
+      if (lung[i] !== side) continue;
+      const id = segment.part;
+      const chest = legWall(direction, id)!;
+      assert.ok(chest.lung);
+      assert.equal(legWall(opposite, id), undefined);
+      assert.equal(routeChamber(direction, id), undefined);
+      assert.equal(legSample(direction, id, true), undefined);
+      sites.add(chest.id);
+    }
+    assert.deepEqual(sites, new Set(pulmonaryWalls[direction].map((w) => w.id)));
+  }
   for (const direction of ["supply", "return"] as const) {
     const supply = direction === "supply";
     const parts = new Set(g.segments.filter((s, i) => on[i] === (supply ? 1 : 2)).map((s) => s.part));

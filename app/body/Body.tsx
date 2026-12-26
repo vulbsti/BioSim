@@ -32,7 +32,7 @@ import { RateComparison } from "./RateComparison";
 import { adrenalComparison } from "./explanation";
 import { readView, viewLink } from "./viewLink";
 import { cargoAt, crossingStudy } from "./sinusoidCargo";
-import { routeChamber } from "./legTrace";
+import { routeChamber, legWall } from "./legTrace";
 import { fromBronchus } from "./lungNeighbours";
 import { airwayNote, partEntry } from "./surfaceParts";
 import { activitySample, bodySection, fromSection } from "./BodySection";
@@ -200,7 +200,10 @@ const launchMetric =
     ? (params.get("trace") as Metric | null)
     : signalStops[signalIndex(initialSignal)].metric;
 const resumeBeat =
-  (!initialFocus && start.id === "run" && routeChamber(markedView?.leg, markedView?.legWall)) ||
+  (!initialFocus &&
+    start.id === "run" &&
+    (routeChamber(markedView?.leg, markedView?.legWall) ||
+      legWall(markedView?.leg, markedView?.legWall)?.lung)) ||
   ((initialFocus === "liver" || initialFocus === "kidneys") &&
     params.get("view")?.split("~")[0] === "caval-return") ||
   (initialFocus === "heart" &&
@@ -1449,11 +1452,16 @@ export default function Body() {
       select("kidneys");
       pick("urine");
     }
-    if (id === "run" && !focus && (next === "chambers~leg~ra" || next === "chambers~leg~lv")) {
+    if (
+      id === "run" &&
+      !focus &&
+      (next === "chambers~leg~ra" || next === "chambers~leg~lv" || next.startsWith("lung-loop~leg~"))
+    ) {
       pauseClocks();
       choose("heart");
+      if (watchHome && next.startsWith("lung-loop~leg~")) rememberEntry("heart");
       study(next);
-      pick("output");
+      pick(next.startsWith("lung-loop~leg~") ? "uptake" : "output");
       return;
     }
     if (id === "run" && !focus && (next === "fibres~leg" || next === "calf-section~leg")) {
@@ -1473,7 +1481,10 @@ export default function Body() {
     }
     if (
       next === "leg" &&
-      (depth?.kind === "fibres" || depth?.kind === "calf-section" || depth?.kind === "chambers")
+      (depth?.kind === "fibres" ||
+        depth?.kind === "calf-section" ||
+        depth?.kind === "chambers" ||
+        depth?.kind === "lung-loop")
     ) {
       returnToBodyOnOverview();
       return;

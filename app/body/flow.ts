@@ -5,6 +5,7 @@ import type { BodyMeshes } from "./anatomy";
 import { stations, locate } from "./vascular";
 import { detailsFor } from "./explore";
 import type { routeBeat } from "./beat";
+import { pulmonaryBranch } from "./pulmonaryBranches";
 import { legSegments, lungSide, type LegTrace } from "./legTrace";
 import { bloodSection } from "./mealBlood";
 import { insulinSection, insulinStep, signalStation } from "./insulinRoute";
@@ -153,14 +154,16 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
         hit = "";
       for (const id of parts)
         for (const { segment, from, dir, span } of paths.get(id) ?? []) {
-          if (calf[segment] !== leg || !levels[segment]) continue;
+          const chest = lungs[segment] === leg;
+          if ((!chest && calf[segment] !== leg) || !levels[segment]) continue;
+          const poseKey = chest ? (leg === 1 ? "veins" : "vessels") : key;
           const n = pose ? Math.ceil(span / 18) : 1;
           start.copy(from);
-          pose?.(start, key);
+          pose?.(start, poseKey);
           for (let i = 1; i <= n; i++) {
             end.copy(from).addScaledVector(dir, (span * i) / n);
-            pose?.(end, key);
-            const radius = graph.segments[segment].radiusMm + 2.7;
+            pose?.(end, poseKey);
+            const radius = graph.segments[segment].radiusMm + (chest ? 0.69 : 2.7);
             const distance = Math.sqrt(ray.distanceSqToSegment(start, end, along));
             const gap = (distance - radius) / Math.max(1, along.distanceTo(ray.origin));
             if (gap < best) {
@@ -243,7 +246,8 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
           const lit = on && mapped[i] && valid[i] && s.flow > 0;
           if (lit) {
             count++;
-            if (key !== "all" || (leg && calf[i] === leg)) parts.add(graph.segments[i].part);
+            if (key !== "all" || (leg && (calf[i] === leg || lungs[i] === leg)))
+              parts.add(graph.segments[i].part);
           }
           levels[i] = lit ? 0.32 + 0.68 * Math.sqrt(s.speed / (0.18 + s.speed)) : 0;
         }
@@ -263,9 +267,13 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
                 : +parts.has(graph.segments[i].part);
         // Keep the signed distance and flow cadence of each wall during
         // inspection. The extra bit of emphasis marks just the chosen wall.
-        if (selected)
-          for (let i = 0; i < valid.length; i++)
-            if (onPath[i] && graph.segments[i].part === selected) onPath[i] += 2;
+        if (selected) {
+          const group = pulmonaryBranch(selected)?.parts;
+          for (let i = 0; i < valid.length; i++) {
+            const id = graph.segments[i].part;
+            if (onPath[i] && (id === selected || group?.includes(id))) onPath[i] += 2;
+          }
+        }
         for (const { part, traffic } of walls) {
           for (let i = 0; i < part.length; i++) {
             const segment = part[i];

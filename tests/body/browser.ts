@@ -22580,4 +22580,73 @@ async function inspectTransfersAndMovement(
     await click("To heart");
     await p.locator('canvas[data-extent="la-left"]').waitFor();
   }
+  {
+    await p.goto(
+      url + "?case=run&dose=60&t=48&live=1&angle=surface&pose=0,0,1,0,0,0&leg=supply&still=1&beat=.23",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-camera][data-leg-trace]"),
+      camera = () => cv.getAttribute("data-camera"),
+      lens = p.locator(".lungGlass[data-rect]"),
+      bar = p.getByLabel("Scrub heartbeat at the lungs"),
+      menu = p.getByLabel("Inspect a leg vessel"),
+      rate = lens.locator("output");
+    await menu.waitFor();
+    await p.locator(".fieldGlass[data-rect]").last().waitFor();
+    const pose = await camera(),
+      clock = p.getByLabel("Experiment time");
+    await click("At lungs");
+    await lens.waitFor();
+    assert.equal(await menu.inputValue(), "FJ2925");
+    assert.equal(await camera(), pose);
+    await bar.fill("230");
+    await p.locator('canvas[data-beat="0.23"]').waitFor();
+    assert.equal(await rate.innerText(), "252 mL/s");
+    await menu.selectOption("FJ2934");
+    await p.locator('canvas[data-leg-wall="FJ2934"]').waitFor();
+    const stride = await cv.getAttribute("data-stride");
+    await click("Inspect lung vessel");
+    await p.locator('canvas[data-pulmonary=ready][data-extent="lung-veins"][data-target="FJ2934"]').waitFor();
+    assert.equal(await p.getByLabel("Scrub one heartbeat").inputValue(), "230");
+    await click("Back to blood route");
+    await lens.waitFor();
+    assert.equal(await camera(), pose);
+    assert.equal(await menu.inputValue(), "FJ2934");
+    assert.equal(await bar.inputValue(), "230");
+    assert.equal(await cv.getAttribute("data-stride"), stride);
+    await click("To heart");
+    await p.locator('canvas[data-leg-wall="FJ2966"]').waitFor();
+    assert.equal(await bar.inputValue(), "230");
+    await menu.selectOption("FJ2896");
+    await p.locator('canvas[data-leg-wall="FJ2896"]').waitFor();
+    await bar.fill("710");
+    await p.locator('canvas[data-beat="0.71"]').waitFor();
+    const amount = await rate.innerText();
+    assert.notEqual(amount, "252 mL/s");
+    await click("Link to this view");
+    const link = await p.locator(".viewUrl input").inputValue();
+    assert.equal(new URL(link).searchParams.get("beat"), "0.71");
+    await p.goto(link);
+    await ready();
+    await lens.waitFor();
+    assert.equal(await menu.inputValue(), "FJ2896");
+    assert.equal(await rate.innerText(), amount);
+    assert.equal(await bar.inputValue(), "710");
+    await click("Open pulmonary circulation");
+    await p
+      .locator('canvas[data-pulmonary=ready][data-extent="lung-arteries"][data-target="FJ2896"]')
+      .waitFor();
+    await click("With airway");
+    await p.locator(".pairRates").waitFor();
+    await click("Back to blood route");
+    await lens.waitFor();
+    assert.equal(await bar.inputValue(), "710");
+    assert.equal(await clock.inputValue(), "48");
+    await p.locator(".legInspection").getByRole("button", { name: "Clear" }).click();
+    await p.locator(".fieldGlass[data-rect]").last().waitFor();
+    await click("At heart");
+    await p.locator(".pumpGlass[data-rect]").waitFor();
+    assert.equal(await menu.inputValue(), "FJ3441");
+    assert.equal(await p.getByLabel("Scrub heartbeat on the blood route").inputValue(), "710");
+  }
 }

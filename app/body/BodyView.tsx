@@ -166,7 +166,7 @@ import {
 } from "./lungNeighbours";
 import { pulmonaryBranch } from "./pulmonaryBranches";
 import { PulmonaryLabels, arteryMarks, venousMarks } from "./PulmonaryLabels";
-import { pulmonaryRest } from "./pulmonaryFlow";
+import { pulmonaryRest, lungFlowAt } from "./pulmonaryFlow";
 import { HeadLabels, alignHead } from "./HeadLabels";
 import { archExits, toBrainArtery } from "./headSupplyStudy";
 import { alongside, enterAt } from "./insideArch";
@@ -241,8 +241,16 @@ import {
 import { Pitch } from "./Sound";
 import { TargetDistance } from "./FocusPanel";
 import { walkRead, WalkControl, Signals } from "./StrideControls";
-import { calfMoment, legSample, legWall, heartEnd, routeChamber, type LegTrace } from "./legTrace";
-import { LegInspection, LegTissue, PumpWindow, showPumpWindow } from "./LegInspection";
+import { calfMoment, legSample, legWall, heartEnd, lungEnd, routeChamber, type LegTrace } from "./legTrace";
+import {
+  LegInspection,
+  LegTissue,
+  PumpWindow,
+  showPumpWindow,
+  LungWindow,
+  showLungWindow,
+  chestLens,
+} from "./LegInspection";
 import { exercisePose } from "./exercisePose";
 import { MovementLink } from "./MovementLink";
 import { pullSites, movingAttachment, musclePull, PullLabels, alignPull } from "./MusclePull";
@@ -2444,6 +2452,11 @@ export function BodyView(props: Props) {
   const legTrace = runningLabels && !allLabels ? traceLeg : undefined;
   const legSite = legWall(legTrace, chosenLegWall)?.id ?? "";
   const tracedRoom = routeChamber(legTrace, legSite);
+  const lungRoute = legWall(legTrace, legSite)?.lung;
+  const lungPanelStudy = useMemo(
+    () => (lungRoute ? studyFor("heart", address("lung-loop", "leg", lungRoute), "run") : null),
+    [lungRoute],
+  );
   const [isolateRoom, setIsolateRoom] = useState(!!mark?.isolateRoom);
   const heartBar = useRef<HTMLInputElement>(null);
   const pumpStudy = useMemo(
@@ -2454,7 +2467,7 @@ export function BodyView(props: Props) {
     if (!tracedRoom && depth?.parent !== "leg") setIsolateRoom(false);
   }, [tracedRoom, depth?.parent]);
   const needsCycle =
-    !!tracedRoom || heartWindow || pumping || conduction || heartSurface || cardiac || !!props.watch?.replay;
+    !!legTrace || heartWindow || pumping || conduction || heartSurface || cardiac || !!props.watch?.replay;
   const [cycleState, setCycleState] = useState("loading");
   const beatReady = useCallback(() => setCycleState("ready"), []);
   const beatFailed = useCallback(() => setCycleState("error"), []);
@@ -2520,7 +2533,13 @@ export function BodyView(props: Props) {
   const tissueAtLeg = useMemo(() => legSample(legTrace, legSite, stepping), [legTrace, legSite, stepping]);
   function followLeg(next?: LegTrace) {
     const matching =
-      next && next !== legTrace ? (tracedRoom ? heartEnd[next] : legWall(legTrace, legSite)?.other) : "";
+      next && next !== legTrace
+        ? lungRoute
+          ? lungEnd[next]
+          : tracedRoom
+            ? heartEnd[next]
+            : legWall(legTrace, legSite)?.other
+        : "";
     pickLegWall(matching ?? "");
     setTraceLeg(next === legTrace ? undefined : next);
   }
@@ -2768,6 +2787,7 @@ export function BodyView(props: Props) {
       tissueAtLeg,
       pumpStudy,
       tracedRoom,
+      lungPanelStudy,
       isolateRoom,
       savedTrace: traceLeg,
       savedWall: chosenLegWall,
@@ -2820,6 +2840,7 @@ export function BodyView(props: Props) {
     tissueAtLeg,
     pumpStudy,
     tracedRoom,
+    lungPanelStudy,
     isolateRoom,
     savedTrace: traceLeg,
     savedWall: chosenLegWall,
@@ -2995,7 +3016,7 @@ export function BodyView(props: Props) {
                   : context === "ready" && requiresAtlas
                     ? atlasState
                     : context;
-  const waitingForBeat = loadingModel === "ready" && (cardiac || conduction || !!tracedRoom);
+  const waitingForBeat = loadingModel === "ready" && (cardiac || conduction || !!tracedRoom || !!lungRoute);
   const state = waitingForBeat ? cycleState : loadingModel;
   // A selected structure can explain itself immediately in the side
   // column or a passage with enough room around the central activity.
@@ -3034,6 +3055,7 @@ export function BodyView(props: Props) {
     let firstBend: InteriorScene | undefined;
     const details = new Map<StudyKind, InteriorScene>();
     let loupes: ReturnType<typeof mealWindows> | undefined;
+    let chestGlass: { id: string; item: ReturnType<typeof chestLens> } | undefined;
     const comparisonLens = new T.PerspectiveCamera(22, 1, 0.1, 1700);
     const oilLens = new T.PerspectiveCamera();
 
@@ -5935,7 +5957,8 @@ export function BodyView(props: Props) {
       if (
         (usesHeartbeat(live.current.depth?.kind) ||
           live.current.depth?.kind === "rhythm" ||
-          live.current.tracedRoom) &&
+          live.current.tracedRoom ||
+          live.current.lungPanelStudy) &&
         !beatCycle.current
       )
         return;
@@ -5993,12 +6016,12 @@ export function BodyView(props: Props) {
         else delete canvas.dataset.legWall;
         dirty = true;
       }
-      const { tracedRoom, pumpStudy, isolateRoom } = live.current;
+      const { tracedRoom, pumpStudy, isolateRoom, lungPanelStudy } = live.current;
       if (
-        tracedRoom &&
+        (tracedRoom || lungPanelStudy) &&
         (oldBeat !== beatPhase.current ||
           oldCycle !== beatCycle.current ||
-          canvas.dataset.roomFocus !== String(isolateRoom) ||
+          (tracedRoom && canvas.dataset.roomFocus !== String(isolateRoom)) ||
           !board.querySelector("[data-loupe=leg-tissue][data-rect]"))
       )
         dirty = true;
@@ -6990,12 +7013,14 @@ export function BodyView(props: Props) {
           );
         canvas.dataset.wallOpening = String(live.current.opening);
         canvas.dataset.beat = String(oldBeat);
-      } else if (onHeart || tracedRoom || beatOnRoute !== undefined) {
+      } else if (onHeart || tracedRoom || lungPanelStudy || beatOnRoute !== undefined) {
         const c = beatCycle.current;
         if (beatOnRoute !== undefined) beatPhase.current = beatOnRoute;
         else if (moving)
           beatPhase.current =
-            (beatPhase.current + (onHeart || tracedRoom ? dt / 4 : (dt * f.heartRate) / 60)) % 1;
+            (beatPhase.current +
+              (onHeart || tracedRoom || lungPanelStudy ? dt / 4 : (dt * f.heartRate) / 60)) %
+            1;
         if (c && live.current.heartWindow) readBeat(pumpBar.current, c, beatPhase.current);
         const t = beatPhase.current;
         oldCycle = c;
@@ -7019,8 +7044,10 @@ export function BodyView(props: Props) {
         oldBeat = beatPhase.current;
         showRhythm(signalBar.current, c, oldBeat);
       }
+      const beatRoom =
+        tracedRoom ?? (lungPanelStudy ? (live.current.legTrace === "supply" ? "lv" : "ra") : undefined);
       const timing =
-        tracedRoom && beatCycle.current ? routeBeat(beatCycle.current, oldBeat, tracedRoom) : undefined;
+        beatRoom && beatCycle.current ? routeBeat(beatCycle.current, oldBeat, beatRoom) : undefined;
       if (pump) pump.group.visible = !!(pumping && beatCycle.current);
       const carrying = zone === "delivery";
       const oxygenRoute = zone === "oxygen" && !live.current.preview;
@@ -8057,6 +8084,26 @@ export function BodyView(props: Props) {
         loupes ??= mealWindows(renderer, canvas);
         loupes.draw(camera, board, f, 0, target || null, emptyingWindows, (kind) => details.get(kind)!);
       }
+      if (lungPanelStudy && beatCycle.current && vessels) {
+        const id = live.current.legSite,
+          returning = live.current.legTrace === "supply";
+        if (chestGlass?.id !== id) chestGlass = { id, item: chestLens(meshes.structures, id, returning) };
+        let q = details.get("lung-loop");
+        if (!q) {
+          q = specimens["lung-loop"](meshes);
+          q.connect?.(vessels);
+          details.set("lung-loop", q);
+          scene.add(q.group);
+        }
+        q.update(f, 0, breath, lungPanelStudy.target, 1, oldBeat, false, {
+          ...lungPanelStudy,
+          pulse: beatCycle.current,
+        });
+        q.group.visible = false;
+        showLungWindow(heartBar.current, oldBeat, lungFlowAt(beatCycle.current, oldBeat).lungs.flux);
+        loupes ??= mealWindows(renderer, canvas);
+        loupes.draw(camera, board, f, 0, null, [chestGlass.item], () => q!);
+      }
       if (tracedRoom && pumpStudy && timing && beatCycle.current) {
         let q = details.get("chambers");
         if (!q) {
@@ -9016,9 +9063,11 @@ export function BodyView(props: Props) {
                         : inlets
                           ? "Veins"
                           : lungLoop
-                            ? fromBronchus(depth.parent)
-                              ? "Branch"
-                              : "Heart"
+                            ? depth.parent === "leg"
+                              ? "Blood route"
+                              : fromBronchus(depth.parent)
+                                ? "Branch"
+                                : "Heart"
                             : depth.parent.startsWith("lung-outlet")
                               ? "Split"
                               : depth.parent.startsWith("lung-loop")
@@ -16172,6 +16221,18 @@ export function BodyView(props: Props) {
           )}
         </>
       )}
+      {lungPanelStudy && state === "ready" && (
+        <LungWindow
+          bar={heartBar}
+          seek={setHeartTime}
+          open={() => {
+            props.freeze();
+            turnChest(legTrace === "supply");
+            setOpenings((prev) => ({ ...prev, "lung-loop": 100 }));
+            study(address("lung-loop", "leg", lungPanelStudy.target));
+          }}
+        />
+      )}
       {tracedRoom && state === "ready" && (
         <PumpWindow
           room={tracedRoom}
@@ -16731,7 +16792,15 @@ export function BodyView(props: Props) {
                 const local = new URLSearchParams(props.bookmark.current?.());
                 const pose = local.get("orbit")!.split(",").map(Number);
                 const url = new URL("/body/?" + props.share.query, location.origin);
-                if (tracedRoom || heartWindow || pumping || conduction || heartSurface || cardiac)
+                if (
+                  tracedRoom ||
+                  lungRoute ||
+                  heartWindow ||
+                  pumping ||
+                  conduction ||
+                  heartSurface ||
+                  cardiac
+                )
                   url.searchParams.set("beat", String(beatPhase.current));
                 const phase = brainPanel
                   ? fluidPhase.current

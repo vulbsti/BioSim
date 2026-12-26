@@ -1,5 +1,7 @@
+import * as T from "three";
+import { pulmonaryBranch } from "./pulmonaryBranches";
 import { pumpSteps, type routeBeat } from "./beat";
-import { legWalls, legWall, heartEnd, type LegTrace } from "./legTrace";
+import { legWalls, legWall, heartEnd, lungEnd, pulmonaryWalls, type LegTrace } from "./legTrace";
 
 export function LegInspection({
   trace,
@@ -36,7 +38,15 @@ export function LegInspection({
                 ))}
             </optgroup>
           ))}
+          <optgroup label={trace === "supply" ? "From the lungs" : "To the lungs"}>
+            {pulmonaryWalls[trace].map((w) => (
+              <option value={w.id} key={w.id}>
+                {w.name}
+              </option>
+            ))}
+          </optgroup>
         </select>
+        {!wall && <button onClick={() => pick(lungEnd[trace])}>At lungs</button>}
         {wall ? (
           <button onClick={() => pick("")}>Clear</button>
         ) : (
@@ -47,7 +57,15 @@ export function LegInspection({
       {wall && (
         <div className="legExplanation" aria-live="polite">
           <b className="legSiteName">{wall.name}</b>
-          <b className="legWay">{trace === "supply" ? "From heart" : "Toward heart"}</b>
+          <b className="legWay">
+            {wall.lung
+              ? trace === "supply"
+                ? "From lungs"
+                : "To lungs"
+              : trace === "supply"
+                ? "From heart"
+                : "Toward heart"}
+          </b>
           <span>{wall.note}</span>
         </div>
       )}
@@ -152,4 +170,67 @@ export function PumpWindow({
       </div>
     </div>
   );
+}
+
+export function showLungWindow(bar: HTMLInputElement | null, phase: number, rate: number) {
+  if (!bar) return;
+  bar.value = String(Math.round(phase * 1000));
+  bar.style.setProperty("--at", 100 * phase + "%");
+  const label = Math.round(rate) + " mL/s";
+  if (bar.nextElementSibling!.textContent !== label) {
+    bar.setAttribute("aria-valuetext", "Both lungs · " + label);
+    bar.nextElementSibling!.textContent = label;
+  }
+}
+
+export function LungWindow({
+  open,
+  bar,
+  seek,
+}: {
+  open: () => void;
+  bar: React.RefObject<HTMLInputElement | null>;
+  seek: (phase: number) => void;
+}) {
+  return (
+    <div className="liveTissue legGlass lungGlass" data-loupe="leg-tissue">
+      <i aria-hidden />
+      <button className="glass" type="button" onClick={open} aria-label="Inspect lung vessel" />
+      <div>
+        <button type="button" onClick={open} aria-label="Open pulmonary circulation">
+          Lung vessels <span aria-hidden>›</span>
+          <small>Both lungs</small>
+        </button>
+        <input
+          type="range"
+          aria-label="Scrub heartbeat at the lungs"
+          min={0}
+          max={999}
+          ref={bar}
+          onInput={(e) => seek(e.currentTarget.valueAsNumber / 1000)}
+        />
+        <output aria-live="off" />
+      </div>
+    </div>
+  );
+}
+
+export function chestLens(structures: Map<string, T.BufferGeometry>, id: string, returning: boolean) {
+  const region = new T.Box3();
+  for (const piece of pulmonaryBranch(id)!.parts) {
+    const g = structures.get(piece)!;
+    if (!g.boundingBox) g.computeBoundingBox();
+    region.union(g.boundingBox!);
+  }
+  const point = region.getCenter(new T.Vector3()).toArray();
+  const span = region.getSize(new T.Vector3()).length();
+  return {
+    key: "leg-tissue",
+    kind: "lung-loop" as const,
+    point,
+    scale: Math.max(139, span * 1.27 + 40),
+    offset: point,
+    direction: returning ? [-0.23, 0.19, -1] : [0.18, 0.25, 1],
+    posed: true,
+  };
 }
