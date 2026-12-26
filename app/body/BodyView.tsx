@@ -367,7 +367,11 @@ const highlights: Record<Case, Partial<Record<Region, Metric>>> = {
   drink: { stomach: "water", gut: "intestinalWater", kidneys: "urine", bladder: "bladder" },
   heat: { heart: "heartRate", skin: "sweat", kidneys: "urine" },
 };
-export type InsideView = { fromPreview: () => string; prepare: (view: string, fromOutlet?: boolean) => void };
+export type InsideView = {
+  fromPreview: () => string;
+  viewpoint: () => string | undefined;
+  prepare: (view: string, fromOutlet?: boolean, viewpoint?: string) => void;
+};
 type Props = {
   maximized: boolean;
   maximize: (on: boolean) => void;
@@ -1666,7 +1670,39 @@ export function BodyView(props: Props) {
       setOpenings((prev) => ({ ...prev, cutaway: mealCut }));
       return "cutaway";
     },
-    prepare(destination: string, fromOutlet = false) {
+    viewpoint() {
+      if (ridingLoop) return "kidney-loop";
+      if (inReservoir) return "bladder-floor";
+      if (depth?.kind === "uptake" && sampleZoom === "cell-signal") return "cell-signal";
+      if (ridingDust) return "riding-dust";
+      if (depth?.kind === "chambers" && whereInHeart === "in-lv-apex") return "chamber-tip";
+      if (depth?.kind === "antrum" && pitNumber(depth.target)) return "acid-release";
+    },
+    prepare(destination: string, fromOutlet = false, viewpoint?: string) {
+      // Explorer can go straight to a working surface. Keep the current
+      // experiment (including its inputs) and use its own local replay.
+      if (viewpoint) {
+        if (viewpoint === "kidney-loop") {
+          if (waterAt.current < 0.25 || waterAt.current > 0.5) waterAt.current = 0.296;
+          setWaterView("loop-ride");
+        } else if (viewpoint === "bladder-floor") {
+          seeInlets(true);
+          lookAroundBladder("bladder-floor");
+        } else if (viewpoint === "cell-signal") setSampleZoom("cell-signal");
+        else if (viewpoint === "riding-dust") setTube("dust-33");
+        else if (viewpoint === "acid-release") {
+          facePits(true);
+          traceBite(0);
+        }
+        if (viewpoint === "antrum") facePits(false);
+        if (viewpoint === "nephron") setWaterView("");
+        if (viewpoint === "reservoir") {
+          seeInlets(false);
+          lookAroundBladder(undefined);
+        }
+        if (viewpoint === "uptake") setSampleZoom("cycle");
+        if (viewpoint === "bronchiole") setTube("section");
+      }
       if (destination.startsWith("tunnel~") && destination.endsWith("~uptake~fat")) followContact(true);
       if (destination === "meal-route") {
         setFrame(undefined);
@@ -1676,7 +1712,7 @@ export function BodyView(props: Props) {
         setFrame(undefined);
         showAll("duct");
       }
-      if (destination === "chambers") goInHeart("in-lv-mitral");
+      if (destination === "chambers") goInHeart(viewpoint === "chamber-tip" ? "in-lv-apex" : "in-lv-mitral");
       if (destination.startsWith("proximal~")) seeCoil(true);
       if (destination.startsWith("glomerulus~")) seePole(false);
       if (destination === "cutaway~cutaway~~inside")

@@ -16,6 +16,7 @@ export function Explore({
   ref,
   selected,
   activeView,
+  viewpoint,
   comparingLipase,
   mixed,
   id,
@@ -28,6 +29,7 @@ export function Explore({
   ref: Ref<BrowseHere>;
   selected: Region | null;
   activeView?: string;
+  viewpoint: () => string | undefined;
   comparingLipase: boolean;
   mixed: boolean;
   id: Case;
@@ -41,6 +43,7 @@ export function Explore({
     input = useRef<HTMLInputElement>(null),
     results = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState(false);
+  const [spot, setSpot] = useState<string>();
   const [q, search] = useState("");
   const [category, filter] = useState<Subject | null>(null);
   const [place, chooseArea] = useState("");
@@ -53,6 +56,7 @@ export function Explore({
   useImperativeHandle(ref, () => ({ open: () => open(false, true) }));
   function open(key = false, near = false) {
     if (document.querySelector("dialog[open]")) return;
+    setSpot(viewpoint());
     search("");
     filter(null);
     chooseArea(near ? "near" : "");
@@ -108,7 +112,7 @@ export function Explore({
             (d.region === selected ||
               ((activeView === "elbow" || activeView === "palm") && selected === "bones") ||
               ["trypsin-start", "lipase-cut", "mixing", "drops", "lymph-valve"].includes(activeView)) &&
-            (sceneKey(d) === activeView || (d.view === "activity" && activeView === "activity")),
+            (sceneKey(d) === (spot ?? activeView) || (d.view === "activity" && activeView === "activity")),
         )
       : undefined;
   if (scoped) {

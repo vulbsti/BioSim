@@ -19,7 +19,7 @@ export const areas = [
   area(
     "Stomach",
     ["stomach"],
-    "cutaway cavity submerged filling antrum gastric-fluid reflux reflux-wall gland parietal acid-gate barrier pepsin",
+    "cutaway cavity acid-release submerged filling antrum gastric-fluid reflux reflux-wall gland parietal acid-gate barrier pepsin",
     "gastric",
   ),
   area(
@@ -42,11 +42,16 @@ export const areas = [
     "liver-cut sinusoid-wall insulin-capture sinusoids lobule branch-tip caval-return",
     "hepatic",
   ),
-  area("Lungs", ["lungs"], "air-entry bronchi bronchiole alveoli air-sac", "lung pulmonary breathing"),
+  area(
+    "Lungs",
+    ["lungs"],
+    "air-entry bronchi bronchiole riding-dust alveoli air-sac",
+    "lung pulmonary breathing",
+  ),
   area(
     "Heart",
     ["heart"],
-    "heart-activity chambers aorta coronary-slice coronary-bed head-supply lung-loop lung-outlet vein-mouths #chambers rhythm",
+    "heart-activity chambers chamber-tip aorta coronary-slice coronary-bed head-supply lung-loop lung-outlet vein-mouths #chambers rhythm",
     "heartbeat cardiac pulse",
   ),
   area(
@@ -63,7 +68,7 @@ export const areas = [
   area(
     "Muscle",
     ["muscle"],
-    "stride calf-section duplex fibres sarcomere mitochondrion crista synthase reserve uptake ribosome muscle-amino",
+    "stride calf-section duplex fibres sarcomere mitochondrion crista synthase reserve uptake cell-signal ribosome muscle-amino",
     "muscles",
   ),
   area("Arm & hand", ["muscle", "bones"], "elbow palm", "arm forearm movement hand wrist"),
@@ -73,10 +78,10 @@ export const areas = [
   area(
     "Kidneys",
     ["kidneys"],
-    "kidney nephron glomerulus filter-wall proximal distal collecting v2 pore ureter",
+    "kidney nephron kidney-loop glomerulus filter-wall proximal distal collecting v2 pore ureter",
     "renal water",
   ),
-  area("Bladder", ["bladder"], "reservoir voiding", "urinary"),
+  area("Bladder", ["bladder"], "reservoir bladder-floor voiding", "urinary"),
   area("Female pelvis", ["bladder"], "pelvis ovarian", "uterus ovary reproductive"),
   area("Brain", ["brain"], "brain-barrier", "cortex cerebral blood"),
   area("Nerves", ["brain"], "nerves axon", "nervous system sensory tibial"),
@@ -91,6 +96,7 @@ export const areas = [
   area("Adrenal glands", ["adrenals"], "adrenal chromaffin", "adrenaline"),
 ];
 export function sceneKey(d: Destination) {
+  if (d.viewpoint) return d.preset;
   if (d.preset === "drops" || d.preset === "palm" || d.preset === "crossing") return d.preset;
   if (d.preset === "packet") return "fat-uptake";
   if (d.preset === "coating") return "reflux-wall";

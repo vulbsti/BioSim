@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [From inside a kidney tubule](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=kidneys&view=nephron~kidney&still=1&full=1&cut=100&phase=.296&angle=loop-ride&pose=0,0,1,0,0,0) · [PR 521](https://github.com/vulbsti/BioSim/pull/521). Try **Face wall → Water leaves → At bend → Salt leaves**. Choose **Outside** to locate each side on the cut. Drag the same slider to go backward.
+**Current work.** [The new views](http://localhost:3016/body/) · [PR 522](https://github.com/vulbsti/BioSim/pull/522). Open Explore. Try **loop of Henle**, **trigone**, **dust**, **papillary muscle**, **Akt2** or **gastric pit**. **This experiment** keeps the time and inputs in place.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review the first visit at desktop and phone sizes. Check whether a new visitor can get from the whole body into a working structure, understand what changes, and return to the same experiment without hunting through the catalog. Pick a connected route where the visible result falls short.
+**Next visible work.** Offer one visual way into the working interiors from Explore without requiring search or a named structure. Check desktop and touch, including the difference between examples and staying in the current experiment.
 
-**Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. A later run at PR 509 exposed a tap on the faded muscle over the liver. Body passed 430 checks at PR 519. Pulse passed 15 checks and its browser walkthrough at PR 488. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. A later run at PR 509 exposed a tap on the faded muscle over the liver. Body passed 430 checks at PR 519. Pulse passed 15 checks and its browser walkthrough at PR 488. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 522 the preview generator produced 205 images, including 158 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · Find an opening or a working surface by name · [PR 522](https://github.com/vulbsti/BioSim/pull/522)
+
+- A cold search for **trigone**, **jet** and **loop of Henle** returned no scenes. Add direct views into the bladder, kidney loop, bronchiole, left ventricle, gastric folds and muscle signal. Each has an explicit sample and a way to visit the same camera within a compatible current experiment. Keep the active camera distinct from the parent entry in the local browser.
+- Regenerated the affected sample images using the running viewer. The gastric overview hid the opening, so the final shortcut looks across a fold. The gallery generator produced 205 previews, 158 of them for Explore. Checked search and area membership and visited all six locations in one mixed meal with 45 g of carbohydrate at minute 39.
 
 ### 26 December · Travel with the fluid around the kidney loop · [PR 521](https://github.com/vulbsti/BioSim/pull/521)
 

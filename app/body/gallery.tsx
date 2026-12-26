@@ -180,6 +180,7 @@ export function localPicture(d: Destination, id: Case) {
   return previewId(d);
 }
 export function previewId(d: Destination) {
+  if (d.viewpoint) return d.preset;
   if (d.preset === "coating") return "stomach-reflux-wall";
   if (d.preset === "ride") return "gut-ride";
   if (d.preset === "drops" || d.preset === "palm" || d.preset === "packet" || d.preset === "crossing")
