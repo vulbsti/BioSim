@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [Ride into a small airway](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=air-entry~activity!FJ2458~~to-FJ2458&phase=.45&angle=air-inside&cut=83&pose=0,0,1,0,0,0&still=1&narrow=40&full=1) · [PR 509](https://github.com/vulbsti/BioSim/pull/509). Choose **Small airway**, travel forward or back, and change the diameter or breath separately.
+**Current work.** [Follow the chewed surfaces](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=stomach&view=swallow~body&swallow=148&angle=with-bite&pose=0,0,1,0,0,0&cut=87&still=1&full=1) · [PR 510](https://github.com/vulbsti/BioSim/pull/510). Jump from **Mouth** to **Wave**, then **Entry**. Try late opening and return to the same time.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Repeat the full walkthrough with the corrected travel controls. Preserve the shape and texture of one chewed mouthful as it passes through the throat into the stomach.
+**Next visible work.** Stay inside when continuing from a swallow to the filling stomach. Keep the selected bite, distinguish the local clock from the meal and preserve the exterior route.
 
 **Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. A later Body walkthrough stopped at the small-airway travel control at PR 499. Body passed 426 checks at PR 508. Pulse passed 15 checks and its browser walkthrough at PR 488. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · Show chewed surfaces from the tongue to the stomach · [PR 510](https://github.com/vulbsti/BioSim/pull/510)
+
+- Previously a smooth inner volume covered the fractured faces seen by the following camera. Recess the ends of that volume, attach fine crumbs to the deforming surfaces, and keep pores, wet highlights and edges on the same pieces. Blend the back of the palate into the throat.
+- The end of chewing and the start of swallowing share all 19 surface and grain coordinate sets. Check which surfaces are visible from behind the moving food at five times. Verify contact with the stomach lining and the unchanged sip. Desktop and phone checks include late opening, return to chewing and saved views. See [model and references](PHYSIOLOGY_MODEL.md#one-bite-from-cheek-to-teeth).
 
 ### 26 December · Let passage travel start on a busy frame · [PR 509](https://github.com/vulbsti/BioSim/pull/509)
 

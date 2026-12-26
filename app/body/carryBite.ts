@@ -44,6 +44,12 @@ export function carryBite(
     m = v3();
   return {
     spine,
+    // Surface crumbs ride the actual deformed fragment, including
+    // the turn at the lower sphincter and contact with the folds.
+    grain(i: number, p: T.Vector3) {
+      const layer = pieces[i % pieces.length].pos;
+      return p.fromBufferAttribute(layer, (43 * i + 17) % layer.count);
+    },
     show(show: boolean) {
       for (const { surface } of pieces) surface.visible = show;
     },
@@ -69,12 +75,18 @@ export function carryBite(
       }
       // Keep the cohesive interior behind the visible crumbs. It fills
       // the spaces between pieces as they are pressed against the palate.
-      const core = 0.865 * smooth(0.12, 0.73, elapsed);
-      for (let i = 0, k = 0; i <= rows; i++)
+      // Inset the ends too. At either tip, shrinking only the radius
+      // would leave a smooth cap in front of all the chewed surfaces.
+      const core = 0.862 * smooth(0.12, 0.73, elapsed);
+      for (let i = 0, k = 0; i <= rows; i++) {
+        const u = rows * 0.5 + (i - rows * 0.5) * 0.49;
+        const index = Math.floor(u);
+        a.copy(spine[index]).lerp(spine[index + 1], u - index);
         for (let j = 0; j <= columns; j++, k++) {
-          m.fromBufferAttribute(points, k).lerp(spine[i], 1 - core);
+          m.fromBufferAttribute(points, k).sub(spine[i]).multiplyScalar(core).add(a);
           points.setXYZ(k, m.x, m.y, m.z);
         }
+      }
       return core;
     },
   };
