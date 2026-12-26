@@ -15793,35 +15793,43 @@ export function BodyView(props: Props) {
                 Hearing
               </button>
             )}
-            {organ === "lungs" && breathing && supplyTo(branchId) && (
-              <button className="depthEntry" onClick={() => study(seePair(view, branchId))}>
-                Blood supply
-              </button>
-            )}
-            {organ === "lungs" && branchTo(branchId) && (
-              <button
-                className="depthEntry primaryVisit"
-                onClick={() =>
-                  takeAirway(branchTo(branchId), branchId === branchTo(branchId) ? segmentEntry : 0)
-                }
-              >
-                Enter branch
-              </button>
-            )}
             {organ === "lungs" && (
               <>
-                <button className="depthEntry" onClick={() => study(address("pleura", view || "surface"))}>
-                  Pleura
-                </button>
-                <button className="depthEntry" onClick={() => study(address("air-entry", view || "surface"))}>
-                  Follow air
+                {/* Selection changes the two local destinations in place. Adding buttons
+                   here would move the lung under the visitor's finger. */}
+                {breathing && supplyTo(branchId) ? (
+                  <button className="depthEntry" onClick={() => study(seePair(view, branchId))}>
+                    Blood supply
+                  </button>
+                ) : (
+                  <button className="depthEntry" onClick={() => study(address("pleura", view || "surface"))}>
+                    Pleura
+                  </button>
+                )}
+                {branchTo(branchId) ? (
+                  <button
+                    className="depthEntry primaryVisit"
+                    onClick={() =>
+                      takeAirway(branchTo(branchId), branchId === branchTo(branchId) ? segmentEntry : 0)
+                    }
+                  >
+                    Enter branch
+                  </button>
+                ) : (
+                  <button
+                    className="depthEntry"
+                    onClick={() => study(address("air-entry", view || "surface"))}
+                  >
+                    Follow air
+                  </button>
+                )}
+                <button
+                  className="depthEntry"
+                  onClick={() => study(address("bronchiole", view || "surface"))}
+                >
+                  Small airway
                 </button>
               </>
-            )}
-            {organ === "lungs" && (
-              <button className="depthEntry" onClick={() => study(address("bronchiole", view || "surface"))}>
-                Small airway
-              </button>
             )}
             {deeper && (
               <button
