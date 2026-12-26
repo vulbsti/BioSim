@@ -2216,9 +2216,6 @@ export function BodyView(props: Props) {
   }, [needsRidges]);
   const [glomerulusState, setGlomerulusState] = useState(glomerulusReady() ? "ready" : "loading");
   const waterPair = offerPair && props.windows && props.id === "drink";
-  const together =
-    offerPair && props.windows && (!waterPair || glomerulusState === "ready") ? experimentPair : undefined;
-  const pairChoice = together && props.changeCondition ? conditionFor(props.series) : undefined;
   const runningLabels =
     props.id === "run" &&
     !props.focus &&
@@ -2227,8 +2224,15 @@ export function BodyView(props: Props) {
     !survey &&
     zone === "surface" &&
     props.stage < 0;
-  const legTrace = runningLabels && !together && !allLabels ? traceLeg : undefined;
+  const legTrace = runningLabels && !allLabels ? traceLeg : undefined;
   const legSite = legWall(legTrace, chosenLegWall)?.id ?? "";
+  // While a particular vessel is selected, make space for its own
+  // explanation and local sample. Clearing restores the same pair.
+  const together =
+    offerPair && props.windows && !legSite && (!waterPair || glomerulusState === "ready")
+      ? experimentPair
+      : undefined;
+  const pairChoice = together && props.changeCondition ? conditionFor(props.series) : undefined;
   const tissueAtLeg = useMemo(() => legSample(legTrace, legSite, stepping), [legTrace, legSite, stepping]);
   function followLeg(next?: LegTrace) {
     const matching = next && next !== legTrace ? legWall(legTrace, legSite)?.other : "";
@@ -14259,7 +14263,7 @@ export function BodyView(props: Props) {
           ))}
         </>
       )}
-      {offerPair && state === "ready" && (
+      {offerPair && !legSite && state === "ready" && (
         <button
           type="button"
           className="showSections"
@@ -14614,25 +14618,54 @@ export function BodyView(props: Props) {
           }}
         />
       )}
-      {runningLabels && state === "ready" && !together && !allLabels && (
-        <div className="legChoice" role="group" aria-label="Follow blood in the legs">
+      {runningLabels && state === "ready" && !allLabels && (
+        <div
+          className={"legChoice" + (together ? " withExchange" : "")}
+          role="group"
+          aria-label="Follow blood in the legs"
+        >
+          {together && (
+            <small
+              title={
+                props.frame.passage
+                  ? "Oxygen in each litre of blood before and after skeletal muscle over the last " +
+                    props.frame.passage.seconds +
+                    " seconds"
+                  : "Oxygen in each litre of blood at the start"
+              }
+            >
+              Muscle O₂ · mL/L
+            </small>
+          )}
           <button
+            aria-label="To legs"
+            aria-description={
+              together
+                ? "Before muscle, " + Math.round(props.frame.muscleInlet) + " mL of oxygen per litre of blood"
+                : undefined
+            }
             aria-pressed={legTrace === "supply"}
             onClick={() => followLeg("supply")}
             title="From the heart down both legs · arteries enlarged"
           >
             <ArrowDown aria-hidden size={15} />
-            To legs
+            To legs {together && <b>{Math.round(props.frame.muscleInlet)}</b>}
           </button>
           <button
+            aria-label="To heart"
+            aria-description={
+              together
+                ? "After muscle, " + Math.round(props.frame.muscleOutlet) + " mL of oxygen per litre of blood"
+                : undefined
+            }
             aria-pressed={legTrace === "return"}
             onClick={() => followLeg("return")}
             title="From the lower legs up to the heart · veins enlarged"
           >
             <ArrowUp aria-hidden size={15} />
-            To heart
+            To heart {together && <b>{Math.round(props.frame.muscleOutlet)}</b>}
           </button>
-          {legTrace && <small>{legTrace === "supply" ? "Arteries" : "Veins"} enlarged</small>}
+          {legTrace && !together && <small>{legTrace === "supply" ? "Arteries" : "Veins"} enlarged</small>}
         </div>
       )}
       {runningLabels && state === "ready" && !legTrace && (

@@ -253,7 +253,10 @@ mainSupply=coronaryPath;
    float width=workload>0.?smoothstep(.7,2.9,traffic.z):1.;
    if(transit.x==1. && abs(transit.w)>0. && traffic.y>.04) {
      // Magnify the chosen wall for the body view without moving its centerline.
-     p+=normal*(2.7+1.1*(1.-smoothstep(514.,875.,p.y)));
+     // In the chest, keep the smaller lung branches distinct. On
+     // the pulmonary side vein/artery and oxygenation flags differ.
+     float lung=abs(channel.y-channel.z);
+     p+=normal*mix(2.7+1.1*(1.-smoothstep(514.,875.,p.y)),.69,lung);
    } else p+=normal*(.51+.82*(1.-smoothstep(742.,1220.,p.y)))*width;
  }
  #endif
@@ -584,7 +587,9 @@ if(context<0.){
      tone=mix(tone,flash,through*(.58*ridge+.32*line))+.13*light*amount;
      float emphasis=transit.w<0. ? mix(.22,1.,chosen) : 1.;
      tone+=flash*chosen*(.13+.16*edge);
-     gl_FragColor=vec4(tone,(.89+.11*wave)*emphasis);
+     float lung=abs(circulation.y-circulation.z);
+       float opacity=mix(1.,.37+.56*smoothstep(.7,3.2,caliber),lung);
+       gl_FragColor=vec4(tone,(.89+.11*wave)*emphasis*opacity);
      return;
    }
    float gain=workload>0.?1.:0.;

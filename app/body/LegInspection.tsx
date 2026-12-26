@@ -20,7 +20,7 @@ export function LegInspection({
           value={wall?.id ?? ""}
           onChange={(e) => pick(e.target.value)}
         >
-          <option value="">Tap a vessel or choose here</option>
+          <option value="">{trace === "supply" ? "Pick an artery" : "Pick a vein"} · enlarged</option>
           {(["", "right", "left"] as const).map((side) => (
             <optgroup
               key={side}
