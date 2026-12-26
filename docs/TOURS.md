@@ -226,6 +226,8 @@ Choose **Step inside** to [look toward the outlet](http://localhost:3016/body/?c
 
 ## Acid and the protective lining
 
+[Across the moving folds](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway&cut=96&phase=0.63&still=1&full=1&pose=.017,.131,.467,.017,.131,0&angle=surface) · Move the contraction forward and back. Look for the fine markings that move with each fold and the reflections that slide over it. Use **Through inlet** and then **By folds** to see the surface from across the meal.
+
 [Which piece gets through?](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway&cut=96&phase=0.68&still=1&full=1&angle=surface&pose=-.15,-.13,.356,-.15,-.13,0) Tap the pale flake at the narrow ring or choose **Small flake** in **Pick a bite**. Switch to **Coarse piece** at the same instant. Compare **Approach**, **Through** and **Return**. Choose **Watch sorting** to keep that fragment selected inside the bend. Step back to the cutaway and check which side of the ring it is on.
 
 [The stomach outlet in section](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway&cut=96&phase=0.35&still=1&full=1&angle=surface&pose=-.15,-.13,.356,-.15,-.13,0). Move **One wave** from **Squeeze** through **Open** to **Close**. The narrow part travels towards the outlet. Watch the release continue on the left after the ring closes. [Compare with water](http://localhost:3016/body/?case=drink&dose=600&food=mixed&t=15&organ=stomach&view=cutaway&cut=96&phase=0.84&still=1&full=1&angle=surface&pose=-.15,-.13,.356,-.15,-.13,0). Neither replay advances the experiment clock.
