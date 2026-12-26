@@ -202,7 +202,9 @@ const launchMetric =
 const resumeBeat =
   (!initialFocus &&
     start.id === "run" &&
-    (routeChamber(markedView?.leg, markedView?.legWall) ||
+    (params.get("live") === "1" ||
+      params.get("angle") === "surface" ||
+      routeChamber(markedView?.leg, markedView?.legWall) ||
       legWall(markedView?.leg, markedView?.legWall)?.lung)) ||
   ((initialFocus === "liver" || initialFocus === "kidneys") &&
     params.get("view")?.split("~")[0] === "caval-return") ||
