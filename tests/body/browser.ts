@@ -22291,4 +22291,32 @@ async function inspectTransfersAndMovement(
     assert.ok(new URL(p.url()).searchParams.get("view")?.endsWith("~~still"));
     assert.equal(await p.getByLabel("Airway diameter loss").inputValue(), "20");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~cutaway~~inside&angle=gastric-cavity&pose=0,0,1,0,0,0&still=1&cut=95&phase=.34&full=1",
+    );
+    await ready();
+    const surface = p.locator('canvas[data-extent="gastric-cavity"]');
+    await surface.waitFor();
+    await p.waitForTimeout(450);
+    const before = await surface.getAttribute("data-camera");
+    const box = (await surface.boundingBox())!;
+    const x = box.x + box.width * 0.5 - box.height * 0.023,
+      y = box.y + box.height * 0.63;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.locator('canvas[data-target="meal-oil"][data-extent="gastric-cavity"]').waitFor();
+    assert.equal(await surface.getAttribute("data-camera"), before);
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(link).searchParams.get("view"), "cutaway~cutaway~meal-oil~inside");
+    await p.goto(link);
+    await ready();
+    await surface.waitFor();
+    assert.equal(await surface.getAttribute("data-target"), "meal-oil");
+    await click("Oil drops");
+    await p.locator('canvas[data-target=""]').waitFor();
+    assert.equal(await surface.getAttribute("data-camera"), before);
+  }
 }

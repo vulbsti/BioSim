@@ -272,3 +272,14 @@ export function onPool(s: Section, top: Grid) {
     show(shine, bubbles);
   };
 }
+
+// Couple the broad surge and the smaller returning ripples to one
+// contraction. Heights vary in physical space across the pool and fade
+// to the same waterline at either edge. This is an illustrative surface.
+export function surfaceSurge(x: number, z: number, v: number, fill: number, phase: number) {
+  const t = 2 * pi * phase;
+  const surge = sin(0.124 * x + 0.073 * z + t + 0.48 * cos(z * 0.12 - t));
+  const curl = sin(0.109 * x - 0.29 * z - 2 * t + 0.63 * surge);
+  const ripple = cos(0.47 * x + 0.28 * z + 3 * t + 0.49 * curl);
+  return sin(pi * v) * (0.39 + 0.61 * fill) * (0.27 + 0.69 * surge + 0.28 * curl + 0.123 * ripple);
+}
