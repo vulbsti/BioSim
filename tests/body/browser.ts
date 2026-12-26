@@ -13487,602 +13487,7 @@ try {
     assert.match(await p.locator(".kidneySplit").innerText(), /1\.8\b/);
     assert.match(rates, /3\.4\b/);
   }
-  {
-    await p.goto(
-      url +
-        "?case=run&dose=60&t=48&organ=muscle&view=FJ1394&angle=surface&pose=.10,.015,.995,0,0,0&phase=.4&still=1",
-    );
-    await ready();
-    const stage = p.locator(".bodyScene canvas[data-part=FJ1394][data-camera]");
-    await stage.waitFor();
-    const camera = () => stage.getAttribute("data-camera");
-    const attachments = p.getByRole("group", { name: "Muscle attachments" });
-    const select = (name: string) => attachments.getByRole("button", { name, exact: true }).click();
-    const leg = p.getByLabel("Move through one stride");
-    await p.waitForTimeout(450);
-    const wide = await camera();
-    await select("Achilles");
-    await heading("Achilles tendon");
-    assert.equal(await camera(), wide);
-    await select("Achilles");
-    await click("Close-up");
-    await attachments.getByRole("button", { name: "Heel" }).waitFor();
-    await p.waitForTimeout(580);
-    const near = await camera();
-    assert.notEqual(near, wide);
-    const point = async () =>
-      attachments
-        .getByRole("button", { name: "Achilles" })
-        .locator("i")
-        .evaluate((el) => {
-          const s = getComputedStyle(el),
-            m = new DOMMatrix(s.transform),
-            b = el.getBoundingClientRect();
-          return { x: m.a < 0 ? b.left : b.right, y: m.b < 0 ? b.top : b.bottom };
-        });
-    const hit = async () => {
-      const { x, y } = await point();
-      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
-      else await p.mouse.click(x, y);
-      await heading("Achilles tendon");
-    };
-    const flat = await point();
-    await hit();
-    assert.equal(await camera(), near);
-    await select("Heel");
-    await heading("Heel bone");
-    await leg.fill("712");
-    await p.waitForTimeout(440);
-    const swing = await point();
-    assert.ok(Math.hypot(flat.x - swing.x, flat.y - swing.y) > 8);
-    await hit();
-    await select("Thigh bone");
-    await heading("Back of the femur");
-    await click("Link to this view");
-    const shared = await p.getByLabel("View link", { exact: true }).inputValue();
-    await p.keyboard.press("Escape");
-    await select("Thigh bone");
-    await heading("Lateral head of right gastrocnemius");
-    await click("Back to position");
-    await p.waitForTimeout(620);
-    assert.equal(await camera(), wide);
-    assert.equal(await leg.inputValue(), "712");
-    await click("Show all");
-    assert.equal(await attachments.count(), 0);
-    await p.goto(shared);
-    await ready();
-    await heading("Back of the femur");
-    await p.locator("canvas[data-part=FJ1394][data-extent=close]").waitFor();
-    assert.equal(await leg.inputValue(), "712");
-  }
-  {
-    await p.goto(
-      url +
-        "?case=run&dose=60&t=48&organ=muscle&view=FJ1512&phase=0.4&pose=-.615,.022,.788,0,0,0&still=1&angle=close",
-    );
-    await ready();
-    const cv = p.locator("canvas[data-part=FJ1512][data-extent=close]");
-    await cv.waitFor();
-    const parts = p.getByRole("group", { name: "Muscle attachments" });
-    const pick = (name: string) => parts.getByRole("button", { name, exact: true }).click();
-    await p.waitForTimeout(410);
-    const pose = await cv.getAttribute("data-camera");
-    await pick("Tendon");
-    await heading("Distal biceps tendon");
-    await pick("Radius");
-    await heading("Radius near the elbow");
-    assert.equal(await cv.getAttribute("data-camera"), pose);
-    await click("Elbow");
-    await p.locator("canvas[data-tissue=elbow][data-target=radius]").waitFor();
-    const angle = p.getByLabel("Elbow flexion", { exact: true });
-    await angle.fill("89");
-    await click("Back to muscles");
-    await heading("Radius near the elbow");
-    await p.goto(
-      url +
-        "?case=run&dose=60&t=48&organ=muscle&view=FJ1478M&angle=surface&pose=.10,.015,.995,0,0,0&phase=.4&still=1&scope=body",
-    );
-    await ready();
-    await p.locator("canvas[data-part=FJ1478M]").waitFor();
-    await pick("Tendon");
-    await heading("Distal biceps tendon");
-    await click("Bend elbow");
-    await p.locator("canvas[data-tissue=elbow][data-target=biceps]").waitFor();
-    assert.match(await p.locator(".whole").innerText(), /Left elbow/i);
-    await click("Back to body");
-    await heading("Distal biceps tendon");
-    await p.getByLabel("Choose a muscle", { exact: true }).selectOption("FJ1479M");
-    await pick("Elbow");
-    await heading("Tip of the elbow");
-    await click("Bend elbow");
-    await p.locator("canvas[data-tissue=elbow][data-target=ulna]").waitFor();
-    await click("Back to body");
-    await heading("Tip of the elbow");
-  }
-  {
-    await p.goto(
-      url +
-        "?case=run&dose=60&t=48&organ=muscle&view=FJ1394&angle=close&pose=-.454,.0267,-.891,0,0,0&phase=.4&still=1",
-    );
-    await ready();
-    const cv = p.locator("canvas[data-part=FJ1394][data-camera]");
-    await cv.waitFor();
-    await p.waitForTimeout(460);
-    const frames = () => cv.getAttribute("data-stride");
-    const slider = p.getByRole("slider", { name: "Move through one stride" });
-    const time = p.getByLabel("Experiment time", { exact: true });
-    const play = p.getByRole("button", { name: "Play stride", exact: true });
-    const hold = async () => {
-      await play.waitFor();
-      await p.waitForTimeout(220);
-      const stopped = await frames();
-      await p.waitForTimeout(325);
-      assert.equal(await frames(), stopped);
-      assert.equal(await time.inputValue(), "48");
-    };
-    const start = await cv.screenshot();
-    await play.click();
-    await p.waitForFunction(
-      () => Number(document.querySelector("canvas[data-stride]")?.getAttribute("data-stride")) > 0.55,
-    );
-    await click("Pause stride");
-    await hold();
-    assert.ok(!start.equals(await cv.screenshot()), "The posed muscle moves while the effort clock holds");
-    const rail = (await p.locator(".strideRange").boundingBox())!;
-    for (const choice of await p.locator(".pullLabels button:visible").all()) {
-      const end = (await choice.boundingBox())!;
-      assert.ok(end.x + end.width < rail.x, "the attachment buttons leave the stride controls clear");
-    }
-    await play.click();
-    await click("Freeze motion");
-    await hold();
-    await play.click();
-    await p.getByRole("group", { name: "Muscle attachments" }).getByRole("button", { name: "Heel" }).click();
-    await heading("Heel bone");
-    await hold();
-    await play.click();
-    await slider.fill("625");
-    await hold();
-    assert.equal(await frames(), "0.625");
-    await click("Link to this view");
-    const link = new URL(await p.getByLabel("View link", { exact: true }).inputValue());
-    assert.equal(link.searchParams.get("phase"), "0.625");
-    assert.equal(link.searchParams.get("t"), "48");
-    await p.keyboard.press("Escape");
-  }
-  {
-    for (const scene of [
-      "case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway&cut=96&phase=0.63&still=1&full=1&angle=surface&pose=-.15,-.13,.356,-.15,-.13,0",
-      "case=drink&dose=600&food=mixed&t=15&organ=stomach&view=cutaway&cut=96&phase=0.84&still=1&full=1&angle=surface&pose=-.15,-.13,.356,-.15,-.13,0",
-    ]) {
-      await p.goto(url + "?" + scene);
-      await ready();
-      const cv = p.locator("canvas[data-tissue=cutaway][data-camera]");
-      await cv.waitFor();
-      await p.waitForTimeout(460);
-      const phase = p.getByLabel("Scrub stomach contraction");
-      const time = p.getByLabel("Experiment time");
-      const at = await time.inputValue();
-      const pose = await cv.getAttribute("data-camera");
-      const show = async (t: number) => {
-        await phase.fill(String(t));
-        await p.waitForTimeout(395);
-        assert.equal(await time.inputValue(), at);
-        assert.equal(await cv.getAttribute("data-camera"), pose);
-        return cv.screenshot();
-      };
-      const open = await show(68),
-        leaving = await show(96),
-        closed = await show(34);
-      assert.ok(!open.equals(leaving) && !leaving.equals(closed));
-      assert.ok((await show(68)).equals(open), "The same liquid section returns on a seek");
-    }
-  }
-  {
-    await p.goto(
-      url +
-        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway&cut=96&phase=0.68&still=1&angle=surface&pose=-.15,-.13,.356,-.15,-.13,0",
-    );
-    await ready();
-    const cv = p.locator("canvas[data-tissue=cutaway][data-camera]");
-    await cv.waitFor();
-    await p.waitForTimeout(545);
-    const menu = p.getByLabel("Track a bite");
-    const phase = p.getByLabel("Scrub stomach contraction");
-    const wall = p.getByLabel("Open stomach wall");
-    const clock = p.getByLabel("Experiment time");
-    const pose = await cv.getAttribute("data-camera");
-    const box = (await cv.boundingBox())!;
-    const hit = async (x: number, y: number) => {
-      const where = { position: { x: box.width * 0.5 + box.height * x, y: box.height * (0.5 + y) } };
-      if (p.viewportSize()!.width < 711) await cv.tap(where);
-      else await cv.click(where);
-    };
-    await hit(0.127, -0.152);
-    await heading("Small flake");
-    assert.equal(await menu.inputValue(), "flake");
-    assert.equal(await cv.getAttribute("data-camera"), pose);
-    await hit(0.261, -0.114);
-    await heading("Coarse piece");
-    assert.equal(await menu.inputValue(), "coarse");
-    const stop = async (name: string, at: string) => {
-      await click(name);
-      await p.getByRole("button", { name, exact: true, pressed: true }).waitFor();
-      await p.waitForFunction(
-        (value) =>
-          document.querySelector<HTMLInputElement>('[aria-label="Scrub stomach contraction"]')?.value ===
-          value,
-        at,
-      );
-    };
-    await stop("The coarse piece rolls back", "92");
-    assert.equal(await phase.inputValue(), "92");
-    await menu.selectOption("flake");
-    await stop("The small flake crosses the outlet", "68");
-    assert.equal(await phase.inputValue(), "68");
-    assert.equal(await cv.getAttribute("data-camera"), pose);
-    await click("Watch sorting");
-    await p.locator("canvas[data-extent=pylorus][data-target=flake]").waitFor();
-    assert.equal(await phase.inputValue(), "68");
-    await phase.fill("74");
-    await click("Back to cutaway");
-    await cv.waitFor();
-    await p.waitForTimeout(385);
-    assert.equal(await cv.getAttribute("data-camera"), pose);
-    assert.equal(await menu.inputValue(), "flake");
-    assert.equal(await wall.inputValue(), "96");
-    assert.equal(await phase.inputValue(), "74");
-    assert.equal(await clock.inputValue(), "48");
-    await clock.fill("0");
-    await heading("No food crossing");
-    assert.equal(await p.getByRole("button", { name: "Watch sorting" }).count(), 0);
-    await clock.fill("48");
-    await heading("Small flake");
-    await click("Link to this view");
-    const link = await p.getByLabel("View link", { exact: true }).inputValue();
-    await p.goto(link);
-    await ready();
-    await cv.waitFor();
-    assert.equal(await menu.inputValue(), "flake");
-    assert.equal(await phase.inputValue(), "74");
-  }
-  {
-    // Pick a real pit mouth in the cutaway. Only travel changes the camera.
-    await p.goto(
-      url +
-        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway&cut=96&phase=0.63&still=1&full=1&pose=.1,.1243,.467,.1,.1243,0&angle=surface",
-    );
-    await ready();
-    const cv = p.locator(".bodyScene canvas[data-camera]"),
-      wave = p.getByLabel("Scrub gastric secretion"),
-      picker = p.getByLabel("Trace a gastric pit");
-    await cv.waitFor();
-    await p.waitForTimeout(560);
-    const start = await cv.getAttribute("data-camera");
-    const b = (await cv.boundingBox())!;
-    // Project the fifth opening for either aspect ratio.
-    const [cx, cy, cz] = start!.split(",").map(Number),
-      px = b.height / (2 * Math.tan((13.5 * Math.PI) / 180) * (cz + 25.763));
-    const x = b.x + b.width / 2 + (35.575 - cx) * px,
-      y = b.y + b.height / 2 - (44.266 - cy) * px;
-    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
-    else await p.mouse.click(x, y);
-    await p.locator("canvas[data-target=pit-5]").waitFor();
-    assert.equal(await p.locator("h1").textContent(), "Juice · Pit 5");
-    assert.equal(await picker.inputValue(), "pit-5");
-    assert.equal(await cv.getAttribute("data-camera"), start);
-    await click("Juice on the fold");
-    await p.waitForFunction(
-      () => document.querySelector<HTMLInputElement>(".gastricCycle input")?.value === "42",
-    );
-    await click("One gland");
-    await p.locator("canvas[data-tissue=gland]").waitFor();
-    assert.equal(await p.locator("h1").textContent(), "Gastric gland · Pit 5");
-    assert.equal(await wave.inputValue(), "42");
-    await click("Parietal");
-    await click("Back to cutaway");
-    await p.locator("canvas[data-tissue=cutaway][data-target=pit-5]").waitFor();
-    await p.waitForTimeout(500);
-    assert.equal(await cv.getAttribute("data-camera"), start);
-    assert.equal(await wave.inputValue(), "42");
-    await click("At the pits");
-    await p.locator("canvas[data-extent=gastric-pits][data-target=pit-5]").waitFor();
-    assert.equal(await wave.inputValue(), "42");
-    await click("Juice reaches the meal");
-    await click("Back to cutaway");
-    await p.locator("canvas[data-target=pit-5][data-tissue=cutaway]").waitFor();
-    assert.equal(await wave.inputValue(), "76");
-    await picker.selectOption("pit-2");
-    await p.locator("canvas[data-target=pit-2]").waitFor();
-    assert.equal(await p.locator("h1").textContent(), "Juice · Pit 2");
-    assert.notEqual(await wave.inputValue(), "76");
-    await picker.selectOption("pit-5");
-    assert.equal(await wave.inputValue(), "76");
-    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
-  }
-  {
-    for (const protein of [false, true]) {
-      await p.goto(
-        url +
-          "?case=meal&food=mixed&dose=75&still=1&" +
-          (protein ? "trace=proteinStored&t=180" : "trace=mealStored&t=90"),
-      );
-      await ready();
-      const canvas = p.locator(".bodyScene canvas[data-camera]"),
-        clock = p.getByLabel("Experiment time");
-      await canvas.waitFor();
-      await p
-        .locator("[data-loupe=" + (protein ? "muscle-protein" : "muscle-store") + "][data-rect]")
-        .waitFor();
-      await p.waitForTimeout(550);
-      const camera = await canvas.getAttribute("data-camera"),
-        box = (await canvas.boundingBox())!,
-        t = await clock.inputValue();
-      const x = box.x + box.width / 2 - 0.158 * box.height,
-        y = box.y + 0.636 * box.height;
-      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
-      else await p.mouse.click(x, y);
-      await p.locator("canvas[data-part=FJ1452][data-preview=muscle]").waitFor();
-      await heading("Right external oblique");
-      await p.waitForTimeout(520);
-      assert.equal(await canvas.getAttribute("data-camera"), camera);
-      assert.deepEqual(await canvas.boundingBox(), box);
-      const now = await canvas.screenshot();
-      await clock.fill("0");
-      await ready();
-      await p.waitForTimeout(500);
-      assert.ok(!now.equals(await canvas.screenshot()));
-      await clock.fill(t);
-      await ready();
-      await p.waitForTimeout(470);
-      await click(protein ? "Build protein" : "See glycogen");
-      await p.locator("canvas[data-tissue=" + (protein ? "muscle-amino" : "reserve") + "]").waitFor();
-      await click("Back to body");
-      await p.locator("canvas[data-part=FJ1452][data-preview=muscle]").waitFor();
-      assert.equal(await p.getByLabel("Choose a muscle", { exact: true }).inputValue(), "FJ1452");
-      await p.locator(".muscleChoice").getByRole("button", { name: "Full body", exact: true }).click();
-      await p
-        .locator("[data-loupe=" + (protein ? "muscle-protein" : "muscle-store") + "][data-rect]")
-        .waitFor();
-      await p.waitForTimeout(500);
-      assert.equal(await canvas.getAttribute("data-camera"), camera);
-      assert.deepEqual(await canvas.boundingBox(), box);
-      assert.equal(await clock.inputValue(), t);
-    }
-  }
-  {
-    await p.goto(
-      url +
-        "?case=run&dose=60&t=48&organ=muscle&scope=body&view=FJ1452&angle=surface&pose=.10,.015,.995,0,0,0&phase=.4&still=1",
-    );
-    await ready();
-    const cv = p.locator("canvas[data-camera]"),
-      menu = p.getByLabel("Choose a muscle", { exact: true });
-    await menu.waitFor();
-    await p.waitForTimeout(500);
-    const here = await cv.getAttribute("data-camera");
-    for (const [id, text] of [
-      ["FJ1488", "pull brings the arm forward"],
-      ["FJ1406", "four smaller toes"],
-      ["FJ1492", "straighten the four fingers"],
-      ["FJ2782", "vocal folds apart"],
-      ["FJ1557", "bend your neck"],
-      ["FJ1294", "lift your gaze"],
-    ]) {
-      await menu.selectOption(id);
-      await p.locator("canvas[data-part=" + id + "]").waitFor();
-      await p.getByText(text, { exact: false }).first().waitFor();
-      assert.equal(await cv.getAttribute("data-camera"), here);
-    }
-    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
-  }
-  {
-    await p.goto(
-      url +
-        "?case=run&dose=60&t=48&organ=muscle&scope=body&view=FJ2782&angle=surface&pose=.10,.015,.995,0,0,0&phase=.4&still=1",
-    );
-    await ready();
-    const cv = p.locator("canvas[data-camera]");
-    const glass = p.locator(".muscleLens[data-rect]");
-    const walk = p.getByLabel("Move through one stride"),
-      menu = p.getByLabel("Choose a muscle", { exact: true });
-    await glass.waitFor();
-    await p.waitForTimeout(550);
-    const pose = await cv.getAttribute("data-camera"),
-      rect = await cv.boundingBox();
-    assert.doesNotMatch((await walk.getAttribute("aria-valuetext"))!, /knee/i);
-    const first = await glass.screenshot();
-    await menu.selectOption("FJ1394");
-    await p.locator("canvas[data-part=FJ1394]").waitFor();
-    await p.waitForTimeout(340);
-    assert.equal(await cv.getAttribute("data-camera"), pose);
-    assert.deepEqual(await cv.boundingBox(), rect);
-    assert.match((await walk.getAttribute("aria-valuetext"))!, /Right knee/);
-    assert.ok(!first.equals(await glass.screenshot()));
-    const circle = (await glass.boundingBox())!,
-      bend = (await p.getByRole("button", { name: "Bend knee", exact: true }).boundingBox())!;
-    assert.ok(circle.y + circle.height + 14 <= bend.y, JSON.stringify({ circle, bend }));
-    await click("Show peak");
-    await p.waitForTimeout(400);
-    const peak = await glass.screenshot();
-    await click("Show low");
-    await p.waitForTimeout(400);
-    assert.ok(!peak.equals(await glass.screenshot()));
-    await menu.selectOption("FJ2782");
-    await p.locator("canvas[data-part=FJ2782]").waitFor();
-    await p.waitForTimeout(400);
-    const at = await walk.inputValue();
-    await glass.click();
-    await p.locator("canvas[data-part=FJ2782][data-extent=close]").waitFor();
-    assert.equal(await p.getByRole("button", { name: "Knee", exact: true }).count(), 0);
-    await click("Back to body");
-    await glass.waitFor();
-    await p.waitForTimeout(430);
-    assert.equal(await menu.inputValue(), "FJ2782");
-    assert.equal(await cv.getAttribute("data-camera"), pose);
-    assert.deepEqual(await cv.boundingBox(), rect);
-    assert.equal(await walk.inputValue(), at);
-    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
-  }
-  {
-    await p.goto(
-      url +
-        "?case=meal&food=mixed&dose=75&t=48&organ=stomach&view=swallow~body&swallow=148&angle=with-bite&pose=0,0,1,0,0,0&cut=87&still=1&full=1",
-    );
-    await ready();
-    const canvas = p.locator(".bodyScene canvas");
-    const place = p.locator('select[aria-label="Change anatomy"]:visible option:checked');
-    const t = p.getByLabel("Swallow time");
-    const check = async (name: string) => {
-      await place.filter({ hasText: name }).waitFor({ state: "attached" });
-      assert.equal((await place.textContent())!.trim(), name);
-    };
-    await check("Esophagus");
-    await t.fill("249");
-    await check("Stomach");
-    await click("Try late opening");
-    await check("Esophagus");
-    await t.fill("330");
-    await check("Stomach");
-    await p.waitForTimeout(460);
-    const pose = await canvas.getAttribute("data-camera");
-    const tilt = p.getByLabel("Look around the filling stomach");
-    const filling = p.getByLabel("Stomach filling");
-    await click("See filling →");
-    await p.locator("canvas[data-extent=inside-filling]").waitFor();
-    assert.equal(await filling.inputValue(), "0");
-    assert.equal(await tilt.inputValue(), "78");
-    await check("Stomach");
-    await click("Next arrival");
-    assert.equal(await filling.inputValue(), "15");
-    await click("‹ One swallow");
-    await p.locator("canvas[data-extent=with-bite]").waitFor();
-    await p.waitForTimeout(420);
-    assert.equal(await canvas.getAttribute("data-camera"), pose);
-    assert.equal(await t.inputValue(), "330");
-    await click("See filling →");
-    await filling.fill("165");
-    await tilt.fill("58");
-    await p.waitForTimeout(560);
-    const box = (await canvas.boundingBox())!;
-    const x = box.x + 0.428 * box.width,
-      y = box.y + 0.502 * box.height;
-    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
-    else await p.mouse.click(x, y);
-    await p.locator("canvas[data-target=bite-7]").waitFor();
-    await click("Full meal");
-    await click("Digestion at 0:00 →");
-    await p.locator("canvas[data-target=bite-7][data-extent=gastric-cavity]").waitFor();
-    assert.equal(await p.getByLabel("Experiment time").inputValue(), "0");
-    await click("Back to cutaway");
-    await p.locator("canvas[data-tissue=cutaway][data-target=bite-7]").waitFor();
-    await p.getByLabel("Open stomach wall").waitFor();
-  }
-  {
-    // The faded muscle over the liver has a visible opening at this meal
-    // time. Both the liver and the part of the pancreas below it can be
-    // picked here. Away from the opening muscle must still win.
-    await p.goto(url + "?case=meal&dose=75&t=48&trace=mealStored&still=1");
-    await ready();
-    for (const [dx, dy, target] of [
-      [-0.069, 0.401, "pancreas"],
-      [-0.108, 0.226, "liver"],
-      [-0.158, 0.636, "muscle"],
-    ] as const) {
-      await p.locator("[data-loupe=muscle-store][data-rect]").waitFor();
-      const cv = p.locator(".bodyScene canvas[data-camera]");
-      await cv.waitFor();
-      await p.waitForTimeout(570);
-      const box = (await cv.boundingBox())!,
-        camera = await cv.getAttribute("data-camera");
-      const x = box.x + box.width / 2 + dx * box.height,
-        y = box.y + dy * box.height;
-      if (p.viewportSize()!.width < 710) await p.touchscreen.tap(x, y);
-      else await p.mouse.click(x, y);
-      await p.locator("canvas[data-preview=" + target + "]").waitFor();
-      await p.waitForTimeout(460);
-      assert.equal(await cv.getAttribute("data-camera"), camera);
-      assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
-      if (target === "muscle") assert.equal(await cv.getAttribute("data-part"), "FJ1452");
-      else {
-        await click("Whole body");
-        await p.locator('canvas[data-preview=""]').waitFor();
-      }
-    }
-  }
-  {
-    // A continuous action from binding to carrier delivery at one meal time.
-    await p.goto(
-      url +
-        "?case=meal&dose=75&food=mixed&t=120&watch=insulin&organ=muscle&view=uptake~reserve!inside&still=1&full=1&angle=cell-signal&phase=.2&pose=0,0,1,0,0,0",
-    );
-    await ready();
-    const scene = p.locator(".bodyScene canvas[data-extent=cell-signal]");
-    await scene.waitFor();
-    await p.waitForTimeout(630);
-    const cam = await scene.getAttribute("data-camera");
-    const dial = p.getByLabel("Scrub transporter delivery"),
-      selector = p.getByLabel("Choose a signaling protein");
-    const phase = async (value: number, name: string) => {
-      await p.locator('.deliveryBar input[aria-valuetext="' + name + '"]').waitFor();
-      assert.equal(await dial.inputValue(), String(value));
-      assert.equal(await scene.getAttribute("data-camera"), cam);
-      assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
-    };
-    await phase(20, "TBC1D4 changes");
-    const [x, y, z] = cam!.split(",").map(Number),
-      box = (await scene.boundingBox())!;
-    // In order, hit each visible molecular surface at the same phase.
-    for (const [id, px, py, pz] of [
-      ["akt", -13.4, -18.2, -1.6],
-      ["tbc", -8.3, -23, -3.8],
-      ["rab", -4.1, -26.3, -6.1],
-    ] as const) {
-      const scale = box.height / (2 * Math.tan((13.5 * Math.PI) / 180) * (z - pz));
-      const a = box.x + box.width / 2 + (px - x) * scale,
-        b = box.y + box.height / 2 - (py - y) * scale;
-      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(a, b);
-      else await p.mouse.click(a, b);
-      await p.locator("canvas[data-target=" + id + "]").waitFor();
-      await p.waitForTimeout(140);
-      assert.equal(await selector.inputValue(), id);
-      await phase(20, "TBC1D4 changes");
-    }
-    await selector.selectOption("signal");
-    await click("Previous delivery step");
-    await phase(16, "Akt switches on");
-    await click("Next delivery step");
-    await phase(20, "TBC1D4 changes");
-    await click("Next delivery step");
-    await phase(24, "Rab active");
-    await click("Half sensitivity");
-    await ready();
-    await p.waitForTimeout(540);
-    await phase(24, "Rab active");
-    await selector.selectOption("rab");
-    await click("Link to this view");
-    const link = await p.getByLabel("View link", { exact: true }).inputValue();
-    await p.goto(link);
-    await ready();
-    await p.locator("canvas[data-target=rab][data-extent=cell-signal]").waitFor();
-    await phase(24, "Rab active");
-    await selector.selectOption("");
-    await click("Next delivery step");
-    await phase(41, "Docking");
-    await click("Next delivery step");
-    await phase(53, "Membranes join");
-    await click("Play carrier delivery");
-    await p.waitForFunction(
-      () => Number(document.querySelector<HTMLInputElement>(".deliveryBar input")!.value) > 55,
-    );
-    await click("Pause carrier delivery");
-    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
-    await dial.fill("89");
-    await phase(89, "Sugar crosses");
-    await p.getByLabel("Experiment time").fill("0");
-    await ready();
-    await p.locator('.deliveryBar input[aria-valuetext="At rest"]').waitFor();
-  }
+  await inspectMealsAndMuscles(p, click, ready, heading);
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
@@ -21899,5 +21304,660 @@ async function inspectWorkingStructures(
     assert.equal(await height.inputValue(), "72");
     assert.equal(await wave.inputValue(), "78");
     await p.locator("canvas[data-target=suspension]").waitFor({ timeout: 4000 });
+  }
+}
+
+async function inspectMealsAndMuscles(
+  p: import("@playwright/test").Page,
+  click: (name: string) => Promise<void>,
+  ready: () => Promise<unknown>,
+  heading: (name: string) => Promise<void>,
+) {
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=muscle&view=FJ1394&angle=surface&pose=.10,.015,.995,0,0,0&phase=.4&still=1",
+    );
+    await ready();
+    const stage = p.locator(".bodyScene canvas[data-part=FJ1394][data-camera]");
+    await stage.waitFor();
+    const camera = () => stage.getAttribute("data-camera");
+    const attachments = p.getByRole("group", { name: "Muscle attachments" });
+    const select = (name: string) => attachments.getByRole("button", { name, exact: true }).click();
+    const leg = p.getByLabel("Move through one stride");
+    await p.waitForTimeout(450);
+    const wide = await camera();
+    await select("Achilles");
+    await heading("Achilles tendon");
+    assert.equal(await camera(), wide);
+    await select("Achilles");
+    await click("Close-up");
+    await attachments.getByRole("button", { name: "Heel" }).waitFor();
+    await p.waitForTimeout(580);
+    const near = await camera();
+    assert.notEqual(near, wide);
+    const point = async () =>
+      attachments
+        .getByRole("button", { name: "Achilles" })
+        .locator("i")
+        .evaluate((el) => {
+          const s = getComputedStyle(el),
+            m = new DOMMatrix(s.transform),
+            b = el.getBoundingClientRect();
+          return { x: m.a < 0 ? b.left : b.right, y: m.b < 0 ? b.top : b.bottom };
+        });
+    const hit = async () => {
+      const { x, y } = await point();
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+      await heading("Achilles tendon");
+    };
+    const flat = await point();
+    await hit();
+    assert.equal(await camera(), near);
+    await select("Heel");
+    await heading("Heel bone");
+    await leg.fill("712");
+    await p.waitForTimeout(440);
+    const swing = await point();
+    assert.ok(Math.hypot(flat.x - swing.x, flat.y - swing.y) > 8);
+    await hit();
+    await select("Thigh bone");
+    await heading("Back of the femur");
+    await click("Link to this view");
+    const shared = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.keyboard.press("Escape");
+    await select("Thigh bone");
+    await heading("Lateral head of right gastrocnemius");
+    await click("Back to position");
+    await p.waitForTimeout(620);
+    assert.equal(await camera(), wide);
+    assert.equal(await leg.inputValue(), "712");
+    await click("Show all");
+    assert.equal(await attachments.count(), 0);
+    await p.goto(shared);
+    await ready();
+    await heading("Back of the femur");
+    await p.locator("canvas[data-part=FJ1394][data-extent=close]").waitFor();
+    assert.equal(await leg.inputValue(), "712");
+  }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=muscle&view=FJ1512&phase=0.4&pose=-.615,.022,.788,0,0,0&still=1&angle=close",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-part=FJ1512][data-extent=close]");
+    await cv.waitFor();
+    const parts = p.getByRole("group", { name: "Muscle attachments" });
+    const pick = (name: string) => parts.getByRole("button", { name, exact: true }).click();
+    await p.waitForTimeout(410);
+    const pose = await cv.getAttribute("data-camera");
+    await pick("Tendon");
+    await heading("Distal biceps tendon");
+    await pick("Radius");
+    await heading("Radius near the elbow");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Elbow");
+    await p.locator("canvas[data-tissue=elbow][data-target=radius]").waitFor();
+    const angle = p.getByLabel("Elbow flexion", { exact: true });
+    await angle.fill("89");
+    await click("Back to muscles");
+    await heading("Radius near the elbow");
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=muscle&view=FJ1478M&angle=surface&pose=.10,.015,.995,0,0,0&phase=.4&still=1&scope=body",
+    );
+    await ready();
+    await p.locator("canvas[data-part=FJ1478M]").waitFor();
+    await pick("Tendon");
+    await heading("Distal biceps tendon");
+    await click("Bend elbow");
+    await p.locator("canvas[data-tissue=elbow][data-target=biceps]").waitFor();
+    assert.match(await p.locator(".whole").innerText(), /Left elbow/i);
+    await click("Back to body");
+    await heading("Distal biceps tendon");
+    await p.getByLabel("Choose a muscle", { exact: true }).selectOption("FJ1479M");
+    await pick("Elbow");
+    await heading("Tip of the elbow");
+    await click("Bend elbow");
+    await p.locator("canvas[data-tissue=elbow][data-target=ulna]").waitFor();
+    await click("Back to body");
+    await heading("Tip of the elbow");
+  }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=muscle&view=FJ1394&angle=close&pose=-.454,.0267,-.891,0,0,0&phase=.4&still=1",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-part=FJ1394][data-camera]");
+    await cv.waitFor();
+    await p.waitForTimeout(460);
+    const frames = () => cv.getAttribute("data-stride");
+    const slider = p.getByRole("slider", { name: "Move through one stride" });
+    const time = p.getByLabel("Experiment time", { exact: true });
+    const play = p.getByRole("button", { name: "Play stride", exact: true });
+    const hold = async () => {
+      await play.waitFor();
+      await p.waitForTimeout(220);
+      const stopped = await frames();
+      await p.waitForTimeout(325);
+      assert.equal(await frames(), stopped);
+      assert.equal(await time.inputValue(), "48");
+    };
+    const start = await cv.screenshot();
+    await play.click();
+    await p.waitForFunction(
+      () => Number(document.querySelector("canvas[data-stride]")?.getAttribute("data-stride")) > 0.55,
+    );
+    await click("Pause stride");
+    await hold();
+    assert.ok(!start.equals(await cv.screenshot()), "The posed muscle moves while the effort clock holds");
+    const rail = (await p.locator(".strideRange").boundingBox())!;
+    for (const choice of await p.locator(".pullLabels button:visible").all()) {
+      const end = (await choice.boundingBox())!;
+      assert.ok(end.x + end.width < rail.x, "the attachment buttons leave the stride controls clear");
+    }
+    await play.click();
+    await click("Freeze motion");
+    await hold();
+    await play.click();
+    await p.getByRole("group", { name: "Muscle attachments" }).getByRole("button", { name: "Heel" }).click();
+    await heading("Heel bone");
+    await hold();
+    await play.click();
+    await slider.fill("625");
+    await hold();
+    assert.equal(await frames(), "0.625");
+    await click("Link to this view");
+    const link = new URL(await p.getByLabel("View link", { exact: true }).inputValue());
+    assert.equal(link.searchParams.get("phase"), "0.625");
+    assert.equal(link.searchParams.get("t"), "48");
+    await p.keyboard.press("Escape");
+  }
+  {
+    for (const scene of [
+      "case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway&cut=96&phase=0.63&still=1&full=1&angle=surface&pose=-.15,-.13,.356,-.15,-.13,0",
+      "case=drink&dose=600&food=mixed&t=15&organ=stomach&view=cutaway&cut=96&phase=0.84&still=1&full=1&angle=surface&pose=-.15,-.13,.356,-.15,-.13,0",
+    ]) {
+      await p.goto(url + "?" + scene);
+      await ready();
+      const cv = p.locator("canvas[data-tissue=cutaway][data-camera]");
+      await cv.waitFor();
+      await p.waitForTimeout(460);
+      const phase = p.getByLabel("Scrub stomach contraction");
+      const time = p.getByLabel("Experiment time");
+      const at = await time.inputValue();
+      const pose = await cv.getAttribute("data-camera");
+      const show = async (t: number) => {
+        await phase.fill(String(t));
+        await p.waitForTimeout(395);
+        assert.equal(await time.inputValue(), at);
+        assert.equal(await cv.getAttribute("data-camera"), pose);
+        return cv.screenshot();
+      };
+      const open = await show(68),
+        leaving = await show(96),
+        closed = await show(34);
+      assert.ok(!open.equals(leaving) && !leaving.equals(closed));
+      assert.ok((await show(68)).equals(open), "The same liquid section returns on a seek");
+    }
+  }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway&cut=96&phase=0.68&still=1&angle=surface&pose=-.15,-.13,.356,-.15,-.13,0",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-tissue=cutaway][data-camera]");
+    await cv.waitFor();
+    await p.waitForTimeout(545);
+    const menu = p.getByLabel("Track a bite");
+    const phase = p.getByLabel("Scrub stomach contraction");
+    const wall = p.getByLabel("Open stomach wall");
+    const clock = p.getByLabel("Experiment time");
+    const pose = await cv.getAttribute("data-camera");
+    const box = (await cv.boundingBox())!;
+    const hit = async (x: number, y: number) => {
+      const where = { position: { x: box.width * 0.5 + box.height * x, y: box.height * (0.5 + y) } };
+      if (p.viewportSize()!.width < 711) await cv.tap(where);
+      else await cv.click(where);
+    };
+    await hit(0.127, -0.152);
+    await heading("Small flake");
+    assert.equal(await menu.inputValue(), "flake");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await hit(0.261, -0.114);
+    await heading("Coarse piece");
+    assert.equal(await menu.inputValue(), "coarse");
+    const stop = async (name: string, at: string) => {
+      await click(name);
+      await p.getByRole("button", { name, exact: true, pressed: true }).waitFor();
+      await p.waitForFunction(
+        (value) =>
+          document.querySelector<HTMLInputElement>('[aria-label="Scrub stomach contraction"]')?.value ===
+          value,
+        at,
+      );
+    };
+    await stop("The coarse piece rolls back", "92");
+    assert.equal(await phase.inputValue(), "92");
+    await menu.selectOption("flake");
+    await stop("The small flake crosses the outlet", "68");
+    assert.equal(await phase.inputValue(), "68");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Watch sorting");
+    await p.locator("canvas[data-extent=pylorus][data-target=flake]").waitFor();
+    assert.equal(await phase.inputValue(), "68");
+    await phase.fill("74");
+    await click("Back to cutaway");
+    await cv.waitFor();
+    await p.waitForTimeout(385);
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await menu.inputValue(), "flake");
+    assert.equal(await wall.inputValue(), "96");
+    assert.equal(await phase.inputValue(), "74");
+    assert.equal(await clock.inputValue(), "48");
+    await clock.fill("0");
+    await heading("No food crossing");
+    assert.equal(await p.getByRole("button", { name: "Watch sorting" }).count(), 0);
+    await clock.fill("48");
+    await heading("Small flake");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await cv.waitFor();
+    assert.equal(await menu.inputValue(), "flake");
+    assert.equal(await phase.inputValue(), "74");
+  }
+  {
+    // Pick a real pit mouth in the cutaway. Only travel changes the camera.
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway&cut=96&phase=0.63&still=1&full=1&pose=.1,.1243,.467,.1,.1243,0&angle=surface",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas[data-camera]"),
+      wave = p.getByLabel("Scrub gastric secretion"),
+      picker = p.getByLabel("Trace a gastric pit");
+    await cv.waitFor();
+    await p.waitForTimeout(560);
+    const start = await cv.getAttribute("data-camera");
+    const b = (await cv.boundingBox())!;
+    // Project the fifth opening for either aspect ratio.
+    const [cx, cy, cz] = start!.split(",").map(Number),
+      px = b.height / (2 * Math.tan((13.5 * Math.PI) / 180) * (cz + 25.763));
+    const x = b.x + b.width / 2 + (35.575 - cx) * px,
+      y = b.y + b.height / 2 - (44.266 - cy) * px;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.locator("canvas[data-target=pit-5]").waitFor();
+    assert.equal(await p.locator("h1").textContent(), "Juice · Pit 5");
+    assert.equal(await picker.inputValue(), "pit-5");
+    assert.equal(await cv.getAttribute("data-camera"), start);
+    await click("Juice on the fold");
+    await p.waitForFunction(
+      () => document.querySelector<HTMLInputElement>(".gastricCycle input")?.value === "42",
+    );
+    await click("One gland");
+    await p.locator("canvas[data-tissue=gland]").waitFor();
+    assert.equal(await p.locator("h1").textContent(), "Gastric gland · Pit 5");
+    assert.equal(await wave.inputValue(), "42");
+    await click("Parietal");
+    await click("Back to cutaway");
+    await p.locator("canvas[data-tissue=cutaway][data-target=pit-5]").waitFor();
+    await p.waitForTimeout(500);
+    assert.equal(await cv.getAttribute("data-camera"), start);
+    assert.equal(await wave.inputValue(), "42");
+    await click("At the pits");
+    await p.locator("canvas[data-extent=gastric-pits][data-target=pit-5]").waitFor();
+    assert.equal(await wave.inputValue(), "42");
+    await click("Juice reaches the meal");
+    await click("Back to cutaway");
+    await p.locator("canvas[data-target=pit-5][data-tissue=cutaway]").waitFor();
+    assert.equal(await wave.inputValue(), "76");
+    await picker.selectOption("pit-2");
+    await p.locator("canvas[data-target=pit-2]").waitFor();
+    assert.equal(await p.locator("h1").textContent(), "Juice · Pit 2");
+    assert.notEqual(await wave.inputValue(), "76");
+    await picker.selectOption("pit-5");
+    assert.equal(await wave.inputValue(), "76");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
+  {
+    for (const protein of [false, true]) {
+      await p.goto(
+        url +
+          "?case=meal&food=mixed&dose=75&still=1&" +
+          (protein ? "trace=proteinStored&t=180" : "trace=mealStored&t=90"),
+      );
+      await ready();
+      const canvas = p.locator(".bodyScene canvas[data-camera]"),
+        clock = p.getByLabel("Experiment time");
+      await canvas.waitFor();
+      await p
+        .locator("[data-loupe=" + (protein ? "muscle-protein" : "muscle-store") + "][data-rect]")
+        .waitFor();
+      await p.waitForTimeout(550);
+      const camera = await canvas.getAttribute("data-camera"),
+        box = (await canvas.boundingBox())!,
+        t = await clock.inputValue();
+      const x = box.x + box.width / 2 - 0.158 * box.height,
+        y = box.y + 0.636 * box.height;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+      await p.locator("canvas[data-part=FJ1452][data-preview=muscle]").waitFor();
+      await heading("Right external oblique");
+      await p.waitForTimeout(520);
+      assert.equal(await canvas.getAttribute("data-camera"), camera);
+      assert.deepEqual(await canvas.boundingBox(), box);
+      const now = await canvas.screenshot();
+      await clock.fill("0");
+      await ready();
+      await p.waitForTimeout(500);
+      assert.ok(!now.equals(await canvas.screenshot()));
+      await clock.fill(t);
+      await ready();
+      await p.waitForTimeout(470);
+      await click(protein ? "Build protein" : "See glycogen");
+      await p.locator("canvas[data-tissue=" + (protein ? "muscle-amino" : "reserve") + "]").waitFor();
+      await click("Back to body");
+      await p.locator("canvas[data-part=FJ1452][data-preview=muscle]").waitFor();
+      assert.equal(await p.getByLabel("Choose a muscle", { exact: true }).inputValue(), "FJ1452");
+      await p.locator(".muscleChoice").getByRole("button", { name: "Full body", exact: true }).click();
+      await p
+        .locator("[data-loupe=" + (protein ? "muscle-protein" : "muscle-store") + "][data-rect]")
+        .waitFor();
+      await p.waitForTimeout(500);
+      assert.equal(await canvas.getAttribute("data-camera"), camera);
+      assert.deepEqual(await canvas.boundingBox(), box);
+      assert.equal(await clock.inputValue(), t);
+    }
+  }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=muscle&scope=body&view=FJ1452&angle=surface&pose=.10,.015,.995,0,0,0&phase=.4&still=1",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-camera]"),
+      menu = p.getByLabel("Choose a muscle", { exact: true });
+    await menu.waitFor();
+    await p.waitForTimeout(500);
+    const here = await cv.getAttribute("data-camera");
+    for (const [id, text] of [
+      ["FJ1488", "pull brings the arm forward"],
+      ["FJ1406", "four smaller toes"],
+      ["FJ1492", "straighten the four fingers"],
+      ["FJ2782", "vocal folds apart"],
+      ["FJ1557", "bend your neck"],
+      ["FJ1294", "lift your gaze"],
+    ]) {
+      await menu.selectOption(id);
+      await p.locator("canvas[data-part=" + id + "]").waitFor();
+      await p.getByText(text, { exact: false }).first().waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), here);
+    }
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=muscle&scope=body&view=FJ2782&angle=surface&pose=.10,.015,.995,0,0,0&phase=.4&still=1",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-camera]");
+    const glass = p.locator(".muscleLens[data-rect]");
+    const walk = p.getByLabel("Move through one stride"),
+      menu = p.getByLabel("Choose a muscle", { exact: true });
+    await glass.waitFor();
+    await p.waitForTimeout(550);
+    const pose = await cv.getAttribute("data-camera"),
+      rect = await cv.boundingBox();
+    assert.doesNotMatch((await walk.getAttribute("aria-valuetext"))!, /knee/i);
+    const first = await glass.screenshot();
+    await menu.selectOption("FJ1394");
+    await p.locator("canvas[data-part=FJ1394]").waitFor();
+    await p.waitForTimeout(340);
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.deepEqual(await cv.boundingBox(), rect);
+    assert.match((await walk.getAttribute("aria-valuetext"))!, /Right knee/);
+    assert.ok(!first.equals(await glass.screenshot()));
+    const circle = (await glass.boundingBox())!,
+      bend = (await p.getByRole("button", { name: "Bend knee", exact: true }).boundingBox())!;
+    assert.ok(circle.y + circle.height + 14 <= bend.y, JSON.stringify({ circle, bend }));
+    await click("Show peak");
+    await p.waitForTimeout(400);
+    const peak = await glass.screenshot();
+    await click("Show low");
+    await p.waitForTimeout(400);
+    assert.ok(!peak.equals(await glass.screenshot()));
+    await menu.selectOption("FJ2782");
+    await p.locator("canvas[data-part=FJ2782]").waitFor();
+    await p.waitForTimeout(400);
+    const at = await walk.inputValue();
+    await glass.click();
+    await p.locator("canvas[data-part=FJ2782][data-extent=close]").waitFor();
+    assert.equal(await p.getByRole("button", { name: "Knee", exact: true }).count(), 0);
+    await click("Back to body");
+    await glass.waitFor();
+    await p.waitForTimeout(430);
+    assert.equal(await menu.inputValue(), "FJ2782");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.deepEqual(await cv.boundingBox(), rect);
+    assert.equal(await walk.inputValue(), at);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=48&organ=stomach&view=swallow~body&swallow=148&angle=with-bite&pose=0,0,1,0,0,0&cut=87&still=1&full=1",
+    );
+    await ready();
+    const canvas = p.locator(".bodyScene canvas");
+    const place = p.locator('select[aria-label="Change anatomy"]:visible option:checked');
+    const t = p.getByLabel("Swallow time");
+    const check = async (name: string) => {
+      await place.filter({ hasText: name }).waitFor({ state: "attached" });
+      assert.equal((await place.textContent())!.trim(), name);
+    };
+    await check("Esophagus");
+    await t.fill("249");
+    await check("Stomach");
+    await click("Try late opening");
+    await check("Esophagus");
+    await t.fill("330");
+    await check("Stomach");
+    await p.waitForTimeout(460);
+    const pose = await canvas.getAttribute("data-camera");
+    const tilt = p.getByLabel("Look around the filling stomach");
+    const filling = p.getByLabel("Stomach filling");
+    await click("See filling →");
+    await p.locator("canvas[data-extent=inside-filling]").waitFor();
+    assert.equal(await filling.inputValue(), "0");
+    assert.equal(await tilt.inputValue(), "78");
+    await check("Stomach");
+    await click("Next arrival");
+    assert.equal(await filling.inputValue(), "15");
+    await click("‹ One swallow");
+    await p.locator("canvas[data-extent=with-bite]").waitFor();
+    await p.waitForTimeout(420);
+    assert.equal(await canvas.getAttribute("data-camera"), pose);
+    assert.equal(await t.inputValue(), "330");
+    await click("See filling →");
+    await filling.fill("165");
+    await tilt.fill("58");
+    await p.waitForTimeout(560);
+    const box = (await canvas.boundingBox())!;
+    const x = box.x + 0.428 * box.width,
+      y = box.y + 0.502 * box.height;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.locator("canvas[data-target=bite-7]").waitFor();
+    await click("Full meal");
+    await click("Digestion at 0:00 →");
+    await p.locator("canvas[data-target=bite-7][data-extent=gastric-cavity]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "0");
+    await click("Back to cutaway");
+    await p.locator("canvas[data-tissue=cutaway][data-target=bite-7]").waitFor();
+    await p.getByLabel("Open stomach wall").waitFor();
+  }
+  {
+    // The faded muscle over the liver has a visible opening at this meal
+    // time. Both the liver and the part of the pancreas below it can be
+    // picked here. Away from the opening muscle must still win.
+    await p.goto(url + "?case=meal&dose=75&t=48&trace=mealStored&still=1");
+    await ready();
+    for (const [dx, dy, target] of [
+      [-0.069, 0.401, "pancreas"],
+      [-0.108, 0.226, "liver"],
+      [-0.158, 0.636, "muscle"],
+    ] as const) {
+      await p.locator("[data-loupe=muscle-store][data-rect]").waitFor();
+      const cv = p.locator(".bodyScene canvas[data-camera]");
+      await cv.waitFor();
+      await p.waitForTimeout(570);
+      const box = (await cv.boundingBox())!,
+        camera = await cv.getAttribute("data-camera");
+      const x = box.x + box.width / 2 + dx * box.height,
+        y = box.y + dy * box.height;
+      if (p.viewportSize()!.width < 710) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+      await p.locator("canvas[data-preview=" + target + "]").waitFor();
+      await p.waitForTimeout(460);
+      assert.equal(await cv.getAttribute("data-camera"), camera);
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+      if (target === "muscle") assert.equal(await cv.getAttribute("data-part"), "FJ1452");
+      else {
+        await click("Whole body");
+        await p.locator('canvas[data-preview=""]').waitFor();
+      }
+    }
+  }
+  {
+    // A continuous action from binding to carrier delivery at one meal time.
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=120&watch=insulin&organ=muscle&view=uptake~reserve!inside&still=1&full=1&angle=cell-signal&phase=.2&pose=0,0,1,0,0,0",
+    );
+    await ready();
+    const scene = p.locator(".bodyScene canvas[data-extent=cell-signal]");
+    await scene.waitFor();
+    await p.waitForTimeout(630);
+    const cam = await scene.getAttribute("data-camera");
+    const dial = p.getByLabel("Scrub transporter delivery"),
+      selector = p.getByLabel("Choose a signaling protein");
+    const phase = async (value: number, name: string) => {
+      await p.locator('.deliveryBar input[aria-valuetext="' + name + '"]').waitFor();
+      assert.equal(await dial.inputValue(), String(value));
+      assert.equal(await scene.getAttribute("data-camera"), cam);
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+    };
+    await phase(20, "TBC1D4 changes");
+    const [x, y, z] = cam!.split(",").map(Number),
+      box = (await scene.boundingBox())!;
+    // In order, hit each visible molecular surface at the same phase.
+    for (const [id, px, py, pz] of [
+      ["akt", -13.4, -18.2, -1.6],
+      ["tbc", -8.3, -23, -3.8],
+      ["rab", -4.1, -26.3, -6.1],
+    ] as const) {
+      const scale = box.height / (2 * Math.tan((13.5 * Math.PI) / 180) * (z - pz));
+      const a = box.x + box.width / 2 + (px - x) * scale,
+        b = box.y + box.height / 2 - (py - y) * scale;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(a, b);
+      else await p.mouse.click(a, b);
+      await p.locator("canvas[data-target=" + id + "]").waitFor();
+      await p.waitForTimeout(140);
+      assert.equal(await selector.inputValue(), id);
+      await phase(20, "TBC1D4 changes");
+    }
+    await selector.selectOption("signal");
+    await click("Previous delivery step");
+    await phase(16, "Akt switches on");
+    await click("Next delivery step");
+    await phase(20, "TBC1D4 changes");
+    await click("Next delivery step");
+    await phase(24, "Rab active");
+    await click("Half sensitivity");
+    await ready();
+    await p.waitForTimeout(540);
+    await phase(24, "Rab active");
+    await selector.selectOption("rab");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await p.locator("canvas[data-target=rab][data-extent=cell-signal]").waitFor();
+    await phase(24, "Rab active");
+    await selector.selectOption("");
+    await click("Next delivery step");
+    await phase(41, "Docking");
+    await click("Next delivery step");
+    await phase(53, "Membranes join");
+    await click("Play carrier delivery");
+    await p.waitForFunction(
+      () => Number(document.querySelector<HTMLInputElement>(".deliveryBar input")!.value) > 55,
+    );
+    await click("Pause carrier delivery");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+    await dial.fill("89");
+    await phase(89, "Sugar crosses");
+    await p.getByLabel("Experiment time").fill("0");
+    await ready();
+    await p.locator('.deliveryBar input[aria-valuetext="At rest"]').waitFor();
+  }
+  {
+    // Distinguish the membrane's response from stored sugar at one meal time.
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=120&live=1&still=1");
+    await ready();
+    await click("Insulin response");
+    const outside = p.locator(".bodyScene.maximized canvas[data-extent=insulin]");
+    await outside.waitFor();
+    await click("Trace insulin action");
+    const tissue = p.locator("[data-loupe=muscle][data-rect]");
+    await tissue.waitFor();
+    assert.match(await tissue.innerText(), /Glucose entry\s+2\.90× response/);
+    const pose = await outside.getAttribute("data-camera");
+    await click("Trace muscle storage");
+    assert.match(await tissue.innerText(), /4\.15 g stored/);
+    await click("Trace insulin action");
+    await click("Select muscle");
+    await p.locator("canvas[data-preview=muscle]").waitFor();
+    assert.equal(await outside.getAttribute("data-camera"), pose);
+    assert.equal(
+      await p.getByRole("button", { name: "Trace insulin action" }).getAttribute("aria-pressed"),
+      "true",
+    );
+    await click("Enter muscles");
+    const dial = p.getByLabel("Scrub transporter delivery");
+    await dial.fill("89");
+    await p.locator('.deliveryBar input[aria-valuetext="Sugar crosses"]').waitFor();
+    await click("Previous view");
+    await outside.waitFor();
+    assert.equal(await outside.getAttribute("data-camera"), pose);
+    await click("Select muscle");
+    await p.locator(".bodyScene:not(:has(canvas[data-preview=muscle]))").waitFor();
+    await click("Half sensitivity");
+    await ready();
+    assert.match(await tissue.innerText(), /2\.35× response/);
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(link).searchParams.get("phase"), "0.89");
+    await p.goto(link);
+    await ready();
+    await outside.waitFor();
+    await click("Enter glucose uptake");
+    await p.locator("canvas[data-tissue=uptake]").waitFor();
+    assert.equal(await dial.inputValue(), "89");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+    await click("Previous view");
+    await outside.waitFor();
+    await click("Restore panels");
+    await p.locator(".bodyScene:not(.maximized)").waitFor();
+    await click("Digestion");
+    await p.locator(".bodyScene:not(.maximized)").waitFor();
   }
 }

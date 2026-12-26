@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [Inside the muscle cell](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&organ=muscle&view=uptake~reserve!inside~signal&still=1&full=1&angle=cell-signal&phase=.2&pose=0,0,1,0,0,0) · [PR 514](https://github.com/vulbsti/BioSim/pull/514). Go back one step to see Akt switch on. Step forward to see the pink protein move away and the green protein travel with the carrier sac. Choose **Full cycle** to see where glucose goes.
+**Current work.** [Insulin action after a mixed meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&trace=action&full=1&still=1&phase=.89&compare=sensitivity) · [PR 515](https://github.com/vulbsti/BioSim/pull/515). Tap the right window to see the location in muscle. Choose **Glucose entry** to open the membrane on that frame. Go back and pick **In muscle** to see what was stored.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Keep the outside body large when switching from a meal to the insulin journey. Verify the handoff from the vessel route into a muscle cell on a phone.
+**Next visible work.** Keep the same frame and view when comparing two responses to insulin. Check that the carrier, the two readings and the glucose crossing stay visible on a phone.
 
-**Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. A later run at PR 509 exposed a tap on the faded muscle over the liver. Body passed 426 checks at PR 512. Pulse passed 15 checks and its browser walkthrough at PR 488. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. A later run at PR 509 exposed a tap on the faded muscle over the liver. Body passed 427 checks at PR 514. Pulse passed 15 checks and its browser walkthrough at PR 488. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · What insulin does and what gets stored · [PR 515](https://github.com/vulbsti/BioSim/pull/515)
+
+- Keep the large stage when switching the live Meal to **Insulin response**. Keep the panel view if the visitor opened it. Separate the timeline controls from the five trace steps.
+- **Effect** runs the same local muscle animation in the right window and the entered scene. Selecting the window keeps the pose. Its name and the selected muscle’s entry button both open that same membrane. A change in sensitivity, **Previous view** and a saved link retain the crossing.
+- For one fictional mixed meal at minute 60, the response changes from 2.90× to 2.35×. The amount accumulated in muscle changes from 4.15 to 2.87 g. The latter is the combined store from this meal across all skeletal muscle.
 
 ### 26 December · From insulin outside to delivery inside · [PR 514](https://github.com/vulbsti/BioSim/pull/514)
 

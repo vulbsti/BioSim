@@ -2604,9 +2604,16 @@ export function BodyView(props: Props) {
         ? mixStep(depth.target, props.frame)
         : undefined;
   const pairedDelivery = paired && props.metric === "action";
+  const uptakeWindow = monitoring && !paired && !!props.watch?.effect;
   const closeSite = pairedDelivery && props.sensitivity?.site;
   const compareRing = pairedDelivery && pairedRing(props.reference, props.frame, props.sensitivity?.match);
-  const deliveryAt = useRef(pairedDelivery ? (mark?.moment ?? 0.88) : resumePhase("uptake", 0.27));
+  const deliveryAt = useRef(
+    pairedDelivery
+      ? (mark?.moment ?? 0.88)
+      : uptakeWindow
+        ? (mark?.moment ?? 0.2)
+        : resumePhase("uptake", 0.27),
+  );
   const delivery = depth?.kind === "uptake";
   const passStep = (forward: boolean) => {
     props.freeze();
@@ -5795,7 +5802,9 @@ export function BodyView(props: Props) {
             ? "cutaway"
             : depth?.kind;
       const showVentricle = mode === "aorta" && !!rootLook(zone);
-      const deliveryNow = mode === "uptake" || (showPair && !branch && live.current.metric === "action");
+      const uptakeWindowActive = zone === "insulin" && !showPair && !!live.current.watch?.effect;
+      const deliveryNow =
+        mode === "uptake" || uptakeWindowActive || (showPair && !branch && live.current.metric === "action");
       const replay = live.current.clip;
       const moving = replay?.playing ?? animation;
       const foodPlace =
@@ -8035,6 +8044,8 @@ export function BodyView(props: Props) {
             const u = signalProgress(routeClock.index, routeClock.clock.current);
             q.update(f, 0, breath, "", 1, kind === "uptake" ? u * deliverySeconds : u);
           }
+          if (kind === "uptake" && uptakeWindowActive)
+            q.update(f, 0, breath, "", 1, deliveryAt.current * deliverySeconds);
           if (routeClock?.chest && (kind === "chambers" || kind === "lung-loop" || kind === "caval-return")) {
             const target = signalPart(
               routeClock.chest,
@@ -8097,7 +8108,11 @@ export function BodyView(props: Props) {
               ? oxygenWindows
               : zone === "adh"
                 ? waterWindows
-                : insulinWindows(live.current.watch?.liver, routeClock?.chest, routeClock?.stage.metric),
+                : insulinWindows(
+                    live.current.watch?.liver,
+                    routeClock?.chest,
+                    uptakeWindowActive ? "action" : routeClock?.stage.metric,
+                  ),
             obtain,
             false,
             breath,
@@ -16287,7 +16302,7 @@ export function BodyView(props: Props) {
                                     ? elapsedPart(gastricTime.current)
                                     : gastricPanel || tractOpen || openInPlace || bowelOpen || bowelPanel
                                       ? (gastricTime.current / squeezeSeconds) % 1
-                                      : delivery || pairedDelivery
+                                      : delivery || pairedDelivery || uptakeWindow
                                         ? deliveryAt.current
                                         : pulling
                                           ? contraction.current
