@@ -35,7 +35,12 @@ const sites: Site[] = [
   ...CHAMBERS.map((id) => ({
     id,
     name: pumpSteps[id].name,
-    note: pumpSteps[id].text,
+    note:
+      id === "lv"
+        ? "Blood enters through the mitral valve. The aortic valve lets some of it out to the body. Even at the end of the squeeze, blood stays in this chamber."
+        : id === "rv"
+          ? "Blood enters through the tricuspid valve. The pulmonary valve lets some of it out to the lungs. The chamber still holds blood when the valve closes."
+          : pumpSteps[id].text,
     color: id[0] === "r" ? "#8fcbff" : "#ff9889",
   })),
   ...VALVES.map((id) => {
@@ -207,13 +212,17 @@ export function cardiacSection(body?: BodyMeshes): InteriorScene {
       deep.visible = inside = !!info.inRoom;
       if (info.surfaceWall && !inside) group.position.copy(heartOrigin);
       else group.position.set(0, 0, 0);
-      const focus = target === info.inRoom ? null : (chamberParts.find((part) => part === target) ?? null);
+      const focus =
+        target === info.inRoom && !info.ventricularTip
+          ? null
+          : (chamberParts.find((part) => part === target) ?? null);
       const room = info.kind === "chambers" ? info.inRoom : undefined;
       blood.update(
         info.pulse,
         phase,
         info.aboveCusps ? undefined : info.inRoom,
         leafletGroup(target) ?? target,
+        info.ventricularTip,
       );
       linings.update(info.pulse, phase, room, target);
       model.update(

@@ -10,6 +10,7 @@ import { atrialFlow } from "./atrialView";
 import { lungFlowAt } from "./pulmonaryFlow";
 import { outflowAt } from "./arterialCycle";
 import { localHeartReading, valveIn } from "./chamberSection";
+import { volumeStop, type Ventricle } from "./ventricularBlood";
 import { transport } from "./beat";
 import type { Valve } from "../simulation/heart";
 
@@ -31,7 +32,33 @@ export function updateChamberControl(
     if (num.textContent !== String(rate)) num.textContent = String(rate);
     passing = " · " + sample + " flow " + rate + " mL/s";
   }
-  const flow = sample ? null : label.querySelector(".flowRates");
+  const stops = label.querySelector<HTMLElement>(".ventricleStops");
+  if (stops) {
+    const side = stops.dataset.side === "rv" ? "rv" : "lv";
+    stops.querySelectorAll<HTMLButtonElement>("button").forEach((button, index) => {
+      const { amount, phase: at } = volumeStop(cycle, side, index === 0);
+      const number = button.querySelector("b")!;
+      const value = String(Math.round(amount));
+      if (number.textContent !== value) {
+        number.textContent = value;
+        button.setAttribute("aria-description", value + " mL");
+      }
+      if (button.dataset.at !== String(at)) button.dataset.at = String(at);
+      const active = Math.abs(phase - at) < 0.0007;
+      if (button.getAttribute("aria-pressed") !== String(active))
+        button.setAttribute("aria-pressed", String(active));
+    });
+    const label = stops.querySelector("i");
+    if (label) {
+      const pumped = Math.round(cycle.summary.endDiastolic[side] - cycle.summary.endSystolic[side]);
+      const text =
+        stops.dataset.blood === "selected" || Math.abs(phase - volumeStop(cycle, side, false).phase) < 0.0007
+          ? pumped + " mL to " + (side === "lv" ? "body" : "lungs")
+          : "Cells enlarged";
+      if (label.textContent !== text) label.textContent = text;
+    }
+  }
+  const flow = sample || stops ? null : label.querySelector(".flowRates");
   if (flow?.classList.contains("atriumRates")) {
     const { inflow, outflow, volume } = atrialFlow(cycle, phase, flow.hasAttribute("data-right"));
     const a = Math.round(inflow.flux),
@@ -117,6 +144,7 @@ export function ChamberControls({
   seek,
   enter,
   valve,
+  tip,
   initialPhase,
   fan,
   showEnds,
@@ -131,6 +159,7 @@ export function ChamberControls({
   enter?: () => void;
   entryName?: string;
   valve?: Valve;
+  tip?: Ventricle;
   initialPhase: number;
   fan?: Head;
   showEnds?: () => void;
@@ -143,6 +172,37 @@ export function ChamberControls({
       data-supply={depth.kind === "head-supply" ? true : undefined}
       ref={panel}
     >
+      {tip && !valve && (
+        <div
+          className="flowRates atriumRates valveRates ventricleStops"
+          data-side={tip}
+          data-blood={depth.target === tip ? "selected" : undefined}
+          role="group"
+          aria-label="Compare blood in the ventricle"
+        >
+          <button
+            className="cordAction"
+            type="button"
+            aria-label="When the ventricle is full"
+            onClick={(e) => {
+              if (e.currentTarget.dataset.at) seek(Number(e.currentTarget.dataset.at));
+            }}
+          >
+            Full <b>–</b> mL
+          </button>
+          {(!depth.target || depth.target === tip) && <i>Cells enlarged</i>}
+          <button
+            className="cordAction"
+            type="button"
+            aria-label="Blood left after ejection"
+            onClick={(e) => {
+              if (e.currentTarget.dataset.at) seek(Number(e.currentTarget.dataset.at));
+            }}
+          >
+            After pumping <b>–</b> mL
+          </button>
+        </div>
+      )}
       {valve && (
         <div className="flowRates atriumRates valveRates">
           {showEnds ? (
@@ -257,7 +317,7 @@ export function ChamberControls({
           <option value="">All structures</option>
           {depth.sites.map((part) => (
             <option key={part.id} value={part.id}>
-              {isHead(part.id) ? heads[part.id].short : part.name}
+              {part.id === tip ? "Blood here" : isHead(part.id) ? heads[part.id].short : part.name}
             </option>
           ))}
         </select>

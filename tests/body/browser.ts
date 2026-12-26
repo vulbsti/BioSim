@@ -13108,6 +13108,34 @@ async function inspectSharedControls(
     assert.equal(await beat.inputValue(), "775");
     if (p.viewportSize()!.width < 711) await p.touchscreen.tap(b.x + b.width * 0.5, b.y + b.height * 0.5);
     else await panel.click({ position: { x: b.width * 0.5, y: b.height * 0.5 } });
+    // A red cell passes the centre at this phase. Check both ends
+    // of this chamber's trace with the same cell sample in view.
+    await p.locator('canvas[data-target="lv"]').waitFor();
+    const fullStop = p.getByLabel("When the ventricle is full");
+    const after = p.getByLabel("Blood left after ejection");
+    const out = dial.locator("output").first();
+    const sample = p.getByLabel("Inspect a heart structure");
+    assert.equal(await sample.inputValue(), "lv");
+    assert.equal(await pos(), start);
+    assert.equal(await beat.inputValue(), "775");
+    await fullStop.click();
+    await p.waitForTimeout(320);
+    const peak = parseInt(await out.innerText());
+    assert.equal(peak, Number(await fullStop.locator("b").innerText()));
+    const chamber = await panel.screenshot();
+    await after.click();
+    await p.waitForTimeout(380);
+    const left = parseInt(await out.innerText());
+    assert.equal(left, Number(await after.locator("b").innerText()));
+    assert.ok(left > 0 && peak > left);
+    assert.equal(await dial.locator(".ventricleStops i").innerText(), peak - left + " mL to body");
+    assert.equal(await pos(), start);
+    assert.ok(!chamber.equals(await panel.screenshot()));
+    assert.equal(await sample.inputValue(), "lv");
+    await beat.fill("775");
+    await p.waitForTimeout(390);
+    const box = (await panel.boundingBox())!;
+    await panel.click({ position: { x: box.width * 0.5, y: box.height * 0.56 } });
     await p.locator('canvas[data-target="ridges"]').waitFor();
     assert.equal(await p.getByLabel("Inspect a heart structure").inputValue(), "ridges");
     assert.equal(await pos(), start);
@@ -13126,6 +13154,11 @@ async function inspectSharedControls(
     assert.equal(await panel.getAttribute("data-target"), "ridges");
     assert.equal(await dial.getAttribute("data-valve"), null);
     assert.equal(await beat.inputValue(), "313");
+    await after.click();
+    await p.waitForTimeout(340);
+    assert.equal(parseInt(await out.innerText()), Number(await after.locator("b").innerText()));
+    await beat.fill("313");
+    await p.waitForTimeout(320);
     const right = await pos();
     assert.notEqual(right, start);
     // Ejection used to put a papillary muscle in front of the right tip.

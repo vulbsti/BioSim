@@ -13540,3 +13540,30 @@ body:has(.whereAtlas[open]) {
     gap: 3px;
   }
 }
+
+.whole .ventricleStops .cordAction {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.whole .ventricleStops .cordAction[aria-pressed="true"] {
+  background: #ade9df;
+  color: #12302d;
+}
+.whole .ventricleStops .cordAction b {
+  color: inherit;
+  font-size: inherit;
+}
+.whole .ventricleStops i {
+  padding: 4px 6px;
+  color: #ffe9da;
+  border-radius: 8px;
+  background: #130c13cf;
+  font-size: 10px;
+}
+@media (max-width: 365px) {
+  .whole .ventricleStops i {
+    width: 58px;
+    font-size: 9px;
+    text-align: center;
+  }
+}

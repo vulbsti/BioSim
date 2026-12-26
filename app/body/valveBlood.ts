@@ -2,6 +2,7 @@ import * as T from "three";
 import { VALVES, type Chamber, type HeartCycle, type Valve } from "../simulation/heart";
 import { motion } from "../surfaces/light";
 import { valveOrigin, valveNormal } from "../pulse/valveSeat";
+import { retainedBlood, retainedCount, type Ventricle } from "./ventricularBlood";
 import { partId, pickGLSL, sectionMotion } from "../pulse/section";
 import { swing, across } from "../pulse/valveTiming";
 import { transport } from "./beat";
@@ -42,22 +43,15 @@ function route(k: Valve) {
   };
 }
 
-export function valveBlood(shared: Record<string, T.IUniform>) {
-  const group = new T.Group();
-  group.name = "Flow through the valves";
-  const cells = disc(18),
-    scratch = new T.Object3D();
-  const layers = VALVES.map((k) => {
-    const turns = k === "pulmonary" ? pulmonaryCells() : null;
-    const count = turns ? 2 * branchSamples : inlet(k) ? 94 : 78;
-    const at = route(k);
-    const paint = new T.ShaderMaterial({
-      uniforms: {
-        ...shared,
-        keyId: { value: partId(k) },
-        left: { value: +(k === "mitral" || k === "aortic") },
-      },
-      vertexShader: `
+function cellPaint(shared: Record<string, T.IUniform>, k: Valve | Ventricle) {
+  return new T.ShaderMaterial({
+    defines: k === "lv" || k === "rv" ? { RETAINED: 1 } : {},
+    uniforms: {
+      ...shared,
+      keyId: { value: partId(k) },
+      left: { value: +(k === "mitral" || k === "aortic" || k === "lv") },
+    },
+    vertexShader: `
     ${motion}
     ${sectionMotion}
     uniform float squeeze,atrium;
@@ -69,14 +63,18 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
       vec3 delta=mat3(instanceMatrix)*position;
       deform(centre,n,squeeze,atrium);
       vec4 eye=modelViewMatrix*vec4(centre,1.);
+      #ifdef RETAINED
+      float weight=smoothstep(2.6,7.4,length(eye.xyz));
+      #else
       float weight=smoothstep(4.,10.,length(eye.xyz));
+      #endif
       vec4 p=eye+modelViewMatrix*vec4(delta*weight,0.);
       E=-p.xyz;
       N=normalMatrix*n;
       edge=length(position.xz);
       gl_Position=projectionMatrix*p;
     }`,
-      fragmentShader: `
+    fragmentShader: `
     ${pickGLSL}
     uniform vec2 oxygenShade;
     uniform float keyId,left;
@@ -85,19 +83,37 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
     void main(){
       if(picking>.5){gl_FragColor=idColor(keyId);return;}
       vec3 n=normalize(N),v=normalize(E),sun=normalize(vec3(-.42,.67,.72));
-      float soft=.55+.44*max(0.,dot(n,sun))+.2*max(0.,dot(n,v));
+      // The lathe profile is drawn from pole to pole. Face the normal
+      // toward the eye before lighting either side of the dimple.
+      n=faceforward(n,-v,n);
+      float soft=.36+.43*max(0.,dot(n,sun))+.18*max(0.,dot(n,v));
       float grazing=pow(1.-abs(dot(n,v)),2.);
       float glint=pow(max(0.,dot(normalize(sun+v),n)),13.);
       float oxygen=mix(oxygenShade.x,oxygenShade.y,left);
       vec3 c=mix(vec3(.84,.077,.16),vec3(1.08,.213,.134),oxygen);
       c*=soft*(.60+.4*smoothstep(.04,.66,edge));
-      c+=vec3(.76,.29,.14)*grazing*.38+vec3(1.,.79,.6)*glint*.72;
-      c+=vec3(.92,.53,.45)*pow(max(0.,dot(normalize(v+vec3(.53,.2,.76)),n)),29.)*.59;
+      c+=vec3(.76,.29,.14)*grazing*.26+vec3(1.,.79,.6)*glint*.34;
+      c+=vec3(.92,.53,.45)*pow(max(0.,dot(normalize(v+vec3(.53,.2,.76)),n)),29.)*.305;
+      #ifdef RETAINED
+      c=mix(c,vec3(.31,.022,.029),.45*smoothstep(8.,25.,length(E)));
+      #else
       c=mix(c,vec3(.23,.017,.027),.66*smoothstep(20.,65.,length(E)));
+      #endif
       gl_FragColor=vec4(c,1.);
     }`,
-      side: T.DoubleSide,
-    });
+    side: T.DoubleSide,
+  });
+}
+export function valveBlood(shared: Record<string, T.IUniform>) {
+  const group = new T.Group();
+  group.name = "Flow through the valves";
+  const cells = disc(18),
+    scratch = new T.Object3D();
+  const layers = VALVES.map((k) => {
+    const turns = k === "pulmonary" ? pulmonaryCells() : null;
+    const count = turns ? 2 * branchSamples : inlet(k) ? 94 : 78;
+    const at = route(k);
+    const paint = cellPaint(shared, k);
     const mesh = new T.InstancedMesh(cells, paint, count);
     mesh.name = "Passing " + k;
     mesh.frustumCulled = false;
@@ -146,9 +162,22 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
     }
     return { mesh, paint, update };
   });
+  const sample = cellPaint(shared, "lv");
+  const pool = new T.InstancedMesh(cells, sample, retainedCount);
+  pool.name = "Blood near the ventricular tip";
+  pool.frustumCulled = false;
+  pool.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  group.add(pool);
   return {
     group,
-    update(c: HeartCycle, t: number, room: Chamber | undefined, focus: string) {
+    update(c: HeartCycle, t: number, room: Chamber | undefined, focus: string, tip = false) {
+      pool.visible = false;
+      if (tip && (room === "lv" || room === "rv") && (!focus || focus === room)) {
+        pool.visible = true;
+        sample.uniforms.left.value = +(room === "lv");
+        sample.uniforms.keyId.value = partId(room);
+        retainedBlood(pool, c, room, t, scratch);
+      }
       group.visible = !!room;
       if (room) for (const layer of layers) layer.update(c, t, room, focus);
     },
@@ -157,6 +186,8 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
         mesh.dispose();
         paint.dispose();
       }
+      pool.dispose();
+      sample.dispose();
       cells.dispose();
     },
   };

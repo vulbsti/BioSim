@@ -78,7 +78,7 @@ export function pumpReading(c: HeartCycle, phase: number, key?: PumpPick) {
     ? "Ejection"
     : c.open[inlet][point]
       ? "Filling"
-      : phase < c.events[outlet].opens || phase > c.events[inlet].closes
+      : phase < c.events[outlet].opens || phase >= c.events[inlet].closes
         ? "Tensing"
         : "Relaxing";
   if (id === "lv" || id === "rv" || id === "la" || id === "ra") {

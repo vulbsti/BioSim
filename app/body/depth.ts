@@ -438,6 +438,7 @@ export type Study = {
   pulse?: import("../simulation/heart").HeartCycle;
   coronaryExample?: boolean;
   inRoom?: import("../simulation/heart").Chamber;
+  ventricularTip?: boolean;
   followPortion?: boolean;
   atOpening?: boolean;
   atTip?: boolean;

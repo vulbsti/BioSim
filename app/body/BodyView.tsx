@@ -6438,6 +6438,7 @@ export function BodyView(props: Props) {
                         atrialView: atVeins(zone) ? { side: zone, position: live.current.veinAt } : undefined,
                         aboveCusps: rootLook(zone) ? zone : undefined,
                         archPosition: zone === "in-aorta" ? live.current.archAt : undefined,
+                        ventricularTip: zone === "in-lv-apex" || zone === "in-rv-apex",
                         inRoom:
                           zone === "aortic-root"
                             ? "lv"
@@ -12457,6 +12458,11 @@ export function BodyView(props: Props) {
                 showEnds={
                   heartVisit && isHead(depth.target) && depth.target !== heartVisit.fan
                     ? showCordEnds
+                    : undefined
+                }
+                tip={
+                  heartVisit && !heartVisit.to && (heartVisit.from === "lv" || heartVisit.from === "rv")
+                    ? heartVisit.from
                     : undefined
                 }
                 valve={facing}
