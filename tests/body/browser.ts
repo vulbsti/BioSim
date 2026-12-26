@@ -13650,6 +13650,34 @@ try {
     assert.equal(link.searchParams.get("t"), "48");
     await p.keyboard.press("Escape");
   }
+  {
+    for (const scene of [
+      "case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway&cut=96&phase=0.63&still=1&full=1&angle=surface&pose=-.15,-.13,.356,-.15,-.13,0",
+      "case=drink&dose=600&food=mixed&t=15&organ=stomach&view=cutaway&cut=96&phase=0.84&still=1&full=1&angle=surface&pose=-.15,-.13,.356,-.15,-.13,0",
+    ]) {
+      await p.goto(url + "?" + scene);
+      await ready();
+      const cv = p.locator("canvas[data-tissue=cutaway][data-camera]");
+      await cv.waitFor();
+      await p.waitForTimeout(460);
+      const phase = p.getByLabel("Scrub stomach contraction");
+      const time = p.getByLabel("Experiment time");
+      const at = await time.inputValue();
+      const pose = await cv.getAttribute("data-camera");
+      const show = async (t: number) => {
+        await phase.fill(String(t));
+        await p.waitForTimeout(395);
+        assert.equal(await time.inputValue(), at);
+        assert.equal(await cv.getAttribute("data-camera"), pose);
+        return cv.screenshot();
+      };
+      const open = await show(68),
+        leaving = await show(96),
+        closed = await show(34);
+      assert.ok(!open.equals(leaving) && !leaving.equals(closed));
+      assert.ok((await show(68)).equals(open), "The same liquid section returns on a seek");
+    }
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

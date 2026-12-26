@@ -108,7 +108,7 @@ function fold(t: number, a: number, range: number) {
   );
 }
 function radius(s: Section, f: number) {
-  return max(0.095, (s.stretch - s.wall - s.fold * f) * s.throat);
+  return max(0.023, (s.stretch - s.wall - s.fold * f) * s.throat);
 }
 
 const bandColors = [
@@ -319,9 +319,19 @@ export function stomachScene(): InteriorScene {
   const foam = add("meal", new T.InstancedMesh(sphere, tissue(0xffdc9d, "fluid", 0.18), 104));
   const ripples = add("meal", new T.InstancedMesh(sphere, tissue(0xb1e8e5, "fluid", 0.18), 72));
   const tmp = new T.Object3D();
-  const spout = sheet(74, 18);
+  // The slice goes through the middle of the liquid. At the outlet the
+  // front of the advancing portion bulges out of that plane. Its back
+  // settles onto the floor of the duodenum, rather than dangling in air.
+  const spout = sheet(78, liquid.columns);
+  const lastEdge = new Float32Array(liquid.columns + 1),
+    limits = new Float32Array(liquid.columns + 1),
+    faceDepth = new Float32Array(liquid.columns + 1);
+  const uv = spout.g.getAttribute("uv");
+  for (let k = 0; k < uv.count; k++) uv.setX(k, 1 + 0.49 * uv.getX(k));
   const foodStream = add("meal", new T.Mesh(spout.g, syrup));
   const waterStream = add("meal", new T.Mesh(spout.g, lightWater));
+  foodStream.userData.outlet = waterStream.userData.outlet = true;
+  front.userData.poolFace = waterFront.userData.poolFace = true;
   const film = gastricFilm(base, lumen);
   const scratch = v3();
   let seconds = 0,
@@ -348,61 +358,87 @@ export function stomachScene(): InteriorScene {
   };
   const grains = add("meal", new T.InstancedMesh(crumbGeometry, tissue(0xffcd68, "morsel", 0.43, 5), 22));
   function stream(load: ReturnType<typeof gastricState>) {
-    const wet = load.out > 0.001;
+    const wet = load.amountVisible && load.out > 0.001;
     waterStream.visible = wet && load.water;
     foodStream.visible = wet && !load.water;
     if (!wet) {
       reset(grains, 0);
       return;
     }
-    // A small portion passes during opening. Coarser pieces recirculate upstream.
-    const pulse = (t: number) => gatePulse(phase, (t - 14) * 10.9);
-    const center = (t: number) => 0.26 + 0.12 * sin(0.8 * t + phase * 2 * pi);
+    // Cross sections use the same distance and gate time as the view from
+    // inside. The large rolling current turns back before the sphincter.
+    const pulse = (t: number) => gatePulse(phase, (t - exit) * 10.9);
+    const root = sqrt(load.out);
+    const cross = (t: number) => {
+      const after = smooth(14, 15, t);
+      const lip = smooth(11, 11.88, t) * (1 - smooth(16.54, 17, t));
+      const jet = pulse(t);
+      const push = smooth(12.16, 13.91, t);
+      const bulk =
+        (1 - push) * (0.63 + 0.12 * root) + push * (0.1 + 0.62 * root) * smooth(0, 0.025, load.out) * jet;
+      const half =
+        lip * bulk * (0.94 + 0.045 * cos(5 * t - 4 * pi * phase) + 0.015 * sin(15 * t - 6 * pi * phase));
+      const base = 0.82 + 0.1 * after;
+      const center = (base - half) * (0.44 + 0.56 * after) + 0.043 * sin(4 * t + phase * 2 * pi);
+      return { half, center };
+    };
     let k = 0,
       particles = 0;
     if (!load.water) {
       for (let i = 0; i < 22; i++) {
-        const round = phase + 0.02 * (noise(i) - 0.5);
-        const t =
-          i < 11
-            ? 10.24 + 2.38 * (0.5 + 0.5 * sin(round * 2 * pi - 1 + i * 0.31)) + 0.57 * noise(i + 2)
-            : 14 + (pulseSpan / 10.9) * (((round + 0.82 + 0.11 * (noise(i + 49) - 0.5)) % 1) - 0.5);
-        if (t < 11.3 || t > 16.91) continue;
+        const round = phase + 0.018 * (noise(i) - 0.5);
+        const coarse = i < 11;
+        const lead = smooth(0.09, 0.73, phase) * (1 - smooth(0.75, 0.997, phase));
+        const t = coarse
+          ? 11.5 + noise(i + 91) * 0.81 + 1.03 * lead + 0.083 * sin(i + 2 * pi * round)
+          : exit + (pulseSpan / 10.9) * (((round + 0.82 + 0.22 * (noise(i + 49) - 0.5)) % 1) - 0.5);
+        if (t < 11.34 || t > 16.92) continue;
+        const { half, center } = cross(t);
+        const amount = (coarse ? 1.27 : 0.84) * (0.64 + 0.76 * noise(12 * i + 4)) * sat(load.out * 5);
         const size =
-          (i < 11 ? 1.19 : 0.85) *
-          (0.6 + 0.75 * noise(12 * i + 4)) *
-          sat(load.out * 5) *
-          smooth(11.3, 11.91, t) *
-          (1 - smooth(16.2, 16.88, t)) *
-          (i < 11 ? 1 : pulse(t));
-        position(
-          t * 12,
-          center(t) + 0.24 * sin(5 * i + round * 2 * pi),
-          0.32 + 0.13 * cos(i + round * 2 * pi),
-          tmp.position,
-        );
-        tmp.scale.set(size, size * 0.77, size * 0.94);
+          amount * smooth(11.34, 11.9, t) * (1 - smooth(16.35, 16.92, t)) * smooth(0.03, 0.39, half);
+        if (size < 0.02) continue;
+        const side = 0.61 * sin(i * 5 + round * 2 * pi);
+        const z = (0.14 + 0.29 * half) * sqrt(1 - side * side);
+        position(t * 12, center + half * side, z, tmp.position);
+        tmp.scale.set(size, size * 0.63, size * 0.8);
         tmp.rotation.set(round * 2 * pi, i, round * 2 * pi - i);
         tmp.updateMatrix();
         grains.setMatrixAt(particles++, tmp.matrix);
       }
     }
     reset(grains, particles);
+    // Continue the section at the very last row of the pool. Each vertical
+    // line meets the liquid at a different point in a partly empty stomach.
+    // The gate and the first bend only take over once the rows have joined.
+    const edge = liquid.rows * (liquid.columns + 1);
+    const gateRow = 24;
     for (let i = 0; i <= spout.rows; i++) {
-      const u = i / spout.rows;
-      const index = 12 * (11.03 + 5.92 * u),
-        t = index / 12;
-      const width =
-        (0.07 + 0.55 * sqrt(load.out)) *
-        (0.89 + 0.1 * cos(5 * t - phase * pi * 4)) *
-        (1 - 0.27 * bump((t - 14) / 0.48)) *
-        (1 - smooth(12.65, 13.91, t) * (1 - pulse(t))) *
-        smooth(0, 0.13, u) *
-        (1 - smooth(0.91, 1, u));
+      const approach = i < gateRow;
+      const join = approach ? smooth(0, 1, i / gateRow) : 1;
+      const t = exit + (i - gateRow) / 18;
+      const { half, center } = cross(t);
       for (let j = 0; j <= spout.columns; j++) {
-        const a = (pi * 2 * j) / spout.columns;
-        position(index, center(t) + width * cos(a), 0.13 + width * sin(a), scratch);
-        spout.points.setXYZ(k++, scratch.x, scratch.y, scratch.z);
+        const far = edge + j;
+        const lane = (2 * j) / spout.columns - 1;
+        const arch = sqrt(max(0, 1 - lane * lane));
+        if (!i) scratch.fromBufferAttribute(liquid.points, far);
+        else {
+          // At first retain the shape of the cut face. Curve round to
+          // the far bank lower down the passage, after the liquid leaves.
+          const c = center + lane * half;
+          const across = half * arch * (0.37 + 0.053 * sin(5 * lane - 1.95 * t + 2 * pi * phase));
+          if (approach) {
+            const start = lastEdge[j] / 12;
+            const along = i / gateRow;
+            const section = start + (exit - start) * along;
+            const bed = (1 - join) * limits[j] + join * c;
+            position(section * 12, bed, (1 - join) * faceDepth[j] + join * across, scratch);
+          } else position(t * 12, c, across, scratch);
+        }
+        const shade = liquid.color.getX(far) * (1 - join) + (0.7 + 0.3 * arch) * join;
+        spout.points.setXYZ(k, scratch.x, scratch.y, scratch.z);
+        spout.color.setXYZ(k++, shade, shade, shade);
       }
     }
     spout.finish();
@@ -503,6 +539,9 @@ export function stomachScene(): InteriorScene {
         const h = position(finish, c, 0, scratch).y;
         finish += sat((y - h) / max(0.001, position(finish + 1, c, 0, scratch).y - h));
       }
+      if (load.out > 0.001) finish = min((exit - 1) * 12, finish);
+      lastEdge[j] = finish;
+      limits[j] = c;
       first.push(start);
       last.push(finish);
       const depth = sqrt(max(0, 1 - c * c));
@@ -515,6 +554,7 @@ export function stomachScene(): InteriorScene {
             0.095 * sin(pi * v) +
             0.026 * sin(5 * v + 14 * c + phase * 4 * pi) +
             0.019 * sin(24 * v - 11 * c + phase * pi * 2));
+        if (i === liquid.rows) faceDepth[j] = front;
         position(index, c, front, scratch);
         const k = i * (cross + 1) + j;
         const dy = disturbance && v < 0.28 ? (1 - smooth(0, 0.28, v)) * disturbance(scratch.x, scratch.z) : 0;
@@ -651,10 +691,13 @@ export function stomachScene(): InteriorScene {
     const { strength, wave, gate } = motion;
     const entering = arrival === undefined ? null : receiving(arrival);
     for (const s of rows) {
-      s.pulse = bump((s.t - wave) / 0.79) * smooth(5.3, 8.8, s.t) * (1 - smooth(13.55, 14.41, s.t));
+      const distal = smooth(8, 12.4, s.t);
+      s.pulse =
+        bump((s.t - wave) / (1.08 - 0.37 * distal)) * smooth(5.3, 8.8, s.t) * (1 - smooth(13.25, 14, s.t));
       // The reservoir distends with the remaining load. Keep both
       // attachments fixed, even when it empties.
-      s.stretch = 1 + (0.19 * load.fill - 0.109) * s.stomach - strength * s.pulse - 0.04 * s.gate;
+      s.stretch =
+        1 + (0.19 * load.fill - 0.109) * s.stomach - strength * s.pulse * (1 + 0.39 * distal) - 0.04 * s.gate;
       if (entering) {
         const t = entering.through,
           inlet = smooth(0, 0.09, t) * smooth(0.61, 0.34, t);
@@ -663,7 +706,10 @@ export function stomachScene(): InteriorScene {
           inlet * (0.091 * ring - 0.122 * bump((s.t - 7.6 * t + 1.6) / 0.66)) * smooth(0, 0.52, s.t);
       }
       s.fold = (0.07 + 0.11 * s.stomach) * (1 - 0.22 * load.fill);
-      s.throat = 1 - (0.78 - 0.66 * gate) * s.gate;
+      // The terminal squeeze draws the inner folds closer together.
+      // The outer contour travels less than the lining. The same throat
+      // radius constrains the liquid section at the ring.
+      s.throat = (1 - (0.973 - 0.87 * gate) * s.gate) * (1 - 1.45 * strength * distal * s.pulse);
     }
     moveThrough(inside, opening, load, arrival !== undefined);
     carve(inside ? pi / 2 : ((1 - opening) * pi) / 2);
