@@ -22870,4 +22870,48 @@ async function inspectTransfersAndMovement(
     assert.ok(!end.equals(await cv.screenshot()));
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~flake&angle=in-bend&phase=1&still=1&pose=0,0,1,0,0,0&cut=100&full=1",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas");
+    const path = p.getByLabel("Follow one portion");
+    await click("Villi");
+    await click("Stay at wall");
+    const hold = p.locator('canvas[data-extent="beside-leaf-27321"]');
+    await hold.waitFor();
+    const level = p.locator("[data-liquid-line]");
+    await p.locator('[data-liquid-line="edge"]').waitFor();
+    assert.equal(await level.innerText(), "Touching liquid");
+    await path.fill("580");
+    await p.locator('[data-liquid-line="above"]').waitFor();
+    assert.equal(await hold.getAttribute("data-target"), "leaf-27321");
+    const eye = await cv.getAttribute("data-camera");
+    await click("Open this villus");
+    await p.getByLabel("Open selected villus").waitFor();
+    await click("Back to folds");
+    await hold.waitFor();
+    assert.equal(await path.inputValue(), "580");
+    await p.waitForTimeout(490);
+    const b = (await cv.boundingBox())!;
+    const at = { position: { x: b.width * 0.5, y: b.height * 0.33 } };
+    if (p.viewportSize()!.width < 711) await cv.tap(at);
+    else await cv.click(at);
+    await p.locator('canvas[data-target="leaf-27320"]').waitFor({ timeout: 4200 });
+    assert.equal(await hold.getAttribute("data-camera"), eye);
+    await click("Link to this view");
+    const here = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.keyboard.press("Escape");
+    await click("Rejoin flow");
+    await p.locator('canvas[data-extent="in-bend"]').waitFor();
+    assert.equal(await path.inputValue(), "580");
+    await p.goto(here);
+    await ready();
+    await hold.waitFor();
+    assert.equal(await hold.getAttribute("data-target"), "leaf-27320");
+    assert.equal(await path.inputValue(), "580");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }

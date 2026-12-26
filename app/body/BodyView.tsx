@@ -79,7 +79,7 @@ import { alternateBranch, branchTo, segmentEntry } from "./bronchialRoutes";
 import { BronchialMap, BronchialRoutes, BranchStops } from "./BronchialMap";
 import { atAirway, airLandmarks } from "./nasalStudy";
 import { ColonLocator } from "./ColonPlayer";
-import { passageEye, onPortion, withinBend, villusWindow } from "./insideBend";
+import { passageEye, onPortion, withinBend, villusWindow, wallSeat } from "./insideBend";
 import {
   followingAllowed,
   ductPhase,
@@ -1028,6 +1028,7 @@ export function BodyView(props: Props) {
         : bendView === "bend-tip"
           ? "in-bend"
           : bendView;
+  const besideLeaf = wallSeat(bendSeat) !== undefined;
   const inspectingBend =
     depth?.kind === "bend" && (depth.targetGroup === "villi" || depth.target === "villi");
   const openingKey = depth?.waterStep
@@ -1663,7 +1664,12 @@ export function BodyView(props: Props) {
   };
   useEffect(() => {
     // A local address stays put while the portion moves away.
-    if (inspectingBend && !bendTip && (props.moving || !withinBend(bendSeat))) leaveVillus();
+    if (
+      inspectingBend &&
+      !bendTip &&
+      ((props.moving && wallSeat(bendSeat) === undefined) || !withinBend(bendSeat))
+    )
+      leaveVillus();
   }, [inspectingBend, props.moving, bendSeat, bendTip]);
   function moveInBend(next: string) {
     if (depth?.kind === "bend" && depth.target === "sorting" && next !== "pylorus") {
@@ -7201,6 +7207,7 @@ export function BodyView(props: Props) {
                                     ? {
                                         ...depth,
                                         atOpening: zone === "face-ducts",
+                                        wallSeat: wallSeat(zone),
                                         atPylorus: zone === "pylorus",
                                         tipPhase: tipPhase.current,
                                         followPortion: onPortion(zone) || zone.startsWith("gut-contact"),
@@ -7998,6 +8005,21 @@ export function BodyView(props: Props) {
           tag.style.top = canvas.offsetTop + ((1 - p.y) * canvas.clientHeight) / 2 + "px";
         }
       }
+      if (mode === "bend" && wallSeat(zone) !== undefined && depth?.targetGroup === "villi") {
+        const label = board.querySelector<HTMLElement>("[data-liquid-line]");
+        const state = details.get(mode)?.group.userData.contact;
+        if (label && label.dataset.liquidLine !== state) {
+          label.dataset.liquidLine = state ?? "";
+          label.textContent =
+            state === "edge"
+              ? "Touching liquid"
+              : state === "above"
+                ? "Above liquid"
+                : state === "below"
+                  ? "Under liquid"
+                  : "Villus";
+        }
+      }
       if (mode === "bend" && withinBend(zone) && depth?.targetGroup === "villi") {
         const tag = board.querySelector<HTMLElement>("[data-loupe=villus]");
         if (tag) {
@@ -8762,7 +8784,10 @@ export function BodyView(props: Props) {
                   ? !cellAtWork &&
                     !!depth?.target &&
                     window.matchMedia(
-                      submerged || downTube || airDuct || (withinBend(zone) && depth?.target === "flake")
+                      submerged ||
+                        downTube ||
+                        airDuct ||
+                        (withinBend(zone) && (depth?.target === "flake" || besideLeaf))
                         ? "(min-width:741px)"
                         : "(min-width:741px), (min-height:740px)",
                     ).matches
@@ -8770,15 +8795,23 @@ export function BodyView(props: Props) {
               }
             >
               <summary aria-label={"About " + props.selectionInfo.title}>
-                {props.preview &&
-                (props.selectedSection || props.selectionInfo.title === organs[props.preview][0])
-                  ? "About"
-                  : props.selectionInfo.title}
+                {besideLeaf && depth?.kind === "bend" && depth.targetGroup === "villi" ? (
+                  <b data-liquid-line="">Villus</b>
+                ) : props.preview &&
+                  (props.selectedSection || props.selectionInfo.title === organs[props.preview][0]) ? (
+                  "About"
+                ) : (
+                  props.selectionInfo.title
+                )}
                 <span aria-hidden="true">ⓘ</span>
               </summary>
               <section>
                 <strong>{props.selectionInfo.title}</strong>
-                <p>{props.selectionInfo.note}</p>
+                <p>
+                  {besideLeaf && depth?.kind === "bend" && depth.targetGroup === "villi"
+                    ? "A pale rim marks where liquid touches this villus. Open it to see the vessels. Follow uptake shows a separate enlarged example. The rate covers the whole intestine."
+                    : props.selectionInfo.note}
+                </p>
                 {props.selectionInfo.scope && <small>{props.selectionInfo.scope}</small>}
                 {depth?.replay && props.clip ? (
                   <div>{depth.reading(props.frame, props.metric)}</div>
@@ -9906,7 +9939,7 @@ export function BodyView(props: Props) {
                   onClick={() => {
                     props.freeze();
                     study(address("bend", depth.parent, villusPart(depth.target).key));
-                    seeBend("in-bend");
+                    if (wallSeat(bendView) === undefined) seeBend("in-bend");
                   }}
                 >
                   Back to folds
@@ -9921,7 +9954,16 @@ export function BodyView(props: Props) {
             {depth.kind === "bend" && !bendTip && (
               <>
                 {depth.targetGroup === "villi" ? (
-                  <button className="depthBack" onClick={() => study(variant(depth, "open", depth.target))}>
+                  <button
+                    className="depthBack"
+                    onClick={() => {
+                      if (besideLeaf) {
+                        live.current.moving = false;
+                        props.freeze();
+                      }
+                      study(variant(depth, "open", depth.target));
+                    }}
+                  >
                     Open this villus
                   </button>
                 ) : (
@@ -9931,6 +9973,7 @@ export function BodyView(props: Props) {
                     value={bendSeat}
                     onChange={(e) => moveInBend(e.target.value)}
                   >
+                    {besideLeaf && <option value={bendSeat}>At the wall</option>}
                     <option value="duodenum">Full bend</option>
                     {canFollowPortion && (
                       <>
@@ -9945,7 +9988,33 @@ export function BodyView(props: Props) {
                     <option value="papilla">Papilla</option>
                   </select>
                 )}
-                {canFollowPortion && onPortion(bendSeat) && (
+                {besideLeaf ? (
+                  <button
+                    type="button"
+                    className="depthBack"
+                    onClick={() => {
+                      live.current.moving = false;
+                      props.freeze();
+                      leaveVillus();
+                      seeBend("in-bend");
+                    }}
+                  >
+                    Rejoin flow
+                  </button>
+                ) : depth.targetGroup === "villi" && withinBend(bendSeat) ? (
+                  <button
+                    type="button"
+                    className="depthBack primaryVisit"
+                    onClick={() => {
+                      live.current.moving = false;
+                      props.freeze();
+                      seeBend("beside-" + villusPart(depth.target).key);
+                    }}
+                  >
+                    Stay at wall
+                  </button>
+                ) : null}
+                {!besideLeaf && canFollowPortion && onPortion(bendSeat) && (
                   <button
                     type="button"
                     className="depthBack"
@@ -14536,7 +14605,7 @@ export function BodyView(props: Props) {
           seek={(part) => {
             live.current.moving = false;
             props.freeze();
-            if (depth?.targetGroup === "villi") leaveVillus();
+            if (depth?.targetGroup === "villi" && wallSeat(bendSeat) === undefined) leaveVillus();
             gastricTime.current = part * portionSeconds;
           }}
         />
@@ -15744,20 +15813,24 @@ export function BodyView(props: Props) {
           )}
         </>
       )}
-      {depth?.kind === "bend" && depth.targetGroup === "villi" && withinBend(zone) && state === "ready" && (
-        <div className="liveTissue" data-loupe="villus">
-          <i aria-hidden="true" />
-          <button
-            className="glass"
-            aria-label="Open the magnified villus"
-            onClick={() => study(variant(depth, "open", depth.target))}
-          >
-            <span className="insideGlass">
-              <span>Open villus ↗</span>
-            </span>
-          </button>
-        </div>
-      )}
+      {depth?.kind === "bend" &&
+        depth.targetGroup === "villi" &&
+        withinBend(zone) &&
+        wallSeat(zone) === undefined &&
+        state === "ready" && (
+          <div className="liveTissue" data-loupe="villus">
+            <i aria-hidden="true" />
+            <button
+              className="glass"
+              aria-label="Open the magnified villus"
+              onClick={() => study(variant(depth, "open", depth.target))}
+            >
+              <span className="insideGlass">
+                <span>Open villus ↗</span>
+              </span>
+            </button>
+          </div>
+        )}
       {depth?.kind === "cutaway" && !depth.lumen && biteId(depth.target) > 0 && state === "ready" && (
         <div className="liveTissue" data-loupe="bite">
           <i aria-hidden="true" />
