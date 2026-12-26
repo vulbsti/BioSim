@@ -1,5 +1,6 @@
 import type { Site, Study } from "./depth";
 import { display } from "./model";
+import { pulmonaryBranch, pulmonaryGroup, pulmonarySites } from "./pulmonaryBranches";
 
 const sites: Site[] = [
   {
@@ -58,9 +59,14 @@ const sites: Site[] = [
     note: "Blood arrives here through four pulmonary vein openings. Enter the chamber to see the mitral valve that controls the way into the left ventricle.",
   },
 ];
+const allSites = [...sites, ...pulmonarySites(sites)];
 export const lungTarget = (s: string) => s === "right" || s === "left";
-export const lungSide = (s: string) => (s.startsWith("left") ? "left" : s.startsWith("right") ? "right" : "");
+const sideFor = (s: string) => (s.startsWith("left") ? "left" : s.startsWith("right") ? "right" : "");
+export function lungSide(key: string) {
+  return sideFor(pulmonaryGroup(key));
+}
 export function lungPath(target: string, key: string) {
+  target = pulmonaryGroup(target);
   if (!target || target === key) return true;
   if (lungTarget(target)) return lungSide(key) === target || key === "trunk" || key === "rv" || key === "la";
   const inlets = (id: string) => id.endsWith("Upper") || id.endsWith("Lower");
@@ -70,16 +76,18 @@ export function lungPath(target: string, key: string) {
   return key === "trunk" || key === "rv";
 }
 export function lungStudy(parent: string, target: string): Study {
-  const site = sites.find((s) => s.id === target);
+  const branch = pulmonaryBranch(target);
+  const site = allSites.find((s) => s.id === (branch?.id ?? target));
   return {
     kind: "lung-loop",
-    sites,
+    sites: allSites,
+    targetGroup: branch?.group === target ? undefined : branch?.group,
     target: site?.id ?? "",
     parent: parent || "chambers",
     title: site?.name ?? "Through the lungs",
     note:
       site?.note ??
-      "Choose Relax. The valve shuts, yet blood keeps moving through the lungs. Look from behind to see the four veins returning oxygen-rich blood to the heart.",
+      "Select a vessel to trace a branch in place. Choose Relax to see blood keep moving after the valve closes. Look from behind to see the veins returning blood to the heart.",
     metrics: ["venousContent", "content", "uptake"],
     scope: "Blood and both lungs",
     opening: "Reveal lung vessels",

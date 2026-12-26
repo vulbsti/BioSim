@@ -4,6 +4,8 @@ import { chamberCasts } from "./pump";
 import { moveCast } from "../pulse/chambers";
 import type { VesselGraph } from "../physical/vessel-flow";
 import { stations, wallsOn, perfusion, highlight } from "./vascular";
+import { inspectWall, connectedWalls } from "./pulmonaryWall";
+import { pulmonaryBranch } from "./pulmonaryBranches";
 import { lungFlowAt } from "./pulmonaryFlow";
 import { lungPath, lungSide, lungTarget } from "./pulmonaryStudy";
 import { joinVessel } from "./heartJoints";
@@ -57,6 +59,9 @@ export function lungCircuit(body?: BodyMeshes): InteriorScene {
   }
   const tubes: Mesh[] = [],
     join: (() => void)[] = [];
+  const walls: ReturnType<typeof inspectWall>[] = [];
+  let network: VesselGraph | undefined;
+  let current: string | undefined;
   const tissues = (["heart", "lungs"] as const).map((id) => {
     const ref = body.get(id)!,
       mat = ref.material.clone();
@@ -81,9 +86,10 @@ export function lungCircuit(body?: BodyMeshes): InteriorScene {
     group,
     connect(graph) {
       if (tubes.length) return;
+      network = graph;
       const paths = stations(graph);
       for (const [name, ids] of lungTrees(graph)) {
-        const g = wallsOn(paths, body.structures, [...ids]);
+        const g = wallsOn(paths, body.structures, [...ids], true);
         if (!g) continue;
         const trunk = name === "trunk",
           out = trunk || name.endsWith("A");
@@ -91,7 +97,10 @@ export function lungCircuit(body?: BodyMeshes): InteriorScene {
         m.name = name;
         m.material.defines.LUNG_PATH = 1;
         m.material.uniforms.inflate = { value: 0 };
-        m.userData.parts = [...ids];
+        m.userData.parts = g.userData.atlasPieces;
+        const finder = inspectWall(m);
+        walls.push(finder);
+        group.add(finder.trace);
         if (trunk || !out) {
           const chamber = out ? rv : la;
           join.push(joinVessel(g, chamber, out ? "pulmonary" : "toLeft", rest.get(chamber)!));
@@ -101,19 +110,30 @@ export function lungCircuit(body?: BodyMeshes): InteriorScene {
       }
     },
     pick(ray) {
-      const shell = ray
-        .intersectObjects(tissues, false)
-        .find((h) => (h.object as Mesh).material.uniforms.shell.value > 0.54);
-      const first = ray.intersectObjects([...tubes, rv, la], false)[0];
-      if (first && (!shell || shell.distance >= first.distance)) return first.object.name;
-      if (shell?.object.name === "heart") return first?.object.name;
+      const opaque = tissues.filter((m) => m.material.uniforms.shell.value > 0.54);
+      const shell = opaque.length ? ray.intersectObjects(opaque, false)[0] : undefined;
+      const blood = ray.intersectObjects([rv, la], false)[0];
+      let first = blood ? { distance: blood.distance, id: blood.object.name } : undefined;
+      for (const wall of walls) {
+        const hit = wall.hit(ray);
+        if (hit && (!first || hit.distance < first.distance)) first = hit;
+      }
+      if (first && (!shell || shell.distance >= first.distance)) return first.id;
+      if (shell?.object.name === "heart") return first?.id;
       const lung = ray.intersectObject(tissues[1], false)[0];
       if (lung) return lung.point.x < 0 ? "right" : "left";
-      return first?.object.name;
+      return first?.id;
     },
     update(f, _time, breath, target, opening, phase = 0.22, _late, study) {
       const c = study?.pulse;
       if (!c) return;
+      const branch = pulmonaryBranch(target);
+      const named = branch && branch.group !== "trunk";
+      if (network && target !== current) {
+        current = target;
+        const trace = connectedWalls(network, target);
+        for (const wall of walls) wall.select(trace);
+      }
       const flow = lungFlowAt(c, phase);
       for (const [id, m] of chambers) {
         moveCast(m, id, c, phase, target === id);
@@ -134,7 +154,8 @@ export function lungCircuit(body?: BodyMeshes): InteriorScene {
         u.speed.value = Math.min(1, Math.sqrt(Math.abs(v.flux) / 245));
         u.oxygen.value = Math.min(1, (out ? f.venousContent : f.content) / 210);
         u.inflate.value = breath;
-        highlight(m.material, target === m.name, !lungPath(target, m.name));
+        highlight(m.material, target === m.name, !!named || !lungPath(target, m.name));
+        if (named) u.alpha.value = branch.group === m.name ? 0.139 : 0.044;
       }
       for (const m of tissues) {
         const u = m.material.uniforms,
@@ -152,6 +173,7 @@ export function lungCircuit(body?: BodyMeshes): InteriorScene {
     },
     dispose() {
       grain.dispose();
+      for (const wall of walls) wall.dispose();
       for (const m of [...tubes, ...chambers.values()]) {
         m.geometry.dispose();
         m.material.dispose();
