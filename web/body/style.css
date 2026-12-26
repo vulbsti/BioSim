@@ -12355,6 +12355,41 @@ body:has(.whereAtlas[open]) {
   }
 }
 /* The held example is independent of the long exercise timeline. */
+
+.whole .strideRange .stridePlay {
+  cursor: pointer;
+  min-height: 30px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 3px;
+  min-width: 64px;
+  border-radius: 14px;
+  border: 1px solid #569989a1;
+  color: #9cebdc;
+  background: #12282f;
+  padding: 4px 9px;
+  font-weight: 600;
+  font-size: 11px;
+  line-height: 1.12;
+}
+.whole .strideRange .stridePlay:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  background: #99e5d6;
+  color: #13252a;
+}
+@media (max-width: 960px), (max-height: 615px) {
+  .whole .bodyScene .strideRange:has(.stridePlay) {
+    top: 49%;
+  }
+  .whole .strideRange .stridePlay {
+    font-size: 10px;
+    padding-inline: 6px;
+  }
+  .whole .bodyScene .strideRange:has(.stridePlay) input[type="range"] {
+    height: clamp(46px, 9.5vh, 76px);
+  }
+}
+
 .whole .strideRange {
   position: absolute;
   right: 4%;
