@@ -13262,3 +13262,48 @@ test("Named lung neighbours preserve the bronchus across both trees and leave an
   assert.equal(breathDuringBeat(4, 15, 75), 0.2);
   assert.equal(breathDuringBeat(24, 23, 138), 1);
 });
+
+test("The coarse edge sheds the outgoing flake before their paths diverge", () => {
+  const s = gastricVista(),
+    frames = timeline("meal", 75, false, null, "mixed");
+  const d = studyFor("stomach", "antrum~antrum!cutaway~~below", "meal", true)!;
+  const piece = s.group.getObjectByName("returning") as T.InstancedMesh;
+  const flake = s.group.getObjectByName("flake") as T.Mesh;
+  const grains: T.InstancedMesh[] = [];
+  s.group.traverse((o) => {
+    if (o.name === "returning" && o !== piece && o instanceof T.InstancedMesh) grains.push(o);
+  });
+  const point = new T.Vector3(),
+    matrix = new T.Matrix4(),
+    previous = new T.Vector3();
+  function at(minute: number, t: number) {
+    s.update(frames[minute], 0, 0, "", 0.72, squeezeSeconds * t, false, d);
+    piece.getMatrixAt(0, matrix);
+    return point.setFromMatrixPosition(matrix).distanceTo(flake.position);
+  }
+  try {
+    assert.equal(grains.length, 1);
+    for (const m of [10, 48, 120]) {
+      const joined = at(m, 0.07);
+      assert.ok(flake.visible && grains[0].visible);
+      assert.ok(joined < matrix.getMaxScaleOnAxis() + 0.55);
+      assert.ok(at(m, 0.22) > joined + 1.3);
+      assert.ok(at(m, 0.39) > 6.8);
+      for (let i = 0; i <= 68; i++) {
+        at(m, i / 100);
+        if (i) assert.ok(previous.distanceTo(flake.position) < 1.25);
+        previous.copy(flake.position);
+      }
+      assert.ok(!grains[0].visible);
+      assert.ok(Math.abs(flake.position.z) < 1e-5);
+    }
+    at(48, 0.17);
+    assert.ok(grains[0].visible);
+    at(0, 0.17);
+    assert.ok(!grains[0].visible && !flake.visible);
+    at(240, 0.17);
+    assert.ok(!grains[0].visible);
+  } finally {
+    s.dispose();
+  }
+});

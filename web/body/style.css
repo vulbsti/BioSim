@@ -6762,6 +6762,12 @@
   min-width: 0;
   row-gap: 0;
 }
+.gastricCycle[data-tearing="true"] .waveRoute {
+  grid-template-columns: 1fr 0.95fr 1.15fr 1fr;
+}
+.gastricCycle[data-tearing="true"] .waveRoute input {
+  background-image: linear-gradient(90deg, #c57c42 14%, #e1b267 14% 59%, #60a6b2 59% 77%, #9a675c 77%);
+}
 .waveRoute button[aria-pressed="true"] {
   color: #95ebd7;
   font-weight: 700;

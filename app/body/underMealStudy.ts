@@ -5,7 +5,7 @@ const sites: Site[] = [
     id: "returning",
     name: "Coarse piece",
     color: "#f7b056",
-    note: "Look for the orange piece of food. It travels towards the outlet, then the squeezing wall sends it back towards you for another pass.",
+    note: "Watch the brown crust turn and expose its soft centre. The squeeze sends the larger piece back for another pass.",
   },
   {
     id: "flake",
@@ -56,8 +56,8 @@ export function underMealStudy(cut: Study, parent: string, target: string): Stud
     opening: "Move below the meal surface",
     note:
       site?.note ??
-      "Play one wave and watch the orange piece turn back. Slide towards Above to see the same folds from the surface.",
+      "Play one wave and watch the brown piece roll back. Move towards Above to see the same folds from the surface.",
     scope:
-      "Illustrative flow in a straightened stomach. The meal is drawn partly clear. The readings cover the whole stomach.",
+      "Illustrated mixing in a straightened stomach. The food pieces represent many fragments. The readings cover the whole stomach.",
   };
 }

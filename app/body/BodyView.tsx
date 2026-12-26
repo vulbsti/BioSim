@@ -14530,6 +14530,7 @@ export function BodyView(props: Props) {
       )}
       {state === "ready" && gastricPanel && !bendTip && !onPortion(zone) && (
         <GastricCycle
+          tearing={underFlake && gastricState(props.frame).fill >= 0.52}
           sorting={
             (cutPiece && atMealOutlet) || (zone === "pylorus" && props.id === "meal" && canFollowPortion)
           }
