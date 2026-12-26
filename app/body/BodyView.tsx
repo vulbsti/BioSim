@@ -169,6 +169,7 @@ import { choice, pointAtBody, type PointChoice } from "./pointing";
 import type { VesselGraph } from "../physical/vessel-flow";
 import { Narrow, BreathStrip, BoreTravel, AirwaySection } from "./Airway";
 import { regionAt } from "../simulation/smallAirway";
+import { viewForValve } from "../pulse/section";
 import { lungSection, lungPlane, lungView, lobeBeforeCut } from "./lungSection";
 import { BreathControls, breathingView, updateBreath, LungsInPlace } from "./Breath";
 import { RegionalSurface, areaOf, regionFrames, type Area } from "./RegionalSurface";
@@ -2369,6 +2370,15 @@ export function BodyView(props: Props) {
   }, [selection, inside, inspectingMuscle]);
   // Keep cuts, context and chosen viewpoints through cross-organ jumps.
   // Starting an experiment again clears both the fittings and the controls.
+  // Only carry the section over on direct entry from this route.
+  // Further cuts then belong to the visitor.
+  const lastSignalValve = useRef(props.watch?.replay?.chest);
+  useEffect(() => {
+    const previous = lastSignalValve.current;
+    lastSignalValve.current = props.watch?.replay?.chest;
+    if (previous && depth?.kind === "chambers" && depth.target === signalPart(previous, "heart"))
+      setOpenings((old) => ({ ...old, chambers: 100 - viewForValve(previous) }));
+  }, [props.watch?.replay?.chest, depth?.kind, depth?.target]);
   const formerExperiment = useRef(props.experiment);
   useEffect(() => {
     if (formerExperiment.current === props.experiment) return;
@@ -7807,10 +7817,20 @@ export function BodyView(props: Props) {
               address(kind, "", target),
               "meal",
             )!;
-            q.update(f, 0, breath, target, kind === "chambers" ? 0.93 : 1, beatPhase.current, false, {
-              ...view,
-              pulse: beatCycle.current ?? undefined,
-            });
+            q.update(
+              f,
+              0,
+              breath,
+              kind === "chambers" ? "" : target,
+              kind === "chambers" ? 1 - viewForValve(routeClock.chest) / 100 : 1,
+              beatPhase.current,
+              false,
+              {
+                insulinBlood: kind === "chambers",
+                ...view,
+                pulse: beatCycle.current ?? undefined,
+              },
+            );
             q.group.visible = false;
             if (kind === "chambers" && beatCycle.current) {
               const value = board.querySelector("[data-ventricle]");

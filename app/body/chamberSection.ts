@@ -6,7 +6,8 @@ import type { BodyMeshes } from "./anatomy";
 import type { Study, Site } from "./depth";
 import type { InteriorScene } from "./tissue";
 import { atPhase, CHAMBERS, VALVES, type Chamber, type HeartCycle, type Valve } from "../simulation/heart";
-import { chamberParts, viewForValve } from "../pulse/section";
+import { chamberParts, viewForValve, partId } from "../pulse/section";
+import { valveFor } from "../pulse/chambers";
 import { leafletGroup, valveParts } from "../pulse/valveParts";
 import { sectionFromBody } from "../pulse/anatomy";
 import { across, midpoint } from "../pulse/valveTiming";
@@ -215,6 +216,11 @@ export function cardiacSection(body?: BodyMeshes): InteriorScene {
       deep.visible = inside = !!info.inRoom;
       if (info.surfaceWall && !inside) group.position.copy(heartOrigin);
       else group.position.set(0, 0, 0);
+      const side = chamberIn(info.insulinBlood ? info.target : target);
+      const signal = info.insulinBlood && !info.inRoom;
+      const sample = Math.floor(phase * info.pulse.samples) % info.pulse.samples;
+      const valve = signal ? valveFor(side).find((k) => info.pulse!.open[k][sample]) : undefined;
+      model.bloodMotion.tracerKeys.value.set(valve ? partId(valve) : 0, signal ? partId(side) : 0);
       const focus =
         target === info.inRoom && !info.ventricularTip
           ? null
@@ -241,7 +247,7 @@ export function cardiacSection(body?: BodyMeshes): InteriorScene {
         0,
         false,
         true,
-        info.inRoom ?? chamberIn(target),
+        info.inRoom ?? side,
         info.inRoom ? 100 : 100 * (1 - opening),
         false,
         focus,

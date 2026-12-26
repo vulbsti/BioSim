@@ -1149,6 +1149,22 @@ export default function Body() {
     !depth.target
   );
   if (branch.unit && depth) depth.branch = branch.unit;
+  if (
+    watch &&
+    id === "meal" &&
+    depth?.kind === "chambers" &&
+    (depth.target === "rv" || depth.target === "lv")
+  ) {
+    depth.insulinBlood = true;
+    const left = depth.target === "lv";
+    depth.note = left
+      ? "Blood arriving from the lungs enters through the mitral valve. The aortic valve opens as this chamber ejects blood toward the body."
+      : "Blood returning from the body enters through the tricuspid valve. The pulmonary valve opens as this chamber ejects blood toward the lungs.";
+    depth.scope = left ? "Arteries · insulin route" : "Venous return · insulin route";
+    depth.metrics = [left ? "insulin" : "venousInsulin", "lungInsulin", "output"];
+    depth.reading = () =>
+      "Teal in the cut marks the path of blood carrying insulin. The insulin readings compare whole blood pools with rest. They do not measure a single chamber.";
+  }
   if (hearing && depth) depth.ear = sound.f;
   if (focusing && depth) depth.optics = lens.f;
   else if (sight && depth) setLight(depth, light.f);

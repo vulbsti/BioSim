@@ -317,6 +317,8 @@ function prepareHeart(surface: T.BufferGeometry | null) {
     section: { value: 0 },
     sideGlow: { value: 1 },
     roomKey: { value: 0 },
+    // Only the insulin journey tags a valve and the receiving or ejecting chamber.
+    tracerKeys: { value: new T.Vector2() },
     oxygenShade: { value: new T.Vector2() },
     selectedCenter: { value: new T.Vector3() },
   };
