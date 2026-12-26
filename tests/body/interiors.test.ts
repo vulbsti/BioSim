@@ -3777,6 +3777,73 @@ test("Two air spaces meet the same vessel. The section exposes a cell and repeat
     d.dispose();
   }
 });
+import { spaces as exchangeSpaces } from "../../app/body/oxygenCarrier";
+test("Each air space is a separate pick, with the same gas crossings before and after selection", () => {
+  const scene = exchangeScene(),
+    frame = timeline("run", 60)[48];
+  const parent = scene.group.children.find((c) => c instanceof T.Group)!;
+  const pose = (target = "", phase = 0.22, cut = 1, f = frame) => {
+    const b = sacBreath(f, phase);
+    scene.update(f, 0, b.full, target, cut, 0, false, undefined, b);
+    scene.group.updateMatrixWorld();
+  };
+  const drops = (gas: string) => {
+    const matrices = scene.group.getObjectsByProperty("name", gas) as T.InstancedMesh[];
+    const values: string[] = [];
+    for (const mesh of matrices) {
+      const m = new T.Matrix4();
+      const size = gas === "oxygen" ? 2 : 3;
+      for (let j = 0; j < mesh.count; j += size) {
+        // Selection enlarges each symbol. Compare molecular centres.
+        const pos = new T.Vector3();
+        for (let n = 0; n < size; n++) {
+          mesh.getMatrixAt(j + n, m);
+          pos.add(new T.Vector3().setFromMatrixPosition(m));
+        }
+        values.push(
+          pos
+            .divideScalar(size)
+            .toArray()
+            .map((v) => v.toFixed(4))
+            .join(","),
+        );
+      }
+    }
+    return values.sort();
+  };
+  try {
+    pose();
+    const oxygen = drops("oxygen"),
+      carbon = drops("carbon");
+    assert.ok(carbon.length >= 10);
+    const groups = parent.children.filter((c) => c.userData.space) as T.Mesh<T.BufferGeometry, T.Material>[];
+    assert.equal(exchangeSpaces.length, 10);
+    for (const [i, { x, y }] of exchangeSpaces.entries()) {
+      const target = "space-" + (i + 1);
+      const sample = studyFor("lungs", address("air-sac", "activity", target), "run")!;
+      assert.equal(sample.target, target);
+      assert.equal(sample.targetGroup, "tissue");
+      pose(target);
+      for (const m of groups) assert.equal(m.material.opacity === 1, m.userData.space === target);
+      const hit = scene.pick(
+        new T.Raycaster(parent.localToWorld(new T.Vector3(x, y, 8)), new T.Vector3(0, 0, -1)),
+      );
+      assert.equal(hit, target);
+      assert.deepEqual(drops("oxygen"), oxygen);
+      assert.deepEqual(drops("carbon"), carbon);
+    }
+    pose("space-7", 0.48);
+    assert.notDeepEqual(drops("carbon"), carbon);
+    pose("space-7", 0.22, 0.4);
+    pose("space-7");
+    assert.deepEqual(drops("oxygen"), oxygen);
+    pose("space-7", 0.22, 1, { ...frame, clearance: 0 });
+    assert.equal(drops("carbon").length, 0);
+    assert.equal(studyFor("lungs", "air-sac~activity~space-11", "run")!.target, "");
+  } finally {
+    scene.dispose();
+  }
+});
 import { alveolarScene } from "../../app/body/alveoli";
 import { openings as pocketOpenings, ductLength } from "../../app/body/airPockets";
 import { chamber as alveolarUnit } from "../../app/simulation/smallAirway";

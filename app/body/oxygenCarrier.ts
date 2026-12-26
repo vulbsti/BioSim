@@ -2,6 +2,24 @@ import type { Frame } from "./model";
 import { bloodLoad, oxygenPerPair } from "./micro";
 // Each of these cells stands for a moving blood sample in one enlarged
 // capillary. Its displayed transit replays once per breath.
+// Numbering is local to the cutaway. Only the pockets touching the
+// sectioned capillary have a passage visible at this magnification.
+export const spaces = [
+  { name: "Above the middle", x: -0.23, y: 1, side: 1, spread: 1.08, depth: 1.52 },
+  { name: "Above the outlet", x: 3.19, y: 0.77, side: 1, spread: 0.42, depth: 1.04 },
+  { name: "Above the inlet", x: -3.59, y: 0.76, side: 1, spread: 0.26, depth: 1.07 },
+  { name: "Upper rim 1", x: -2.06, y: 2.57, side: 1 },
+  { name: "Upper rim 2", x: 0.44, y: 3.12, side: 1 },
+  { name: "Upper rim 3", x: 2.25, y: 2.62, side: 1 },
+  { name: "Below the middle", x: 0.2, y: -2, side: -1, spread: 1.17, depth: 1.38 },
+  { name: "Below the inlet", x: -3.25, y: -1.96, side: -1, spread: 0.4, depth: 0.87 },
+  { name: "Below the outlet", x: 3.56, y: -2.02, side: -1, spread: 0.36, depth: 0.94 },
+  { name: "Lower rim", x: -2.47, y: -3.23, side: -1 },
+];
+export function spaceId(target: string) {
+  const id = /^space-([1-9]|10)$/.exec(target);
+  return id ? Number(id[1]) : 0;
+}
 export const cellCount = 11;
 export function cellId(target: string) {
   const id = /^red-([1-9]|10|11)$/.exec(target);

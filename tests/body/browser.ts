@@ -11877,6 +11877,49 @@ try {
     }
     await p.setViewportSize(prior);
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=lungs&view=air-sac~activity&still=1&phase=.22&full=1");
+    await ready();
+    const cv = p.locator('.bodyScene canvas[data-tissue="air-sac"]');
+    await p.locator('.bodyScene[data-state=ready] canvas[data-tissue="air-sac"]').waitFor();
+    await p.waitForTimeout(400);
+    const shown = (name: string) => p.getByLabel("About " + name, { exact: true }).waitFor();
+    const box = (await cv.boundingBox())!,
+      pose = () => cv.getAttribute("data-camera"),
+      start = await pose();
+    const scale = Math.min(box.width / 11.5, box.height / 8.7);
+    const choose = async (x: number, y: number, id: number) => {
+      await p.mouse.click(box.x + box.width / 2 + x * scale, box.y + box.height / 2 + (0.47 - y) * scale);
+      await p.locator("canvas[data-target=space-" + id + "]").waitFor();
+      await shown("Air space " + id);
+      assert.equal(await pose(), start);
+      assert.equal(await p.getByLabel("Inspect air space").inputValue(), "space-" + id);
+    };
+    await choose(0.6, 1.1, 1);
+    await choose(3.55, 0.85, 2);
+    await click("At wall");
+    await p.locator("canvas[data-extent=gas-wall]").waitFor();
+    await p.waitForTimeout(400);
+    const at = await pose();
+    assert.ok(Number(at!.split(",")[3]) > 2.5);
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await p.locator("canvas[data-extent=gas-wall][data-target=space-2]").waitFor();
+    assert.equal(await pose(), at);
+    await click("Air spaces");
+    await p.locator('canvas[data-extent="surface"]').waitFor();
+    await p.waitForTimeout(400);
+    await choose(0.45, -2.16, 7);
+    await p.getByLabel("Inspect air space").selectOption("space-5");
+    await shown("Air space 5");
+    assert.equal(await pose(), start);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    assert.equal(await p.getByLabel("Air sac breath phase").inputValue(), "22");
+    await p.getByLabel("Inspect air space").selectOption("");
+    await shown("Inside an air sac");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
