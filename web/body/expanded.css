@@ -98,6 +98,7 @@
               .dustStudy,
               .bronchialMap,
               .liveTissue[data-loupe="gland"],
+              .liveTissue[data-loupe="gastric-fluid"],
               .lobularMarker,
               .supplyMarks
             )
@@ -599,6 +600,14 @@
       padding: 9px 12px;
       & > strong {
         display: none;
+      }
+    }
+    @media (max-height: 739px) {
+      &:has(> .sampleGlass:is([data-loupe="gland"], [data-loupe="gastric-fluid"])) > .spot .spotInfo section {
+        left: auto;
+        right: 0;
+        transform: none;
+        width: min(338px, calc(63vw - 14px));
       }
     }
     & > .spot .spotInfo p {

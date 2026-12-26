@@ -17,6 +17,25 @@ export function nearAt(t: number) {
     z = 14 + 0.73 * cos(6 * t);
   return v3(x, gelLevel(x, z, t) + 6.9 + 0.44 * sin(7 * t), z);
 }
+// The source is on the pool where swallowed material moves along
+// the lining. The current is an enlarged illustration, not a sample
+// of gland output. Keep the passing example in view along its arc.
+export function currentWindow(stomach: T.Group, patch: "juice" | "lining", t: number) {
+  const edge: T.Vector3 = stomach.userData.wetEdge[patch];
+  const point = edge.clone().applyMatrix4(stomach.matrixWorld).toArray();
+  const center = patch === "juice" ? passingAt(t) : v3(-5, 2, 9);
+  if (patch === "juice") center.y -= 3;
+  return {
+    key: "gastric-fluid",
+    kind: "gastric-fluid",
+    point,
+    offset: center.toArray(),
+    scale: patch === "juice" ? 29 : 51,
+    direction: [0, 0.12, 1],
+    posed: true,
+  } as const;
+}
+
 function shell(rod: boolean) {
   const form = sheet(57, 42);
   for (let i = 0, k = 0; i <= form.rows; i++) {

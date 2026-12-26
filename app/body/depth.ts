@@ -1107,7 +1107,7 @@ export function studyFor(
               ? {
                   ...s,
                   name: "Juice",
-                  note: "Pale streaks trace clear juice leaving the wall. At the pits you can see it enter the meal. Choose One gland to inspect the cells that release acid and enzymes.",
+                  note: "Pale streaks show where juice runs down the folds. The enlarged example follows a swallowed microbe carried by the liquid.",
                 }
               : s,
       );
@@ -1400,15 +1400,15 @@ function gastricStudy(id: Case, parent: string, target: string, mixed: boolean, 
     {
       id: "lining",
       name: "Folds",
-      note: "Folds called rugae let the lining unfold as the stomach fills. Examine how bicarbonate meets acid in the mucus covering the folds.",
+      note: "Folds called rugae let the lining unfold as the stomach fills. In the enlarged example, amber acid meets turquoise bicarbonate in the mucus.",
     },
     {
       id: "juice",
       name: "Gastric juice",
       color: "#ffdf9a",
       note: inside
-        ? "The pale streams show juice emerging at openings in the folds. One gland shows the cells that supply acid and enzymes. The colour helps you track the liquid."
-        : "Watch the pale streams spread over the contents. Follow the current in the juice or open one gland to see where acid and enzymes come from.",
+        ? "Pale streams trace juice leaving the folds. Choose a pit to find its gland or open the enlarged example of a microbe drifting in the liquid."
+        : "Pale streams carry juice from the glands. Pick a pit to see where it starts. The round window follows an example of a swallowed microbe in the liquid.",
     },
     {
       id: "gate",

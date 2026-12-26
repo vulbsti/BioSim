@@ -276,6 +276,9 @@ export function stomachScene(): InteriorScene {
 
   const liquid = sheet(54, 88);
   const meniscus = sheet(54, 88);
+  // The sample at the wet wall and the one in the contents follow
+  // the same curved liquid surface as the visible meal or drink.
+  const wetEdge = (group.userData.wetEdge = { lining: v3(), juice: v3() });
   const { coat: syrup, topCoat, move, wake, spots } = mixingPool(false);
   const lightWater = tissue(0x7bcfde, "fluid", 0.13, 0.163, 0.056);
   lightWater.transparent = true;
@@ -669,6 +672,8 @@ export function stomachScene(): InteriorScene {
     }
     liquid.finish();
     meniscus.finish();
+    surfaceFood.sample(0.68, 0.94, wetEdge.lining);
+    surfaceFood.sample(0.61, 0.48, wetEdge.juice);
     const bubbles = min(96, Math.round(fill * (water ? 36 : 104)));
     const flecks = water ? ripples : foam;
     let pieces = 0,

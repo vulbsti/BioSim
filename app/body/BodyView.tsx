@@ -102,7 +102,8 @@ import {
 import { batches, biteId } from "./receiving";
 import { biteWindow } from "./bolus";
 import { bodyBend } from "./bend";
-import { stomachSample } from "./juiceStudy";
+import { currentSpan, stomachSample, wetSample } from "./juiceStudy";
+import { currentWindow } from "./juiceLife";
 import { gastricState, squeezeSeconds } from "./gastric";
 import { sampleLens, isolatedCoil } from "./foodProtein";
 import { pitOnFold, cutShare, portionNumber, splitAt, samples as proteinSamples } from "./glandStudy";
@@ -1623,13 +1624,32 @@ export function BodyView(props: Props) {
       ),
     );
   }
-  const liquidSample =
-    depth?.kind === "cutaway" && !inStomach
+  // A local current runs alongside the organ wave without advancing
+  // the experiment. Enter at the instant shown in the glass and keep
+  // the last replay position when stepping back out.
+  const patchTimes = useRef({ juice: 0.39, lining: 0.62 });
+  const currentFrom = useRef<{ view: string; site: "juice" | "lining" } | undefined>(undefined);
+  const patch = wetSample(depth);
+  const showPatch = patch && gastricState(props.frame).amountVisible;
+  const liquidSample = patch
+    ? stomachSample(patch, false)
+    : depth?.kind === "cutaway" && !inStomach
       ? stomachSample(
           depth.targetGroup === "juice" ? "juice" : depth.target,
           props.id === "meal" && gastricState(props.frame).amountVisible,
         )
       : undefined;
+  function openCurrent() {
+    if (!liquidSample) return;
+    props.freeze();
+    withCurrent(liquidSample.focus === "flake" ? "with-flake" : "");
+    setOpenings((prev) => ({ ...prev, "gastric-fluid": liquidSample.opening }));
+    currentFrom.current = patch ? { view: props.view, site: patch } : undefined;
+    study(
+      address("gastric-fluid", props.view, liquidSample.focus),
+      patch ? patchTimes.current[patch] : undefined,
+    );
+  }
   const towardIntestine = depth?.target === "gate" || depth?.target === "duodenum";
   const cutPiece = depth?.kind === "cutaway" && depth.targetGroup === "gate";
   const atMealOutlet =
@@ -5112,6 +5132,15 @@ export function BodyView(props: Props) {
       resizeNeeded = true;
     });
     observer.observe(canvas);
+    // Opening the explanation can move the free space for a sample
+    // without resizing the immersed canvas.
+    board.addEventListener(
+      "toggle",
+      () => {
+        dirty = true;
+      },
+      { capture: true, signal: ctl.signal },
+    );
     function measure() {
       resizeNeeded = false;
       const w = Math.max(1, canvas.clientWidth),
@@ -6049,7 +6078,7 @@ export function BodyView(props: Props) {
       oldFlat = false,
       oldHeld = false,
       oldDrawnView = "",
-      oldWallPit = 0,
+      oldWallDetail = "",
       oldBlocked = false,
       oldPreview: Region | null = null,
       oldPortion: Portion | undefined,
@@ -6141,7 +6170,11 @@ export function BodyView(props: Props) {
           : live.current.stomachSurface || isReceiving(zone)
             ? "cutaway"
             : depth?.kind;
-      const openingAt = board.classList.contains("sceneOnly") ? 0 : wallPit(depth);
+      const showWall = !board.classList.contains("sceneOnly");
+      const openingAt = showWall ? wallPit(depth) : 0;
+      const sampleSite = showWall && wetSample(depth);
+      const wetSite = sampleSite && gastricState(f).amountVisible ? sampleSite : "";
+      const wallDetail = openingAt ? "gland" : wetSite ? "gastric-fluid" : "";
       const showVentricle = mode === "aorta" && !!rootLook(zone);
       const uptakeWindowActive = zone === "insulin" && !showPair && !!live.current.watch?.effect;
       const deliveryNow =
@@ -6670,8 +6703,8 @@ export function BodyView(props: Props) {
           depth.lumen ||
           !biteId(depth.target) ||
           !!board.querySelector("[data-loupe=bite][data-read]")) &&
-        openingAt === oldWallPit &&
-        (!openingAt || !!board.querySelector("[data-loupe=gland][data-read]")) &&
+        wallDetail === oldWallDetail &&
+        (!wallDetail || !!board.querySelector("[data-loupe=" + wallDetail + "][data-read]")) &&
         (!samples || !!board.querySelector("[data-loupe=" + samples[1].key + "][data-rect]")) &&
         (zone !== "calf-view" || !!board.querySelector("[data-loupe=sinus][data-rect]")) &&
         (zone !== "delivery" || !!board.querySelector("[data-loupe=feed][data-rect]")) &&
@@ -6752,7 +6785,7 @@ export function BodyView(props: Props) {
         return;
       if (target !== oldTarget && live.current.preview === "skin") dirty = true;
       oldDrawnView = live.current.view;
-      oldWallPit = openingAt;
+      oldWallDetail = wallDetail;
       oldTarget = target;
       oldHand = depth?.foot ?? depth?.hand ?? "";
       oldSample = depth?.sample ?? "";
@@ -8255,23 +8288,36 @@ export function BodyView(props: Props) {
           return oneCoil!;
         });
       }
-      if (openingAt && mode && depth) {
-        const tag = board.querySelector<HTMLElement>("[data-loupe=gland]");
+      if (
+        mode === "gastric-fluid" &&
+        replay &&
+        currentFrom.current &&
+        currentFrom.current.view === depth?.parent
+      ) {
+        patchTimes.current[currentFrom.current.site] = replay.current;
+      }
+      if (wallDetail && mode && depth) {
+        const tag = board.querySelector<HTMLElement>("[data-loupe=" + wallDetail + "]");
         if (tag) {
-          const lens = glandWindow(details.get(mode)!.group, openingAt);
+          if (wetSite && moving)
+            patchTimes.current[wetSite] = wrap(patchTimes.current[wetSite] + dt / currentSpan);
+          const t = wetSite ? patchTimes.current[wetSite] : 0;
+          const stomach = details.get(mode)!.group;
+          const lens = wetSite ? currentWindow(stomach, wetSite, t) : glandWindow(stomach, openingAt);
           tag.dataset.read = depth.target;
           tag.hidden = !lens;
           if (lens) {
-            let gland = details.get("gland");
-            if (!gland) {
-              gland = specimens.gland(meshes);
-              gland.group.visible = false;
-              details.set("gland", gland);
-              scene.add(gland.group);
+            let sample = details.get(wallDetail);
+            if (!sample) {
+              sample = specimens[wallDetail](meshes);
+              sample.group.visible = false;
+              details.set(wallDetail, sample);
+              scene.add(sample.group);
             }
-            gland.update(f, 0, 0, "", 1, lastWave, false, { ...depth, gastricPit: openingAt });
+            if (wetSite) sample.update(f, 0, 0, "", wetSite === "lining" ? 1 : 0, t);
+            else sample.update(f, 0, 0, "", 1, lastWave, false, { ...depth, gastricPit: openingAt });
             loupes ??= mealWindows(renderer, canvas);
-            loupes.draw(camera, board, f, 0, null, [lens], () => gland!);
+            loupes.draw(camera, board, f, 0, null, [lens], () => sample!);
           }
         }
       }
@@ -10476,18 +10522,20 @@ export function BodyView(props: Props) {
               (depth.kind === "barrier" && !depth.parent.startsWith("gastric-fluid"))) && (
               <button
                 className={
-                  depth.kind === "antrum" && depth.target === "juice"
-                    ? "depthBack inJuice primaryVisit"
-                    : "depthBack inJuice"
+                  depth.kind === "antrum" && patch ? "depthBack inJuice primaryVisit" : "depthBack inJuice"
                 }
-                onClick={() => {
-                  passed?.pause();
-                  props.freeze();
-                  withCurrent("");
-                  study(address("gastric-fluid", props.view));
-                }}
+                onClick={
+                  patch
+                    ? openCurrent
+                    : () => {
+                        passed?.pause();
+                        props.freeze();
+                        withCurrent("");
+                        study(address("gastric-fluid", props.view));
+                      }
+                }
               >
-                In the juice
+                {patch === "lining" ? "Acid in mucus" : "In the juice"}
               </button>
             )}
             {depth.kind === "sinusoid-wall" && (
@@ -12620,16 +12668,8 @@ export function BodyView(props: Props) {
                     Watch sorting
                   </button>
                 )}
-                {liquidSample ? (
-                  <button
-                    className="depthBack primaryVisit"
-                    onClick={() => {
-                      props.freeze();
-                      withCurrent(liquidSample.focus === "flake" ? "with-flake" : "");
-                      setOpenings((prev) => ({ ...prev, "gastric-fluid": liquidSample.opening }));
-                      study(address("gastric-fluid", props.view, liquidSample.focus));
-                    }}
-                  >
+                {liquidSample && depth.kind === "cutaway" ? (
+                  <button className="depthBack primaryVisit" onClick={openCurrent}>
                     {liquidSample.name}
                     <ChevronRight size={13} aria-hidden />
                   </button>
@@ -16137,7 +16177,7 @@ export function BodyView(props: Props) {
         withinBend(zone) &&
         wallSeat(zone) === undefined &&
         state === "ready" && (
-          <div className="liveTissue" data-loupe="villus">
+          <div className="liveTissue sampleGlass" data-loupe="villus">
             <i aria-hidden="true" />
             <button
               className="glass"
@@ -16151,7 +16191,7 @@ export function BodyView(props: Props) {
           </div>
         )}
       {depth?.kind === "cutaway" && !depth.lumen && biteId(depth.target) > 0 && state === "ready" && (
-        <div className="liveTissue" data-loupe="bite">
+        <div className="liveTissue sampleGlass" data-loupe="bite">
           <i aria-hidden="true" />
           <button
             className="glass"
@@ -16217,8 +16257,22 @@ export function BodyView(props: Props) {
           <span className="sectionHint">{sectionHint(bodySection)}</span>
         </div>
       )}
+      {showPatch && state === "ready" && (
+        <div className="liveTissue sampleGlass" data-loupe="gastric-fluid">
+          <i aria-hidden="true" />
+          <button
+            className="glass"
+            aria-label={patch === "juice" ? "Open the magnified current" : "Open the mucus cross section"}
+            onClick={openCurrent}
+          >
+            <span className="insideGlass">
+              <span>{patch === "juice" ? "Microbe" : "Mucus"} ↗</span>
+            </span>
+          </button>
+        </div>
+      )}
       {wallPit(depth) > 0 && state === "ready" && (
-        <div className="liveTissue" data-loupe="gland">
+        <div className="liveTissue sampleGlass" data-loupe="gland">
           <i aria-hidden="true" />
           <button
             className="glass"
