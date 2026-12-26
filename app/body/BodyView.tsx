@@ -1702,6 +1702,12 @@ export function BodyView(props: Props) {
       !!mark?.zone?.startsWith("gut-tip-"),
   );
   const atContact = (depth?.kind === "tunnel" || bendTip) && !!depth?.transfer;
+  const onwardRoute = depth?.transfer && (props.id === "meal" || props.id === "drink") && (
+    <button className="onwardRoute" type="button" onClick={props.follow}>
+      {props.id === "drink" ? "To gut veins" : depth.transfer === "fat" ? "To lymph" : "To portal vein"}
+      <ChevronRight size={13} aria-hidden />
+    </button>
+  );
   const [carry, followContact] = useState(!!mark?.zone?.startsWith("gut-contact-track"));
   const onTip = depth?.kind === "tunnel" && depth.targetGroup === "villi" && tipLens;
   const tipNutrients = onTip || bendTip || wallVillus ? tipCrossings(props.frame, depth) : nutrients;
@@ -14539,7 +14545,7 @@ export function BodyView(props: Props) {
                 <button aria-pressed={carry} onClick={() => followContact(!carry)}>
                   {carry ? (bendTip ? "Whole villus" : "See whole fold") : "Travel with it"}
                 </button>
-                <span className="depthHint">{depth.transfer === "fat" ? "Into lymph" : "Into blood"}</span>
+                <span className="crossingExit">{onwardRoute}</span>
               </>
             ) : wallVillus ? (
               <>
@@ -14970,6 +14976,7 @@ export function BodyView(props: Props) {
                   ),
                 )
             )}
+            {depth.kind === "villus" && maximized && onwardRoute}
             {atPits && (
               <select
                 className="airPocketPicker"

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Vessels beneath a wet villus](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~leaf-27321&pose=0,0,1,0,0,0&angle=beside-leaf-27321&cut=91&phase=1&full=1&still=1) · [PR 561](https://github.com/vulbsti/BioSim/pull/561). Move **Surface → Vessels** at the wall, choose **Blood** or **Lymph** and use **Follow uptake**. Open the enlarged section for individual cells. The wall and the enlarged section share the same internal network.
+**Current work.** [Follow a crossing into the body](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~leaf-27321&pose=0,0,1,0,0,0&angle=beside-leaf-27321&cut=91&phase=1&full=1&still=1) · [PR 562](https://github.com/vulbsti/BioSim/pull/562). Choose **Blood → Follow uptake → To portal vein → Open liver branches** in the expanded view. **Back to route → Back to uptake** returns to the same villus and the same crossing phase. Lymph, amino acids and water have matching routes.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review the meal from outside. Check how the swallow, contraction, first transfer and later arrival at the liver read without opening a detail. Improve the weakest visible handoff without adding a separate clock to the body.
+**Next visible work.** Follow the meal beyond the liver from that same outside view. Several destinations are hidden behind the balance controls. The visitor should see where the substance moves, compare the same meal at two instants, enter a receiving tissue and return.
 
-**Verification so far.** The browser suite pinned to PR 544 ran in sections. The stomach layout check passed on the fix in PR 552. The other sections passed with updated gallery and frame checks from PRs 546 and 554, including readings without WebGL, Pulse and the oxygen journey at 1366 and 390 pixels. Body passed 453 checks and Pulse passed 15 at PR 554. At PR 462, anatomy passed 40 and physiology 18. At PR 537 the preview generator produced 210 images, including 163 Explore examples. See the implementation history for later targeted tests. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The browser suite pinned to PR 544 ran in sections. The stomach layout check passed on the fix in PR 552. The other sections passed with updated gallery and frame checks from PRs 546 and 554, including readings without WebGL, Pulse and the oxygen journey at 1366 and 390 pixels. Body passed 454 checks and Pulse passed 15 at PR 561. At PR 462, anatomy passed 40 and physiology 18. At PR 537 the preview generator produced 210 images, including 163 Explore examples. See the implementation history for later targeted tests. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Continue from the wall without leaving the expanded view · [PR 562](https://github.com/vulbsti/BioSim/pull/562)
+
+Once a visitor reached the far side of the villus, the next place was only available on a side panel. Put the destination beside the crossing, for both a local sample and the separate villus. From the same tip the glucose and amino acid routes reach the portal vein. Fat reaches the duct. The water example returns to gut veins. Verified opening both downstream structures and returning through the map on 1366 × 768 and 360 × 800 screens. The route retains the body minute and restores the paused crossing independently. It illustrates possible paths without tracking an individual molecule.
 
 ### 27 December · Reveal blood and lymph in the living fold · [PR 561](https://github.com/vulbsti/BioSim/pull/561)
 

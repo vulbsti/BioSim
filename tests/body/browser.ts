@@ -23642,4 +23642,61 @@ async function inspectTransfersAndMovement(
     await p.locator("canvas[data-extent=gut-contact-bend]").waitFor();
     assert.match(p.url(), /water-1000000/);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~leaf-27321&pose=0,0,1,0,0,0&angle=beside-leaf-27321&cut=91&phase=1&full=1&still=1",
+    );
+    await ready();
+    await click("Blood");
+    await click("Follow uptake");
+    const phase = p.getByLabel("Scrub contact"),
+      which = p.getByLabel("Follow at the lining");
+    const start = p.locator("canvas[data-extent=gut-contact-bend][data-target=leaf-27321]");
+    for (const [nutrient, trace] of [
+      ["glucose", "taggedPortal"],
+      ["amino", "proteinPortal"],
+      ["fat", "lymphFat"],
+    ]) {
+      await which.selectOption(nutrient);
+      await phase.fill("96");
+      await start.waitFor();
+      await click(nutrient === "fat" ? "To lymph" : "To portal vein");
+      await p.getByRole("button", { name: "Back to uptake", exact: true }).waitFor();
+      assert.equal(new URL(p.url()).searchParams.get("trace"), trace);
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+      if (nutrient !== "amino") {
+        await click(nutrient === "fat" ? "Follow the duct" : "Open liver branches");
+        await p
+          .locator(nutrient === "fat" ? "canvas[data-tissue=lymph]" : "canvas[data-tissue=liver-cut]")
+          .waitFor();
+        await click("Back to route");
+      }
+      await click("Back to uptake");
+      await start.waitFor();
+      assert.equal(await which.inputValue(), nutrient);
+      assert.equal(await phase.inputValue(), "96");
+    }
+    await p.goto(
+      url +
+        "?case=drink&dose=600&t=24&organ=gut&view=bend~cutaway~leaf-27469&angle=beside-leaf-27469&phase=1&still=1&pose=0,0,1,0,0,0&cut=100&full=1",
+    );
+    await ready();
+    await click("Blood");
+    await click("Follow uptake");
+    await phase.fill("74");
+    await click("To gut veins");
+    await p.locator('canvas[data-absorption="selected"]').waitFor();
+    await click("Back to uptake");
+    await phase.waitFor();
+    assert.equal(await phase.inputValue(), "74");
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=gut&view=villus~tunnel!!villus-5673~~glucose&phase=.35&angle=with-nutrient&pose=.3665,.1649,.9164,0,0,0&still=1&full=1",
+    );
+    await ready();
+    await click("To portal vein");
+    await click("Back to uptake");
+    assert.equal(await p.getByLabel("Scrub absorption").inputValue(), "35");
+  }
 }
