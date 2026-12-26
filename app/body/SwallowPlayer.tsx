@@ -28,6 +28,7 @@ export function useSwallow(active: boolean, params: URLSearchParams, motion: boo
     if (name === zone) return;
     if (name === "filling") {
       prior.current = { frame, zone };
+      seeInside(zone === "with-bite");
       slow(false);
       setFrame(0);
       play(motion);

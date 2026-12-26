@@ -70,6 +70,18 @@ export function swallowAt(second: number, late = false) {
   };
 }
 
+// A fixed view names the scene. In Follow, the location travels
+// with the mouthful even if the opening is delayed.
+export function swallowLocation(view: string, phase: ReturnType<typeof swallowAt>) {
+  if (view === "filling") return "Stomach";
+  if (view === "entrance") return "Stomach inlet";
+  if (view === "oral") return "Mouth";
+  if (view === "chest") return "Chest";
+  if (view === "follow" || view === "with-bite")
+    return phase.waiting ? "Esophagus" : phase.phase === "Through the inlet" ? "Stomach inlet" : phase.phase;
+  return view === "route" ? "Swallowing" : "Throat";
+}
+
 export function swallowPart(view: string, key: string, place?: number) {
   if (view === "with-bite") {
     if (place === undefined) return ["bolus", "tongue", "tube", "upper", "inlet", "folds"].includes(key);

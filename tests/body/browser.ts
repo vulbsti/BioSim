@@ -13924,6 +13924,60 @@ try {
     assert.equal(await walk.inputValue(), at);
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=48&organ=stomach&view=swallow~body&swallow=148&angle=with-bite&pose=0,0,1,0,0,0&cut=87&still=1&full=1",
+    );
+    await ready();
+    const canvas = p.locator(".bodyScene canvas");
+    const place = p.locator('select[aria-label="Change anatomy"]:visible option:checked');
+    const t = p.getByLabel("Swallow time");
+    const check = async (name: string) => {
+      await place.filter({ hasText: name }).waitFor({ state: "attached" });
+      assert.equal((await place.textContent())!.trim(), name);
+    };
+    await check("Esophagus");
+    await t.fill("249");
+    await check("Stomach");
+    await click("Try late opening");
+    await check("Esophagus");
+    await t.fill("330");
+    await check("Stomach");
+    await p.waitForTimeout(460);
+    const pose = await canvas.getAttribute("data-camera");
+    const tilt = p.getByLabel("Look around the filling stomach");
+    const filling = p.getByLabel("Stomach filling");
+    await click("See filling →");
+    await p.locator("canvas[data-extent=inside-filling]").waitFor();
+    assert.equal(await filling.inputValue(), "0");
+    assert.equal(await tilt.inputValue(), "78");
+    await check("Stomach");
+    await click("Next arrival");
+    assert.equal(await filling.inputValue(), "15");
+    await click("‹ One swallow");
+    await p.locator("canvas[data-extent=with-bite]").waitFor();
+    await p.waitForTimeout(420);
+    assert.equal(await canvas.getAttribute("data-camera"), pose);
+    assert.equal(await t.inputValue(), "330");
+    await click("See filling →");
+    await filling.fill("165");
+    await tilt.fill("58");
+    await p.waitForTimeout(560);
+    const box = (await canvas.boundingBox())!;
+    const x = box.x + 0.428 * box.width,
+      y = box.y + 0.502 * box.height;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.locator("canvas[data-target=bite-7]").waitFor();
+    await click("Full meal");
+    await click("Digestion at 0:00 →");
+    await p.locator("canvas[data-target=bite-7][data-extent=gastric-cavity]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "0");
+    await click("Back to cutaway");
+    await p.locator("canvas[data-tissue=cutaway][data-target=bite-7]").waitFor();
+    await p.getByLabel("Open stomach wall").waitFor();
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

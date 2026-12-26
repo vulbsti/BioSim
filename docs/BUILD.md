@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [Follow the chewed surfaces](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=stomach&view=swallow~body&swallow=148&angle=with-bite&pose=0,0,1,0,0,0&cut=87&still=1&full=1) · [PR 510](https://github.com/vulbsti/BioSim/pull/510). Jump from **Mouth** to **Wave**, then **Entry**. Try late opening and return to the same time.
+**Current work.** [Stay inside from the first bite](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=stomach&view=swallow~body&swallow=330&angle=with-bite&pose=0,0,1,0,0,0&cut=87&still=1&full=1) · [PR 511](https://github.com/vulbsti/BioSim/pull/511). Use **See filling**, then **Full meal** and **Digestion at 0:00**. Select a bite in the pool before moving into digestion. **Back to cutaway** keeps that selection.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Stay inside when continuing from a swallow to the filling stomach. Keep the selected bite, distinguish the local clock from the meal and preserve the exterior route.
+**Next visible work.** Follow gastric juice from a single pit onto the moving meal. Keep the chewed texture visible during filling and breakup. Review the insulin journey with fresh eyes from the whole body.
 
-**Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. A later Body walkthrough stopped at the small-airway travel control at PR 499. Body passed 426 checks at PR 508. Pulse passed 15 checks and its browser walkthrough at PR 488. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. A later Body walkthrough stopped at the small-airway travel control at PR 499. Body passed 426 checks at PR 510. Pulse passed 15 checks and its browser walkthrough at PR 488. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · Stay inside through swallowing, filling and digestion · [PR 511](https://github.com/vulbsti/BioSim/pull/511)
+
+- The anatomy selector follows the bite. At 8.3 seconds it has reached the stomach in the usual replay. Late opening keeps it in the esophagus at the same time.
+- Enter filling from the following camera to stay inside. Return to the same swallow view and time. From inside the full stomach advance into digestion and back to the cutaway with the selected bite. Confirmed by picking Bite 7 on desktop and phone. The ordinary outside route stays available.
 
 ### 26 December · Show chewed surfaces from the tongue to the stomach · [PR 510](https://github.com/vulbsti/BioSim/pull/510)
 
