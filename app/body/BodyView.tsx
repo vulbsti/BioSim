@@ -74,7 +74,7 @@ import { PumpLabels, trackIons } from "./PumpLabels";
 import { HeatProgress, heatRead, SignalSites, signalSites } from "./SweatSignal";
 import { NightSites } from "./EveningTrace";
 import { entryAt } from "./inlet";
-import { prepareCast, castReady } from "./bronchialCast";
+import { prepareCast, castReady, splitStops } from "./bronchialCast";
 import { alternateBranch, branchTo, segmentEntry } from "./bronchialRoutes";
 import { BronchialMap, BronchialRoutes, BranchStops } from "./BronchialMap";
 import { atAirway, airLandmarks } from "./nasalStudy";
@@ -156,6 +156,14 @@ import { OutletLabels, trunkMarks } from "./OutletLabels";
 import { atrialPeak } from "./atrialMuscle";
 import { atVeins, type VeinSide } from "./atrialView";
 import { VeinLabels, inletMarks } from "./VeinLabels";
+import {
+  companion as companionAirway,
+  fromBronchus,
+  supplyTo,
+  seePair,
+  breathDuringBeat,
+  pairSample,
+} from "./lungNeighbours";
 import { pulmonaryBranch } from "./pulmonaryBranches";
 import { PulmonaryLabels, arteryMarks, venousMarks } from "./PulmonaryLabels";
 import { pulmonaryRest } from "./pulmonaryFlow";
@@ -2728,7 +2736,8 @@ export function BodyView(props: Props) {
     travelTo = useRef((percent: number) => {});
   const respiratoryBar = useRef<HTMLDivElement>(null),
     airPhase = useRef(
-      nasal ||
+      depth?.airPair ||
+        nasal ||
         lungWindow ||
         breathing ||
         lungPanel ||
@@ -2871,6 +2880,12 @@ export function BodyView(props: Props) {
   const [atlasState, setAtlasState] = useState("loading"),
     [context, setContext] = useState("loading"),
     [percent, progress] = useState(0);
+  // Have the main-bronchus stop available by the time the user enters.
+  // The airway screen handles any load error when it opens.
+  const showCompanion = !!depth?.airPair;
+  useEffect(() => {
+    if (showCompanion) void prepareCast().catch(() => {});
+  }, [showCompanion]);
   const [nasalState, setNasalState] = useState(noseReady() ? "ready" : "loading");
   useEffect(() => {
     if (depth?.kind !== "flavor" && depth?.kind !== "air-entry" && depth?.kind !== "smell-bulb") return;
@@ -4969,6 +4984,12 @@ export function BodyView(props: Props) {
         if (!g.boundingBox) g.computeBoundingBox();
         if (g.boundingBox) lensBounds.union(g.boundingBox);
       }
+      if (d.airPair) {
+        const bronchus = groupBranches(detailsFor(meshes.get("bronchi")!.geometry)).find(
+          (b) => b.id === d.airPair!.id,
+        );
+        if (bronchus) lensBounds.union(bronchus.bounds);
+      }
       if (lensBounds.isEmpty()) return;
       const axis = camera.position.clone().sub(orbit.target).normalize();
       lensBounds.getCenter(orbit.target);
@@ -5201,6 +5222,16 @@ export function BodyView(props: Props) {
                     (e.clientY - b.top) / b.height,
                   )
                 : section?.pick(ray);
+        if (d.airPair && (target === "FJ2541" || target === "FJ2450" || target === "FJ2539")) {
+          return path(
+            target === "FJ2541" ? "Windpipe" : "Main bronchus",
+            variant(d, target === "FJ2541" ? "windpipe" : "main", d.target),
+          );
+        }
+        if (d.airPair && (target === d.airPair.id || target === d.target)) {
+          const air = target === d.airPair.id;
+          return path(air ? "Bronchus" : tissueName(d, target), variant(d, pairSample(air), d.target));
+        }
         if (d.kind === "sinusoids" && target?.startsWith("cell-")) {
           const [path, at] = target.split(":");
           return choice(at ? "Trace this red cell" : "Red cell", () => {
@@ -6669,7 +6700,11 @@ export function BodyView(props: Props) {
             live.current.moving = false;
             live.current.freeze();
           }
-        } else airPhase.current = (airPhase.current + (dt * f.breaths) / 60) % 1;
+        } else
+          airPhase.current =
+            (airPhase.current +
+              (depth?.airPair ? breathDuringBeat(dt, f.breaths, f.heartRate) : (dt * f.breaths) / 60)) %
+            1;
       }
       if (filtrate) {
         const loop = mode === "nephron" && loopView(zone);
@@ -6951,6 +6986,7 @@ export function BodyView(props: Props) {
                   : mode === "chambers" && (target === "wall" || target === "ridges" || target === "supports")
                     ? (heartSeat(zone)?.from ?? target)
                     : target,
+            depth?.airPair ? cycle : undefined,
           );
         canvas.dataset.wallOpening = String(live.current.opening);
         canvas.dataset.beat = String(oldBeat);
@@ -7094,6 +7130,7 @@ export function BodyView(props: Props) {
                         ? {
                             ...depth,
                             pulse: beatCycle.current ?? undefined,
+                            airPair: depth.airPair ? { ...depth.airPair, cycle } : undefined,
                             outletView: inTrunk(zone)
                               ? { side: zone, position: live.current.trunkAt }
                               : undefined,
@@ -8979,11 +9016,15 @@ export function BodyView(props: Props) {
                         : inlets
                           ? "Veins"
                           : lungLoop
-                            ? "Heart"
+                            ? fromBronchus(depth.parent)
+                              ? "Branch"
+                              : "Heart"
                             : depth.parent.startsWith("lung-outlet")
                               ? "Split"
                               : depth.parent.startsWith("lung-loop")
-                                ? "Lungs"
+                                ? airway
+                                  ? "Air + blood"
+                                  : "Lungs"
                                 : branchMap
                                   ? "Arch"
                                   : depth.kind === "aorta"
@@ -11737,34 +11778,67 @@ export function BodyView(props: Props) {
               <>
                 {lungLoop && depth.targetGroup && (
                   <button type="button" className="depthBack" onClick={() => framePulmonary.current()}>
-                    Fit branch
+                    {depth.airPair ? "Fit pair" : "Fit branch"}
                   </button>
                 )}
-                {(posterior || (fromLung && depth?.targetGroup)) && !outlet ? (
-                  <button className="depthBack" onClick={enterInlets}>
-                    Inlets
-                  </button>
-                ) : (
+                {lungLoop && companionAirway(depth.target) && (
                   <button
+                    type="button"
                     className="depthBack"
-                    onClick={() => {
-                      const c = beatCycle.current;
-                      if (c) setHeartTime(sectionAt(c, "rv", false)!.phase);
-                    }}
+                    aria-pressed={!!depth.airPair}
+                    onClick={() => study(variant(depth, depth.airPair ? "" : "pair", depth.target))}
                   >
-                    Eject
+                    {depth.airPair ? "Hide airway" : "With airway"}
                   </button>
                 )}
-                <button
-                  className="depthBack"
-                  onClick={() => {
-                    const c = beatCycle.current,
-                      t = c && pulmonaryRest(c);
-                    if (t != null) setHeartTime(t);
-                  }}
-                >
-                  Relax
-                </button>
+                {depth.airPair ? (
+                  <>
+                    {[
+                      ["Inhale", 0.22],
+                      ["Exhale", 0.72],
+                    ].map(([name, t]) => (
+                      <button
+                        className="depthBack"
+                        key={name}
+                        onClick={() => {
+                          airPhase.current = Number(t);
+                          live.current.moving = false;
+                          props.freeze();
+                        }}
+                      >
+                        {name}
+                      </button>
+                    ))}
+                  </>
+                ) : (
+                  <>
+                    {(posterior || (fromLung && depth?.targetGroup)) && !outlet ? (
+                      <button className="depthBack" onClick={enterInlets}>
+                        Inlets
+                      </button>
+                    ) : (
+                      <button
+                        className="depthBack"
+                        onClick={() => {
+                          const c = beatCycle.current;
+                          if (c) setHeartTime(sectionAt(c, "rv", false)!.phase);
+                        }}
+                      >
+                        Eject
+                      </button>
+                    )}
+                    <button
+                      className="depthBack"
+                      onClick={() => {
+                        const c = beatCycle.current,
+                          t = c && pulmonaryRest(c);
+                        if (t != null) setHeartTime(t);
+                      }}
+                    >
+                      Relax
+                    </button>
+                  </>
+                )}
                 <button
                   className="depthBack"
                   onClick={() => {
@@ -13685,13 +13759,15 @@ export function BodyView(props: Props) {
                           : inlets
                             ? "Mitral"
                             : lungLoop
-                              ? depth.target === "trunk"
-                                ? "At split"
-                                : fromLung
-                                  ? "To heart"
-                                  : loopRoom
-                                    ? "Enter"
-                                    : "Air sac"
+                              ? depth.airPair?.air
+                                ? "Enter branch"
+                                : depth.target === "trunk"
+                                  ? "At split"
+                                  : fromLung
+                                    ? "To heart"
+                                    : loopRoom
+                                      ? "Enter"
+                                      : "Air sac"
                               : branchMap
                                 ? depth.target === "leftArm" || depth.target === "rightArm"
                                   ? "Origin"
@@ -13779,6 +13855,18 @@ export function BodyView(props: Props) {
                               }
                             : lungLoop
                               ? () => {
+                                  if (depth.airPair?.air) {
+                                    const { picked, id } = depth.airPair;
+                                    takeAirway(
+                                      id,
+                                      picked === id
+                                        ? segmentEntry
+                                        : picked === "FJ2541"
+                                          ? 0
+                                          : (splitStops(id)?.[0] ?? 0),
+                                    );
+                                    return;
+                                  }
                                   if (depth.target === "trunk") {
                                     faceValve(false);
                                     travelTrunk(0.5);
@@ -14847,6 +14935,11 @@ export function BodyView(props: Props) {
             {organ === "brain" && (
               <button className="depthEntry" onClick={() => study(address("ear", view))}>
                 Hearing
+              </button>
+            )}
+            {organ === "lungs" && breathing && supplyTo(branchId) && (
+              <button className="depthEntry" onClick={() => study(seePair(view, branchId))}>
+                Blood supply
               </button>
             )}
             {organ === "lungs" && branchTo(branchId) && (
@@ -16681,6 +16774,7 @@ export function BodyView(props: Props) {
                                                   airway ||
                                                   airDuct ||
                                                   atSac ||
+                                                  depth?.airPair ||
                                                   zone === "oxygen"
                                                 ? airPhase.current
                                                 : undefined;

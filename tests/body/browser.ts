@@ -22503,4 +22503,81 @@ async function inspectTransfersAndMovement(
     await click("Inlets");
     await title("Left inferior pulmonary vein");
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=lungs&still=1&phase=.36&view=activity~FJ2441~wall&cut=85&angle=surface&pose=0,0,1,0,0,0&full=1",
+    );
+    await ready();
+    const menu = p.getByLabel("Inspect pulmonary circulation");
+    const cv = p.locator(".bodyScene canvas[data-camera]"),
+      bar = p.locator(".pairRates"),
+      air = p.getByRole("button", { name: "Select companion bronchus" }),
+      blood = p.getByRole("button", { name: "Select companion artery" });
+    await p.locator(".bodyScene.maximized canvas").waitFor();
+    await click("Blood supply");
+    await p.locator('canvas[data-extent="lung-arteries"][data-pulmonary="ready"]').waitFor();
+    assert.equal(await menu.inputValue(), "FJ2896");
+    await click("Fit pair");
+    await click("Inhale");
+    await p.locator('.pairRates[data-breath="0.22"]').waitFor();
+    await p.waitForTimeout(480);
+    const camera = () => cv.getAttribute("data-camera");
+    const fit = await camera(),
+      act = await blood.innerText();
+    assert.match(await air.innerText(), /Air in/);
+    assert.equal(await bar.locator("small").innerText(), "Both lungs");
+    assert.match(act, /Blood\s+[1-9]\d*\s*mL/);
+    await click("Exhale");
+    await p.locator('.pairRates[data-breath="0.72"]').waitFor();
+    assert.match(await air.innerText(), /Air out/);
+    assert.equal(await blood.innerText(), act);
+    await air.click();
+    await p.locator(".pairRates button[aria-pressed=true]").filter({ hasText: "Air out" }).waitFor();
+    assert.equal(await camera(), fit);
+    await click("Enter branch");
+    const progress = p.getByLabel("Travel along the bronchus");
+    await progress.waitFor();
+    assert.equal(await progress.inputValue(), "95");
+    await click("Back to air and blood");
+    await p.locator('.pairRates[data-breath="0.72"]').waitFor();
+    assert.equal(await camera(), fit);
+    await click("Link to this view");
+    const link = await p.locator(".viewUrl input").inputValue();
+    await p.goto(link);
+    await ready();
+    await p.locator('.pairRates[data-breath="0.72"]').waitFor();
+    assert.equal(await air.getAttribute("aria-pressed"), "true");
+    await blood.click();
+    assert.equal(await menu.inputValue(), "FJ2896");
+    await click("Back to lung branch");
+    await p.getByRole("button", { name: "Blood supply", exact: true }).waitFor();
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=heart&full=1&still=1&beat=.23&cut=100&view=lung-loop~activity!FJ2441!wall~FJ2896~pair&angle=lung-arteries&pose=0,0,1,0,0,0&phase=.22",
+    );
+    await ready();
+    await p
+      .locator('.bodyScene.maximized canvas[data-pulmonary="ready"][data-extent="lung-arteries"]')
+      .waitFor();
+    await p.locator('.pairRates[data-breath="0.22"]').waitFor();
+    await p.waitForTimeout(500);
+    const box = (await cv.boundingBox())!;
+    if (box.width > 800) {
+      await p.mouse.click(box.x + box.width / 2 + box.height * 0.2074, box.y + box.height * 0.4071);
+      await p.getByRole("button", { name: "Enter branch", exact: true }).waitFor();
+      assert.equal(await air.getAttribute("aria-pressed"), "true");
+    }
+    await menu.selectOption("FJ3009");
+    await air.click();
+    await click("Enter branch");
+    await progress.waitFor();
+    assert.equal(await progress.inputValue(), "95");
+    await click("Back to air and blood");
+    await bar.waitFor();
+    await menu.selectOption("FJ2934");
+    assert.equal(await bar.count(), 0);
+    await click("To heart");
+    await p.locator('canvas[data-extent="la-left"]').waitFor();
+  }
 }

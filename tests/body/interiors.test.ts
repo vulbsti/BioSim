@@ -13045,3 +13045,40 @@ test("The intake film connects the same villus to a vessel only when this nutrie
     s.dispose();
   }
 });
+
+test("Named lung neighbours preserve the bronchus across both trees and leave an unmatched segment open", async () => {
+  const { branches } = await import("../../app/body/bronchialRoutes");
+  const { companion, supplyTo, fromBronchus, seePair, breathDuringBeat } =
+    await import("../../app/body/lungNeighbours");
+  const { namedVessels } = await import("../../app/body/pulmonaryBranches");
+  const paired = namedVessels.filter((b) => companion(b.id));
+  assert.equal(paired.length, 29);
+  for (const b of paired) {
+    const air = companion(b.id)!;
+    assert.equal(air.lobe.startsWith("Left"), b.group === "leftA");
+    assert.equal(b.group.endsWith("A"), true);
+    for (const id of b.parts) assert.equal(companion(id), air);
+  }
+  for (const { id } of branches) {
+    const vessel = supplyTo(id);
+    if (id === "FJ2456") {
+      assert.equal(vessel, "");
+      continue;
+    }
+    const view = "activity~" + id + "~wall";
+    assert.equal(companion(vessel)?.id, id);
+    const d = studyFor("heart", seePair(view, id), "run")!;
+    assert.ok(fromBronchus(d.parent));
+    assert.equal(d.parent, view);
+    assert.equal(d.airPair?.id, id);
+    assert.equal(d.target, vessel);
+    const main = studyFor("heart", address("lung-loop", view, vessel) + "~main", "run")!;
+    assert.equal(main.airPair?.picked, companion(vessel)?.main);
+  }
+  assert.equal(companion("FJ2934"), undefined);
+  assert.equal(companion("FJ2973"), undefined);
+  assert.equal(companion("FJ3009")?.id, "FJ2457");
+  assert.equal(companion("FJ2897")?.id, "FJ2441");
+  assert.equal(breathDuringBeat(4, 15, 75), 0.2);
+  assert.equal(breathDuringBeat(24, 23, 138), 1);
+});

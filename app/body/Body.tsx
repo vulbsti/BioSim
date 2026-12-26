@@ -33,6 +33,7 @@ import { adrenalComparison } from "./explanation";
 import { readView, viewLink } from "./viewLink";
 import { cargoAt, crossingStudy } from "./sinusoidCargo";
 import { routeChamber } from "./legTrace";
+import { fromBronchus } from "./lungNeighbours";
 import { airwayNote, partEntry } from "./surfaceParts";
 import { activitySample, bodySection, fromSection } from "./BodySection";
 import { ureterDestination } from "./ureterStudy";
@@ -1680,11 +1681,22 @@ export default function Body() {
       study(whole ? next.slice(0, -5) : next);
       return;
     }
+    if (focus === "lungs" && next.startsWith("lung-loop~")) {
+      select("heart");
+      pick("venousContent");
+    }
+    if (
+      depth?.kind === "lung-loop" &&
+      ((fromBronchus(depth.parent) && next === depth.parent) || next.startsWith("air-entry~"))
+    ) {
+      select("lungs");
+      pick("ventilation");
+    }
     if ((depth?.kind === "lung-loop" || depth?.kind === "lung-outlet") && next.startsWith("air-sac~")) {
       select("lungs");
       pick("uptake");
     }
-    if (depth?.kind === "air-sac" && (next.startsWith("lung-loop") || next.startsWith("lung-outlet"))) {
+    if (depth?.kind === "air-sac" && next.startsWith("lung-outlet")) {
       select("heart");
       pick("venousContent");
     }
@@ -2251,6 +2263,10 @@ export default function Body() {
       return;
     }
     if (depth?.kind === "air-entry") {
+      if (depth.parent.startsWith("lung-loop~")) {
+        backTo(depth.parent);
+        return;
+      }
       if (depth.bronchus) study("activity~" + (depth.target || depth.bronchus));
       else if (depth.target === "left-main" || depth.target === "right-main")
         study("activity~" + (depth.target === "left-main" ? "FJ2450" : "FJ2539"));

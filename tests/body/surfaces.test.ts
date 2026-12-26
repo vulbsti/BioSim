@@ -3666,6 +3666,32 @@ test("the assembled body retains every selectable range, group and connection", 
       model.group.updateMatrixWorld(true);
       assert.notEqual(exhale(), "FJ2896");
       assert.equal(inhale(), "FJ2896");
+      const loop = "lung-loop~activity!FJ2441!wall~FJ2896~";
+      const inspect = (side: string) => {
+        const part = studyFor("heart", loop + side, "run")!;
+        const cycle = breathAt(frame, 0.22);
+        model.update(frame, 0, cycle.full, part.target, 1, 0.23, false, {
+          ...part,
+          pulse: a,
+          airPair: { ...part.airPair!, cycle },
+        });
+        model.group.updateMatrixWorld(true);
+      };
+      inspect("pair");
+      assert.equal(pick(70.29, 1325.48, -7.89), "FJ2441");
+      assert.equal(pick(4.01, 1366.77, -9.48), "FJ2450");
+      assert.equal(pick(-10.87, 1402.06, -13.51), "FJ2541");
+      inspect("airway");
+      assert.ok(selected("FJ2896").uniforms.alpha.value < 0.5);
+      const neighbours = model.group.children.filter((m) => m.name === "bronchi");
+      assert.deepEqual(
+        neighbours.map((b) => b.userData.branch),
+        ["FJ2441", "FJ2450", "FJ2541"],
+      );
+      at(0.31, "FJ2896");
+      assert.ok(neighbours.every((b) => !b.visible));
+      assert.equal(selected("FJ2896").uniforms.alpha.value, 1);
+
       model.dispose();
     }
     {

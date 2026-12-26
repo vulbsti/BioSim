@@ -114,7 +114,12 @@ export function inspectWall(mesh: Tube) {
 
   return {
     trace,
-    select(chosen: ReturnType<typeof connectedWalls>) {
+    select(chosen: ReturnType<typeof connectedWalls>, muted = false) {
+      for (const material of [part, connection]) {
+        material.transparent = muted;
+        material.depthWrite = !muted;
+        material.uniforms.alpha.value = muted ? 0.38 : 1;
+      }
       trace.visible = false;
       if (!chosen) return;
       for (const [i, id] of ids.entries()) {
