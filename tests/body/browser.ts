@@ -23173,4 +23173,75 @@ async function inspectTransfersAndMovement(
     await p.getByLabel("Open the heart wall").waitFor();
     assert.equal(await sample.inputValue(), "rv");
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=heart&view=chambers~~lv-blood&beat=.5&still=1&angle=in-lv-aortic&cut=93&full=1",
+    );
+    const menu = p.getByLabel("Heart viewpoint"),
+      target = p.getByLabel("Inspect a heart structure"),
+      bar = p.getByLabel("Scrub one red cell passage"),
+      play = p.getByRole("button", { name: "Play ride", exact: true }),
+      pause = p.getByRole("button", { name: "Pause ride", exact: true }),
+      cv = p.locator("canvas[data-extent]"),
+      place = p.locator(".cellPlace");
+    await menu.waitFor();
+    await click("Ride a cell");
+    await p.locator('canvas[data-extent="cell-lv"]').waitFor();
+    await pause.waitFor();
+    await p.waitForFunction(
+      () => Number(document.querySelector<HTMLInputElement>(".chamberDial input")?.value) > 10,
+    );
+    await pause.click();
+    const seek = async (x: number, where: string) => {
+      await bar.fill(String(x));
+      await place.filter({ hasText: where }).waitFor();
+      await p.waitForTimeout(230);
+      assert.equal(await bar.inputValue(), String(x));
+    };
+    await seek(138, "Mitral valve");
+    const first = Number(await cv.getAttribute("data-beat"));
+    await click("At turn");
+    await place.filter({ hasText: "Left ventricle" }).waitFor();
+    assert.equal(await bar.inputValue(), "500");
+    const middle = await cv.getAttribute("data-beat");
+    assert.ok(first > Number(middle));
+    const pose = await cv.getAttribute("data-camera");
+    const box = (await cv.boundingBox())!;
+    if (p.viewportSize()!.width < 711)
+      await p.touchscreen.tap(box.x + box.width * 0.5, box.y + box.height * 0.5);
+    else await cv.click({ position: { x: box.width * 0.5, y: box.height * 0.5 } });
+    await p.locator('canvas[data-target="lv-cell"]').waitFor();
+    await p.locator(".spotInfo section").filter({ hasText: "carries oxygen from the lungs" }).waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await cv.getAttribute("data-beat"), middle);
+    await click("Link to this view");
+    const link = await p.locator(".viewUrl input").inputValue();
+    await p.goto(link);
+    await p.locator('canvas[data-extent="cell-lv"][data-target="lv-cell"]').waitFor();
+    assert.equal(await bar.inputValue(), "500");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await seek(800, "Aortic valve");
+    await seek(957, "Aorta");
+    await play.click();
+    await pause.waitFor();
+    await play.waitFor();
+    assert.equal(await bar.inputValue(), "1000");
+    const arrival = await cv.getAttribute("data-beat");
+    await click("Step off");
+    await p.getByLabel("Scrub one heartbeat").waitFor();
+    assert.equal(await target.inputValue(), "lv-blood");
+    assert.equal(await cv.getAttribute("data-beat"), arrival);
+    await menu.selectOption("cell-rv");
+    await pause.click();
+    await seek(145, "Tricuspid valve");
+    await seek(500, "Right ventricle");
+    await seek(800, "Pulmonary valve");
+    await seek(998, "Pulmonary trunk");
+    await seek(145, "Tricuspid valve");
+    assert.equal(await p.locator(".beatTrace").first().getAttribute("data-reading"), "passage-rv");
+    await click("Step off");
+    await p.getByLabel("Scrub one heartbeat").waitFor();
+    assert.equal(await menu.inputValue(), "in-rv-tricuspid");
+  }
 }

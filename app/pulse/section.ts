@@ -25,7 +25,7 @@ export type HeartPart = (typeof parts)[number];
 export const partId = (part: HeartPart) => parts.indexOf(part);
 // Append fine targets after the existing section IDs. Pulse has a
 // separate six-slot hit map when a valve occupies its own view.
-export const chamberParts = [...parts, ...leafletIds, "lv-blood", "rv-blood"] as const;
+export const chamberParts = [...parts, ...leafletIds, "lv-blood", "rv-blood", "lv-cell", "rv-cell"] as const;
 export type ChamberPart = (typeof chamberParts)[number];
 export const chamberPartId = (id: ChamberPart) => chamberParts.indexOf(id);
 export const pickGLSL = `

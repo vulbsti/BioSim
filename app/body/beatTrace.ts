@@ -1,6 +1,7 @@
 import type { HeartCycle } from "../simulation/heart";
 import { atPhase } from "../simulation/heart";
 import { across } from "../pulse/valveTiming";
+import { rideClock, rideRoom } from "./ventricularPassage";
 import { chamberIn, valveIn } from "./chamberSection";
 
 // Only one local clock. The curve is a view of the same loop and quantity
@@ -31,7 +32,15 @@ export function beatTrace(c: HeartCycle, mode: string, target: string) {
     const [up, down] = across[valve];
     samples = c.pressure[up].map((v, i) => v - c.pressure[down][i]);
   }
-  const id = valve ? "difference-" + valve : vessel ? "pressure-" + vessel : "volume-" + chamber;
+  const ride = rideRoom(mode);
+  const clock = ride && rideClock(c, ride);
+  const id = ride
+    ? "passage-" + ride
+    : valve
+      ? "difference-" + valve
+      : vessel
+        ? "pressure-" + vessel
+        : "volume-" + chamber;
   const high = Math.max(...samples),
     low = Math.min(...samples);
   const y = (v: number) => 26 - (22 * (v - low)) / Math.max(0.1, high - low);
@@ -42,7 +51,7 @@ export function beatTrace(c: HeartCycle, mode: string, target: string) {
       (i ? "L" : "M") +
       ((i * 240) / samples.length).toFixed(2) +
       " " +
-      y(samples[i % samples.length]).toFixed(2);
+      y(clock ? atPhase(samples, clock.phase(i / samples.length)) : samples[i % samples.length]).toFixed(2);
   }
   const at = (phase: number) =>
     valve ? samples[Math.min(c.samples - 1, Math.floor(phase * c.samples))] : atPhase(samples, phase);
@@ -60,7 +69,7 @@ const lastTrace = new WeakMap<
 >();
 
 export function showBeatTrace(dial: HTMLElement, c: HeartCycle, phase: number, key: string) {
-  const mode = dial.dataset.beatMode!,
+  const mode = dial.dataset.ride ?? dial.dataset.beatMode!,
     holder = dial.querySelector<HTMLElement>(".beatTrace");
   if (!holder) return;
   let last = lastTrace.get(dial);
@@ -75,8 +84,11 @@ export function showBeatTrace(dial: HTMLElement, c: HeartCycle, phase: number, k
       .querySelector(".beatZero")!
       .setAttribute("d", trace.zero === null ? "" : "M0 " + trace.zero + "H240");
     const ms = Math.round(60000 / c.point.heartRate);
-    holder.title = "One " + ms + " ms heartbeat, replayed over four seconds. Drag to pause and inspect.";
+    holder.title = rideRoom(mode)
+      ? "Blood held in the ventricle from filling to ejection. Rapid flow is slowed for inspection."
+      : "One " + ms + " ms heartbeat, replayed over four seconds. Drag to pause and inspect.";
   }
-  holder.style.setProperty("--beatX", phase * 100 + "%");
+  const ride = rideRoom(mode);
+  holder.style.setProperty("--beatX", (ride ? rideClock(c, ride).at(phase).x : phase) * 100 + "%");
   holder.style.setProperty("--beatY", (last.trace.height(phase) * 100) / 30 + "%");
 }

@@ -147,6 +147,7 @@ import { pullLabel, repeatSeconds } from "./contraction";
 import { isHead, heads } from "../pulse/supports";
 import { leafletGroup } from "../pulse/valveParts";
 import { inSight, heartSeat, seatFor, viewsInHeart } from "./heartVisit";
+import { rideClock, rideRoom, heartRideSeconds } from "./ventricularPassage";
 import { bloodRoom } from "./ventricularBlood";
 import { sectionAt, chamberIn, valveIn, insideHeart, localHeartReading, heartOrigin } from "./chamberSection";
 import { CoronaryExample } from "./CoronaryExample";
@@ -886,9 +887,12 @@ export function BodyView(props: Props) {
   const onSection = depth?.kind === "coronary-slice" || onBed;
   const [whereInHeart, goInHeart] = useState(mark?.zone ?? "");
   const beforeCord = useRef("");
+  const beforeCell = useRef("");
   const heartVisit = depth?.kind === "chambers" ? heartSeat(whereInHeart) : undefined;
+  const riding = heartVisit && rideRoom(heartVisit.zone);
+  const enterCell = !riding && heartVisit && depth && bloodRoom(depth.target);
   const facing =
-    heartVisit && depth
+    heartVisit && !riding && depth
       ? isHead(depth.target)
         ? heads[depth.target].valve
         : (valveIn(depth.target) ?? heartVisit.to)
@@ -927,14 +931,40 @@ export function BodyView(props: Props) {
   function turnInHeart(zone: string) {
     const next = heartSeat(zone);
     if (!next || !depth || !heartVisit || heartVisit.zone === zone) return;
+    const ride = rideRoom(zone);
+    if (ride) {
+      const c = beatCycle.current;
+      if (!c) return;
+      if (!riding) beforeCell.current = heartVisit.zone;
+      beatPhase.current = rideClock(c, ride).phase(0);
+      goInHeart(zone);
+      if (depth.target) study(variant(depth, depth.surfaceWall ? "wall" : "", ""));
+      if (!props.moving && !window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+        props.toggleMotion();
+      return;
+    }
+    if (riding) setHeartTime(beatPhase.current);
     goInHeart(zone);
     const id = depth.target;
+    if (riding && id === riding + "-cell") {
+      study(variant(depth, depth.surfaceWall ? "wall" : "", next.from === riding ? riding + "-blood" : ""));
+      return;
+    }
     if (!id || id === next.from || bloodRoom(id) === next.from || (isHead(id) && inSight(next, id))) return;
     if (next.to ? valveIn(id) === next.to : id === "ridges" || id === "wall") return;
     study(variant(depth, depth.surfaceWall ? "wall" : "", next.to ?? ""));
   }
   function compareValve() {
     if (!depth || !heartVisit) return;
+    if (enterCell) {
+      turnInHeart("cell-" + enterCell);
+      return;
+    }
+    if (riding) {
+      const prior = heartSeat(beforeCell.current);
+      turnInHeart(prior && prior.from === riding ? prior.zone : seatFor(riding).zone);
+      return;
+    }
     if (heartVisit.fan) {
       const prior = heartSeat(beforeCord.current);
       const next = prior && prior.from[0] === heartVisit.from[0] ? prior : seatFor(heartVisit.fan);
@@ -1148,6 +1178,10 @@ export function BodyView(props: Props) {
   function inspectValve(fill: boolean) {
     const c = beatCycle.current;
     if (!c || !cardiac || !depth) return;
+    if (riding) {
+      setHeartTime(rideClock(c, riding).phase(fill ? 0.14 : 0.8));
+      return;
+    }
     const part = sectionAt(c, heartVisit?.from ?? chamberIn(depth.target), fill);
     if (part) {
       setHeartTime(part.phase);
@@ -7058,23 +7092,35 @@ export function BodyView(props: Props) {
       }
       if (!usesHeartbeat(mode) && canvas.dataset.wallOpening) delete canvas.dataset.wallOpening;
       if (usesHeartbeat(mode)) {
-        if (moving) beatPhase.current = (beatPhase.current + dt / 4) % 1;
         oldCycle = beatCycle.current;
+        const side = mode === "chambers" ? rideRoom(zone) : undefined;
+        if (moving && side && oldCycle) {
+          const clock = rideClock(oldCycle, side);
+          const was = clock.at(beatPhase.current).x;
+          const x = Math.min(1, (was >= 1 - 1e-7 ? 0 : was) + dt / heartRideSeconds);
+          beatPhase.current = clock.phase(x);
+          if (x === 1) {
+            live.current.moving = false;
+            live.current.freeze();
+          }
+        } else if (moving && !side) beatPhase.current = (beatPhase.current + dt / 4) % 1;
         oldBeat = beatPhase.current;
         if (oldCycle)
           updateChamberControl(
             sectionBar.current,
             oldCycle,
             oldBeat,
-            mode === "caval-return" && target !== "rv"
-              ? "ra"
-              : mode === "chambers" && isHead(target)
-                ? heads[target].valve
-                : mode === "chambers" && !target
-                  ? (heartSeat(zone)?.to ?? heartSeat(zone)?.from ?? target)
-                  : mode === "chambers" && (target === "wall" || target === "ridges" || target === "supports")
-                    ? (heartSeat(zone)?.from ?? target)
-                    : target,
+            side ??
+              (mode === "caval-return" && target !== "rv"
+                ? "ra"
+                : mode === "chambers" && isHead(target)
+                  ? heads[target].valve
+                  : mode === "chambers" && !target
+                    ? (heartSeat(zone)?.to ?? heartSeat(zone)?.from ?? target)
+                    : mode === "chambers" &&
+                        (target === "wall" || target === "ridges" || target === "supports")
+                      ? (heartSeat(zone)?.from ?? target)
+                      : target),
             depth?.airPair ? cycle : undefined,
           );
         canvas.dataset.wallOpening = String(live.current.opening);
@@ -7235,6 +7281,7 @@ export function BodyView(props: Props) {
                                 : undefined,
                               aboveCusps: rootLook(zone) ? zone : undefined,
                               archPosition: zone === "in-aorta" ? live.current.archAt : undefined,
+                              withHeartCell: !!rideRoom(zone),
                               ventricularTip: zone === "in-lv-apex" || zone === "in-rv-apex",
                               inRoom:
                                 zone === "aortic-root"
@@ -14006,6 +14053,7 @@ export function BodyView(props: Props) {
             {cardiac && !onSection ? (
               <ChamberControls
                 initialPhase={beatPhase.current}
+                ride={riding}
                 fan={heartVisit?.fan}
                 ventricle={
                   heartVisit && (heartVisit.from === "lv" || heartVisit.from === "rv")
@@ -14018,7 +14066,10 @@ export function BodyView(props: Props) {
                     : undefined
                 }
                 tip={
-                  heartVisit && !heartVisit.to && (heartVisit.from === "lv" || heartVisit.from === "rv")
+                  heartVisit &&
+                  !riding &&
+                  !heartVisit.to &&
+                  (heartVisit.from === "lv" || heartVisit.from === "rv")
                     ? heartVisit.from
                     : undefined
                 }
@@ -14028,11 +14079,15 @@ export function BodyView(props: Props) {
                 toggle={props.moving ? props.freeze : props.toggleMotion}
                 entryName={
                   heartVisit
-                    ? heartVisit.fan
-                      ? "Prior view"
-                      : heartVisit.to
-                        ? "Other side"
-                        : "To valve"
+                    ? riding
+                      ? "Step off"
+                      : enterCell
+                        ? "Ride a cell"
+                        : heartVisit.fan
+                          ? "Prior view"
+                          : heartVisit.to
+                            ? "Other side"
+                            : "To valve"
                     : outlet
                       ? valveView
                         ? "Ventricle"
@@ -14105,7 +14160,14 @@ export function BodyView(props: Props) {
                               : depth
                 }
                 change={study}
-                seek={setHeartTime}
+                seek={
+                  riding
+                    ? (x) => {
+                        const c = beatCycle.current;
+                        if (c) setHeartTime(rideClock(c, riding).phase(x));
+                      }
+                    : setHeartTime
+                }
                 enter={
                   heartVisit
                     ? compareValve

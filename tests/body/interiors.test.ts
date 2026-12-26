@@ -13609,3 +13609,83 @@ test("A red-cell pick reads the volume on the current side independently of the 
     blood.dispose();
   }
 });
+import { rideClock, followHeartCell, inMovingHeart } from "../../app/body/ventricularPassage";
+test("One ride spans filling and the next ejection, with both crossings through open valves", () => {
+  const group = new T.Group(),
+    cell = new T.Vector3(),
+    pos = new T.Vector3(),
+    prior = new T.Quaternion();
+  for (const heartRate of [55, 72, 138, 160, 182]) {
+    const c = heartCycle({ heartRate, strokeVolume: 89, map: 97, sympathetic: 0.56 });
+    for (const side of ["lv", "rv"] as const) {
+      const ride = rideClock(c, side),
+        locations = new Set<string>();
+      let last = -1,
+        time = 0,
+        resets = 0;
+      const inlet = side === "lv" ? "mitral" : "tricuspid",
+        outlet = side === "lv" ? "aortic" : "pulmonary";
+      const passages = new Set<string>();
+      for (let i = 0; i <= 600; i++) {
+        const phase = ride.phase(i / 600);
+        if (phase < time) resets++;
+        time = phase;
+        const rideAt = ride.at(phase);
+        locations.add(rideAt.location);
+        assert.ok(Math.abs(rideAt.x - i / 600) < 0.000001);
+        const s = followHeartCell(group, cell, c, side, phase);
+        assert.ok(s >= last - 0.00001);
+        last = s;
+        if (i) assert.ok(group.quaternion.angleTo(prior) < 0.11);
+        prior.copy(group.quaternion);
+        const eye = inMovingHeart(pos.copy(cell), c, phase)
+          .applyQuaternion(group.quaternion)
+          .add(group.position);
+        assert.ok(eye.length() < 0.00001);
+        for (const valve of [inlet, outlet] as const) {
+          pos.copy(cell).sub(valveOrigin(valve));
+          if (pos.length() > 4 || Math.abs(pos.dot(valveNormal(valve))) > 0.6) continue;
+          const flow = valveSample(c, valve, phase);
+          assert.ok(flow.show && flow.opening > 0.55, valve + " at " + heartRate);
+          passages.add(valve);
+        }
+      }
+      assert.equal(resets, 1);
+      assert.deepEqual([...passages], [inlet, outlet]);
+      assert.deepEqual(
+        [...locations],
+        side === "lv"
+          ? ["Left atrium", "Mitral valve", "Left ventricle", "Aortic valve", "Aorta"]
+          : ["Right atrium", "Tricuspid valve", "Right ventricle", "Pulmonary valve", "Pulmonary trunk"],
+      );
+      assert.equal(beatTrace(c, "cell-" + side, side).id, "passage-" + side);
+    }
+  }
+});
+test("Stepping off the red cell removes the rider and leaves the original chamber samples available", () => {
+  const c = heartCycle({ heartRate: 138, strokeVolume: 89, map: 97, sympathetic: 0.56 }),
+    b = valveBlood({}),
+    group = new T.Group();
+  const leader = b.group.getObjectByName("One passing cell") as T.InstancedMesh<
+    T.BufferGeometry,
+    T.ShaderMaterial
+  >;
+  const flow = b.group.getObjectByName("Ventricular current")!;
+  const arch = b.group.getObjectByName("Flow into the arch") as T.InstancedMesh;
+  try {
+    for (const side of ["lv", "rv"] as const) {
+      const id = side + "-cell";
+      b.update(c, 0.24, side, id, false, group);
+      assert.ok(leader.visible && !flow.visible);
+      assert.equal(chamberParts[leader.material.uniforms.keyId.value], id);
+      b.update(c, 0.24, side, "", false, group);
+      assert.ok(leader.visible && flow.visible);
+      assert.equal(arch.visible, side === "lv");
+      if (arch.visible) assert.ok(arch.count > 0 && arch.count <= arch.instanceMatrix.count);
+      b.update(c, 0.24, side, "");
+      assert.ok(!leader.visible && flow.visible && !arch.visible);
+    }
+  } finally {
+    b.dispose();
+  }
+});

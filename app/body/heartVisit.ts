@@ -1,5 +1,6 @@
 import { isHead, heads, type Head } from "../pulse/supports";
 import { leafletGroup } from "../pulse/valveParts";
+import { chaseDistance } from "./ventricularPassage";
 import { Vector3 } from "three";
 import { valveNormal, valveOrigin } from "../pulse/valveSeat";
 import type { Chamber, Valve } from "../simulation/heart";
@@ -74,7 +75,16 @@ export const fansInHeart = [
   facingCord("tricuspid-front", [1, -32, 21], [-16, -41, 23], 94),
   facingCord("tricuspid-back", [2, -41, 32], [-10, -45, 12], 84),
 ];
-const allSeats = [...viewsInHeart, ...fansInHeart];
+const rides = (["lv", "rv"] as const).map((side) => {
+  const eye = new Vector3(0, 0, chaseDistance);
+  return {
+    ...position(side, undefined, 76, eye, new Vector3()),
+    radius: chaseDistance,
+    center: new Vector3(),
+    zone: "cell-" + side,
+  };
+});
+const allSeats = [...viewsInHeart, ...fansInHeart, ...rides];
 export const heartSeat = (zone: string) => allSeats.find((s) => s.zone === zone);
 export const seatFor = (target: string) =>
   viewsInHeart.find((s) =>
@@ -87,6 +97,7 @@ export const seatFor = (target: string) =>
 // Only offer selections in this blood space. A different valve or
 // chamber remains one explicit viewpoint change away.
 export function inSight(visit: (typeof viewsInHeart)[number], id: string) {
+  if (id === visit.from + "-cell") return visit.zone === "cell-" + visit.from;
   if (!id || id === visit.from || id === visit.from + "-blood" || id === "wall" || id === "supports")
     return true;
   if (isHead(id)) return heads[id].room[0] === visit.from[0];

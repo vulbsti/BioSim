@@ -1,6 +1,6 @@
 import { CatmullRomCurve3 } from "three";
 import { valveNormal, valveOrigin } from "../pulse/valveSeat";
-import { smooth, v3 } from "./tissue";
+import { noise, smooth, v3 } from "./tissue";
 
 // Fitted to the centres and widths of BodyParts3D FJ3413, FJ3411,
 // FJ3427 and the three arch outlets in heart-local millimetres.
@@ -125,3 +125,25 @@ export const rootEye = {
   radius: 0.9,
   fov: 89,
 };
+
+// Repeat a sample column along the arch. Near the root travel follows
+// ejection. Farther down the vessel the downstream flow still advances.
+export function archFraction(lane: number, slot: number, valve: number, beds: number) {
+  const start = (slot + noise(lane * 13.9)) / 4;
+  let x = start;
+  for (let i = 0; i < 4; i++) x = start + (valve + (beds - valve) * smooth(0.14, 0.91, x)) * 0.25;
+  return x;
+}
+export function archCell(
+  point: import("three").Vector3,
+  loc: Station,
+  lane: number,
+  r: number,
+  side: number,
+) {
+  const y = side * 0.92;
+  return point
+    .copy(loc.c)
+    .addScaledVector(loc.front, (noise(lane * 36.55) * 1.44 - 0.72) * r * Math.sqrt(1 - y * y))
+    .addScaledVector(loc.out, y * r);
+}
