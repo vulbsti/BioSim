@@ -39,7 +39,7 @@ export const areas = [
   area(
     "Liver",
     ["liver"],
-    "liver-cut sinusoid-wall insulin-capture sinusoids lobule branch-tip caval-return",
+    "liver-cut sinusoid-wall insulin-capture sinusoids sinusoid-current lobule branch-tip caval-return",
     "hepatic",
   ),
   area(

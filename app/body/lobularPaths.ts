@@ -121,7 +121,13 @@ export function bloodTrails(paths: Flow[]) {
   const outgoing = byEnd(paths, true),
     previous = byEnd(paths, false);
   const visits = new Map<Flow, number>();
-  const tracks = [] as { source: number; steps: Flow[]; length: number; ends: number[] }[];
+  const tracks = [] as {
+    source: number;
+    steps: Flow[];
+    length: number;
+    ends: number[];
+    inlets: { at: number; branch: Flow }[];
+  }[];
   function least(options: Flow[] | undefined) {
     return options?.reduce((a, b) => ((visits.get(a) ?? 0) <= (visits.get(b) ?? 0) ? a : b));
   }
@@ -145,7 +151,13 @@ export function bloodTrails(paths: Flow[]) {
       ends.push(length);
       visits.set(step, (visits.get(step) ?? 0) + 1);
     }
-    tracks.push({ source: steps[0].source!, steps, length, ends });
+    // One incoming branch at each join supplies the side stream
+    // in the interior. Keep the actual edge for the trip back up it.
+    const inlets = steps.slice(0, -1).flatMap((f, i) => {
+      const branch = previous.get(f.curve.points.at(-1)!)?.find((q) => q !== f);
+      return branch ? [{ at: ends[i], branch }] : [];
+    });
+    tracks.push({ source: steps[0].source!, steps, length, ends, inlets });
   }
   return tracks;
 }

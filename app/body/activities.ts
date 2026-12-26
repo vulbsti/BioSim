@@ -19,6 +19,10 @@ const run = "case=run&dose=60&t=48";
 const meal = "case=meal&dose=75&food=mixed";
 const water = "case=drink&dose=600&t=120";
 const examples = {
+  "sinusoid-current": [
+    "Inside a liver vessel",
+    meal + "&t=48&trace=mealCirculating&still=1&angle=inside-sinusoid&phase=.48&pose=0,0,1,0,0,0",
+  ],
   "muscle-passage": [
     "Exercise · 8 min",
     "case=run&dose=60&t=48&angle=behind-wall-1&phase=.39&cut=100&pose=0,0,1,0,0,0&still=1",
@@ -1565,6 +1569,16 @@ export const destinations: Destination[] = [
     preset: "acid-release",
     viewpoint: true,
     words: "pit pits release acid mucus secretion wall inside gastric glands lining stomach folds",
+  },
+  {
+    subject: "Blood",
+    title: "Ride through a liver sinusoid",
+    region: "liver",
+    view: "sinusoids~portal-glucose~cell-0~inside",
+    preset: "sinusoid-current",
+    viewpoint: true,
+    words:
+      "inside hepatic red cell blood channel sinusoid side stream lining capillary ride lobule portal vein tributary inlet",
   },
   {
     subject: "Blood",

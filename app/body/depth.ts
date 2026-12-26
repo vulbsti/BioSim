@@ -656,7 +656,10 @@ export function coronaryAddress(
 }
 export function targetAddress(d: Study, target: string) {
   if (d.kind === "sinusoids" && d.lobularCell && d.lumen) {
-    const at = (target === "lining" || target === "red") && target !== d.targetGroup ? target : "inside";
+    const at =
+      (target === "lining" || target === "red" || target === "side") && target !== d.targetGroup
+        ? target
+        : "inside";
     return variant(d, at, d.target);
   }
   if (d.lipaseSite) return variant(d, "site-" + d.lipaseSite, d.target === target ? "" : target);

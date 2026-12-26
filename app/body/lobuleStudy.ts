@@ -3,7 +3,13 @@ import type { Site, Study } from "./depth";
 import { bloodTrails, lobularPaths } from "./lobularPaths";
 import type { Moment } from "./replaySteps";
 
-export type LobularCell = { index: number; other: number; arterial: boolean; steps: Moment[] };
+export type LobularCell = {
+  index: number;
+  other: number;
+  arterial: boolean;
+  inlets: { at: number; index: number; join: number }[];
+  steps: Moment[];
+};
 let examples: ReturnType<typeof bloodTrails> | undefined;
 function cellRoute(target: string): LobularCell | undefined {
   if (!/^cell-(0|[1-9]\d?)$/.test(target)) return;
@@ -21,6 +27,11 @@ function cellRoute(target: string): LobularCell | undefined {
     index,
     other,
     arterial,
+    inlets: track.inlets.map(({ at, branch }) => {
+      const n = examples!.findIndex((t) => t.steps.includes(branch));
+      const t = examples![n];
+      return { at: at / track.length, index: n, join: t.ends[t.steps.indexOf(branch)] / t.length };
+    }),
     steps: [
       {
         name: arterial ? "Artery" : "Portal inlet",
@@ -160,7 +171,8 @@ export function lobularStudy(parent: string, target: string, id: Case, sample?: 
   }
   const site = sites.find((s) => s.id === target);
   const cell = cellRoute(target);
-  const inside = !!cell && (sample === "inside" || sample === "red" || sample === "lining");
+  const inside =
+    !!cell && (sample === "inside" || sample === "side" || sample === "red" || sample === "lining");
   const parts: Site[] = [
     {
       id: "red",
@@ -173,6 +185,12 @@ export function lobularStudy(parent: string, target: string, id: Case, sample?: 
       name: "Channel lining",
       color: "#ecad99",
       note: "Past the inlet, look for groups of small openings in the thin lining. Water and dissolved substances can pass through them to the space by the liver cells. The openings are enlarged here.",
+    },
+    {
+      id: "side",
+      name: "Side stream",
+      color: "#ec765a",
+      note: "This red cell comes in from a neighbouring vessel. Follow its route with Trace inlet, then move the slider toward the start to see where its blood came from.",
     },
   ];
   const selected = inside ? parts.find((s) => s.id === sample) : undefined;
@@ -209,7 +227,7 @@ export function lobularStudy(parent: string, target: string, id: Case, sample?: 
           (inlet ? "From gut to liver" : signal ? "Where does insulin go?" : "Two directions in one lobule")),
     note: inside
       ? (selected?.note ??
-        "Ride behind the bright red cell. Drag to look into side branches. Select a red cell or the wall and watch what happens as the channel opens into the central vein.")
+        "Ride behind the bright red cell. Drag to look around. Choose Side stream to stop where another vessel joins, or select the lining to see how small molecules get through.")
       : cell
         ? "Follow one red cell to the central vein. The lit channel shows one possible route through the branches. Timing is illustrative."
         : (site?.note ??
