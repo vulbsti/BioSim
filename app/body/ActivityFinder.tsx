@@ -1,7 +1,7 @@
 import { createPortal } from "react-dom";
-import { firstLook, usePreviews, PictureLink, previewId, localPicture } from "./gallery";
+import { firstLook, insideViews, usePreviews, PictureLink, previewId, localPicture } from "./gallery";
 import { type Ref, useImperativeHandle, useEffect, useRef, useState } from "react";
-import { ChevronRight, Compass, Grid2x2, Search, X } from "lucide-react";
+import { ChevronRight, Compass, Grid2x2, DoorOpen, Search, X } from "lucide-react";
 import { subjects, sampleFor, localTitle, findScenes, type Destination, type Subject } from "./activities";
 import type { Case } from "./model";
 import { experiments } from "./model";
@@ -47,6 +47,7 @@ export function Explore({
   const [q, search] = useState("");
   const [category, filter] = useState<Subject | null>(null);
   const [place, chooseArea] = useState("");
+  const [inside, showInside] = useState(false);
   const [local, stay] = useState(false);
   const [mapping, map] = useState(false),
     [target, highlight] = useState<MapKey>();
@@ -61,6 +62,7 @@ export function Explore({
     filter(null);
     chooseArea(near ? "near" : "");
     stay(near);
+    showInside(false);
     map(false);
     highlight(undefined);
     pause();
@@ -90,19 +92,25 @@ export function Explore({
   }, []);
   useEffect(() => {
     if (results.current) results.current.scrollTop = 0;
-  }, [q, category, local, mapping, place]);
+  }, [q, category, local, mapping, place, inside]);
   const scoped = place === "near" && !!selected;
   const found =
     !shown || mapping ? [] : findScenes(q, category, local ? id : undefined, mixed, comparingLipase);
-  const visible = scoped
-    ? found.filter((d) => nearOrgan(d, selected, activeView))
-    : place
-      ? found.filter((d) => areaOf(d)?.name === place)
-      : found;
+  const visible = inside
+    ? insideViews.flatMap((k) => found.filter((d) => previewId(d) === k))
+    : scoped
+      ? found.filter((d) => nearOrgan(d, selected, activeView))
+      : place
+        ? found.filter((d) => areaOf(d)?.name === place)
+        : found;
   const count = visible.length + (visible.length === 1 ? " scene" : " scenes");
   const gallery = shown && !mapping && !local && !q.trim() && !place && !category;
   const pics = usePreviews(shown && !mapping);
-  const highlights = gallery ? firstLook.flatMap((k) => visible.filter((d) => previewId(d) === k)) : [];
+  const highlights = inside
+    ? visible
+    : gallery
+      ? firstLook.flatMap((k) => visible.filter((d) => previewId(d) === k))
+      : [];
   const rest = visible.filter((d) => !highlights.includes(d));
   const others = q.trim() ? rest : anatomicalOrder(rest);
   const current =
@@ -121,7 +129,7 @@ export function Explore({
       primary && areaOf(d) === primary ? -1 : Number(!areaOf(d)?.organs.includes(selected));
     others.sort((a, b) => (a === current ? -1 : b === current ? 1 : home(a) - home(b)));
   }
-  const sites = mapping || (!place && !category && q.trim()) ? findLocations(q) : [];
+  const sites = mapping || (!inside && !place && !category && q.trim()) ? findLocations(q) : [];
   const ordered = areas.slice().sort((a, b) => a.name.localeCompare(b.name));
   const here = target && sites.includes(target) ? target : sites[0];
   const selectSite = (key: MapKey) => {
@@ -162,7 +170,7 @@ export function Explore({
                 <h2 id="explore-title">
                   Explore<span> the body</span>
                 </h2>
-                {!mapping && (
+                {!mapping && !inside && (
                   <select
                     className="areaList"
                     aria-label="Browse by area"
@@ -196,7 +204,7 @@ export function Explore({
                     type="search"
                     ref={input}
                     aria-label="Search activities"
-                    placeholder="Search for an organ or process"
+                    placeholder={inside ? "Search inside views" : "Search for an organ or process"}
                     onChange={(e) => {
                       search(e.target.value);
                       highlight(undefined);
@@ -242,6 +250,7 @@ export function Explore({
                     aria-pressed={mapping}
                     onClick={() => {
                       map(true);
+                      showInside(false);
                       filter(null);
                       chooseArea("");
                     }}
@@ -249,7 +258,21 @@ export function Explore({
                     Locate
                   </button>
                 </div>
-                <span>
+                <span className={!mapping && !scoped ? "interiorSwitch" : undefined}>
+                  {!mapping && !scoped && (
+                    <button
+                      aria-pressed={inside}
+                      onClick={() => {
+                        showInside(!inside);
+                        chooseArea("");
+                        filter(null);
+                        search("");
+                      }}
+                    >
+                      <DoorOpen aria-hidden="true" size={16} />
+                      Step inside
+                    </button>
+                  )}
                   {mapping
                     ? "Select in place · " + clock
                     : local
@@ -257,11 +280,12 @@ export function Explore({
                       : count + " · Example inputs"}
                 </span>
               </div>
-              <div className={mapping ? "browse mapBrowse" : "browse"}>
+              <div className={mapping ? "browse mapBrowse" : inside ? "browse insideShelf" : "browse"}>
                 {mapping ? (
                   <AnatomyMap highlight={here} />
                 ) : (
-                  !scoped && (
+                  !scoped &&
+                  !inside && (
                     <div className="systems" role="group" aria-label="Filter activities">
                       {([null, ...subjects] as const).map((s) => (
                         <button
@@ -288,7 +312,16 @@ export function Explore({
                           <PictureLink
                             key={d.title}
                             entry={d}
-                            picture={pics[previewId(d)]}
+                            picture={pics[local ? localPicture(d, id) : previewId(d)]}
+                            visit={
+                              local
+                                ? {
+                                    id,
+                                    area: areaOf(d)?.name ?? organs[d.region][0],
+                                    enter: () => enter(d, false),
+                                  }
+                                : undefined
+                            }
                             close={() => modal.current?.close()}
                           />
                         ))}
@@ -361,15 +394,18 @@ export function Explore({
                       <p>
                         {mapping
                           ? "Try another name or browse all locations."
-                          : local
-                            ? "Try the examples or change your search."
-                            : "Try another word such as blood, knee or acid."}
+                          : inside
+                            ? "Try heart, air or kidney. Switch off Step inside for all scenes."
+                            : local
+                              ? "Try the examples or change your search."
+                              : "Try another word such as blood, knee or acid."}
                       </p>
                       <button
                         onClick={() => {
                           search("");
                           filter(null);
                           chooseArea("");
+                          showInside(false);
                           stay(false);
                         }}
                       >
