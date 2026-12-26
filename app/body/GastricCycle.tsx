@@ -7,6 +7,11 @@ import { squeezeSeconds } from "./gastric";
 import { contractionAt, releaseAt } from "./gastricPits";
 import { stops, describePortion, elapsedPart, endPhase } from "./outletPortion";
 
+const sortingSteps = [
+  ["Approach", 39, "Both pieces approach the outlet"],
+  ["Through", 68, "The small flake crosses the outlet"],
+  ["Return", 92, "The coarse piece rolls back"],
+] as const;
 const steps = [
   ["Squeeze", 39, "The wall squeezes toward the outlet"],
   ["Open", 68, "The outlet opens"],
@@ -16,7 +21,24 @@ const steps = [
 export function locateSqueeze(bar: HTMLDivElement, seconds: number) {
   const pit = Number(bar.dataset.pit ?? 0);
   const position = releaseAt(pit, seconds / squeezeSeconds) * 100;
-  const phase = pit ? (position < 23 ? 0 : position < 62 ? 1 : 2) : position < 46 ? 0 : position < 79 ? 1 : 2;
+  const phase =
+    bar.dataset.sorting === "true"
+      ? position < 61
+        ? 0
+        : position < 77
+          ? 1
+          : 2
+      : pit
+        ? position < 23
+          ? 0
+          : position < 62
+            ? 1
+            : 2
+        : position < 46
+          ? 0
+          : position < 79
+            ? 1
+            : 2;
   const input = bar.querySelector("input")!;
   const integer = String(Math.min(99, Math.round(position)));
   if (input.value !== integer) input.value = integer;
@@ -98,6 +120,7 @@ export function PortionCycle({
 }
 
 export function GastricCycle({
+  sorting = false,
   initialSeconds,
   pit = 0,
   into,
@@ -106,6 +129,7 @@ export function GastricCycle({
   playing,
   toggle,
 }: {
+  sorting?: boolean;
   initialSeconds: number;
   pit?: number;
   into?: "meal" | "water";
@@ -124,12 +148,15 @@ export function GastricCycle({
           into ? "Juice reaches the " + into : "Juice wets the lining",
         ],
       ] as const)
-    : steps;
+    : sorting
+      ? sortingSteps
+      : steps;
   const select = (n: number) => seek(pit ? contractionAt(pit, n / 100) * 100 : n);
   return (
     <div
       ref={bar}
-      key={pit + "-" + (into ?? "")}
+      key={pit + "-" + (into ?? "") + sorting}
+      data-sorting={sorting}
       data-pit={pit}
       className="gastricCycle"
       role="group"

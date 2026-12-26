@@ -523,6 +523,9 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
         g.g.setDrawRange(offset, g.g.index!.count - offset * 2);
       }
       for (const cap of ends) cap.visible = !extended;
+      // The wall sits between the eye and the other organs inside
+      // the lumen. Refresh the ordinary fade when crossing into section.
+      if (aboard !== !!info?.lumen) scene.focus("");
       aboard = !!info?.lumen;
       travel.value = time;
       supply.x = aboard ? a.bile : 0;
@@ -532,10 +535,11 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
       const max = aboard ? 0 : opening * 1.32;
       const recut = lastCut !== max;
       lastCut = max;
+      const compare = target === "sorting" && !aboard;
       const atDuct = !!orifice && (target === "papilla" || target === "bile" || target === "pancreas");
       scene.focus(
         site !== undefined ? "selected-villus" : target === "villi" ? "folds" : target,
-        site !== undefined ? backdrop : atDuct ? sharedOpening : undefined,
+        compare ? pieces?.pair : atDuct ? sharedOpening : site !== undefined || aboard ? backdrop : undefined,
       );
       if (atDuct) {
         // Keep enough of the neighbouring wall and the moving meal to
@@ -557,8 +561,13 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
       // Seen from inside, these surfaces also form the entire background.
       // Keep the ring and the two ducts visible as the pale flake passes.
       const atLeaf = site !== undefined;
-      mucosa.color.setHex(atLeaf || atDuct ? 0x96554d : 0xe78e75);
-      innerRing.color.copy(mucosa.color);
+      // Give the eye a continuous lining. Mute its colour to let the
+      // selected object stand out without exposing hidden ducts and
+      // adjacent turns of bowel through the wall.
+      const lookingThrough = aboard && !!target;
+      const quiet = atLeaf || atDuct || lookingThrough;
+      mucosa.color.setHex(quiet && target !== "folds" ? 0x96554d : 0xe78e75);
+      innerRing.color.setHex(quiet && target !== "gate" ? 0x96554d : 0xe78e75);
       if (site !== undefined) {
         // Only the neighbouring projections compete with this one.
         // Keep the far lining opaque and the character of the passing meal.
@@ -567,12 +576,20 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
         debris.material.opacity = 0.67;
         debris.material.depthWrite = true;
       }
-      if (target === "flake") {
-        mucosa.opacity = aboard ? 0.46 : 0.135;
-        innerRing.opacity = aboard ? 0.68 : 0.135;
-        currentPaint.opacity = aboard ? 0.41 : 0.135;
-        for (const d of ducts) d.tube.material.opacity = 0.76 * (aboard ? 0.87 : 0.135);
-        if (orifice) orifice.material.opacity = aboard ? 0.7 : 0.135;
+      if (compare) {
+        mucosa.opacity = 0.59;
+        innerRing.opacity = 0.86;
+        currentPaint.opacity = 0.89;
+        currentPaint.depthWrite = true;
+        debris.material.opacity = 0.46;
+      }
+      if (lookingThrough && !atDuct && !atLeaf && target !== "portion") {
+        currentPaint.color.setHex(0xcea677);
+        currentPaint.opacity = a.water ? 0.52 : 0.76;
+        currentPaint.depthWrite = true;
+        debris.material.opacity = 0.33;
+        if (orifice) orifice.material.opacity = 0.68;
+        for (const duct of ducts) duct.tube.material.opacity = 0.54;
       }
       // The selected pancreatic duct runs through the shell.
       shell.opacity = target ? (target === "pancreas" ? 0.2 : 0.053) : 0.72 - 0.49 * opening;
@@ -643,6 +660,11 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
       particles(a);
       pieces?.(a, aboard, meniscus);
       leaves?.move(portionRing(time / squeezeSeconds).s, aboard, site);
+      if (leaves && lookingThrough && target !== "villi" && target !== "folds" && !atLeaf) {
+        leaves.leaves.material.depthWrite = true;
+        leaves.leaves.material.opacity = 0.49;
+        leaves.leaves.material.color.setHex(0xad8377);
+      }
       secretion(a);
       if (info?.atTip && leaves?.pinned.visible && site !== undefined) {
         if (!patch) {
