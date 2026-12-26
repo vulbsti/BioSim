@@ -39,7 +39,7 @@ vec4 perfusion(vec3 p,vec3 n,vec3 v,vec3 axis,float shadow,float flow,float expo
   float running=clamp((sqrt(flow)-.90)/2.36,0.,1.);
   float color=clamp(running*(.58+.62*fascicle+.35*grain),0.,1.);
   vec3 cool=vec3(.201,.317,.439);
-  vec3 warm=mix(vec3(.49,.097,.091),vec3(.962,.332,.135),smoothstep(.37,1.04,color));
+  vec3 warm=mix(vec3(.472,.115,.102),vec3(.806,.239,.134),smoothstep(.37,1.04,color));
   vec3 tissue=mix(cool,warm,smoothstep(-.08,.63,color));
   tissue=mix(tissue,vec3(.979,.687,.536),.27*seam);
   tissue*=.51+.52*fascicle+.38*grain+.16*fibre;
@@ -50,7 +50,7 @@ vec4 perfusion(vec3 p,vec3 n,vec3 v,vec3 axis,float shadow,float flow,float expo
     float body=dot(tissue,vec3(.54,.38,.08));
     tissue=mix(tissue*.52,vec3(.34,.51,.67)*body,.69);
   }
-  return vec4(tissue,mix(.104,.9+.095*running,exposed)+selected*.27);
+  return vec4(tissue,mix(.104,.81+.12*running,exposed)+selected*.27);
 }
 // The two store windows are examples drawn from this one compartment.
 // The threshold reveals a growing fraction of gold across the same

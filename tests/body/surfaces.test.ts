@@ -3392,6 +3392,35 @@ test("the assembled body retains every selectable range, group and connection", 
       const renal = wall("veins", "FJ3477");
       assert.ok(renal.length && renal.every(([, , , way]) => !way), "renal tributary stays separate");
     };
+    // Check all four real walls in the exercise scene, including the
+    // opposite oxygen colours on the pulmonary artery and vein.
+    const { routeBeat } = await import("../../app/body/beat");
+    const walking = heartCycle({ heartRate: 138, strokeVolume: 90, map: 104, sympathetic: 0.54 });
+    const right = vessels.material.uniforms.viaRight.value as T.Vector3;
+    for (const t of [0.11, 0.25, 0.72, 0.88]) {
+      const out = routeBeat(walking, t, "lv"),
+        back = routeBeat(walking, t, "ra");
+      net.draw(f, 0.1, 1, 1, "all", undefined, -1, undefined, "", out, back);
+      assert.deepEqual(right.toArray(), [back.valve, back.beds, back.veins]);
+      assert.deepEqual(
+        [vessels.material.uniforms.ejection.value, circulation.y, circulation.z],
+        [out.valve, out.beds, out.veins],
+      );
+      assert.equal(circulation.w, 0);
+      for (const [key, id, rich, artery] of [
+        ["vessels", "FJ3413", 1, 1],
+        ["veins", "FJ2933", 1, 0],
+        ["vessels", "FJ2966", 0, 1],
+        ["veins", "FJ3441", 0, 0],
+      ] as const)
+        assert.ok(
+          wall(key, id).some(([, red, away, marked]) => red === rich && away === artery && marked === 1),
+          id,
+        );
+      assert.ok(wall("veins", "FJ3477").every(([, , , marked]) => marked === 0));
+    }
+    legPath(undefined);
+    assert.equal(right.x, -1);
     legPath("supply");
     legPath("return");
     const { legWall: routeWall } = await import("../../app/body/legTrace");

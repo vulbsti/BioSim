@@ -23279,4 +23279,34 @@ async function inspectTransfersAndMovement(
     assert.equal(await cv.getAttribute("data-extent"), "surface");
     assert.equal(new URL(p.url()).searchParams.get("t"), "48");
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&live=1&still=1&beat=.23&angle=surface&pose=0,0,1,0,0,0");
+    const cv = p.locator('canvas[data-extent=surface][data-beat="0.23"]'),
+      ride = p.getByRole("button", { name: "Ride a cell", exact: true });
+    await ride.waitFor();
+    await cv.waitFor();
+    const pose = await cv.getAttribute("data-camera");
+    const stride = await cv.getAttribute("data-stride");
+    await click("To legs");
+    await p.locator('canvas[data-leg-trace="supply"]').waitFor();
+    await cv.waitFor();
+    await click("To heart");
+    await p.locator('canvas[data-leg-trace="return"]').waitFor();
+    await cv.waitFor();
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(link).searchParams.get("beat"), "0.23");
+    await p.goto(link);
+    await p.locator('canvas[data-leg-trace="return"]').waitFor();
+    await cv.waitFor();
+    await click("To heart");
+    await ride.waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await cv.getAttribute("data-stride"), stride);
+    await click("Resume motion");
+    await p.waitForFunction(() => {
+      const beat = document.querySelector<HTMLCanvasElement>("canvas[data-extent=surface]")?.dataset.beat;
+      return !!beat && Number(beat) !== 0.23;
+    });
+  }
 }

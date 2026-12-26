@@ -80,6 +80,9 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
   const fibre = meshes.get("muscle")?.material.uniforms.legFocus;
   const clock = new T.Vector4(0, 0, 0, 0);
   const ejection = { value: -1 };
+  // Lung veins, aorta and distributing arteries use the left side.
+  // Venae cavae, lung outlet and pulmonary tree use the right side.
+  const viaRight = new T.Vector3(-1, 0, 0);
   const hormoneLevels = new T.Vector4(),
     liverOut = { value: 0 },
     lungLevel = { value: 0 },
@@ -125,6 +128,7 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
     wall.material.uniforms.foodBlood = { value: foodBlood };
     wall.material.uniforms.transit = { value: clock };
     wall.material.uniforms.ejection = ejection;
+    wall.material.uniforms.viaRight = { value: viaRight };
     wall.material.uniforms.hormoneLevels = { value: hormoneLevels };
     wall.material.uniforms.liverOut = liverOut;
     wall.material.uniforms.lungLevel = lungLevel;
@@ -140,6 +144,7 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
     signal = 0,
     leg = 0,
     pickedWall = "",
+    paired = false,
     count = 0;
   return {
     // Project the actual route through the stride rig. A long segment can
@@ -209,12 +214,16 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
       trace?: LegTrace,
       chosen = "",
       timing?: ReturnType<typeof routeBeat>,
+      returning?: ReturnType<typeof routeBeat>,
     ) {
       signalTime.value = mode === 3 ? cursor : -1;
       clock.x = mode;
       ejection.value = timing?.valve ?? -1;
+      if (returning && mode === 1) viaRight.set(returning.valve, returning.beds, returning.veins);
+      else viaRight.x = -1;
       const direction = mode === 1 && trace ? (trace === "supply" ? 1 : 2) : 0;
       const selected = direction ? chosen : "";
+      const includeBoth = !!returning && mode === 1 && key === "all" && !direction;
       if (fibre) fibre.value = direction;
       if (!mode) return 0;
       const insulin = mode === 3;
@@ -233,9 +242,11 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
         route !== key ||
         signal !== mode ||
         direction !== leg ||
-        selected !== pickedWall
+        selected !== pickedWall ||
+        includeBoth !== paired
       ) {
         pickedWall = selected;
+        paired = includeBoth;
         leg = direction;
         signal = mode;
         network.setFlows(f.beds);
@@ -264,7 +275,9 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
               ? mealSections[i]
               : insulin
                 ? sections[i]
-                : +parts.has(graph.segments[i].part);
+                : paired
+                  ? +(!!(calf[i] || lungs[i]) && levels[i] > 0)
+                  : +parts.has(graph.segments[i].part);
         // Keep the signed distance and flow cadence of each wall during
         // inspection. The extra bit of emphasis marks just the chosen wall.
         if (selected) {

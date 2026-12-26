@@ -257,7 +257,10 @@ mainSupply=coronaryPath;
      // the pulmonary side vein/artery and oxygenation flags differ.
      float lung=abs(channel.y-channel.z);
      p+=normal*mix(2.7+1.1*(1.-smoothstep(514.,875.,p.y)),.69,lung);
-   } else p+=normal*(.51+.82*(1.-smoothstep(742.,1220.,p.y)))*width;
+   } else if(transit.x==1. && traffic.y>.5) {
+       float lung=abs(channel.y-channel.z);
+       p+=normal*mix(1.24+1.56*(1.-smoothstep(640.,1180.,p.y))+.79*(1.-channel.y),.42,lung);
+    } else p+=normal*(.51+.82*(1.-smoothstep(742.,1220.,p.y)))*width;
  }
  #endif
  #ifdef CHEST
@@ -298,6 +301,7 @@ varying vec2 bloodway;
 #ifdef CIRCULATION
 uniform vec4 transit;
 uniform float ejection;
+uniform vec3 viaRight;
 varying float onPath,caliber;
 varying vec4 circulation;
 #endif
@@ -578,13 +582,19 @@ if(context<0.){
   vec3 key=normalize(vec3(-.42,.63,.57));
   float d=clamp(.33+.65*dot(n,key),0.,1.);
   float glint=pow(max(0.,dot(n,normalize(key+v))),27.);
-  float cadence=mix(transit.z,transit.y,circulation.z);
-   if(ejection>=0. && circulation.z>.5) {
+  // Red includes pulmonary veins, blue includes pulmonary arteries.
+     // Keep both sides at the same instant with different outflow,
+     // downstream and return traces. Distances indicate direction.
+     vec3 gate=vec3(ejection,transit.yz);
+     if(viaRight.x>=0.&&circulation.y<.5)gate=viaRight;
+     float cadence=mix(gate.z,gate.y,circulation.z);
+     if(gate.x>=0. && circulation.z>.5) {
      // From the root into the distributing arteries, ease from the
      // valve's ejected fraction toward flow through the tissue beds.
-     cadence=mix(ejection,transit.y,smoothstep(28.,200.,circulation.x));
+     cadence=mix(gate.x,gate.y,smoothstep(28.,200.,circulation.x));
    }
-   float u=fract(circulation.x/142.-cadence);
+   float spacing=viaRight.x>=0.?243.:142.;
+     float u=fract(circulation.x/spacing-cadence);
   // A narrow leading shoulder and a long wake make the direction visible.
   float wave=smoothstep(.16,.89,u)*(1.-smoothstep(.89,1.,u));
   float line=pow(.5+.5*cos(6.2832*(u-.87)),22.);
@@ -629,6 +639,23 @@ if(context<0.){
      alpha=head*mix(alpha*.075,max(.94*alpha,visible*.73),strength);
      c=mix(blood*.72,c,.48+.43*strength);
      c+=light*.32*line*strength;
+       if(onPath>.5){
+         float lung=abs(circulation.y-circulation.z);
+         vec3 deep=mix(vec3(.014,.098,.217),vec3(.43,.046,.039),circulation.y);
+         vec3 rim=mix(vec3(.138,.614,.96),vec3(.972,.32,.151),circulation.y);
+         vec3 gleam=mix(vec3(.54,1.,1.),vec3(1.,.818,.445),circulation.y);
+         float broad=smoothstep(.18,.935,u)*(1.-smoothstep(.935,1.,u));
+         float heat=.32+.68*work;
+         float pulse=(.71*broad+.36*line)*heat;
+         float nap=field(.41*P+.15*field(.87*P));
+         float roundness=smoothstep(.08,.88,dot(n,v));
+         vec3 tissue=deep*(.48+.87*d)+rim*(.13+.19*amount);
+         tissue=mix(tissue,gleam*vec3(1.,.93,.89),pulse*.88);
+         tissue*=.50+.27*roundness+.32*d+.26*(nap-.46);
+         c=tissue+.34*glint+.135*edge*rim;
+         float strength=mix(.83+.16*wave,.51+.33*wave,circulation.y);
+         alpha=mix(strength,.13+.26*smoothstep(1.3,4.8,caliber),lung);
+       }
     }
     gl_FragColor=vec4(c,alpha);
   }else{

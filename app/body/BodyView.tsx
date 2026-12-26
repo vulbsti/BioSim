@@ -2540,7 +2540,7 @@ export function BodyView(props: Props) {
   }, [tracedRoom, depth?.parent]);
   const livePump = runningLabels && !legTrace && !allLabels && offerPair && props.windows;
   const needsCycle =
-    livePump ||
+    runningLabels ||
     !!legTrace ||
     heartWindow ||
     pumping ||
@@ -2871,6 +2871,7 @@ export function BodyView(props: Props) {
       inset,
       together,
       overviewPump,
+      runningLabels,
       intakeStudy,
       legTrace,
       legSite,
@@ -2925,6 +2926,7 @@ export function BodyView(props: Props) {
     inset,
     together,
     overviewPump,
+    runningLabels,
     intakeStudy,
     legTrace,
     legSite,
@@ -6161,6 +6163,8 @@ export function BodyView(props: Props) {
         dirty = true;
       const pair = live.current.together;
       const overviewPump = live.current.overviewPump;
+      const runningBody = live.current.runningLabels;
+      if (runningBody && oldCycle !== beatCycle.current) dirty = true;
       if (
         overviewPump &&
         (oldBeat !== beatPhase.current ||
@@ -7153,13 +7157,13 @@ export function BodyView(props: Props) {
           );
         canvas.dataset.wallOpening = String(live.current.opening);
         canvas.dataset.beat = String(oldBeat);
-      } else if (onHeart || tracedRoom || lungPanelStudy || overviewPump || beatOnRoute !== undefined) {
+      } else if (onHeart || tracedRoom || lungPanelStudy || runningBody || beatOnRoute !== undefined) {
         const c = beatCycle.current;
         if (beatOnRoute !== undefined) beatPhase.current = beatOnRoute;
         else if (moving)
           beatPhase.current =
             (beatPhase.current +
-              (onHeart || tracedRoom || lungPanelStudy || overviewPump ? dt / 4 : (dt * f.heartRate) / 60)) %
+              (onHeart || tracedRoom || lungPanelStudy || runningBody ? dt / 4 : (dt * f.heartRate) / 60)) %
             1;
         if (c && live.current.heartWindow) readBeat(pumpBar.current, c, beatPhase.current);
         const t = beatPhase.current;
@@ -7186,8 +7190,13 @@ export function BodyView(props: Props) {
       }
       const beatRoom =
         tracedRoom ?? (lungPanelStudy ? (live.current.legTrace === "supply" ? "lv" : "ra") : undefined);
-      const timing =
-        beatRoom && beatCycle.current ? routeBeat(beatCycle.current, oldBeat, beatRoom) : undefined;
+      const pairedFlow = runningBody && !beatRoom && beatCycle.current;
+      const timing = pairedFlow
+        ? routeBeat(pairedFlow, oldBeat, "lv")
+        : beatRoom && beatCycle.current
+          ? routeBeat(beatCycle.current, oldBeat, beatRoom)
+          : undefined;
+      const returnTiming = pairedFlow ? routeBeat(pairedFlow, oldBeat, "ra") : undefined;
       if (pump) pump.group.visible = !!(pumping && beatCycle.current);
       const carrying = zone === "delivery";
       const oxygenRoute = zone === "oxygen" && !live.current.preview;
@@ -7767,6 +7776,7 @@ export function BodyView(props: Props) {
             live.current.legTrace,
             live.current.legSite,
             timing,
+            returnTiming,
           ),
         );
       if (enlarged && selection?.key === "pancreaticPouch") {
@@ -17218,6 +17228,7 @@ export function BodyView(props: Props) {
                 const pose = local.get("orbit")!.split(",").map(Number);
                 const url = new URL("/body/?" + props.share.query, location.origin);
                 if (
+                  runningLabels ||
                   tracedRoom ||
                   lungRoute ||
                   heartWindow ||

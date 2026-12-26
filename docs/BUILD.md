@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [Exercise](http://localhost:3016/body/?case=run&dose=60&t=48&live=1) · [PR 550](https://github.com/vulbsti/BioSim/pull/550). Select the beating heart in place or choose **Ride a cell**. Pause just as the cell passes the mitral valve.
+**Current work.** [Follow the heart and vessels together](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&angle=surface&pose=0,0,1,0,0,0) · [PR 551](https://github.com/vulbsti/BioSim/pull/551). Freeze motion. Switch between **To legs** and **To heart** at the same instant or select **Ride a cell**.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Connect the pumping ventricles to the vessel walls visible across the walking figure. Check direction, the timing of ejection and whether changing effort makes a visible difference before selecting any route.
+**Next visible work.** The short phone cutaway changes height on selecting a bite because the action rows reflow. Keep the wall, phase and bite controls fixed across target changes. Then make the newly visible supply and return walls directly selectable.
 
 **Verification so far.** Body, Pulse and the oxygen journey passed the complete browser run pinned to PR 537 in sections with the updated branch and gallery checks in PRs 544 and 546, including the fallback without WebGL and oxygen at 1366 and 390 pixels. Body passed 448 checks and Pulse passed 15 at PR 546. At PR 462, anatomy passed 40 and physiology 18. At PR 537 the preview generator produced 210 images, including 163 Explore examples. See the implementation history for later targeted tests. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · Both sides of the heart drive the walking view · [PR 551](https://github.com/vulbsti/BioSim/pull/551)
+
+At the same simulated heartbeat the pulmonary veins, left ventricular outlet and systemic arteries use their own traces. Returning blood and the pulmonary circuit use the other side. The directional crest follows the signed path on each mapped wall. Its movement by the valve follows ejected volume while downstream movement can continue. The widths, colors and light are display choices. Inspect **To legs** or **To heart** without disturbing the beat. The view link retains both phase and foot position. Reviewed rest and exercise, close and distant, on the walking mesh. Checked both route switches, saved view and resume at 1366 and 360 pixels.
 
 ### 26 December · The heart between lung and muscle · [PR 550](https://github.com/vulbsti/BioSim/pull/550)
 
