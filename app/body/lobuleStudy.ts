@@ -1,5 +1,50 @@
 import { display, type Case, type Metric } from "./model";
 import type { Site, Study } from "./depth";
+import { bloodTrails, lobularPaths } from "./lobularPaths";
+import type { Moment } from "./replaySteps";
+
+export type LobularCell = { index: number; other: number; arterial: boolean; steps: Moment[] };
+let examples: ReturnType<typeof bloodTrails> | undefined;
+function cellRoute(target: string): LobularCell | undefined {
+  if (!/^cell-(0|[1-9]\d?)$/.test(target)) return;
+  examples ??= bloodTrails(lobularPaths());
+  const index = Number(target.slice(5)),
+    track = examples[index];
+  if (!track) return;
+  const arterial = track.steps[0].role === "artery";
+  const other = examples.findIndex(
+    (q) => q.source === track.source && (q.steps[0].role === "artery") !== arterial,
+  );
+  const first = track.ends[0] / track.length;
+  const last = (track.ends.at(-2)! + 1.64) / track.length;
+  return {
+    index,
+    other,
+    arterial,
+    steps: [
+      {
+        name: arterial ? "Artery" : "Portal inlet",
+        start: 0,
+        at: first * 0.38,
+        what: arterial
+          ? "The small artery brings oxygenated blood. Watch this red cell approach a stream arriving from the gut."
+          : "This red cell came in with blood from the gut. Nutrients travel dissolved in the fluid around it.",
+      },
+      {
+        name: "In the channel",
+        start: first,
+        at: (first + last) * 0.5,
+        what: "Follow the red cell between rows of liver cells. Small substances can pass out through openings in the channel wall. The red cell stays in the blood.",
+      },
+      {
+        name: "Drainage",
+        start: last,
+        at: 0.989,
+        what: "The small channels empty into a central vein. From here blood flows into larger veins on its way back to the heart.",
+      },
+    ],
+  };
+}
 
 export function lobularStudy(parent: string, target: string, id: Case): Study {
   const meal = id === "meal";
@@ -114,6 +159,7 @@ export function lobularStudy(parent: string, target: string, id: Case): Study {
     for (const s of sites) [s.trace, s.note] = notes[s.id];
   }
   const site = sites.find((s) => s.id === target);
+  const cell = cellRoute(target);
   return {
     kind: "sinusoids",
     parent,
@@ -125,21 +171,35 @@ export function lobularStudy(parent: string, target: string, id: Case): Study {
           ? "Back to section"
           : "Back to liver",
     sites,
-    target: site?.id ?? "",
-    title:
-      site?.name ??
-      (inlet ? "From gut to liver" : signal ? "Where does insulin go?" : "Two directions in one lobule"),
-    note:
-      site?.note ??
-      (inlet
-        ? "Follow " +
-          (amino ? "coral" : "gold") +
-          " from the edges into the liver. This marks " +
-          solute +
-          " from the meal. Green bile travels out toward the edges."
-        : signal
-          ? "Follow the teal signal inward. It fades as liver cells take up insulin. Select a blood channel, a cell or the central vein to inspect that step."
-          : "Red blood cells travel toward the central vein. Green bile travels the other way. Zoom to the edge to see two blood vessels beside a bile duct."),
+    target: cell ? target : (site?.id ?? ""),
+    targetGroup: cell ? "blood" : undefined,
+    lobularCell: cell,
+    replay: cell
+      ? {
+          name: "Red cell passage",
+          start: 0.065,
+          span: 10,
+          label: (t) => cell.steps.findLast((s) => s.start <= t)!.name,
+        }
+      : undefined,
+    title: cell
+      ? cell.arterial
+        ? "From the artery"
+        : "From the portal vein"
+      : (site?.name ??
+        (inlet ? "From gut to liver" : signal ? "Where does insulin go?" : "Two directions in one lobule")),
+    note: cell
+      ? "Follow one red cell to the central vein. The lit channel shows one possible route through the branches. Timing is illustrative."
+      : (site?.note ??
+        (inlet
+          ? "Follow " +
+            (amino ? "coral" : "gold") +
+            " from the edges into the liver. This marks " +
+            solute +
+            " from the meal. Green bile travels out toward the edges."
+          : signal
+            ? "Follow the teal signal inward. It fades as liver cells take up insulin. Select a blood channel, a cell or the central vein to inspect that step."
+            : "Red blood cells travel toward the central vein. Green bile travels the other way. Zoom to the edge to see two blood vessels beside a bile duct.")),
     scope: inlet ? "From this meal · whole liver" : signal ? "Whole liver · insulin" : "Whole liver",
     metrics: inlet
       ? [incoming, artery, outgoing, tissue]

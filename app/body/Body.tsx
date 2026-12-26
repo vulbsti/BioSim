@@ -1299,6 +1299,14 @@ export default function Body() {
     study(facial.view);
   }
   function navigateStudy(next: string, contactAt?: number) {
+    if (depth?.kind === "sinusoids" && contactAt !== undefined) {
+      const entry = studyFor("liver", next, id, mixed);
+      if (entry?.lobularCell) {
+        run(false);
+        animate(false);
+        clockFor(replays, entry, false)?.seek(contactAt);
+      }
+    }
     if (depth?.kind === "bend" && contactAt !== undefined) {
       const entry = studyFor("gut", next, id, mixed);
       if (entry?.kind === "bend" && entry.transfer) {

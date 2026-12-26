@@ -3287,6 +3287,59 @@ test("All sinusoid branches take red cells from a real portal or arterial inlet 
   }
   geom.dispose();
 });
+test("Selecting an actual cell on a sinusoid preserves its location and traces a continuous route to the centre", async () => {
+  const { bloodAt, bloodTrails } = await import("../../app/body/lobularPaths");
+  const s = liverLobule(),
+    f = timeline("meal", 75, false, null, "mixed")[48],
+    tracks = bloodTrails(lobularPaths());
+  const dFor = (n: number) =>
+    studyFor("liver", address("sinusoids", "portal-glucose", "cell-" + n), "meal", true)!;
+  assert.equal(dFor(tracks.length).lobularCell, undefined);
+  const p = new T.Vector3(),
+    matrix = new T.Matrix4();
+  s.update(f, 0, 0, "", 1);
+  s.group.updateMatrixWorld(true);
+  const moving = s.group.children.find(
+    (a) => a.name === "blood" && a instanceof T.InstancedMesh,
+  ) as T.InstancedMesh;
+  const bed = s.group.children.find((a) => a.name === "blood" && !(a instanceof T.InstancedMesh)) as T.Mesh;
+  let hits = 0;
+  for (let k = 0; k < moving.count && hits < 5; k++) {
+    moving.getMatrixAt(k, matrix);
+    p.setFromMatrixPosition(matrix);
+    if (p.length() < 12 || p.length() > 39) continue;
+    const hit = s.pick(new T.Raycaster(new T.Vector3(p.x, p.y, 50), new T.Vector3(0, 0, -1)));
+    if (!hit?.startsWith("cell-")) continue;
+    const [name, phase] = hit.split(":");
+    const d = dFor(Number(name.slice(5)));
+    s.update(f, 0, 0, d.target, 1, Number(phase), false, d);
+    assert.ok(s.follow!.distanceTo(p) < 1.1);
+    assert.ok((moving.material as T.Material).opacity < 0.2);
+    const mask = bed.geometry.getAttribute("alongCell").array;
+    assert.ok(mask.some((x) => x === 1) && mask.some((x) => x === 0));
+    s.update(f, 0, 0, "", 1);
+    assert.ok(mask.every((x) => !x));
+    hits++;
+  }
+  assert.equal(hits, 5);
+  for (const [i, tr] of tracks.entries()) {
+    const d = dFor(i),
+      r = d.lobularCell!;
+    assert.equal(r.arterial, tr.steps[0].role === "artery");
+    assert.equal(tracks[r.other].source, tr.source);
+    assert.notEqual(dFor(r.other).lobularCell!.arterial, r.arterial);
+    if (i > 2) continue;
+    for (const step of r.steps) {
+      s.update(f, 0, 0, d.target, 1, step.at, false, d);
+      bloodAt(tr, step.at, p);
+      assert.ok(s.follow!.distanceTo(p) < 0.6);
+      assert.equal(d.replay!.label(step.at), step.name);
+    }
+    assert.ok(s.follow!.length() < 7.6);
+  }
+  s.dispose();
+});
+
 test("A lobule conducts blood centrally and bile into peripheral ducts. The openings are individually inspectable.", () => {
   const paths = lobularPaths();
   for (const p of paths) {

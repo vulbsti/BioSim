@@ -390,6 +390,7 @@ export type Study = {
   oilPair?: boolean;
   transfer?: Crossing;
   liverPass?: LiverPass;
+  lobularCell?: import("./lobuleStudy").LobularCell;
   // Position of a held duodenal pulse while a second clock plays one crossing.
   portionPhase?: number;
   // Molecular travel and travel of the portion through the bend use different clocks.

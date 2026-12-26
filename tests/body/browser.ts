@@ -12654,6 +12654,61 @@ try {
     assert.equal(await bar.getAttribute("aria-valuetext"), "Beside a cell");
     assert.equal(await p.getByRole("button", { name: "GLUT2", exact: true }).count(), 0);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&trace=mealCirculating&organ=liver&view=sinusoids~portal-glucose&phase=.134&still=1&angle=portal-tract&pose=.074,-.16,.984,0,0,0",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas"),
+      bar = p.getByLabel("Red cell passage", { exact: true });
+    await p.locator("canvas[data-extent=portal-tract]").waitFor();
+    const where = await cv.getAttribute("data-camera");
+    await click("One red cell");
+    await p.locator("canvas[data-target=cell-0]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), where);
+    assert.equal(await bar.inputValue(), "7");
+    await click("Travel with selected red cell");
+    const aimAt = async (min: number, max: number) =>
+      p.waitForFunction(
+        ([a, b]) => {
+          const x = Number(
+            document.querySelector(".bodyScene canvas")?.getAttribute("data-camera")?.split(",")[3],
+          );
+          return x > a && x < b;
+        },
+        [min, max],
+      );
+    await aimAt(48, 52);
+    await bar.fill("48");
+    await aimAt(30, 32);
+    const there = await cv.getAttribute("data-camera");
+    assert.equal(await bar.getAttribute("aria-valuetext"), "In the channel");
+    await bar.fill("99");
+    await aimAt(3, 7);
+    assert.equal(await bar.getAttribute("aria-valuetext"), "Drainage");
+    await bar.fill("48");
+    await aimAt(30, 32);
+    assert.equal(await cv.getAttribute("data-camera"), there);
+    await click("Via artery");
+    await bar.fill("5");
+    await p.locator("canvas[data-target=cell-1]").waitFor();
+    await aimAt(46, 51);
+    assert.equal(await bar.getAttribute("aria-valuetext"), "Artery");
+    await click("Track glucose");
+    await p.locator("canvas[data-tissue=sinusoid-wall]").waitFor();
+    await click("Back to lobule");
+    await p.locator("canvas[data-target=cell-1][data-extent=lobule-ride]").waitFor();
+    await aimAt(46, 51);
+    assert.equal(await bar.inputValue(), "5");
+    await click("Pull back");
+    await p.locator("canvas[data-extent=portal-tract]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), where);
+    await click("All channels");
+    await p.locator('canvas[data-target=""]').waitFor();
+    await click("Back to absorption");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

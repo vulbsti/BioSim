@@ -116,8 +116,8 @@ export function portalTracts(s: Section, paths: Flow[]) {
     batch: scatter(
       s,
       role,
-      disc(10),
-      tissue(role === "artery" ? 0xf5342a : 0xc52032, "vessel", 0.29, 4),
+      disc(26),
+      tissue(role === "artery" ? 0xf5342a : 0xc52032, "vessel", 0.29, 2, 0.022),
       120,
     ),
   }));
@@ -127,7 +127,7 @@ export function portalTracts(s: Section, paths: Flow[]) {
       for (const { role: id, p, r } of drains)
         if (id === role) {
           for (let i = 0; i < (out ? 29 : role === "artery" ? 3 : 10); i++) {
-            const u = (clock * 0.44 + noise(13 * i + p.x)) % 1;
+            const u = (((clock * 0.44 + noise(13 * i + p.x)) % 1) + 1) % 1;
             const a = 2 * pi * noise(i * 3.4 + p.y) + 0.44 * sin(3 * u + i);
             const dist =
               (r - 0.82) * Math.sqrt(noise(i * 33 + p.x + 17)) * (out ? 1.2 - 0.51 * u : 0.55 + 0.41 * u);

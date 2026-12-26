@@ -13650,3 +13650,21 @@ body:has(.whereAtlas[open]) {
     gap: 4px;
   }
 }
+
+.whole button.lobularMarker {
+  position: absolute;
+  z-index: 3;
+  transform: translate(-50%, -50%);
+  background: transparent;
+  padding: 0;
+  width: 32px;
+  height: 32px;
+  border: 2px solid #ffe3a9;
+  border-radius: 50%;
+  box-shadow:
+    0 0 7px #421428bf,
+    inset 0 0 4px #421428a1;
+}
+.whole button.lobularMarker:hover {
+  border-color: white;
+}
