@@ -1209,7 +1209,9 @@ export function BodyView(props: Props) {
   const turn = useRef(() => {});
   const lungWindow = props.preview === "lungs" && !props.watch?.active;
   const [chest, frameChest] = useState(
-    mark?.zone === "chest" || (depth?.kind === "pleura" && ribTarget(depth.parent) !== undefined),
+    mark?.zone === "chest" ||
+      (depth?.kind === "pleura" && ribTarget(depth.parent) !== undefined) ||
+      (depth?.kind === "pleural-film" && depth.parent.startsWith("pleura~chest-wall")),
   );
   useEffect(() => {
     if (
@@ -2475,66 +2477,68 @@ export function BodyView(props: Props) {
   const trip = useFoodJourney(inBlood, mealBlood, mark?.bloodAt, props.freeze);
   const fitDuct = wide === "duct" && !props.focus && props.id === "meal" && !monitoring && !survey;
   const zone =
-    depth?.kind === "pleura"
-      ? "pleural-section"
-      : cast && !close
-        ? "ventricles"
-        : lungWall
-          ? "surface"
-          : depth?.elbow
-            ? (depth.elbow.left ? "left-arm" : "right-arm") +
-              (depth.elbow.turn !== undefined ? "-turn" : depth.elbow.zoom ? "-joint" : "")
-            : depth?.kind === "ribosome"
-              ? withUnit
-                ? "amino-ride"
-                : "ribosome"
-              : depth?.waterStep
-                ? "one-crossing"
-                : fitMeal
-                  ? "meal-route"
-                  : fitDuct
-                    ? "duct-route"
-                    : depth?.followFat
-                      ? "with-fat"
-                      : oilPair
-                        ? "paired-drops"
-                        : depth?.kind === "taste-path"
-                          ? atEar
-                            ? "taste-ear"
-                            : "taste-path"
-                          : depth?.kind === "smell-contact"
-                            ? "smell-contact"
-                            : depth?.kind === "smell-relay"
-                              ? "smell-relay"
-                              : depth?.kind === "smell-bulb"
-                                ? closeBulb
-                                  ? "bulb-detail"
-                                  : "smell-bulb"
-                                : branch
-                                  ? atBed
-                                    ? cellClock
-                                      ? "cell-pair"
-                                      : "muscle-pair"
-                                    : lumenAt !== undefined
-                                      ? "lumen-pair"
-                                      : "artery-pair"
-                                  : nasal
-                                    ? "air-" + depth.airwayView
-                                    : depth?.kind === "chew" && depth.cheek
-                                      ? "cheek"
-                                      : depth?.kind === "chew" && aboveJaw
-                                        ? "above-jaw"
-                                        : heartVisit
-                                          ? heartVisit.zone
-                                          : fillingPair
-                                            ? "paired-filling"
-                                            : atSac && gasLens && !seat
-                                              ? wallClose
-                                                ? "cross-wall"
-                                                : "cross-sac"
-                                              : atSac && seat
-                                                ? "aboard-" + (wallClose ? "wall-" : "sac-") + seat
-                                                : viewpoint;
+    depth?.kind === "pleural-film"
+      ? "along-pleura"
+      : depth?.kind === "pleura"
+        ? "pleural-section"
+        : cast && !close
+          ? "ventricles"
+          : lungWall
+            ? "surface"
+            : depth?.elbow
+              ? (depth.elbow.left ? "left-arm" : "right-arm") +
+                (depth.elbow.turn !== undefined ? "-turn" : depth.elbow.zoom ? "-joint" : "")
+              : depth?.kind === "ribosome"
+                ? withUnit
+                  ? "amino-ride"
+                  : "ribosome"
+                : depth?.waterStep
+                  ? "one-crossing"
+                  : fitMeal
+                    ? "meal-route"
+                    : fitDuct
+                      ? "duct-route"
+                      : depth?.followFat
+                        ? "with-fat"
+                        : oilPair
+                          ? "paired-drops"
+                          : depth?.kind === "taste-path"
+                            ? atEar
+                              ? "taste-ear"
+                              : "taste-path"
+                            : depth?.kind === "smell-contact"
+                              ? "smell-contact"
+                              : depth?.kind === "smell-relay"
+                                ? "smell-relay"
+                                : depth?.kind === "smell-bulb"
+                                  ? closeBulb
+                                    ? "bulb-detail"
+                                    : "smell-bulb"
+                                  : branch
+                                    ? atBed
+                                      ? cellClock
+                                        ? "cell-pair"
+                                        : "muscle-pair"
+                                      : lumenAt !== undefined
+                                        ? "lumen-pair"
+                                        : "artery-pair"
+                                    : nasal
+                                      ? "air-" + depth.airwayView
+                                      : depth?.kind === "chew" && depth.cheek
+                                        ? "cheek"
+                                        : depth?.kind === "chew" && aboveJaw
+                                          ? "above-jaw"
+                                          : heartVisit
+                                            ? heartVisit.zone
+                                            : fillingPair
+                                              ? "paired-filling"
+                                              : atSac && gasLens && !seat
+                                                ? wallClose
+                                                  ? "cross-wall"
+                                                  : "cross-sac"
+                                                : atSac && seat
+                                                  ? "aboard-" + (wallClose ? "wall-" : "sac-") + seat
+                                                  : viewpoint;
   const inStep = heldStride && props.focus === "muscle" && !depth;
   const treadmill =
     props.id === "run" &&
@@ -2930,7 +2934,8 @@ export function BodyView(props: Props) {
     travelTo = useRef((percent: number) => {});
   const respiratoryBar = useRef<HTMLDivElement>(null),
     airPhase = useRef(
-      depth?.kind === "pleura" ||
+      depth?.kind === "pleural-film" ||
+        depth?.kind === "pleura" ||
         depth?.airPair ||
         nasal ||
         lungWindow ||
@@ -3512,6 +3517,7 @@ export function BodyView(props: Props) {
           : (rootLook(live.current.zone) ?? (live.current.zone === "aortic-root" ? rootEye : undefined));
       const inBend = mode === "bend" && withinBend(live.current.zone);
       const inTube =
+        mode === "pleural-film" ||
         !!muscleSeat(live.current.zone) ||
         !!bladderSeat(live.current.zone) ||
         insideLoop(live.current.zone) ||
@@ -3636,6 +3642,14 @@ export function BodyView(props: Props) {
           orbit.minPolarAngle = 0.04;
           orbit.maxPolarAngle = Math.PI - 0.04;
         }
+      } else if (mode === "pleural-film") {
+        size = 2 * passageEye.radius * Math.tan((passageEye.fov * Math.PI) / 360);
+        camera.near = 0.022;
+        center.set(0, 0, 0);
+        orbit.minPolarAngle = 1.03;
+        orbit.maxPolarAngle = 2.12;
+        orbit.minAzimuthAngle = -0.75;
+        orbit.maxAzimuthAngle = 0.75;
       } else if (mode === "pleura") {
         size = Math.max(10.85, 22.2 / camera.aspect);
         center.set(0.43, -0.12, 0);
@@ -6591,45 +6605,47 @@ export function BodyView(props: Props) {
         for (const [n, d] of details)
           d.group.visible = n === kind && (!specimenKind || !!inAtlas(specimenKind));
         scene.fog =
-          mode === "flora"
-            ? new T.Fog(0x281319, 0, 120)
-            : inTrunk(zone)
-              ? new T.Fog(0x380814, 9, 49)
-              : atVeins(zone)
-                ? new T.Fog(0x390710, 4, 42)
-                : rootLook(zone) && zone !== "coronary-root"
-                  ? new T.Fog(0x200409, 8, 20)
-                  : zone === "coronary-root"
-                    ? new T.Fog(0x330917, 25, 73)
-                    : zone === "in-aorta"
-                      ? new T.Fog(0x3f0910, 7, 43)
-                      : zone === "with-bite"
-                        ? new T.Fog(0x380907, 16, 118)
-                        : muscleSeat(zone)
-                          ? new T.Fog(0x260712, 0.7, 1.8)
-                          : insideLoop(zone)
-                            ? new T.Fog(0x3a2228, 2.4, 18)
-                            : bladderSeat(zone)
-                              ? new T.Fog(0x713427, 14, 98)
-                              : zone === "air-inside"
-                                ? new T.Fog(0x2e070b, 9, 48)
-                                : zone === "under-folds"
-                                  ? new T.Fog(0x46100e, 10, 29)
-                                  : zone === "inside-sinusoid"
-                                    ? new T.Fog(0x390513, 1.7, 8.3)
-                                    : zone === "coronary-stream"
-                                      ? new T.Fog(0x410510, 7, 44)
-                                      : zone === "in-colon"
-                                        ? new T.Fog(0x370b0e, 12, 85)
-                                        : withinBend(zone)
-                                          ? new T.Fog(0x421417, 6, 44)
-                                          : zone === "meal-current"
-                                            ? new T.Fog(0x8d491e, 4, 56)
-                                            : mode === "antrum"
-                                              ? new T.Fog(0x391011, 48, 157)
-                                              : mode === "tunnel"
-                                                ? new T.Fog(0x2a0d0b, 23, 162)
-                                                : null;
+          mode === "pleural-film"
+            ? new T.Fog(0x144758, 1.25, 14.3)
+            : mode === "flora"
+              ? new T.Fog(0x281319, 0, 120)
+              : inTrunk(zone)
+                ? new T.Fog(0x380814, 9, 49)
+                : atVeins(zone)
+                  ? new T.Fog(0x390710, 4, 42)
+                  : rootLook(zone) && zone !== "coronary-root"
+                    ? new T.Fog(0x200409, 8, 20)
+                    : zone === "coronary-root"
+                      ? new T.Fog(0x330917, 25, 73)
+                      : zone === "in-aorta"
+                        ? new T.Fog(0x3f0910, 7, 43)
+                        : zone === "with-bite"
+                          ? new T.Fog(0x380907, 16, 118)
+                          : muscleSeat(zone)
+                            ? new T.Fog(0x260712, 0.7, 1.8)
+                            : insideLoop(zone)
+                              ? new T.Fog(0x3a2228, 2.4, 18)
+                              : bladderSeat(zone)
+                                ? new T.Fog(0x713427, 14, 98)
+                                : zone === "air-inside"
+                                  ? new T.Fog(0x2e070b, 9, 48)
+                                  : zone === "under-folds"
+                                    ? new T.Fog(0x46100e, 10, 29)
+                                    : zone === "inside-sinusoid"
+                                      ? new T.Fog(0x390513, 1.7, 8.3)
+                                      : zone === "coronary-stream"
+                                        ? new T.Fog(0x410510, 7, 44)
+                                        : zone === "in-colon"
+                                          ? new T.Fog(0x370b0e, 12, 85)
+                                          : withinBend(zone)
+                                            ? new T.Fog(0x421417, 6, 44)
+                                            : zone === "meal-current"
+                                              ? new T.Fog(0x8d491e, 4, 56)
+                                              : mode === "antrum"
+                                                ? new T.Fog(0x391011, 48, 157)
+                                                : mode === "tunnel"
+                                                  ? new T.Fog(0x2a0d0b, 23, 162)
+                                                  : null;
         oldDepth = mode;
 
         oldStage = stage;
@@ -9663,6 +9679,11 @@ export function BodyView(props: Props) {
                 </button>
               ))}
             {depth.kind === "pleura" && (
+              <button className="pleuralEntry" onClick={() => study(address("pleural-film", props.view))}>
+                Inside film
+              </button>
+            )}
+            {(depth.kind === "pleura" || depth.kind === "pleural-film") && (
               <div className="lungPhase pleuralBreath" ref={respiratoryBar}>
                 <BreathRange
                   onInput={(phase) => {
@@ -17688,6 +17709,7 @@ export function BodyView(props: Props) {
                                                   airway ||
                                                   airDuct ||
                                                   atSac ||
+                                                  depth?.kind === "pleural-film" ||
                                                   depth?.kind === "pleura" ||
                                                   depth?.airPair ||
                                                   zone === "oxygen"

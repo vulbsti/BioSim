@@ -121,12 +121,12 @@ function chest(scene: Scene, wall: T.Group) {
 // A cut through the spongy parenchyma. Neighboring air spaces share
 // irregular borders. Recess each pocket and build a rounded lip.
 type XY = [number, number];
-function space(seeds: XY[], u: number, v: number): XY[] {
+function space(seeds: XY[], u: number, v: number, w = halfWidth, low = -3.1, high = 0): XY[] {
   let edges: XY[] = [
-    [-halfWidth, -3.1],
-    [halfWidth, -3.1],
-    [halfWidth, 0],
-    [-halfWidth, 0],
+    [-w, low],
+    [w, low],
+    [w, high],
+    [-w, high],
   ];
   for (const [x, y] of seeds) {
     if (x === u && y === v) continue;
@@ -385,6 +385,158 @@ export function pleuralSection(): InteriorScene {
       top(opening);
       bottom(opening);
       scene.focus(target);
+    },
+  };
+}
+
+// This camera rises with the patch. Only relative motion remains.
+// Both monolayers face the fluid, with short projections on the wet side.
+function mesothelium(scene: Scene, sign: 1 | -1) {
+  const cells = new T.Group();
+  scene.group.add(cells);
+  const tissueName = sign > 0 ? "parietal" : "visceral";
+  const seeds: XY[] = [];
+  const base = sign === 1 ? 4000 : 1100;
+  for (let i = 0; i < 17; i++)
+    for (let j = 0; j < 10; j++) {
+      const n = base + i * 10 + j;
+      seeds.push([(i - 8) * 2.1 + 1.38 * (noise(n) - 0.5), 2.9 - j * 1.96 + 1.37 * (noise(n + 321) - 0.5)]);
+    }
+  const patches: T.BufferGeometry[] = [];
+  const tufts: T.Matrix4[] = [];
+  const cell = new T.Object3D();
+  const color = sign === 1 ? 0xc1744a : 0xa84459;
+  const surface = (x: number, z: number) =>
+    sign *
+      (1.55 +
+        0.123 * sin(x * 1.31 + z * 0.77) +
+        0.07 * cos(2.27 * z - 0.36 * x) +
+        0.024 * sin(x * 6 + 1.24 * z)) +
+    0.1 * sin(0.4 * x + 0.43 * z);
+  seeds.forEach(([x, z], i) => {
+    const edges = space(seeds, x, z, 18, -16, 4);
+    const patch = sheet(edges.length * 4, 8);
+    const shade = 0.67 + 0.36 * noise(i + 52 + base);
+    const size = 0.117 + 0.11 * noise(i + 81 + base);
+    const height = (u: number, v: number, t: number) => {
+      const high = Math.exp(-(((u - x) * 0.96) ** 2 + ((v - z) * 1.22) ** 2));
+      return (
+        surface(u, v) -
+        sign * ((size * high + 0.092 + 0.041 * sin(5 * v - 3 * u) * cos(u * 8)) * (1 - t ** 16))
+      );
+    };
+    for (let j = 0; j <= patch.rows; j++) {
+      const n = Math.floor(j / 4) % edges.length;
+      const a = edges[n],
+        b = edges[(n + 1) % edges.length];
+      const f = (j % 4) / 4;
+      const ex = a[0] + (b[0] - a[0]) * f,
+        ez = a[1] + (b[1] - a[1]) * f;
+      for (let k = 0; k <= patch.columns; k++) {
+        const index = j * (patch.columns + 1) + k;
+        const t = 1 - (1 - k / patch.columns) ** 1.43;
+        const u = x * (1 - t) + ex * t,
+          v = z * (1 - t) + ez * t;
+        patch.points.setXYZ(index, u, height(u, v, t), v);
+        const c = shade * (1 - 0.57 * t ** 28 + 0.07 * cos(7 * u + 8 * v));
+        patch.color.setXYZ(index, c, c * (0.83 + 0.2 * t), c * (0.96 - 0.23 * t));
+      }
+      if (Math.abs(x) > 12 || z > 1.92 || z < -11.7) continue;
+      for (let m = 0; m < 5; m++) {
+        const code = base + 431 * i + 7 * j + m;
+        const t = Math.sqrt(noise(327 + code)) * 0.973;
+        const u = x * (1 - t) + ex * t,
+          v = z * (1 - t) + ez * t;
+        const len = 0.049 + 0.112 * noise(551 + code);
+        cell.position.set(u, height(u, v, t) + sign * 0.054, v);
+        cell.scale.setScalar(0.008 + 0.011 * noise(328 + code));
+        cell.scale.y = len + 0.054;
+        cell.rotation.set(
+          0.52 * (noise(641 + code) - 0.5),
+          0,
+          (sign === 1 ? pi : 0) + 0.34 * sin(v * 1.24 + u) + 0.41 * (noise(773 + code) - 0.5),
+        );
+        cell.updateMatrix();
+        tufts.push(cell.matrix.clone());
+      }
+    }
+    patch.finish();
+    patches.push(patch.g);
+  });
+  const m = tissue(color, "mucosa", 0.346, 3.93, 0.065);
+  const compile = m.onBeforeCompile;
+  m.customProgramCacheKey = () => "mesothelium";
+  m.onBeforeCompile = (s, r) => {
+    compile.call(m, s, r);
+    s.fragmentShader = s.fragmentShader.replace(
+      "#include <opaque_fragment>",
+      `
+    float edge=1.-abs(dot(normalize(vViewPosition),normal));
+    vec2 wave=posLocal.xz+medium*.18;
+    float granules=tissueField(posLocal*18.+vec3(speck*.32));
+    float crease=abs(sin(9.*wave.x+2.35*sin(3.4*wave.y)+medium*3.)+sin(7.*wave.y+1.7*sin(4.*wave.x)+pores*2.2));
+    float glint=(1.-smoothstep(0.,.18,crease))*(.68+.3*granules);
+    outgoingLight*=vec3(.66,.77,.87)*(.44+.78*granules+.29*speck+.27*glint);
+    outgoingLight+=vec3(.12,.35,.41)*edge*edge+vec3(.06,.096,.12)*glint;
+    outgoingLight=mix(outgoingLight,vec3(.013,.082,.105),min(.49,.036*length(vViewPosition)));
+    #include <opaque_fragment>
+    `,
+    );
+  };
+  scene.add(tissueName, new T.Mesh(merged(patches), m), cells);
+  const filament = new T.CapsuleGeometry(1, 0.01, 2, 5).scale(1, 0.498, 1).translate(0, 0.5, 0);
+  const brush = scene.add(
+    "tips",
+    new T.InstancedMesh(
+      filament,
+      new T.MeshStandardMaterial({
+        color: sign === 1 ? 0xc48963 : 0xc5747e,
+        roughness: 0.356,
+      }),
+      tufts.length,
+    ),
+    cells,
+  );
+  tufts.forEach((matrix, i) => brush.setMatrixAt(i, matrix));
+  return cells;
+}
+export function wetPleura(): InteriorScene {
+  const scene = diorama(),
+    upper = mesothelium(scene, 1),
+    lower = mesothelium(scene, -1);
+  const film = scene.add(
+    "film",
+    new T.Mesh(
+      new T.SphereGeometry(22, 32, 16),
+      new T.ShaderMaterial({
+        side: T.BackSide,
+        vertexShader: `varying vec3 fluid;void main(){fluid=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+        fragmentShader: `varying vec3 fluid;
+      void main(){
+        vec3 p=normalize(fluid);
+        float v=p.y+.008*sin(p.x*16.+p.z*7.)+.015*sin(7.*p.x);
+        float glow=.57+.42*sin(p.x*3.-p.z);
+        vec3 blue=vec3(.007,.062,.089)+vec3(.014,.121,.154)*glow*exp(-v*v*315.);
+        gl_FragColor=vec4(blue,1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+      }),
+    ),
+  );
+  const background = new Set<T.Material>([film.material]);
+  const light = new T.PointLight(0xa4e7ff, 4.3, 9, 1.69);
+  light.position.set(0, 0.03, -1);
+  const back = new T.PointLight(0x78dce6, 10, 9, 1.7);
+  back.position.set(-2, 0.1, -5.4);
+  scene.group.add(light, back);
+  return {
+    ...scene,
+    update(frame, _dt, breath, target) {
+      const move = pleuralMotion(breath, frame.tidal);
+      upper.position.x = move.wall * 2.24;
+      lower.position.x = move.lung * 2.24;
+      scene.focus(target, background);
     },
   };
 }

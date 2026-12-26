@@ -66,3 +66,55 @@ export function pleuralStudy(parent: string, key: string): Study {
     reading: () => "The film and tissue motion are exaggerated. The readings describe both lungs together.",
   };
 }
+
+const filmSites: Site[] = [
+  {
+    id: "parietal",
+    name: "Wall cells",
+    color: "#ffbb77",
+    note: "You are in the fluid under the chest wall. The cells above are its mesothelial lining. Follow a cell border while you scrub a breath.",
+  },
+  {
+    id: "visceral",
+    name: "Lung cells",
+    color: "#ff97a3",
+    note: "The cells below form the surface of the lung. They travel with the expanding lung. Drag a breath backward and compare them with the wall above.",
+  },
+  {
+    id: "tips",
+    name: "Microvilli",
+    color: "#ffe2b1",
+    note: "Short projections on these cells increase the area in contact with fluid. They move with the lining. They do not beat like airway cilia.",
+  },
+  {
+    id: "film",
+    name: "Fluid",
+    color: "#88e1fc",
+    note: "Fluid fills this entire view. It lets the two pleural linings slide. The camera travels with their shared outward movement, so you see only the slip.",
+  },
+];
+export function pleuralFilmStudy(parent: string, target: string): Study {
+  const selected = filmSites.find((s) => s.id === target);
+  return {
+    kind: "pleural-film",
+    parent: parent.startsWith("pleura~") ? parent : "pleura~surface",
+    target: selected?.id ?? "",
+    sites: filmSites,
+    title:
+      selected?.id === "parietal"
+        ? "Chest wall lining"
+        : selected?.id === "visceral"
+          ? "Lung surface"
+          : selected?.id === "film"
+            ? "Pleural fluid"
+            : (selected?.name ?? "Between the linings"),
+    scope: "Inside the fluid · enlarged",
+    note:
+      selected?.note ??
+      "The fluid around you fills a very thin space. Watch the borders of the cells above and below as the lung slips along the chest wall.",
+    back: "Back to section",
+    metrics: ["tidal", "breaths", "ventilation"],
+    reading: () =>
+      "The film is widened and tinted blue for this view. Its thickness and the cell movements are illustrative.",
+  };
+}

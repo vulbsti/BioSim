@@ -1,4 +1,4 @@
-import { pleuralSection, pleuralMotion } from "../../app/body/pleura";
+import { wetPleura, pleuralSection, pleuralMotion } from "../../app/body/pleura";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as T from "three";
@@ -13843,6 +13843,36 @@ test("Pleural surfaces stay apposed while lung and chest move along the same bre
             for (const name of ["position", "normal", "uv"])
               assert.ok(m.geometry.getAttribute(name).array.every(Number.isFinite));
         });
+    }
+  } finally {
+    s.dispose();
+  }
+});
+
+test("Looking between the pleural surfaces shows the slip and keeps both sheets attached to their projections", () => {
+  const f = timeline("run", 60)[48];
+  const s = wetPleura();
+  const wall = s.group.getObjectByName("parietal")!;
+  const lung = s.group.getObjectByName("visceral")!;
+  const far = s.group.getObjectByName("film")! as T.Mesh<T.BufferGeometry, T.Material>;
+  const top = wall.parent!.getObjectByName("tips")! as T.InstancedMesh;
+  const bottom = lung.parent!.getObjectByName("tips")! as T.InstancedMesh;
+  try {
+    assert.ok(top.count > 120 && bottom.count > 120 && top !== bottom);
+    const w = new T.Vector3(),
+      l = new T.Vector3();
+    for (const phase of [0, 0.45, 1, 0.82, 0]) {
+      const motion = pleuralMotion(phase, f.tidal);
+      s.update(f, 0, phase, "tips", 1);
+      s.group.updateMatrixWorld(true);
+      const delta = bottom.getWorldPosition(l).x - top.getWorldPosition(w).x;
+      assert.ok(Math.abs(delta - 2.24 * (motion.lung - motion.wall)) < 1e-6);
+      assert.equal(far.material.transparent, false);
+      const hit = (y: number) =>
+        s.pick(new T.Raycaster(new T.Vector3(0, 0, 0.23), new T.Vector3(0, y, -1).normalize()));
+      assert.equal(hit(0), "film");
+      assert.ok(["parietal", "tips"].includes(hit(0.76)!));
+      assert.ok(["visceral", "tips"].includes(hit(-0.76)!));
     }
   } finally {
     s.dispose();
