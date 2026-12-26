@@ -94,7 +94,7 @@ export function alternateBranch(current: string, picked: string) {
   return next;
 }
 
-function part(key: string): Site | undefined {
+export function airwaySite(key: string): Site | undefined {
   const found = branches.find((p) => p.id === key);
   const paired = key === "FJ2450" || key === "FJ2539";
   const right = key === "FJ2539";
@@ -128,13 +128,17 @@ function part(key: string): Site | undefined {
 export function bronchialStudy(parent: string, target: string, id: string): Study | undefined {
   const route = branches.find((p) => p.id === id);
   if (!route) return;
-  const selected = part(target);
+  const selected = airwaySite(target);
   return {
     kind: "air-entry",
     airwayView: "inside",
     bronchus: route.id,
     parent: parent || "activity~" + route.id,
-    back: parent.startsWith("air-entry") ? "Back to fork" : "Back to lungs",
+    back: parent.startsWith("lung-loop")
+      ? "Back to air and blood"
+      : parent.startsWith("air-entry")
+        ? "Back to fork"
+        : "Back to lungs",
     sites: selected ? [selected] : [],
     target: selected?.id ?? "",
     title: selected?.name ?? route.lobe + " · " + route.name.toLowerCase(),

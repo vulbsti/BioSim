@@ -6,6 +6,8 @@ import { showBeatTrace } from "./beatTrace";
 import type { RefObject } from "react";
 import type { HeartCycle } from "../simulation/heart";
 import type { Study } from "./depth";
+import type { Breath } from "./breathing";
+import { companion, pairSample } from "./lungNeighbours";
 import { pulmonaryBranch } from "./pulmonaryBranches";
 import { variant } from "./depth";
 import { atrialFlow } from "./atrialView";
@@ -21,6 +23,7 @@ export function updateChamberControl(
   cycle: HeartCycle,
   phase: number,
   key: string,
+  air?: Breath,
 ) {
   if (!label) return;
   label.dataset.phase = String(phase);
@@ -84,6 +87,28 @@ export function updateChamberControl(
     const { valve, lungs, returnFlow, pressure } = lungFlowAt(cycle, phase);
     const p = Math.round(pressure),
       stage = valve.flux > 0.1 ? "Ejecting" : "Closed";
+    if (air && flow.hasAttribute("data-breath")) {
+      flow.setAttribute("data-breath", String(air.phase));
+      const name = flow.querySelector("em")!;
+      const numbers = flow.querySelectorAll("b");
+      const direction = air.label === "Inhale" ? "Air in" : air.label === "Exhale" ? "Air out" : "Air";
+      if (name.textContent !== direction) name.textContent = direction;
+      numbers[0].textContent = Math.abs(air.flow).toFixed(2);
+      numbers[1].textContent = String(Math.round(lungs.flux));
+      const status =
+        air.label +
+        " · " +
+        numbers[0].textContent +
+        " L/s · Pulmonary flow " +
+        numbers[1].textContent +
+        " mL/s";
+      label.dataset.stage = stage;
+      label.querySelector("strong")!.textContent = stage;
+      label.querySelector("output")!.textContent = p + " mmHg";
+      slider.setAttribute("aria-valuetext", status);
+      slider.value = String(Math.round(phase * 1000));
+      return;
+    }
     const numbers = [valve, lungs, returnFlow].map((x) => Math.round(x.flux));
     const status =
       stage +
@@ -323,18 +348,43 @@ export function ChamberControls({
           </span>
         </div>
       )}
-      {(depth.kind === "lung-loop" || depth.kind === "lung-outlet") && (
+      {depth.airPair ? (
         <div
-          className="flowRates lungRates"
-          data-outlet={depth.kind === "lung-outlet" ? true : undefined}
-          aria-label="Blood flow through both lungs"
+          className="flowRates lungRates pairRates"
+          data-breath=""
+          role="group"
+          aria-label="Air and blood through both lungs"
         >
-          {(depth.kind === "lung-outlet" ? ["Valve", "Lungs"] : ["Valve", "Lungs", "Return"]).map((x) => (
-            <span key={x}>
-              <i>{x}</i> <b>—</b> mL/s
-            </span>
-          ))}
+          <small>Both lungs</small>
+          <button
+            aria-label="Select companion bronchus"
+            aria-pressed={depth.airPair.air}
+            onClick={() => change(variant(depth, pairSample(true), depth.target))}
+          >
+            <em>Air</em> <b>—</b> L/s
+          </button>
+          <button
+            aria-label="Select companion artery"
+            aria-pressed={!depth.airPair.air}
+            onClick={() => change(variant(depth, pairSample(false), depth.target))}
+          >
+            <em>Blood</em> <b>—</b> mL/s
+          </button>
         </div>
+      ) : (
+        (depth.kind === "lung-loop" || depth.kind === "lung-outlet") && (
+          <div
+            className="flowRates lungRates"
+            data-outlet={depth.kind === "lung-outlet" ? true : undefined}
+            aria-label="Blood flow through both lungs"
+          >
+            {(depth.kind === "lung-outlet" ? ["Valve", "Lungs"] : ["Valve", "Lungs", "Return"]).map((x) => (
+              <span key={x}>
+                <i>{x}</i> <b>—</b> mL/s
+              </span>
+            ))}
+          </div>
+        )
       )}
       {depth.kind === "aorta" && (
         <div className="flowRates">
@@ -358,8 +408,16 @@ export function ChamberControls({
           {playing ? "Pause beat" : "Play beat"}
         </button>
         <select
-          value={depth.target}
-          onChange={(e) => change(variant(depth, depth.surfaceWall ? "wall" : "", e.target.value))}
+          value={depth.airPair?.air ? "air" : depth.target}
+          onChange={(e) =>
+            change(
+              variant(
+                depth,
+                depth.airPair && companion(e.target.value) ? "pair" : depth.surfaceWall ? "wall" : "",
+                e.target.value,
+              ),
+            )
+          }
           aria-label={
             depth.kind === "aorta"
               ? "Inspect the aorta"
@@ -377,6 +435,11 @@ export function ChamberControls({
           }
         >
           <option value="">All structures</option>
+          {depth.airPair?.air && (
+            <option disabled value="air">
+              {depth.title}
+            </option>
+          )}
           {depth.kind === "lung-loop"
             ? depth.sites
                 .filter((p) => !p.id.startsWith("FJ"))

@@ -409,6 +409,7 @@ export type Study = {
   target: string;
   /** An individually selectable example can share a category and a reading. */
   targetGroup?: string;
+  airPair?: { id: string; air: boolean; picked?: string; cycle?: import("./breathing").Breath };
   sites: Site[];
   title: string;
   note: string;
@@ -887,7 +888,7 @@ export function studyFor(
   if (focus === "heart" && name === "lung-outlet") return outletStudy(parent, target);
   if (focus === "heart" && name === "caval-mouths") return insideCavae(parent, target);
   if (focus === "heart" && name === "vein-mouths") return inletStudy(parent, target);
-  if (focus === "heart" && name === "lung-loop") return lungStudy(parent, target);
+  if (focus === "heart" && name === "lung-loop") return lungStudy(parent, target, sample);
   if (focus === "heart" && name === "head-supply") return headSupplyStudy(parent, target);
   if (focus === "heart" && name === "coronary-bed") {
     const section = studyFor(

@@ -6,6 +6,7 @@ import type { VesselGraph } from "../physical/vessel-flow";
 import { stations, wallsOn, perfusion, highlight } from "./vascular";
 import { inspectWall, connectedWalls } from "./pulmonaryWall";
 import { pulmonaryBranch } from "./pulmonaryBranches";
+import { neighbouringAirway } from "./bronchusOverlay";
 import { lungFlowAt } from "./pulmonaryFlow";
 import { lungPath, lungSide, lungTarget } from "./pulmonaryStudy";
 import { joinVessel } from "./heartJoints";
@@ -50,6 +51,7 @@ export function lungTrees(graph: VesselGraph) {
 export function lungCircuit(body?: BodyMeshes): InteriorScene {
   if (!body) throw Error("Missing pulmonary atlas");
   const group = new T.Group();
+  let airway: ReturnType<typeof neighbouringAirway> | undefined;
   const { grain, chambers } = chamberCasts(body.structures, group, ["rv", "la"]);
   const rv = chambers.get("rv")!,
     la = chambers.get("la")!;
@@ -118,6 +120,8 @@ export function lungCircuit(body?: BodyMeshes): InteriorScene {
         const hit = wall.hit(ray);
         if (hit && (!first || hit.distance < first.distance)) first = hit;
       }
+      const neighbour = airway?.hit(ray);
+      if (neighbour && (!first || neighbour.distance < first.distance)) first = neighbour;
       if (first && (!shell || shell.distance >= first.distance)) return first.id;
       if (shell?.object.name === "heart") return first?.id;
       const lung = ray.intersectObject(tissues[1], false)[0];
@@ -127,12 +131,16 @@ export function lungCircuit(body?: BodyMeshes): InteriorScene {
     update(f, _time, breath, target, opening, phase = 0.22, _late, study) {
       const c = study?.pulse;
       if (!c) return;
+      if (study.airPair && !airway) airway = neighbouringAirway(body, group);
+      airway?.update(study.airPair);
       const branch = pulmonaryBranch(target);
       const named = branch && branch.group !== "trunk";
-      if (network && target !== current) {
-        current = target;
+      const air = !!study.airPair?.air;
+      const key = air ? "air-" + target : target;
+      if (network && key !== current) {
+        current = key;
         const trace = connectedWalls(network, target);
-        for (const wall of walls) wall.select(trace);
+        for (const wall of walls) wall.select(trace, air);
       }
       const flow = lungFlowAt(c, phase);
       for (const [id, m] of chambers) {
@@ -173,6 +181,7 @@ export function lungCircuit(body?: BodyMeshes): InteriorScene {
     },
     dispose() {
       grain.dispose();
+      airway?.dispose();
       for (const wall of walls) wall.dispose();
       for (const m of [...tubes, ...chambers.values()]) {
         m.geometry.dispose();

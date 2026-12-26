@@ -1,4 +1,6 @@
 import type { Site, Study } from "./depth";
+import { airwaySite } from "./bronchialRoutes";
+import { companion, fromBronchus } from "./lungNeighbours";
 import { display } from "./model";
 import { pulmonaryBranch, pulmonaryGroup, pulmonarySites } from "./pulmonaryBranches";
 
@@ -75,29 +77,58 @@ export function lungPath(target: string, key: string) {
   if (target === "rv" || target === "trunk") return ["trunk", "rv", "rightA", "leftA"].includes(key);
   return key === "trunk" || key === "rv";
 }
-export function lungStudy(parent: string, target: string): Study {
+export function lungStudy(parent: string, target: string, sample?: string): Study {
   const branch = pulmonaryBranch(target);
   const site = allSites.find((s) => s.id === (branch?.id ?? target));
+  const neighbour =
+    sample && ["pair", "airway", "main", "windpipe"].includes(sample) ? companion(target) : undefined;
+  const picked =
+    neighbour && sample !== "pair"
+      ? sample === "windpipe"
+        ? "FJ2541"
+        : sample === "main"
+          ? neighbour.main
+          : neighbour.id
+      : undefined;
+  const air = !!picked;
+  const upstream = picked && picked !== neighbour?.id ? airwaySite(picked) : undefined;
+  const region =
+    neighbour && neighbour.name.toLowerCase() + " region of the " + neighbour.lobe.toLowerCase() + " lobe";
   return {
     kind: "lung-loop",
+    airPair: neighbour ? { id: neighbour.id, air, picked } : undefined,
     sites: allSites,
     targetGroup: branch?.group === target ? undefined : branch?.group,
     target: site?.id ?? "",
     parent: parent || "chambers",
-    title: site?.name ?? "Through the lungs",
-    note:
-      site?.note ??
-      "Select a vessel to trace a branch in place. Choose Relax to see blood keep moving after the valve closes. Look from behind to see the veins returning blood to the heart.",
+    title: air ? (upstream?.name ?? neighbour!.name + " bronchus") : (site?.name ?? "Through the lungs"),
+    note: upstream
+      ? upstream.note
+      : neighbour
+        ? (air
+            ? "This airway brings air in and lets it out."
+            : "This artery carries blood toward the air sacs.") +
+          " Both serve the " +
+          region +
+          ". Compare Inhale and Exhale. Air reverses direction while blood keeps moving toward the lungs."
+        : (site?.note ??
+          "Select a vessel to trace a branch in place. Choose Relax to see blood keep moving after the valve closes. Look from behind to see the veins returning blood to the heart."),
     metrics: ["venousContent", "content", "uptake"],
     scope: "Blood and both lungs",
     opening: "Reveal lung vessels",
-    back: parent.startsWith("activity") ? "Back to heart flow" : "Back to chambers",
+    back: fromBronchus(parent)
+      ? "Back to lung branch"
+      : parent.startsWith("activity")
+        ? "Back to heart flow"
+        : "Back to chambers",
     reading: (f) =>
-      "Blood arrives with " +
-      display(f, "venousContent") +
-      " mL of oxygen per litre and returns with " +
-      display(f, "content") +
-      ". Rates cover both lungs. The bright bands show direction. Fine branches are illustrated.",
+      neighbour
+        ? "Air and blood rates cover both lungs. The beat and breath are slowed together. The finer tips are drawn to show branching. Tap the airway or the artery to switch."
+        : "Blood arrives with " +
+          display(f, "venousContent") +
+          " mL of oxygen per litre and returns with " +
+          display(f, "content") +
+          ". Rates cover both lungs. The bright bands show direction. Fine branches are illustrated.",
   };
 }
 export function inletStudy(parent: string, target: string): Study {
