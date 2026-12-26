@@ -57,7 +57,7 @@ import { carrierId } from "./fibreExchange";
 import { pocketId } from "./airwayStudy";
 import { useSmallAirway, UnitCompare } from "./Airway";
 import { useEar, EarCompare, EarStatus, EarPlayer, HairPanel } from "./Sound";
-import { FocusCompare, FocusStatus, LensPlayer, useLens } from "./FocusPanel";
+import { ConeStatus, FocusCompare, FocusStatus, LensPlayer, useLens } from "./FocusPanel";
 import { usePupils, PupilPlayer, PupilStatus, PupilCompare } from "./PupilPlayer";
 import { setLight } from "./visualStudy";
 import { Explore, type BrowseHere } from "./ActivityFinder";
@@ -863,14 +863,14 @@ export default function Body() {
     !step;
   const sight =
     focus === "brain" &&
-    ["eyes", "optic", "focus", "fundus", "cones"].includes(view.split("~")[0]) &&
+    ["eyes", "optic", "focus", "fundus", "cones", "cone-signal"].includes(view.split("~")[0]) &&
     !preview &&
     !step;
   const hearing =
     focus === "brain" && ["ear", "cochlea", "hair"].includes(view.split("~")[0]) && !preview && !step;
   const sound = useEar(hearing, params, moving, hearing && view.split("~")[0] === "hair");
   const light = usePupils(sight, params, moving);
-  const focusing = sight && ["focus", "fundus", "cones"].includes(view.split("~")[0]);
+  const focusing = sight && ["focus", "fundus", "cones", "cone-signal"].includes(view.split("~")[0]);
   const lens = useLens(light.f.right.diameter, params);
   const involuntary = leg && ["tap", "spinal"].includes(view.split("~")[0]);
   const tap = useReflex(involuntary, params, moving);
@@ -1682,7 +1682,8 @@ export default function Body() {
       run(false);
       sound.run(moving);
     }
-    if (["focus", "fundus", "cones"].includes(next.split("~")[0])) light.seek(light.f.time);
+    if (depth?.kind === "cone-signal" && next === depth.parent) clip?.pause();
+    if (["focus", "fundus", "cones", "cone-signal"].includes(next.split("~")[0])) light.seek(light.f.time);
     if (!sight && next.split("~")[0] === "eyes") {
       run(false);
       light.start();
@@ -4132,6 +4133,7 @@ export default function Body() {
               seek={seek}
             />
           )}
+          {clip && depth?.kind === "cone-signal" && <ConeStatus d={depth} clock={clip} />}
           {clip && depth?.patch && <SweatPatchReading mode={depth.patch} />}
           {clip && depth?.duplex && <DuplexTrace mode={depth.duplex} clock={clip} />}
           {clip && depth?.motion && <MotionTrace clock={clip} mode={depth.motion} />}

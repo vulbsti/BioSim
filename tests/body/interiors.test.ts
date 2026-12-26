@@ -14081,3 +14081,64 @@ test("Turn the cone mosaic in place and keep a chosen cone in the section", () =
     scene.dispose();
   }
 });
+
+import { coneResponse } from "../../app/simulation/coneResponse";
+import { coneSignalScene } from "../../app/body/coneResponse";
+import { enterCone, compareCone, signalCone, coneMoments } from "../../app/body/coneSignalStudy";
+
+test("Cone light precedes channel closure and reduced release, while the gap can stay dark", () => {
+  const lens = focusAt(true, 100, 5.4);
+  const r = (phase: number) => coneResponse(onStripe.id, lens, phase);
+  assert.equal(r(0.1).closure, 0);
+  assert.ok(r(0.18).light > 0.4 && r(0.18).closure === 0);
+  assert.ok(r(0.24).closure > 0 && r(0.24).negative === 0);
+  assert.ok(r(0.3).negative > 0 && r(0.3).quiet === 0);
+  assert.equal(r(0.56).quiet, 1);
+  assert.equal(r(0.81).light, 0);
+  assert.equal(r(0.81).quiet, 1);
+  assert.equal(r(1).quiet, 0);
+  for (let j = 0; j <= 100; j++) {
+    const t = coneResponse(inGap.id, lens, j / 100);
+    assert.equal(t.light + t.negative + t.quiet, 0);
+  }
+  const soft = coneResponse(inGap.id, focusAt(true, 91, 5.4), 0.57);
+  assert.ok(soft.quiet > 0.1 && soft.quiet < 1);
+});
+test("The same retinal location drives both the gates and the release site", () => {
+  const read = (path: string) => studyFor("brain", path, "run")!;
+  const mosaic = address("cones", "fundus~focus!eyes!retina~fovea", coneCells[127].id);
+  const first = read(enterCone(mosaic));
+  assert.equal(first.parent, mosaic);
+  const selected = read(targetAddress(first, "terminal"));
+  const stripe = read(compareCone(selected, false)),
+    dark = read(compareCone(selected, true));
+  const scene = coneSignalScene();
+  try {
+    assert.equal(stripe.target, "terminal");
+    assert.equal(signalCone(dark), inGap);
+    assert.equal(signalCone(stripe), onStripe);
+    const lens = focusAt(true, 100, 5.4);
+    function expose(d: typeof first) {
+      d.optics = lens;
+      scene.update({} as Parameters<typeof scene.update>[0], 0, 0, "", 1, 0.58, false, d);
+      scene.group.updateMatrixWorld(true);
+      return ["gates", "terminal"].map(
+        (name) => scene.group.getObjectsByProperty("name", name).filter((obj) => obj.visible).length,
+      );
+    }
+    const low = expose(stripe),
+      high = expose(dark);
+    assert.ok(high[0] > low[0] && high[1] > low[1]);
+    assert.match(coneMoments(dark)[3].what, /keeps releasing/);
+    assert.match(coneMoments(stripe)[3].what, /Less calcium/);
+    const pick = (x: number, y: number) =>
+      scene.pick(new T.Raycaster(new T.Vector3(x, y, 10), new T.Vector3(0, 0, -1)));
+    assert.equal(pick(-8, 0.7), "sensor");
+    assert.equal(pick(0.5, 0), "body");
+    assert.equal(pick(7.98, 0.6), "terminal");
+    assert.equal(pick(8, -2), "bipolar");
+    assert.deepEqual(expose(stripe), low);
+  } finally {
+    scene.dispose();
+  }
+});
