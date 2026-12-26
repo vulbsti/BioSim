@@ -13978,6 +13978,38 @@ try {
     await p.locator("canvas[data-tissue=cutaway][data-target=bite-7]").waitFor();
     await p.getByLabel("Open stomach wall").waitFor();
   }
+  {
+    // The faded muscle over the liver has a visible opening at this meal
+    // time. Both the liver and the part of the pancreas below it can be
+    // picked here. Away from the opening muscle must still win.
+    await p.goto(url + "?case=meal&dose=75&t=48&trace=mealStored&still=1");
+    await ready();
+    for (const [dx, dy, target] of [
+      [-0.069, 0.401, "pancreas"],
+      [-0.108, 0.226, "liver"],
+      [-0.158, 0.636, "muscle"],
+    ] as const) {
+      await p.locator("[data-loupe=muscle-store][data-rect]").waitFor();
+      const cv = p.locator(".bodyScene canvas[data-camera]");
+      await cv.waitFor();
+      await p.waitForTimeout(570);
+      const box = (await cv.boundingBox())!,
+        camera = await cv.getAttribute("data-camera");
+      const x = box.x + box.width / 2 + dx * box.height,
+        y = box.y + dy * box.height;
+      if (p.viewportSize()!.width < 710) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+      await p.locator("canvas[data-preview=" + target + "]").waitFor();
+      await p.waitForTimeout(460);
+      assert.equal(await cv.getAttribute("data-camera"), camera);
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+      if (target === "muscle") assert.equal(await cv.getAttribute("data-part"), "FJ1452");
+      else {
+        await click("Whole body");
+        await p.locator('canvas[data-preview=""]').waitFor();
+      }
+    }
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

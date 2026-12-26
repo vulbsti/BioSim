@@ -8,6 +8,19 @@ export function muscleDeposit(out: Vector4, f: Frame, carbs: boolean, inPlace = 
   out.set(6, Math.min(1, Math.max(0, amount)), 0, carbs && !inPlace ? 1 : 2);
 }
 
+// Share the ellipsoid with ray selection. A nearly transparent muscle
+// over the stores window should not catch a tap in the opening.
+const center = [-37, 1184, 28],
+  radii = [198, 152, 231];
+const start = 0.76,
+  end = 1.12;
+export function hiddenOverLiver({ x, y, z }: { x: number; y: number; z: number }) {
+  return (
+    Math.hypot((x - center[0]) / radii[0], (y - center[1]) / radii[1], (z - center[2]) / radii[2]) <
+    (start + end) / 2
+  );
+}
+
 // A single muscle bed supplies the model's L/min reading. Use one
 // scale across efforts, the initial body and recovery. The distribution
 // within the limb is anatomical shading, never a set of local readings.
@@ -60,8 +73,8 @@ vec4 mealFibres(vec3 p,vec3 n,vec3 v,vec3 axis,float shadow,float amount,bool gl
  color*=shade*(.56+.51*strand+.178*lines+.153*bed);
  color+=vec3(.977,.766,.615)*(.16*shine+.071*rim)+vec3(.181,.072,.01)*gold;
  // Peel back the trunk over the liver without moving either attachment.
- vec3 d=(p-vec3(-37.,1184.,28.))/vec3(198.,152.,231.);
- float window=smoothstep(.76,1.12,length(d));
+ vec3 d=(p-vec3(${center.join(",")}))/vec3(${radii.join(",")});
+ float window=smoothstep(${start},${end},length(d));
  float fade=glycogen?window:1.;
  return vec4(color,(.017+.975*fade)*(1.-.77*smoothstep(1410.,1470.,p.y)));
 }
