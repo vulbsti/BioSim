@@ -15157,6 +15157,19 @@ async function inspectSharedControls(
     }
   }
   {
+    // Start a genuine wall drag before the ventricular surface can arrive.
+    // A replacement range can have the same dimensions but lose capture.
+    let deliver!: () => void;
+    const hold = new Promise<void>((ready) => {
+      deliver = ready;
+    });
+    let pending = false;
+    const asset = "**/*ventricularMuscle*";
+    await p.route(asset, async (route) => {
+      pending = true;
+      await hold;
+      await route.continue();
+    });
     await p.goto(url + "?case=run&dose=60&t=48&organ=heart&beat=.715&still=1");
     await ready();
     const cv = p.locator(".bodyScene canvas"),
@@ -15176,7 +15189,15 @@ async function inspectSharedControls(
     await p.mouse.move(r.x + 8, r.y + r.height / 2);
     await p.mouse.down();
     await p.mouse.move(r.x + r.width * 0.22, r.y + r.height / 2, { steps: 4 });
+    try {
+      assert.ok(pending);
+      const n = Number(await bar.inputValue());
+      assert.ok(n > 13 && n < 29, "Drag did not reach the first fifth: " + n);
+    } finally {
+      deliver();
+    }
     await menu.waitFor();
+    await p.unroute(asset);
     await p.waitForTimeout(320);
     await p.mouse.move(r.x + 0.9 * r.width, r.y + r.height / 2, { steps: 6 });
     await p.mouse.up();

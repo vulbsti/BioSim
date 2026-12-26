@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [Compare the villus and the left venous angle](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&angle=duct-route&pose=0,0,1,0,0,0&live=1&still=1&trace=lymphFat&across=.78&junctionAt=.47) · [PR 476](https://github.com/vulbsti/BioSim/pull/476). Choose **Mixed → Fat → Lymph → Fit duct**. Change each crossing separately. The two windows use the same meal minute.
+**Current work.** [Drag open the heart](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&beat=.715&still=1) · [PR 477](https://github.com/vulbsti/BioSim/pull/477). A first drag should stay under the pointer as the inner surface arrives. A focused check holds the muscle download until the drag is partway through.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Refine the valve where the duct meets blood. Check the shape on both sides of the opening and the passage of one package through it. Check what happens after the package reaches a fat cell.
+**Next visible work.** Look up into the valve from inside the vein. Check its two moving attachments, the flow opening and the package going past. Then return to meal fat in the tissues.
 
-**Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. Body passed 409 checks at PR 474. Pulse passed 15 checks and its browser walkthrough at PR 467. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. Body passed 410 checks at PR 475. Pulse passed 15 checks and its browser walkthrough at PR 467. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · A continuous drag through the heart wall · [PR 477](https://github.com/vulbsti/BioSim/pull/477)
+
+- The long walkthrough at PR 469 stopped when the first drag stuck at 5%. In a focused reproduction the control was removed while loading ventricular muscle, so the browser released its pointer. The heart now starts that load from the exterior. The wall slider stays mounted through a pending request.
+- Reproduced at desktop and phone widths. Checked a drag with an intentionally delayed load, along with a fixed beat, unchanged frame, chamber visit and restored link. The full walkthrough needs a fresh run.
 
 ### 26 December · Fat enters and leaves intestinal lymph at different rates · [PR 476](https://github.com/vulbsti/BioSim/pull/476)
 
