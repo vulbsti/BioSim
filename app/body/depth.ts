@@ -562,6 +562,13 @@ export function nerveVisit(current: Study | null, next: string) {
 // its own address and never calls this function.
 export function sameBite(current: Study | null, next: string): string {
   if (!current) return next;
+  if (next.startsWith("chew") || next.startsWith("salivary~")) {
+    const origin = current.kind === "salivary" ? studyFor("stomach", current.parent, "meal") : current;
+    if (origin?.kind === "chew") {
+      if (next.startsWith("salivary~")) return address("salivary", chewAddress(origin, "cheek", "saliva"));
+      return chewAddress(origin, next.endsWith("~~opening") ? "opening" : "", "");
+    }
+  }
   if (current.kind === "taste-path") current = studyFor("stomach", current.parent, "meal")!;
   if (current.kind === "smell-contact") current = studyFor("stomach", current.parent, "meal")!;
   if (current.kind === "smell-relay") current = studyFor("stomach", current.parent, "meal")!;

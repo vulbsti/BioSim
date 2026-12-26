@@ -24318,4 +24318,70 @@ async function inspectTransfersAndMovement(
     await click("Close inputs");
     await click("At teeth");
   }
+  {
+    await p.goto(url + "?case=meal&dose=60&food=mixed&compare=sensitivity&t=63&still=1");
+    await ready();
+    const lookup = p.getByLabel("Search activities");
+    const area = p.getByLabel("Browse by area");
+    const dialog = p.locator("dialog.explorer");
+    const item = (key: string) => dialog.locator('.destination:has([data-scene="' + key + '"])');
+    const local = async () => {
+      await p.keyboard.press("/");
+      await click("This experiment");
+    };
+    const check = async () => {
+      await ready();
+      await p.waitForTimeout(380);
+      const q = new URL(p.url()).searchParams;
+      for (const [k, v] of new URLSearchParams("case=meal&dose=60&food=mixed&compare=sensitivity&t=63"))
+        assert.equal(q.get(k), v, k);
+    };
+    await click("Explore");
+    await lookup.fill("cheek duct");
+    await click("Step inside");
+    assert.equal(await lookup.inputValue(), "cheek duct");
+    assert.match((await item("cheek-opening").getAttribute("href"))!, /opening-a/);
+    await click("This experiment");
+    await item("cheek-opening").click();
+    const outlet = p.locator("canvas[data-extent=at-papilla]");
+    await outlet.waitFor();
+    await check();
+    const record = p.getByLabel("Left parotid collection");
+    assert.equal(await record.inputValue(), "example");
+    await record.selectOption("b");
+    await local();
+    await lookup.fill("parotid gland");
+    await item("stomach-salivary").click();
+    await p.locator("canvas[data-extent=in-parotid]").waitFor();
+    await check();
+    await local();
+    await lookup.fill("cheek duct");
+    await lookup.press("Enter");
+    await outlet.waitFor();
+    await check();
+    assert.equal(await record.inputValue(), "b");
+    await local();
+    await area.selectOption("Heart");
+    await click("Step inside");
+    assert.equal(await area.inputValue(), "Heart");
+    assert.equal(await item("lungs-pleural-film").count(), 0);
+    for (const id of ["cell-rv", "cell-lv"]) {
+      await item(id).click();
+      await p.locator('canvas[data-extent="' + id + '"]').waitFor();
+      await p.getByLabel("Scrub one red cell passage").waitFor();
+      await check();
+      await local();
+      await click("Step inside");
+    }
+    await click("Breathing");
+    assert.equal(await item("cell-rv").count(), 0);
+    await item("lungs-pleural-film").click();
+    await p.locator("canvas[data-extent=along-pleura]").waitFor();
+    await check();
+    await click("Back to section");
+    await p.locator("canvas[data-extent=pleural-section]").waitFor();
+    await click("Back to ribs");
+    await p.locator("canvas[data-extent=chest]").waitFor();
+    await check();
+  }
 }

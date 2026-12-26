@@ -4880,16 +4880,8 @@
   color: #061b22;
   background: #92ebd8;
 }
-.explorer .browse.insideShelf:not(.mapBrowse) {
-  grid-template-columns: 1fr;
-}
 .insideShelf .sceneImage {
   text-align: left;
-}
-@media (min-width: 961px) {
-  .insideShelf .sceneShelf {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
 }
 @media (max-width: 790px) {
   .exploreMode .interiorSwitch {
