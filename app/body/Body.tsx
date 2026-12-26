@@ -52,6 +52,8 @@ import { deliveryIntro, passageText } from "./trails";
 import { OxygenBalance } from "./Delivery";
 import { pumpName, pumpIntro, beatAt, beatOrbit } from "./beat";
 import { HeatOutput } from "./SweatSignal";
+import { carrierId } from "./fibreExchange";
+import { pocketId } from "./airwayStudy";
 import { useSmallAirway, UnitCompare } from "./Airway";
 import { useEar, EarCompare, EarStatus, EarPlayer, HairPanel } from "./Sound";
 import { FocusCompare, FocusStatus, LensPlayer, useLens } from "./FocusPanel";
@@ -2508,6 +2510,34 @@ export default function Body() {
   // An example can include a fictional finding. A local visit keeps the
   // observations and selected anatomy already under inspection.
   function visitAddress(d: Destination) {
+    if (focus === "muscle" && d.region === "muscle" && d.view.startsWith("fibres~")) {
+      const source = depth?.kind === "fibres" ? depth.parent : currentPart?.key === "muscle" ? view : "";
+      if (source) {
+        const target =
+          d.preset === "muscle-passage" ? "carrier-" + (carrierId(depth?.target ?? "") || 1) : "";
+        return address("fibres", source, target);
+      }
+    }
+    if (focus === "lungs" && d.region === "lungs" && /^(bronchiole|alveoli)(~|$)/.test(d.view)) {
+      // Keep the chosen side of the bronchial tree and the existing
+      // cilia setting when changing scale in this airway.
+      const here = depth?.kind === "air-sac" ? depth.parent : view;
+      const duct = here.startsWith("alveoli") ? studyFor("lungs", here, id) : null;
+      const source = duct?.parent ?? here;
+      const local = source.startsWith("bronchiole") ? studyFor("lungs", source, id) : null;
+      const branch =
+        local?.parent ?? (source.startsWith("activity~") || source.startsWith("air-entry~") ? source : "");
+      if (branch) {
+        const target = d.preset === "riding-dust" ? "dust-33" : "";
+        const tube = local
+          ? variant(local, local.blocked ? "still" : "", target)
+          : address("bronchiole", branch, target);
+        if (d.view.startsWith("bronchiole")) return tube;
+        const from = local ? source : tube;
+        const pocket = d.preset === "pocket-rim" ? "pocket-" + (pocketId(duct?.target ?? "") || 17) : "";
+        return address("alveoli", from, pocket);
+      }
+    }
     if (d.preset === "toMuscle" && focus === "muscle") return address("muscle-amino", view || "activity");
     if (d.preset === "proteinLink" && focus === "muscle") return address("ribosome", view || "activity");
     if (d.preset === "palm" || d.preset === "elbow") {

@@ -45,7 +45,7 @@ export const areas = [
   area(
     "Lungs",
     ["lungs"],
-    "air-entry bronchi bronchiole riding-dust alveoli air-sac",
+    "air-entry bronchi bronchiole airway-fork riding-dust alveoli air-duct pocket-rim air-sac",
     "lung pulmonary breathing",
   ),
   area(
@@ -68,7 +68,7 @@ export const areas = [
   area(
     "Muscle",
     ["muscle"],
-    "stride calf-section duplex fibres sarcomere mitochondrion crista synthase reserve uptake cell-signal ribosome muscle-amino",
+    "stride calf-section duplex fibres muscle-passage sarcomere mitochondrion crista synthase reserve uptake cell-signal ribosome muscle-amino",
     "muscles",
   ),
   area("Arm & hand", ["muscle", "bones"], "elbow palm", "arm forearm movement hand wrist"),

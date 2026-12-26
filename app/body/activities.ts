@@ -19,6 +19,22 @@ const run = "case=run&dose=60&t=48";
 const meal = "case=meal&dose=75&food=mixed";
 const water = "case=drink&dose=600&t=120";
 const examples = {
+  "muscle-passage": [
+    "Exercise · 8 min",
+    "case=run&dose=60&t=48&angle=behind-wall-1&phase=.39&cut=100&pose=0,0,1,0,0,0&still=1",
+  ],
+  "airway-fork": [
+    "Inside a small airway",
+    "case=run&dose=60&t=48&angle=bore&cut=74&phase=.34&pose=0,0,1,0,0,0&still=1",
+  ],
+  "air-duct": [
+    "Alveolar duct · exercise",
+    "case=run&dose=60&t=48&angle=down-duct&cut=100&phase=.32&ductAt=28&pose=0,0,1,0,0,0&still=1",
+  ],
+  "pocket-rim": [
+    "At the rim · exercise",
+    "case=run&dose=60&t=48&angle=at-rim-side-17&cut=100&phase=.32&pose=0,0,1,0,0,0&still=1",
+  ],
   "kidney-loop": [
     "Water · 24 min",
     "case=drink&dose=600&t=48&angle=loop-ride&cut=100&phase=.296&pose=0,0,1,0,0,0&still=1",
@@ -481,7 +497,7 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Breathing",
-    title: "Look down a small airway",
+    title: "Open the small airway wall",
     region: "lungs",
     view: "bronchiole~activity!FJ2458",
     preset: "airway",
@@ -489,7 +505,7 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Breathing",
-    title: "Look inside an alveolar duct",
+    title: "Open the duct between air sacs",
     region: "lungs",
     view: "alveoli",
     preset: "airway",
@@ -1549,6 +1565,42 @@ export const destinations: Destination[] = [
     preset: "acid-release",
     viewpoint: true,
     words: "pit pits release acid mucus secretion wall inside gastric glands lining stomach folds",
+  },
+  {
+    subject: "Blood",
+    title: "Ride behind a red cell",
+    region: "muscle",
+    view: "fibres~FJ1433~carrier-1",
+    preset: "muscle-passage",
+    viewpoint: true,
+    words: "capillary red cell muscle oxygen wall passage blood erythrocyte transport folds",
+  },
+  {
+    subject: "Breathing",
+    title: "Choose a path at the airway fork",
+    region: "lungs",
+    view: "bronchiole~activity!FJ2458",
+    preset: "airway-fork",
+    viewpoint: true,
+    words: "branch upper lower airway fork bronchiole inside air split",
+  },
+  {
+    subject: "Breathing",
+    title: "Travel between air pockets",
+    region: "lungs",
+    view: "alveoli~bronchiole!activity%21FJ2458!sacs",
+    preset: "air-duct",
+    viewpoint: true,
+    words: "alveolar duct air pocket travel inside air sacs breath branches split",
+  },
+  {
+    subject: "Breathing",
+    title: "Find blood in an air pocket",
+    region: "lungs",
+    view: "alveoli~bronchiole!activity%21FJ2458!sacs~pocket-17",
+    preset: "pocket-rim",
+    viewpoint: true,
+    words: "pocket alveoli red blood cells vessel air sac gas wall capillary pocket rim",
   },
 ];
 export function sampleFor(d: Destination) {

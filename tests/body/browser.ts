@@ -22178,7 +22178,7 @@ async function inspectTransfersAndMovement(
     await click("Explore");
     const shelf = p.locator(".explorer .insideShelf");
     await click("Step inside");
-    assert.equal(await shelf.locator("a.destination").count(), 16);
+    assert.equal(await shelf.locator("a.destination").count(), 20);
     const query = p.getByLabel("Search activities");
     await query.fill("gastric pit");
     assert.equal(await shelf.locator(".destination").count(), 1);
@@ -22254,5 +22254,41 @@ async function inspectTransfersAndMovement(
     await p.locator(".legGlass[data-rect]").waitFor();
     assert.equal(await p.locator(".legGlass input").inputValue(), "54");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
+  {
+    const list = p.locator(".explorer.fromSelection");
+    const selected = list.locator(".destination[aria-current=location]");
+    const local = async (key: string, zone: string, part: string, retained: string) => {
+      const explore = "Explore " + part + " activities";
+      await click(explore);
+      await list.locator(`button.destination:has([data-scene="${key}"])`).click();
+      await ready();
+      await p.waitForTimeout(420);
+      await p.locator(`canvas[data-extent="${zone}"]`).waitFor();
+      const u = new URL(p.url());
+      assert.ok(u.searchParams.get("view")?.includes(retained), u.href);
+      assert.equal(u.searchParams.get("dose"), "50");
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "37");
+      await click(explore);
+      await selected.locator(`[data-scene="${key}"]`).waitFor();
+      await click("Close explorer");
+    };
+    await p.goto(url + "?case=run&dose=50&t=37&organ=muscle&scope=body&view=FJ1443&still=1");
+    await ready();
+    await local("muscle-passage", "behind-wall-1", "Muscles", "FJ1443");
+    await click("Step outside");
+    await click("Back to muscles");
+    await heading("Right vastus medialis");
+    await p.goto(
+      url +
+        "?case=run&dose=50&t=37&organ=lungs&view=bronchiole~activity!FJ2444~~still&narrow=20&still=1&angle=section&phase=.37",
+    );
+    await ready();
+    await local("airway-fork", "bore", "Lungs", "FJ2444");
+    await local("air-duct", "down-duct", "Lungs", "FJ2444");
+    await local("pocket-rim", "at-rim-side-17", "Lungs", "FJ2444");
+    await local("lungs-bronchiole", "section", "Lungs", "FJ2444");
+    assert.ok(new URL(p.url()).searchParams.get("view")?.endsWith("~~still"));
+    assert.equal(await p.getByLabel("Airway diameter loss").inputValue(), "20");
   }
 }
