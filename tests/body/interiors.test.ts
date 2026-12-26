@@ -13960,3 +13960,47 @@ test("Explore can open the duct without inventing a collection and can keep one 
   assert.equal(open(sameBite(back, "chew")).collection, "b");
   assert.equal(open(sameBite(back, "chew")).papilla, false);
 });
+
+import { fundusScene, nerveHead, retinaPoint } from "../../app/body/fundus";
+test("The right retinal surface places the optic disc nasally, keeps the centre clear and changes the footprint with focus", () => {
+  const view = studyFor("brain", "fundus~focus!eyes!retina", "run")!;
+  const scene = fundusScene(),
+    section = opticalScene();
+  try {
+    const head = retinaPoint(nerveHead.u, nerveHead.v);
+    const macula = retinaPoint(0, 0);
+    assert.ok(head.z < -4 && head.y > 0.5);
+    assert.ok(Math.abs(head.angleTo(macula) * retinaX - 4.79) < 0.05);
+    const spot = scene.group.getObjectByName("fovea")!;
+    const expose = (setting: number) => {
+      view.optics = focusAt(true, setting, 5.4);
+      scene.update({} as Parameters<typeof scene.update>[0], 0, 0, "", 1, 0, false, view);
+      scene.group.updateMatrixWorld(true);
+      return spot.scale.y;
+    };
+    const defocus = expose(0);
+    assert.ok(defocus > 4 * expose(100));
+    const at = (u: number, v: number) =>
+      scene.pick(new T.Raycaster(new T.Vector3(), retinaPoint(u, v).normalize()));
+    assert.equal(at(0, 0), "fovea");
+    assert.equal(at(5.2, 0.71), "disc");
+    assert.equal(locateSite("brain", view.kind), "eyes");
+    const trees = ["arteries", "veins"].map((s) => scene.group.getObjectByName(s) as T.Mesh);
+    const cut = section.group.getObjectsByProperty("name", "retina") as T.Mesh[];
+    for (const tree of trees) {
+      const points = tree.geometry.getAttribute("position");
+      assert.ok(cut.some((p) => p.geometry.getAttribute("position").count === points.count));
+      const q = new T.Vector3();
+      let gap = Infinity;
+      for (let i = 0; i < points.count; i++) {
+        q.fromBufferAttribute(points, i);
+        assert.ok(Math.abs(q.length() - retinaX) < 0.31);
+        gap = Math.min(gap, q.distanceTo(macula));
+      }
+      assert.ok(gap > 0.36);
+    }
+  } finally {
+    scene.dispose();
+    section.dispose();
+  }
+});

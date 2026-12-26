@@ -4197,6 +4197,17 @@ export function BodyView(props: Props) {
         if (mode === "ear") center.set(-0.2, 0.08, 0);
         else center.set(6.9, 0.16, -0.4);
         camera.near = 0.035;
+      } else if (mode === "fundus") {
+        camera.near = 0.028;
+        size = Math.max(10.9, 11.45 / camera.aspect);
+        center.set(10.2, 0.24, -2.16);
+        camera.fov = (2 * Math.atan(size / 28.5) * 180) / Math.PI;
+        orbit.enablePan = false;
+        orbit.zoomToCursor = false;
+        orbit.minAzimuthAngle = -2.22;
+        orbit.maxAzimuthAngle = -0.91;
+        orbit.minPolarAngle = 0.87;
+        orbit.maxPolarAngle = 2.29;
       } else if (mode === "focus") {
         size = Math.max(30.8, 45 / camera.aspect);
         center.set(-0.8, 0, 0);
@@ -4774,6 +4785,10 @@ export function BodyView(props: Props) {
       orbit.minDistance =
         distance * (sideWall || atMouth ? 0.805 : insideInlet ? 0.945 : atWall ? 0.78 : 0.25);
       orbit.maxDistance = distance * (inPassage ? 1 : mode === "gastric-fluid" ? 1.25 : 1.7);
+      if (mode === "fundus") {
+        orbit.minDistance = distance * 0.32;
+        orbit.maxDistance = distance * 1.08;
+      }
       if (chamberEye || inTube || live.current.zone === "at-papilla") {
         orbit.minDistance = distance * 0.71;
         orbit.maxDistance = distance * 1.12;
@@ -4790,6 +4805,7 @@ export function BodyView(props: Props) {
       }
       orbit.target.copy(center);
       if (relative) restore(relative);
+      else if (mode === "fundus") camera.position.set(-1, 0.015, 0.16).setLength(distance).add(center);
       else if (live.current.zone === "close" && pull)
         camera.position.copy(pull.facing).setLength(distance).add(center);
       else if (live.current.zone === "ventricles")
@@ -9108,6 +9124,7 @@ export function BodyView(props: Props) {
                 depth?.kind === "villus" ||
                 (depth?.kind === "tunnel" && (depth.targetGroup === "villi" || depth.target === "uptake")) ||
                 depth?.kind === "pelvis" ||
+                !!props.lensControl ||
                 depth?.kind === "reservoir" ||
                 depth?.kind === "gland" ||
                 depth?.kind === "liver-cut" ||
@@ -11940,7 +11957,14 @@ export function BodyView(props: Props) {
                 </button>
               </>
             ) : props.lensControl ? (
-              <TargetDistance s={props.lensControl} />
+              <>
+                <TargetDistance s={props.lensControl} />
+                {depth.kind === "focus" && (
+                  <button className="depthBack" onClick={() => study(address("fundus", props.view))}>
+                    See retina
+                  </button>
+                )}
+              </>
             ) : props.light ? (
               <>
                 <button

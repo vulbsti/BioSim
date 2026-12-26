@@ -1,4 +1,5 @@
 import * as T from "three";
+import { addFundus, retinalPigment, retinaPoint, nerveHead } from "./fundus";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { focusAt, lensX, pupilX, retinaX, corneaX, type Optics } from "../simulation/focus";
 import { sheet, pi, v3, sin, cos, noise, diorama, tissue, type InteriorScene } from "./tissue";
@@ -11,7 +12,7 @@ export function opticalScene(): InteriorScene {
     update: ((s: Optics, cut: number) => void)[] = [];
   const wall = tissue(0xe3d9bc, "vessel", 0.37, 5, 0.04),
     choroid = tissue(0x592228, "vessel", 0.51, 10, 0.08),
-    back = tissue(0xc06848, "vessel", 0.63, 6, 0.075),
+    back = retinalPigment(),
     outer = new T.MeshStandardMaterial({ side: T.DoubleSide, color: 0xe7baa1, roughness: 0.5 });
   function sweep(id: string, m: T.Material, path: Sample, rows = 32, columns = 72, flute = 0) {
     const a = sheet(rows, columns);
@@ -58,7 +59,7 @@ export function opticalScene(): InteriorScene {
     retina = round(retinaX);
   sweep("shell", wall, outside, 64);
   sweep("shell", choroid, under, 60);
-  sweep("retina", back, retina, 64);
+  sweep("retina", back, retina, 104, 156);
   edges("shell", outer, outside, under);
   edges("shell", choroid, under, base);
   edges("retina", new T.MeshStandardMaterial({ side: T.DoubleSide, color: 0xea9870 }), base, retina);
@@ -185,46 +186,18 @@ export function opticalScene(): InteriorScene {
   update.push((s, cut) => {
     edge.value = cos((cut * pi) / 2);
   });
+  const disc = retinaPoint(nerveHead.u, nerveHead.v);
   const tail = new T.CatmullRomCurve3([
-    v3(10.7, -1.97, -1.33),
-    v3(13, -2.26, -1.86),
-    v3(16, -3, -2.1),
-    v3(20.3, -2.7, -2.7),
+    disc,
+    disc.clone().multiplyScalar(1.18),
+    v3(15, 0.98, -6.7),
+    v3(20.3, 0.6, -7.65),
   ]);
   d.add(
     "nerve",
     new T.Mesh(new T.TubeGeometry(tail, 36, 1.51, 32), tissue(0xe0bd8f, "vessel", 0.42, 6, 0.08)),
   );
-  const disc = d.add(
-    "nerve",
-    new T.Mesh(new T.SphereGeometry(1, 30, 22), tissue(0xf3b977, "vessel", 0.4, 5)),
-  );
-  disc.position.set(10.55, -1.96, -1.35);
-  disc.scale.set(0.43, 1.2, 1);
-  // Vessels arc from the disc over the far retinal surface.
-  for (const side of [-1, 1]) {
-    const tubes: T.BufferGeometry[] = [];
-    for (let i = 0; i < 15; i++) {
-      const theta = side * 0.04 + 0.16 + i * 0.18 + 0.07 * noise(i * 61),
-        points = [];
-      for (let j = 0; j <= 22; j++) {
-        const t = j / 22,
-          a = t * (0.88 + 0.99 * noise(i + 53));
-        const b = theta + side * 0.12 * sin(t * 5) + 0.037 * sin(t * 16 + i);
-        const c = v3(cos(a), sin(a) * cos(b) - 0.18 * (1 - t), -sin(a) * sin(b) - 0.12 * (1 - t)).setLength(
-          10.93,
-        );
-        points.push(c);
-      }
-      tubes.push(new T.TubeGeometry(new T.CatmullRomCurve3(points), 36, 0.026 + 0.021 * noise(i), 5));
-    }
-    const g = mergeGeometries(tubes);
-    tubes.forEach((t) => t.dispose());
-    d.add(
-      "retina",
-      new T.Mesh(g, new T.MeshStandardMaterial({ color: side > 0 ? 0x963735 : 0x742923, roughness: 0.56 })),
-    );
-  }
+  const bed = addFundus(d, false);
   const gold = new T.MeshBasicMaterial({
     color: 0xffdf84,
     side: T.DoubleSide,
@@ -282,6 +255,7 @@ export function opticalScene(): InteriorScene {
         saved = s;
         open = cut;
       }
+      bed.update(dt, cut);
       d.focus(name);
     },
   };

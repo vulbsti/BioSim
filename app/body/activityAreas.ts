@@ -170,6 +170,7 @@ const at: Record<string, string> = {
   "air-entry": "Airway",
   eyes: "Eyes",
   focus: "Eye",
+  fundus: "Eye",
   optic: "Eyes",
   nerves: "Nervous system",
   axon: "Tibial nerve",

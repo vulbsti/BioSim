@@ -24384,4 +24384,67 @@ async function inspectTransfersAndMovement(
     await p.locator("canvas[data-extent=chest]").waitFor();
     await check();
   }
+  {
+    await p.goto(
+      url + "?case=run&dose=60&t=48&organ=brain&still=1&view=focus~eyes&object=near&lens=0&light=0",
+    );
+    await ready();
+    const cut = p.getByLabel("Open the eye wall");
+    await cut.fill("85");
+    await click("Retina");
+    await heading("Retina");
+    const section = p.locator("canvas[data-tissue=focus][data-target=retina]");
+    await section.waitFor();
+    await p.waitForTimeout(430);
+    const exterior = await section.getAttribute("data-camera");
+    await click("See retina");
+    const retina = p.locator("canvas[data-tissue=fundus][data-camera]");
+    await retina.waitFor();
+    await p.waitForTimeout(450);
+    const b = (await retina.boundingBox())!;
+    const camera = await retina.getAttribute("data-camera");
+    const spot = {
+      x: b.x + b.width * 0.5 + Math.min(b.height / 10.9, b.width / 11.45) * 2.18,
+      y: b.y + b.height * 0.522,
+    };
+    const before = await retina.screenshot();
+    const hit = async (x: number, y: number) => {
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+    };
+    await click("Focus");
+    await p.waitForTimeout(300);
+    assert.notDeepEqual(before, await retina.screenshot());
+    assert.equal(await p.getByLabel("Lens rounding").inputValue(), "100");
+    await hit(spot.x, spot.y);
+    await heading("Fovea");
+    assert.equal(await retina.getAttribute("data-camera"), camera);
+    await hit(
+      b.x + b.width * 0.5 - Math.min(b.height / 10.9, b.width / 11.45) * 2.92,
+      b.y + b.height * 0.468,
+    );
+    await heading("Optic disc");
+    await click("Veins");
+    await p.locator("canvas[data-target=veins]").waitFor();
+    await click("Arteries");
+    await p.locator("canvas[data-target=arteries]").waitFor();
+    assert.equal(await retina.getAttribute("data-camera"), camera);
+    await click("Far");
+    await p.waitForTimeout(360);
+    assert.equal(await p.getByLabel("Lens rounding").inputValue(), "100");
+    const again = p.url();
+    await click("Back to eye");
+    await section.waitFor();
+    await p.waitForTimeout(350);
+    assert.equal(await cut.inputValue(), "85");
+    assert.equal(await section.getAttribute("data-camera"), exterior);
+    await p.goto(again);
+    await ready();
+    await p.locator("canvas[data-tissue=fundus][data-target=arteries]").waitFor();
+    assert.equal(await p.getByLabel("Lens rounding").inputValue(), "100");
+    assert.equal(
+      await p.getByRole("button", { name: "Far", exact: true }).getAttribute("aria-pressed"),
+      "true",
+    );
+  }
 }

@@ -862,12 +862,15 @@ export default function Body() {
     !preview &&
     !step;
   const sight =
-    focus === "brain" && ["eyes", "optic", "focus"].includes(view.split("~")[0]) && !preview && !step;
+    focus === "brain" &&
+    ["eyes", "optic", "focus", "fundus"].includes(view.split("~")[0]) &&
+    !preview &&
+    !step;
   const hearing =
     focus === "brain" && ["ear", "cochlea", "hair"].includes(view.split("~")[0]) && !preview && !step;
   const sound = useEar(hearing, params, moving, hearing && view.split("~")[0] === "hair");
   const light = usePupils(sight, params, moving);
-  const focusing = sight && view.split("~")[0] === "focus";
+  const focusing = sight && ["focus", "fundus"].includes(view.split("~")[0]);
   const lens = useLens(light.f.right.diameter, params);
   const involuntary = leg && ["tap", "spinal"].includes(view.split("~")[0]);
   const tap = useReflex(involuntary, params, moving);
@@ -1679,7 +1682,7 @@ export default function Body() {
       run(false);
       sound.run(moving);
     }
-    if (next.split("~")[0] === "focus") light.seek(light.f.time);
+    if (["focus", "fundus"].includes(next.split("~")[0])) light.seek(light.f.time);
     if (!sight && next.split("~")[0] === "eyes") {
       run(false);
       light.start();
@@ -3863,7 +3866,7 @@ export default function Body() {
                   "Middle ear · slow vibration"
                 )
               ) : focusing ? (
-                "Right eye · optical section"
+                depth.scope
               ) : sight ? (
                 depth.kind === "optic" ? (
                   "Visual pathway · atlas and illustration"

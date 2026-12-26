@@ -62,3 +62,53 @@ export function focusStudy(parent: string, target: string): Study {
     reading: () => "",
   };
 }
+
+const fundusSites: Site[] = [
+  {
+    id: "fovea",
+    name: "Fovea",
+    color: "#ffe791",
+    note: "The pit at the middle of the macula is packed with cones. The gold light falls here. Choose Focus and watch its footprint shrink. The spot is enlarged so you can see it.",
+  },
+  {
+    id: "disc",
+    name: "Optic disc",
+    color: "#fec998",
+    note: "The nerve fibres leave the eye here. No rods or cones collect light at this exit. This is the natural blind spot.",
+  },
+  {
+    id: "arteries",
+    name: "Arteries",
+    color: "#f9755a",
+    note: "The central retinal artery enters at the disc. Its branches carry blood out to the inner retina. The largest vessels arch around the centre of the image.",
+  },
+  {
+    id: "veins",
+    name: "Veins",
+    color: "#bc4b62",
+    note: "Darker branches bring blood back toward the disc. Follow the highlights toward the central retinal vein, where they leave the eye.",
+  },
+  {
+    id: "retina",
+    name: "Retina",
+    color: "#f59e69",
+    note: "Light reaches the cells behind these surface vessels. At the centre of the darker patch, the fovea has a clear path. The choroid underneath supplies the outer retina.",
+  },
+];
+export function fundusStudy(parent: string, target: string): Study {
+  const area = fundusSites.find((k) => k.id === target);
+  return {
+    kind: "fundus",
+    parent: parent.startsWith("focus~") ? parent : "focus~eyes~retina",
+    target: area?.id ?? "",
+    sites: fundusSites,
+    title: area?.name ?? "Where does light land?",
+    note:
+      area?.note ??
+      "Look toward the back of the right eye. Drag the lens slider. The gold spot changes on the retina. The pale circle on your left is where the optic nerve leaves.",
+    back: "Back to eye",
+    scope: "Right eye · looking at the retina",
+    metrics: ["brainFlow"],
+    reading: () => "",
+  };
+}
