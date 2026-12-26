@@ -22207,4 +22207,52 @@ async function inspectTransfersAndMovement(
     await p.locator('canvas[data-extent="in-lv-apex"]').waitFor();
     await ready();
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=muscle&view=fibres~leg~carrier-1&angle=fibre-wall&pose=.0583,.1384,.9887,0,0,0&cut=100&still=1&phase=.46&full=1&leg=supply&legWall=FJ2143&stride=.08&windows=off",
+    );
+    await ready();
+    const ride = p.locator('canvas[data-extent="behind-wall-1"]');
+    const bar = p.getByLabel("Slide red cell along the muscle");
+    await click("Ride inside");
+    await ride.waitFor();
+    await p.waitForTimeout(350);
+    assert.equal(await bar.inputValue(), "46");
+    const a = await ride.getAttribute("data-camera");
+    const box = (await ride.boundingBox())!;
+    const x = box.x + box.width * 0.125,
+      y = box.y + box.height * 0.55;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.locator('canvas[data-target="vessel"][data-extent="behind-wall-1"]').waitFor();
+    assert.equal(await ride.getAttribute("data-camera"), a);
+    await bar.fill("54");
+    await p.waitForTimeout(360);
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(link).searchParams.get("angle"), "behind-wall-1");
+    assert.equal(new URL(link).searchParams.get("phase"), "0.54");
+    await p.goto(link);
+    await ready();
+    await ride.waitFor();
+    assert.equal(await ride.getAttribute("data-target"), "vessel");
+    assert.equal(await bar.inputValue(), "54");
+    await bar.fill("96");
+    const controls = p.locator(".cellCargo");
+    await controls.getByRole("button", { name: "Play" }).click();
+    await controls.getByRole("button", { name: "Play" }).waitFor();
+    assert.equal(await bar.inputValue(), "97");
+    await bar.fill("54");
+    await p.waitForTimeout(290);
+    await click("Step outside");
+    await p.locator('canvas[data-extent="along-wall"][data-target="carrier-1"]').waitFor();
+    assert.equal(await bar.inputValue(), "54");
+    await click("Step back");
+    await p.locator('canvas[data-extent="fibre-wall"]').waitFor();
+    await click("Back to leg vessel");
+    await p.locator(".legGlass[data-rect]").waitFor();
+    assert.equal(await p.locator(".legGlass input").inputValue(), "54");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }

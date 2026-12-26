@@ -78,3 +78,16 @@ export function oxygenSplit(f: Pick<Frame, "content" | "muscleOutlet">) {
     bound = Math.max(0, Math.min(f.muscleOutlet, inlet));
   return { stays: Math.round(bound), leaves: Math.round(inlet) - Math.round(bound) };
 }
+
+// Keep a camera seat distinct from the selected object. A wall tap
+// can change what is explained while the observer stays on the same ride.
+export function muscleSeat(zone?: string) {
+  const key = /^behind-(?:wall|fibre)-([1-9]|1[0-2])$/.exec(zone ?? "");
+  return key ? Number(key[1]) : 0;
+}
+
+export function rideProgress(seat: number, phase: number, dt: number, span: number) {
+  const last = transitFraction(phase, seat - 1);
+  const next = (last >= 0.97 - 1e-8 ? 0.03 : last) + (dt * perWindow) / (samples * span);
+  return { phase: phaseAtCell(seat, Math.min(0.97, next)), end: next >= 0.97 };
+}

@@ -12383,6 +12383,44 @@ test("Muscle red cells bend into the changing bore, keep their volume and carry 
   g.dispose();
   cell.material.dispose();
 });
+test("The eye follows its chosen cell inside an intact wall and returns to the section", async () => {
+  const { muscleSeat, phaseAtCell, rideProgress, transitFraction } =
+    await import("../../app/body/fibreExchange");
+  const { fibreScene } = await import("../../app/body/fibres");
+  const { timeline } = await import("../../app/body/model");
+  const { passageEye } = await import("../../app/body/insideBend");
+  const f = timeline("run", 60)[48],
+    view = fibreScene();
+  for (const key of ["behind-wall-0", "behind-wall-01", "behind-arm-4", "behind-fibre-13", "behind-wall-1!"])
+    assert.equal(muscleSeat(key), 0);
+  const ray = new T.Raycaster(new T.Vector3(0, 0, passageEye.radius), new T.Vector3(0, 0, -1));
+  for (let id = 1; id <= 12; id++) {
+    const key = "carrier-" + id;
+    assert.equal(muscleSeat("behind-wall-" + id), id);
+    assert.equal(muscleSeat("behind-fibre-" + id), id);
+    const phase = phaseAtCell(id, 0.04 + (id - 1) * 0.083);
+    const d = studyFor("muscle", "fibres~leg~" + key, "run")!;
+    view.update(f, 0, 0, key, 1, phase, false, { ...d, muscleSeat: id });
+    view.group.updateMatrixWorld(true);
+    const frame = view.group.matrixWorld.clone();
+    ray.ray.direction.set(0, 0, -1);
+    assert.equal(view.pick(ray), key);
+    ray.ray.direction.set(-1.6, 0, -1).normalize();
+    assert.equal(view.pick(ray), "vessel");
+    view.update(f, 0, 0, "vessel", 1, phase, false, { ...d, muscleSeat: id });
+    view.group.updateMatrixWorld(true);
+    assert.deepEqual(view.group.matrixWorld, frame);
+    const stop = rideProgress(id, phaseAtCell(id, 0.968), 0.2, 6);
+    assert.ok(stop.end);
+    assert.ok(Math.abs(transitFraction(stop.phase, id - 1) - 0.97) < 1e-6);
+    assert.ok(transitFraction(rideProgress(id, stop.phase, 0.02, 6).phase, id - 1) < 0.04);
+  }
+  view.update(f, 0, 0, "", 1, 0.33);
+  view.group.updateMatrixWorld(true);
+  assert.ok(view.group.matrixAutoUpdate);
+  assert.ok(new T.Vector3().setFromMatrixPosition(view.group.matrixWorld).length() < 1e-6);
+  view.dispose();
+});
 test("One muscle carrier keeps its load, landing site and identity across the short loop", async () => {
   const { phaseAtCell, transitFraction, carrierId, cargoLabel, oxygenSplit, leavingAt } =
     await import("../../app/body/fibreExchange");

@@ -8884,7 +8884,7 @@
 .fibreRoom .smallSiteName {
   display: none;
 }
-@media (max-width: 420px) {
+@media (max-width: 530px) {
   .fibreRoom .fullSiteName {
     display: none;
   }
@@ -8894,6 +8894,12 @@
   .whole .bodyScene.fibreRoom .depthTop .depthBack {
     padding: 8px clamp(4px, 1.62vw, 8px);
     font-size: clamp(10px, 3vw, 12px);
+  }
+}
+@media (max-width: 440px) {
+  .whole .bodyScene.fibreRoom:has(.cellCargo) .depthTop:has(> :nth-child(6)) .depthBack {
+    font-size: clamp(10px, 2.7vw, 12px);
+    padding-inline: clamp(2px, 4vw - 10.8px, 6px);
   }
 }
 .whole .lungWindow .mealSwitch {
