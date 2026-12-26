@@ -7141,84 +7141,86 @@ export function BodyView(props: Props) {
                                   ? travel + tubeOffset
                                   : travel,
           swallow?.late,
-          seatInBlood && depth
-            ? { ...depth, muscleSeat: seatInBlood }
-            : zone === "paired-filling" && depth
-              ? { ...depth, pairedFilling: true }
-              : gas && depth
-                ? { ...depth, gasPassage: true }
-                : rider && depth
-                  ? { ...depth, carrier: rider }
-                  : mode === "stride" && depth
-                    ? { ...depth, calfLens: zone === "calf-view" }
-                    : mode === "ovarian" && depth
-                      ? { ...depth, cycleView: zone }
-                      : (mode === "rhythm" || usesHeartbeat(mode)) && depth
-                        ? {
-                            ...depth,
-                            pulse: beatCycle.current ?? undefined,
-                            airPair: depth.airPair ? { ...depth.airPair, cycle } : undefined,
-                            outletView: inTrunk(zone)
-                              ? { side: zone, position: live.current.trunkAt }
-                              : undefined,
-                            atrialView: atVeins(zone)
-                              ? { side: zone, position: live.current.veinAt }
-                              : undefined,
-                            aboveCusps: rootLook(zone) ? zone : undefined,
-                            archPosition: zone === "in-aorta" ? live.current.archAt : undefined,
-                            ventricularTip: zone === "in-lv-apex" || zone === "in-rv-apex",
-                            inRoom:
-                              zone === "aortic-root"
-                                ? "lv"
-                                : mode === "chambers"
-                                  ? heartSeat(zone)?.from
-                                  : undefined,
-                          }
-                        : mode === "swallow" && depth
-                          ? { ...depth, lumen: zone === "under-folds", swallowView: zone }
-                          : mode === "antrum" && depth && zone.startsWith("at-bite-")
-                            ? { ...depth, followBite: biteId(zone.slice(3)) }
-                            : mode === "chew" && depth
-                              ? { ...depth, lumen: zone === "above-jaw" }
-                              : mode === "tunnel" && depth && zone.startsWith("gut-tip-")
-                                ? { ...depth, atTip: true }
-                                : mode === "bend" && depth
-                                  ? {
-                                      ...depth,
-                                      atOpening: zone === "face-ducts",
-                                      atPylorus: zone === "pylorus",
-                                      tipPhase: tipPhase.current,
-                                      followPortion: onPortion(zone) || zone.startsWith("gut-contact"),
-                                      lumen:
-                                        withinBend(zone) ||
-                                        zone === "bend-tip" ||
-                                        zone.startsWith("gut-contact"),
-                                      atTip: zone === "bend-tip" || zone.startsWith("gut-contact"),
-                                    }
-                                  : mode === "juice-path" && depth
-                                    ? { ...depth, lumen: zone === "with-juice" }
-                                    : mode === "acid-gate" && depth
-                                      ? { ...depth, lumen: zone === "potassium-site" }
-                                      : mode === "reservoir" && depth && bladderSeat(zone)
-                                        ? { ...depth, bladderSeat: bladderSeat(zone) }
-                                        : mode === "reflux" && depth
-                                          ? { ...depth, lumen: zone === "down-inlet" }
-                                          : mode === "alveoli" && depth
-                                            ? {
-                                                ...depth,
-                                                lumen: zone === "down-duct",
-                                                pocket: pocketId(
-                                                  zone.replace(/^at-rim-(?:end|side)-/, "pocket-"),
-                                                ),
-                                              }
-                                            : mode === "bronchiole" && depth
+          zone === "lobule-ride" && depth
+            ? { ...depth, ridingLobule: true }
+            : seatInBlood && depth
+              ? { ...depth, muscleSeat: seatInBlood }
+              : zone === "paired-filling" && depth
+                ? { ...depth, pairedFilling: true }
+                : gas && depth
+                  ? { ...depth, gasPassage: true }
+                  : rider && depth
+                    ? { ...depth, carrier: rider }
+                    : mode === "stride" && depth
+                      ? { ...depth, calfLens: zone === "calf-view" }
+                      : mode === "ovarian" && depth
+                        ? { ...depth, cycleView: zone }
+                        : (mode === "rhythm" || usesHeartbeat(mode)) && depth
+                          ? {
+                              ...depth,
+                              pulse: beatCycle.current ?? undefined,
+                              airPair: depth.airPair ? { ...depth.airPair, cycle } : undefined,
+                              outletView: inTrunk(zone)
+                                ? { side: zone, position: live.current.trunkAt }
+                                : undefined,
+                              atrialView: atVeins(zone)
+                                ? { side: zone, position: live.current.veinAt }
+                                : undefined,
+                              aboveCusps: rootLook(zone) ? zone : undefined,
+                              archPosition: zone === "in-aorta" ? live.current.archAt : undefined,
+                              ventricularTip: zone === "in-lv-apex" || zone === "in-rv-apex",
+                              inRoom:
+                                zone === "aortic-root"
+                                  ? "lv"
+                                  : mode === "chambers"
+                                    ? heartSeat(zone)?.from
+                                    : undefined,
+                            }
+                          : mode === "swallow" && depth
+                            ? { ...depth, lumen: zone === "under-folds", swallowView: zone }
+                            : mode === "antrum" && depth && zone.startsWith("at-bite-")
+                              ? { ...depth, followBite: biteId(zone.slice(3)) }
+                              : mode === "chew" && depth
+                                ? { ...depth, lumen: zone === "above-jaw" }
+                                : mode === "tunnel" && depth && zone.startsWith("gut-tip-")
+                                  ? { ...depth, atTip: true }
+                                  : mode === "bend" && depth
+                                    ? {
+                                        ...depth,
+                                        atOpening: zone === "face-ducts",
+                                        atPylorus: zone === "pylorus",
+                                        tipPhase: tipPhase.current,
+                                        followPortion: onPortion(zone) || zone.startsWith("gut-contact"),
+                                        lumen:
+                                          withinBend(zone) ||
+                                          zone === "bend-tip" ||
+                                          zone.startsWith("gut-contact"),
+                                        atTip: zone === "bend-tip" || zone.startsWith("gut-contact"),
+                                      }
+                                    : mode === "juice-path" && depth
+                                      ? { ...depth, lumen: zone === "with-juice" }
+                                      : mode === "acid-gate" && depth
+                                        ? { ...depth, lumen: zone === "potassium-site" }
+                                        : mode === "reservoir" && depth && bladderSeat(zone)
+                                          ? { ...depth, bladderSeat: bladderSeat(zone) }
+                                          : mode === "reflux" && depth
+                                            ? { ...depth, lumen: zone === "down-inlet" }
+                                            : mode === "alveoli" && depth
                                               ? {
                                                   ...depth,
-                                                  lumen: zone === "bore",
-                                                  atLining: zone === "lining" || !!fleckId(zone),
-                                                  ridingDust: fleckId(zone),
+                                                  lumen: zone === "down-duct",
+                                                  pocket: pocketId(
+                                                    zone.replace(/^at-rim-(?:end|side)-/, "pocket-"),
+                                                  ),
                                                 }
-                                              : (depth ?? undefined),
+                                              : mode === "bronchiole" && depth
+                                                ? {
+                                                    ...depth,
+                                                    lumen: zone === "bore",
+                                                    atLining: zone === "lining" || !!fleckId(zone),
+                                                    ridingDust: fleckId(zone),
+                                                  }
+                                                : (depth ?? undefined),
           cycle,
         );
         // Look back through the arch's moving cusps into the real

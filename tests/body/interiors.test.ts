@@ -3569,7 +3569,7 @@ import { lobularPaths, openings } from "../../app/body/lobularPaths";
 
 test("All sinusoid branches take red cells from a real portal or arterial inlet to the central outlet", async () => {
   const { bloodAt, bloodTrails, centralRadius } = await import("../../app/body/lobularPaths");
-  const { channelSurface } = await import("../../app/body/sinusoidalBed");
+  const { channelSurface, channelResolution } = await import("../../app/body/sinusoidalBed");
   const paths = lobularPaths(),
     tracks = bloodTrails(paths),
     p = new T.Vector3(),
@@ -3605,14 +3605,14 @@ test("All sinusoid branches take red cells from a real portal or arterial inlet 
   const ring = new Map<string, T.Vector2>();
   for (let j = 0; j < z.count; j++)
     ring.set(
-      Math.round(z.getX(j) * 4) + "," + Math.round(z.getY(j) * 4),
+      Math.round(z.getX(j) * channelResolution) + "," + Math.round(z.getY(j) * channelResolution),
       new T.Vector2(uv.getX(j), uv.getY(j)),
     );
   for (const f of branches) {
     if (f.role !== "portal") continue;
     for (const k of [0, 0.25, 0.5, 0.75, 1]) {
       const p = f.curve.getPointAt(k);
-      const slot = ring.get(Math.round(p.x * 4) + "," + Math.round(p.y * 4));
+      const slot = ring.get(Math.round(p.x * channelResolution) + "," + Math.round(p.y * channelResolution));
       assert.ok(slot && slot.y < 0.45);
       assert.ok(Math.abs(slot.x - (53 - Math.hypot(p.x, p.y))) < 0.2);
     }
@@ -3669,6 +3669,68 @@ test("Selecting an actual cell on a sinusoid preserves its location and traces a
     }
     assert.ok(s.follow!.length() < 7.6);
   }
+  s.dispose();
+});
+
+test("Travel keeps a visible cell at the confluence, a tappable neighbour, and the original section on return", () => {
+  const s = liverLobule(),
+    f = timeline("meal", 75, false, null, "mixed")[48];
+  const dir = new T.Vector3(0.074, -0.16, 0.984).normalize();
+  const ray = (p: T.Vector3) => new T.Raycaster(p.clone().addScaledVector(dir, 22), dir.clone().negate());
+  const moving = s.group.children.find(
+    (o) => o.name === "blood" && o instanceof T.InstancedMesh,
+  ) as T.InstancedMesh;
+  const channels = s.group.children.filter((o) => o.name === "blood" || o.name === "artery");
+  const dFor = (n: number) =>
+    studyFor("liver", address("sinusoids", "portal-glucose", "cell-" + n), "meal", true)!;
+  function show(n: number, u: number) {
+    const d = dFor(n);
+    s.update(f, 0, 0, d.target, 1, u, false, { ...d, ridingLobule: true });
+    s.group.updateMatrixWorld(true);
+  }
+  for (const [n, u] of [
+    [0, 0.05],
+    [1, 0.485],
+    [37, 0.88],
+    [43, 0.88],
+    [71, 0.032],
+    [71, 0.054],
+    [71, 0.561],
+    [0, 0.989],
+    [0, 0.485],
+  ]) {
+    show(n, u);
+    const top = ray(s.follow!).intersectObjects(
+      s.group.children.filter((o) => o.visible && o instanceof T.Mesh),
+      false,
+    )[0];
+    assert.equal(top.object.name, "cell");
+    assert.equal(s.pick(ray(s.follow!)), "cell-" + n);
+    for (const m of channels) if (m instanceof T.Mesh) assert.ok(m.material.depthWrite);
+  }
+  const matrix = new T.Matrix4(),
+    p = new T.Vector3();
+  let neighbour = false;
+  for (let i = 0; i < moving.count; i++) {
+    moving.getMatrixAt(i, matrix);
+    p.setFromMatrixPosition(matrix);
+    const d = p.distanceTo(s.follow!);
+    if (d > 3 || d < 2 || p.x > s.follow!.x) continue;
+    const pick = s.pick(ray(p));
+    if (!pick?.startsWith("cell-0:")) continue;
+    const t = Number(pick.split(":")[1]);
+    if (t < 0.5) continue;
+    show(0, t);
+    assert.ok(s.follow!.distanceTo(p) < 0.12);
+    neighbour = true;
+    break;
+  }
+  assert.ok(neighbour);
+  const d = dFor(0);
+  s.update(f, 0, 0, d.target, 1, 0.53, false, d);
+  assert.ok((moving.material as T.Material).opacity < 0.2);
+  s.update(f, 0, 0, "", 1);
+  assert.equal((moving.material as T.Material).opacity, 1);
   s.dispose();
 });
 
