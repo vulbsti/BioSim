@@ -11620,6 +11620,43 @@ test("Pick all ten visible pit mouths on the stomach and keep the same release i
       s.update(f, 0, 0, id, 0.96, contractionAt(n, 0.76) * squeezeSeconds);
       assert.ok(end.distanceTo(new T.Vector3().fromBufferAttribute(pos, pos.count - 1)) > 15);
     }
+    // The wet patch widens and turns on the surface, then tapers out.
+    // A single straight strip from the pit would also pass a tip-only test.
+    const dive = studyFor("stomach", "cutaway~cutaway~juice~inside", "meal", true)!;
+    for (const inside of [false, true]) {
+      let curved = 0;
+      for (const [i, stream] of streams.entries()) {
+        s.update(
+          f,
+          0,
+          0,
+          "pit-" + (i + 1),
+          inside ? 0.52 : 1,
+          contractionAt(i + 1, 0.826) * squeezeSeconds,
+          false,
+          inside ? dive : undefined,
+        );
+        const p = stream.geometry.getAttribute("position");
+        const uv = stream.geometry.getAttribute("uv");
+        const flow = stream.geometry.getAttribute("flow");
+        let join = 0,
+          side = 0;
+        while (flow.getX(join) < -1e-6) join++;
+        while (uv.getY(side) < 1) side++;
+        const row = side + 1,
+          front = p.count - row;
+        const middle = join + Math.round(((front - join) / row) * 0.63) * row;
+        const at = (k: number) => new T.Vector3().fromBufferAttribute(p, k);
+        const width = (k: number) => at(k).distanceTo(at(k + side));
+        assert.ok(width(middle) > 3 * width(join));
+        assert.ok(width(front) < 0.001);
+        const center = (k: number) => at(k + side / 2);
+        const chord = new T.Line3(center(join), center(front));
+        const nearest = chord.closestPointToPoint(center(middle), true, new T.Vector3());
+        if (nearest.distanceTo(center(middle)) > 0.55) curved++;
+      }
+      assert.ok(curved >= 5);
+    }
     assert.equal(cutPit("pit-11"), 0);
     assert.equal(cutPit("pit-05"), 0);
   } finally {

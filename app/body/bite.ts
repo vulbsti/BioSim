@@ -39,8 +39,7 @@ export function portions() {
         }
     const g = new ConvexGeometry(hull);
     const pos = g.getAttribute("position");
-    const points: number[] = [],
-      shades: number[] = [];
+    const points: number[] = [];
     function emit(a: T.Vector3, b: T.Vector3, c: T.Vector3, depth: number) {
       if (depth > 0) {
         const ab = a.clone().lerp(b, 0.5),
@@ -60,9 +59,6 @@ export function portions() {
           w * y * (1 - 0.19 * (x * x + z * z)),
           w * z * (1 - 0.19 * (x * x + y * y)),
         );
-        const baked = smooth(0.82, 1, Math.max(Math.abs(x), Math.abs(y), Math.abs(z)));
-        const shade = 1 - 0.22 * baked + 0.07 * sin(20 * y + 7 * z - 11 * x);
-        shades.push(shade, shade * (1 - 0.43 * baked), shade * (1 - 0.61 * baked));
       }
     }
     for (let k = 0; k < pos.count; k += 3)
@@ -75,21 +71,36 @@ export function portions() {
     g.dispose();
     const piece = new T.BufferGeometry();
     piece.setAttribute("position", new T.Float32BufferAttribute(points, 3));
-    piece.setAttribute("color", new T.Float32BufferAttribute(shades, 3));
     const geometry = mergeVertices(piece, 1e-6);
     piece.dispose();
+    grainOnPiece(geometry, i);
     return { g: geometry, p };
   });
 }
-type Gap = (x: number, z: number, q: Chewing) => { upper: number; lower: number };
-export function bite(
-  s: Section,
-  group: T.Group,
-  gap: Gap | undefined,
-  tongueAt: (x: number, z: number) => number | undefined,
-  label = "bite",
-) {
-  const { paint: crumb, age } = crumbFinish();
+function grainOnPiece(g: T.BufferGeometry, i: number) {
+  const pos = g.getAttribute("position");
+  const fleck = new T.BufferAttribute(new Float32Array(pos.count), 1);
+  const grain = pos.clone();
+  const tint = new T.BufferAttribute(new Float32Array(3 * pos.count), 3);
+  g.setAttribute("color", tint);
+  for (let j = 0; j < pos.count; j++) {
+    const x = pos.getX(j),
+      y = pos.getY(j),
+      z = pos.getZ(j);
+    const curl = sin(13 * x + 7 * y) * cos(12 * z - 16 * y);
+    const band = sin(9 * x - 6 * z + y * 19) * sin(y * 11 - x * 22 + z * 4);
+    const crust = smooth(0.73, 1.03, Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) + 0.11 * curl);
+    const shade = 0.85 + 0.24 * noise(i * 4.13) + 0.15 * curl + 0.11 * band;
+    tint.setXYZ(j, shade * (1 - 0.39 * crust), shade * (1 - 0.77 * crust), shade * (1 - 0.8 * crust));
+    fleck.setX(j, 0.95 + 0.14 * curl + 0.094 * band);
+    grain.setXYZ(j, x * 2.36, y * 2.36, z * 2.36);
+  }
+  g.setAttribute("grainSpace", grain);
+  g.setAttribute("fleck", fleck);
+}
+export function gatheredFood() {
+  const finish = crumbFinish();
+  const crumb = finish.paint;
   // Keep pores on the same piece as its vertices move from teeth to
   // tongue to stomach. Sampling atlas coordinates makes the grain slide.
   const bake = crumb.onBeforeCompile;
@@ -115,29 +126,24 @@ export function bite(
     `,
     );
   };
+  return finish;
+}
+
+type Gap = (x: number, z: number, q: Chewing) => { upper: number; lower: number };
+export function bite(
+  s: Section,
+  group: T.Group,
+  gap: Gap | undefined,
+  tongueAt: (x: number, z: number) => number | undefined,
+  label = "bite",
+) {
+  const { paint: crumb, age } = gatheredFood();
   const light = new T.Color(0xffe6b8),
     wet = new T.Color(0xffdaa3);
   const solids = portions().map(({ g, p }, i) => {
     const surface = s.add(label, new T.Mesh(g, crumb), group);
     const pos = surface.geometry.getAttribute("position");
     const rest = pos.clone();
-    const fleck = new T.BufferAttribute(new Float32Array(pos.count), 1);
-    const grain = pos.clone();
-    const tint = g.getAttribute("color");
-    for (let j = 0; j < pos.count; j++) {
-      const x = rest.getX(j),
-        y = rest.getY(j),
-        z = rest.getZ(j);
-      const curl = sin(13 * x + 7 * y) * cos(12 * z - 16 * y);
-      const band = sin(9 * x - 6 * z + y * 19) * sin(y * 11 - x * 22 + z * 4);
-      const crust = smooth(0.73, 1.03, Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) + 0.11 * curl);
-      const shade = 0.85 + 0.24 * noise(i * 4.13) + 0.15 * curl + 0.11 * band;
-      tint.setXYZ(j, shade * (1 - 0.39 * crust), shade * (1 - 0.77 * crust), shade * (1 - 0.8 * crust));
-      fleck.setX(j, 0.95 + 0.14 * curl + 0.094 * band);
-      grain.setXYZ(j, x * 2.36, y * 2.36, z * 2.36);
-    }
-    g.setAttribute("grainSpace", grain);
-    g.setAttribute("fleck", fleck);
     return { surface, p, pos, rest, i };
   });
   return (q: Chewing) => {

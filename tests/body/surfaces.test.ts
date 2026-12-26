@@ -98,7 +98,7 @@ import { decodeLayers, decodeSurface, surfaces, type Surface } from "../../app/s
 
 import type { Atlas } from "../../app/anatomy";
 import { loadBody, paint } from "../../app/body/anatomy";
-import { snapshot } from "../../app/body/model";
+import { snapshot, timeline } from "../../app/body/model";
 import { createBody } from "../../app/simulation/engine";
 import {
   interior,
@@ -235,7 +235,6 @@ test("the assembled body retains every selectable range, group and connection", 
     "the muscle sample sits on visible tissue and keeps its meal-dependent shading through selection",
     async () => {
       const { muscleDeposit } = await import("../../app/body/perfusion");
-      const { timeline } = await import("../../app/body/model");
       const frames = timeline("meal", 75, false, null, "mixed");
       const muscle = body.get("muscle")!,
         liver = body.get("liver")!;
@@ -2058,6 +2057,19 @@ test("the assembled body retains every selectable range, group and connection", 
     assert.ok(carried.every((m) => !m.visible));
     handoff();
     jaw.dispose();
+    const frames = timeline("meal", 75, false, null, "mixed");
+    const stomach = stomachScene();
+    const mealPieces = stomach.group.children.filter((m) => m.userData.crumb) as T.InstancedMesh[];
+    assert.equal(mealPieces.length, carried.length);
+    for (const time of [0, 48, 0]) {
+      stomach.update(frames[time], 0, 0, "", 1, 3.5);
+      for (const [i, m] of mealPieces.entries()) {
+        for (const key of ["grainSpace", "color"]) {
+          assert.deepEqual(m.geometry.getAttribute(key).array, carried[i].geometry.getAttribute(key).array);
+        }
+      }
+    }
+    stomach.dispose();
     const read = (tick: number, open: number, drink: boolean) => {
       view.update(drink ? water : bite, 0, 0, "", open, tick / 30);
       view.group.updateMatrixWorld(true);
@@ -4277,7 +4289,7 @@ test("A distant open boundary or branching edge stays in place after subdivision
 
 import { bowelCoordinates } from "../../app/body/gutWaves";
 import { crossSection, pylorusAt } from "../../app/body/inlet";
-import { pulseSpan } from "../../app/body/gastric";
+import { pulseSpan, stomachScene } from "../../app/body/gastric";
 
 test("The first pulse follows the fitted bend. All small bowel sections carry mixing but the colon stays separate.", () => {
   const g = decodeSurface(asset("gut"));

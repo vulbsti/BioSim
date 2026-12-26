@@ -53,26 +53,60 @@ export function gastricFilm(scene: Section, wall: Grid) {
   paint.customProgramCacheKey = () => "gastric-rivulets";
   paint.onBeforeCompile = function (shader, renderer) {
     finish.call(this, shader, renderer);
-    shader.fragmentShader = shader.fragmentShader.replace(
-      "#include <opaque_fragment>",
-      `
-       float glintY=surfaceUV.y+.052*(medium-.46)+.08*sin(surfaceUV.x*7.)+.041*sin(surfaceUV.x*18.) + .056*(pores-.5);
-       float glint=exp(-255.*(glintY-.28)*(glintY-.28))+.65*exp(-664.*(glintY-.86)*(glintY-.86));
-       float end=exp(-222.*(surfaceUV.x-.898)*(surfaceUV.x-.898));
-       float pearl=smoothstep(.32,.83,pores);
-       float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);
-       outgoingLight=outgoingLight*(.62+.32*medium+.11*pearl)+vec3(1.,.92,.73)*(.62*rim+glint*(.19+1.08*pearl+1.45*end));
-       diffuseColor.a*=.54+.26*glint+.21*end+.18*rim;
+    shader.vertexShader =
+      "attribute vec2 flow; varying vec2 filmFlow;\n" +
+      shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nfilmFlow=flow;");
+    shader.fragmentShader =
+      "varying vec2 filmFlow;\n" +
+      shader.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        `
+       // Signed distance from the waterline. The wall has a convex bead.
+       // On the pool a film flattens, fans out and disperses into swirls.
+       float along=filmFlow.x;
+       float age=filmFlow.y;
+       float onPool=smoothstep(-.045,.17,along);
+       float front=1.-smoothstep(.0,.078,abs(along));
+       float y=surfaceUV.y;
+       float edge=smoothstep(.0,.145,min(y,1.-y));
+       float speed=along*23.-age*29.;
+       float grain=tissueField(vec3(posLocal.xz*.32,age*4.)+.51*medium);
+       float bend=.051*sin(speed+11.*grain)+.058*(medium-.5);
+       float lip=y+bend;
+       float glint=exp(-310.*(lip-.25)*(lip-.25))+.77*exp(-490.*(lip-.78)*(lip-.78));
+       float rim=pow(max(0.,1.-abs(dot(normal,normalize(vViewPosition)))),2.8);
+       float bead=.48*rim+glint*(.2+1.27*smoothstep(.18,.79,pores)+.35*front);
+       // Deform an elongated pattern along the current. Fade the spaces
+       // between strands, so the meal and suspended crumbs show through.
+       vec3 streamCoord=vec3(8.*y+1.51*grain,6.4*along-4.6*age,2.*age+.28*medium);
+       float stir=tissueField(streamCoord+.6*tissueField(1.93*streamCoord));
+       float swirl=.61*stir+.39*tissueField(streamCoord*2.14+stir);
+       float band=swirl+.16*sin(17.*along+5.*grain-12.*age)-.385;
+       float strand=exp(-260.*band*band);
+       float film=(.21+smoothstep(.14,.69,swirl))*(.22+.47*strand+.32*medium);
+       float dilution=1.-smoothstep(.18,.99,along+(.45-grain)*.41);
+       float sparkle=pow(1.-smoothstep(0.,.24,abs(grain-.59)),3.);
+       vec3 glimmer=vec3(1.,.96,.82);
+       outgoingLight=outgoingLight*(.48+.28*medium)+glimmer*mix(bead,.17+strand*.58+.53*sparkle+.55*front,onPool);
+       diffuseColor.a*=edge*mix(.34+.31*glint+.13*rim,film*dilution,onPool);
        #include <opaque_fragment>
     `,
-    );
+      );
   };
-  const points = cutSites.map(([z, a], i) => ({
-    angle: 0.49 + 3.22 * a,
-    origin: 3.28 + 0.043 * (100 - z),
-    seed: noise(i + 77),
-    field: sheet(72, 12),
-  }));
+  const points = cutSites.map(([z, a], i) => {
+    const field = sheet(72, 12);
+    const flow = new T.BufferAttribute(new Float32Array(field.points.count * 2), 2).setUsage(
+      T.DynamicDrawUsage,
+    );
+    field.g.setAttribute("flow", flow);
+    return {
+      angle: 0.49 + 3.22 * a,
+      origin: 3.28 + 0.043 * (100 - z),
+      seed: noise(i + 77),
+      field,
+      flow,
+    };
+  });
   // A representative opening is enlarged for inspection. Give it a
   // low, irregular lip that disappears into the surface of the fold.
   const pit = sheet(14, 32);
@@ -130,7 +164,7 @@ export function gastricFilm(scene: Section, wall: Grid) {
     for (let i = 0; i < points.length; i++) {
       const mesh = trails[i];
       mesh.visible = !chosen || i + 1 === chosen;
-      const { origin, angle, field, seed } = points[i];
+      const { origin, angle, field, seed, flow } = points[i];
       follow(origin, angle, opening, 0.092, sample.position);
       follow(origin, angle, opening, 1, n).sub(sample.position).normalize();
       sample.quaternion.setFromUnitVectors(up, n);
@@ -141,6 +175,7 @@ export function gastricFilm(scene: Section, wall: Grid) {
       pits.setMatrixAt(i, sample.matrix);
       pits.setColorAt(i, tint.setHex(!chosen ? 0xffffff : mesh.visible ? 0xffeed2 : 0x361516));
       if (!mesh.visible) continue;
+      flow.needsUpdate = true;
       const cycle = releaseAt(i + 1, phase);
       const release = smooth(0, 0.086, cycle) * smooth(0.41, 0.092, cycle);
       const head = smooth(0.045, 0.615, cycle);
@@ -174,6 +209,7 @@ export function gastricFilm(scene: Section, wall: Grid) {
       const width = (fed ? 0.028 + 0.009 * load.fill : 0.021) * (0.78 + 0.59 * seed);
       const landed = pool && cycle >= 0.615;
       const wallRows = landed ? 54 : field.rows;
+      let lipShape = 0;
       for (let j = 0; j <= wallRows; j++) {
         // Concentrate samples around the curved leading edge.
         const fraction = j / wallRows;
@@ -187,8 +223,9 @@ export function gastricFilm(scene: Section, wall: Grid) {
         const front = Math.exp(-448 * (s - 0.968) ** 2) * smooth(0.83, 0.68, cycle);
         const bead = release * Math.exp(-364 * (s - 0.092) ** 2);
         const cap = Math.sqrt(Math.max(0, 1 - (Math.max(0, s - 0.966) / 0.034) ** 2));
-        const neck = smooth(0, 0.076, s) * T.MathUtils.lerp(cap, 1, smooth(0.73, 0.79, cycle));
+        const neck = smooth(0, 0.076, s) * T.MathUtils.lerp(cap, 1, pool ? smooth(0.59, 0.64, cycle) : 0);
         const shape = (0.21 + 0.126 * s + 0.6 * front + 0.061 * wave + 0.77 * bead) * neck * fade;
+        if (j === wallRows) lipShape = shape;
         for (let b = 0; b <= field.columns; b++) {
           const theta = (pi * b) / field.columns;
           const lift = 0.092 + (0.21 + 0.59 * front + 0.78 * bead) * shape * sin(theta);
@@ -201,24 +238,38 @@ export function gastricFilm(scene: Section, wall: Grid) {
             lip.y += 0.093 + 0.14 * shape * sin(theta);
             out.lerp(lip, join);
           }
-          field.points.setXYZ(j * (field.columns + 1) + b, out.x, out.y, out.z);
+          const k = j * (field.columns + 1) + b;
+          flow.setXY(k, v - 1, cycle);
+          field.points.setXYZ(k, out.x, out.y, out.z);
         }
       }
       if (pool && landed) {
         const reach = smooth(0.615, 0.975, cycle);
+        const turn = (seed * 2 - 1) * 0.11;
+        const stride = field.columns + 1;
         for (let j = wallRows + 1; j <= field.rows; j++) {
           const s = (j - wallRows) / (field.rows - wallRows);
           const distance = reach * s;
-          const width = (0.008 + 0.044 * distance) * fade * (1 - smooth(0.74, 1, s));
+          const eddy = 9 * distance + i - 5 * reach;
+          const width =
+            (0.017 * lipShape + (0.102 + 0.031 * cos(eddy)) * distance * fade) *
+            Math.sqrt(1 - smooth(0.68, 1, s));
+          const drift = (turn * distance + 0.042 * sin(eddy)) * distance;
           for (let b = 0; b <= field.columns; b++) {
             const theta = (pi * b) / field.columns;
-            const across = u - width * cos(theta) + 0.024 * sin(i + 5 * distance) * distance;
-            const v = edge - distance * (0.32 + 0.23 * seed) * (0.91 + 0.09 * sin(theta));
+            const curl = width * cos(theta);
+            const across = u + drift - curl;
+            const v =
+              edge -
+              distance * (0.32 + 0.23 * seed) +
+              curl * smooth(0, 0.12, distance) * (0.46 * cos(eddy) + 0.18 * sin(eddy * 2));
             pool.sample(across, v, out);
+            const k = j * stride + b;
+            flow.setXY(k, s, cycle);
             field.points.setXYZ(
-              j * (field.columns + 1) + b,
+              k,
               out.x,
-              out.y + 0.093 + 0.21 * fade * sin(theta) * (1 - s),
+              out.y + 0.093 + (0.14 * lipShape + 0.085 * distance * fade) * sin(theta) * (1 - s),
               out.z,
             );
           }
