@@ -22319,4 +22319,62 @@ async function inspectTransfersAndMovement(
     await p.locator('canvas[data-target=""]').waitFor();
     assert.equal(await surface.getAttribute("data-camera"), before);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~cutaway~meal-oil~inside&angle=gastric-cavity&pose=0,0,1,0,0,0&still=1&cut=95&phase=.34&full=1",
+    );
+    await ready();
+    const home = p.locator('canvas[data-extent="gastric-cavity"][data-target="meal-oil"]');
+    const camera = await home.getAttribute("data-camera");
+    const drop = p.locator('canvas[data-extent="with-fat"]');
+    const bar = p.getByLabel("Scrub fat digestion");
+    await click("Fat in gut");
+    await ready();
+    await drop.waitFor();
+    await p.waitForTimeout(580);
+    assert.equal(await bar.inputValue(), "12");
+    const start = await drop.getAttribute("data-camera");
+    const box = (await drop.boundingBox())!;
+    const x = box.x + box.width * 0.5,
+      y = box.y + box.height * 0.5;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.locator('canvas[data-target="oil"][data-extent="with-fat"]').waitFor();
+    assert.equal(await drop.getAttribute("data-camera"), start);
+    await bar.fill("78");
+    await click("Play drop");
+    await p.getByRole("button", { name: "Play drop", exact: true }).waitFor();
+    assert.equal(await bar.inputValue(), "92");
+    assert.notEqual(await drop.getAttribute("data-camera"), start);
+    await click("At lining");
+    await ready();
+    await p.getByRole("button", { name: "Back to drop", exact: true }).waitFor();
+    await p.locator('canvas[data-extent="with-nutrient"]').waitFor();
+    assert.equal(await p.getByLabel("Scrub absorption").inputValue(), "8");
+    await p.getByLabel("Scrub absorption").fill("88");
+    await click("Back to drop");
+    await ready();
+    await drop.waitFor();
+    assert.equal(await bar.inputValue(), "92");
+    await bar.fill("63");
+    await p.waitForTimeout(430);
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    const q = new URL(link).searchParams;
+    assert.equal(q.get("phase"), "0.63");
+    assert.equal(q.get("t"), "48");
+    await p.goto(link);
+    await ready();
+    await drop.waitFor();
+    assert.equal(await bar.inputValue(), "63");
+    await click("Whole view");
+    await click("Follow drop");
+    await drop.waitFor();
+    assert.equal(await bar.inputValue(), "63");
+    await click("Back to stomach");
+    await ready();
+    await home.waitFor();
+    assert.equal(await home.getAttribute("data-camera"), camera);
+  }
 }

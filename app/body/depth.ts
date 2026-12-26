@@ -388,6 +388,7 @@ export type Study = {
   // A wall opened at the exterior's exact position keeps that camera and its neighbours.
   surfaceWall?: boolean;
   oilPair?: boolean;
+  followFat?: boolean;
   transfer?: Crossing;
   liverPass?: LiverPass;
   lipaseSite?: number;
@@ -661,6 +662,7 @@ export function targetAddress(d: Study, target: string) {
       target === d.target ? "" : target,
     );
   if (d.waterStep) return variant(d, "cross", d.target === target ? "" : target);
+  if (d.followFat) return variant(d, "follow", d.target === target ? "" : target);
   if (d.oilPair) return variant(d, "pair", d.target === target ? "" : target);
   if (d.submerged) return variant(d, "below", d.target === target ? "" : target);
   if (d.kind === "smell-contact") return variant(d, d.held ? "held" : "", d.target === target ? "" : target);
@@ -999,7 +1001,13 @@ export function studyFor(
     (focus === "gut" || focus === "pancreas" || focus === "liver" || focus === "gallbladder") &&
     name === "mixing"
   )
-    return mixingStudy(mixed, parent, target, mixed && sample === "pair");
+    return mixingStudy(
+      mixed,
+      parent,
+      target,
+      mixed && sample === "pair",
+      mixed && id === "meal" && sample === "follow",
+    );
   if (
     (focus === "gut" || focus === "pancreas" || focus === "liver" || focus === "gallbladder") &&
     name === "biliary"
@@ -1596,11 +1604,13 @@ function gutStudy(
         : villus && parent.startsWith("brush")
           ? "Back to cell"
           : villus
-            ? parent.startsWith("bend")
-              ? "Back to bend"
-              : parent.startsWith("tunnel")
-                ? "Back inside"
-                : "Back to passage"
+            ? parent.startsWith("mixing~")
+              ? "Back to drop"
+              : parent.startsWith("bend")
+                ? "Back to bend"
+                : parent.startsWith("tunnel")
+                  ? "Back inside"
+                  : "Back to passage"
             : parent.startsWith("bend")
               ? "Back to bend"
               : "Back to intestine",
