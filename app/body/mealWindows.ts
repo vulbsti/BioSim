@@ -248,21 +248,32 @@ export const waterWindows = [
 // On a narrow canvas the two readings take opposite corners, leaving
 // the middle free for direct selection. Reserve space for the wall control.
 export function pairedLayout(w: number, h: number, compact: boolean) {
-  if (!compact)
-    return {
-      side: Math.round(Math.min(w * 0.221, h * 0.491, 398)),
-      left: w * 0.165,
-      first: h * 0.407,
-      second: h * 0.407,
-    };
-  const corners = w < 730;
-  const side = Math.round(corners ? Math.min(w * 0.318, h * 0.327, 184) : Math.min(w * 0.23, h * 0.444, 259));
-  const left = corners ? Math.min(w * 0.22, Math.max(55, side * 0.5 + 3)) : w * 0.154;
+  if (!compact) {
+    // The first circle sits below the switch and above its own caption,
+    // phase control and whole-body balance. Switching to a comparison
+    // must fit a second value without moving the circles or the patient.
+    const top = h < 506 ? 85 : 98;
+    const bottom = h - (h <= 532 ? 202 : 220);
+    const side = Math.round(Math.min(w * 0.221, h * 0.491, 398, Math.max(110, bottom - top)));
+    const y = Math.max(top + side / 2, Math.min(0.407 * h, bottom - side / 2));
+    return { side, left: w * 0.165, first: y, second: y };
+  }
+  const corners = w < 748;
+  if (!corners) {
+    const side = Math.round(Math.min(w * 0.23, h * 0.444, 259, Math.max(71, h - 145)));
+    const y = Math.max(side / 2 + 9, Math.min(h * 0.405, h - side / 2 - 128));
+    return { side, left: w * 0.154, first: y, second: y };
+  }
+  // The wall slider uses the bottom of the canvas. On a short phone
+  // keep both windows near the top and reserve their full captions.
+  const margin = Math.min(18, Math.max(4, h * 0.044));
+  const side = Math.round(Math.min(w * 0.318, h * 0.327, 184, Math.max(42, h - 154 - margin)));
+  const left = Math.min(w * 0.22, Math.max(42, side * 0.5 + 3));
   return {
     side,
     left,
-    first: corners ? side * 0.5 + Math.max(4, h * 0.044) : h * 0.405,
-    second: corners ? Math.max(side * 0.5 + 4, Math.min(h * 0.624, h - side * 0.5 - 140)) : h * 0.405,
+    first: side * 0.5 + margin,
+    second: Math.max(side * 0.5 + 4, Math.min(h * 0.624, h - side * 0.5 - 154)),
   };
 }
 

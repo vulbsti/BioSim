@@ -11638,7 +11638,10 @@ try {
     await p.waitForTimeout(450);
     assert.ok((await cooling()) < before);
     assert.equal(await pose(), start);
-    assert.match(await about.innerText(), /→/);
+    const compared = about.locator(".sameTime");
+    assert.equal(await compared.locator(".alternative span").innerText(), "75%");
+    assert.equal(await compared.locator(".chosen span").innerText(), "25%");
+    assert.equal(await compared.locator(".chosen b").innerText(), (await cooling()) + " W");
     assert.ok(!water.equals(await cv.screenshot()));
     await summary.click();
     await click("Enter · Skin surface");
@@ -11828,6 +11831,51 @@ try {
     await heading("Left choroid plexus");
     await click("Back to cut");
     await zone("surface");
+  }
+  {
+    // Both close-ups, the two scrubbers and the meal controls must work at once.
+    const prior = p.viewportSize()!;
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=48&live=1&still=1");
+    await ready();
+    await p.locator(".fieldGlass[data-rect]").last().waitFor();
+    for (const [width, height] of [
+      [1120, 600],
+      [1280, 720],
+      [360, 800],
+      [320, 600],
+      [802, 625],
+      [768, 1024],
+    ]) {
+      await p.setViewportSize({ width, height });
+      await p.waitForTimeout(520);
+      const bad = await p.evaluate(() => {
+        const missed: string[] = [];
+        const controls = Array.from(
+          document.querySelectorAll(".fieldGlass button,.fieldScrub input,.mealPeek input"),
+        ).filter((el) => el.getBoundingClientRect().width > 0);
+        if (controls.length !== 7) missed.push("control count " + controls.length);
+        for (const el of controls) {
+          const { x, y, width, height } = el.getBoundingClientRect();
+          if (!el.contains(document.elementFromPoint(x + width / 2, y + height / 2)))
+            missed.push(el.getAttribute("aria-label") || el.tagName);
+        }
+        const boxes = Array.from(document.querySelectorAll(".fieldCaption,.balance,.mealPeek")).filter(
+          (el) => el.getBoundingClientRect().width > 0,
+        );
+        for (const el of boxes.filter((b) => b.matches(".fieldCaption"))) {
+          const a = el.getBoundingClientRect();
+          for (const other of boxes) {
+            if (el === other) continue;
+            const b = other.getBoundingClientRect();
+            if (a.x < b.right && b.x < a.right && a.y < b.bottom && b.y < a.bottom)
+              missed.push(other.className);
+          }
+        }
+        return missed;
+      });
+      assert.deepEqual(bad, [], width + "×" + height + " unreachable " + bad.join(", "));
+    }
+    await p.setViewportSize(prior);
   }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
@@ -13515,24 +13563,32 @@ async function inspectSharedControls(
       assert.equal(await control.locator("[aria-pressed=true]").getAttribute("aria-label"), original);
       await click(other);
       await ready();
-      await now.last().locator("em").waitFor();
+      const groups = p.locator(".fieldCaption .sameTime");
+      await groups.nth(1).waitFor();
       assert.equal(await pos(), site);
       assert.equal(await clock.inputValue(), "48");
       assert.equal(new URL(p.url()).searchParams.get(name), value);
       assert.equal(await control.locator("[aria-pressed=true]").getAttribute("aria-label"), other);
       const readings = await now.allInnerTexts();
       assert.equal(readings.length, 2);
+      assert.deepEqual(await groups.locator(".alternative em").allInnerTexts(), baseline);
+      const conditionLabel = (s: string) => s.split(" · ")[1] + (input.includes("drink") ? " mL" : "");
       for (const [i, current] of readings.entries()) {
-        assert.ok(current.startsWith(baseline[i].split(" ")[0] + " → "), current);
         assert.ok(!current.includes("\n"));
+        const pair = groups.nth(i);
+        assert.equal(await pair.locator(".alternative span").innerText(), conditionLabel(original));
+        assert.equal(await pair.locator(".chosen span").innerText(), conditionLabel(other));
+        assert.equal(await pair.locator(".chosen b").innerText(), current);
+        const box = (await pair.boundingBox())!;
+        assert.ok(box.x >= 0 && box.x + box.width <= p.viewportSize()!.width + 1);
       }
       if (value === "runoff") {
-        assert.match(readings[0], /5\.8 → 6\.0 mL\/min/);
-        assert.match(readings[1], /175 → 61 W/);
+        assert.deepEqual(baseline, ["5.8 mL/min", "175 W"]);
+        assert.deepEqual(readings, ["6.0 mL/min", "61 W"]);
       }
       await click(original);
       await ready();
-      await now.last().locator("em").waitFor({ state: "detached" });
+      await groups.first().waitFor({ state: "detached" });
       assert.deepEqual(await now.allInnerTexts(), baseline);
       assert.equal(await pos(), site);
     }

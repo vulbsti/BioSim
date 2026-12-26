@@ -247,6 +247,7 @@ import {
   type LiveSection,
   useStageLayout,
   CompareSections,
+  LiveReading,
   conditionFor,
 } from "./WatchTogether";
 import { mealLocation, type Portion, type Share } from "./balance";
@@ -7725,12 +7726,12 @@ export function BodyView(props: Props) {
                 ) : (
                   <div>
                     {readings[props.metric][0]}{" "}
-                    <b>
-                      {props.selectedSection && pairChoice?.changed && (
-                        <em className="previousReading">{display(props.reference, props.metric)} → </em>
-                      )}
-                      {display(props.frame, props.metric)} {readings[props.metric][1]}
-                    </b>
+                    <LiveReading
+                      frame={props.frame}
+                      metric={props.metric}
+                      reference={props.reference}
+                      choice={props.selectedSection ? pairChoice : undefined}
+                    />
                     {props.selectedSection && pairChoice && props.changeCondition && (
                       <CompareSections
                         within
@@ -14126,7 +14127,8 @@ export function BodyView(props: Props) {
             );
           }}
           frame={props.frame}
-          before={pairChoice?.changed && !props.preview ? props.reference : undefined}
+          reference={props.reference}
+          choice={pairChoice}
           selected={props.preview}
           pinned={props.selectedSection}
           inspect={props.inspectWindow}
