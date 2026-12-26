@@ -6257,7 +6257,27 @@ test("The folds meet before the upper food passage opens and part after the mout
   assert.deepEqual(folds[0].matrixWorld, origin);
   s.dispose();
 });
-import { firstLook } from "../../app/body/gallery";
+import { firstLook, insideViews } from "../../app/body/gallery";
+test("Step inside offers distinct views from within on every experiment clock", () => {
+  assert.equal(new Set(insideViews).size, insideViews.length);
+  for (const k of insideViews) {
+    const matching = destinations.filter((d) => previewId(d) === k);
+    assert.equal(matching.length, 1, k);
+    assert.equal(matching[0].view.startsWith("#"), false, k);
+  }
+  for (const id of ["run", "heat", "drink", "meal"] as const) {
+    const choices = findScenes("", null, id).filter((d) => insideViews.includes(previewId(d)));
+    for (const k of ["kidney-loop", "chamber-tip", "lungs-air-entry", "gut-tunnel"])
+      assert.ok(
+        choices.some((d) => previewId(d) === k),
+        id + " " + k,
+      );
+    assert.equal(
+      choices.some((d) => previewId(d) === "acid-release"),
+      id === "meal",
+    );
+  }
+});
 test("First views have distinct addresses and searchable anatomy, separate from the current experiment", () => {
   assert.equal(new Set(firstLook).size, firstLook.length);
   for (const k of firstLook) assert.equal(destinations.filter((d) => previewId(d) === k).length, 1, k);

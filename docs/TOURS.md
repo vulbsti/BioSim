@@ -23,6 +23,8 @@ These links open the [local development server](../README.md#run-locally). To fo
 
 ## How to explore
 
+[Start with pictures](http://localhost:3016/body/). In **Explore**, select **Step inside**. Choose the ventricle to look along a beating chamber, the intestine to look between folds, or the airway to travel past the vocal cords. Try **Water → Explore → Step inside → This experiment** to look across the same drink in the stomach. These pictures show sample moments. Choose **Step inside** again to see the whole catalog.
+
 In **Explore**, look for **trigone**, **loop of Henle**, **papillary muscle**, **gastric pit**, **dust** or **Akt2**. **Examples** loads a complete scene with a matching clock. Choose **This experiment** to keep your own inputs and timeline. Only compatible visits appear. From a maximized view choose **Restore panels** for the full catalog, or use the nearby views button to stay with this organ.
 
 On a [new visit](http://localhost:3016/body/), choose **Explore → Locate**, search for lungs and select them. The rest of the body fades around them. Use **Enter lungs** for a closer look, then **Back to body**. Try **Paths → Oxygen → Cross an air sac** to watch exchange at that exercise minute. **Next** takes you into a red cell. You can leave the path at any stop.

@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [The new views](http://localhost:3016/body/) · [PR 522](https://github.com/vulbsti/BioSim/pull/522). Open Explore. Try **loop of Henle**, **trigone**, **dust**, **papillary muscle**, **Akt2** or **gastric pit**. **This experiment** keeps the time and inputs in place.
+**Current work.** [Explore](http://localhost:3016/body/) · [PR 523](https://github.com/vulbsti/BioSim/pull/523). Choose **Step inside**, then select a picture. Try **This experiment** under Water. Watch the stomach change and the unavailable meal views drop out.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Offer one visual way into the working interiors from Explore without requiring search or a named structure. Check desktop and touch, including the difference between examples and staying in the current experiment.
+**Next visible work.** Follow oxygen from a leg artery into muscle. Replace the stiff rolling motion of the red cells with illustrated deformation and an attached oxygen load. Preserve the local phase, picking, delivered amount and return to the same leg vessel.
 
 **Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. A later run at PR 509 exposed a tap on the faded muscle over the liver. Body passed 430 checks at PR 519. Pulse passed 15 checks and its browser walkthrough at PR 488. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 522 the preview generator produced 205 images, including 158 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · Find and enter a passage by sight · [PR 523](https://github.com/vulbsti/BioSim/pull/523)
+
+- **Explore → Step inside** puts the 16 views from within a cavity or tube together. Search within them, or switch between **Examples** and **This experiment**. An example uses its own inputs. A local visit shows only compatible destinations and reuses the actual experiment, with sample pictures marked as such.
+- On a 450 mL drink at minute 34, checked that the gastric acid example drops out, the kidney opens on the same dose and clock and an example of the left ventricle can be chosen by keyboard. Inspected both modes at 360, 700 and 1366 pixels. There is still a difference between a representative preview and what a particular clock will show.
 
 ### 26 December · Find an opening or a working surface by name · [PR 522](https://github.com/vulbsti/BioSim/pull/522)
 

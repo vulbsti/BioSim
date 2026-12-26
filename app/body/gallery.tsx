@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { Destination } from "./activities";
-import { destinations, sampleFor, referenceView } from "./activities";
+import { destinations, sampleFor, referenceView, localTitle } from "./activities";
 import { sceneKey } from "./activityAreas";
 import type { Stop } from "./paths";
 import type { Case } from "./model";
@@ -49,6 +49,25 @@ export const firstLook = [
   "kidneys-proximal",
   "stomach-reflux-wall",
   "heart-coronary-bed",
+];
+// Views from within the lumen. A cut face or a section alone doesn't belong here.
+export const insideViews = [
+  "chamber-tip",
+  "stomach-cavity",
+  "lungs-air-entry",
+  "gut-tunnel",
+  "kidney-loop",
+  "bladder-floor",
+  "heart-coronary-slice",
+  "riding-dust",
+  "stomach-filling",
+  "stomach-submerged",
+  "acid-release",
+  "stomach-gastric-fluid",
+  "stomach-reflux-wall",
+  "stomach-antrum",
+  "gut-bend",
+  "gut-ride",
 ];
 export type Picture = (typeof featured)[number];
 // The active experiment needs only its two visible shortcuts. Other
@@ -136,24 +155,39 @@ export function PictureLink({
   entry,
   picture,
   close,
+  visit,
 }: {
   entry: Destination;
   picture?: string;
   close: () => void;
+  visit?: { id: Case; area: string; enter: () => void };
 }) {
   const { href, label } = sampleFor(entry);
-  return (
-    <a href={href} onClick={close} className="destination sceneImage">
+  const content = (
+    <>
       <div className="sceneStill" data-scene={previewId(entry)} aria-hidden="true">
         {picture ? <img alt="" src={picture} /> : <Placeholder entry={entry} />}
         <ArrowUpRight size={15} className="launch" />
       </div>
       <div className="stillCaption">
-        <strong>{entry.title}</strong>
-        <span>
-          {entry.subject} · {label}
-        </span>
+        <strong>{visit ? localTitle(entry, visit.id) : entry.title}</strong>
+        <span>{visit ? visit.area : entry.subject + " · " + label}</span>
       </div>
+    </>
+  );
+  return visit ? (
+    <button
+      className="destination sceneImage"
+      onClick={() => {
+        close();
+        visit.enter();
+      }}
+    >
+      {content}
+    </button>
+  ) : (
+    <a href={href} onClick={close} className="destination sceneImage">
+      {content}
     </a>
   );
 }

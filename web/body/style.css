@@ -4861,6 +4861,48 @@
 .explorer .discoveries {
   padding-right: 5px;
 }
+.exploreMode .interiorSwitch {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: right;
+}
+.exploreMode .interiorSwitch button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  color: #9ee9dc;
+  border: 1px solid #82d3ca52;
+}
+.exploreMode .interiorSwitch button[aria-pressed="true"] {
+  color: #061b22;
+  background: #92ebd8;
+}
+.explorer .browse.insideShelf:not(.mapBrowse) {
+  grid-template-columns: 1fr;
+}
+.insideShelf .sceneImage {
+  text-align: left;
+}
+@media (min-width: 961px) {
+  .insideShelf .sceneShelf {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 790px) {
+  .exploreMode .interiorSwitch {
+    gap: 8px;
+    justify-content: space-between;
+    width: 100%;
+    font-size: 11px;
+  }
+  .exploreMode .interiorSwitch button {
+    padding: 7px 9px;
+    font-size: 12px;
+  }
+}
 .sceneShelf {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

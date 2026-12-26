@@ -22172,4 +22172,39 @@ async function inspectTransfersAndMovement(
     }
     await p.locator("canvas[data-target=pit-5]").waitFor();
   }
+  {
+    await p.goto(url + "?case=drink&dose=450&t=68&still=1");
+    await ready();
+    await click("Explore");
+    const shelf = p.locator(".explorer .insideShelf");
+    await click("Step inside");
+    assert.equal(await shelf.locator("a.destination").count(), 16);
+    const query = p.getByLabel("Search activities");
+    await query.fill("gastric pit");
+    assert.equal(await shelf.locator(".destination").count(), 1);
+    await click("This experiment");
+    await shelf.getByText("No matching scenes").waitFor();
+    await query.fill("");
+    assert.equal(await shelf.locator("a.destination").count(), 0);
+    const kidney = shelf.locator('button:has([data-scene="kidney-loop"])');
+    await kidney.click();
+    await p.locator('canvas[data-extent="loop-ride"]').waitFor();
+    await ready();
+    await p.waitForTimeout(420);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "68");
+    assert.equal(new URL(p.url()).searchParams.get("dose"), "450");
+    if (await p.getByRole("button", { name: "Restore panels", exact: true }).first().isVisible())
+      await click("Restore panels");
+    await click("Explore");
+    assert.equal(await shelf.count(), 0);
+    await click("Step inside");
+    await click("Locate");
+    await click("Examples");
+    await p.locator(".explorer .systems").waitFor();
+    await click("Step inside");
+    await query.fill("papillary muscle");
+    await query.press("Enter");
+    await p.locator('canvas[data-extent="in-lv-apex"]').waitFor();
+    await ready();
+  }
 }
