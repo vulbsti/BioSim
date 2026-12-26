@@ -20,14 +20,14 @@ function look(from: Chamber, to: Valve | undefined, fov: number, lift: number) {
       ? new Vector3(2, -22, 34)
       : !to
         ? from === "lv"
-          ? new Vector3(31, -45, 8)
-          : new Vector3(5, -42, 33)
+          ? new Vector3(28, -47, 6)
+          : new Vector3(3, -32, 34)
         : eyes[from];
   // Look back toward the muscular tip without ever moving the eye through a valve.
   const aim = !to
     ? from === "lv"
-      ? new Vector3(42, -68, 24)
-      : new Vector3(19, -38, 54)
+      ? new Vector3(39, -70, 22)
+      : new Vector3(17, -47, 56)
     : valveOrigin(to).addScaledVector(valveNormal(to), to === "mitral" ? -4 : to === "tricuspid" ? -8 : 0);
   // Centre halfway between the two extreme movements of the ring.
   aim.y += lift;
@@ -54,10 +54,10 @@ function position(from: Chamber, to: Valve | undefined, fov: number, eye: Vector
 export const viewsInHeart = [
   look("lv", "mitral", 73, 5),
   look("lv", "aortic", 50, 1.8),
-  look("lv", undefined, 86, 0),
+  look("lv", undefined, 73, 0),
   look("rv", "tricuspid", 78, 3.5),
   look("rv", "pulmonary", 72, 1.1),
-  look("rv", undefined, 89, 0),
+  look("rv", undefined, 68, 0),
   look("la", "mitral", 86, 3),
   look("ra", "tricuspid", 95, 5.2),
 ];

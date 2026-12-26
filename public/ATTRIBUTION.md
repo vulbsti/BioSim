@@ -25,6 +25,8 @@ The eight display meshes in `models/surfaces` adapt the 4.0 atlas credited above
 
 The [pulmonary trunk interior](../app/body/trunkShell.json) uses the BodyParts3D 4.0 right ventricular space (FJ2423), trunk (FJ2966) and proximal right and left pulmonary arteries (FJ3019, FJ2924). The [builder](../scripts/surfaces/pulmonary.py) joins their casts at the pulmonary valve fit. The three cusps reuse the moving patches fitted to the atlas labels FJ2434, FJ2417 and FJ2427. CC BY 4.0 as above. Lining, pulse expansion, colors, flow, cell size and cusp shading are illustrative.
 
+The [ventricular muscle relief](../app/pulse/ventricularMuscle.json) follows the BodyParts3D 4.0 casts FJ2422 and FJ2423 under the CC BY 4.0 license above. The [generator](../scripts/surfaces/ventricles.py) places illustrative ridges and bridges, joins the muscle at crossings, smooths the surface and bakes local shading.
+
 The [right atrial interior](../app/body/rightAtriumShell.json) uses BodyParts3D 4.0 FJ2424, FJ3645 and FJ3441 under the same CC BY 4.0 license. The [builder](../scripts/surfaces/rightAtrium.py) joins the atrial blood space to the adjacent portions of the two large veins and smooths the boundary. Color, lining, motion and the paths and size of the blood cells are illustrative.
 
 The [left atrial interior](../app/body/atriumShell.json) uses BodyParts3D 4.0 FJ2425 with the proximal portions of FJ2925, FJ2933, FJ2944, FJ2950, FJ2955, FJ3020 and FJ3040 under the same CC BY 4.0 license. The [builder](../scripts/surfaces/atrium.py) unions their lumens with short fitted openings through the caps and smooths their common boundary. Lining, lighting, motion, enlarged blood cells and their paths are illustrative.

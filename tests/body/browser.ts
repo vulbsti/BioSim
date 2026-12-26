@@ -13128,6 +13128,16 @@ async function inspectSharedControls(
     assert.equal(await beat.inputValue(), "313");
     const right = await pos();
     assert.notEqual(right, start);
+    // Ejection used to put a papillary muscle in front of the right tip.
+    // Tap through a recess to the lining, then touch its raised edge.
+    const rb = (await panel.boundingBox())!;
+    const touch = (y: number) => panel.click({ position: { x: rb.width * 0.5, y: rb.height * y } });
+    await touch(0.4);
+    await p.locator('canvas[data-target="wall"]').waitFor();
+    await touch(0.5);
+    await p.locator('canvas[data-target="ridges"]').waitFor();
+    assert.equal(await pos(), right);
+    assert.equal(await beat.inputValue(), "313");
     await click("Link to this view");
     const link = await p.locator(".viewUrl input").inputValue();
     assert.equal(new URL(link).searchParams.get("angle"), "in-rv-apex");

@@ -53,6 +53,7 @@ import { validZone, prepareNerves, frameNerves, nervesReady } from "./nerveGeome
 import { prepareTouch, touchReady } from "./touchPath";
 import { nephronSegments } from "./water";
 import { prepareKidneys, renalReady, renalIllustration } from "./kidneyAtlas";
+import { prepareRidges, ridgesReady } from "../pulse/trabeculae";
 import { prepareGlomerulus, glomerulusReady } from "./glomerulus";
 import { podocytes, tuftPart } from "./glomerulusStudy";
 import { preparePelvis, pelvicReady } from "./pelvis";
@@ -2185,6 +2186,24 @@ export function BodyView(props: Props) {
     (!props.preview || (!props.view && experimentPair.some(({ region }) => region === props.preview)));
   const offerPair = canWatch && maximized;
   const pairButton = canWatch && !props.preview && sectionLayout === "compact";
+  const needsRidges =
+    depth?.kind === "chambers" || arch || bodySection?.kind === "chambers" || !!props.watch?.replay?.chest;
+  const [ridgeState, setRidgeState] = useState(ridgesReady() ? "ready" : "loading");
+  useEffect(() => {
+    if (!needsRidges) return;
+    let active = true;
+    prepareRidges().then(
+      () => {
+        if (active) setRidgeState("ready");
+      },
+      () => {
+        if (active) setRidgeState("error");
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [needsRidges]);
   const [glomerulusState, setGlomerulusState] = useState(glomerulusReady() ? "ready" : "loading");
   const waterPair = offerPair && props.windows && props.id === "drink";
   const together =
@@ -2409,6 +2428,7 @@ export function BodyView(props: Props) {
     zoom = useRef((n: number) => {}),
     live = useRef({
       ...props,
+      needsRidges,
       together,
       intakeStudy,
       legTrace,
@@ -2456,6 +2476,7 @@ export function BodyView(props: Props) {
     (props.id === "meal" || props.id === "drink");
   live.current = {
     ...props,
+    needsRidges,
     together,
     intakeStudy,
     legTrace,
@@ -2616,15 +2637,17 @@ export function BodyView(props: Props) {
         ? nerveState
         : context === "ready" && depth?.kind === "touch" && armState !== "ready"
           ? armState
-          : context === "ready" && needsKidney && !kidneyLoaded
-            ? "loading"
-            : context === "ready" && depth?.kind === "pelvis"
-              ? pelvicState
-              : context === "ready" && (depth?.kind === "glomerulus" || depth?.kind === "nephron")
-                ? glomerulusState
-                : context === "ready" && requiresAtlas
-                  ? atlasState
-                  : context;
+          : context === "ready" && needsRidges && ridgeState !== "ready"
+            ? ridgeState
+            : context === "ready" && needsKidney && !kidneyLoaded
+              ? "loading"
+              : context === "ready" && depth?.kind === "pelvis"
+                ? pelvicState
+                : context === "ready" && (depth?.kind === "glomerulus" || depth?.kind === "nephron")
+                  ? glomerulusState
+                  : context === "ready" && requiresAtlas
+                    ? atlasState
+                    : context;
   const waitingForBeat = loadingModel === "ready" && (cardiac || conduction);
   const state = waitingForBeat ? cycleState : loadingModel;
   // A selected structure can explain itself immediately in the side
@@ -5329,6 +5352,7 @@ export function BodyView(props: Props) {
       const dt = last ? Math.min(0.1, (now - last) * 0.001) : 0;
       last = now;
       if (live.current.depth?.kind === "pelvis" && !pelvicReady()) return;
+      if (live.current.needsRidges && !ridgesReady()) return;
       if (
         (live.current.depth?.kind === "glomerulus" || live.current.depth?.kind === "nephron") &&
         !glomerulusReady()

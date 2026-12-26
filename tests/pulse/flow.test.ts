@@ -226,6 +226,10 @@ test("both ventricular linings retain closed muscle bundles in the clipped heart
           edges.set(key, (edges.get(key) || 0) + 1);
         }
       assert.ok([...edges.values()].every((x) => x === 2));
+      // A collection of closed tubes can look woven yet never join.
+      // A negative Euler characteristic on the closed surface requires
+      // real openings through the connected muscle.
+      assert.ok(v.count - edges.size + index.length / 3 < 0, id + " keeps bridges over recesses");
     }
     assert.ok(count[0] > count[1]);
     body.update(model, cycle, 0.325, 0, false, true, "lv", 4, true, null);
