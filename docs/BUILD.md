@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [Follow one glucose ring at both sensitivities](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&pair=1&compare=sensitivity&still=1&trace=action&phase=.88&pose=0,.015,1,0,0,0&angle=insulin&match=uptake.ring-6&site=ring-6) · [PR 489](https://github.com/vulbsti/BioSim/pull/489). The replay holds the same membrane address in both rows. With this meal, site 6 differs and site 2 agrees. Enter a cell at the held phase or return to both whole membranes.
+**Current work.** [Explore the body](http://localhost:3016/body/) · [PR 490](https://github.com/vulbsti/BioSim/pull/490). Explore and Paths are available from the opening phone view. Locate keeps a lung in place. The oxygen route from an air sac to a muscle now gives the working tissue more room.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review the starting view in all four experiments. Does a new visitor see a connected body, discover the visible structures and follow an event without a direct link? Prioritize one observed break between the exterior and the tissue at work.
+**Next visible work.** Make the pump easier to see between the lungs. On a first trip from hemoglobin to heart output, branching vessels obscure the heart itself. Keep the connections, make the beat legible and verify entry and return. Revisit the water overview next, particularly the crossing of gut and urinary structures.
 
-**Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. Body passed 416 checks at PR 488. Pulse passed 15 checks and its browser walkthrough at PR 488. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. Body passed 417 checks at PR 489. Pulse passed 15 checks and its browser walkthrough at PR 488. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · Find any part from the opening phone view · [PR 490](https://github.com/vulbsti/BioSim/pull/490)
+
+- Restored Explore, Paths and the synthetic-body label to the space above the phone experiment bar. The selector invites in-place inspection. No introductory dialog or additional step. The original header height stays fixed.
+- Checked the 320, 360, 390 and tablet layouts. Located the lungs without changing the camera or drawing area, entered and returned, then used Paths to jump to an air sac without advancing the clock. Inspected all six stops from the air sac onward at 390 × 844. The air sac now has 305 pixels of height, up from 183, with the clock and next action on screen. The heart still competes with its lung context.
 
 ### 26 December · Same spot, two muscle cells · [PR 489](https://github.com/vulbsti/BioSim/pull/489)
 

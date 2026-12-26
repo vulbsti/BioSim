@@ -13234,6 +13234,68 @@ try {
     await p.locator('canvas[data-tissue="uptake"][data-target="ring-6"]').waitFor();
     assert.equal(await p.getByLabel("Scrub transporter delivery").inputValue(), "88");
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&live=1&still=1");
+    await ready();
+    const cv = p.locator(".maximized canvas[data-camera]");
+    await cv.waitFor();
+    await p.locator(".fieldGlass[data-rect]").last().waitFor();
+    const viewport = p.viewportSize()!;
+    for (const size of [320, 360, 390, 768, viewport.width]) {
+      await p.setViewportSize({ width: size, height: viewport.height });
+      await p.waitForTimeout(230);
+      assert.ok(
+        await p.locator(".home").evaluate((el) => {
+          const controls = [...el.querySelectorAll<HTMLElement>(":scope > button")];
+          const rects = controls.map((c) => c.getBoundingClientRect());
+          return (
+            rects.length === 3 &&
+            rects.every(
+              (r, i) =>
+                r.width > 22 &&
+                r.height > 20 &&
+                (!i || rects[i - 1].right < r.left) &&
+                controls[i].contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) &&
+                r.x >= 0 &&
+                r.right <= window.innerWidth &&
+                controls[i].scrollWidth <= r.width + 2,
+            )
+          );
+        }),
+        "Watch navigation at " + size,
+      );
+    }
+    await p.waitForTimeout(800);
+    const box = await cv.boundingBox();
+    const before = await cv.getAttribute("data-camera");
+    await click("Explore");
+    await click("Locate");
+    const field = p.getByLabel("Search activities");
+    await field.fill("lungs");
+    await p.locator(".locationRow").waitFor();
+    await field.press("Enter");
+    await p.locator('canvas[data-preview="lungs"]').waitFor();
+    await p.waitForTimeout(650);
+    assert.deepEqual(await cv.boundingBox(), box);
+    assert.equal(await cv.getAttribute("data-camera"), before);
+    await click("Enter lungs");
+    await p.locator('canvas[data-preview=""][data-lens=Surface]').waitFor();
+    await click("Back to body");
+    await p.locator('canvas[data-preview="lungs"]').waitFor();
+    await click("Paths");
+    await click("Open cross an air sac");
+    await p.locator('canvas[data-tissue="air-sac"]').waitFor();
+    await heading("Inside an air sac");
+    if (viewport.width <= 710 && viewport.height >= 800) {
+      const cell = (await p.locator('canvas[data-tissue="air-sac"]').boundingBox())!;
+      assert.ok(cell.height >= 260);
+      assert.ok(cell.y + cell.height <= (await p.locator(".bodyScene .sites").boundingBox())!.y);
+      assert.ok((await p.locator(".quick").boundingBox())!.y < viewport.height - 42);
+    }
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await click("Leave path");
+    await p.locator('canvas[data-tissue="air-sac"]').waitFor();
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
