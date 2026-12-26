@@ -13914,3 +13914,51 @@ body:has(.whereAtlas[open]) {
     padding: 7px 6px;
   }
 }
+
+/* A second view of the selected muscle, rendered inside the existing canvas. */
+.whole .bodyScene .muscleLens {
+  position: absolute;
+  z-index: 3;
+  border-radius: 50%;
+  background: transparent;
+  padding: 0;
+  border: 1px solid #85e2cd96;
+  box-shadow: 0 3px 14px #0003;
+  color: #caf6ed;
+}
+.whole .bodyScene .muscleLens:not([data-rect]) {
+  visibility: hidden;
+}
+.whole .bodyScene .muscleLens:is(:hover, :focus-visible) {
+  border-color: #85e2cd;
+}
+.muscleLens span {
+  position: absolute;
+  top: calc(100% - 3px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 3px 7px;
+  border: 1px solid #85e2cd57;
+  border-radius: 20px;
+  font-size: 11px;
+  background: #10252b;
+}
+.whole .bodyScene:has(.muscleLens) .partMove {
+  top: 47%;
+  left: 3%;
+  padding: 4px 7px;
+  width: fit-content;
+}
+.whole .bodyScene:has(.muscleLens) .partMove img {
+  display: none;
+}
+@media (max-width: 820px), (max-height: 660px) {
+  .whole .bodyScene:has(.muscleLens) .partMove {
+    left: 5px;
+    top: 46%;
+  }
+}

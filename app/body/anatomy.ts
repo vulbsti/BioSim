@@ -726,10 +726,13 @@ if(vesselNow.x>0.&&abs(mainSupply)>.5){
  #ifdef MUSCLE
  vec3 axis=normalize(along);
  vec3 transverse=P-axis*dot(P,axis);
- float fibres=field(transverse*.92+P*.024);
  float bundles=field(transverse*.26+P*.014);
- color=mix(color,vec3(.87,.65,.51),.39*smoothstep(.5,.92,bundles));
- color*=.82+.21*fibres+.15*bundles;
+ float fibres=field(transverse*.92+P*.024+bundles*.27);
+ float fine=field(transverse*3.31+P*.044+fibres*.51);
+ float detailWeight=1.-smoothstep(.12,1.33,length(fwidth(P)));
+ float streak=smoothstep(.63,.91,fibres*.51+fine*.49);
+ color=mix(color,vec3(.91,.67,.50),.45*smoothstep(.58,.89,bundles)+detailWeight*.34*streak);
+ color*=.54+.39*fibres+.36*bundles+.3*detailWeight*(fine-.41);
  #endif
  #ifdef BONE
  color=mix(color,vec3(.64,.435,.282),.36*field(.095*P)+.22*shadow);
@@ -831,7 +834,7 @@ if(vesselNow.x>0.&&abs(mainSupply)>.5){
  // A selected muscle can be only a few pixels across or covered by
  // several translucent neighbours. Keep the fibres warm and opaque.
  if(context>.4){
-   vec3 lit=c*vec3(1.3,1.04,1.)+vec3(.37,.108,.025);
+   vec3 lit=c*vec3(1.24,1.04,1.)+vec3(.218,.063,.018);
    gl_FragColor=vec4(lit+vec3(.18,.19,.085)*edge,signalCue.x);
    return;
  }
@@ -2026,7 +2029,7 @@ export function paint(
         obj.visible = false;
     }
     if (close && selection?.key === "muscle") {
-      if (k === "bones") u.nearby.value = 0.41;
+      if (k === "bones") u.nearby.value = 0.28;
       if (k === "muscle") u.nearby.value = 0.13;
     }
     if (dim) {
