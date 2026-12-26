@@ -2,15 +2,15 @@
 
 Read the [experience and quality principles](VISION.md) first. Use this page to resume work. It owns the current sequence, coverage and evidence. See [things to try](TOURS.md) for working examples. Earlier decisions are in the [implementation record](IMPLEMENTATION.md).
 
-## Resume here · 26 December 2026
+## Resume here · 27 December 2026
 
-**Current work.** [Pick a vessel on the full figure](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1&beat=.23&angle=surface&pose=0,0,1,0,0,0) · [PR 553](https://github.com/vulbsti/BioSim/pull/553). Hover over the lit thigh, or hold on touch, and select the artery or vein directly. Tap the same wall to clear.
+**Current work.** [Start exploring](http://localhost:3016/body/) · [PR 554](https://github.com/vulbsti/BioSim/pull/554). Open either sample as the figure loads. The body draws before the detailed windows.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Measure the wait between first display and a working figure. Remove the largest avoidable delay and verify picking and honest loading feedback under a slow connection. Then walk the meal route from the organ into the wall and back.
+**Next visible work.** Review the meal from the whole figure, through the stomach wall and into the contents. Look for places where the relationship between two adjacent views is lost, where material movement is hard to read or a useful action is buried.
 
-**Verification so far.** Body, Pulse and the oxygen journey passed the complete browser run pinned to PR 537 in sections with the updated branch and gallery checks in PRs 544 and 546, including the fallback without WebGL and oxygen at 1366 and 390 pixels. Body passed 448 checks and Pulse passed 15 at PR 546. At PR 462, anatomy passed 40 and physiology 18. At PR 537 the preview generator produced 210 images, including 163 Explore examples. See the implementation history for later targeted tests. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The browser suite pinned to PR 544 ran in sections. The stomach layout check passed on the fix in PR 552. The other sections passed with updated gallery and frame checks from PRs 546 and 554, including readings without WebGL, Pulse and the oxygen journey at 1366 and 390 pixels. Body passed 448 checks and Pulse passed 15 at PR 546. At PR 462, anatomy passed 40 and physiology 18. At PR 537 the preview generator produced 210 images, including 163 Explore examples. See the implementation history for later targeted tests. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Use the body before every tissue has loaded · [PR 554](https://github.com/vulbsti/BioSim/pull/554)
+
+Separate the first frame of the body from preparing the GPU programs and geometry for each working section. Keep the labeled previews selectable. In a cold desktop test the body became available at 7.9 seconds, compared to 11.6 seconds before. It still took roughly 14 seconds for all three sections to finish on this system. Startup can still block on GPU and atlas work. Checked early air-sac entry and return at the same phase, keyboard, camera and time, a delayed model and a water crossing. The full run at PR 544 also exposed two timing assumptions. The water preview can precede the camera, and both 7 and 8 percent have the same stomach label. Wait for the requested frame in both checks.
 
 ### 26 December · Reach a working vessel directly from the walking view · [PR 553](https://github.com/vulbsti/BioSim/pull/553)
 

@@ -2546,6 +2546,11 @@ export function BodyView(props: Props) {
   useEffect(() => {
     if (!tracedRoom && depth?.parent !== "leg") setIsolateRoom(false);
   }, [tracedRoom, depth?.parent]);
+  // Keep the first whole-body draw independent of up to three
+  // detailed scenes. The previews are already usable. A direct
+  // selection goes straight to the selected view.
+  const [started, setStarted] = useState(props.watchingHome && props.windows ? 0 : 3);
+  const sectionsShown = props.watchingHome && !props.preview && !legTrace ? started : 3;
   const livePump = runningLabels && !legTrace && !allLabels && offerPair && props.windows;
   const needsCycle =
     runningLabels ||
@@ -2603,10 +2608,10 @@ export function BodyView(props: Props) {
       : props.activeSample;
   const overviewPump = useMemo(
     () =>
-      livePump && ridgeState === "ready" && cycleState === "ready"
+      sectionsShown >= 3 && livePump && ridgeState === "ready" && cycleState === "ready"
         ? studyFor("heart", "chambers~exercise", "run")
         : undefined,
-    [livePump, ridgeState, cycleState],
+    [sectionsShown, livePump, ridgeState, cycleState],
   );
   const companion = props.onBodyLink;
   const showContext = !!companion && !together && sectionLayout === "wide";
@@ -2881,6 +2886,7 @@ export function BodyView(props: Props) {
       inset,
       together,
       overviewPump,
+      sectionsShown,
       runningLabels,
       allLabels,
       intakeStudy,
@@ -2937,6 +2943,7 @@ export function BodyView(props: Props) {
     inset,
     together,
     overviewPump,
+    sectionsShown,
     runningLabels,
     allLabels,
     intakeStudy,
@@ -3126,6 +3133,18 @@ export function BodyView(props: Props) {
   // Use the final experiment bar and window positions from the first
   // frame. Keep the normal readings view for the no-WebGL fallback.
   const openingHome = props.watchingHome && state === "loading";
+  useEffect(() => {
+    if (state !== "ready" || started >= 3) return;
+    if (sectionsShown === 3 || !together) {
+      setStarted(3);
+      return;
+    }
+    // Give the last paint and any requested navigation a turn.
+    let request = requestAnimationFrame(() => {
+      request = requestAnimationFrame(() => setStarted(started + 1));
+    });
+    return () => cancelAnimationFrame(request);
+  }, [state, sectionsShown, started, !!together]);
   // A selected structure can explain itself immediately in the side
   // column or a passage with enough room around the central activity.
   useLayoutEffect(() => {
@@ -5931,6 +5950,7 @@ export function BodyView(props: Props) {
       if (!ctl.signal.aborted) setContext("error");
     };
     canvas.addEventListener("webglcontextlost", fail, { signal: ctl.signal });
+    let shown = -1;
     let releasePrograms: (() => void) | undefined;
     function requestAtlas() {
       requested = true;
@@ -6185,6 +6205,10 @@ export function BodyView(props: Props) {
       )
         dirty = true;
       const pair = live.current.together;
+      if (shown !== live.current.sectionsShown) {
+        shown = live.current.sectionsShown;
+        dirty = true;
+      }
       const overviewPump = live.current.overviewPump;
       const runningBody = live.current.runningLabels;
       if (runningBody && oldCycle !== beatCycle.current) dirty = true;
@@ -8435,7 +8459,7 @@ export function BodyView(props: Props) {
           stepping ? (p, key) => walker?.project(p, key) : null,
         );
       }
-      if (pair) {
+      if (pair && shown > 0) {
         if (exercisingPair) {
           if (moving) passage.current = wrap(passage.current + dt / passageSeconds(f.muscleFlow));
           lastUse = passage.current;
@@ -8450,7 +8474,7 @@ export function BodyView(props: Props) {
           f,
           moving ? dt : 0,
           live.current.preview,
-          pair,
+          shown === 1 ? pair.slice(0, 1) : pair,
           (kind) => {
             let q = details.get(kind);
             if (!q) {
@@ -16254,7 +16278,8 @@ export function BodyView(props: Props) {
       )}
       {together && (state === "ready" || openingHome) && (
         <LiveSections
-          opening={openingHome ? ref : undefined}
+          opening={openingHome || sectionsShown < 2 ? ref : undefined}
+          shown={openingHome ? 0 : sectionsShown}
           pair={together}
           motion={(s) => {
             if (s.kind === "reservoir" && (props.frame.bladder <= 6 || props.frame.urine <= 0))

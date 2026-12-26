@@ -3110,14 +3110,15 @@
   display: block;
 }
 
-/* During assembly the two opening controls already work. The static
-   crops stand in for live sections only until the first atlas frame. */
+/* During assembly the two opening controls already work. The static crops remain until the corresponding live section can draw. */
 .whole.watchHome .bodyScene[data-state="loading"] {
   & > .tag,
   & > .camera,
   & .fieldGlass > i {
     visibility: hidden;
   }
+}
+.whole.watchHome .bodyScene {
   & .sampleStill {
     container-type: inline-size;
     display: grid;

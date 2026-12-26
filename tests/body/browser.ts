@@ -13374,7 +13374,8 @@ try {
       clock = p.getByLabel("Experiment time"),
       downstream = p.locator('[data-loupe="filter"][data-rect] .glass');
     await downstream.waitFor();
-    await p.waitForTimeout(460);
+    // The preview is already usable before the camera is fitted.
+    await p.locator(".bodyScene[data-state=ready] canvas[data-camera]").waitFor();
     const pose = await cv.getAttribute("data-camera");
     for (const [part, amount, place] of [
       ["Stomach", "81 mL", "water"],
@@ -22789,6 +22790,11 @@ async function inspectTransfersAndMovement(
     const see = async (name: string, n: string) => {
       await click(name);
       await p.getByRole("button", { name, exact: true, pressed: true }).waitFor();
+      // Both 7% and 8% label the first state. Wait for the requested frame.
+      await p.waitForFunction(
+        (value) => document.querySelector<HTMLInputElement>(".gastricCycle input")?.value === value,
+        n,
+      );
       assert.equal(await wave.inputValue(), n);
       assert.equal(await wave.getAttribute("aria-valuetext"), name);
       assert.equal(await cv.getAttribute("data-camera"), pose);
@@ -23348,5 +23354,27 @@ async function inspectTransfersAndMovement(
     await tap(642, 390);
     await p.locator('canvas[data-part="FJ1433"]').waitFor();
     assert.equal(await cv.getAttribute("data-camera"), origin);
+  }
+  {
+    await p.goto(url + "?case=run&live=1&dose=60&t=48&still=1");
+    const cv = p.locator(".bodyScene[data-state=ready] canvas[data-camera]");
+    await cv.waitFor();
+    const pose = await cv.getAttribute("data-camera");
+    await click("Enter · Air sac");
+    const breath = p.getByLabel("Air sac breath phase");
+    await breath.waitFor();
+    assert.equal(await p.locator(".sampleStill").count(), 0);
+    await breath.fill("39");
+    await click("Back to body");
+    await p.locator('.fieldGlass.focused[data-loupe="air"]').waitFor();
+    await p.locator(".sampleStill").first().waitFor({ state: "detached" });
+    await cv.waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await click("Enter · Air sac");
+    await breath.waitFor();
+    await p.waitForFunction(
+      () => document.querySelector<HTMLInputElement>('[aria-label="Air sac breath phase"]')?.value === "39",
+    );
   }
 }
