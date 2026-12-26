@@ -1,6 +1,7 @@
 import * as T from "three";
 import { smooth, cos, sin, pi, sheet, tissue, v3, noise } from "./tissue";
 import type { Section } from "./cells";
+import { cutSites, releaseAt, cutPit } from "./gastricPits";
 import type { gastricState } from "./gastric";
 
 type Grid = ReturnType<typeof sheet>;
@@ -66,10 +67,9 @@ export function gastricFilm(scene: Section, wall: Grid) {
     `,
     );
   };
-  const points = Array.from({ length: 20 }, (_, i) => ({
-    angle: 0.65 + 1.83 * noise(i + 812),
-    origin: 3 + 2.27 * noise(i * 2 + 134),
-    offset: noise(i + 45),
+  const points = cutSites.map(([z, a], i) => ({
+    angle: 0.49 + 3.22 * a,
+    origin: 3.28 + 0.043 * (100 - z),
     seed: noise(i + 77),
     field: sheet(72, 12),
   }));
@@ -96,9 +96,11 @@ export function gastricFilm(scene: Section, wall: Grid) {
   const trails = points.map(({ field }, i) => {
     const coat = scene.add("juice", new T.Mesh(field.g, paint));
     coat.userData.stream = i + 1;
+    coat.userData.pitNumber = i + 1;
     coat.renderOrder = 2;
     return coat;
   });
+  const tint = new T.Color();
   const sample = new T.Object3D(),
     out = v3(),
     lip = v3(),
@@ -116,15 +118,19 @@ export function gastricFilm(scene: Section, wall: Grid) {
         }
       | undefined,
     inside: boolean,
-    selected: boolean,
+    target: string,
   ) => {
     const fed = load.amountVisible && !load.water;
-    const count = fed ? 8 + Math.round(12 * load.fill) : 3;
+    const chosen = cutPit(target);
+    const selected = !!chosen || target === "juice";
+    if (chosen) {
+      paint.opacity = 0.97;
+      lining.opacity = 0.94;
+    }
     for (let i = 0; i < points.length; i++) {
       const mesh = trails[i];
-      mesh.visible = i < count;
-      if (!mesh.visible) continue;
-      const { origin, angle, field, offset, seed } = points[i];
+      mesh.visible = !chosen || i + 1 === chosen;
+      const { origin, angle, field, seed } = points[i];
       follow(origin, angle, opening, 0.092, sample.position);
       follow(origin, angle, opening, 1, n).sub(sample.position).normalize();
       sample.quaternion.setFromUnitVectors(up, n);
@@ -133,10 +139,12 @@ export function gastricFilm(scene: Section, wall: Grid) {
       sample.scale.set(widthAtPit, widthAtPit, 1);
       sample.updateMatrix();
       pits.setMatrixAt(i, sample.matrix);
-      const cycle = (phase + offset) % 1;
+      pits.setColorAt(i, tint.setHex(!chosen ? 0xffffff : mesh.visible ? 0xffeed2 : 0x361516));
+      if (!mesh.visible) continue;
+      const cycle = releaseAt(i + 1, phase);
       const release = smooth(0, 0.086, cycle) * smooth(0.41, 0.092, cycle);
-      const head = Math.pow(Math.min(1, cycle / 0.73), 1.22);
-      const tail = 0.67 * smooth(0.24, 0.85, cycle);
+      const head = smooth(0.045, 0.615, cycle);
+      const tail = 0.67 * smooth(0.34, 0.85, cycle);
       const fade = smooth(0, 0.031, cycle) * smooth(1, 0.84, cycle);
 
       // Aim for the liquid edge computed during this particular squeeze.
@@ -163,8 +171,8 @@ export function gastricFilm(scene: Section, wall: Grid) {
           edge = (lo + hi) * 0.5;
         }
       }
-      const width = (fed ? 0.032 : 0.021) * (0.78 + 0.59 * seed);
-      const landed = pool && cycle >= 0.73;
+      const width = (fed ? 0.028 + 0.009 * load.fill : 0.021) * (0.78 + 0.59 * seed);
+      const landed = pool && cycle >= 0.615;
       const wallRows = landed ? 54 : field.rows;
       for (let j = 0; j <= wallRows; j++) {
         // Concentrate samples around the curved leading edge.
@@ -197,7 +205,7 @@ export function gastricFilm(scene: Section, wall: Grid) {
         }
       }
       if (pool && landed) {
-        const reach = smooth(0.73, 0.975, cycle);
+        const reach = smooth(0.615, 0.975, cycle);
         for (let j = wallRows + 1; j <= field.rows; j++) {
           const s = (j - wallRows) / (field.rows - wallRows);
           const distance = reach * s;
@@ -220,7 +228,8 @@ export function gastricFilm(scene: Section, wall: Grid) {
     }
     paint.emissive.setHex(fed ? 0xbd7843 : 0x77614e);
     paint.emissiveIntensity = selected ? (inside ? 0.39 : 0.83) : 0.235;
-    pits.count = count;
+    pits.count = points.length;
+    pits.instanceColor!.needsUpdate = true;
     pits.boundingSphere = null;
     pits.instanceMatrix.needsUpdate = true;
   };

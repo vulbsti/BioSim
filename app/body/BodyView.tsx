@@ -103,7 +103,7 @@ import { gastricState, squeezeSeconds } from "./gastric";
 import { sampleLens, isolatedCoil } from "./foodProtein";
 import { pitOnFold, cutShare, portionNumber, splitAt, samples as proteinSamples } from "./glandStudy";
 import { pitWindow } from "./glandJuice";
-import { pitNumber, pitSites } from "./gastricPits";
+import { cutPit, cutSites, pitNumber, pitSites } from "./gastricPits";
 import { parathyroids } from "./calciumStudy";
 import { ThyroidSites } from "./ThyroidSites";
 import { InspectionHistory, type Visits } from "./InspectionHistory";
@@ -1501,7 +1501,7 @@ export function BodyView(props: Props) {
   function goToOutlet() {
     if (!depth) return;
     traceBite(biteId(depth.target));
-    facePits(depth.target === "juice");
+    facePits(depth.target === "juice" || !!cutPit(depth.target));
     study(
       address(
         "antrum",
@@ -1512,7 +1512,10 @@ export function BodyView(props: Props) {
   }
   const liquidSample =
     depth?.kind === "cutaway" && !inStomach
-      ? stomachSample(depth.target, props.id === "meal" && gastricState(props.frame).amountVisible)
+      ? stomachSample(
+          depth.targetGroup === "juice" ? "juice" : depth.target,
+          props.id === "meal" && gastricState(props.frame).amountVisible,
+        )
       : undefined;
   const towardIntestine = depth?.target === "gate" || depth?.target === "duodenum";
   const cutPiece = depth?.kind === "cutaway" && depth.targetGroup === "gate";
@@ -1540,7 +1543,12 @@ export function BodyView(props: Props) {
       traceBite(0);
   }, [depth?.kind]);
   const atPits = !submerged && !withBite && depth?.kind === "antrum" && pitView;
-  const pit = depth?.kind === "antrum" ? pitNumber(depth.target) : (depth?.gastricPit ?? 0);
+  const pit =
+    depth?.kind === "cutaway"
+      ? cutPit(depth.target)
+      : depth?.kind === "antrum"
+        ? pitNumber(depth.target)
+        : (depth?.gastricPit ?? 0);
   const underPit = pit ? gastricState(props.frame) : undefined;
   const nearestVillus = useRef<() => string | undefined>(() => undefined);
   const [atLining, seeLining] = useState(
@@ -5079,7 +5087,7 @@ export function BodyView(props: Props) {
             live.current.swallow.seek(live.current.swallow.frame);
           if (
             (d.kind === "bronchiole" && fleckId(target ?? "")) ||
-            (d.kind === "cutaway" && (target === "flake" || target === "coarse")) ||
+            (d.kind === "cutaway" && (target === "flake" || target === "coarse" || !!cutPit(target ?? ""))) ||
             (d.kind === "adipose" && target && lipaseTarget(target)) ||
             (d.kind === "bend" && target?.startsWith("leaf-")) ||
             (d.kind === "fibres" && carrierId(target ?? ""))
@@ -11750,11 +11758,13 @@ export function BodyView(props: Props) {
                   >
                     {depth.targetGroup === "meal"
                       ? "Follow this bite"
-                      : inStomach
-                        ? depth.target === "juice"
-                          ? "At the pits"
-                          : "Outlet view"
-                        : "Step inside"}
+                      : pit
+                        ? "At the pits"
+                        : inStomach
+                          ? depth.target === "juice"
+                            ? "At the pits"
+                            : "Outlet view"
+                          : "Step inside"}
                   </button>
                 )}
                 {(inStomach || depth.kind === "antrum") && props.id === "meal" && !atPits && !withBite && (
@@ -13544,7 +13554,39 @@ export function BodyView(props: Props) {
                       : !["thyroid", "artery"].includes(s.id)),
                 )
                 .map((s) =>
-                  depth.kind === "fibres" && s.id === "cells" && (cellAtWork || depth.target === "cells") ? (
+                  depth.kind === "cutaway" &&
+                  depth.arrival === undefined &&
+                  (depth.target === "juice" || pit > 0) &&
+                  s.id === "juice" ? (
+                    <select
+                      key={s.id}
+                      className="airPocketPicker"
+                      aria-label="Trace a gastric pit"
+                      value={depth.target}
+                      onChange={(e) => {
+                        const target = e.target.value;
+                        if (cutPit(target)) {
+                          live.current.moving = false;
+                          props.freeze();
+                        }
+                        study(
+                          inStomach
+                            ? variant(depth, "inside", target)
+                            : address("cutaway", depth.parent, target),
+                        );
+                      }}
+                    >
+                      <option value="">Clear</option>
+                      <option value="juice">All pits</option>
+                      {cutSites.map((_, i) => (
+                        <option key={i} value={"pit-" + (i + 1)}>
+                          Pit {i + 1}
+                        </option>
+                      ))}
+                    </select>
+                  ) : depth.kind === "fibres" &&
+                    s.id === "cells" &&
+                    (cellAtWork || depth.target === "cells") ? (
                     <select
                       key={s.id}
                       className="airPocketPicker"

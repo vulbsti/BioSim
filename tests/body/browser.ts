@@ -13746,6 +13746,60 @@ try {
     assert.equal(await menu.inputValue(), "flake");
     assert.equal(await phase.inputValue(), "74");
   }
+  {
+    // Pick a real pit mouth in the cutaway. Only travel changes the camera.
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway&cut=96&phase=0.63&still=1&full=1&pose=.1,.1243,.467,.1,.1243,0&angle=surface",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas[data-camera]"),
+      wave = p.getByLabel("Scrub gastric secretion"),
+      picker = p.getByLabel("Trace a gastric pit");
+    await cv.waitFor();
+    await p.waitForTimeout(560);
+    const start = await cv.getAttribute("data-camera");
+    const b = (await cv.boundingBox())!;
+    // Project the fifth opening for either aspect ratio.
+    const [cx, cy, cz] = start!.split(",").map(Number),
+      px = b.height / (2 * Math.tan((13.5 * Math.PI) / 180) * (cz + 25.763));
+    const x = b.x + b.width / 2 + (35.575 - cx) * px,
+      y = b.y + b.height / 2 - (44.266 - cy) * px;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.locator("canvas[data-target=pit-5]").waitFor();
+    assert.equal(await p.locator("h1").textContent(), "Juice · Pit 5");
+    assert.equal(await picker.inputValue(), "pit-5");
+    assert.equal(await cv.getAttribute("data-camera"), start);
+    await click("Juice on the fold");
+    await p.waitForFunction(
+      () => document.querySelector<HTMLInputElement>(".gastricCycle input")?.value === "42",
+    );
+    await click("One gland");
+    await p.locator("canvas[data-tissue=gland]").waitFor();
+    assert.equal(await p.locator("h1").textContent(), "Gastric gland · Pit 5");
+    assert.equal(await wave.inputValue(), "42");
+    await click("Parietal");
+    await click("Back to cutaway");
+    await p.locator("canvas[data-tissue=cutaway][data-target=pit-5]").waitFor();
+    await p.waitForTimeout(500);
+    assert.equal(await cv.getAttribute("data-camera"), start);
+    assert.equal(await wave.inputValue(), "42");
+    await click("At the pits");
+    await p.locator("canvas[data-extent=gastric-pits][data-target=pit-5]").waitFor();
+    assert.equal(await wave.inputValue(), "42");
+    await click("Juice reaches the meal");
+    await click("Back to cutaway");
+    await p.locator("canvas[data-target=pit-5][data-tissue=cutaway]").waitFor();
+    assert.equal(await wave.inputValue(), "76");
+    await picker.selectOption("pit-2");
+    await p.locator("canvas[data-target=pit-2]").waitFor();
+    assert.equal(await p.locator("h1").textContent(), "Juice · Pit 2");
+    assert.notEqual(await wave.inputValue(), "76");
+    await picker.selectOption("pit-5");
+    assert.equal(await wave.inputValue(), "76");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

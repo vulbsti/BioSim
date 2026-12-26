@@ -2,6 +2,7 @@ import { returningAt, morsel, rollCoarse, rollFlake, flakeAcross } from "./outle
 import { portionDistance } from "./outletPortion";
 import { squeezeSeconds, pulseSpan, gatePulse } from "./gastricTiming";
 import { gastricLining, liningCoordinates } from "./gastricLining";
+import { cutPit } from "./gastricPits";
 import { gastricFilm } from "./gastricFilm";
 import { cavity, onPool, mealSurface, underFolds } from "./stomachCavity";
 import { biteId, receiving, atArrival, incomingWater, arrivalWave } from "./receiving";
@@ -767,21 +768,25 @@ export function stomachScene(): InteriorScene {
     move(load, phase);
     const surface = pool(load, arrival, inside);
     stream(load, !inside && arrival === undefined && f.time > 0);
-    if (target === "juice") {
+    const pit = cutPit(target);
+    if (pit || target === "juice") {
       // The pool has to stay visible where the stream meets it, especially
       // through the inlet where there is no cut face to mark the waterline.
       syrup.opacity = inside ? 0.72 : 0.34;
       lightWater.opacity = inside ? 0.44 : 0.24;
-      mucosa.opacity = inside ? 0.53 : 0.17;
+      mucosa.opacity = pit ? (inside ? 0.74 : 0.43) : inside ? 0.53 : 0.17;
     }
-    film(load, phase, lastAngle, surface, inside, target === "juice");
+    film(load, phase, lastAngle, surface, inside, target);
   }
   group.position.set(17, -4, 0);
   group.rotation.set(0.075, -0.095, -0.025);
   return {
     group,
     update,
-    pick: bites.pick,
+    pick(ray) {
+      const hit = bites.pick(ray);
+      return previousArrival !== undefined && hit && cutPit(hit) ? "juice" : hit;
+    },
     dispose() {
       base.dispose();
       skin.g.dispose();
