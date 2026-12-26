@@ -2326,3 +2326,26 @@
   font-weight: 450;
   font-style: normal;
 }
+.whole .dissection .csfPanel > button.csfSpeed {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  line-height: 1.18;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: #91a8ba;
+  width: min(142px, 44%);
+  background: #11262c;
+}
+.whole .dissection .csfPanel output {
+  display: block;
+  color: #a1f3ed;
+  font-size: 13px;
+  line-height: 1.4;
+  text-transform: none;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}

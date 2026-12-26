@@ -11679,7 +11679,7 @@ try {
       origin = await cv.getAttribute("data-camera");
     await click("Cut through fluid spaces");
     await p.waitForTimeout(405);
-    assert.equal(await menu.locator("option").count(), 85);
+    assert.equal(await menu.locator("option").count(), 86);
     assert.equal(await bar.inputValue(), "52");
     await pulse.fill("26");
     await p.locator('canvas[data-csf="0.26"]').waitFor();
@@ -11734,6 +11734,100 @@ try {
     assert.equal(await menu.locator("option").count(), 61);
     assert.equal(await bar.inputValue(), "0");
     await heading("Brain");
+  }
+  {
+    await p.goto(
+      url + "?case=run&dose=60&t=48&organ=brain&still=1&angle=surface&pose=0,0,1,0,0,0&cut=52&phase=.26",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas"),
+      menu = p.getByLabel("Brain regions");
+    const bar = p.getByLabel("Scrub the fluid pulse"),
+      output = p.locator(".csfSpeed output");
+    const zone = (name: string) => p.locator('canvas[data-extent="' + name + '"]').waitFor();
+    await zone("surface");
+    await p.waitForTimeout(460);
+    const pose = () => cv.getAttribute("data-camera"),
+      origin = await pose();
+    await click("See fluid spaces in 3D");
+    await zone("ventricles");
+    await heading("Brain fluid spaces");
+    await p.waitForTimeout(450);
+    const box = (await cv.boundingBox())!,
+      wide = await pose();
+    assert.equal(await menu.locator("option").count(), 9);
+    assert.notEqual(wide, origin);
+    for (const [x, y, id] of [
+      [-28, -26, 1814],
+      [-7, -29, 1767],
+      [22, 0, 1755],
+      [6, 18, 1731],
+    ]) {
+      const point = {
+        position: { x: 0.5 * box.width + (x * box.height) / 100, y: (0.5 + y / 100) * box.height },
+      };
+      if (p.viewportSize()!.width < 711) await cv.tap(point);
+      else await cv.click(point);
+      await p.waitForTimeout(370);
+      assert.equal(await menu.inputValue(), "surface~FJ" + id);
+      assert.equal(await pose(), wide);
+      assert.deepEqual(await cv.boundingBox(), box);
+    }
+    await click("Select cerebral aqueduct");
+    await heading("Cerebral aqueduct");
+    assert.equal(await pose(), wide);
+    await click("Close-up");
+    await zone("close");
+    await p.waitForTimeout(660);
+    const zoomed = await pose();
+    assert.notEqual(zoomed, wide);
+    const scene = () =>
+      p.screenshot({
+        clip: {
+          x: Math.round(box.x + box.width / 2 - 0.1 * box.height),
+          y: Math.round(box.y + 0.18 * box.height),
+          width: Math.round(0.2 * box.height),
+          height: Math.round(0.64 * box.height),
+        },
+      });
+    await bar.fill("18");
+    await p.waitForTimeout(320);
+    assert.equal(await output.innerText(), "Toward fourth");
+    const here = await scene();
+    await bar.fill("62");
+    await p.waitForTimeout(370);
+    assert.equal(await output.innerText(), "Toward third");
+    assert.ok(!here.equals(await scene()));
+    await bar.fill("18");
+    await p.waitForTimeout(380);
+    assert.ok(here.equals(await scene()));
+    await click("Play pulse at heart rate");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.keyboard.press("Escape");
+    await click("Back to position");
+    await zone("ventricles");
+    assert.equal(await pose(), wide);
+    await click("Back to cut");
+    await zone("surface");
+    await p.waitForTimeout(470);
+    assert.equal(await pose(), origin);
+    assert.equal(await menu.inputValue(), "surface~FJ1738");
+    assert.equal(await p.getByLabel("Slice through the brain").inputValue(), "52");
+    await p.goto(link);
+    await ready();
+    await zone("close");
+    await p.waitForTimeout(550);
+    assert.equal(await pose(), zoomed);
+    assert.equal(await bar.inputValue(), "18");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await click("Slow the pulse to quarter speed");
+    await click("Back to position");
+    await zone("ventricles");
+    await click("Select choroid plexus");
+    await heading("Left choroid plexus");
+    await click("Back to cut");
+    await zone("surface");
   }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>

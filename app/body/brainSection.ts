@@ -96,6 +96,13 @@ both(
   "A curved space filled with cerebrospinal fluid. It communicates with the third ventricle through a small opening. The blue shimmer illustrates a pulse.",
 );
 add(
+  1752,
+  "Interventricular foramen",
+  fluid,
+  7,
+  "A small opening on each side joins a lateral ventricle to the third ventricle. These narrow passages sit near the midline.",
+);
+add(
   1730,
   "Third ventricle",
   fluid,
@@ -125,6 +132,13 @@ both(
   "This vascular fringe sits inside a ventricle. Its lining secretes much of the cerebrospinal fluid. The model does not estimate a local secretion rate.",
 );
 export const deepBrainIds = layers.map((a) => a.id);
+const spaces = new Set(layers.filter((a) => a.rank >= 7).map((a) => "surface~" + a.id));
+export function fluidSite(id: string) {
+  return spaces.has(id);
+}
+export function isPlexus(id: string) {
+  return id === "surface~FJ1755" || id === "surface~FJ1803";
+}
 export function deepBrainSite(id: string) {
   return deepBrainIds.includes(id.split("~")[1]);
 }
@@ -152,15 +166,17 @@ export function brainPlane(amount: number) {
 export function brainDepth(id: string) {
   const entry = layers.find((a) => a.id === id.split("~")[1]);
   if (!entry) return 0;
-  return entry.id === "FJ1738"
-    ? 56
-    : entry.id === "FJ1731"
-      ? 64
-      : entry.id === "FJ1730"
-        ? 49
-        : entry.rank === 8
-          ? 58
-          : 52;
+  return entry.id === "FJ1752"
+    ? 45
+    : entry.id === "FJ1738"
+      ? 56
+      : entry.id === "FJ1731"
+        ? 64
+        : entry.id === "FJ1730"
+          ? 49
+          : entry.rank === 8
+            ? 58
+            : 52;
 }
 
 // The source exports separate normal islands. Reunite indices that

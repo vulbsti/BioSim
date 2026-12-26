@@ -680,6 +680,8 @@ At the duct choose [Salt pump](http://localhost:3016/body/?case=heat&dose=36&t=1
 
 ## Nerves and touch
 
+[Explore the fluid spaces](http://localhost:3016/body/?case=run&dose=60&t=48&organ=brain&still=1&angle=ventricles&cut=52&phase=.26). Select **Channel**, then **Close-up**. Move **Pulse** from 18% to 62% and watch the direction reverse. The aqueduct button toggles between a quarter of the model heart rate and the full rate. Choose **Back to position**, **Plexus**, then **Back to cut** to see where that tissue lies in the brain.
+
 [Slice through the brain](http://localhost:3016/body/?case=run&dose=60&t=48&organ=brain&still=1&angle=surface&pose=0,0,1,0,0,0&cut=52&phase=.26). Pick a blue fluid space, then the rounded thalamus beside it. Move **Pulse** back and forth at the same experiment time. Sweep the slice toward the back to find the cerebellum. **Front** closes the brain.
 
 From a [held step](http://localhost:3016/body/?case=run&dose=60&t=48&angle=surface&pose=.274,.014,.961,0,0,0&phase=.74972&still=1&organ=muscle&scope=body&view=FJ1443), open the muscle activities grid. Choose **Follow a toe signal to the brain**, **Right foot** and **Stop in calf**. In the activity grid, choose **Open a nerve and interrupt a signal**. The middle node starts blocked. **Restore node** and check **See body effect**. Try searching Explore for “big toe” or “myelin”.
