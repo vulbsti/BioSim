@@ -2682,11 +2682,20 @@ export default function Body() {
             : pending
               ? p.question
               : (question(data, frame) ?? p.question));
-  const atOrgan =
-    delivery ??
-    (preview && focus && !view && !watch && !step && !position && !currentPart && !localInfo && !inPlace
+  const contextNow =
+    !delivery &&
+    preview &&
+    focus &&
+    !view &&
+    !watch &&
+    !step &&
+    !position &&
+    !currentPart &&
+    !localInfo &&
+    !inPlace
       ? organNow(id, focus, frame, nutrient)
-      : undefined);
+      : undefined;
+  const atOrgan = delivery ?? contextNow;
   const relatedOrgan =
     atOrgan && (atOrgan.next === "vessels" ? mealRoute(nutrient).pin : organs[atOrgan.next][0]);
   const note = tissueMatch
@@ -3931,6 +3940,15 @@ export default function Body() {
                 : () => compare(trial !== null ? null : id === "heat" ? "runoff" : dose)
           }
           selectedSection={selectedSection}
+          onBodyLink={
+            contextNow && relatedOrgan
+              ? {
+                  title: relatedOrgan,
+                  cue: contextNow.cue,
+                  open: () => (contextNow.next === "vessels" ? inspectRoute() : inspect(contextNow.next)),
+                }
+              : undefined
+          }
           inspectWindow={(section: LiveSection) => {
             const isNew = selectedSection?.key !== section.key;
             inspect(section.region, isNew);

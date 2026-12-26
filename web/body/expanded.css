@@ -2693,3 +2693,92 @@
     padding-inline: 7px;
   }
 }
+
+/* A live explanation and a link to a connected organ share the
+   existing selection panel. Keep a narrow screen free for the body. */
+.whole .maximized .followBody {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 13px;
+  font-weight: 650;
+  color: #aceee4;
+  border: 1px solid #71dcc775;
+  background: #122f37;
+  border-radius: 20px;
+  margin-top: 11px;
+  padding: 7px 10px 7px 13px;
+}
+.whole .maximized .followBody:is(:hover, :focus-visible) {
+  background: #25515b;
+  color: white;
+}
+
+.whole .maximized button.followBody > span {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.whole .maximized .camera > button.followBody {
+  height: 34px;
+  width: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  line-height: 1.14;
+  font-size: 11.5px;
+  padding: 2px 8px;
+  margin: 0 4px 0 0;
+  border-radius: 11px;
+  gap: 0;
+  color: #aceee4;
+  white-space: nowrap;
+  & small {
+    font-size: 10.5px;
+    font-weight: 500;
+    color: #eff6ff;
+  }
+  & svg {
+    height: 13px;
+    width: 13px;
+  }
+}
+@media (max-width: 710px) {
+  .whole .bodyScene.maximized > .camera:has(> .followBody) {
+    inset-inline: 0;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    justify-content: center;
+    gap: 2px;
+    transform: none;
+  }
+  .whole .maximized .camera:has(> .followBody) > .gaitToggle {
+    width: 32px;
+    overflow: hidden;
+    font-size: 0;
+    gap: 0;
+    justify-content: center;
+    padding: 0;
+    & svg {
+      flex-shrink: 0;
+    }
+  }
+}
+
+@media (max-width: 350px) {
+  .whole .maximized .camera:has(> .followBody) {
+    gap: 0;
+  }
+  .whole .maximized .camera > button.followBody small {
+    font-size: 10px;
+  }
+  .whole .maximized .camera > button.followBody {
+    margin: 0 1px 0 0;
+    padding-inline: 6px;
+  }
+}

@@ -426,9 +426,9 @@ export function LiveSections({
             />
             <div className="fieldCaption">
               <button type="button" onClick={() => enter(section)} aria-label={"Enter · " + name}>
-                <strong>{name}</strong>{" "}
+                <strong>{key === "mix" ? "Stomach cutaway" : name}</strong>{" "}
                 <span>
-                  Open <ChevronRight size={15} />
+                  {key === "mix" ? null : "Open"} <ChevronRight size={15} />
                 </span>
               </button>
               <div>
