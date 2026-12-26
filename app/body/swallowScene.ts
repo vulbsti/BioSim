@@ -73,7 +73,7 @@ function mouthful(place: number, drink: boolean, openness: number) {
   };
   return { center, length, radius };
 }
-const settlement = (water: boolean) => (water ? v3(27, 1129, 70) : v3(30, 1130.06, 70));
+const settlement = (water: boolean) => (water ? v3(27, 1129, 70) : v3(30, 1129.52, 70));
 
 // A straight fall to the dependent wall passes through the lesser
 // curvature. Turn toward the body of this stomach and back to its floor.
@@ -281,12 +281,13 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
     for (let j = 0; j <= 42; j++, k++) {
       const u = i / 34,
         v = j / 42,
-        r = 19 * sin(0.09 + 2.83 * u);
+        join = smooth(0.63, 1, u),
+        r = 19 * sin(0.09 + 2.83 * u) + 8.6 * join;
       palate.points.setXYZ(
         k,
         r * (v - 1),
-        1556 + 5 * sin(pi * u) - 6 * (1 - v) ** 2 - 8 * smooth(0.66, 1, u),
-        79 - 68 * u,
+        1556 + 5 * sin(pi * u) - 6 * (1 - v) ** 2 - 3.2 * join + 6.7 * join ** 3,
+        79 - 72 * u,
       );
     }
   palate.finish();
@@ -346,14 +347,28 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
   group.add(beam);
   beam.visible = false;
   const body = sheet(42, 32);
-  const food = add("bolus", new T.Mesh(body.g, tissue(0xeeaa48, "chyme", 0.38, 2, 0.14)), root);
+  const binding = tissue(0xb8793b, "chyme", 0.23, 2.4, 0.118);
+  const filler = binding.onBeforeCompile;
+  binding.customProgramCacheKey = () => "gathered-core";
+  binding.onBeforeCompile = function (sh, r) {
+    filler.call(this, sh, r);
+    sh.vertexShader = sh.vertexShader.replace(
+      "posLocal=position;",
+      `
+      float azimuth=uv.y*6.2831853;
+      float axis=uv.x*3.1415926;
+      posLocal=vec3(cos(azimuth)*sin(axis),sin(azimuth)*sin(axis),1.75*cos(axis))*6.;
+    `,
+    );
+  };
+  const food = add("bolus", new T.Mesh(body.g, binding), root);
   const water = liquidSip();
   const film = waterSurface(),
     basinSurface = waterSurface(true);
   const sip = add("bolus", new T.Mesh(water.geometry, film.material), root);
   const flecks = add(
     "bolus",
-    new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), solid(0xfff8e4, "morsel"), 288),
+    new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), solid(0xfff8e4, "morsel"), 288),
     root,
   );
   const crust = new T.Color(0xffe19f),
@@ -635,18 +650,21 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
       for (let j = 0; j <= 32; j++) normalAtTip.setXYZ(33 * i + j, tip.x, tip.y, tip.z);
     }
     for (let i = 0; i < flecks.count; i++) {
-      const t = noise(i * 137.5) * 1.87 - 0.94,
-        a = noise(412 + i * 2) * pi * 2;
-      const { center, across, out } = axes(s + t * length * (1 - 0.34 * end));
-      const r = core * (envelope(t, a) * (1 + 0.3 * end) - 0.155);
-      dot.position
-        .copy(center)
-        .addScaledVector(across, r * sin(a))
-        .addScaledVector(out, r * cos(a));
-      flatten(dot.position, center, s + t * length);
-      restAtBottom(dot.position, r, a, t);
+      if (crumbs) crumbs.grain(i, dot.position);
+      else {
+        const t = noise(i * 137.5) * 1.87 - 0.94,
+          a = noise(412 + i * 2) * pi * 2;
+        const { center, across, out } = axes(s + t * length * (1 - 0.34 * end));
+        const r = core * (envelope(t, a) * (1 + 0.3 * end) - 0.155);
+        dot.position
+          .copy(center)
+          .addScaledVector(across, r * sin(a))
+          .addScaledVector(out, r * cos(a));
+        flatten(dot.position, center, s + t * length);
+        restAtBottom(dot.position, r, a, t);
+      }
       dot.rotation.set(i * 0.2, i * 2, i);
-      const scale = core * (0.13 + noise(i * 0.8) ** 2 * 0.65);
+      const scale = core * (0.094 + noise(i * 0.8) ** 2 * 0.273);
       dot.scale.set(scale * (1 + noise(i + 9)), scale * (0.41 + 0.37 * noise(i)), scale * 0.67);
       dot.updateMatrix();
       flecks.setMatrixAt(i, dot.matrix);

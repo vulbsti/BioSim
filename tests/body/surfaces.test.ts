@@ -2041,6 +2041,10 @@ test("the assembled body retains every selectable range, group and connection", 
       for (const [i, mesh] of carried.entries()) {
         assert.ok(mesh.visible);
         assert.deepEqual(partVertices(mesh), partVertices(pieces[i]));
+        assert.deepEqual(
+          mesh.geometry.getAttribute("grainSpace").array,
+          pieces[i].geometry.getAttribute("grainSpace").array,
+        );
       }
     };
     handoff();
@@ -2132,6 +2136,28 @@ test("the assembled body retains every selectable range, group and connection", 
       assert.equal(read(239, 1, drink), "bolus");
     }
     tongue.material.dispose();
+    // A smooth filling can conceal all nineteen pieces from the
+    // following eye even if their vertices move correctly.
+    const fromBehind = new T.Vector3(0, 0, passageEye.radius);
+    for (const frame of [30, 55, 144, 232, 264]) {
+      view.update(bite, 0, 0, "", 0, frame / 30, false, { ...swallow, swallowView: "with-bite" });
+      view.group.updateMatrixWorld(true);
+      let onFood = 0,
+        visible = 0;
+      const picked = new Set<number>();
+      for (let x = -4; x <= 4; x++)
+        for (let y = -4; y <= 4; y++) {
+          const ray = new T.Raycaster(fromBehind, new T.Vector3(0.11 * x, 0.11 * y, -1).normalize());
+          const hit = ray.intersectObjects([food, ...carried], false)[0];
+          if (!hit) continue;
+          onFood++;
+          if (hit.object.userData.fragment !== undefined) {
+            visible++;
+            picked.add(hit.object.userData.fragment);
+          }
+        }
+      assert.ok(picked.size >= 3 && visible > onFood * 0.5, "occluded chewed surfaces at frame " + frame);
+    }
     // The final closure must not draw the bite back up from the floor.
     read(261, 0, false);
     const material = [food, ...carried];
