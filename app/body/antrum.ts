@@ -534,7 +534,9 @@ export function gastricVista(): InteriorScene {
     },
   );
   const below = underMeal(scene, scope);
-  let lastDive = -1;
+  let lastDive = -1,
+    lastCrust = false,
+    lastAspect = 1;
   let time = 0,
     previous: Frame | undefined,
     clock = -1;
@@ -626,6 +628,8 @@ export function gastricVista(): InteriorScene {
     if (
       !picked &&
       lastDive === dive &&
+      lastCrust === !!study?.followCrust &&
+      lastAspect === (group.userData.viewportAspect ?? 1) &&
       f === previous &&
       clock === time &&
       tracked === (study?.followBite ?? 0)
@@ -634,6 +638,8 @@ export function gastricVista(): InteriorScene {
     tracked = study?.followBite ?? 0;
     immersed.value = dive >= 0 ? 1 : 0;
     lastDive = dive;
+    lastCrust = !!study?.followCrust;
+    lastAspect = group.userData.viewportAspect ?? 1;
     previous = f;
     clock = time;
     const load = gastricState(f),
@@ -650,15 +656,24 @@ export function gastricVista(): InteriorScene {
     }
     churn(load, m);
     for (const secrete of glands) secrete(load, m);
-    below(dive >= 0, dive, load, m.phase, flowing, (z, u, d, out) => {
-      const row = section(z, m);
-      const { y, half } = poolHeight(row, u, load, m);
-      const x = u * half;
-      const floor = row.y - row.ry * Math.sqrt(Math.max(0, 1 - (x / row.r) ** 2)) * 0.913;
-      const depth = Math.max(0, y - floor);
-      out.set(row.x + x, y - d * depth, z);
-      return depth;
-    });
+    below(
+      dive >= 0,
+      dive,
+      load,
+      m.phase,
+      flowing,
+      (z, u, d, out) => {
+        const row = section(z, m);
+        const { y, half } = poolHeight(row, u, load, m);
+        const x = u * half;
+        const floor = row.y - row.ry * Math.sqrt(Math.max(0, 1 - (x / row.r) ** 2)) * 0.913;
+        const depth = Math.max(0, y - floor);
+        out.set(row.x + x, y - d * depth, z);
+        return depth;
+      },
+      lastCrust,
+      lastAspect,
+    );
   }
   return { group, update, follow, dispose, pick: bites.pick };
 }

@@ -38,12 +38,13 @@ const sites: Site[] = [
     note: "Look up at the underside of the pool. The meal is drawn partly clear so you can see the wall, the return flow and the outlet together.",
   },
 ];
-export function underMealStudy(cut: Study, parent: string, target: string): Study {
+export function underMealStudy(cut: Study, parent: string, target: string, followCrust = false): Study {
   const site = sites.find((s) => s.id === target);
   return {
     ...cut,
     kind: "antrum",
     submerged: true,
+    followCrust,
     sites,
     parent:
       parent.split("~")[0] === "antrum" || (parent.startsWith("cutaway~") && parent.endsWith("~inside"))
@@ -51,12 +52,14 @@ export function underMealStudy(cut: Study, parent: string, target: string): Stud
         : "antrum~cutaway",
     target: site?.id ?? "",
     targetGroup: undefined,
-    title: site?.name ?? "Below the meal",
+    title: site?.name ?? (followCrust ? "With the crust" : "Below the meal"),
     back: "Back above",
     opening: "Move below the meal surface",
     note:
-      site?.note ??
-      "Play one wave and watch the brown piece roll back. Move towards Above to see the same folds from the surface.",
+      followCrust && (!site || site.id === "returning")
+        ? "Travel with the large piece as it rolls back. Move above or below its edge, or pick the pale flake to ride out through the ring."
+        : (site?.note ??
+          "Play one wave and watch the brown piece roll back. Move towards Above to see the same folds from the surface."),
     scope:
       "Illustrated mixing in a straightened stomach. The food pieces represent many fragments. The readings cover the whole stomach.",
   };

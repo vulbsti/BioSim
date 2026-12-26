@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import * as T from "three";
 import { destinations, sampleFor, findScenes, available } from "../../app/body/activities";
 import { ids, parseTrial, settings, timeline } from "../../app/body/model";
-import { address, studyFor, targetAddress } from "../../app/body/depth";
+import { address, studyFor, targetAddress, variant } from "../../app/body/depth";
 import { intestinalState, intestineScene } from "../../app/body/intestine";
 import { storageScene, storageState } from "../../app/body/storage";
 import { isletScene } from "../../app/body/islet";
@@ -13305,5 +13305,49 @@ test("The coarse edge sheds the outgoing flake before their paths diverge", () =
     assert.ok(!grains[0].visible);
   } finally {
     s.dispose();
+  }
+});
+
+test("Following the crust moves only the eye and keeps it in the meal through a passing wave", () => {
+  const scene = gastricVista(),
+    frames = timeline("meal", 75, false, null, "mixed");
+  const d = studyFor("stomach", "antrum~antrum!cutaway~~crust", "meal", true)!;
+  const site = studyFor("stomach", targetAddress(d, "returning"), "meal", true)!;
+  const wide = studyFor("stomach", variant(site, "below", site.target), "meal", true)!;
+  assert.ok(site.followCrust && site.submerged && wide.submerged && !wide.followCrust);
+  assert.equal(site.parent, wide.parent);
+  const eye = new T.Vector3(0, 0, 0.23),
+    matrix = new T.Matrix4(),
+    aim = new T.Vector3();
+  const piece = scene.group.getObjectByName("returning") as T.InstancedMesh;
+  const update = (minute: number, cut: number, phase: number, study: typeof d) => {
+    scene.update(frames[minute], 0, 0, study.target, cut, squeezeSeconds * phase, false, study);
+    scene.group.updateMatrixWorld(true);
+    piece.getMatrixAt(0, matrix);
+    aim.setFromMatrixPosition(matrix).applyMatrix4(piece.matrixWorld);
+  };
+  try {
+    for (const minute of [48, 120, 240])
+      for (const cut of [0, 0.72, 1])
+        for (const phase of [0.08, 0.22, 0.63, 0.66, 0.68, 0.77, 0.92]) {
+          update(minute, cut, phase, d);
+          assert.equal(
+            scene.pick(new T.Raycaster(eye, aim.sub(eye).normalize())),
+            "returning",
+            [minute, cut, phase].join("/"),
+          );
+        }
+    update(48, 0.72, 0.14, d);
+    const frame = scene.group.matrix.clone(),
+      local = matrix.clone();
+    update(48, 0.72, 0.14, site);
+    assert.ok(scene.group.matrix.equals(frame));
+    update(48, 0.72, 0.14, wide);
+    assert.ok(!scene.group.matrix.equals(frame));
+    assert.ok(local.equals(matrix));
+    update(48, 0.72, 0.14, site);
+    assert.ok(scene.group.matrix.equals(frame));
+  } finally {
+    scene.dispose();
   }
 });

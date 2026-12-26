@@ -66,6 +66,8 @@ export function underMeal(s: Section, scope: T.PointLight) {
   crumb.age.value = 0.46;
   const strands = s.add("returning", new T.InstancedMesh(crumb.g, crumb.paint, 84));
   for (let j = 0; j < 84; j++) strands.setColorAt(j, j % 7 < 3 ? gold : pale);
+  const bankA = v3(),
+    bankB = v3();
   const startEdge = v3(),
     tipEdge = v3();
   const point = new T.Object3D();
@@ -126,7 +128,16 @@ export function underMeal(s: Section, scope: T.PointLight) {
     }
     show(strands, n);
   }
-  return (active: boolean, depth: number, l: Load, f: number, through: boolean, place: Place) => {
+  return (
+    active: boolean,
+    depth: number,
+    l: Load,
+    f: number,
+    through: boolean,
+    place: Place,
+    followCrust = false,
+    aspect = 1,
+  ) => {
     const group = s.group;
     if (!active) {
       if (!group.matrixAutoUpdate) {
@@ -141,11 +152,42 @@ export function underMeal(s: Section, scope: T.PointLight) {
     }
     const visible = l.amountVisible;
     const portion = smooth(0.06, 0.68, l.fill);
-    const eyeZ = 54 - 7 * smooth(0.25, 1, depth);
+    const path = coarsePath(f);
+    const height = place(path.z, path.u, path.d, point.position);
+    const size = Math.min(3.37 * (1 - 0.34 * l.broken) * portion, 0.27 * height);
+    let eyeZ = 54 - 7 * smooth(0.25, 1, depth);
     const dive = smooth(0, 1, depth);
     const under = (dive - 0.38) * 0.69;
     place(eyeZ, 0, visible ? under : 0.16, p);
     place(eyeZ - 21, -0.06, visible ? 0.04 + dive * 0.395 : 0.28, q);
+    const near = followCrust && visible;
+    if (near) {
+      // Travel with the returning piece, facing the edge until the
+      // outgoing fragment is clear. The wall and the meal keep moving.
+      const lead = through
+        ? (1 - smooth(0.26, 0.49, f) + smooth(0.85, 1, f)) * smooth(0.41, 0.52, l.fill)
+        : 0;
+      const fit = 1 - smooth(0.43, 0.92, aspect);
+      const distance = Math.max((2.71 + 2.36 * fit) * size, 3.2);
+      q.copy(point.position);
+      q.x -= 0.77 * size * lead;
+      q.y += (0.25 * lead - 0.33 * fit) * size;
+      q.z -= 0.19 * size * lead;
+      const rise = 0.66 - 0.82 * dive,
+        yaw = -0.16 - 0.34 * lead;
+      p.set(Math.sin(yaw) * Math.cos(rise), Math.sin(rise), Math.cos(yaw) * Math.cos(rise))
+        .multiplyScalar(distance)
+        .add(q);
+      eyeZ = p.z;
+      // A returning wave tilts the surface relative to the crust.
+      // Keep the eye in the pool at its own axial and lateral station.
+      place(eyeZ, -0.8, 0, bankA);
+      place(eyeZ, 0.8, 0, bankB);
+      const bank = T.MathUtils.clamp((p.x - bankA.x) / Math.max(0.001, bankB.x - bankA.x), 0, 1) * 1.6 - 0.8;
+      const water = place(eyeZ, bank, 0, bankA);
+      p.x = bankA.x;
+      p.y = Math.max(bankA.y - 0.78 * water, Math.min(p.y, bankA.y - Math.min(0.12 * water, 1.1)));
+    }
     behind.copy(p).sub(q).normalize();
     right.set(0, 1, 0).cross(behind).normalize();
     up.crossVectors(behind, right);
@@ -155,6 +197,10 @@ export function underMeal(s: Section, scope: T.PointLight) {
     scope.position.z -= 2.3;
     scope.intensity = 17 + 10 * (1 - dive);
     scope.decay = 1.12;
+    if (near) {
+      scope.intensity = 11 + 2 * size;
+      scope.position.z += 1.85;
+    }
     dark.visible = true;
     dark.position.copy(p);
     group.matrixAutoUpdate = false;
@@ -163,9 +209,6 @@ export function underMeal(s: Section, scope: T.PointLight) {
       .setPosition(p.addScaledVector(behind, -passageEye.radius))
       .invert();
     group.matrixWorldNeedsUpdate = true;
-    const path = coarsePath(f);
-    const height = place(path.z, path.u, path.d, point.position);
-    const size = Math.min(3.37 * (1 - 0.34 * l.broken) * portion, 0.27 * height);
     const pull = smooth(0.098, 0.334, f),
       strain = smooth(0.04, 0.233, f) * (1 - smooth(0.23, 0.45, f));
     age.value = 0.2 + 0.61 * l.broken + 0.084 * strain;

@@ -1094,6 +1094,19 @@ export default function Body() {
     } else if (!a.load.amountVisible) {
       depth.title = "No meal remaining";
       depth.note = "The modeled meal has left the stomach. Rewind to bring the pool and food pieces back.";
+    } else if (
+      depth.followCrust &&
+      (!depth.target || depth.target === "returning") &&
+      (!followingAllowed(a) || a.load.fill < 0.52)
+    ) {
+      depth.note =
+        "Follow the crust as it turns and rolls back. Move above or below it to compare the two sides. Choose Wider view to watch the whole current.";
+    } else if (!depth.followCrust && depth.target === "returning") {
+      depth.note =
+        "Choose Follow crust to travel with the larger piece. Watch its soft centre turn towards you as the squeeze sends it back for another pass.";
+    } else if (!depth.target && !depth.followCrust && followingAllowed(a) && a.load.fill >= 0.52) {
+      depth.note =
+        "Move from Joined to Tear. Tap the brown crust to follow it back, or the pale flake to pass through the ring.";
     }
   }
   if (

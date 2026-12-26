@@ -22792,4 +22792,57 @@ async function inspectTransfersAndMovement(
     assert.equal(await p.locator("[data-tearing=true]").count(), 0);
     assert.equal(await p.getByRole("button", { name: "Pale flake", exact: true }).count(), 0);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=antrum~antrum!cutaway~~below&phase=.08&still=1&angle=meal-current&pose=0,0,1,0,0,0&cut=72&full=1",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas");
+    const follow = p.getByRole("button", { name: "Follow crust", exact: true });
+    const wider = p.getByRole("button", { name: "Wider view", exact: true });
+    const wave = p.getByLabel("Scrub stomach contraction");
+    await click("Coarse piece");
+    await follow.waitFor();
+    await p.waitForTimeout(350);
+    const far = await cv.screenshot();
+    await follow.click();
+    await wider.waitFor();
+    await p.waitForTimeout(410);
+    assert.ok(!far.equals(await cv.screenshot()));
+    assert.equal(await wave.inputValue(), "8");
+    assert.equal(await p.getByLabel("Move below the meal surface").inputValue(), "72");
+    await click("The flake tears away from the coarse piece");
+    await p.waitForTimeout(420);
+    const r = (await cv.boundingBox())!;
+    const touch = p.viewportSize()!.width < 711;
+    const hit = {
+      position: {
+        x: r.width * 0.5 - r.height * (touch ? 0.144 : 0.24),
+        y: r.height * (touch ? 0.413 : 0.389),
+      },
+    };
+    if (touch) await cv.tap(hit);
+    else await cv.click(hit);
+    await p.locator("canvas[data-target=flake]").waitFor({ timeout: 4300 });
+    await wider.waitFor();
+    assert.equal(await wave.inputValue(), "22");
+    await click("Link to this view");
+    const href = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.match(new URL(href).searchParams.get("view")!, /~flake~crust$/);
+    await p.keyboard.press("Escape");
+    await click("Ride flake");
+    await p.locator("canvas[data-target=flake][data-extent=in-bend]").waitFor();
+    await click("Back inside stomach");
+    await wider.waitFor();
+    assert.equal(await wave.inputValue(), "22");
+    await wider.click();
+    await p.getByRole("button", { name: "Ride flake" }).waitFor();
+    await wider.waitFor({ state: "hidden" });
+    await p.goto(href);
+    await ready();
+    await wider.waitFor();
+    assert.equal(await wave.inputValue(), "22");
+    assert.equal(await cv.getAttribute("data-target"), "flake");
+  }
 }
