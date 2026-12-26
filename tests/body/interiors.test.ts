@@ -11352,7 +11352,18 @@ test("Absorption keeps the villus in place and reads the same nutrient at each l
       assert.ok(s.reading(f).includes(f[output].toFixed(1) + " mg/dL"));
     }
   }
-  assert.equal(liveSections("meal", "Fat", true, true)[0].kind, "cutaway");
+  const [vein, lining] = liveSections("meal", "Fat", true, true);
+  assert.equal(vein.kind, "lymph-valve");
+  assert.equal(vein.region, "vessels");
+  assert.equal(vein.metric, "lymphOutflow");
+  assert.deepEqual(lining, liveSections("meal", "Fat", true)[1]);
+  assert.equal(lining.metric, "fatUptake");
+  const valve = studyFor(vein.region, address(vein.kind, "fat-pair"), "meal", true)!;
+  assert.equal(valve.back, "Back to absorption");
+  assert.equal(valve.parent, "fat-pair");
+  assert.ok(frames[120][lining.metric] > frames[120][vein.metric]);
+  assert.ok(frames[120][vein.metric] > 0);
+  assert.equal(frames[0][vein.metric], 0);
 });
 import { pairedLayout } from "../../app/body/mealWindows";
 test("Paired windows stay inside the canvas with room for direct picking through the middle", () => {

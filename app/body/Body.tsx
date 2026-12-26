@@ -853,7 +853,7 @@ export default function Body() {
           id,
           tracing(data.frames[i], wholeMetric),
           false,
-          mealLocation(wholeMetric ?? undefined) === "portal",
+          ["portal", "lymph"].includes(mealLocation(wholeMetric ?? undefined) ?? ""),
         ).find((s) => s.region === focus && s.key === pin)
       : undefined;
   const query =
@@ -1338,6 +1338,10 @@ export default function Body() {
       pick(next === "fibres~leg" ? "muscleUse" : "muscleFlow");
       return;
     }
+    if (depth?.kind === "lymph-valve" && next === "fat-pair") {
+      returnToBodyOnOverview();
+      return;
+    }
     if (depth?.kind === "sinusoids" && (next === "portal-amino" || next === "portal-glucose")) {
       returnToBodyOnOverview();
       return;
@@ -1728,7 +1732,7 @@ export default function Body() {
   function follow() {
     if (depth?.kind === "lymph-valve") {
       clip?.pause();
-      study(address("adipose", depth.parent));
+      study(address("adipose", depth.parent === "fat-pair" ? "transit" : depth.parent));
       pick("fatReserve");
       expand(false);
       return;
@@ -3907,7 +3911,7 @@ export default function Body() {
             inspect(section.region, isNew);
             pinSection(isNew ? section.key : "");
           }}
-          visitWindow={({ region, kind, key }, sample) => {
+          visitWindow={({ region, kind, key }, sample, junctionAt) => {
             pauseClocks();
             choose(region);
             pinSection(key);
@@ -3922,6 +3926,14 @@ export default function Body() {
                 study(view);
                 return;
               }
+            }
+            if (kind === "lymph-valve" && junctionAt !== undefined) {
+              const view = address(kind, "fat-pair");
+              const detail = studyFor("vessels", view, id, mixed);
+              clockFor(replays, detail, false)?.seek(junctionAt);
+              study(view);
+              pick("lymphOutflow");
+              return;
             }
             if (kind === "sinusoids") {
               const amino = nutrient === "Protein";

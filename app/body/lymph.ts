@@ -63,7 +63,7 @@ export function lymphScene(meshes?: BodyMeshes, onBody = false): InteriorScene {
   const { add, group, focus, pick, dispose } = diorama();
   const background = onBody ? [] : drainageContext(group, meshes);
   for (const id of ["2217", "2269", "3585", "3482", "3485", "3486", "3583", "3587", "3645", "3416", "3427"]) {
-    if (onBody && !["3485", "3486", "3482"].includes(id)) continue;
+    if (onBody && ["3416", "3427"].includes(id)) continue;
     const geo = meshes?.structures.get("FJ" + id);
     if (!geo) continue;
     const neighbor = id === "3416" || id === "3427";
@@ -72,7 +72,15 @@ export function lymphScene(meshes?: BodyMeshes, onBody = false): InteriorScene {
       roughness: 0.32,
       transparent: true,
       depthWrite: false,
-      opacity: neighbor ? 0.18 : id === "3587" || id === "3583" ? 0.4 : 0.58,
+      opacity: onBody
+        ? ["3485", "3486", "3482", "3645"].includes(id)
+          ? 0.89
+          : 0.37
+        : neighbor
+          ? 0.18
+          : id === "3587" || id === "3583"
+            ? 0.4
+            : 0.58,
     });
     if (neighbor) {
       background.push(mat);
@@ -97,10 +105,11 @@ export function lymphScene(meshes?: BodyMeshes, onBody = false): InteriorScene {
         load: amount,
         distanceAlong: { value: curve instanceof T.BufferGeometry ? 1 : curve.getLength() },
         opacity: { value: 1 },
+        mixing: { value: +(curve === joined) },
       },
       vertexShader:
         "varying vec2 st; varying vec3 N,V; void main(){vec4 p=modelViewMatrix*vec4(position,1.);N=normalMatrix*normal;V=-p.xyz;st=uv;gl_Position=projectionMatrix*p;}",
-      fragmentShader: `varying vec2 st; varying vec3 N,V; uniform float clock,load,distanceAlong,opacity;
+      fragmentShader: `varying vec2 st; varying vec3 N,V; uniform float clock,load,distanceAlong,opacity,mixing;
       void main(){float u=st.x*distanceAlong,angle=st.y*6.28318;
       float base=clamp(dot(normalize(N),normalize(V)),0.,1.);
       float w=u*.185-clock*(1.5+load*4.5);
@@ -110,7 +119,10 @@ export function lymphScene(meshes?: BodyMeshes, onBody = false): InteriorScene {
       vec3 cream=mix(vec3(.65,.99,.68),vec3(1.,.95,.58),milk);
       vec3 body=mix(wall,cream,clamp(load*(.72+.45*milk+.21*strand)*(.42+.9*base),0.,1.));
       float key=max(0.,dot(normalize(N),normalize(vec3(-.35,.6,.61))));
-      gl_FragColor=vec4(body*(.48+.53*key)+vec3(.51,.69,.64)*pow(key,20.)+.035*strand,opacity);
+      // The stream passes into venous blood and loses its distinct edge.
+      float blend=mixing*smoothstep(.08,.965,st.x);
+      vec3 color=body*(.48+.53*key)+vec3(.51,.69,.64)*pow(key,20.)+.035*strand;
+      gl_FragColor=vec4(mix(color,vec3(.08,.25,.52),blend),opacity*(1.-blend));
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       }`,
@@ -165,6 +177,8 @@ export function lymphScene(meshes?: BodyMeshes, onBody = false): InteriorScene {
   const mouth = channel("angle", terminal, 2.6, load);
   mouth.material.uniforms.distanceAlong.value = thoracic.getLength();
   const plume = channel("angle", joined, 2.15, outFlow);
+  plume.material.transparent = true;
+  plume.material.depthWrite = false;
   if (onBody)
     group.traverse((o) => {
       if (!(o instanceof T.Mesh)) return;
