@@ -8211,7 +8211,7 @@ export function BodyView(props: Props) {
                 else props.locate(next);
               }}
             >
-              <option value="">Whole body</option>
+              <option value="">{offerPair && !props.preview ? "Pick a part" : "Whole body"}</option>
               {actualPlace && (
                 <option value="location" disabled>
                   {actualPlace}

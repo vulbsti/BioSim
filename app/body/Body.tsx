@@ -3305,9 +3305,10 @@ export default function Body() {
     >
       <header>
         <div className="home">
-          <button className="brand" onClick={reset} title="Reset body">
+          <button className="brand" onClick={reset} title="Reset body" aria-label="BioSim">
             <img alt="" src={new URL("../../web/pulse/mark.svg", import.meta.url).href} />
             BioSim
+            {watchHome && <small>Synthetic body</small>}
           </button>
           <Explore
             selected={focus}

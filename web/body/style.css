@@ -1433,6 +1433,11 @@
     height: clamp(365px, calc(100svh - 475px), 580px);
     margin-bottom: 5px;
   }
+  /* Reserve the header, clock, next action and first lines of the
+     explanation. Let the visible tissue use the rest of a tall phone. */
+  .whole:not(.journey) .bodyScene.study:is(.tissueRoom, .breathView, .carrying):not(.maximized, .fittedRows) {
+    min-height: clamp(365px, 100svh - 353px, 575px);
+  }
 }
 .depthTop,
 .sites {
