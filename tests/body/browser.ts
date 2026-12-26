@@ -23093,4 +23093,26 @@ async function inspectTransfersAndMovement(
     await click("Back to section");
     await p.locator(".maximized:not(.immersed) canvas[data-tissue=chambers]").waitFor();
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.5&still=1&angle=in-lv-mitral&cut=93&full=1",
+    );
+    const cv = p.locator('canvas[data-extent="in-lv-mitral"]');
+    await cv.waitFor();
+    const pose = await cv.getAttribute("data-camera");
+    await click("Play beat");
+    await p.waitForFunction(() => Number(document.querySelector(".valveRates b")?.textContent) > 0);
+    await p.waitForFunction(() => Number(document.querySelector(".valveRates b")?.textContent) === 0);
+    await click("Pause beat");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    const numbers = p.locator(".ventricleStops b");
+    await p.getByLabel("Heart viewpoint").selectOption("in-rv-apex");
+    await numbers.nth(1).waitFor();
+    await click("Blood left after ejection");
+    const held = Number(await numbers.nth(1).innerText());
+    assert.ok(held > 0 && held < Number(await numbers.nth(0).innerText()));
+    await click("When the ventricle is full");
+    assert.equal(Number(await numbers.nth(1).innerText()), held);
+  }
 }

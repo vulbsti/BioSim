@@ -13529,3 +13529,51 @@ test("The split replay holds both pieces at the same phase across frame rates an
     assert.equal(near.parent, parent);
   }
 });
+
+test("A ventricle still holds moving blood when its two valves are shut", () => {
+  const blood = valveBlood({});
+  const stream = blood.group.getObjectByName("Ventricular current") as T.InstancedMesh;
+  try {
+    for (const heartRate of [72, 138, 182]) {
+      const c = heartCycle({ heartRate, strokeVolume: 90, map: 98, sympathetic: 0.55 });
+      for (const side of ["lv", "rv"] as const) {
+        const read = (t: number) => {
+          blood.update(c, t, side, "");
+          assert.ok(stream.visible);
+          return stream.instanceMatrix.array.slice(0, 16 * stream.count);
+        };
+        const inlet = side === "lv" ? "mitral" : "tricuspid";
+        const outlet = side === "lv" ? "aortic" : "pulmonary";
+        const min = volumeStop(c, side, false),
+          max = volumeStop(c, side, true);
+        const full = read(max.phase);
+        const left = read(min.phase);
+        assert.ok(left.length > 0 && left.length < full.length);
+        const cellsPerML = full.length / 16 / max.amount;
+        let closed = 0;
+        for (let i = 0; i < c.samples; i += 3) {
+          const t = i / c.samples;
+          const pose = read(t);
+          assert.ok(pose.every(Number.isFinite));
+          assert.ok(Math.abs(stream.count - c.volume[side][i] * cellsPerML) < 2);
+          if (!c.open[inlet][i] && !c.open[outlet][i] && !c.open[inlet][i + 1] && !c.open[outlet][i + 1]) {
+            const next = read((i + 1) / c.samples);
+            assert.equal(next.length, pose.length);
+            assert.notDeepEqual(next, pose);
+            assert.deepEqual(read(t), pose);
+            closed++;
+          }
+        }
+        assert.ok(closed > 0);
+        assert.deepEqual(read(1), read(0));
+        assert.deepEqual(read(min.phase), left);
+        blood.update(c, 0.5, side, "ridges");
+        assert.equal(stream.visible, false);
+        blood.update(c, 0.5, "ra", "");
+        assert.equal(stream.visible, false);
+      }
+    }
+  } finally {
+    blood.dispose();
+  }
+});
