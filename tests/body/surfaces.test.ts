@@ -204,6 +204,59 @@ test("the assembled body retains every selectable range, group and connection", 
   });
   const body = await loadBody(new AbortController().signal);
   await t.test(
+    "Brain sections pick the visible atlas volume and recover the same contour when reversed",
+    async () => {
+      const { brainSection, deepBrainIds, brainInteriorParts, brainPlane } =
+        await import("../../app/body/brainSection");
+      const section = brainSection(body.get("brain")!.geometry, body.structures);
+      const rayAt = (x: number, y: number) =>
+        new T.Raycaster(new T.Vector3(x, y, 130), new T.Vector3(0, 0, -1));
+      try {
+        assert.equal(deepBrainIds.length, 24);
+        const sites = brainInteriorParts(body.structures);
+        assert.equal(sites.length, deepBrainIds.length);
+        const inspect = () => {
+          for (const [x, y, id] of [
+            [8, 1647, 1767],
+            [7, 1634, 1782],
+            [25, 1615, 1759],
+            [34, 1663, 1758],
+            [-8, 1647, 1814],
+            [0, 1629, 1730],
+            [0, 1651, 1742],
+          ]) {
+            assert.equal(section.hit(rayAt(x, y))?.id, "surface~FJ" + id);
+          }
+        };
+        section.update(0, 0.3, null, false);
+        assert.equal(section.mesh.visible, false);
+        let saved;
+        for (const cut of [27, 37, 52, 56, 64, 86, 100, 52]) {
+          const z = section.update(cut, 0.3, null, false);
+          assert.equal(z, brainPlane(cut));
+          const g = section.mesh.geometry,
+            p = g.getAttribute("position");
+          assert.ok(p.count > 0 && p.array.every(Number.isFinite));
+          assert.ok(g.index!.array.every((id) => id < p.count));
+          for (let i = 0; i < p.count; i++) assert.ok(Math.abs(p.getZ(i) - z) < 0.17);
+          if (cut === 52) {
+            inspect();
+            if (saved) assert.deepEqual(p.array, saved);
+            saved = p.array.slice();
+            section.update(cut, 0.7, sites[1], false);
+            assert.equal(section.mesh.geometry, g);
+            inspect();
+          }
+        }
+        section.update(52, 0.4, sites[2], true);
+        assert.equal(section.mesh.visible, false);
+        assert.equal(section.hit(rayAt(7, 1634)), undefined);
+      } finally {
+        section.dispose();
+      }
+    },
+  );
+  await t.test(
     "Both ureter rides carry the final wave to the moving inlet and stop when production falls to zero",
     async () => {
       const { inletPosition, urinaryArrival } = await import("../../app/body/urinaryArrival");

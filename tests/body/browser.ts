@@ -19,6 +19,9 @@ try {
   const heading = async (text: string) => p.locator("h1").filter({ hasText: text }).waitFor();
   await p.goto(new URL("/", url).href);
   await p.waitForFunction(() => Number(document.querySelector(".bodyScene")?.getAttribute("data-flow")) > 0);
+  await click("All controls");
+  await p.locator(".bodyScene:not(.maximized) canvas").waitFor();
+  await p.waitForTimeout(600);
   const mainPose = await p.locator(".bodyScene canvas").getAttribute("data-camera");
   await click("Less hemoglobin");
   await ready();
@@ -11662,6 +11665,76 @@ try {
     await p.waitForTimeout(360);
     assert.equal(await cooling(), before);
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=brain&still=1&angle=surface&pose=0,0,1,0,0,0");
+    await ready();
+    const cv = p.locator(".bodyScene canvas"),
+      menu = p.getByLabel("Brain regions"),
+      bar = p.getByLabel("Slice through the brain"),
+      pulse = p.getByLabel("Scrub the fluid pulse");
+    await menu.waitFor();
+    await p.waitForTimeout(480);
+    assert.equal(await menu.locator("option").count(), 61);
+    const box = (await cv.boundingBox())!,
+      origin = await cv.getAttribute("data-camera");
+    await click("Cut through fluid spaces");
+    await p.waitForTimeout(405);
+    assert.equal(await menu.locator("option").count(), 85);
+    assert.equal(await bar.inputValue(), "52");
+    await pulse.fill("26");
+    await p.locator('canvas[data-csf="0.26"]').waitFor();
+    await p.waitForTimeout(740);
+    const fluid = () =>
+      p.screenshot({
+        clip: {
+          x: Math.round(box.x + box.width / 2 - 0.17 * box.height),
+          y: Math.round(box.y + 0.31 * box.height),
+          width: Math.round(0.34 * box.height),
+          height: Math.round(0.3 * box.height),
+        },
+      });
+    const first = await fluid();
+    await pulse.fill("72");
+    await p.locator('canvas[data-csf="0.72"]').waitFor();
+    await p.waitForTimeout(280);
+    assert.ok(!first.equals(await fluid()));
+    await pulse.fill("26");
+    await p.locator('canvas[data-csf="0.26"]').waitFor();
+    await p.waitForTimeout(280);
+    assert.ok(first.equals(await fluid()));
+    for (const [x, y, id] of [
+      [8, 1647, 1767],
+      [7, 1634, 1782],
+      [25, 1615, 1759],
+      [34, 1663, 1758],
+      [-8, 1647, 1814],
+    ]) {
+      const sx = box.x + 0.5 * box.width + ((x + 0.72) * box.height) / 238.6,
+        sy = box.y + 0.5 * box.height - ((y - 1625.56) * box.height) / 238.6;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(sx, sy);
+      else await p.mouse.click(sx, sy);
+      await p.waitForTimeout(420);
+      assert.equal(await menu.inputValue(), "surface~FJ" + id);
+      assert.equal(await cv.getAttribute("data-camera"), origin);
+      assert.deepEqual(await cv.boundingBox(), box);
+    }
+    await heading("Right lateral ventricle");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await menu.waitFor();
+    await p.waitForTimeout(450);
+    assert.equal(await menu.inputValue(), "surface~FJ1814");
+    assert.equal(await bar.inputValue(), "52");
+    assert.equal(await pulse.inputValue(), "26");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await click("Close the brain");
+    await p.waitForTimeout(440);
+    assert.equal(await menu.locator("option").count(), 61);
+    assert.equal(await bar.inputValue(), "0");
+    await heading("Brain");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
@@ -19262,6 +19335,7 @@ async function inspectWorkingStructures(
     const box = (await cv.boundingBox())!,
       before = await cv.getAttribute("data-camera");
     assert.ok(box.height > 525 && box.y + box.height < 700);
+    await click("Hide close-ups");
     await p.locator('button.tag[aria-label="Heart"]').click({ timeout: 5000 });
     await p.locator('canvas[data-preview="heart"]').waitFor();
     await p.getByLabel("About Heart", { exact: true }).click({ timeout: 4000 });
