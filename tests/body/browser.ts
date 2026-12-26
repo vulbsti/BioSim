@@ -22914,4 +22914,46 @@ async function inspectTransfersAndMovement(
     assert.equal(await path.inputValue(), "580");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(url + "?case=run&live=1&t=48");
+    await ready();
+    await p.locator('.whole .bodyScene[data-state="ready"]').waitFor();
+    await click("Meal");
+    await ready();
+    await click("Enter · Stomach");
+    await p.locator(".maximized canvas[data-tissue=cutaway]").waitFor();
+    const minute = await p.getByLabel("Experiment time").inputValue();
+    await click("Watch food split");
+    const wave = p.getByLabel("Scrub stomach contraction");
+    const cv = p.locator('canvas[data-extent="meal-current"]');
+    await cv.waitFor();
+    await p.waitForFunction(
+      () =>
+        document.querySelector<HTMLInputElement>('[aria-label="Scrub stomach contraction"]')?.value === "29",
+    );
+    await p.getByRole("button", { name: "Play contraction" }).waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), minute);
+    assert.equal(await p.getByLabel("Move below the meal surface").inputValue(), "72");
+    await click("Ride flake");
+    const flow = p.getByLabel("Follow one portion");
+    await flow.waitFor();
+    await p.waitForFunction(
+      () =>
+        Number(document.querySelector<HTMLInputElement>('[aria-label="Follow one portion"]')?.value) > 130,
+    );
+    await click("Cross the pylorus");
+    await click("Back inside stomach");
+    await cv.waitFor();
+    assert.equal(await wave.inputValue(), "68");
+    await click("Replay split");
+    await p.getByRole("button", { name: "Pause contraction" }).waitFor();
+    await wave.fill("48");
+    await p.waitForTimeout(380);
+    assert.equal(await wave.inputValue(), "48");
+    await click("Back to cutaway");
+    await p.getByLabel("Open stomach wall").waitFor();
+    await p.getByLabel("Experiment time").fill("0");
+    await ready();
+    assert.equal(await p.getByRole("button", { name: "Watch food split" }).count(), 0);
+  }
 }

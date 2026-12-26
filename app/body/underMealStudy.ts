@@ -46,18 +46,16 @@ export function underMealStudy(cut: Study, parent: string, target: string, follo
     submerged: true,
     followCrust,
     sites,
-    parent:
-      parent.split("~")[0] === "antrum" || (parent.startsWith("cutaway~") && parent.endsWith("~inside"))
-        ? parent
-        : "antrum~cutaway",
+    parent: ["cutaway", "antrum"].includes(parent.split("~")[0]) ? parent : "antrum~cutaway",
     target: site?.id ?? "",
     targetGroup: undefined,
     title: site?.name ?? (followCrust ? "With the crust" : "Below the meal"),
-    back: "Back above",
+    back:
+      parent.split("~")[0] === "cutaway" && !parent.endsWith("~inside") ? "Back to cutaway" : "Back above",
     opening: "Move below the meal surface",
     note:
       followCrust && (!site || site.id === "returning")
-        ? "Travel with the large piece as it rolls back. Move above or below its edge, or pick the pale flake to ride out through the ring."
+        ? "The brown piece will roll back. Choose Ride flake to follow the torn edge through the outlet, or resume the wave to stay with the crust."
         : (site?.note ??
           "Play one wave and watch the brown piece roll back. Move towards Above to see the same folds from the surface."),
     scope:

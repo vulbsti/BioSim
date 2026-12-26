@@ -92,6 +92,9 @@ import {
   PortionCycle,
   locatePortion,
   GastricCycle,
+  startSplit,
+  endSplit,
+  advanceSplit,
   locateSqueeze,
   emptyingTarget,
   OutletWindows,
@@ -471,7 +474,7 @@ type Props = {
     change: (higher: boolean) => void;
     pending: boolean;
   };
-  strideReplay: { enabled: boolean; start: () => void };
+  localMotion: { enabled: boolean; start: () => void };
   freeze: () => void;
   toggleMotion: () => void;
   clip?: SceneClock;
@@ -601,6 +604,7 @@ export function BodyView(props: Props) {
           | "air-travel"
           | "branch-travel"
           | "gastric-travel"
+          | "under-meal"
           | "arrival-view"
           | "colon-travel"
           | "one-crossing"
@@ -628,17 +632,19 @@ export function BodyView(props: Props) {
                     ? "coronary-travel"
                     : props.depth.waterStep
                       ? "one-crossing"
-                      : props.depth.kind === "colon-path" && props.depth.lumen
-                        ? "colon-travel"
-                        : props.depth.kind === "cutaway" && props.depth.lumen
-                          ? "gastric-travel"
-                          : props.depth.bronchus
-                            ? "branch-travel"
-                            : props.depth.airwayView === "inside"
-                              ? "air-travel"
-                              : props.swallow?.filling
-                                ? "cutaway"
-                                : props.depth.kind]: mark.cut,
+                      : props.depth.submerged
+                        ? "under-meal"
+                        : props.depth.kind === "colon-path" && props.depth.lumen
+                          ? "colon-travel"
+                          : props.depth.kind === "cutaway" && props.depth.lumen
+                            ? "gastric-travel"
+                            : props.depth.bronchus
+                              ? "branch-travel"
+                              : props.depth.airwayView === "inside"
+                                ? "air-travel"
+                                : props.swallow?.filling
+                                  ? "cutaway"
+                                  : props.depth.kind]: mark.cut,
           }
         : {},
     ),
@@ -1039,19 +1045,21 @@ export function BodyView(props: Props) {
         ? "esophageal-film"
         : throughCoronary
           ? "coronary-travel"
-          : inColon
-            ? "colon-travel"
-            : receivingView
-              ? "arrival-view"
-              : inStomach
-                ? "gastric-travel"
-                : alongBranch
-                  ? "branch-travel"
-                  : inAirway
-                    ? "air-travel"
-                    : props.swallow?.filling
-                      ? "cutaway"
-                      : depth?.kind;
+          : submerged
+            ? "under-meal"
+            : inColon
+              ? "colon-travel"
+              : receivingView
+                ? "arrival-view"
+                : inStomach
+                  ? "gastric-travel"
+                  : alongBranch
+                    ? "branch-travel"
+                    : inAirway
+                      ? "air-travel"
+                      : props.swallow?.filling
+                        ? "cutaway"
+                        : depth?.kind;
   const opening = depth?.transfer
     ? 100
     : depth?.bladderView
@@ -1406,6 +1414,24 @@ export function BodyView(props: Props) {
         ? mark.moment * (onPortion(mark.zone) && canFollowPortion ? portionSeconds : squeezeSeconds)
         : (mark?.waveAt ?? 0) * squeezeSeconds,
   );
+  const slowSplit = useRef(false);
+  const canSplit =
+    (submerged || (depth?.kind === "cutaway" && !depth.target && depth.arrival === undefined)) &&
+    props.id === "meal" &&
+    followingAllowed(entryAt(props.frame, 0)) &&
+    gastricState(props.frame).fill >= 0.52;
+  useEffect(() => {
+    if (!depth?.followCrust || !canSplit) slowSplit.current = false;
+  }, [depth?.followCrust, canSplit]);
+  function watchSplit() {
+    if (!depth || !canSplit) return;
+    const base = depth.submerged ? depth : { ...depth, kind: "antrum" as const, parent: props.view };
+    slowSplit.current = true;
+    gastricTime.current = startSplit;
+    setOpenings((o) => ({ ...o, "under-meal": 72 }));
+    study(variant(base, "crust", ""));
+    props.localMotion.start();
+  }
   const pairWave = useRef<HTMLInputElement>(null),
     pairAcross = useRef<HTMLInputElement>(null);
   const across = useRef(mark?.across ?? 0.34);
@@ -6727,6 +6753,13 @@ export function BodyView(props: Props) {
           if (gastricTime.current >= portionSeconds) gastricTime.current = 0;
           gastricTime.current = Math.min(portionSeconds, gastricTime.current + dt);
           if (gastricTime.current >= portionSeconds) {
+            live.current.moving = false;
+            live.current.freeze();
+          }
+        } else if (slowSplit.current && depth?.followCrust) {
+          gastricTime.current = advanceSplit(gastricTime.current, dt);
+          if (gastricTime.current >= endSplit) {
+            slowSplit.current = false;
             live.current.moving = false;
             live.current.freeze();
           }
@@ -12270,20 +12303,31 @@ export function BodyView(props: Props) {
                   (depth.target === "returning" && gastricState(props.frame).amountVisible)) && (
                   <button
                     className={depth.followCrust ? "depthBack" : "depthBack primaryVisit"}
-                    aria-pressed={!!depth.followCrust}
                     onClick={() => study(variant(depth, depth.followCrust ? "below" : "crust", depth.target))}
                   >
                     {depth.followCrust ? "Wider view" : "Follow crust"}
                   </button>
                 )}
-                {underFlake && depth.target === "flake" ? (
+                {canSplit && (!depth.target || depth.target === "returning" || depth.target === "flake") && (
                   <button
-                    className="depthBack"
+                    className={depth.followCrust ? "depthBack" : "depthBack primaryVisit"}
+                    onClick={watchSplit}
+                  >
+                    {depth.followCrust ? "Replay split" : "Watch food split"}
+                  </button>
+                )}
+                {underFlake && (!depth.target || depth.target === "flake") ? (
+                  <button
+                    className={
+                      depth.followCrust || depth.target === "flake" ? "depthBack primaryVisit" : "depthBack"
+                    }
                     onClick={() => {
                       moveInBend("in-bend");
                       study(address("bend", props.view, "flake"));
+                      if (depth.followCrust && !depth.target) props.localMotion.start();
                     }}
                   >
+                    {depth.followCrust && !depth.target && <Play size={12} fill="currentColor" aria-hidden />}
                     Ride flake
                   </button>
                 ) : (
@@ -12310,6 +12354,11 @@ export function BodyView(props: Props) {
                       Reflux
                     </button>
                   )}
+                {canSplit && (
+                  <button className="depthBack primaryVisit" onClick={watchSplit}>
+                    Watch food split
+                  </button>
+                )}
                 {canSeeSorting && (
                   <button
                     className={cutPiece ? "depthBack primaryVisit" : "depthBack"}
@@ -12387,7 +12436,7 @@ export function BodyView(props: Props) {
                 {depth.kind === "cutaway" && (inStomach || depth.target !== "entry") && (
                   <button
                     className={
-                      !inStomach && !liquidSample && !towardIntestine && !cutPiece
+                      !canSplit && !inStomach && !liquidSample && !towardIntestine && !cutPiece
                         ? "depthBack primaryVisit"
                         : "depthBack"
                     }
@@ -14625,6 +14674,7 @@ export function BodyView(props: Props) {
           seek={(percent) => {
             live.current.moving = false;
             props.freeze();
+            slowSplit.current = false;
             gastricTime.current = (percent / 100) * squeezeSeconds;
           }}
         />
@@ -15575,8 +15625,8 @@ export function BodyView(props: Props) {
       {stepping && (inStep || props.preview === "muscle") && selection?.key === "muscle" && (
         <HeldStride
           key={selection.id + ":" + props.pullSite}
-          enabled={props.strideReplay.enabled}
-          holdTime={props.strideReplay.start}
+          enabled={props.localMotion.enabled}
+          holdTime={props.localMotion.start}
           at={strideAt.current}
           id={selection.id}
           left={/left/i.test(selection.name)}

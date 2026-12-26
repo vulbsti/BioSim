@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [Stay at one villus](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~leaf-27321&angle=beside-leaf-27321&phase=1&still=1&pose=0,0,1,0,0,0&cut=100&full=1) · [PR 541](https://github.com/vulbsti/BioSim/pull/541). Choose Villi then Stay at wall in the moving portion. Scrub from Folds to 58% to see the surface recede and the contact line go away. Try a neighboring projection, open it, return and rejoin the flow.
+**Current work.** [Open the stomach](http://localhost:3016/body/?case=meal&dose=75&t=48&food=mixed&organ=stomach&view=cutaway&angle=surface&pose=0,0,1,0,0,0&full=1&still=1&cut=100) · [PR 542](https://github.com/vulbsti/BioSim/pull/542). From launch, choose Meal → Stomach Open → Watch food split → Ride flake. A short slow replay stops after the tear. Choosing the ride continues the same local wave. Close-ups, body time and selected meal are retained.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Check the whole journey as a first-time visitor. The new details still depend on finding particular controls and knowing when to use them. Test the path from an experiment to a living interior on desktop and phone. Improve the weakest handoff.
+**Next visible work.** Make finding a contact between the moving contents and the lining a clear next action even without knowing the term villus. Then review first-use delays and the visible routes out from the heart and lungs.
 
-**Verification so far.** Body, Pulse and the oxygen journey passed the complete browser run pinned to PR 529 with the updated menu checks in PR 530, including the fallback without WebGL and oxygen at 1366 and 390 pixels. Body passed 439 checks at PR 534. Pulse passed 15 checks at PR 488. At PR 462, anatomy passed 40 and physiology 18. At PR 537 the preview generator produced 210 images, including 163 Explore examples. See the implementation history for later targeted tests. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Body, Pulse and the oxygen journey passed the complete browser run pinned to PR 529 with the updated menu checks in PR 530, including the fallback without WebGL and oxygen at 1366 and 390 pixels. Body passed 442 checks at PR 537. Pulse passed 15 checks at PR 488. At PR 462, anatomy passed 40 and physiology 18. At PR 537 the preview generator produced 210 images, including 163 Explore examples. See the implementation history for later targeted tests. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · A short route from launch to the split · [PR 542](https://github.com/vulbsti/BioSim/pull/542)
+
+Watching the opening sequence on a narrow screen exposed a six-action route with an easily missed split. The new action opens at the joined edge, uses the local wave at one third speed and pauses with the two parts in view. Ride flake starts the trip from this hold. Selecting a piece manually still leaves its own phase and camera alone. The angle above and below the meal has its own slider position. Thirteen focused tests passed. Both browser sizes used the launch controls, replayed, rode, scrubbed, returned and verified the early meal without outflow.
 
 ### 26 December · Stay with the villus as a wave passes · [PR 541](https://github.com/vulbsti/BioSim/pull/541)
 

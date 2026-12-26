@@ -1106,7 +1106,7 @@ export default function Body() {
         "Choose Follow crust to travel with the larger piece. Watch its soft centre turn towards you as the squeeze sends it back for another pass.";
     } else if (!depth.target && !depth.followCrust && followingAllowed(a) && a.load.fill >= 0.52) {
       depth.note =
-        "Move from Joined to Tear. Tap the brown crust to follow it back, or the pale flake to pass through the ring.";
+        "Choose Watch food split to slow down one squeeze. Tap the brown crust to follow it back, or the pale flake to pass through the ring.";
     }
   }
   if (
@@ -4519,7 +4519,7 @@ export default function Body() {
               : undefined
           }
           clip={clip}
-          strideReplay={{
+          localMotion={{
             enabled: moving && !play,
             start: () => {
               run(false);

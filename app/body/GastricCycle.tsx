@@ -12,6 +12,11 @@ const sortingSteps = [
   ["Through", 68, "The small flake crosses the outlet"],
   ["Return", 92, "The coarse piece rolls back"],
 ] as const;
+// This short replay uses the existing wave clock. Hold while both
+// pieces are still visible and the visitor can choose either path.
+export const startSplit = 0.05 * squeezeSeconds;
+export const endSplit = 0.29 * squeezeSeconds;
+export const advanceSplit = (time: number, dt: number) => Math.min(endSplit, time + dt * 0.33);
 const tearingSteps = [
   ["Joined", 7, "The pale flake sits on the soft edge"],
   ["Tear", 22, "The flake tears away from the coarse piece"],

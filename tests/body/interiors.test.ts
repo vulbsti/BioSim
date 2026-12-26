@@ -3187,7 +3187,13 @@ test("Chewed mouthfuls split over the meal and turn back at the outlet. Water ca
     v.dispose();
   }
 });
-import { transferReading, emptyingTarget } from "../../app/body/GastricCycle";
+import {
+  transferReading,
+  emptyingTarget,
+  startSplit,
+  advanceSplit,
+  endSplit,
+} from "../../app/body/GastricCycle";
 test("A gastric window carries the selected nutrient, water and return address across the opening", () => {
   const f = timeline("meal", 75, false, null, "mixed")[90];
   for (const portion of ["Carbs", "Protein", "Fat"] as const) {
@@ -13450,5 +13456,20 @@ test("Staying at the wall keeps a moving villus in place while the wash advances
     assert.equal(Math.min(...marks()), 1);
   } finally {
     s.dispose();
+  }
+});
+
+test("The split replay holds both pieces at the same phase across frame rates and preserves the stomach parent", () => {
+  for (const dt of [1 / 120, 1 / 24, 0.17]) {
+    let t = startSplit;
+    for (let i = 0; i < Math.ceil(4 / dt); i++) t = advanceSplit(t, dt);
+    assert.equal(t, endSplit);
+    assert.equal(Math.round((100 * t) / squeezeSeconds), 29);
+  }
+  for (const parent of ["cutaway", "cutaway~body", "cutaway~cutaway~~inside", "antrum~cutaway"]) {
+    const d = studyFor("stomach", "cutaway", "meal", true)!;
+    const near = studyFor("stomach", variant({ ...d, kind: "antrum", parent }, "crust", ""), "meal", true)!;
+    assert.ok(near.submerged && near.followCrust);
+    assert.equal(near.parent, parent);
   }
 });
