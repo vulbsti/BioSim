@@ -8380,7 +8380,15 @@ export function BodyView(props: Props) {
             if (wetSite) sample.update(f, 0, 0, "", wetSite === "lining" ? 1 : 0, t);
             else sample.update(f, 0, 0, "", 1, lastWave, false, { ...depth, gastricPit: openingAt });
             loupes ??= mealWindows(renderer, canvas);
-            loupes.draw(camera, board, f, 0, null, [lens], () => sample!);
+            loupes.draw(
+              camera,
+              board,
+              f,
+              0,
+              null,
+              [{ ...lens, atPits: zone === "gastric-pits" }],
+              () => sample!,
+            );
           }
         }
       }
