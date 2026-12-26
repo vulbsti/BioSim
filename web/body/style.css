@@ -14531,3 +14531,57 @@ body:has(.whereAtlas[open]) {
     gap: 3px;
   }
 }
+
+.whole select.microscope.parotidChoice {
+  font-variant-numeric: tabular-nums;
+  min-width: 99px;
+  max-width: 157px;
+  color: #adeaff;
+  background: #142735;
+  border-color: #43657a;
+}
+.parotidRecord {
+  border-radius: 14px;
+  border: 1px solid #3a5e6b;
+  background: #142630;
+  padding: 12px 14px;
+  margin: 12px 0 14px;
+}
+.parotidRecord > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  color: #adeaff;
+  font-size: 14px;
+}
+.parotidRecord p {
+  font-size: 13px;
+  line-height: 1.45;
+  margin: 6px 0 0;
+  color: #d5e0e3;
+}
+@media (max-width: 710px) {
+  .whole select.microscope.parotidChoice {
+    height: 29px;
+    font-size: 11px;
+    padding: 4px 5px;
+    max-width: 128px;
+  }
+  .whole .depthTop:has(.parotidChoice) {
+    gap: 3px;
+    flex-wrap: wrap;
+  }
+  .whole .depthTop:has(.parotidChoice) button {
+    padding-inline: 6px;
+  }
+}
+@media (min-width: 711px) {
+  .whole .depthTop:has(.parotidChoice) {
+    gap: 4px;
+  }
+  .whole .depthTop:has(.parotidChoice) button.depthBack {
+    padding-inline: 9px;
+  }
+}

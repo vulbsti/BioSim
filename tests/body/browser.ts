@@ -24272,4 +24272,50 @@ async function inspectTransfersAndMovement(
     await p.locator("canvas[data-tissue=chew][data-target=saliva]:not([data-extent=at-papilla])").waitFor();
     assert.equal(await chew.inputValue(), "54");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=chew~body~~opening-a&phase=.52&angle=at-papilla&still=1",
+    );
+    await ready();
+    const select = p.getByLabel("Left parotid collection");
+    const mouth = p.locator("canvas[data-extent=at-papilla]");
+    const clip = p.getByLabel("Scrub chewing");
+    await mouth.waitFor();
+    await p.waitForTimeout(380);
+    const pose = await mouth.getAttribute("data-camera");
+    assert.equal(await select.inputValue(), "a");
+    const initial = await mouth.screenshot();
+    await select.selectOption("b");
+    await p.waitForTimeout(330);
+    assert.ok(!initial.equals(await mouth.screenshot()));
+    assert.equal(await clip.inputValue(), "52");
+    assert.equal(await mouth.getAttribute("data-camera"), pose);
+    await click("Food");
+    assert.equal(await select.inputValue(), "b");
+    await click("Body inputs");
+    const report = p.getByRole("region", { name: "Stimulated left parotid flow" });
+    assert.match(await report.innerText(), /0.09 mL\/min/);
+    assert.match(await report.innerText(), /0.18 mL over 2 minutes/);
+    await click("Close inputs");
+    await click("Inside gland");
+    await p.locator("canvas[data-extent=in-parotid]").waitFor();
+    await click("See the cheek duct");
+    await p.locator("canvas[data-extent=cheek][data-target=saliva]").waitFor();
+    await click("At opening");
+    await mouth.waitFor();
+    assert.equal(await select.inputValue(), "b");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await mouth.waitFor();
+    assert.equal(await select.inputValue(), "b");
+    assert.equal(await clip.inputValue(), "52");
+    await select.selectOption("example");
+    await click("Body inputs");
+    assert.match(await report.innerText(), /No collection is selected/);
+    await click("Close inputs");
+    await click("At teeth");
+  }
 }

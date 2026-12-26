@@ -207,6 +207,36 @@ test("the assembled body retains every selectable range, group and connection", 
     return new Response(new Uint8Array(readFileSync("public" + url)));
   });
   const body = await loadBody(new AbortController().signal);
+  await t.test("The left duct sample changes the strand and leaves the moving bite alone", () => {
+    const scene = chewingScene(body),
+      frame = snapshot(createBody());
+    const meshes: T.Mesh[] = [];
+    scene.group.traverse((o) => {
+      if (o instanceof T.Mesh) meshes.push(o);
+    });
+    const stream = meshes.find((m) => m.userData.reference === "saliva-film")!;
+    const compare = (mode: string) => {
+      const study = studyFor("stomach", "chew~body~~opening-" + mode, "meal")!;
+      scene.update(frame, 0, 0, "", 1, 0.52, false, study);
+      const a = stream.geometry.getAttribute("position");
+      const width = new T.Vector3()
+        .fromBufferAttribute(a, 31 * 25)
+        .distanceTo(new T.Vector3().fromBufferAttribute(a, 31 * 25 + 12));
+      const solid = meshes
+        .filter((m) => m.name === "bite")
+        .map((m) => m.geometry.getAttribute("position").array.slice());
+      return { width, solid };
+    };
+    try {
+      const a = compare("a"),
+        b = compare("b");
+      assert.ok(Math.abs(b.width / a.width - 0.5) < 0.002);
+      assert.deepEqual(a.solid, b.solid);
+      assert.equal(compare("example").width, a.width);
+    } finally {
+      scene.dispose();
+    }
+  });
   await t.test("The salivary film contacts the duct and the same vertex of a moving piece", () => {
     const study = studyFor("stomach", "chew~body~~opening", "meal")!;
     assert.ok(study.papilla);

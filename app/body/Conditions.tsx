@@ -6,6 +6,8 @@ import { describeInput, samples } from "../simulation/prepared";
 import { readings, display, timeLabel, experiments, type Series, type Trial } from "./model";
 import { usePreviews } from "./gallery";
 import { LocalRecord } from "./DuplexTrace";
+import type { SalivaSample } from "../simulation/parotid";
+import { ParotidRecord } from "./ParotidRecord";
 import type { ValveView } from "../simulation/duplex";
 import { questions, condition, suggested, investigation, sceneFor, type Condition } from "./inputScenes";
 
@@ -13,6 +15,7 @@ export type ConditionsProps = {
   record: RecordControl;
   probe: ProbeControl;
   duplex?: ValveView;
+  collection?: SalivaSample;
   series: Series;
   index: number;
   pending: boolean;
@@ -99,6 +102,7 @@ export function Conditions({
   record,
   probe,
   duplex,
+  collection,
   series,
   index,
   inspect,
@@ -134,6 +138,7 @@ export function Conditions({
         </button>
       </div>
       {duplex && <LocalRecord mode={duplex} />}
+      {collection && <ParotidRecord mode={collection} />}
       <div className="inputLayout">
         <div className="inputChoices" role="group" aria-label="Investigate an input">
           {questions.map((entry, i) => {

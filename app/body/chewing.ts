@@ -1,4 +1,5 @@
 import { chewHit, jawMuscles, salivaPath } from "./cheek";
+import { indicator } from "../simulation/parotid";
 import * as T from "three";
 import type { BodyMeshes } from "./anatomy";
 import { chewingAt, jaws, type Chewing } from "./jaw";
@@ -124,7 +125,7 @@ function fluid(s: Section, g: T.Group, wash: { value: T.Vector4 }, meshes?: Body
   const water = s.add("saliva", new T.Mesh(stream.g, paint), g);
   water.userData.reference = "saliva-film";
   let landing: ReturnType<typeof contactPiece> | undefined;
-  return (q: Chewing, solids: Food, inside: boolean, cheek: boolean) => {
+  return (q: Chewing, solids: Food, inside: boolean, cheek: boolean, width: number) => {
     port(inside, cheek);
     vessel.visible = cheek;
     if (!landing) {
@@ -134,7 +135,8 @@ function fluid(s: Section, g: T.Group, wash: { value: T.Vector4 }, meshes?: Body
     }
     for (let i = 0; i <= 84; i++) {
       const u = i / 84;
-      const flow = Math.pow(0.5 + 0.5 * cos((u - q.t * 5.4) * 2 * pi), 5) * (1 - smooth(0.71, 0.86, q.t));
+      const flow =
+        width * Math.pow(0.5 + 0.5 * cos((u - q.t * 5.4) * 2 * pi), 5) * (1 - smooth(0.71, 0.86, q.t));
       // The duct lies on the moving cheek. Both ends stay fixed at
       // their gland and outlet, with room for the contracting muscle.
       const arc = smooth(0, 0.27, u) * (1 - smooth(0.66, 0.97, u));
@@ -149,8 +151,8 @@ function fluid(s: Section, g: T.Group, wash: { value: T.Vector4 }, meshes?: Body
     pipe.computeVertexNormals();
 
     const end = v3().fromBufferAttribute(landing.piece.pos, landing.index);
-    const wet = 1 - smooth(0.676, 0.774, q.t);
-    wash.value.set(end.x, end.y, end.z, 0.43 + 3.8 * q.wet);
+    const wet = width * (1 - smooth(0.676, 0.774, q.t));
+    wash.value.set(end.x, end.y, end.z, width * (0.43 + 3.8 * q.wet));
     water.visible = wet > 0.01;
     if (!water.visible) return;
     const distance = end.distanceTo(start);
@@ -181,7 +183,7 @@ function fluid(s: Section, g: T.Group, wash: { value: T.Vector4 }, meshes?: Body
         const k = i * (stream.columns + 1) + j,
           a = (2 * pi * j) / stream.columns;
         const x = r * cos(a),
-          y = (r + 0.18 * drop) * sin(a);
+          y = (r + wet * 0.18 * drop) * sin(a);
         stream.points.setXYZ(
           k,
           axis.x + across.x * x + normal.x * y,
@@ -216,10 +218,11 @@ export function chewingScene(meshes?: BodyMeshes): InteriorScene {
     update(_f, _dt, _phase, target, _opening, at = 0.09, _beat, study) {
       const q = chewingAt(at);
       muscles(q, !!study?.cheek);
-      const mode = study?.papilla ? "mouth" : study?.cheek ? "cheek" : "teeth";
+      const sample = study?.collection ?? "example";
+      const mode = (study?.papilla ? "mouth" : study?.cheek ? "cheek" : "teeth") + sample;
       if (at !== old || mode !== oldMode) {
         mouth.update(q);
-        wet(q, fragments(q), !!study?.papilla, !!study?.cheek);
+        wet(q, fragments(q), !!study?.papilla, !!study?.cheek, indicator(sample).width);
         oldMode = mode;
         old = at;
       }
