@@ -3878,6 +3878,10 @@ import { findLocations } from "../../app/body/Locations";
 test("each newer viewpoint has one searchable sample without borrowing settings during a local visit", () => {
   for (const [query, key, extent] of [
     ["loop of Henle", "kidney-loop", "loop-ride"],
+    ["capillary", "muscle-passage", "behind-wall-1"],
+    ["airway fork", "airway-fork", "bore"],
+    ["air pockets", "air-duct", "down-duct"],
+    ["pocket rim", "pocket-rim", "at-rim-side-17"],
     ["trigone", "bladder-floor", "bladder-floor"],
     ["dust", "riding-dust", "dust-33"],
     ["Akt2", "cell-signal", "cell-signal"],

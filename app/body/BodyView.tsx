@@ -1673,6 +1673,10 @@ export function BodyView(props: Props) {
       return "cutaway";
     },
     viewpoint() {
+      if (ridingInside) return "muscle-passage";
+      if (downTube) return "airway-fork";
+      if (inDuct) return "air-duct";
+      if (inPocket) return "pocket-rim";
       if (ridingLoop) return "kidney-loop";
       if (inReservoir) return "bladder-floor";
       if (depth?.kind === "uptake" && sampleZoom === "cell-signal") return "cell-signal";
@@ -1704,6 +1708,26 @@ export function BodyView(props: Props) {
         }
         if (viewpoint === "uptake") setSampleZoom("cycle");
         if (viewpoint === "bronchiole") setTube("section");
+        if (viewpoint === "airway-fork") {
+          setTube("bore");
+          if (!downTube) setOpenings((prev) => ({ ...prev, bronchiole: 74 }));
+        }
+        if (viewpoint === "alveoli" || viewpoint === "air-duct" || viewpoint === "pocket-rim") {
+          seeMouth(viewpoint === "pocket-rim" ? pocketId(destination.split("~")[2] ?? "") : 0);
+          seeDuct(viewpoint === "air-duct");
+          if (viewpoint === "air-duct" && !lookDuct) moveDuct(28);
+        }
+        if (viewpoint === "muscle-passage") {
+          const seat = carrierId(destination.split("~")[2] ?? "") || 1;
+          if (depth?.kind !== "fibres") passage.current = phaseAtCell(seat, 0.39);
+          behindCell(seat);
+          setTravelCell(true);
+          seeFibre(true);
+        } else if (viewpoint === "fibres") {
+          behindCell(0);
+          setTravelCell(false);
+          seeFibre(false);
+        }
       }
       if (destination.startsWith("tunnel~") && destination.endsWith("~uptake~fat")) followContact(true);
       if (destination === "meal-route") {
