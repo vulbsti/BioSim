@@ -4117,17 +4117,25 @@ try {
       if (organ === "Stomach") {
         // These doors show different phases of the same meal, while
         // the outside cutaway still opens at the selected time.
-        for (const expected of [
+        assert.deepEqual([...scenes].sort(), [
+          "acid-release",
           "cutaway",
-          "stomach-filling",
-          "stomach-cavity",
-          "stomach-submerged",
+          "stomach-acid-gate",
           "stomach-antrum",
+          "stomach-barrier",
+          "stomach-cavity",
+          "stomach-chew",
+          "stomach-filling",
+          "stomach-flavor",
+          "stomach-gastric-fluid",
+          "stomach-gland",
+          "stomach-parietal",
+          "stomach-pepsin",
           "stomach-reflux",
           "stomach-reflux-wall",
-        ])
-          assert.ok(scenes.includes(expected), expected);
-        assert.equal(scenes.length, 16);
+          "stomach-submerged",
+          "stomach-swallow",
+        ]);
       } else {
         // The ordinary mixed meal includes lipase at the duct opening.
         // The two-drop comparison needs its own active experiment.

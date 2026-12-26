@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [Lipase at the oil surface](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&full=1&still=1&view=mixing~cutaway!cutaway!meal-oil!inside~~follow&angle=with-fat&pose=0,0,1,0,0,0&phase=.64) · [PR 529](https://github.com/vulbsti/BioSim/pull/529). Scrub from 51 to 83%, pick the teal enzyme or its products, then open the enzyme or follow the release to a cell.
+**Current work.** [Look into the first part of the intestine](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&full=1&still=1&view=mixing~cutaway!cutaway!meal-oil!inside~~follow&angle=with-fat&pose=0,0,1,0,0,0&phase=.64) or use Explore on a selected stomach. [PR 530](https://github.com/vulbsti/BioSim/pull/530) verifies the full set of entrances.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Repeat the full browser run with the new acid-release entrance included in the stomach menu. Review the four whole-body overviews. The bladder view is hard to interpret from the body and on smaller screens.
+**Next visible work.** Review the live insets in Water. Give the bladder close-up an identifiable landmark and visible inflow, especially at phone size. Keep the same inlet and stream when entering from the body.
 
 **Verification so far.** Body, Pulse and the oxygen journey passed the complete browser run pinned to PR 513, including the fallback without WebGL and oxygen at 1366 and 390 pixels. Body passed 436 checks at PR 527. Pulse passed 15 checks at PR 488. At PR 462, anatomy passed 40 and physiology 18. At PR 526 the preview generator produced 209 images, including 162 Explore examples. See the implementation history for later targeted tests. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · Verify named entrances in the stomach menu · [PR 530](https://github.com/vulbsti/BioSim/pull/530)
+
+The run pinned to PR 527 reached the stomach activity menu with 17 distinct views. The old assertion expected 16 and omitted the separate **acid release** entrance. Check all 17 named entries, including the acid pump, lining and pit. The menu test now passes at 1366 and 360 px for both the stomach and gallbladder, including returning to the selected organ at the same minute and camera. A fresh run uses the PR 529 application with this update to the browser test.
 
 ### 26 December · See where products leave an oil drop · [PR 529](https://github.com/vulbsti/BioSim/pull/529)
 
