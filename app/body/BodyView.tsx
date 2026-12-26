@@ -279,7 +279,7 @@ import {
   conditionFor,
 } from "./WatchTogether";
 import { mealLocation, type Portion, type Share } from "./balance";
-import { pocketId, pocketCell, wallSample } from "./airwayStudy";
+import { pocketId, pocketCell, wallSample, fleckId } from "./airwayStudy";
 import { advanceGas, crossingAt, gasProgress, gasMoment, type Gas } from "./gasPassage";
 import { span as capillarySpan, axis as capillaryHeight } from "./septum";
 import {
@@ -1645,7 +1645,7 @@ export function BodyView(props: Props) {
     mark?.zone === "maltase" || mark?.zone === "sglt" ? mark.zone : "lining-cell",
   );
   const [tubeView, setTube] = useState(
-    mark?.zone === "lining" || mark?.zone === "bore"
+    mark && (mark.zone === "lining" || mark.zone === "bore" || fleckId(mark.zone))
       ? mark.zone
       : mark?.airwayAt !== undefined
         ? "bore"
@@ -1655,6 +1655,7 @@ export function BodyView(props: Props) {
   const nasal = depth?.kind === "air-entry";
   const airway = depth?.kind === "bronchiole";
   const downTube = airway && tubeView === "bore";
+  const ridingDust = airway ? fleckId(tubeView) : 0;
   const atSac = depth?.kind === "air-sac";
   const [byFibre, seeFibre] = useState(mark?.zone === "fibre-wall" || mark?.zone === "along-wall");
   const [travelCell, setTravelCell] = useState(mark?.zone === "along-wall" || mark?.zone === "along-fibre");
@@ -3171,15 +3172,26 @@ export function BodyView(props: Props) {
         }
       } else if (mode === "bronchiole") {
         const lining = live.current.zone === "lining";
+        const riding = fleckId(live.current.zone);
         size = downAirway
           ? 2 * passageEye.radius * Math.tan((passageEye.fov * Math.PI) / 360)
-          : lining
-            ? Math.max(12.8, 20 / camera.aspect)
-            : Math.max(98, 202 / camera.aspect);
+          : riding
+            ? Math.max(7.2, 8.6 / camera.aspect)
+            : lining
+              ? Math.max(12.8, 20 / camera.aspect)
+              : Math.max(98, 202 / camera.aspect);
         if (lining) center.set(-30, -5, -12);
-        else center.set(downAirway ? 0 : 13, 0, 0);
+        else center.set(downAirway || riding ? 0 : 13, 0, 0);
         camera.near = 0.12;
-        if (downAirway) {
+        if (riding) {
+          orbit.enablePan = false;
+          orbit.zoomToCursor = false;
+          // Stay above the wet surface while following a small speck.
+          orbit.minAzimuthAngle = -1.06;
+          orbit.maxAzimuthAngle = 1.06;
+          orbit.minPolarAngle = 1.22;
+          orbit.maxPolarAngle = 1.93;
+        } else if (downAirway) {
           orbit.minAzimuthAngle = -1.29;
           orbit.maxAzimuthAngle = 1.29;
           orbit.minPolarAngle = 0.48;
@@ -4598,9 +4610,11 @@ export function BodyView(props: Props) {
             mode === "bronchiole"
               ? live.current.zone === "section"
                 ? -0.14
-                : live.current.zone === "lining"
-                  ? 0.28
-                  : 0
+                : fleckId(live.current.zone)
+                  ? 0.64
+                  : live.current.zone === "lining"
+                    ? 0.28
+                    : 0
               : mode === "swallow" && live.current.zone === "entrance"
                 ? -1.37
                 : mode === "ear"
@@ -4629,9 +4643,11 @@ export function BodyView(props: Props) {
             mode === "bronchiole"
               ? downAirway
                 ? 0
-                : live.current.zone === "lining"
-                  ? 0.095
-                  : 0.09
+                : fleckId(live.current.zone)
+                  ? 0.22
+                  : live.current.zone === "lining"
+                    ? 0.095
+                    : 0.09
               : mode === "uptake"
                 ? 0.125
                 : mode === "joint"
@@ -4947,6 +4963,7 @@ export function BodyView(props: Props) {
           if (d.kind === "swallow" && target && live.current.swallow?.playing)
             live.current.swallow.seek(live.current.swallow.frame);
           if (
+            (d.kind === "bronchiole" && fleckId(target ?? "")) ||
             (d.kind === "adipose" && target && lipaseTarget(target)) ||
             (d.kind === "bend" && target?.startsWith("leaf-")) ||
             (d.kind === "fibres" && carrierId(target ?? ""))
@@ -6701,7 +6718,12 @@ export function BodyView(props: Props) {
                                           pocket: pocketId(zone.replace(/^at-rim-(?:end|side)-/, "pocket-")),
                                         }
                                       : mode === "bronchiole" && depth
-                                        ? { ...depth, lumen: zone === "bore", atLining: zone === "lining" }
+                                        ? {
+                                            ...depth,
+                                            lumen: zone === "bore",
+                                            atLining: zone === "lining" || !!fleckId(zone),
+                                            ridingDust: fleckId(zone),
+                                          }
                                         : (depth ?? undefined),
           cycle,
         );
@@ -10520,11 +10542,19 @@ export function BodyView(props: Props) {
                   className="microscope"
                   aria-label="Airway viewpoint"
                   value={tubeView}
-                  onChange={(e) => setTube(e.target.value)}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setTube(next);
+                    if (fleckId(next) && next !== depth.target)
+                      study(variant(depth, depth.blocked ? "still" : "", next));
+                  }}
                 >
                   <option value="section">Section</option>
                   <option value="bore">Look down</option>
                   <option value="lining">Lining view</option>
+                  <option value={ridingDust ? tubeView : fleckId(depth.target) ? depth.target : "dust-30"}>
+                    Ride dust
+                  </option>
                 </select>
                 <button
                   className="depthBack"
@@ -12336,6 +12366,41 @@ export function BodyView(props: Props) {
             <>
               {inDuct && immersed && <BoreTravel duct at={ductTravel} move={moveDuct} />}
               {downTube && immersed && <BoreTravel at={opening} move={cut} />}
+              {airway &&
+                (ridingDust > 0 ||
+                  tubeView === "lining" ||
+                  depth.blocked ||
+                  depth.target === "mucus" ||
+                  depth.target === "cilia" ||
+                  !!fleckId(depth.target)) && (
+                  <div className="dustStudy">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (ridingDust && (!fleckId(depth.target) || fleckId(depth.target) === ridingDust)) {
+                          setTube("lining");
+                          return;
+                        }
+                        const next = fleckId(depth.target) ? depth.target : "dust-30";
+                        setTube(next);
+                        if (next !== depth.target) study(variant(depth, depth.blocked ? "still" : "", next));
+                      }}
+                    >
+                      {ridingDust && (!fleckId(depth.target) || fleckId(depth.target) === ridingDust)
+                        ? "Back to lining"
+                        : fleckId(depth.target)
+                          ? "Ride this fleck"
+                          : "Ride dust"}
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={!!depth.blocked}
+                      onClick={() => study(variant(depth, depth.blocked ? "" : "still", depth.target))}
+                    >
+                      {depth.blocked ? "Restart cilia" : "Stop cilia"}
+                    </button>
+                  </div>
+                )}
               {(airway || (airDuct && (lookDuct || mouth > 0))) && depth.branch && (
                 <Narrow unit={depth.branch} change={props.constrict} />
               )}
@@ -13315,7 +13380,7 @@ export function BodyView(props: Props) {
                       aria-label="Inspect airway branch"
                       className="airPocketPicker"
                       value={depth.target}
-                      onChange={(e) => study(address("bronchiole", depth.parent, e.target.value))}
+                      onChange={(e) => study(variant(depth, depth.blocked ? "still" : "", e.target.value))}
                     >
                       <option value="">Clear</option>
                       <option value="sacs">Air sacs</option>

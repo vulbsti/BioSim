@@ -13711,3 +13711,38 @@ body:has(.whereAtlas[open]) {
     }
   }
 }
+
+.whole .bodyScene > .dustStudy {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  position: absolute;
+  z-index: 5;
+  top: 62px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.whole .bodyScene .dustStudy button {
+  background: #14242ded;
+  color: #d6edef;
+  font: inherit;
+  font-size: 12px;
+  padding: 7px 12px;
+  border: 1px solid #578b8d;
+  border-radius: 18px;
+  cursor: pointer;
+}
+.whole .bodyScene .dustStudy button:is(:hover, [aria-pressed="true"]) {
+  color: #e7fffb;
+  background: #125354;
+}
+@media (max-width: 710px) {
+  .whole .bodyScene > .dustStudy {
+    top: 49px;
+  }
+  .whole .bodyScene .dustStudy button {
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+}

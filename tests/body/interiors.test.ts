@@ -1126,7 +1126,71 @@ test("Matrix, actin and stored meal glucose stay on their own side during a deli
 });
 import { chamber, diameterFraction, regionAt } from "../../app/simulation/smallAirway";
 import { bronchioleScene, lumen } from "../../app/body/bronchiole";
-import { sweep, upstream } from "../../app/body/clearance";
+import { sweep, upstream, fleck, filmTravel, filmHeight } from "../../app/body/clearance";
+test("One trapped fleck follows mucus toward the throat through both halves of a breath. Stopping cilia leaves the branch breathing", () => {
+  const f = timeline("run", 60)[48],
+    path = "bronchiole~activity!FJ2458~dust-33",
+    unit = chamber(f.breaths, 40);
+  const d = studyFor("lungs", path, "run")!;
+  assert.equal(d.title, "Dust fleck 33");
+  assert.equal(d.targetGroup, "mucus");
+  assert.equal(studyFor("lungs", "bronchiole~activity!FJ2458~dust-999", "run")!.target, "");
+  const still = studyFor("lungs", path + "~still", "run")!;
+  assert.equal(targetAddress(still, "cilia"), "bronchiole~activity!FJ2458~cilia~still");
+  assert.equal(targetAddress(still, "mucus"), "bronchiole~activity!FJ2458~~still");
+  const arc = Math.PI * 0.536;
+  for (let id = 1; id <= 84; id++) {
+    const at = fleck(id, 0, arc);
+    for (let i = 1; i <= 20; i++) {
+      const travel = filmTravel(i / 20),
+        next = fleck(id, travel, arc);
+      assert.ok(Math.abs(at.u - next.u - travel / 6) < 1e-7);
+      assert.equal(at.a, next.a);
+      assert.ok(Math.abs(filmHeight(at.u, at.a, 0) - filmHeight(next.u, next.a, travel)) < 1e-7);
+      assert.ok(travel > filmTravel((i - 1) / 20));
+    }
+  }
+  const scene = bronchioleScene(),
+    dust = scene.group.getObjectByName("mucus") as T.InstancedMesh;
+  const render = (phase: number, stopped = false, riding = false) => {
+    scene.update(
+      f,
+      0,
+      0,
+      d.target,
+      1,
+      0,
+      false,
+      { ...d, branch: unit, atLining: true, blocked: stopped, ridingDust: riding ? 33 : 0 },
+      breathAt(f, phase),
+    );
+    scene.group.updateMatrixWorld();
+    const matrix = new T.Matrix4();
+    dust.getMatrixAt(32, matrix);
+    const world = new T.Vector3().setFromMatrixPosition(matrix).applyMatrix4(dust.matrixWorld);
+    const cilia = scene.group.getObjectByName("cilia") as T.InstancedMesh;
+    cilia.getMatrixAt(7, matrix);
+    const volume = new T.Box3()
+      .setFromObject(scene.group.getObjectByName("sacs")!)
+      .getSize(new T.Vector3())
+      .length();
+    return { world, brush: matrix.elements, volume };
+  };
+  const start = render(0.04),
+    end = render(0.81),
+    a = render(0.04, true),
+    b = render(0.81, true);
+  assert.ok(start.world.x > end.world.x);
+  assert.notDeepEqual(start.brush, end.brush);
+  assert.deepEqual(a.world, b.world);
+  assert.deepEqual(a.brush, b.brush);
+  assert.notEqual(a.volume, b.volume);
+  assert.equal(a.volume, start.volume);
+  assert.equal(b.volume, end.volume);
+  for (const phase of [0.12, 0.54, 0.83]) assert.ok(render(phase, false, true).world.length() < 1e-5);
+  assert.deepEqual(start, render(0.04));
+  scene.dispose();
+});
 import { breathAt } from "../../app/body/breathing";
 test("A local restriction delays filling while the open example follows the same breath", () => {
   const f = timeline("run", 60)[48];
@@ -10853,9 +10917,10 @@ test("In the same patch of bronchiole, dust travels upstream on both halves of a
     const puffs = Array.from({ length: dust.count }, (_, i) => {
       const a = new T.Matrix4();
       dust.getMatrixAt(i, a);
-      return a.elements[12];
+      // The incoming slot has zero scale before it enters the cut.
+      return a.elements[10] === 0 ? -72 : a.elements[12];
     });
-    return { puffs, stroke: tips.instanceMatrix.array.slice(0, 16 * 32) };
+    return { phase: p, puffs, stroke: tips.instanceMatrix.array.slice(0, 16 * 32) };
   };
   try {
     const a = samples(0.28),
@@ -10874,7 +10939,9 @@ test("In the same patch of bronchiole, dust travels upstream on both halves of a
     ]) {
       assert.notDeepEqual(from.stroke, to.stroke);
       const inside = from.puffs.flatMap((x, i) => (x > -54 && x < 12 ? [to.puffs[i] - x] : []));
-      assert.ok(inside.length > 20 && inside.every((dx) => dx < -0.8 && dx > -1.05));
+      const expected = -18.5 * (filmTravel(to.phase) - filmTravel(from.phase));
+      assert.ok(expected < -0.5 && expected > -2.2);
+      assert.ok(inside.length > 20 && inside.every((dx) => dx < 0 && Math.abs(dx - expected) < 0.0001));
     }
     assert.deepEqual(samples(0.28), a);
     const positions = (p: number) => samples(p).puffs.sort((x, y) => x - y);

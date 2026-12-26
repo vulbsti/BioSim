@@ -13608,8 +13608,34 @@ async function inspectSharedControls(
       y = b.y + b.height * 0.667;
     if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
     else await p.mouse.click(x, y);
-    await cv.and(p.locator("[data-target=mucus]")).waitFor();
+    await cv.and(p.locator("[data-target=dust-33]")).waitFor();
     const phase = p.getByLabel("Airway breath phase");
+    assert.equal(await cv.getAttribute("data-camera"), before);
+    await click("Ride this fleck");
+    const riding = p.locator("canvas[data-extent=dust-33][data-camera]");
+    await riding.waitFor();
+    await p.waitForTimeout(420);
+    const eye = await riding.getAttribute("data-camera");
+    assert.notEqual(eye, before);
+    await click("Stop cilia");
+    await p.getByRole("button", { name: "Restart cilia" }).waitFor();
+    await p.waitForTimeout(370);
+    const frozen = await riding.screenshot();
+    await phase.fill("72");
+    await p.locator(".airwayFlow[data-flow=out]").waitFor();
+    await p.waitForTimeout(290);
+    assert.equal(await riding.getAttribute("data-camera"), eye);
+    assert.ok(
+      frozen.equals(await riding.screenshot()),
+      "air can reverse while the cilia and mucus stay still",
+    );
+    await click("Restart cilia");
+    await p.waitForTimeout(330);
+    assert.equal(await phase.inputValue(), "72");
+    assert.ok(!frozen.equals(await riding.screenshot()), "the lining moves past the trapped grain again");
+    await click("Back to lining");
+    await cv.waitFor();
+    await phase.fill("34");
     await click("Cilia");
     await cv.and(p.locator("[data-target=cilia]")).waitFor();
     await p.waitForTimeout(300);

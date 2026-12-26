@@ -51,10 +51,10 @@ export function airwayLining() {
        vec3 cell=airwayPlate(surfaceUV);
        float scale = max(fwidth(surfaceUV.x)*67.,fwidth(surfaceUV.y)*76.);
        float resolve=(1.-smoothstep(.17,.54,scale))*(1.-smoothstep(.84,.985,surfaceUV.x));
-       float seam=1.-smoothstep(.0,.105,cell.x);
+       float seam=1.-smoothstep(.0,.078,cell.x+.03*(speck-.5));
        float relief=exp(-3.6*cell.y);
-       bumpHeight+=resolve*(.60*relief-.20*seam);
-       diffuseColor.rgb*=1.+resolve*(.22*(cell.z-.5)-.225*seam+.08*relief);
+       bumpHeight+=resolve*(.94*relief-.12*seam+.13*speck);
+       diffuseColor.rgb*=1.+resolve*(.34*(cell.z-.5)-.168*seam+.106*relief);
        diffuseColor.rgb*=.62+.38*smoothstep(.0,.76,1.-surfaceUV.x);
        // Keep the color on the moving wall. The sign reverses with
        // local flow and the phase follows the local chamber filling.
@@ -76,6 +76,51 @@ export function airwayLining() {
     cue: (fill: number, rate: number) => {
       amount.value = fill;
       flow.value = rate;
+    },
+  };
+}
+
+// Render the moving layer itself. Ring coordinates allow the fine
+// streaks to share a material speed with particles, even across replay.
+export function airwayFilm() {
+  const mat = tissue(0x88ccc6, "fluid", 0.31, 0.82, 0.044);
+  const start = mat.onBeforeCompile,
+    advance = { value: 0 };
+  mat.customProgramCacheKey = () => "bronchiole-transport";
+  mat.onBeforeCompile = function (shader, renderer) {
+    start.call(this, shader, renderer);
+    shader.uniforms.advance = advance;
+    shader.fragmentShader =
+      "uniform float advance;\n" +
+      shader.fragmentShader
+        .replace(
+          "#include <roughnessmap_fragment>",
+          `
+      float a=6.2831853*(6.*surfaceUV.x+advance);
+      vec3 stream=vec3(sin(a),cos(a),surfaceUV.y*48.);
+      float ripple=tissueField(stream*1.48+.24*medium);
+      float thread=tissueField(vec3(stream.xy*5.2,stream.z*4.1)+.92*ripple+.24*medium);
+      float gloss=smoothstep(.57,.84,thread);
+      float highlight=smoothstep(.60,.82,ripple);
+      float weight=clamp(1.-fwidth(surfaceUV.x)*95.,0.,1.);
+      bumpHeight+=weight*(1.35*ripple+thread);
+      diffuseColor.rgb+=vec3(.19,.29,.27)*gloss*weight;
+      diffuseColor.a*=.4+weight*(.19+.44*gloss+.33*highlight);
+      #include <roughnessmap_fragment>
+    `,
+        )
+        .replace(
+          "#include <opaque_fragment>",
+          `
+      outgoingLight-=.87*reflectedLight.directSpecular;
+      #include <opaque_fragment>
+    `,
+        );
+  };
+  return {
+    film: mat,
+    slide: (progress: number) => {
+      advance.value = progress;
     },
   };
 }
