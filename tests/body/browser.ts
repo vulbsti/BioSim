@@ -22377,4 +22377,26 @@ async function inspectTransfersAndMovement(
     await home.waitFor();
     assert.equal(await home.getAttribute("data-camera"), camera);
   }
+  {
+    await p.goto(
+      url + "?case=meal&dose=75&food=mixed&t=48&organ=pancreas&view=mixing~biliary&still=1&phase=.73&full=1",
+    );
+    await ready();
+    await click("Products");
+    const bar = p.getByLabel("Scrub fat digestion");
+    assert.equal(await bar.inputValue(), "73");
+    await click("At lining");
+    await ready();
+    await p.locator('canvas[data-extent="with-nutrient"]').waitFor();
+    assert.equal(await p.getByLabel("Material to follow").inputValue(), "fat");
+    await click("Back to drop");
+    await ready();
+    assert.equal(await bar.inputValue(), "73");
+    await p.locator('canvas[data-target="products"]').waitFor();
+    await click("Link to this view");
+    const q = new URL(await p.getByLabel("View link", { exact: true }).inputValue()).searchParams;
+    assert.equal(q.get("organ"), "pancreas");
+    assert.equal(q.get("view"), "mixing~biliary~products");
+    assert.equal(q.get("t"), "48");
+  }
 }

@@ -10128,12 +10128,14 @@ export function BodyView(props: Props) {
                 <button className="depthBack" onClick={() => study(address("lipase-cut", props.view))}>
                   Open lipase
                 </button>
-                {depth.followFat && props.frame.fatUptake > 0 && (
+                {(depth.followFat || depth.target === "products") && props.frame.fatUptake > 0 && (
                   <button
                     className="depthBack"
                     onClick={() => {
                       trackNutrient(true);
-                      study(address("villus", props.view) + "~~fat", 0.075);
+                      const home =
+                        props.focus && props.focus !== "gut" ? props.view + "~" + props.focus : props.view;
+                      study(address("villus", home) + "~~fat", 0.075);
                     }}
                   >
                     At lining

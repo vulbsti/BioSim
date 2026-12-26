@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [Follow a drop](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&full=1&still=1&view=mixing~cutaway!cutaway!meal-oil!inside~~follow&angle=with-fat&pose=0,0,1,0,0,0&phase=.64) · [PR 528](https://github.com/vulbsti/BioSim/pull/528). Start from **Oil drops → Fat in gut** in the stomach. The meal stays at the chosen minute while this local example plays.
+**Current work.** [Lipase at the oil surface](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&full=1&still=1&view=mixing~cutaway!cutaway!meal-oil!inside~~follow&angle=with-fat&pose=0,0,1,0,0,0&phase=.64) · [PR 529](https://github.com/vulbsti/BioSim/pull/529). Scrub from 51 to 83%, pick the teal enzyme or its products, then open the enzyme or follow the release to a cell.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Look closely at the contacts between the oil, enzymes and departing products. Keep each release attached to a surface and carry its identity across scales. Then check the legibility of the four whole-body views and prioritize the least clear connection.
+**Next visible work.** Repeat the full browser run with the new acid-release entrance included in the stomach menu. Review the four whole-body overviews. The bladder view is hard to interpret from the body and on smaller screens.
 
 **Verification so far.** Body, Pulse and the oxygen journey passed the complete browser run pinned to PR 513, including the fallback without WebGL and oxygen at 1366 and 390 pixels. Body passed 436 checks at PR 527. Pulse passed 15 checks at PR 488. At PR 462, anatomy passed 40 and physiology 18. At PR 526 the preview generator produced 209 images, including 162 Explore examples. See the implementation history for later targeted tests. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · See where products leave an oil drop · [PR 529](https://github.com/vulbsti/BioSim/pull/529)
+
+Teal lipase and violet colipase use a coarse surface of the pair shown in the molecular view. Each site is placed against the actual moving triangle mesh after separation. Gold products now emerge from those contacts and acquire green bile salts in the surrounding liquid. Select Products to travel to the nearby cell. On return the selected duct organ and product are restored. Counts, sizes and movements are illustrative, as described in the [model notes](PHYSIOLOGY_MODEL.md).
+
+At 51%, 65% and 83%, checked each enzyme against the current triangles, the first product's departure and absence of both signals with zero activity. Five focused checks passed. Measured roughly 8 ms for the oil generator at 64% after rejecting distant triangles, down from 18 ms in an initial trial on the same machine. This excludes drawing. The longer run pinned at PR 527 stopped on a stale stomach menu count, with 17 distinct entries including acid release.
 
 ### 26 December · From the stomach pool to fat uptake · [PR 528](https://github.com/vulbsti/BioSim/pull/528)
 
