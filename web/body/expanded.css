@@ -97,6 +97,7 @@
               .airwayFlow,
               .dustStudy,
               .bronchialMap,
+              .liveTissue[data-loupe="gland"],
               .lobularMarker,
               .supplyMarks
             )

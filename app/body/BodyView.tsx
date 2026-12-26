@@ -106,7 +106,7 @@ import { stomachSample } from "./juiceStudy";
 import { gastricState, squeezeSeconds } from "./gastric";
 import { sampleLens, isolatedCoil } from "./foodProtein";
 import { pitOnFold, cutShare, portionNumber, splitAt, samples as proteinSamples } from "./glandStudy";
-import { pitWindow } from "./glandJuice";
+import { glandWindow, pitWindow } from "./glandJuice";
 import { cutPit, cutSites, pitNumber, pitSites } from "./gastricPits";
 import { parathyroids } from "./calciumStudy";
 import { ThyroidSites } from "./ThyroidSites";
@@ -564,6 +564,11 @@ const pulseAtVein = lymphValveStudy("", "").replay!;
 function isReceiving(zone: string | undefined) {
   return zone === "filling" || zone === "inside-filling";
 }
+function wallPit(d?: Study | null) {
+  if (d?.kind === "cutaway") return cutPit(d.target);
+  return d?.kind === "antrum" ? pitNumber(d.target) : 0;
+}
+
 function extent(r: Region | null, lens: Lens) {
   if (r === "liver" && lens !== "Surface") return "portal";
   if (r === "kidneys" && lens !== "Surface") return "urinary";
@@ -1651,12 +1656,7 @@ export function BodyView(props: Props) {
       traceBite(0);
   }, [depth?.kind]);
   const atPits = !submerged && !withBite && depth?.kind === "antrum" && pitView;
-  const pit =
-    depth?.kind === "cutaway"
-      ? cutPit(depth.target)
-      : depth?.kind === "antrum"
-        ? pitNumber(depth.target)
-        : (depth?.gastricPit ?? 0);
+  const pit = wallPit(depth) || depth?.gastricPit || 0;
   const underPit = pit ? gastricState(props.frame) : undefined;
   const [wetLanding, offerLanding] = useState("");
   const nearestVillus = useRef<() => string | undefined>(() => undefined);
@@ -6049,6 +6049,7 @@ export function BodyView(props: Props) {
       oldFlat = false,
       oldHeld = false,
       oldDrawnView = "",
+      oldWallPit = 0,
       oldBlocked = false,
       oldPreview: Region | null = null,
       oldPortion: Portion | undefined,
@@ -6140,6 +6141,7 @@ export function BodyView(props: Props) {
           : live.current.stomachSurface || isReceiving(zone)
             ? "cutaway"
             : depth?.kind;
+      const openingAt = board.classList.contains("sceneOnly") ? 0 : wallPit(depth);
       const showVentricle = mode === "aorta" && !!rootLook(zone);
       const uptakeWindowActive = zone === "insulin" && !showPair && !!live.current.watch?.effect;
       const deliveryNow =
@@ -6668,6 +6670,8 @@ export function BodyView(props: Props) {
           depth.lumen ||
           !biteId(depth.target) ||
           !!board.querySelector("[data-loupe=bite][data-read]")) &&
+        openingAt === oldWallPit &&
+        (!openingAt || !!board.querySelector("[data-loupe=gland][data-read]")) &&
         (!samples || !!board.querySelector("[data-loupe=" + samples[1].key + "][data-rect]")) &&
         (zone !== "calf-view" || !!board.querySelector("[data-loupe=sinus][data-rect]")) &&
         (zone !== "delivery" || !!board.querySelector("[data-loupe=feed][data-rect]")) &&
@@ -6748,6 +6752,7 @@ export function BodyView(props: Props) {
         return;
       if (target !== oldTarget && live.current.preview === "skin") dirty = true;
       oldDrawnView = live.current.view;
+      oldWallPit = openingAt;
       oldTarget = target;
       oldHand = depth?.foot ?? depth?.hand ?? "";
       oldSample = depth?.sample ?? "";
@@ -8249,6 +8254,26 @@ export function BodyView(props: Props) {
           oneCoil!.update(sample, 0, 0, target, 1, lastWave);
           return oneCoil!;
         });
+      }
+      if (openingAt && mode && depth) {
+        const tag = board.querySelector<HTMLElement>("[data-loupe=gland]");
+        if (tag) {
+          const lens = glandWindow(details.get(mode)!.group, openingAt);
+          tag.dataset.read = depth.target;
+          tag.hidden = !lens;
+          if (lens) {
+            let gland = details.get("gland");
+            if (!gland) {
+              gland = specimens.gland(meshes);
+              gland.group.visible = false;
+              details.set("gland", gland);
+              scene.add(gland.group);
+            }
+            gland.update(f, 0, 0, "", 1, lastWave, false, { ...depth, gastricPit: openingAt });
+            loupes ??= mealWindows(renderer, canvas);
+            loupes.draw(camera, board, f, 0, null, [lens], () => gland!);
+          }
+        }
       }
       if (mode === "gland" && depth?.gastricPit && zone !== "food-level") {
         let stomach = details.get("antrum");
@@ -16190,6 +16215,20 @@ export function BodyView(props: Props) {
             (bodySection.target.startsWith("pyramid-") && !renalIllustration()) ||
             namedBranch(bodySection.target)) && <span data-crosshair="" />}
           <span className="sectionHint">{sectionHint(bodySection)}</span>
+        </div>
+      )}
+      {wallPit(depth) > 0 && state === "ready" && (
+        <div className="liveTissue" data-loupe="gland">
+          <i aria-hidden="true" />
+          <button
+            className="glass"
+            aria-label={"Open the gland beneath Pit " + pit}
+            onClick={() => study(address("gland", props.view))}
+          >
+            <span className="insideGlass">
+              <span>Gland ↗</span>
+            </span>
+          </button>
         </div>
       )}
       {depth?.gastricPit && !atFood && state === "ready" && (
