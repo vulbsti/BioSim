@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [Choose an airway branch](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=bronchiole~activity!FJ2458&narrow=40&angle=lining&phase=.34&still=1&pose=.2685,.091,0.959,0,0,0&full=1) · [PR 499](https://github.com/vulbsti/BioSim/pull/499). The lining view keeps its full description on desktop and leaves room to compare breath and diameter while investigating trapped dust.
+**Current work.** [Replay a stride](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=FJ1394&angle=close&pose=-.454,.0267,-.891,0,0,0&phase=.4&still=1) · [PR 500](https://github.com/vulbsti/BioSim/pull/500). Press **Stride** to see a selected muscle and its attachments move together while the exercise clock stays at eight minutes.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Let a selected calf or arm move through a slow stride with the exercise minute held. Then check how much of the mixing in the stomach is visible from its cutaway.
+**Next visible work.** Check where the moving stomach wall, the contents and the outlet agree in a cutaway. Make the difference between mixing back and leaving the stomach visible before asking anyone to step inside.
 
 **Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. Body passed 419 checks at PR 498. Pulse passed 15 checks and its browser walkthrough at PR 488. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · Watch the step without advancing exercise time · [PR 500](https://github.com/vulbsti/BioSim/pull/500)
+
+- The local control replays the example 4 km/h stride at a quarter of its speed. Existing electrical traces follow the pose. Selecting an attachment holds the step. Playback also stops on a manual seek, global freeze or timeline playback.
+- On small screens the attachment buttons leave room for the replay control. Browser checks confirm a changing canvas, a fixed exercise minute, a stopped frame after picking the heel and a shareable position.
 
 ### 26 December · Keep the airway branch beside its explanation · [PR 499](https://github.com/vulbsti/BioSim/pull/499)
 

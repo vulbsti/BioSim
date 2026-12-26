@@ -1,5 +1,6 @@
+import { Play, Pause } from "lucide-react";
 import { inArm } from "./elbowStudy";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { phaseLabel, stride, wrap, walkingSignal, signalIntensity, strideProfile } from "./walking";
 
 /** Move the held walking example independently of the experiment clock. */
@@ -8,13 +9,44 @@ export function HeldStride({
   left,
   id,
   move,
+  holdTime,
+  enabled,
 }: {
   at: number;
   left: boolean;
   id: string;
   move: (t: number) => void;
+  holdTime: () => void;
+  enabled: boolean;
 }) {
   const [t, show] = useState(at);
+  const [playing, play] = useState(false);
+  const cursor = useRef(at);
+  const advance = useRef(move);
+  advance.current = move;
+  useEffect(() => {
+    if (!playing) return;
+    if (!enabled) {
+      play(false);
+      return;
+    }
+    let frame = 0,
+      last = performance.now();
+    const tick = (now: number) => {
+      // Slow one walking cycle to a quarter of the demonstration
+      // speed. Never catch up for time spent in a background tab.
+      const dt = Math.min(140, now - last);
+      if (dt >= 24) {
+        cursor.current = wrap(cursor.current + dt / (4000 * strideProfile(4).duration));
+        show(cursor.current);
+        advance.current(cursor.current);
+        last = now;
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [playing, enabled]);
   const side = left ? "Left" : "Right";
   const leg = stride(4, t)[left ? "left" : "right"];
   const bend = Math.round((leg.knee * 180) / Math.PI);
@@ -30,6 +62,8 @@ export function HeldStride({
     : phaseLabel(4, cycle);
   const pct = Math.round(t * 100);
   function seek(to: number) {
+    play(false);
+    cursor.current = to;
     show(to);
     move(to);
   }
@@ -71,7 +105,7 @@ export function HeldStride({
           </button>
         </div>
       )}
-      <label
+      <div
         className="strideRange"
         title={
           "One illustrative 4 km/h stride. " +
@@ -79,8 +113,26 @@ export function HeldStride({
           (arm ? " arm swing." : " knee bend in the animated pose.")
         }
       >
+        <button
+          type="button"
+          className="stridePlay"
+          aria-pressed={playing}
+          aria-label={playing ? "Pause stride" : "Play stride"}
+          title="Replay a stride at quarter speed, holding the experiment clock"
+          onClick={() => {
+            if (!playing) holdTime();
+            play(!playing);
+          }}
+        >
+          {playing ? (
+            <Pause size={10} fill="currentColor" aria-hidden />
+          ) : (
+            <Play size={10} fill="currentColor" aria-hidden />
+          )}
+          {playing ? "Hold" : "Stride"}
+        </button>
         <span>
-          Stride <b>{pct}%</b>
+          <b>{pct}%</b>
         </span>
         <input
           type="range"
@@ -90,6 +142,7 @@ export function HeldStride({
           step="1"
           value={Math.round(t * 1000)}
           aria-valuetext={pct + "% · " + event + " · " + side + (arm ? " arm" : " knee " + bend + "°")}
+          onPointerDown={() => play(false)}
           onChange={(e) => {
             const v = Math.min(0.99999, e.currentTarget.valueAsNumber / 1000);
             seek(v);
@@ -106,7 +159,7 @@ export function HeldStride({
           )}
         </span>
         <em>{event}</em>
-      </label>
+      </div>
     </>
   );
 }

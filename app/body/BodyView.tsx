@@ -445,6 +445,7 @@ type Props = {
     change: (higher: boolean) => void;
     pending: boolean;
   };
+  strideReplay: { enabled: boolean; start: () => void };
   freeze: () => void;
   toggleMotion: () => void;
   clip?: SceneClock;
@@ -14715,6 +14716,9 @@ export function BodyView(props: Props) {
       )}
       {stepping && (inStep || props.preview === "muscle") && selection?.key === "muscle" && (
         <HeldStride
+          key={selection.id + ":" + props.pullSite}
+          enabled={props.strideReplay.enabled}
+          holdTime={props.strideReplay.start}
           at={strideAt.current}
           id={selection.id}
           left={/left/i.test(selection.name)}
@@ -15993,7 +15997,13 @@ export function BodyView(props: Props) {
                   onClick={() => stand(!standing)}
                 >
                   <Footprints size={14} />
-                  {standing ? "Stand" : props.preview || inStep || legSite ? "Step held" : "4 km/h demo"}
+                  {standing
+                    ? "Stand"
+                    : selection?.key === "muscle"
+                      ? "Walk pose"
+                      : props.preview || inStep || legSite
+                        ? "Step held"
+                        : "4 km/h demo"}
                 </button>
               )}
               <button title="Zoom out" onClick={() => zoom.current(1.2)}>

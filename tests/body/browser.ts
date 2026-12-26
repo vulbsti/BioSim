@@ -13599,6 +13599,57 @@ try {
     await click("Back to body");
     await heading("Tip of the elbow");
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=muscle&view=FJ1394&angle=close&pose=-.454,.0267,-.891,0,0,0&phase=.4&still=1",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-part=FJ1394][data-camera]");
+    await cv.waitFor();
+    await p.waitForTimeout(460);
+    const frames = () => cv.getAttribute("data-stride");
+    const slider = p.getByRole("slider", { name: "Move through one stride" });
+    const time = p.getByLabel("Experiment time", { exact: true });
+    const play = p.getByRole("button", { name: "Play stride", exact: true });
+    const hold = async () => {
+      await play.waitFor();
+      await p.waitForTimeout(220);
+      const stopped = await frames();
+      await p.waitForTimeout(325);
+      assert.equal(await frames(), stopped);
+      assert.equal(await time.inputValue(), "48");
+    };
+    const start = await cv.screenshot();
+    await play.click();
+    await p.waitForFunction(
+      () => Number(document.querySelector("canvas[data-stride]")?.getAttribute("data-stride")) > 0.55,
+    );
+    await click("Pause stride");
+    await hold();
+    assert.ok(!start.equals(await cv.screenshot()), "The posed muscle moves while the effort clock holds");
+    const rail = (await p.locator(".strideRange").boundingBox())!;
+    for (const choice of await p.locator(".pullLabels button:visible").all()) {
+      const end = (await choice.boundingBox())!;
+      assert.ok(end.x + end.width < rail.x, "the attachment buttons leave the stride controls clear");
+    }
+    await play.click();
+    await click("Freeze motion");
+    await hold();
+    await play.click();
+    await p.getByRole("group", { name: "Muscle attachments" }).getByRole("button", { name: "Heel" }).click();
+    await heading("Heel bone");
+    await hold();
+    await play.click();
+    await slider.fill("625");
+    await hold();
+    assert.equal(await frames(), "0.625");
+    await click("Link to this view");
+    const link = new URL(await p.getByLabel("View link", { exact: true }).inputValue());
+    assert.equal(link.searchParams.get("phase"), "0.625");
+    assert.equal(link.searchParams.get("t"), "48");
+    await p.keyboard.press("Escape");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

@@ -323,6 +323,10 @@ export function alignPull(
     h = canvas.clientHeight;
   const buttons = group.querySelectorAll<HTMLButtonElement>("button");
   const fine = w >= 485;
+  // Keep every attachment label clear of the replay button and slider,
+  // including while the shoulder or calf swings towards the right edge.
+  const rail = group.parentElement?.querySelector<HTMLElement>(".strideRange");
+  const limit = rail ? rail.offsetLeft - canvas.offsetLeft - 6 : w - 6;
   for (const [i, button] of Array.from(buttons).entries()) {
     const row = pull.entries.find((e) => e.site.id === button.dataset.id);
     if (!row) continue;
@@ -335,7 +339,7 @@ export function alignPull(
     const width = button.offsetWidth;
     const right = x < 0.68 * w;
     const x0 = right
-      ? Math.min(w - (fine ? 88 : 54) - width, Math.max(0.61 * w, x + (fine ? 62 : 30)))
+      ? Math.min(limit - width, Math.max(0.61 * w, x + (fine ? 62 : 30)))
       : Math.max(6, Math.min(0.39 * w - width, x - width - 48));
     const y0 = T.MathUtils.clamp(
       buttons.length === 1 ? y : h * (0.19 + (0.6 * i) / (buttons.length - 1)),
