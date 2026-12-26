@@ -962,6 +962,51 @@ test("Insulin stays outside as GLUT4 enters the membrane and sugar passes inside
   assert.equal(parts("glucose").length, 1);
   scene.dispose();
 });
+test("Matrix, actin and stored meal glucose stay on their own side during a delivery", () => {
+  const ordinary = timeline("meal", 75),
+    weak = timeline("meal", 75, false, "sensitivity")[120];
+  const scene = uptakeScene();
+  try {
+    const sample = (frame: typeof weak, at: number, target = "") => {
+      scene.update(frame, 0, 0, target, 1, at * deliverySeconds);
+      scene.group.updateMatrixWorld();
+      const layers = scene.group.getObjectsByProperty("name", "glycogen") as T.InstancedMesh[];
+      return layers.slice(2).reduce((n, m) => n + m.count, 0);
+    };
+    const units = sample(ordinary[120], 0.23);
+    assert.equal(units, Math.ceil(ordinary[120].mealMuscle * unitsPerGram));
+    assert.equal(sample(ordinary[120], 0.94), units);
+    assert.ok(sample(weak, 0.94) < units);
+    assert.equal(sample(ordinary[0], 0.94), 0);
+    for (const layer of ["actin", "glycogen", "matrix"]) {
+      const d = studyFor("muscle", address("uptake", "reserve", layer), "meal")!;
+      assert.equal(d.target, layer);
+      assert.equal(d.targetGroup, "membrane");
+      assert.equal(sample(ordinary[120], 0.63, layer), units);
+      const part = scene.group.getObjectByName(layer) as T.Mesh<T.BufferGeometry, T.Material>;
+      const bounds = new T.Box3().setFromObject(part);
+      assert.equal(part.material.opacity, 1);
+      assert.ok(layer === "matrix" ? bounds.min.y > 1 : bounds.max.y < -1, layer);
+      assert.ok(
+        (scene.group.getObjectByName("receptor") as T.Mesh<T.BufferGeometry, T.Material>).material.opacity <
+          0.2,
+      );
+    }
+    sample(ordinary[120], 0.97);
+    const filaments = scene.group.getObjectByName("actin") as T.InstancedMesh;
+    assert.ok(filaments.count > 100 && filaments.count <= filaments.instanceMatrix.count);
+    const receptor = scene.group.getObjectsByProperty("name", "insulin") as T.Mesh[];
+    assert.ok(receptor.length > 0 && receptor.every((c) => new T.Box3().setFromObject(c).min.y > 1.6));
+    assert.ok(
+      scene.group
+        .getObjectsByProperty("name", "glucose")
+        .filter((k) => k.visible)
+        .every((k) => k.position.y < -1),
+    );
+  } finally {
+    scene.dispose();
+  }
+});
 import { chamber, diameterFraction, regionAt } from "../../app/simulation/smallAirway";
 import { bronchioleScene, lumen } from "../../app/body/bronchiole";
 import { sweep, upstream } from "../../app/body/clearance";

@@ -172,6 +172,7 @@ import {
 } from "./surfaceParts";
 import { inWall, layerName, layerNumber, intercostals, ribTarget, ribView } from "./chestWall";
 import { breathAt, respiratoryHits, respiratoryPose } from "./breathing";
+import { muscleLayers } from "./uptakeStudy";
 import { deliverySeconds, deliveryStage, recruitment } from "./recruitment";
 import { turnMode } from "../simulation/headTurn";
 import { Gaze, NervePair } from "./Gaze";
@@ -12717,6 +12718,24 @@ export function BodyView(props: Props) {
                       {Array.from({ length: fibreSamples }, (_, i) => (
                         <option key={i} value={"carrier-" + (i + 1)}>
                           Cell {i + 1}
+                        </option>
+                      ))}
+                    </select>
+                  ) : delivery &&
+                    s.id === "membrane" &&
+                    (depth.target === "membrane" || depth.targetGroup === "membrane") ? (
+                    <select
+                      key={s.id}
+                      className="airPocketPicker"
+                      aria-label="Muscle cell environment"
+                      value={depth.target}
+                      onChange={(e) => study(address("uptake", depth.parent, e.target.value))}
+                    >
+                      <option value="">Clear</option>
+                      <option value="membrane">Membrane</option>
+                      {muscleLayers.map((p) => (
+                        <option value={p.id} key={p.id}>
+                          {p.name}
                         </option>
                       ))}
                     </select>

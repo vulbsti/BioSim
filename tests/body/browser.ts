@@ -11981,6 +11981,51 @@ try {
     await cue.getByText("No transfer this interval").waitFor();
     assert.equal(await cue.locator("button").count(), 0);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&t=120&watch=insulin&organ=muscle&view=uptake~reserve!inside&still=1&full=1&angle=cycle&phase=.24&pose=0,0,1,0,0,0",
+    );
+    await ready();
+    const cv = p.locator('.bodyScene[data-state=ready] canvas[data-tissue="uptake"]');
+    await cv.waitFor();
+    await p.waitForTimeout(400);
+    const box = (await cv.boundingBox())!,
+      cam = () => cv.getAttribute("data-camera"),
+      before = await cam();
+    const z = Number(before!.split(",")[2]);
+    const px = (Math.min(box.width / 88, box.height / 76) * (z + 1)) / (z + 15);
+    const slider = p.getByLabel("Scrub transporter delivery");
+    await p.mouse.click(box.x + 0.5 * box.width - 26 * px, box.y + 0.5 * box.height + 13.6 * px);
+    await p.locator('canvas[data-target="actin"]').waitFor();
+    const layer = p.getByLabel("Muscle cell environment");
+    assert.equal(await layer.inputValue(), "actin");
+    for (const id of ["matrix", "membrane", "glycogen"]) {
+      await layer.selectOption(id);
+      await p.locator('canvas[data-target="' + id + '"]').waitFor();
+      assert.equal(await cam(), before);
+    }
+    await slider.fill("96");
+    const full = await cv.screenshot();
+    await click("Half sensitivity");
+    await ready();
+    await p.waitForTimeout(380);
+    assert.equal(await slider.inputValue(), "96");
+    assert.equal(await layer.inputValue(), "glycogen");
+    assert.ok(!full.equals(await cv.screenshot()));
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await p.locator('canvas[data-target="glycogen"]').waitFor();
+    assert.equal(await slider.inputValue(), "96");
+    assert.equal(await cam(), before);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+    await layer.selectOption("");
+    await click("Glucose");
+    await p.locator('canvas[data-target="glucose"]').waitFor();
+    assert.equal(await cam(), before);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
