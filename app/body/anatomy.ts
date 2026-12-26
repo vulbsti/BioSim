@@ -13,7 +13,7 @@ import { bowelInterior } from "./bowelInterior";
 import { intestinalState } from "./intestine";
 import { gastricVolume } from "./stomachVolume";
 import { mealInterior } from "./mealInterior";
-import { mealLocation } from "./balance";
+import { drinkIntake, mealLocation } from "./balance";
 import { mappedBed, mealFuel, used } from "./mealUse";
 import { glandEntries } from "./glandSurface";
 import type { chosenSkin } from "./skinSite";
@@ -1490,6 +1490,7 @@ export function paint(
     overview && id === "meal" && !insulinView && nutrient ? mealLocation(signalMetric) : undefined;
   const consumed = location === "used" ? mealFuel(signalMetric) : undefined;
   const drinkMap = overview && id === "drink" && !waterResponse && detail;
+  const drinking = overview && id === "drink" && !waterResponse && drinkIntake(signalMetric);
   const exercising =
     id === "run" && !focus && stage < 0 && !detail && !oxygenResponse && (!preview || preview === "muscle");
   const around: readonly string[] | undefined =
@@ -1971,6 +1972,13 @@ export function paint(
           k === "gut" ? 0 : k === "liver" && location === "portal" ? 0.43 : k === "pancreas" ? 0.24 : 0.17;
       }
     }
+    if (drinking && obj.visible && k !== "skin" && k !== "bones") {
+      const here = signalMetric === "water" ? "stomach" : signalMetric === "intestinalWater" ? "gut" : "";
+      if (k !== here) {
+        dim = true;
+        u.nearby.value = k === "gut" ? 0.035 : k === "stomach" || k === "liver" ? 0.26 : 0.085;
+      }
+    }
     if (delivery) {
       if (k === "vessels" || k === "veins") {
         obj.visible = true;
@@ -2279,7 +2287,7 @@ export function paint(
       const open =
         abdomen && (tract || preview === "gut" || focus === "gut") && !waterResponse && !!m.defines.BOWEL;
       u.bowelCut.value = open ? reveal / 100 : -1;
-      u.showKidneys.value = drinkMap;
+      u.showKidneys.value = drinkMap && !drinking;
       if (open) {
         u.bowelMap.value ??= bowelVolume(obj.geometry);
         const state = intestinalState(f);
@@ -2294,7 +2302,7 @@ export function paint(
           // without losing depth between successive small-bowel loops.
           // The water overview keeps the urinary tract visible behind it.
           m.transparent = true;
-          m.depthWrite = !drinkMap;
+          m.depthWrite = !drinkMap || drinking;
           m.blending = T.NormalBlending;
           u.context.value = 0;
         }

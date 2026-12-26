@@ -11588,6 +11588,19 @@ test("Every close-up opens its own tissue and meals keep the nutrient on both si
     liveSections("meal", "Fat").map((s) => s.metric),
     ["stomachFat", "fatUptake"],
   );
+  assert.deepEqual(
+    liveSections("drink", "Carbs").map((s) => s.key),
+    ["filter", "filling"],
+  );
+  const intake = liveSections("drink", "Carbs", false, false, true);
+  assert.deepEqual(
+    intake.map((s) => s.metric),
+    ["water", "waterUptake"],
+  );
+  assert.deepEqual(
+    intake.map((s) => studyFor(s.region, s.kind, "drink", false)?.kind),
+    ["cutaway", "villus"],
+  );
   const sample = readView(new URLSearchParams("full=1&still=1&windows=off"))!;
   assert.equal(sample.noWindows, true);
   assert.deepEqual(readView(new URL(viewLink("http://localhost/body/", sample)).searchParams), sample);

@@ -31,6 +31,7 @@ import {
   crossingSeconds,
   uptakeKinds,
   mealCrossing,
+  inTransit,
   type Crossing,
 } from "./absorptionStudy";
 import { BladderControls, InletReplay, showInletPhase } from "./BladderControls";
@@ -280,7 +281,7 @@ import {
   LiveReading,
   conditionFor,
 } from "./WatchTogether";
-import { mealLocation, type Portion, type Share } from "./balance";
+import { drinkIntake, mealLocation, type Portion, type Share } from "./balance";
 import { pocketId, pocketCell, wallSample, fleckId } from "./airwayStudy";
 import { advanceGas, crossingAt, gasProgress, gasMoment, type Gas } from "./gasPassage";
 import { span as capillarySpan, axis as capillaryHeight } from "./septum";
@@ -687,6 +688,7 @@ export function BodyView(props: Props) {
       // collecting vessels were the most recent selection.
       if (selectedPlace && selectedPlace !== "digesting")
         props.trace(portion === "Carbs" ? "mealDigest" : portion === "Fat" ? "fatDigest" : "proteinDigest");
+      if (props.id === "drink" && props.metric === "absorbed") props.trace("intestinalWater");
       setTractCut(amount);
     }
     if (tractOpen || bowelOpen) setBowelCut(amount);
@@ -2230,11 +2232,17 @@ export function BodyView(props: Props) {
     if (!props.focus) holdStride(props.preview === "muscle" && treadmill);
   }, [props.focus, props.preview, treadmill]);
   const stepping = treadmill && !standing;
-  const material = props.id === "meal" ? mealCrossing(props.frame, portion) : undefined;
+  const drinking = props.id === "drink" && drinkIntake(props.visits.here.wholeMetric);
+  const material =
+    props.id === "meal"
+      ? mealCrossing(props.frame, portion)
+      : drinking && inTransit(props.frame, "water")
+        ? "water"
+        : undefined;
   const mixed = props.digestion.mixed;
   const intakeStudy = useMemo(
-    () => (material ? studyFor("gut", "villus~~~" + material, "meal", mixed) : null),
-    [material, mixed],
+    () => (material ? studyFor("gut", "villus~~~" + material, props.id, mixed) : null),
+    [material, mixed, props.id],
   );
   const followUptake = !!intakeStudy?.transfer;
   // The experiment selection survives an in-place inspection. A meal's
@@ -2246,8 +2254,8 @@ export function BodyView(props: Props) {
     !fitMeal &&
     (destination === "portal" || (destination === "lymph" && mixed && portion === "Fat"));
   const experimentPair = useMemo(
-    () => liveSections(props.id, portion, followUptake, downstream),
-    [props.id, portion, followUptake, downstream],
+    () => liveSections(props.id, portion, followUptake, downstream, drinking),
+    [props.id, portion, followUptake, downstream, drinking],
   );
   const canWatch =
     sectionLayout !== "small" &&
@@ -2318,7 +2326,7 @@ export function BodyView(props: Props) {
     };
   }, [warmRidges]);
   const [glomerulusState, setGlomerulusState] = useState(glomerulusReady() ? "ready" : "loading");
-  const waterPair = offerPair && props.windows && props.id === "drink";
+  const waterPair = offerPair && props.windows && props.id === "drink" && !drinking;
   // While a particular vessel is selected, make space for its own
   // explanation and local sample. Clearing restores the same pair.
   const together =
@@ -5659,6 +5667,17 @@ export function BodyView(props: Props) {
         id === "meal" && !focus && !mode && !live.current.preview && stage < 0 && zone !== "insulin"
           ? mealLocation(live.current.metric)
           : undefined;
+      const drinkPlace =
+        id === "drink" &&
+        !focus &&
+        !mode &&
+        !live.current.preview &&
+        stage < 0 &&
+        zone !== "adh" &&
+        drinkIntake(live.current.metric)
+          ? live.current.metric
+          : "";
+      if ((canvas.dataset.drinkPlace ?? "") !== drinkPlace) dirty = true;
       const delivery = foodPlace === "portal" && (zone === "meal-route" || !detail);
       const samples = mealSamples(foodPlace);
       if ((canvas.dataset.legWall ?? "") !== live.current.legSite) {
@@ -6427,7 +6446,8 @@ export function BodyView(props: Props) {
           } else at.current = carrier ? next % 3 : replay ? Math.min(1, next) : next % 1;
         }
         oldDrop = at.current;
-        if (id === "meal" && mode === "villus" && depth?.transfer) across.current = oldDrop;
+        if ((id === "meal" || id === "drink") && mode === "villus" && depth?.transfer)
+          across.current = oldDrop;
         const scrub = carrier
           ? transitFraction(oldDrop, carrier - 1)
           : mode === "fibres"
@@ -7059,13 +7079,19 @@ export function BodyView(props: Props) {
       mealField?.update(
         f,
         tracking ? intake : undefined,
-        onRoute || atNeck || foodPlace === "portal" || foodPlace === "lymph",
+        onRoute || atNeck || foodPlace === "portal" || foodPlace === "lymph" || drinkPlace === "absorbed",
         !detail,
         travel,
         moving ? dt : 0,
         live.current.territory,
-        foodPlace === "digesting" || !!samples || foodPlace === "used",
+        foodPlace === "digesting" ||
+          !!samples ||
+          foodPlace === "used" ||
+          drinkPlace === "water" ||
+          drinkPlace === "intestinalWater",
       );
+      if (drinkPlace) canvas.dataset.drinkPlace = drinkPlace;
+      else if (canvas.dataset.drinkPlace) delete canvas.dataset.drinkPlace;
       if (foodPlace) canvas.dataset.mealPlace = foodPlace;
       else if (canvas.dataset.mealPlace) delete canvas.dataset.mealPlace;
       if (tracking && live.current.territory) canvas.dataset.territory = live.current.territory;
@@ -15391,7 +15417,14 @@ export function BodyView(props: Props) {
         </button>
       )}
       {pins.map(([k, dir]) => {
-        const m = k === "vessels" ? undefined : k === marked ? props.metric : markers[k];
+        const m =
+          k === "vessels"
+            ? undefined
+            : props.id === "drink" && k === "gut" && props.metric === "absorbed"
+              ? "intestinalWater"
+              : k === marked
+                ? props.metric
+                : markers[k];
         const burned = fuel && mappedBed(k) ? used(props.frame, k, fuel) : undefined;
         const before = fuel && mappedBed(k) ? used(props.reference, k, fuel) : 0;
         const walk = props.series.trial === "walk";
@@ -15587,6 +15620,11 @@ export function BodyView(props: Props) {
                 {readings[props.shares[0][0]][1]}
               </b>
             )}
+            {drinking && !props.focus && !props.preview && (
+              <button className="replayBite" onClick={() => props.trace("urine")}>
+                Kidneys
+              </button>
+            )}
             {props.id === "heat" && !props.focus && !props.preview && (
               <b className="sweatNow">
                 {props.metric === "runoff"
@@ -15657,15 +15695,17 @@ export function BodyView(props: Props) {
                 aria-pressed={props.metric === key}
                 onClick={() =>
                   props.trace(
-                    props.id === "heat" && (key === "vapor" || key === "runoff") && props.metric === key
-                      ? "sweat"
-                      : selectedPlace && props.metric === key
-                        ? portion === "Carbs"
-                          ? "glucose"
-                          : portion === "Protein"
-                            ? "stomachProtein"
-                            : "stomachFat"
-                        : key,
+                    drinking && !props.preview && !props.focus && props.metric === key
+                      ? "urine"
+                      : props.id === "heat" && (key === "vapor" || key === "runoff") && props.metric === key
+                        ? "sweat"
+                        : selectedPlace && props.metric === key
+                          ? portion === "Carbs"
+                            ? "glucose"
+                            : portion === "Protein"
+                              ? "stomachProtein"
+                              : "stomachFat"
+                          : key,
                   )
                 }
               >
@@ -15947,11 +15987,12 @@ export function BodyView(props: Props) {
                       : undefined,
                   expanded: maximized,
                   filterAt:
-                    props.id === "drink" && (together || depth?.kind === "reservoir")
+                    props.id === "drink" && ((together && !drinking) || depth?.kind === "reservoir")
                       ? waterAt.current
                       : undefined,
                   jetAt:
-                    renalPanel || (props.id === "drink" && (together || depth?.kind === "nephron"))
+                    renalPanel ||
+                    (props.id === "drink" && ((together && !drinking) || depth?.kind === "nephron"))
                       ? bladderPhase.current
                       : undefined,
                   airAt:
@@ -15962,11 +16003,13 @@ export function BodyView(props: Props) {
                     props.id === "run" && (together || atSac) ? localPassage(passage.current) : undefined,
                   junctionAt: props.id === "meal" && destination === "lymph" ? atJunction.current : undefined,
                   across:
-                    props.id === "meal" && (together || depth?.kind === "cutaway") && intakeStudy?.transfer
+                    (props.id === "meal" || drinking) &&
+                    (together || depth?.kind === "cutaway") &&
+                    intakeStudy?.transfer
                       ? across.current
                       : undefined,
                   waveAt:
-                    props.id === "meal" && depth?.kind === "villus"
+                    (props.id === "meal" || drinking) && depth?.kind === "villus"
                       ? (gastricTime.current / squeezeSeconds) % 1
                       : undefined,
                   noWindows: maximized && !props.windows,
