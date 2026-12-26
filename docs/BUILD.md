@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [Slice through the brain](http://localhost:3016/body/?case=run&dose=60&t=48&organ=brain&still=1&angle=surface&pose=0,0,1,0,0,0&cut=52&phase=.26) · [PR 451](https://github.com/vulbsti/BioSim/pull/451). Slide from front to back, inspect an exposed region in place and move **Pulse** independently of experiment time. The blue fluid spaces move at the model’s heart rate. The channels and folds come from the reference atlas.
+**Current work.** [Slice through the brain](http://localhost:3016/body/?case=run&dose=60&t=48&organ=brain&still=1&angle=surface&pose=0,0,1,0,0,0&cut=52&phase=.26) · [PR 455](https://github.com/vulbsti/BioSim/pull/455). Slide from front to back, inspect an exposed region in place and move **Pulse** independently of experiment time. The blue fluid spaces move at the model’s heart rate. The channels and folds come from the reference atlas.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
 **Next visible work.** Show how the fluid spaces connect in three dimensions. Keep a selected ventricle and its choroid plexus recognizable on leaving the section and on return. Check that the fluid reverses in the aqueduct during each pulse.
 
-**Verification so far.** The full Body, Pulse and oxygen browser walkthroughs passed through PR 423, including the fallback without WebGL and the oxygen journey at 1366 and 390 pixels. At PR 451 all 395 Body checks passed. The refreshed browser walkthrough is in progress. Pulse passed 15 checks at PR 442 and its browser walkthrough at PR 423. The anatomy and physiology suites passed 40 and 18 checks at PR 421. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full Body, Pulse and oxygen browser walkthroughs passed through PR 423, including the fallback without WebGL and the oxygen journey at 1366 and 390 pixels. At PR 455 all 395 Body checks passed. The refreshed browser walkthrough is in progress. Pulse passed 15 checks at PR 442 and its browser walkthrough at PR 423. The anatomy and physiology suites passed 40 and 18 checks at PR 421. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -134,7 +134,7 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 
 ## Implementation history
 
-### 26 December · Inspect a slice through the brain · [PR 451](https://github.com/vulbsti/BioSim/pull/451)
+### 26 December · Inspect a slice through the brain · [PR 455](https://github.com/vulbsti/BioSim/pull/455)
 
 - Added an adjustable coronal section through the atlas brain, with 24 deeper structures, a reversible fluid pulse and direct selection on the exposed face. Exact vertex matches reunite boundaries that would otherwise lose whole lobes when cut.
 - Checked direct taps on both lateral ventricles, thalamus, hippocampus and white matter at one camera pose. Tests also check the third ventricle and corpus callosum, repeated cuts and reloading a selection with its pulse and clock. Slice colour and motion are illustrative. Regional measurements are unavailable.
