@@ -12026,6 +12026,87 @@ try {
     await p.locator('canvas[data-target="glucose"]').waitFor();
     assert.equal(await cam(), before);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&t=120&watch=insulin&organ=muscle&view=uptake~reserve!inside&still=1&full=1&angle=cycle&phase=.99&pose=0,0,1,0,0,0&compare=sensitivity",
+    );
+    await ready();
+    const cv = p.locator('.bodyScene[data-state=ready] canvas[data-tissue="uptake"]');
+    await cv.waitFor();
+    await p.waitForTimeout(400);
+    const box = (await cv.boundingBox())!,
+      cam = () => cv.getAttribute("data-camera"),
+      before = await cam();
+    const z = Number(before!.split(",")[2]);
+    const px = (Math.min(box.width / 88, box.height / 76) * (z + 1)) / z;
+    const slider = p.getByLabel("Scrub transporter delivery");
+    const x = box.x + 0.5 * box.width + 16.94 * px,
+      y = box.y + 0.5 * box.height - 16.4 * px;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.locator('canvas[data-target="ring-6"]').waitFor();
+    const menu = p.getByLabel("Inspect glucose sample"),
+      level = p.getByLabel("Magnify muscle membrane");
+    assert.equal(await cam(), before);
+    assert.equal(await menu.inputValue(), "ring-6");
+    await p.locator('[aria-valuetext="Stays outside"]').waitFor();
+    await level.selectOption("ring-6");
+    await p.locator('canvas[data-extent="ring-6"]').waitFor();
+    const detail = await cam();
+    assert.notEqual(detail, before);
+    await click("Usual");
+    await ready();
+    await p.locator('[aria-valuetext="Inside cell"]').waitFor();
+    assert.equal(await slider.inputValue(), "99");
+    assert.equal(await cam(), detail);
+    await slider.fill("88");
+    await p.locator('[aria-valuetext="Crossing"]').waitFor();
+    await level.selectOption("cycle");
+    await p.locator('canvas[data-extent="cycle"]').waitFor();
+    assert.equal(await cam(), before);
+    await level.selectOption("ring-6");
+    await p.locator('canvas[data-extent="ring-6"]').waitFor();
+    assert.equal(await cam(), detail);
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await p.locator('canvas[data-target="ring-6"]').waitFor();
+    assert.equal(await slider.inputValue(), "88");
+    assert.equal(await cam(), detail);
+    await slider.fill("57");
+    await p.locator('[aria-valuetext="Outside"]').waitFor();
+    await level.selectOption("cycle");
+    await p.locator('canvas[data-extent="cycle"]').waitFor();
+    const reset = await cam();
+    await menu.selectOption("ring-9");
+    await p.locator('canvas[data-target="ring-9"]').waitFor();
+    assert.equal(await cam(), reset);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+  }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=120&watch=insulin&pair=1&compare=sensitivity&still=1&trace=action&phase=.99&pose=0,.015,1,0,0,0&angle=insulin&match=uptake.ring-6",
+    );
+    await ready();
+    const menu = p.getByLabel("Match a structure in both rows");
+    const cells = p.locator('[data-tissue-slot="uptake"]');
+    await p.locator('canvas[data-match="uptake.ring-6"]').waitFor();
+    assert.equal(await menu.inputValue(), "uptake.ring-6");
+    assert.equal(await cells.first().locator("strong").innerText(), "Carrier arrives");
+    assert.equal(await cells.last().locator("strong").innerText(), "Stays outside");
+    assert.equal(await p.getByLabel("Scrub both muscle membranes").inputValue(), "99");
+    await menu.selectOption("uptake.ring-2");
+    await p.locator('canvas[data-match="uptake.ring-2"]').waitFor();
+    assert.equal(await cells.last().locator("strong").innerText(), "Carrier arrives");
+    await menu.selectOption("uptake.ring-6");
+    await click("Enter half sensitivity muscle uptake");
+    await p.locator('canvas[data-tissue="uptake"][data-target="ring-6"]').waitFor();
+    assert.equal(await p.getByLabel("Scrub transporter delivery").inputValue(), "99");
+    await p.locator('[aria-valuetext="Stays outside"]').waitFor();
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
@@ -12374,7 +12455,7 @@ async function inspectSharedControls(
     // At this matched instant a purple carrier sits on the vesicle
     // in the upper sample. The lower sample has no carrier here.
     await tap(cells.first(), 0.501, 0.694);
-    await verify("uptake.carrier");
+    await verify("uptake.ring-7");
     assert.match(await p.locator(".intro").innerText(), /fewer carriers/);
     assert.deepEqual(await cells.first().boundingBox(), frame);
     await tap(cells.last(), 0.501, 0.694);

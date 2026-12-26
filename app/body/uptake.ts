@@ -3,12 +3,19 @@ import { diorama, v3, cos, sin, smooth, type InteriorScene } from "./tissue";
 import { spot } from "./cells";
 import { muscleCortex } from "./muscleCortex";
 import { lipidPatch, place } from "./lipidPatch";
-import { dock, deliverySeconds, recruitment, membraneProfile } from "./recruitment";
+import {
+  finalSite,
+  glucoseSamples,
+  sugarTravel,
+  deliverySeconds,
+  recruitment,
+  membraneProfile,
+} from "./recruitment";
 import { glucose, protein, strands } from "./muscleProteins";
 
 export function uptakeScene(): InteriorScene {
   const scene = diorama(),
-    { group, add, focus, pick, dispose } = scene;
+    { group, add, focus, firstHit, dispose } = scene;
   const membrane = lipidPatch(scene),
     bind = strands(scene),
     edge = muscleCortex(scene);
@@ -24,23 +31,18 @@ export function uptakeScene(): InteriorScene {
   });
   const ring = glucose(),
     y = v3(0, 1, 0);
-  const spots = [
-    [0.19, -Math.PI / 2],
-    [0.54, Math.PI / 2],
-    [0.87, -Math.PI / 2],
-    [0.87, Math.PI / 2],
-    [0.51, -0.13],
-    [0.19, Math.PI / 2],
-    [0.54, -Math.PI / 2],
-    [0.82, -0.48],
-    [0.8, 0.37],
-    [0.36, 0.73],
-  ];
-  const cargo = spots.map(([t, angle], i) => {
-    const channel = add("carrier", new T.Mesh(q, paint));
-    const molecule = add("glucose", new T.Mesh(ring, sugar));
-    const direction = v3();
-    return { channel, molecule, direction, t, angle, i };
+  const cargo = glucoseSamples.map((sample) => {
+    const channel = add("carrier", new T.Mesh(q, sample.index ? paint.clone() : paint));
+    const molecule = add("glucose", new T.Mesh(ring, sugar.clone()));
+    channel.userData.sample = molecule.userData.sample = sample.id;
+    return {
+      ...sample,
+      ...finalSite(sample),
+      channel,
+      molecule,
+      direction: v3(),
+      materials: new Set<T.Material>([channel.material, molecule.material]),
+    };
   });
   const baseline = [-41, -18, 46].map((x) => {
     const m = add("carrier", new T.Mesh(q, spot(0x726fbb, 0.14)));
@@ -54,7 +56,25 @@ export function uptakeScene(): InteriorScene {
   let previous = -1;
   return {
     group,
-    pick,
+    pick(ray) {
+      const hit = firstHit(ray);
+      // The spaces between atoms and the centre hole belong to the
+      // ring as well. Pick the nearest such ring, respecting occlusion.
+      let depth = hit?.distance ?? Infinity;
+      let name = hit?.object.userData.sample ?? hit?.object.name;
+      const pos = v3();
+      for (const { id, molecule } of cargo) {
+        if (!molecule.visible) continue;
+        molecule.getWorldPosition(pos);
+        if (ray.ray.distanceSqToPoint(pos) > 1.28 * 1.28) continue;
+        const distance = ray.ray.origin.distanceTo(pos);
+        if (distance < depth) {
+          name = id;
+          depth = distance;
+        }
+      }
+      return name;
+    },
     dispose,
     update(f, _dt, _breath, target, _open, elapsed = 0) {
       const phase = Math.min(1, elapsed / deliverySeconds);
@@ -67,21 +87,25 @@ export function uptakeScene(): InteriorScene {
       basal.position.y = 9 - 18 * smooth(0.1, 0.64, phase);
       basal.rotation.z = phase * 4;
       for (const item of baseline) item.material.emissiveIntensity = 0.1 + 0.1 * cos(phase * 6);
-      for (const { channel, molecule, direction, t, angle, i } of cargo) {
+      const selected = cargo.find((c) => c.id === target);
+      for (const { channel, molecule, direction, t, angle, index: i, x, z } of cargo) {
         channel.visible = i < state.recruited;
-        molecule.visible = channel.visible && state.sugar;
-        if (!channel.visible) continue;
-        place(m.cap(t), angle, 0, channel.position, direction);
-        channel.quaternion.setFromUnitVectors(y, direction);
-        channel.rotateY(i * 0.93);
-        const time = smooth(0.785 + 0.018 * (i % 4), 0.937 + 0.018 * (i % 4), phase);
+        // The same sample is present in both runs. A missing carrier
+        // leaves its ring in the extracellular fluid throughout this pass.
+        molecule.visible = state.sugar;
+        if (channel.visible) {
+          place(m.cap(t), angle, 0, channel.position, direction);
+          channel.quaternion.setFromUnitVectors(y, direction);
+          channel.rotateY(i * 0.93);
+        }
+        const time = channel.visible ? sugarTravel(i, phase) : 0;
         const approach = 1 - smooth(0.28, 0.81, phase);
         molecule.position.set(
-          dock + 26 * t * sin(angle) + 3 * cos(phase * 7 + i) * approach,
+          x + 3 * cos(phase * 7 + i) * approach,
           8 + approach * (4 + 3 * sin(i * 32 + phase * 2)) - time * (18 + 2 * cos(i)),
-          -26 * t * cos(angle),
+          z,
         );
-        molecule.rotation.set(i, 0.5 * i, phase * 4.8);
+        molecule.rotation.set(0.5 * sin(i + phase * 5), 0.58 * cos(i * 3 + phase * 4), i + phase * 4.8);
       }
       const version = state.advance + Number(state.opened) + state.spread + 4 * state.recruited;
       if (version !== previous) {
@@ -93,7 +117,19 @@ export function uptakeScene(): InteriorScene {
         );
         previous = version;
       }
-      focus(target);
+      focus(target, selected?.materials);
+      if (selected) {
+        // Fade the recorded protein shape to reveal the illustrative
+        // transfer. This is a cutaway, not a molecular dynamics trajectory.
+        const { channel, molecule } = selected;
+        const opacity = molecule.visible ? 0.22 + 0.78 * smooth(1, 5, Math.abs(molecule.position.y)) : 1;
+        channel.material.opacity = opacity;
+        if (channel.material.transparent !== opacity < 1) {
+          channel.material.transparent = opacity < 1;
+          channel.material.depthWrite = opacity >= 1;
+          channel.material.needsUpdate = true;
+        }
+      }
     },
   };
 }

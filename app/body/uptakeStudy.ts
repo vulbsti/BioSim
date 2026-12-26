@@ -1,5 +1,5 @@
 import type { Study, Site } from "./depth";
-import { recruitment } from "./recruitment";
+import { recruitment, sampleAtSite } from "./recruitment";
 import { display } from "./model";
 
 const sites: Site[] = [
@@ -43,7 +43,7 @@ const sites: Site[] = [
     name: "Glucose",
     trace: "mealMuscle",
     color: "#ffbe43",
-    note: "Gold rings are enlarged glucose molecules. The cell can use incoming sugar for energy or store it as glycogen. Follow storage back in the muscle fibre.",
+    note: "Pick a gold ring to follow it. Where a purple GLUT4 carrier arrives, glucose can cross. Compare the same ten examples at both sensitivities. One dimmer carrier on the left shows background uptake.",
   },
 ];
 export const muscleLayers: Site[] = [
@@ -67,23 +67,33 @@ export const muscleLayers: Site[] = [
   },
 ];
 export function uptakeStudy(parent: string, target: string): Study {
+  const sample = sampleAtSite(target);
   const layer = muscleLayers.find((s) => s.id === target);
   const site = layer ?? sites.find((s) => s.id === target);
   return {
     kind: "uptake",
     parent: parent.split("~")[0] === "reserve" ? parent : "reserve",
     sites,
-    targetGroup: layer ? "membrane" : undefined,
-    target: site?.id ?? "",
-    title: site?.name ?? "How does sugar get in?",
-    note:
-      site?.note ??
-      "Watch insulin bind on the left. A vesicle rises from inside the muscle cell, opens and adds purple transporters to the surface. Now more glucose can cross.",
+    targetGroup: sample ? "glucose" : layer ? "membrane" : undefined,
+    target: sample?.id ?? site?.id ?? "",
+    title: sample?.name ?? site?.name ?? "How does sugar get in?",
+    note: sample
+      ? "Drag Delivery to see whether this ring enters the cell. A purple GLUT4 carrier can move glucose across by changing shape. Its recorded shape fades to reveal the passage. These ten examples illustrate access, not a measured fraction."
+      : (site?.note ??
+        "Watch insulin bind on the left. A vesicle rises from inside the muscle cell, opens and adds purple transporters to the surface. Now more glucose can cross."),
     scope: "Blood and all skeletal muscles",
     back: "Back to storage",
     metrics: ["action", "insulin", "mealMuscle"],
     reading(f) {
-      if (!recruitment(f, 0).active)
+      const state = recruitment(f, 0);
+      if (sample) {
+        if (!state.sugar)
+          return "The extra rings appear when meal glucose reaches muscle and its glycogen store is growing. Background transport continues.";
+        return sample.index < state.recruited
+          ? "A transporter arrives here. Follow this ring through the surface near the end of Delivery."
+          : "No extra transporter arrives at this spot. The ring stays outside for this pass.";
+      }
+      if (!state.active)
         return "Only background transport is shown. Move later into the meal for additional delivery.";
       return (
         "This is one illustrated delivery. Across all muscles, " +

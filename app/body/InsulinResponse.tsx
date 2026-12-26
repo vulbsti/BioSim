@@ -1,4 +1,4 @@
-import { recruitment } from "./recruitment";
+import { recruitment, sampleAtSite } from "./recruitment";
 import type { TissueMatch } from "./pairedMeal";
 import { display, type Frame, type Metric, type Series } from "./model";
 
@@ -10,6 +10,22 @@ export function usualSensitivity(run: Series): Series {
 }
 
 export function matchNote(match: TissueMatch, usual: Frame, half: Frame) {
+  const ring = match.kind === "uptake" ? sampleAtSite(match.id) : undefined;
+  if (ring) {
+    const a = recruitment(usual, 1),
+      b = recruitment(half, 1);
+    if (!a.sugar || !b.sugar)
+      return "Pick a minute when glucose from this meal is reaching muscle and storage is growing in both rows. Try minute 60.";
+    const top = ring.index < a.recruited,
+      bottom = ring.index < b.recruited;
+    if (top && !bottom)
+      return "Half sensitivity brings fewer carriers to the surface. Drag Both cells to the end. This ring enters through the purple protein above and stays outside in the lower row.";
+    if (bottom && !top)
+      return "Only the lower row has a transporter here. Drag Both cells to the end to compare where the rings finish.";
+    return top
+      ? "A transporter arrives at this spot in both rows. Scrub Both cells towards the end and watch the gold rings pass through."
+      : "Neither row delivers a transporter to this spot. Both rings stay outside in this example. Try a different ring.";
+  }
   if (match.key === "reserve.glycogen") {
     const a = display(usual, "mealMuscle"),
       b = display(half, "mealMuscle");
