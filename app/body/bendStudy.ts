@@ -83,7 +83,7 @@ export function bendStudy(id: Case, mixed: boolean, parent: string, target: stri
         name: "Small flake",
         trace: rate,
         color: "#ffeaad",
-        note: "The pale flake slips through the open ring. At Folds choose Villi to see where liquid meets the lining. The size of the flake and travel time are illustrative.",
+        note: "Watch the pale edge shed crumbs as the meal mixes. At Folds choose Villi to see where liquid meets the lining. The flake stays in the gut while dissolved nutrients can cross.",
       },
     );
   const single = bendIndex(target) !== undefined;

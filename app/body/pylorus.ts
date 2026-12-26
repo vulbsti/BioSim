@@ -1,7 +1,8 @@
 import * as T from "three";
 import { morsel, rollCoarse, flakeAcross, rollFlake, returningAt } from "./outletFragments";
 import { crossSection, passing, pylorusAt, type Inlet, type Ring } from "./inlet";
-import { followingAllowed, portionRing } from "./outletPortion";
+import { softFlake } from "./flakeWash";
+import { endPhase, followingAllowed, portionRing } from "./outletPortion";
 import { squeezeSeconds } from "./gastric";
 import type { diorama } from "./tissue";
 
@@ -51,7 +52,8 @@ export function sortingAt(a: Inlet) {
 
 export function pylorusPieces(scene: ReturnType<typeof diorama>, liquid: T.MeshStandardMaterial) {
   const coarse = morsel(scene, "coarse"),
-    flake = morsel(scene, "flake");
+    { flake, pieces, wash } = softFlake(scene);
+  const finish = portionRing(endPhase).s;
   // Contact darkens the local pool. Use world distances in the same
   // coordinates as the other points on the cut, before camera travel.
   const radii = new T.Vector2(),
@@ -80,7 +82,11 @@ export function pylorusPieces(scene: ReturnType<typeof diorama>, liquid: T.MeshS
     const path = sortingAt(a);
     coarse.visible = flake.visible = path.visible;
     radii.set(0, 0);
-    if (!path.visible) return;
+    if (!path.visible) {
+      pieces.visible = false;
+      pieces.count = 0;
+      return;
+    }
     const { turn, rebound } = path;
     function put(piece: T.Mesh, r: Ring, w: number, radius: number) {
       const h = passing(r, r.s < pylorusAt ? upstream : a);
@@ -98,11 +104,23 @@ export function pylorusPieces(scene: ReturnType<typeof diorama>, liquid: T.MeshS
       3.98 - 0.76 * a.load.broken,
     );
     rollCoarse(coarse, path, big);
-    // The short wave resets at the end. Do not shrink the piece at
-    // either limit or change its scale when entering the longer replay.
+    // Both replays use the same original size and the same wear for
+    // any shared position. Loose material travels on this same stream.
     const size = put(flake, path.flake, flakeAcross(turn), 1.78);
     radii.set(big, size);
     rollFlake(flake, turn, size);
+    const progress = Math.max(0, (path.flake.s - pylorusAt) / (finish - pylorusAt));
+    wash(progress, size, flakeAcross(turn), (offset, w, out) => {
+      const r = crossSection((path.flake.s + offset) / length);
+      const h = passing(r, a);
+      const [x, y] = aboard ? meniscus(h, w) : surfaceAt(r.s, a.elapsed, h, w, 0.32);
+      out
+        .copy(r.p)
+        .addScaledVector(r.side, x)
+        .addScaledVector(r.front, y + 0.12);
+    });
   };
-  return Object.assign(move, { pair: new Set<T.Material>([coarse.material, flake.material]) });
+  return Object.assign(move, {
+    pair: new Set<T.Material>([coarse.material, flake.material, pieces.material]),
+  });
 }
