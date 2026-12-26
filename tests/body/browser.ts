@@ -23469,4 +23469,58 @@ async function inspectTransfersAndMovement(
     await play.waitFor();
     assert.equal(await p.getByRole("button", { name: "Meal fragment", exact: true }).count(), 0);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~cutaway~~inside&angle=gastric-cavity&pose=0,0,1,0,0,0&still=1&cut=52&phase=.34&full=1",
+    );
+    const map = p.getByRole("slider", { name: "Position on stomach map" });
+    const travel = p.getByLabel("Travel inside stomach");
+    const cv = p.locator('.bodyScene[data-state=ready] canvas[data-extent="gastric-cavity"]');
+    await cv.waitFor();
+    await map.waitFor();
+    const wave = p.getByLabel("Scrub stomach contraction");
+    assert.equal(await travel.inputValue(), "52");
+    const first = await wave.inputValue();
+    const box = (await map.boundingBox())!,
+      area = (await cv.boundingBox())!;
+    assert.ok(box.y >= area.y && box.y + box.height <= area.y + area.height);
+    const to = async (x: number, y: number) => {
+      const a = box.x + box.width * x,
+        b = box.y + box.height * y;
+      if (p.viewportSize()!.width <= 710) await p.touchscreen.tap(a, b);
+      else await p.mouse.click(a, b);
+    };
+    await to(0.43, 0.1);
+    await p.waitForFunction(
+      () =>
+        Number(
+          document.querySelector('[aria-label="Position on stomach map"]')?.getAttribute("aria-valuenow"),
+        ) < 18,
+    );
+    await to(0.73, 0.77);
+    await p.waitForFunction(
+      () =>
+        Number(
+          document.querySelector('[aria-label="Position on stomach map"]')?.getAttribute("aria-valuenow"),
+        ) >= 80,
+    );
+    await map.press("Home");
+    assert.equal(await travel.inputValue(), "0");
+    await click("By folds");
+    assert.equal(await map.getAttribute("aria-valuenow"), "57");
+    await click("Folds");
+    await p.locator("canvas[data-target=lining]").waitFor();
+    assert.equal(await map.count(), 0);
+    await click("Folds");
+    await map.waitFor();
+    assert.equal(await travel.inputValue(), "57");
+    await click("Back to cutaway");
+    await p.getByLabel("Open stomach wall").waitFor();
+    await click("Through inlet");
+    await cv.waitFor();
+    assert.equal(await travel.inputValue(), "57");
+    assert.equal(await wave.inputValue(), first);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }

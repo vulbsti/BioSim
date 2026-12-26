@@ -6,10 +6,12 @@ import { passageEye } from "./insideBend";
 type Load = ReturnType<typeof gastricState>;
 type Grid = ReturnType<typeof sheet>;
 
+export const poolLevel = (fill: number) => -63 + 52 * fill;
+
 // The planes of the slice and the cavity share local organ coordinates.
 // Keep above the current pool. Even an empty example has the same route.
 export function stomachEye(u: number, fill: number) {
-  const level = Math.max(-48, -63 + 52 * fill);
+  const level = Math.max(-48, poolLevel(fill));
   const curve = (points: number[][]) =>
     new T.CatmullRomCurve3(
       points.map((x) => v3().fromArray(x)),
@@ -48,7 +50,7 @@ export function stomachEye(u: number, fill: number) {
 
 // Look across the path of the arriving mouthful from the opposite wall.
 export function intakeEye(u: number, fill: number) {
-  const y = -63 + 52 * fill;
+  const y = poolLevel(fill);
   const near = smooth(0.62, 1, u);
   const eye = v3(31 - 6 * near, 6 + near * (-8 + 6 * fill), -20 + near * 9);
   const aim = v3(-21, 39, -2).lerp(v3(14.5, y, 6), u);

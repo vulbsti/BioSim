@@ -78,6 +78,7 @@ import { prepareCast, castReady, splitStops } from "./bronchialCast";
 import { alternateBranch, branchTo, segmentEntry } from "./bronchialRoutes";
 import { BronchialMap, BronchialRoutes, BranchStops } from "./BronchialMap";
 import { atAirway, airLandmarks } from "./nasalStudy";
+import { StomachLocator } from "./StomachLocator";
 import { ColonLocator } from "./ColonPlayer";
 import { passageEye, onPortion, withinBend, villusWindow, wallSeat } from "./insideBend";
 import {
@@ -3150,6 +3151,10 @@ export function BodyView(props: Props) {
                     : context;
   const waitingForBeat = loadingModel === "ready" && (cardiac || conduction || !!tracedRoom || !!lungRoute);
   const state = waitingForBeat ? cycleState : loadingModel;
+  const stomachLocator =
+    inStomach && !depth?.target && state === "ready" ? (
+      <StomachLocator load={gastricState(props.frame)} position={opening} move={cut} />
+    ) : null;
   // Use the final experiment bar and window positions from the first
   // frame. Keep the normal readings view for the no-WebGL fallback.
   const openingHome = props.watchingHome && state === "loading";
@@ -15244,8 +15249,10 @@ export function BodyView(props: Props) {
           </button>
         </div>
       )}
+      {!immersed && stomachLocator}
       {state === "ready" && (stomachSurface || depth?.kind === "cutaway") && (
         <div className={"opening stomachTravel" + (inStomach ? " travelling" : "")}>
+          {immersed && stomachLocator}
           {inStomach && immersed && <PassageTravel read={() => opening} move={cut} view={props.view} />}
           {inStomach ? <button onClick={() => cut(0)}>At top</button> : <span>Closed</span>}
           <input
@@ -15270,7 +15277,6 @@ export function BodyView(props: Props) {
               <span>Open</span>
               <button
                 onClick={() => {
-                  setOpenings((p) => ({ ...p, "gastric-travel": 26 }));
                   study(
                     depth
                       ? variant({ ...depth, parent: props.view }, "inside", depth.target)

@@ -1130,9 +1130,9 @@ export function studyFor(
         ? "Follow this pit’s film from the lining down a fold. One gland shows the cells below the opening. The timing is illustrative."
         : (site?.note ??
           (id === "drink"
-            ? "Look down the folds as a ripple of water passes the outlet. Move closer to see the muscular ring."
+            ? "Follow a ripple of water in this straightened section. Move closer to see the muscular ring at the outlet."
             : id === "meal"
-              ? "Stop on Open to see what gets through. Choose At the pits to follow juice from the lining into the meal."
+              ? "In this straightened section, pause at Open to see what passes through the outlet. At the pits shows juice running into the meal."
               : "Look down the folds toward the narrow outlet. Choose Meal or Water to see material arriving at the ring.")),
     };
   }
@@ -1456,8 +1456,8 @@ function gastricStudy(id: Case, parent: string, target: string, mixed: boolean, 
       site?.note ??
       (inside
         ? empty
-          ? "Move through the inlet and turn toward the folded lining. No food or drink was added in this experiment."
-          : "Slide from the inlet to the folds and down to the pool. Watch the pale gastric juice run down the lining. Choose Outlet view to see the next squeeze."
+          ? "Drag the map from the inlet toward the folded lining. No food or drink was added in this experiment."
+          : "Drag the map from the inlet to the folds and down to the pool. Watch juice run down the wall. Outlet view opens a straightened section of the exit."
         : empty
           ? "No food or drink was added in this experiment. Choose Meal or Water to see contents."
           : water
