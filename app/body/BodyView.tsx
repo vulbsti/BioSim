@@ -3479,8 +3479,9 @@ export function BodyView(props: Props) {
           size = Math.max(29, 37 / camera.aspect);
           center.set(-48, 1099, 17);
         } else if (live.current.zone === "pylorus") {
-          size = Math.max(39, 46 / camera.aspect);
-          center.set(-20, 1145, 49);
+          // Include the flake upstream before the wave reaches the ring.
+          size = Math.max(40, 66 / camera.aspect);
+          center.set(-14, 1144, 54);
         } else {
           size = Math.max(125, 159 / camera.aspect);
           center.set(-1, 1114, 35);
@@ -6908,6 +6909,7 @@ export function BodyView(props: Props) {
                                 ? {
                                     ...depth,
                                     atOpening: zone === "face-ducts",
+                                    atPylorus: zone === "pylorus",
                                     tipPhase: tipPhase.current,
                                     followPortion: onPortion(zone) || zone.startsWith("gut-contact"),
                                     lumen:
@@ -8434,7 +8436,9 @@ export function BodyView(props: Props) {
                   ? !cellAtWork &&
                     !!depth?.target &&
                     window.matchMedia(
-                      downTube || airDuct ? "(min-width:741px)" : "(min-width:741px), (min-height:740px)",
+                      downTube || airDuct || (withinBend(zone) && depth?.target === "flake")
+                        ? "(min-width:741px)"
+                        : "(min-width:741px), (min-height:740px)",
                     ).matches
                   : !!tissueRoom && window.matchMedia("(min-width:1120px) and (min-height:740px)").matches)
               }

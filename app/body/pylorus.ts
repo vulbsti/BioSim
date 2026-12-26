@@ -5,6 +5,34 @@ import { followingAllowed, portionRing } from "./outletPortion";
 import { squeezeSeconds } from "./gastric";
 import type { diorama } from "./tissue";
 
+export function meniscus(h: ReturnType<typeof passing>, x: number) {
+  const base = -0.81 * h.inside + 1.07 * h.fluid;
+  const height = base + 0.072 * h.fluid * x * x;
+  const width = Math.sqrt(Math.max(0, h.inside * h.inside - base * base)) * 1.07 + 0.45;
+  return [width * x, height] as const;
+}
+
+// The stream and the two pieces need the same moving surface. A fixed
+// fraction of the average depth can put the flake entirely under a crest.
+export function streamRidge(phase: number, a: number) {
+  return (
+    Math.sin(phase + Math.sin(4 * a + phase * 0.37) + Math.cos(7 * a - phase * 0.32)) +
+    0.33 * Math.cos(phase * 2.7 + 9 * a)
+  );
+}
+export function streamRadius(wide: number, phase: number, a: number, ridge: number) {
+  return wide * (1 + 0.091 * ridge + 0.053 * Math.cos(5 * a + phase));
+}
+function surfaceAt(s: number, time: number, h: ReturnType<typeof passing>, w: number, radius: number) {
+  const phase = s * 0.26 - time * 4.9,
+    a = Math.asin(w);
+  const y = streamRadius(h.fluid, phase, a, streamRidge(phase, a));
+  return [
+    w * y * 1.1 - 0.09 * h.fluid + 0.1 * h.fluid * Math.sin(phase),
+    h.depth + Math.cos(a) * y * 0.89 - 0.06 * h.fluid + 0.39 * radius,
+  ] as const;
+}
+
 // Both examples ride the same moving section. Sizes, colors and paths are
 // illustrations of fed-state sieving. There is no particle-size estimator.
 const length = crossSection(1).s;
@@ -40,7 +68,7 @@ export function pylorusPieces(scene: ReturnType<typeof diorama>, liquid: T.MeshS
         "#include <roughnessmap_fragment>",
         `
      vec2 dist=vec2(length(posLocal-largeEdge),length(posLocal-smallEdge));
-     vec2 wet=vec2(1.)-smoothstep(morselSize*.62,morselSize*1.65+.01,dist);
+     vec2 wet=vec2(1.)-smoothstep(morselSize*.74,morselSize*1.79+.01,dist);
      float contact=max(wet.x,wet.y);
      diffuseColor.rgb*=1.-vec3(.52,.71,.83)*contact;
      bumpHeight+=.29*contact;
@@ -48,30 +76,25 @@ export function pylorusPieces(scene: ReturnType<typeof diorama>, liquid: T.MeshS
     `,
       );
   };
-  const move = (
-    a: Inlet,
-    aboard: boolean,
-    meniscus: (h: ReturnType<typeof passing>, x: number) => readonly [number, number],
-  ) => {
+  const move = (a: Inlet, aboard: boolean, upstream: Inlet) => {
     const path = sortingAt(a);
     coarse.visible = flake.visible = path.visible;
     radii.set(0, 0);
     if (!path.visible) return;
     const { turn, rebound } = path;
     function put(piece: T.Mesh, r: Ring, w: number, radius: number) {
-      const h = passing(r, a);
-      const [side, front] = aboard
-        ? meniscus(h, w)
-        : [h.fluid * (w - 0.08), h.depth + h.fluid * (0.88 * Math.sqrt(1 - w * w) - 0.054)];
+      const h = passing(r, r.s < pylorusAt ? upstream : a);
+      const size = Math.min(radius, h.inside * (aboard && piece === coarse ? 0.247 : 0.41));
+      const [side, front] = aboard ? meniscus(h, w) : surfaceAt(r.s, a.elapsed, h, w, size);
       piece.position.copy(r.p).addScaledVector(r.side, side).addScaledVector(r.front, front);
-      return Math.min(radius, h.inside * (aboard && piece === coarse ? 0.247 : 0.41));
+      return size;
     }
     // The passage camera trails the flake just above the surface.
     // Keep the returning piece on the far bank as it passes the eye.
     const big = put(
       coarse,
       path.coarse,
-      aboard ? -0.63 + 0.1 * rebound : -0.27 + 0.67 * rebound,
+      aboard ? -0.63 + 0.1 * rebound : -0.16 + 0.56 * rebound,
       3.98 - 0.76 * a.load.broken,
     );
     rollCoarse(coarse, path, big);

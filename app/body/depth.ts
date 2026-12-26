@@ -446,6 +446,7 @@ export type Study = {
   insulinBlood?: boolean;
   followPortion?: boolean;
   atOpening?: boolean;
+  atPylorus?: boolean;
   atTip?: boolean;
   tipFlow?: "blood" | "lymph";
   tipCell?: TipCell;
