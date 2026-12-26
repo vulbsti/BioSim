@@ -49,7 +49,8 @@ export function strideWeights(g: T.BufferGeometry, refined?: Detail) {
       Math.abs(centre.x) > (centre.y < 990 ? 188 : 142) ||
       /teres |deltoid|triceps brachii|biceps brachii|subscapularis/i.test(part.name);
     const quad = /vastus/.test(part.name);
-    const calf = /gastrocnemius/.test(part.name);
+    const calf = /gastrocnemius/i.test(part.name);
+    const soleus = /soleus/i.test(part.name);
     for (let j = part.start; j < part.start + part.count; j++) {
       const i = index.getX(j);
       if (weights[i * 4] + weights[i * 4 + 1]) continue;
@@ -67,7 +68,10 @@ export function strideWeights(g: T.BufferGeometry, refined?: Detail) {
       else if (y > 708) set(i, k.femur, pelvis, quad ? 0 : smooth(739, 902, y));
       else if (y > 231) {
         if (quad && y < 520) set(i, k.femur, k.patella, 1 - smooth(422, 515, y));
-        else set(i, k.tibia, k.femur, smooth(calf ? 385 : 377, calf ? 505 : 541, y));
+        // The soleus starts on the lower leg. Only the two heads
+        // crossing the knee follow the back of the femur at this height.
+        else if (soleus) set(i, k.tibia);
+        else set(i, k.tibia, k.femur, calf ? smooth(352, 460, y) : smooth(377, 541, y));
       } else if (y > 80) set(i, k.foot, k.tibia, smooth(80, 155, y));
       else set(i, k.foot, k.toes, smooth(62, 107, z));
     }

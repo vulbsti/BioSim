@@ -233,6 +233,7 @@ import { calfMoment, legSample, legWall, heartEnd, routeChamber, type LegTrace }
 import { LegInspection, LegTissue, PumpWindow, showPumpWindow } from "./LegInspection";
 import { exercisePose } from "./exercisePose";
 import { MovementLink } from "./MovementLink";
+import { pullSites, musclePull, PullLabels, alignPull } from "./MusclePull";
 import { HeldStride } from "./HeldStride";
 import { strideProfile, wrap, walkingSignal } from "./walking";
 import { inArm } from "./elbowStudy";
@@ -418,6 +419,8 @@ type Props = {
   inspectRoute: (site?: Territory) => void;
   skinPreview: (value: string) => void;
   musclePreview: (value: string) => void;
+  pullSite: string;
+  choosePull: (id: string) => void;
   onPart: (part: Detail | null) => void;
   enter: () => void;
   siteAction?: { label: string; open: () => void };
@@ -2596,6 +2599,8 @@ export function BodyView(props: Props) {
         ? (mark?.moment ?? 0.16)
         : (mark?.airAt ?? 0.16),
     );
+  const pullLabels = useRef<HTMLDivElement>(null);
+  const joints = selection?.key === "muscle" && !depth ? pullSites(selection.id) : [];
   const marker = useRef<HTMLDivElement>(null);
   const beyond = useRef<HTMLButtonElement>(null);
   const nameTag = useRef<HTMLDivElement>(null);
@@ -2912,6 +2917,8 @@ export function BodyView(props: Props) {
       dirty = true;
     let walker: ReturnType<typeof exercisePose> | undefined,
       anchorIndex = 0;
+    let pull: ReturnType<typeof musclePull>;
+    let activePull = "";
     let enlarged: T.Mesh<T.BufferGeometry, T.ShaderMaterial> | undefined;
     const pose = () => ({
       position: camera.position.clone().sub(center).divideScalar(distance),
@@ -2981,6 +2988,13 @@ export function BodyView(props: Props) {
           if (selection.key === "muscle" && live.current.stepping && walker)
             walker.fitMuscle(selection, strideAt.current, box);
           else box.copy(selection.bounds);
+          if (pull?.tendon) {
+            if (live.current.stepping && walker) {
+              const end = new T.Box3();
+              walker.fitMuscle(pull.tendon, strideAt.current, end);
+              box.union(end);
+            } else box.union(pull.tendon.bounds);
+          }
           // Leave room for both daughters of the short left main.
           if (selection.id === "surface~left-main") box.expandByScalar(10);
         } else {
@@ -3011,14 +3025,18 @@ export function BodyView(props: Props) {
         const v = box.getSize(new T.Vector3());
         // Follow a held muscle without breathing the zoom as its long axis turns.
         if (zone === "close" && selection?.key === "muscle" && live.current.stepping) {
-          const span = selection.bounds.getSize(v).length();
+          const span = (pull?.tendon ? selection.bounds.clone().union(pull.tendon.bounds) : selection.bounds)
+            .getSize(v)
+            .length();
           v.set(span, span, span);
         }
         size =
           Math.max(v.y, v.x / camera.aspect, v.z, 12) *
           (zone === "close"
             ? selection?.key === "muscle"
-              ? 1.62
+              ? pull?.tendon
+                ? 1.34
+                : 1.62
               : 1.27
             : isLayer(focus)
               ? 1.09
@@ -4311,6 +4329,11 @@ export function BodyView(props: Props) {
       }
       orbit.target.copy(center);
       if (relative) restore(relative);
+      else if (live.current.zone === "close" && pull?.tendon)
+        camera.position
+          .set(live.current.selection?.id.endsWith("M") ? 0.51 : -0.51, 0.03, -1)
+          .setLength(distance)
+          .add(center);
       else if (live.current.zone === "ventricles")
         camera.position.set(0.64, 0.14, 1).setLength(distance).add(center);
       else if (
@@ -4850,7 +4873,7 @@ export function BodyView(props: Props) {
       if (
         (!meshes.size && live.current.requiresAtlas) ||
         (stage > 0 && zone !== "pump" && zone !== "delivery" && !live.current.depth) ||
-        (zone === "close" && !live.current.depth)
+        (zone === "close" && !live.current.depth && !pull)
       )
         return;
       const b = canvas.getBoundingClientRect();
@@ -4858,6 +4881,15 @@ export function BodyView(props: Props) {
         new T.Vector2(((e.clientX - b.left) * 2) / b.width - 1, 1 - ((e.clientY - b.top) * 2) / b.height),
         camera,
       );
+      if (pull && selection?.key === "muscle" && !live.current.depth) {
+        const pixels = e.pointerType === "touch" ? 8 : 4;
+        const hit = pull.pick(ray, (2 * pixels * Math.tan((camera.fov * Math.PI) / 360)) / b.height);
+        if (hit) return choice(hit.title, () => live.current.choosePull(hit.id));
+        if (zone === "close")
+          return live.current.pullSite
+            ? choice(selection.name, () => live.current.choosePull(""))
+            : undefined;
+      }
       if (live.current.legTrace) {
         const tolerance =
           ((e.pointerType === "touch" ? 9 : 4) * 2 * Math.tan((camera.fov * Math.PI) / 360)) / b.height;
@@ -5774,6 +5806,10 @@ export function BodyView(props: Props) {
       if (stepping !== !!walker?.active) dirty = true;
       const movedLeg = stepping && oldStride !== strideAt.current;
       if (movedLeg) dirty = true;
+      if (activePull !== live.current.pullSite) {
+        activePull = live.current.pullSite;
+        dirty = true;
+      }
       const atSurface = focus === "skin" && !mode && lens !== "Inside";
       if (
         !tracedVessels &&
@@ -5821,7 +5857,7 @@ export function BodyView(props: Props) {
         detail !== wasDetail ||
         oldSelection !== selection ||
         oldZone !== zone ||
-        (zone === "close" && stepping !== !!walker?.active) ||
+        ((zone === "close" || selection?.key === "muscle") && stepping !== !!walker?.active) ||
         (canvas.dataset.section ?? "") !== (specimenKind ?? "") ||
         oldDepth !== mode ||
         (canvas.dataset.tissue ?? "") !== (depth?.kind ?? "");
@@ -5878,7 +5914,13 @@ export function BodyView(props: Props) {
           oldZone !== "skin-near" &&
           oldZone !== "close";
         dirty = true;
-        if (oldSelection !== selection || oldZone !== zone) {
+        if (
+          oldSelection !== selection ||
+          oldZone !== zone ||
+          (!!walker?.active !== stepping && selection?.key === "muscle")
+        ) {
+          pull?.dispose();
+          pull = selection?.key === "muscle" && !mode ? musclePull(scene, meshes, selection.id) : undefined;
           if (enlarged) {
             scene.remove(enlarged);
             enlarged.geometry.dispose();
@@ -7326,6 +7368,14 @@ export function BodyView(props: Props) {
         if (stepping) canvas.dataset.stride = String(strideAt.current);
         else if (canvas.dataset.stride) delete canvas.dataset.stride;
       }
+      if (pull && enlarged) {
+        pull.draw(activePull, walker?.project);
+        const m = enlarged.material;
+        m.transparent = !!activePull;
+        m.depthWrite = !activePull;
+        m.uniforms.signalCue.value.x = activePull ? 0.24 : 1;
+        alignPull(pullLabels.current, pull, camera, canvas);
+      }
       if (zone === "paired-filling" && depth?.branch && details.has("air-sac")) {
         drawFilling(renderer, canvas, scene, details.get("air-sac")!, camera, oilLens, depth, f, oldResp);
       } else if (zone === "paired-drops" && depth && details.has("mixing")) {
@@ -8099,6 +8149,7 @@ export function BodyView(props: Props) {
       observer.disconnect();
       orbit.dispose();
       walker?.dispose();
+      pull?.dispose();
       enlarged?.geometry.dispose();
       enlarged?.material.dispose();
       pump?.dispose();
@@ -14645,6 +14696,15 @@ export function BodyView(props: Props) {
           <div ref={marker} className={props.preview ? "locator glandPin" : "locator"} aria-hidden="true" />
         )}
 
+      {joints.length > 0 && (
+        <PullLabels
+          close={close}
+          active={props.pullSite}
+          sites={joints}
+          host={pullLabels}
+          choose={props.choosePull}
+        />
+      )}
       {inspectingMuscle && selection && (
         <MovementLink
           part={selection.id}
@@ -16101,6 +16161,7 @@ export function BodyView(props: Props) {
                       : undefined,
                   noWindows: maximized && !props.windows,
                   leg: depth?.parent === "leg" ? traceLeg : legTrace,
+                  pull: props.pullSite || undefined,
                   legWall: depth?.parent === "leg" ? chosenLegWall : legSite || undefined,
                   legPass: tissueAtLeg?.kind === "fibres" ? localPassage(passage.current) : undefined,
                   isolateRoom: isolateRoom && (tracedRoom || depth?.parent === "leg") ? true : undefined,

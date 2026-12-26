@@ -21,7 +21,8 @@ export function readView(params: URLSearchParams) {
     fibreAt = bounded(params, "fibreAt", 1);
   const leg = params.get("leg");
   const legPass = bounded(params, "legPass", 1);
-  const wall = params.get("legWall");
+  const wall = params.get("legWall"),
+    pull = params.get("pull");
   const cut = bounded(params, "cut", 100);
   // A link may ask to hold an event using the normal fitted camera.
   // Keep rejecting a pose that was supplied but cannot be restored.
@@ -46,6 +47,7 @@ export function readView(params: URLSearchParams) {
     ...(rimAt && Number.isInteger(rimAt) ? { rimAt } : {}),
     ...(leg === "supply" || leg === "return" ? { leg: leg as "supply" | "return" } : {}),
     ...(leg && wall && /^FJ\d{4}$/.test(wall) ? { legWall: wall } : {}),
+    ...(pull && /^FJ\d{4}M?$/.test(pull) ? { pull } : {}),
     ...(legPass !== undefined && wall ? { legPass } : {}),
     ...(leg && wall && params.get("isolateRoom") === "1" ? { isolateRoom: true } : {}),
     pose,
@@ -88,6 +90,8 @@ export function viewLink(url: string, mark: ViewMark) {
   if (mark.wide) q.set("wide", "1");
   if (mark.leg) q.set("leg", mark.leg);
   else q.delete("leg");
+  if (mark.pull) q.set("pull", mark.pull);
+  else q.delete("pull");
   if (mark.leg && mark.legWall) q.set("legWall", mark.legWall);
   else q.delete("legWall");
   if (mark.legPass !== undefined && mark.legWall) q.set("legPass", String(Number(mark.legPass.toFixed(6))));

@@ -13487,6 +13487,74 @@ try {
     assert.match(await p.locator(".kidneySplit").innerText(), /1\.8\b/);
     assert.match(rates, /3\.4\b/);
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=muscle&view=FJ1394&angle=surface&pose=.10,.015,.995,0,0,0&phase=.4&still=1",
+    );
+    await ready();
+    const stage = p.locator(".bodyScene canvas[data-part=FJ1394][data-camera]");
+    await stage.waitFor();
+    const camera = () => stage.getAttribute("data-camera");
+    const attachments = p.getByRole("group", { name: "Muscle attachments" });
+    const select = (name: string) => attachments.getByRole("button", { name, exact: true }).click();
+    const leg = p.getByLabel("Move through one stride");
+    await p.waitForTimeout(450);
+    const wide = await camera();
+    await select("Achilles");
+    await heading("Achilles tendon");
+    assert.equal(await camera(), wide);
+    await select("Achilles");
+    await click("Close-up");
+    await attachments.getByRole("button", { name: "Heel" }).waitFor();
+    await p.waitForTimeout(580);
+    const near = await camera();
+    assert.notEqual(near, wide);
+    const point = async () =>
+      attachments
+        .getByRole("button", { name: "Achilles" })
+        .locator("i")
+        .evaluate((el) => {
+          const s = getComputedStyle(el),
+            m = new DOMMatrix(s.transform),
+            b = el.getBoundingClientRect();
+          return { x: m.a < 0 ? b.left : b.right, y: m.b < 0 ? b.top : b.bottom };
+        });
+    const hit = async () => {
+      const { x, y } = await point();
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+      await heading("Achilles tendon");
+    };
+    const flat = await point();
+    await hit();
+    assert.equal(await camera(), near);
+    await select("Heel");
+    await heading("Heel bone");
+    await leg.fill("712");
+    await p.waitForTimeout(440);
+    const swing = await point();
+    assert.ok(Math.hypot(flat.x - swing.x, flat.y - swing.y) > 8);
+    await hit();
+    await select("Thigh bone");
+    await heading("Back of the femur");
+    await click("Link to this view");
+    const shared = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.keyboard.press("Escape");
+    await select("Thigh bone");
+    await heading("Lateral head of right gastrocnemius");
+    await click("Back to position");
+    await p.waitForTimeout(620);
+    assert.equal(await camera(), wide);
+    assert.equal(await leg.inputValue(), "712");
+    await click("Show all");
+    assert.equal(await attachments.count(), 0);
+    await p.goto(shared);
+    await ready();
+    await heading("Back of the femur");
+    await p.locator("canvas[data-part=FJ1394][data-extent=close]").waitFor();
+    assert.equal(await leg.inputValue(), "712");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
