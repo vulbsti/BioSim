@@ -465,6 +465,7 @@ export type Study = {
   swallowView?: string;
   arrival?: number;
   submerged?: boolean;
+  followCrust?: boolean;
   waterStep?: boolean;
   followBite?: number;
   archPosition?: number;
@@ -673,7 +674,7 @@ export function targetAddress(d: Study, target: string) {
   if (d.waterStep) return variant(d, "cross", d.target === target ? "" : target);
   if (d.followFat) return variant(d, "follow", d.target === target ? "" : target);
   if (d.oilPair) return variant(d, "pair", d.target === target ? "" : target);
-  if (d.submerged) return variant(d, "below", d.target === target ? "" : target);
+  if (d.submerged) return variant(d, d.followCrust ? "crust" : "below", d.target === target ? "" : target);
   if (d.kind === "smell-contact") return variant(d, d.held ? "held" : "", d.target === target ? "" : target);
   if (d.kind === "coronary-slice")
     return coronaryAddress(d, !!d.lumen, !!d.coronaryExample, d.target === target ? "" : target);
@@ -1087,7 +1088,8 @@ export function studyFor(
   if (focus === "stomach" && name === "gastric-fluid") return juiceStudy(id, parent, target);
   if (focus === "stomach" && name === "antrum") {
     const cut = gastricStudy(id, parent, target, mixed);
-    if (sample === "below" && id === "meal") return underMealStudy(cut, parent, target);
+    if ((sample === "below" || sample === "crust") && id === "meal")
+      return underMealStudy(cut, parent, target, sample === "crust");
     const pit = pitNumber(target);
     const sites = cut.sites
       .filter((s) => s.id !== "entry")

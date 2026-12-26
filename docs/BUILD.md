@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [See the wet edge tear](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=antrum~antrum!cutaway~~below&phase=.08&still=1&angle=meal-current&pose=0,0,1,0,0,0&cut=72&full=1) · [PR 538](https://github.com/vulbsti/BioSim/pull/538). Use Joined, Tear, Through and Return. Tap the pale tip and ride the same flake past the ring. The tear illustrates one squeeze with enough material and food leaving the stomach.
+**Current work.** [Move with the crust](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=antrum~antrum!cutaway~~crust&phase=.145&still=1&angle=meal-current&pose=0,0,1,0,0,0&cut=72&full=1) · [PR 539](https://github.com/vulbsti/BioSim/pull/539). Select **Coarse piece** in the submerged view, then **Follow crust**. The pale flake pulls away while the coarse part returns. Select the flake during the tear and ride it through the ring or return to **Wider view**.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make it possible to stay with the soft edge as it changes. Check which neighboring scenes share that material and distinguish the illustrative microscopic examples. Then inspect the transfer into living intestinal folds.
+**Next visible work.** Check where the stream meets the intestine and how a visitor can follow it to the wall. Retain the distinction between the local fragment, digestive chemistry and whole-organ transfers.
 
 **Verification so far.** Body, Pulse and the oxygen journey passed the complete browser run pinned to PR 529 with the updated menu checks in PR 530, including the fallback without WebGL and oxygen at 1366 and 390 pixels. Body passed 439 checks at PR 534. Pulse passed 15 checks at PR 488. At PR 462, anatomy passed 40 and physiology 18. At PR 537 the preview generator produced 210 images, including 163 Explore examples. See the implementation history for later targeted tests. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · Stay with the returning fragment · [PR 539](https://github.com/vulbsti/BioSim/pull/539)
+
+**Follow crust** switches to the moving surface of the already selected piece. The height control changes viewing angle and the route remains shareable. A first version crossed the moving liquid during the wave. The revised camera stayed on the liquid side with the crust pickable over 225 samples, including late meals. Portrait framing keeps the two pieces clear of the controls and leaves the explanation under the part name. Both screen widths exercised a touch or click on the pale tip, a round trip through the outlet and a saved view.
 
 ### 26 December · Follow a flake from the moment it separates · [PR 538](https://github.com/vulbsti/BioSim/pull/538)
 

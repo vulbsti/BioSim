@@ -7103,6 +7103,7 @@ export function BodyView(props: Props) {
           mode === "nephron"
         )
           details.get(mode)!.group.userData.zone = zone.split("~")[0];
+        if (mode === "antrum") details.get(mode)!.group.userData.viewportAspect = camera.aspect;
         details.get(mode)!.update(
           f,
           moving ? dt : 0,
@@ -8761,7 +8762,7 @@ export function BodyView(props: Props) {
                   ? !cellAtWork &&
                     !!depth?.target &&
                     window.matchMedia(
-                      downTube || airDuct || (withinBend(zone) && depth?.target === "flake")
+                      submerged || downTube || airDuct || (withinBend(zone) && depth?.target === "flake")
                         ? "(min-width:741px)"
                         : "(min-width:741px), (min-height:740px)",
                     ).matches
@@ -12195,21 +12196,33 @@ export function BodyView(props: Props) {
                 ))}
               </div>
             ) : submerged ? (
-              underFlake && depth.target === "flake" ? (
-                <button
-                  className="depthBack"
-                  onClick={() => {
-                    moveInBend("in-bend");
-                    study(address("bend", props.view, "flake"));
-                  }}
-                >
-                  Ride flake
-                </button>
-              ) : (
-                <button className="depthBack" onClick={() => study(address("bend", props.view))}>
-                  Past the outlet
-                </button>
-              )
+              <>
+                {(depth.followCrust ||
+                  (depth.target === "returning" && gastricState(props.frame).amountVisible)) && (
+                  <button
+                    className={depth.followCrust ? "depthBack" : "depthBack primaryVisit"}
+                    aria-pressed={!!depth.followCrust}
+                    onClick={() => study(variant(depth, depth.followCrust ? "below" : "crust", depth.target))}
+                  >
+                    {depth.followCrust ? "Wider view" : "Follow crust"}
+                  </button>
+                )}
+                {underFlake && depth.target === "flake" ? (
+                  <button
+                    className="depthBack"
+                    onClick={() => {
+                      moveInBend("in-bend");
+                      study(address("bend", props.view, "flake"));
+                    }}
+                  >
+                    Ride flake
+                  </button>
+                ) : (
+                  <button className="depthBack" onClick={() => study(address("bend", props.view))}>
+                    Past the outlet
+                  </button>
+                )}
+              </>
             ) : depth.kind === "cutaway" || depth.kind === "antrum" ? (
               <>
                 {!inStomach &&
