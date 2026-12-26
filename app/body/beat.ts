@@ -68,6 +68,19 @@ export function transport(cycle: HeartCycle, key: keyof HeartCycle["passed"], ph
     flux: (delta * cycle.samples * cycle.point.heartRate) / 60,
   };
 }
+// Three phases for the light on the connected vessel walls. Use
+// the volume that has actually passed each boundary since beat start.
+// Ejection stops at valve closure. Downstream flow can continue.
+export function routeBeat(c: HeartCycle, phase: number, room: "ra" | "lv") {
+  const out = room === "lv";
+  const valve = transport(c, out ? "aortic" : "pulmonary", phase);
+  const beds = transport(c, out ? "systemic" : "lungs", phase);
+  const veins = transport(c, out ? "toLeft" : "toRight", phase);
+  const amount = atPhase(c.volume[room], phase);
+  const rate = out ? valve.flux : veins.flux;
+  return { amount, rate, valve: valve.progress, beds: beds.progress, veins: veins.progress };
+}
+
 export function pumpReading(c: HeartCycle, phase: number, key?: PumpPick) {
   const id = key ?? "lv";
   const point = Math.min(c.samples - 1, Math.floor(phase * c.samples));

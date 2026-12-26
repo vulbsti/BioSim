@@ -12494,6 +12494,57 @@ try {
     await p.locator("canvas[data-leg-trace]").waitFor({ state: "detached" });
     await check();
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&angle=surface&pose=0,0,1,0,0,0&live=1&still=1&leg=supply");
+    await ready();
+    const body = p.locator("canvas[data-leg-trace][data-camera]"),
+      bar = p.getByLabel("Scrub heartbeat on the blood route"),
+      list = p.getByLabel("Inspect a leg vessel"),
+      lens = p.locator(".pumpGlass[data-rect]");
+    await body.waitFor();
+    const camera = await body.getAttribute("data-camera"),
+      stride = await body.getAttribute("data-stride");
+    const checkPump = async (direction: "supply" | "return") => {
+      const left = direction === "supply";
+      await lens.waitFor();
+      await p.locator("canvas[data-leg-trace=" + direction + '][data-beat="0.22"]').waitFor();
+      assert.equal(await list.inputValue(), left ? "FJ3413" : "FJ3441");
+      assert.equal(await body.getAttribute("data-camera"), camera);
+      assert.equal(await body.getAttribute("data-stride"), stride);
+      assert.equal(await bar.inputValue(), "220");
+      assert.equal(await lens.locator("small").textContent(), left ? "83 mL" : "75 mL");
+      assert.equal(
+        await lens.locator("output").textContent(),
+        left ? "To aorta 936 mL/s" : "From body 150 mL/s",
+      );
+    };
+    await click("At heart");
+    await lens.waitFor();
+    assert.equal(await lens.locator("output").textContent(), "To aorta 0 mL/s");
+    await bar.fill("220");
+    await checkPump("supply");
+    await click("Isolate left ventricle");
+    await lens.locator('.glass[aria-pressed="true"]').waitFor();
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(link).searchParams.get("beat"), "0.22");
+    assert.equal(new URL(link).searchParams.get("isolateRoom"), "1");
+    await p.goto(link);
+    await ready();
+    await checkPump("supply");
+    await lens.locator('.glass[aria-pressed="true"]').waitFor();
+    await click("To heart");
+    await checkPump("return");
+    await click("Open right atrium");
+    await p.getByLabel("Scrub one heartbeat").waitFor();
+    assert.equal(await p.getByLabel("Scrub one heartbeat").inputValue(), "220");
+    assert.equal(await p.getByLabel("Inspect a heart structure").inputValue(), "ra");
+    await click("Back to blood route");
+    await checkPump("return");
+    await click("Clear");
+    await p.locator("canvas[data-together=air]").waitFor();
+    assert.equal(await p.locator(".fieldGlass").count(), 2);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

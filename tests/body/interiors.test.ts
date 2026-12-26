@@ -11246,6 +11246,41 @@ test("Leg vessel choices match every wall on the two recorded atlas routes", asy
   }
   assert.equal(legWall("return", "FJ2170"), undefined);
 });
+test("A beat on the leg route keeps both pumps and downstream flow distinct", async () => {
+  const { heartEnd, routeChamber } = await import("../../app/body/legTrace");
+  const { routeBeat } = await import("../../app/body/beat");
+  const c = heartCycle({ heartRate: 138, strokeVolume: 90, map: 97, sympathetic: 0.55 });
+  assert.equal(routeChamber("return", heartEnd.return), "ra");
+  assert.equal(routeChamber("supply", heartEnd.supply), "lv");
+  assert.equal(routeChamber("supply", heartEnd.return), undefined);
+  assert.equal(routeChamber("return", "FJ2117"), undefined);
+  assert.equal(routeChamber("supply"), undefined);
+  for (const t of [0, 0.18, 0.22, 0.5, 0.77, 1]) {
+    const lv = routeBeat(c, t, "lv"),
+      ra = routeBeat(c, t, "ra");
+    for (const [readout, room, valve, bed, inlet] of [
+      [lv, "lv", "aortic", "systemic", "toLeft"],
+      [ra, "ra", "pulmonary", "lungs", "toRight"],
+    ] as const) {
+      assert.equal(readout.valve, transport(c, valve, t).progress);
+      assert.equal(readout.veins, transport(c, inlet, t).progress);
+      assert.equal(readout.beds, transport(c, bed, t).progress);
+      assert.equal(readout.rate, transport(c, room === "lv" ? valve : inlet, t).flux);
+      const change =
+        room === "lv"
+          ? transport(c, "mitral", t).value - transport(c, "aortic", t).value
+          : transport(c, "toRight", t).value - transport(c, "tricuspid", t).value;
+      assert.ok(Math.abs(c.volume[room][0] + change - readout.amount) < 0.02);
+    }
+  }
+  const shut = routeBeat(c, 0.6, "lv"),
+    filling = routeBeat(c, 0.72, "lv");
+  assert.equal(shut.rate, 0);
+  assert.equal(shut.valve, filling.valve);
+  assert.ok(filling.beds > shut.beds);
+  assert.ok(filling.amount > shut.amount);
+  assert.ok(routeBeat(c, 0.22, "lv").rate > 0);
+});
 test("Each leg has its own muscle example and calf phase", async () => {
   const { legSample, calfMoment } = await import("../../app/body/legTrace");
   const left = legSample("return", "FJ2117", true)!,

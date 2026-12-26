@@ -27,6 +27,7 @@ import { SodiumBalance } from "./SodiumBalance";
 import { RateComparison } from "./RateComparison";
 import { adrenalComparison } from "./explanation";
 import { readView, viewLink } from "./viewLink";
+import { routeChamber } from "./legTrace";
 import { airwayNote, partEntry } from "./surfaceParts";
 import { bodySection, fromSection } from "./BodySection";
 import { ureterDestination } from "./ureterStudy";
@@ -190,6 +191,7 @@ const launchMetric =
     ? (params.get("trace") as Metric | null)
     : signalStops[signalIndex(initialSignal)].metric;
 const resumeBeat =
+  (!initialFocus && start.id === "run" && routeChamber(markedView?.leg, markedView?.legWall)) ||
   ((initialFocus === "liver" || initialFocus === "kidneys") &&
     params.get("view")?.split("~")[0] === "caval-return") ||
   (initialFocus === "heart" &&
@@ -1305,6 +1307,13 @@ export default function Body() {
       select("kidneys");
       pick("urine");
     }
+    if (id === "run" && !focus && (next === "chambers~leg~ra" || next === "chambers~leg~lv")) {
+      pauseClocks();
+      choose("heart");
+      study(next);
+      pick("output");
+      return;
+    }
     if (id === "run" && !focus && (next === "fibres~leg" || next === "calf-section~leg")) {
       pauseClocks();
       choose("muscle");
@@ -1312,7 +1321,10 @@ export default function Body() {
       pick(next === "fibres~leg" ? "muscleUse" : "muscleFlow");
       return;
     }
-    if (next === "leg" && (depth?.kind === "fibres" || depth?.kind === "calf-section")) {
+    if (
+      next === "leg" &&
+      (depth?.kind === "fibres" || depth?.kind === "calf-section" || depth?.kind === "chambers")
+    ) {
       returnToBodyOnOverview();
       return;
     }

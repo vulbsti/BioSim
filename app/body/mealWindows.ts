@@ -353,6 +353,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       const swallow = !!items[0]?.axis;
       const section = items[0]?.key === "section";
       const leg = items[0]?.key === "leg-tissue";
+      const pump = leg && items[0]?.kind === "chambers";
       const villus = items[0]?.key === "villus";
       const bite = items[0]?.key === "bite";
       const storage =
@@ -360,27 +361,29 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       lens.layers.set(bite ? 1 : 0);
       const emptying = items[0]?.kind === "bend";
       const side = Math.round(
-        leg
-          ? Math.min(w * 0.305, h * 0.349, 278)
-          : together
-            ? together.side
-            : bite || villus
-              ? Math.min(w * 0.31, h * 0.496, 218)
-              : section
-                ? Math.min(w * 0.36, h * 0.58, 320)
-                : items[0]?.below
-                  ? Math.min(w * 0.347, h * 0.418, 242)
-                  : swallow
-                    ? Math.min(w * 0.267, h * 0.374, 246)
-                    : blood
-                      ? Math.min(w * 0.226, h * 0.317, 184)
-                      : storage
-                        ? Math.min(w * 0.283, h * 0.39, 252)
-                        : Math.min(w * 0.295, h * 0.432, 268),
+        pump
+          ? Math.min(w * 0.34, h * 0.46, 312)
+          : leg
+            ? Math.min(w * 0.305, h * 0.349, 278)
+            : together
+              ? together.side
+              : bite || villus
+                ? Math.min(w * 0.31, h * 0.496, 218)
+                : section
+                  ? Math.min(w * 0.36, h * 0.58, 320)
+                  : items[0]?.below
+                    ? Math.min(w * 0.347, h * 0.418, 242)
+                    : swallow
+                      ? Math.min(w * 0.267, h * 0.374, 246)
+                      : blood
+                        ? Math.min(w * 0.226, h * 0.317, 184)
+                        : storage
+                          ? Math.min(w * 0.283, h * 0.39, 252)
+                          : Math.min(w * 0.295, h * 0.432, 268),
       );
       diameter = section ? side : 0;
       const res = Math.round(
-        side * (section ? Math.max(1.8, renderer.getPixelRatio()) : renderer.getPixelRatio()),
+        side * (section || pump ? Math.max(1.8, renderer.getPixelRatio()) : renderer.getPixelRatio()),
       );
       target.setSize(res, res);
       const left = canvas.offsetLeft,
@@ -422,7 +425,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
           ),
           cy = Math.round(
             leg
-              ? Math.min(h * 0.559, h - side * 0.5 - 102)
+              ? Math.min(h * (pump && w > 740 ? 0.457 : 0.559), h - side * 0.5 - 102)
               : together
                 ? i
                   ? together.second

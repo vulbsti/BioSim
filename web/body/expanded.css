@@ -2653,3 +2653,43 @@
     }
   }
 }
+
+.whole .bodyScene .pumpGlass .glass[aria-pressed="true"] {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.whole .bodyScene .pumpGlass > div {
+  width: clamp(111px, 100%, 186px);
+}
+.whole .bodyScene .pumpGlass > div small {
+  color: inherit;
+  font-size: 13px;
+}
+.whole .bodyScene .pumpGlass > div output {
+  color: inherit;
+}
+.whole .bodyScene .pumpGlass > div button {
+  min-height: 36px;
+}
+.whole .bodyScene .pumpGlass > div input[type="range"] {
+  height: 25px;
+}
+@media (max-width: 470px) {
+  .whole .bodyScene .pumpGlass > div {
+    width: 112px;
+  }
+  .whole .bodyScene .pumpGlass > div button,
+  .whole .bodyScene .pumpGlass > div output {
+    font-size: 10.5px;
+  }
+  .whole .bodyScene .pumpGlass > div small {
+    font-size: 11px;
+  }
+  .whole .bodyScene .mealSwitch.legInspection {
+    gap: 2px;
+  }
+  .whole .bodyScene .mealSwitch.legInspection button {
+    white-space: nowrap;
+    padding-inline: 7px;
+  }
+}

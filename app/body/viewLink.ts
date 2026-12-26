@@ -45,6 +45,7 @@ export function readView(params: URLSearchParams) {
     ...(leg === "supply" || leg === "return" ? { leg: leg as "supply" | "return" } : {}),
     ...(leg && wall && /^FJ\d{4}$/.test(wall) ? { legWall: wall } : {}),
     ...(legPass !== undefined && wall ? { legPass } : {}),
+    ...(leg && wall && params.get("isolateRoom") === "1" ? { isolateRoom: true } : {}),
     pose,
     zone: params.get("angle") ?? "",
     cut,
@@ -89,6 +90,8 @@ export function viewLink(url: string, mark: ViewMark) {
   else q.delete("legWall");
   if (mark.legPass !== undefined && mark.legWall) q.set("legPass", String(Number(mark.legPass.toFixed(6))));
   else q.delete("legPass");
+  if (mark.leg && mark.legWall && mark.isolateRoom) q.set("isolateRoom", "1");
+  else q.delete("isolateRoom");
   if (mark.stand) q.set("stance", "stand");
   if (mark.expanded) q.set("full", "1");
   if (mark.expanded && mark.noWindows) q.set("windows", "off");

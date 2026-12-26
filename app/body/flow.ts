@@ -4,6 +4,7 @@ import type { Frame, Metric } from "./model";
 import type { BodyMeshes } from "./anatomy";
 import { stations, locate } from "./vascular";
 import { detailsFor } from "./explore";
+import type { routeBeat } from "./beat";
 import { legSegments, lungSide, type LegTrace } from "./legTrace";
 import { bloodSection } from "./mealBlood";
 import { insulinSection, insulinStep, signalStation } from "./insulinRoute";
@@ -77,6 +78,7 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
     lungs = lungSide(graph, valid);
   const fibre = meshes.get("muscle")?.material.uniforms.legFocus;
   const clock = new T.Vector4(0, 0, 0, 0);
+  const ejection = { value: -1 };
   const hormoneLevels = new T.Vector4(),
     liverOut = { value: 0 },
     lungLevel = { value: 0 },
@@ -121,6 +123,7 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
     wall.material.defines.CIRCULATION = 1;
     wall.material.uniforms.foodBlood = { value: foodBlood };
     wall.material.uniforms.transit = { value: clock };
+    wall.material.uniforms.ejection = ejection;
     wall.material.uniforms.hormoneLevels = { value: hormoneLevels };
     wall.material.uniforms.liverOut = liverOut;
     wall.material.uniforms.lungLevel = lungLevel;
@@ -202,9 +205,11 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
       cursor = -1,
       trace?: LegTrace,
       chosen = "",
+      timing?: ReturnType<typeof routeBeat>,
     ) {
       signalTime.value = mode === 3 ? cursor : -1;
       clock.x = mode;
+      ejection.value = timing?.valve ?? -1;
       const direction = mode === 1 && trace ? (trace === "supply" ? 1 : 2) : 0;
       const selected = direction ? chosen : "";
       if (fibre) fibre.value = direction;
@@ -273,9 +278,14 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
       }
       // Visual cadence is compressed for readability. Faster flow brightens
       // the corresponding branches. This is not a local velocity estimate.
-      const step = dt * Math.sqrt(Math.max(0, f.output) / 5);
-      clock.y = (clock.y + step * (0.46 + 1.75 * pulse)) % 1;
-      clock.z = (clock.z + step * 0.68) % 1;
+      if (timing) {
+        clock.y = timing.beds;
+        clock.z = timing.veins;
+      } else {
+        const step = dt * Math.sqrt(Math.max(0, f.output) / 5);
+        clock.y = (clock.y + step * (0.46 + 1.75 * pulse)) % 1;
+        clock.z = (clock.z + step * 0.68) % 1;
+      }
       clock.w =
         mode === 1
           ? selected

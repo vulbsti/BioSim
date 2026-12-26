@@ -297,6 +297,7 @@ varying vec2 bloodway;
 #endif
 #ifdef CIRCULATION
 uniform vec4 transit;
+uniform float ejection;
 varying float onPath,caliber;
 varying vec4 circulation;
 #endif
@@ -567,7 +568,13 @@ if(context<0.){
   vec3 key=normalize(vec3(-.42,.63,.57));
   float d=clamp(.33+.65*dot(n,key),0.,1.);
   float glint=pow(max(0.,dot(n,normalize(key+v))),27.);
-  float u=fract(circulation.x/142.-mix(transit.z,transit.y,circulation.z));
+  float cadence=mix(transit.z,transit.y,circulation.z);
+   if(ejection>=0. && circulation.z>.5) {
+     // From the root into the distributing arteries, ease from the
+     // valve's ejected fraction toward flow through the tissue beds.
+     cadence=mix(ejection,transit.y,smoothstep(28.,200.,circulation.x));
+   }
+   float u=fract(circulation.x/142.-cadence);
   // A narrow leading shoulder and a long wake make the direction visible.
   float wave=smoothstep(.16,.89,u)*(1.-smoothstep(.89,1.,u));
   float line=pow(.5+.5*cos(6.2832*(u-.87)),22.);
@@ -585,7 +592,7 @@ if(context<0.){
      float ridge=pow(wave,1.45);
      vec3 tone=hot*(.52+.53*d+.16*edge)+.16*glint;
      tone=mix(tone,flash,through*(.58*ridge+.32*line))+.13*light*amount;
-     float emphasis=transit.w<0. ? mix(.22,1.,chosen) : 1.;
+     float emphasis=transit.w<0. ? mix(ejection>=0.?.64:.22,1.,chosen) : 1.;
      tone+=flash*chosen*(.13+.16*edge);
      float lung=abs(circulation.y-circulation.z);
        float opacity=mix(1.,.37+.56*smoothstep(.7,3.2,caliber),lung);
