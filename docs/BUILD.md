@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [Inside the left ventricle](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.24&still=1&angle=in-lv-aortic&cut=93&pose=0.514718,-0.854339,0.071900,0,0,0&full=1) · [PR 545](https://github.com/vulbsti/BioSim/pull/545). Expanded chamber interiors reach the edges of the frame. Hide controls keeps the same heart, camera and phase.
+**Current work.** [Watch the partly open mitral valve](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.639&still=1&angle=in-lv-mitral&cut=93&full=1) · [PR 546](https://github.com/vulbsti/BioSim/pull/546). The stream follows the moving opening through each of the four valves.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Check the enlarged cells against the moving valve leaflets, including partial openings. Then address why the blood looks absent between distinct pulses and make the cut easier to read.
+**Next visible work.** Let the ventricle still look full of moving blood between the inlet and outlet pulses. Use the inner casts and ventricular volume to build and check the turn. Distinguish a local current from direct tracking of a cell in a person.
 
 **Verification so far.** Body, Pulse and the oxygen journey passed the complete browser run pinned to PR 529 with the updated menu checks in PR 530, including the fallback without WebGL and oxygen at 1366 and 390 pixels. Body passed 447 checks at PR 543. Pulse passed 15 checks at PR 488. At PR 462, anatomy passed 40 and physiology 18. At PR 537 the preview generator produced 210 images, including 163 Explore examples. See the implementation history for later targeted tests. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · Cross the actual opening at the valve · [PR 546](https://github.com/vulbsti/BioSim/pull/546)
+
+Cells in front of the aortic cusp can project against it while remaining clear in depth. A three-dimensional probe also found genuine clearance problems at the inlet leaflets during partial opening. Both inlets and outlets now steer the stream from the common seam into the open ring. The downstream pulmonary split is unchanged. Valve flow still determines forward travel.
+
+Seven focused checks and all 15 Pulse tests passed. A repeatable regression compares enclosing radii to the actual interpolated triangles in 16 positions across four valves. A separate sweep of 490 phases at 72, 105, 138 and 182 beats/min checked 103,816 cell positions near those leaflets after the shared wall deformation, with no sampled overlaps. It does not test collisions with all other anatomy. Inspected both inlets in motion. Production desktop and phone-width checks scrubbed all four valves closed and back at the same pose and flow. The browser gallery check now covers the extra liver view and checks unique scenes.
 
 ### 26 December · See the whole chamber from within · [PR 545](https://github.com/vulbsti/BioSim/pull/545)
 

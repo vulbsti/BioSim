@@ -141,6 +141,17 @@ function edge(k: FillingValve, i: number, s: number) {
     .addScaledVector(new V(0.52, -0.49, 0.84), Math.sin(pi * t));
 }
 
+// The closed seams are eccentric. The free edges interpolate toward
+// the annular centre as they open. Return their shared lateral offset
+// in heart coordinates, leaving travel along the valve normal unchanged.
+function cuspCenter(k: "aortic" | "pulmonary") {
+  return new V(k === "aortic" ? -2.1 : 0, -0.44, 1.1);
+}
+export function seamOffset(k: Valve) {
+  const center = k === "mitral" || k === "tricuspid" ? edge(k, 0, 0.5) : cuspCenter(k);
+  center.z = 0;
+  return center.applyMatrix4(frame(k)).sub(valveOrigin(k));
+}
 function patch(k: FillingValve, i: number, opened: boolean) {
   const data = roots[k],
     a = data.boundaries[i],
@@ -332,7 +343,7 @@ function pocket(k: "aortic" | "pulmonary", i: number, open: boolean) {
     const u = s < 0.5 ? 2 * s : 2 - 2 * s;
     const free = open
       ? junction(angle).addScaledVector(dir, -bell * (0.22 * span + 0.4))
-      : junction(s < 0.5 ? a : b).lerp(new V(k === "aortic" ? -2.1 : 0, -0.44, 1.1), u);
+      : junction(s < 0.5 ? a : b).lerp(cuspCenter(k), u);
     // Both pockets use the same curve along a closed seam. Its
     // end near the middle thickens slightly where the three tips meet.
     if (!open) {
