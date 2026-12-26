@@ -1,4 +1,8 @@
-import { useState, useMemo } from "react";
+import type { Study } from "./depth";
+import { signalCone } from "./coneSignalStudy";
+import type { SceneClock } from "./SceneReplay";
+import { coneResponse } from "../simulation/coneResponse";
+import { useSyncExternalStore, useState, useMemo } from "react";
 import { focusAt } from "../simulation/focus";
 import { cells, coneAt, illumination, inGap, onStripe, lightLabel } from "../simulation/coneLight";
 
@@ -168,5 +172,26 @@ export function LensPlayer({ s, cone }: OpticalPanel) {
         <strong>{Math.round(s.f.blur * 1000)} µm</strong>
       </div>
     </footer>
+  );
+}
+
+export function ConeStatus({ d, clock }: { d: Study; clock: SceneClock }) {
+  useSyncExternalStore(clock.watch, clock.tick);
+  if (!d.optics) return null;
+  const s = coneResponse(signalCone(d).id, d.optics, clock.current);
+  return (
+    <div className="swallowStatus" aria-label="Cone response">
+      {[
+        ["Light here", lightLabel(s.light)],
+        ["Ion entry", s.closure > 0.01 ? "Reduced" : "Steady"],
+        ["Voltage", s.negative > 0.01 ? "More negative" : "Dark level"],
+        ["Glutamate", s.quiet > 0.01 ? "Less released" : "Steady release"],
+      ].map(([k, v]) => (
+        <div key={k}>
+          <span>{k}</span>
+          <b>{v}</b>
+        </div>
+      ))}
+    </div>
   );
 }

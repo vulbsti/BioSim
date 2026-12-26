@@ -55,6 +55,7 @@ import { turnSteps } from "./balanceStudy";
 import { impulseSteps } from "./chromaffinStudy";
 import { principalSteps } from "./principalStudy";
 import { peptideSteps } from "./pept1Study";
+import { coneMoments } from "./coneSignalStudy";
 import { refluxSteps } from "./refluxStudy";
 import type { Study } from "./depth";
 
@@ -62,6 +63,7 @@ import type { Study } from "./depth";
 // replay. The experiment clock and the scale of a particular clip differ.
 export type Moment = { start: number; at: number; name: string; what: string };
 export function stepsOf(d: Study): Moment[] {
+  if (d.kind === "cone-signal") return coneMoments(d);
   if (d.lipaseSite) return lipaseMoments;
   if (d.lobularCell) return d.lobularCell.steps;
   if (d.kind === "sinusoid-wall") return d.liverPass ? passageSteps(d.liverPass) : sinusoidSteps;

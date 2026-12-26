@@ -68,6 +68,7 @@ import { captureScene } from "./insulinCapture";
 import { uptakeScene } from "./uptake";
 import { organOfCorti } from "./organOfCorti";
 import { earScene } from "./ear";
+import { coneSignalScene } from "./coneResponse";
 import { coneScene } from "./cones";
 import { fundusScene } from "./fundus";
 import { opticalScene } from "./optics";
@@ -193,6 +194,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes, side?: "left" | 
   focus: opticalScene,
   fundus: fundusScene,
   cones: coneScene,
+  "cone-signal": coneSignalScene,
   tears: tearScene,
   eyes: eyeScene,
   optic: opticScene,

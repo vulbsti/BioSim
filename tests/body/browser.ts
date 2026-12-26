@@ -24562,4 +24562,83 @@ async function inspectTransfersAndMovement(
       "true",
     );
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=brain&view=cones~fundus!focus%2521eyes%2521retina!fovea&object=near&lens=100&light=0&still=1&cut=0",
+    );
+    await ready();
+    const mosaic = p.locator("canvas[data-tissue=cones][data-camera]");
+    await mosaic.waitFor();
+    await click("On stripe");
+    await heading("Cone 316");
+    await p.getByLabel("Turn the cone mosaic").fill("84");
+    await click("See signal");
+    const cell = p.locator("canvas[data-tissue=cone-signal][data-camera]");
+    await cell.waitFor();
+    const flash = p.getByLabel("Cone light response");
+    await flash.fill("58");
+    const now = p.getByLabel("Cone response", { exact: true });
+    const check = async (text: string) => {
+      assert.ok((await now.textContent())!.includes(text), (await now.textContent()) ?? "");
+    };
+    await check("100%");
+    await check("Less released");
+    await click("At release");
+    const synapse = p.locator("canvas[data-extent=cone-contact]");
+    await synapse.waitFor();
+    await p.waitForTimeout(380);
+    const here = await cell.getAttribute("data-camera");
+    const lit = await cell.screenshot();
+    await click("In gap");
+    await p.waitForTimeout(350);
+    await check("Steady release");
+    assert.equal(await flash.inputValue(), "58");
+    assert.equal(await cell.getAttribute("data-camera"), here);
+    assert.notDeepEqual(lit, await cell.screenshot());
+    const b = (await cell.boundingBox())!;
+    const hit = async (x: number, y: number) => {
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+    };
+    await hit(b.x + 0.5 * b.width, b.y + 0.36 * b.height);
+    await heading("Release");
+    assert.equal(await cell.getAttribute("data-camera"), here);
+    await hit(b.x + 0.5 * b.width, b.y + 0.8 * b.height);
+    await heading("Next cell");
+    assert.equal(await cell.getAttribute("data-camera"), here);
+    await click("Soften");
+    await check("48%");
+    await click("Focus");
+    await check("Steady release");
+    await click("At gates");
+    await p.locator("canvas[data-extent=cone-gates]").waitFor();
+    await click("On stripe");
+    await click("Ion gates");
+    await heading("Ion gates");
+    await flash.fill("8");
+    await check("Steady release");
+    await flash.fill("58");
+    await check("More negative");
+    await click("Link to this view");
+    const share = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(share).searchParams.get("phase"), "0.58");
+    await p.goto(share);
+    await ready();
+    await cell.waitFor();
+    await p.locator("canvas[data-extent=cone-gates][data-target=gates]").waitFor();
+    assert.equal(await flash.inputValue(), "58");
+    await check("Less released");
+    await click("Replay");
+    await p.waitForFunction(
+      () =>
+        Number(document.querySelector<HTMLInputElement>('input[aria-label="Cone light response"]')?.value) >
+        1,
+    );
+    await click("Pause replay");
+    await click("Back to cones");
+    await mosaic.waitFor();
+    await heading("Cone 316");
+    assert.equal(await p.getByLabel("Lens rounding").inputValue(), "100");
+  }
 }
