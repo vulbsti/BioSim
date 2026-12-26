@@ -11,6 +11,9 @@ import {
 } from "./ventricularBlood";
 import { chamberPartId, partId, pickGLSL, sectionMotion } from "../pulse/section";
 import { swing, across } from "../pulse/valveTiming";
+import { archCell, archFraction, archLength, station } from "./archPath";
+import { outflowAt } from "./arterialCycle";
+import { followHeartCell } from "./ventricularPassage";
 import { transport } from "./beat";
 import { disc } from "./cells";
 import { noise } from "./tissue";
@@ -66,7 +69,8 @@ function cellPaint(shared: Record<string, T.IUniform>, k: Valve | Ventricle) {
     vertexShader: `
     ${motion}
     ${sectionMotion}
-    uniform float squeeze,atrium;
+    uniform float squeeze,atrium,onRide;
+    uniform vec3 nearCell;
     varying vec3 E,N;
     varying float edge;
     void main() {
@@ -79,6 +83,14 @@ function cellPaint(shared: Record<string, T.IUniform>, k: Valve | Ventricle) {
       float weight=smoothstep(2.6,7.4,length(eye.xyz));
       #else
       float weight=smoothstep(4.,10.,length(eye.xyz));
+      #endif
+      #ifdef LEAD_CELL
+      weight=1.;
+      #else
+      if (onRide>.5) {
+        weight*=smoothstep(1.6,3.,length(instanceMatrix[3].xyz-nearCell));
+        weight*=smoothstep(1.2,2.5,length(eye.xy)+max(0.,-eye.z-6.));
+      }
       #endif
       vec4 p=eye+modelViewMatrix*vec4(delta*weight,0.);
       E=-p.xyz;
@@ -111,12 +123,69 @@ function cellPaint(shared: Record<string, T.IUniform>, k: Valve | Ventricle) {
       #else
       c=mix(c,vec3(.23,.017,.027),.66*smoothstep(20.,65.,length(E)));
       #endif
+      #ifdef LEAD_CELL
+      float wrap=pow(1.-abs(dot(n,v)),.7);
+      float rim=smoothstep(.85,1.,edge);
+      c=mix(vec3(.26,.024,.028),c,.84);
+      c+=vec3(.23,.077,.017)*wrap+.36*vec3(.91,.5,.19)*rim;
+      c+=vec3(1.,.92,.78)*pow(glint,3.)*.36;
+      #endif
       gl_FragColor=vec4(c,1.);
     }`,
     side: T.DoubleSide,
   });
 }
+// The cell we travel beside is seen much closer than the surrounding
+// sample. Give its folded edge a smooth profile and a slight bend.
+function closeDisc() {
+  const profile = Array.from({ length: 41 }, (_, i) => {
+    const t = (i * Math.PI) / 40,
+      r = Math.sin(t),
+      r2 = r * r;
+    return new T.Vector2(r, Math.cos(t) * (0.105 + 0.8 * r2 - 0.28 * r2 * r2));
+  });
+  const g = new T.LatheGeometry(profile, 48);
+  const a = g.attributes.position;
+  for (let i = 0; i < a.count; i++) {
+    const x = a.getX(i),
+      z = a.getZ(i),
+      y = a.getY(i);
+    a.setXYZ(
+      i,
+      x * 1.04,
+      y + 0.076 * (x * x - z * z) + 0.018 * Math.sin(4 * x + 1.5 * z),
+      z * (0.95 + 0.055 * x),
+    );
+  }
+  g.computeVertexNormals();
+  return g;
+}
+function alongArch(mesh: T.InstancedMesh, c: HeartCycle, t: number, scratch: T.Object3D) {
+  const f = outflowAt(c, t);
+  let n = 0;
+  for (let lane = 1; lane <= 62; lane++) {
+    const l = noise(lane * 19.7) * 1.58 - 0.79;
+    for (let j = -1; j < 3; j++) {
+      const x = archFraction(lane, j, f.valve.progress, f.beds.progress);
+      const d = archLength * x;
+      if (d <= 25 || d >= 118) continue;
+      const loc = station(d),
+        radius = loc.r + loc.spread * f.stretch;
+      archCell(scratch.position, loc, lane, radius, l + 0.078 * Math.sin(x * 27 + lane));
+      const size = (0.44 + 0.53 * noise(lane * 4.9)) * smooth(d, 25, 34) * (1 - smooth(d, 94, 118));
+      scratch.scale.set(size, 0.84 * size, size);
+      scratch.rotation.set(lane * 3.3 + x * 11, x * 7.24, lane + x * 5.62);
+      scratch.updateMatrix();
+      mesh.setMatrixAt(n++, scratch.matrix);
+    }
+  }
+  mesh.count = n;
+  mesh.instanceMatrix.needsUpdate = true;
+}
 export function valveBlood(shared: Record<string, T.IUniform>) {
+  const onRide = { value: 0 },
+    nearCell = { value: new T.Vector3() };
+  shared = { ...shared, onRide, nearCell };
   const group = new T.Group();
   group.name = "Flow through the valves";
   const cells = disc(18),
@@ -142,7 +211,9 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
       const [source, to] = across[k];
       const sample = valveSample(c, k, t);
       mesh.visible =
-        sample.show && (room === source || room === to) && (!focus || focus === k || focus === room);
+        (sample.show || !!(turns && onRide.value)) &&
+        (room === source || room === to) &&
+        (!focus || focus === k || focus === room);
       if (!mesh.visible) return;
       paint.uniforms.keyId.value = bloodId ?? partId(k);
       const { opening, progress } = sample;
@@ -184,14 +255,45 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
   current.name = "Ventricular current";
   current.frustumCulled = false;
   current.instanceMatrix.setUsage(T.DynamicDrawUsage);
-  group.add(pool, current);
+  const lead = cellPaint(shared, "lv");
+  lead.defines.LEAD_CELL = 1;
+  const ahead = new T.InstancedMesh(cells, sample, 62 * 4);
+  ahead.name = "Flow into the arch";
+  ahead.frustumCulled = false;
+  ahead.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  const tracked = new T.InstancedMesh(closeDisc(), lead, 1);
+  tracked.name = "One passing cell";
+  tracked.frustumCulled = false;
+  tracked.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  group.add(pool, current, tracked, ahead);
   return {
     group,
-    update(c: HeartCycle, t: number, room: Chamber | undefined, focus: string, tip = false) {
+    update(c: HeartCycle, t: number, room: Chamber | undefined, focus: string, tip = false, ride?: T.Group) {
       pool.visible = current.visible = false;
       const inside = room === "lv" || room === "rv";
       const bloodId = inside ? chamberPartId(`${room}-blood`) : undefined;
       if (inside && focus === room + "-blood") focus = "";
+      onRide.value = +(inside && !!ride);
+      tracked.visible = inside && !!ride && (!focus || focus === room || focus === room + "-cell");
+      ahead.visible = tracked.visible && room === "lv" && focus !== "lv-cell";
+      if (ahead.visible) alongArch(ahead, c, t, scratch);
+      if (inside && ride) {
+        const s = followHeartCell(ride, nearCell.value, c, room, t);
+        lead.uniforms.left.value = +(room === "lv");
+        lead.uniforms.keyId.value = chamberPartId(`${room}-cell`);
+        scratch.position.copy(nearCell.value);
+        // Keep the dimple visible at the default angle as the cell tilts.
+        scratch.rotation.set(
+          1.21 + 0.57 * Math.cos(0.15 * s),
+          0.61 * Math.sin(0.13 * s),
+          0.84 * Math.sin(0.136 * s) + 0.23,
+        );
+        scratch.quaternion.premultiply(ride.quaternion.clone().invert());
+        scratch.scale.set(0.98, 0.86, 0.94);
+        scratch.updateMatrix();
+        tracked.setMatrixAt(0, scratch.matrix);
+        tracked.instanceMatrix.needsUpdate = true;
+      }
       if (inside && (!focus || focus === room)) {
         pool.visible = tip;
         current.visible = true;
@@ -208,6 +310,10 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
         mesh.dispose();
         paint.dispose();
       }
+      ahead.dispose();
+      tracked.dispose();
+      tracked.geometry.dispose();
+      lead.dispose();
       current.dispose();
       pool.dispose();
       sample.dispose();

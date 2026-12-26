@@ -5,7 +5,8 @@ import { transport } from "./beat";
 import { noise } from "./tissue";
 
 export type Ventricle = "lv" | "rv";
-export const bloodRoom = (key: string) => (key === "lv-blood" ? "lv" : key === "rv-blood" ? "rv" : undefined);
+export const bloodRoom = (key: string) =>
+  key === "lv-blood" || key === "lv-cell" ? "lv" : key === "rv-blood" || key === "rv-cell" ? "rv" : undefined;
 
 // Read the two endpoints from this ventricle. The left and right
 // minima need not be simultaneous. Neither valve has to be open.
@@ -96,7 +97,7 @@ function bend(points: T.Vector3[]) {
   const arc = new T.CatmullRomCurve3(points);
   return { arc, ...arc.computeFrenetFrames(steps, false) };
 }
-const turns = {
+export const turns = {
   lv: bend([
     seat("mitral", 11),
     new V(20, -46, -9),

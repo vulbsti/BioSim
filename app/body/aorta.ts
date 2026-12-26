@@ -8,7 +8,7 @@ import { moveCast } from "../pulse/chambers";
 import { leafletGroup } from "../pulse/valveParts";
 import { semilunar } from "./semilunar";
 import { arteryWalls } from "./arteryWalls";
-import { station, archLength, ports, daughter } from "./archPath";
+import { station, archLength, ports, daughter, archCell, archFraction } from "./archPath";
 import { positionInArch } from "./insideArch";
 import { coronaryEye, rootLook } from "./coronaryPaths";
 import { rootFlow } from "./coronaryTiming";
@@ -89,13 +89,9 @@ function stream(d: Section) {
     // Each lane repeats one beat later. Only the measured valve
     // integral can move an enlarged cell through the valve plane.
     for (let lane = 1; lane <= 62; lane++) {
-      const t = noise(lane * 13.9),
-        l = noise(lane * 19.7) * 1.58 - 0.79;
+      const l = noise(lane * 19.7) * 1.58 - 0.79;
       for (let j = -1; j < 4; j++) {
-        const u = (j + t) / 4;
-        let x = u;
-        for (let it = 0; it < 4; it++)
-          x = u + T.MathUtils.lerp(valve.progress, beds.progress, smooth(0.14, 0.91, x)) * 0.25;
+        const x = archFraction(lane, j, valve.progress, beds.progress);
         if (x <= 0 || x >= 1) continue;
         const loc = station(archLength * x),
           r = loc.r + loc.spread * stretch;
@@ -111,12 +107,7 @@ function stream(d: Section) {
                 0.35 * (1 - smooth(0.06, 0.13, x)) * Math.sin(lane * 15)),
           )
           .addScaledVector(loc.out, side * r * (0.43 + 0.57 * smooth(0.08, 0.22, x)));
-        if (eye) {
-          const y = side * 0.92;
-          a.copy(loc.c)
-            .addScaledVector(loc.front, (noise(lane * 36.55) * 1.44 - 0.72) * r * Math.sqrt(1 - y * y))
-            .addScaledVector(loc.out, y * r);
-        }
+        if (eye) archCell(a, loc, lane, r, side);
         const s = archLength * x;
         const clear = smooth(1, 4, s) * (1 - smooth(17, 24, s));
         const gate = 1 - clear * (1 - smooth(0.19, 0.72, aperture));

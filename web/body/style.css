@@ -14094,3 +14094,13 @@ body:has(.whereAtlas[open]) {
     width: 19vw;
   }
 }
+
+.whole .flowRates.ridePlaces {
+  gap: 10px;
+  justify-content: flex-start;
+}
+.whole .ridePlaces .cellPlace {
+  color: #ffdbbb;
+  font-weight: 650;
+  white-space: nowrap;
+}

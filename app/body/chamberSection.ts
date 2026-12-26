@@ -57,6 +57,18 @@ const sites: Site[] = [
     color: "#ff778e",
     note: "The enlarged cells turn from the tricuspid valve toward the lungs. The right ventricle keeps some blood even after the pulmonary valve closes.",
   },
+  {
+    id: "lv-cell",
+    name: "Red cell to the body",
+    color: "#ff9783",
+    note: "This cell carries oxygen from the lungs. Follow it through the mitral valve, around the left ventricle and into the aorta. This is one possible route. Other cells stay for another beat.",
+  },
+  {
+    id: "rv-cell",
+    name: "Red cell to the lungs",
+    color: "#ff7d8e",
+    note: "This cell has given up some oxygen to the body. Follow it through the tricuspid valve, around the right ventricle and into the pulmonary trunk. Other cells can stay behind.",
+  },
   ...VALVES.map((id) => {
     const [, , source, end] = across[id];
     const inlet = id === "mitral" || id === "tricuspid";
@@ -230,6 +242,7 @@ export function cardiacSection(body?: BodyMeshes): InteriorScene {
       deep.visible = inside = !!info.inRoom;
       if (info.surfaceWall && !inside) group.position.copy(heartOrigin);
       else group.position.set(0, 0, 0);
+      group.quaternion.identity();
       const side = chamberIn(info.insulinBlood ? info.target : target);
       const signal = info.insulinBlood && !info.inRoom;
       const sample = Math.floor(phase * info.pulse.samples) % info.pulse.samples;
@@ -246,6 +259,7 @@ export function cardiacSection(body?: BodyMeshes): InteriorScene {
         info.aboveCusps ? undefined : info.inRoom,
         leafletGroup(target) ?? target,
         info.ventricularTip,
+        info.withHeartCell ? group : undefined,
       );
       linings.update(info.pulse, phase, room, target);
       model.update(

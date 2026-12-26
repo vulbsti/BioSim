@@ -2,6 +2,7 @@ import { leafletGroup } from "../pulse/valveParts";
 import { isHead, heads, supportedLeaves, type Head } from "../pulse/supports";
 import { Play, Pause, ChevronDown } from "lucide-react";
 import { viewsInHeart } from "./heartVisit";
+import { rideClock, rideRoom } from "./ventricularPassage";
 import { showBeatTrace } from "./beatTrace";
 import type { RefObject } from "react";
 import type { HeartCycle } from "../simulation/heart";
@@ -30,6 +31,23 @@ export function updateChamberControl(
   label.dataset.phase = String(phase);
   showBeatTrace(label, cycle, phase, key);
   const slider = label.querySelector("input")!;
+  const ride = rideRoom(label.dataset.ride ?? "");
+  if (ride) {
+    const { x, location } = rideClock(cycle, ride).at(phase);
+    const place = label.querySelector(".cellPlace")!;
+    if (place.textContent !== location) place.textContent = location;
+    const info = localHeartReading(cycle, phase, ride);
+    const status = location + " · " + info.label + " · " + info.stage + " · " + info.amount;
+    if (slider.getAttribute("aria-valuetext") !== status) {
+      label.dataset.stage = info.stage;
+      label.querySelector("small")!.textContent = info.label;
+      label.querySelector("strong")!.textContent = info.stage;
+      label.querySelector("output")!.textContent = info.amount;
+      slider.setAttribute("aria-valuetext", status);
+    }
+    slider.value = String(Math.round(x * 1000));
+    return;
+  }
   const sample = valveIn(label.dataset.valve ?? "");
   let passing = "";
   if (sample) {
@@ -187,13 +205,17 @@ export function HeartViewpoint({
     <div className="opening insideHeart" role="group" aria-label="Look around the heart">
       <div className="roomPosition">
         <span aria-hidden="true">
-          {visit.fan
-            ? heads[visit.fan].short + " · attachments"
-            : visit.name + (ventricle ? "" : " → " + visit.to)}{" "}
+          {rideRoom(visit.zone)
+            ? "With red cell"
+            : visit.fan
+              ? heads[visit.fan].short + " · attachments"
+              : visit.name + (ventricle ? "" : " → " + visit.to)}{" "}
           <ChevronDown size={13} />
         </span>
         <select aria-label="Heart viewpoint" value={visit.zone} onChange={(e) => turn(e.target.value)}>
           {visit.fan && <option value={visit.zone}>{heads[visit.fan].short} · attachments</option>}
+          <option value="cell-lv">Ride a cell to the aorta</option>
+          <option value="cell-rv">Ride a cell toward the lungs</option>
           {viewsInHeart.map((v) => (
             <option key={v.zone} value={v.zone}>
               {v.name} → {v.to ?? "muscle ridges"}
@@ -240,6 +262,7 @@ export function ChamberControls({
   seek,
   enter,
   valve,
+  ride,
   ventricle,
   tip,
   initialPhase,
@@ -256,6 +279,7 @@ export function ChamberControls({
   enter?: () => void;
   entryName?: string;
   valve?: Valve;
+  ride?: Ventricle;
   ventricle?: Ventricle;
   tip?: Ventricle;
   initialPhase: number;
@@ -267,11 +291,25 @@ export function ChamberControls({
   return (
     <div
       className="chamberDial"
+      data-ride={ride ? "cell-" + ride : undefined}
       data-beat-mode={depth.kind}
       data-valve={valve}
       data-supply={depth.kind === "head-supply" ? true : undefined}
       ref={panel}
     >
+      {ride && (
+        <div
+          className="flowRates atriumRates valveRates ridePlaces"
+          role="group"
+          aria-label="Illustrative red cell passage"
+        >
+          <span className="cellPlace">Atrium</span>
+          <i className="cellCaption">Enlarged cell</i>
+          <button className="cordAction" type="button" onClick={() => seek(0.5)}>
+            At turn
+          </button>
+        </div>
+      )}
       {tip && !valve && (
         <div
           className="flowRates atriumRates valveRates ventricleStops"
@@ -431,11 +469,17 @@ export function ChamberControls({
           className="beatToggle"
           type="button"
           onClick={toggle}
-          title={playing ? "Pause this beat" : "Replay one beat over four seconds at this experiment time"}
-          aria-label={playing ? "Pause beat" : "Play beat"}
+          title={
+            ride
+              ? "Follow an enlarged red cell as the ventricle fills and pumps"
+              : playing
+                ? "Pause this beat"
+                : "Replay one beat over four seconds at this experiment time"
+          }
+          aria-label={ride ? (playing ? "Pause ride" : "Play ride") : playing ? "Pause beat" : "Play beat"}
         >
           {playing ? <Pause size={12} fill="currentColor" /> : <Play size={12} fill="currentColor" />}
-          {playing ? "Pause beat" : "Play beat"}
+          {ride ? (playing ? "Pause ride" : "Play ride") : playing ? "Pause beat" : "Play beat"}
         </button>
         <select
           value={depth.airPair?.air ? "air" : depth.target}
@@ -543,11 +587,11 @@ export function ChamberControls({
           <i aria-hidden="true" />
           <input
             type="range"
-            aria-label="Scrub one heartbeat"
+            aria-label={ride ? "Scrub one red cell passage" : "Scrub one heartbeat"}
             defaultValue={Math.round(initialPhase * 1000)}
             min={0}
             max={1000}
-            onInput={(e) => seek(Math.min(0.999, +e.currentTarget.value / 1000))}
+            onInput={(e) => seek(Math.min(ride ? 1 : 0.999, +e.currentTarget.value / 1000))}
           />
         </span>
         <output>— mL</output>
