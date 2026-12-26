@@ -14577,3 +14577,22 @@ body:has(.whereAtlas[open]) {
     padding-inline: 9px;
   }
 }
+
+/* Keep the anatomy locator and the return path within reach on narrow screens. */
+@media (max-width: 352px) {
+  .whole .camera:has(.whereBody):has(.viewHistory) {
+    gap: 0;
+  }
+  .whole .camera:has(.whereBody):has(.viewHistory) > button,
+  .whole .camera:has(.whereBody) .viewHistory button {
+    width: 29px;
+    padding-inline: 0;
+    margin-inline: 0;
+  }
+  .whole .camera:has(.whereBody):has(.viewHistory) > button.insideViews {
+    width: 41px;
+  }
+  .whole .camera:has(.whereBody) .viewHistory {
+    margin-right: 1px;
+  }
+}

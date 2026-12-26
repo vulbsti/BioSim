@@ -68,6 +68,7 @@ import { captureScene } from "./insulinCapture";
 import { uptakeScene } from "./uptake";
 import { organOfCorti } from "./organOfCorti";
 import { earScene } from "./ear";
+import { fundusScene } from "./fundus";
 import { opticalScene } from "./optics";
 import { eyeScene } from "./eyes";
 import { opticScene } from "./optic";
@@ -189,6 +190,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes, side?: "left" | 
   ear: () => earScene(false),
   cochlea: () => earScene(true),
   focus: opticalScene,
+  fundus: fundusScene,
   tears: tearScene,
   eyes: eyeScene,
   optic: opticScene,

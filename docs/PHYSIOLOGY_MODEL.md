@@ -695,6 +695,14 @@ The motion illustrates net uptake and clearance for both lungs. Pair and triplet
 
 Following slows the passage and holds at the outlet. One displayed passage covers the stretched central portion of the vessel, excluding the ends where cells fade in and out. Leaving the camera on a cell and selecting a different structure keeps the current cell as the camera reference. There is no measured transit time, local gradient calculation or individual molecule tracking. When entered through a small airway, expansion and direction of air movement follow the local filling example. The blood readouts still cover the original experiment. A local restriction alone cannot establish total gas exchange.
 
+## Light on the retinal surface
+
+The optical section and the internal view share a spherical posterior surface, a nerve head and two illustrative trees. Looking from the lens of the right eye, nasal is on the viewer's left. The central ray meets the fovea in the reduced model. The optic disc is 4.75 mm nasal and 0.65 mm superior in local arc coordinates. These are representative choices informed by studies of [disc to fovea distance](https://pmc.ncbi.nlm.nih.gov/articles/PMC4577126/) and [vertical separation](https://pmc.ncbi.nlm.nih.gov/articles/PMC7817880/). The model simplifies the difference between the optical and visual axes.
+
+The retinal artery supplies inner retinal tissue. The veins return toward the disc. The outer layers also depend on the choroid. The nerve exit lacks photoreceptors. See [retinal anatomy and circulation](https://www.ncbi.nlm.nih.gov/books/NBK542332/) and [the human fovea](https://www.ncbi.nlm.nih.gov/books/NBK554706/). The arcades, pigment, relief, vessel sizes and moving highlights are illustrations. They do not reconstruct a scan or measure perfusion. Fine branches stop short of the capillary beds.
+
+The target distance, entrance pupil and lens drive the same two-plane ray approximation in both views. The area shown in gold increases with the calculated blur diameter. The radius has a visible minimum and is enlarged to read at this scale. The numerical blur readout is geometric. The model omits diffraction, aberrations, eye rotation and neural processing. It cannot estimate visual acuity.
+
 ## Face and throat in the body
 
 The facial sites share the standing BodyParts3D frame with the skull and jaw. Each site comprises one or more named meshes. The atlas contains both outer ears in FJ2811, separated here at the midline. A small patch across the midline is excluded from the right cornea (FJ1340). The corneal material suggests an iris and pupil at shallow depth. Colours, iris fibres and surface veins are illustrative. There are gaps in the soft tissue, and the third molars are absent. In this view the labels describe function. The geometry does not measure performance, secretion or disease.
