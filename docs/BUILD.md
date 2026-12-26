@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Glucose arriving at the heart](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&trace=mealCirculating&angle=meal-route&pose=0,0,1,0,0,0&bloodAt=.406) · [PR 566](https://github.com/vulbsti/BioSim/pull/566). Play the route, open Inputs, and come back to the same location. Scrub the meal time to read a different sample there.
+**Current work.** [Inside the two arteries](http://localhost:3016/body/?case=run&dose=60&t=48&compare=scan&still=1&angle=lumen-pair&phase=.33&pose=0,.015,1,0,0,0) · [PR 567](https://github.com/vulbsti/BioSim/pull/567). Move both viewpoints from the inlet through **Tight spot**. Compare the area here with muscle supply at exercise and rest. Choose **Heart muscle** to see the other end.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Expose the inside of two arterial passages at the same position. Keep the narrowing tied to a separate example scan. Let the visitor connect that opening to supply in nearby heart muscle.
+**Next visible work.** Restore two separate projections in Heat. A shared control name had placed both over the same spot. Check both centers with real taps, then connect the sweat source to the surface.
 
-**Verification so far.** The browser suite pinned to PR 554 passed in sections with updated heart ride and double-window readiness checks from PRs 558 and 563. This included readings without WebGL, Pulse and the oxygen route at 1366 and 390 pixels. The next run pinned to PR 562 caught a gastric inset obscuring a previous target. Body passed 454 checks and Pulse passed 15 at PR 563. At PR 462, anatomy passed 40 and physiology 18. At PR 537 the preview generator produced 210 images, including 163 Explore examples. See the implementation history for later targeted tests. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The browser suite pinned to PR 554 passed in sections with updated heart ride and double-window readiness checks from PRs 558 and 563. This included readings without WebGL, Pulse and the oxygen route at 1366 and 390 pixels. The run pinned to PR 562 caught a gastric inset obscuring a previous target, repaired and rechecked in PR 565. Body passed 454 checks and Pulse passed 15 at PR 565. At PR 462, anatomy passed 40 and physiology 18. At PR 537 the preview generator produced 210 images, including 163 Explore examples. See the implementation history for later targeted tests. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Compare a vessel from the same place in two openings · [PR 567](https://github.com/vulbsti/BioSim/pull/567)
+
+Choose **Compare inside** on the scan example. The rings follow each local lumen center, including the offset over the deposit. A common axial station drives the two end-on views and area readouts. Each keeps its own flow and cell travel. Close cells are enlarged illustrations. The pulse artery uses the same close cell treatment. Switching to LDL alone removes the second sample and the inside comparison. Returning to the scan or from the muscle restores the station. Verified direct cell or wall selection, keyboard selection, rest and effort, the no-scan case, the two muscle views, and sharing the position at desktop and phone widths.
 
 ### 27 December · Stop in the same vessel to compare meal samples · [PR 566](https://github.com/vulbsti/BioSim/pull/566)
 

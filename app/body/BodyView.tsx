@@ -1542,6 +1542,10 @@ export function BodyView(props: Props) {
   const branch = !props.watch?.active && wide !== props.id ? arteryExample : null;
   const arteries = useRef<ReturnType<typeof branchPanels> | null>(null);
   const [atBed, setAtBed] = useState(mark?.zone === "muscle-pair" || mark?.zone === "cell-pair");
+  const [lumenStation, setLumenStation] = useState<number | undefined>(
+    mark?.zone === "lumen-pair" ? Math.round(100 * (mark.moment ?? 0.18)) : undefined,
+  );
+  const lumenAt = branch === "scan" && !atBed ? lumenStation : undefined;
   const [trackingCells, setTrackingCells] = useState(mark?.zone === "cell-pair");
   const timingCells = useRef<PairClock>({
     value: mark?.zone === "cell-pair" ? (mark.moment ?? 1) : 0,
@@ -2506,7 +2510,9 @@ export function BodyView(props: Props) {
                                   ? cellClock
                                     ? "cell-pair"
                                     : "muscle-pair"
-                                  : "artery-pair"
+                                  : lumenAt !== undefined
+                                    ? "lumen-pair"
+                                    : "artery-pair"
                                 : nasal
                                   ? "air-" + depth.airwayView
                                   : depth?.kind === "chew" && depth.cheek
@@ -2962,6 +2968,7 @@ export function BodyView(props: Props) {
       savedWall: chosenLegWall,
       branch,
       cellClock,
+      lumenAt,
       selectedLayer,
       localArea,
       stepping,
@@ -3020,6 +3027,7 @@ export function BodyView(props: Props) {
     savedWall: chosenLegWall,
     branch,
     cellClock,
+    lumenAt,
     selectedLayer,
     localArea,
     stepping,
@@ -6204,7 +6212,7 @@ export function BodyView(props: Props) {
         boardState = board.dataset.state;
         dirty = true;
       }
-      const { branch, selectedLayer, cellClock } = live.current;
+      const { branch, selectedLayer, cellClock, lumenAt } = live.current;
       const showPair = !!branch || (zone === "insulin" && !!live.current.sensitivity?.both);
       const routeInsulin = zone === "insulin" && !showPair && !live.current.preview;
       const routeClock = zone === "insulin" && !showPair ? live.current.watch?.replay : undefined;
@@ -6732,6 +6740,7 @@ export function BodyView(props: Props) {
           (canvas.dataset.highlight === (selectedLayer ?? "") &&
             board.querySelector("[data-branch-slot]") &&
             canvas.dataset.example === branch &&
+            canvas.dataset.lumenAt === String(lumenAt ?? "") &&
             canvas.dataset.cellInterval === (cellClock ? String(cellClock.value) : ""))) &&
         (zone !== "insulin" ||
           (canvas.dataset.highlight === live.current.metric &&
@@ -8001,6 +8010,7 @@ export function BodyView(props: Props) {
       if (zone === "insulin") canvas.dataset.signalAt = String(journeyAt);
       else if (canvas.dataset.signalAt) delete canvas.dataset.signalAt;
       canvas.dataset.example = branch || "";
+      canvas.dataset.lumenAt = String(lumenAt ?? "");
       canvas.dataset.cellInterval = cellClock ? String(cellClock.value) : "";
       if (walker) {
         if (
@@ -8693,6 +8703,7 @@ export function BodyView(props: Props) {
           moving ? dt : 0,
           phase,
           cellClock?.value,
+          lumenAt,
         );
       } else if (zone === "insulin" || zone === "adh" || zone === "oxygen") {
         const obtain = (
@@ -16778,6 +16789,12 @@ export function BodyView(props: Props) {
               trial={branch}
               muscle={atBed}
               clock={cellClock}
+              lumenAt={lumenAt}
+              look={(at) => {
+                if (at === undefined || lumenAt === undefined) chooseLayer(null);
+                props.share.pause();
+                setLumenStation(at);
+              }}
               toggleCells={(active) => {
                 props.share.pause();
                 chooseLayer(null);
@@ -16795,9 +16812,12 @@ export function BodyView(props: Props) {
                       ? slot.dataset.branchSlot?.endsWith("cross")
                         ? "arteriole"
                         : "capillary"
-                      : slot.dataset.branchSlot === "finding-cross"
-                        ? "plaque"
-                        : "blood"
+                      : lumenAt !== undefined && slot.dataset.branchSlot?.endsWith("cross")
+                        ? "lining"
+                        : slot.dataset.branchSlot === "finding-cross" ||
+                            (lumenAt !== undefined && slot.dataset.branchSlot === "finding-length")
+                          ? "plaque"
+                          : "blood"
                     : arteries.current?.pick(slot, e.clientX, e.clientY);
                 markLayer(key ?? null);
               }}
@@ -17629,15 +17649,18 @@ export function BodyView(props: Props) {
                   url.searchParams.set("signalAt", String(Math.floor(props.signalReplay.clock.current)));
                 }
                 if (cellClock) cellClock.playing = false;
-                const moment = cellClock
-                  ? cellClock.value
-                  : outlet
-                    ? trunkAt
-                    : inlets
-                      ? veinAt
-                      : insideArch
-                        ? archAt
-                        : (props.clip?.current ?? phase);
+                const moment =
+                  lumenAt !== undefined
+                    ? lumenAt / 100
+                    : cellClock
+                      ? cellClock.value
+                      : outlet
+                        ? trunkAt
+                        : inlets
+                          ? veinAt
+                          : insideArch
+                            ? archAt
+                            : (props.clip?.current ?? phase);
                 if (
                   together ||
                   depth?.kind === "sweat" ||

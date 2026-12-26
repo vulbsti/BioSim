@@ -23872,4 +23872,79 @@ async function inspectTransfersAndMovement(
     await p.keyboard.press("Escape");
     await stopped.waitFor();
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&compare=scan&still=1");
+    await ready();
+    await click("Compare inside");
+    const lens = p.getByLabel("Move through both arteries"),
+      row = p.locator(".branch-finding");
+    const field = p.locator('canvas[data-extent="lumen-pair"]');
+    const time = p.getByLabel("Experiment time");
+    const section = row.getByRole("button", { name: /from inside/ });
+    const station = async (value: string) => {
+      await p.locator('canvas[data-extent="lumen-pair"][data-lumen-at="' + value + '"]').waitFor();
+      assert.equal(await lens.inputValue(), value);
+    };
+    await station("18");
+    const camera = await field.getAttribute("data-camera");
+    await click("Inlet");
+    await station("0");
+    const before = await section.screenshot();
+    const dot = row.locator(".lumenEye");
+    const atInlet = (await dot.boundingBox())!;
+    assert.match(await row.innerText(), /Area here 100%/);
+    await lens.fill("41");
+    await station("41");
+    assert.match(await row.innerText(), /Area here 52.7%/);
+    await click("Tight spot");
+    await station("60");
+    assert.ok(!before.equals(await section.screenshot()));
+    const tight = (await dot.boundingBox())!;
+    assert.ok(tight.x > atInlet.x && tight.y < atInlet.y);
+    assert.match(await row.innerText(), /Area here 16%/);
+    assert.match(await row.innerText(), /64% of need/);
+    assert.match(await p.locator(".branch-open").innerText(), /Area here 100%/);
+    const pick = async () => {
+      if (p.viewportSize()!.width < 711) await section.tap();
+      else await section.click();
+    };
+    await pick();
+    await p.locator("canvas:is([data-highlight='lining'],[data-highlight='blood'])").waitFor();
+    await p.locator(".branchTools p strong").waitFor();
+    assert.equal(await field.getAttribute("data-camera"), camera);
+    await pick();
+    await p.locator('canvas[data-highlight=""]').waitFor();
+    await section.press("Enter");
+    await p.locator('canvas[data-highlight="lining"]').waitFor();
+    await section.press("Enter");
+    await p.locator('canvas[data-highlight=""]').waitFor();
+    await time.fill("0");
+    await row.getByText("100% of need").waitFor();
+    assert.match(await row.innerText(), /Area here 16%/);
+    await time.fill("48");
+    await click("Heart muscle");
+    await p.locator("canvas[data-extent=muscle-pair]").waitFor();
+    await click("Back to artery");
+    await station("60");
+    await click("Use LDL only");
+    await ready();
+    await p.getByText("Opening unknown", { exact: true }).waitFor();
+    assert.equal(await lens.count(), 0);
+    assert.equal(await p.locator(".lumenEye").count(), 0);
+    await click("Add example scan");
+    await ready();
+    await station("60");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await station("60");
+    await click("Outlet");
+    await station("100");
+    assert.match(await row.innerText(), /Area here 96.3%/);
+    assert.equal(await time.inputValue(), "48");
+    await click("Return to cross sections");
+    await p.locator("canvas[data-extent=artery-pair]").waitFor();
+    assert.equal(await lens.count(), 0);
+  }
 }

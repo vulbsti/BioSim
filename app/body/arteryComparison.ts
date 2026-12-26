@@ -6,7 +6,7 @@ export function isBedPart(part: PairPart | null): part is BedPart {
   return !!part && Object.hasOwn(bedParts, part);
 }
 import { artery } from "../pulse/artery";
-import type { ArteryPart } from "../pulse/coronary";
+import { lumenView, type ArteryPart } from "../pulse/coronary";
 import { circulation } from "../pulse/model";
 import { coronaryFinding } from "../simulation/prepared";
 import type { Frame } from "./model";
@@ -45,6 +45,10 @@ export function branchPanels() {
     }
   >();
   const travel = { open: 0, finding: 0 };
+  const crosshair = new T.Vector3();
+  const lumen = new T.Scene();
+  lumen.fog = new T.FogExp2(0x410f17, 0.32);
+  lumen.background = lumen.fog.color;
   return {
     pick(slot: HTMLElement, clientX: number, clientY: number) {
       const panel = views.get(slot.dataset.branchSlot!);
@@ -67,6 +71,7 @@ export function branchPanels() {
       dt: number,
       phase: number,
       moment?: number,
+      lumenAt?: number,
     ) {
       const pair = branchPair(f, trial);
       const bounds = canvas.getBoundingClientRect();
@@ -130,7 +135,29 @@ export function branchPanels() {
             isBedPart(selection) || (row === "open" && (selection === "plaque" || selection === "cap"))
               ? null
               : selection;
-          model.update(value, travel[row], cross ? "cross" : "length", 100, selected);
+          // A matched station is a location on the two axes, not the
+          // distance a cell travels in a given time. Keep the local
+          // pulse, cell population and supply of each sample intact.
+          const look = cross && lumenAt !== undefined;
+          model.update(
+            value,
+            travel[row],
+            look ? "inside" : cross ? "cross" : "length",
+            100,
+            selected,
+            lumenAt,
+          );
+          if (look) {
+            camera.fov = (2 * Math.atan(0.86 / Math.max(1, camera.aspect * 0.76)) * 180) / Math.PI;
+            camera.position.set(0, 0, 0);
+            camera.lookAt(1, 0, 0);
+            camera.updateProjectionMatrix();
+            lumen.add(model.group);
+            renderer.render(lumen, camera);
+            lumen.remove(model.group);
+            continue;
+          }
+          camera.fov = 24;
           const span = cross ? Math.max(3.1, 3.1 / camera.aspect) : Math.max(3.63, 9.83 / camera.aspect);
           const distance = span / (2 * Math.tan((camera.fov * Math.PI) / 360));
           if (cross) {
@@ -146,6 +173,15 @@ export function branchPanels() {
           }
           camera.updateProjectionMatrix();
           renderer.render(model.group, camera);
+          if (lumenAt !== undefined && !cross) {
+            const { x, y } = lumenView(lumenAt, value.radius);
+            crosshair.set(x, y, 0).applyMatrix4(model.group.matrixWorld).project(camera);
+            const dot = slot.firstElementChild as HTMLElement | null;
+            if (dot) {
+              dot.style.left = 50 + 50 * crosshair.x + "%";
+              dot.style.top = 50 - 50 * crosshair.y + "%";
+            }
+          }
         }
       } finally {
         renderer.setScissorTest(false);

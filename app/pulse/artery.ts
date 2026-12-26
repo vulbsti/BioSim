@@ -264,10 +264,10 @@ export function artery() {
         const near = inside
           ? T.MathUtils.smoothstep(
               Math.hypot(x - eye, 1 - r + off * Math.cos(c.angle) - center, z),
-              0.2,
-              0.84,
+              0.125,
+              0.55,
             ) *
-            (0.39 + 0.17 * r) *
+            (0.54 + 0.42 * r) *
             (1 - 0.7 * T.MathUtils.smoothstep(x - eye, 1.5, 3.3))
           : 1;
         if (near === 0) continue;
