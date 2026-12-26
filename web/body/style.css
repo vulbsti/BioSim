@@ -10859,6 +10859,54 @@
   }
 }
 
+.branchPair[data-stage="lumen"] .branchWindows {
+  grid-template-columns: 1.17fr 1fr;
+}
+.whole .branchPair[data-stage="lumen"] .branchWindows button {
+  position: relative;
+  overflow: hidden;
+}
+.branchWindows .lumenEye {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+  width: clamp(10px, 1.34vw, 19px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 2px solid #ffea9a;
+  box-shadow:
+    0 0 3px 1px #552819,
+    0 0 7px #ffd56599;
+}
+.lumenEye::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  border: 4px solid transparent;
+  border-left: 6px solid #ffea9a;
+  transform: translate(45%, -50%);
+  filter: drop-shadow(0 1px 2px #422010);
+}
+.whole .branchPair[data-stage="lumen"] .measurePassage input[type="range"] {
+  min-width: 30px;
+  max-width: 300px;
+  margin: 0 2px;
+}
+.whole .branchPair[data-stage="lumen"] .measurePassage button {
+  flex-shrink: 0;
+  min-height: 30px;
+}
+@media (max-width: 620px) {
+  .branchPair[data-stage="lumen"] .branchWindows {
+    grid-template-columns: 1fr 1.1fr;
+  }
+  .whole .branchPair[data-stage="lumen"] .measurePassage button {
+    padding: 6px;
+  }
+}
+
 .opening.pepsinBar {
   width: min(95%, 445px);
   gap: 10px;

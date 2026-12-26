@@ -1,4 +1,4 @@
-import { captions, throat } from "../pulse/coronary";
+import { captions, lumenView, throat } from "../pulse/coronary";
 import { bedParts } from "./arteriole";
 import { branchPair, type PairPart, isBedPart, type ArteryExample } from "./arteryComparison";
 import type { Frame } from "./model";
@@ -10,6 +10,8 @@ export function ArteryComparisonPanel({
   trial,
   part,
   muscle,
+  lumenAt,
+  look,
   clock,
   toggleCells,
   pick,
@@ -19,6 +21,8 @@ export function ArteryComparisonPanel({
   trial: ArteryExample;
   part: PairPart | null;
   muscle: boolean;
+  lumenAt?: number;
+  look: (at: number | undefined) => void;
   clock?: PairClock;
   toggleCells: (active: boolean) => void;
   pick: (event: MouseEvent<HTMLButtonElement>) => void;
@@ -43,6 +47,7 @@ export function ArteryComparisonPanel({
   const pair = branchPair(frame, trial);
   const Icon = running ? Pause : clock?.value === 1 ? RotateCcw : Play;
   const same = pair.finding && Math.abs(pair.finding.supply - pair.open.supply) < 0.00001;
+  const inside = lumenAt !== undefined;
   const hint = isBedPart(part)
     ? bedParts[part][1]
     : muscle
@@ -50,13 +55,13 @@ export function ArteryComparisonPanel({
       : part
         ? captions[part][2]
         : pair.finding
-          ? "Watch cells cross the narrow opening. Compare supply at rest and during effort."
+          ? "Watch flow at rest and during effort."
           : "LDL gives context. Add the example scan to compare two openings.";
   return (
     <section
       className="branchPair"
       aria-label="Same effort in two coronary models"
-      data-stage={muscle ? "muscle" : "artery"}
+      data-stage={muscle ? "muscle" : inside ? "lumen" : "artery"}
     >
       {(["open", "finding"] as const).map((key) => {
         const model = pair[key];
@@ -68,7 +73,7 @@ export function ArteryComparisonPanel({
               <p>A blood sample gives no image of this branch.</p>
             </div>
           );
-        const { area } = throat(model);
+        const area = inside ? lumenView(lumenAt, model.radius).width ** 2 : throat(model).area;
         const name = key === "open" ? "Open reference" : pair.loss + "% narrower";
         const supply = Math.round(100 * model.met);
         return (
@@ -83,7 +88,9 @@ export function ArteryComparisonPanel({
                     ? model.capacity > model.supply
                       ? "Room to widen"
                       : "Fully widened"
-                    : Number((100 * area).toFixed(1)) + "% area left"}
+                    : inside
+                      ? "Area here " + Number((100 * area).toFixed(1)) + "%"
+                      : Number((100 * area).toFixed(1)) + "% area left"}
               </span>
               <strong>{supply}% of need</strong>
             </div>
@@ -92,9 +99,13 @@ export function ArteryComparisonPanel({
                 aria-label={name + (muscle ? " heart muscle" : " along the artery")}
                 data-branch-slot={key + (muscle ? "-bed-length" : "-length")}
                 onClick={pick}
-              />
+              >
+                {inside && <i aria-hidden="true" className="lumenEye" />}
+              </button>
               <button
-                aria-label={name + (muscle ? " small artery" : " across the artery")}
+                aria-label={
+                  name + (muscle ? " small artery" : inside ? " from inside" : " across the artery")
+                }
                 data-branch-slot={key + (muscle ? "-bed-cross" : "-cross")}
                 onClick={pick}
               />
@@ -103,7 +114,31 @@ export function ArteryComparisonPanel({
         );
       })}
       <div className="branchTools">
-        {clock ? (
+        {inside ? (
+          <div className="measurePassage" role="group" aria-label="Compare the same position">
+            <button onClick={() => look(0)}>Inlet</button>
+            <input
+              type="range"
+              aria-label="Move through both arteries"
+              min={0}
+              max={100}
+              value={lumenAt}
+              aria-valuetext={
+                lumenAt === 60
+                  ? "Narrowest point"
+                  : lumenAt < 60
+                    ? "Approaching the narrowing, " + lumenAt + "%"
+                    : "Past the narrowing, " + lumenAt + "%"
+              }
+              onChange={(e) => look(Number(e.currentTarget.value))}
+            />
+            <button onClick={() => look(60)}>Tight spot</button>
+            <button onClick={() => look(100)}>Outlet</button>
+            <button aria-label="Return to cross sections" onClick={() => look(undefined)}>
+              <X size={14} />
+            </button>
+          </div>
+        ) : clock ? (
           <div className="measurePassage" role="group" aria-label="Compare cell passage">
             <button
               aria-label={running ? "Pause paired cells" : "Play paired cells"}
@@ -150,7 +185,18 @@ export function ArteryComparisonPanel({
           </div>
         )}
         <p aria-live="polite">
-          {clock && !part ? (
+          {!muscle && pair.finding && !inside && (
+            <button className="traceCells" onClick={() => look(18)}>
+              Compare inside
+            </button>
+          )}
+          {inside && part && !isBedPart(part) ? (
+            <>
+              <strong>{captions[part][1]}</strong> · {hint}
+            </>
+          ) : inside ? (
+            "Rings locate each view. Tap an enlarged cell or the lining."
+          ) : clock && !part ? (
             same ? (
               "Over the same interval, both marked cells keep pace. Increase effort to compare."
             ) : (
