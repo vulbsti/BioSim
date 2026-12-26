@@ -24447,4 +24447,36 @@ async function inspectTransfersAndMovement(
       "true",
     );
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=lungs&still=1&phase=.36");
+    await ready();
+    const menu = p.locator(".outerPick select");
+    const bar = p.getByRole("group", { name: "Display mode" });
+    const slot = async (name: string) => {
+      const b = bar.getByRole("button", { name, exact: true });
+      await b.waitFor();
+      const canvas = p.locator(".bodyScene[data-state=ready] canvas[data-camera]");
+      await canvas.waitFor();
+      const r = (await canvas.boundingBox())!;
+      const t = (await bar.boundingBox())!;
+      assert.ok(t.y + t.height <= r.y + 1);
+      assert.equal(await bar.getByRole("button").count(), 7);
+      return [r.y, r.height, await canvas.getAttribute("data-camera")];
+    };
+    const before = await slot("Follow air");
+    await menu.selectOption({ index: 1 });
+    await p.locator('canvas[data-part^="surface~"]').waitFor();
+    assert.deepEqual(await slot("Enter branch"), before);
+    await click("Clear");
+    assert.deepEqual(await slot("Follow air"), before);
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=lungs&still=1&phase=.36&view=activity~FJ2441~wall&cut=85&angle=surface&pose=0,0,1,0,0,0",
+    );
+    await ready();
+    await slot("Blood supply");
+    await click("Enter branch");
+    await p.locator(".bronchialMap[data-bronchus=FJ2441]").waitFor();
+    assert.equal(await p.getByLabel("Upper airway breath phase").inputValue(), "36");
+  }
 }

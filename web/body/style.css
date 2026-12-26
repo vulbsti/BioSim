@@ -11332,8 +11332,8 @@
     padding: 5px;
     font-size: 11.5px;
   }
-  /* Enter branch appears when a lobe is selected. Share the second
-     row with its three neighbours so selection cannot move the lung. */
+  /* Three modes stay above four actions. Leave room for both a branch
+     and its blood supply without changing the height of the toolbar. */
   .whole .bodyScene.study > .lungTabs:has(> :nth-child(7)) {
     grid-template-columns: repeat(12, minmax(0, 1fr));
   }
@@ -11342,6 +11342,7 @@
   }
   .whole .bodyScene.study > .lungTabs:has(> :nth-child(7)) > button:nth-child(n + 4) {
     grid-column: span 3;
+    white-space: nowrap;
     font-size: clamp(10px, 3vw, 11.5px);
     padding-inline: 1px;
   }

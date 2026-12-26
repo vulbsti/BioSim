@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 27 December 2026
 
-**Current work.** [From lens to retina](http://localhost:3016/body/?case=run&dose=60&t=48&organ=brain&view=fundus~focus!eyes!retina&object=near&lens=0&light=0&still=1) · [PR 576](https://github.com/vulbsti/BioSim/pull/576). Touch the gold spot and choose **Focus**. The footprint shrinks. The pale optic disc stays to the left. Switch to **Far** before changing the lens again.
+**Current work.** [Pick a lobe](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&still=1&phase=.36) · [PR 577](https://github.com/vulbsti/BioSim/pull/577). The lung stays in place while **Follow air** becomes **Enter branch**. Clear the selection to restore the nose route. From a [matching artery and airway](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&still=1&phase=.36&view=activity~FJ2441~wall&cut=85&angle=surface&pose=0,0,1,0,0,0) use **Blood supply**.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Restore stable lung selection on phones and narrow tablets. The appearance of a fifth action wraps the controls over the canvas. Then follow the same light into an enlarged patch of cones and keep its dependence on the lens and pupil.
+**Next visible work.** Carry the lens setting and entrance pupil into a living patch of cones at the central retina. Can a visitor see two separate bands reach the cells and watch the gap fill when the image falls out of focus? Show the optical stage separately from a nerve response.
 
-**Verification so far.** The browser suite pinned to PR 554 passed in sections with updated heart ride and double-window readiness checks from PRs 558 and 563. This included readings without WebGL, Pulse and the oxygen route at 1366 and 390 pixels. The run pinned to PR 562 caught a gastric inset obscuring a previous target and an overlap between wet skin and the sweat gland, repaired and rechecked in PRs 565 and 568. The full browser run pinned to PR 569 passed. The run pinned to 574 exposed overlapping lung controls. Body passed 462 checks and Pulse passed 15 at PR 575. At PR 462, anatomy passed 40 and physiology 18. At PR 575 the preview generator produced 217 images, including 169 Explore examples. See the implementation history for later targeted tests. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The browser suite pinned to PR 554 passed in sections with updated heart ride and double-window readiness checks from PRs 558 and 563. This included readings without WebGL, Pulse and the oxygen route at 1366 and 390 pixels. The run pinned to PR 562 caught a gastric inset obscuring a previous target and an overlap between wet skin and the sweat gland, repaired and rechecked in PRs 565 and 568. The full browser run pinned to PR 569 passed. The run pinned to 574 exposed overlapping lung controls, reproduced and fixed in PR 577. Body passed 462 checks and Pulse passed 15 at PR 575. At PR 462, anatomy passed 40 and physiology 18. At PR 575 the preview generator produced 217 images, including 169 Explore examples. See the implementation history for later targeted tests. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Keep the lung still when exposing the branch and its blood supply · [PR 577](https://github.com/vulbsti/BioSim/pull/577)
+
+The added pleural route had made the lung toolbar wrap to a third line. Reproduced a 15 px overlap at 320 and 360 px and a 32 px jump at 711 px. The general **Follow air** and **Pleura** positions now become **Enter branch** and **Blood supply** when the corresponding structures are available. Clearing the selection restores the general actions.
+
+Measured the drawing area and controls at 13 widths from 320 to 1366. Verified no shift or overlap for the lung, lobe or a paired airway. The existing test that caught the issue passed again. Checked lateral selection, reversal and entry to the named bronchus at 36% of a breath.
 
 ### 27 December · See where light lands in the right eye · [PR 576](https://github.com/vulbsti/BioSim/pull/576)
 
