@@ -208,7 +208,7 @@ test("Lacteal distinguishes new uptake from the amount in transit and clears on 
   }
   tissue.dispose();
 });
-import { gastricMotion, gastricState, stomachScene } from "../../app/body/gastric";
+import { gastricMotion, gastricState, stomachScene, biteMoments } from "../../app/body/gastric";
 import { gastricVista } from "../../app/body/antrum";
 test("Approaching the stomach outlet retains the parent selection and frozen cycle", () => {
   const cut = address("cutaway", "inside", "lining"),
@@ -6548,6 +6548,32 @@ test("One mouthful, filling and digestion agree at zero without a second dose", 
   specimen.dispose();
 });
 import { biteState } from "../../app/body/bolus";
+test("Bite stops follow the chosen pieces and skip changes too small to see", () => {
+  const mixed = timeline("meal", 75, false, null, "mixed"),
+    small = timeline("meal", 15);
+  const stops = biteMoments(mixed, "bite-1");
+  assert.deepEqual(
+    stops.map((x) => x.name),
+    ["Together", "Splitting", "Apart", "Traces"],
+  );
+  assert.notDeepEqual(stops, biteMoments(mixed, "bite-7"));
+  assert.deepEqual(
+    biteMoments(small, "bite-3").map((x) => x.name),
+    ["Together", "Splitting"],
+  );
+  assert.deepEqual(biteMoments(mixed, "meal"), []);
+  for (const run of [small, mixed])
+    for (let id = 1; id <= 12; id++) {
+      const stops = biteMoments(run, "bite-" + id);
+      const states = run.map((f) => biteState(gastricState(f), id));
+      const visible = [...new Set(states.filter(Boolean))];
+      assert.deepEqual(
+        stops.map((x) => states[x.at]),
+        visible,
+      );
+      assert.ok(stops.every((s, i) => i === 0 || stops[i - 1].at < s.at));
+    }
+});
 test("A picked bite stays on its original surfaces and follows the same squeeze in both views", () => {
   const data = timeline("meal", 75, false, null, "mixed");
   const empty = timeline("meal", 15)[240];
@@ -7077,6 +7103,14 @@ test("A gastric bite sheds into the moving pool. Aging and reversing one squeeze
   frame(24);
   const wet = pieces(),
     surface = snapshot();
+  // A direct link starts with an empty slot list. Loose pieces must be
+  // as visible on first draw as after selecting this bite again.
+  const coat = flakes.material as T.Material;
+  assert.equal(coat.opacity, 1);
+  frame(24, 0.52, "meal");
+  frame(24);
+  assert.equal(coat.opacity, 1);
+  assert.deepEqual(pieces(), wet);
   assert.ok(flakes.visible && flakes.count > initial + 8 && wet.every(Number.isFinite));
   assert.notDeepEqual(dry, surface);
   frame(24, 0.83);

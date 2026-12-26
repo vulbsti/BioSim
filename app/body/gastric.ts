@@ -2,7 +2,7 @@ import { squeezeSeconds, pulseSpan, gatePulse } from "./gastricTiming";
 import { gastricFilm } from "./gastricFilm";
 import { cavity, onPool, mealSurface, underFolds } from "./stomachCavity";
 import { biteId, receiving, atArrival, incomingWater, arrivalWave } from "./receiving";
-import { biteState, boluses, mixingPool } from "./bolus";
+import { biteAnchor, biteState, boluses, mixingPool } from "./bolus";
 import { serosa, serosaMap } from "./serosa";
 import { foodLoad } from "./recipe";
 import * as T from "three";
@@ -23,7 +23,7 @@ import {
   max,
   type InteriorScene,
 } from "./tissue";
-import type { Frame } from "./model";
+import { timeLabel, type Frame } from "./model";
 
 // Paired contours follow an oblique slice of the atlas stomach. Local +z
 // points out of the opened wall. The tube extends beyond the inlet and gate.
@@ -692,6 +692,30 @@ export function stomachScene(): InteriorScene {
     },
   };
 }
+// Choose representative frames from the actual visible stages for
+// this bite. A small meal may never show a recognisable final clump.
+export function biteMoments(frames: readonly Frame[], target: string) {
+  const id = biteId(target);
+  if (!id) return [];
+  const stages = frames.map((f) => biteState(gastricState(f), id));
+  const stops = [
+    ["together", "Together", "The pieces still move as a group."],
+    ["separating", "Splitting", "Follow the flakes washing off this bite."],
+    ["apart", "Apart", "The softened pieces move separately."],
+    ["traces", "Traces", "Only small remnants of this bite remain visible."],
+  ] as const;
+  return stops.flatMap(([stage, name, note]) => {
+    const first = stages.indexOf(stage);
+    if (first === -1) return [];
+    // The rate of breakup changes during the meal. Seek the first
+    // obvious separation on the mesh, not the midpoint in clock time.
+    let at = first;
+    if (stage === "separating") {
+      while (stages[at + 1] === stage && biteAnchor(id, gastricState(frames[at]), 0).spread < 0.25) at++;
+    }
+    return [{ at, name, note, clock: timeLabel(frames[at].time) }];
+  });
+}
 export function describeBite(d: import("./depth").Study, f: Frame) {
   const id = biteId(d.target);
   if (!id) return;
@@ -709,11 +733,11 @@ export function describeBite(d: import("./depth").Study, f: Frame) {
   }
   const state = biteState(gastricState(f), id);
   d.note = !state
-    ? "This group is too small to track here. Move the experiment back toward the start to see it again."
+    ? "This bite has become too small to follow. Move the meal clock back to see it again."
     : state === "traces"
       ? "Only tiny fragments remain visible. Scrub the meal clock back to see how they separated."
       : state === "together"
-        ? "These pieces still move together. Advance the meal clock to see small flakes wash away before the larger pieces separate."
+        ? "These pieces still move together. Advance the meal clock to watch flakes wash away. One wave repeats the squeeze at the same meal time."
         : state === "separating"
           ? "Flakes peel from the softening surface. The larger pieces are moving apart. Play a squeeze to see the liquid carry them."
           : "The pieces have separated. Follow a wave toward the outlet and watch how the larger fragments turn back.";

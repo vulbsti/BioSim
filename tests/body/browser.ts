@@ -12107,6 +12107,59 @@ try {
     assert.equal(await p.getByLabel("Scrub transporter delivery").inputValue(), "99");
     await p.locator('[aria-valuetext="Stays outside"]').waitFor();
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=26&organ=stomach&view=antrum~cutaway!!bite-1~bite-1&phase=.52&still=1&angle=at-bite-1&pose=0,.605,.796,0,0,0",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-tissue=antrum][data-extent=at-bite-1]");
+    await cv.waitFor();
+    await p.waitForTimeout(420);
+    const range = p.getByLabel("Experiment time"),
+      phase = p.getByLabel("Scrub stomach contraction");
+    const buttons = p.locator(".bodyMoments button");
+    assert.deepEqual(await buttons.evaluateAll((nodes) => nodes.map((n) => n.getAttribute("data-moment"))), [
+      "0",
+      "26",
+      "47",
+      "159",
+    ]);
+    const bounds = await cv.boundingBox();
+    const jump = async (index: number, time: string) => {
+      await buttons.nth(index).click();
+      await ready();
+      await p.waitForTimeout(460);
+      assert.equal(await range.inputValue(), time);
+      assert.equal(await phase.inputValue(), "52");
+      assert.equal(await p.getByLabel("Track a bite").inputValue(), "bite-1");
+      assert.deepEqual(await cv.boundingBox(), bounds);
+      return cv.screenshot();
+    };
+    const whole = await jump(0, "0"),
+      splitting = await jump(1, "26"),
+      fragments = await jump(2, "47"),
+      last = await jump(3, "159");
+    assert.ok(!whole.equals(splitting) && !splitting.equals(fragments) && !fragments.equals(last));
+    assert.ok((await jump(1, "26")).equals(splitting));
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await cv.waitFor();
+    await p.waitForTimeout(520);
+    assert.equal(await buttons.nth(1).getAttribute("aria-current"), "time");
+    assert.equal(await phase.inputValue(), "52");
+    await click("Back to cutaway");
+    await p.locator("canvas[data-tissue=cutaway][data-target=bite-1]").waitFor();
+    assert.equal(await range.inputValue(), "26");
+    const outside = await p.locator(".bodyScene canvas").getAttribute("data-camera");
+    await p.getByLabel("Track a bite").selectOption("bite-7");
+    await p.locator("canvas[data-tissue=cutaway][data-target=bite-7]").waitFor();
+    assert.notEqual(await buttons.nth(1).getAttribute("data-moment"), "26");
+    assert.equal(await range.inputValue(), "26");
+    assert.equal(await p.locator(".bodyScene canvas").getAttribute("data-camera"), outside);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
