@@ -17,13 +17,13 @@ const parts: Site[] = [
     id: "mucus",
     name: "Mucus",
     color: "#bde2cb",
-    note: "A thin film catches dust. In Lining view, drag the breath forward and track a brown fleck toward the throat. The film keeps going when air reverses.",
+    note: "A thin film traps dust. Choose Lining view, tap a fleck and travel with it. The film keeps moving toward the throat when air reverses.",
   },
   {
     id: "cilia",
     name: "Cilia",
     color: "#f6dca4",
-    note: "Choose Lining view and drag one breath. The hairs push the film toward the throat, then bend back low. Five slow sweeps stand in for many faster strokes.",
+    note: "The hairs push mucus toward the throat, then bend back below it. In Lining view, stop the cilia and see which motion depends on them. Five slow sweeps stand in for many faster strokes.",
   },
   {
     id: "stream",
@@ -38,23 +38,38 @@ const parts: Site[] = [
     note: "Choose Duct to see how air enters these pockets. This view skips several branches. Narrowing the upstream airway slows filling and emptying.",
   },
 ];
-export function airwayStudy(parent: string, target: string): Study {
+// Six particles per lane plus a new arrival from the far end.
+export const fleckId = (value: string) => {
+  const m = /^dust-([1-9]\d?)$/.exec(value);
+  return m && +m[1] <= 84 ? +m[1] : 0;
+};
+
+export function airwayStudy(parent: string, target: string, stopped = false): Study {
+  const grain = fleckId(target);
   const arm = target === "upper" || target === "lower";
   const s = parts.find((p) => p.id === target);
   return {
     kind: "bronchiole",
     parent: parent || "activity",
-    target: arm ? target : (s?.id ?? ""),
-    targetGroup: arm ? "sacs" : undefined,
-    title: arm
-      ? target === "upper"
-        ? "Upper branch"
-        : "Lower branch"
-      : (s?.name ?? "Inside a small airway"),
-    note: arm
-      ? "Follow the narrowing passage from the fork into the air sacs. Both branches share this region’s breath. Duct shows one example in detail, skipping the intervening branches."
-      : (s?.note ??
-        "Narrow the tube. See the lining fold inward and the sacs expand less with each breath. Choose Look down and expand the view to travel. This example skips several generations of branches."),
+    blocked: stopped,
+    target: grain || arm ? target : (s?.id ?? ""),
+    targetGroup: grain ? "mucus" : arm ? "sacs" : undefined,
+    title: grain
+      ? "Dust fleck " + grain
+      : arm
+        ? target === "upper"
+          ? "Upper branch"
+          : "Lower branch"
+        : (s?.name ?? "Inside a small airway"),
+    note:
+      stopped && (grain || (!s && !arm) || s?.id === "mucus" || s?.id === "cilia")
+        ? "What if the cilia did not beat? The air still reverses. The dust stays at its starting place because the film has lost its drive. This example leaves out coughing and other ways mucus moves."
+        : grain
+          ? "This fleck is caught in mucus. Ride with it and watch the cells pass underneath. Cilia push it toward the throat even while you breathe in. Stop the cilia to compare the same breath."
+          : arm
+            ? "Follow the narrowing passage from the fork into the air sacs. Both branches share this region’s breath. Duct shows one example in detail, skipping the intervening branches."
+            : (s?.note ??
+              "Narrow the tube. See the lining fold inward and the sacs expand less with each breath. Choose Look down and expand the view to travel. This example skips several generations of branches."),
     back: parent.startsWith("air-entry~") ? "Back to branch" : "Back to lungs",
     metrics: ["breaths", "tidal", "ventilation"],
     scope: "Both lungs",

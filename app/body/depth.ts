@@ -450,6 +450,7 @@ export type Study = {
   tipCell?: TipCell;
   branch?: import("../simulation/smallAirway").Airway;
   atLining?: boolean;
+  ridingDust?: number;
   lumen?: boolean;
   cheek?: boolean;
   airwayView?: NasalStop;
@@ -679,6 +680,7 @@ export function targetAddress(d: Study, target: string) {
     target === d.targetGroup
   )
     target = d.target;
+  if (d.kind === "bronchiole") return variant(d, d.blocked ? "still" : "", d.target === target ? "" : target);
   if (d.transfer) return variant(d, d.transfer, d.target === target ? "" : target);
   if (d.bladderView) return d.bladderView + (target && target !== d.target ? "~" + target : "");
   if (d.foot) return variant(d, d.foot + (d.blocked ? "-held" : ""), d.target === target ? "" : target);
@@ -953,7 +955,7 @@ export function studyFor(
     if (sample?.startsWith("to-")) return bronchialStudy(parent, target, sample.slice(3)) ?? null;
     return nasalStudy(parent, target, sample);
   }
-  if (focus === "lungs" && name === "bronchiole") return airwayStudy(parent, target);
+  if (focus === "lungs" && name === "bronchiole") return airwayStudy(parent, target, sample === "still");
   if (focus === "muscle" && id === "meal" && name === "uptake") return uptakeStudy(parent, target);
   if (focus === "face" && name === "tears")
     return tearStudy(parent.startsWith("surface~face-") ? parent : "", target, sample === "blocked");

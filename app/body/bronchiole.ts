@@ -2,9 +2,10 @@ import * as T from "three";
 import { chamber, regionAt, diameterFraction } from "../simulation/smallAirway";
 import { v3, smooth, sin, cos, pi, sheet, tissue, diorama, type InteriorScene } from "./tissue";
 import { type Section, scatter, spot } from "./cells";
-import { air, lining, type Surface, type Inside } from "./clearance";
+import { air, lining, fleck, filmTravel, filmHeight, type Surface, type Inside } from "./clearance";
 import { passageEye } from "./insideBend";
-import { airwayLining } from "./airwayLining";
+import { airwayLining, airwayFilm } from "./airwayLining";
+import { fleckId } from "./airwayStudy";
 import { respiratoryFork } from "./respiratoryFork";
 
 const point: Surface = (u, a, r, p) =>
@@ -24,7 +25,7 @@ function walls(scene: Section) {
   const axis = v3();
   const { mat: inner, cue } = airwayLining();
 
-  const film = tissue(0x9adad1, "fluid", 0.304, 0.82, 0.032);
+  const { film, slide } = airwayFilm();
   film.transparent = true;
   film.opacity = 0.2;
   film.depthWrite = false;
@@ -131,32 +132,25 @@ function walls(scene: Section) {
       elastin.end();
       wall.visible = floor.visible = true;
     }
+    slide(time);
     for (let i = 0; i <= gel.rows; i++) {
       const u = i / gel.rows;
       for (let j = 0; j <= gel.columns; j++) {
         const a = arc * ((j / gel.columns) * 2 - 1);
-        point(
-          u,
-          a,
-          r(u, a) -
-            1.66 +
-            0.15 * cos(11 * a + u * 43 + 2 * pi * time) +
-            0.085 * sin(3 * a + u * 72 + 4 * pi * time),
-          axis,
-        );
+        point(u, a, r(u, a) - filmHeight(u, a, time), axis);
         gel.points.setXYZ(i * (gel.columns + 1) + j, axis.x, axis.y, axis.z);
       }
     }
     gel.finish();
     // A hair needs a visible root even while the wall is translucent.
     if (target === "mucus" || target === "cilia") {
-      inner.opacity = 0.54;
+      inner.opacity = 0.75;
       inner.depthWrite = true;
       inner.color.setHex(0xa5574d);
     } else inner.color.setHex(0xc57565);
     if (target && target !== "muscle") (elastin.mesh.material as T.Material).opacity = 0.042;
     film.opacity =
-      target === "mucus" ? 0.34 : target === "cilia" ? 0.115 : target ? 0.052 : arc === pi ? 0.09 : 0.18;
+      target === "mucus" ? 0.31 : target === "cilia" ? 0.13 : target ? 0.052 : arc === pi ? 0.09 : 0.184;
   };
 }
 
@@ -178,7 +172,12 @@ export function bronchioleScene(): InteriorScene {
   return {
     group,
     pick(ray) {
-      const part = scene.firstHit(ray)?.object;
+      const hit = scene.firstHit(ray);
+      const part = hit?.object;
+      if (part?.name === "mucus") {
+        const grain = part.userData.grain ?? (hit?.instanceId ?? -1) + 1;
+        if (grain) return "dust-" + grain;
+      }
       return part?.userData.fork ?? part?.name;
     },
     dispose,
@@ -188,17 +187,28 @@ export function bronchioleScene(): InteriorScene {
       const arc = study?.lumen ? pi : pi * 0.536;
       const time = cycle?.phase ?? 0.22;
       const current = regionAt(unit, time);
-      group.rotation.y = study?.lumen ? pi * 0.5 : 0;
+      const beat = study?.blocked ? 0 : time;
+      const travel = filmTravel(beat);
+      const chosen = fleckId(target);
+      const patch = chosen ? "mucus" : target;
+      const r: Inside = (u, a) => lumen(u, a, narrow);
+      group.rotation.set(0, study?.lumen ? pi * 0.5 : 0, 0);
       if (study?.lumen) {
         bronchioleEye(progress, eye);
         group.position.set(-eye.z, -eye.y, eye.x + passageEye.radius);
+      } else if (study?.ridingDust) {
+        const particle = fleck(study.ridingDust, travel, arc);
+        const u = Math.max(0.07, Math.min(0.87, particle.u)),
+          a = particle.a;
+        group.rotation.x = -a;
+        point(u, a, r(u, a) - filmHeight(u, a, travel), eye);
+        group.position.copy(eye.applyEuler(group.rotation)).negate();
       } else group.position.set(0, 0, 0);
-      const r: Inside = (u, a) => lumen(u, a, narrow);
-      focus(target, split.select(target));
+      focus(patch, split.select(patch));
       const key = narrow + (study?.lumen ? 100 : 0);
-      structure(arc, narrow, r, time, target, key !== prior, current);
+      structure(arc, narrow, r, travel, patch, key !== prior, current);
       prior = key;
-      clear(time, arc, r, target);
+      clear(beat, arc, r, patch, chosen, !!study?.atLining);
       split.update(current.fill, f.tidal, !!study?.lumen);
       // A close-up sits at the film. Air cues nearer the camera would
       // cover the tips, except when the visitor asks to see the air itself.
