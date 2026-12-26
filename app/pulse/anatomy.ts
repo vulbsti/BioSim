@@ -2,7 +2,7 @@ import { loadSurface } from "../surfaces/data";
 import { lighting, motion } from "../surfaces/light";
 import { leaflets } from "./leaflets";
 import { fitInnerRim, valveOrigin, valveNormal, leafletGroup, leafletIds } from "./valveSeat";
-import { trabeculae } from "./trabeculae";
+import { prepareRidges, trabeculae } from "./trabeculae";
 import { chamberContents, oxygenShades, type OxygenSides } from "./chamberContents";
 import { bloodStreams } from "./streams";
 import {
@@ -123,8 +123,11 @@ vec3 endocardium(vec3 p,vec3 E,vec3 N){
  float fold=smoothstep(.14,.86,.64*cloud+.36*sinew);
  float line=smoothstep(.56,.83,ribbon*.63+sinew*.37);
  float relief=.154*broad+.092*fold+.039*sinew+.022*ribbon+.011*pores;
+ #ifdef TRABECULAE
+ relief+=.041*cloud+.011*sinew;
+ #endif
  #ifdef PAPILLARY
- relief+=.086*cloud+.081*sinew;
+ relief+=.061*cloud+.049*sinew;
  #endif
  vec3 dx=dFdx(-E),dy=dFdy(-E),a=cross(dy,n),b=cross(n,dx);
  float det=dot(dx,a);
@@ -140,10 +143,19 @@ vec3 endocardium(vec3 p,vec3 E,vec3 N){
  #ifdef PAPILLARY
  c=c*vec3(1.16,1.23,1.2)+vec3(.041,.019,.014)*sinew;
  #elif defined(TRABECULAE)
- c*=(.53+.63*crest)*(.89+.17*rise);
- gloss*=.34+.76*crest;
+ c*=(.57+.63*crest)*(.84+.15*rise);
+ c+=vec3(.18,.135,.10)*crest*(line*.58+fold*.42);
+ gloss*=.1+.73*crest;
+ #else
+ // The deep recesses between bundles receive little direct light.
+ float apex=smoothstep(25.,55.,dot(p-vec3(8.,-27.,-18.),axis));
+ c*=vec3(1.)-vec3(.43,.54,.57)*apex;
+ gloss*=1.-.84*apex;
  #endif
- c+=vec3(1.,.86,.8)*(.41*spark+.29*second+.08*pow(1.-facing,3.))*gloss;
+ // A broader wet reflection follows the crest as the wall rolls.
+ float sheen=pow(max(0.,dot(n,normalize(v+vec3(-.36,.69,-.18)))),9.);
+ c+=vec3(.86,.88,1.)*.115*sheen*gloss;
+ c+=vec3(1.,.86,.81)*(.49*spark+.54*second+.068*pow(1.-facing,3.))*gloss;
  float depth=smoothstep(9.,61.,length(E));
  return mix(c,vec3(.083,.012,.016),.73*depth);
 }
@@ -245,6 +257,7 @@ export async function anatomy(signal: AbortSignal) {
     catalogue("atlas"),
     catalogue("lung-surfaces"),
     loadSurface("heart", signal),
+    prepareRidges(),
   ]);
   const model = prepareHeart(surface);
   await model.build(atlas, false, signal);
@@ -389,7 +402,7 @@ function prepareHeart(surface: T.BufferGeometry | null) {
       const id = chambers[Number(sourceId.slice(2))];
       contents.add(id, g);
       if (id === "lv" || id === "rv") {
-        const ridges = trabeculae(g, id);
+        const ridges = trabeculae(id);
         const relief = new T.Mesh(ridges, bundle);
         relief.name = id + " ridges";
         muscles.add(relief);

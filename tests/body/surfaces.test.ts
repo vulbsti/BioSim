@@ -22,6 +22,7 @@ import { headSupply } from "../../app/body/headSupply";
 import { cavalReturn } from "../../app/body/cavalReturn";
 import { traceOrganVessels } from "../../app/body/organVessels";
 import { viewsInHeart, fansInHeart } from "../../app/body/heartVisit";
+import { prepareRidges } from "../../app/pulse/trabeculae";
 import { sectionFromBody } from "../../app/pulse/anatomy";
 import { prepareTouch } from "../../app/body/touchPath";
 import { touchScene } from "../../app/body/touch";
@@ -429,6 +430,7 @@ test("the assembled body retains every selectable range, group and connection", 
     async () => {
       const { cardiacSection } = await import("../../app/body/chamberSection");
       const surface = body.get("heart")!.geometry;
+      await prepareRidges();
       const scene = cardiacSection(body);
       const wall = studyFor("heart", "chambers~surface~lv~wall", "run")!;
       const f = snapshot(createBody());
@@ -3299,6 +3301,7 @@ test("the assembled body retains every selectable range, group and connection", 
         geometry.dispose();
         surface.dispose();
       }
+      await prepareRidges();
       const model = sectionFromBody(surface, body.structures);
       assert.equal(model.blood.size, 4);
       assert.equal(model.valves.surfaces.length, 11);
