@@ -54,6 +54,38 @@ function vascularBed() {
       branch(u, v, pi / 2 - side * (1.31 - j * 0.276), 238 + 180 * rnd(), 1.89 + 1.3 * rnd(), 4, j % 2);
     }
   }
+  // The finer vessels lie under the lining. Use the other two channels
+  // of the same atlas so they stretch with the folds, independently of the
+  // larger branches on the outer muscle.
+  for (let j = 0; j < 64; j++) {
+    const x = (width * (j + rnd())) / 64,
+      y = height * (0.15 + 0.65 * rnd());
+    for (const sign of [-1, 1]) {
+      branch(
+        x,
+        y,
+        (sign * pi) / 2 + 1.13 * (rnd() - 0.5),
+        64 + 110 * rnd(),
+        0.65 + 0.86 * rnd(),
+        3,
+        2 + (j % 2),
+      );
+    }
+  }
+  for (const side of [-1, 1]) {
+    const road = 512 + side * 108;
+    for (let i = 0; i < 9; i++) {
+      branch(
+        road + side * (rnd() * 23 - 11),
+        146 + 34 * rnd(),
+        pi / 2 + side * (0.62 + 0.22 * i),
+        57 + 66 * rnd(),
+        0.68 + 0.64 * rnd(),
+        3,
+        (i % 2) + 2,
+      );
+    }
+  }
   const field = new T.DataTexture(data, width, height);
   field.wrapS = T.RepeatWrapping;
   field.minFilter = T.LinearMipMapLinearFilter;
@@ -100,5 +132,35 @@ export function detrusor() {
     };
     return paint;
   }
-  return { outer: muscle(), upper: muscle(), tension, opening, dispose: () => bed.dispose() };
+  const lining = tissue(0xcd7365, "mucosa", 0.295, 0.82, 0.068);
+  const wet = lining.onBeforeCompile;
+  lining.customProgramCacheKey = () => "bladder-mucosa";
+  lining.onBeforeCompile = function (s, r) {
+    wet.call(this, s, r);
+    Object.assign(s.uniforms, { vesicalTree: { value: bed }, tension, opening });
+    s.fragmentShader =
+      "uniform sampler2D vesicalTree; uniform float tension, opening;\n" +
+      s.fragmentShader.replace(
+        "#include <roughnessmap_fragment>",
+        `
+      // Coordinates in the wall, independent of cut depth and filling.
+      float u=mix(.25*opening,1.-.25*opening,surfaceUV.y);
+      vec2 st=vec2(u,surfaceUV.x);
+      vec2 plexus=texture2D(vesicalTree,st).ba;
+      float lat=3.14159265*st.y, lon=6.2831853*st.x;
+      float avoidPole=smoothstep(.09,.51,sin(lat));
+      float field=tissueField(vec3(31.*st.x,21.*st.y,1.));
+      float zig=sin(19.*lon+sin(9.*lat+6.*lon)*2.2+1.35*field);
+      float detail=sin(47.*lon+4.*lat+1.86*zig+sin(12.*lat)+1.9*field);
+      float shadow=pow(.5+.5*detail,6.)*avoidPole*(1.-.81*tension);
+      float wetness=avoidPole*(.47*zig+.32*detail);
+      diffuseColor.rgb*=1.02-.24*shadow+.074*wetness+.09*field;
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.36,.008,.031),.71*plexus.x);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.129,.013,.046),.57*plexus.y);
+      bumpHeight+=.42*wetness-.55*shadow+.16*max(plexus.x,plexus.y);
+      #include <roughnessmap_fragment>
+    `,
+      );
+  };
+  return { outer: muscle(), upper: muscle(), lining, tension, opening, dispose: () => bed.dispose() };
 }
