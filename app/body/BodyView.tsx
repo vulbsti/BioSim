@@ -1755,6 +1755,21 @@ export function BodyView(props: Props) {
     )
       leaveVillus();
   }, [inspectingBend, props.moving, bendSeat, bendTip]);
+  const outletRide =
+    depth?.kind === "antrum" &&
+    !submerged &&
+    !withBite &&
+    !atPits &&
+    (props.id === "meal" || props.id === "drink") &&
+    followingAllowed(entryAt(props.frame, 0));
+  function rideThroughOutlet() {
+    // The stomach repeats. Join the first turn of the longer passage
+    // at the same point in the current squeeze, even after many waves.
+    gastricTime.current = onWave(gastricTime.current);
+    moveInBend("in-bend");
+    study(address("bend", props.view, props.id === "drink" ? "" : "flake"));
+    if (depth?.followCrust && !depth.target) props.localMotion.start();
+  }
   function moveInBend(next: string) {
     if (depth?.kind === "bend" && depth.target === "sorting" && next !== "pylorus") {
       study(address("bend", depth.parent, next === "one-portion" || next === "in-bend" ? "flake" : ""));
@@ -12623,17 +12638,19 @@ export function BodyView(props: Props) {
                     className={
                       depth.followCrust || depth.target === "flake" ? "depthBack primaryVisit" : "depthBack"
                     }
-                    onClick={() => {
-                      moveInBend("in-bend");
-                      study(address("bend", props.view, "flake"));
-                      if (depth.followCrust && !depth.target) props.localMotion.start();
-                    }}
+                    onClick={rideThroughOutlet}
                   >
                     {depth.followCrust && !depth.target && <Play size={12} fill="currentColor" aria-hidden />}
                     Ride flake
                   </button>
                 ) : (
-                  <button className="depthBack" onClick={() => study(address("bend", props.view))}>
+                  <button
+                    className="depthBack"
+                    onClick={() => {
+                      seeBend("duodenum");
+                      study(address("bend", props.view));
+                    }}
+                  >
                     Past the outlet
                   </button>
                 )}
@@ -12678,6 +12695,15 @@ export function BodyView(props: Props) {
                     {liquidSample.name}
                     <ChevronRight size={13} aria-hidden />
                   </button>
+                ) : outletRide && (!canSeeSorting || depth.target === "gate") ? (
+                  <button
+                    className="depthBack primaryVisit"
+                    title="Stay inside as a portion crosses the ring into the small intestine"
+                    onClick={rideThroughOutlet}
+                  >
+                    {props.id === "drink" ? "Ride water" : "Ride flake"}
+                    <ChevronRight size={13} aria-hidden />
+                  </button>
                 ) : (
                   !inStomach &&
                   !canSeeSorting &&
@@ -12686,7 +12712,10 @@ export function BodyView(props: Props) {
                       className={
                         depth.kind === "cutaway" && towardIntestine ? "depthBack primaryVisit" : "depthBack"
                       }
-                      onClick={() => study(address("bend", props.view))}
+                      onClick={() => {
+                        seeBend("duodenum");
+                        study(address("bend", props.view));
+                      }}
                     >
                       Past the outlet
                     </button>
@@ -12738,13 +12767,9 @@ export function BodyView(props: Props) {
                   >
                     {depth.targetGroup === "meal"
                       ? "Follow this bite"
-                      : pit
+                      : pit || depth.target === "juice"
                         ? "At the pits"
-                        : inStomach
-                          ? depth.target === "juice"
-                            ? "At the pits"
-                            : "Outlet view"
-                          : "Step inside"}
+                        : "Outlet view"}
                   </button>
                 )}
                 {(inStomach || depth.kind === "antrum") && props.id === "meal" && !atPits && !withBite && (

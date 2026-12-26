@@ -1462,7 +1462,7 @@ function gastricStudy(id: Case, parent: string, target: string, mixed: boolean, 
           ? "No food or drink was added in this experiment. Choose Meal or Water to see contents."
           : water
             ? "Follow water through the narrowing outlet. Drag the timeline to see the pool drain."
-            : "Drag the wall open. Select Gastric juice, Contents or Outlet, then Step inside to see it at work."),
+            : "Drag the wall open. Try Through inlet to explore the folds or Outlet view to watch food leave the stomach."),
     metrics: water
       ? ["water", "drinkOutflow", "intestinalWater"]
       : site?.id === "meal-oil"
