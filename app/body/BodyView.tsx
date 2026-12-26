@@ -333,7 +333,7 @@ import {
   EyeOff,
   Minimize2,
 } from "lucide-react";
-import { muscleDeposit } from "./perfusion";
+import { hiddenOverLiver, muscleDeposit } from "./perfusion";
 import { loadBody, paint, startBodyPrograms, type BodyMeshes } from "./anatomy";
 import {
   closeUp,
@@ -5428,7 +5428,11 @@ export function BodyView(props: Props) {
         if (!m.visible) return false;
         const key = m.name as Piece;
         if (isLayer(focus)) return region(key) === focus;
-        if (storing) return key === "muscle" || (reserve === "glycogen" && key === "liver");
+        if (storing)
+          return (
+            key === "muscle" ||
+            (reserve === "glycogen" && (key === "liver" || (key === "pancreas" && !live.current.preview)))
+          );
         if ((working || zone === "insulin" || zone === "oxygen") && key === "muscle") return true;
         if (focus) return key in interior && region(key) === focus;
         if (
@@ -5454,6 +5458,13 @@ export function BodyView(props: Props) {
             )
           : ray
               .intersectObjects(candidates)
+              .filter(
+                (h) =>
+                  reserve !== "glycogen" ||
+                  !!live.current.preview ||
+                  h.object.name !== "muscle" ||
+                  !hiddenOverLiver(h.object.worldToLocal(h.point.clone())),
+              )
               .filter(
                 (h) =>
                   !limbsOnly || h.object.name !== "muscle" || h.point.y < 887 || Math.abs(h.point.x) > 183,
@@ -5506,13 +5517,7 @@ export function BodyView(props: Props) {
           );
         }
       }
-      // In the Stores view, pick through the faded trunk to the liver.
-      const exposedLiver =
-        reserve === "glycogen" && !live.current.preview
-          ? hits.find((h) => h.object.name === "liver")
-          : undefined;
       const hit =
-        exposedLiver ??
         lit ??
         through ??
         (isolated === "bronchi" ? hits.find((h) => h.object.name === "bronchi") : undefined) ??
