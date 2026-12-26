@@ -1,3 +1,4 @@
+import { lymphValveStudy } from "./lymphValveStudy";
 import { useStageLayout, liveSections, sectionInfo, type LiveSection } from "./WatchTogether";
 import { SlidersHorizontal } from "lucide-react";
 import { bloodInspection } from "./mealBlood";
@@ -1005,15 +1006,18 @@ export default function Body() {
     mixed,
     data.frames[i].bladder,
   );
-  const depth = requestedDepth?.liverPass
-    ? crossingStudy(
-        requestedDepth.parent,
-        requestedDepth.target,
-        cargoAt(requestedDepth.liverPass.kind, data.frames[i]),
-      )
-    : requestedDepth?.oilPair && trial !== "lipase"
-      ? studyFor(focus, variant(requestedDepth, "", requestedDepth.target), id, mixed)
-      : requestedDepth;
+  const depth =
+    requestedDepth?.kind === "lymph-valve" && !data.frames[i].lymphOutflow
+      ? lymphValveStudy(requestedDepth.parent, requestedDepth.target, false)
+      : requestedDepth?.liverPass
+        ? crossingStudy(
+            requestedDepth.parent,
+            requestedDepth.target,
+            cargoAt(requestedDepth.liverPass.kind, data.frames[i]),
+          )
+        : requestedDepth?.oilPair && trial !== "lipase"
+          ? studyFor(focus, variant(requestedDepth, "", requestedDepth.target), id, mixed)
+          : requestedDepth;
   if (depth?.oilPair && !depth.target && data.frames[i].gutFat <= 0.05)
     depth.note =
       "Move the meal clock to a time when fat is arriving in the intestine to see how lipase changes the drop.";

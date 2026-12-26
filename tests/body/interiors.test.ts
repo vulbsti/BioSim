@@ -10188,6 +10188,13 @@ test("A meal particle reaches blood through an open junction and both margins me
     const ahead = position(0.05);
     assert.ok(ahead.y > 6 && ahead.x > 2);
     assert.ok(xyz(left, left.count - 1).distanceTo(xyz(right, right.count - 1)) < 1e-5);
+    const rim = 73,
+      roots = [left, right].map((side) => Array.from({ length: rim }, (_, i) => xyz(side, i)));
+    // The base climbs the inside of the duct and comes back to the
+    // opening. The two free edges meet across the entire visible span.
+    for (let i = left.count - rim; i < left.count; i++)
+      assert.ok(xyz(left, i).distanceTo(xyz(right, i)) < 1e-5);
+    for (const line of roots) assert.ok(line.at(-1)!.y - line[0].y > 1.6);
     const cells = valve.group.getObjectByName("blood") as T.InstancedMesh,
       mat = new T.Matrix4(),
       c = new T.Vector3(),
@@ -10210,6 +10217,8 @@ test("A meal particle reaches blood through an open junction and both margins me
     const through = position(0.48);
     assert.ok(Math.abs(through.x) < 0.4);
     assert.ok(xyz(left, left.count - 1).distanceTo(xyz(right, right.count - 1)) > 2.2);
+    for (const [j, side] of [left, right].entries())
+      for (let i = 0; i < rim; i++) assert.ok(xyz(side, i).distanceTo(roots[j][i]) < 1e-6);
     assert.ok(through.distanceTo(position(0.48, 0.55, "near")) < 1e-7);
     for (let i = 29; i <= 75; i++) {
       const center = position(i / 100, 1);
@@ -10221,7 +10230,7 @@ test("A meal particle reaches blood through an open junction and both margins me
     }
     const past = position(0.91);
     assert.ok(past.y < 0 && past.x < -6);
-    for (let i = left.count - 55; i < left.count; i++)
+    for (let i = left.count - rim; i < left.count; i++)
       assert.ok(xyz(left, i).distanceTo(xyz(right, i)) < 1e-5);
     assert.deepEqual(position(0.05), ahead);
     valve.update({ ...f, lymphOutflow: 0 }, 0, 0, "", 1, 0.48);

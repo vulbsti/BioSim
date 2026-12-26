@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [Drag open the heart](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&beat=.715&still=1) · [PR 477](https://github.com/vulbsti/BioSim/pull/477). A first drag should stay under the pointer as the inner surface arrives. A focused check holds the muscle download until the drag is partway through.
+**Current work.** [Look up into the lymph duct](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&trace=lymphFat&organ=vessels&view=lymph-valve~fat-pair&angle=from-vein&phase=.47&still=1&cut=100&full=1) · [PR 478](https://github.com/vulbsti/BioSim/pull/478). Open and close the valve with the replay. Select a flap or the passing package. Return to the cut section with the same moment and wall setting.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Look up into the valve from inside the vein. Check its two moving attachments, the flow opening and the package going past. Then return to meal fat in the tissues.
+**Next visible work.** Show what releasing fatty acids at the surface of a fat-tissue capillary involves. Look for physical contact with lipoprotein lipase and distinguish the outgoing particle from fuel left at the tissue.
 
 **Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. Body passed 410 checks at PR 475. Pulse passed 15 checks and its browser walkthrough at PR 467. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · Look up through a valve from the vein · [PR 478](https://github.com/vulbsti/BioSim/pull/478)
+
+- Two arched attachments on the inside of the duct support moving margins. The whole wall surrounds the venous viewpoint. The previous section cut stays available on return. The shape and timing are illustrative.
+- Checked the margins at closure, fixed attachments during opening and clearance for the package and red cells. A direct hit in the vein selects the package on a phone and desktop. At zero return there is no package to select.
 
 ### 26 December · A continuous drag through the heart wall · [PR 477](https://github.com/vulbsti/BioSim/pull/477)
 

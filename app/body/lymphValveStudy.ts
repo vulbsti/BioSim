@@ -46,14 +46,14 @@ const sites: Site[] = [
     name: "Left flap",
     color: "#ffcf9d",
     trace: "lymphOutflow",
-    note: "This thin leaflet is attached along half the opening. Its free edge moves toward the opposite leaflet. Left and right describe this view.",
+    note: "Look for the curved attachment inside the duct. A thin flap extends from that arch toward the vein. Its free edge meets the other flap as the valve closes.",
   },
   {
     id: "far",
     name: "Right flap",
     color: "#ffcf9d",
     trace: "lymphOutflow",
-    note: "The second leaflet completes the seal in this example. Human junctions vary in number, shape and even the presence of a valve.",
+    note: "A pocket lies behind this flap. Look from the vein to see the two edges meet. Some human junctions have a different arrangement or no valve.",
   },
   {
     id: "fat",
@@ -76,19 +76,37 @@ const sites: Site[] = [
     note: "Red cells pass the junction in the vein. The fat package travels in the surrounding plasma.",
   },
 ];
-export function lymphValveStudy(parent: string, target: string): Study {
-  const selected = sites.find((s) => s.id === target);
+export const clearLymph: Moment[] = [
+  lymphPulse[0],
+  lymphPulse[1],
+  {
+    ...lymphPulse[2],
+    name: "Open passage",
+    what: "Lymph can still reach blood between meals. No fat from this meal is arriving at this minute.",
+  },
+  { ...lymphPulse[3], what: "The two free edges move together as the forward pulse subsides." },
+  {
+    ...lymphPulse[4],
+    what: "The blood moves toward the heart. There is no new fat from this meal in the returning lymph.",
+  },
+];
+
+export function lymphValveStudy(parent: string, target: string, arriving = true): Study {
+  const parts = arriving ? sites : sites.filter((s) => s.id !== "fat");
+  const selected = parts.find((s) => s.id === target);
   return {
     kind: "lymph-valve",
     parent: parent === "fat-pair" || parent.startsWith("lymph~") ? parent : "lymph~fat-body~angle",
     back: parent === "fat-pair" ? "Back to absorption" : "Back to duct",
-    sites,
+    sites: parts,
     target: selected?.id ?? "",
     opening: "Open junction wall",
     title: selected?.name ?? "Where lymph enters blood",
     note:
       selected?.note ??
-      "Watch a gold package cross from the duct to the vein. This enlarged example shows one possible two-flap valve. Timing, sizes and movement are illustrative.",
+      (arriving
+        ? "Look up from the vein. The two edges separate, a gold package passes through and the opening closes again. This is one possible valve. Sizes and timing are illustrative."
+        : "Lymph can still flow without fat from this meal. Watch how the leaflets open and meet again during an illustrated pulse."),
     scope: "Whole meal · lymph",
     metrics: ["lymphFat", "lymphOutflow", "fatReturn", "fatBlood"],
     reading: (f) =>
@@ -107,7 +125,9 @@ export function lymphValveStudy(parent: string, target: string): Study {
           : t < 0.34
             ? "Opening"
             : t < 0.57
-              ? "Crossing"
+              ? arriving
+                ? "Crossing"
+                : "Open passage"
               : t < 0.79
                 ? "Closing"
                 : "In the vein",

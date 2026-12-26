@@ -605,6 +605,8 @@ These short replays pause the experiment. Use the player to move through the eve
 
 ## Immune system and lymph
 
+[See the valve from inside the vein](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&trace=lymphFat&organ=vessels&view=lymph-valve~fat-pair&angle=from-vein&phase=.47&still=1&cut=100&full=1). Scrub back to the first step and look for the curved line where two flaps meet. Move forward to see the opening widen. Tap the gold package or either flap. The blood below the opening still moves when the edges meet. **Back to section** shows how far up the duct the leaflets attach. The two-flap junction is one anatomical example.
+
 [Open the lymph junction](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&trace=lymphOutflow&organ=gut&view=lymph-valve~lymph!fat-body!angle&path=Fat.8&phase=.47&still=1&cut=100&angle=lymph-wall&pose=.045,-.05,.998,0,0,0). Select **At the valve** and move the replay from **Closed** to **Join blood**. Tap either flap, the gold package or the blood cells. The wall slider reveals the same opening at any moment.
 
 [Fit the lymph duct](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&trace=lymphFat&organ=vessels&scope=body&view=absorption-route&path=Fat.drainage). Select a regional branch without moving the body. **Follow the duct** and **Junction view** bring the arch near the left collarbone into view. Select **Junction** to see where the illustrated duct enters an atlas vein.

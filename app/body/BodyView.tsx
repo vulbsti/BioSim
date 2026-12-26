@@ -1383,6 +1383,7 @@ export function BodyView(props: Props) {
   const swallowing = depth?.kind === "swallow";
   const replayReady = props.swallow?.setReady;
   const [neck, setNeck] = useState(mark?.zone === "junction");
+  const [fromVein, lookUpDuct] = useState(mark?.zone === "from-vein");
   const [mouthView, seeLymphMouth] = useState(mark?.zone === "lymph-mouth");
   const arteryExample =
     props.watch && !props.focus && props.id === "run" && arteryInput(props.series.trial)
@@ -1816,9 +1817,11 @@ export function BodyView(props: Props) {
                                                                 : "gut-contact-bend"
                                                               : bendSeat
                                                             : depth?.kind === "lymph-valve"
-                                                              ? mouthView
-                                                                ? "lymph-mouth"
-                                                                : "lymph-wall"
+                                                              ? fromVein
+                                                                ? "from-vein"
+                                                                : mouthView
+                                                                  ? "lymph-mouth"
+                                                                  : "lymph-wall"
                                                               : depth?.kind === "juice-path"
                                                                 ? withJuice
                                                                   ? "with-juice"
@@ -3009,17 +3012,20 @@ export function BodyView(props: Props) {
       const inPassage = mode === "antrum" || atMouth || downDuct || downAirway || insideInlet || inBowel;
       const inMeal = mode === "antrum" && live.current.zone.startsWith("at-bite-");
       const sideWall = mode === "antrum" && live.current.zone === "gastric-pits";
-      camera.fov = inTube
-        ? passageEye.fov
-        : chamberEye
-          ? chamberEye.fov
-          : sideWall || atMouth
-            ? 54
-            : atWall
-              ? 52
-              : inPassage
-                ? 72
-                : 27;
+      camera.fov =
+        live.current.zone === "from-vein"
+          ? 71
+          : inTube
+            ? passageEye.fov
+            : chamberEye
+              ? chamberEye.fov
+              : sideWall || atMouth
+                ? 54
+                : atWall
+                  ? 52
+                  : inPassage
+                    ? 72
+                    : 27;
       // A local turn ends where the pointer stops. An inertial tail
       // here could swing the point of view away from a selected opening.
       orbit.enableDamping = !inTube && !chamberEye;
@@ -3255,9 +3261,14 @@ export function BodyView(props: Props) {
         }
         camera.near = 0.05;
       } else if (mode === "lymph-valve") {
+        const up = live.current.zone === "from-vein";
         const close = live.current.zone === "lymph-mouth";
-        size = close ? Math.max(6.8, 8.6 / camera.aspect) : Math.max(15.5, 22 / camera.aspect);
-        center.set(close ? 0 : -0.12, close ? 1.28 : 1.32, 0);
+        size = up
+          ? Math.max(5.21, Math.min(6.05, 4.46 / camera.aspect))
+          : close
+            ? Math.max(6.8, 8.6 / camera.aspect)
+            : Math.max(15.5, 22 / camera.aspect);
+        center.set(close ? 0 : -0.12, up ? 2.18 : close ? 1.78 : 1.32, 0);
         camera.near = 0.025;
       } else if (mode === "trypsin-start") {
         const close = live.current.zone === "activation-link";
@@ -4157,6 +4168,16 @@ export function BodyView(props: Props) {
         orbit.minDistance = distance * 0.71;
         orbit.maxDistance = distance * 1.12;
       }
+      if (live.current.zone === "from-vein") {
+        orbit.minDistance = distance * 0.73;
+        orbit.maxDistance = distance * 1.08;
+        orbit.minPolarAngle = 2.51;
+        orbit.maxPolarAngle = Math.PI - 0.038;
+        orbit.minAzimuthAngle = -1.1;
+        orbit.maxAzimuthAngle = 1.1;
+        orbit.enablePan = false;
+        orbit.zoomToCursor = false;
+      }
       orbit.target.copy(center);
       if (relative) restore(relative);
       else if (live.current.zone === "ventricles")
@@ -4314,6 +4335,8 @@ export function BodyView(props: Props) {
         camera.position.setLength(distance).add(center);
       } else if (mode === "sweat" && live.current.zone === "sweat-pore")
         camera.position.set(0.12, 1.03, 1).setLength(distance).add(center);
+      else if (live.current.zone === "from-vein")
+        camera.position.set(-0.14, -1, 0.135).setLength(distance).add(center);
       else if (mode === "lymph-valve")
         camera.position
           .set(0.045, live.current.zone === "lymph-mouth" ? -0.36 : -0.05, 1)
@@ -6491,24 +6514,27 @@ export function BodyView(props: Props) {
       }
       if (mode) {
         meshes.forEach((obj) => (obj.visible = false));
-        if (mode === "nerves" || mode === "axon") details.get(mode)!.group.userData.zone = zone.split("~")[0];
+        if (mode === "nerves" || mode === "axon" || mode === "lymph-valve")
+          details.get(mode)!.group.userData.zone = zone.split("~")[0];
         details.get(mode)!.update(
           f,
           moving ? dt : 0,
           local?.fill ?? breath,
           target,
-          crossingLens ||
-            zone === "amino-ride" ||
-            zone === "sieve-plate" ||
-            zone === "with-insulin" ||
-            zone === "with-solute" ||
-            zone === "renal-slit" ||
-            zone === "fibre-wall" ||
-            withCell ||
-            zone === "red-cell-ride" ||
-            zone === "brain-entry"
-            ? 1
-            : live.current.opening / 100,
+          zone === "from-vein"
+            ? 0
+            : crossingLens ||
+                zone === "amino-ride" ||
+                zone === "sieve-plate" ||
+                zone === "with-insulin" ||
+                zone === "with-solute" ||
+                zone === "renal-slit" ||
+                zone === "fibre-wall" ||
+                withCell ||
+                zone === "red-cell-ride" ||
+                zone === "brain-entry"
+              ? 1
+              : live.current.opening / 100,
           isReceiving(zone)
             ? 0
             : depth?.pace
@@ -9443,9 +9469,16 @@ export function BodyView(props: Props) {
               </button>
             )}
             {depth.kind === "lymph-valve" && (
-              <button className="depthBack" onClick={() => seeLymphMouth((v) => !v)}>
-                {mouthView ? "Whole junction" : "At the valve"}
-              </button>
+              <>
+                {!fromVein && (
+                  <button className="depthBack" onClick={() => seeLymphMouth((v) => !v)}>
+                    {mouthView ? "Whole junction" : "At the valve"}
+                  </button>
+                )}
+                <button className="depthBack" onClick={() => lookUpDuct((v) => !v)}>
+                  {fromVein ? "Back to section" : "From the vein"}
+                </button>
+              </>
             )}
             {props.id === "meal" &&
               props.digestion?.mixed &&
@@ -12471,6 +12504,7 @@ export function BodyView(props: Props) {
             )
           )}
           {depth.opening &&
+            zone !== "from-vein" &&
             !(atSac && gasLens && !seat) &&
             !wallKind &&
             depth.kind !== "gland" &&
