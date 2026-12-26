@@ -99,6 +99,51 @@ function tintSurface(mat: T.MeshStandardMaterial, time: { value: number }, suppl
   };
 }
 
+// Cast a soft contact shadow and bend highlights onto the current.
+// The label and the wet rim on the epithelium still use the actual
+// liquid triangles in washAtWall. This approximates only reflected light.
+function wetReflection(
+  mat: T.MeshStandardMaterial,
+  inverse: T.Matrix4,
+  time: { value: number },
+  water: boolean,
+) {
+  const base = mat.onBeforeCompile;
+  mat.customProgramCacheKey = () => (water ? "water-at-leaf" : "meal-at-leaf");
+  mat.onBeforeCompile = (shader, renderer) => {
+    base.call(mat, shader, renderer);
+    shader.uniforms.leafFrame = { value: inverse };
+    shader.uniforms.flowTime = time;
+    shader.fragmentShader =
+      "uniform mat4 leafFrame; uniform float flowTime;\n" +
+      shader.fragmentShader.replace(
+        "#include <roughnessmap_fragment>",
+        `
+      if(leafFrame[3].w>0. && vViewPosition.z<5.) {
+        vec3 p=(leafFrame*vec4(posLocal,1.)).xyz;
+        float t=clamp(p.z,0.,1.);
+        // Elliptical tip and the same lateral bend as projection().
+        float w=sqrt(max(.0,1.-t*t))*(.94+.13*t);
+        float gap=length(vec3(p.x-.21*t*t,1.78*p.y,2.*(p.z-t)))-w;
+        float closeUp=1.-smoothstep(2.,5.,vViewPosition.z);
+        float nearLeaf=1.-smoothstep(.1,1.6,max(0.,gap));
+        float wash=tissueField(vec3(surfaceUV.x*2310.-flowTime*45.,posLocal.yz*6.));
+        float meniscus=1.-smoothstep(.0,.29,abs(gap+.055*(wash-.5)));
+        float shadow=1.-smoothstep(.0,.8,gap);
+        diffuseColor.rgb*=1.-vec3(.29,.50,.52)*shadow*closeUp;
+        diffuseColor.rgb+=closeUp*nearLeaf*vec3(.09,.024,.017)*(.4+.79*wash);
+        bumpHeight+=closeUp*(meniscus*.054+.014*wash);
+        if(finishStyle==3){
+          float fleck=tissueField(vec3(surfaceUV.x*10373.-flowTime*184.,posLocal.yz*29.)+.39*wash);
+          diffuseColor.rgb*=mix(1.,.69+.53*wash+.10*fleck,closeUp);
+          diffuseColor.rgb+=closeUp*vec3(.23,.125,.044)*smoothstep(.65,.84,fleck);
+        }
+      }
+      #include <roughnessmap_fragment>
+      `,
+      );
+  };
+}
 const tau = 2 * pi;
 type Grid = ReturnType<typeof sheet>;
 function put(grid: Grid, i: number, j: number, r: Ring, x: number, z: number) {
@@ -238,7 +283,12 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
   const wash = leaves ? washAtWall(leaves.pinned, rows, liquid, lining.columns + 1) : undefined;
   const travel = { value: 0 },
     supply = new T.Vector4(0, 0, anchor / count, (end * count) / innerRows);
-  if (!atBodyScale) tintSurface(currentPaint, travel, supply);
+  const inverseTip = new T.Matrix4();
+  if (!atBodyScale) {
+    tintSurface(currentPaint, travel, supply);
+    wetReflection(currentPaint, inverseTip, travel, false);
+    wetReflection(waterPaint, inverseTip, travel, true);
+  }
   const orifice = atBodyScale ? undefined : add("papilla", duodenalPapilla());
   const context = meshes?.get("pancreas")?.geometry;
   const shell = outerPaint(true, 0xf0a469);
@@ -669,6 +719,8 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
       const angle = leaves?.move(row?.s ?? lead, aboard, site, observer);
       if (row && !angle) leaves?.move(lead, aboard, site);
       scene.group.userData.contact = wash?.(angle && stream.visible ? site : undefined);
+      if (angle && stream.visible && leaves?.pinned.visible) inverseTip.copy(leaves.pinned.matrix).invert();
+      else inverseTip.elements[15] = 0;
       turn?.(a, aboard, false, info?.atOpening, angle && row ? besideVillus(a, row, angle) : undefined);
       if (leaves && lookingThrough && target !== "villi" && target !== "folds" && !atLeaf) {
         leaves.leaves.material.depthWrite = true;

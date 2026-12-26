@@ -22930,10 +22930,12 @@ async function inspectTransfersAndMovement(
     assert.equal(await path.inputValue(), "580");
     await p.waitForTimeout(490);
     const b = (await cv.boundingBox())!;
-    const at = { position: { x: b.width * 0.5, y: b.height * 0.33 } };
+    // The next row sits above and to the right of the tip.
+    // Horizontal distance scales with the vertical field of view.
+    const at = { position: { x: b.width * 0.5 + b.height * 0.12, y: b.height * 0.31 } };
     if (p.viewportSize()!.width < 711) await cv.tap(at);
     else await cv.click(at);
-    await p.locator('canvas[data-target="leaf-27320"]').waitFor({ timeout: 4200 });
+    await p.locator('canvas[data-target="leaf-27394"]').waitFor({ timeout: 4200 });
     assert.equal(await hold.getAttribute("data-camera"), eye);
     await click("Link to this view");
     const here = await p.getByLabel("View link", { exact: true }).inputValue();
@@ -22944,7 +22946,7 @@ async function inspectTransfersAndMovement(
     await p.goto(here);
     await ready();
     await hold.waitFor();
-    assert.equal(await hold.getAttribute("data-target"), "leaf-27320");
+    assert.equal(await hold.getAttribute("data-target"), "leaf-27394");
     assert.equal(await path.inputValue(), "580");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
@@ -23011,6 +23013,15 @@ async function inspectTransfersAndMovement(
       assert.match(leaf!, /^leaf-\d+$/);
       assert.equal(await cv.getAttribute("data-extent"), "beside-" + leaf);
       await p.locator('[data-liquid-line="edge"]').waitFor();
+      // The phone water view lands one fold farther down. That tip
+      // goes under the wave before it breaks the surface.
+      const submerged = leaf === "leaf-29079";
+      await path.fill(submerged ? "875" : "580");
+      await p.locator(submerged ? '[data-liquid-line="below"]' : '[data-liquid-line="above"]').waitFor();
+      assert.equal(await cv.getAttribute("data-target"), leaf);
+      await path.fill("1000");
+      await p.locator('[data-liquid-line="edge"]').waitFor();
+      assert.equal(await cv.getAttribute("data-target"), leaf);
       assert.equal(await path.inputValue(), "1000");
       assert.equal(await p.getByLabel("Experiment time").inputValue(), key);
       await click("Open this villus");
