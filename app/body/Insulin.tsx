@@ -5,6 +5,7 @@ import { display, type Frame, type Metric } from "./model";
 export type WatchResponse = {
   active: boolean;
   liver?: "in" | "out";
+  effect?: boolean;
   replay?: import("./InsulinJourney").SignalReplay;
   signal: "insulin" | "adh" | "oxygen";
   switch: (show: boolean) => void;
@@ -40,7 +41,11 @@ export function ResponseWindows({
     ? oxygenWindows
     : water
       ? waterWindows
-      : insulinWindows(watch.liver, watch.replay?.chest, watch.replay?.stage.metric);
+      : insulinWindows(
+          watch.liver,
+          watch.replay?.chest,
+          watch.effect ? "action" : watch.replay?.stage.metric,
+        );
   return (
     <>
       {items.map(({ key, name, kind }, i) => (
@@ -71,16 +76,18 @@ export function ResponseWindows({
                     ? "Enter " + name.toLowerCase()
                     : watch.replay?.active && watch.replay.stage.organ === key
                       ? "Enter " + watch.replay.stage.inside.label.toLowerCase()
-                      : key === "muscle"
-                        ? "Enter muscle storage"
-                        : key === "liver"
-                          ? "Enter liver lobule"
-                          : "Enter pancreatic islet"
+                      : kind === "uptake"
+                        ? "Enter glucose uptake"
+                        : key === "muscle"
+                          ? "Enter muscle storage"
+                          : key === "liver"
+                            ? "Enter liver lobule"
+                            : "Enter pancreatic islet"
             }
-            onClick={() => watch.open(key)}
+            onClick={() => watch.open(key, undefined, kind === "uptake")}
           >
             <span>
-              {name}
+              {kind === "uptake" ? "Glucose entry" : name}
               <ArrowUpRight size={13} />
             </span>
             <b>

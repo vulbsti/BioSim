@@ -586,8 +586,20 @@ export default function Body() {
     if (position?.path.stops.some((stop) => stop.key === "drainage")) saveMetric(crossingMetric);
     pick(crossingMetric);
   }
+  function openDelivery() {
+    run(false);
+    animate(false);
+    choose("muscle");
+    study(
+      tissueMatch?.kind === "uptake"
+        ? address("uptake", "reserve~inside", tissueMatch.id)
+        : "uptake~reserve!inside",
+    );
+    pick("action");
+  }
   function enter() {
     if (focus) {
+      if (preview && focus === "muscle" && showingEffect) return openDelivery();
       previewAt(false);
       rememberEntry(focus);
       if (transfer) {
@@ -665,6 +677,7 @@ export default function Body() {
     },
     pairMode,
   );
+  const showingEffect = watch && config.id === "meal" && !signalReplay.active && wholeMetric === "action";
   const shown = pairMode && !focus ? { ...config, trial: "sensitivity" as const } : config;
   const usual = compareInsulin && shown.trial === null;
   const requested = usual ? { ...shown, trial: "sensitivity" as const } : shown;
@@ -740,7 +753,7 @@ export default function Body() {
     }
     if (!focus && signalReplay.active && signalReplay.jump(m)) return;
     pick(m);
-    if (!focus || transfer || bowel) saveMetric(m);
+    if (!focus || transfer || bowel || (watch && preview && id === "meal")) saveMetric(m);
     if (
       id === "meal" &&
       data &&
@@ -1261,6 +1274,9 @@ export default function Body() {
     step?.metrics ??
     (split ? vesselReadings(traceRegion(view)) : undefined) ??
     (carrying ? ["delivery", "muscleFlow", "muscleOutlet"] : undefined) ??
+    (preview && showingEffect && focus === "muscle"
+      ? ["action", "glucose", "insulin", "mealMuscle"]
+      : undefined) ??
     (watch && preview && focus === "pituitary" ? ["adhRelease", "adh", "osmolarity", "urine"] : undefined) ??
     (oxygenOverview ? oxygenTrace.map(([m]) => m) : undefined) ??
     (waterOverview ? waterTrace.map(([m]) => m) : undefined) ??
@@ -4042,7 +4058,9 @@ export default function Body() {
         </section>
         <BodyView
           maximized={maximized || watchHome || visitingFromHome}
-          maximize={watchHome || visitingFromHome ? revealControls : maximize}
+          maximize={
+            watchHome || visitingFromHome || (showHome && watch && maximized) ? revealControls : maximize
+          }
           windows={windows}
           showWindows={showWindows}
           changeCondition={
@@ -4180,6 +4198,7 @@ export default function Body() {
               ? {
                   active: watch && (!focus || preview),
                   replay: signalReplay.active ? signalReplay : undefined,
+                  effect: showingEffect,
                   liver:
                     id !== "meal"
                       ? undefined
@@ -4191,6 +4210,9 @@ export default function Body() {
                   signal: id === "run" ? "oxygen" : id === "meal" ? "insulin" : "adh",
                   switch(show: boolean) {
                     if (!show && !watch && id === "meal") return;
+                    // The live meal fills the stage. Keep that space through the
+                    // insulin journey and give the launch bar back on return.
+                    if (id === "meal" && showHome && (watchHome || watch)) maximize(show);
                     if (!show) setPaired(false);
                     if (preview) choose(null);
                     setWatch(show);
@@ -4230,18 +4252,8 @@ export default function Body() {
                       return;
                     }
                     if (half !== undefined) set({ ...config, trial: half ? "sensitivity" : null });
+                    if (uptake && organ === "muscle") return openDelivery();
                     choose(organ);
-                    if (uptake && half !== undefined && organ === "muscle") {
-                      run(false);
-                      animate(false);
-                      study(
-                        tissueMatch?.kind === "uptake"
-                          ? address("uptake", "reserve~inside", tissueMatch.id)
-                          : "uptake~reserve!inside",
-                      );
-                      pick("action");
-                      return;
-                    }
                     if (id === "run") {
                       if (organ === "vessels") {
                         study("delivery");
