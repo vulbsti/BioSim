@@ -96,13 +96,15 @@ export function Explore({
   const scoped = place === "near" && !!selected;
   const found =
     !shown || mapping ? [] : findScenes(q, category, local ? id : undefined, mixed, comparingLipase);
+  const withinArea = scoped
+    ? found.filter((d) => nearOrgan(d, selected, activeView))
+    : place
+      ? found.filter((d) => areaOf(d)?.name === place)
+      : found;
+  // Keep the chosen region, system or search term while stepping inside.
   const visible = inside
-    ? insideViews.flatMap((k) => found.filter((d) => previewId(d) === k))
-    : scoped
-      ? found.filter((d) => nearOrgan(d, selected, activeView))
-      : place
-        ? found.filter((d) => areaOf(d)?.name === place)
-        : found;
+    ? insideViews.flatMap((k) => withinArea.filter((d) => previewId(d) === k))
+    : withinArea;
   const count = visible.length + (visible.length === 1 ? " scene" : " scenes");
   const gallery = shown && !mapping && !local && !q.trim() && !place && !category;
   const pics = usePreviews(shown && !mapping);
@@ -170,12 +172,13 @@ export function Explore({
                 <h2 id="explore-title">
                   Explore<span> the body</span>
                 </h2>
-                {!mapping && !inside && (
+                {!mapping && (
                   <select
                     className="areaList"
                     aria-label="Browse by area"
                     value={place}
                     onChange={(e) => {
+                      if (e.target.value === "near") showInside(false);
                       chooseArea(e.target.value);
                       filter(null);
                       search("");
@@ -264,9 +267,6 @@ export function Explore({
                       aria-pressed={inside}
                       onClick={() => {
                         showInside(!inside);
-                        chooseArea("");
-                        filter(null);
-                        search("");
                       }}
                     >
                       <DoorOpen aria-hidden="true" size={16} />
@@ -284,8 +284,7 @@ export function Explore({
                 {mapping ? (
                   <AnatomyMap highlight={here} />
                 ) : (
-                  !scoped &&
-                  !inside && (
+                  !scoped && (
                     <div className="systems" role="group" aria-label="Filter activities">
                       {([null, ...subjects] as const).map((s) => (
                         <button
@@ -298,7 +297,7 @@ export function Explore({
                           }}
                         >
                           {s ? <SystemMark subject={s} /> : <Grid2x2 width={34} height={26} />}
-                          {s ?? "All scenes"}
+                          {s ?? (inside ? "All systems" : "All scenes")}
                         </button>
                       ))}
                     </div>
@@ -395,7 +394,7 @@ export function Explore({
                         {mapping
                           ? "Try another name or browse all locations."
                           : inside
-                            ? "Try heart, air or kidney. Switch off Step inside for all scenes."
+                            ? "Switch off Step inside to see all matching views."
                             : local
                               ? "Try the examples or change your search."
                               : "Try another word such as blood, knee or acid."}

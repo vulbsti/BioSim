@@ -4,7 +4,7 @@ import { wetPleura, pleuralSection, pleuralMotion } from "../../app/body/pleura"
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as T from "three";
-import { destinations, sampleFor, findScenes, available } from "../../app/body/activities";
+import { destinations, sampleFor, findScenes, available, referenceView } from "../../app/body/activities";
 import { ids, parseTrial, settings, timeline } from "../../app/body/model";
 import { address, studyFor, targetAddress, variant } from "../../app/body/depth";
 import { intestinalState, intestineScene } from "../../app/body/intestine";
@@ -13939,4 +13939,24 @@ test("Missing or mismatched collections never become a left parotid observation"
   assert.equal(mouth.collection, "b");
   assert.equal(studyFor("stomach", targetAddress(mouth, "saliva"), "meal")!.collection, "b");
   assert.equal(studyFor("stomach", "chew~body", "meal")!.collection, "example");
+});
+
+test("Explore can open the duct without inventing a collection and can keep one on a gland trip", () => {
+  const outlet = findScenes("cheek duct", null, "meal")[0];
+  assert.equal(sceneKey(outlet), "cheek-opening");
+  const plain = referenceView(outlet)!;
+  const open = (key: string) => studyFor("stomach", key, "meal")!;
+  assert.equal(open(plain).collection, "example");
+  assert.equal(open(outlet.view).collection, "a");
+  const gland = findScenes("parotid gland", null, "meal")[0];
+  assert.equal(sceneKey(gland), "salivary");
+  assert.equal(findScenes("cheek duct", null, "run").length, 0);
+  const spot = open("chew~body~~opening-b");
+  const inner = open(sameBite(spot, gland.view));
+  const back = open(sameBite(inner, plain));
+  assert.equal(back.collection, "b");
+  assert.equal(back.papilla, true);
+  assert.equal(back.parent, "body");
+  assert.equal(open(sameBite(back, "chew")).collection, "b");
+  assert.equal(open(sameBite(back, "chew")).papilla, false);
 });

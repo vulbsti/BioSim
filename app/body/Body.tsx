@@ -61,7 +61,7 @@ import { FocusCompare, FocusStatus, LensPlayer, useLens } from "./FocusPanel";
 import { usePupils, PupilPlayer, PupilStatus, PupilCompare } from "./PupilPlayer";
 import { setLight } from "./visualStudy";
 import { Explore, type BrowseHere } from "./ActivityFinder";
-import { destinations, available, type Destination } from "./activities";
+import { destinations, available, referenceView, type Destination } from "./activities";
 import { LiverTurnover } from "./LiverTurnover";
 import { EntryViews } from "./EntryViews";
 import { nearOrgan, viewedAt, sceneKey } from "./activityAreas";
@@ -2660,6 +2660,15 @@ export default function Body() {
   // An example can include a fictional finding. A local visit keeps the
   // observations and selected anatomy already under inspection.
   function visitAddress(d: Destination) {
+    if (d.preset === "cheek-opening") return sameBite(depth, referenceView(d)!);
+    if (focus === "lungs" && (d.preset === "pleura" || d.preset === "film")) {
+      const here = depth?.kind === "pleural-film" ? depth.parent : view;
+      const root = here.startsWith("pleura~") ? studyFor("lungs", here, id)?.parent : here;
+      if (root && ribTarget(root) !== undefined)
+        return d.preset === "pleura"
+          ? address("pleura", root)
+          : address("pleural-film", address("pleura", root, "film"));
+    }
     if (d.preset === "sinusoid-current") {
       if (depth?.kind === "sinusoids")
         return variant(

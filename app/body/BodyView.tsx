@@ -1835,6 +1835,8 @@ export function BodyView(props: Props) {
       if (inReservoir) return "bladder-floor";
       if (depth?.kind === "uptake" && sampleZoom === "cell-signal") return "cell-signal";
       if (ridingDust) return "riding-dust";
+      if (depth?.papilla) return "cheek-opening";
+      if (riding) return "cell-" + riding;
       if (depth?.kind === "chambers" && whereInHeart === "in-lv-apex") return "chamber-tip";
       if (depth?.kind === "antrum" && pitNumber(depth.target)) return "acid-release";
     },
@@ -1892,7 +1894,14 @@ export function BodyView(props: Props) {
         setFrame(undefined);
         showAll("duct");
       }
-      if (destination === "chambers") goInHeart(viewpoint === "chamber-tip" ? "in-lv-apex" : "in-lv-mitral");
+      if (viewpoint === "pleura" || viewpoint === "pleural-film") frameChest(true);
+      if (destination === "chambers") {
+        if (viewpoint === "cell-lv" || viewpoint === "cell-rv") {
+          beforeCell.current = "";
+          goInHeart(viewpoint);
+          setOpenings((prev) => ({ ...prev, chambers: 93 }));
+        } else goInHeart(viewpoint === "chamber-tip" ? "in-lv-apex" : "in-lv-mitral");
+      }
       if (destination.startsWith("proximal~")) seeCoil(true);
       if (destination.startsWith("glomerulus~")) seePole(false);
       if (destination === "cutaway~cutaway~~inside")

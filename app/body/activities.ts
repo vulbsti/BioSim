@@ -19,6 +19,12 @@ const run = "case=run&dose=60&t=48";
 const meal = "case=meal&dose=75&food=mixed";
 const water = "case=drink&dose=600&t=120";
 const examples = {
+  "cheek-opening": ["One bite · sample A", meal + "&t=48&phase=.52&angle=at-papilla&still=1"],
+  salivary: ["One gland · during a bite", meal + "&t=48&phase=.323&cut=100&angle=in-parotid&still=1"],
+  pleura: ["Ribs and lung · one breath", run + "&still=1&phase=.42&cut=100&angle=pleural-section"],
+  film: ["Inside the pleura", run + "&phase=.37&angle=along-pleura&still=1"],
+  "cell-lv": ["From the left ventricle", run + "&beat=.707&still=1&angle=cell-lv&cut=93"],
+  "cell-rv": ["From the right ventricle", run + "&beat=.796&still=1&angle=cell-rv&cut=93"],
   "sinusoid-current": [
     "Inside a liver vessel",
     meal + "&t=48&trace=mealCirculating&still=1&angle=inside-sinusoid&phase=.48&pose=0,0,1,0,0,0",
@@ -1552,6 +1558,60 @@ export const destinations: Destination[] = [
       "muscle insulin signal response relay glucose transfer sugar uptake GLUT4 membrane Akt2 TBC1D4 Rab8A",
   },
   {
+    subject: "Digestion",
+    title: "Watch saliva reach the bite",
+    region: "stomach",
+    view: "chew~body~~opening-a",
+    preset: "cheek-opening",
+    viewpoint: true,
+    words:
+      "chewing mouth food wet teeth cheek parotid duct opening papilla molar spit salivary collection flow saliva",
+  },
+  {
+    subject: "Digestion",
+    title: "Where does saliva come from?",
+    region: "stomach",
+    view: "salivary~chew!body!saliva",
+    preset: "salivary",
+    words: "parotid salivary gland mouth teeth saliva secretion water ear acinus duct release spit",
+  },
+  {
+    subject: "Breathing",
+    title: "How the ribs pull the lungs open",
+    region: "lungs",
+    view: "pleura~chest-wall",
+    preset: "pleura",
+    words: "chest wall breathing diaphragm pleura pleural pressure ribs intercostal muscle expansion inhale",
+  },
+  {
+    subject: "Breathing",
+    title: "See the lung slide against the chest",
+    region: "lungs",
+    view: "pleural-film~pleura!chest-wall!film",
+    preset: "film",
+    words:
+      "pleura pleural fluid film linings lungs ribs slippery sliding breathing visceral parietal mesothelium",
+  },
+  {
+    subject: "Blood",
+    title: "Ride through the aortic valve",
+    region: "heart",
+    view: "chambers",
+    preset: "cell-lv",
+    viewpoint: true,
+    words: "ride heart cell blood flow pumping left ventricle aorta circulation ejection outlet to body",
+  },
+  {
+    subject: "Blood",
+    title: "Ride through the pulmonary valve",
+    region: "heart",
+    view: "chambers",
+    preset: "cell-rv",
+    viewpoint: true,
+    words:
+      "ride heart cell blood flow pumping right ventricle pulmonary trunk circulation ejection outlet to lungs",
+  },
+  {
     subject: "Blood",
     title: "Look inside a pumping ventricle",
     region: "heart",
@@ -1628,6 +1688,7 @@ export function sampleFor(d: Destination) {
 // A gallery example can include an explicit what-if or endoscopy.
 // A local thumbnail should not suggest that finding is already present.
 export function referenceView(d: Destination) {
+  if (d.preset === "cheek-opening") return "chew~body~~opening";
   if (d.preset === "stream") return "coronary-slice~surface!lad~~through";
   if (d.preset === "perfusion") return "coronary-bed~coronary-slice!surface%21lad!!through";
   if (d.preset === "coating") return "reflux~cutaway!!entry~~probe-wall";
@@ -1659,7 +1720,8 @@ export function available(d: Destination, id: Case, mixed = false, comparingLipa
     d.view.startsWith("pept1") ||
     d.view.startsWith("proteolysis") ||
     d.view.startsWith("brush") ||
-    d.view === "chew" ||
+    d.view.startsWith("chew") ||
+    d.preset === "salivary" ||
     d.view.startsWith("amylase") ||
     d.view.startsWith("pan-amylase")
   )

@@ -9,7 +9,12 @@ function area(name: string, organs: Region[], views: string, terms = ""): Area {
   return { name, organs, views: views.split(" "), terms };
 }
 export const areas = [
-  area("Mouth & throat", ["face"], "chew salivary amylase swallow", "saliva oesophagus esophagus"),
+  area(
+    "Mouth & throat",
+    ["face"],
+    "chew cheek-opening salivary amylase swallow",
+    "saliva oesophagus esophagus",
+  ),
   area(
     "Taste & smell",
     ["brain", "face"],
@@ -45,13 +50,13 @@ export const areas = [
   area(
     "Lungs",
     ["lungs"],
-    "air-entry bronchi bronchiole airway-fork riding-dust alveoli air-duct pocket-rim air-sac",
+    "pleura pleural-film air-entry bronchi bronchiole airway-fork riding-dust alveoli air-duct pocket-rim air-sac",
     "lung pulmonary breathing",
   ),
   area(
     "Heart",
     ["heart"],
-    "heart-activity chambers chamber-tip aorta coronary-slice coronary-bed head-supply lung-loop lung-outlet vein-mouths #chambers rhythm",
+    "heart-activity chambers chamber-tip cell-lv cell-rv aorta coronary-slice coronary-bed head-supply lung-loop lung-outlet vein-mouths #chambers rhythm",
     "heartbeat cardiac pulse",
   ),
   area(
@@ -119,10 +124,10 @@ const related: Partial<Record<Region, string[]>> = {
   thyroid: ["thyroid-axis"],
   parathyroids: ["distal"],
   pancreas: ["pan-amylase"],
-  stomach: ["swallow", "chew", "flavor"],
+  stomach: ["swallow", "chew", "cheek-opening", "salivary", "flavor"],
   spleen: ["heme"],
   bones: ["island", "heme"],
-  lungs: ["hemoglobin", "capacity"],
+  lungs: ["hemoglobin", "capacity", "cell-rv"],
   heart: ["#artery/60/cross"],
   vessels: ["coronary-slice", "coronary-bed", "duplex", "calf-section"],
 };
@@ -130,6 +135,7 @@ const related: Partial<Record<Region, string[]>> = {
 // place on the body. Keep the menus oriented to what is on screen.
 const biteViews = [
   "salivary",
+  "cheek-opening",
   "chew",
   "swallow",
   "amylase",
@@ -143,6 +149,7 @@ const biteViews = [
 ];
 const at: Record<string, string> = {
   chew: "Mouth",
+  "cheek-opening": "Cheek",
   salivary: "Parotid",
   amylase: "Mouth",
   swallow: "Throat",
