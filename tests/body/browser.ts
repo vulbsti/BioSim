@@ -13555,6 +13555,50 @@ try {
     await p.locator("canvas[data-part=FJ1394][data-extent=close]").waitFor();
     assert.equal(await leg.inputValue(), "712");
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=muscle&view=FJ1512&phase=0.4&pose=-.615,.022,.788,0,0,0&still=1&angle=close",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-part=FJ1512][data-extent=close]");
+    await cv.waitFor();
+    const parts = p.getByRole("group", { name: "Muscle attachments" });
+    const pick = (name: string) => parts.getByRole("button", { name, exact: true }).click();
+    await p.waitForTimeout(410);
+    const pose = await cv.getAttribute("data-camera");
+    await pick("Tendon");
+    await heading("Distal biceps tendon");
+    await pick("Radius");
+    await heading("Radius near the elbow");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Elbow");
+    await p.locator("canvas[data-tissue=elbow][data-target=radius]").waitFor();
+    const angle = p.getByLabel("Elbow flexion", { exact: true });
+    await angle.fill("89");
+    await click("Back to muscles");
+    await heading("Radius near the elbow");
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=muscle&view=FJ1478M&angle=surface&pose=.10,.015,.995,0,0,0&phase=.4&still=1&scope=body",
+    );
+    await ready();
+    await p.locator("canvas[data-part=FJ1478M]").waitFor();
+    await pick("Tendon");
+    await heading("Distal biceps tendon");
+    await click("Bend elbow");
+    await p.locator("canvas[data-tissue=elbow][data-target=biceps]").waitFor();
+    assert.match(await p.locator(".whole").innerText(), /Left elbow/i);
+    await click("Back to body");
+    await heading("Distal biceps tendon");
+    await p.getByLabel("Choose a muscle", { exact: true }).selectOption("FJ1479M");
+    await pick("Elbow");
+    await heading("Tip of the elbow");
+    await click("Bend elbow");
+    await p.locator("canvas[data-tissue=elbow][data-target=ulna]").waitFor();
+    await click("Back to body");
+    await heading("Tip of the elbow");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

@@ -31,6 +31,7 @@ function arm(parts: BodyMeshes | undefined, left: boolean, turning: boolean) {
   const blend = turning ? turningTissue(parts, axes, left) : undefined;
   const movers: ((rad: number) => void)[] = [];
   const layers: { mesh: T.Mesh; mat: T.MeshStandardMaterial; muscle: boolean }[] = [];
+  let distal: ((alpha: number) => void) | undefined;
   for (const site of turning ? turnParts : upperLimb)
     for (const source of site.ids) {
       const id = limbSource(source, left);
@@ -47,7 +48,8 @@ function arm(parts: BodyMeshes | undefined, left: boolean, turning: boolean) {
         front || back || ["radius", "ulna", "humerus", "brachioradialis"].includes(site.id) ? 2 : 1,
       ).applyMatrix4(axes);
       const pos = geo.getAttribute("position") as T.BufferAttribute;
-      const colors = new T.BufferAttribute(new Float32Array(3 * pos.count), 3),
+      const components = site.id === "biceps" ? 4 : 3;
+      const colors = new T.BufferAttribute(new Float32Array(components * pos.count), components),
         v = v3();
       const mat = tissue(tone, muscle ? "muscle" : "vessel", muscle ? 0.37 : 0.5, 0.35, muscle ? 0.15 : 0.1);
       mat.vertexColors = true;
@@ -65,6 +67,23 @@ function arm(parts: BodyMeshes | undefined, left: boolean, turning: boolean) {
         const streak =
           0.92 + 0.04 * noise(i) + 0.057 * sin(v.x * 1.8 + v.z * 1.23 + 0.19 * y + sin(0.038 * y));
         colors.setXYZ(i, streak + 0.31 * tendon, streak + 5.32 * tendon, streak + 7.6 * tendon);
+      }
+      if (site.id === "biceps") {
+        // The reference stores both heads' common distal strip on
+        // this mesh. When the short head is selected keep that strip
+        // visible on the very same moving triangles.
+        const weights = new Float32Array(pos.count);
+        for (let i = 0; i < pos.count; i++) {
+          weights[i] = smooth(8, 42, pos.getY(i));
+          colors.setW(i, 1);
+        }
+        let old = 1;
+        distal = (alpha) => {
+          if (old === alpha) return;
+          old = alpha;
+          for (let i = 0; i < pos.count; i++) colors.setW(i, 1 - (1 - alpha) * weights[i]);
+          colors.needsUpdate = true;
+        };
       }
       geo.setAttribute("color", colors);
       const mesh = d.add(
@@ -176,6 +195,7 @@ function arm(parts: BodyMeshes | undefined, left: boolean, turning: boolean) {
       focus(target);
       chosen = target;
       fade = amount;
+      if (target !== "short-biceps") distal?.(1);
       for (const { mesh, mat, muscle } of layers) {
         if (mesh.name === target) continue;
         // When a muscle is pinned, the slider still needs to reveal
@@ -191,7 +211,10 @@ function arm(parts: BodyMeshes | undefined, left: boolean, turning: boolean) {
           mat.depthWrite = !fading;
           mat.needsUpdate = true;
         }
-        mat.opacity = alpha;
+        if (mesh.name === "biceps" && target === "short-biceps") {
+          distal?.(alpha);
+          mat.opacity = 1;
+        } else mat.opacity = alpha;
       }
     },
   };

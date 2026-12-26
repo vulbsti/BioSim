@@ -48,6 +48,9 @@ export function strideWeights(g: T.BufferGeometry, refined?: Detail) {
       // hand lie beyond the pelvis here.
       Math.abs(centre.x) > (centre.y < 990 ? 188 : 142) ||
       /teres |deltoid|triceps brachii|biceps brachii|subscapularis/i.test(part.name);
+    const triceps = /triceps brachii/i.test(part.name);
+    const onScapula = triceps && /long head/i.test(part.name);
+    const flexor = /biceps brachii|brachialis/i.test(part.name);
     const quad = /vastus/.test(part.name);
     const calf = /gastrocnemius/i.test(part.name);
     const soleus = /soleus/i.test(part.name);
@@ -62,7 +65,12 @@ export function strideWeights(g: T.BufferGeometry, refined?: Detail) {
         x = Math.abs(p.getX(i)),
         z = p.getZ(i);
       if (upper && centre.y > 660) {
-        if (y > 1220) set(i, trunk, k.arm, Math.max(smooth(133, 172, x), 1 - smooth(1220, 1375, y)));
+        // The long triceps head crosses the shoulder, the other two
+        // start on the arm. Carry their lower ends with the ulna.
+        if (triceps && y > 1220) set(i, k.arm, trunk, onScapula ? smooth(1290, 1365, y) : 0);
+        else if (triceps) set(i, k.forearm, k.arm, smooth(1128, 1208, y));
+        else if (flexor && y <= 1180) set(i, k.forearm, k.arm, smooth(1092, 1158, y));
+        else if (y > 1220) set(i, trunk, k.arm, Math.max(smooth(133, 172, x), 1 - smooth(1220, 1375, y)));
         else set(i, k.forearm, k.arm, smooth(1060, 1150, y));
       } else if (y > 950) set(i, pelvis, trunk, smooth(950, 1110, y));
       else if (y > 708) set(i, k.femur, pelvis, quad ? 0 : smooth(739, 902, y));
