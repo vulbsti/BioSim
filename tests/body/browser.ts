@@ -7610,9 +7610,13 @@ try {
     await p.locator('.chamberDial[data-stage="Closed"]').waitFor();
     const phase = await beat.inputValue();
     const seen = new Set<string>();
-    for (const option of await view
+    const viewpoints = await view
       .locator("option")
-      .evaluateAll((list) => list.map((v) => (v as HTMLOptionElement).value))) {
+      .evaluateAll((list) => list.map((v) => (v as HTMLOptionElement).value));
+    // The two rides use the transit slider. They have their own checks
+    // for the valves, chambers and handoff to the local heartbeat.
+    assert.deepEqual(viewpoints.filter((v) => v.startsWith("cell-")).sort(), ["cell-lv", "cell-rv"]);
+    for (const option of viewpoints.filter((v) => !v.startsWith("cell-"))) {
       await view.selectOption(option);
       await p.waitForTimeout(245);
       assert.equal(await beat.inputValue(), phase);
@@ -23196,6 +23200,7 @@ async function inspectTransfersAndMovement(
     await click("Ride a cell");
     await p.locator('canvas[data-extent="cell-lv"]').waitFor();
     await pause.waitFor();
+    assert.match(await p.locator(".roomPosition > span").innerText(), /To aorta/);
     await p.waitForFunction(
       () => Number(document.querySelector<HTMLInputElement>(".chamberDial input")?.value) > 10,
     );
@@ -23240,6 +23245,7 @@ async function inspectTransfersAndMovement(
     assert.equal(await target.inputValue(), "lv-blood");
     assert.equal(await cv.getAttribute("data-beat"), arrival);
     await menu.selectOption("cell-rv");
+    await p.locator(".roomPosition > span").filter({ hasText: "To lungs" }).waitFor();
     await pause.click();
     await seek(145, "Tricuspid valve");
     await seek(500, "Right ventricle");
