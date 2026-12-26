@@ -93,10 +93,15 @@ function epithelium(selected = false) {
     float edge=airGap+.016*(medium-.5);
     float gloss=1.-smoothstep(.005,.089,edge);
     float film=1.-smoothstep(.001,.012,abs(edge-.009));
+    // The grid winds toward the core. Dim the line on the far side
+    // as the surface becomes transparent, leaving the near rim clear.
+    if(gl_FrontFacing) film*=opacity;
     diffuseColor.rgb*=1.-vec3(.27,.39,.52)*gloss;
     bumpHeight-=.32*gloss;
     roughnessFactor-=gloss*.097;
     totalEmissiveRadiance+=vec3(.72,.44,.23)*film;
+    // Retain the glint at the real liquid boundary during the reveal.
+    diffuseColor.a=max(diffuseColor.a,.92*film);
     `
         : `
     // Recede smoothly when a nearer, unselected tip crosses the lens.

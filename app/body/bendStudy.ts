@@ -31,7 +31,7 @@ export function bendStudy(id: Case, mixed: boolean, parent: string, target: stri
       name: "Villi",
       trace: water ? "waterUptake" : "absorption",
       color: "#ffc087",
-      note: "Choose Folds on the replay to reach the lining. Tap one of the short projections to see how it absorbs material.",
+      note: "Choose Folds on the replay to reach the lining. Tap a projection and choose Stay at wall to see its vessels.",
     },
     {
       id: "portion",
@@ -91,6 +91,8 @@ export function bendStudy(id: Case, mixed: boolean, parent: string, target: stri
   const detail = single ? describeVillus(part, water, mixed) : undefined;
   const site = sites.find((s) => s.id === (single ? "villi" : target));
   const uptake = site?.id === "villi";
+  const lacteal = single && part.flow === "lymph";
+  if (lacteal && site) site.trace = "fatUptake";
   const ducts = mixed && (target === "papilla" || target === "pancreas" || target === "bile");
   const from = parent.split("~")[0];
   return {
@@ -133,7 +135,7 @@ export function bendStudy(id: Case, mixed: boolean, parent: string, target: stri
               : mixed
                 ? "Sugar and amino acids reach small blood vessels here. Much of the fat takes a different route, through lymph."
                 : "Sugar crosses the lining here into small blood vessels on its way to the liver.") +
-            " Open this villus to explore the lining and vessels."
+            " Open this villus to inspect the cells in section."
           : (site?.note ??
             (water
               ? "Water passes through the outlet in pulses. Follow one through the first bend of the intestine to the folds in its lining."
@@ -142,32 +144,45 @@ export function bendStudy(id: Case, mixed: boolean, parent: string, target: stri
                 : "The duodenum is the first bend of the small intestine. Select a duct or open the wall. Try a mixed meal for the meeting of the fluids."))),
     metrics: ducts
       ? ["bileRelease", "lipaseSupply", "lipase", "fatOutflow"]
-      : uptake
-        ? water
-          ? ["waterUptake", "intestinalWater"]
-          : mixed
-            ? ["absorption", "proteinUptake", "fatUptake"]
-            : ["absorption", "gut"]
-        : water
-          ? ["drinkOutflow", "water", "intestinalWater"]
-          : mixed
-            ? ["emptying", "proteinOutflow", "fatOutflow", "bileRelease"]
-            : ["emptying", "stomach", "gut"],
-    reading: (f) =>
+      : lacteal
+        ? ["fatUptake", "lymphFat"]
+        : uptake
+          ? water
+            ? ["waterUptake", "intestinalWater"]
+            : mixed
+              ? ["absorption", "proteinUptake", "fatUptake"]
+              : ["absorption", "gut"]
+          : water
+            ? ["drinkOutflow", "water", "intestinalWater"]
+            : mixed
+              ? ["emptying", "proteinOutflow", "fatOutflow", "bileRelease"]
+              : ["emptying", "stomach", "gut"],
+    reading: (f, metric) =>
       ducts
         ? !f.time || (!f.fatOutflow && !f.gutFat)
           ? "No meal is arriving at this opening. The streams appear as food enters the intestine."
           : "Yellow-green shows release from the gallbladder. Mint tracks enzyme supply. The active share of lipase helps split fat. These readings cover the whole model."
-        : uptake
-          ? (water
-              ? display(f, "waterUptake") + " mL of water"
-              : display(f, "absorption") + " g of carbohydrate") +
-            " per minute crosses the intestinal lining in this run. The simulation gives no rate for one villus."
-          : !meal && !water
-            ? "No added meal or drink in this experiment."
-            : !f.time
-              ? "No material has crossed yet. Advance time to see the first transfer."
-              : (water ? display(f, rate) + " mL of water" : display(f, rate) + " g of carbohydrate") +
-                " per minute arrived from the stomach over the last interval. The local waves and fluid colors illustrate the route.",
+        : lacteal
+          ? !mixed
+            ? "This run adds no food fat. The lymph vessel shows no incoming fat droplets."
+            : display(f, "fatUptake") +
+              " g/min of food fat enters lymph across the intestine. " +
+              display(f, "lymphFat") +
+              " g remains in lymph on the way to blood."
+          : uptake
+            ? (water
+                ? display(f, "waterUptake") + " mL of water"
+                : metric === "fatUptake"
+                  ? display(f, "fatUptake") + " g of food fat"
+                  : metric === "proteinUptake"
+                    ? display(f, "proteinUptake") + " g of digested protein"
+                    : display(f, "absorption") + " g of carbohydrate") +
+              " per minute crosses the intestinal lining in this run. The simulation gives no rate for one villus."
+            : !meal && !water
+              ? "No added meal or drink in this experiment."
+              : !f.time
+                ? "No material has crossed yet. Advance time to see the first transfer."
+                : (water ? display(f, rate) + " mL of water" : display(f, rate) + " g of carbohydrate") +
+                  " per minute arrived from the stomach over the last interval. The local waves and fluid colors illustrate the route.",
   };
 }

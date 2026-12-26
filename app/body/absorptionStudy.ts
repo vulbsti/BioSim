@@ -155,7 +155,9 @@ export function withCrossing(d: Study, id: Case, mixed: boolean, sample?: string
       display(f, metric) +
       (k === "water" ? " mL/min" : " g/min") +
       " across the whole intestine. The replay illustrates one route at this minute.",
-    sites: d.sites.map((s) => (s.id === "uptake" ? { ...s, trace: metric } : s)),
+    sites: d.sites.map((s) =>
+      s.id === "uptake" || (selectedTip && s.id === d.targetGroup) ? { ...s, trace: metric } : s,
+    ),
     replay: {
       name: edge ? "Scrub contact" : "Scrub absorption",
       start: fat || selectedTip ? firstContact : 0.25,

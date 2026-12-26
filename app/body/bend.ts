@@ -1,7 +1,7 @@
 import * as T from "three";
 import { pylorusPieces, streamRidge, streamRadius, meniscus } from "./pylorus";
 import { washAtWall } from "./washAtWall";
-import { bendVillus } from "./bendVillus";
+import { bendVillus, wallVessels } from "./bendVillus";
 import { movingBend, besideVillus } from "./insideBend";
 import { mucosalLeaves, duodenalPapilla } from "./duodenalLining";
 import { extendedBend, followingAllowed, portionRing, portionSeconds } from "./outletPortion";
@@ -280,6 +280,7 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
     tone = new T.Color();
   const anchor = rows.findIndex((r) => r.s >= papillaAt);
   const leaves = atBodyScale ? undefined : mucosalLeaves(scene, rows, lining);
+  const vessels = leaves ? wallVessels(scene, leaves.pinned) : undefined;
   const wash = leaves ? washAtWall(leaves.pinned, rows, liquid, lining.columns + 1) : undefined;
   const travel = { value: 0 },
     supply = new T.Vector4(0, 0, anchor / count, (end * count) / innerRows);
@@ -552,6 +553,10 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
     pick(ray) {
       if (patch?.group.visible) return patch.pick(ray);
       const hit = scene.firstHit(ray);
+      if (hit && hit.object === leaves?.pinned) {
+        const part = vessels?.pick(ray);
+        if (part) return part;
+      }
       return hit ? (leaves?.site(hit) ?? hit.object.name) : undefined;
     },
     update(f, dt, _breath, target, opening, elapsed, _late, info) {
@@ -718,6 +723,7 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
       const lead = portionRing(time / squeezeSeconds).s;
       const angle = leaves?.move(row?.s ?? lead, aboard, site, observer);
       if (row && !angle) leaves?.move(lead, aboard, site);
+      vessels?.draw(angle && leaves?.pinned.visible ? opening : 0, f, time, info?.tipFlow);
       scene.group.userData.contact = wash?.(angle && stream.visible ? site : undefined);
       if (angle && stream.visible && leaves?.pinned.visible) inverseTip.copy(leaves.pinned.matrix).invert();
       else inverseTip.elements[15] = 0;

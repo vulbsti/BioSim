@@ -13465,6 +13465,27 @@ test("A wet flake loses its edge in the bend and rewinds to the same rim and det
 
 import { wallSeat } from "../../app/body/insideBend";
 
+test("Blood and lymph at one wet villus lead to the corresponding whole-intestine reading", () => {
+  const at = "bend~antrum!cutaway~leaf-27321-";
+  const lymph = studyFor("gut", at + "lymph", "meal", true)!;
+  const blood = studyFor("gut", at + "blood", "meal", true)!;
+  const f = timeline("meal", 75, false, null, "mixed")[48];
+  assert.equal(siteTrace(lymph), "fatUptake");
+  assert.equal(lymph.metrics[0], "fatUptake");
+  assert.match(lymph.reading(f), /food fat enters lymph/);
+  assert.equal(siteTrace(blood), "absorption");
+  const crossing = studyFor(
+    "gut",
+    "bend~bend!antrum%21cutaway!leaf-27321-lymph!open~leaf-27321~fat-1000000",
+    "meal",
+    true,
+  )!;
+  assert.equal(crossing.transfer, "fat");
+  assert.equal(siteTrace(crossing), "fatUptake");
+  const drink = studyFor("gut", at + "blood", "drink", false)!;
+  assert.equal(siteTrace(drink), "waterUptake");
+});
+
 test("Staying at the wall keeps a moving villus in place while the wash advances, recedes and rewinds", () => {
   const s = bendScene(),
     f = timeline("meal", 75, false, null, "mixed")[48];
@@ -13493,19 +13514,50 @@ test("Staying at the wall keeps a moving villus in place while the wash advances
     assert.ok(Math.min(...marks()) > 0);
     const cam = pin.parent!.matrix.clone(),
       where = pin.matrix.clone();
+    // Same neighbouring projection as the browser tap, at +12% of
+    // the canvas height from centre and 31% down from the top.
+    const half = Math.tan((passageEye.fov * Math.PI) / 360);
     const ray = new T.Raycaster(
       new T.Vector3(0, 0, passageEye.radius),
-      new T.Vector3(0, 0.34 * Math.tan((passageEye.fov * Math.PI) / 360), -1).normalize(),
+      new T.Vector3(0.24 * half, 0.38 * half, -1).normalize(),
     );
     const next = s.pick(ray);
-    assert.equal(next, "leaf-27320");
+    assert.equal(next, "leaf-27394");
     at(0.58, next);
     assert.ok(pin.parent!.matrix.equals(cam));
     assert.ok(!pin.matrix.equals(where));
     assert.equal(at(1), "edge");
     assert.deepEqual(marks(), surface);
+    const contact = pin.matrixWorld.clone();
+    const visibleRay = new T.Raycaster(
+      new T.Vector3(0, 0, passageEye.radius),
+      new T.Vector3(-0.036 * half, 0.06 * half, -1).normalize(),
+    );
+    assert.equal(s.pick(visibleRay), "blood");
+    const core = pin.getObjectByName("villus-core")!;
+    const particles = core.children.filter((m): m is T.InstancedMesh => m instanceof T.InstancedMesh);
+    const [blood, fat] = particles;
+    assert.ok(blood.count > 0 && fat.count > 0);
+    const before = blood.instanceMatrix.array.slice();
+    s.update(f, 0, 0, view.target, 0, portionSeconds, false, {
+      ...view,
+      lumen: true,
+      followPortion: true,
+      wallSeat: seat,
+    });
+    s.group.updateMatrixWorld(true);
+    assert.equal(s.pick(visibleRay), "leaf-27321");
+    assert.ok(pin.matrixWorld.equals(contact));
+    assert.deepEqual(marks(), surface);
+    assert.equal(at(0.58), "above");
+    assert.notDeepEqual(blood.instanceMatrix.array, before);
+    at(1);
+    assert.ok(pin.matrixWorld.equals(contact));
+    assert.deepEqual(blood.instanceMatrix.array, before);
     const drink = timeline("drink", 600)[24];
     assert.equal(at(1, "leaf-27469", 27469, drink), "edge");
+    assert.equal(fat.count, 0);
+    assert.ok(blood.count > 0);
     assert.equal(at(0.5, "leaf-27469", 27469, drink), "above");
     s.update(f, 0, 0, "leaf-27321", 1, portionSeconds, false, { ...view, lumen: true, followPortion: true });
     assert.equal(s.group.userData.contact, undefined);
