@@ -196,7 +196,7 @@ export function sectionInfo(s: LiveSection) {
       "Total volume in the bladder",
     ],
     gland: [
-      "The coiled gland makes sweat. The duct carries it up to a pore. Choose Skin surface to see how much of that sweat can cool the body.",
+      "The coil makes sweat. Follow the blue highlight up the duct. As it reaches the pore, a fresh bead spreads on the skin. The replay slows and enlarges this example.",
       "Sweat production across the body",
     ],
     evaporation: [

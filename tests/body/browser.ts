@@ -23956,4 +23956,75 @@ async function inspectTransfersAndMovement(
     await p.locator("canvas[data-extent=artery-pair]").waitFor();
     assert.equal(await lens.count(), 0);
   }
+  {
+    await p.goto(url + "?case=heat&dose=38&t=48&live=1&still=1&phase=.63&angle=surface&pose=0,0,1,0,0,0");
+    await ready();
+    const flow = p.getByLabel("Sweat from coil to skin in the gland window");
+    const wet = p.getByLabel("Wetting in the skin window");
+    const time = p.getByLabel("Experiment time");
+    const gland = p.getByLabel("Follow sweat from coil to skin");
+    const pore = p.getByLabel("Wetting at this pore");
+    await wet.waitFor();
+    await flow.waitFor();
+    await p.waitForTimeout(390);
+    assert.equal(await flow.inputValue(), "16");
+    assert.equal(await wet.inputValue(), "63");
+    const camera = () => p.locator(".bodyScene canvas").getAttribute("data-camera");
+    const eye = await camera();
+    for (const [tick, where, film] of [
+      ["18", "In coil", "65"],
+      ["42", "Up duct", "89"],
+      ["53", "At pore", "0"],
+      ["74", "On skin", "21"],
+    ]) {
+      await flow.fill(tick);
+      await p.waitForFunction(
+        (expected) =>
+          document.querySelector<HTMLInputElement>(".fieldGlass[data-loupe=evaporation] input")?.value ===
+          expected,
+        film,
+      );
+      assert.equal(await flow.getAttribute("aria-valuetext"), where);
+      assert.equal(await camera(), eye);
+      assert.equal(await time.inputValue(), "48");
+    }
+    await wet.fill("64");
+    await p.waitForTimeout(340);
+    assert.equal(await flow.inputValue(), "17");
+    await click("Enter · Sweat gland");
+    await gland.waitFor();
+    await p.locator("canvas[data-extent=sweat-gland]").waitFor();
+    await p.waitForTimeout(470);
+    assert.equal(await gland.inputValue(), "17");
+    const header = (await p.locator(".depthTop").boundingBox())!;
+    const bar = (await p.locator(".wetPatch").boundingBox())!;
+    assert.ok(header.y + header.height <= bar.y);
+    const view = p.locator(".bodyScene canvas");
+    const first = await view.screenshot(),
+      before = await camera();
+    await gland.fill("40");
+    await p.waitForTimeout(400);
+    assert.equal(await gland.getAttribute("aria-valuetext"), "Up duct");
+    assert.equal(await camera(), before);
+    assert.ok(!first.equals(await view.screenshot()));
+    await click("At the pore");
+    await pore.waitFor();
+    assert.equal(await pore.inputValue(), "87");
+    await pore.fill("18");
+    await click("Full gland");
+    await gland.waitFor();
+    assert.equal(await gland.inputValue(), "71");
+    await click("Back to body");
+    await flow.waitFor();
+    assert.equal(await flow.inputValue(), "71");
+    assert.equal(await wet.inputValue(), "18");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await wet.waitFor();
+    assert.equal(await flow.inputValue(), "71");
+    assert.equal(await wet.inputValue(), "18");
+    assert.equal(await time.inputValue(), "48");
+  }
 }
