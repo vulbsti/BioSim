@@ -1,4 +1,5 @@
 import * as T from "three";
+import { joinVessel, seatAorta } from "./heartJoints";
 import { cast, moveCast } from "../pulse/chambers";
 import type { Chamber, HeartCycle } from "../simulation/heart";
 import type { VesselGraph } from "../physical/vessel-flow";
@@ -57,6 +58,19 @@ export function heartReturn(structures: Map<string, T.BufferGeometry>, graph: Ve
     group.add(mesh);
   }
   const { grain, chambers } = chamberCasts(structures, group);
+  group.updateMatrixWorld(true);
+  const joints: (() => void)[] = [];
+  const lv = chambers.get("lv");
+  if (lv) joints.push(seatAorta(lv));
+  for (const [path, id] of [
+    ["pulmonary", "rv"],
+    ["toLeft", "la"],
+    ["toRight", "ra"],
+  ] as const) {
+    const tube = vessels.get(path),
+      room = chambers.get(id);
+    if (tube && room) joints.push(joinVessel(tube.geometry, room, path));
+  }
   const targets = [...chambers.values(), ...vessels.values()];
   return {
     group,
@@ -98,6 +112,8 @@ export function heartReturn(structures: Map<string, T.BufferGeometry>, graph: Ve
         m.material.transparent = dim;
         m.material.depthWrite = !dim;
       }
+      group.updateMatrixWorld(true);
+      for (const update of joints) update();
     },
     dispose() {
       grain.dispose();

@@ -2,6 +2,7 @@ import * as T from "three";
 import type { BodyMeshes } from "./anatomy";
 import { diorama, tissue, v3, noise, smooth, sheet, pi, type InteriorScene } from "./tissue";
 import { disc, scatter, type Section } from "./cells";
+import { seatAorta } from "./heartJoints";
 import { chamberCasts } from "./pump";
 import { moveCast } from "../pulse/chambers";
 import { leafletGroup } from "../pulse/valveParts";
@@ -187,39 +188,7 @@ export function aorticArch(body?: BodyMeshes): InteriorScene {
   d.group.add(base);
   const { grain, chambers } = chamberCasts(body.structures, base, ["lv"]);
   const lv = chambers.get("lv")!;
-  // Keep the neck of the ventricular blood space seated against the
-  // fixed root during contraction. The chamber and the wall retain
-  // their own pressure and volume signals.
-  const positions = lv.geometry.getAttribute("position");
-  const initial = positions.clone();
-  const cuff: { index: number; w: number }[] = [];
-  lv.updateMatrix();
-  const rest = lv.matrix.clone(),
-    inv = new T.Matrix4(),
-    q = v3();
-  for (let i = 0; i < positions.count; i++) {
-    q.fromBufferAttribute(initial, i).applyMatrix4(rest);
-    const w = 1 - smooth(19, 42, q.length());
-    if (w > 0) cuff.push({ index: i, w });
-  }
-  function seal() {
-    lv.updateMatrix();
-    inv.copy(lv.matrix).invert().multiply(rest);
-    for (const { index: i, w } of cuff) {
-      q.fromBufferAttribute(initial, i).applyMatrix4(inv);
-      const theta = lv.material.uniforms.turn.value * q.z,
-        c = Math.cos(theta),
-        s = Math.sin(theta);
-      q.set(q.x * c - q.y * s, q.x * s + q.y * c, q.z);
-      positions.setXYZ(
-        i,
-        T.MathUtils.lerp(initial.getX(i), q.x, w),
-        T.MathUtils.lerp(initial.getY(i), q.y, w),
-        T.MathUtils.lerp(initial.getZ(i), q.z, w),
-      );
-    }
-    positions.needsUpdate = true;
-  }
+  const seal = seatAorta(lv);
   const lighting = d.group.children
     .filter((o): o is T.Light => o instanceof T.Light && o !== glow)
     .map((l) => [l, l.intensity] as const);

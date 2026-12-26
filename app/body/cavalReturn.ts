@@ -1,7 +1,8 @@
 import { renalVeins } from "./renalConnections";
 import * as T from "three";
 import type { BodyMeshes } from "./anatomy";
-import { smooth, type InteriorScene } from "./tissue";
+import { joinVessel } from "./heartJoints";
+import { type InteriorScene } from "./tissue";
 import { transport } from "./beat";
 import { chamberCasts } from "./pump";
 import { moveCast } from "../pulse/chambers";
@@ -11,39 +12,6 @@ import { stations, alongRoute, perfusion, highlight } from "./vascular";
 import { atPhase } from "../simulation/heart";
 
 type Mesh = T.Mesh<T.BufferGeometry, T.ShaderMaterial>;
-// Atlas boundaries are closed caps. Tuck them into the chamber and let the
-// last few mm accompany its contraction. Always start from the same rest
-// vertices when rewinding. Use the atrial shader's small twist as well.
-function joinAtrium(g: T.BufferGeometry, ra: Mesh, upper: boolean) {
-  const p = g.getAttribute("position"),
-    rest = p.clone(),
-    v = new T.Vector3(),
-    q = new T.Vector3();
-  const inv = ra.matrixWorld.clone().invert();
-  const cuff: { i: number; w: number }[] = [];
-  for (let i = 0; i < p.count; i++) {
-    const y = p.getY(i);
-    const w = upper ? 1 - smooth(1354, 1375, y) : smooth(1246, 1267, y);
-    if (w > 0) cuff.push({ i, w });
-  }
-  return () => {
-    for (const { i, w } of cuff) {
-      v.fromBufferAttribute(rest, i);
-      q.copy(v);
-      q.y += upper ? -8 : 8;
-      q.applyMatrix4(inv);
-      const turn = ra.material.uniforms.turn.value * q.z;
-      const c = Math.cos(turn),
-        s = Math.sin(turn);
-      q.set(c * q.x - s * q.y, s * q.x + c * q.y, q.z).applyMatrix4(ra.matrixWorld);
-      v.lerp(q, w);
-      p.setXYZ(i, v.x, v.y, v.z);
-    }
-    p.needsUpdate = true;
-    g.computeVertexNormals();
-  };
-}
-
 export function cavalReturn(body?: BodyMeshes): InteriorScene {
   if (!body) throw Error("Missing atlas for venous return");
   const group = new T.Group();
@@ -60,7 +28,7 @@ export function cavalReturn(body?: BodyMeshes): InteriorScene {
     const p = g.getAttribute("position");
     g.setAttribute("station", new T.BufferAttribute(new Float32Array(p.count), 1));
     const mesh = perfusion(g, false, 50);
-    if (key === "FJ3441" || key === "FJ3645") seams.push(joinAtrium(g, ra, key === "FJ3645"));
+    if (key === "FJ3441" || key === "FJ3645") seams.push(joinVessel(g, ra, "toRight"));
     if (key === "FJ3659") mesh.material.uniforms.lower.value = 1115;
     veins.set(key, mesh);
     mesh.name = name;
