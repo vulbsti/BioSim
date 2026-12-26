@@ -2,6 +2,7 @@ import * as T from "three";
 import { diorama, v3, cos, sin, smooth, type InteriorScene } from "./tissue";
 import { spot } from "./cells";
 import { muscleCortex } from "./muscleCortex";
+import { insulinRelay } from "./insulinRelay";
 import { lipidPatch, place } from "./lipidPatch";
 import {
   finalSite,
@@ -18,6 +19,7 @@ export function uptakeScene(): InteriorScene {
     { group, add, focus, firstHit, dispose } = scene;
   const membrane = lipidPatch(scene),
     bind = strands(scene),
+    relay = insulinRelay(scene),
     edge = muscleCortex(scene);
   const q = protein("glut");
   const paint = spot(0xad79ff, 0.34);
@@ -53,20 +55,28 @@ export function uptakeScene(): InteriorScene {
   });
   const basal = add("glucose", new T.Mesh(ring, sugar));
   basal.position.set(-18, 9, 0);
+  const centers = [
+    ...cargo.map(({ id, molecule }) => ({ id, molecule, r: 1.28 })),
+    ...relay.proteins.map((molecule) => ({
+      id: molecule.name,
+      molecule,
+      r: molecule.name === "rab" ? 1.52 : 1.95,
+    })),
+  ];
   let previous = -1;
   return {
     group,
     pick(ray) {
       const hit = firstHit(ray);
-      // The spaces between atoms and the centre hole belong to the
-      // ring as well. Pick the nearest such ring, respecting occlusion.
+      // A ray straight through a sugar ring or a gap in a folded
+      // protein still belongs to that molecule unless something is closer.
       let depth = hit?.distance ?? Infinity;
       let name = hit?.object.userData.sample ?? hit?.object.name;
       const pos = v3();
-      for (const { id, molecule } of cargo) {
+      for (const { id, molecule, r } of centers) {
         if (!molecule.visible) continue;
         molecule.getWorldPosition(pos);
-        if (ray.ray.distanceSqToPoint(pos) > 1.28 * 1.28) continue;
+        if (ray.ray.distanceSqToPoint(pos) > r * r) continue;
         const distance = ray.ray.origin.distanceTo(pos);
         if (distance < depth) {
           name = id;
@@ -83,6 +93,7 @@ export function uptakeScene(): InteriorScene {
 
       edge(f);
       bind(state.signal, state.response, state.active);
+      relay.update(m, phase, state.active);
       // Basal traffic remains possible even with no meal response.
       basal.position.y = 9 - 18 * smooth(0.1, 0.64, phase);
       basal.rotation.z = phase * 4;
@@ -117,7 +128,7 @@ export function uptakeScene(): InteriorScene {
         );
         previous = version;
       }
-      focus(target, selected?.materials);
+      focus(target, target === "signal" ? relay.paint : selected?.materials);
       if (selected) {
         // Fade the recorded protein shape to reveal the illustrative
         // transfer. This is a cutaway, not a molecular dynamics trajectory.

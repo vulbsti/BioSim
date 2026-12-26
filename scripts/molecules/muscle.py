@@ -1,4 +1,4 @@
-"""Recover display traces of human insulin receptor with insulin, and GLUT4.
+"""Recover display traces of insulin binding, muscle signaling and GLUT4.
 
 python3 scripts/molecules/muscle.py > app/body/muscleProteins.json
 
@@ -43,7 +43,7 @@ def split(lines, name, project):
         if not (
             line.startswith("ATOM  ")
             or line.startswith("HETATM")
-            and line[17:20] == "PTR"
+            and line[17:20] in {"PTR", "TPO"}
         ):
             continue
         if line[21] != name or line[16] not in " A":
@@ -80,6 +80,18 @@ def across(x, y, z):
     return -(y - 101.5), a, b
 
 
+def single_domain(code, digest):
+    # Chain A only. Keep each structure in its own coordinate system.
+    # These separate experimental models are not a measured complex.
+    chains = split(source(code, digest), "A", lambda x, y, z: (x, y, z))
+    points = [p for piece in chains for p in piece["trace"]]
+    for axis in range(3):
+        mid = round(sum(p[axis] for p in points) / len(points))
+        for p in points:
+            p[axis] -= mid
+    return chains
+
+
 if __name__ == "__main__":
     r = source(
         "6PXV", "e8dddad8ccf1cbadee83f2a5cd337b13b1c644559aabe1356ed505488eac94dd"
@@ -95,8 +107,17 @@ if __name__ == "__main__":
     parts["kinase"] = split(
         k_domain, "A", lambda x, y, z: (y - 28.226, -x - 58.563, z + 6.542)
     )
+    parts["akt"] = single_domain(
+        "1O6K", "d497c712169d8b6bdd3bd741732dc6214db8093b5ed4d37d27b6862946735f92"
+    )
+    parts["tbc"] = single_domain(
+        "3QYB", "7ed6579f8d7946bb602c6c96040bae77b439a842a84ef0435c04f46d93802ca9"
+    )
+    parts["rab"] = single_domain(
+        "4LHW", "5ffb50287ce202813e88972ad5557bee3e10ba73c8cf6746a920f94bc1716867"
+    )
     counts = [sum(len(p["trace"]) for p in group) for group in parts.values()]
-    if counts != [823, 823, 48, 48, 44, 44, 464, 303]:
+    if counts != [823, 823, 48, 48, 44, 44, 464, 303, 318, 297, 171]:
         raise ValueError(counts)
     # Positions in tenths of an angstrom.
     print(json.dumps(parts, separators=(",", ":")))

@@ -1027,6 +1027,61 @@ test("Insulin stays outside as GLUT4 enters the membrane and sugar passes inside
   assert.equal(parts("glucose").length, 1);
   scene.dispose();
 });
+
+test("An insulin signal begins inside muscle and the Rab example follows the vesicle", () => {
+  assert.deepEqual(
+    traces.akt.map((p) => p.trace.length),
+    [304, 14],
+  );
+  assert.equal(traces.tbc[0].trace.length, 297);
+  assert.equal(traces.rab[0].trace.length, 171);
+  const meals = timeline("meal", 75, false, null, "mixed"),
+    cell = uptakeScene();
+  const parts = ["akt", "tbc", "rab"].map(
+    (id) => cell.group.getObjectByName(id) as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>,
+  );
+  const [akt, tbc, rab] = parts;
+  const show = (u: number, target = "", f = meals[120]) => {
+    cell.update(f, 0, 0, target, 1, u * deliverySeconds);
+    cell.group.updateMatrixWorld(true);
+    return parts.map((m) => m.position.clone());
+  };
+  try {
+    const initial = show(0),
+      bound = show(0.16);
+    assert.ok(bound[0].y > initial[0].y + 6);
+    assert.deepEqual(bound.slice(1), initial.slice(1));
+    const signal = show(0.2);
+    assert.ok(signal[0].distanceTo(signal[1]) < bound[0].distanceTo(bound[1]));
+    const resting = show(0.2, "", meals[0]);
+    assert.deepEqual(resting, initial);
+    assert.equal(sampleStage(meals[0], 0.2, "signal"), "At rest");
+    const moved = show(0.24);
+    assert.ok(moved[1].distanceTo(moved[2]) > signal[1].distanceTo(signal[2]) + 2);
+    assert.ok(rab.material.emissiveIntensity > 0.54);
+    const eye = new T.Vector3(0, -8.4, 157.281);
+    for (const stage of [0.12, 0.16, 0.2, 0.24, 0.38, 0.51, 0.7, 0.89, 1]) {
+      show(stage);
+      for (const m of parts) {
+        assert.ok(new T.Box3().setFromObject(m, true).max.y < -1.6);
+        assert.equal(cell.pick(new T.Raycaster(eye, m.position.clone().sub(eye).normalize())), m.name);
+      }
+    }
+    assert.ok(rab.position.y > initial[2].y + 18);
+    assert.deepEqual(show(0.2, "signal"), signal);
+    assert.ok(parts.every((m) => m.material.opacity > 0.9));
+    assert.deepEqual(show(0.2, "tbc"), signal);
+    assert.ok(akt.material.opacity < 0.2 && tbc.material.opacity > 0.9 && rab.material.opacity < 0.2);
+    for (const p of parts) {
+      const d = studyFor("muscle", address("uptake", "reserve", p.name), "meal")!;
+      assert.equal(d.targetGroup, "signal");
+      assert.equal(d.target, p.name);
+    }
+    assert.deepEqual(show(1, "", meals[0]), initial);
+  } finally {
+    cell.dispose();
+  }
+});
 test("One ring honors the chosen site and only proposes differences supported by both samples", () => {
   const ordinary = timeline("meal", 75)[120],
     weak = timeline("meal", 75, false, "sensitivity")[120];

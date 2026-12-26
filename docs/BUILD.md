@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [Inspect stores in place](http://localhost:3016/body/?case=meal&dose=75&t=48&trace=mealStored&still=1) · [PR 513](https://github.com/vulbsti/BioSim/pull/513). Tap the liver, the exposed pancreas just below, or a visible abdominal muscle. Use **Whole body** to clear an organ and **Full body** to clear a muscle.
+**Current work.** [Inside the muscle cell](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&organ=muscle&view=uptake~reserve!inside~signal&still=1&full=1&angle=cell-signal&phase=.2&pose=0,0,1,0,0,0) · [PR 514](https://github.com/vulbsti/BioSim/pull/514). Go back one step to see Akt switch on. Step forward to see the pink protein move away and the green protein travel with the carrier sac. Choose **Full cycle** to see where glucose goes.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Show how the signal reaches a GLUT4 vesicle after insulin binds outside. Preserve direct selection, the Usual and Half sensitivity comparison and the same delivery phase on return.
+**Next visible work.** Keep the outside body large when switching from a meal to the insulin journey. Verify the handoff from the vessel route into a muscle cell on a phone.
 
 **Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. A later run at PR 509 exposed a tap on the faded muscle over the liver. Body passed 426 checks at PR 512. Pulse passed 15 checks and its browser walkthrough at PR 488. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · From insulin outside to delivery inside · [PR 514](https://github.com/vulbsti/BioSim/pull/514)
+
+- **Cell signal** isolates three selectable proteins in place. **Signal view** explicitly brings the membrane and vesicle closer. Step backward and forward or press play. Preserve the phase and meal time across sensitivity changes and saved views.
+- The three [resolved structures](../public/ATTRIBUTION.md#muscle-membrane--insulin-receptor-and-glut4) use independent experimental coordinates. Their positions and activation are [illustrative](PHYSIOLOGY_MODEL.md#what-changes-as-glucose-enters-a-muscle-fibre). A resting frame keeps the signal off. Tests include hits on each protein, selection through gaps in the ribbon, a repeatable handoff and a return to the same protein on phone and desktop.
 
 ### 26 December · Pick through the opening over the liver · [PR 513](https://github.com/vulbsti/BioSim/pull/513)
 

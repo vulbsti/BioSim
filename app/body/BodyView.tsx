@@ -193,7 +193,7 @@ import {
 } from "./surfaceParts";
 import { inWall, layerName, layerNumber, intercostals, ribTarget, ribView } from "./chestWall";
 import { breathAt, respiratoryHits, respiratoryPose } from "./breathing";
-import { muscleLayers } from "./uptakeStudy";
+import { muscleLayers, relaySites } from "./uptakeStudy";
 import {
   deliverySeconds,
   deliveryStage,
@@ -319,6 +319,7 @@ import {
   ArrowLeft,
   ArrowUp,
   ArrowDown,
+  ChevronLeft,
   ChevronRight,
   Grid2x2,
   Minus,
@@ -1459,7 +1460,11 @@ export function BodyView(props: Props) {
   const oxygenResponse = props.watch?.signal === "oxygen";
   const waterResponse = props.watch?.signal === "adh";
   const [sampleZoom, setSampleZoom] = useState(
-    mark?.zone && (mark.zone === "transport" || mark.zone === "binding" || sampleAtSite(mark.zone))
+    mark?.zone &&
+      (mark.zone === "transport" ||
+        mark.zone === "binding" ||
+        mark.zone === "cell-signal" ||
+        sampleAtSite(mark.zone))
       ? mark.zone
       : "cycle",
   );
@@ -2603,6 +2608,13 @@ export function BodyView(props: Props) {
   const compareRing = pairedDelivery && pairedRing(props.reference, props.frame, props.sensitivity?.match);
   const deliveryAt = useRef(pairedDelivery ? (mark?.moment ?? 0.88) : resumePhase("uptake", 0.27));
   const delivery = depth?.kind === "uptake";
+  const passStep = (forward: boolean) => {
+    props.freeze();
+    const t = Math.round(deliveryAt.current * 100);
+    const stops = [0, 12, 16, 20, 24, 41, 53, 73, 83, 89, 100];
+    const next = forward ? (stops.find((k) => k > t) ?? 0) : (stops.reverse().find((k) => k < t) ?? 100);
+    deliveryAt.current = next / 100;
+  };
   const selectedSugar = delivery ? sampleAtSite(depth.target) : undefined;
   const sugarLens = sampleAtSite(sampleZoom);
   // The surface and cell replays are independent after entry. Re-seed
@@ -3328,6 +3340,9 @@ export function BodyView(props: Props) {
         } else if (patch === "binding") {
           size = Math.max(34, 24 / camera.aspect);
           center.set(-26, 5.6, -1.4);
+        } else if (patch === "cell-signal") {
+          size = Math.max(55, 54 / camera.aspect);
+          center.set(-11, -8, -2.4);
         } else if (patch === "transport") {
           size = Math.max(24, 32 / camera.aspect);
           center.set(12, -0.6, -0.4);
@@ -10792,6 +10807,7 @@ export function BodyView(props: Props) {
               >
                 <option value="cycle">Full cycle</option>
                 <option value="binding">Binding</option>
+                <option value="cell-signal">Signal view</option>
                 <option value="transport">Transport</option>
                 {sugarLens && <option value={sugarLens.id}>At ring {sugarLens.index + 1}</option>}
                 {selectedSugar && selectedSugar !== sugarLens && (
@@ -12803,7 +12819,30 @@ export function BodyView(props: Props) {
           )}
           {(protein || depth.kind === "mixing" || delivery) && (
             <div className={"opening dropScrub" + (delivery ? " deliveryBar" : "")}>
-              {mixMoment !== undefined ? (
+              {delivery ? (
+                <>
+                  <button
+                    type="button"
+                    aria-label={props.moving ? "Pause carrier delivery" : "Play carrier delivery"}
+                    title={props.moving ? "Pause" : "Play"}
+                    onClick={props.moving ? props.freeze : props.toggleMotion}
+                  >
+                    {props.moving ? (
+                      <Pause size={14} fill="currentColor" />
+                    ) : (
+                      <Play size={14} fill="currentColor" />
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Previous delivery step"
+                    title="Previous step"
+                    onClick={() => passStep(false)}
+                  >
+                    <ChevronLeft size={16} />
+                  </button>
+                </>
+              ) : mixMoment !== undefined ? (
                 <button
                   type="button"
                   onClick={() => {
@@ -12814,7 +12853,7 @@ export function BodyView(props: Props) {
                   {splitMoment ? "See split" : "Show step"}
                 </button>
               ) : (
-                <span>{delivery ? "Delivery" : protein ? "One cut" : "One drop"}</span>
+                <span>{protein ? "One cut" : "One drop"}</span>
               )}
               <input
                 type="range"
@@ -12837,6 +12876,16 @@ export function BodyView(props: Props) {
                     Number(e.currentTarget.value) / 100;
                 }}
               />
+              {delivery && (
+                <button
+                  type="button"
+                  aria-label="Next delivery step"
+                  title="Next step"
+                  onClick={() => passStep(true)}
+                >
+                  <ChevronRight size={16} />
+                </button>
+              )}
               <span ref={dropLabel}>
                 {delivery
                   ? sampleStage(props.frame, deliveryAt.current, depth.target)
@@ -13675,6 +13724,24 @@ export function BodyView(props: Props) {
                       {Array.from({ length: fibreSamples }, (_, i) => (
                         <option key={i} value={"carrier-" + (i + 1)}>
                           Cell {i + 1}
+                        </option>
+                      ))}
+                    </select>
+                  ) : delivery &&
+                    s.id === "signal" &&
+                    (depth.target === "signal" || depth.targetGroup === "signal") ? (
+                    <select
+                      key={s.id}
+                      className="airPocketPicker"
+                      aria-label="Choose a signaling protein"
+                      value={depth.target}
+                      onChange={(e) => study(address("uptake", depth.parent, e.target.value))}
+                    >
+                      <option value="">Clear</option>
+                      <option value="signal">Cell signal</option>
+                      {relaySites.map((p) => (
+                        <option value={p.id} key={p.id}>
+                          {p.name}
                         </option>
                       ))}
                     </select>

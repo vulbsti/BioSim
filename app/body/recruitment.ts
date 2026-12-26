@@ -34,6 +34,18 @@ export function sugarTravel(i: number, phase: number) {
   const delay = 0.018 * (i % 4);
   return smooth(0.785 + delay, 0.937 + delay, phase);
 }
+// The same action threshold gates the local replay, transporters and
+// vesicle. Nothing turns on in a baseline frame, even when scrubbed.
+export function relayStep(t: number, active: boolean) {
+  const phase = active ? t : 0;
+  return {
+    recruit: smooth(0.11, 0.155, phase),
+    pass: smooth(0.155, 0.203, phase),
+    release: smooth(0.197, 0.24, phase),
+    rest: smooth(0.262, 0.418, phase),
+  };
+}
+
 export function sampleStage(f: Frame, phase: number, target: string) {
   const s = sampleAtSite(target),
     state = recruitment(f, phase);
@@ -47,8 +59,10 @@ export function sampleStage(f: Frame, phase: number, target: string) {
 }
 export function deliveryStage(phase: number, active: boolean) {
   if (!active) return "At rest";
-  if (phase < 0.15) return "Binding insulin";
-  if (phase < 0.27) return "Sending signal";
+  if (phase < 0.13) return "Binding insulin";
+  if (phase < 0.175) return "Akt switches on";
+  if (phase < 0.225) return "TBC1D4 changes";
+  if (phase < 0.27) return "Rab active";
   if (phase < 0.47) return "Docking";
   if (phase < 0.75) return "Membranes join";
   if (phase < 0.83) return "GLUT4 arrives";
