@@ -15794,9 +15794,19 @@ async function inspectSharedControls(
     assert.ok(!right.equals(await glass.screenshot()));
     assert.match((await input.getAttribute("aria-valuetext")) ?? "", /Left jet/);
     assert.equal(await caption.innerText(), amount);
+    await click("Hold right jet");
+    await hold(25);
+    await click("Hold left jet");
+    await hold(75);
+    assert.equal(await cv.getAttribute("data-camera"), baseline);
     await click("Enter · Bladder");
+    await p.locator("canvas[data-extent=bladder-floor]").waitFor();
+    await hold(75);
+    await click("Back to bladder section");
     await p.locator("canvas[data-extent=inlet-view]").waitFor();
     await hold(75);
+    await click("Step inside bladder");
+    await p.locator("canvas[data-extent=bladder-floor]").waitFor();
     assert.equal(await p.getByLabel("Compare inlet pulses").inputValue(), "75");
     await click("Right jet");
     await hold(25);
@@ -15816,6 +15826,7 @@ async function inspectSharedControls(
     await clock.fill("0");
     await ready();
     await p.locator("[data-loupe=filling] .notCrossing").waitFor();
+    assert.equal(await p.getByRole("button", { name: "Hold left jet", exact: true }).count(), 0);
     assert.equal(await input.count(), 0);
   }
   {

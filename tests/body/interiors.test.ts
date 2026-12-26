@@ -12683,6 +12683,37 @@ test("A visitor can isolate a micelle, its products and the new package in front
     room.dispose();
   }
 });
+test("The live bladder window keeps both inlets inside its round frame at every fill level", () => {
+  const scene = bladderScene(),
+    frames = timeline("drink", 600),
+    study = studyFor("bladder", "reservoir", "drink")!;
+  const view = liveSections("drink", "Carbs")[1];
+  assert.equal(view.kind, "reservoir");
+  const camera = new T.PerspectiveCamera(view.fov, 1, 0.1, 900);
+  camera.position.z = view.scale / (2 * Math.tan((view.fov * Math.PI) / 360));
+  camera.updateMatrixWorld();
+  const mark = new T.Vector3();
+  for (const n of [0, 9, 25, 48, 76, 120, 186, 240]) {
+    for (const phase of [0.25, 0.75]) {
+      scene.update(frames[n], 0, 0, "", 1, inletTime(phase), false, {
+        ...study,
+        bladderSeat: "bladder-floor",
+      });
+      scene.group.updateMatrixWorld(true);
+      for (const side of ["left", "right"]) {
+        const inlet = scene.group.children.find(
+          (p) => p.name === side + "-inlet" && p instanceof T.Mesh && p.geometry instanceof T.SphereGeometry,
+        )!;
+        inlet.getWorldPosition(mark).project(camera);
+        assert.ok(mark.z < 1 && mark.z > -1);
+        assert.ok(Math.hypot(mark.x, mark.y) < 0.86);
+        assert.ok((side === "left" ? 1 : -1) * mark.x > 0.31);
+      }
+    }
+  }
+  scene.dispose();
+});
+
 test("The water windows retain the ureter phase independently of feeding and the experiment minute", async () => {
   const { viewLink, readView } = await import("../../app/body/viewLink");
   const { inletPhase, inletTime, waveCenter } = await import("../../app/body/urinaryTransit");
