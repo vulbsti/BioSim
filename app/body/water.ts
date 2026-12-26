@@ -218,6 +218,13 @@ const bladder: Site[] = [
       " kidney. The wall stretches around each pocket. A ring of muscle tightens behind it. The pulse is enlarged and slowed for clarity. The rate combines both kidneys.",
   })),
   {
+    id: "trigone",
+    name: "Trigone",
+    trace: "bladder",
+    color: "#ffb674",
+    note: "Find the two upper corners where urine enters from the kidneys. The lower corner leads to the outlet. This triangular floor stays relatively smooth while folds around it flatten as the bladder fills.",
+  },
+  {
     id: "wall",
     trace: "bladder",
     name: "Wall",

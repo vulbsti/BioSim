@@ -10309,6 +10309,43 @@ test("A bladder section in the body connects its inlets, folds and outlet to the
   }
 });
 import { inletPhase, inletTime, transitSeconds } from "../../app/body/urinaryTransit";
+test("the smooth bladder floor stays selectable under the fluid, between folds and outlet", () => {
+  const scene = bladderScene(),
+    frames = timeline("drink", 600);
+  const wall = scene.group.getObjectByName("lining") as T.Mesh<T.BufferGeometry>;
+  const g = wall.geometry;
+  const ray = new T.Raycaster();
+  ray.ray.direction.set(0, 0, -1);
+  // Follow the same location on the material instead of picking a screen rectangle.
+  function at(v: number) {
+    const uv = g.getAttribute("uv");
+    for (let i = 0; i < uv.count; i++) {
+      if (Math.abs(uv.getX(i) - v) < 0.007 && Math.abs(uv.getY(i) - 0.5) < 0.0001) {
+        ray.ray.origin.fromBufferAttribute(g.getAttribute("position") as T.BufferAttribute, i);
+        ray.ray.origin.z += 100;
+        return scene.pick(ray);
+      }
+    }
+  }
+  try {
+    for (const opening of [0.37, 0.75, 1])
+      for (const index of [0, 16, 48, 120, 180]) {
+        const f = frames[index];
+        scene.update(f, 0, 0, "", opening, inletTime(0.25));
+        scene.group.updateMatrixWorld();
+        assert.equal(at(0.2), "trigone");
+        assert.equal(at(0.1), "outlet");
+        assert.equal(at(0.33), index ? "urine" : "lining");
+        const xyz = g.getAttribute("position").array.slice();
+        scene.update(f, 0, 0, "trigone", opening, inletTime(0.75));
+        assert.deepEqual(g.getAttribute("position").array, xyz);
+        assert.equal(at(0.2), "trigone");
+      }
+    assert.equal(studyFor("bladder", "reservoir~~trigone", "drink")?.target, "trigone");
+  } finally {
+    scene.dispose();
+  }
+});
 test("the last segment of each ureter stays behind the opened lining as storage changes", () => {
   const f = timeline("drink", 600),
     scene = bladderScene();
