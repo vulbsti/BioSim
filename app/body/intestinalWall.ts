@@ -1,6 +1,6 @@
 import { nearbyVilli, surfaceCells, entryCell } from "./villusPatch";
 import type { intestinalCurrent } from "./intestinalCurrent";
-import { washContact, closestWash, liquidPoint } from "./villusContact";
+import { washContact, tipContact, closestWash, liquidPoint } from "./villusContact";
 import type { Crossing } from "./absorptionStudy";
 import { inVillus, villusCore, villusSleeve, nearbyTissue } from "./selectedVillus";
 import { passageGrid, type TipCell } from "./villusSite";
@@ -405,6 +405,7 @@ export function intestinalWall(
   const nearby = inside ? nearbyTissue(body) : undefined;
   const follow = new T.Vector3();
   const contact = core ? washContact(scene, body, surface, contour, core.paths) : undefined;
+  const film = core ? tipContact(scene, body, core.paths) : undefined;
   function select(
     index: number | undefined,
     f: Frame,
@@ -415,6 +416,7 @@ export function intestinalWall(
     material?: Crossing,
     phase = 0,
     cell?: TipCell,
+    anchored = false,
   ) {
     if (!selected || !core) return;
     contact!.active.visible = false;
@@ -427,6 +429,7 @@ export function intestinalWall(
     body.position.set(0, 0, 0);
     body.scale.setScalar(1);
     body.rotation.set(0, pi / 2, 0);
+    if (index === undefined || !anchored) film!.draw(m, undefined, 0, follow);
     if (index === undefined) return;
     pile.getMatrixAt(index, m);
     if (material) opening = 1;
@@ -440,7 +443,8 @@ export function intestinalWall(
     }
     selected.material.opacity = close ? 1 : 0.29;
     pile.material.opacity = close ? 0.265 : 0.06;
-    core.move(m, f, material ? 3.2 * phase : time, flow, !!cell);
+    const route = anchored ? (material === "fat" ? "lymph" : "blood") : flow;
+    core.move(m, f, material ? 3.2 * phase : time, route, !!cell, anchored);
     if (close) {
       layer ??= surfaceCells(scene, body);
       layer.draw(m, opening, cell, !!material);
@@ -461,7 +465,8 @@ export function intestinalWall(
         .multiplyScalar(-mag);
     }
     // Place the enlarged products after orienting this particular fold.
-    if (material) {
+    if (anchored) film!.draw(m, material, phase, follow);
+    else if (material) {
       contact!.draw(m, material, phase);
       if (close && contact?.active.visible) body.localToWorld(follow.copy(contact.active.userData.position));
     }

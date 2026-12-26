@@ -109,9 +109,9 @@ export function crossingSteps(k: Crossing, edge = false): Moment[] {
   ];
 }
 export function withCrossing(d: Study, id: Case, mixed: boolean, sample?: string): Study {
-  const atBend = d.kind === "bend" && d.atTip;
+  const selectedTip = (d.kind === "bend" || d.kind === "tunnel") && d.atTip;
   const edge =
-    atBend || (d.kind === "tunnel" && d.target === "uptake" && d.parent.split("~")[0] === "tunnel");
+    selectedTip || (d.kind === "tunnel" && d.target === "uptake" && d.parent.split("~")[0] === "tunnel");
   if ((!edge && d.kind !== "villus") || !sample || !Object.hasOwn(uptakeKinds, sample)) return d;
   const k = sample as Crossing;
   if (id === "drink" ? k !== "water" : id !== "meal" || k === "water" || (!mixed && k !== "glucose"))
@@ -123,7 +123,7 @@ export function withCrossing(d: Study, id: Case, mixed: boolean, sample?: string
   return {
     ...d,
     transfer: k,
-    back: atBend ? "Back to selected villus" : edge ? "Back to folds" : d.back,
+    back: selectedTip ? "Back to selected villus" : edge ? "Back to folds" : d.back,
     metrics,
     opening: undefined,
     title: edge
@@ -131,7 +131,7 @@ export function withCrossing(d: Study, id: Case, mixed: boolean, sample?: string
       : d.target && d.target !== "uptake"
         ? d.title
         : name + (fat ? " into lymph" : " into blood"),
-    note: atBend
+    note: selectedTip
       ? "Follow the " +
         cue +
         " across a cell on this villus. A thin film shows a possible crossing here. Travel with it to see the enlarged " +
@@ -158,7 +158,7 @@ export function withCrossing(d: Study, id: Case, mixed: boolean, sample?: string
     sites: d.sites.map((s) => (s.id === "uptake" ? { ...s, trace: metric } : s)),
     replay: {
       name: edge ? "Scrub contact" : "Scrub absorption",
-      start: fat || atBend ? firstContact : 0.25,
+      start: fat || selectedTip ? firstContact : 0.25,
       span: crossingSeconds,
       label: (t) => steps.reduce((name, step) => (t >= step.start ? step.name : name), steps[0].name),
     },

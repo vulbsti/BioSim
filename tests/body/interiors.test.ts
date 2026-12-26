@@ -7702,6 +7702,54 @@ test("A villus opens at its fold with separate pickable blood and lymph paths an
 });
 import { liquidPoint, portalPoint, onward } from "../../app/body/villusContact";
 import { villusNetwork } from "../../app/body/selectedVillus";
+test("A crossing on the selected fold keeps its root, vessel endpoints and the shape of the particle", () => {
+  const view = intestineScene(true),
+    frame = timeline("meal", 75, false, null, "mixed")[48];
+  const core = view.group.getObjectByName("villus-core")!,
+    net = villusNetwork();
+  const draw = (path: string, t: number, dt = 0) => {
+    const d = studyFor("gut", path, "meal", true)!;
+    view.update(frame, dt, 0, d.target, 0.83, t, false, { ...d, atTip: true });
+    view.group.updateMatrixWorld(true);
+    return d;
+  };
+  try {
+    for (const site of ["villus-5673", "villus-4925", "villus-0", "villus-16631"]) {
+      const origin = address("tunnel", "passage", site + "-lymph");
+      draw(origin, 0, 0.73);
+      const root = core.matrix.clone();
+      const local = address("tunnel", origin, site) + "~";
+      for (const k of ["fat", "amino", "glucose"]) {
+        const d = draw(local + k, 0.21, 0.23);
+        assert.equal(d.transfer, k);
+        assert.equal(d.parent, origin);
+        assert.equal(d.atTip, true);
+        assert.equal(d.target, site);
+        assert.deepEqual(core.matrix, root);
+        assert.ok(view.follow!.distanceTo(portalPoint().applyMatrix4(core.matrixWorld)) < 1e-5);
+        const patch = view.group
+          .getObjectsByProperty("name", "lining-contact")
+          .find((p) => p.visible && p.parent!.visible)!;
+        const radii = new T.Vector3().setFromMatrixScale(patch.matrixWorld);
+        assert.ok(Math.hypot(radii.x - radii.y, radii.z - radii.y) < 1e-6);
+        draw(local + k, 0.685);
+        const end = k === "fat" ? net.lymph.getPointAt(0.083) : net.branches[3].getPoint(0.375);
+        assert.ok(view.follow!.distanceTo(end.applyMatrix4(core.matrixWorld)) < 1e-5);
+        draw(origin, 0);
+        assert.deepEqual(core.matrix, root);
+        assert.ok(!patch.parent!.visible);
+      }
+    }
+    for (const bad of [
+      "tunnel~tunnel!!villus-0~villus-1~fat",
+      "tunnel~tunnel!!villus-0-goblet~villus-0~glucose",
+      "tunnel~tunnel!!villus-5673~villus-5673~water",
+    ])
+      assert.equal(studyFor("gut", bad, "meal", true)!.transfer, undefined);
+  } finally {
+    view.dispose();
+  }
+});
 test("The enlarged crossing starts on a wet part of the same fold and takes a material-specific vessel", () => {
   const v = intestineScene(true),
     mixed = timeline("meal", 75, false, null, "mixed"),

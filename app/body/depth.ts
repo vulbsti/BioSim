@@ -1131,8 +1131,25 @@ export function studyFor(
     }
     return bendStudy(id, mixed, parent, target, sample === "open");
   }
-  if (focus === "gut" && (name === "passage" || name === "tunnel" || name === "villus"))
-    return withCrossing(gutStudy(id, name, parent, target, mixed), id, mixed, sample);
+  if (focus === "gut" && (name === "passage" || name === "tunnel" || name === "villus")) {
+    const d = gutStudy(id, name, parent, target, mixed);
+    if (name === "tunnel" && d.targetGroup === "villi" && sample) {
+      // The parent retains the exact vessel or cell the visitor came from.
+      // A different site cannot supply the return or the local film.
+      const home = unpackStudy(parent);
+      if (
+        home.name === "tunnel" &&
+        !home.sample &&
+        villusPart(home.target).key === target &&
+        !home.target.endsWith("-goblet")
+      ) {
+        const scene = withCrossing({ ...d, atTip: true }, id, mixed, sample);
+        if (scene.transfer) return scene;
+        return gutStudy(id, name, home.parent, home.target, mixed);
+      }
+    }
+    return withCrossing(d, id, mixed, sample);
+  }
   if (
     (focus === "muscle" && name === "reserve") ||
     (focus === "liver" && name === "lobule") ||

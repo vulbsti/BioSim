@@ -97,6 +97,43 @@ export function onward(paths: Network, k: Crossing, t: number) {
   return paths.drain.getPointAt(join + ((1 - join) * (u - 0.79)) / 0.21);
 }
 
+export function tipContact(scene: Section, body: T.Group, paths: Network) {
+  // The film and the enlarged cell use the scale of the long-passage
+  // illustration. Transform both through this exact villus so the point
+  // of exchange and the vessel path stay fixed even at a different tilt.
+  const stream = new T.Group();
+  stream.matrixAutoUpdate = false;
+  body.add(stream);
+  const x = v3(),
+    y = v3(),
+    z = v3(),
+    units = new T.Matrix4();
+  let contact: ReturnType<typeof washContact> | undefined;
+
+  return {
+    draw(m: T.Matrix4, material: Crossing | undefined, phase: number, follow: T.Vector3) {
+      stream.visible = !!material;
+      if (!material) return;
+      // Keep free particles round even where a local projection is
+      // unusually thin or sheared. Only tissue follows that deformation.
+      m.extractBasis(x, y, z);
+      const size = y.length() / 7.6;
+      y.normalize();
+      z.crossVectors(x, y).normalize();
+      x.crossVectors(y, z);
+      stream.matrix
+        .makeBasis(x.multiplyScalar(size), y.multiplyScalar(size), z.multiplyScalar(size))
+        .copyPosition(m);
+      units.copy(stream.matrix).invert().multiply(m);
+      stream.matrixWorldNeedsUpdate = true;
+      contact ??= washContact(scene, stream, undefined, undefined, paths);
+      contact.draw(units, material, phase);
+      stream.localToWorld(follow.copy(contact.active.userData.position));
+    },
+    touches: (ray: T.Raycaster) => stream.visible && contact?.touches(ray),
+  };
+}
+
 export function washContact(
   scene: Section,
   body: T.Group,
@@ -118,8 +155,8 @@ export function washContact(
   // The passage supplies its own pool. In the isolated view continue
   // the section down the flank of the villus and into the fold.
   const isolated = !surface;
-  const topRows = isolated ? 60 : 62;
-  const film = sheet(isolated ? 106 : 84, 64);
+  const topRows = isolated ? 108 : 62;
+  const film = sheet(isolated ? 148 : 84, isolated ? 112 : 64);
   const amber = isolated
     ? tissue(0xffffff, "fluid", 0.218, 2.68, 0.017)
     : tissue(0xffffff, "chyme", 0.224, 6.2, 0.049);
@@ -189,8 +226,8 @@ export function washContact(
     center.copy(portalPoint()).applyMatrix4(m);
     // A small illuminated patch on the actual meniscus. Fade towards
     // the surrounding pool and leave the open face of the villus clear.
-    // In the long passage the camera finds an actual meniscus. At the
-    // first bend a visitor can pick a tip above the pool. In that case
+    // The automatic route finds an actual meniscus. A visitor may
+    // choose a projection above the pool instead. In that case
     // the replay illustrates a film touching it, on the same local axes.
     const point = (x: number, z: number) => (surface && rows ? liquidPoint(surface, rows, x, z) : center);
     const contact = point(center.x, center.z);
@@ -207,7 +244,7 @@ export function washContact(
         0.44 * sin(14 * x + 12 * z - 22 * t + eddy);
       const weight = smooth(0, 0.65, Math.hypot(x, z));
       sample.y += (center.y - contact!.y) * (1 - weight) + weight * 0.054 * wave;
-      if (isolated) sample.y += weight * (0.069 * wave - 0.17 + 0.04 * x - 0.042 * z * z);
+      if (isolated) sample.y += weight * (0.014 * wave - 0.17 + 0.04 * x - 0.042 * z * z);
       return wave;
     }
     const width = water ? 0.82 : 1;
@@ -227,7 +264,12 @@ export function washContact(
         sample.x -= (0.46 + 0.15 * cos(3 * z + 3 * t) + 0.08 * wave) * bank;
         sample.y -= 1.2 * (1 - smooth(0, 0.28, v));
         sample.y -= (isolated ? 6.74 : 1.29) * depth;
-        sample.x -= depth * (0.16 + 0.231 * cos(5 * z - 4 * t + depth) + 0.092 * wave) + 0.65 * depth * depth;
+        sample.x -=
+          depth *
+            (0.16 +
+              (isolated ? 0.083 : 0.231) * cos(5 * z - 4 * t + depth) +
+              (isolated ? 0.031 : 0.092) * wave) +
+          0.65 * depth * depth;
         sample.z += 0.09 * depth * sin(13 * z + wave);
         if (isolated) {
           sample.x -= 0.29 * Math.sin(Math.PI * depth);
@@ -251,7 +293,7 @@ export function washContact(
       const roll = 3 * u + 2 * pi * noise(i);
       stream(-3.22 + 2.76 * u, 2.8 * width * (noise(i + 32) - 0.47) + 0.07 * sin(roll));
       const r =
-        (isolated ? 1.26 : 1) *
+        (isolated ? 0.72 : 1) *
         (water ? 0.045 : 0.085) *
         (0.26 + 0.94 * noise(i + 38)) *
         smooth(0, 0.12, u) *
@@ -273,7 +315,7 @@ export function washContact(
 
     const fade = smooth(1, 0.948, t);
     const wall = smooth(0.105, 0.213, t) * smooth(0.571, 0.434, t);
-    // The bend uses these symbols on a smaller section. Keep the
+    // An individual villus uses a smaller section. Keep the
     // material recognizable as it passes through the cut-open cell.
     const size =
       (isolated ? 1.25 - 0.25 * smooth(0.12, 0.24, t) : 1) *
@@ -300,7 +342,7 @@ export function washContact(
     }
     // The fold is enlarged until one villus fills the view. Compensate
     // for that scale so the three products stay legible at a taller site.
-    // The bend uses a separate specimen and magnification.
+    // A chosen site has a separate magnification.
     const packetScale = surface ? 1 / body.scale.x : 1.62 + 0.35 * (1 - smooth(0.12, 0.24, t));
     const lipidRadius = (u: number) => {
       const wall = smooth(0.105, 0.213, u) * smooth(0.571, 0.434, u);
