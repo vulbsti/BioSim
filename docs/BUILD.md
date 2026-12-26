@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [Explore the fluid spaces](http://localhost:3016/body/?case=run&dose=60&t=48&organ=brain&still=1&angle=ventricles&cut=52&phase=.26) · [PR 456](https://github.com/vulbsti/BioSim/pull/456). Choose **3D fluid** at the cut through the ventricles. Tap a space or the red plexus in place. **Channel** isolates the aqueduct and **Close-up** makes the pulse reversal visible. **Back to cut** restores the section and its camera.
+**Current work.** [Compare cooling](http://localhost:3016/body/?case=heat&dose=38&compare=runoff&t=48&live=1&still=1) · [PR 457](https://github.com/vulbsti/BioSim/pull/457). Keep the instant fixed. Check how much sweat is secreted and how much actually cools the body at **75%** and **25%** evaporation. The condition stays with each reading as you select the skin. Try the [two meals](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&live=1&still=1) at 24 minutes.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review what the whole-body experiments communicate at a glance. Make it easier to see what changed at the same minute and what to examine next. Test the journey from the first screen into a working organ on a phone.
+**Next visible work.** Enter an air sac from the exercise overview. Can you see how the capillary is part of a wall shared by neighboring air spaces and which gas moves where? Inspect and rotate the cut, stay with one cell and return to the same body time. Preserve the distinction between the tissue illustration and both-lung rates.
 
 **Verification so far.** The full Body, Pulse and oxygen browser walkthroughs passed through PR 423, including the fallback without WebGL and the oxygen journey at 1366 and 390 pixels. At PR 456 all 396 Body checks passed. The refreshed browser walkthrough is in progress. Pulse passed 15 checks at PR 442 and its browser walkthrough at PR 423. The anatomy and physiology suites passed 40 and 18 checks at PR 421. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · Compare live readings at the same body instant · [PR 457](https://github.com/vulbsti/BioSim/pull/457)
+
+- In the first-screen review a bare arrow made the difference between meals look like elapsed time. Put the condition beside each value in all four experiment windows and keep the pair in the selected tissue details. A single condition keeps its original reading.
+- Checked switching away and back at the same time and camera in all four experiments on desktop and phone. At twelve minutes of Heat the modeled example changes from 5.8 to 6.0 mL/min of sweat while cooling falls from 175 to 61 W. Keep the remaining uncertainty explicit. These are synthetic trials.
+- Reserved room for the wall slider and meal balance on short screens. Verified hit targets for both close-ups, Enter buttons and all three sliders from 320 × 600 to 1280 × 720 and on a portrait tablet.
 
 ### 26 December · Follow a reversible pulse between the ventricles · [PR 456](https://github.com/vulbsti/BioSim/pull/456)
 

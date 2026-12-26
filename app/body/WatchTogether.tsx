@@ -274,6 +274,36 @@ export function CompareSections({
     </div>
   );
 }
+// Both values refer to the very same experiment instant. Name the
+// conditions beside the readings so they cannot be read as a time series.
+export function LiveReading({
+  frame,
+  metric,
+  reference,
+  choice,
+}: {
+  frame: Frame;
+  metric: Metric;
+  reference?: Frame;
+  choice?: Condition;
+}) {
+  const current = display(frame, metric) + " " + readings[metric][1];
+  if (!choice?.changed || !reference) return <b>{current}</b>;
+  const other = display(reference, metric) + " " + readings[metric][1];
+  const name = (input: string) => (choice.what === "Water (mL)" ? input + " mL" : input);
+  return (
+    <span className="sameTime" role="group" aria-label={choice.what + " at the same instant"}>
+      <span className="alternative">
+        <span>{name(choice.left)}</span>
+        <em>{other}</em>
+      </span>
+      <span className="chosen">
+        <span>{name(choice.right)}</span>
+        <b>{current}</b>
+      </span>
+    </span>
+  );
+}
 export function LiveSections({
   pair,
   frame,
@@ -281,11 +311,13 @@ export function LiveSections({
   enter,
   selected,
   pinned,
-  before,
+  reference,
+  choice,
   motion,
 }: {
   motion?: (section: LiveSection) => React.ReactNode;
-  before?: Frame;
+  reference: Frame;
+  choice?: Condition;
   pair: readonly LiveSection[];
   frame: Frame;
   inspect: (s: LiveSection) => void;
@@ -322,11 +354,7 @@ export function LiveSections({
                 </span>
               </button>
               <div>
-                {action}{" "}
-                <b>
-                  {before && <em>{display(before, metric) + " → "}</em>}
-                  {display(frame, metric)} {readings[metric][1]}
-                </b>
+                {action} <LiveReading frame={frame} reference={reference} choice={choice} metric={metric} />
               </div>
               {motion?.(section)}
             </div>
