@@ -1,4 +1,5 @@
 import * as T from "three";
+import { fragment } from "./mealBreak";
 import { exposedLining } from "./juiceWall";
 import { juiceFlow, gelLevel } from "./juiceFlow";
 import { tissue, smooth, sin, cos, pi, sheet, noise, v3, diorama, type InteriorScene } from "./tissue";
@@ -84,53 +85,6 @@ function passengers(s: Section) {
   };
 }
 
-function fragment(s: Section) {
-  const skin = tissue(0xcb873e, "morsel", 0.25, 2.4, 0.046);
-  const rough = new T.IcosahedronGeometry(1, 4),
-    p = rough.getAttribute("position");
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i),
-      y = p.getY(i),
-      z = p.getZ(i);
-    const r = 1 + 0.12 * sin(11 * x + 3 * z) * cos(y * 9) + 0.08 * cos(15 * z + 2 * x) * sin(y * 12);
-    p.setXYZ(i, x * r, y * r, z * r);
-  }
-  rough.computeVertexNormals();
-  const crumbs = s.add("crumb", new T.InstancedMesh(rough, skin, 84));
-  const m = new T.Object3D(),
-    origin = new T.Object3D();
-  return (state: ReturnType<typeof gastricState>, t: number) => {
-    crumbs.visible = !state.water && state.amountVisible;
-    if (!crumbs.visible) return;
-    const size = 0.39 + 0.61 * Math.sqrt(state.fill);
-    origin.position.set(2 + 30 * t, -5.1 + 4.7 * sin(7 * t + 0.36), -6.8 + 3.22 * cos(t * 6));
-    origin.rotation.set(0.32 * sin(t * 6), 0.81 * t, 0.52 - 2.44 * t);
-    origin.updateMatrix();
-    for (let i = 0; i < crumbs.count; i++) {
-      const a = 2.39996 * i;
-      const loosen = smooth(0.37, 0.95, state.broken * 0.62 + t * 0.63 - 0.32 * noise(i + 56.4));
-      const x = (2.2 * noise(i + 343.4) - 1) * 10,
-        y = 3.86 * cos(a),
-        z = 4.88 * sin(a);
-      const r = (1.27 + noise(3.1 * i + 14) * 3.31) * size;
-      m.position.set(x * size, y * size, z * size).applyMatrix4(origin.matrix);
-      m.position.x += loosen * (11 + 32 * noise(i + 4.6));
-      m.position.y += loosen * (12 + 6 * cos(i + t * 4)) * sin(i + 3 * t);
-      m.position.z += loosen * 9 * sin(3.2 * i + t);
-      m.position.y = Math.max(m.position.y, gelLevel(m.position.x, m.position.z, t) + r + 1.56);
-      m.scale.set(r * (1.15 + 0.57 * noise(i + 4)), r * 0.73, r * (0.49 + 0.48 * noise(i + 6)));
-      m.rotation.set(a + 0.46 * t, 1.6 * t + i, origin.rotation.z + loosen * 2.18);
-      m.updateMatrix();
-      crumbs.setMatrixAt(i, m.matrix);
-      const c = 0.69 + 0.35 * noise(i + 4.17);
-      crumbs.setColorAt(i, new T.Color(c, c * (0.79 + 0.45 * noise(i + 0.38)), c * 0.95));
-    }
-    crumbs.instanceColor!.needsUpdate = true;
-    crumbs.instanceMatrix.needsUpdate = true;
-    crumbs.boundingSphere = null;
-  };
-}
-
 export function juiceScene(): InteriorScene {
   const s = diorama();
   const fluid = juiceFlow(s),
@@ -157,8 +111,9 @@ export function juiceScene(): InteriorScene {
       s.group.position.set(0, show * 24, -show * 9);
       fluid.draw(t, state.fill, edge);
       lining(t, edge, opening > 0);
-      follow.copy(cells(t)).add(s.group.position);
-      food(state, t);
+      const drifter = cells(t),
+        piece = food(state, t);
+      follow.copy(s.group.userData.zone === "with-flake" && piece ? piece : drifter).add(s.group.position);
     },
     dispose() {
       fluid.dispose();

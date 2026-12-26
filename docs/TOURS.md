@@ -246,6 +246,8 @@ Choose [One pump](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&
 
 [Open the wall under the meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=gastric-fluid~antrum!cutaway!juice&phase=.39&angle=surface&pose=0,.166,.986,0,0,0&still=1&cut=100&full=1). Pull the slider back toward **Juice**, then to **Wall**. Keep the two cells near the surface in sight. Scrub through the amber acid and turquoise bicarbonate meeting below them. Tap the red cells or the row above the vessel. **Probe mucus** enlarges the local pulse at this instant. **Back to juice** restores the selection, cut and current.
 
+[Follow the loose edge](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=gastric-fluid~antrum!cutaway!juice~flake&phase=.69&angle=with-flake&pose=0,.166,.986,0,0,0&still=1&cut=100&full=1). Scrub all the way back until the pale faces meet. Play through the tear. **Whole sample** returns you to the current and **Loose edge** clears the highlight. A mixed meal also offers **One protein cut**. There the red link breaks at a molecular scale. Return with **Back to juice**. The amount of protein in shorter chains belongs to the meal clock.
+
 At the gland, choose [Protection](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=barrier~gland!cutaway!mucus). Tap anywhere in the gel or slide the white probe between **Juice** and **Cells**. Choose **At the wall**, then **Less bicarbonate**. The same acid pulse gets closer to the surface cells. This example reports relative signals only.
 
 ## Intestines and digestion
