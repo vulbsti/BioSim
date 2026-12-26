@@ -257,6 +257,8 @@ import {
   cellId,
   cellCount,
   cellTransit,
+  spaces as airSpaces,
+  spaceId,
   rideId,
   nextCellPhase,
   showCarrier,
@@ -3928,7 +3930,14 @@ export function BodyView(props: Props) {
           // inside, a separate Follow action moves with the cell.
           const sample = cellId(live.current.depth?.target ?? "");
           const marked = live.current.depth?.parent.startsWith("alveoli~");
-          if (sample && marked) {
+          const space = airSpaces[spaceId(live.current.depth?.target ?? "") - 1];
+          if (space) {
+            center.set(
+              space.x,
+              space.depth ? capillaryHeight(space.x) + space.side * 0.57 : space.y,
+              space.depth ? 0 : -0.83,
+            );
+          } else if (sample && marked) {
             const x = (2 * cellTransit(sample, airPhase.current) - 1) * capillarySpan;
             center.set(x, capillaryHeight(x) + 0.25, 0);
           } else center.set(0.07, -0.013, 0);
@@ -12614,6 +12623,24 @@ export function BodyView(props: Props) {
                       {Array.from({ length: fibreSamples }, (_, i) => (
                         <option key={i} value={"carrier-" + (i + 1)}>
                           Cell {i + 1}
+                        </option>
+                      ))}
+                    </select>
+                  ) : atSac &&
+                    s.id === "tissue" &&
+                    (depth.targetGroup === "tissue" || depth.target === "tissue") ? (
+                    <select
+                      key={s.id}
+                      className="airPocketPicker"
+                      aria-label="Inspect air space"
+                      value={depth.target}
+                      onChange={(e) => study(address("air-sac", depth.parent, e.target.value))}
+                    >
+                      <option value="">Clear</option>
+                      <option value="tissue">Air sac wall</option>
+                      {airSpaces.map(({ name }, i) => (
+                        <option key={name} value={"space-" + (i + 1)}>
+                          {i + 1} · {name}
                         </option>
                       ))}
                     </select>

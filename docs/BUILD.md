@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [Compare cooling](http://localhost:3016/body/?case=heat&dose=38&compare=runoff&t=48&live=1&still=1) · [PR 457](https://github.com/vulbsti/BioSim/pull/457). Keep the instant fixed. Check how much sweat is secreted and how much actually cools the body at **75%** and **25%** evaporation. The condition stays with each reading as you select the skin. Try the [two meals](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&live=1&still=1) at 24 minutes.
+**Current work.** [Choose an air space](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=air-sac~activity~space-2&still=1&phase=.22&full=1&angle=surface&cut=100&pose=0,0,1,0,0,0) · [PR 458](https://github.com/vulbsti/BioSim/pull/458). Select a neighbor, scrub the breath and press **At wall**. Six air spaces touch the enlarged vessel. The other four show exchange at the lining. These are illustrative geometry and whole-lung rates.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Enter an air sac from the exercise overview. Can you see how the capillary is part of a wall shared by neighboring air spaces and which gas moves where? Inspect and rotate the cut, stay with one cell and return to the same body time. Preserve the distinction between the tissue illustration and both-lung rates.
+**Next visible work.** Check whether a first-time visitor can tell which way each gas moves from the working cut and a single sample. Follow the same meal from gastric mixing to absorption and review what happens when insulin reaches tissue. Keep the actual change in the tissue visible as the user changes inputs.
 
-**Verification so far.** The full Body, Pulse and oxygen browser walkthroughs passed through PR 423, including the fallback without WebGL and the oxygen journey at 1366 and 390 pixels. At PR 456 all 396 Body checks passed. The refreshed browser walkthrough is in progress. Pulse passed 15 checks at PR 442 and its browser walkthrough at PR 423. The anatomy and physiology suites passed 40 and 18 checks at PR 421. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full Body, Pulse and oxygen browser walkthroughs passed through PR 423, including the fallback without WebGL and the oxygen journey at 1366 and 390 pixels. At PR 457 all 396 Body checks passed. The refreshed browser walkthrough is in progress. Pulse passed 15 checks at PR 442 and its browser walkthrough at PR 423. The anatomy and physiology suites passed 40 and 18 checks at PR 421. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · Select neighboring air spaces and follow gas across a wall · [PR 458](https://github.com/vulbsti/BioSim/pull/458)
+
+- The previous central capillary looked detached. Opened a continuous sample of ten irregular air spaces. Inspected the front, back, oblique cut and partial opening. Closed gaps at adjoining partitions and carried the capillary into a wider wall. Only one path through the vascular mesh is enlarged.
+- All ten spaces were picked independently. The gas centers repeat before and after each pick. The near wall exchanges with passing cells, while the outer recesses stop at the lining. Turning off clearance removes the amber symbols. Breath-locked passage, cell bending and hemoglobin remain separate illustrations.
+- On phone and desktop select a neighboring space, enter **At wall**, reopen a shared link and return. Check time, breath and camera. The [model note](PHYSIOLOGY_MODEL.md#the-air-and-blood-barrier) distinguishes the samples from both-lung readings.
 
 ### 26 December · Compare live readings at the same body instant · [PR 457](https://github.com/vulbsti/BioSim/pull/457)
 
