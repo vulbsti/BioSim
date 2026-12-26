@@ -536,6 +536,7 @@ const placement: Partial<Record<Case, Partial<Record<Region, number>>>> = {
   drink: { stomach: 16, vessels: 17, kidneys: 36, gut: 48, bladder: 68 },
   heat: { face: 7, heart: 22, kidneys: 37, skin: 53 },
 };
+const floorSample: Study = { ...studyFor("bladder", "reservoir", "drink")!, bladderSeat: "bladder-floor" };
 const pulseAtVein = lymphValveStudy("", "").replay!;
 function isReceiving(zone: string | undefined) {
   return zone === "filling" || zone === "inside-filling";
@@ -7379,10 +7380,9 @@ export function BodyView(props: Props) {
         showInletPhase(jet, t);
         if (jet) {
           jet.style.setProperty("--at", Math.round(t * 100) + "%");
-          const name = jet.previousElementSibling;
-          const label =
-            Math.abs(t - 0.25) < 0.064 ? "Right jet" : Math.abs(t - 0.75) < 0.064 ? "Left jet" : "Inflow";
-          if (name && name.textContent !== label) name.textContent = label;
+          const side = Math.abs(t - 0.25) < 0.064 ? "right" : Math.abs(t - 0.75) < 0.064 ? "left" : "";
+          if (jet.parentElement && jet.parentElement.dataset.flow !== side)
+            jet.parentElement.dataset.flow = side;
         }
       }
       if (mode === "reservoir" || slice?.kind === "reservoir" || pair?.[1].kind === "reservoir")
@@ -8121,7 +8121,11 @@ export function BodyView(props: Props) {
                             : filmAt.current
                           : undefined,
               false,
-              kind === "villus" ? (pairedUptake ?? undefined) : undefined,
+              kind === "reservoir"
+                ? floorSample
+                : kind === "villus"
+                  ? (pairedUptake ?? undefined)
+                  : undefined,
               cycle,
             );
             return q;
@@ -15725,9 +15729,29 @@ export function BodyView(props: Props) {
                               : undefined;
             if (!field) return null;
             const { title, name, time, bar, period } = field;
+            const jets = s.kind === "reservoir";
+            const Track = jets ? "div" : "label";
+            function hold(u: number) {
+              if (jets) inflowSeek.current = Math.min(0.999999, u);
+              else time.current = u * (period ?? 1);
+              live.current.moving = false;
+              props.freeze();
+            }
             return (
-              <label className="fieldScrub">
-                <span>{title}</span>
+              <Track className={jets ? "fieldScrub holdInlet" : "fieldScrub"}>
+                {jets ? (
+                  <button
+                    type="button"
+                    data-side="right"
+                    aria-label="Hold right jet"
+                    title="Hold the right inlet open"
+                    onClick={() => hold(0.25)}
+                  >
+                    R<em>ight</em>
+                  </button>
+                ) : (
+                  <span>{title}</span>
+                )}
                 <input
                   type="range"
                   min={0}
@@ -15737,15 +15761,20 @@ export function BodyView(props: Props) {
                     (period ? (time.current / period) % 1 : localPassage(time.current)) * 100,
                   )}
                   aria-label={name}
-                  onInput={(e) => {
-                    const u = Number(e.currentTarget.value) / 100;
-                    if (s.kind === "reservoir") inflowSeek.current = Math.min(0.999999, u);
-                    else time.current = u * (period ?? 1);
-                    live.current.moving = false;
-                    props.freeze();
-                  }}
+                  onInput={(e) => hold(+e.currentTarget.value / 100)}
                 />
-              </label>
+                {jets && (
+                  <button
+                    type="button"
+                    data-side="left"
+                    aria-label="Hold left jet"
+                    title="Hold the left inlet open"
+                    onClick={() => hold(0.75)}
+                  >
+                    L<em>eft</em>
+                  </button>
+                )}
+              </Track>
             );
           }}
           frame={props.frame}
@@ -15757,8 +15786,8 @@ export function BodyView(props: Props) {
           enter={(s) => {
             if (s.kind === "sinusoids") seeTract(true);
             if (s.kind === "reservoir") {
-              lookAroundBladder(undefined);
-              seeInlets(props.frame.bladder > 6 && props.frame.urine > 0);
+              lookAroundBladder("bladder-floor");
+              seeInlets(true);
             }
             if (s.kind === "nephron") setWaterView("with-filtrate");
             if (s.kind === "fibres") seeFibre(true);

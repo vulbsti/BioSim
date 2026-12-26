@@ -6,6 +6,7 @@ import { usualEvaporation, reducedEvaporation } from "../simulation/thermal";
 import { additions } from "./recipe";
 import type { Portion } from "./balance";
 import { oxygenWindows } from "./mealWindows";
+import { passageEye } from "./insideBend";
 
 // Each inset is a section of the live experiment. Frame readings name
 // the whole compartment, never the single patch shown under magnification.
@@ -27,6 +28,9 @@ const exercise = [
     metric: "muscleUse",
   },
 ] as const;
+// Both openings fit inside the circular mask, including the lower
+// volumes when the back wall folds close to the eye.
+const floorAngle = 76;
 const water = [
   {
     key: "filter",
@@ -48,9 +52,8 @@ const water = [
     action: "Urine held",
     metric: "bladder",
     point: [0, 881, 35],
-    scale: 61,
-    offset: [0, -16, -10],
-    direction: [0.084, 0.128, 1],
+    scale: 2 * passageEye.radius * Math.tan((floorAngle * Math.PI) / 360),
+    fov: floorAngle,
   },
 ] as const;
 // Two views of one model. Only the first projection advances it.
@@ -188,7 +191,7 @@ export function sectionInfo(s: LiveSection) {
       "Urine production by both kidneys",
     ],
     filling: [
-      "Both ureters deliver urine in pulses. Watch the wall stretch as urine accumulates between visits to the bathroom.",
+      "Look across the bladder floor. Each slit is the end of a ureter, the tube from a kidney. Hold either jet to compare the two openings at this minute.",
       "Total volume in the bladder",
     ],
     gland: [
