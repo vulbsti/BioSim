@@ -141,7 +141,10 @@ export function boluses(
       sample.instanceColor!.needsUpdate = true;
       sample.boundingSphere = null;
     }
-    scene.focus(selected ? "chosen-bite" : active, slot >= 0 ? follow : undefined);
+    // The first saved frame has no slots until draw() positions the
+    // pieces. Only focus once the chosen bite and its flakes are present.
+    // Otherwise the shared focus cache keeps the flakes translucent.
+    scene.focus(selected ? (slot >= 0 ? "chosen-bite" : "") : active, slot >= 0 ? follow : undefined);
     if (slot >= 0) {
       // Nineteen touching solids would otherwise stack to almost full
       // opacity when seen through the transparent wall.
@@ -201,7 +204,11 @@ export function boluses(
       if (intake && rank > intake.batch + 1) continue;
       const incoming = intake && rank === intake.batch + 1 ? intake.through : undefined;
       const b = mouthfulAt(i, load, phase);
-      if (b.scale < 0.39 && !intake) continue;
+      // A squeeze compresses the food as it approaches the gate.
+      // Visibility follows meal time, independent of that temporary
+      // compression, just like the timeline and description.
+      const visible = mouthfulAt(i, load, 0).scale >= 0.39;
+      if (!visible && !intake) continue;
       let size = project(b, i, site) * b.scale;
       if (intake) {
         const fresh = 1 - smooth(0.1, 0.82, intake.landed / (batches - 1));
@@ -210,7 +217,7 @@ export function boluses(
         site.y += (y + 1.76 - site.y) * fresh * 0.68;
         site.z += fresh * 3.8;
         size += (8.4 + 1.3 * sin(i * 1.24) - size) * fresh;
-        if (b.scale < 0.39) size *= 1 - smooth(0.85, 0.99, intake.landed / (batches - 1));
+        if (!visible) size *= 1 - smooth(0.85, 0.99, intake.landed / (batches - 1));
       }
       if (incoming !== undefined && incoming < 1) {
         // Take this same group of nineteen pieces from the open inlet
@@ -222,7 +229,7 @@ export function boluses(
         const inletSize = (4.68 + 1.92 * smooth(0.26, 0.44, incoming)) * smooth(0, 0.094, incoming);
         size = size * landing + inletSize * (1 - landing);
       }
-      if (size < 0.17) continue;
+      if ((intake && size < 0.17) || size <= 0) continue;
       const { spin, spread } = b;
       drag.setFromEuler(
         motion.rotation.set(0.22 * sin(spin + i), 0.66 * sin(spin) + i * 0.93, 0.39 * cos(spin) + i * 0.67),

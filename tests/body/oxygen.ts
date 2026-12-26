@@ -27,6 +27,8 @@ async function walk(p: Page, mobile: boolean) {
   const rail = p.getByLabel("Experiment time");
   await p.goto(url);
   await ready();
+  await press("All controls");
+  await p.locator(".bodyScene:not(.maximized) canvas").waitFor();
   await press("Follow oxygen");
   await stage(0);
   {
@@ -99,7 +101,11 @@ async function walk(p: Page, mobile: boolean) {
     await press("Air sac wall");
     await p.locator('canvas[data-target="tissue"]').waitFor();
     assert.equal(await c.getAttribute("data-camera"), angle);
-    await press("Air sac wall");
+    const spaces = p.getByLabel("Inspect air space");
+    await spaces.selectOption("space-2");
+    await p.locator('canvas[data-target="space-2"]').waitFor();
+    assert.equal(await c.getAttribute("data-camera"), angle);
+    await spaces.selectOption("");
     await p.locator('canvas[data-target=""]').waitFor();
   }
   await press("Resume motion");
@@ -336,8 +342,7 @@ async function walk(p: Page, mobile: boolean) {
   await press("Finish");
   await p.locator('canvas[data-stage="-1"]').waitFor();
   if (mobile) {
-    await p.locator(".quick button").first().click();
-    await press("Meal");
+    await press("Start Meal");
     await ready();
     await press("Follow this meal");
     await p.locator("h1").filter({ hasText: "Stomach" }).waitFor();

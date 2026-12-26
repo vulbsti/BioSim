@@ -219,7 +219,7 @@ Choose **Step inside** to [look toward the outlet](http://localhost:3016/body/?c
 
 ## Acid and the protective lining
 
-[Follow a softening bite](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=24&organ=stomach&view=antrum~cutaway!!bite-1~bite-1&phase=.52&still=1&angle=at-bite-1&pose=0,.605,.796,0,0,0). Keep the squeeze near **Open**. Try minutes 1, 13 and 18 on the lower meal clock. Look at the edges, then follow the flakes onto the liquid. Return to minute 12 and play **One wave** to watch the liquid carry them. [What the appearance means](PHYSIOLOGY_MODEL.md#food-breaking-up-in-the-stomach)
+[Follow a softening bite](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=26&organ=stomach&view=antrum~cutaway!!bite-1~bite-1&phase=.52&still=1&angle=at-bite-1&pose=0,.605,.796,0,0,0). Use **Together**, **Splitting**, **Apart** and **Traces** below the meal clock. The squeeze stays at the same phase while the chosen pieces change. Try **Splitting** again and play **One wave** to see the flakes travel with the liquid. Choose **Watch sorting** to compare a coarse piece and a small flake at the outlet. [What the appearance means](PHYSIOLOGY_MODEL.md#food-breaking-up-in-the-stomach)
 
 [At the stomach outlet](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway&angle=pylorus&phase=.68&cut=100&pose=-.196,-.059,.979,0,0,0&still=1), compare the two pieces during **One wave**. The brown piece rolls back. Select **Small flake** and **Follow food**. Stop at **Ducts** and select the flake again to see what mixes with the food. From inside a bite, **Watch sorting** opens the same view at your current phase.
 

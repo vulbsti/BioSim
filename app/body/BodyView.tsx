@@ -1430,6 +1430,12 @@ export function BodyView(props: Props) {
     facePits(depth.target === "juice");
     study(address("antrum", props.view, depth.target === "muscle" ? "wall" : depth.target));
   }
+  const canSeeSorting =
+    depth?.kind === "antrum" &&
+    !submerged &&
+    props.id === "meal" &&
+    (depth.targetGroup === "meal" || depth.target === "gate") &&
+    followingAllowed(entryAt(props.frame, 0));
   const withBite = !submerged && depth?.kind === "antrum" && props.id === "meal" && tracedBite > 0;
   useEffect(() => {
     if (
@@ -10919,22 +10925,19 @@ export function BodyView(props: Props) {
                       Reflux
                     </button>
                   )}
-                {depth.kind === "antrum" &&
-                  props.id === "meal" &&
-                  followingAllowed(entryAt(props.frame, 0)) &&
-                  (depth.targetGroup === "meal" || depth.target === "gate") && (
-                    <button
-                      className="depthBack"
-                      onClick={() => {
-                        setOpenings((prev) => ({ ...prev, bend: 100 }));
-                        moveInBend("pylorus");
-                        study(address("bend", props.view));
-                      }}
-                    >
-                      Watch sorting
-                    </button>
-                  )}
-                {!inStomach && depth.target !== "entry" && (
+                {canSeeSorting && (
+                  <button
+                    className="depthBack"
+                    onClick={() => {
+                      setOpenings((prev) => ({ ...prev, bend: 100 }));
+                      moveInBend("pylorus");
+                      study(address("bend", props.view));
+                    }}
+                  >
+                    Watch sorting
+                  </button>
+                )}
+                {!inStomach && !canSeeSorting && depth.target !== "entry" && (
                   <button className="depthBack" onClick={() => study(address("bend", props.view))}>
                     Past the outlet
                   </button>

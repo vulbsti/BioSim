@@ -679,6 +679,8 @@ The last tongue and fragment surfaces of the chewing sequence supply the first f
 
 The initial fragments are the 19 parts of the chewing example. The meal clock changes the rough edges and degree of separation. A selected group sheds small flakes from sampled vertices into the local surface. The contraction clock moves them with the current. Replaying it at the same meal time does not consume more material. Buoyancy and contact shadows are visual approximations. The stomach inventory and transfer still come from the meal model.
 
+**Bite timeline.** The [visible stops](../app/body/gastric.ts) come from the same meal frames and clump sizes as the picture. **Together** shows the original group. **Splitting** looks for visible separation inside that stage. **Apart** and **Traces** show the first frame in each remaining stage. At small doses, a bite can fall below display size before reaching all four. These are visual landmarks. Disappearing from view does not mean all its nutrients have left the stomach.
+
 Food structure matters. [Kong and Singh](https://ift.onlinelibrary.wiley.com/doi/10.1111/j.1750-3841.2008.00766.x) review several kinds of disintegration. [Experiments with carrots](https://pmc.ncbi.nlm.nih.gov/articles/PMC3034909/) illustrate how softening and forces at a surface can remove solids. Here the food has a bread-like appearance. The recipe, softening rate, size of the flakes and degree of immersion are illustrative. Changing the pH illustration in the gland does not set a mechanical fragmentation rate.
 
 ## Crossing the intestinal lining

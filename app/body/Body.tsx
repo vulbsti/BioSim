@@ -70,7 +70,7 @@ import { arteryInput, bloodInput } from "../simulation/prepared";
 import { links, phase, comparison, explain, question, insight, muscleShare, showPump } from "./explanation";
 import { AcidTrace } from "./AcidTrace";
 import { passageNote, lastSwallowFrame } from "./swallow";
-import { describeBite } from "./gastric";
+import { describeBite, biteMoments } from "./gastric";
 import { SwallowCompare, SwallowPlayer, SwallowStatus, useSwallow } from "./SwallowPlayer";
 import { Trend } from "./Trend";
 import { additions, recipeFor } from "./recipe";
@@ -2260,8 +2260,15 @@ export default function Body() {
   const samplesShown = recordShown && k === "glucose" && !pending;
   const currentSample = samplesShown ? sampledTimes(data).find((s) => s.index === i) : undefined;
   const insideBeat = usesHeartbeat(depth?.kind);
-  const moments =
-    insideBeat && id !== "run" && data.trial !== "walk"
+  const selectedBite =
+    !pending &&
+    !preview &&
+    id === "meal" &&
+    (depth?.kind === "cutaway" || depth?.kind === "antrum") &&
+    depth.targetGroup === "meal";
+  const moments = selectedBite
+    ? biteMoments(data.frames, depth.target)
+    : insideBeat && id !== "run" && data.trial !== "walk"
       ? [0, steps / 2, steps].map((at) => ({
           at,
           clock: timeLabel(data.frames[at].time),
@@ -4765,7 +4772,7 @@ export default function Body() {
             k={k}
             i={i}
             seek={
-              insideBeat
+              insideBeat || selectedBite
                 ? (n) => {
                     animate(false);
                     seek(n);
