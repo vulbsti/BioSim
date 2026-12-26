@@ -5,6 +5,7 @@ import { transport } from "./beat";
 import { noise } from "./tissue";
 
 export type Ventricle = "lv" | "rv";
+export const bloodRoom = (key: string) => (key === "lv-blood" ? "lv" : key === "rv-blood" ? "rv" : undefined);
 
 // Read the two endpoints from this ventricle. The left and right
 // minima need not be simultaneous. Neither valve has to be open.

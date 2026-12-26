@@ -14295,12 +14295,12 @@ async function inspectSharedControls(
     else await panel.click({ position: { x: b.width * 0.5, y: b.height * 0.5 } });
     // A red cell passes the centre at this phase. Check both ends
     // of this chamber's trace with the same cell sample in view.
-    await p.locator('canvas[data-target="lv"]').waitFor();
+    await p.locator('canvas[data-target="lv-blood"]').waitFor();
     const fullStop = p.getByLabel("When the ventricle is full");
     const after = p.getByLabel("Blood left after ejection");
     const out = dial.locator("output").first();
     const sample = p.getByLabel("Inspect a heart structure");
-    assert.equal(await sample.inputValue(), "lv");
+    assert.equal(await sample.inputValue(), "lv-blood");
     assert.equal(await pos(), start);
     assert.equal(await beat.inputValue(), "775");
     await fullStop.click();
@@ -14316,7 +14316,7 @@ async function inspectSharedControls(
     assert.equal(await dial.locator(".ventricleStops i").innerText(), peak - left + " mL to body");
     assert.equal(await pos(), start);
     assert.ok(!chamber.equals(await panel.screenshot()));
-    assert.equal(await sample.inputValue(), "lv");
+    assert.equal(await sample.inputValue(), "lv-blood");
     await beat.fill("775");
     await p.waitForTimeout(390);
     const box = (await panel.boundingBox())!;
@@ -23114,5 +23114,63 @@ async function inspectTransfersAndMovement(
     assert.ok(held > 0 && held < Number(await numbers.nth(0).innerText()));
     await click("When the ventricle is full");
     assert.equal(Number(await numbers.nth(1).innerText()), held);
+  }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.5&still=1&angle=in-lv-aortic&cut=93&full=1",
+    );
+    const view = p.locator('canvas[data-extent="in-lv-aortic"]'),
+      sample = p.getByLabel("Inspect a heart structure"),
+      seat = p.getByLabel("Heart viewpoint"),
+      slider = p.getByLabel("Scrub one heartbeat"),
+      inspect = p.getByRole("button", { name: "Inspect blood in the ventricle" }),
+      volume = inspect.locator("em"),
+      rate = p.locator(".valveRates b");
+    await view.waitFor();
+    await p.waitForFunction(() => Number(document.querySelector(".insideVolume em")?.textContent) > 0);
+    await p.waitForTimeout(460);
+    const held = await volume.innerText();
+    const pose = await view.getAttribute("data-camera"),
+      b = (await view.boundingBox())!;
+    assert.equal(await rate.innerText(), "0");
+    // At half a beat the cusp is closed. Touch a moving blood cell in front of it.
+    const x = b.width / 2 - b.height * 0.025,
+      y = b.height * 0.408;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(b.x + x, b.y + y);
+    else await view.click({ position: { x, y } });
+    await p.locator('canvas[data-target="lv-blood"]').waitFor();
+    await p.locator(".spotInfo section").filter({ hasText: "enlarged cells turn from the mitral" }).waitFor();
+    assert.equal(await inspect.getAttribute("aria-pressed"), "true");
+    assert.equal(await slider.inputValue(), "500");
+    assert.equal(await view.getAttribute("data-camera"), pose);
+    assert.equal(await p.locator(".chamberDial output").innerText(), held + " mL");
+    assert.equal(await p.locator(".beatTrace").first().getAttribute("data-reading"), "volume-lv");
+    await slider.fill("236");
+    await p.locator('canvas[data-beat="0.236"]').waitFor();
+    assert.ok(Number(await volume.innerText()) > Number(held));
+    assert.ok(Number(await rate.innerText()) > 0);
+    await seat.selectOption("in-lv-mitral");
+    await p.locator('.chamberDial[data-valve="mitral"]').waitFor();
+    assert.equal(await rate.innerText(), "0");
+    assert.equal(await sample.inputValue(), "lv-blood");
+    await click("Link to this view");
+    const share = await p.locator(".viewUrl input").inputValue();
+    await p.goto(share);
+    await p.locator('canvas[data-extent="in-lv-mitral"][data-target="lv-blood"]').waitFor();
+    assert.equal(await slider.inputValue(), "236");
+    await inspect.click();
+    await p.locator('canvas[data-target=""]').waitFor();
+    await seat.selectOption("in-rv-tricuspid");
+    await p.locator('canvas[data-extent="in-rv-tricuspid"]').waitFor();
+    await inspect.click();
+    await p
+      .locator(".spotInfo section")
+      .filter({ hasText: "enlarged cells turn from the tricuspid" })
+      .waitFor();
+    await p.locator('.beatTrace[data-reading="volume-rv"]').waitFor();
+    await click("Back to section");
+    await p.getByLabel("Open the heart wall").waitFor();
+    assert.equal(await sample.inputValue(), "rv");
   }
 }

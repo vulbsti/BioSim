@@ -13577,3 +13577,35 @@ test("A ventricle still holds moving blood when its two valves are shut", () => 
     blood.dispose();
   }
 });
+test("A red-cell pick reads the volume on the current side independently of the valve", () => {
+  const blood = valveBlood({}),
+    c = heartCycle({ heartRate: 138, strokeVolume: 90, map: 94, sympathetic: 0.6 });
+  const stream = blood.group.getObjectByName("Ventricular current") as T.InstancedMesh<
+    T.BufferGeometry,
+    T.ShaderMaterial
+  >;
+  try {
+    for (const side of ["lv", "rv"] as const) {
+      const id = `${side}-blood` as const;
+      const track = studyFor("heart", "chambers~~" + id, "run")!;
+      assert.equal(track.target, id);
+      assert.equal(beatTrace(c, "chambers", id).id, "volume-" + side);
+      for (const t of [0.24, 0.5, 0.775]) {
+        assert.deepEqual(localHeartReading(c, t, id), localHeartReading(c, t, side));
+        blood.update(c, t, side, id);
+        assert.ok(stream.visible);
+        assert.equal(chamberParts[stream.material.uniforms.keyId.value], id);
+        const k = side === "lv" ? "aortic" : "pulmonary";
+        const outlet = blood.group.getObjectByName("Passing " + k) as T.InstancedMesh<
+          T.BufferGeometry,
+          T.ShaderMaterial
+        >;
+        assert.equal(outlet.visible, valveSample(c, k, t).show);
+        if (outlet.visible) assert.equal(chamberParts[outlet.material.uniforms.keyId.value], id);
+      }
+      for (const view of viewsInHeart) assert.equal(inSight(view, id), view.from === side);
+    }
+  } finally {
+    blood.dispose();
+  }
+});

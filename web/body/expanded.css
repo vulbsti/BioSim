@@ -3209,7 +3209,7 @@
     & .chamberDial .beatTrace {
       background: #111e2cf2;
     }
-    & .sites button.cordAction {
+    & .sites button.cordAction:not([aria-pressed="true"]):not(:focus-visible) {
       background: #153134;
     }
     @media (min-width: 741px) and (max-width: 1279px) {

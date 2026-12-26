@@ -13696,6 +13696,18 @@ body:has(.whereAtlas[open]) {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+.whole .flowRates:has(.insideVolume) {
+  justify-content: flex-start;
+  gap: 9px;
+}
+.whole .insideVolume {
+  white-space: nowrap;
+}
+.whole .insideVolume em {
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+.whole .valveRates .insideVolume[aria-pressed="true"],
 .whole .ventricleStops .cordAction[aria-pressed="true"] {
   background: #ade9df;
   color: #12302d;
@@ -13704,6 +13716,7 @@ body:has(.whereAtlas[open]) {
   color: inherit;
   font-size: inherit;
 }
+.whole .valveRates .cellCaption,
 .whole .ventricleStops i {
   padding: 4px 6px;
   color: #ffe9da;
@@ -13712,6 +13725,7 @@ body:has(.whereAtlas[open]) {
   font-size: 10px;
 }
 @media (max-width: 365px) {
+  .whole .valveRates .cellCaption,
   .whole .ventricleStops i {
     width: 58px;
     font-size: 9px;

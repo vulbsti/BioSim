@@ -147,6 +147,7 @@ import { pullLabel, repeatSeconds } from "./contraction";
 import { isHead, heads } from "../pulse/supports";
 import { leafletGroup } from "../pulse/valveParts";
 import { inSight, heartSeat, seatFor, viewsInHeart } from "./heartVisit";
+import { bloodRoom } from "./ventricularBlood";
 import { sectionAt, chamberIn, valveIn, insideHeart, localHeartReading, heartOrigin } from "./chamberSection";
 import { CoronaryExample } from "./CoronaryExample";
 import { CoronaryLabels, alignSupply } from "./CoronaryLabels";
@@ -928,7 +929,7 @@ export function BodyView(props: Props) {
     if (!next || !depth || !heartVisit || heartVisit.zone === zone) return;
     goInHeart(zone);
     const id = depth.target;
-    if (!id || id === next.from || (isHead(id) && inSight(next, id))) return;
+    if (!id || id === next.from || bloodRoom(id) === next.from || (isHead(id) && inSight(next, id))) return;
     if (next.to ? valveIn(id) === next.to : id === "ridges" || id === "wall") return;
     study(variant(depth, depth.surfaceWall ? "wall" : "", next.to ?? ""));
   }
@@ -9140,7 +9141,7 @@ export function BodyView(props: Props) {
                   aria-label="Back to section"
                   onClick={() => {
                     goInHeart("");
-                    const parent = leafletGroup(depth.target);
+                    const parent = leafletGroup(depth.target) ?? bloodRoom(depth.target);
                     if (parent) study(variant(depth, depth.surfaceWall ? "wall" : "", parent));
                   }}
                 >
@@ -14006,6 +14007,11 @@ export function BodyView(props: Props) {
               <ChamberControls
                 initialPhase={beatPhase.current}
                 fan={heartVisit?.fan}
+                ventricle={
+                  heartVisit && (heartVisit.from === "lv" || heartVisit.from === "rv")
+                    ? heartVisit.from
+                    : undefined
+                }
                 showEnds={
                   heartVisit && isHead(depth.target) && depth.target !== heartVisit.fan
                     ? showCordEnds
@@ -14093,7 +14099,7 @@ export function BodyView(props: Props) {
                               ? {
                                   ...depth,
                                   sites: depth.sites.filter(
-                                    (s) => !leafletGroup(s.id) || s.id === depth.target,
+                                    (s) => (!leafletGroup(s.id) && !bloodRoom(s.id)) || s.id === depth.target,
                                   ),
                                 }
                               : depth
