@@ -171,6 +171,7 @@ const at: Record<string, string> = {
   eyes: "Eyes",
   focus: "Eye",
   fundus: "Eye",
+  cones: "Eye",
   optic: "Eyes",
   nerves: "Nervous system",
   axon: "Tibial nerve",

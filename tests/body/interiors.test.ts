@@ -14004,3 +14004,80 @@ test("The right retinal surface places the optic disc nasally, keeps the centre 
     section.dispose();
   }
 });
+
+import {
+  coneAt,
+  cells as coneCells,
+  inGap,
+  onStripe,
+  illumination,
+  halfWidth,
+  pitch,
+  stride as coneRowSpacing,
+} from "../../app/simulation/coneLight";
+import { coneScene } from "../../app/body/cones";
+test("Two retinal stripes blur across the same cone apertures, with consistent energy and an aperture-dependent gap", () => {
+  assert.ok(Math.abs(1e6 / (pitch * coneRowSpacing) - 158400) < 100);
+  const clear = focusAt(true, 100, 5.4),
+    soft = focusAt(true, 91, 5.4),
+    narrow = focusAt(true, 91, 2);
+  assert.equal(illumination(onStripe, clear), 1);
+  assert.equal(illumination(inGap, clear), 0);
+  assert.ok(illumination(inGap, soft) > 0.43);
+  assert.ok(illumination(inGap, narrow) < 0.03);
+  // Integrated horizontal exposure is fixed, even as light spreads out
+  // beyond the visible patch. Hold the collecting radius constant.
+  for (const lens of [clear, soft, narrow, focusAt(false, 100, 5.4)]) {
+    let total = 0;
+    for (let j = -2700; j <= 2700; j++) total += 0.1 * illumination({ ...onStripe, x: j * 0.1 }, lens);
+    assert.ok(Math.abs(total - 4 * halfWidth) < 0.01);
+    for (const cell of coneCells) {
+      const actual = illumination(cell, lens);
+      assert.ok(actual >= 0 && actual <= 1);
+      assert.ok(Math.abs(actual - illumination({ ...cell, x: -cell.x }, lens)) < 1e-8);
+    }
+  }
+});
+test("Turn the cone mosaic in place and keep a chosen cone in the section", () => {
+  assert.equal(coneAt("cone-0"), undefined);
+  assert.equal(coneAt("cone-1e2"), undefined);
+  const start = studyFor("brain", "cones", "run")!;
+  const view = studyFor("brain", targetAddress(start, onStripe.id), "run")!;
+  assert.equal(view.target, onStripe.id);
+  assert.equal(view.parent, "fundus~focus!eyes!retina~fovea");
+  const scene = coneScene();
+  try {
+    const patch = scene.group.getObjectByName("mosaic") as T.InstancedMesh;
+    const ghost = scene.group.getObjectByName("neighbours") as T.InstancedMesh;
+    const expose = (cut: number, target: string, setting = 100) => {
+      view.optics = focusAt(true, setting, 5.4);
+      scene.update({} as Parameters<typeof scene.update>[0], 0, 0, target, cut, 0, false, view);
+      scene.group.updateMatrixWorld(true);
+    };
+    const pick = (cell: typeof inGap, y = 0) =>
+      scene.pick(new T.Raycaster(new T.Vector3(cell.x, -cell.z + y, 200), new T.Vector3(0, 0, -1)));
+    expose(0, "");
+    assert.equal(patch.count, coneCells.length);
+    const old = new T.Matrix4(),
+      now = new T.Matrix4();
+    patch.getMatrixAt(onStripe.i, old);
+    for (const cell of [inGap, onStripe, coneCells[59], coneCells[241]]) assert.equal(pick(cell), cell.id);
+    expose(0, view.target);
+    assert.equal(patch.count, 1);
+    assert.equal(ghost.count, coneCells.length - 1);
+    patch.getMatrixAt(0, now);
+    assert.ok(old.equals(now));
+    assert.equal(pick(inGap), inGap.id);
+    assert.equal(patch.instanceColor!.getX(0), 1);
+    expose(0, view.target, 91);
+    assert.ok(patch.instanceColor!.getX(0) < 0.5);
+    expose(1, "");
+    assert.equal(patch.count, coneCells.filter((c) => c.row === 0).length);
+    assert.equal(pick(inGap), inGap.id);
+    expose(1, coneCells[12].id);
+    assert.equal(patch.count, 1);
+    assert.equal(ghost.count, coneCells.filter((c) => c.row === 0).length);
+  } finally {
+    scene.dispose();
+  }
+});

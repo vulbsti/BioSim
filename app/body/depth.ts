@@ -97,7 +97,7 @@ import { sinusoidStudy } from "./sinusoidStudy";
 import { captureStudy } from "./insulinCaptureStudy";
 import { uptakeStudy } from "./uptakeStudy";
 import { earStudy, hairStudy } from "./earStudy";
-import { focusStudy, fundusStudy } from "./focusStudy";
+import { focusStudy, fundusStudy, coneStudy } from "./focusStudy";
 import { visualStudy } from "./visualStudy";
 import { reflexStudy } from "./reflexStudy";
 import { walkingStudy, calfStudy } from "./walkingStudy";
@@ -174,6 +174,7 @@ export type StudyKind =
   | "cochlea"
   | "focus"
   | "fundus"
+  | "cones"
   | "tears"
   | "eyes"
   | "optic"
@@ -1011,6 +1012,7 @@ export function studyFor(
   if (focus === "brain" && (name === "ear" || name === "cochlea"))
     return earStudy(name === "cochlea", parent, target);
   if (focus === "brain" && name === "fundus") return fundusStudy(parent, target);
+  if (focus === "brain" && name === "cones") return coneStudy(parent, target);
   if (focus === "brain" && name === "focus") return focusStudy(parent, target);
   if (focus === "brain" && (name === "eyes" || name === "optic"))
     return visualStudy(name === "optic", parent, target);

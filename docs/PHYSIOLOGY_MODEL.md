@@ -703,6 +703,14 @@ The retinal artery supplies inner retinal tissue. The veins return toward the di
 
 The target distance, entrance pupil and lens drive the same two-plane ray approximation in both views. The area shown in gold increases with the calculated blur diameter. The radius has a visible minimum and is enlarged to read at this scale. The numerical blur readout is geometric. The model omits diffraction, aberrations, eye rotation and neural processing. It cannot estimate visual acuity.
 
+### Light at individual foveal cones
+
+**Cone cells** magnifies an illustrative patch at the centre of the fovea. The 27 × 23 staggered sites have nominal pitch 2.7 µm and slight local variation. The small sample represents inner and outer segments of central cones only. The narrow ends face the pigment epithelium, away from incident light. The 43 µm long outer segments are about 1.3 µm across. Surface ridges suggest repeated membrane folds. The drawing omits the nuclei, supporting cells, synapses and pigment epithelium. See [human cone spacing](https://www.nature.com/articles/eye2016107), [foveal anatomy](https://www.ncbi.nlm.nih.gov/books/NBK554706/) and [outer segment dimensions](https://ao.ukbonn.de/pdfs/Vidal-Olivier2026_Review_PhotoreceptorsAMD.pdf#page=3).
+
+Here the object is a pair of long bright vertical stripes, shown at constant angular size. At focus each is 10.8 µm wide on the retina with centres 27 µm apart. [The optical sample](../app/simulation/coneLight.ts) convolves each stripe with the uniform defocus disc from the same ray trace, then averages the result over a circular aperture at each cone. The horizontal marginal of a uniform disc is proportional to the height of the vertical chord. We integrate one disc exactly and average the other with 15-point Gauss–Chebyshev quadrature. Light may spread beyond the patch. Contrast may even reverse locally. **Soften** offsets lens rounding by nine percentage points from focus. **Focus** matches the current target again.
+
+Gold shows relative light with a nonlinear display curve. Percentages are relative to a uniformly bright field at that pupil diameter. They omit the effect of the pupil on total light, diffraction, aberrations, colour, waveguiding and adaptation. They cannot predict acuity or what a person sees. The side view pares away neighbouring rows and retains any selected cell.
+
 ## Face and throat in the body
 
 The facial sites share the standing BodyParts3D frame with the skull and jaw. Each site comprises one or more named meshes. The atlas contains both outer ears in FJ2811, separated here at the midline. A small patch across the midline is excluded from the right cornea (FJ1340). The corneal material suggests an iris and pupil at shallow depth. Colours, iris fibres and surface veins are illustrative. There are gaps in the soft tissue, and the third molars are absent. In this view the labels describe function. The geometry does not measure performance, secretion or disease.

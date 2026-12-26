@@ -66,6 +66,7 @@ const local: Partial<Record<StudyKind, Site>> = {
   optic: "eyes",
   focus: "eyes",
   fundus: "eyes",
+  cones: "eyes",
   tears: "eyes",
   ear: "ears",
   cochlea: "ears",

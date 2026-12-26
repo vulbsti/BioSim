@@ -1,3 +1,4 @@
+import { coneAt, inGap, onStripe } from "../simulation/coneLight";
 import type { Site, Study } from "./depth";
 const layers: Site[] = [
   {
@@ -109,6 +110,42 @@ export function fundusStudy(parent: string, target: string): Study {
     back: "Back to eye",
     scope: "Right eye · looking at the retina",
     metrics: ["brainFlow"],
+    reading: () => "",
+  };
+}
+
+const bands: Site[] = [
+  {
+    id: onStripe.id,
+    name: "On stripe",
+    color: "#ffce75",
+    note: "This cone lies under the right stripe. Focus the lens, then move the target. Watch light spread to its neighbours.",
+  },
+  {
+    id: inGap.id,
+    name: "In gap",
+    color: "#a697d9",
+    note: "This cone sits between the two bright stripes. When the lens is matched to the target, the stripes miss this cone.",
+  },
+];
+export function coneStudy(parent: string, target: string): Study {
+  const cone = coneAt(target),
+    sample = bands.find((s) => s.id === target);
+  return {
+    kind: "cones",
+    parent: parent.startsWith("fundus~") ? parent : "fundus~focus!eyes!retina~fovea",
+    target: cone?.id ?? "",
+    sites: bands,
+    metrics: ["brainFlow"],
+    back: "Back to retina",
+    opening: "Turn the cone mosaic",
+    title: cone ? "Cone " + (cone.i + 1) : "Can you see two stripes?",
+    scope: "Fovea · cone cells",
+    note:
+      sample?.note ??
+      (cone
+        ? "Gold shows how much light enters this cone. Turn the view to see its long outer segment, where light is detected. Tap the same cone again to see the whole patch."
+        : "Two bright stripes fall across these cones. Choose Focus and then Soften. Watch the dark gap fill with light. Tap any cone to measure it."),
     reading: () => "",
   };
 }
