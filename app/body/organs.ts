@@ -47,7 +47,7 @@ export const organs = {
   ],
   brain: [
     "Brain",
-    "Tap a fold or an artery. Choose Activity to see the vessels beneath the surface. The readings cover the whole brain.",
+    "Slide from front to back. Tap the cut face to inspect a region. Blue marks fluid spaces. Pulse illustrates motion at the heart rate. Readings cover the whole brain.",
     ["brainFlow", "output", "map"],
   ],
   lungs: [

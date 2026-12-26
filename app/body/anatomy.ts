@@ -27,6 +27,7 @@ import { papillary } from "../pulse/section";
 import { headArteries } from "./headSupplyStudy";
 import { inBrain, arteryParts } from "./cerebralArteries";
 import { brainRanges, brainParts } from "./brainSurface";
+import { deepBrainIds } from "./brainSection";
 import { pancreaticRanges } from "./pancreasSites";
 import { liverParts, liverRanges } from "./liverSurface";
 import { heartRanges } from "./heartSurface";
@@ -324,6 +325,9 @@ uniform float ghost,signal,beat,shell,context,workload,nearby,walkSignal;
 #ifdef LUNG
 uniform float lungCut;
 #endif
+#ifdef CRANIAL
+uniform float brainClip;
+#endif
 #ifdef KIDNEY
 uniform vec2 renalClip;
 #endif
@@ -337,6 +341,9 @@ varying vec3 N,E,P;
 void main(){
  vec3 n=normalize(N),v=normalize(E);
  float edge=pow(1.-clamp(dot(n,v),0.,1.),2.);
+ #ifdef CRANIAL
+ if(P.z>brainClip)discard;
+ #endif
  #ifdef KIDNEY
  if(P.z>(P.x>0.?renalClip.x:renalClip.y))discard;
  #endif
@@ -842,6 +849,7 @@ function surfaceProgram(k: Piece, special: boolean, shaded: boolean): T.ShaderMa
       ...(k === "stomach" ? { STOMACH: 1 } : {}),
       ...(k === "skin" ? { EPIDERMIS: 1 } : {}),
       ...(["skin", "muscle", "bones"].includes(k) ? { CHEST: 1 } : {}),
+      ...(k === "brain" || k === "cerebral" ? { CRANIAL: 1 } : {}),
       ...(k === "cerebral" ? { CEREBRAL: 1 } : {}),
       ...(hasOrganPath(k) ? { ORGAN_PATH: 1 } : {}),
       ...(pancreasConnection(k)
@@ -944,6 +952,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
     "FJ3440",
     ...liverParts,
     ...brainParts,
+    ...deepBrainIds,
     "FJ3401",
     "FJ3409",
     "FJ3419",
@@ -1360,6 +1369,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
         underRibs: { value: false },
         shell: { value: -1 },
         lungCut: { value: 200 },
+        brainClip: { value: 200 },
         renalClip: { value: new T.Vector2(200, 200) },
         context: { value: 0 },
         vesselNow: { value: new T.Vector4() },

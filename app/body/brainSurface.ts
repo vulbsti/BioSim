@@ -14,6 +14,9 @@ const pairs: Record<string, string> = {
   FJ1781: "FJ1830",
 };
 const keys = tags.keys.map((n) => "FJ" + n);
+export function brainRegion(id: string) {
+  return Object.keys(pairs).find((key) => pairs[key] === id) ?? id;
+}
 export const brainParts = [...keys, ...Object.values(pairs)];
 export function brainBlock(structures: Map<string, T.BufferGeometry>, code: string) {
   const ids = pairs[code] ? [code, pairs[code]] : [code];
