@@ -1,4 +1,5 @@
-import { legWalls, legWall, type LegTrace } from "./legTrace";
+import { pumpSteps, type routeBeat } from "./beat";
+import { legWalls, legWall, heartEnd, type LegTrace } from "./legTrace";
 
 export function LegInspection({
   trace,
@@ -36,7 +37,11 @@ export function LegInspection({
             </optgroup>
           ))}
         </select>
-        {wall && <button onClick={() => pick("")}>Clear</button>}
+        {wall ? (
+          <button onClick={() => pick("")}>Clear</button>
+        ) : (
+          <button onClick={() => pick(heartEnd[trace])}>At heart</button>
+        )}
         <button onClick={close}>Done</button>
       </div>
       {wall && (
@@ -79,6 +84,69 @@ export function LegTissue({
           max={100}
           ref={bar}
           onChange={(e) => seek(e.currentTarget.valueAsNumber / 100)}
+        />
+        <output aria-live="off" />
+      </div>
+    </div>
+  );
+}
+
+export function showPumpWindow(
+  bar: HTMLInputElement | null,
+  t: number,
+  reading: ReturnType<typeof routeBeat>,
+  supply: boolean,
+) {
+  if (!bar) return;
+  bar.value = String(Math.round(t * 1000));
+  bar.style.setProperty("--at", 100 * t + "%");
+  const volume = Math.round(reading.amount) + " mL";
+  const rate = (supply ? "To aorta " : "From body ") + Math.round(reading.rate) + " mL/s";
+  const label = volume + " · " + rate;
+  if (bar.getAttribute("aria-valuetext") === label) return;
+  bar.setAttribute("aria-valuetext", label);
+  bar.parentElement!.querySelector("small")!.textContent = volume;
+  bar.nextElementSibling!.textContent = rate;
+}
+
+export function PumpWindow({
+  room,
+  isolated,
+  toggle,
+  open,
+  bar,
+  seek,
+}: {
+  room: "lv" | "ra";
+  isolated: boolean;
+  toggle: () => void;
+  open: () => void;
+  bar: React.RefObject<HTMLInputElement | null>;
+  seek: (phase: number) => void;
+}) {
+  const title = pumpSteps[room].name;
+  return (
+    <div className="liveTissue legGlass pumpGlass" data-loupe="leg-tissue">
+      <i aria-hidden />
+      <button
+        className="glass"
+        type="button"
+        onClick={toggle}
+        aria-label={"Isolate " + title.toLowerCase()}
+        aria-pressed={isolated}
+      />
+      <div>
+        <button type="button" onClick={open} aria-label={"Open " + title.toLowerCase()}>
+          {title} <span aria-hidden>›</span>
+          <small>One beat</small>
+        </button>
+        <input
+          type="range"
+          aria-label="Scrub heartbeat on the blood route"
+          min={0}
+          max={999}
+          ref={bar}
+          onInput={(e) => seek(e.currentTarget.valueAsNumber / 1000)}
         />
         <output aria-live="off" />
       </div>

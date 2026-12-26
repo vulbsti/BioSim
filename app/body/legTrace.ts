@@ -117,6 +117,14 @@ export function legWall(direction?: LegTrace, id?: string) {
   return direction && id ? legWalls[direction].find((wall) => wall.id === id) : undefined;
 }
 
+// The trunk is shared. Its two cutaways show the left ventricle
+// feeding the aorta and the right atrium receiving systemic return.
+export const heartEnd = { supply: "FJ3413", return: "FJ3441" } as const;
+export function routeChamber(trace?: LegTrace, site?: string) {
+  const wall = legWall(trace, site);
+  return wall && !wall.side ? (trace === "supply" ? ("lv" as const) : ("ra" as const)) : undefined;
+}
+
 // The link ends at representative muscle, not on the large vessel.
 // A gastrocnemius sinus drains toward the popliteal vein. The two named
 // tibial veins have an exchange sample instead of that particular sinus.

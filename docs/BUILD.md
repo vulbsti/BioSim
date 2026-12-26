@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [From lung to working muscle](http://localhost:3016/body/?case=run&dose=60&t=48&angle=surface&pose=0,0,1,0,0,0&live=1&still=1&leg=supply) · [PR 470](https://github.com/vulbsti/BioSim/pull/470). Switch **To legs** and **To heart** with the air sac and muscle visible. Select an artery in the thigh, switch to the vein and watch the calf. **Clear** restores both windows.
+**Current work.** [Scrub a heartbeat while following blood to the legs](http://localhost:3016/body/?case=run&dose=60&t=48&angle=surface&pose=0,0,1,0,0,0&live=1&still=1&leg=supply&legWall=FJ3413&beat=.22) · [PR 471](https://github.com/vulbsti/BioSim/pull/471). Change direction, isolate the receiving chamber, open it and return to the same beat and stride.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Show what the heart does between these two visible endpoints. Keep the walking body, actual vessels, experiment minute and a beat that can be inspected. Then review the analogous transition between digestion, liver and storage.
+**Next visible work.** Connect the two scales of a meal. Follow what crosses the villus through the vessels into liver tissue and storage. Make that journey visible and selectable directly from digestion. Check how a visitor discovers the next step on a phone.
 
 **Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. Body passed 405 checks at PR 468. Pulse passed 15 checks and its browser walkthrough at PR 467. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · The pump on the leg route · [PR 471](https://github.com/vulbsti/BioSim/pull/471)
+
+- **At heart** keeps the full circulation visible. Select the round view to isolate a chamber, use its name to enter and return at the same beat. The left view measures outflow to the aorta. The right view measures total systemic return, including blood from above the heart.
+- The timing of the light on the vessel walls now distinguishes valve opening, continued downstream flow and return. Checks cover pump balance, closure, the original camera and stride and reopening a shared instant on desktop and phone.
 
 ### 26 December · Connecting the living samples through the body · [PR 470](https://github.com/vulbsti/BioSim/pull/470)
 
