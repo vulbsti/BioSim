@@ -23035,4 +23035,56 @@ async function inspectTransfersAndMovement(
     await p.locator(".bodyScene[data-state=ready] canvas[data-together=mix]").waitFor();
     await p.getByRole("button", { name: "Select in place · Stomach", exact: true }).waitFor();
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.24&still=1&angle=in-lv-aortic&cut=93&pose=0.514718,-0.854339,0.071900,0,0,0&full=1",
+    );
+    await ready();
+    const board = p.locator(".bodyScene.immersed.cardiacWindow"),
+      cv = board.locator("canvas[data-tissue=chambers]"),
+      beat = p.getByLabel("Scrub one heartbeat"),
+      rate = board.locator(".valveRates b"),
+      turn = board.locator(".insideHeart");
+    await cv.waitFor();
+    const pose = await cv.getAttribute("data-camera");
+    const initial = await beat.inputValue();
+    assert.equal(initial, "240");
+    assert.ok(Number(await rate.innerText()) > 0);
+    const box = (await cv.boundingBox())!;
+    assert.equal(Math.round(box.width), p.viewportSize()!.width);
+    const play = (await turn.boundingBox())!,
+      out = (await rate.boundingBox())!;
+    assert.ok(
+      out.x + out.width <= play.x ||
+        play.x + play.width <= out.x ||
+        play.y + play.height <= out.y ||
+        out.y + out.height <= play.y,
+    );
+    for (const c of await board.locator(".sites button:visible,.roomTurns button:visible").all()) {
+      assert.ok(
+        await c.evaluate((b) => {
+          const r = b.getBoundingClientRect();
+          return b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+        }),
+        await c.innerText(),
+      );
+    }
+    await click("Hide controls");
+    await p.getByRole("button", { name: "Show controls", exact: true }).waitFor();
+    assert.ok(!(await beat.isVisible()));
+    assert.deepEqual(await cv.boundingBox(), box);
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await p.keyboard.press("Escape");
+    await beat.waitFor();
+    assert.equal(await beat.inputValue(), initial);
+    await click("Muscle tip");
+    await board.locator('canvas[data-extent="in-lv-apex"]').waitFor();
+    await p.getByLabel("Blood left after ejection").waitFor();
+    await click("Inlet");
+    await board.locator('canvas[data-extent="in-lv-mitral"]').waitFor();
+    assert.equal(await beat.inputValue(), initial);
+    await click("Back to section");
+    await p.locator(".maximized:not(.immersed) canvas[data-tissue=chambers]").waitFor();
+  }
 }

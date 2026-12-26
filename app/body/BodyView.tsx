@@ -2704,6 +2704,7 @@ export function BodyView(props: Props) {
       (airDuct && (lookDuct || mouth > 0)) ||
       inStomach ||
       inColon ||
+      !!heartVisit ||
       withinBend(zone));
   const immersed = maximized && surrounds;
   const Opening = immersed && (inColon || submerged || inAirway) ? "div" : "label";

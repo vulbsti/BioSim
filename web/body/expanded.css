@@ -3176,3 +3176,88 @@
     }
   }
 }
+
+/* A chamber fills the frame. The valve reading stays with the beat
+   control and the chamber selector stays separate from the reading. */
+@media (min-height: 560px) {
+  .whole:has(.immersed) > main > .bodyScene.study.depthStudy.maximized.immersed.cardiacWindow {
+    & > .sites {
+      overflow: visible;
+      width: max-content;
+      max-width: calc(100% - var(--gap) * 2);
+      min-height: 38px;
+    }
+    & .flowRates.valveRates {
+      width: 100%;
+      bottom: calc(100% + 10px);
+    }
+    & > .opening.insideHeart {
+      inset: auto var(--gap) calc(var(--gap) + 48px) auto;
+      width: max-content;
+      padding: 5px;
+      background: #0c172ae8;
+    }
+    & .chamberDial {
+      text-shadow: 0 1px 4px #060c12;
+    }
+    & .chamberDial select {
+      text-shadow: none;
+    }
+    & .chamberDial small {
+      color: #e8e2df;
+    }
+    & .chamberDial .beatTrace {
+      background: #111e2cf2;
+    }
+    & .sites button.cordAction {
+      background: #153134;
+    }
+    @media (min-width: 741px) and (max-width: 1279px) {
+      & > .camera {
+        inset: auto var(--gap) 6px;
+        justify-content: center;
+      }
+      & > .sites {
+        inset: auto var(--gap) 53px;
+        width: auto;
+        max-width: none;
+        justify-content: center;
+      }
+      & .flowRates.valveRates {
+        width: min(51%, 488px);
+        left: 0;
+        transform: none;
+      }
+      & > .opening.insideHeart {
+        bottom: 109px;
+      }
+    }
+    @media (max-width: 740px) {
+      & > .sites {
+        order: 1;
+        max-width: 100%;
+        width: 100%;
+      }
+      & > .opening.insideHeart {
+        inset: auto;
+        order: 2;
+        width: 100%;
+        padding: 2px 0;
+      }
+      & .chamberDial {
+        flex-direction: column;
+        gap: 17px;
+      }
+      & .chamberDial label {
+        width: min(294px, 90vw);
+      }
+      & .flowRates.valveRates {
+        width: min(100%, 365px);
+        bottom: calc(100% + 6px);
+      }
+      & > .spot .spotInfo section {
+        max-height: min(160px, 28svh);
+      }
+    }
+  }
+}
