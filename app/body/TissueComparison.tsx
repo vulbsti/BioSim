@@ -1,5 +1,7 @@
 import { ArrowUpRight, ListFilter, X } from "lucide-react";
 import { pairedStudy, type TissueMatch } from "./pairedMeal";
+import { glucoseSamples, sampleAtSite, recruitment } from "./recruitment";
+import { muscleLayers } from "./uptakeStudy";
 import { betaNames } from "./isletSites";
 import { display, type Frame, type Metric } from "./model";
 import type { WatchResponse, SensitivityChoice } from "./Insulin";
@@ -29,6 +31,8 @@ export function TissueComparison({
     <div className="tissueComparison" role="group" aria-label="Same meal at two insulin sensitivities">
       {[reference, frame].map((f, i) => {
         const half = i === 1;
+        const ring = match?.kind === "uptake" ? sampleAtSite(match.id) : undefined;
+        const response = recruitment(f, 1);
         const name = half ? "Half sensitivity" : "Usual";
         return (
           <div className="tissueTrial" key={name}>
@@ -95,7 +99,13 @@ export function TissueComparison({
                       {islet
                         ? display(f, "release") + "× release"
                         : kind === "uptake"
-                          ? display(f, "action") + "× response"
+                          ? ring
+                            ? !response.sugar
+                              ? "No sample"
+                              : ring.index < response.recruited
+                                ? "Carrier arrives"
+                                : "Stays outside"
+                            : display(f, "action") + "× response"
                           : display(f, "mealMuscle") + " g stored"}
                     </strong>
                   </div>
@@ -155,6 +165,24 @@ export function CompareParts({
               ))}
             </optgroup>
           ))}
+          {metric === "action" && (
+            <>
+              <optgroup label="Muscle cell environment">
+                {muscleLayers.map((s) => (
+                  <option value={"uptake." + s.id} key={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="Follow one ring">
+                {glucoseSamples.map((s) => (
+                  <option value={"uptake." + s.id} key={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </optgroup>
+            </>
+          )}
           <optgroup label="Individual beta cells">
             {betaNames.map((id, i) => (
               <option key={id} value={"islet." + id}>

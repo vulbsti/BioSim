@@ -173,7 +173,15 @@ import {
 import { inWall, layerName, layerNumber, intercostals, ribTarget, ribView } from "./chestWall";
 import { breathAt, respiratoryHits, respiratoryPose } from "./breathing";
 import { muscleLayers } from "./uptakeStudy";
-import { deliverySeconds, deliveryStage, recruitment } from "./recruitment";
+import {
+  deliverySeconds,
+  deliveryStage,
+  recruitment,
+  glucoseSamples,
+  finalSite,
+  sampleAtSite,
+  sampleStage,
+} from "./recruitment";
 import { turnMode } from "../simulation/headTurn";
 import { Gaze, NervePair } from "./Gaze";
 import { followSwallow, swallowWindows } from "./swallowScene";
@@ -1388,7 +1396,9 @@ export function BodyView(props: Props) {
   const oxygenResponse = props.watch?.signal === "oxygen";
   const waterResponse = props.watch?.signal === "adh";
   const [sampleZoom, setSampleZoom] = useState(
-    mark?.zone === "transport" || mark?.zone === "binding" ? mark.zone : "cycle",
+    mark?.zone && (mark.zone === "transport" || mark.zone === "binding" || sampleAtSite(mark.zone))
+      ? mark.zone
+      : "cycle",
   );
   const [vasZoom, seeVas] = useState(
     mark?.zone === "v2-pocket" || mark?.zone === "fusion" ? mark.zone : "two-sides",
@@ -2345,6 +2355,8 @@ export function BodyView(props: Props) {
   const pairedDelivery = paired && props.metric === "action";
   const deliveryAt = useRef(pairedDelivery ? (mark?.moment ?? 0.88) : resumePhase("uptake", 0.27));
   const delivery = depth?.kind === "uptake";
+  const selectedSugar = delivery ? sampleAtSite(depth.target) : undefined;
+  const sugarLens = sampleAtSite(sampleZoom);
   // The surface and cell replays are independent after entry. Re-seed
   // only at the boundary, never on a part selection or a local seek.
   useLayoutEffect(() => {
@@ -3014,7 +3026,12 @@ export function BodyView(props: Props) {
         camera.near = 0.075;
       } else if (mode === "uptake") {
         const patch = live.current.zone;
-        if (patch === "binding") {
+        const ring = sampleAtSite(patch);
+        if (ring) {
+          const { x, z } = finalSite(ring);
+          size = Math.max(31, 19 / camera.aspect);
+          center.set(x, 0.55, z);
+        } else if (patch === "binding") {
           size = Math.max(34, 24 / camera.aspect);
           center.set(-26, 5.6, -1.4);
         } else if (patch === "transport") {
@@ -6096,7 +6113,7 @@ export function BodyView(props: Props) {
             : mode === "sarcomere"
               ? pullLabel(oldDrop)
               : deliveryNow
-                ? deliveryStage(oldDrop, recruitment(f, oldDrop).active)
+                ? sampleStage(f, oldDrop, mode === "uptake" ? target : "")
                 : mode === "proteolysis"
                   ? proteaseLabel(oldDrop, f)
                   : mixingLabel(oldDrop);
@@ -9988,6 +10005,10 @@ export function BodyView(props: Props) {
                 <option value="cycle">Full cycle</option>
                 <option value="binding">Binding</option>
                 <option value="transport">Transport</option>
+                {sugarLens && <option value={sugarLens.id}>At ring {sugarLens.index + 1}</option>}
+                {selectedSugar && selectedSugar !== sugarLens && (
+                  <option value={selectedSugar.id}>At ring {selectedSugar.index + 1}</option>
+                )}
               </select>
             )}
             {airDuct ? (
@@ -11903,7 +11924,7 @@ export function BodyView(props: Props) {
               />
               <span ref={dropLabel}>
                 {delivery
-                  ? deliveryStage(deliveryAt.current, recruitment(props.frame, deliveryAt.current).active)
+                  ? sampleStage(props.frame, deliveryAt.current, depth.target)
                   : protein
                     ? proteaseLabel(peptideAt.current, props.frame)
                     : mixingLabel(dropAt.current)}
@@ -12718,6 +12739,22 @@ export function BodyView(props: Props) {
                       {Array.from({ length: fibreSamples }, (_, i) => (
                         <option key={i} value={"carrier-" + (i + 1)}>
                           Cell {i + 1}
+                        </option>
+                      ))}
+                    </select>
+                  ) : delivery && s.id === "glucose" && (depth.target === "glucose" || selectedSugar) ? (
+                    <select
+                      key={s.id}
+                      className="airPocketPicker"
+                      aria-label="Inspect glucose sample"
+                      value={depth.target}
+                      onChange={(e) => study(address("uptake", depth.parent, e.target.value))}
+                    >
+                      <option value="">Clear</option>
+                      <option value="glucose">All glucose</option>
+                      {glucoseSamples.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.name}
                         </option>
                       ))}
                     </select>

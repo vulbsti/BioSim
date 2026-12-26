@@ -2,6 +2,49 @@ import type { Frame } from "./model";
 import { cos, pi, sin, smooth, sat, sqrt } from "./tissue";
 
 export const deliverySeconds = 13;
+// One sample at each possible arrival site. Ordering determines which
+// sites gain transporters first in the two sensitivity examples.
+export const glucoseSamples = [
+  [0.19, -Math.PI / 2],
+  [0.54, Math.PI / 2],
+  [0.87, -Math.PI / 2],
+  [0.87, Math.PI / 2],
+  [0.51, -0.13],
+  [0.19, Math.PI / 2],
+  [0.54, -Math.PI / 2],
+  [0.82, -0.48],
+  [0.8, 0.37],
+  [0.36, 0.73],
+].map(([t, angle], index) => ({
+  id: "ring-" + (index + 1),
+  name: "Glucose " + (index + 1),
+  t,
+  angle,
+  index,
+}));
+export type GlucoseSample = (typeof glucoseSamples)[number];
+export function sampleAtSite(id: string) {
+  return glucoseSamples.find((s) => s.id === id);
+}
+export function finalSite({ t, angle }: GlucoseSample) {
+  const r = 2 * vesicleRadius * t;
+  return { x: dock + r * sin(angle), z: -r * cos(angle) };
+}
+export function sugarTravel(i: number, phase: number) {
+  const delay = 0.018 * (i % 4);
+  return smooth(0.785 + delay, 0.937 + delay, phase);
+}
+export function sampleStage(f: Frame, phase: number, target: string) {
+  const s = sampleAtSite(target),
+    state = recruitment(f, phase);
+  if (!s) return deliveryStage(phase, state.active);
+  if (!state.sugar) return "No sample";
+  if (s.index >= state.recruited) return "Stays outside";
+  const progress = sugarTravel(s.index, phase);
+  if (progress < 0.2) return "Outside";
+  if (progress < 0.7) return "Crossing";
+  return "Inside cell";
+}
 export function deliveryStage(phase: number, active: boolean) {
   if (!active) return "At rest";
   if (phase < 0.15) return "Binding insulin";
@@ -22,7 +65,7 @@ export function recruitment(f: Frame, phase: number) {
   const advance = active ? smooth(0.235, 0.47, phase) : 0;
   const opened = active && phase >= 0.47;
   const spread = opened ? smooth(0.47, 0.792, phase) : 0;
-  const recruited = active ? Math.min(10, Math.max(1, Math.round(4 * excess))) : 0;
+  const recruited = active ? Math.min(glucoseSamples.length, Math.max(1, Math.round(4 * excess))) : 0;
   const sugar = active && f.taggedArterial > 0.005 && f.muscleChange > 0.0001;
   return { active, signal, response, advance, opened, spread, recruited, sugar };
 }

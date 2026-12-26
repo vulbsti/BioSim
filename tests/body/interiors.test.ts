@@ -898,7 +898,14 @@ test("Bending uses the selected wave. Blocking release empties the cleft while t
   assert.ok(open.top.x > open.p.x && rest.top.x < rest.p.x);
   s.dispose();
 });
-import { recruitment, membraneProfile, deliverySeconds, vesicleRadius } from "../../app/body/recruitment";
+import {
+  recruitment,
+  membraneProfile,
+  deliverySeconds,
+  vesicleRadius,
+  sampleStage,
+  glucoseSamples,
+} from "../../app/body/recruitment";
 import { uptakeScene } from "../../app/body/uptake";
 import traces from "../../app/body/muscleProteins.json" with { type: "json" };
 
@@ -947,20 +954,79 @@ test("Insulin stays outside as GLUT4 enters the membrane and sugar passes inside
   assert.ok(parts("insulin").every((m) => new T.Box3().setFromObject(m).min.y > 1.6));
   seek(1);
   assert.ok(parts("carrier").every((m) => Math.abs(m.position.y) < 0.001));
-  assert.ok(parts("glucose").every((m) => m.position.y < -3));
+  const inside = () => parts("glucose").filter((m) => m.position.y < -3).length;
+  assert.equal(inside(), 1 + recruitment(f, 1).recruited);
+  const supply = parts("glucose").length;
+  assert.equal(supply, glucoseSamples.length + 1);
   const count = parts("carrier").length;
   const first = parts("carrier")[0];
   assert.equal(
     scene.pick(new T.Raycaster(first.position.clone().add(new T.Vector3(0, 0, 31)), new T.Vector3(0, 0, -1))),
-    "carrier",
+    "ring-1",
   );
   seek(1, weak);
+  assert.equal(parts("glucose").length, supply);
+  assert.equal(inside(), 1 + recruitment(weak, 1).recruited);
   assert.ok(parts("carrier").length < count);
   seek(1, a[0]);
   assert.equal(parts("insulin").length, 0);
   assert.equal(parts("carrier").length, 3);
   assert.equal(parts("glucose").length, 1);
   scene.dispose();
+});
+test("Changing sensitivity keeps the same sample outside a site without GLUT4", () => {
+  const ordinary = timeline("meal", 75)[120],
+    weak = timeline("meal", 75, false, "sensitivity")[120];
+  const s = uptakeScene();
+  try {
+    const read = (f: typeof ordinary, t: number, target = "ring-6") => {
+      s.update(f, 0, 0, target, 1, t * deliverySeconds);
+      s.group.updateMatrixWorld();
+      const sample = (id: string, kind: string) =>
+        s.group.children.find((k) => k.userData.sample === id && k.name === kind) as T.Mesh<
+          T.BufferGeometry,
+          T.Material
+        >;
+      return {
+        sugar: sample("ring-6", "glucose"),
+        gate: sample("ring-6", "carrier"),
+        other: sample("ring-2", "glucose"),
+      };
+    };
+    const d = studyFor("muscle", address("uptake", "reserve", "ring-6"), "meal")!;
+    assert.equal(d.targetGroup, "glucose");
+    assert.equal(d.title, "Glucose 6");
+    assert.equal(studyFor("muscle", address("uptake", "reserve", "ring-11"), "meal")!.target, "");
+    const before = read(ordinary, 0.76).sugar.position.clone();
+    assert.deepEqual(read(weak, 0.76).sugar.position, before);
+    const cross = read(ordinary, 0.88);
+    assert.ok(cross.gate.visible && cross.gate.material.opacity < 0.8);
+    assert.ok(Math.abs(cross.sugar.position.y) < 2);
+    assert.equal(cross.sugar.material.opacity, 1);
+    assert.ok(cross.other.material.opacity < 0.2);
+    assert.equal(sampleStage(ordinary, 0.88, "ring-6"), "Crossing");
+    const { sugar, gate } = read(ordinary, 1);
+    assert.equal(sugar.position.x, gate.position.x);
+    assert.equal(sugar.position.z, gate.position.z);
+    assert.equal(gate.material.opacity, 1);
+    assert.ok(sugar.position.y < -6);
+    assert.equal(sampleStage(ordinary, 1, "ring-6"), "Inside cell");
+    const landed = sugar.position.clone();
+    read(weak, 1);
+    assert.ok(!gate.visible && sugar.visible && sugar.position.y > 6);
+    assert.equal(sugar.position.x, landed.x);
+    assert.equal(sugar.position.z, landed.z);
+    assert.equal(sampleStage(weak, 1, "ring-6"), "Stays outside");
+    assert.equal(
+      s.pick(new T.Raycaster(sugar.position.clone().add(new T.Vector3(0, 0, 40)), new T.Vector3(0, 0, -1))),
+      "ring-6",
+    );
+    assert.deepEqual(read(ordinary, 1, "").sugar.position, landed);
+    assert.equal(read(ordinary, 1, "").other.material.opacity, 1);
+    assert.equal(read({ ...ordinary, taggedArterial: 0 }, 1).sugar.visible, false);
+  } finally {
+    s.dispose();
+  }
 });
 test("Matrix, actin and stored meal glucose stay on their own side during a delivery", () => {
   const ordinary = timeline("meal", 75),
@@ -997,12 +1063,10 @@ test("Matrix, actin and stored meal glucose stay on their own side during a deli
     assert.ok(filaments.count > 100 && filaments.count <= filaments.instanceMatrix.count);
     const receptor = scene.group.getObjectsByProperty("name", "insulin") as T.Mesh[];
     assert.ok(receptor.length > 0 && receptor.every((c) => new T.Box3().setFromObject(c).min.y > 1.6));
-    assert.ok(
-      scene.group
-        .getObjectsByProperty("name", "glucose")
-        .filter((k) => k.visible)
-        .every((k) => k.position.y < -1),
-    );
+    const rings = scene.group.getObjectsByProperty("name", "glucose").filter((k) => k.visible);
+    const taken = recruitment(ordinary[120], 0.97).recruited;
+    assert.equal(rings.filter((k) => k.position.y < -1).length, 1 + taken);
+    assert.equal(rings.filter((k) => k.position.y > 1).length, glucoseSamples.length - taken);
   } finally {
     scene.dispose();
   }
