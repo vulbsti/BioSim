@@ -451,6 +451,7 @@ export type Study = {
   branch?: import("../simulation/smallAirway").Airway;
   atLining?: boolean;
   ridingDust?: number;
+  pairedFilling?: boolean;
   lumen?: boolean;
   cheek?: boolean;
   airwayView?: NasalStop;

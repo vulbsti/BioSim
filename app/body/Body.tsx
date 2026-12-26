@@ -4689,8 +4689,8 @@ export default function Body() {
                 />
               ) : depth?.kind === "heat-path" ? (
                 <HeatOutput f={frame} other={ref} />
-              ) : inTube && branch.unit ? (
-                <UnitCompare unit={branch.unit} marker={breathDot} />
+              ) : (inTube || (fromTube && depth?.kind === "air-sac")) && branch.unit ? (
+                <UnitCompare unit={branch.unit} marker={breathDot} atSac={fromTube} />
               ) : sound.micro ? (
                 <HairPanel s={sound} />
               ) : hearing && depth ? (

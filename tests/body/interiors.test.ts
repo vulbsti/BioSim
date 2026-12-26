@@ -4040,6 +4040,58 @@ import {
   surfaceHeight,
 } from "../../app/body/septum";
 import { breathAt as sacBreath } from "../../app/body/breathing";
+import { betweenPeaks, fillingAt } from "../../app/body/pairedFilling";
+test("The open and narrowed airway can move air in opposite directions while the capillary stays in place", () => {
+  const f = timeline("run", 60)[48],
+    u = chamber(f.breaths, 40);
+  const p = betweenPeaks(u);
+  const baseline = chamber(f.breaths, 0);
+  const start = fillingAt(u, p, false),
+    late = fillingAt(u, p, true);
+  assert.equal(start.action, "Emptying");
+  assert.equal(late.action, "Filling");
+  assert.ok(late.fill < start.fill);
+  for (let i = 0; i <= 100; i++)
+    assert.deepEqual(fillingAt(baseline, i / 100, false), fillingAt(baseline, i / 100, true));
+  const d = exchangeScene(),
+    depth = studyFor("lungs", "air-sac~bronchiole", "run")!;
+  const show = (fill: number) => {
+    d.update(f, 0, fill, "", 1, 0, false, { ...depth, pairedFilling: true }, sacBreath(f, p));
+    d.group.updateMatrixWorld(true);
+    const chamber = d.group
+      .getObjectsByProperty("name", "tissue")
+      .find((m) => m.userData.space === "space-1") as T.Mesh;
+    const points = chamber.geometry.getAttribute("position"),
+      j = new T.Vector3();
+    let top = 0;
+    for (let i = 0; i < points.count; i++) {
+      chamber.getVertexPosition(i, j);
+      if (j.y > top) top = j.y;
+      if (i % 111 === 0) {
+        const base = surfaceHeight(j.x);
+        const scale = (0.83 + 0.72 * fill * Math.min(1.19, f.tidal / 930)) / 1.55;
+        assert.ok(Math.abs(j.y - base - (points.getY(i) - base) * scale) < 2e-6);
+      }
+    }
+    const cells = d.group.getObjectsByProperty("name", "cells").map((c) => c.matrixWorld.toArray());
+    return { top, cells };
+  };
+  try {
+    const open = show(start.fill),
+      restricted = show(late.fill);
+    assert.ok(open.top > restricted.top + 0.12);
+    assert.deepEqual(open.cells, restricted.cells);
+    assert.deepEqual(show(start.fill), open);
+    d.update(f, 0, late.fill, "", 0.5, 0, false, depth, sacBreath(f, p));
+    const pockets = d.group
+      .getObjectsByProperty("name", "tissue")
+      .filter((o) => o.userData.space) as T.Mesh[];
+    assert.equal(pockets.length, 30);
+    assert.ok(pockets.every((m) => m.morphTargetInfluences![0] === 0));
+  } finally {
+    d.dispose();
+  }
+});
 test("Two air spaces meet the same vessel. The section exposes a cell and repeats a selected instant", () => {
   const f = {
     capacity: 201,

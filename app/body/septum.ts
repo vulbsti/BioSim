@@ -278,6 +278,15 @@ function pocket(d: Scene, parent: T.Group, side: Half, poly: Point[], n: number)
   const inside = sheet(rows, cols),
     outside = sheet(rows, cols),
     margin = sheet(4, cols);
+  // In the paired cut only, show the volume difference as height
+  // above or below the shared channel. Every neighboring air space
+  // deforms around the same interface, including the exposed edge.
+  const collapse = [inside, outside, margin].map((layer) => {
+    const motion = new T.BufferAttribute(new Float32Array(layer.points.count * 3), 3);
+    layer.g.morphTargetsRelative = true;
+    layer.g.morphAttributes.position = [motion];
+    return { motion, p: layer.points };
+  });
   const wallMesh = d.add("tissue", new T.Mesh(inside.g, tissue(0xffffff, "mucosa", 0.33, 17, 0.004)), parent);
   const casing = d.add("tissue", new T.Mesh(outside.g, tissue(0xffffff, "mucosa", 0.38, 18, 0.005)), parent);
   const lip = d.add("tissue", new T.Mesh(margin.g, tissue(0xffffff, "edge", 0.32, 25, 0.004)), parent);
@@ -382,10 +391,25 @@ function pocket(d: Scene, parent: T.Group, side: Half, poly: Point[], n: number)
     const row = Math.round(rows * (0.69 + 0.11 * noise(i + id)));
     return new T.Vector3().fromBufferAttribute(inside.points, row * (cols + 1) + Math.floor((i * cols) / 17));
   });
-  let previous = 0;
+  let previous = 0,
+    prepared = false;
   return {
     materials,
     contacts,
+    fill(height: number) {
+      // The comparison always uses the same fully open plane.
+      if (height !== 1 && !prepared) {
+        for (const { motion, p } of collapse) {
+          for (let i = 0; i < p.count; i++) {
+            const y = p.getY(i);
+            motion.setY(i, surfaceHeight(p.getX(i), side) - y);
+          }
+          motion.needsUpdate = true;
+        }
+        prepared = true;
+      }
+      for (const piece of [wallMesh, casing, lip]) piece.morphTargetInfluences![0] = 1 - height;
+    },
     reveal(cut: number) {
       const at = (Math.acos(sat((1.97 * (1 - sat(cut))) / depth)) * rows) / pi,
         row = Math.floor(at),

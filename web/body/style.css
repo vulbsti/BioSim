@@ -13746,3 +13746,55 @@ body:has(.whereAtlas[open]) {
     font-size: 11px;
   }
 }
+
+.whole .bodyScene .fillingLabels.stack {
+  grid-template-columns: auto;
+  grid-template-rows: 1fr 1fr;
+}
+.whole .bodyScene .fillingLabels.stack span + span {
+  border-left: 0;
+  border-top: 2px solid #182937;
+}
+.whole .bodyScene .fillingLabels span {
+  display: grid;
+  grid-template-columns: clamp(29px, 3.5vw, 44px) max-content;
+  grid-template-rows: auto auto;
+  gap: 2px 7px;
+  align-content: start;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+}
+.whole .fillingLabels svg {
+  grid-row: 1 / span 2;
+  width: 100%;
+}
+.whole .fillingLabels b {
+  display: block;
+}
+.whole .bodyScene .fillingLabels span b[data-action="Filling"] {
+  color: #8de3ff;
+}
+.whole .bodyScene .fillingLabels span b[data-action="Emptying"] {
+  color: #ffcb8b;
+}
+.whole .bodyScene .fillingLabels span b[data-action="Turning"] {
+  color: #d4e4ec;
+}
+.whole .airSpace .depthTop button[data-compare-air] {
+  border-color: #548b89;
+  color: #ddfffb;
+}
+@media (max-width: 710px), (min-width: 961px) and (max-width: 1080px) {
+  .whole .bodyScene .fillingLabels span {
+    padding-top: 3px;
+    gap: 0 4px;
+    font-size: 11px;
+  }
+  .whole .bodyScene.fillingPair .pinching small {
+    display: none;
+  }
+  .whole .airSpace .depthTop:has([data-compare-air]) button {
+    padding-inline: 6px;
+    font-size: 11px;
+  }
+}
