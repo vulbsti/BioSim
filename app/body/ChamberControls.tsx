@@ -198,6 +198,7 @@ export function HeartViewpoint({
   visit: (typeof viewsInHeart)[number];
   turn: (zone: string) => void;
 }) {
+  const ride = rideRoom(visit.zone);
   const ventricle = (visit.from === "lv" || visit.from === "rv") && !visit.fan;
   const inlet = visit.from === "lv" ? "mitral" : "tricuspid";
   const outlet = visit.from === "lv" ? "aortic" : "pulmonary";
@@ -205,8 +206,10 @@ export function HeartViewpoint({
     <div className="opening insideHeart" role="group" aria-label="Look around the heart">
       <div className="roomPosition">
         <span aria-hidden="true">
-          {rideRoom(visit.zone)
-            ? "With red cell"
+          {ride
+            ? ride === "lv"
+              ? "To aorta"
+              : "To lungs"
             : visit.fan
               ? heads[visit.fan].short + " · attachments"
               : visit.name + (ventricle ? "" : " → " + visit.to)}{" "}
@@ -214,13 +217,17 @@ export function HeartViewpoint({
         </span>
         <select aria-label="Heart viewpoint" value={visit.zone} onChange={(e) => turn(e.target.value)}>
           {visit.fan && <option value={visit.zone}>{heads[visit.fan].short} · attachments</option>}
-          <option value="cell-lv">Ride a cell to the aorta</option>
-          <option value="cell-rv">Ride a cell toward the lungs</option>
-          {viewsInHeart.map((v) => (
-            <option key={v.zone} value={v.zone}>
-              {v.name} → {v.to ?? "muscle ridges"}
-            </option>
-          ))}
+          <optgroup label="Look from a chamber">
+            {viewsInHeart.map((v) => (
+              <option key={v.zone} value={v.zone}>
+                {v.name} → {v.to ?? "muscle ridges"}
+              </option>
+            ))}
+          </optgroup>
+          <optgroup label="Travel with a red cell">
+            <option value="cell-lv">Ride a cell to the aorta</option>
+            <option value="cell-rv">Ride a cell toward the lungs</option>
+          </optgroup>
         </select>
       </div>
       {ventricle && (
