@@ -4622,7 +4622,7 @@ export function BodyView(props: Props) {
         // This oblique view spans the open throat and the gastric section.
         camera.position.set(-0.21, 0.127, 1).setLength(distance).add(center);
       } else if (live.current.zone === "pump")
-        camera.position.set(0.48, 0.12, -1).setLength(distance).add(center);
+        camera.position.set(0.21, 0.08, 1).setLength(distance).add(center);
       else
         camera.position
           .set(

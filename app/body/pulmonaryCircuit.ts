@@ -6,7 +6,8 @@ import type { VesselGraph } from "../physical/vessel-flow";
 import { stations, wallsOn, perfusion, highlight } from "./vascular";
 import { lungFlowAt } from "./pulmonaryFlow";
 import { lungPath, lungSide, lungTarget } from "./pulmonaryStudy";
-import { smooth, v3, type InteriorScene } from "./tissue";
+import { joinVessel } from "./heartJoints";
+import { type InteriorScene } from "./tissue";
 import { atPhase } from "../simulation/heart";
 
 type Mesh = T.Mesh<T.BufferGeometry, T.ShaderMaterial>;
@@ -44,45 +45,6 @@ export function lungTrees(graph: VesselGraph) {
   return paths;
 }
 
-// Drive the last rings of each vein with the atrium. The stationary
-// end blends into the lung tree over the next few millimetres. The
-// trunk takes its motion from the other chamber in the same way.
-function attach(g: T.BufferGeometry, room: Mesh, out: boolean, rest: T.Matrix4) {
-  const p = g.attributes.position,
-    s = g.attributes.station,
-    base = p.clone(),
-    q = v3(),
-    v = v3();
-  const cuff: { i: number; w: number }[] = [];
-  for (let i = 0; i < p.count; i++) {
-    const d = Math.abs(s.getX(i)),
-      w = 1 - smooth(out ? 3 : 4, out ? 28 : 21, d);
-    if (w > 0) cuff.push({ i, w });
-  }
-  g.computeBoundingSphere();
-  g.boundingSphere!.radius += 24;
-  return () => {
-    for (const { i, w } of cuff) {
-      v.fromBufferAttribute(base, i);
-      q.copy(v);
-      if (out) {
-        q.y -= 7;
-        q.x -= 2;
-      } else {
-        q.x += q.x < 0 ? 9.8 : -6.3;
-        q.z += 2.7;
-      }
-      q.applyMatrix4(rest);
-      const t = room.material.uniforms.turn.value * q.z,
-        c = Math.cos(t),
-        s = Math.sin(t);
-      q.set(q.x * c - q.y * s, q.x * s + q.y * c, q.z).applyMatrix4(room.matrixWorld);
-      v.lerp(q, w);
-      p.setXYZ(i, v.x, v.y, v.z);
-    }
-    p.needsUpdate = true;
-  };
-}
 export function lungCircuit(body?: BodyMeshes): InteriorScene {
   if (!body) throw Error("Missing pulmonary atlas");
   const group = new T.Group();
@@ -132,7 +94,7 @@ export function lungCircuit(body?: BodyMeshes): InteriorScene {
         m.userData.parts = [...ids];
         if (trunk || !out) {
           const chamber = out ? rv : la;
-          join.push(attach(g, chamber, out, rest.get(chamber)!));
+          join.push(joinVessel(g, chamber, out ? "pulmonary" : "toLeft", rest.get(chamber)!));
         }
         tubes.push(m);
         group.add(m);

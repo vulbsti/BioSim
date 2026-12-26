@@ -13296,6 +13296,33 @@ try {
     await click("Leave path");
     await p.locator('canvas[data-tissue="air-sac"]').waitFor();
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=heart&view=activity&still=1&beat=.24");
+    await ready();
+    const cv = p.locator('canvas[data-extent="pump"]');
+    const slider = p.getByLabel("Scrub one heartbeat");
+    await p.locator('.beatControl[data-phase="0.24"]').waitFor();
+    await p.waitForTimeout(480);
+    const camera = () => cv.getAttribute("data-camera");
+    const front = await camera();
+    const box = (await cv.boundingBox())!;
+    await p.mouse.click(box.x + box.width * 0.51, box.y + box.height * 0.56);
+    await p.waitForTimeout(200);
+    await heading("Right ventricle");
+    await slider.fill("48");
+    await p.locator('.beatControl[data-phase="0.48"][data-part=rv]').waitFor();
+    assert.equal(await camera(), front);
+    await p.getByLabel("Inspect circulation").selectOption("pulmonary");
+    await heading("Pulmonary arteries");
+    assert.equal(await camera(), front);
+    await click("Turn heart around");
+    await p.waitForTimeout(420);
+    assert.notEqual(await camera(), front);
+    await click("To lungs");
+    await p.locator('canvas[data-extent="lung-arteries"]').waitFor();
+    await p.locator('.chamberDial[data-phase="0.48"]').waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

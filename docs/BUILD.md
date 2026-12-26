@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [Explore the body](http://localhost:3016/body/) · [PR 490](https://github.com/vulbsti/BioSim/pull/490). Explore and Paths are available from the opening phone view. Locate keeps a lung in place. The oxygen route from an air sac to a muscle now gives the working tissue more room.
+**Current work.** [Watch both ventricles empty](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=activity&still=1&beat=.24) · [PR 491](https://github.com/vulbsti/BioSim/pull/491). The front of the heart is now visible between the lung trees. The pulmonary trunk and returning veins move with the chambers. Tap a chamber or vessel, turn the heart or go into the circuit at the held beat.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make the pump easier to see between the lungs. On a first trip from hemoglobin to heart output, branching vessels obscure the heart itself. Keep the connections, make the beat legible and verify entry and return. Revisit the water overview next, particularly the crossing of gut and urinary structures.
+**Next visible work.** Review water on the body. In the front view, bright intestinal pools appear to interrupt the kidneys and bladder. Keep intestinal absorption, circulation and urine formation distinct. Verify the visible transition and picking from more than one angle.
 
 **Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. Body passed 417 checks at PR 489. Pulse passed 15 checks and its browser walkthrough at PR 488. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · Keep the chambers joined to their vessels · [PR 491](https://github.com/vulbsti/BioSim/pull/491)
+
+- Found a flat end of the pulmonary artery suspended above a contracting right ventricle. The first repair moved the centre but left a gap at one edge. The vessel now follows the oblique valve plane across the entire end. The chest, lung, aorta and caval views share the attachment code. Model assumptions, chamber volumes and flows are unchanged.
+- The rendered right outlet overlaps the artery at nine positions across twelve phases in the sampled exercise cycle. Added a smaller regression sweep including rest and exercise. Checked a front tap, same-camera scrubbing, turn, selection and entry at 48% of the same beat on desktop and phone. This verifies a visual junction, not clinical wall mechanics.
 
 ### 26 December · Find any part from the opening phone view · [PR 490](https://github.com/vulbsti/BioSim/pull/490)
 

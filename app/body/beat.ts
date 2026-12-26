@@ -50,7 +50,7 @@ export const pumpName = (k: string) => {
   return key ? pumpSteps[key] : undefined;
 };
 export const pumpIntro =
-  "Red veins carry blood from the lungs into the left heart. Blue arteries lead back to the lungs. Tap a vessel or chamber, then slide through one beat.";
+  "Blue shows blood travelling to the lungs. Red follows it back to the heart and out to the body. Tap either lower chamber and scrub the beat to see it empty and refill.";
 export function crossed(trace: Float32Array, phase: number) {
   const steps = trace.length - 1;
   const t = Math.min(1, Math.max(phase, 0)) * steps;

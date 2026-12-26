@@ -74,6 +74,7 @@ import { flowVolume, flowLayer, traceRegion } from "../../app/body/flow";
 import { legBlood, deliveryIds } from "../../app/body/trails";
 import { connectSupply, forkView } from "../../app/body/coronarySurface";
 import { heartHit, heartNetwork, onHeart, pumpLink } from "../../app/body/heartSurface";
+import { valveOrigin, valveNormal } from "../../app/pulse/valveSeat";
 import { heartReturn, thoraxIds } from "../../app/body/pump";
 import { stations, alongRoute } from "../../app/body/vascular";
 import { heartCycle } from "../../app/simulation/heart";
@@ -3517,6 +3518,62 @@ test("the assembled body retains every selectable range, group and connection", 
       assert.ok(pos.count > 25000);
       assert.equal(d.count, pos.count);
       assert.ok(d.array.every((v) => Number.isFinite(v) && (key === "toLeft" ? v <= 0 : v >= 0)));
+    }
+    // Trace across the pulmonary valve at its *moving* address. A static
+    // centreline misses the outlet when the blood cast contracts and twists.
+    {
+      const rv = object("rv"),
+        blood = object("pulmonary");
+      const rest = new T.Matrix4()
+        .makeTranslation(20, 1332, 22)
+        .multiply(new T.Matrix4().compose(rv.position, rv.quaternion, new T.Vector3(1, 1, 1)))
+        .invert();
+      const origin = valveOrigin("pulmonary").add(new T.Vector3(20, 1332, 22)),
+        normal = valveNormal("pulmonary"),
+        u = new T.Vector3(0, 1, 0).cross(normal).normalize(),
+        v = normal.clone().cross(u),
+        axis = new T.Vector3(0, 0, 1);
+      const posed = new T.Mesh(rv.geometry.clone(), new T.MeshBasicMaterial({ side: T.DoubleSide }));
+      const points = posed.geometry.getAttribute("position"),
+        base = rv.geometry.getAttribute("position");
+      const exercise = heartCycle({ heartRate: 138, strokeVolume: 90, map: 104, sympathetic: 0.54 });
+      for (const [cycle, phase] of [
+        [a, 0],
+        [exercise, 0.2],
+        [exercise, 0.52],
+        [exercise, 0.79],
+        [a, 0],
+      ] as const) {
+        circuit.update(cycle, phase);
+        const turn = (q: T.Vector3) =>
+          q.applyAxisAngle(axis, rv.material.uniforms.turn.value * q.z).applyMatrix4(rv.matrixWorld);
+        const q = new T.Vector3();
+        for (let i = 0; i < points.count; i++) {
+          turn(q.fromBufferAttribute(base, i));
+          points.setXYZ(i, q.x, q.y, q.z);
+        }
+        posed.geometry.computeBoundingSphere();
+        for (const [x, y] of [
+          [0, 0],
+          [6, 0],
+          [-6, 0],
+          [0, 6],
+          [0, -6],
+        ]) {
+          const p = origin.clone().addScaledVector(u, x).addScaledVector(v, y);
+          const at = turn(p.clone().applyMatrix4(rest));
+          const direction = turn(p.add(normal).applyMatrix4(rest)).sub(at).normalize();
+          const ray = new T.Raycaster(at.addScaledVector(direction, -18), direction, 0, 30);
+          const end = ray.intersectObject(posed, false).at(-1)?.distance;
+          const start = ray.intersectObject(blood, false)[0]?.distance;
+          assert.ok(
+            start && end && start < end && end - start < 8,
+            "Pulmonary outlet at " + phase + " / " + x + "," + y,
+          );
+        }
+      }
+      posed.geometry.dispose();
+      posed.material.dispose();
     }
     circuit.dispose();
     for (const id of deliveryIds) assert.ok(body.structures.has(id), id);
