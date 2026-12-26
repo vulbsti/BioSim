@@ -383,7 +383,10 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       );
       diameter = section ? side : 0;
       const res = Math.round(
-        side * (section || pump ? Math.max(1.8, renderer.getPixelRatio()) : renderer.getPixelRatio()),
+        side *
+          (section || pump || items[0]?.key === "lobule"
+            ? Math.max(1.8, renderer.getPixelRatio())
+            : renderer.getPixelRatio()),
       );
       target.setSize(res, res);
       const left = canvas.offsetLeft,

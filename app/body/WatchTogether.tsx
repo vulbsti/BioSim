@@ -83,23 +83,37 @@ const meals = {
   Protein: ["Protein", "stomachProtein", "proteinUptake"],
   Fat: ["Fat", "stomachFat", "fatUptake"],
 } as const;
-export function liveSections(id: Case, portion: Portion, follow = false) {
+export function liveSections(id: Case, portion: Portion, follow = false, throughLiver = false) {
   if (id === "drink") return water;
   if (id === "heat") return heat;
   if (id === "run") return exercise;
   const [food, stomach, uptake] = meals[portion];
+  const gastric = {
+    key: "mix",
+    region: "stomach",
+    kind: "cutaway",
+    name: "Stomach",
+    action: food + " remaining",
+    metric: stomach,
+    point: [81, 1180, 54],
+    scale: 163,
+    offset: [12, -13, 0],
+  } as const;
+  const protein = portion === "Protein";
+  const inlet = {
+    key: "lobule",
+    region: "liver",
+    kind: "sinusoids",
+    name: "Liver lobule",
+    action: protein ? "Amino acids in portal vein" : "Glucose in portal vein",
+    metric: protein ? "proteinPortal" : "taggedPortal",
+    point: [-64, 1193, 43],
+    scale: 30.4,
+    offset: [44.5, -1.62, 0],
+    direction: [0.074, -0.16, 1],
+  } as const;
   return [
-    {
-      key: "mix",
-      region: "stomach",
-      kind: "cutaway",
-      name: "Stomach",
-      action: food + " remaining",
-      metric: stomach,
-      point: [81, 1180, 54],
-      scale: 163,
-      offset: [12, -13, 0],
-    },
+    throughLiver && portion !== "Fat" ? inlet : gastric,
     {
       key: "absorb",
       region: "gut",
@@ -127,6 +141,10 @@ export function sectionInfo(s: LiveSection) {
     use: [
       "The red cells carry oxygen into the capillary. Watch oxygen reach the working fibres, where it helps release energy from fuel.",
       "Total oxygen use by muscle",
+    ],
+    lobule: [
+      "This is a tiny unit of liver tissue. Blood from the intestine arrives at its edges and joins arterial blood. Follow the red cells inward. Bile travels in the opposite direction.",
+      "From this meal in portal blood",
     ],
     mix: [
       "The wall squeezes the meal back through the liquid. When the outlet opens, some of the mixture can enter the small intestine.",
@@ -316,6 +334,12 @@ export function sectionCue(s: LiveSection, f: Frame) {
       return "The tubule returns water to blood.";
     case "filling":
       return f.urine > 0 ? "The kidneys send urine in pulses." : "The bladder holds urine between pulses.";
+    case "lobule":
+      return f[s.metric] <= 0
+        ? "None from this meal yet."
+        : s.metric === "proteinPortal"
+          ? "Amino acids arrive in the larger opening."
+          : "Glucose arrives in the larger opening.";
     case "mix":
       return f[s.metric] <= 0
         ? "None of this nutrient remains here."

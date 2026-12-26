@@ -106,14 +106,12 @@ function plates(s: Section, paths: Flow[], signal: Signal) {
   const samples = paths
     .filter((p) => p.role !== "bile")
     .flatMap((f) =>
-      f.curve
-        .getSpacedPoints(Math.ceil(f.curve.getLength() / 0.98))
-        .map((p, j, samples) => ({
-          p,
-          width: f.width,
-          distance: (j * f.curve.getLength()) / (samples.length - 1),
-          blood: f.role === "portal",
-        })),
+      f.curve.getSpacedPoints(Math.ceil(f.curve.getLength() / 0.98)).map((p, j, samples) => ({
+        p,
+        width: f.width,
+        distance: (j * f.curve.getLength()) / (samples.length - 1),
+        blood: f.role === "portal",
+      })),
     );
   const gold = new T.Color(0xffc15a),
     rest = new T.Color(0xc47a60);
@@ -189,7 +187,7 @@ function plates(s: Section, paths: Flow[], signal: Signal) {
 
 function perfusion(s: Section, paths: Flow[], signal: Signal) {
   const bileTime = { value: 0 },
-    meal = { value: 0 };
+    meal = { value: new T.Vector3() };
   for (const id of ["artery", "blood", "bile"] as const) {
     const list = paths.filter((q) => q.role === (id === "blood" ? "portal" : id));
     const bile = id === "bile",
@@ -218,7 +216,7 @@ function perfusion(s: Section, paths: Flow[], signal: Signal) {
       shader.uniforms.incoming = meal;
       shader.uniforms.insulinPulse = signal;
       shader.fragmentShader =
-        "uniform float seconds, incoming;uniform vec4 insulinPulse;\n" +
+        "uniform float seconds;uniform vec3 incoming;uniform vec4 insulinPulse;\n" +
         shader.fragmentShader.replace(
           "#include <roughnessmap_fragment>",
           `
@@ -244,7 +242,13 @@ function perfusion(s: Section, paths: Flow[], signal: Signal) {
             totalEmissiveRadiance+=vec3(.018,.92,.76)*teal;
           }
           float k=.5+.5*cos(.46*span-3.5*seconds);
-          diffuseColor.rgb+=vec3(.41,.176,.007)*incoming*(.22+.78*k);
+          // Portal and hepatic samples bound the illustration. The
+              // model has no concentration samples inside one lobule.
+              float amount=mix(incoming.x,incoming.y,smoothstep(5.,39.,span));
+              vec3 nutrient=mix(vec3(1.,.58,.023),vec3(1.,.24,.18),incoming.z);
+              float glint=amount*(.24+.76*k);
+              diffuseColor.rgb+=nutrient*.41*glint;
+              totalEmissiveRadiance+=nutrient*.62*glint;
         `
         }`,
         );
@@ -268,8 +272,8 @@ function perfusion(s: Section, paths: Flow[], signal: Signal) {
       batch: role === "artery" ? inflow : red,
     }));
   const p = v3();
-  return (secs: number, load: number) => {
-    meal.value = load;
+  return (secs: number, load: number, leaving: number, amino: boolean) => {
+    meal.value.set(load, leaving, +amino);
     bileTime.value = secs;
     for (const t of tracks)
       for (let i = 0; i < t.count; i++) {
@@ -334,8 +338,11 @@ export function liverLobule(): InteriorScene {
           time,
         );
       else signal.value.set(0, 0, 0, 0);
-      flow(time, hormone ? 0 : Math.sqrt(sat(f.taggedPortal / 157)));
-      s.focus(target === "hormone" ? "" : target);
+      const amino = target === "portal-amino" || study?.parent === "portal-amino";
+      const sample = f.mealBlood[amino ? "aminoAcids" : "glucose"];
+      const tint = (n: number) => (hormone ? 0 : Math.sqrt(sat(n / (amino ? 69 : 130))));
+      flow(time, tint(sample.portal), tint(sample.liver), amino);
+      s.focus(target === "hormone" || target === "portal-amino" ? "" : target);
     },
   };
 }

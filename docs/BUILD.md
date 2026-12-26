@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [Scrub a heartbeat while following blood to the legs](http://localhost:3016/body/?case=run&dose=60&t=48&angle=surface&pose=0,0,1,0,0,0&live=1&still=1&leg=supply&legWall=FJ3413&beat=.22) · [PR 471](https://github.com/vulbsti/BioSim/pull/471). Change direction, isolate the receiving chamber, open it and return to the same beat and stride.
+**Current work.** [A meal crossing the gut and arriving at the liver](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&angle=surface&pose=0,0,1,0,0,0&live=1&still=1&trace=mealCirculating) · [PR 472](https://github.com/vulbsti/BioSim/pull/472). Pick **Blood + tissue**. Keep the villus at the same place, switch to protein or open the arriving side of the liver.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Connect the two scales of a meal. Follow what crosses the villus through the vessels into liver tissue and storage. Make that journey visible and selectable directly from digestion. Check how a visitor discovers the next step on a phone.
+**Next visible work.** Follow the nutrient itself from a small liver blood channel through the openings in its wall. Keep this distinct from insulin uptake. Join the glucose view to storage, check the path of the selected molecule, and review the liver architecture at higher magnification.
 
 **Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. Body passed 405 checks at PR 468. Pulse passed 15 checks and its browser walkthrough at PR 467. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · From a villus to portal blood · [PR 472](https://github.com/vulbsti/BioSim/pull/472)
+
+- The second step of digestion keeps the villus and opens the receiving liver inlet. The central vessel walls, tissue sections and readings follow glucose or amino acids together. Tap to isolate the organ, open a portal tract, compare the two inlets and outlet, then return to the same crossing.
+- Model and browser checks cover nutrient switching, the three blood samples, a mixed meal, the fasted instant, the subsequent circulation and pose continuity. The wall colors interpolate between blood compartments. No individual journey time is measured.
 
 ### 26 December · The pump on the leg route · [PR 471](https://github.com/vulbsti/BioSim/pull/471)
 

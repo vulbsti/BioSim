@@ -2170,9 +2170,17 @@ export function BodyView(props: Props) {
     [material, mixed],
   );
   const followUptake = !!intakeStudy?.transfer;
+  // Keep the villus in its original position while the stomach gives
+  // way to the receiving liver. An in-place choice can change the
+  // current reading, so keep the experiment selection separately.
+  const throughLiver =
+    props.id === "meal" &&
+    wide !== "meal" &&
+    !fitMeal &&
+    mealLocation(props.visits.here.wholeMetric ?? undefined) === "portal";
   const experimentPair = useMemo(
-    () => liveSections(props.id, portion, followUptake),
-    [props.id, portion, followUptake],
+    () => liveSections(props.id, portion, followUptake, throughLiver),
+    [props.id, portion, followUptake, throughLiver],
   );
   const canWatch =
     sectionLayout !== "small" &&
@@ -2184,7 +2192,7 @@ export function BodyView(props: Props) {
     !survey &&
     !props.routeActive &&
     !selection &&
-    (!selectedPlace || selectedPlace === "digesting") &&
+    (!selectedPlace || selectedPlace === "digesting" || throughLiver) &&
     (!props.preview || (!props.view && experimentPair.some(({ region }) => region === props.preview)));
   const offerPair = canWatch && maximized;
   const pairButton = canWatch && !props.preview && sectionLayout === "compact";
@@ -5501,7 +5509,7 @@ export function BodyView(props: Props) {
       const exercisingPair = pair?.[0].kind === "air-sac";
       const wet = mode === "sweat" || pair?.[0].kind === "sweat";
       const filtrate = mode === "nephron" || pair?.[0].key === "filter";
-      const pairMeal = pair?.[0].key === "mix";
+      const pairMeal = pair?.[0].key === "mix" || pair?.[0].key === "lobule";
       const pairedUptake = pairMeal ? live.current.intakeStudy : null;
       const sectionKey = pair?.[0].key ?? "";
       if (
@@ -7445,7 +7453,7 @@ export function BodyView(props: Props) {
               f,
               moving ? dt : 0,
               breath,
-              "",
+              kind === "sinusoids" && live.current.nutrient === "Protein" ? "portal-amino" : "",
               1,
               kind === "villus" && pairedUptake
                 ? lastAcross
@@ -9651,7 +9659,7 @@ export function BodyView(props: Props) {
             )}
             {depth.kind === "sinusoids" && props.id === "meal" && (
               <button className="depthBack" onClick={() => study(address("sinusoid-wall", props.view))}>
-                Blood channel
+                {depth.parent.startsWith("portal-") ? "Insulin in blood" : "Blood channel"}
               </button>
             )}
             {depth.kind === "sinusoids" && depth.parent === "body" && props.id === "meal" ? (
@@ -9661,9 +9669,11 @@ export function BodyView(props: Props) {
             ) : (
               (depth.kind === "liver-cut" || depth.kind === "sinusoids") && (
                 <>
-                  <button className="depthBack" onClick={() => study(address("lobule", props.view))}>
-                    Storage
-                  </button>
+                  {depth.parent !== "portal-amino" && (
+                    <button className="depthBack" onClick={() => study(address("lobule", props.view))}>
+                      Storage
+                    </button>
+                  )}
                   <button
                     className="depthBack"
                     onClick={() => study(address("biliary", props.view, "hepatic"))}
@@ -14454,6 +14464,7 @@ export function BodyView(props: Props) {
           pinned={props.selectedSection}
           inspect={props.inspectWindow}
           enter={(s) => {
+            if (s.kind === "sinusoids") seeTract(true);
             if (s.kind === "reservoir") seeInlets(props.frame.bladder > 6 && props.frame.urine > 0);
             if (s.kind === "nephron") trackWater(true);
             if (s.kind === "fibres") seeFibre(true);
