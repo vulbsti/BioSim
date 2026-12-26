@@ -11,6 +11,27 @@ export function intestinalCurrent() {
   const wakes = new T.DataTexture(pixels, width, height, T.RGBAFormat);
   wakes.minFilter = wakes.magFilter = T.LinearFilter;
   wakes.needsUpdate = true;
+  // Contact with tissue darkens the liquid and bends the highlights.
+  // Keep this independent of nutrient transfer, including in a quiet lumen.
+  const rim = new Uint8Array(width * height);
+  const meniscus = new T.DataTexture(rim, width, height, T.RedFormat);
+  meniscus.minFilter = meniscus.magFilter = T.LinearFilter;
+  meniscus.needsUpdate = true;
+  function touch(uv: T.Vector2, strength: number) {
+    const x = uv.x * width - 0.5,
+      y = uv.y * height - 0.5;
+    for (let j = Math.max(0, Math.floor(y - 4)); j <= Math.min(height - 1, y + 4); j++) {
+      for (let i = Math.max(0, Math.floor(x - 5)); i <= Math.min(width - 1, x + 5); i++) {
+        const dx = (i - x) / 4.1,
+          dz = (j - y) / 3.4;
+        const edge = 1 - dx * dx - dz * dz;
+        if (edge > 0) {
+          const k = j * width + i;
+          rim[k] = Math.max(rim[k], 255 * strength * edge * edge);
+        }
+      }
+    }
+  }
   const drift = { value: 0 };
   // Draw a short fading streak in surface coordinates. An outlying
   // sample at one bank must never wrap around to the opposite bank.
@@ -46,9 +67,10 @@ export function intestinalCurrent() {
     m.onBeforeCompile = (shader, renderer) => {
       compile.call(m, shader, renderer);
       shader.uniforms.travel = drift;
+      shader.uniforms.waterline = { value: meniscus };
       shader.uniforms.wetting = { value: wakes };
       shader.fragmentShader =
-        "uniform float travel;uniform sampler2D wetting;\n" +
+        "uniform float travel;uniform sampler2D wetting,waterline;\n" +
         shader.fragmentShader
           .replace(
             "vec3 q=posLocal*surfaceScale;",
@@ -85,9 +107,13 @@ export function intestinalCurrent() {
             diffuseColor.rgb+=vec3(.77,.48,.045)*wet.r+vec3(.70,.13,.11)*wet.g+vec3(.91,.74,.50)*wet.b;
          `
          }
-         bumpHeight=.27*bumpHeight+.40*wake+.57*curl+.72*contact;
+         float seal=texture2D(waterline,uvFlow).r;
+         float rim=smoothstep(.06,.29,seal)*(1.-smoothstep(.32,.75,seal));
+         diffuseColor.rgb*=1.-.59*seal;
+         diffuseColor.rgb+=vec3(.084,.067,.043)*rim;
+         bumpHeight=.27*bumpHeight+.40*wake+.57*curl+.72*contact+1.31*seal+.4*rim;
          #include <roughnessmap_fragment>
-         roughnessFactor=max(.125,roughnessFactor-.045*strand-.067*contact);
+         roughnessFactor=max(.125,roughnessFactor-.045*strand-.067*contact-.084*rim);
       `,
           );
     };
@@ -97,9 +123,12 @@ export function intestinalCurrent() {
     meal: skin(false),
     water: skin(true),
     stroke,
+    touch,
     start(time: number) {
       drift.value = time * 14.8;
       pixels.fill(0);
+      rim.fill(0);
+      meniscus.needsUpdate = true;
       wakes.needsUpdate = true;
     },
     at(uv: T.Vector2) {
@@ -110,6 +139,7 @@ export function intestinalCurrent() {
     },
     dispose() {
       wakes.dispose();
+      meniscus.dispose();
     },
   };
 }

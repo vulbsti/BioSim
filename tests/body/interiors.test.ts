@@ -10853,6 +10853,8 @@ test("A wet streak can be selected where it reaches the lining, without a trail 
     tail = new T.Vector2(0.25, 0.942);
   try {
     painted.start(0);
+    painted.touch(head, 1);
+    assert.equal(painted.at(head), false, "A wet rim alone is not an uptake site");
     painted.stroke(1, tail, head, 0.95);
     assert.ok(painted.at(head));
     assert.ok(painted.at(head.clone().lerp(tail, 0.5)));
@@ -10885,12 +10887,20 @@ test("Inspecting the current reveals the active crossings in place and pausing k
     );
     assert.deepEqual(before(), point);
     const pile = passage.group.getObjectByName("villi") as T.InstancedMesh;
+    const edge = pile.geometry.getAttribute("immersion");
+    const wetTips = () =>
+      Array.from({ length: pile.count }, (_, i) => i).filter((i) => edge.getX(i) < 0 && edge.getZ(i) > 0);
+    const first = wetTips();
+    assert.ok(first.length > 4);
     assert.ok((pile.material as T.Material).opacity > 0.5);
     passage.update(frame, 0.45, 0, "uptake", 1);
     assert.notDeepEqual(before(), point);
+    assert.notDeepEqual(wetTips(), first);
     passage.update(frame, 0, 0, "", 1);
     assert.ok(markers.every((m) => !m.visible));
     assert.equal((pile.material as T.Material).opacity, 1);
+    passage.update(timeline("meal", 75)[0], 0, 0, "", 1);
+    assert.deepEqual(wetTips(), []);
   } finally {
     passage.dispose();
   }
