@@ -13994,12 +13994,12 @@ body:has(.whereAtlas[open]) {
   }
 }
 
-.whole .bladderRoom .opening.bearings {
+.whole .bodyScene .opening.bearings {
   display: flex;
   gap: 3px;
   justify-content: center;
 }
-.whole .bladderRoom .opening.bearings button,
+.whole .bodyScene .opening.bearings button,
 .whole .inletReplay button.enterBladder {
   border: 1px solid #467670;
   border-radius: 20px;
@@ -14011,7 +14011,7 @@ body:has(.whereAtlas[open]) {
   font-size: 12px;
   line-height: 1.2;
 }
-.whole .bladderRoom .opening.bearings button[aria-pressed="true"] {
+.whole .bodyScene .opening.bearings button[aria-pressed="true"] {
   color: #142021;
   background: #a4ebda;
 }

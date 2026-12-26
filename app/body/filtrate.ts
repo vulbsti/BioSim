@@ -13,9 +13,14 @@ export function filtratePosition(u: number) {
   const duct = u >= join;
   return { duct, t: duct ? from + ((1 - from) * (u - join)) / (1 - join) : u / join };
 }
-// A close-up uses the same clock over the hairpin and a little of
-// the tube on either side. A full pass loops here instead of leaving
-// the field of view. No additional transport or urine is generated.
+// The section and both interior views share this portion of the
+// same replay. No extra transport or urine is generated.
+export function insideLoop(zone?: string) {
+  return zone === "loop-ride" || zone === "loop-wall";
+}
+export function loopView(zone?: string) {
+  return zone === "henle" || insideLoop(zone);
+}
 export function loopPhase(u: number) {
   return (1 + u) / 4;
 }

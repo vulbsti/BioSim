@@ -12485,6 +12485,42 @@ test("The water windows retain the ureter phase independently of feeding and the
   }
   assert.equal(readView(new URLSearchParams("still=1&jetAt=1.01"))!.jetAt, undefined);
 });
+test("the observer travels down the open nephron and faces its actual cells around the bend", async () => {
+  await prepareGlomerulus();
+  const room = nephronScene(),
+    f = timeline("drink", 600)[48];
+  const ray = new T.Raycaster(new T.Vector3(0, 0, passageEye.radius), new T.Vector3(0, 0, -1));
+  const down = room.group.getObjectByName("descending") as T.Mesh;
+  const up = room.group.getObjectByName("ascending") as T.Mesh;
+  const pos = () => down.geometry.getAttribute("position").array.slice();
+  function sample(view: string, phase: number, select = "") {
+    room.group.userData.zone = view;
+    room.update(f, 0, 0, select, 0.81, phase);
+    room.group.updateMatrixWorld(true);
+    return room.group.matrixWorld.clone();
+  }
+  try {
+    sample("henle", 0.31);
+    const cut = pos();
+    for (let i = 0; i <= 40; i++) {
+      const t = 0.25 + i / 160;
+      const view = sample("loop-wall", t);
+      const hit = room.pick(ray);
+      if (t > 0.275 && t < 0.48)
+        assert.equal(hit, t < (13 * 0.78) / 29 ? "descending" : "ascending", "picked at " + t);
+      assert.ok(ray.intersectObjects([down, up], false).length > 0 || t <= 0.275 || t >= 0.48);
+      const ahead = sample("loop-ride", t);
+      assert.ok(!view.equals(ahead));
+      assert.ok(ahead.elements.every(Number.isFinite));
+      assert.ok(ahead.equals(sample("loop-ride", t, hit)));
+      assert.ok(view.equals(sample("loop-wall", t)));
+    }
+    assert.ok(sample("henle", 0.31).equals(new T.Matrix4()));
+    assert.deepEqual(pos(), cut);
+  } finally {
+    room.dispose();
+  }
+});
 test("The filtered band stays in the open tube and reaches the same exchange strips on a backward seek", async () => {
   const { filtrateStage, tintAt, filtratePosition, loopFraction, loopPhase } =
     await import("../../app/body/filtrate");

@@ -22078,4 +22078,65 @@ async function inspectTransfersAndMovement(
     assert.equal(await opening.inputValue(), "81");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
   }
+  {
+    await p.goto(
+      url +
+        "?case=drink&dose=600&t=48&organ=kidneys&view=nephron~kidney&still=1&full=1&cut=81&phase=.31&angle=henle&pose=0,.0149983,.9998875,0,0,0",
+    );
+    await ready();
+    const section = p.locator("canvas[data-extent=henle]");
+    await section.waitFor();
+    const loop = p.getByLabel("Filtrate around the loop");
+    const elapsed = p.getByLabel("Experiment time");
+    await click("Ride through the kidney loop");
+    const ride = p.locator("canvas[data-extent=loop-ride]");
+    await ride.waitFor();
+    assert.equal(await loop.inputValue(), "24");
+    await click("Face wall");
+    await loop.fill("18");
+    const wall = p.locator("canvas[data-extent=loop-wall]");
+    await wall.waitFor();
+    await p.waitForTimeout(450);
+    const box = (await wall.boundingBox())!;
+    const aim = await wall.getAttribute("data-camera");
+    const press = async () => {
+      const position = { x: box.width * 0.51, y: box.height * 0.55 };
+      if (p.viewportSize()!.width < 711) await wall.tap({ position });
+      else await wall.click({ position });
+    };
+    await press();
+    await p.locator("canvas[data-target=descending]").waitFor();
+    assert.equal(await wall.getAttribute("data-camera"), aim);
+    await click("At bend");
+    await p.waitForTimeout(390);
+    assert.equal(await loop.inputValue(), "40");
+    await click("↑ Salt leaves");
+    const fixed = p.locator("canvas[data-target=ascending][data-extent=loop-wall]");
+    await fixed.waitFor();
+    await p.waitForTimeout(320);
+    assert.equal(await loop.inputValue(), "82");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await fixed.waitFor();
+    assert.equal(await loop.inputValue(), "82");
+    await click("Ahead");
+    await ride.waitFor();
+    await loop.fill("98");
+    await click("Resume motion");
+    await p.waitForFunction(
+      () =>
+        document.querySelector<HTMLInputElement>('input[aria-label="Filtrate around the loop"]')?.value ===
+        "100",
+    );
+    await p.getByRole("button", { name: "Resume motion", exact: true }).first().waitFor();
+    await loop.fill("82");
+    await click("Back to loop section");
+    await section.waitFor();
+    assert.equal(await section.getAttribute("data-target"), "ascending");
+    assert.equal(await p.getByLabel("Open nephron").inputValue(), "81");
+    assert.equal(await loop.inputValue(), "82");
+    assert.equal(await elapsed.inputValue(), "48");
+  }
 }

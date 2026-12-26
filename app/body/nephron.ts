@@ -1,5 +1,6 @@
 import * as T from "three";
-import { filtratePosition, filtrateSeconds } from "./filtrate";
+import { rideLoop } from "./loopRide";
+import { insideLoop, filtratePosition, filtrateSeconds } from "./filtrate";
 import { diorama, type InteriorScene } from "./tissue";
 import { type Point, conduit, current } from "./ducts";
 import type { Section } from "./cells";
@@ -67,12 +68,18 @@ export function nephronScene(): InteriorScene {
     )
       region.add(m.material as T.Material);
   const follow = new T.Vector3();
+  const observer = rideLoop(scene.group, tubule.path);
+  const exchange = scene.group.children.filter((o) => o.userData.exchange);
   return {
     ...scene,
     follow,
     update(f, dt, _breath, target, opening, phase) {
       const state = waterState(f);
-      const around = scene.group.userData.zone === "henle";
+      const zone = scene.group.userData.zone;
+      const around = zone === "henle",
+        inside = insideLoop(zone);
+      if (inside) opening = 0;
+      for (const field of exchange) field.visible = !inside;
       returnToBlood.joined.value = around && (!target || target === "descending");
       bed(
         around || scene.group.userData.zone === "tracking" || scene.group.userData.zone === "with-filtrate",
@@ -96,7 +103,8 @@ export function nephronScene(): InteriorScene {
       const held = phase === undefined ? undefined : phase * filtrateSeconds;
       tuft.render(f, dt, target, opening, held);
       (held === undefined ? tuft.blood.update : tuft.blood.seek)(held ?? dt, 0.54, (1.1 * f.heartRate) / 60);
-      tubule.update(opening, state, dt, phase);
+      tubule.update(opening, state, dt, phase, inside);
+      observer(zone, phase ?? 0.31);
       duct.update(opening, state, dt, phase);
       returnToBlood.update(dt, state, f.heartRate, opening, phase);
       if (phase !== undefined) {
