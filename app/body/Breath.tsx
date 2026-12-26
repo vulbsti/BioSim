@@ -58,7 +58,7 @@ export function BreathControls({
     </div>
   );
 }
-function BreathRange({ onInput }: { onInput: (phase: number) => void }) {
+export function BreathRange({ onInput }: { onInput: (phase: number) => void }) {
   return (
     <label>
       <strong>Inhale</strong>
