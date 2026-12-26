@@ -3109,3 +3109,70 @@
 .whole .bodyScene .legGlass.lungGlass small {
   display: block;
 }
+
+/* During assembly the two opening controls already work. The static
+   crops stand in for live sections only until the first atlas frame. */
+.whole.watchHome .bodyScene[data-state="loading"] {
+  & > .tag,
+  & > .camera,
+  & .fieldGlass > i {
+    visibility: hidden;
+  }
+  & .sampleStill {
+    container-type: inline-size;
+    display: grid;
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: 50%;
+    align-items: center;
+    justify-items: center;
+    background: radial-gradient(circle at 35% 34%, #283b49, #101e28);
+    & img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    & span {
+      position: relative;
+      background: #08141fee;
+      color: #f5f8fb;
+      font-size: clamp(11px, 1vw, 15px);
+      line-height: 1.25;
+      border-radius: 20px;
+      white-space: normal;
+      padding: 4px 9px;
+    }
+    & img + span {
+      align-self: end;
+      margin-bottom: 12%;
+    }
+    @container (max-width: 72px) {
+      & span {
+        display: none;
+      }
+    }
+  }
+  & .progressBody strong {
+    color: #eef8fa;
+    font-size: clamp(15px, 1.5vw, 24px);
+    font-weight: 520;
+    text-wrap: balance;
+  }
+  @media (max-width: 790px) {
+    & .progressBody {
+      inset: 6px 8px auto;
+      gap: 4px;
+      font-size: 12px;
+      line-height: 1.1;
+    }
+    & .progressBody strong {
+      font-size: 14px;
+    }
+    & .progressBody progress {
+      width: min(140px, 48%);
+    }
+  }
+}

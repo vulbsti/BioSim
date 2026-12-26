@@ -23,6 +23,8 @@ These links open the [local development server](../README.md#run-locally). To fo
 
 ## How to explore
 
+[Open the body](http://localhost:3016/body/). **Meal → Stomach → Open** works while the rest of the body loads. On a slow start the two circles show illustrative previews when the gallery is installed. **Open** enters the working tissue. **Body** brings you back to both live views. Click either picture to select its source in place. On a small screen the upper and lower circles leave room for the whole figure.
+
 [Start with pictures](http://localhost:3016/body/). In **Explore**, select **Step inside**. Choose the ventricle to look along a beating chamber, the intestine to look between folds, or the airway to travel past the vocal cords. Try **Water → Explore → Step inside → This experiment** to look across the same drink in the stomach. These pictures show sample moments. Choose **Step inside** again to see the whole catalog.
 
 From a selected muscle or airway, open the **views** grid for the current body. Try **Ride behind a red cell**, or move from **Choose a path at the airway fork** to **Travel between air pockets** and **Find blood in an air pocket**. These representative samples keep the route back to your selection. A new example from **Explore → Examples** has its own starting point.

@@ -4187,6 +4187,7 @@ export default function Body() {
           )}
         </section>
         <BodyView
+          watchingHome={!!watchHome}
           maximized={maximized || watchHome || visitingFromHome}
           maximize={
             watchHome || visitingFromHome || (showHome && watch && maximized) ? revealControls : maximize

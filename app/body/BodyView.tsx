@@ -254,7 +254,7 @@ import {
   showLungWindow,
   chestLens,
 } from "./LegInspection";
-import { exercisePose } from "./exercisePose";
+import { exercisePose, stridePieces } from "./exercisePose";
 import { MovementLink } from "./MovementLink";
 import { pullSites, movingAttachment, musclePull, PullLabels, alignPull } from "./MusclePull";
 import { HeldStride } from "./HeldStride";
@@ -395,6 +395,7 @@ export type InsideView = {
   prepare: (view: string, fromOutlet?: boolean, viewpoint?: string) => void;
 };
 type Props = {
+  watchingHome: boolean;
   maximized: boolean;
   maximize: (on: boolean) => void;
   windows: boolean;
@@ -3054,6 +3055,9 @@ export function BodyView(props: Props) {
                     : context;
   const waitingForBeat = loadingModel === "ready" && (cardiac || conduction || !!tracedRoom || !!lungRoute);
   const state = waitingForBeat ? cycleState : loadingModel;
+  // Use the final experiment bar and window positions from the first
+  // frame. Keep the normal readings view for the no-WebGL fallback.
+  const openingHome = props.watchingHome && state === "loading";
   // A selected structure can explain itself immediately in the side
   // column or a passage with enough room around the central activity.
   useLayoutEffect(() => {
@@ -5897,7 +5901,14 @@ export function BodyView(props: Props) {
       requestAtlas();
       const { focus, depth, preview, id, stage, lens } = live.current;
       if (!focus && !depth && !preview && stage < 0 && lens === "Activity") {
-        releasePrograms = startBodyPrograms(renderer, camera, id);
+        // Resize now. Resizing after linking can wait for queued GPU work.
+        measure();
+        releasePrograms = startBodyPrograms(
+          renderer,
+          camera,
+          id,
+          live.current.stepping ? stridePieces : undefined,
+        );
       }
     }
     setContext("ready");
@@ -8675,7 +8686,7 @@ export function BodyView(props: Props) {
             ? " fittedRows"
             : "") +
         (organ === "skin" && !depth && lens !== "Inside" ? " skinField" : "") +
-        (maximized && state === "ready" ? " maximized" : "") +
+        (maximized && (state === "ready" || openingHome) ? " maximized" : "") +
         (immersed ? " immersed" + (quietRoom ? " sceneOnly" : "") : "") +
         (depth?.patrol || depth?.kind === "collector" ? " nodeControls" : "") +
         (depth?.pace ? " walking" : "") +
@@ -16062,8 +16073,9 @@ export function BodyView(props: Props) {
           {glomerulusState === "loading" ? "Opening kidney…" : "Kidney close-up unavailable"}
         </span>
       )}
-      {together && state === "ready" && (
+      {together && (state === "ready" || openingHome) && (
         <LiveSections
+          opening={openingHome ? ref : undefined}
           pair={together}
           motion={(s) => {
             if (s.kind === "reservoir" && (props.frame.bladder <= 6 || props.frame.urine <= 0))
@@ -16867,6 +16879,7 @@ export function BodyView(props: Props) {
       )}
       {state === "loading" && (
         <div className="waiting progressBody" role="status">
+          {openingHome && together && <strong>Open either view now</strong>}
           {waitingForBeat
             ? "Preparing the heartbeat…"
             : percent === 100

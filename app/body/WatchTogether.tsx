@@ -1,11 +1,12 @@
 import { ChevronRight } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import type { Region } from "./organs";
 import { display, readings, alternateDose, type Frame, type Case, type Metric, type Series } from "./model";
 import { usualEvaporation, reducedEvaporation } from "../simulation/thermal";
 import { additions } from "./recipe";
 import type { Portion } from "./balance";
-import { oxygenWindows } from "./mealWindows";
+import { usePreviews } from "./gallery";
+import { oxygenWindows, placePreviews } from "./mealWindows";
 import { passageEye } from "./insideBend";
 
 // Each inset is a section of the live experiment. Frame readings name
@@ -400,7 +401,21 @@ export function sectionCue(s: LiveSection, f: Frame) {
         : "Only evaporating sweat cools this way.";
   }
 }
+const firstImages: Record<LiveSection["key"], string> = {
+  air: "air-sac",
+  use: "muscle-fibres",
+  mix: "cutaway",
+  absorb: "villus",
+  lobule: "liver-sinusoids",
+  junction: "gut-lymph-valve",
+  filter: "kidneys-nephron",
+  filling: "bladder-reservoir",
+  gland: "sweat",
+  evaporation: "path-heat-skin-sweat-drop",
+};
+
 export function LiveSections({
+  opening,
   pair,
   frame,
   inspect,
@@ -411,6 +426,7 @@ export function LiveSections({
   choice,
   motion,
 }: {
+  opening?: React.RefObject<HTMLCanvasElement | null>;
   motion?: (section: LiveSection) => React.ReactNode;
   reference: Frame;
   choice?: Condition;
@@ -421,6 +437,16 @@ export function LiveSections({
   enter: (section: LiveSection) => void;
   selected: Region | null;
 }) {
+  const pics = usePreviews(!!opening, false);
+  useLayoutEffect(() => {
+    const canvas = opening?.current;
+    if (!canvas) return;
+    const layout = () => placePreviews(canvas);
+    layout();
+    const observer = new ResizeObserver(layout);
+    observer.observe(canvas);
+    return () => observer.disconnect();
+  }, [opening, pair]);
   return (
     <>
       {pair.map((section) => {
@@ -441,7 +467,14 @@ export function LiveSections({
               aria-pressed={active}
               aria-label={"Select in place · " + name}
               onClick={() => inspect(section)}
-            />
+            >
+              {opening && (
+                <span className="sampleStill">
+                  {pics[firstImages[key]] && <img alt="" src={pics[firstImages[key]]} />}
+                  <span>{pics[firstImages[key]] ? "Preview" : name}</span>
+                </span>
+              )}
+            </button>
             <div className="fieldCaption">
               <button type="button" onClick={() => enter(section)} aria-label={"Enter · " + name}>
                 <strong>{name}</strong>{" "}
@@ -452,7 +485,7 @@ export function LiveSections({
               <div>
                 {action} <LiveReading frame={frame} reference={reference} choice={choice} metric={metric} />
               </div>
-              {motion?.(section)}
+              {!opening && motion?.(section)}
               {active && (
                 <p className="sampleCue" role="status">
                   {sectionCue(section, frame)}
