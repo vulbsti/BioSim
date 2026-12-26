@@ -2,7 +2,8 @@ import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { scatter, smallBall, disc, type Section } from "./cells";
 import { diorama, tissue, sat, noise, v3, sin, cos, pi, sheet, type InteriorScene } from "./tissue";
-import { bed, openings, lobularPaths, centralRadius, type Flow } from "./lobularPaths";
+import { bed, openings, lobularPaths, centralRadius, bloodTrails, bloodAt, type Flow } from "./lobularPaths";
+import { channelSurface } from "./sinusoidalBed";
 import { portalTracts } from "./portalTract";
 
 function substrate(s: Section) {
@@ -109,7 +110,7 @@ function plates(s: Section, paths: Flow[], signal: Signal) {
       f.curve.getSpacedPoints(Math.ceil(f.curve.getLength() / 0.98)).map((p, j, samples) => ({
         p,
         width: f.width,
-        distance: (j * f.curve.getLength()) / (samples.length - 1),
+        distance: Math.max(0, 53 - Math.hypot(p.x, p.y)),
         blood: f.role === "portal",
       })),
     );
@@ -158,7 +159,7 @@ function plates(s: Section, paths: Flow[], signal: Signal) {
       contact.setXY(count, nearest, beside && gap < 1.7 ? 1 - 0.26 * gap : 0);
       cells.mesh.setColorAt(count++, rgb.setScalar(0.78 + 0.4 * noise(i + 13.2)));
       const r = Math.min(rx * 0.53, 0.5 + 0.21 * noise(i - 0.27));
-      nuclei.put(x - 0.22 * cos(angle), y - 0.22 * sin(angle), h + 0.85, r, r * 1.12, r * 0.77, angle);
+      nuclei.put(x - 0.22 * cos(angle), y - 0.22 * sin(angle), h + 0.68, r, r * 1.12, r * 0.67, angle);
       if (rx > 1.6 && noise(13 * i) > 0.79)
         nuclei.put(x + 0.91 * cos(angle), y + 0.91 * sin(angle), h + 0.77, 0.52, 0.56, 0.42, angle);
       for (let u = 0; u < 3; u++) {
@@ -195,19 +196,23 @@ function perfusion(s: Section, paths: Flow[], signal: Signal) {
     function combine(offset: number, scale: number) {
       const gs = list.map(({ curve, width }) => {
         const len = curve.getLength();
-        const g = new T.TubeGeometry(curve, Math.max(7, Math.ceil(len * 0.91)), width * scale, 7, false);
+        const g = new T.TubeGeometry(curve, Math.max(7, Math.ceil(len * 1.24)), width * scale, 9, false);
         g.translate(0, 0, offset);
         const uv = g.getAttribute("uv");
-        for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * len);
+        for (let i = 0; i < uv.count; i++) {
+          const pos = g.getAttribute("position");
+          const r = Math.hypot(pos.getX(i), pos.getY(i));
+          uv.setX(i, bile ? r : 53 - r);
+        }
         return g;
       });
       const g = mergeGeometries(gs);
       gs.forEach((u) => u.dispose());
       return g;
     }
-    if (!bile)
-      s.add(id, new T.Mesh(combine(-0.63, 1.19), tissue(red ? 0xd34b2a : 0x953d48, "vessel", 0.32, 2)));
-    const lumen = tissue(bile ? 0x8f9d34 : red ? 0x9d141e : 0x5c1326, "fluid", 0.27, 3);
+    if (red) s.add(id, new T.Mesh(combine(-0.63, 1.19), tissue(0xd34b2a, "vessel", 0.32, 2)));
+    const lumen = tissue(bile ? 0x819630 : red ? 0x9d141e : 0x791330, "fluid", 0.285, 2.4);
+    lumen.vertexColors = id === "blood";
     const prep = lumen.onBeforeCompile;
     lumen.customProgramCacheKey = () => "lobular-flow-" + id;
     lumen.onBeforeCompile = (shader, gl) => {
@@ -226,8 +231,8 @@ function perfusion(s: Section, paths: Flow[], signal: Signal) {
           bile
             ? `
           float k=pow(.5+.5*cos(.726*span-seconds*4.7),4.);
-          diffuseColor.rgb+=vec3(.33,.65,.019)*k;
-          totalEmissiveRadiance+=vec3(.115,.31,.005)*(.22+.78*k);
+          diffuseColor.rgb+=vec3(.16,.33,.019)*k;
+          totalEmissiveRadiance+=vec3(.09,.22,.005)*(.22+.78*k);
         `
             : red
               ? ""
@@ -245,32 +250,35 @@ function perfusion(s: Section, paths: Flow[], signal: Signal) {
           // Portal and hepatic samples bound the illustration. The
               // model has no concentration samples inside one lobule.
               float amount=mix(incoming.x,incoming.y,smoothstep(5.,39.,span));
-              vec3 nutrient=mix(vec3(1.,.58,.023),vec3(1.,.24,.18),incoming.z);
-              float glint=amount*(.24+.76*k);
-              diffuseColor.rgb+=nutrient*.41*glint;
-              totalEmissiveRadiance+=nutrient*.62*glint;
+              vec3 nutrient=mix(vec3(.96,.47,.039),vec3(1.,.24,.18),incoming.z);
+              float glint=amount*(.092+.81*k*k*k);
+              diffuseColor.rgb+=nutrient*.23*glint;
+              totalEmissiveRadiance+=nutrient*.205*glint;
+              float wall=smoothstep(.67,1.04,surfaceUV.y);
+              float edge=exp(-27.*pow(abs(surfaceUV.y-1.032),2.));
+              diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.47,.135,.172)*(.39+.66*edge),wall);
+              totalEmissiveRadiance*=1.-.93*wall;
         `
         }`,
         );
     };
-    s.add(id, new T.Mesh(combine(bile ? 0.08 : -0.29, bile ? 1 : 0.91), lumen));
+    s.add(
+      id,
+      new T.Mesh(
+        id === "blood" ? channelSurface(paths) : combine(bile ? 0.08 : -0.29, bile ? 0.68 : 0.89),
+        lumen,
+      ),
+    );
   }
-  const count = (curve: T.CatmullRomCurve3) => Math.max(1, Math.floor(curve.getLength() * 0.265));
-  const size = (role: Flow["role"]) =>
-    paths.reduce((n, path) => n + (path.role === role ? count(path.curve) : 0), 0);
-  const red = scatter(s, "blood", disc(10), tissue(0xe0222a, "vessel", 0.29, 3, 0.056), size("portal"));
-  const inflow = scatter(s, "artery", disc(10), tissue(0xfd412b, "vessel", 0.26, 4, 0.065), size("artery"));
-  const tracks = paths
-    .filter((a) => a.role !== "bile")
-    .map(({ curve, width, role }, n) => ({
-      curve,
-      width,
-      length: curve.getLength(),
-      count: count(curve),
-      speed: 6.53 + noise(4 * n) * 1.54,
-      phase: noise(n + 0.31),
-      batch: role === "artery" ? inflow : red,
-    }));
+  const tracks = bloodTrails(paths).map((path, n) => ({
+    ...path,
+    count: Math.max(3, Math.round(path.length * 0.072)),
+    speed: 6.11 + noise(n * 12.5) * 1.92,
+    phase: noise(n + 0.31),
+  }));
+  const total = tracks.reduce((v, t) => v + t.count, 0);
+  const red = scatter(s, "blood", disc(12), tissue(0xd3202e, "vessel", 0.31, 3, 0.05), total);
+  const inflow = scatter(s, "artery", disc(12), tissue(0xe9482e, "vessel", 0.31, 3, 0.045), total);
   const p = v3();
   return (secs: number, load: number, leaving: number, amino: boolean) => {
     meal.value.set(load, leaving, +amino);
@@ -279,15 +287,15 @@ function perfusion(s: Section, paths: Flow[], signal: Signal) {
       for (let i = 0; i < t.count; i++) {
         const u =
           ((secs * t.speed) / t.length + t.phase + (i + noise(19 * i + t.phase) * 0.36) / t.count) % 1;
-        t.curve.getPointAt(u, p);
+        const step = bloodAt(t, u, p);
         const r =
-          t.width *
-          (0.56 + 0.15 * noise(i + 64 * t.phase)) *
-          Math.min(1, t.length * u * 0.75, t.length * (1 - u) * 0.64);
-        t.batch.put(
+          (0.43 + 0.103 * noise(i + 64 * t.phase)) *
+          Math.min(1, t.length * u * 0.6, t.length * (1 - u) * 0.58);
+        const batch = step.role === "artery" ? inflow : red;
+        batch.put(
           p.x,
           p.y,
-          p.z + 0.53 * t.width,
+          p.z + 0.32 * step.width,
           r,
           r,
           r,
@@ -304,8 +312,8 @@ function perfusion(s: Section, paths: Flow[], signal: Signal) {
 export function liverLobule(): InteriorScene {
   const s = diorama();
   substrate(s);
-  const walls = portalTracts(s);
   const paths = lobularPaths();
+  const walls = portalTracts(s, paths);
   const signal = { value: new T.Vector4() };
   const colour = plates(s, paths, signal);
   const flow = perfusion(s, paths, signal);

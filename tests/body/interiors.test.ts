@@ -3235,6 +3235,58 @@ test("The same acid pulse faces two buffer supplies. Neutralization consumes mat
 import { liverLobule } from "../../app/body/liverLobule";
 import { lobularPaths, openings } from "../../app/body/lobularPaths";
 
+test("All sinusoid branches take red cells from a real portal or arterial inlet to the central outlet", async () => {
+  const { bloodAt, bloodTrails, centralRadius } = await import("../../app/body/lobularPaths");
+  const { channelSurface } = await import("../../app/body/sinusoidalBed");
+  const paths = lobularPaths(),
+    tracks = bloodTrails(paths),
+    p = new T.Vector3(),
+    q = new T.Vector3();
+  const branches = paths.filter((f) => f.role !== "bile");
+  const covered = new Set(tracks.flatMap((tr) => tr.steps));
+  assert.deepEqual(covered, new Set(branches));
+  assert.ok(tracks.length > 20);
+  const seen = new Set<string>();
+  for (const t of tracks) {
+    const inlet = t.steps[0];
+    assert.ok(inlet.role !== "bile");
+    const start = openings(t.source)[inlet.role];
+    bloodAt(t, 0, p);
+    assert.equal(Math.hypot(start.x - p.x, start.y - p.y), 0);
+    seen.add(t.source + "-" + inlet.role);
+    for (let i = 0; i < t.steps.length - 1; i++) {
+      const stop = t.ends[i] / t.length;
+      bloodAt(t, stop - 0.00001, p);
+      bloodAt(t, stop + 0.00001, q);
+      assert.ok(p.distanceTo(q) < 0.01);
+      assert.equal(t.steps[i].curve.points.at(-1), t.steps[i + 1].curve.points[0]);
+    }
+    bloodAt(t, 1, p);
+    assert.ok(p.length() < centralRadius);
+  }
+  assert.equal(seen.size, 12);
+  const geom = channelSurface(paths);
+  const z = geom.getAttribute("position"),
+    uv = geom.getAttribute("uv");
+  assert.equal(z.count, uv.count);
+  assert.ok(z.array.every(Number.isFinite));
+  const ring = new Map<string, T.Vector2>();
+  for (let j = 0; j < z.count; j++)
+    ring.set(
+      Math.round(z.getX(j) * 4) + "," + Math.round(z.getY(j) * 4),
+      new T.Vector2(uv.getX(j), uv.getY(j)),
+    );
+  for (const f of branches) {
+    if (f.role !== "portal") continue;
+    for (const k of [0, 0.25, 0.5, 0.75, 1]) {
+      const p = f.curve.getPointAt(k);
+      const slot = ring.get(Math.round(p.x * 4) + "," + Math.round(p.y * 4));
+      assert.ok(slot && slot.y < 0.45);
+      assert.ok(Math.abs(slot.x - (53 - Math.hypot(p.x, p.y))) < 0.2);
+    }
+  }
+  geom.dispose();
+});
 test("A lobule conducts blood centrally and bile into peripheral ducts. The openings are individually inspectable.", () => {
   const paths = lobularPaths();
   for (const p of paths) {
