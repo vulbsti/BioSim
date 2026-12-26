@@ -11920,6 +11920,67 @@ try {
     await p.getByLabel("Inspect air space").selectOption("");
     await shown("Inside an air sac");
   }
+  {
+    await p.goto(
+      url + "?case=run&dose=60&t=48&organ=lungs&view=air-sac~activity&still=1&phase=.22&full=1&cut=82",
+    );
+    await ready();
+    await p.locator(".bodyScene[data-state=ready] canvas[data-tissue=air-sac]").waitFor();
+    const cv = p.locator(".bodyScene canvas"),
+      camera = () => cv.getAttribute("data-camera");
+    const step = p.getByLabel("Gas crossing", { exact: true }),
+      cue = p.locator(".gasLoad");
+    const clock = p.getByLabel("Experiment time"),
+      time = await clock.inputValue();
+    await p.waitForTimeout(400);
+    const start = await camera();
+    for (const [gas, from, to, wall] of [
+      ["O₂", "air", "blood", "71"],
+      ["CO₂", "blood", "air", "28"],
+    ]) {
+      await click(gas);
+      assert.equal(await camera(), start);
+      await cue.getByText("One crossing", { exact: true }).click();
+      await step.waitFor();
+      await step.fill("0");
+      await p.locator(".gasLoad[data-at=" + from + "]").waitFor();
+      const close = await camera();
+      assert.notEqual(close, start);
+      const before = await cv.screenshot();
+      await step.fill(wall);
+      await p.locator(".gasLoad[data-at=wall]").waitFor();
+      assert.ok(!before.equals(await cv.screenshot()));
+      assert.equal(await clock.inputValue(), time);
+      assert.equal(await camera(), close);
+      await click("Link to this view");
+      const link = await p.getByLabel("View link", { exact: true }).inputValue();
+      await p.goto(link);
+      await ready();
+      await p.locator(".gasLoad[data-at=wall]").waitFor();
+      assert.equal(await step.inputValue(), wall);
+      assert.equal(await camera(), close);
+      await step.fill("93");
+      await cue.getByText("Play", { exact: true }).click();
+      await p
+        .locator(".gasLoad[data-at=" + to + "]")
+        .getByText("Play", { exact: true })
+        .waitFor();
+      assert.equal(await step.inputValue(), "100");
+      await step.fill("0");
+      await p.locator(".gasLoad[data-at=" + from + "]").waitFor();
+      await click("Step back");
+      await p.locator("canvas[data-extent=surface]").waitFor();
+      await p.waitForTimeout(380);
+      assert.equal(await clock.inputValue(), time);
+      assert.equal(await camera(), start);
+      assert.equal(await p.getByLabel("Open air sac wall").inputValue(), "82");
+    }
+    await p.goto(url + "?case=run&dose=60&t=0&organ=lungs&view=air-sac~activity&still=1&phase=.22&full=1");
+    await ready();
+    await click("CO₂");
+    await cue.getByText("No transfer this interval").waitFor();
+    assert.equal(await cue.locator("button").count(), 0);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

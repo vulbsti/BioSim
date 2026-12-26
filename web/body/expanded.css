@@ -2419,3 +2419,39 @@
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;
 }
+
+.whole .airSpace .gasLoad {
+  white-space: nowrap;
+  &.opening button {
+    background: #16403b;
+    color: #b9fff1;
+    cursor: pointer;
+    border: 1px solid #61c5b4;
+    border-radius: 18px;
+    min-width: 52px;
+    padding: 4px 9px;
+    font: inherit;
+  }
+  &.opening button:hover {
+    background: #1e5750;
+  }
+  --gas: #84edf2;
+  &.carbon {
+    --gas: #ffd082;
+  }
+  gap: 7px;
+  & strong {
+    min-width: 0;
+    color: var(--gas);
+  }
+  & [data-place] {
+    border-bottom: 2px solid transparent;
+    padding: 3px 0;
+  }
+  &[data-at="air"] [data-place="air"],
+  &[data-at="wall"] [data-place="wall"],
+  &[data-at="blood"] [data-place="blood"] {
+    color: var(--gas);
+    border-color: currentColor;
+  }
+}
