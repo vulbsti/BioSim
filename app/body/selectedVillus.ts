@@ -266,9 +266,9 @@ export function villusCore(scene: Section, body: T.Group) {
   );
   // Transparent neighbours are absent from local picking. The cut surface
   // still hides the vessels until the opening reaches them.
-  function pick(ray: T.Raycaster, surface: T.InstancedMesh, lining: T.InstancedMesh[] = []) {
+  function pick(ray: T.Raycaster, surface?: T.InstancedMesh, lining: T.InstancedMesh[] = []) {
     const hits: T.Intersection[] = [];
-    T.InstancedMesh.prototype.raycast.call(surface, ray, hits);
+    if (surface) T.InstancedMesh.prototype.raycast.call(surface, ray, hits);
     for (const part of lining) T.InstancedMesh.prototype.raycast.call(part, ray, hits);
     for (const tube of conduits) T.Mesh.prototype.raycast.call(tube, ray, hits);
     const front = hits.sort((a, b) => a.distance - b.distance)[0]?.object as T.Mesh | undefined;

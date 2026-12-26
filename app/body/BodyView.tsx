@@ -611,6 +611,7 @@ export function BodyView(props: Props) {
         Record<
           | StudyKind
           | "bend-tip"
+          | "wall-villus"
           | "air-travel"
           | "branch-travel"
           | "gastric-travel"
@@ -632,29 +633,33 @@ export function BodyView(props: Props) {
             mark.branchAt !== undefined
               ? { "air-travel": 100 }
               : {}),
-            [props.depth.kind === "bend" && props.depth.atTip
-              ? "bend-tip"
-              : props.depth.esophagus?.wall
-                ? "esophageal-film"
-                : props.swallow?.inside
-                  ? "arrival-view"
-                  : props.depth.kind === "coronary-slice" && props.depth.lumen
-                    ? "coronary-travel"
-                    : props.depth.waterStep
-                      ? "one-crossing"
-                      : props.depth.submerged
-                        ? "under-meal"
-                        : props.depth.kind === "colon-path" && props.depth.lumen
-                          ? "colon-travel"
-                          : props.depth.kind === "cutaway" && props.depth.lumen
-                            ? "gastric-travel"
-                            : props.depth.bronchus
-                              ? "branch-travel"
-                              : props.depth.airwayView === "inside"
-                                ? "air-travel"
-                                : props.swallow?.filling
-                                  ? "cutaway"
-                                  : props.depth.kind]: mark.cut,
+            [props.depth.kind === "bend" &&
+            props.depth.targetGroup === "villi" &&
+            wallSeat(mark.zone) !== undefined
+              ? "wall-villus"
+              : props.depth.kind === "bend" && props.depth.atTip
+                ? "bend-tip"
+                : props.depth.esophagus?.wall
+                  ? "esophageal-film"
+                  : props.swallow?.inside
+                    ? "arrival-view"
+                    : props.depth.kind === "coronary-slice" && props.depth.lumen
+                      ? "coronary-travel"
+                      : props.depth.waterStep
+                        ? "one-crossing"
+                        : props.depth.submerged
+                          ? "under-meal"
+                          : props.depth.kind === "colon-path" && props.depth.lumen
+                            ? "colon-travel"
+                            : props.depth.kind === "cutaway" && props.depth.lumen
+                              ? "gastric-travel"
+                              : props.depth.bronchus
+                                ? "branch-travel"
+                                : props.depth.airwayView === "inside"
+                                  ? "air-travel"
+                                  : props.swallow?.filling
+                                    ? "cutaway"
+                                    : props.depth.kind]: mark.cut,
           }
         : {},
     ),
@@ -1076,35 +1081,38 @@ export function BodyView(props: Props) {
   const besideLeaf = wallSeat(bendSeat) !== undefined;
   const inspectingBend =
     depth?.kind === "bend" && (depth.targetGroup === "villi" || depth.target === "villi");
-  const openingKey = depth?.waterStep
-    ? "one-crossing"
-    : bendTip
-      ? "bend-tip"
-      : atFolds
-        ? "esophageal-film"
-        : throughCoronary
-          ? "coronary-travel"
-          : submerged
-            ? "under-meal"
-            : inColon
-              ? "colon-travel"
-              : receivingView
-                ? "arrival-view"
-                : inStomach
-                  ? "gastric-travel"
-                  : alongBranch
-                    ? "branch-travel"
-                    : inAirway
-                      ? "air-travel"
-                      : props.swallow?.filling
-                        ? "cutaway"
-                        : depth?.kind;
+  const wallVillus = depth?.kind === "bend" && besideLeaf && depth.targetGroup === "villi";
+  const openingKey = wallVillus
+    ? "wall-villus"
+    : depth?.waterStep
+      ? "one-crossing"
+      : bendTip
+        ? "bend-tip"
+        : atFolds
+          ? "esophageal-film"
+          : throughCoronary
+            ? "coronary-travel"
+            : submerged
+              ? "under-meal"
+              : inColon
+                ? "colon-travel"
+                : receivingView
+                  ? "arrival-view"
+                  : inStomach
+                    ? "gastric-travel"
+                    : alongBranch
+                      ? "branch-travel"
+                      : inAirway
+                        ? "air-travel"
+                        : props.swallow?.filling
+                          ? "cutaway"
+                          : depth?.kind;
   const opening = depth?.transfer
     ? 100
     : depth?.bladderView
       ? 0
       : openingKey
-        ? (openings[openingKey] ?? startingDepth)
+        ? (openings[openingKey] ?? (wallVillus ? 0 : startingDepth))
         : 100;
   const cut = (n: number) => {
     if (openingKey) setOpenings((prev) => ({ ...prev, [openingKey]: n }));
@@ -1696,7 +1704,7 @@ export function BodyView(props: Props) {
   const atContact = (depth?.kind === "tunnel" || bendTip) && !!depth?.transfer;
   const [carry, followContact] = useState(!!mark?.zone?.startsWith("gut-contact-track"));
   const onTip = depth?.kind === "tunnel" && depth.targetGroup === "villi" && tipLens;
-  const tipNutrients = onTip || bendTip ? tipCrossings(props.frame, depth) : nutrients;
+  const tipNutrients = onTip || bendTip || wallVillus ? tipCrossings(props.frame, depth) : nutrients;
   useEffect(() => {
     if (depth?.kind === "tunnel" && !depth.targetGroup) lookInTip(false);
   }, [depth?.kind, depth?.targetGroup]);
@@ -5460,6 +5468,14 @@ export function BodyView(props: Props) {
               live.current.study(bendCrossing(d, k, elapsedPart(gastricTime.current)), tipPhase.current);
             });
         }
+        if (
+          d.kind === "bend" &&
+          wallSeat(zone) !== undefined &&
+          d.targetGroup === "villi" &&
+          (target === "blood" || target === "lymph")
+        ) {
+          return path(tissueName(d, target), address("bend", d.parent, inspectTip(d.target, target)));
+        }
         if ((d.kind === "tunnel" || d.kind === "bend") && d.transfer) {
           const options = opportunities(live.current.frame);
           const k =
@@ -9126,7 +9142,7 @@ export function BodyView(props: Props) {
               }
             >
               <summary aria-label={"About " + props.selectionInfo.title}>
-                {besideLeaf && depth?.kind === "bend" && depth.targetGroup === "villi" ? (
+                {wallVillus ? (
                   <b data-liquid-line="">Villus</b>
                 ) : props.preview &&
                   (props.selectedSection || props.selectionInfo.title === organs[props.preview][0]) ? (
@@ -9139,8 +9155,8 @@ export function BodyView(props: Props) {
               <section>
                 <strong>{props.selectionInfo.title}</strong>
                 <p>
-                  {besideLeaf && depth?.kind === "bend" && depth.targetGroup === "villi"
-                    ? "A pale rim marks where liquid touches this villus. Open it to see the vessels. Follow uptake shows a separate enlarged example. The rate covers the whole intestine."
+                  {wallVillus && !depth.tipFlow
+                    ? "Drag toward Vessels to see blood and lymph under the lining. A bright rim shows where the passing liquid touches this villus. Open it to inspect individual cells."
                     : props.selectionInfo.note}
                 </p>
                 {props.selectionInfo.scope && <small>{props.selectionInfo.scope}</small>}
@@ -9148,7 +9164,9 @@ export function BodyView(props: Props) {
                   <div>{depth.reading(props.frame, props.metric)}</div>
                 ) : (
                   <div>
-                    {readings[props.metric][0]}{" "}
+                    {depth?.kind === "bend" && props.metric === "absorption"
+                      ? "Carb uptake"
+                      : readings[props.metric][0]}{" "}
                     <LiveReading
                       frame={props.frame}
                       metric={props.metric}
@@ -10272,7 +10290,15 @@ export function BodyView(props: Props) {
                   className="depthBack"
                   onClick={() => {
                     props.freeze();
-                    study(address("bend", depth.parent, villusPart(depth.target).key));
+                    const preserveFlow =
+                      wallSeat(bendView) !== undefined && (openings["wall-villus"] ?? 0) > 0 && depth.tipFlow;
+                    study(
+                      address(
+                        "bend",
+                        depth.parent,
+                        preserveFlow ? depth.target : villusPart(depth.target).key,
+                      ),
+                    );
                     if (wallSeat(bendView) === undefined) seeBend("in-bend");
                   }}
                 >
@@ -10391,8 +10417,8 @@ export function BodyView(props: Props) {
                   >
                     Meet the lining
                   </button>
-                ) : inspectingBend && nutrients.length > 0 ? (
-                  <button className="depthBack membraneEntry" onClick={() => followNutrient(nutrients[0])}>
+                ) : inspectingBend && tipNutrients.length > 0 ? (
+                  <button className="depthBack membraneEntry" onClick={() => followNutrient(tipNutrients[0])}>
                     Follow uptake
                   </button>
                 ) : (
@@ -13830,6 +13856,25 @@ export function BodyView(props: Props) {
               </span>
             </div>
           )}
+          {wallVillus && (
+            <label className="opening">
+              <span>Surface</span>
+              <input
+                type="range"
+                aria-label="Reveal villus vessels in place"
+                min={0}
+                max={100}
+                value={opening}
+                onChange={(event) => {
+                  const amount = Number(event.target.value);
+                  cut(amount);
+                  if (amount === 0 && depth.tipFlow)
+                    study(address("bend", depth.parent, villusPart(depth.target).key));
+                }}
+              />
+              <span>Vessels</span>
+            </label>
+          )}
           {(onTip || bendTip) && !atContact && (
             <label className="opening">
               <span>Surface</span>
@@ -14495,6 +14540,32 @@ export function BodyView(props: Props) {
                   {carry ? (bendTip ? "Whole villus" : "See whole fold") : "Travel with it"}
                 </button>
                 <span className="depthHint">{depth.transfer === "fat" ? "Into lymph" : "Into blood"}</span>
+              </>
+            ) : wallVillus ? (
+              <>
+                {!maximized && (
+                  <span className="depthHint" data-liquid-line="">
+                    Villus
+                  </span>
+                )}
+                {(
+                  [
+                    ["blood", "Blood", "#ff816a"],
+                    ["lymph", "Lymph", "#98eacf"],
+                  ] as const
+                ).map(([part, name, color]) => (
+                  <button
+                    key={part}
+                    aria-pressed={depth.tipFlow === part}
+                    onClick={() => {
+                      if (opening < 45) cut(88);
+                      study(address("bend", depth.parent, inspectTip(depth.target, part)));
+                    }}
+                  >
+                    <i style={{ background: color }} />
+                    {name}
+                  </button>
+                ))}
               </>
             ) : onTip || bendTip ? (
               <>

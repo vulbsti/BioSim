@@ -9,6 +9,37 @@ import type { mucosalLeaves } from "./duodenalLining";
 import type { Frame } from "./model";
 import type { Study } from "./depth";
 
+// Share the section's axes and vessels with a transparent view at the
+// living wall. The parent tip already carries all the motion of the fold.
+const local = new T.Matrix4().makeBasis(v3(1.72, 0, 0), v3(0, 0, 1), v3(0, -1.24, 0));
+
+export function wallVessels(
+  scene: ReturnType<typeof diorama>,
+  pinned: ReturnType<typeof mucosalLeaves>["pinned"],
+) {
+  const under = new T.Group();
+  pinned.add(under);
+  let vessels: ReturnType<typeof villusCore> | undefined;
+  let visible = 0;
+  return {
+    draw(amount: number, f: Frame, time: number, flow?: Study["tipFlow"]) {
+      visible = amount;
+      under.visible = amount > 0;
+      const paint = pinned.material;
+      paint.opacity = 1 - 0.91 * amount;
+      paint.transparent = amount > 0;
+      paint.depthWrite = !amount;
+      pinned.renderOrder = amount > 0 ? 4 : 0;
+      if (!amount) return;
+      vessels ??= villusCore(scene, under);
+      vessels.move(local, f, time, flow);
+    },
+    pick(ray: T.Raycaster) {
+      if (visible >= 0.3) return vessels?.pick(ray);
+    },
+  };
+}
+
 // Orient the selected projection upright and take the surrounding fold
 // with it. The passage uses +Z for height, the cellular detail uses +Y.
 // The taper, root, local width and depth constrain the illustrated section.
@@ -42,7 +73,7 @@ export function bendVillus(source: ReturnType<typeof mucosalLeaves>, lining: Ret
   shade.side = T.FrontSide;
   const around = scene.add("adjacent villi", new T.InstancedMesh(pinned.geometry.clone(), shade, 81), body);
   around.raycast = () => {};
-  const local = new T.Matrix4().makeBasis(v3(1.72, 0, 0), v3(0, 0, 1), v3(0, -1.24, 0));
+
   const m = new T.Matrix4();
   const point = v3(),
     n = new T.Matrix4(),

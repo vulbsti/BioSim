@@ -23572,4 +23572,74 @@ async function inspectTransfersAndMovement(
     await click("Past the outlet");
     await p.locator("canvas[data-extent=duodenum]").waitFor();
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~flake&angle=in-bend&pose=0,0,1,0,0,0&phase=1&still=1&cut=100&full=1",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-tissue=bend][data-camera]");
+    const slider = p.getByLabel("Reveal villus vessels in place");
+    const pose = () => cv.getAttribute("data-camera");
+    await click("Meet the lining");
+    await slider.waitFor();
+    await p.waitForTimeout(440);
+    const outside = await cv.screenshot(),
+      before = await pose(),
+      box = (await cv.boundingBox())!;
+    assert.equal(await slider.inputValue(), "0");
+    assert.equal(await cv.getAttribute("data-target"), "leaf-27321");
+    await slider.fill("95");
+    await p.waitForTimeout(330);
+    assert.equal(await pose(), before);
+    assert.deepEqual(await cv.boundingBox(), box);
+    assert.ok(!outside.equals(await cv.screenshot()), "Opening the lining reveals the vascular bed");
+    const where = { position: { x: box.width * 0.5 - box.height * 0.018, y: box.height * 0.47 } };
+    if (p.viewportSize()!.width < 711) await cv.tap(where);
+    else await cv.click(where);
+    await p.locator('canvas[data-target="leaf-27321-blood"]').waitFor();
+    assert.equal(await pose(), before);
+    const info = p.locator(".bodyScene .spotInfo");
+    assert.match((await info.textContent()) ?? "", /Carb uptake/);
+    const blood = await cv.screenshot();
+    await click("Lymph");
+    const lymph = p.locator('canvas[data-target="leaf-27321-lymph"][data-extent=beside-leaf-27321]');
+    await lymph.waitFor();
+    assert.match((await info.textContent()) ?? "", /Fat uptake/);
+    assert.equal(await pose(), before);
+    assert.ok(!blood.equals(await cv.screenshot()));
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(link).searchParams.get("cut"), "95");
+    await p.keyboard.press("Escape");
+    await click("Follow uptake");
+    await p.locator("canvas[data-extent=gut-contact-bend]").waitFor();
+    const route = p.getByLabel("Follow at the lining");
+    assert.equal(await route.inputValue(), "fat");
+    await click("Back to selected villus");
+    await click("Back to folds");
+    await lymph.waitFor();
+    assert.equal(await slider.inputValue(), "95");
+    await p.goto(link);
+    await ready();
+    await lymph.waitFor();
+    assert.equal(await slider.inputValue(), "95");
+    await slider.fill("0");
+    await p.locator('canvas[data-target="leaf-27321"]').waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await p.goto(
+      url +
+        "?case=drink&dose=600&t=24&organ=gut&view=bend~antrum!cutaway&angle=in-bend&phase=1&still=1&pose=0,0,1,0,0,0&cut=100",
+    );
+    await ready();
+    await click("Meet the lining");
+    await p.locator('[data-liquid-line="edge"]').waitFor();
+    await click("Lymph");
+    await p.locator('canvas[data-target$="-lymph"]').waitFor();
+    assert.equal(await p.getByRole("button", { name: "Follow uptake", exact: true }).count(), 0);
+    await click("Blood");
+    await click("Follow uptake");
+    await p.locator("canvas[data-extent=gut-contact-bend]").waitFor();
+    assert.match(p.url(), /water-1000000/);
+  }
 }
