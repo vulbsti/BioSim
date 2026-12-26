@@ -1013,7 +1013,7 @@ try {
   await p.locator("canvas[data-tissue=cutaway]").waitFor();
   await click("Leave path");
   assert.match(await p.locator(".measures").innerText(), /Stomach fat/);
-  await click("Step inside");
+  await click("Outlet view");
   await p.locator("canvas[data-tissue=antrum]").waitFor();
   const atGate = p.getByLabel("Approach the stomach outlet");
   await atGate.fill("63");
@@ -1264,7 +1264,7 @@ try {
         assert.equal(await canvas.getAttribute("data-camera"), camera);
       }
       await cut.fill("74");
-      await click("Step inside");
+      await click("Outlet view");
       await p.locator("canvas[data-tissue=antrum]").waitFor();
       const approach = p.getByLabel("Approach the stomach outlet");
       const far = await canvas.getAttribute("data-camera");
@@ -1934,7 +1934,7 @@ try {
     const pose = await scene.getAttribute("data-camera");
     await click("Contents");
     await p.locator("canvas[data-target=meal]").waitFor();
-    await click("Step inside");
+    await click("Outlet view");
     await p.locator("canvas[data-tissue=antrum]").waitFor();
     await click("Back to cutaway");
     await scene.waitFor();
@@ -2117,7 +2117,10 @@ try {
     await origin.waitFor();
     await p.waitForTimeout(470);
     const initial = await origin.getAttribute("data-camera");
-    await click("Past the outlet");
+    await click("Ride flake");
+    await p.locator("canvas[data-extent=in-bend][data-target=flake]").waitFor();
+    await p.getByLabel("Magnify duodenum").selectOption("duodenum");
+    await p.locator("canvas[data-extent=duodenum]").waitFor();
     const bend = p.locator("canvas[data-tissue=bend]");
     await bend.waitFor();
     await ready();
@@ -3154,7 +3157,7 @@ try {
     await opened();
     await click("Cutaway");
     await opened();
-    await click("Step inside");
+    await click("Outlet view");
     await p.locator("canvas[data-tissue=antrum]").waitFor();
     await opened();
     const toward = p.getByLabel("Approach the stomach outlet");
@@ -3181,7 +3184,11 @@ try {
     assert.equal(await toward.inputValue(), "67");
     await p.waitForTimeout(650);
     assert.ok(through.equals(await snap()), "A link holds the same position and pulse");
-    await click("Past the outlet");
+    await click("Ride flake");
+    await p.locator("canvas[data-extent=in-bend][data-target=flake]").waitFor();
+    assert.match((await p.getByLabel("Follow one portion").getAttribute("aria-valuetext"))!, /open pylorus/);
+    await p.getByLabel("Magnify duodenum").selectOption("duodenum");
+    await p.locator("canvas[data-extent=duodenum]").waitFor();
     await p.locator(".bodyScene[data-state=ready] canvas[data-tissue=bend]").waitFor();
     await opened();
     await seek.fill("39");
@@ -7652,7 +7659,11 @@ try {
     const seek = p.getByLabel("Scrub stomach contraction");
     await seek.waitFor();
     await click("The outlet opens");
-    await click("Past the outlet");
+    await click("Ride flake");
+    await p.locator("canvas[data-extent=in-bend][data-target=flake]").waitFor();
+    assert.match((await p.getByLabel("Follow one portion").getAttribute("aria-valuetext"))!, /open pylorus/);
+    await p.getByLabel("Magnify duodenum").selectOption("duodenum");
+    await p.locator("canvas[data-extent=duodenum]").waitFor();
     const view = p.getByLabel("Magnify duodenum"),
       bar = p.getByLabel("Follow one portion"),
       clock = p.getByLabel("Experiment time"),
@@ -11027,7 +11038,7 @@ try {
       await click(pick);
       await p.locator("canvas[data-target=" + here + "]").waitFor();
       assert.equal(await cv.getAttribute("data-camera"), cut);
-      await click("Step inside");
+      await click(here === "juice" ? "At the pits" : "Outlet view");
       await p.locator("canvas[data-tissue=antrum][data-target=" + there + "]").waitFor();
       if (here === "juice") assert.equal(await cv.getAttribute("data-extent"), "gastric-pits");
       else assert.notEqual(await cv.getAttribute("data-extent"), "gastric-pits");
@@ -11619,7 +11630,7 @@ try {
     await click("Enter · Stomach");
     await p.locator(".maximized canvas[data-tissue=cutaway]").waitFor();
     if (p.viewportSize()!.width <= 390) assert.ok((await cv.boundingBox())!.height > 310);
-    await click("Step inside");
+    await click("Outlet view");
     await p.locator("canvas[data-tissue=antrum]").waitFor();
     await click("Back to cutaway");
     await p.locator("canvas[data-tissue=cutaway]").waitFor();
@@ -23528,5 +23539,26 @@ async function inspectTransfersAndMovement(
     assert.equal(await travel.inputValue(), "57");
     assert.equal(await wave.inputValue(), first);
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
+  {
+    await p.goto(
+      url + "?case=drink&dose=600&t=24&organ=stomach&view=antrum~cutaway&phase=.68&still=1&full=1",
+    );
+    await ready();
+    const ride = p.getByRole("button", { name: "Ride water", exact: true });
+    await ride.click();
+    await p.locator("canvas[data-tissue=bend][data-extent=in-bend]").waitFor();
+    const bar = p.getByLabel("Follow one portion");
+    assert.match((await bar.getAttribute("aria-valuetext"))!, /open pylorus/);
+    assert.equal(await p.locator(".gastricCycle .wavePlay").innerText(), "Water");
+    await click("Back inside stomach");
+    await ride.waitFor();
+    assert.equal(await p.getByLabel("Scrub stomach contraction").inputValue(), "68");
+    await p.getByLabel("Experiment time").fill("0");
+    await ready();
+    await p.getByRole("button", { name: "Past the outlet", exact: true }).waitFor();
+    assert.equal(await ride.count(), 0);
+    await click("Past the outlet");
+    await p.locator("canvas[data-extent=duodenum]").waitFor();
   }
 }

@@ -5950,15 +5950,15 @@ export default function Body() {
           </p>
           <p>
             Choose Stomach. The first slider opens the wall. One wave shows a single accelerated contraction.
-            Stop on Squeeze, Open or Close. That holds the experiment clock too. Step inside and move from
-            Folds to Outlet. The passage is straightened so you can see the pylorus. Past the outlet shows the
-            same pulse reaching the first bend. The chart tracks minutes, independent of the repeated motion.
-            The amount crossing comes from the previous interval. More solid pieces roll back as smaller
-            fragments pass. The folds, pieces, fill level and streaks of gastric juice illustrate mixing.
-            Compare the same squeeze at 1, 12 and 45 minutes. The chewed bread-like pieces and oil streaks are
-            examples. Their texture changes with mixing and time. Counts and fragment sizes are illustrative.
-            The model tracks nutrient mass separately from the animation. No meal volume, gastric disease or
-            microbial state is inferred. Read about{" "}
+            Stop on Squeeze, Open or Close. That holds the experiment clock too. Choose Outlet view and move
+            from Folds to Outlet. The passage is straightened so you can see the pylorus. When food or water
+            is leaving the stomach, ride it through the ring. Choose Full bend to see where it goes. The chart
+            tracks minutes, independent of the repeated motion. The amount crossing comes from the previous
+            interval. More solid pieces roll back as smaller fragments pass. The folds, pieces, fill level and
+            streaks of gastric juice illustrate mixing. Compare the same squeeze at 1, 12 and 45 minutes. The
+            chewed bread-like pieces and oil streaks are examples. Their texture changes with mixing and time.
+            Counts and fragment sizes are illustrative. The model tracks nutrient mass separately from the
+            animation. No meal volume, gastric disease or microbial state is inferred. Read about{" "}
             <a
               href="https://openstax.org/books/anatomy-and-physiology-2e/pages/23-4-the-stomach"
               target="_blank"
