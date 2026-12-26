@@ -14465,6 +14465,33 @@ async function inspectSharedControls(
       () => Number(document.querySelector<HTMLInputElement>(".boreTravel input")?.value) > 3,
     );
     await click("Stop travel");
+    await travel.fill("0");
+    // A click may be processed between the frame timestamp and the
+    // animation callback, so that the first elapsed interval is zero.
+    const startInFrame = async (name: string) => {
+      await p.getByRole("button", { name, exact: true }).evaluate((e) => {
+        const next = window.requestAnimationFrame,
+          time = performance.now();
+        window.requestAnimationFrame = (fn) => next.call(window, () => fn(time));
+        try {
+          (e as HTMLButtonElement).click();
+        } finally {
+          window.requestAnimationFrame = next;
+        }
+      });
+    };
+    await startInFrame("Travel forward");
+    await p.waitForFunction(
+      () => Number(document.querySelector<HTMLInputElement>(".boreTravel input")?.value) > 3,
+    );
+    await click("Stop travel");
+    await travel.fill("100");
+    await p.waitForTimeout(300);
+    await startInFrame("Travel backward");
+    await p.waitForFunction(
+      () => Number(document.querySelector<HTMLInputElement>(".boreTravel input")?.value) < 97,
+    );
+    await click("Stop travel");
     await travel.fill("100");
     await p.waitForTimeout(350);
     assert.ok(!image.equals(await cv.screenshot()));
