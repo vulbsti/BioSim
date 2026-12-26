@@ -505,7 +505,9 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       const footer = items[0]?.kind === "chambers" ? (w < 711 ? 157 : 184) : w < 711 ? 100 : 124;
       const leg = items[0]?.key === "leg-tissue";
       const pump = leg && (items[0]?.kind === "chambers" || items[0]?.kind === "lung-loop");
-      const stomach = items[0]?.key === "gland" || items[0]?.key === "gastric-fluid";
+      // The sweat overview and gastric inset both have a "gland"
+      // control. Only the gastric sample follows its point on the wall.
+      const stomach = items[0]?.kind === "gland" || items[0]?.kind === "gastric-fluid";
       const inStomach = stomach && container.classList.contains("immersed");
       // In the wall view the openings sit across the top of the fold.
       // Leave that whole bank available to touch after selecting the lining.
