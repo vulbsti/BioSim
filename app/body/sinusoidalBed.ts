@@ -1,0 +1,75 @@
+import * as T from "three";
+import type { Flow } from "./lobularPaths";
+
+// A section through a single connected bed. Project each vessel to a
+// narrow band at drawing resolution and take its union with its neighbours.
+// The depressed cut surface is shared at confluences. A cell can keep
+// moving through a junction without passing through the end of a tube.
+export function channelSurface(paths: Flow[]) {
+  const scale = 4,
+    n = 116 * scale + 1,
+    origin = (n - 1) / 2;
+  const field = new Float32Array(n * n),
+    weight = new Float32Array(n * n),
+    height = new Float32Array(n * n);
+  for (const f of paths) {
+    if (f.role !== "portal") continue;
+    const points = f.curve.getSpacedPoints(Math.ceil(f.curve.getLength() * scale));
+    for (const [k, p] of points.entries()) {
+      const x0 = origin + p.x * scale,
+        y0 = origin + p.y * scale;
+      const w =
+        f.width * (1 + 0.049 * Math.cos(k * 0.28 + p.x * 0.715) + 0.074 * Math.cos(p.y * 1.35 - p.x * 0.19));
+      const radius = 1.46 * w * scale;
+      const x1 = Math.floor(x0 - radius),
+        y1 = Math.floor(y0 - radius);
+      for (let y = y1; y <= y0 + radius; y++)
+        for (let x = x1; x <= x0 + radius; x++) {
+          const h = 1 - ((x - x0) ** 2 + (y - y0) ** 2) / (radius * radius);
+          if (h <= 0) continue;
+          const idx = y * n + x;
+          field[idx] = Math.max(field[idx], h);
+          const q = h * h * h;
+          weight[idx] += q;
+          height[idx] += p.z * q;
+        }
+    }
+  }
+  const pos: number[] = [],
+    uv: number[] = [],
+    color: number[] = [],
+    indices: number[] = [];
+  const refs = new Int32Array(n * n);
+  let count = 0;
+  for (let i = 0; i < n * n; i++) {
+    if (field[i] < 0.02) continue;
+    const x = ((i % n) - origin) / scale,
+      y = (Math.floor(i / n) - origin) / scale;
+    const r = Math.sqrt(1 - field[i]) * 1.46;
+    const ridge = Math.exp(-((r - 1.06) ** 2) * 15),
+      rim = Math.max(0, r - 1.14);
+    const low = height[i] / weight[i] - 0.04;
+    const tile = 0.038 * Math.cos(3.6 * x + y) * Math.sin(2.39 * y - 0.31 * x);
+    const h = low + 0.29 * ridge - 4 * rim + tile;
+    const shade = 0.88 + 0.08 * Math.sin(1.23 * x + 0.85 * y) + 0.08 * tile - 0.65 * rim;
+    pos.push(x, y, h);
+    uv.push(53 - Math.hypot(x, y), r);
+    color.push(shade, shade, shade);
+    refs[i] = ++count;
+    const a = refs[i - n - 1],
+      b = refs[i - n],
+      c = refs[i - 1];
+    if (a && b && c) {
+      indices.push(a - 1, b - 1, count - 1, a - 1, count - 1, c - 1);
+    } else if (b && c) indices.push(c - 1, b - 1, count - 1);
+    else if (a && b) indices.push(a - 1, b - 1, count - 1);
+    else if (a && c) indices.push(a - 1, count - 1, c - 1);
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+  g.setAttribute("color", new T.Float32BufferAttribute(color, 3));
+  g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+  g.setIndex(indices);
+  g.computeVertexNormals();
+  return g;
+}

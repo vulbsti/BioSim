@@ -1,11 +1,11 @@
 import * as T from "three";
 import { scatter, smallBall, disc, type Section } from "./cells";
-import { sheet, tissue, v3, noise, sin, cos, pi } from "./tissue";
-import { openings, centralRadius, tractAt } from "./lobularPaths";
+import { sheet, tissue, v3, noise, sin, cos, pi, smooth } from "./tissue";
+import { openings, centralRadius, tractAt, type Flow } from "./lobularPaths";
 
 // Cross-section of the portal area. The lumen descends behind the
 // surface. Thin venous wall, muscular artery, cuboidal duct lining.
-export function portalTracts(s: Section) {
+export function portalTracts(s: Section, paths: Flow[]) {
   const roles = ["portal", "artery", "bile", "central"] as const;
   const bank = scatter(s, "tissue", smallBall(), tissue(0xf2b18f, "vessel", 0.43, 1.8), 6);
   const drains: { role: (typeof roles)[number]; p: T.Vector3; r: number }[] = [];
@@ -43,7 +43,27 @@ export function portalTracts(s: Section) {
         const conn = tractAt(j, 50, -1.1, -4.27);
         bank.put(conn.x, conn.y, conn.z, 7.8, 11.92, 2.28, Math.atan2(conn.y, conn.x));
       }
-      const wall = sheet(16, 40);
+      // Open the cut edge where each channel passes through. Keep the
+      // far side of the inlet and the distinct bile duct lining intact.
+      const joins = duct
+        ? []
+        : paths
+            .filter((f) =>
+              central
+                ? f.role === "portal" && f.curve.points.at(-1)!.length() < centralRadius
+                : f.source === j && f.role === role,
+            )
+            .flatMap((f) => f.curve.getSpacedPoints(17).map((q) => ({ q, width: f.width })));
+      function dip(x: number, y: number) {
+        let depth = 0;
+        for (const { q, width } of joins) {
+          const d = Math.hypot(x - q.x, y - q.y) / width;
+          if (d > 1.68) continue;
+          depth = Math.max(depth, (2.15 - q.z) * smooth(1.68, 0.9, d));
+        }
+        return depth;
+      }
+      const wall = sheet(16, central ? 105 : duct ? 42 : 72);
       const point = (a: number, h: number, e: number) => {
         const b = a + 0.029 * sin(6 * a + 2 * j);
         const k =
@@ -65,6 +85,7 @@ export function portalTracts(s: Section) {
           const q = point(a, h + 0.044 * sin(22 * a + lip), e);
           const bright =
             0.45 + 0.56 * Math.min(1, Math.max(0, 0.61 + 0.23 * e)) + 0.083 * sin(13 * a + 3 * t);
+          q.z -= dip(q.x, q.y) * smooth(-4, 1.1, q.z);
           wall.points.setXYZ(k, q.x, q.y, q.z);
           wall.color.setXYZ(k, bright, bright, bright);
         }
@@ -77,6 +98,7 @@ export function portalTracts(s: Section) {
         const a = (pi * 2 * (x + noise(31 * j + x) * 0.15)) / count;
         const e = 1.43 + 0.11 * sin(j * 3 + x);
         const q = point(a, r + 0.44 * outer, e);
+        if (dip(q.x, q.y) > 0.38) continue;
         const l = ((r + 0.44 * outer) * pi) / count;
         lining.put(q.x, q.y, q.z, 0.56 * outer, l * 1.25, duct ? 0.86 : 0.36, a);
         const n = point(a, r + 0.55 * outer, e + (duct ? 0.72 : 0.29));
