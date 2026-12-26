@@ -12594,6 +12594,66 @@ try {
     await intake.getByText("No uptake now").waitFor();
     assert.match(await liver.innerText(), /0\.0 mg\/dL/);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&angle=surface&pose=0,0,1,0,0,0&live=1&still=1&trace=mealCirculating",
+    );
+    await ready();
+    await p.locator('.fieldGlass[data-loupe="lobule"][data-rect]').waitFor();
+    await click("Enter · Liver lobule");
+    await click("Track glucose");
+    const cv = p.locator(".bodyScene canvas"),
+      bar = p.getByLabel("Scrub nutrient crossing");
+    await bar.fill("49");
+    await p.locator("canvas[data-extent=blood-channel]").waitFor();
+    const original = await cv.getAttribute("data-camera");
+    await click("Select crossing glucose");
+    await p.locator("canvas[data-target=cargo]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), original);
+    await click("Glucose");
+    await click("Follow glucose");
+    await p.locator("canvas[data-extent=with-solute]").waitFor();
+    await bar.fill("84");
+    await p.waitForFunction(
+      () =>
+        Number(document.querySelector(".bodyScene canvas")?.getAttribute("data-camera")?.split(",")[4]) < -14,
+    );
+    assert.equal(await bar.getAttribute("aria-valuetext"), "Through GLUT2");
+    const pose = await cv.getAttribute("data-camera");
+    await click("GLUT2");
+    await p.locator("canvas[data-target=carrier]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Storage");
+    await p.locator("canvas[data-tissue=lobule]").waitFor();
+    await click("Back to channel");
+    await p.locator("canvas[data-extent=with-solute][data-target=carrier]").waitFor();
+    assert.equal(await bar.inputValue(), "84");
+    await bar.fill("99");
+    await p.waitForFunction(
+      () =>
+        Number(document.querySelector(".bodyScene canvas")?.getAttribute("data-camera")?.split(",")[4]) < -17,
+    );
+    await click("Back to lobule");
+    await click("Back to absorption");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=8&trace=mealCirculating&organ=liver&view=sinusoid-wall~sinusoids!portal-glucose!blood&cut=100&phase=.16&still=1&angle=with-solute&pose=.035,.0856,.9957,0,0,0&full=1",
+    );
+    await ready();
+    await p.locator("canvas[data-extent=with-solute]").waitFor();
+    await bar.fill("99");
+    assert.equal(await bar.getAttribute("aria-valuetext"), "In blood");
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&trace=proteinCirculating&organ=liver&view=sinusoid-wall~sinusoids!portal-amino!blood&cut=100&phase=.84&still=1&angle=with-solute&pose=.035,.0856,.9957,0,0,0&full=1",
+    );
+    await ready();
+    await bar.fill("98");
+    assert.equal(await bar.getAttribute("aria-valuetext"), "Beside a cell");
+    assert.equal(await p.getByRole("button", { name: "GLUT2", exact: true }).count(), 0);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

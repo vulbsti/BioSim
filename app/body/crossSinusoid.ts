@@ -1,6 +1,7 @@
 import * as T from "three";
 import { pi, noise, sin, cos, smooth, v3, diorama, tissue, type InteriorScene } from "./tissue";
 import { scatter, spot, disc, type Section } from "./cells";
+import { cargoScene, soluteAt } from "./hepaticCrossing";
 import { protein } from "./muscleProteins";
 import { point, axis, thickness, endpoint, sinusoidWall } from "./sinusoidalWall";
 
@@ -80,9 +81,11 @@ function neighbours(s: Section, g: T.BufferGeometry) {
 }
 export function sinusoidScene(): InteriorScene {
   const s = diorama();
-  const { blade, open } = sinusoidWall(s);
+  const { blade, open, finger } = sinusoidWall(s);
   const cells = corpuscles(s);
   const blood = neighbours(s, tracer());
+  const insulinPool = s.group.children.find((m) => m.name === "pool")!;
+  const solute = cargoScene(s, blade);
   const paint = spot(0x24ffe8, 1.3);
   paint.side = T.DoubleSide;
   const hero = s.add("insulin", new T.Mesh(protein("D"), paint));
@@ -121,12 +124,16 @@ export function sinusoidScene(): InteriorScene {
             blade.distanceToPoint(h.point) >= 0,
         )?.object.name;
     },
-    update(f, _dt, _b, target, opening, t = 0.5) {
+    update(f, _dt, _b, target, opening, t = 0.5, _late, study) {
       open(opening);
 
       cells(t);
-      blood(t, f.liverIn);
-      focus.copy(passageAt(t));
+      const pass = study?.liverPass;
+      hero.visible = insulinPool.visible = finger.visible = !pass;
+      for (const m of tips) m.visible = !pass;
+      if (!pass) blood(t, f.liverIn);
+      focus.copy(pass ? soluteAt(t, pass, passageAt) : passageAt(t));
+      solute(f, t, pass, focus);
       const angle = 1 - smooth(0.56, 0.953, t);
       hero.scale.setScalar(magnification + 0.17 * (1 - smooth(0.6, 0.857, t)));
       hero.rotation.set(8 * t * angle, -4 * t * angle, 5 * t * angle);
@@ -134,7 +141,10 @@ export function sinusoidScene(): InteriorScene {
         .copy(focus)
         .sub(shift.copy(site).multiplyScalar(hero.scale.x).applyQuaternion(hero.quaternion));
       lamp.position.copy(focus);
-      lamp.intensity = 4 - 2 * smooth(0.68, 0.98, t);
+      lamp.color.setHex(
+        !pass ? 0x34ffe1 : pass.kind === "amino" ? 0xff7054 : pass.direction < 0 ? 0xbc8aff : 0xffcc46,
+      );
+      lamp.intensity = pass ? (!pass.direction ? 0 : 1.85) : 4 - 2 * smooth(0.68, 0.98, t);
       tip.emissiveIntensity = 0.22 + 0.51 * smooth(0.886, 0.985, t);
       s.focus(target);
       if (target)

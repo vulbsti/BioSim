@@ -6,6 +6,7 @@ import { bulbSteps } from "./olfactoryBulbStudy";
 import { smellSteps } from "./olfactionStudy";
 import { tasteSteps } from "./tasteStudy";
 import { flavorSteps } from "./flavorStudy";
+import { passageSteps } from "./sinusoidCargo";
 import { sinusoidSteps } from "./sinusoidStudy";
 import { captureMoments } from "./insulinCaptureStudy";
 import { proximalStages } from "./proximalStudy";
@@ -59,7 +60,7 @@ import type { Study } from "./depth";
 // replay. The experiment clock and the scale of a particular clip differ.
 export type Moment = { start: number; at: number; name: string; what: string };
 export function stepsOf(d: Study): Moment[] {
-  if (d.kind === "sinusoid-wall") return sinusoidSteps;
+  if (d.kind === "sinusoid-wall") return d.liverPass ? passageSteps(d.liverPass) : sinusoidSteps;
   if (d.kind === "insulin-capture") return captureMoments;
   if (d.kind === "proximal") return proximalStages;
   if (d.kind === "filter-wall") return filtrationStages;

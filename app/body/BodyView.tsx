@@ -1419,8 +1419,24 @@ export function BodyView(props: Props) {
     mark?.zone === "v2-pocket" || mark?.zone === "fusion" ? mark.zone : "two-sides",
   );
   const [sinusoidAngle, seeWindow] = useState(
-    mark?.zone === "sieve-plate" || mark?.zone === "with-insulin" ? mark.zone : "blood-channel",
+    mark?.zone === "sieve-plate" || mark?.zone === "with-insulin" || mark?.zone === "with-solute"
+      ? mark.zone
+      : "blood-channel",
   );
+  const cargoKey = depth?.liverPass ? "cargo" : "insulin";
+  const hepaticLabel = !depth?.liverPass
+    ? "Insulin"
+    : depth.liverPass.kind === "glucose"
+      ? "Glucose"
+      : "Amino acid";
+  const cargoColor = !depth?.liverPass
+    ? "#52ffda"
+    : depth.liverPass.kind === "amino"
+      ? "#ff9372"
+      : depth.liverPass.direction < 0
+        ? "#d3a6ff"
+        : "#ffe06d";
+  const trackingCargo = sinusoidAngle === "with-solute" || sinusoidAngle === "with-insulin";
   const [pitAngle, lookInPit] = useState(
     mark?.zone === "gland-mouth" || mark?.zone === "food-level" ? mark.zone : "",
   );
@@ -3307,11 +3323,13 @@ export function BodyView(props: Props) {
         camera.near = 0.017;
       } else if (mode === "sinusoid-wall") {
         const near = live.current.zone === "sieve-plate",
-          follow = live.current.zone === "with-insulin";
+          follow = live.current.zone === "with-insulin" || live.current.zone === "with-solute";
         size = near
           ? Math.max(18.6, 25 / camera.aspect)
           : follow
-            ? Math.max(8.5, 10.3 / camera.aspect)
+            ? live.current.zone === "with-solute"
+              ? Math.max(6.4, 7.3 / camera.aspect)
+              : Math.max(8.5, 10.3 / camera.aspect)
             : Math.max(60, 98 / camera.aspect);
         center.set(0, near ? -11.65 : follow ? -10 : -0.6, near ? -1.19 : 0);
         camera.near = 0.039;
@@ -6446,6 +6464,7 @@ export function BodyView(props: Props) {
             zone === "amino-ride" ||
             zone === "sieve-plate" ||
             zone === "with-insulin" ||
+            zone === "with-solute" ||
             zone === "renal-slit" ||
             zone === "fibre-wall" ||
             withCell ||
@@ -6563,6 +6582,7 @@ export function BodyView(props: Props) {
           zone.startsWith("at-bite-") ||
           zone === "with-current" ||
           zone === "with-insulin" ||
+          zone === "with-solute" ||
           zone === "insulin-release-ride" ||
           zone === "amino-ride" ||
           zone === "glycogen-unit" ||
@@ -9308,15 +9328,26 @@ export function BodyView(props: Props) {
                 </button>
                 <button
                   className="depthBack"
+                  disabled={!trackingCargo && depth.liverPass?.direction === 0}
                   onClick={() =>
-                    seeWindow(sinusoidAngle === "with-insulin" ? "blood-channel" : "with-insulin")
+                    seeWindow(
+                      trackingCargo ? "blood-channel" : depth.liverPass ? "with-solute" : "with-insulin",
+                    )
                   }
                 >
-                  {sinusoidAngle === "with-insulin" ? "Full channel" : "Follow insulin"}
+                  {trackingCargo ? "Full channel" : "Follow " + hepaticLabel.toLowerCase()}
                 </button>
-                <button className="depthBack" onClick={() => study(address("insulin-capture", props.view))}>
-                  Insulin uptake
-                </button>
+                {depth.liverPass ? (
+                  depth.liverPass.kind === "glucose" && (
+                    <button className="depthBack" onClick={() => study(address("lobule", props.view))}>
+                      Storage
+                    </button>
+                  )
+                ) : (
+                  <button className="depthBack" onClick={() => study(address("insulin-capture", props.view))}>
+                    Insulin uptake
+                  </button>
+                )}
               </>
             )}
             {depth.kind === "proximal" && (
@@ -9659,7 +9690,11 @@ export function BodyView(props: Props) {
             )}
             {depth.kind === "sinusoids" && props.id === "meal" && (
               <button className="depthBack" onClick={() => study(address("sinusoid-wall", props.view))}>
-                {depth.parent.startsWith("portal-") ? "Insulin in blood" : "Blood channel"}
+                {depth.parent === "portal-glucose"
+                  ? "Track glucose"
+                  : depth.parent === "portal-amino"
+                    ? "Track amino acid"
+                    : "Blood channel"}
               </button>
             )}
             {depth.kind === "sinusoids" && depth.parent === "body" && props.id === "meal" ? (
@@ -11850,18 +11885,18 @@ export function BodyView(props: Props) {
           {depth.kind === "sinusoid-wall" &&
             sinusoidAngle === "blood-channel" &&
             opening > 93 &&
-            (!depth.target || depth.target === "insulin") && (
+            depth.liverPass?.direction !== 0 &&
+            (!depth.target || depth.target === cargoKey) && (
               <button
                 className="axisSource"
-                style={{ color: "#52ffda" }}
-                aria-label="Select crossing insulin"
-                aria-pressed={depth.target === "insulin"}
+                style={{ color: cargoColor }}
+                aria-label={"Select crossing " + hepaticLabel.toLowerCase()}
+                aria-pressed={depth.target === cargoKey}
                 data-signal-site=""
                 hidden
-                onClick={() => study(targetAddress(depth, "insulin"))}
+                onClick={() => study(targetAddress(depth, cargoKey))}
               >
-                <i />
-                Insulin
+                <i /> {hepaticLabel}
               </button>
             )}
           {depth.kind === "sinusoids" && atTract && <TractLabels depth={depth} study={study} />}
