@@ -98,7 +98,14 @@ export function TissueComparison({
                         <ArrowUpRight size={12} />
                       </span>
                     </button>
-                    <strong key={kind === "uptake" ? site : kind}>
+                    <strong
+                      key={kind === "uptake" ? site : kind}
+                      title={
+                        kind === "uptake" && !site && !ring
+                          ? "The extra purple carriers in this example. The count illustrates the response above rest."
+                          : undefined
+                      }
+                    >
                       {islet
                         ? display(f, "release") + "× release"
                         : kind === "uptake"
@@ -110,7 +117,10 @@ export function TissueComparison({
                                 : ring.index < response.recruited
                                   ? "Carrier arrives"
                                   : "Stays outside"
-                              : display(f, "action") + "× response"
+                              : response.active
+                                ? response.recruited +
+                                  (response.recruited === 1 ? " extra carrier" : " extra carriers")
+                                : "At rest"
                           : display(f, "mealMuscle") + " g stored"}
                     </strong>
                   </div>

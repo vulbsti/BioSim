@@ -13226,7 +13226,7 @@ try {
     const slots = p.locator('[data-tissue-slot="uptake"]');
     const probe = p.locator('canvas[data-paired-site="ring-6"]');
     const matched = p.locator('canvas[data-match="uptake.ring-6"]');
-    await click("One ring");
+    await click("Follow sugar");
     await probe.waitFor();
     await matched.waitFor();
     assert.equal(await menu.inputValue(), "uptake.ring-6");
@@ -13248,7 +13248,7 @@ try {
     assert.equal(await menu.inputValue(), "uptake.ring-6");
     assert.equal(await slots.first().locator("strong").innerText(), "Carrier arrives");
     await menu.selectOption("uptake.ring-2");
-    await click("One ring");
+    await click("Follow sugar");
     await p.locator('canvas[data-paired-site="ring-2"]').waitFor();
     assert.deepEqual(await slots.locator("strong").allTextContents(), ["Inside cell", "Inside cell"]);
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
@@ -21959,5 +21959,42 @@ async function inspectMealsAndMuscles(
     await p.locator(".bodyScene:not(.maximized)").waitFor();
     await click("Digestion");
     await p.locator(".bodyScene:not(.maximized)").waitFor();
+  }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=120&watch=insulin&trace=action&full=1&still=1&phase=.89&compare=sensitivity",
+    );
+    await ready();
+    await click("Compare both");
+    await p.locator("canvas[data-paired=true][data-highlight=action]").waitFor();
+    const dial = p.getByLabel("Scrub both muscle membranes");
+    const carriers = p.locator('[data-tissue-slot="uptake"] strong');
+    assert.equal(await dial.inputValue(), "89");
+    assert.deepEqual(await carriers.allTextContents(), ["8 extra carriers", "5 extra carriers"]);
+    const header = await p.locator(".spot").boundingBox(),
+      choice = await p.locator(".mealSwitch").boundingBox(),
+      row = await p.locator(".trialLabel").first().boundingBox();
+    assert.ok(
+      header && choice && row && Math.max(header.y + header.height, choice.y + choice.height) <= row.y + 1,
+    );
+    await click("Follow sugar");
+    await p.locator("canvas[data-paired-site=ring-6]").waitFor();
+    assert.deepEqual(await carriers.allTextContents(), ["Crossing", "Stays outside"]);
+    await dial.fill("100");
+    await p.locator('[aria-valuetext="Usual: Inside cell. Half sensitivity: Stays outside"]').waitFor();
+    await click("All sites");
+    await click("Usual");
+    await ready();
+    await p.locator("[data-loupe=muscle][data-rect]").waitFor();
+    await click("Trace muscle storage");
+    await click("Compare both");
+    await ready();
+    await p.locator("canvas[data-paired=true][data-highlight=mealMuscle]").waitFor();
+    assert.deepEqual(await p.locator("[data-tissue-slot=reserve] strong").allTextContents(), [
+      "4.15 g stored",
+      "2.87 g stored",
+    ]);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
   }
 }
