@@ -85,12 +85,12 @@ export function cellInStream(path: T.CatmullRomCurve3) {
 export function oxygenOnCup(g: T.BufferGeometry) {
   const uv = g.getAttribute("uv");
   const anchors = [
-    [0.113, 0.46],
-    [0.892, 0.71],
-    [0.013, 0.7],
-    [0.938, 0.39],
-    [0.174, 0.647],
-    [0.853, 0.52],
+    [0.121, 0.28],
+    [0.905, 0.255],
+    [0.006, 0.29],
+    [0.071, 0.42],
+    [0.851, 0.409],
+    [0.008, 0.53],
   ].map(([u, v]) => {
     let error = Infinity,
       best = 0;

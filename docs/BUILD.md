@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [A cell passing through muscle](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=fibres~leg&angle=fibre-wall&pose=.0583,.1384,.9887,0,0,0&cut=100&still=1&phase=.33&full=1&leg=supply&legWall=FJ2143&stride=.08&windows=off) · [PR 524](https://github.com/vulbsti/BioSim/pull/524). Select the middle cell, follow it and move **Cell passage** across 46–54%. Try recovery while holding that phase.
+**Current work.** [Inside a muscle capillary](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=fibres~leg~carrier-1&angle=behind-wall-1&pose=0,0,1,0,0,0&cut=100&still=1&phase=.46&full=1&leg=supply&legWall=FJ2143&stride=.08&windows=off) · [PR 525](https://github.com/vulbsti/BioSim/pull/525). Select **Capillary**. Keep moving, try a different moment, then **Step outside**. Watch the same oxygen cross the cut wall.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Let the visitor look along the muscle capillary, behind a selected cell. Keep the same passage, retain the wall all around the camera and step out to see oxygen cross into the fibre.
+**Next visible work.** Put the capillary ride and the existing air pocket and airway viewpoints within reach from Explore. Check which organ views a visitor can reach from the body without loading a separate example.
 
 **Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. A later run at PR 509 exposed a tap on the faded muscle over the liver. Body passed 430 checks at PR 519. Pulse passed 15 checks and its browser walkthrough at PR 488. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 522 the preview generator produced 205 images, including 158 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · Travel behind a cell without losing it on a wall tap · [PR 525](https://github.com/vulbsti/BioSim/pull/525)
+
+- Pick a red cell in the muscle cutaway. **Ride inside** restores the capillary lining around the observer. The position of the camera is tied to the original cell while the selected part can change. The action pauses near the end. **Step outside** follows the same cell from the side. **Step back** returns to the section. The illustrative camera and oxygen icons are enlarged.
+- Checked all 12 cell identities at different moments, the lining at the edge of the frame, the stop and replay, and the original transform on return. In the running app, touched the wall, saved it, reloaded the same camera and local instant, moved to the end and returned to the same leg vessel. Checked the width of the mobile controls across seven viewport sizes from 320 to 570 pixels.
 
 ### 26 December · A flexible red cell in an uneven muscle capillary · [PR 524](https://github.com/vulbsti/BioSim/pull/524)
 

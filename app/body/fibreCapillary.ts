@@ -15,13 +15,12 @@ import {
 import { scatter, smallBall, type Section } from "./cells";
 import { v3, sin, cos, pi, sat, smooth, tissue } from "./tissue";
 import { axis } from "./myofibrils";
-import { muscleStream, muscleVessel } from "./muscleCapillary";
+import { muscleStream, muscleVessel, rideInMuscle } from "./muscleCapillary";
 import type { Frame } from "./model";
 
 const track = (path: (x: number) => T.Vector3) =>
   new T.CatmullRomCurve3(Array.from({ length: 55 }, (_, i) => path(-5.48 + (10.96 * i) / 54)));
 function channels(scene: Section) {
-  muscleVessel(scene);
   const border = tissue(0xa33746, "vessel", 0.4, 6, 0.036);
   for (const side of [-1, 1]) {
     const extra = track((x) =>
@@ -34,6 +33,8 @@ function channels(scene: Section) {
 }
 export function capillary(scene: Section, sites: T.Vector3[], receivers: Set<T.Material>[]) {
   const channel = track(muscleStream);
+  const cover = muscleVessel(scene),
+    ride = rideInMuscle(scene.group, channel);
   channels(scene);
   const form = flexibleCell(),
     onFace = oxygenOnCup(form),
@@ -41,7 +42,7 @@ export function capillary(scene: Section, sites: T.Vector3[], receivers: Set<T.M
   const warm = new T.Color(0xb71e23),
     dark = new T.Color(0x4f1023);
   const cells = Array.from({ length: samples }, () =>
-    scene.add("cells", new T.Mesh(form, tissue(0xb51819, "vessel", 0.427, 12, 0.00145))),
+    scene.add("cells", new T.Mesh(form, tissue(0xb51819, "vessel", 0.346, 41, 0.0021))),
   );
   const perCell = 6; // up to five units, with a possible split
   // Cache the material point where each possible pair leaves. The phase
@@ -83,11 +84,13 @@ export function capillary(scene: Section, sites: T.Vector3[], receivers: Set<T.M
       scale * perCell,
     );
     function pair(p: T.Vector3, r: number, angle: number, free: number) {
-      const x = 0.033 * r * cos(angle),
+      const span = 0.033 * r * cos(angle),
+        x = inBlood ? 0 : span,
+        z = inBlood ? span : 0,
         y = 0.033 * r * sin(angle);
       for (const s of [-1, 1]) {
-        gas.put(p.x + s * x, p.y + s * y, p.z, 0.037 * r);
-        ring.put(p.x + s * x, p.y + s * y, p.z, 0.047 * r);
+        gas.put(p.x + s * x, p.y + s * y, p.z + s * z, 0.037 * r);
+        ring.put(p.x + s * x, p.y + s * y, p.z + s * z, 0.047 * r);
       }
       blur.put(p.x, p.y, p.z, r * (0.087 + 0.052 * free));
     }
@@ -108,7 +111,8 @@ export function capillary(scene: Section, sites: T.Vector3[], receivers: Set<T.M
   const chosen = cells.map((cell, i) => new Set([cell.material, ...lit, ...receivers[i % perWindow]]));
   const follow = v3();
   const owners: number[] = [];
-  let selected = 0;
+  let selected = 0,
+    inBlood = false;
   function pick(ray: T.Raycaster) {
     const hit = scene.firstHit(ray);
     if (!hit) return;
@@ -123,11 +127,14 @@ export function capillary(scene: Section, sites: T.Vector3[], receivers: Set<T.M
   }
   const p = v3();
   let fallback = 0.46;
-  function update(f: Frame, dt: number, target: string, phase?: number) {
+  function update(f: Frame, dt: number, target: string, phase?: number, seat = 0) {
     selected = carrierId(target);
     scene.focus(target, chosen[selected - 1]);
     owners.length = 0;
     fallback = phase ?? (fallback + dt / passageSeconds(f.muscleFlow)) % 1;
+    inBlood = !!seat;
+    cover(inBlood, target);
+    ride(seat ? transitFraction(fallback, seat - 1) : undefined);
     const { bound, offload, step } = oxygenShares(f);
     const count = bound.length + offload.length;
     const focus = target === "oxygen" ? 1.22 : 1;
@@ -154,7 +161,7 @@ export function capillary(scene: Section, sites: T.Vector3[], receivers: Set<T.M
         const free = j - bound.length;
         const factor = free >= 0 ? offload[free] : bound[j];
         const packet = !active ? ordinary : free < 0 ? retained : delivered;
-        const radius = (active ? 1.02 : 0.818) * Math.cbrt(factor) * focus * edge;
+        const radius = (seat ? 0.344 : active ? 1.02 : 0.818) * Math.cbrt(factor) * focus * edge;
         const turn = 1.202 * lane + (j * 2 * pi) / count;
         const spin = turn + t * 13;
         const start = release + Math.max(0, free) * stagger;

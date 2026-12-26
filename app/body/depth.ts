@@ -470,6 +470,7 @@ export type Study = {
   atrialView?: { side: import("./atrialView").VeinSide; position: number };
   pocket?: number;
   carrier?: number;
+  muscleSeat?: number;
   gasPassage?: boolean;
   esophagus?: import("../simulation/reflux").EsophagealInput & { wall?: boolean };
   ear?: import("../simulation/hearing").Hearing;

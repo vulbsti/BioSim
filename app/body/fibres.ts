@@ -41,12 +41,12 @@ export function fibreScene(): InteriorScene {
     pick: blood.pick,
     follow,
     dispose,
-    update(f, dt, _breath, target, opening, passage) {
+    update(f, dt, _breath, target, opening, passage, _delay, study) {
       clock = passage === undefined ? (clock + dt / 3.1) % 1 : (passage * 2) % 1;
       const { long, width } = shortening(f.time > 0 ? f.exercise : 0, clock);
       group.scale.set(long, width, width);
       open(sat(opening));
-      blood.update(f, dt, target, passage);
+      blood.update(f, dt, target, passage, study?.muscleSeat);
       follow.copy(blood.follow).multiply(group.scale);
     },
   };
