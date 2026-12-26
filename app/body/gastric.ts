@@ -4,7 +4,7 @@ import { squeezeSeconds, pulseSpan, gatePulse } from "./gastricTiming";
 import { gastricLining, liningCoordinates } from "./gastricLining";
 import { cutPit } from "./gastricPits";
 import { gastricFilm } from "./gastricFilm";
-import { cavity, onPool, mealSurface, underFolds, surfaceSurge } from "./stomachCavity";
+import { poolLevel, cavity, onPool, mealSurface, underFolds, surfaceSurge } from "./stomachCavity";
 import { biteId, receiving, atArrival, incomingWater, arrivalWave } from "./receiving";
 import { biteAnchor, biteState, boluses, mixingPool } from "./bolus";
 import { serosa, serosaMap } from "./serosa";
@@ -66,6 +66,17 @@ const curve = (column: number) =>
 const outer = curve(0),
   inner = curve(2),
   depth = curve(4);
+// Project the two existing curvature splines for orientation in the
+// passage. Use the resting outline even as a contraction passes.
+export function stomachProfile() {
+  return Array.from({ length: 86 }, (_, i) => {
+    const u = i / 85,
+      a = outer.getPoint(u),
+      b = inner.getPoint(u);
+    return { a, b, inBowl: u * end < exit - 1 };
+  });
+}
+
 function crossSection(i: number) {
   const u = i / count,
     t = end * u,
@@ -555,7 +566,7 @@ export function stomachScene(): InteriorScene {
     const { water, particles, amountVisible, fill, mix } = load;
     const batch = arrival === undefined ? null : receiving(arrival);
     sip.visible = !!(batch && water && batch.through > 0 && batch.through < 0.98);
-    if (sip.visible && batch) intake.move(batch.through, -63 + 52 * fill);
+    if (sip.visible && batch) intake.move(batch.through, poolLevel(fill));
     front.visible = !inside && amountVisible && !water;
     top.visible = amountVisible && !water;
     waterFront.visible = !inside && amountVisible && water;
@@ -573,7 +584,7 @@ export function stomachScene(): InteriorScene {
       reset(ripples, 0);
       return;
     }
-    const surfaceLevel = -63 + 52 * fill;
+    const surfaceLevel = poolLevel(fill);
     const disturbance = batch ? arrivalWave(batch.through, water) : undefined;
     // For each longitudinal line find its intersection with the liquid level.
     // The front section and upper surface share that exact boundary.
