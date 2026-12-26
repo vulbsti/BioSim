@@ -9327,7 +9327,9 @@ test("A held duodenal projection supplies one cell and two different exits durin
       lumen: true,
       followPortion: true,
     });
-    assert.ok(!s.group.getObjectByName("lining-contact")!.parent!.visible);
+    const film = s.group.getObjectByName("lining-contact")!;
+    assert.ok(film.parent!.visible);
+    assert.equal(film.userData.material, "glucose");
   } finally {
     s.dispose();
   }
@@ -11558,5 +11560,44 @@ test("Find a visible villus crossing the surface of this meal or drink in the fi
     assert.equal(villusWindow(scene.group, eye), undefined);
   } finally {
     scene.dispose();
+  }
+});
+
+test("The intake film connects the same villus to a vessel only when this nutrient is entering", () => {
+  const s = bendScene();
+  const f = timeline("meal", 75, false, null, "mixed")[48];
+  const carbs = timeline("meal", 75)[48];
+  const drink = timeline("drink", 600)[24];
+  const display = (part: string, frame: typeof f, t: number) => {
+    const id = frame === drink ? "drink" : "meal";
+    const site = frame === drink ? "leaf-27469" : "leaf-27321";
+    const d = studyFor("gut", address("bend", "antrum~cutaway", site + part) + "~open", id, frame === f)!;
+    s.update(frame, 0, 0, d.target, 1, portionSeconds, false, {
+      ...d,
+      followPortion: true,
+      lumen: true,
+      tipPhase: t,
+    });
+    s.group.updateMatrixWorld(true);
+    const film = s.group.getObjectByName("lining-contact")!;
+    return film.parent!.visible ? film.userData.material : null;
+  };
+  try {
+    assert.equal(display("", f, 0.31), "glucose");
+    const entrance = s.follow!.clone();
+    assert.equal(display("-lymph", f, 0.31), "fat");
+    assert.ok(entrance.distanceTo(s.follow!) < 1e-6);
+    assert.equal(display("-lymph", f, 0.8), "fat");
+    const fat = s.follow!.clone();
+    assert.equal(display("-blood", f, 0.8), "glucose");
+    assert.ok(fat.distanceTo(s.follow!) > 0.16);
+    assert.equal(display("-goblet", f, 0.2), null);
+    assert.equal(display("-lymph", carbs, 0.1), null);
+    assert.equal(display("-blood", carbs, 0.1), "glucose");
+    assert.equal(display("-blood", drink, 0.2), "water");
+    assert.equal(display("-lymph", drink, 0.2), null);
+    assert.equal(display("", { ...f, fatUptake: 0, proteinUptake: 0, absorption: 0 }, 0.1), null);
+  } finally {
+    s.dispose();
   }
 });

@@ -12,7 +12,7 @@ import { experimentMoments, type ExperimentMoment } from "./experimentMoments";
 import { renalReadings } from "./renalConnections";
 import { liverReadings } from "./liverConnections";
 import { pancreasReadings } from "./pancreasConnections";
-import { inTransit } from "./absorptionStudy";
+import { inTransit, opportunities } from "./absorptionStudy";
 import { mealRoute, branchView, territoryIn, type Territory } from "./mealRoute";
 import { setBloodExample } from "./capacityStudy";
 import { MotionTrace } from "./MotionCue";
@@ -1081,6 +1081,16 @@ export default function Body() {
         "Watch the red cells pass. Advance the experiment clock to see glucose moving through the purple carriers.";
     }
   }
+  if (
+    depth?.kind === "bend" &&
+    depth.atTip &&
+    !depth.tipCell &&
+    !depth.tipFlow &&
+    !opportunities(data.frames[i]).length
+  ) {
+    depth.note =
+      "No uptake at this time. Slide toward Surface to close the lining, or choose a later moment to watch a crossing.";
+  }
   if (depth?.transfer && !inTransit(data.frames[i], depth.transfer)) {
     depth.transfer = undefined;
     depth.replay = undefined;
@@ -1277,7 +1287,15 @@ export default function Body() {
     }
     study(facial.view);
   }
-  function navigateStudy(next: string) {
+  function navigateStudy(next: string, contactAt?: number) {
+    if (depth?.kind === "bend" && contactAt !== undefined) {
+      const entry = studyFor("gut", next, id, mixed);
+      if (entry?.kind === "bend" && entry.transfer) {
+        run(false);
+        animate(false);
+        clockFor(replays, entry, false)?.seek(contactAt);
+      }
+    }
     if (focus === "kidneys" && next.startsWith("reservoir~surface!ureter-")) {
       select("bladder");
       pick("bladder");
@@ -1886,7 +1904,8 @@ export default function Body() {
       return;
     }
     if (depth?.kind === "bend") {
-      if (depth.targetGroup === "villi" || depth.target === "villi") study(address("villus", view));
+      if (depth.targetGroup === "villi" && !depth.atTip) study(variant(depth, "open", depth.target));
+      else if (depth.targetGroup === "villi" || depth.target === "villi") study(address("villus", view));
       else if (depth.target === "papilla" || depth.target === "pancreas" || depth.target === "bile") {
         study(
           address(
@@ -2853,9 +2872,9 @@ export default function Body() {
                                                               : depth?.kind === "bend"
                                                                 ? depth.targetGroup === "villi" ||
                                                                   depth.target === "villi"
-                                                                  ? depth.atTip
+                                                                  ? depth.atTip || depth.target === "villi"
                                                                     ? "Example section"
-                                                                    : "Inside a villus"
+                                                                    : "Open selected tip"
                                                                   : ["bile", "pancreas", "papilla"].includes(
                                                                         depth.target,
                                                                       )

@@ -390,6 +390,8 @@ export type Study = {
   transfer?: Crossing;
   // Position of a held duodenal pulse while a second clock plays one crossing.
   portionPhase?: number;
+  // Molecular travel and travel of the portion through the bend use different clocks.
+  tipPhase?: number;
   gastricPit?: number;
   foot?: import("./plantarSignal").Foot;
   hand?: import("./touchSignal").Hand;

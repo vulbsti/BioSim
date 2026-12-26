@@ -2,6 +2,7 @@ import * as T from "three";
 import { diorama, v3, tissue, sheet } from "./tissue";
 import { villusCore, villusSleeve } from "./selectedVillus";
 import { wallMaterial } from "./intestinalWall";
+import { firstContact, tipCrossings } from "./absorptionStudy";
 import { washContact } from "./villusContact";
 import { surfaceCells, entryCell } from "./villusPatch";
 import type { mucosalLeaves } from "./duodenalLining";
@@ -99,17 +100,23 @@ export function bendVillus(source: ReturnType<typeof mucosalLeaves>, lining: Ret
   const toFold = units.clone().invert();
   let contact: ReturnType<typeof washContact> | undefined;
   let time = 0;
+  let preview = false;
   return {
     group: scene.group,
     dispose: scene.dispose,
     fit,
     draw(f: Frame, dt: number, opening: number, info: Study, phase: number, follow: T.Vector3) {
-      const material = info.transfer;
-      if (!material) time += dt;
+      const tracing = !!info.transfer;
+      const material = info.transfer ?? tipCrossings(f, info)[0];
+      preview = !!material && !tracing;
+      if (!tracing) {
+        time += dt;
+        phase = info.tipPhase ?? firstContact;
+      }
       stream.visible = !!material;
       selected.material.userData.exchange.value = Number(!!material);
       if (material) {
-        opening = 1;
+        if (tracing) opening = 1;
         selected.material.userData.cutCell.value.copy(entryCell().pose).invert();
         stream.matrix.multiplyMatrices(m, toFold);
         stream.matrixWorldNeedsUpdate = true;
@@ -118,12 +125,13 @@ export function bendVillus(source: ReturnType<typeof mucosalLeaves>, lining: Ret
         stream.localToWorld(follow.copy(contact.active.userData.position));
       }
       sleeve.cut(opening);
-      const flow = material ? (material === "fat" ? "lymph" : "blood") : info.tipFlow;
-      core.move(m, f, material ? 3.2 * phase : time, flow, !!info.tipCell, !!material);
+      const flow = tracing ? (material === "fat" ? "lymph" : "blood") : info.tipFlow;
+      core.move(m, f, tracing ? 3.2 * phase : time, flow, !!info.tipCell, tracing);
       layer.draw(m, opening, info.tipCell, !!material);
     },
     pick(ray: T.Raycaster) {
-      return core.pick(ray, selected, layer.meshes);
+      const tissue = core.pick(ray, selected, layer.meshes);
+      return tissue ?? (preview && contact?.touches(ray) ? "uptake" : undefined);
     },
   };
 }

@@ -22,7 +22,15 @@ import {
   onTree,
   type LiverMode,
 } from "./liverConnections";
-import { opportunities, uptakeKinds, mealCrossing, type Crossing } from "./absorptionStudy";
+import {
+  opportunities,
+  tipCrossings,
+  firstContact,
+  crossingSeconds,
+  uptakeKinds,
+  mealCrossing,
+  type Crossing,
+} from "./absorptionStudy";
 import { BladderControls, InletReplay, showInletPhase } from "./BladderControls";
 import { releaseAt, traceSeconds } from "../simulation/duplex";
 import { CapacityLabels, CapacityControl, alignSamples } from "./Capacity";
@@ -394,7 +402,7 @@ type Props = {
   follow: () => void;
   pulse: string;
   view: string;
-  study: (mode: string) => void;
+  study: (mode: string, contactAt?: number) => void;
   experiment: number;
   visits: Visits;
   id: Case;
@@ -699,11 +707,15 @@ export function BodyView(props: Props) {
     depth?.kind === "villus" || depth?.kind === "tunnel" || depth?.kind === "bend"
       ? opportunities(props.frame)
       : [];
+  const tipPhase = useRef(firstContact);
   const followNutrient = (key: Crossing) => {
     if (!depth) return;
-    if (depth.kind === "bend" && depth.atTip) {
+    if (depth.kind === "bend" && depth.targetGroup === "villi") {
       followContact(false);
-      study(bendCrossing(depth, key, elapsedPart(gastricTime.current)));
+      study(
+        bendCrossing(depth, key, elapsedPart(gastricTime.current)),
+        depth.atTip ? tipPhase.current : firstContact,
+      );
     } else if (depth.kind === "tunnel" || depth.kind === "bend")
       study(address("villus", props.view) + "~~" + key);
     else study(variant(depth, key, ""));
@@ -1462,12 +1474,7 @@ export function BodyView(props: Props) {
   const atContact = (depth?.kind === "tunnel" || bendTip) && !!depth?.transfer;
   const [carry, followContact] = useState(!!mark?.zone?.startsWith("gut-contact-track"));
   const onTip = depth?.kind === "tunnel" && depth.targetGroup === "villi" && tipLens;
-  const tipNutrients =
-    (onTip || bendTip) && depth.tipCell === "goblet"
-      ? []
-      : (onTip || bendTip) && depth.tipFlow
-        ? nutrients.filter((k) => (depth.tipFlow === "lymph") === (k === "fat"))
-        : nutrients;
+  const tipNutrients = onTip || bendTip ? tipCrossings(props.frame, depth) : nutrients;
   useEffect(() => {
     if (depth?.kind === "tunnel" && !depth.targetGroup) lookInTip(false);
   }, [depth?.kind, depth?.targetGroup]);
@@ -3180,9 +3187,7 @@ export function BodyView(props: Props) {
         camera.near = 0.18;
       } else if (mode === "bend") {
         if (atTip) {
-          size = contactLens
-            ? Math.max(0.59, 0.69 / camera.aspect)
-            : Math.max(3.54, (atContact ? 3.82 : 3.03) / camera.aspect);
+          size = contactLens ? Math.max(0.59, 0.69 / camera.aspect) : Math.max(3.54, 3.03 / camera.aspect);
           center.set(0, 0, 0);
         } else if (inBend) {
           size = 2 * passageEye.radius * Math.tan((passageEye.fov * Math.PI) / 360);
@@ -4693,6 +4698,14 @@ export function BodyView(props: Props) {
                   (e.clientY - b.top) / b.height,
                 )
               : section?.pick(ray);
+        if (d.kind === "bend" && zone === "bend-tip" && target === "uptake") {
+          const k = tipCrossings(live.current.frame, d)[0];
+          if (k)
+            return choice("Follow " + uptakeKinds[k].name.toLowerCase(), () => {
+              followContact(false);
+              live.current.study(bendCrossing(d, k, elapsedPart(gastricTime.current)), tipPhase.current);
+            });
+        }
         if ((d.kind === "tunnel" || d.kind === "bend") && d.transfer) {
           const options = opportunities(live.current.frame);
           const k =
@@ -5492,7 +5505,7 @@ export function BodyView(props: Props) {
           +detail,
           live.current.openOnSurface ? "outside" : (mode ?? "outside"),
           depth?.glandSide ?? "",
-          zone,
+          zone === "gut-contact-bend" ? "bend-tip" : zone,
           zone === "close"
             ? (stepping ? "stride:" : "") +
               (focus === "gut" ? selection?.id.replace(/~activity$/, "") : (selection?.id ?? ""))
@@ -6009,6 +6022,14 @@ export function BodyView(props: Props) {
           : undefined;
       const carrier = mode === "fibres" ? carrierId(target) : 0;
       const withCell = !!carrier && (zone === "along-wall" || zone === "along-fibre");
+      // A transfer at the selected tip has a local clock. Hold the
+      // macroscopic portion still as molecules arrive and depart.
+      if (mode === "bend") {
+        if (zone.startsWith("gut-contact") && replay) tipPhase.current = replay.current;
+        else if (zone === "bend-tip") {
+          if (moving) tipPhase.current = (tipPhase.current + dt / crossingSeconds) % 1;
+        } else tipPhase.current = firstContact;
+      }
       if (moving) {
         phase = (phase + (dt * f.heartRate) / 60) % 1;
         if (live.current.brainPanel) {
@@ -6412,6 +6433,7 @@ export function BodyView(props: Props) {
                               ? {
                                   ...depth,
                                   atOpening: zone === "face-ducts",
+                                  tipPhase: tipPhase.current,
                                   followPortion: onPortion(zone) || zone.startsWith("gut-contact"),
                                   lumen:
                                     withinBend(zone) || zone === "bend-tip" || zone.startsWith("gut-contact"),
@@ -11078,7 +11100,7 @@ export function BodyView(props: Props) {
                     else followNutrient(depth.transfer!);
                   }}
                 >
-                  At cell scale
+                  {depth.kind === "bend" ? "Example section" : "At cell scale"}
                 </button>
               </>
             ) : depth.kind === "passage" || depth.kind === "tunnel" ? (
