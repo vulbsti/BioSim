@@ -24098,4 +24098,66 @@ async function inspectTransfersAndMovement(
     await heading("External intercostals");
     await p.locator("canvas[data-extent=chest][data-camera]").waitFor();
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=lungs&view=pleura~chest-wall!outer~film&still=1&phase=0&cut=78&angle=pleural-section",
+    );
+    await ready();
+    await heading("Pleural fluid");
+    const cut = p.getByLabel("Open the rib and lung section");
+    const breath = p.getByLabel("Scrub one breath");
+    await p.locator("canvas[data-extent=pleural-section][data-camera]").waitFor();
+    await p.waitForTimeout(270);
+    assert.equal(await cut.inputValue(), "78");
+    await click("Inside film");
+    await heading("Between the linings");
+    const cv = p.locator("canvas[data-extent=along-pleura][data-camera]");
+    await cv.waitFor();
+    await p.waitForTimeout(440);
+    const camera = await cv.getAttribute("data-camera");
+    const time = p.getByLabel("Experiment time");
+    assert.equal(await breath.inputValue(), "0");
+    const start = await cv.screenshot();
+    await breath.fill("42");
+    await p.waitForFunction(
+      () => parseInt(document.querySelector(".pleuralBreath output")?.textContent ?? "") > 500,
+    );
+    assert.ok(!start.equals(await cv.screenshot()));
+    const box = (await cv.boundingBox())!;
+    const x = box.x + box.width / 2,
+      y = box.y + box.height / 2;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await heading("Pleural fluid");
+    for (const [button, title] of [
+      ["Wall cells", "Chest wall lining"],
+      ["Lung cells", "Lung surface"],
+      ["Microvilli", "Microvilli"],
+    ]) {
+      await click(button);
+      await heading(title);
+      assert.equal(await cv.getAttribute("data-camera"), camera);
+    }
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await click("Close view link");
+    await click("Back to section");
+    await heading("Pleural fluid");
+    await cut.waitFor();
+    assert.equal(await cut.inputValue(), "78");
+    assert.equal(await breath.inputValue(), "42");
+    await p.goto(link);
+    await ready();
+    await heading("Microvilli");
+    await cv.waitFor();
+    await p.waitForTimeout(280);
+    assert.equal(await breath.inputValue(), "42");
+    assert.equal(await time.inputValue(), "48");
+    await click("Back to section");
+    await heading("Pleural fluid");
+    await click("Back to ribs");
+    await heading("External intercostals");
+    await p.locator("canvas[data-extent=chest][data-camera]").waitFor();
+  }
 }

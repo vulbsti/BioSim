@@ -14481,3 +14481,53 @@ body:has(.whereAtlas[open]) {
     width: 66px;
   }
 }
+
+.whole .depthTop button.pleuralEntry {
+  border-radius: 18px;
+  border: 1px solid;
+  font-size: 12px;
+  padding: 8px 12px;
+  background: #214a57;
+  border-color: #41717d;
+  color: #e6faff;
+}
+.whole .depthTop:has(.pleuralEntry) > span {
+  display: none;
+}
+@media (max-width: 960px) {
+  .whole .depthTop:has(.pleuralEntry) {
+    column-gap: 5px;
+  }
+}
+
+@media (max-width: 480px) {
+  .whole .depthTop:has(.pleuralEntry) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3px;
+  }
+  .whole .depthTop:has(.pleuralEntry) > button {
+    justify-self: end;
+    padding: 5px 12px;
+  }
+  .whole .depthTop:has(.pleuralEntry) .pleuralEntry {
+    justify-self: start;
+  }
+  .whole .depthTop:has(.pleuralEntry) .pleuralBreath {
+    grid-column: 1/-1;
+    justify-self: center;
+    padding-block: 2px;
+  }
+  .whole .depthTop:has(.pleuralEntry) .pleuralBreath input {
+    width: clamp(92px, 39vw, 179px);
+  }
+}
+@media (max-width: 351px) {
+  .whole .depthTop:has(.pleuralBreath):not(:has(.pleuralEntry)) button.depthBack {
+    padding-inline: 4px;
+    font-size: 10px;
+  }
+  .whole .depthTop:has(.pleuralBreath):not(:has(.pleuralEntry)) .pleuralBreath label {
+    gap: 3px;
+  }
+}

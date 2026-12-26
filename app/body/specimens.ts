@@ -60,7 +60,7 @@ import { pituitaryScene } from "./pituitary";
 import { adrenalScene } from "./adrenal";
 import { spleenScene } from "./spleen";
 import { alveolarScene } from "./alveoli";
-import { pleuralSection } from "./pleura";
+import { pleuralSection, wetPleura } from "./pleura";
 import { bronchioleScene } from "./bronchiole";
 import { sinusoidScene } from "./crossSinusoid";
 import { captureScene } from "./insulinCapture";
@@ -145,6 +145,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes, side?: "left" | 
   "air-entry": nasalBreath,
   bronchiole: bronchioleScene,
   pleura: pleuralSection,
+  "pleural-film": wetPleura,
   alveoli: alveolarScene,
   pituitary: pituitaryScene,
   balance: balanceScene,

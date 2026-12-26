@@ -1,5 +1,5 @@
 import { underMealStudy } from "./underMealStudy";
-import { pleuralStudy } from "./pleuralStudy";
+import { pleuralStudy, pleuralFilmStudy } from "./pleuralStudy";
 import { bronchialStudy } from "./bronchialRoutes";
 import { nasalStudy, type NasalStop } from "./nasalStudy";
 import { tearStudy } from "./tearStudy";
@@ -199,6 +199,7 @@ export type StudyKind =
   | "alveoli"
   | "air-entry"
   | "pleura"
+  | "pleural-film"
   | "bronchiole"
   | "air-sac"
   | "fibres"
@@ -361,6 +362,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   "head-supply": "Head and arms · one beat",
   "lung-loop": "Pulmonary circulation · one beat",
   pleura: "Pleura · one breath",
+  "pleural-film": "Inside the pleural film",
   "lung-outlet": "Pulmonary trunk · one beat",
   "caval-mouths": "Inside the right atrium · one beat",
   "vein-mouths": "Inside the left atrium · one beat",
@@ -978,6 +980,7 @@ export function studyFor(
     return nasalStudy(parent, target, sample);
   }
   if (focus === "lungs" && name === "pleura") return pleuralStudy(parent, target);
+  if (focus === "lungs" && name === "pleural-film") return pleuralFilmStudy(parent, target);
   if (focus === "lungs" && name === "bronchiole") return airwayStudy(parent, target, sample === "still");
   if (focus === "muscle" && id === "meal" && name === "uptake") return uptakeStudy(parent, target);
   if (focus === "face" && name === "tears")
