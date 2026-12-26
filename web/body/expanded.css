@@ -749,7 +749,6 @@
       & > .bronchialMap {
         top: 94px;
         width: 64px;
-        pointer-events: none;
       }
     }
   }

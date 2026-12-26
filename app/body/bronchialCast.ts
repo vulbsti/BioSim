@@ -151,6 +151,42 @@ export function bronchialCast(s: Section, root: T.Group, windpipe: ReturnType<ty
     }
     chosen.needsUpdate = true;
   }
+  // Paint the route on the existing mucosa. The stored center line includes
+  // the local clearance to the wall. Weight nearby surface vertices in
+  // radii so a narrow segment remains legible next to a wider side opening.
+  const corridor = new T.BufferAttribute(new Float32Array(surface.count), 1);
+  geometry.setAttribute("corridor", corridor);
+  let active = "";
+  function trace(path: string) {
+    if (active === path) return;
+    active = path;
+    const stations = cast.paths[path.slice(2)],
+      owner = Number(path.slice(2));
+    if (!stations) {
+      corridor.array.fill(0);
+      corridor.needsUpdate = true;
+      return;
+    }
+    for (let i = 0; i < surface.count; i++) {
+      const x = surface.getX(i),
+        y = surface.getY(i),
+        z = surface.getZ(i);
+      if (ownership.getY(i) === owner) {
+        corridor.setX(i, 1);
+        continue;
+      }
+      let near = 6;
+      for (const q of stations) {
+        const dx = x - q[0],
+          dy = y - q[1],
+          dz = z - q[2];
+        near = Math.min(near, (dx * dx + dy * dy + dz * dz) / (q[3] * q[3]));
+      }
+      corridor.setX(i, 1 - smooth(1.26, 4.33, near));
+    }
+    corridor.needsUpdate = true;
+  }
+  const tracing = { value: 0 };
   const paint = tissue(0xf5a095, "mucosa", 0.265, 2.25, 0.065);
   const flow = { value: new T.Vector4() };
   const base = paint.onBeforeCompile;
@@ -158,17 +194,18 @@ export function bronchialCast(s: Section, root: T.Group, windpipe: ReturnType<ty
   paint.onBeforeCompile = (shader, renderer) => {
     base.call(paint, shader, renderer);
     shader.uniforms.bronchialFlow = flow;
+    shader.uniforms.tracing = tracing;
     shader.vertexShader =
-      "attribute vec2 airPath; attribute float airSelection; varying vec2 pathHere;\n" +
+      "attribute vec2 airPath; attribute float airSelection; attribute float corridor; varying vec3 pathHere;\n" +
       shader.vertexShader.replace(
         "#include <begin_vertex>",
         `
       #include <begin_vertex>
-      pathHere=vec2(airPath.x,airSelection);
+      pathHere=vec3(airPath.x,airSelection,corridor);
     `,
       );
     shader.fragmentShader =
-      "varying vec2 pathHere; uniform vec4 bronchialFlow;\n" +
+      "varying vec3 pathHere; uniform vec4 bronchialFlow; uniform float tracing;\n" +
       shader.fragmentShader.replace(
         "#include <roughnessmap_fragment>",
         `
@@ -179,7 +216,14 @@ export function bronchialCast(s: Section, root: T.Group, windpipe: ReturnType<ty
       float rim=sin(1.21*pathHere.x+medium);
       bumpHeight+=.33*rim;
       diffuseColor.rgb*=.86+.14*rim;
-      diffuseColor.rgb=mix(diffuseColor.rgb,direction,band*.51);
+      float route=smoothstep(.1,.92,pathHere.z);
+          diffuseColor.rgb=mix(diffuseColor.rgb,direction,band*mix(.51,.17+.57*route,tracing));
+          if(tracing>.5 && bronchialFlow.w==0.){
+            // The selected ring stays visible at the turn of the breath.
+            float edge=4.*route*(1.-route);
+            diffuseColor.rgb*=.72+.35*route;
+            diffuseColor.rgb+=vec3(.015,.115,.109)*edge;
+          }
       if(bronchialFlow.w>0.){
         float chosen=smoothstep(0.,1.,pathHere.y);
         diffuseColor.rgb*=mix(.38,1.16,chosen);
@@ -211,7 +255,9 @@ export function bronchialCast(s: Section, root: T.Group, windpipe: ReturnType<ty
       }
       return "FJ" + id;
     },
-    update(b: Breath, target: string) {
+    update(b: Breath, target: string, path = "") {
+      trace(path);
+      tracing.value = path ? 1 : 0;
       wall.visible = true;
       const id =
         target === "right-main"

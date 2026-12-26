@@ -13095,6 +13095,50 @@ try {
     await click("Past the outlet");
     await p.locator("canvas[data-tissue=bend]").waitFor();
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=lungs&still=1&phase=.38&view=activity~FJ2444~wall&cut=75&angle=surface&pose=0,0,1,0,0,0&full=1",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene[data-state=ready] canvas[data-camera]");
+    await p.locator("canvas[data-part=FJ2444]").waitFor();
+    await p.waitForTimeout(390);
+    const eye = await cv.getAttribute("data-camera");
+    await click("Enter branch");
+    const map = p.getByRole("button", { name: "Branch map" });
+    const step = p.getByLabel("Travel along the bronchus");
+    await map.waitFor();
+    assert.equal(await step.inputValue(), "95");
+    assert.equal(await p.getByLabel("Upper airway breath phase").inputValue(), "38");
+    assert.equal(await map.locator("polygon").count(), 5);
+    const from = (await map.boundingBox())!;
+    await click("Branch map");
+    assert.match(await map.innerText(), /Left upper lobe/);
+    assert.ok((await map.boundingBox())!.width > from.width + 42);
+    const side = await map.locator("circle").getAttribute("cx");
+    await click("Fork");
+    assert.notEqual(await map.locator("circle").getAttribute("cx"), side);
+    const routes = p.getByLabel("Travel to a lung branch");
+    await routes.selectOption("FJ2442");
+    assert.equal(await step.inputValue(), "0");
+    await click("Split");
+    assert.match(await map.innerText(), /Left lower lobe/);
+    await click("Branch map");
+    await step.fill("95");
+    await p.waitForTimeout(440);
+    const b = (await cv.boundingBox())!,
+      x = b.x + b.width / 2,
+      y = b.y + b.height / 2;
+    if (p.viewportSize()!.width <= 710) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.locator("canvas[data-target=FJ2442]").waitFor();
+    assert.equal(await step.inputValue(), "95");
+    await click("Back to lungs");
+    await p.locator("canvas[data-part=FJ2444]").waitFor();
+    await p.waitForTimeout(540);
+    assert.equal(await cv.getAttribute("data-camera"), eye);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
@@ -15434,9 +15478,11 @@ async function inspectSharedControls(
       );
       await ready();
       const bar = p.getByLabel("Dissect the " + organ),
-        cv = p.locator(".bodyScene canvas");
+        cv = p.locator(".bodyScene[data-state=ready] canvas[data-camera]");
       await bar.waitFor();
-      await p.waitForTimeout(500);
+      // The controls can mount before the first atlas frame. Capture a
+      // real baseline before starting the continuous pointer drag.
+      await cv.waitFor();
       const eye = await cv.getAttribute("data-camera"),
         bounds = await cv.boundingBox(),
         r = (await bar.boundingBox())!;

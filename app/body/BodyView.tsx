@@ -73,7 +73,7 @@ import { HeatProgress, heatRead, SignalSites, signalSites } from "./SweatSignal"
 import { NightSites } from "./EveningTrace";
 import { entryAt } from "./inlet";
 import { prepareCast, castReady } from "./bronchialCast";
-import { alternateBranch, branchTo } from "./bronchialRoutes";
+import { alternateBranch, branchTo, segmentEntry } from "./bronchialRoutes";
 import { BronchialMap, BronchialRoutes, BranchStops } from "./BronchialMap";
 import { atAirway, airLandmarks } from "./nasalStudy";
 import { ColonLocator } from "./ColonPlayer";
@@ -2665,6 +2665,7 @@ export function BodyView(props: Props) {
         : props.id === "drink"
           ? "This drink"
           : "Water lost";
+  const [lungSurface, setLungSurface] = useState<T.BufferGeometry>();
   const [atlasState, setAtlasState] = useState("loading"),
     [context, setContext] = useState("loading"),
     [percent, progress] = useState(0);
@@ -5454,6 +5455,7 @@ export function BodyView(props: Props) {
           dirty = true;
           for (const m of data.values()) scene.add(m);
           setAvailable(new Set(data.keys()));
+          setLungSurface(data.get("lungs")?.geometry);
           setParts(
             [...data.values()]
               .flatMap((m) => detailsFor(m.geometry))
@@ -8352,7 +8354,7 @@ export function BodyView(props: Props) {
         )}
       {state === "ready" && depth && (
         <>
-          {alongBranch && <BronchialMap id={alongBranch} progress={opening / 100} />}
+          {alongBranch && <BronchialMap id={alongBranch} progress={opening / 100} lung={lungSurface} />}
           <div
             className={
               "depthTop" +
@@ -10286,7 +10288,7 @@ export function BodyView(props: Props) {
             )}
             {alongBranch ? (
               <>
-                <BronchialRoutes route={alongBranch} choose={(id) => takeAirway(id)} />
+                <BronchialRoutes route={alongBranch} choose={(id) => takeAirway(id, opening)} />
                 <button
                   className="depthBack"
                   onClick={() => {
@@ -13988,7 +13990,12 @@ export function BodyView(props: Props) {
               </button>
             )}
             {organ === "lungs" && branchTo(branchId) && (
-              <button className="depthEntry primaryVisit" onClick={() => takeAirway(branchTo(branchId))}>
+              <button
+                className="depthEntry primaryVisit"
+                onClick={() =>
+                  takeAirway(branchTo(branchId), branchId === branchTo(branchId) ? segmentEntry : 0)
+                }
+              >
                 Enter branch
               </button>
             )}
