@@ -80,6 +80,11 @@ function epithelium(name: NamedSegment) {
   };
   return m;
 }
+// The thin region rounds the bend before the tall cells of the
+// thick ascending limb. Preserve a continuous lumen across both seams.
+function thinWall(t: number, duct: boolean) {
+  return duct ? 0 : smooth(9, 10.7, t) * (1 - smooth(15, 16.35, t));
+}
 function profile(t: number, duct: boolean) {
   if (duct) return 8.2 + 0.73 * t;
   const thin = smooth(9, 11, t),
@@ -103,7 +108,7 @@ export function transport(scene: Section, duct: boolean, parts: Set<T.Material>)
   const clock = { value: -1 };
   const sections = pieces.map(({ name, start, end }) => {
     const wall = epithelium(name);
-    const g = sheet((end - start) * 11, 58);
+    const g = sheet((end - start) * (name === "ascending" || name === "descending" ? 30 : 11), 58);
     scene.add(name, new T.Mesh(g.g, wall));
     const stream = current(duct ? 0xab581e : 0x27738a, duct ? 0xffce62 : 0x92ecf2, duct ? 4 : 10, 0.23);
     if (!duct) {
@@ -118,7 +123,10 @@ export function transport(scene: Section, duct: boolean, parts: Set<T.Material>)
     );
     const tube = conduit(
       seg,
-      (u) => profile(path.getUtoTmapping(a + u * (b - a), 0) * last, duct) * 0.607,
+      (u) => {
+        const t = path.getUtoTmapping(a + u * (b - a), 0) * last;
+        return profile(t, duct) * (0.607 + 0.18 * thinWall(t, duct));
+      },
       g.rows,
       18,
     );
@@ -167,12 +175,17 @@ export function transport(scene: Section, duct: boolean, parts: Set<T.Material>)
           out = d.clone().cross(left);
         const opened = smooth(0, 0.18, opening * 1.18 - (duct ? 0.78 + 0.22 * u : 0.78 * u));
         const angle = 1.24 * opened;
-        const radius = profile(t, duct);
+        const radius = profile(t, duct),
+          thin = thinWall(t, duct);
         for (let j = 0; j <= g.columns; j++) {
           const h = j <= 26 ? j / 26 : j <= 29 ? 1 : j <= 55 ? 1 - (j - 29) / 26 : 0;
           const outer = j <= 26 ? 0 : j <= 29 ? (j - 26) / 3 : j <= 55 ? 1 : 1 - (j - 55) / 3;
           const theta = angle + h * (2 * pi - 2 * angle);
-          const r = radius * (0.634 + 0.366 * outer);
+          const cellX = t * (duct ? 4 : 2.54),
+            cellY = theta * (duct ? 2.65 : 2.14);
+          const dome = sin(pi * (cellX + 0.128 * sin(cellY * 2.11))) ** 2 * sin(pi * cellY) ** 2;
+          const lining = 0.634 + 0.18 * thin;
+          const r = radius * (lining + (1 - lining) * outer + 0.048 * outer * dome * smooth(0, 0.4, t));
           const point = c
             .clone()
             .addScaledVector(left, r * sin(theta))
@@ -181,7 +194,7 @@ export function transport(scene: Section, duct: boolean, parts: Set<T.Material>)
             shade = (0.81 + 0.19 * outer) * (1 - 0.06 * cos(theta * 7 + u * 41));
           g.points.setXYZ(k, point.x, point.y, point.z);
           g.color.setXYZ(k, shade, shade, shade);
-          g.g.getAttribute("uv").setXY(k, t * (duct ? 4 : 2.54), theta * (duct ? 2.65 : 2.14) + outer);
+          g.g.getAttribute("uv").setXY(k, cellX, cellY + outer);
         }
       }
       p.needsUpdate = true;

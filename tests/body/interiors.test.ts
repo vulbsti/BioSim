@@ -12013,7 +12013,8 @@ test("The water windows retain the ureter phase independently of feeding and the
   assert.equal(readView(new URLSearchParams("still=1&jetAt=1.01"))!.jetAt, undefined);
 });
 test("The filtered band stays in the open tube and reaches the same exchange strips on a backward seek", async () => {
-  const { filtrateStage, tintAt, filtratePosition } = await import("../../app/body/filtrate");
+  const { filtrateStage, tintAt, filtratePosition, loopFraction, loopPhase } =
+    await import("../../app/body/filtrate");
   const { readView, viewLink } = await import("../../app/body/viewLink");
   await prepareGlomerulus();
   const room = nephronScene();
@@ -12032,7 +12033,7 @@ test("The filtered band stays in the open tube and reaches the same exchange str
       assert.ok(Math.abs(u - tintAt(p.t, p.duct)) < 1e-6);
     }
     const lumen = room.group.children.filter(
-      (m): m is T.Mesh => m instanceof T.Mesh && m.geometry.hasAttribute("wash") && m.name !== "recovery",
+      (m): m is T.Mesh => m instanceof T.Mesh && m.geometry.hasAttribute("wash") && !m.userData.exchange,
     );
     const fields = room.group.children.filter(
       (m): m is T.Mesh => m.name === "recovery" && m instanceof T.Mesh,
@@ -12065,6 +12066,39 @@ test("The filtered band stays in the open tube and reaches the same exchange str
     assert.ok(
       spans.every((row) => row.every((k) => ["First coil", "Down the loop", "Collecting duct"].includes(k))),
     );
+    const salt = room.group.children.filter(
+      (m): m is T.Mesh => m instanceof T.Mesh && m.userData.exchange === "salt",
+    );
+    assert.equal(salt.length, 1);
+    assert.equal(salt[0].name, "ascending");
+    const out = salt[0].geometry.getAttribute("wash");
+    for (let i = 0; i < out.count; i++) {
+      assert.equal(filtrateStage(out.getX(i)), "Up the loop");
+      assert.ok(filtratePosition(out.getX(i)).t * 29 >= 16);
+    }
+    for (let i = 0; i <= 100; i++) {
+      const fraction = i / 100;
+      assert.ok(Math.abs(loopFraction(loopPhase(fraction)) - fraction) < 1e-6);
+    }
+    const bed = room.group.getObjectByName("interstitium")!;
+    assert.equal(bed.visible, false);
+    room.group.userData.zone = "henle";
+    const descent = at(0.31);
+    assert.ok(bed.visible);
+    assert.equal(
+      room.pick(new T.Raycaster(new T.Vector3(-3, -29, 90), new T.Vector3(0, 0, -1))),
+      "interstitium",
+    );
+    const ribbon = fields.find((m) => m.userData.limb === "descending")!;
+    room.update(f, 0, 0, "descending", 1, 0.31);
+    assert.ok((ribbon.material as T.Material).opacity > 0.89);
+    assert.ok((salt[0].material as T.Material).opacity < 0.2);
+    room.update(f, 0, 0, "ascending", 1, 0.46);
+    assert.ok((ribbon.material as T.Material).opacity < 0.2);
+    assert.ok((salt[0].material as T.Material).opacity > 0.89);
+    room.group.userData.zone = "";
+    assert.deepEqual(at(0.31), descent);
+    assert.equal(bed.visible, false);
     const start = at(0.77999),
       mouth = at(0.78);
     assert.ok(start.distanceTo(mouth) < 1.3);

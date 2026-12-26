@@ -1760,6 +1760,11 @@
   padding-block: 4px;
 }
 /* The experiment owns the rates. Scrub only the tint on this open tube. */
+.whole .henleTitle {
+  color: #d1eced;
+  padding: 4px;
+  font-size: clamp(11px, 1vw, 14px);
+}
 .whole .filteredWater {
   position: absolute;
   top: 46px;
@@ -1788,6 +1793,24 @@
   }
   & small {
     font-size: 11px;
+  }
+  & button.seeLoop {
+    min-width: 0;
+  }
+  & .loopSides {
+    & button {
+      flex: 1;
+      min-height: 26px;
+      background: #142930;
+    }
+    & button:last-child {
+      color: #ffd494;
+      border-color: #ffbe735c;
+    }
+    & button[aria-pressed="true"] {
+      border-color: currentColor;
+      background: color-mix(in srgb, currentColor 14%, #0a1824);
+    }
   }
   & .kidneySplit span:nth-child(2) b {
     color: #76ede6;
@@ -1844,12 +1867,25 @@
       font-size: 11px;
       padding-inline: 6px;
     }
+    & .seeLoop + button + input[type="range"] {
+      width: clamp(70px, 24vw, 124px);
+    }
     & input + span {
       min-width: 73px;
     }
   }
 }
 
+.whole .bodyScene.study.depthStudy.cavity:has(> .filteredWater .loopSides) > canvas {
+  top: 127px;
+  height: calc(100% - 255px);
+}
+@media (max-width: 1119px) {
+  .whole .bodyScene.study.depthStudy.cavity:has(> .filteredWater .loopSides) > canvas {
+    top: 113px;
+    height: calc(100% - 222px);
+  }
+}
 .whole .bodyScene.study.depthStudy.cavity:has(> .filteredWater) > canvas {
   top: 114px;
   height: calc(100% - 242px);

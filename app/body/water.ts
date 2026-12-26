@@ -94,6 +94,12 @@ export function kidneyStudy(parent: string, target: string): Study {
 }
 const nephron: Site[] = [
   {
+    id: "interstitium",
+    name: "Between limbs",
+    trace: "reclaimed",
+    note: "The fluid outside the tubule contains dissolved salts. Water can move out of the descending limb into this concentrated fluid and then into nearby vessels. The long cells support the surrounding tissue.",
+  },
+  {
     id: "filter",
     trace: "gfr",
     name: "Filter",
@@ -144,13 +150,13 @@ export const nephronSegments: Site[] = [
     id: "descending",
     name: "Descending limb",
     trace: "reclaimed",
-    note: "Water can leave the thin descending limb. Short blue streams show it returning to vessels beside the loop.",
+    note: "Blue spreads out of this thin wall. Water moves into the saltier tissue around the loop, where nearby vessels take it up. The fluid in the tube becomes more concentrated.",
   },
   {
     id: "ascending",
     name: "Ascending limb",
     trace: "reclaimed",
-    note: "Salt leaves this side of the loop. It lets very little water through, so the stream continues upward without the blue wash.",
+    note: "Amber shows salt moving out of the thick part of this rising limb. Its cells move salt into the surrounding tissue while very little water crosses. The fluid in the tube becomes more dilute.",
   },
   {
     id: "distal",
