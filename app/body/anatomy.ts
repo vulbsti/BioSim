@@ -853,6 +853,9 @@ if(vesselNow.x>0.&&abs(mainSupply)>.5){
  float l=max(0.,dot(n,normalize(vec3(-.47,.49,.81))));
  bool tendon=landmark.w<.5;
  float falloff=tendon?1.:1.-smoothstep(.32,1.,distance(P,landmark.xyz)/landmark.w);
+ #ifdef BICEPS_END
+ falloff*=1.-smoothstep(1130.,1160.,P.y);
+ #endif
  if(falloff<.005) discard;
  if(tendon){
    float strand=field(P*vec3(1.47,.035,1.16)+vec3(.15*sin(.093*P.y)));

@@ -233,7 +233,7 @@ import { calfMoment, legSample, legWall, heartEnd, routeChamber, type LegTrace }
 import { LegInspection, LegTissue, PumpWindow, showPumpWindow } from "./LegInspection";
 import { exercisePose } from "./exercisePose";
 import { MovementLink } from "./MovementLink";
-import { pullSites, musclePull, PullLabels, alignPull } from "./MusclePull";
+import { pullSites, movingAttachment, musclePull, PullLabels, alignPull } from "./MusclePull";
 import { HeldStride } from "./HeldStride";
 import { strideProfile, wrap, walkingSignal } from "./walking";
 import { inArm } from "./elbowStudy";
@@ -1207,7 +1207,8 @@ export function BodyView(props: Props) {
     () => (surfaceRegion === "lungs" ? branchFamily(options, airTarget || view) : undefined),
     [options, surfaceRegion, airTarget, view],
   );
-  const elbowEntry = organ === "muscle" || organ === "bones" ? inArm(view) : undefined;
+  const movingPart = movingAttachment(view, props.pullSite);
+  const elbowEntry = organ === "muscle" || organ === "bones" ? inArm(movingPart) : undefined;
   const selection =
     outside ??
     tree ??
@@ -4329,11 +4330,8 @@ export function BodyView(props: Props) {
       }
       orbit.target.copy(center);
       if (relative) restore(relative);
-      else if (live.current.zone === "close" && pull?.tendon)
-        camera.position
-          .set(live.current.selection?.id.endsWith("M") ? 0.51 : -0.51, 0.03, -1)
-          .setLength(distance)
-          .add(center);
+      else if (live.current.zone === "close" && pull)
+        camera.position.copy(pull.facing).setLength(distance).add(center);
       else if (live.current.zone === "ventricles")
         camera.position.set(0.64, 0.14, 1).setLength(distance).add(center);
       else if (
@@ -14231,7 +14229,7 @@ export function BodyView(props: Props) {
                   study(
                     elbowEntry
                       ? address("elbow", view, elbowEntry.target)
-                      : address("knee", view, inRightLeg(view)),
+                      : address("knee", view, inRightLeg(movingPart)),
                   )
                 }
               >
@@ -14708,6 +14706,7 @@ export function BodyView(props: Props) {
       {inspectingMuscle && selection && (
         <MovementLink
           part={selection.id}
+          selected={movingAttachment(selection.id, props.pullSite)}
           enter={(next) => {
             props.enter();
             study(next);

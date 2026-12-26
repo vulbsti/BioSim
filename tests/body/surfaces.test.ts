@@ -1151,11 +1151,11 @@ test("the assembled body retains every selectable range, group and connection", 
         muscle.material.dispose();
       }
     }
-    await t.test("The two calf heads, soleus and Achilles stay with the same bones across a stride", () => {
+    await t.test("Arm and calf muscles keep their attachments on both sides through a stride", () => {
       type Surface = T.Mesh<T.BufferGeometry, T.ShaderMaterial>;
       // Pick the nearest two vertices once, before the stride. Letting
       // the pair change at every pose would hide a sliding attachment.
-      function gap(a: Surface, b: Surface, at: T.Vector3) {
+      function gap(a: Surface, b: Surface, at: T.Vector3, limit = 2) {
         const p = new T.Vector3(),
           q = new T.Vector3(),
           va = a.geometry.getAttribute("position"),
@@ -1175,7 +1175,7 @@ test("the assembled body retains every selectable range, group and connection", 
             }
           }
         }
-        assert.ok(best < 4);
+        assert.ok(best < limit * limit);
         return () => {
           p.fromBufferAttribute(va, iA);
           q.fromBufferAttribute(vb, iB);
@@ -1207,6 +1207,52 @@ test("the assembled body retains every selectable range, group and connection", 
           }
           chain.dispose();
           m.geometry.dispose();
+        }
+      for (const side of ["", "M"])
+        for (const id of [1478, 1512, 1486, 1487, 1479, 1477, 1480]) {
+          const part = entries.find((p) => p.id === "FJ" + id + side)!;
+          const muscle = new T.Mesh(closeUp(muscles.geometry, part, false), muscles.material);
+          const chain = musclePull(scene, body, part.id)!;
+          const start = chain.entries[0],
+            end = chain.entries.at(-1)!;
+          const flexor = id === 1478 || id === 1512;
+          const tendon = flexor ? chain.entries[1] : undefined;
+          if (tendon) {
+            assert.equal(tendon.site.id, "FJ1478" + side);
+            const g = tendon.mesh.geometry;
+            const pos = g.getAttribute("position");
+            assert.ok(
+              g.index!.count > 0 && g.index!.count < entries.find((p) => p.id === tendon.site.id)!.count,
+            );
+            // Long triangles can straddle the soft boundary. An
+            // invisible extension into the arm must not take a tap.
+            chain.draw("");
+            let upper = 0;
+            for (let j = 0; j < g.index!.count; j += 3) {
+              const tri = [0, 1, 2]
+                .map((k) => new T.Vector3().fromBufferAttribute(pos, g.index!.getX(j + k)))
+                .sort((a, b) => a.y - b.y);
+              assert.ok(tri[0].y < 1160);
+              if (tri[2].y < 1180) continue;
+              const point = tri[2].clone().lerp(tri[0].clone().lerp(tri[1], 0.5), 0.14);
+              const ray = new T.Raycaster(point.add(new T.Vector3(0, 0, -100)), new T.Vector3(0, 0, 1));
+              if (!ray.intersectObject(tendon.mesh, false).length) continue;
+              upper++;
+              assert.notEqual(chain.pick(ray)?.id, tendon.site.id);
+            }
+            assert.ok(upper > 0);
+            const aim = tendon.position.clone().add(new T.Vector3(0, 0, 100));
+            assert.equal(chain.pick(new T.Raycaster(aim, new T.Vector3(0, 0, -1)))?.id, tendon.site.id);
+          }
+          const origin = gap(muscle, start.mesh, new T.Vector3(...start.site.near), 3);
+          const insertion = gap(tendon?.mesh ?? muscle, end.mesh, new T.Vector3(...end.site.near), 3);
+          for (let step = 0; step < 16; step++) {
+            walk.show(true, step / 16);
+            chain.draw("", walk.project);
+            assert.ok(origin() < 3 && insertion() < 3, part.name + " at " + step / 16);
+          }
+          chain.dispose();
+          muscle.geometry.dispose();
         }
       assert.equal(musclePull(scene, body, "FJ1439"), undefined);
     });
@@ -3760,6 +3806,12 @@ test("the assembled body retains every selectable range, group and connection", 
             from + " to " + to + " at " + bend,
           );
         }
+        const shade = mesh("biceps").geometry.getAttribute("color");
+        assert.equal(shade.itemSize, 4);
+        for (let i = 0; i < shade.count; i++) assert.equal(shade.getW(i), 1);
+        arm.update(rest, 0, 0, "short-biceps", 0.9, 0, false, info);
+        const weight = Array.from({ length: shade.count }, (_, i) => shade.getW(i));
+        assert.ok(weight.some((x) => x > 0.98) && weight.some((x) => x < 0.1));
         assert.equal((mesh("biceps").material as T.Material).opacity, 1);
         assert.ok((mesh("triceps").material as T.Material).opacity < 0.12);
       }

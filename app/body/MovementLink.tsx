@@ -4,9 +4,17 @@ import { address } from "./depth";
 import { inArm } from "./elbowStudy";
 import { inRightLeg } from "./movement";
 
-export function MovementLink({ part, enter }: { part: string; enter: (view: string) => void }) {
-  const arm = inArm(part),
-    muscle = arm?.target ?? inRightLeg(part);
+export function MovementLink({
+  part,
+  selected,
+  enter,
+}: {
+  part: string;
+  selected: string;
+  enter: (view: string) => void;
+}) {
+  const arm = inArm(selected),
+    muscle = arm?.target ?? inRightLeg(selected);
   const pics = usePreviews(!!muscle, false);
   if (!muscle) return null;
   const image = pics[arm ? "muscle-elbow" : "muscle-knee"];

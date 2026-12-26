@@ -12,14 +12,112 @@ export type PullSite = {
   // not a measured insertion footprint.
   near: [number, number, number];
   radius: number;
+  distal?: boolean;
 };
+// Left and right bone ids come from the reference meshes and have no
+// numerical relationship to the atlas ids of the paired muscles.
+function elbowSites(muscle: string, left: boolean): PullSite[] {
+  const x = left ? 1 : -1;
+  const shoulder = left ? "FJ3279" : "FJ3384",
+    arm = left ? "FJ3262" : "FJ3368",
+    radius = left ? "FJ3277" : "FJ3349",
+    ulna = left ? "FJ3286" : "FJ3391";
+  const long = muscle === "FJ1478";
+  if (long || muscle === "FJ1512") {
+    return [
+      {
+        id: shoulder,
+        label: "Shoulder",
+        title: "Shoulder blade",
+        note: long
+          ? "The long head starts just above the shoulder socket. Its tendon passes over the top of the arm bone."
+          : "The short head starts on a hook of bone at the front of the shoulder blade. It joins the long head before the elbow.",
+        near: long ? [150 * x, 1419, -27] : [138 * x, 1405, 0],
+        radius: 56,
+      },
+      {
+        id: left ? "FJ1478M" : "FJ1478",
+        label: "Tendon",
+        title: "Distal biceps tendon",
+        note: "Follow the pale strip across the front of the elbow. It carries the pull of both heads to the radius. The atlas shows a single strip here.",
+        near: [219 * x, 1109, -16],
+        radius: 0,
+        distal: true,
+      },
+      {
+        id: radius,
+        label: "Radius",
+        title: "Radius near the elbow",
+        note: "The biceps pulls on a bump near the top of this bone. It bends the elbow and can turn your palm up. Try Turn palm in the elbow view.",
+        near: [226 * x, 1076, -15],
+        radius: 64,
+      },
+    ];
+  }
+  const superficial = muscle === "FJ1487";
+  if (superficial || muscle === "FJ1486")
+    return [
+      {
+        id: arm,
+        label: "Humerus",
+        title: "Upper arm bone",
+        note: superficial
+          ? "The brachioradialis starts on the outer edge of the arm bone. It helps you bend the elbow with the thumb pointing up."
+          : "The brachialis starts on the front of the arm bone, underneath the biceps. It acts across the elbow.",
+        near: superficial ? [209 * x, 1224, -42] : [198 * x, 1294, -17],
+        radius: 75,
+      },
+      superficial
+        ? {
+            id: radius,
+            label: "Radius",
+            title: "Radius near the wrist",
+            note: "This muscle travels much farther down the forearm than the biceps. Its tendon reaches the thumb side just above the wrist.",
+            near: [277 * x, 888, 21],
+            radius: 57,
+          }
+        : {
+            id: ulna,
+            label: "Ulna",
+            title: "Front of the ulna",
+            note: "The brachialis pulls on the ulna. You can bend the elbow with the palm facing up or down.",
+            near: [211 * x, 1078, -29],
+            radius: 57,
+          },
+    ];
+  const big = muscle === "FJ1479",
+    outside = muscle === "FJ1477";
+  if (big || outside || muscle === "FJ1480")
+    return [
+      {
+        id: big ? shoulder : arm,
+        label: big ? "Shoulder" : "Humerus",
+        title: big ? "Shoulder blade" : "Back of the humerus",
+        note: big
+          ? "The long head starts below the shoulder socket. It crosses the shoulder and the elbow. The other two heads start on the upper arm bone."
+          : "This head begins on the back of the humerus. It joins the other two heads to straighten the elbow.",
+        near: big ? [152 * x, 1377, -40] : outside ? [185 * x, 1366, -31] : [179 * x, 1322, -34],
+        radius: 68,
+      },
+      {
+        id: ulna,
+        label: "Elbow",
+        title: "Tip of the elbow",
+        note: "The hard point you feel at the back of the elbow belongs to the ulna. The triceps pulls on this lever to straighten your arm.",
+        near: [207 * x, 1116, -50],
+        radius: 60,
+      },
+    ];
+  return [];
+}
+
 export function pullSites(id: string): PullSite[] {
   const left = id.endsWith("M"),
     muscle = id.replace(/M$/, "");
   const x = left ? 1 : -1;
   const inner = muscle === "FJ1397",
     deep = muscle === "FJ1437";
-  if (!inner && !deep && muscle !== "FJ1394") return [];
+  if (!inner && !deep && muscle !== "FJ1394") return elbowSites(muscle, left);
   return [
     deep
       ? {
@@ -56,17 +154,42 @@ export function pullSites(id: string): PullSite[] {
     },
   ];
 }
+// The atlas stores the common distal tendon in one head. Keep the
+// visitor's original head in the guided bend, even on that strip.
+export function movingAttachment(muscle: string, active: string) {
+  const site = active && pullSites(muscle).find((p) => p.id === active);
+  return site && !site.distal ? site.id : muscle;
+}
 type Project = ReturnType<typeof exercisePose>["project"];
 export function musclePull(scene: T.Scene, meshes: BodyMeshes, id: string) {
   const skeleton = meshes.get("bones");
   const sites = pullSites(id);
   if (!skeleton || !sites.length) return;
-  const pieces = detailsFor(skeleton.geometry);
   const entries = sites.flatMap((site) => {
-    const part = pieces.find((x) => x.id === site.id);
+    const source = site.distal ? meshes.get("muscle")! : skeleton;
+    const part = detailsFor(source.geometry).find((x) => x.id === site.id);
     if (!part) return [];
-    const geometry = closeUp(skeleton.geometry, part, false),
+    const geometry = closeUp(source.geometry, part, false),
       material = skeleton.material.clone();
+    if (site.distal) {
+      // BodyParts3D includes the distal strip in the long head.
+      // Draw the same triangles for both selections. Keep their pose
+      // attributes, and limit picking to the portion past the join.
+      const index = geometry.index!,
+        p = geometry.getAttribute("position"),
+        faces: number[] = [];
+      for (let j = 0; j < index.count; j += 3) {
+        const a = index.getX(j),
+          b = index.getX(j + 1),
+          c = index.getX(j + 2);
+        if (Math.min(p.getY(a), p.getY(b), p.getY(c)) < 1160) faces.push(a, b, c);
+      }
+      geometry.setIndex(faces);
+      material.defines.BICEPS_END = 1;
+      material.polygonOffset = true;
+      material.polygonOffsetFactor = -2;
+      material.polygonOffsetUnits = -2;
+    }
     const mesh = new T.Mesh(geometry, material);
     mesh.name = site.title;
     const u = material.uniforms;
@@ -123,8 +246,16 @@ export function musclePull(scene: T.Scene, meshes: BodyMeshes, id: string) {
     ];
   });
   const tendon = entries.find((e) => !e.site.radius)?.part;
+  const rear = /^FJ(1477|1479|1480)M?$/.test(id);
+  const ankle = tendon?.id.startsWith("FJ1405");
+  const facing = new T.Vector3(
+    (id.endsWith("M") ? 1 : -1) * (ankle ? 0.51 : 0.78),
+    0.03,
+    ankle || rear ? -1 : 1,
+  );
   return {
     entries,
+    facing,
     tendon,
     draw(active: string, project?: Project) {
       for (const e of entries) {
@@ -136,7 +267,20 @@ export function musclePull(scene: T.Scene, meshes: BodyMeshes, id: string) {
       let closest = Infinity,
         hit: PullSite | undefined;
       for (const { site, mesh, position } of entries) {
-        for (const { point, distance } of ray.intersectObject(mesh, false)) {
+        for (const { point, distance, face } of ray.intersectObject(mesh, false)) {
+          if (site.distal && face) {
+            // Ignore the transparent upper tips of boundary triangles.
+            const { a, b, c } = face;
+            const coords = mesh.geometry.getAttribute("position");
+            const w = T.Triangle.getBarycoord(
+              point,
+              mesh.getVertexPosition(a, new T.Vector3()),
+              mesh.getVertexPosition(b, new T.Vector3()),
+              mesh.getVertexPosition(c, new T.Vector3()),
+              new T.Vector3(),
+            );
+            if (!w || coords.getY(a) * w.x + coords.getY(b) * w.y + coords.getY(c) * w.z > 1158) continue;
+          }
           if (distance >= closest) break;
           if (site.radius && point.distanceTo(position) > site.radius * 0.85) continue;
           closest = distance;
@@ -193,7 +337,11 @@ export function alignPull(
     const x0 = right
       ? Math.min(w - (fine ? 88 : 54) - width, Math.max(0.61 * w, x + (fine ? 62 : 30)))
       : Math.max(6, Math.min(0.39 * w - width, x - width - 48));
-    const y0 = T.MathUtils.clamp(buttons.length === 1 ? y : h * (0.19 + 0.3 * i), 28, h - 38);
+    const y0 = T.MathUtils.clamp(
+      buttons.length === 1 ? y : h * (0.19 + (0.6 * i) / (buttons.length - 1)),
+      28,
+      h - 38,
+    );
     button.style.left = canvas.offsetLeft + x0 + "px";
     button.style.top = canvas.offsetTop + y0 + "px";
     const dx = x - (right ? x0 : x0 + width),
@@ -220,7 +368,7 @@ export function PullLabels({
   return (
     <div className="pullLabels" ref={host} role="group" aria-label="Muscle attachments">
       {sites
-        .filter((p) => close || !p.radius || p.id === active)
+        .filter((p, i) => close || (active ? p.id === active : i === 1))
         .map((p) => (
           <button key={p.id} data-id={p.id} aria-pressed={active === p.id} onClick={() => choose(p.id)}>
             <i aria-hidden="true" />

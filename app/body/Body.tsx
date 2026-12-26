@@ -1,4 +1,4 @@
-import { pullSites } from "./MusclePull";
+import { movingAttachment, pullSites } from "./MusclePull";
 import { fatStudy } from "./lipids";
 import { lymphValveStudy } from "./lymphValveStudy";
 import { useStageLayout, liveSections, sectionInfo, type LiveSection } from "./WatchTogether";
@@ -504,8 +504,12 @@ export default function Body() {
   const [pull, setPull] = useState({ muscle: view, site: markedView?.pull ?? "" });
   const pullSite = pull.muscle === view ? pull.site : "";
   useEffect(() => {
-    if (pull.site && (!pullSite || focus !== "muscle")) setPull({ muscle: "", site: "" });
-  }, [focus, pull.site, pullSite]);
+    if (
+      pull.site &&
+      (focus !== "muscle" || (!pullSite && !/^(elbow|knee|joint|tap|spinal|sarcomere)~/.test(view)))
+    )
+      setPull({ muscle: "", site: "" });
+  }, [focus, pull.site, pullSite, view]);
   const [preview, previewAt] = useState(initialStage < 0 && !!initialFocus && params.get("scope") === "body");
   const [pin, pinSection] = useState(() => params.get("sampleAt") ?? "");
   const [entered, rememberEntry] = useState<Region | null>(null);
@@ -2473,7 +2477,7 @@ export default function Body() {
     if (d.preset === "proteinLink" && focus === "muscle") return address("ribosome", view || "activity");
     if (d.preset === "palm" || d.preset === "elbow") {
       if (depth?.elbow?.turn !== undefined) return depth.parent;
-      const src = (focus === "muscle" || focus === "bones") && inArm(view);
+      const src = (focus === "muscle" || focus === "bones") && inArm(movingAttachment(view, pullSite));
       const from = src
         ? address("elbow", view + (preview ? "~body" : ""), src.target)
         : depth?.elbow
