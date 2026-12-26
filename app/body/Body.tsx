@@ -4439,7 +4439,10 @@ export default function Body() {
                     setPaired(true);
                     run(false);
                     if (signalReplay.active) signalReplay.seek(signalReplay.clock.current);
-                    else trace("glucose");
+                    else
+                      trace(
+                        showingEffect ? "action" : wholeMetric === "mealMuscle" ? "mealMuscle" : "glucose",
+                      );
                   },
                   change: (half: boolean) => compare(half ? "sensitivity" : null),
                   pending,

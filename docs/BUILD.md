@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [Insulin action after a mixed meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&trace=action&full=1&still=1&phase=.89&compare=sensitivity) · [PR 515](https://github.com/vulbsti/BioSim/pull/515). Tap the right window to see the location in muscle. Choose **Glucose entry** to open the membrane on that frame. Go back and pick **In muscle** to see what was stored.
+**Current work.** [Compare muscle responses](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&pair=1&trace=action&full=1&still=1&phase=.89&compare=sensitivity) · [PR 516](https://github.com/vulbsti/BioSim/pull/516). Choose **Follow sugar**, then **Replay crossing**. At this moment the gold sugar passes through the upper membrane. At the same location below, it stays outside.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Keep the same frame and view when comparing two responses to insulin. Check that the carrier, the two readings and the glucose crossing stay visible on a phone.
+**Next visible work.** Start each experiment from a fresh visit and check what is moving on the body itself. Follow the weakest visible connection from the outside to the working tissue and back.
 
 **Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. A later run at PR 509 exposed a tap on the faded muscle over the liver. Body passed 427 checks at PR 514. Pulse passed 15 checks and its browser walkthrough at PR 488. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · Follow one sugar through the two responses · [PR 516](https://github.com/vulbsti/BioSim/pull/516)
+
+- **Compare both** from **Effect** keeps the carrier animation at the same instant. Starting from **In muscle** opens the two stores. Keep both rows and the controls clear of the comparison title on a large screen.
+- The two samples illustrate eight and five additional carriers at minute 60 of this mixed meal. **Follow sugar** opens a spot where that difference matters. A second spot has a carrier in both samples. The counts are illustrative. At rest the membrane still has basal carriers.
+- Verified the paired layout on 360, 1120 and 1366 pixel screens. Check the first transition from the window as well as opening a saved pair.
 
 ### 26 December · What insulin does and what gets stored · [PR 515](https://github.com/vulbsti/BioSim/pull/515)
 

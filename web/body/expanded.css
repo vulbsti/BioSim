@@ -103,6 +103,11 @@
         )
     ) {
     inset: 0 var(--edge);
+    &.pairedInsulin.mealStage > .spot {
+      flex-direction: row;
+      width: auto;
+      align-items: center;
+    }
     & > .spot {
       top: 18px;
       bottom: auto;
@@ -2964,5 +2969,37 @@
     width: 29px;
     min-width: 29px;
     padding-inline: 4px;
+  }
+}
+
+/* Keep the readings and both sensitivity rows clear of the large-stage
+   organ menu above them and the camera controls below. */
+@media (min-width: 1120px) and (min-height: 600px) {
+  .whole:has(.maximized) .bodyScene.maximized.mealStage.pairedInsulin:not(.study) {
+    & > .tissueComparison {
+      inset: 68px 0 69px;
+    }
+    & > canvas {
+      top: 68px;
+      height: calc(100% - 137px);
+    }
+    & > .liveReadings {
+      left: 0;
+      transform: none;
+      bottom: 18px;
+      align-items: flex-start;
+    }
+  }
+}
+
+.whole .pairedInsulin .spot .compareHeading b {
+  display: none;
+}
+@media (min-width: 1120px) and (min-height: 600px) {
+  .whole .pairedInsulin .spot .compareHeading b {
+    display: inline;
+    margin-right: 12px;
+    color: #afebde;
+    font-size: 15px;
   }
 }

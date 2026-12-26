@@ -8522,6 +8522,17 @@ export function BodyView(props: Props) {
                 )}
               </section>
             </details>
+          ) : paired ? (
+            <span className="compareHeading">
+              <b>
+                {pairedDelivery &&
+                props.frame.insulin > props.reference.insulin &&
+                recruitment(props.frame, 1).recruited < recruitment(props.reference, 1).recruited
+                  ? "More insulin, fewer carriers"
+                  : "Same meal, same minute"}
+              </b>
+              {pairedDelivery ? "Illustrative carrier counts" : "Illustrated samples"}
+            </span>
           ) : pairChoice && props.changeCondition ? (
             <CompareSections
               choice={pairChoice}
@@ -15629,7 +15640,7 @@ export function BodyView(props: Props) {
                         }
                       >
                         {closeSite ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
-                        {closeSite ? "All sites" : "One ring"}
+                        {closeSite ? "All sites" : "Follow sugar"}
                       </button>
                       <input
                         type="range"
