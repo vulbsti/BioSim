@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [At the receiving folds](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~flake&angle=in-bend&pose=0,0,1,0,0,0&phase=1&still=1&cut=100) · [PR 464](https://github.com/vulbsti/BioSim/pull/464). Choose **Villi** to find a visible projection touching the food. Tap the circle to open that villus and go **Back to folds**. Tap another above the liquid to compare.
+**Current work.** [At the open villus](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~leaf-27321~open&angle=bend-tip&pose=.209,.2,.957,0,0,0&phase=1&still=1&cut=100) · [PR 465](https://github.com/vulbsti/BioSim/pull/465). Select **Blood** and **Lymph** to see which material arrives. Tap the liquid or the ring, choose **Travel with it** and switch between glucose and food fat late in the replay.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Keep the crossing on the same projection even if Follow uptake is chosen directly. Make the film and its two destinations apparent when opening the tissue. Then audit the whole-body entrance to these routes as a first-time visitor.
+**Next visible work.** Check what a first-time visitor can see and enter from the whole body on a phone and a laptop. Keep the path to the current meal, water, oxygen and heat processes short. Look next at how well the receiving heart chambers and valves explain the returning flow.
 
-**Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 455, including the fallback without WebGL. At PR 463, Body passed 402 checks. At PR 462, Pulse passed 15, anatomy 40 and physiology 18. The oxygen journey passed at 1366 and 390 pixels after one earlier timeout returning from Pulse. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 455, including the fallback without WebGL. At PR 464, Body passed 403 checks. At PR 462, Pulse passed 15, anatomy 40 and physiology 18. The oxygen journey passed at 1366 and 390 pixels after one earlier timeout returning from Pulse. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · See the incoming film and stay on the same villus · [PR 465](https://github.com/vulbsti/BioSim/pull/465)
+
+- Opening a tip includes a liquid cross-section and an incoming example when the simulated state has uptake. Local motion follows it through the lining. Tap the liquid or symbol to hold that point. Select a blood vessel or lacteal to filter the available examples. In the food-only comparison with no added fat, the lacteal has no incoming fat to trace.
+- The shortcut on the passage and the controls on the tip now follow the same projection. The separate illustration is labelled **Example section**. Checked the direct route with food and water and the tip route on desktop and phone. A shared cell leads to two different paths. Surface contact in the passage is geometric. The illustrated film at cell scale is representative and cannot give the rate at a particular site.
 
 ### 26 December · See the contact at the chosen fold · [PR 464](https://github.com/vulbsti/BioSim/pull/464)
 

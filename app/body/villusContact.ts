@@ -115,11 +115,17 @@ export function washContact(
   };
   // The thin edge curves down into the fluid. At the scale of the
   // brush border the edge of a single flat sheet was visible in air.
-  const topRows = 62;
-  const film = sheet(84, 64);
-  const amber = tissue(0xffffff, "chyme", 0.224, 6.2, 0.049);
+  // The passage supplies its own pool. In the isolated view continue
+  // the section down the flank of the villus and into the fold.
+  const isolated = !surface;
+  const topRows = isolated ? 60 : 62;
+  const film = sheet(isolated ? 106 : 84, 64);
+  const amber = isolated
+    ? tissue(0xffffff, "fluid", 0.218, 2.68, 0.017)
+    : tissue(0xffffff, "chyme", 0.224, 6.2, 0.049);
+  amber.vertexColors = true;
   amber.transparent = true;
-  amber.opacity = 0.84;
+  amber.opacity = isolated ? 0.87 : 0.84;
   amber.depthWrite = false;
   const finish = amber.onBeforeCompile;
   amber.customProgramCacheKey = () => "local-meniscus";
@@ -143,7 +149,13 @@ export function washContact(
   liquid.renderOrder = 1;
   const light = new T.PointLight(0xffda98, 0.57, 1.17, 1.8);
   active.add(light);
-  const grains = scatter(scene, "selectedVillus", new T.IcosahedronGeometry(1, 1), spot(0xe5b575, 0.13), 56);
+  const grains = scatter(
+    scene,
+    "selectedVillus",
+    new T.IcosahedronGeometry(1, isolated ? 2 : 1),
+    spot(0xe5b575, 0.13),
+    56,
+  );
   active.add(grains.mesh);
   grains.mesh.raycast = () => {};
   const trace = (color: number, strength: number) => {
@@ -195,6 +207,7 @@ export function washContact(
         0.44 * sin(14 * x + 12 * z - 22 * t + eddy);
       const weight = smooth(0, 0.65, Math.hypot(x, z));
       sample.y += (center.y - contact!.y) * (1 - weight) + weight * 0.054 * wave;
+      if (isolated) sample.y += weight * (0.069 * wave - 0.17 + 0.04 * x - 0.042 * z * z);
       return wave;
     }
     const width = water ? 0.82 : 1;
@@ -203,17 +216,29 @@ export function washContact(
       const depth = Math.max(0, i - topRows) / (film.rows - topRows);
       for (let j = 0; j <= film.columns; j++) {
         const v = j / film.columns;
-        const x = -5.26 * (1 - u),
-          z = (v - 0.475) * 5.73 * width;
+        // Round the near edge into a translucent cross-section. The long
+        // passage continues into its own liquid mesh instead.
+        const front = isolated ? smooth(0.68, 0.997, v) : 0;
+        const x = (isolated ? -8.5 : -5.26) * (1 - u),
+          z = ((isolated ? Math.min(0.72, v) : v) - 0.475) * (isolated ? 9.6 : 5.73) * width;
         const wave = stream(x, z);
         const n = i * (film.columns + 1) + j;
         const bank = Math.abs(z) * smooth(0.59, 0.97, u);
         sample.x -= (0.46 + 0.15 * cos(3 * z + 3 * t) + 0.08 * wave) * bank;
         sample.y -= 1.2 * (1 - smooth(0, 0.28, v));
-        sample.y -= 1.29 * depth;
+        sample.y -= (isolated ? 6.74 : 1.29) * depth;
         sample.x -= depth * (0.16 + 0.231 * cos(5 * z - 4 * t + depth) + 0.092 * wave) + 0.65 * depth * depth;
         sample.z += 0.09 * depth * sin(13 * z + wave);
-        const w = 0.86 + 0.17 * wave + 0.11 * cos(7 * z + 2 * x - 4 * t + 1.63 * cos(3 * z + 4 * x - 3 * t));
+        if (isolated) {
+          sample.x -= 0.29 * Math.sin(Math.PI * depth);
+          sample.z += depth * 0.25 * sin(depth * 8 + 2 * z);
+          sample.y -= (1 - depth) * 7.63 * front;
+          sample.z -= front * (0.56 + 0.11 * sin(3 * x - 6 * t));
+          sample.x += 0.46 * front;
+        }
+        const w =
+          (isolated ? 0.83 + 0.07 * wave - 0.37 * front : 0.86 + 0.17 * wave) +
+          0.11 * cos(7 * z + 2 * x - 4 * t + 1.63 * cos(3 * z + 4 * x - 3 * t));
         tint.setHex(water ? 0x52caea : 0xde9a41).multiplyScalar(w * (1 - 0.49 * depth));
         film.color.setXYZ(n, tint.r, tint.g, tint.b);
         film.points.setXYZ(n, sample.x, sample.y, sample.z);
@@ -226,7 +251,11 @@ export function washContact(
       const roll = 3 * u + 2 * pi * noise(i);
       stream(-3.22 + 2.76 * u, 2.8 * width * (noise(i + 32) - 0.47) + 0.07 * sin(roll));
       const r =
-        (water ? 0.045 : 0.085) * (0.26 + 0.94 * noise(i + 38)) * smooth(0, 0.12, u) * smooth(1, 0.89, u);
+        (isolated ? 1.26 : 1) *
+        (water ? 0.045 : 0.085) *
+        (0.26 + 0.94 * noise(i + 38)) *
+        smooth(0, 0.12, u) *
+        smooth(1, 0.89, u);
       grains.put(sample.x, sample.y, sample.z, r * 1.24, r * 0.52, r, roll, i, u);
     }
     grains.end();
@@ -247,6 +276,7 @@ export function washContact(
     // The bend uses these symbols on a smaller section. Keep the
     // material recognizable as it passes through the cut-open cell.
     const size =
+      (isolated ? 1.25 - 0.25 * smooth(0.12, 0.24, t) : 1) *
       (0.91 - 0.44 * smooth(0.235, 0.42, t)) *
       (1 - 0.695 * wall) *
       fade *
@@ -271,7 +301,7 @@ export function washContact(
     // The fold is enlarged until one villus fills the view. Compensate
     // for that scale so the three products stay legible at a taller site.
     // The bend uses a separate specimen and magnification.
-    const packetScale = surface ? 1 / body.scale.x : 1.62;
+    const packetScale = surface ? 1 / body.scale.x : 1.62 + 0.35 * (1 - smooth(0.12, 0.24, t));
     const lipidRadius = (u: number) => {
       const wall = smooth(0.105, 0.213, u) * smooth(0.571, 0.434, u);
       const radius = (0.14 - 0.051 * smooth(0.16, 0.45, u)) * (1 - 0.376 * wall);
@@ -298,5 +328,16 @@ export function washContact(
     }
     clusters.end();
   }
-  return { draw, active };
+  // The film stays outside the cut. Handle it after the vessels and
+  // lining so a translucent edge never takes priority over tissue.
+  function touches(ray: T.Raycaster) {
+    const hits: T.Intersection[] = [];
+    // Enlarged symbols are easier to acquire with a fingertip if
+    // the empty centre of a ring also counts as a hit.
+    const at = active.localToWorld(cursor.clone());
+    if (ray.ray.distanceToPoint(at) < 0.141) return true;
+    T.Mesh.prototype.raycast.call(liquid, ray, hits);
+    return hits.some(({ uv }) => uv && uv.x > 0.06 && uv.x < 0.96 && uv.y > 0.13 && uv.y < 0.91);
+  }
+  return { draw, active, touches };
 }

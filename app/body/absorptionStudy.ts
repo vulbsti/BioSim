@@ -21,6 +21,15 @@ export function mealCrossing(f: Frame, portion: "Carbs" | "Fat" | "Protein") {
 export function opportunities(f: Frame) {
   return (Object.keys(uptakeKinds) as Crossing[]).filter((k) => inTransit(f, k));
 }
+// Keep this cue and its shortcut in agreement. A vessel selection
+// filters the incoming example. A goblet cell has a separate role.
+export function tipCrossings(f: Frame, d: Study) {
+  if (d.tipCell === "goblet") return [];
+  const available = opportunities(f);
+  return d.tipFlow ? available.filter((k) => (d.tipFlow === "lymph") === (k === "fat")) : available;
+}
+export const firstContact = 0.075;
+export const crossingSeconds = 9;
 export function crossingSteps(k: Crossing, edge = false): Moment[] {
   const fat = k === "fat",
     water = k === "water";
@@ -149,8 +158,8 @@ export function withCrossing(d: Study, id: Case, mixed: boolean, sample?: string
     sites: d.sites.map((s) => (s.id === "uptake" ? { ...s, trace: metric } : s)),
     replay: {
       name: edge ? "Scrub contact" : "Scrub absorption",
-      start: fat ? 0.075 : 0.25,
-      span: 9,
+      start: fat || atBend ? firstContact : 0.25,
+      span: crossingSeconds,
       label: (t) => steps.reduce((name, step) => (t >= step.start ? step.name : name), steps[0].name),
     },
   };

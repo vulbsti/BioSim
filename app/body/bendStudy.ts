@@ -83,7 +83,7 @@ export function bendStudy(id: Case, mixed: boolean, parent: string, target: stri
         name: "Small flake",
         trace: rate,
         color: "#ffeaad",
-        note: "The pale flake slips through with liquid while the ring is open. It continues past the ducts to the folds in the lining. Its size and travel time are illustrative.",
+        note: "The pale flake slips through the open ring. At Folds choose Villi to see where liquid meets the lining. The size of the flake and travel time are illustrative.",
       },
     );
   const single = bendIndex(target) !== undefined;
@@ -126,7 +126,7 @@ export function bendStudy(id: Case, mixed: boolean, parent: string, target: stri
     note:
       detail?.note ??
       (single && open
-        ? "Slide toward Surface to close the lining. Open it to compare the branching blood vessels with the central lymph vessel. This is an illustrated section of the tip you picked."
+        ? "Tap the liquid at the edge or choose Follow uptake. Slide toward Surface to close the lining. This film illustrates how a nutrient or water can reach the cell."
         : single
           ? (water
               ? "Water crosses the lining here and enters small blood vessels."

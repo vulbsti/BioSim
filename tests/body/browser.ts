@@ -7782,7 +7782,7 @@ try {
     const bend = p.locator('canvas[data-tissue="bend"][data-extent="in-bend"]');
     const angle = () => bend.getAttribute("data-camera");
     const bar = p.getByLabel("Follow one portion"),
-      phase = p.getByLabel("Scrub absorption");
+      phase = p.getByLabel("Scrub contact");
     await bend.waitFor();
     await p.waitForTimeout(380);
     const pose = await angle(),
@@ -7797,13 +7797,15 @@ try {
     const link = await p.getByLabel("View link", { exact: true }).inputValue();
     await p.keyboard.press("Escape");
     await click("Follow uptake");
-    await heading("Glucose into blood");
+    await heading("Glucose at the lining");
     await phase.fill("44");
+    await p.locator('canvas[data-extent=gut-contact-bend][data-target="' + key + '"]').waitFor();
     await click("Travel with it");
-    await p.getByLabel("Material to follow").selectOption("fat");
-    await heading("Food fat into lymph");
+    await p.getByLabel("Follow at the lining").selectOption("fat");
+    await heading("Food fat at the lining");
     await phase.fill("93");
-    await click("Back to bend");
+    await click("Back to selected villus");
+    await click("Back to folds");
     await bend.waitFor();
     await p.waitForTimeout(390);
     assert.equal(await bend.getAttribute("data-target"), key);
@@ -7817,9 +7819,9 @@ try {
     await bend.waitFor();
     assert.equal(await bend.getAttribute("data-target"), key);
     assert.equal(await angle(), pose);
-    await click("Inside a villus");
-    await p.getByLabel("Open villus").waitFor();
-    await click("Back to bend");
+    await click("Open selected tip");
+    await p.getByLabel("Open selected villus").waitFor();
+    await click("Back to folds");
     await bend.waitFor();
     await click("Reach the duct opening");
     await heading("The first bend");
@@ -7833,9 +7835,10 @@ try {
     await click("Villi");
     await heading("Selected villus");
     await click("Follow uptake");
-    await heading("Water into blood");
+    await heading("Water at the lining");
     await phase.fill("56");
-    await click("Back to bend");
+    await click("Back to selected villus");
+    await click("Back to folds");
     await click("Show section");
     await p.getByLabel("Open the duodenum").waitFor();
     await heading("The first bend");
@@ -12262,6 +12265,53 @@ try {
       await click("Reach the duct opening");
       await glass.waitFor({ state: "detached" });
     }
+  }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~leaf-27321~open&angle=bend-tip&pose=.209,.2,.957,0,0,0&phase=1&still=1&cut=100",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas");
+    const at = p.getByLabel("Scrub contact");
+    await p.locator(".bodyScene[data-state=ready] canvas[data-extent=bend-tip][data-camera]").waitFor();
+    await p.getByLabel("Open selected villus").waitFor();
+    await p.waitForTimeout(650);
+    const pose = await cv.getAttribute("data-camera");
+    const box = (await cv.boundingBox())!;
+    await cv.click({ position: { x: box.width / 2 - box.height * 0.33, y: box.height * 0.304 } });
+    await heading("Glucose at the lining");
+    await p.locator("canvas[data-extent=gut-contact-bend][data-target=leaf-27321]").waitFor();
+    assert.equal(await at.inputValue(), "8");
+    await at.fill("76");
+    await p.waitForTimeout(470);
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    const blood = await cv.screenshot();
+    await p.getByLabel("Follow at the lining").selectOption("fat");
+    await heading("Food fat at the lining");
+    await p.waitForTimeout(350);
+    assert.equal(await at.inputValue(), "76");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.ok(!blood.equals(await cv.screenshot()));
+    await click("Back to selected villus");
+    await click("Lymph");
+    await heading("Central lacteal");
+    await click("Follow uptake");
+    await heading("Food fat at the lining");
+    assert.equal(await at.inputValue(), "76");
+    await click("Back to selected villus");
+    await heading("Central lacteal");
+    await p.goto(
+      url +
+        "?case=meal&dose=75&t=48&organ=gut&view=bend~antrum!cutaway~leaf-27321-lymph~open&angle=bend-tip&pose=.209,.2,.957,0,0,0&phase=1&still=1&cut=100",
+    );
+    await ready();
+    await p.locator('canvas[data-extent="bend-tip"][data-target="leaf-27321-lymph"]').waitFor();
+    await heading("Central lacteal");
+    assert.equal(await p.getByRole("button", { name: "Follow uptake", exact: true }).count(), 0);
+    await click("Blood");
+    await click("Follow uptake");
+    await heading("Glucose at the lining");
   }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
