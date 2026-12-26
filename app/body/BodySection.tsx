@@ -252,3 +252,33 @@ export function SectionPicker({ section, choose }: { section: Study; choose: (id
     </select>
   );
 }
+
+// The body stays in its current pose. This is a second view of a
+// representative internal scene, separate from an in-place wall cut.
+export function activitySample(organ: Region, id: Case, carbs: boolean, pin: string) {
+  const site =
+    organ === "heart" && (id === "run" || id === "heat")
+      ? {
+          kind: "chambers" as const,
+          name: "Chambers",
+          point: [22, 1293, 20],
+          scale: 155,
+          offset: [-3, -21, -1],
+          direction: [0.37, 0.88, 0.39],
+        }
+      : organ === "pancreas" && id === "meal"
+        ? { kind: "islet" as const, name: "Islet", point: [17, 1118, 20], scale: 129 }
+        : organ === "liver" && id === "meal" && carbs
+          ? { kind: "lobule" as const, name: "Glycogen", point: [-78.4, 1195.1, 79.8], scale: 103 }
+          : null;
+  if (!site) return;
+  const prefix = site.kind + ".";
+  const target = pin.startsWith(prefix) ? pin.slice(prefix.length) : "";
+  const study = studyFor(organ, address(site.kind, "", target), id);
+  if (!study) return;
+  return {
+    lens: { ...site, kind: study.kind, key: "section", companion: true, posed: true },
+    study,
+    pin: study.target ? prefix + study.target : "",
+  };
+}

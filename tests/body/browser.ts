@@ -12904,6 +12904,68 @@ try {
       assert.equal(await cv.getAttribute("data-camera"), eye);
     }
   }
+  {
+    const cv = p.locator(".bodyScene canvas"),
+      slot = p.locator(".workingOrgan[data-rect]");
+    const phone = p.viewportSize()!.width < 711;
+    for (const [query, kind] of [
+      ["case=run&dose=60&t=48&organ=heart&scope=body&live=1&still=1&beat=.725", "chambers"],
+      ["case=meal&dose=75&food=mixed&t=48&organ=pancreas&scope=body&live=1&still=1", "islet"],
+      ["case=meal&dose=75&food=mixed&t=48&organ=liver&scope=body&live=1&still=1", "lobule"],
+    ]) {
+      await p.goto(url + "?" + query);
+      await ready();
+      await slot.waitFor();
+      await p.waitForTimeout(400);
+      const eye = await cv.getAttribute("data-camera");
+      const clock = p.getByLabel("Experiment time"),
+        at = await clock.inputValue();
+      const hit = async (u: number, v: number) => {
+        const b = (await slot.boundingBox())!,
+          x = b.x + u * b.width,
+          y = b.y + v * b.height;
+        if (phone) await p.touchscreen.tap(x, y);
+        else await p.mouse.click(x, y);
+        await p.waitForTimeout(300);
+      };
+      const heart = kind === "chambers";
+      if (heart) {
+        for (const [x, y, id] of [
+          [0.365, 0.63, "rv"],
+          [0.62, 0.374, "la"],
+          [0.375, 0.38, "ra"],
+          [0.592, 0.64, "lv"],
+        ] as const) {
+          await hit(x, y);
+          assert.equal(await cv.getAttribute("data-inset"), "chambers." + id);
+          assert.equal(await cv.getAttribute("data-beat"), "0.725");
+        }
+      } else await hit(0.5, 0.5);
+      assert.equal(await cv.getAttribute("data-camera"), eye);
+      const key = (await cv.getAttribute("data-inset"))!;
+      assert.ok(key.startsWith(kind + ".") && key.length > kind.length + 1);
+      const entry = slot.locator("button");
+      if (phone) await entry.tap();
+      else await entry.click();
+      await p.locator('canvas[data-target="' + key.split(".")[1] + '"]').waitFor();
+      if (heart) assert.equal(await cv.getAttribute("data-beat"), "0.725");
+      await click("Back to body");
+      await slot.waitFor();
+      await p.waitForTimeout(450);
+      assert.equal(await cv.getAttribute("data-inset"), key);
+      assert.equal(await cv.getAttribute("data-camera"), eye);
+      assert.equal(await clock.inputValue(), at);
+      if (heart) {
+        await click("Link to this view");
+        const link = await p.getByLabel("View link", { exact: true }).inputValue();
+        assert.equal(new URL(link).searchParams.get("sampleAt"), key);
+        await p.goto(link);
+        await ready();
+        await slot.waitFor();
+        assert.equal(await cv.getAttribute("data-inset"), key);
+      }
+    }
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

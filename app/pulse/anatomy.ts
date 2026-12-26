@@ -505,7 +505,7 @@ function prepareHeart(surface: T.BufferGeometry | null) {
   // alone would pick through the cut or hit last frame's valve position.
   function pick(
     renderer: T.WebGLRenderer,
-    scene: T.Scene,
+    scene: T.Object3D,
     camera: T.PerspectiveCamera,
     x: number,
     y: number,
@@ -513,8 +513,9 @@ function prepareHeart(surface: T.BufferGeometry | null) {
     const aspect = camera.aspect,
       target = renderer.getRenderTarget(),
       focus = uniforms.focus.value;
-    const w = renderer.domElement.width,
-      h = renderer.domElement.height;
+    // A square tissue view and a full-viewport beat use different pixel grids.
+    const w = target?.width ?? renderer.domElement.width,
+      h = target?.height ?? renderer.domElement.height;
     try {
       emphasize(0);
       uniforms.focus.value = focus;

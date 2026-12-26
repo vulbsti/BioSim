@@ -289,16 +289,19 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       transparent: true,
       depthWrite: false,
       depthTest: false,
-      uniforms: { drawing: { value: target.texture }, muted: { value: 0 } },
+      uniforms: { drawing: { value: target.texture }, muted: { value: 0 }, displayCoded: { value: 0 } },
       vertexShader: `varying vec2 at;void main(){at=uv;gl_Position=vec4(position.xy,0.,1.);}`,
       fragmentShader: `
  varying vec2 at;
  uniform sampler2D drawing;
- uniform float muted;
+ uniform float muted; uniform float displayCoded;
  void main(){
   float r=2.*length(at-vec2(.5));
   if(r>1.)discard;
   vec4 c=texture2D(drawing,at);
+          // The custom Pulse shaders emit display colour directly. Convert
+          // it to linear light before the shared transfer at the end.
+          if(displayCoded>.5) c.rgb=mix(c.rgb/12.92,pow((c.rgb+.055)/1.055,vec3(2.4)),step(vec3(.04045),c.rgb));
   vec3 color=c.rgb+vec3(.018,.03,.04)*(1.-c.a);
   color*=1.-.52*smoothstep(.68,1.,r);
   gl_FragColor=vec4(color,(1.-smoothstep(.984,1.,r))*(1.-.73*muted));
@@ -319,6 +322,27 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       ray.setFromCamera(point, lens);
       return true;
     },
+    // The enlarged heart has a clipped wall and moving valves. Pick
+    // against that rendering with the lens camera and its square target.
+    select(detail: InteriorScene, x: number, y: number, ray: T.Raycaster) {
+      if (!detail.pickPixel) return detail.pick(ray);
+      const before = renderer.getRenderTarget(),
+        visible = detail.group.visible;
+      try {
+        detail.group.visible = true;
+        renderer.setRenderTarget(target);
+        return detail.pickPixel(
+          renderer,
+          detail.group,
+          lens,
+          0.5 + (x - center.x) / diameter,
+          0.5 + (y - center.y) / diameter,
+        );
+      } finally {
+        renderer.setRenderTarget(before);
+        detail.group.visible = visible;
+      }
+    },
     draw<Key extends string>(
       camera: T.Camera,
       container: HTMLElement,
@@ -337,6 +361,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         axis?: T.Vector3;
         center?: T.Vector3;
         posed?: boolean;
+        companion?: boolean;
         follow?: boolean;
         below?: boolean;
         mark?: readonly number[];
@@ -352,6 +377,9 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       const together = items[0]?.region ? pairedLayout(w, h, window.innerWidth < 1120) : undefined;
       const swallow = !!items[0]?.axis;
       const section = items[0]?.key === "section";
+      const work = items[0]?.companion;
+      // Reserve the beat control and the caption on short viewports.
+      const footer = items[0]?.kind === "chambers" ? (w < 711 ? 157 : 184) : w < 711 ? 100 : 124;
       const leg = items[0]?.key === "leg-tissue";
       const pump = leg && items[0]?.kind === "chambers";
       const villus = items[0]?.key === "villus";
@@ -361,25 +389,27 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       lens.layers.set(bite ? 1 : 0);
       const emptying = items[0]?.kind === "bend";
       const side = Math.round(
-        pump
-          ? Math.min(w * 0.34, h * 0.46, 312)
-          : leg
-            ? Math.min(w * 0.305, h * 0.349, 278)
-            : together
-              ? together.side
-              : bite || villus
-                ? Math.min(w * 0.31, h * 0.496, 218)
-                : section
-                  ? Math.min(w * 0.36, h * 0.58, 320)
-                  : items[0]?.below
-                    ? Math.min(w * 0.347, h * 0.418, 242)
-                    : swallow
-                      ? Math.min(w * 0.267, h * 0.374, 246)
-                      : blood
-                        ? Math.min(w * 0.226, h * 0.317, 184)
-                        : storage
-                          ? Math.min(w * 0.283, h * 0.39, 252)
-                          : Math.min(w * 0.295, h * 0.432, 268),
+        work
+          ? Math.min(w * (w < 940 ? 0.345 : 0.255), h * 0.477, 313, Math.max(67, h - footer - 6))
+          : pump
+            ? Math.min(w * 0.34, h * 0.46, 312)
+            : leg
+              ? Math.min(w * 0.305, h * 0.349, 278)
+              : together
+                ? together.side
+                : bite || villus
+                  ? Math.min(w * 0.31, h * 0.496, 218)
+                  : section
+                    ? Math.min(w * 0.36, h * 0.58, 320)
+                    : items[0]?.below
+                      ? Math.min(w * 0.347, h * 0.418, 242)
+                      : swallow
+                        ? Math.min(w * 0.267, h * 0.374, 246)
+                        : blood
+                          ? Math.min(w * 0.226, h * 0.317, 184)
+                          : storage
+                            ? Math.min(w * 0.283, h * 0.39, 252)
+                            : Math.min(w * 0.295, h * 0.432, 268),
       );
       diameter = section ? side : 0;
       const res = Math.round(
@@ -400,56 +430,60 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         if (!i) first = detail;
         const inset = Math.max(w * 0.202, side * 0.5 + 6);
         const cx = Math.round(
-            villus
-              ? spot.fromArray(item.point).project(camera).x < 0
-                ? w - inset
-                : inset
-              : leg
-                ? Math.max(w * 0.814, w * 0.5 + side * 0.67)
-                : together
-                  ? i
-                    ? w - together.left
-                    : together.left
-                  : bite
-                    ? inset
-                    : section
-                      ? Math.min(w - side / 2 - 6, w * 0.68 + side * 0.33)
-                      : item.below
-                        ? w * 0.5 + (items.length < 2 ? 0 : (i ? 1 : -1) * side * 0.75)
-                        : w / 2 +
-                          (i ? 1 : -1) *
-                            (swallow
-                              ? Math.min(w * 0.32, w * 0.17 + side * 0.65)
-                              : blood
-                                ? w * 0.305
-                                : emptying
-                                  ? Math.min(w * 0.303, side * 0.56 + w * 0.147)
-                                  : Math.min(w * 0.322, side * 0.65 + w * 0.152)),
+            work
+              ? Math.min(w - Math.max(side * 0.5 + 4, 54), w * 0.84)
+              : villus
+                ? spot.fromArray(item.point).project(camera).x < 0
+                  ? w - inset
+                  : inset
+                : leg
+                  ? Math.max(w * 0.814, w * 0.5 + side * 0.67)
+                  : together
+                    ? i
+                      ? w - together.left
+                      : together.left
+                    : bite
+                      ? inset
+                      : section
+                        ? Math.min(w - side / 2 - 6, w * 0.68 + side * 0.33)
+                        : item.below
+                          ? w * 0.5 + (items.length < 2 ? 0 : (i ? 1 : -1) * side * 0.75)
+                          : w / 2 +
+                            (i ? 1 : -1) *
+                              (swallow
+                                ? Math.min(w * 0.32, w * 0.17 + side * 0.65)
+                                : blood
+                                  ? w * 0.305
+                                  : emptying
+                                    ? Math.min(w * 0.303, side * 0.56 + w * 0.147)
+                                    : Math.min(w * 0.322, side * 0.65 + w * 0.152)),
           ),
           cy = Math.round(
-            leg
-              ? Math.min(h * (pump && w > 740 ? 0.457 : 0.559), h - side * 0.5 - 102)
-              : together
-                ? i
-                  ? together.second
-                  : together.first
-                : storage
+            work
+              ? Math.max(side * 0.5 + 4, Math.min(h * 0.425, h - side * 0.5 - footer))
+              : leg
+                ? Math.min(h * (pump && w > 740 ? 0.457 : 0.559), h - side * 0.5 - 102)
+                : together
                   ? i
-                    ? Math.min(h * 0.572, h - (w > 400 ? 112 : 88) - side * 0.5)
-                    : h * 0.265
-                  : bite || villus
-                    ? side * 0.5 + Math.max(5, h * 0.055)
-                    : section
-                      ? h * 0.384
-                      : item.below
-                        ? h * 0.63
-                        : swallow
-                          ? h * (i ? 0.64 : 0.305)
-                          : blood
-                            ? h * (i ? 0.566 : 0.38)
-                            : i
-                              ? Math.min(h * 0.573, h - 60 - side * 0.5)
-                              : h * 0.306,
+                    ? together.second
+                    : together.first
+                  : storage
+                    ? i
+                      ? Math.min(h * 0.572, h - (w > 400 ? 112 : 88) - side * 0.5)
+                      : h * 0.265
+                    : bite || villus
+                      ? side * 0.5 + Math.max(5, h * 0.055)
+                      : section
+                        ? h * 0.384
+                        : item.below
+                          ? h * 0.63
+                          : swallow
+                            ? h * (i ? 0.64 : 0.305)
+                            : blood
+                              ? h * (i ? 0.566 : 0.38)
+                              : i
+                                ? Math.min(h * 0.573, h - 60 - side * 0.5)
+                                : h * 0.306,
           );
         const x = Math.round(cx - side / 2),
           y = Math.round(cy - side / 2);
@@ -536,6 +570,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         renderer.setRenderTarget(null);
         renderer.autoClear = false;
         renderer.setViewport(x, h - y - side, side, side);
+        face.material.uniforms.displayCoded.value = item.kind === "chambers" ? 1 : 0;
         face.material.uniforms.muted.value = preview && preview !== (item.region ?? item.key) ? 1 : 0;
         renderer.render(face, plane);
       }
