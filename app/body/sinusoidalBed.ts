@@ -8,24 +8,27 @@ import type { Flow } from "./lobularPaths";
 export function channelSurface(paths: Flow[]) {
   return cutChannels(paths).geometry;
 }
+export const channelResolution = 6;
 export function cutChannels(paths: Flow[]) {
   const owners: Flow[] = [];
-  const scale = 4,
+  const scale = channelResolution,
     n = 116 * scale + 1,
     origin = (n - 1) / 2;
   const nearest = new Uint16Array(n * n);
+  const arteryWeight = new Float32Array(n * n),
+    shares: number[] = [];
   const field = new Float32Array(n * n),
     weight = new Float32Array(n * n),
     height = new Float32Array(n * n);
   for (const [index, f] of paths.entries()) {
-    if (f.role !== "portal") continue;
+    if (f.role === "bile") continue;
     const points = f.curve.getSpacedPoints(Math.ceil(f.curve.getLength() * scale));
     for (const [k, p] of points.entries()) {
       const x0 = origin + p.x * scale,
         y0 = origin + p.y * scale;
       const w =
-        f.width * (1 + 0.049 * Math.cos(k * 0.28 + p.x * 0.715) + 0.074 * Math.cos(p.y * 1.35 - p.x * 0.19));
-      const radius = 1.46 * w * scale;
+        f.width * (1 + 0.049 * Math.cos(k * 0.19 + p.x * 0.715) + 0.074 * Math.cos(p.y * 1.35 - p.x * 0.19));
+      const radius = 1.94 * w * scale;
       const x1 = Math.floor(x0 - radius),
         y1 = Math.floor(y0 - radius);
       for (let y = y1; y <= y0 + radius; y++)
@@ -39,6 +42,7 @@ export function cutChannels(paths: Flow[]) {
           }
           const q = h * h * h;
           weight[idx] += q;
+          if (f.role === "artery") arteryWeight[idx] += q;
           height[idx] += p.z * q;
         }
     }
@@ -53,15 +57,16 @@ export function cutChannels(paths: Flow[]) {
     if (field[i] < 0.02) continue;
     const x = ((i % n) - origin) / scale,
       y = (Math.floor(i / n) - origin) / scale;
-    const r = Math.sqrt(1 - field[i]) * 1.46;
-    const ridge = Math.exp(-((r - 1.06) ** 2) * 15),
-      rim = Math.max(0, r - 1.14);
+    const r = Math.sqrt(1 - field[i]) * 1.94;
+    const ridge = Math.exp(-((r - 1.078) ** 2) * 11),
+      rim = Math.max(0, r - 1.07);
     const low = height[i] / weight[i] - 0.04;
     const tile = 0.038 * Math.cos(3.6 * x + y) * Math.sin(2.39 * y - 0.31 * x);
-    const h = low + 0.29 * ridge - 4 * rim + tile;
-    const shade = 0.88 + 0.08 * Math.sin(1.23 * x + 0.85 * y) + 0.08 * tile - 0.65 * rim;
+    const h = low + (0.48 + 0.039 * Math.cos(x * 2.64 + 0.58 * y)) * ridge - 3.2 * rim + tile * 0.64;
+    const shade = 0.78 + 0.12 * Math.sin(1.23 * x + 0.85 * y) + 0.64 * tile - 0.71 * rim;
     pos.push(x, y, h);
     owners.push(paths[nearest[i]]);
+    shares.push(arteryWeight[i] / weight[i]);
     uv.push(53 - Math.hypot(x, y), r);
     color.push(shade, shade, shade);
     refs[i] = ++count;
@@ -76,16 +81,40 @@ export function cutChannels(paths: Flow[]) {
   }
   const g = new T.BufferGeometry();
   g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+  g.setAttribute("arterialMix", new T.Float32BufferAttribute(shares, 1));
   g.setAttribute("color", new T.Float32BufferAttribute(color, 3));
   g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
   g.setIndex(indices);
   g.computeVertexNormals();
+  // Colour each side separately, but meet with the very same vertices
+  // and normals. There is no wall across the arterial mouth.
+  const arterial = new T.BufferGeometry();
+  for (const [name, attribute] of Object.entries(g.attributes)) arterial.setAttribute(name, attribute);
+  const out: number[] = [],
+    inlet: number[] = [];
+  for (let i = 0; i < indices.length; i += 3) {
+    (owners[indices[i]].role === "artery" ? inlet : out).push(indices[i], indices[i + 1], indices[i + 2]);
+  }
+  arterial.setIndex(inlet);
+  g.setIndex(out);
+
+  // Sample the *cut* at all four corners under a passing red cell.
+  // Heights from one unblended tributary can dip beneath a junction.
+  function bedAt(p: T.Vector3) {
+    const x = origin + p.x * scale,
+      y = origin + p.y * scale;
+    const i = Math.floor(y) * n + Math.floor(x),
+      u = x - Math.floor(x),
+      v = y - Math.floor(y);
+    const h = (j: number) => (refs[j] ? g.attributes.position.getZ(refs[j] - 1) : p.z);
+    return (1 - v) * ((1 - u) * h(i) + u * h(i + 1)) + v * ((1 - u) * h(i + n) + u * h(i + n + 1));
+  }
   // Ownership is unique for picking. Light all the shared surface along
   // a selected course, including any vertex also near a second branch.
   function light(steps: Flow[], mask: T.BufferAttribute) {
     const a = mask.array;
     for (const step of steps) {
-      if (step.role !== "portal") continue;
+      if (step.role === "bile") continue;
       const r = 1.48 * scale * step.width;
       const samples = step.curve.getSpacedPoints(Math.ceil(step.curve.getLength() * scale));
       for (const p of samples) {
@@ -101,5 +130,5 @@ export function cutChannels(paths: Flow[]) {
       }
     }
   }
-  return { geometry: g, owners, light };
+  return { geometry: g, arterial, bedAt, owners, light };
 }

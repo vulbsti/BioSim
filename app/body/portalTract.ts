@@ -1,5 +1,5 @@
 import * as T from "three";
-import { scatter, smallBall, disc, type Section } from "./cells";
+import { scatter, disc, type Section } from "./cells";
 import { sheet, tissue, v3, noise, sin, cos, pi, smooth } from "./tissue";
 import { openings, centralRadius, tractAt, type Flow } from "./lobularPaths";
 
@@ -7,7 +7,13 @@ import { openings, centralRadius, tractAt, type Flow } from "./lobularPaths";
 // surface. Thin venous wall, muscular artery, cuboidal duct lining.
 export function portalTracts(s: Section, paths: Flow[]) {
   const roles = ["portal", "artery", "bile", "central"] as const;
-  const bank = scatter(s, "tissue", smallBall(), tissue(0xf2b18f, "vessel", 0.43, 1.8), 6);
+  const bank = scatter(
+    s,
+    "tissue",
+    new T.SphereGeometry(1, 22, 16),
+    tissue(0x742e31, "vessel", 0.43, 1.8),
+    6,
+  );
   const drains: { role: (typeof roles)[number]; p: T.Vector3; r: number }[] = [];
   for (const role of roles) {
     const central = role === "central",
@@ -22,25 +28,31 @@ export function portalTracts(s: Section, paths: Flow[]) {
       2,
       0.096,
     );
-    const nuclei = scatter(s, role, smallBall(), tissue(duct ? 0x89442e : 0x662542, "vessel", 0.35, 2), 192);
+    const nuclei = scatter(
+      s,
+      role,
+      new T.SphereGeometry(1, 22, 16),
+      tissue(duct ? 0x89442e : 0x662542, "vessel", 0.35, 2),
+      192,
+    );
     const lining = scatter(
       s,
       role,
-      smallBall(),
-      tissue(duct ? 0xf1bb79 : artery ? 0xe85746 : central ? 0xbf808d : 0xcb8592, "vessel", 0.34, 3, 0.086),
+      new T.SphereGeometry(1, 22, 16),
+      tissue(duct ? 0xf1bb79 : artery ? 0xe85746 : central ? 0xbf808d : 0xcb8592, "vessel", 0.44, 2.5, 0.023),
       192,
     );
     const lake = scatter(
       s,
       role,
-      smallBall(),
-      tissue(duct ? 0x8d9f1e : artery ? 0x8f1012 : central ? 0x3b0e23 : 0x55101a, "fluid", 0.23, 4),
+      new T.SphereGeometry(1, 22, 16),
+      tissue(duct ? 0x8d9f1e : artery ? 0x8f1012 : central ? 0x2e0a19 : 0x421122, "fluid", 0.68, 2, 0.028),
       6,
     );
     for (let j = 0; j < (central ? 1 : 6); j++) {
       const p = role === "central" ? v3() : openings(j)[role];
       if (role === "portal") {
-        const conn = tractAt(j, 50, -1.1, -4.27);
+        const conn = tractAt(j, 50, -1.1, -6.87);
         bank.put(conn.x, conn.y, conn.z, 7.8, 11.92, 2.28, Math.atan2(conn.y, conn.x));
       }
       // Open the cut edge where each channel passes through. Keep the
@@ -50,7 +62,7 @@ export function portalTracts(s: Section, paths: Flow[]) {
         : paths
             .filter((f) =>
               central
-                ? f.role === "portal" && f.curve.points.at(-1)!.length() < centralRadius
+                ? f.role === "portal" && f.curve.points.at(-1)!.length() < centralRadius + 4.1
                 : f.source === j && f.role === role,
             )
             .flatMap((f) => f.curve.getSpacedPoints(17).map((q) => ({ q, width: f.width })));
@@ -58,8 +70,8 @@ export function portalTracts(s: Section, paths: Flow[]) {
         let depth = 0;
         for (const { q, width } of joins) {
           const d = Math.hypot(x - q.x, y - q.y) / width;
-          if (d > 1.68) continue;
-          depth = Math.max(depth, (2.15 - q.z) * smooth(1.68, 0.9, d));
+          if (d > 1.92) continue;
+          depth = Math.max(depth, (2.15 - q.z) * smooth(1.92, 1.09, d));
         }
         return depth;
       }
@@ -92,7 +104,7 @@ export function portalTracts(s: Section, paths: Flow[]) {
       }
       wall.finish();
       s.add(role, new T.Mesh(wall.g, ring));
-      lake.put(p.x, p.y, -3.39, r + 0.66, r + 0.66, 2.87);
+      lake.put(p.x, p.y, -4.34, r + 1.22, r + 1.22, 1.45);
       const count = central ? 31 : duct ? 13 : artery ? 17 : 21;
       for (let x = 0; x < count; x++) {
         const a = (pi * 2 * (x + noise(31 * j + x) * 0.15)) / count;
@@ -121,7 +133,7 @@ export function portalTracts(s: Section, paths: Flow[]) {
       120,
     ),
   }));
-  return (clock: number) => {
+  return (clock: number, tracked?: T.Vector3) => {
     for (const { role, batch } of reds) {
       const out = role === "central";
       for (const { role: id, p, r } of drains)
@@ -132,18 +144,14 @@ export function portalTracts(s: Section, paths: Flow[]) {
             const dist =
               (r - 0.82) * Math.sqrt(noise(i * 33 + p.x + 17)) * (out ? 1.2 - 0.51 * u : 0.55 + 0.41 * u);
             const z = out ? 0.74 - 3.12 * u : -2.13 + 2.87 * u;
-            const sc = (0.72 + 0.22 * noise(i + 12)) * Math.min(1, 6 * u, 5 * (1 - u));
-            batch.put(
-              p.x + cos(a) * dist,
-              p.y + sin(a) * dist,
-              z,
-              sc,
-              sc,
-              sc,
-              a,
-              1.7 + 0.6 * sin(i + u * 6),
-              0.34 * cos(4 * u - i),
-            );
+            let sc = (0.49 + 0.13 * noise(i + 12)) * Math.min(1, 6 * u, 5 * (1 - u));
+            const x = p.x + cos(a) * dist,
+              y = p.y + sin(a) * dist;
+            if (tracked) {
+              sc = Math.min(sc, Math.hypot(x - tracked.x, y - tracked.y) - 0.74);
+              if (sc <= 0) continue;
+            }
+            batch.put(x, y, z, sc, sc, sc, a, 1.61 + 0.51 * sin(i + u * 6), 0.34 * cos(4 * u - i));
           }
         }
       batch.end();

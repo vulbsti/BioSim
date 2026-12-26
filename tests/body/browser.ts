@@ -22649,4 +22649,43 @@ async function inspectTransfersAndMovement(
     assert.equal(await menu.inputValue(), "FJ3441");
     assert.equal(await p.getByLabel("Scrub heartbeat on the blood route").inputValue(), "710");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&trace=mealCirculating&organ=liver&view=sinusoids~portal-glucose~cell-0&phase=.485&still=1&angle=lobule-ride&pose=.074,-.16,.984,0,0,0&full=1",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-extent=lobule-ride][data-target=cell-0]"),
+      bar = p.getByLabel("Red cell passage", { exact: true });
+    await cv.waitFor();
+    const camera = () => cv.getAttribute("data-camera");
+    const before = await camera(),
+      box = (await cv.boundingBox())!;
+    assert.equal(await bar.inputValue(), "49");
+    // Touch the next red cell a little ahead, on the same branch.
+    const scale = Math.min(box.height / 10.1, box.width / 11);
+    const x = box.x + box.width / 2 - 2.29 * scale,
+      y = box.y + box.height / 2 - 0.9 * scale;
+    if (p.viewportSize()!.width < 700) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.waitForFunction(() => {
+      const x = Number(
+        document.querySelector(".bodyScene canvas")?.getAttribute("data-camera")?.split(",")[3],
+      );
+      return x > 28 && x < 29;
+    });
+    assert.equal(await bar.inputValue(), "53");
+    assert.notEqual(await camera(), before);
+    await bar.fill("99");
+    await p.waitForFunction(() => {
+      const x = Number(
+        document.querySelector(".bodyScene canvas")?.getAttribute("data-camera")?.split(",")[3],
+      );
+      return x > 3 && x < 7;
+    });
+    assert.equal(await bar.getAttribute("aria-valuetext"), "Drainage");
+    await click("Pull back");
+    await p.locator("canvas[data-target=cell-0]:not([data-extent=lobule-ride])").waitFor();
+    assert.equal(await bar.inputValue(), "99");
+  }
 }
