@@ -79,6 +79,7 @@ export function nephronRecovery(scene: Section, loop: T.CatmullRomCurve3, duct: 
   const medullary = current(0x901532, 0xcf2537, 6.7);
   const loopReturn = new Set<T.Material>([hairpinCells.mesh.material, medullary.paint]);
   const receiver = new Set<T.Material>([blood.paint, cells.mesh.material, ...loopReturn]);
+  const joined = { value: false };
   const vessels = [tail, arch, hairpin, ductBed].map((points, i) => {
     const r = [2.46, 1.44, 1.37, 1.08][i];
     const path = new T.CatmullRomCurve3(points.map((p) => v3(...p)));
@@ -88,6 +89,25 @@ export function nephronRecovery(scene: Section, loop: T.CatmullRomCurve3, duct: 
     scene.add("blood", new T.Mesh(shell, vessel));
     receiver.add(vessel);
     if (i === 2) loopReturn.add(vessel);
+    // The context dims in the close-up. Keep both junctions visible
+    // until the hairpin has merged with the continuing blood vessel.
+    if (i === 0) {
+      const base = vessel.onBeforeCompile;
+      vessel.customProgramCacheKey = () => "vasa-recta-junctions";
+      vessel.onBeforeCompile = function (s, r) {
+        base.call(this, s, r);
+        s.uniforms.nearLoop = joined;
+        s.fragmentShader =
+          "uniform bool nearLoop;\n" +
+          s.fragmentShader.replace(
+            "#include <opaque_fragment>",
+            `
+          float join=min(distance(posLocal,vec3(-34.,-13.,0.)),distance(posLocal,vec3(27.,-19.,0.)));
+          if(nearLoop)diffuseColor.a=mix(diffuseColor.a,max(.72,diffuseColor.a),1.-smoothstep(3.,13.,join));
+          #include <opaque_fragment>`,
+          );
+      };
+    }
     scene.add("blood", new T.Mesh(conduit(points, r * 0.64, n, 11), i === 2 ? medullary.paint : blood.paint));
     return { path, r, red: i === 2 ? hairpinCells : cells, n: Math.floor(path.getLength() / 6.05) };
   });
@@ -138,7 +158,7 @@ export function nephronRecovery(scene: Section, loop: T.CatmullRomCurve3, duct: 
     float band=surfaceUV.y;
     float uneven = band+.12*(pores-.5)+.104*(medium-.5);
     float rim=smoothstep(.015,.22,uneven)*(1.-smoothstep(.78,.985,uneven));
-    float spread=1.-smoothstep(.36,.98,crossing+.24*(medium-.5));
+    float spread=1.-smoothstep(.45,1.04,crossing+.15*(medium-.5));
     float waveBand=1.-smoothstep(.09,.32,abs(fract(crossing*.87-progress+.48*medium+.22*sin(5.*band))-.5));
     float veins=smoothstep(.32,.76,medium*.68+pores*.32);
     float flux=supply*(.14+.69*waveBand+.21*veins);
@@ -149,7 +169,7 @@ export function nephronRecovery(scene: Section, loop: T.CatmullRomCurve3, duct: 
     // The tint leaves the lumen at this strip, then crosses the bed.
     float dtWave=filtratePhase-arrival-.078*crossing+.009*(medium-.5)+.003*sin(band*15.);
     float passing=smoothstep(-.013,.003,dtWave)*(1.-smoothstep(.013,.087,dtWave));
-    float amount=passing*rim*sqrt(supply)*smoothstep(.01,.14,crossing)*(1.-smoothstep(.67,1.,crossing+.14*(pores-.5)));
+    float amount=passing*rim*sqrt(supply)*smoothstep(.0,.18,crossing)*(1.-smoothstep(.83,1.06,crossing+.1*(pores-.5)));
     vec3 surge=${salt ? "vec3(1.,.58,.04)" : "vec3(.22,.92,1.)"};
     diffuseColor.rgb=mix(diffuseColor.rgb,surge,amount);
     totalEmissiveRadiance+=surge*amount*(.53+.4*veins);
@@ -161,8 +181,13 @@ export function nephronRecovery(scene: Section, loop: T.CatmullRomCurve3, duct: 
       const start = (fromDuct ? duct : loop).getPoint(sourceAt(v)),
         b = bloodAt(v),
         d = b.clone().sub(start);
-      const a = start.clone().addScaledVector(d.clone().normalize(), (salt ? 0.25 : 0.48) * sourceRadius);
-      a.z += (salt ? 0.82 : 0.67) * sourceRadius;
+      const a = start
+        .clone()
+        .addScaledVector(
+          d.clone().normalize(),
+          (salt ? 0.52 : site === "descending" ? 0.72 : 0.48) * sourceRadius,
+        );
+      a.z += (site === "other" ? 0.67 : 0.56) * sourceRadius;
       b.z += 1.52;
       return { a, b };
     };
@@ -180,6 +205,7 @@ export function nephronRecovery(scene: Section, loop: T.CatmullRomCurve3, duct: 
     field.finish();
     tintOn(field.g, (i) => tintAt(sourceAt((i % (field.columns + 1)) / field.columns), !!fromDuct));
     const spread = scene.add(salt ? "ascending" : "recovery", new T.Mesh(field.g, mat));
+    if (site !== "other") spread.renderOrder = 2;
     spread.userData.exchange = salt ? "salt" : "water";
     spread.userData.limb = site;
     if (fromDuct)
@@ -253,7 +279,17 @@ export function nephronRecovery(scene: Section, loop: T.CatmullRomCurve3, duct: 
         const t = ((i + beat * 3.11 + 0.31 * noise(33 + i)) % n) / n;
         const p = path.getPointAt(t),
           sz = r * 0.527;
-        red.put(p.x, p.y, p.z + 0.44 * r, sz, sz, sz, cos(i), 1.2 + 0.31 * sin(i + pi * 2 * t), i * 3);
+        red.put(
+          p.x,
+          p.y,
+          p.z + (red === hairpinCells ? 0.685 : 0.44) * r,
+          sz,
+          sz,
+          sz,
+          cos(i),
+          1.2 + 0.31 * sin(i + pi * 2 * t),
+          i * 3,
+        );
       }
     }
     cells.end();
@@ -264,5 +300,5 @@ export function nephronRecovery(scene: Section, loop: T.CatmullRomCurve3, duct: 
     }
     cellsAtPores.end();
   };
-  return { update, receiver, loopReturn };
+  return { update, receiver, loopReturn, joined };
 }

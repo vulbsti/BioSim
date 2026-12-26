@@ -12506,13 +12506,73 @@ test("The filtered band stays in the open tube and reaches the same exchange str
       assert.ok(Math.abs(u - tintAt(p.t, p.duct)) < 1e-6);
     }
     const lumen = room.group.children.filter(
-      (m): m is T.Mesh => m instanceof T.Mesh && m.geometry.hasAttribute("wash") && !m.userData.exchange,
+      (m): m is T.Mesh =>
+        m instanceof T.Mesh &&
+        m.geometry instanceof T.TubeGeometry &&
+        m.geometry.hasAttribute("wash") &&
+        !m.userData.exchange,
     );
     const fields = room.group.children.filter(
       (m): m is T.Mesh => m.name === "recovery" && m instanceof T.Mesh,
     );
     assert.equal(lumen.length, 5);
     assert.equal(fields.length, 5);
+    // The lining uses a second copy of the tracer coordinate so the
+    // same pulse can reach its cut face before the adjacent tissue.
+    const lining = room.group.children.filter(
+      (m): m is T.Mesh => m instanceof T.Mesh && m.geometry.hasAttribute("layer"),
+    );
+    assert.deepEqual(
+      lining.map((m) => m.name),
+      ["descending", "ascending"],
+    );
+    const down = lining[0].geometry,
+      up = lining[1].geometry;
+    for (const opening of [0, 0.39, 0.82, 1]) {
+      room.update(f, 0, 0, "", opening, 0.31);
+      for (const g of [down, up]) {
+        const wash = g.getAttribute("wash"),
+          layer = g.getAttribute("layer");
+        const inside = g.getAttribute("position");
+        assert.ok(inside.array.every(Number.isFinite));
+        assert.ok(layer.array.every(Number.isFinite));
+        assert.equal(layer.getX(0), 0);
+        assert.ok(layer.array.includes(1));
+        const stream = lumen
+          .find((m) => m.name === (g === down ? "descending" : "ascending"))!
+          .geometry.getAttribute("wash");
+        assert.ok(Math.abs(wash.getX(0) - stream.getX(0)) < 1e-6);
+        assert.ok(Math.abs(wash.getX(wash.count - 1) - stream.getX(stream.count - 1)) < 1e-6);
+      }
+      // No unfilled slivers between the two coils and the hairpin.
+      const streams = lumen.filter((o) => o.name !== "duct");
+      for (let i = 1; i < streams.length; i++) {
+        const a = streams[i - 1].geometry as T.TubeGeometry,
+          b = streams[i].geometry as T.TubeGeometry;
+        const m = a.parameters.radialSegments + 1;
+        const before = a.attributes.position,
+          after = b.attributes.position;
+        for (let j = 0; j < m; j++) {
+          const x = new T.Vector3().fromBufferAttribute(before, before.count - m + j);
+          const y = new T.Vector3().fromBufferAttribute(after, j);
+          assert.ok(x.distanceTo(y) < 1e-5, "continuous fluid across " + streams[i].name);
+        }
+      }
+      // The lining stays thin through the turn, then thickens.
+      const wall = up.getAttribute("layer");
+      assert.equal(wall.getY(0), 1);
+      assert.equal(wall.getY(wall.count - 1), 0);
+      const start = up.getAttribute("position"),
+        end = down.getAttribute("position");
+      const d = new T.Vector3().fromBufferAttribute(start, 0);
+      assert.ok(d.distanceTo(new T.Vector3().fromBufferAttribute(end, end.count - 1)) < 1e-5);
+    }
+    room.group.userData.zone = "tracking";
+    at(0.31);
+    assert.equal(room.group.getObjectByName("interstitium")!.visible, true);
+    room.group.userData.zone = "";
+    at(0.31);
+
     for (const [t, segment, label] of [
       [0.08, "proximal", "First coil"],
       [0.31, "descending", "Down the loop"],

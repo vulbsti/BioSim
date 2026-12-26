@@ -7960,7 +7960,7 @@ export function BodyView(props: Props) {
               details.set(kind, q);
               scene.add(q.group);
             }
-            if (kind === "nephron") q.group.userData.zone = "";
+            if (kind === "nephron") q.group.userData.zone = "tracking";
             q.update(
               f,
               moving ? dt : 0,
