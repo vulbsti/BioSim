@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [Meet the lining](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~flake&angle=in-bend&phase=1&still=1&pose=0,0,1,0,0,0&cut=100&full=1) · [PR 543](https://github.com/vulbsti/BioSim/pull/543). Ride the flake or water to the folds, then enter the tissue actually meeting the liquid.
+**Current work.** [Start in the tissue](http://localhost:3016/body/) · [PR 544](https://github.com/vulbsti/BioSim/pull/544). Meal → Open on Stomach can work while the atlas is still downloading. The full body retains the same experiment and window positions.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Measure the opening frame and reduce unnecessary waiting. Review the whole-body and heart experience on the deployed site, including what stays visible through a heartbeat.
+**Next visible work.** Use the room around the four-chamber view to show the cut and valve movement at a readable size. Check how the blood and interior fill a wide screen and how to pick and return at phone widths.
 
-**Verification so far.** Body, Pulse and the oxygen journey passed the complete browser run pinned to PR 529 with the updated menu checks in PR 530, including the fallback without WebGL and oxygen at 1366 and 390 pixels. Body passed 442 checks at PR 537. Pulse passed 15 checks at PR 488. At PR 462, anatomy passed 40 and physiology 18. At PR 537 the preview generator produced 210 images, including 163 Explore examples. See the implementation history for later targeted tests. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Body, Pulse and the oxygen journey passed the complete browser run pinned to PR 529 with the updated menu checks in PR 530, including the fallback without WebGL and oxygen at 1366 and 390 pixels. Body passed 447 checks at PR 543. Pulse passed 15 checks at PR 488. At PR 462, anatomy passed 40 and physiology 18. At PR 537 the preview generator produced 210 images, including 163 Explore examples. See the implementation history for later targeted tests. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · Let someone enter a working tissue before all the anatomy arrives · [PR 544](https://github.com/vulbsti/BioSim/pull/544)
+
+The first screen used to show a different control layout with floating labels. The opening screen now has the experiment bar and two entry buttons in their final positions. The initial stills are sample renders. A preview badge appears where it fits. When no pictures are installed the entry names still work. The live cells and sliders replace them as the geometry becomes available. Preparing the active pose also avoids linking five unused graphics programs in the profiled walking example.
+
+Tested with the anatomy chunks held back. Choose Meal, open Stomach and reach **Watch food split** before the atlas can finish. Return to the live overview after releasing the files. Tested at 1366, 360 and 320 pixels including a short 600 px viewport. The complete model still transfers about 50 MB on a fresh visit and the graphics driver can still block the first live frame for seconds. A separate attempt to prepare the two close-ups in advance was dropped after timing it. The older browser check for the leg menu now verifies the trunk and leg groups separately from the added pulmonary groups.
 
 ### 26 December · Follow the liquid right up to one villus · [PR 543](https://github.com/vulbsti/BioSim/pull/543)
 

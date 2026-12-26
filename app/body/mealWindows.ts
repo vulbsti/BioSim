@@ -282,6 +282,45 @@ export function pairedLayout(w: number, h: number, compact: boolean) {
   };
 }
 
+function positionLens(
+  el: HTMLElement,
+  left: number,
+  top: number,
+  x: number,
+  y: number,
+  side: number,
+  h: number,
+  i: number,
+  together: boolean,
+) {
+  if (el.dataset.rect !== [left + x, top + y, side].join()) {
+    el.style.left = left + x + "px";
+    el.style.top = top + y + "px";
+    el.style.width = side + "px";
+    el.style.height = side + "px";
+    if (together) {
+      el.style.setProperty("--lens-side", side + "px");
+      // Reserve room for the controls above and below the canvas.
+      // Short phones use the reading slot for the active caption.
+      el.toggleAttribute("data-tight", !!i ? y < 60 : h - y - side < 186);
+    }
+    el.dataset.rect = [left + x, top + y, side].join();
+  }
+}
+
+// Before the canvas can draw, keep the same real controls in their final
+// locations. The first draw supplies the connecting lines and live image.
+export function placePreviews(canvas: HTMLCanvasElement) {
+  const w = canvas.clientWidth,
+    h = canvas.clientHeight;
+  const { side, left, first, second } = pairedLayout(w, h, window.innerWidth < 1120);
+  canvas.parentElement?.querySelectorAll<HTMLElement>(".fieldGlass").forEach((el, i) => {
+    const x = Math.round(Math.round(i ? w - left : left) - side / 2),
+      y = Math.round(Math.round(i ? second : first) - side / 2);
+    positionLens(el, canvas.offsetLeft, canvas.offsetTop, x, y, side, h, i, true);
+  });
+}
+
 export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement) {
   // chamberContents masks blood to the exposed chamber with stencil bits.
   // The offscreen lens needs the same stencil as the main renderer.
@@ -548,19 +587,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         const dx = ((spot.x + 1) * w) / 2 - cx,
           dy = ((1 - spot.y) * h) / 2 - cy;
         const link = el.firstElementChild as HTMLElement;
-        if (el.dataset.rect !== [left + x, top + y, side].join()) {
-          el.style.left = left + x + "px";
-          el.style.top = top + y + "px";
-          el.style.width = side + "px";
-          el.style.height = side + "px";
-          if (together) {
-            el.style.setProperty("--lens-side", side + "px");
-            // Reserve room for the controls above and below the canvas.
-            // Short phones use the reading slot for the active caption.
-            el.toggleAttribute("data-tight", !!i ? y < 60 : h - y - side < 186);
-          }
-          el.dataset.rect = [left + x, top + y, side].join();
-        }
+        positionLens(el, left, top, x, y, side, h, i, !!together);
         const len = Math.hypot(dx, dy) - side * 0.5;
         link.hidden = len < 0 || Math.abs(spot.x) > 1 || Math.abs(spot.y) > 1 || spot.z > 1 || spot.z < 0;
         if (!link.hidden) {

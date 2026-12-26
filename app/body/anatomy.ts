@@ -922,7 +922,12 @@ function surfaceProgram(k: Piece, special: boolean, shaded: boolean): T.ShaderMa
 // Start linking programs while the atlas is still downloading. These
 // meshes are never drawn. They share the renderer cache with the real
 // materials, which take over the references on the first paint.
-export function startBodyPrograms(renderer: T.WebGLRenderer, camera: T.Camera, id: Case) {
+export function startBodyPrograms(
+  renderer: T.WebGLRenderer,
+  camera: T.Camera,
+  id: Case,
+  stride?: ReadonlySet<Piece>,
+) {
   const scene = new T.Scene(),
     geometry = new T.BufferGeometry();
   const materials: T.ShaderMaterial[] = [];
@@ -930,6 +935,10 @@ export function startBodyPrograms(renderer: T.WebGLRenderer, camera: T.Camera, i
     const special = (surfaces as readonly string[]).includes(k);
     const shaded = ["bones", "skin", "muscle", "lungs"].includes(k);
     const m = new T.ShaderMaterial({ ...surfaceProgram(k, special, shaded), transparent });
+    // Match the flags added on first use, including insertion order in
+    // Three's cache key. The unfitted wall is never drawn during a step.
+    if (stride?.has(k)) m.defines.STEP = 1;
+    if (id === "run" && k === "vessels") m.defines.CIRCULATION = 1;
     materials.push(m);
     scene.add(new T.Mesh(geometry, m));
   }
@@ -956,7 +965,9 @@ export function startBodyPrograms(renderer: T.WebGLRenderer, camera: T.Camera, i
     prepare("pancreas");
     prepare("vessels");
     prepare("brain");
-    for (const key of ["face", "airway", "thyroid", "pituitary", "ureters", "heart"] as const)
+    prepare("kidneys");
+    prepare("face");
+    for (const key of ["airway", "thyroid", "pituitary", "ureters", "heart"] as const)
       prepare(key, id === "heat");
   }
   renderer.compile(scene, camera);

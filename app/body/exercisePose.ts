@@ -6,7 +6,13 @@ import { strideWeights, strideFloor } from "./walkingAnatomy";
 import { smooth, walkingSignal, signalIntensity } from "./walking";
 
 type Surface = T.Mesh<T.BufferGeometry, T.ShaderMaterial>;
-const flexible = new Set<Piece>(["skin", "muscle", "bones", "vessels", "veins"]);
+export const stridePieces: ReadonlySet<Piece> = new Set<Piece>([
+  "skin",
+  "muscle",
+  "bones",
+  "vessels",
+  "veins",
+]);
 const skull = new Set<Piece>([
   "brain",
   "face",
@@ -84,7 +90,7 @@ export function exercisePose(body: BodyMeshes, scene: T.Scene) {
     return p.applyMatrix4(joint[a]).lerp(q, w);
   }
   for (const [key, mesh] of body) {
-    if (!flexible.has(key)) {
+    if (!stridePieces.has(key)) {
       rigidParts.push([mesh, rigid(key)]);
       continue;
     }
@@ -142,7 +148,7 @@ export function exercisePose(body: BodyMeshes, scene: T.Scene) {
       for (const [mesh, j] of rigidParts) place(mesh, j);
     }
     if (selection && key) {
-      if (flexible.has(key)) {
+      if (stridePieces.has(key)) {
         // The highlighted copy uses the same attributes and palette.
         if (key === "muscle") {
           const channel = active && detail ? walkingSignal(detail.id) : undefined;
@@ -169,7 +175,7 @@ export function exercisePose(body: BodyMeshes, scene: T.Scene) {
   }
   function project(p: T.Vector3, key: Piece, selected?: Surface, index = 0) {
     if (!enabled.value) return;
-    if (!flexible.has(key)) {
+    if (!stridePieces.has(key)) {
       p.applyMatrix4(joint[rigid(key)]);
       return;
     }

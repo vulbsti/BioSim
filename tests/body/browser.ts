@@ -11577,7 +11577,7 @@ try {
     await ready();
     const live = p.getByRole("group", { name: "Live experiments", exact: true });
     await live.waitFor();
-    const pair = p.locator(".fieldGlass[data-rect]"),
+    const pair = p.locator(".bodyScene[data-state=ready] .fieldGlass[data-rect]"),
       cv = p.locator(".bodyScene canvas");
     const clock = p.getByLabel("Experiment time");
     await pair.last().waitFor();
@@ -11645,7 +11645,7 @@ try {
   {
     await p.goto(url + "?case=heat&dose=38&t=48&live=1&still=1");
     await ready();
-    await p.locator(".fieldGlass[data-rect]").last().waitFor();
+    await p.locator(".bodyScene[data-state=ready] .fieldGlass[data-rect]").last().waitFor();
     await p.waitForTimeout(480);
     const cv = p.locator(".bodyScene canvas"),
       pose = () => cv.getAttribute("data-camera"),
@@ -11878,7 +11878,7 @@ try {
     const prior = p.viewportSize()!;
     await p.goto(url + "?case=meal&dose=75&food=mixed&t=48&live=1&still=1");
     await ready();
-    await p.locator(".fieldGlass[data-rect]").last().waitFor();
+    await p.locator(".bodyScene[data-state=ready] .fieldGlass[data-rect]").last().waitFor();
     for (const [width, height] of [
       [1120, 600],
       [1280, 720],
@@ -12356,6 +12356,9 @@ try {
     await ready();
     const cv = p.locator(".bodyScene canvas"),
       lab = p.getByRole("group", { name: "Live experiments" });
+    // Selection stays in place relative to the actual 3D camera.
+    // Opening previews already have functioning buttons before it exists.
+    await cv.waitFor();
     const callout = p.locator(".fieldGlass.focused .sampleCue");
     const t = p.getByLabel("Experiment time");
     const cases = [
@@ -12477,7 +12480,7 @@ try {
   {
     await p.goto(url + "?case=run&dose=60&t=48&angle=surface&pose=0,0,1,0,0,0&live=1&still=1");
     await ready();
-    const pair = p.locator(".fieldGlass[data-rect]"),
+    const pair = p.locator(".bodyScene[data-state=ready] .fieldGlass[data-rect]"),
       cv = p.locator("canvas[data-together=air][data-camera]"),
       legs = p.getByRole("group", { name: "Follow blood in the legs" }),
       list = p.getByLabel("Inspect a leg vessel");
@@ -13277,7 +13280,7 @@ try {
     await ready();
     const cv = p.locator(".maximized canvas[data-camera]");
     await cv.waitFor();
-    await p.locator(".fieldGlass[data-rect]").last().waitFor();
+    await p.locator(".bodyScene[data-state=ready] .fieldGlass[data-rect]").last().waitFor();
     const viewport = p.viewportSize()!;
     for (const size of [320, 360, 390, 768, viewport.width]) {
       await p.setViewportSize({ width: size, height: viewport.height });
@@ -15165,7 +15168,7 @@ async function inspectSharedControls(
         await ready();
         await p.locator(".bodyScene[data-state=ready]").waitFor();
         await click("Watch together");
-        const panel = p.locator(".fieldGlass[data-rect]"),
+        const panel = p.locator(".bodyScene[data-state=ready] .fieldGlass[data-rect]"),
           cv = p.locator(".bodyScene canvas");
         await panel.nth(1).waitFor();
         const pose = () => cv.getAttribute("data-camera");
@@ -15208,7 +15211,7 @@ async function inspectSharedControls(
     assert.match(await launch.innerText(), /Live views/);
     await launch.click();
     const cv = p.locator(".bodyScene canvas");
-    const panels = p.locator(".fieldGlass[data-rect]");
+    const panels = p.locator(".bodyScene[data-state=ready] .fieldGlass[data-rect]");
     const caption = p.locator(".fieldCaption");
     await panels.nth(1).waitFor();
     const check = async () => {
@@ -15267,7 +15270,7 @@ async function inspectSharedControls(
     ]) {
       await p.goto(url + "?" + input + "&t=48&still=1&full=1");
       await ready();
-      const pair = p.locator(".fieldGlass[data-rect]"),
+      const pair = p.locator(".bodyScene[data-state=ready] .fieldGlass[data-rect]"),
         now = p.locator(".fieldCaption b"),
         control = p.locator(".pairCondition");
       await pair.nth(1).waitFor();
@@ -15389,13 +15392,16 @@ async function inspectSharedControls(
       if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
       else await p.mouse.click(x, y);
     };
-    assert.equal(await list.locator("option").count(), 17);
+    const routes = list.locator('optgroup:is([label="Trunk"],[label="Right leg"],[label="Left leg"]) option');
+    assert.equal(await routes.count(), 16);
+    assert.equal(await list.locator('optgroup[label="From the lungs"] option').count(), 29);
     await hit(-0.031, 0.6);
     await site("FJ2143");
     assert.match(await p.locator(".legExplanation").innerText(), /thigh/);
     await click("To heart");
     await site("FJ2144");
-    assert.equal(await list.locator("option").count(), 15);
+    assert.equal(await routes.count(), 14);
+    assert.equal(await list.locator('optgroup[label="To the lungs"] option').count(), 33);
     await hit(-0.05, 0.72);
     await site("FJ2171");
     assert.match(await p.locator(".legExplanation").innerText(), /knee/);
@@ -15552,7 +15558,7 @@ async function inspectSharedControls(
     const cv = p.locator(".bodyScene canvas");
     const air = p.getByLabel("Breath in the air sac window"),
       use = p.getByLabel("Oxygen in the muscle window");
-    const images = p.locator(".fieldGlass[data-rect] .glass");
+    const images = p.locator(".bodyScene[data-state=ready] .fieldGlass[data-rect] .glass");
     const hold = async (a: string, b: string) => {
       await images.last().waitFor();
       await p.waitForTimeout(425);
@@ -22592,7 +22598,7 @@ async function inspectTransfersAndMovement(
       menu = p.getByLabel("Inspect a leg vessel"),
       rate = lens.locator("output");
     await menu.waitFor();
-    await p.locator(".fieldGlass[data-rect]").last().waitFor();
+    await p.locator(".bodyScene[data-state=ready] .fieldGlass[data-rect]").last().waitFor();
     const pose = await camera(),
       clock = p.getByLabel("Experiment time");
     await click("At lungs");
@@ -22643,7 +22649,7 @@ async function inspectTransfersAndMovement(
     assert.equal(await bar.inputValue(), "710");
     assert.equal(await clock.inputValue(), "48");
     await p.locator(".legInspection").getByRole("button", { name: "Clear" }).click();
-    await p.locator(".fieldGlass[data-rect]").last().waitFor();
+    await p.locator(".bodyScene[data-state=ready] .fieldGlass[data-rect]").last().waitFor();
     await click("At heart");
     await p.locator(".pumpGlass[data-rect]").waitFor();
     assert.equal(await menu.inputValue(), "FJ3441");
@@ -22983,5 +22989,50 @@ async function inspectTransfersAndMovement(
       await p.locator('canvas[data-extent="bend-tip"]').waitFor();
       assert.equal(await cv.getAttribute("data-target"), leaf);
     }
+  }
+  {
+    // A delayed atlas must not postpone entry into a self-contained specimen.
+    let resume!: () => void;
+    const gate = new Promise<void>((resolve) => (resume = resolve));
+    const model = "**/body-*.bin*";
+    const held: Promise<void>[] = [];
+    const pause = (route: import("@playwright/test").Route) => {
+      const wait = gate.then(() => route.continue());
+      held.push(wait);
+      return wait;
+    };
+    await p.route(model, pause);
+    try {
+      await p.goto(url, { waitUntil: "domcontentloaded" });
+      const pending = p.locator(".bodyScene[data-state=loading] .sampleStill");
+      await pending.first().waitFor();
+      await click("Meal");
+      const open = p.getByRole("button", { name: "Enter · Stomach", exact: true });
+      await open.waitFor();
+      assert.equal(await pending.count(), 2);
+      assert.ok(held.length > 0);
+      const status = (await p.locator(".progressBody").boundingBox())!;
+      for (const picture of await pending.all()) {
+        const b = (await picture.boundingBox())!;
+        const label = (await p.locator(".progressBody strong").boundingBox())!;
+        assert.ok(
+          b.y + b.height <= status.y ||
+            status.y + status.height <= b.y ||
+            b.x + b.width <= label.x ||
+            label.x + label.width <= b.x,
+        );
+      }
+      await open.click();
+      await p.locator(".bodyScene[data-state=ready] canvas[data-tissue=cutaway]").waitFor();
+      await p.getByRole("button", { name: "Watch food split" }).waitFor();
+      assert.equal(await p.locator(".sampleStill").count(), 0);
+    } finally {
+      resume();
+      await Promise.all(held);
+      await p.unroute(model, pause);
+    }
+    await click("Back to body");
+    await p.locator(".bodyScene[data-state=ready] canvas[data-together=mix]").waitFor();
+    await p.getByRole("button", { name: "Select in place · Stomach", exact: true }).waitFor();
   }
 }
