@@ -3348,7 +3348,7 @@
   color: white;
 }
 .liveTissue.storeGlass,
-.liveTissue[data-loupe="bite"],
+.liveTissue:is([data-loupe="bite"], [data-loupe="villus"]),
 .liveTissue[data-loupe="section"],
 .liveTissue[data-loupe="pit"],
 .emptying .liveTissue,
@@ -13332,13 +13332,13 @@ body:has(.whereAtlas[open]) {
     height: clamp(536px, 100svh - 224px, 656px);
   }
 }
-.liveTissue[data-loupe="bite"] {
+.liveTissue:is([data-loupe="bite"], [data-loupe="villus"]) {
   color: #fbb464;
 }
-.liveTissue[data-loupe="bite"]:not([data-rect]) {
+.liveTissue:is([data-loupe="bite"], [data-loupe="villus"]):not([data-rect]) {
   display: none;
 }
-.liveTissue[data-loupe="bite"] > i:after {
+.liveTissue:is([data-loupe="bite"], [data-loupe="villus"]) > i:after {
   box-sizing: border-box;
   width: 17px;
   height: 17px;
@@ -13348,7 +13348,7 @@ body:has(.whereAtlas[open]) {
   background: transparent;
   box-shadow: 0 0 3px #0009;
 }
-.liveTissue[data-loupe="bite"] .insideGlass {
+.liveTissue:is([data-loupe="bite"], [data-loupe="villus"]) .insideGlass {
   top: auto;
   bottom: -13px;
   background: #131e2bec;
@@ -13356,7 +13356,7 @@ body:has(.whereAtlas[open]) {
   padding: 3px 9px;
   border: 1px solid #ffd57f59;
 }
-.liveTissue[data-loupe="bite"] .insideGlass span {
+.liveTissue:is([data-loupe="bite"], [data-loupe="villus"]) .insideGlass span {
   font-size: 12px;
   color: #ffd498;
 }

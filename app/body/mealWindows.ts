@@ -353,6 +353,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       const swallow = !!items[0]?.axis;
       const section = items[0]?.key === "section";
       const leg = items[0]?.key === "leg-tissue";
+      const villus = items[0]?.key === "villus";
       const bite = items[0]?.key === "bite";
       const storage =
         items[0]?.key === "liver-store" || items[0]?.kind === "adipose" || items[0]?.kind === "muscle-amino";
@@ -363,7 +364,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
           ? Math.min(w * 0.305, h * 0.349, 278)
           : together
             ? together.side
-            : bite
+            : bite || villus
               ? Math.min(w * 0.31, h * 0.496, 218)
               : section
                 ? Math.min(w * 0.36, h * 0.58, 320)
@@ -391,28 +392,33 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         if (!el) continue;
         const detail = together && first && item.kind === items[0].kind ? first : get(item.kind);
         if (!i) first = detail;
+        const inset = Math.max(w * 0.202, side * 0.5 + 6);
         const cx = Math.round(
-            leg
-              ? Math.max(w * 0.814, w * 0.5 + side * 0.67)
-              : together
-                ? i
-                  ? w - together.left
-                  : together.left
-                : bite
-                  ? Math.max(w * 0.202, side * 0.5 + 6)
-                  : section
-                    ? Math.min(w - side / 2 - 6, w * 0.68 + side * 0.33)
-                    : item.below
-                      ? w * 0.5 + (items.length < 2 ? 0 : (i ? 1 : -1) * side * 0.75)
-                      : w / 2 +
-                        (i ? 1 : -1) *
-                          (swallow
-                            ? Math.min(w * 0.32, w * 0.17 + side * 0.65)
-                            : blood
-                              ? w * 0.305
-                              : emptying
-                                ? Math.min(w * 0.303, side * 0.56 + w * 0.147)
-                                : Math.min(w * 0.322, side * 0.65 + w * 0.152)),
+            villus
+              ? spot.fromArray(item.point).project(camera).x < 0
+                ? w - inset
+                : inset
+              : leg
+                ? Math.max(w * 0.814, w * 0.5 + side * 0.67)
+                : together
+                  ? i
+                    ? w - together.left
+                    : together.left
+                  : bite
+                    ? inset
+                    : section
+                      ? Math.min(w - side / 2 - 6, w * 0.68 + side * 0.33)
+                      : item.below
+                        ? w * 0.5 + (items.length < 2 ? 0 : (i ? 1 : -1) * side * 0.75)
+                        : w / 2 +
+                          (i ? 1 : -1) *
+                            (swallow
+                              ? Math.min(w * 0.32, w * 0.17 + side * 0.65)
+                              : blood
+                                ? w * 0.305
+                                : emptying
+                                  ? Math.min(w * 0.303, side * 0.56 + w * 0.147)
+                                  : Math.min(w * 0.322, side * 0.65 + w * 0.152)),
           ),
           cy = Math.round(
             leg
@@ -425,7 +431,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
                   ? i
                     ? Math.min(h * 0.572, h - (w > 400 ? 112 : 88) - side * 0.5)
                     : h * 0.265
-                  : bite
+                  : bite || villus
                     ? side * 0.5 + Math.max(5, h * 0.055)
                     : section
                       ? h * 0.384

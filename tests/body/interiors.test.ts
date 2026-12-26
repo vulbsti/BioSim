@@ -11501,3 +11501,62 @@ test("Opening a surface holds its selection through a branch, a tissue sample, a
     assert.ok(!studyFor(organ, panel, "meal")!.surfaceWall);
   }
 });
+
+import { villusWindow } from "../../app/body/insideBend";
+test("Find a visible villus crossing the surface of this meal or drink in the first bend", () => {
+  const scene = bendScene();
+  const eye = new T.PerspectiveCamera(passageEye.fov, 1.32, 0.01, 200);
+  eye.position.z = passageEye.radius;
+  eye.updateMatrixWorld(true);
+  const fluid = scene.group
+    .getObjectsByProperty("name", "portion")
+    .find(
+      (x) =>
+        x instanceof T.Mesh &&
+        !(x instanceof T.InstancedMesh) &&
+        x.geometry.attributes.position.count > 10000,
+    )!;
+  const mixed = timeline("meal", 75, false, null, "mixed"),
+    water = timeline("drink", 600);
+  const found = new Set<string>();
+  try {
+    for (const [f, t, id] of [
+      [mixed[48], 1, "meal"],
+      [mixed[26], 1, "meal"],
+      [water[24], 1, "drink"],
+      [mixed[48], 0.68, "meal"],
+    ] as const) {
+      const study = studyFor("gut", "bend~cutaway", id, true)!;
+      function draw(target = "") {
+        scene.update(f, 0, 0, target, 1, t * portionSeconds, false, {
+          ...study,
+          lumen: true,
+          followPortion: true,
+        });
+        scene.group.updateMatrixWorld(true);
+      }
+      draw();
+      const key = scene.atLiquid!(eye)!;
+      assert.match(key, /^leaf-\d+$/);
+      found.add(key);
+      draw(key);
+      const lens = villusWindow(scene.group, eye)!;
+      const leaf = scene.group.getObjectByName("selected-villus")!;
+      assert.ok(
+        leaf.visible && lens.center.distanceTo(leaf.localToWorld(new T.Vector3(0.08, 0, 0.54))) < 1e-5,
+      );
+      const root = leaf.localToWorld(new T.Vector3()),
+        tip = leaf.localToWorld(new T.Vector3(0.14, 0, 0.84));
+      const edge = new T.Raycaster(root, tip.clone().sub(root).normalize(), 0, root.distanceTo(tip));
+      assert.ok(edge.intersectObject(fluid, false).length, "the liquid intersects the exposed projection");
+      const view = new T.Raycaster(eye.position, tip.sub(eye.position).normalize());
+      assert.equal(scene.pick(view), key, "a pointer reaches the same visible leaf");
+    }
+    assert.ok(found.size >= 3);
+    scene.update(mixed[0], 0, 0, "", 0.6, 0);
+    assert.equal(scene.atLiquid!(eye), undefined);
+    assert.equal(villusWindow(scene.group, eye), undefined);
+  } finally {
+    scene.dispose();
+  }
+});

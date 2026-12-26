@@ -82,3 +82,16 @@ export function movingBend(group: T.Group) {
     }
   };
 }
+
+// Magnify the same projection from the observer's side of the lumen.
+// Use the world transform after the travelling camera has moved the bend.
+export function villusWindow(group: T.Group, camera: T.PerspectiveCamera) {
+  const leaf = group.getObjectByName("selected-villus");
+  if (!leaf?.visible) return;
+  const center = leaf.localToWorld(new T.Vector3(0.08, 0, 0.54));
+  const axis = camera.position.clone().sub(center);
+  const height = new T.Vector3().setFromMatrixColumn(leaf.matrixWorld, 2).length();
+  const width = new T.Vector3().setFromMatrixColumn(leaf.matrixWorld, 0).length();
+  const scale = Math.max(1.6 * height, 3.1 * width);
+  return { key: "villus", kind: "bend", center, axis, point: center.toArray(), scale, fov: 31 } as const;
+}
