@@ -11660,12 +11660,19 @@ try {
   {
     await p.goto(url + "?case=heat&dose=38&t=48&live=1&still=1");
     await ready();
-    await p.locator(".bodyScene[data-state=ready] .fieldGlass[data-rect]").last().waitFor();
+    await p.getByLabel("Wetting in the skin window").waitFor();
+    await p.locator(".bodyScene[data-state=ready] .fieldGlass[data-rect]").nth(1).waitFor();
     await p.waitForTimeout(480);
     const cv = p.locator(".bodyScene canvas"),
       pose = () => cv.getAttribute("data-camera"),
       start = await pose(),
       box = await cv.boundingBox();
+    // Both cameras sample the same gland. Their circles must each
+    // remain visible and reachable after the live scene replaces the previews.
+    const windows = p.locator(".fieldGlass .glass");
+    const glandBox = (await windows.nth(0).boundingBox())!,
+      surfaceBox = (await windows.nth(1).boundingBox())!;
+    assert.ok(glandBox.x + glandBox.width <= surfaceBox.x);
     const selected = () => p.locator(".fieldGlass.focused").getAttribute("data-loupe");
     const reading = p.locator(".readout b").first(),
       summary = p.locator(".spotInfo summary"),
@@ -11674,7 +11681,9 @@ try {
       ["Sweat gland", "gland", "Sweat rate"],
       ["Skin surface", "evaporation", "Sweat cooling"],
     ]) {
-      await click("Select in place · " + part);
+      const glass = p.getByRole("button", { name: "Select in place · " + part });
+      if (p.viewportSize()!.width < 711) await glass.tap();
+      else await glass.click();
       await p.waitForTimeout(380);
       assert.equal(await selected(), key);
       assert.equal(await reading.innerText(), metric);
