@@ -12324,6 +12324,65 @@ test("Each leg has its own muscle example and calf phase", async () => {
     assert.equal(studyFor("muscle", targetAddress(sample, sample.sites[0].id), "run")?.parent, "leg");
   }
 });
+test("Muscle red cells bend into the changing bore, keep their volume and carry oxygen on the mesh", async () => {
+  const { flexibleCell, cellInStream, capillaryRadius, oxygenOnCup } =
+    await import("../../app/body/capillaryCell");
+  const { muscleStream } = await import("../../app/body/muscleCapillary");
+  const path = new T.CatmullRomCurve3(
+    Array.from({ length: 55 }, (_, i) => muscleStream(-5.48 + (10.96 * i) / 54)),
+  );
+  const g = flexibleCell(),
+    cell = new T.Mesh(g, new T.MeshBasicMaterial()),
+    pose = cellInStream(path),
+    seat = oxygenOnCup(g);
+  const vertices = Array.from({ length: g.getAttribute("position").count }, () => new T.Vector3());
+  const idx = g.index!,
+    cross = new T.Vector3(),
+    ab = new T.Vector3(),
+    ac = new T.Vector3();
+  function measures() {
+    for (let j = 0; j < vertices.length; j++) cell.getVertexPosition(j, vertices[j]);
+    let volume = 0,
+      area = 0;
+    for (let k = 0; k < idx.count; k += 3) {
+      const a = vertices[idx.getX(k)],
+        b = vertices[idx.getX(k + 1)],
+        c = vertices[idx.getX(k + 2)];
+      volume += a.dot(cross.crossVectors(b, c));
+      area += cross.crossVectors(ab.subVectors(a, b), ac.subVectors(a, c)).length();
+    }
+    return { volume: Math.abs(volume) / 6, area: area / 2 };
+  }
+  const initial = measures();
+  cell.scale.setScalar(0.765);
+  let minimum = 1,
+    maximum = 0;
+  for (let i = 0; i <= 40; i++) {
+    pose(cell, 0.04 + i * 0.023, i % 4);
+    const current = measures();
+    assert.ok(Math.abs(current.volume / initial.volume - 1) < 0.004);
+    assert.ok(Math.abs(current.area / initial.area - 1) < 0.012);
+    let radius = 0;
+    cell.updateMatrix();
+    for (const p of vertices) {
+      p.applyMatrix4(cell.matrix);
+      const r = p.distanceTo(muscleStream(p.x));
+      assert.ok(r < capillaryRadius(p.x) - 0.016);
+      radius = Math.max(radius, r);
+    }
+    minimum = Math.min(minimum, radius);
+    maximum = Math.max(maximum, radius);
+    for (let j = 0; j < 6; j++) {
+      const gas = seat(cell, j, cross);
+      let nearest = 1;
+      for (const p of vertices) nearest = Math.min(nearest, p.distanceTo(gas));
+      assert.ok(nearest < 0.018);
+    }
+  }
+  assert.ok(maximum - minimum > 0.05);
+  g.dispose();
+  cell.material.dispose();
+});
 test("One muscle carrier keeps its load, landing site and identity across the short loop", async () => {
   const { phaseAtCell, transitFraction, carrierId, cargoLabel, oxygenSplit, leavingAt } =
     await import("../../app/body/fibreExchange");

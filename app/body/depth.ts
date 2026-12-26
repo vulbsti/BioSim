@@ -1296,12 +1296,12 @@ export function studyFor(
           ? "Look for oxygen entering the dark mesh beneath the lining. The open capillary runs through a neighboring wall. Choose Above the middle to see the other side."
           : "The enlarged capillary runs along one edge of this pocket. Oxygen crosses into blood and carbon dioxide comes back into the air. Choose At wall to inspect the barrier.")
       : chosen && muscle
-        ? "Choose Follow to travel with this cell. Blue pairs stay with it. Gold pairs move through the capillary wall to a mitochondrion. The amounts describe a litre of blood across muscle, illustrated on one cell."
+        ? "Follow this cell as it bends. Blue pairs stay on it. Gold pairs cross the wall to a mitochondrion. The amounts describe a litre of blood across muscle, illustrated on one cell."
         : chosen
           ? "Follow this cell as it squeezes through the capillary. Blue pairs show the changing oxygen load of a blood sample. The passage repeats once per illustrated breath."
           : (site?.note ??
             (muscle
-              ? "Watch oxygen leave red cells in blue pairs and reach the gold mitochondria. At the capillary, scrub O₂ crossing to slow the transfer."
+              ? "Watch red cells bend in the capillary. Tap one to follow its oxygen to a gold mitochondrion. Scrub O₂ crossing to slow the transfer."
               : "Pick an air space or a passing red cell. Blue oxygen enters blood through the shared wall. Amber carbon dioxide leaves it. The open capillary is enlarged.")),
     scope: muscle
       ? "All skeletal muscles"

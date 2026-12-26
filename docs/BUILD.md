@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [Explore](http://localhost:3016/body/) · [PR 523](https://github.com/vulbsti/BioSim/pull/523). Choose **Step inside**, then select a picture. Try **This experiment** under Water. Watch the stomach change and the unavailable meal views drop out.
+**Current work.** [A cell passing through muscle](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=fibres~leg&angle=fibre-wall&pose=.0583,.1384,.9887,0,0,0&cut=100&still=1&phase=.33&full=1&leg=supply&legWall=FJ2143&stride=.08&windows=off) · [PR 524](https://github.com/vulbsti/BioSim/pull/524). Select the middle cell, follow it and move **Cell passage** across 46–54%. Try recovery while holding that phase.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow oxygen from a leg artery into muscle. Replace the stiff rolling motion of the red cells with illustrated deformation and an attached oxygen load. Preserve the local phase, picking, delivered amount and return to the same leg vessel.
+**Next visible work.** Let the visitor look along the muscle capillary, behind a selected cell. Keep the same passage, retain the wall all around the camera and step out to see oxygen cross into the fibre.
 
 **Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. A later run at PR 509 exposed a tap on the faded muscle over the liver. Body passed 430 checks at PR 519. Pulse passed 15 checks and its browser walkthrough at PR 488. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 522 the preview generator produced 205 images, including 158 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · A flexible red cell in an uneven muscle capillary · [PR 524](https://github.com/vulbsti/BioSim/pull/524)
+
+- The previous cells rotated as rigid discs. Give them a cup-shaped bend in the narrower parts of the channel, a continuous thin lining with elongated nuclei, and room between the neighboring fibres. The markers share the moving cell mesh until release, then continue from their original detachment sites even after a rewind. Blood content, timing, representative cell count and the aggregate transfer are unchanged.
+- Across 121 samples the mesh varied by less than 1% in area and 0.4% in volume relative to its starting shape. This tests the illustration. See [assumptions and sources](PHYSIOLOGY_MODEL.md#oxygen-crossing-into-a-fibre). A first render showed a neighboring fibre breaking into the wall. Checked spacing and reran the touch, follow, scrub, restore, recovery and leg-return sequence at both widths.
+- The complete browser run pinned at PR 513 passed Body, Pulse and the oxygen route. All 433 Body tests passed on PR 523. Newer changes have targeted runs.
 
 ### 26 December · Find and enter a passage by sight · [PR 523](https://github.com/vulbsti/BioSim/pull/523)
 
