@@ -206,7 +206,7 @@ import {
 import { turnMode } from "../simulation/headTurn";
 import { Gaze, NervePair } from "./Gaze";
 import { followSwallow, swallowWindows } from "./swallowScene";
-import { swallowPart } from "./swallow";
+import { swallowPart, swallowLocation } from "./swallow";
 import { calfPhase } from "./calf";
 import { sinusWindow } from "./calfSection";
 import {
@@ -730,9 +730,11 @@ export function BodyView(props: Props) {
   const organ = props.stage < 0 ? props.focus : null;
   const layer = isLayer(organ);
   const { depth, study, sensitivity } = props;
-  const actualPlace = !props.preview
-    ? viewedAt(depth?.elbow?.turn !== undefined ? "palm" : depth?.kind)
-    : undefined;
+  const actualPlace = props.swallow
+    ? swallowLocation(props.swallow.zone, props.swallow.phase)
+    : !props.preview
+      ? viewedAt(depth?.elbow?.turn !== undefined ? "palm" : depth?.kind)
+      : undefined;
   const nutrients =
     depth?.kind === "villus" || depth?.kind === "tunnel" || depth?.kind === "bend"
       ? opportunities(props.frame)
@@ -962,7 +964,9 @@ export function BodyView(props: Props) {
               : inColon
                 ? 23
                 : receivingView
-                  ? 58
+                  ? props.swallow?.previous === "with-bite"
+                    ? 78
+                    : 58
                   : inStomach
                     ? 26
                     : alongBranch

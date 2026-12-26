@@ -75,7 +75,7 @@ import { condition, investigation, type Condition } from "./inputScenes";
 import { arteryInput, bloodInput } from "../simulation/prepared";
 import { links, phase, comparison, explain, question, insight, muscleShare, showPump } from "./explanation";
 import { AcidTrace } from "./AcidTrace";
-import { passageNote, lastSwallowFrame } from "./swallow";
+import { passageNote, lastSwallowFrame, swallowLocation } from "./swallow";
 import { describeBite, biteMoments } from "./gastric";
 import { SwallowCompare, SwallowPlayer, SwallowStatus, useSwallow } from "./SwallowPlayer";
 import { Trend } from "./Trend";
@@ -2297,7 +2297,13 @@ export default function Body() {
       return;
     }
     if (swallowing) {
-      study(depth?.targetGroup === "meal" ? address("cutaway", "", depth.target) : "cutaway");
+      const target = depth?.targetGroup === "meal" ? depth.target : "";
+      const outside = target ? address("cutaway", "", target) : "cutaway";
+      const stayInside = replay.inside && replay.previous === "with-bite" && depth;
+      if (stayInside) {
+        enterInside.current?.prepare("cutaway~cutaway~~inside");
+        study(variant({ ...depth, kind: "cutaway", parent: outside }, "inside", target));
+      } else study(outside);
       seek(0);
       pick(id === "drink" ? "water" : "stomach");
       expand(false);
@@ -2730,7 +2736,7 @@ export default function Body() {
                         : depth?.kind === "colon-path" && depth.lumen
                           ? "ride"
                           : (depth?.kind ?? view.split("~")[0]);
-  const siteName = viewedAt(activeView);
+  const siteName = swallowing ? swallowLocation(replay.zone, replay.phase) : viewedAt(activeView);
   const activityCount =
     focus && stage < 0
       ? destinations.filter(
