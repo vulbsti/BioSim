@@ -7639,6 +7639,51 @@ test("The outlet comparison keeps both samples in place and the lining blocks di
     s.dispose();
   }
 });
+test("The returning piece and crossing flake can be selected on the moving stomach section before entering the bend", () => {
+  const frames = timeline("meal", 75, false, null, "mixed");
+  const cut = stomachScene(),
+    bend = bendScene();
+  const inner = studyFor("gut", "bend~cutaway", "meal", true)!;
+  const draw = (f: (typeof frames)[number], t: number, target = "") => {
+    cut.update(f, 0, 0, target, 0.96, t * squeezeSeconds);
+    cut.group.updateMatrixWorld(true);
+    bend.update(f, 0, 0, "", 1, t * squeezeSeconds, false, inner);
+  };
+  const ids = ["coarse", "flake"];
+  const piece = (id: string) => cut.group.getObjectByName(id) as T.Mesh<T.BufferGeometry, T.Material>;
+  for (const f of [frames[0], timeline("drink", 600)[15]]) {
+    draw(f, 0.68);
+    for (const id of ids) assert.ok(!piece(id).visible);
+  }
+  const marks: number[][] = [];
+  for (const t of [0.39, 0.68, 0.92]) {
+    draw(frames[48], t);
+    marks.push(ids.map((id) => piece(id).position.x));
+    for (const id of ids) {
+      const detail = studyFor("stomach", "cutaway~~" + id, "meal", true)!;
+      assert.equal(detail.target, id);
+      assert.equal(detail.targetGroup, "gate");
+      assert.equal(studyFor("stomach", "cutaway~~" + id, "drink")!.target, "");
+      const m = piece(id),
+        p = m.getWorldPosition(new T.Vector3());
+      const next = bend.group.getObjectByName(id) as T.Mesh;
+      assert.ok(m.visible && next.visible);
+      assert.ok(m.quaternion.angleTo(next.quaternion) < 1e-6);
+      assert.equal(
+        cut.pick(new T.Raycaster(p.clone().add(new T.Vector3(0, 0, 500)), new T.Vector3(0, 0, -1))),
+        id,
+      );
+      draw(frames[48], t, id);
+      assert.ok(m.getWorldPosition(new T.Vector3()).distanceTo(p) < 0.001);
+      assert.equal(m.material.opacity, 1);
+      assert.ok(piece(ids.find((k) => k !== id)!).material.opacity < 0.3);
+    }
+  }
+  assert.ok(marks[1][0] < marks[0][0] && marks[2][0] > marks[1][0], "the large piece turns back");
+  assert.ok(marks[1][1] < marks[0][1] && marks[2][1] < marks[1][1], "the flake continues on");
+  cut.dispose();
+  bend.dispose();
+});
 test("One squeeze turns a coarse piece back while a flake crosses into the first bend", () => {
   const data = timeline("meal", 75, false, null, "mixed"),
     water = timeline("drink", 600);

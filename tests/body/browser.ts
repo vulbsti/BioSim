@@ -13678,6 +13678,74 @@ try {
       assert.ok((await show(68)).equals(open), "The same liquid section returns on a seek");
     }
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway&cut=96&phase=0.68&still=1&angle=surface&pose=-.15,-.13,.356,-.15,-.13,0",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-tissue=cutaway][data-camera]");
+    await cv.waitFor();
+    await p.waitForTimeout(545);
+    const menu = p.getByLabel("Track a bite");
+    const phase = p.getByLabel("Scrub stomach contraction");
+    const wall = p.getByLabel("Open stomach wall");
+    const clock = p.getByLabel("Experiment time");
+    const pose = await cv.getAttribute("data-camera");
+    const box = (await cv.boundingBox())!;
+    const hit = async (x: number, y: number) => {
+      const where = { position: { x: box.width * 0.5 + box.height * x, y: box.height * (0.5 + y) } };
+      if (p.viewportSize()!.width < 711) await cv.tap(where);
+      else await cv.click(where);
+    };
+    await hit(0.127, -0.152);
+    await heading("Small flake");
+    assert.equal(await menu.inputValue(), "flake");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await hit(0.261, -0.114);
+    await heading("Coarse piece");
+    assert.equal(await menu.inputValue(), "coarse");
+    const stop = async (name: string, at: string) => {
+      await click(name);
+      await p.getByRole("button", { name, exact: true, pressed: true }).waitFor();
+      await p.waitForFunction(
+        (value) =>
+          document.querySelector<HTMLInputElement>('[aria-label="Scrub stomach contraction"]')?.value ===
+          value,
+        at,
+      );
+    };
+    await stop("The coarse piece rolls back", "92");
+    assert.equal(await phase.inputValue(), "92");
+    await menu.selectOption("flake");
+    await stop("The small flake crosses the outlet", "68");
+    assert.equal(await phase.inputValue(), "68");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Watch sorting");
+    await p.locator("canvas[data-extent=pylorus][data-target=flake]").waitFor();
+    assert.equal(await phase.inputValue(), "68");
+    await phase.fill("74");
+    await click("Back to cutaway");
+    await cv.waitFor();
+    await p.waitForTimeout(385);
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await menu.inputValue(), "flake");
+    assert.equal(await wall.inputValue(), "96");
+    assert.equal(await phase.inputValue(), "74");
+    assert.equal(await clock.inputValue(), "48");
+    await clock.fill("0");
+    await heading("No food crossing");
+    assert.equal(await p.getByRole("button", { name: "Watch sorting" }).count(), 0);
+    await clock.fill("48");
+    await heading("Small flake");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await cv.waitFor();
+    assert.equal(await menu.inputValue(), "flake");
+    assert.equal(await phase.inputValue(), "74");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

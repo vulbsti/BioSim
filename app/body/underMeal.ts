@@ -1,7 +1,7 @@
 import * as T from "three";
 import { sin, cos, smooth, noise, tissue, pi, v3 } from "./tissue";
 import type { Section } from "./cells";
-import { morsel, flakeAcross, rollFlake } from "./pylorus";
+import { morsel, flakeAcross, rollFlake } from "./outletFragments";
 import { portionDistance } from "./outletPortion";
 import { passageEye } from "./insideBend";
 import type { gastricState } from "./gastric";

@@ -1172,7 +1172,20 @@ export function studyFor(
   if (option[0] === "sweat") return sweatStudy(parent, target);
   if (option[0] === "reservoir") return bladderStudy(parent, target);
   if (option[0] === "kidney") return kidneyStudy(parent, target);
-  if (option[0] === "cutaway") return gastricStudy(id, parent, target, mixed, sample === "inside");
+  if (option[0] === "cutaway") {
+    const cut = gastricStudy(id, parent, target, mixed, sample === "inside");
+    if (id !== "meal" || cut.lumen || (target !== "coarse" && target !== "flake")) return cut;
+    const big = target === "coarse";
+    return {
+      ...cut,
+      target,
+      targetGroup: "gate",
+      title: big ? "Coarse piece" : "Small flake",
+      note: big
+        ? "Watch the brown edge turn back as the outlet narrows. This piece stays in the stomach for more mixing. Choose Small flake to compare."
+        : "The pale flake passes through with the liquid. Select Through to catch it at the ring. Watch sorting keeps this flake in view inside the first bend.",
+    };
+  }
   const kind = option[0],
     muscle = kind === "fibres";
   const sites: Site[] = [

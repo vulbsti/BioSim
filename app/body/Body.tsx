@@ -1077,7 +1077,20 @@ export default function Body() {
       depth.note = "The modeled meal has left the stomach. Rewind to bring the pool and food pieces back.";
     }
   }
-  if (depth?.kind === "bend" && id === "meal" && !followingAllowed(entryAt(data.frames[i], 0))) {
+  if (
+    depth?.kind === "cutaway" &&
+    !depth.lumen &&
+    id === "meal" &&
+    depth.target === "gate" &&
+    followingAllowed(entryAt(data.frames[i], 0))
+  )
+    depth.note =
+      "The pylorus lets liquid and smaller pieces into the intestine. Tap a piece here or choose Coarse piece or Small flake in Pick a bite to see which gets through.";
+  if (
+    (depth?.kind === "bend" || (depth?.kind === "cutaway" && depth.targetGroup === "gate")) &&
+    id === "meal" &&
+    !followingAllowed(entryAt(data.frames[i], 0))
+  ) {
     depth.note =
       "No food crosses the ring at this time. Move the experiment clock to a time when food leaves the stomach to see the pieces separate.";
     if (depth.target === "coarse" || depth.target === "flake" || depth.target === "sorting")
