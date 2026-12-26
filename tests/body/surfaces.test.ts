@@ -22,6 +22,7 @@ import { headSupply } from "../../app/body/headSupply";
 import { cavalReturn } from "../../app/body/cavalReturn";
 import { traceOrganVessels } from "../../app/body/organVessels";
 import { viewsInHeart, fansInHeart } from "../../app/body/heartVisit";
+import { valveBlood } from "../../app/body/valveBlood";
 import { prepareRidges } from "../../app/pulse/trabeculae";
 import { sectionFromBody } from "../../app/pulse/anatomy";
 import { prepareTouch } from "../../app/body/touchPath";
@@ -3297,6 +3298,24 @@ test("the assembled body retains every selectable range, group and connection", 
           const hits = ray.intersectObject(space, false);
           assert.equal(hits.length % 2, 1, visit.zone + " starts inside its own chamber");
           assert.ok(hits[0].distance > 2 * visit.radius);
+        }
+        if (!visit.to) {
+          // Positions share the chamber's shader deformation. Check the
+          // undeformed centres against the actual atlas blood space.
+          const cells = valveBlood({});
+          const sample = cells.group.getObjectByName("Blood near the ventricular tip") as T.InstancedMesh;
+          const matrix = new T.Matrix4(),
+            ray = new T.Raycaster();
+          ray.ray.direction.set(1, 0.267, -0.058).normalize();
+          for (let j = 0; j < 16; j++) {
+            cells.update(a, j / 16, visit.from, "", true);
+            for (let i = 0; i < sample.count; i++) {
+              sample.getMatrixAt(i, matrix);
+              ray.ray.origin.setFromMatrixPosition(matrix);
+              assert.equal(ray.intersectObject(space, false).length % 2, 1, visit.zone + " sample in blood");
+            }
+          }
+          cells.dispose();
         }
         geometry.dispose();
         surface.dispose();

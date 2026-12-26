@@ -7435,6 +7435,46 @@ test("Enlarged cells cross each valve forward only while it passes blood and ret
   assert.equal(blood.group.visible, false);
   blood.dispose();
 });
+import { volumeStop } from "../../app/body/ventricularBlood";
+test("The ventricular tip keeps blood after ejection and follows the chosen side and time", () => {
+  const blood = valveBlood({});
+  const sample = blood.group.getObjectByName("Blood near the ventricular tip") as T.InstancedMesh;
+  try {
+    for (const heartRate of [72, 138]) {
+      const c = heartCycle({ heartRate, strokeVolume: 90, map: 97, sympathetic: 0.55 });
+      for (const side of ["lv", "rv"] as const) {
+        const full = volumeStop(c, side, true),
+          left = volumeStop(c, side, false);
+        assert.equal(beatValue(c.volume[side], full.phase), Math.max(...c.volume[side]));
+        assert.equal(beatValue(c.volume[side], left.phase), Math.min(...c.volume[side]));
+        assert.ok(left.amount > 0 && full.amount > left.amount);
+        assert.ok(
+          Math.abs(
+            full.amount -
+              left.amount -
+              (side === "lv" ? c.summary.strokeVolume : c.summary.rightStrokeVolume),
+          ) < 0.16,
+        );
+        const read = (t: number) => {
+          blood.update(c, t, side, side, true);
+          assert.ok(sample.visible);
+          return sample.instanceMatrix.array.slice();
+        };
+        const emitted = read(left.phase);
+        assert.notDeepEqual(emitted, read(full.phase));
+        assert.deepEqual(emitted, read(left.phase));
+        const end = read(1);
+        assert.ok(read(0).every((x, i) => Math.abs(x - end[i]) < 1e-4));
+        blood.update(c, left.phase, side, "ridges", true);
+        assert.ok(!sample.visible);
+        blood.update(c, full.phase, side, "");
+        assert.ok(!sample.visible);
+      }
+    }
+  } finally {
+    blood.dispose();
+  }
+});
 import { outflowShape } from "../../app/body/valveOutlets";
 test("The two open valve seats look into bending arterial walls, including under expansion", () => {
   for (const key of ["aortic", "pulmonary"] as const) {
