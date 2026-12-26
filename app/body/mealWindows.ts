@@ -476,6 +476,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         posed?: boolean;
         reuse?: boolean;
         companion?: boolean;
+        atPits?: boolean;
         follow?: boolean;
         below?: boolean;
         mark?: readonly number[];
@@ -506,6 +507,9 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       const pump = leg && (items[0]?.kind === "chambers" || items[0]?.kind === "lung-loop");
       const stomach = items[0]?.key === "gland" || items[0]?.key === "gastric-fluid";
       const inStomach = stomach && container.classList.contains("immersed");
+      // In the wall view the openings sit across the top of the fold.
+      // Leave that whole bank available to touch after selecting the lining.
+      const atPits = items[0]?.atPits && !inStomach;
       const opposite = items[0]?.key === "villus" || stomach;
       // The immersed phone layout wraps its actions above and below
       // the scene. Keep the glass and its caption between those rows.
@@ -533,19 +537,21 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
                 ? Math.min(w * 0.305, h * 0.349, 278)
                 : together
                   ? together.side
-                  : bite || opposite
-                    ? Math.min(w * 0.31, h * 0.496, 218, rail ? Math.max(70, floor - ceiling) : Infinity)
-                    : section
-                      ? Math.min(w * 0.36, h * 0.58, 320)
-                      : items[0]?.below
-                        ? Math.min(w * 0.347, h * 0.418, 242)
-                        : swallow
-                          ? Math.min(w * 0.267, h * 0.374, 246)
-                          : blood
-                            ? Math.min(w * 0.226, h * 0.317, 184)
-                            : storage
-                              ? Math.min(w * 0.283, h * 0.39, 252)
-                              : Math.min(w * 0.295, h * 0.432, 268),
+                  : atPits
+                    ? Math.min(w * 0.29, h * 0.34, 170)
+                    : bite || opposite
+                      ? Math.min(w * 0.31, h * 0.496, 218, rail ? Math.max(70, floor - ceiling) : Infinity)
+                      : section
+                        ? Math.min(w * 0.36, h * 0.58, 320)
+                        : items[0]?.below
+                          ? Math.min(w * 0.347, h * 0.418, 242)
+                          : swallow
+                            ? Math.min(w * 0.267, h * 0.374, 246)
+                            : blood
+                              ? Math.min(w * 0.226, h * 0.317, 184)
+                              : storage
+                                ? Math.min(w * 0.283, h * 0.39, 252)
+                                : Math.min(w * 0.295, h * 0.432, 268),
       );
       diameter = section ? side : 0;
       const res = Math.round(
@@ -620,19 +626,21 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
                         ? rail
                           ? Math.min(floor - side / 2, (ceiling + floor) / 2)
                           : Math.max(side / 2 + 92, h * 0.418)
-                        : bite || opposite
-                          ? side * 0.5 + Math.max(5, h * 0.055)
-                          : section
-                            ? h * 0.384
-                            : item.below
-                              ? h * 0.63
-                              : swallow
-                                ? h * (i ? 0.64 : 0.305)
-                                : blood
-                                  ? h * (i ? 0.566 : 0.38)
-                                  : i
-                                    ? Math.min(h * 0.573, h - 60 - side * 0.5)
-                                    : h * 0.306,
+                        : atPits
+                          ? h * 0.615
+                          : bite || opposite
+                            ? side * 0.5 + Math.max(5, h * 0.055)
+                            : section
+                              ? h * 0.384
+                              : item.below
+                                ? h * 0.63
+                                : swallow
+                                  ? h * (i ? 0.64 : 0.305)
+                                  : blood
+                                    ? h * (i ? 0.566 : 0.38)
+                                    : i
+                                      ? Math.min(h * 0.573, h - 60 - side * 0.5)
+                                      : h * 0.306,
           );
         const x = Math.round(cx - side / 2),
           y = Math.round(cy - side / 2);
