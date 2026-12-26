@@ -1,4 +1,5 @@
 import { lipaseMoments } from "./lipids";
+import { salivaSteps } from "./salivaStudy";
 import { tearSteps } from "./tearStudy";
 import { tasteRouteSteps } from "./tasteRouteStudy";
 import { contactSteps } from "./smellContactStudy";
@@ -335,6 +336,7 @@ export function stepsOf(d: Study): Moment[] {
   if (d.kind === "taste-bud") return tasteSteps(!!d.blocked);
   if (d.kind === "tears") return tearSteps(!!d.blocked);
   if (d.kind === "flavor") return flavorSteps(!!d.blocked);
+  if (d.kind === "salivary") return salivaSteps;
   if (d.kind === "chew")
     return [
       {

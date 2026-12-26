@@ -9,7 +9,7 @@ function area(name: string, organs: Region[], views: string, terms = ""): Area {
   return { name, organs, views: views.split(" "), terms };
 }
 export const areas = [
-  area("Mouth & throat", ["face"], "chew amylase swallow", "saliva oesophagus esophagus"),
+  area("Mouth & throat", ["face"], "chew salivary amylase swallow", "saliva oesophagus esophagus"),
   area(
     "Taste & smell",
     ["brain", "face"],
@@ -129,6 +129,7 @@ const related: Partial<Record<Region, string[]>> = {
 // Some inspections share a simulation region but sit in a different
 // place on the body. Keep the menus oriented to what is on screen.
 const biteViews = [
+  "salivary",
   "chew",
   "swallow",
   "amylase",
@@ -142,6 +143,7 @@ const biteViews = [
 ];
 const at: Record<string, string> = {
   chew: "Mouth",
+  salivary: "Parotid",
   amylase: "Mouth",
   swallow: "Throat",
   flavor: "Mouth & nose",

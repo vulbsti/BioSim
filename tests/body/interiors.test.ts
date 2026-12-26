@@ -1,3 +1,4 @@
+import { parotidAt, salivaryScene } from "../../app/body/saliva";
 import { wetPleura, pleuralSection, pleuralMotion } from "../../app/body/pleura";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -13874,6 +13875,48 @@ test("Looking between the pleural surfaces shows the slip and keeps both sheets 
       assert.ok(["parietal", "tips"].includes(hit(0.76)!));
       assert.ok(["visceral", "tips"].includes(hit(-0.76)!));
     }
+  } finally {
+    s.dispose();
+  }
+});
+
+test("A release into the salivary duct can be retraced to the same moment of one chew", () => {
+  const f = timeline("meal", 75)[48];
+  const mouth = studyFor("stomach", "chew~body~saliva", "meal", true)!;
+  const path = address("salivary", "chew~body~saliva");
+  const d = studyFor("stomach", path, "meal", true)!;
+  assert.equal(d.parent, "chew~body~saliva");
+  assert.equal(studyFor("stomach", path, "drink"), null);
+  const cache = new Map<StudyKind, SceneClock>();
+  const chew = clockFor(cache, mouth, false)!;
+  chew.seek(0.34);
+  assert.equal(clockFor(cache, d, false), chew);
+  assert.equal(clockFor(cache, d, false)!.current, 0.34);
+  const s = salivaryScene();
+  try {
+    const packets = s.group.getObjectByName("granules") as T.InstancedMesh;
+    s.update(f, 0, 0, "", 1, 0.14);
+    const start = packets.count;
+    s.update(f, 0, 0, "", 1, 0.4);
+    assert.ok(packets.count < start && packets.count > 0);
+    assert.ok(parotidAt(0.31).front < parotidAt(0.44).front);
+    assert.ok(parotidAt(0.44).front < parotidAt(0.57).front);
+    assert.ok(parotidAt(0.31).wet > parotidAt(0.98).wet);
+    s.update(f, 0, 0, "", 0.45, 0.14);
+    assert.equal(packets.count, start);
+    s.group.updateMatrixWorld();
+    const touch = (x: number, y: number) =>
+      s.pick(new T.Raycaster(new T.Vector3(x, y, 20), new T.Vector3(0, 0, -1)));
+    assert.equal(touch(-4.55, 0), "fluid");
+    assert.notEqual(touch(5, 0), "fluid");
+    s.group.traverse((m) => {
+      if (m instanceof T.Mesh)
+        for (const name of ["position", "normal", "uv"])
+          assert.ok(m.geometry.getAttribute(name).array.every(Number.isFinite));
+    });
+    s.update(f, 0, 0, "", 1, 0.44);
+    s.group.updateMatrixWorld();
+    assert.equal(touch(5, 0), "fluid");
   } finally {
     s.dispose();
   }

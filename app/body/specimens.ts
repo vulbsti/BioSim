@@ -50,6 +50,7 @@ import { tasteRoute } from "./tasteRoute";
 import { tasteBud } from "./tasteBud";
 import { flavorScene } from "./flavor";
 import { chewingScene } from "./chewing";
+import { salivaryScene } from "./saliva";
 import { hemeScene } from "./heme";
 import { islandScene } from "./erythroblasts";
 import { sternumScene } from "./sternum";
@@ -228,6 +229,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes, side?: "left" | 
   swallow: swallowScene,
   reflux: junctionScene,
   chew: chewingScene,
+  salivary: salivaryScene,
   flavor: flavorScene,
   "smell-cells": smellCells,
   "smell-bulb": olfactoryBulb,

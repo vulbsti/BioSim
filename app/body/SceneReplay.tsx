@@ -60,15 +60,19 @@ export class SceneClock {
 }
 export function clockFor(cache: Map<StudyKind, SceneClock>, d: Study | null, auto: boolean) {
   if (!d?.replay) return;
-  const key = d.evening
-    ? "night"
-    : d.turn
-      ? "balance"
-      : d.thyroid
-        ? "thyroid"
-        : d.calcium
-          ? "parathyroid"
-          : d.kind;
+  // Follow the same bite from the gland into the mouth.
+  const key =
+    d.kind === "salivary"
+      ? "chew"
+      : d.evening
+        ? "night"
+        : d.turn
+          ? "balance"
+          : d.thyroid
+            ? "thyroid"
+            : d.calcium
+              ? "parathyroid"
+              : d.kind;
   const cached = cache.get(key);
   if (cached) return cached;
   const clock = new SceneClock(d.replay, auto);

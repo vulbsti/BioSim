@@ -73,6 +73,7 @@ import { tasteRouteStudy } from "./tasteRouteStudy";
 import { tasteStudy } from "./tasteStudy";
 import { flavorStudy } from "./flavorStudy";
 import { chewStudy } from "./chewStudy";
+import { salivaStudy } from "./salivaStudy";
 import { hemeStudy } from "./hemeStudy";
 import { islandStudy } from "./islandStudy";
 import { marrowStudy } from "./marrowStudy";
@@ -220,6 +221,7 @@ export type StudyKind =
   | "taste-bud"
   | "flavor"
   | "chew"
+  | "salivary"
   | "cutaway"
   | "bend"
   | "glomerulus"
@@ -306,6 +308,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   tears: "One blink · enlarged film",
   flavor: "One bite · two senses",
   chew: "Mouth · before swallowing",
+  salivary: "Parotid gland · one bite",
   reflux: "Lower esophagus · fictional",
   swallow: "Before minute zero · illustrative",
   voiding: "Bladder outlet · male reference",
@@ -1062,6 +1065,7 @@ export function studyFor(
     return tasteStudy(parent, target, sample === "held");
   if (focus === "stomach" && name === "flavor" && id === "meal")
     return flavorStudy(parent, target, sample === "pinched");
+  if (focus === "stomach" && name === "salivary" && id === "meal") return salivaStudy(parent, target);
   if (focus === "stomach" && name === "chew" && id === "meal")
     return chewStudy(parent, target, sample === "cheek");
   if (focus === "stomach" && name === "reflux" && (id === "meal" || id === "drink"))
