@@ -435,7 +435,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       // Reserve the beat control and the caption on short viewports.
       const footer = items[0]?.kind === "chambers" ? (w < 711 ? 157 : 184) : w < 711 ? 100 : 124;
       const leg = items[0]?.key === "leg-tissue";
-      const pump = leg && items[0]?.kind === "chambers";
+      const pump = leg && (items[0]?.kind === "chambers" || items[0]?.kind === "lung-loop");
       const villus = items[0]?.key === "villus";
       const bite = items[0]?.key === "bite";
       const storage =
@@ -624,7 +624,8 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         renderer.setRenderTarget(null);
         renderer.autoClear = false;
         renderer.setViewport(x, h - y - side, side, side);
-        face.material.uniforms.displayCoded.value = item.kind === "chambers" ? 1 : 0;
+        face.material.uniforms.displayCoded.value =
+          item.kind === "chambers" || (leg && item.kind === "lung-loop") ? 1 : 0;
         face.material.uniforms.muted.value = preview && preview !== (item.region ?? item.key) ? 1 : 0;
         renderer.render(face, plane);
       }

@@ -1,3 +1,4 @@
+import { namedVessels, pulmonaryBranch } from "./pulmonaryBranches";
 import type { VesselGraph } from "../physical/vessel-flow";
 
 export type LegTrace = "supply" | "return";
@@ -33,7 +34,39 @@ export function lungSide(graph: VesselGraph, valid: Uint8Array) {
   });
 }
 
-type Wall = { id: string; name: string; note: string; side: "left" | "right" | ""; other?: string };
+type Wall = {
+  id: string;
+  name: string;
+  note: string;
+  side: "left" | "right" | "";
+  other?: string;
+  lung?: string;
+};
+export const lungEnd = { supply: "FJ2925", return: "FJ2966" } as const;
+export const pulmonaryWalls: Record<LegTrace, Wall[]> = { supply: [], return: [] };
+for (const b of [...namedVessels, pulmonaryBranch("FJ2966")!]) {
+  const trunk = b.group === "trunk",
+    outward = trunk || b.group.endsWith("A");
+  const d = outward ? "return" : "supply";
+  const repeated = namedVessels.some((a) => a.name === b.name && a.group !== b.group);
+  const route = b.group.endsWith("Upper") ? "upper" : "lower";
+  const name = repeated ? b.name + " · " + route + " return" : b.name;
+  const side = b.group.startsWith("left") ? "left" : "right";
+  const note = trunk
+    ? "Blood from the legs has crossed the right heart. This trunk splits toward the two lungs."
+    : outward
+      ? "The right ventricle sends blood toward the air sacs in the " + side + " lung."
+      : "Blood has picked up oxygen in the " +
+        side +
+        " lung. It reaches the left atrium through the " +
+        route +
+        " inlet.";
+  pulmonaryWalls[d].push({ id: b.parts[0], name, note, side: "", lung: b.id });
+}
+export function pulmonaryWall(trace: LegTrace, id: string) {
+  const piece = pulmonaryBranch(id)?.parts[0];
+  return piece ? pulmonaryWalls[trace].find((w) => w.id === piece) : undefined;
+}
 export const legWalls: Record<LegTrace, Wall[]> = { supply: [], return: [] };
 function trunk(direction: LegTrace, id: string, name: string, note: string) {
   legWalls[direction].push({ id, name, note, side: "" });
@@ -114,7 +147,9 @@ pair(
   "Blood from the sole and deep calf travels toward the knee.",
 );
 export function legWall(direction?: LegTrace, id?: string) {
-  return direction && id ? legWalls[direction].find((wall) => wall.id === id) : undefined;
+  return direction && id
+    ? (legWalls[direction].find((wall) => wall.id === id) ?? pulmonaryWall(direction, id))
+    : undefined;
 }
 
 // The trunk is shared. Its two cutaways show the left ventricle
@@ -122,7 +157,11 @@ export function legWall(direction?: LegTrace, id?: string) {
 export const heartEnd = { supply: "FJ3413", return: "FJ3441" } as const;
 export function routeChamber(trace?: LegTrace, site?: string) {
   const wall = legWall(trace, site);
-  return wall && !wall.side ? (trace === "supply" ? ("lv" as const) : ("ra" as const)) : undefined;
+  return wall && !wall.side && !wall.lung
+    ? trace === "supply"
+      ? ("lv" as const)
+      : ("ra" as const)
+    : undefined;
 }
 
 // The link ends at representative muscle, not on the large vessel.

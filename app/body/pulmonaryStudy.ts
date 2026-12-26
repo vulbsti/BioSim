@@ -116,11 +116,14 @@ export function lungStudy(parent: string, target: string, sample?: string): Stud
     metrics: ["venousContent", "content", "uptake"],
     scope: "Blood and both lungs",
     opening: "Reveal lung vessels",
-    back: fromBronchus(parent)
-      ? "Back to lung branch"
-      : parent.startsWith("activity")
-        ? "Back to heart flow"
-        : "Back to chambers",
+    back:
+      parent === "leg"
+        ? "Back to blood route"
+        : fromBronchus(parent)
+          ? "Back to lung branch"
+          : parent.startsWith("activity")
+            ? "Back to heart flow"
+            : "Back to chambers",
     reading: (f) =>
       neighbour
         ? "Air and blood rates cover both lungs. The beat and breath are slowed together. The finer tips are drawn to show branching. Tap the airway or the artery to switch."

@@ -3394,6 +3394,21 @@ test("the assembled body retains every selectable range, group and connection", 
     };
     legPath("supply");
     legPath("return");
+    const { legWall: routeWall } = await import("../../app/body/legTrace");
+    const viewOrigin = new T.Vector3(0, 855, 3936.208);
+    for (const [direction, key, id, alias, x, y] of [
+      ["supply", "veins", "FJ2934", "FJ2935", 95, 1265],
+      ["return", "vessels", "FJ2896", "FJ2897", 105, 1275],
+    ] as const) {
+      net.draw(f, 0, 0, 1, "all", undefined, -1, direction, id);
+      const ray = new T.Ray(viewOrigin, new T.Vector3(x, y, 0).sub(viewOrigin).normalize());
+      assert.equal(routeWall(direction, net.pickLeg(ray, 0.003))?.id, id);
+      for (const part of [id, alias])
+        assert.ok(
+          wall(key, part).some((s) => s[3] > 2),
+          part,
+        );
+    }
     legPath(undefined);
     // The insulin trace travels toward the liver in the portal trunk,
     // away from that junction in the liver, then returns to the heart.
