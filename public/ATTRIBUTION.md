@@ -125,9 +125,10 @@ BioSim uses Protein Data Bank coordinates under [CC0](https://www1.rcsb.org/page
 
 - Uchikawa et al. [6PXV](https://www.rcsb.org/structure/6PXV). Extracellular receptor chains A and C with insulin chains D, E, F and G. The animation moves the four insulin copies into their observed bound poses. This illustrates a structural example and does not estimate receptor occupancy.
 - S. R. Hubbard. [1IR3](https://www.rcsb.org/structure/1IR3). Two copies of the phosphorylated kinase domain, chain A, drawn without the bound ligands. Their relative positions, activation and connecting segments are illustrative.
+- Arora et al. [8DNH](https://www.rcsb.org/structure/8DNH), [Structural insights into actin isoforms](https://doi.org/10.7554/eLife.82015). The cortical strands repeat a smoothed surface of cytoplasmic beta-actin chain B. The relative positions of B and C guide the rotation and spacing. The filament paths and matrix around the muscle membrane are illustrations. [Preparation script](../scripts/molecules/cortex.py) and [display geometry](../app/body/actinSurface.json).
 - Yuan et al. [7WSM](https://www.rcsb.org/structure/7WSM). GLUT4 chain A, in one inward-open, inhibitor-bound conformation. The inhibitor is omitted. Sugar transport is illustrated separately.
 
-`scripts/molecules/muscle.py` verifies both files, extracts resolved Cα runs and helix ranges, reorients them and rounds to 0.1 Å in `app/body/muscleProteins.json`. Ribbon widths, receptor anchors, membrane, vesicle size, counts, motions and positions relative to other molecules are illustrative.
+`scripts/molecules/muscle.py` verifies the receptor, kinase and GLUT4 sources, extracts resolved Cα runs and helix ranges, reorients them and rounds to 0.1 Å in `app/body/muscleProteins.json`. Ribbon widths, receptor anchors, membrane, vesicle size, counts, motions and positions relative to other molecules are illustrative.
 
 ## Muscle respiration · complex IV and ATP synthase
 

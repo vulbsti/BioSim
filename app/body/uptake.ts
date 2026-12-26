@@ -1,6 +1,7 @@
 import * as T from "three";
 import { diorama, v3, cos, sin, smooth, type InteriorScene } from "./tissue";
 import { spot } from "./cells";
+import { muscleCortex } from "./muscleCortex";
 import { lipidPatch, place } from "./lipidPatch";
 import { dock, deliverySeconds, recruitment, membraneProfile } from "./recruitment";
 import { glucose, protein, strands } from "./muscleProteins";
@@ -9,7 +10,8 @@ export function uptakeScene(): InteriorScene {
   const scene = diorama(),
     { group, add, focus, pick, dispose } = scene;
   const membrane = lipidPatch(scene),
-    bind = strands(scene);
+    bind = strands(scene),
+    edge = muscleCortex(scene);
   const q = protein("glut");
   const paint = spot(0xad79ff, 0.34);
   paint.side = T.DoubleSide;
@@ -59,6 +61,7 @@ export function uptakeScene(): InteriorScene {
       const state = recruitment(f, phase);
       const m = membraneProfile(state);
 
+      edge(f);
       bind(state.signal, state.response, state.active);
       // Basal traffic remains possible even with no meal response.
       basal.position.y = 9 - 18 * smooth(0.1, 0.64, phase);

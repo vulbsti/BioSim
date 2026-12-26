@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [Pause oxygen inside the lung wall](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=air-sac~activity~oxygen&still=1&phase=.3334&full=1&angle=cross-sac&cut=87&pose=0,0,1,0,0,0) · [PR 459](https://github.com/vulbsti/BioSim/pull/459). Scrub **Crossing** from the air through the wall into blood. Choose **CO₂** to see the return direction. **Step back** keeps the selected gas, the cut and the experiment instant.
+**Current work.** [Inspect the muscle cell surface](http://localhost:3016/body/?case=meal&dose=75&t=120&watch=insulin&organ=muscle&view=uptake~reserve!inside&still=1&full=1&angle=cycle&phase=.24&pose=0,0,1,0,0,0) · [PR 460](https://github.com/vulbsti/BioSim/pull/460). Drag **Delivery** through fusion. Select the actin under the membrane, or use **Membrane** to choose **Glycogen**. Compare the same instant at usual and half sensitivity. Change meal time to see storage evolve.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** In the insulin replay at stage eight the muscle becomes a thin strip suspended in a blank field. Keep the receiving membrane, transporters and sugar spatially connected. Check what someone sees at usual and reduced sensitivity before, during and after delivery. Return to the mixed meal and its digestion route.
+**Next visible work.** Can someone keep one glucose molecule in sight as it approaches the right transporter and crosses the surface? Inspect a single carrier and its cargo at the same phase, including when fewer carriers arrive. Continue the same meal through gastric mixing and intestinal absorption.
 
-**Verification so far.** The full Body, Pulse and oxygen browser walkthroughs passed through PR 423, including the fallback without WebGL and the oxygen journey at 1366 and 390 pixels. At PR 458 all 397 Body checks passed. The refreshed browser walkthrough is in progress. Pulse passed 15 checks at PR 442 and its browser walkthrough at PR 423. The anatomy and physiology suites passed 40 and 18 checks at PR 421. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full Body, Pulse and oxygen browser walkthroughs passed through PR 423, including the fallback without WebGL and the oxygen journey at 1366 and 390 pixels. At PR 459 all 398 Body checks passed. The refreshed browser walkthrough is in progress. Pulse passed 15 checks at PR 442 and its browser walkthrough at PR 423. The anatomy and physiology suites passed 40 and 18 checks at PR 421. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · Connect insulin delivery with the inside of a muscle cell · [PR 460](https://github.com/vulbsti/BioSim/pull/460)
+
+- In the meal route the membrane was a narrow strip between empty fields. Joined it visually to the outer matrix and the muscle cell interior. Check the full view, the binding and transport views, the oblique cut and the small replay window.
+- Used a smoothed [8DNH](https://www.rcsb.org/structure/8DNH) surface on the internal strands. The shaded depth, matrix and network layout are illustrations. Adjusted contrast to keep glucose delivery distinct from the store. The same five glycogen sites and the same amounts appear at the surface and in the storage view.
+- Verified that the matrix and insulin stay outside, the actin and glycogen stay inside, and delivery phase alone does not grow the store. In desktop and touch-width browsers, tapped actin, switched layers, compared sensitivity and restored a selected granule group with the same camera, meal minute and delivery phase.
 
 ### 26 December · Watch one gas cross the lung wall · [PR 459](https://github.com/vulbsti/BioSim/pull/459)
 

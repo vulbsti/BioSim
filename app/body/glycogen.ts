@@ -49,18 +49,25 @@ export const chains = (() => {
     for (let j = 0; j < blocks[i].length; j++) for (let k = 0; k < 20; k++) order.push(blocks[i + k][j]);
   return order;
 })();
-export function granules(scene: Section) {
+export function granules(scene: Section, beneath?: T.Group) {
   const ball = smallBall();
   const cores = scatter(
     scene,
-    "reserve",
+    beneath ? "glycogen" : "reserve",
     new T.SphereGeometry(1, 18, 12),
     tissue(0x755165, "vessel", 0.5, 9),
     sites.length,
   );
-  const older = scatter(scene, "reserve", ball, tissue(0xb18591, "vessel", 0.47, 7), sites.length * 106);
-  const grains = scatter(scene, "glycogen", ball, spot(0xffb633, 0.26), chains.length);
-  const edges = scatter(scene, "glycogen", ball, spot(0xffdb77, 0.39), chains.length);
+  const older = scatter(
+    scene,
+    beneath ? "glycogen" : "reserve",
+    ball,
+    tissue(beneath ? 0x744855 : 0xb18591, "vessel", 0.47, 7),
+    sites.length * 106,
+  );
+  const grains = scatter(scene, "glycogen", ball, spot(beneath ? 0xbc6932 : 0xffb633, 0.26), chains.length);
+  const edges = scatter(scene, "glycogen", ball, spot(beneath ? 0xd38445 : 0xffdb77, 0.39), chains.length);
+  if (beneath) for (const layer of [cores, older, grains, edges]) beneath.add(layer.mesh);
   return (f: Frame) => {
     const reserve = Math.cbrt(max(0, f.muscleStore - f.mealMuscle) / 400);
     for (const [index, p] of sites.entries()) {

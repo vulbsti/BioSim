@@ -46,12 +46,34 @@ const sites: Site[] = [
     note: "Gold rings are enlarged glucose molecules. The cell can use incoming sugar for energy or store it as glycogen. Follow storage back in the muscle fibre.",
   },
 ];
+export const muscleLayers: Site[] = [
+  {
+    id: "matrix",
+    name: "Outside the cell",
+    trace: "insulin",
+    note: "The blue-green mesh sits in the fluid outside the muscle fibre. Teal insulin binds to a receptor on this side. It stays outside while the receptor passes the signal inward.",
+  },
+  {
+    id: "actin",
+    name: "Actin",
+    trace: "action",
+    note: "Just inside the membrane, red filaments form a supporting network. Rearrangement of this network can help transport vesicles reach the surface. The illustrated strands show its location.",
+  },
+  {
+    id: "glycogen",
+    name: "Glycogen",
+    trace: "mealMuscle",
+    note: "Inside the muscle cell, chains of glucose form granules. Gold tips represent stores from this meal. Change meal time to see them grow. The delivery slider replays a single event at that instant.",
+  },
+];
 export function uptakeStudy(parent: string, target: string): Study {
-  const site = sites.find((s) => s.id === target);
+  const layer = muscleLayers.find((s) => s.id === target);
+  const site = layer ?? sites.find((s) => s.id === target);
   return {
     kind: "uptake",
     parent: parent.split("~")[0] === "reserve" ? parent : "reserve",
     sites,
+    targetGroup: layer ? "membrane" : undefined,
     target: site?.id ?? "",
     title: site?.name ?? "How does sugar get in?",
     note:
