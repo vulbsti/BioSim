@@ -66,6 +66,12 @@ export function bendStudy(id: Case, mixed: boolean, parent: string, target: stri
   if (meal)
     sites.push(
       {
+        id: "sorting",
+        name: "Both pieces",
+        trace: rate,
+        note: "Watch the pale flake slip through the stomach outlet. As the ring closes, the larger brown piece rolls back for more mixing. Choose Follow food to stay with the flake.",
+      },
+      {
         id: "coarse",
         name: "Coarse piece",
         trace: rate,
@@ -77,7 +83,7 @@ export function bendStudy(id: Case, mixed: boolean, parent: string, target: stri
         name: "Small flake",
         trace: rate,
         color: "#ffeaad",
-        note: "The pale flake slips through with the liquid while the ring is open. Choose Follow food to travel with it to the ducts. Size and speed are illustrative.",
+        note: "The pale flake slips through with liquid while the ring is open. It continues past the ducts to the folds in the lining. Its size and travel time are illustrative.",
       },
     );
   const single = bendIndex(target) !== undefined;
@@ -113,7 +119,10 @@ export function bendStudy(id: Case, mixed: boolean, parent: string, target: stri
                   : "Back to intestine",
     tipFlow: single ? part.flow : undefined,
     tipCell: single ? part.cell : undefined,
-    title: detail?.title ?? site?.name ?? "The first bend",
+    title:
+      target === "sorting" && meal
+        ? "Which piece gets through?"
+        : (detail?.title ?? site?.name ?? "The first bend"),
     note:
       detail?.note ??
       (single && open

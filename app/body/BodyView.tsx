@@ -1500,7 +1500,9 @@ export function BodyView(props: Props) {
     if (inspectingBend && !bendTip && (props.moving || !withinBend(bendSeat))) leaveVillus();
   }, [inspectingBend, props.moving, bendSeat, bendTip]);
   function moveInBend(next: string) {
-    if (
+    if (depth?.kind === "bend" && depth.target === "sorting" && next !== "pylorus") {
+      study(address("bend", depth.parent, next === "one-portion" || next === "in-bend" ? "flake" : ""));
+    } else if (
       depth?.kind === "bend" &&
       ((depth.target === "coarse" && next !== "pylorus") || (depth.target === "flake" && next === "papilla"))
     )
@@ -10931,7 +10933,7 @@ export function BodyView(props: Props) {
                     onClick={() => {
                       setOpenings((prev) => ({ ...prev, bend: 100 }));
                       moveInBend("pylorus");
-                      study(address("bend", props.view));
+                      study(address("bend", props.view, "sorting"));
                     }}
                   >
                     Watch sorting
@@ -12251,7 +12253,7 @@ export function BodyView(props: Props) {
                                   ? "Fork"
                                   : inAirway
                                     ? "Nose"
-                                    : nasal || depth.kind === "flavor"
+                                    : nasal || depth.kind === "flavor" || depth.kind === "bend"
                                       ? "Wall"
                                       : depth.kind === "hemoglobin"
                                         ? "Surface"
@@ -12306,7 +12308,7 @@ export function BodyView(props: Props) {
                                   ? "Branch"
                                   : inAirway
                                     ? "Fork"
-                                    : nasal || depth.kind === "flavor"
+                                    : nasal || depth.kind === "flavor" || depth.kind === "bend"
                                       ? "Section"
                                       : depth.kind === "hemoglobin"
                                         ? "Ribbons"
@@ -12695,6 +12697,7 @@ export function BodyView(props: Props) {
                   if (submerged && s.id === "flake") return underFlake || s.id === depth.target;
                   if (depth.kind !== "bend" || s.id === depth.target) return true;
                   if (zone === "face-ducts") return ["portion", "papilla", "pancreas", "bile"].includes(s.id);
+                  if (s.id === "sorting") return canFollowPortion && zone === "pylorus";
                   if (s.id === "coarse" || s.id === "flake")
                     return canFollowPortion && (zone === "pylorus" || (s.id === "flake" && onPortion(zone)));
                   if (zone === "pylorus") return ["gate", "portion", "bowel"].includes(s.id);
@@ -12985,6 +12988,7 @@ export function BodyView(props: Props) {
       )}
       {state === "ready" && gastricPanel && !bendTip && !onPortion(zone) && (
         <GastricCycle
+          sorting={zone === "pylorus" && props.id === "meal" && canFollowPortion}
           initialSeconds={gastricTime.current}
           pit={pit}
           into={underPit?.amountVisible ? (underPit.water ? "water" : "meal") : undefined}

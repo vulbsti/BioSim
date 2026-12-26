@@ -7129,6 +7129,54 @@ test("A gastric bite sheds into the moving pool. Aging and reversing one squeeze
   g.dispose();
 });
 import { sortingAt } from "../../app/body/pylorus";
+test("The outlet comparison keeps both samples in place and the lining blocks distant ducts inside", () => {
+  const run = timeline("meal", 75, false, null, "mixed");
+  const s = bendScene(),
+    study = studyFor("gut", "bend~antrum~sorting", "meal", true)!;
+  assert.equal(study.target, "sorting");
+  assert.equal(studyFor("gut", "bend~cutaway~sorting", "drink", false)!.target, "");
+  const mesh = (name: string) => s.group.getObjectByName(name) as T.Mesh<T.BufferGeometry, T.Material>;
+  const position = (id: string) => mesh(id).position.clone();
+  const frame = (target: string, lumen = false, t = 0.68, i = 48) => {
+    s.update(run[i], 0, 0, target, 1, t * squeezeSeconds, false, {
+      ...study,
+      target,
+      followPortion: lumen,
+      lumen,
+    });
+    s.group.updateMatrixWorld(true);
+  };
+  try {
+    frame("");
+    const flake = position("flake"),
+      coarse = position("coarse");
+    frame("sorting");
+    assert.deepEqual(position("flake"), flake);
+    assert.deepEqual(position("coarse"), coarse);
+    for (const m of ["flake", "coarse"]) {
+      assert.equal(mesh(m).material.opacity, 1);
+      assert.ok(mesh(m).geometry.getAttribute("fleck"));
+    }
+    assert.ok(mesh("portion").material.opacity < 1);
+    frame("flake");
+    const lining = mesh("folds").material;
+    assert.ok(lining.transparent && !lining.depthWrite);
+    for (const t of [0.68, stops[1].at, stops[2].at]) {
+      frame("flake", true, t);
+      assert.equal(lining.transparent, false);
+      assert.equal(lining.depthWrite, true);
+      assert.equal(mesh("flake").material.opacity, 1);
+      assert.ok(mesh("portion").material.opacity > 0.5);
+    }
+    frame("flake");
+    assert.ok(lining.transparent && !lining.depthWrite);
+    assert.deepEqual(position("flake"), flake);
+    frame("sorting", false, 0.68, 0);
+    assert.ok(!mesh("coarse").visible && !mesh("flake").visible);
+  } finally {
+    s.dispose();
+  }
+});
 test("One squeeze turns a coarse piece back while a flake crosses into the first bend", () => {
   const data = timeline("meal", 75, false, null, "mixed"),
     water = timeline("drink", 600);

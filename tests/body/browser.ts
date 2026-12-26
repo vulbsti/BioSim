@@ -12160,6 +12160,68 @@ try {
     assert.equal(await range.inputValue(), "26");
     assert.equal(await p.locator(".bodyScene canvas").getAttribute("data-camera"), outside);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=26&organ=stomach&view=antrum~cutaway!!bite-1~bite-1&phase=.52&still=1&angle=at-bite-1&pose=0,.605,.796,0,0,0",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas");
+    const wave = p.getByLabel("Scrub stomach contraction");
+    await click("Watch sorting");
+    await p.locator("canvas[data-extent=pylorus][data-target=sorting]").waitFor();
+    assert.equal(await wave.inputValue(), "52");
+    await p.waitForTimeout(350);
+    const position = await cv.getAttribute("data-camera");
+    const seek = async (name: string, phase: string) => {
+      await click(name);
+      await p.getByRole("button", { name, exact: true, pressed: true }).waitFor();
+      await p.waitForFunction(
+        (value) =>
+          document.querySelector<HTMLInputElement>('[aria-label="Scrub stomach contraction"]')?.value ===
+          value,
+        phase,
+      );
+      assert.equal(await wave.inputValue(), phase);
+      assert.equal(await cv.getAttribute("data-camera"), position);
+      return cv.screenshot();
+    };
+    const start = await seek("Both pieces approach the outlet", "39");
+    const pass = await seek("The small flake crosses the outlet", "68");
+    const back = await seek("The coarse piece rolls back", "92");
+    assert.ok(!start.equals(pass) && !pass.equals(back));
+    await seek("The small flake crosses the outlet", "68");
+    await click("Coarse piece");
+    await p.locator("canvas[data-target=coarse]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), position);
+    await click("Both pieces");
+    await p.locator("canvas[data-target=sorting]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), position);
+    await click("Follow food");
+    await p.locator("canvas[data-extent=one-portion][data-target=flake]").waitFor();
+    const travel = p.getByLabel("Follow one portion");
+    assert.match((await travel.getAttribute("aria-valuetext"))!, /open pylorus/);
+    await click("Step inside");
+    await p.locator("canvas[data-extent=in-bend][data-target=flake]").waitFor();
+    await click("Reach the duct opening");
+    await p.waitForTimeout(420);
+    const at = await travel.inputValue(),
+      camera = await cv.getAttribute("data-camera");
+    await click("Link to this view");
+    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(saved);
+    await ready();
+    await p.locator("canvas[data-extent=in-bend][data-target=flake]").waitFor();
+    assert.equal(await travel.inputValue(), at);
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "26");
+    await click("Reach the downstream folds");
+    await p.waitForTimeout(350);
+    assert.equal(await travel.inputValue(), "1000");
+    await click("Show section");
+    await p.locator("canvas[data-extent=one-portion][data-target=flake]").waitFor();
+    assert.equal(await travel.inputValue(), "1000");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
