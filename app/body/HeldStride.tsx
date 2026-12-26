@@ -1,4 +1,5 @@
 import { Play, Pause } from "lucide-react";
+import { inRightLeg } from "./movement";
 import { inArm } from "./elbowStudy";
 import { useEffect, useRef, useState } from "react";
 import { phaseLabel, stride, wrap, walkingSignal, signalIntensity, strideProfile } from "./walking";
@@ -51,6 +52,9 @@ export function HeldStride({
   const leg = stride(4, t)[left ? "left" : "right"];
   const bend = Math.round((leg.knee * 180) / Math.PI);
   const arm = !!inArm(id);
+  // Knee angles belong to the reference leg. Keep a whole-body phase
+  // for a selection such as a vocal fold or a muscle around the eye.
+  const lower = !!inRightLeg(id.replace(/M$/, "")) || !!walkingSignal(id);
   const cycle = wrap(t + (left ? 0.5 : 0)),
     wave = Math.cos(2 * Math.PI * (cycle - 0.035));
   const event = arm
@@ -59,7 +63,9 @@ export function HeldStride({
       : wave < -0.55
         ? "Arm forward"
         : "Passing hip"
-    : phaseLabel(4, cycle);
+    : lower
+      ? phaseLabel(4, cycle)
+      : "Walking pose";
   const pct = Math.round(t * 100);
   function seek(to: number) {
     play(false);
@@ -109,8 +115,11 @@ export function HeldStride({
         className="strideRange"
         title={
           "One illustrative 4 km/h stride. " +
-          side +
-          (arm ? " arm swing." : " knee bend in the animated pose.")
+          (arm
+            ? side + " arm swing."
+            : lower
+              ? side + " knee bend in the animated pose."
+              : "Whole-body timing.")
         }
       >
         <button
@@ -141,7 +150,12 @@ export function HeldStride({
           max="1000"
           step="1"
           value={Math.round(t * 1000)}
-          aria-valuetext={pct + "% · " + event + " · " + side + (arm ? " arm" : " knee " + bend + "°")}
+          aria-valuetext={
+            pct +
+            "% · " +
+            event +
+            (arm ? " · " + side + " arm" : lower ? " · " + side + " knee " + bend + "°" : "")
+          }
           onPointerDown={() => play(false)}
           onChange={(e) => {
             const v = Math.min(0.99999, e.currentTarget.valueAsNumber / 1000);
@@ -149,14 +163,16 @@ export function HeldStride({
           }}
         />
         <span>
-          {side}{" "}
-          {arm ? (
-            "arm"
-          ) : (
-            <>
-              knee <b>{bend}°</b>
-            </>
-          )}
+          {arm || lower ? side + " " : "4 km/h"}
+          {arm || lower ? (
+            arm ? (
+              "arm"
+            ) : (
+              <>
+                knee <b>{bend}°</b>
+              </>
+            )
+          ) : null}
         </span>
         <em>{event}</em>
       </div>

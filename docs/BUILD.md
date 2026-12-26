@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [Which way does this muscle pull?](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&scope=body&view=FJ1452&angle=surface&pose=.10,.015,.995,0,0,0&phase=.4&still=1) · [PR 506](https://github.com/vulbsti/BioSim/pull/506). Pick an entry from the muscle menu. Compare an eye and a neck oblique, a hand and foot extensor, or the strap at the shoulder with a muscle crossing the elbow.
+**Current work.** [A muscle inside the voice box](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&scope=body&view=FJ2782&angle=surface&pose=.10,.015,.995,0,0,0&phase=.4&still=1) · [PR 507](https://github.com/vulbsti/BioSim/pull/507). Rotate the body, switch to a calf and move through a stride. The round window stays on the chosen surface. Choose **Closer** for a deliberate camera move.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make the small muscles visible without moving the main camera. Offer a deliberate close-up and reserve the limb-specific stride readings for the relevant limbs.
+**Next visible work.** Recheck the continuity of food across chewing, swallowing, mixing, emptying and absorption. Look for the first place where the visible material or the visitor’s route breaks.
 
-**Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. Body passed 424 checks at PR 505. Pulse passed 15 checks and its browser walkthrough at PR 488. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. Body passed 425 checks at PR 506. Pulse passed 15 checks and its browser walkthrough at PR 488. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · Keep the muscle in position and bring its surface into view · [PR 507](https://github.com/vulbsti/BioSim/pull/507)
+
+- A second camera shares the selected mesh, pose and viewing direction. Faded layers stay behind the selection even for a small muscle buried in the neck. The window offers an explicit close-up. The stride labels now distinguish upper body and leg cues.
+- Desktop and phone checks alternate neck and calf with unchanged camera and bounds. Compare the peak and low pose, enter the close-up and return to the same selection, stride and time. Also viewed shoulder and abdomen. The window helps locate and examine the model. It does not add missing attachments or motion.
 
 ### 26 December · What a muscle does · [PR 506](https://github.com/vulbsti/BioSim/pull/506)
 

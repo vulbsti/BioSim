@@ -13876,6 +13876,54 @@ try {
     }
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=muscle&scope=body&view=FJ2782&angle=surface&pose=.10,.015,.995,0,0,0&phase=.4&still=1",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-camera]");
+    const glass = p.locator(".muscleLens[data-rect]");
+    const walk = p.getByLabel("Move through one stride"),
+      menu = p.getByLabel("Choose a muscle", { exact: true });
+    await glass.waitFor();
+    await p.waitForTimeout(550);
+    const pose = await cv.getAttribute("data-camera"),
+      rect = await cv.boundingBox();
+    assert.doesNotMatch((await walk.getAttribute("aria-valuetext"))!, /knee/i);
+    const first = await glass.screenshot();
+    await menu.selectOption("FJ1394");
+    await p.locator("canvas[data-part=FJ1394]").waitFor();
+    await p.waitForTimeout(340);
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.deepEqual(await cv.boundingBox(), rect);
+    assert.match((await walk.getAttribute("aria-valuetext"))!, /Right knee/);
+    assert.ok(!first.equals(await glass.screenshot()));
+    const circle = (await glass.boundingBox())!,
+      bend = (await p.getByRole("button", { name: "Bend knee", exact: true }).boundingBox())!;
+    assert.ok(circle.y + circle.height + 14 <= bend.y, JSON.stringify({ circle, bend }));
+    await click("Show peak");
+    await p.waitForTimeout(400);
+    const peak = await glass.screenshot();
+    await click("Show low");
+    await p.waitForTimeout(400);
+    assert.ok(!peak.equals(await glass.screenshot()));
+    await menu.selectOption("FJ2782");
+    await p.locator("canvas[data-part=FJ2782]").waitFor();
+    await p.waitForTimeout(400);
+    const at = await walk.inputValue();
+    await glass.click();
+    await p.locator("canvas[data-part=FJ2782][data-extent=close]").waitFor();
+    assert.equal(await p.getByRole("button", { name: "Knee", exact: true }).count(), 0);
+    await click("Back to body");
+    await glass.waitFor();
+    await p.waitForTimeout(430);
+    assert.equal(await menu.inputValue(), "FJ2782");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.deepEqual(await cv.boundingBox(), rect);
+    assert.equal(await walk.inputValue(), at);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

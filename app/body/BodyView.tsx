@@ -2633,6 +2633,7 @@ export function BodyView(props: Props) {
   const pullLabels = useRef<HTMLDivElement>(null);
   const joints = selection?.key === "muscle" && !depth ? pullSites(selection.id) : [];
   const marker = useRef<HTMLDivElement>(null);
+  const muscleLens = useRef<HTMLButtonElement>(null);
   const beyond = useRef<HTMLButtonElement>(null);
   const nameTag = useRef<HTMLDivElement>(null);
   const ref = useRef<HTMLCanvasElement>(null),
@@ -2991,6 +2992,8 @@ export function BodyView(props: Props) {
       dirty = true;
     };
     const anchor = new T.Vector3();
+    const lensBounds = new T.Box3(),
+      lensSpan = new T.Vector3();
     const center = new T.Vector3(),
       arr = Array.from(board.querySelectorAll<HTMLButtonElement>(".tag"));
     const pinEnds = arr.map(() => new T.Vector2());
@@ -6031,6 +6034,12 @@ export function BodyView(props: Props) {
               const contact = enlarged.geometry.getAttribute("contact");
               for (let i = 0; i < contact.count; i++) contact.setX(i, contact.getX(i) * 0.37);
             }
+            if (selection.key === "muscle") {
+              // Draw after the faded layers. Otherwise stacked translucent
+              // surfaces obscure a deep muscle, particularly in the neck.
+              enlarged.renderOrder = 2;
+              material.transparent = true;
+            }
             scene.add(enlarged);
             // The center of a curved branch's bounding box can be empty space.
             // Place the small-target cue on the nearest actual vertex.
@@ -7431,7 +7440,7 @@ export function BodyView(props: Props) {
       if (pull && enlarged) {
         pull.draw(activePull, walker?.project);
         const m = enlarged.material;
-        m.transparent = !!activePull;
+        m.transparent = true;
         m.depthWrite = !activePull;
         m.uniforms.signalCue.value.x = activePull ? 0.24 : 1;
         alignPull(pullLabels.current, pull, camera, canvas);
@@ -8069,6 +8078,18 @@ export function BodyView(props: Props) {
             routeInsulin ? live.current.metric : undefined,
           );
         }
+      }
+      if (muscleLens.current && enlarged && selection?.key === "muscle" && !mode && zone !== "close") {
+        if (stepping && walker) walker.fitMuscle(selection, strideAt.current, lensBounds);
+        else lensBounds.copy(selection.bounds);
+        loupes ??= mealWindows(renderer, canvas);
+        loupes.muscle(
+          camera,
+          muscleLens.current,
+          enlarged,
+          lensBounds,
+          selection.bounds.getSize(lensSpan).length(),
+        );
       }
       const where = live.current.preview;
       const reference = where ? meshes.get(where) : undefined;
@@ -14333,20 +14354,21 @@ export function BodyView(props: Props) {
                 Secretions
               </button>
             )}
-            {(organ === "muscle" || organ === "bones") && (
-              <button
-                className="depthEntry"
-                onClick={() =>
-                  study(
-                    elbowEntry
-                      ? address("elbow", view, elbowEntry.target)
-                      : address("knee", view, inRightLeg(movingPart)),
-                  )
-                }
-              >
-                {elbowEntry ? "Elbow" : "Knee"}
-              </button>
-            )}
+            {(organ === "muscle" || organ === "bones") &&
+              (!selection || elbowEntry || inRightLeg(movingPart)) && (
+                <button
+                  className="depthEntry"
+                  onClick={() =>
+                    study(
+                      elbowEntry
+                        ? address("elbow", view, elbowEntry.target)
+                        : address("knee", view, inRightLeg(movingPart)),
+                    )
+                  }
+                >
+                  {elbowEntry ? "Elbow" : "Knee"}
+                </button>
+              )}
             {organ === "muscle" && props.id === "run" && (
               <button
                 className="depthEntry"
@@ -14814,6 +14836,30 @@ export function BodyView(props: Props) {
           choose={props.choosePull}
         />
       )}
+      {!depth &&
+        !close &&
+        !props.pullSite &&
+        selection?.key === "muscle" &&
+        (organ === "muscle" || inspectingMuscle) && (
+          <button
+            type="button"
+            ref={muscleLens}
+            className="muscleLens"
+            aria-label={"Close-up of " + selection.name}
+            title={"Inspect " + selection.name + " up close"}
+            onClick={() => {
+              if (inspectingMuscle) {
+                savedClose.current = true;
+                props.enter();
+              }
+              setClose(selection.id);
+            }}
+          >
+            <span>
+              Closer <ChevronRight size={12} aria-hidden />
+            </span>
+          </button>
+        )}
       {inspectingMuscle && props.id === "run" && selection && (
         <MovementLink
           part={selection.id}

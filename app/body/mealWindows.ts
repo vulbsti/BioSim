@@ -287,6 +287,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
   // The offscreen lens needs the same stencil as the main renderer.
   const target = new T.WebGLRenderTarget(1, 1, { samples: 2, stencilBuffer: true });
   const lens = new T.PerspectiveCamera(27, 1, 0.1, 900);
+  const magnifier = new T.PerspectiveCamera(27, 1, 0.1, 4500);
   const plane = new T.OrthographicCamera(-1, 1, 1, -1, 0, 2);
   const face = new T.Mesh(
     new T.PlaneGeometry(2, 2),
@@ -346,6 +347,54 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       } finally {
         renderer.setRenderTarget(before);
         detail.group.visible = visible;
+      }
+    },
+    // The same mesh is rendered twice. It still uses the body's live
+    // joint palette, selection and materials. Rotate the body to look
+    // around the selected part without deciding to enter the muscle layer.
+    muscle(camera: T.PerspectiveCamera, el: HTMLButtonElement, part: T.Mesh, bounds: T.Box3, span: number) {
+      const w = canvas.clientWidth,
+        h = canvas.clientHeight;
+      const size = Math.round(Math.min(175, w * 0.275, h * 0.322));
+      if (size < 57) {
+        el.hidden = true;
+        return;
+      }
+      const x = Math.round(Math.max(4, (w - size) * 0.028));
+      const y = Math.round(Math.min(27, h * 0.048));
+      el.hidden = false;
+      const frame = [canvas.offsetLeft + x, canvas.offsetTop + y, size].join();
+      if (el.dataset.rect !== frame) {
+        el.dataset.rect = frame;
+        el.style.left = canvas.offsetLeft + x + "px";
+        el.style.top = canvas.offsetTop + y + "px";
+        el.style.height = el.style.width = size + "px";
+      }
+      const r = Math.ceil(size * Math.max(1.65, renderer.getPixelRatio()));
+      target.setSize(r, r);
+      bounds.getCenter(spot);
+      const range = Math.max(3, 2.49 * span);
+      magnifier.quaternion.copy(camera.quaternion);
+      magnifier.position.set(0, 0, range).applyQuaternion(camera.quaternion).add(spot);
+      const auto = renderer.autoClear,
+        culled = part.frustumCulled;
+      try {
+        // Culling otherwise uses the unposed sphere on a moving limb.
+        part.frustumCulled = false;
+        renderer.setRenderTarget(target);
+        renderer.autoClear = true;
+        renderer.render(part, magnifier);
+        renderer.setRenderTarget(null);
+        renderer.setViewport(x, h - y - size, size, size);
+        renderer.autoClear = false;
+        face.material.uniforms.displayCoded.value = 1;
+        face.material.uniforms.muted.value = 0;
+        renderer.render(face, plane);
+      } finally {
+        renderer.setRenderTarget(null);
+        renderer.setViewport(0, 0, w, h);
+        renderer.autoClear = auto;
+        part.frustumCulled = culled;
       }
     },
     draw<Key extends string>(
