@@ -169,6 +169,7 @@ import {
   turnAddress,
   releaseAddress,
   variant,
+  chewAddress,
   bendCrossing,
   type StudyKind,
   locationCaptions,
@@ -2385,7 +2386,7 @@ export default function Body() {
     if (depth?.kind === "salivary") {
       const first = studyFor("stomach", depth.parent, id, mixed);
       clip?.pause();
-      if (first?.kind === "chew") navigateStudy(variant(first, "cheek", "saliva"));
+      if (first?.kind === "chew") navigateStudy(chewAddress(first, "cheek", "saliva"));
       else navigateStudy(depth.parent);
       return;
     }
@@ -3766,6 +3767,11 @@ export default function Body() {
               },
             }}
             duplex={depth?.duplex}
+            collection={
+              depth?.kind === "salivary"
+                ? studyFor("stomach", depth.parent, id, mixed)?.collection
+                : depth?.collection
+            }
             index={i}
             inspect={inspectEffect}
             pending={pending}

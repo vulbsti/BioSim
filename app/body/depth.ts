@@ -73,6 +73,7 @@ import { tasteRouteStudy } from "./tasteRouteStudy";
 import { tasteStudy } from "./tasteStudy";
 import { flavorStudy } from "./flavorStudy";
 import { chewStudy } from "./chewStudy";
+import { sampleOf, type SalivaSample } from "../simulation/parotid";
 import { salivaStudy } from "./salivaStudy";
 import { hemeStudy } from "./hemeStudy";
 import { islandStudy } from "./islandStudy";
@@ -471,6 +472,7 @@ export type Study = {
   lumen?: boolean;
   cheek?: boolean;
   papilla?: boolean;
+  collection?: SalivaSample;
   airwayView?: NasalStop;
   bronchus?: string;
   swallowView?: string;
@@ -528,6 +530,14 @@ export function entry(focus: Region | null): [StudyKind, string] | undefined {
 }
 // Keep parent selection in the address. Picks and controls open the same view.
 
+export function chewAddress(
+  d: Study,
+  where: "opening" | "cheek" | "" = d.papilla ? "opening" : d.cheek ? "cheek" : "",
+  target = d.target,
+  mode = d.collection ?? "example",
+) {
+  return variant(d, mode === "example" ? where : (where || "teeth") + "-" + mode, target);
+}
 export function motorAddress(d: Study, flat: boolean, target = d.target) {
   const path = address(d.kind, d.parent, target);
   return flat ? path + (target ? "~flat" : "~~flat") : path;
@@ -696,8 +706,7 @@ export function targetAddress(d: Study, target: string) {
   if (d.bronchus) return variant(d, "to-" + d.bronchus, d.target === target ? "" : target);
   if (d.kind === "air-entry")
     return variant(d, d.airwayView === "profile" ? "" : d.airwayView!, d.target === target ? "" : target);
-  if (d.kind === "chew" && d.papilla) return variant(d, "opening", d.target === target ? "" : target);
-  if (d.kind === "chew" && d.cheek) return variant(d, "cheek", d.target === target ? "" : target);
+  if (d.kind === "chew") return chewAddress(d, undefined, d.target === target ? "" : target);
   if (
     (d.kind === "capacity" ||
       d.kind === "tunnel" ||
@@ -1068,8 +1077,10 @@ export function studyFor(
   if (focus === "stomach" && name === "flavor" && id === "meal")
     return flavorStudy(parent, target, sample === "pinched");
   if (focus === "stomach" && name === "salivary" && id === "meal") return salivaStudy(parent, target);
-  if (focus === "stomach" && name === "chew" && id === "meal")
-    return chewStudy(parent, target, sample === "cheek", sample === "opening");
+  if (focus === "stomach" && name === "chew" && id === "meal") {
+    const [place, rate] = (sample ?? "").split("-");
+    return chewStudy(parent, target, place === "cheek", place === "opening", sampleOf(rate));
+  }
   if (focus === "stomach" && name === "reflux" && (id === "meal" || id === "drink"))
     return refluxStudy(parent, target, id === "drink", sample);
   if (focus === "stomach" && name === "swallow" && (id === "meal" || id === "drink"))

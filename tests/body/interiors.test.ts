@@ -1,3 +1,4 @@
+import { flowRate, indicator, parotidSamples } from "../../app/simulation/parotid";
 import { parotidAt, salivaryScene } from "../../app/body/saliva";
 import { wetPleura, pleuralSection, pleuralMotion } from "../../app/body/pleura";
 import { test } from "node:test";
@@ -13920,4 +13921,22 @@ test("A release into the salivary duct can be retraced to the same moment of one
   } finally {
     s.dispose();
   }
+});
+
+test("Missing or mismatched collections never become a left parotid observation", () => {
+  const sample = parotidSamples.a!;
+  assert.equal(flowRate(sample), 0.36);
+  assert.equal(flowRate(parotidSamples.b), 0.09);
+  assert.equal(flowRate(), undefined);
+  assert.equal(flowRate({ ...sample, minutes: 0 }), undefined);
+  assert.equal(flowRate({ ...sample, source: "whole mouth" }), undefined);
+  assert.equal(flowRate({ ...sample, source: "right parotid" }), undefined);
+  assert.equal(flowRate({ ...sample, stimulated: false }), undefined);
+  assert.equal(flowRate({ ...sample, volumeMl: NaN }), undefined);
+  assert.equal(flowRate({ ...sample, volumeMl: -1 }), undefined);
+  assert.equal(indicator("example").value, undefined);
+  const mouth = studyFor("stomach", "chew~body~~opening-b", "meal")!;
+  assert.equal(mouth.collection, "b");
+  assert.equal(studyFor("stomach", targetAddress(mouth, "saliva"), "meal")!.collection, "b");
+  assert.equal(studyFor("stomach", "chew~body", "meal")!.collection, "example");
 });

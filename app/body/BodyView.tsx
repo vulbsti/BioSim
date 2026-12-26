@@ -273,6 +273,7 @@ import {
   releaseAddress,
   studyFor,
   variant,
+  chewAddress,
   bendCrossing,
   toggleTaste,
   toggleAroma,
@@ -291,6 +292,7 @@ import {
   type Study,
   type StudyKind,
 } from "./depth";
+import { ParotidChoice } from "./ParotidRecord";
 import { bloodInput } from "../simulation/prepared";
 import { links, showPump, muscleShare } from "./explanation";
 import { SkinControls } from "./SkinControls";
@@ -11695,13 +11697,22 @@ export function BodyView(props: Props) {
                 Taste bud
               </button>
             )}
+            {depth.kind === "chew" && depth.papilla && (
+              <ParotidChoice
+                mode={depth.collection ?? "example"}
+                select={(mode) => {
+                  passed?.pause();
+                  study(chewAddress(depth, "opening", depth.target, mode));
+                }}
+              />
+            )}
             {depth.kind === "chew" && (depth.target === "saliva" || depth.papilla) && (
               <button
                 className="depthBack"
                 onClick={() => {
                   passed?.pause();
                   viewJaw(false);
-                  study(variant(depth, depth.papilla ? "" : "opening", depth.papilla ? "saliva" : ""));
+                  study(chewAddress(depth, depth.papilla ? "" : "opening", depth.papilla ? "saliva" : ""));
                 }}
               >
                 {depth.papilla ? "At teeth" : "At opening"}
@@ -11736,7 +11747,7 @@ export function BodyView(props: Props) {
                 onClick={() => {
                   viewJaw(false);
                   study(
-                    variant(depth, depth.cheek ? "" : "cheek", depth.target === "saliva" ? "saliva" : ""),
+                    chewAddress(depth, depth.cheek ? "" : "cheek", depth.target === "saliva" ? "saliva" : ""),
                   );
                 }}
               >

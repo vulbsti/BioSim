@@ -1,4 +1,5 @@
 import type { Site, Study } from "./depth";
+import { indicator, type SalivaSample } from "../simulation/parotid";
 
 const sites: (Site & { at: number })[] = [
   {
@@ -98,7 +99,13 @@ const wetSites: (Site & { at: number })[] = [
     note: "The lower molars bring the food up. The upper molars stay fixed beside the opening.",
   },
 ];
-export function chewStudy(parent: string, target: string, cheek = false, papilla = false): Study {
+export function chewStudy(
+  parent: string,
+  target: string,
+  cheek = false,
+  papilla = false,
+  collection: SalivaSample = "example",
+): Study {
   const options = papilla
     ? wetSites
     : cheek
@@ -112,6 +119,7 @@ export function chewStudy(parent: string, target: string, cheek = false, papilla
     sites: options,
     cheek,
     papilla,
+    collection,
     title: papilla
       ? site?.id === "papilla"
         ? "Parotid papilla"
@@ -153,6 +161,10 @@ export function chewStudy(parent: string, target: string, cheek = false, papilla
       moment: site?.at,
     },
     reading: () =>
-      "One illustrated bite before minute zero. Shapes follow reference anatomy. The movements and saliva are illustrative. Chewing does not change the amount of food in the experiment.",
+      collection !== "example"
+        ? `Fictional left duct ${indicator(collection).label}. Only the local saliva contribution changes. Open Inputs for the collection.`
+        : papilla
+          ? "Duct flow compares two fictional samples on the same bite. With no sample this is an illustration."
+          : "One illustrated bite before minute zero. Shapes follow reference anatomy. The movements and saliva are illustrative. Chewing does not change the amount of food in the experiment.",
   };
 }
