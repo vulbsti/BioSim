@@ -1477,6 +1477,19 @@ export default function Body() {
       select("kidneys");
       pick("urine");
     }
+    if (id === "run" && !focus && next === "chambers~exercise") {
+      pauseClocks();
+      choose("heart");
+      if (watchHome) rememberEntry("heart");
+      study(next);
+      animate(!matchMedia("(prefers-reduced-motion: reduce)").matches);
+      pick("output");
+      return;
+    }
+    if (next === "exercise" && depth?.kind === "chambers" && id === "run") {
+      returnToBodyOnOverview();
+      return;
+    }
     if (
       id === "run" &&
       !focus &&

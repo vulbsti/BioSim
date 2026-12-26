@@ -12473,7 +12473,7 @@ test("Absorption keeps the villus in place and reads the same nutrient at each l
   assert.ok(frames[120][vein.metric] > 0);
   assert.equal(frames[0][vein.metric], 0);
 });
-import { pairedLayout } from "../../app/body/mealWindows";
+import { pairedLayout, heartLayout } from "../../app/body/mealWindows";
 test("Paired windows stay inside the canvas with room for direct picking through the middle", () => {
   for (const [w, h] of [
     [290, 238],
@@ -13687,5 +13687,33 @@ test("Stepping off the red cell removes the rider and leaves the original chambe
     }
   } finally {
     b.dispose();
+  }
+});
+
+test("Exercise keeps the live heart off the muscle and out of the way of the walking figure", () => {
+  for (const [w, h] of [
+    [292, 254],
+    [347, 331],
+    [332, 464],
+    [362, 508],
+    [723, 620],
+    [864, 585],
+    [1175, 509],
+    [1462, 649],
+    [1844, 935],
+  ]) {
+    const compact = w < 1000;
+    const { second, left, side } = pairedLayout(w, h, compact);
+    const heart = heartLayout(w, h, compact);
+    if (heart.shortcut) {
+      assert.ok(h <= 350);
+      assert.equal(heart.shortcut, h < 300 ? "foot" : "corner");
+      continue;
+    }
+    const x = heart.cx - heart.side / 2,
+      y = heart.cy - heart.side / 2;
+    assert.ok(heart.side >= 63 && x > w * 0.52 && y > 0 && x + heart.side <= w);
+    if (w < 748) assert.ok(y + heart.side + 56 <= second - side / 2);
+    else assert.ok(x + heart.side < w - left - side / 2);
   }
 });

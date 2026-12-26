@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [Travel with a cell through the left heart](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.59&still=1&angle=cell-lv&cut=93&full=1) or [toward the lungs](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.56&still=1&angle=cell-rv&cut=93&full=1) · [PR 549](https://github.com/vulbsti/BioSim/pull/549). Press **Play ride**, stop at the turn or step off.
+**Current work.** [Exercise](http://localhost:3016/body/?case=run&dose=60&t=48&live=1) · [PR 550](https://github.com/vulbsti/BioSim/pull/550). Select the beating heart in place or choose **Ride a cell**. Pause just as the cell passes the mitral valve.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review the whole-body launch at phone and desktop sizes. Can someone see how the two live tissues connect through the active heart, and reach a working interior from that connection without hunting through a catalogue?
+**Next visible work.** Connect the pumping ventricles to the vessel walls visible across the walking figure. Check direction, the timing of ejection and whether changing effort makes a visible difference before selecting any route.
 
 **Verification so far.** Body, Pulse and the oxygen journey passed the complete browser run pinned to PR 537 in sections with the updated branch and gallery checks in PRs 544 and 546, including the fallback without WebGL and oxygen at 1366 and 390 pixels. Body passed 448 checks and Pulse passed 15 at PR 546. At PR 462, anatomy passed 40 and physiology 18. At PR 537 the preview generator produced 210 images, including 163 Explore examples. See the implementation history for later targeted tests. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · The heart between lung and muscle · [PR 550](https://github.com/vulbsti/BioSim/pull/550)
+
+The exercise overview adds a small section through the same animated heart. It selects in place and has a separate shortcut into the ride. The reading gives beats per minute at the selected effort. Motion is slowed for inspection. The cue follows the moving chest. The render target belongs only to the additional close-up, so the two larger samples stay at their own resolutions. Short screens keep the ride action. Checked selection, entry, stopping at the valve, stepping off and returning to minute eight on desktop and phone layouts. In one pair of short server browser runs the overview averaged 35 frames/s with the section, against 35 and 39 without it. Real device performance is open.
 
 ### 26 December · One red cell through two working valves · [PR 549](https://github.com/vulbsti/BioSim/pull/549)
 

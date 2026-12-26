@@ -463,6 +463,8 @@ At minute 60, compare the [pancreatic islet](http://localhost:3016/body/?case=me
 
 ## Lungs and oxygen
 
+[Start with all three organs](http://localhost:3016/body/?case=run&dose=60&t=48&live=1). Watch the air sac, beating heart and muscle fibres while the whole figure moves. Select the round heart to keep it in context, or choose **Ride a cell** to travel from the returning blood into the left ventricle. **Step off → Back to section → Back to exercise** returns to the same effort and time. Short screens keep the shortcut even when the third illustration cannot fit.
+
 [Open a breathing lung](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&still=1&phase=.38&view=activity~~wall&cut=65&angle=surface&pose=0,0,1,0,0,0). Pull the lower slider through the lobes. Stop partway and scrub the upper slider to see the cut move with the breath. Tap a cut face to find its branch group. [Enter an upper branch](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&still=1&phase=.38&view=activity~FJ2444~wall&cut=75&angle=surface&pose=0,0,1,0,0,0) with **Enter branch**. These fine branches are illustrative, and the volume is for both lungs.
 
 [Choose a lung at the fork](http://localhost:3016/body/?case=run&dose=50&t=48&organ=lungs&view=air-entry~air-entry!activity~~inside&phase=.71&angle=air-inside&cut=100&pose=0,0,1,0,0,0&still=1&full=1). Look down the windpipe with the breath held still. Touch one opening, then the other. **Enter branch** starts from that same spot. At the fork, touch the other side and choose **Follow branch** to switch. Move with the arrows or hold **W** or **S**. Stop before a split and drag the breath. The wall shows air changing direction while the camera stays put. **Back to fork** leads back toward the nose.
