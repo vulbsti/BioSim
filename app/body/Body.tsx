@@ -57,6 +57,7 @@ import { carrierId } from "./fibreExchange";
 import { pocketId } from "./airwayStudy";
 import { useSmallAirway, UnitCompare } from "./Airway";
 import { useEar, EarCompare, EarStatus, EarPlayer, HairPanel } from "./Sound";
+import { enterCone } from "./coneSignalStudy";
 import { ConeStatus, FocusCompare, FocusStatus, LensPlayer, useLens } from "./FocusPanel";
 import { usePupils, PupilPlayer, PupilStatus, PupilCompare } from "./PupilPlayer";
 import { setLight } from "./visualStudy";
@@ -2665,6 +2666,16 @@ export default function Body() {
   // observations and selected anatomy already under inspection.
   function visitAddress(d: Destination) {
     if (d.preset === "cheek-opening") return sameBite(depth, referenceView(d)!);
+    if (d.preset === "fundus") {
+      if (depth?.kind === "focus") return address("fundus", view);
+      if (depth?.kind === "cones") return depth.parent;
+      if (depth?.kind === "cone-signal") return studyFor("brain", depth.parent, id)?.parent ?? d.view;
+    }
+    if (d.preset === "cones") {
+      if (depth?.kind === "fundus") return address("cones", view);
+      if (depth?.kind === "cone-signal") return depth.parent;
+    }
+    if (d.preset === "cone-signal" && depth?.kind === "cones") return enterCone(view);
     if (focus === "lungs" && (d.preset === "pleura" || d.preset === "film")) {
       const here = depth?.kind === "pleural-film" ? depth.parent : view;
       const root = here.startsWith("pleura~") ? studyFor("lungs", here, id)?.parent : here;

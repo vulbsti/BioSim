@@ -24641,4 +24641,52 @@ async function inspectTransfersAndMovement(
     await heading("Cone 316");
     assert.equal(await p.getByLabel("Lens rounding").inputValue(), "100");
   }
+  {
+    await p.goto(url + "?case=meal&dose=45&t=60&food=mixed&still=1");
+    await ready();
+    const list = p.locator("dialog.explorer"),
+      field = p.getByLabel("Search activities"),
+      area = p.getByLabel("Browse by area");
+    const entry = (key: string) => list.locator('.destination:has([data-scene="brain-' + key + '"])');
+    const here = async (q: string, key: string) => {
+      await click("Explore");
+      await click("This experiment");
+      await field.fill(q);
+      await entry(key).click();
+      await p.locator("canvas[data-tissue=" + key + "][data-camera]").waitFor();
+      await p.waitForTimeout(390);
+      const params = new URL(p.url()).searchParams;
+      assert.equal(params.get("dose"), "45");
+      assert.equal(params.get("t"), "60");
+      assert.equal(params.get("food"), "mixed");
+    };
+    await click("Explore");
+    await area.selectOption("Eyes");
+    for (const k of ["fundus", "cones", "cone-signal"]) assert.equal(await entry(k).count(), 1);
+    await click("Step inside");
+    assert.equal(await area.inputValue(), "Eyes");
+    assert.equal(await entry("fundus").count(), 1);
+    assert.equal(await entry("cones").count(), 0);
+    await click("This experiment");
+    await entry("fundus").click();
+    await p.locator("canvas[data-tissue=fundus]").waitFor();
+    await click("Fovea");
+    await click("Focus");
+    await here("cone mosaic", "cones");
+    await click("In gap");
+    await here("phototransduction", "cone-signal");
+    await p.getByLabel("Cone light response").fill("58");
+    assert.equal(
+      await p.getByRole("button", { name: "In gap", exact: true }).getAttribute("aria-pressed"),
+      "true",
+    );
+    assert.match((await p.getByLabel("Cone response", { exact: true }).textContent())!, /Steady release/);
+    await click("Soften");
+    await here("cone mosaic", "cones");
+    await heading("Cone 311");
+    assert.equal(await p.getByLabel("Lens rounding").inputValue(), "91");
+    await here("blind spot", "fundus");
+    await heading("Fovea");
+    assert.equal(await p.getByLabel("Lens rounding").inputValue(), "91");
+  }
 }
