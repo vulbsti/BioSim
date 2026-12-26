@@ -91,7 +91,7 @@ export const areas = [
   area("Brain", ["brain"], "brain-barrier", "cortex cerebral blood"),
   area("Nerves", ["brain"], "nerves axon", "nervous system sensory tibial"),
   area("Touch", ["brain"], "touch fingertip", "hand finger nerves"),
-  area("Eyes", ["brain", "face"], "eyes optic focus tears", "eye sight vision"),
+  area("Eyes", ["brain", "face"], "eyes optic focus fundus cones cone-signal tears", "eye sight vision"),
   area("Hearing", ["brain", "face"], "ear cochlea hair", "ears sound ear"),
   area("Balance", ["brain", "face"], "balance canals otolith", "ear ears vestibular"),
   area("Pineal gland", ["pineal"], "night pineal", "melatonin"),

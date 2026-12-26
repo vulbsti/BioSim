@@ -85,6 +85,9 @@ const examples = {
   hair: ["500 Hz · open channels", run + "&hz=500&deg=147&siteHz=500"],
   ear: ["500 Hz tone", run + "&hz=500"],
   spiral: ["Low tone · 250 Hz", run + "&hz=250&deg=90"],
+  fundus: ["Inside the right eye", run + "&light=0&object=near&lens=0&still=1"],
+  cones: ["Two stripes · focused", run + "&light=0&object=near&lens=100&cut=0&still=1"],
+  "cone-signal": ["One flash · light on", run + "&light=0&object=near&lens=100&phase=.58&still=1"],
   focus: ["Near target · 25 cm", run + "&light=0&object=near&lens=0"],
   toe: ["One touch at the big toe", run],
   axon: ["Inside the left tibial nerve", run],
@@ -775,6 +778,32 @@ export const destinations: Destination[] = [
     view: "cochlea~ear",
     preset: "spiral",
     words: "ear hearing cochlea inner ear frequency high low fluid basilar membrane",
+  },
+  {
+    subject: "Senses",
+    title: "Look across the retina",
+    region: "brain",
+    view: "fundus~focus!eyes!retina",
+    preset: "fundus",
+    words:
+      "retinal vessels arteries veins fovea macula blind spot optic disc pupil fundus eye light vision inside",
+  },
+  {
+    subject: "Senses",
+    title: "Focus light on cone cells",
+    region: "brain",
+    view: "cones~fundus!focus%21eyes%21retina!fovea",
+    preset: "cones",
+    words: "retina fovea cone mosaic stripes sharpness lens blur defocus photoreceptors eye vision",
+  },
+  {
+    subject: "Senses",
+    title: "See a cone respond to light",
+    region: "brain",
+    view: "cone-signal",
+    preset: "cone-signal",
+    words:
+      "phototransduction retina cone cells photoreceptors flash synaptic ribbon glutamate ion channels bipolar release dark",
   },
   {
     subject: "Senses",

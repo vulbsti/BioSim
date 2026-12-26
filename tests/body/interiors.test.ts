@@ -14142,3 +14142,22 @@ test("The same retinal location drives both the gates and the release site", () 
     scene.dispose();
   }
 });
+
+test("An eye search opens three scales of the same optical example", () => {
+  for (const [q, key] of [
+    ["blind spot", "fundus"],
+    ["cone mosaic", "cones"],
+    ["phototransduction", "cone-signal"],
+  ]) {
+    const sample = findScenes(q, "Senses")[0];
+    assert.equal(sceneKey(sample), key);
+    assert.equal(areaOf(sample)?.name, "Eyes");
+    assert.ok(nearOrgan(sample, "brain"));
+    assert.equal(insideViews.includes(previewId(sample)), key === "fundus");
+    const params = new URL(sampleFor(sample).href, "http://localhost").searchParams;
+    assert.equal(params.get("lens"), key === "fundus" ? "0" : "100");
+    const visit = studyFor("brain", params.get("view")!, "run")!;
+    assert.equal(visit.kind, key);
+    if (key === "cones") assert.equal(visit.parent, "fundus~focus!eyes!retina~fovea");
+  }
+});
