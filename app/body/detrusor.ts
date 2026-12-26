@@ -134,12 +134,16 @@ export function detrusor() {
   }
   const lining = tissue(0xcd7365, "mucosa", 0.295, 0.82, 0.068);
   const wet = lining.onBeforeCompile;
+  const floorOnly = { value: false };
   lining.customProgramCacheKey = () => "bladder-mucosa";
   lining.onBeforeCompile = function (s, r) {
     wet.call(this, s, r);
-    Object.assign(s.uniforms, { vesicalTree: { value: bed }, tension, opening });
+    Object.assign(s.uniforms, { vesicalTree: { value: bed }, tension, opening, floorOnly });
+    s.vertexShader =
+      "attribute float floorGap; varying float gapToFloor;\n" +
+      s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n gapToFloor=floorGap;");
     s.fragmentShader =
-      "uniform sampler2D vesicalTree; uniform float tension, opening;\n" +
+      "uniform sampler2D vesicalTree; uniform float tension, opening;uniform bool floorOnly; varying float gapToFloor;\n" +
       s.fragmentShader.replace(
         "#include <roughnessmap_fragment>",
         `
@@ -158,9 +162,22 @@ export function detrusor() {
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.36,.008,.031),.71*plexus.x);
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.129,.013,.046),.57*plexus.y);
       bumpHeight+=.42*wetness-.55*shadow+.16*max(plexus.x,plexus.y);
+      if(floorOnly){
+        float edge=1.-smoothstep(.0,.045,abs(gapToFloor));
+        diffuseColor.a=mix(.12,1.,1.-smoothstep(.0,.06,gapToFloor));
+        diffuseColor.rgb+=vec3(.19,.068,.011)*edge;
+      }
       #include <roughnessmap_fragment>
     `,
       );
   };
-  return { outer: muscle(), upper: muscle(), lining, tension, opening, dispose: () => bed.dispose() };
+  return {
+    outer: muscle(),
+    upper: muscle(),
+    lining,
+    tension,
+    opening,
+    floorOnly,
+    dispose: () => bed.dispose(),
+  };
 }

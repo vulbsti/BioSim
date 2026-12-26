@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [Look into the filling bladder](http://localhost:3016/body/?case=drink&dose=600&t=120&organ=bladder&view=reservoir&angle=inlet-view&pose=.084,.01,1,0,0,0&cut=100&still=1&phase=.25&full=1) · [PR 517](https://github.com/vulbsti/BioSim/pull/517). Alternate **Right jet** and **Left jet**. Watch the opening change shape as fluid enters. Move to 8 minutes and back to 60. The lining folds in the smaller bladder and stretches around the stored fluid.
+**Current work.** [The three corners of the trigone](http://localhost:3016/body/?case=drink&dose=600&t=120&organ=bladder&view=reservoir~~trigone&angle=inlet-view&pose=.084,.01,1,0,0,0&cut=100&still=1&phase=.25&full=1) · [PR 518](https://github.com/vulbsti/BioSim/pull/518). Select **Left jet** and **Right jet**. The two incoming paths meet a smoother area at the base of the bladder. The outlet lies below.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Allow selection of the smooth bladder floor through the liquid. Relate its three corners to the two inlet pulses and the opening for emptying.
+**Next visible work.** Enter the cavity from the inlet view. Look at both openings from inside and return to the same cutaway with the inflow, selection and body time intact.
 
-**Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. A later run at PR 509 exposed a tap on the faded muscle over the liver. Body passed 427 checks at PR 514. Pulse passed 15 checks and its browser walkthrough at PR 488. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. A later run at PR 509 exposed a tap on the faded muscle over the liver. Body passed 428 checks at PR 517. Pulse passed 15 checks and its browser walkthrough at PR 488. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · Inspect the bladder floor · [PR 518](https://github.com/vulbsti/BioSim/pull/518)
+
+- Tap between the two inlets and the neck, or choose **Trigone**. This retains the camera, moving inlets and outlet while fading surrounding tissue. Tap again to clear it. The floor is part of the same changing wall at every opening and fill level.
+- Tested the contact through fluid at three cuts and five fill levels, the border with the outlet and neighboring tissue, a saved view and return from outlet replay. Reused both existing clocks and the same anatomical sources as PR 517.
 
 ### 26 December · See the wall behind the arriving urine · [PR 517](https://github.com/vulbsti/BioSim/pull/517)
 

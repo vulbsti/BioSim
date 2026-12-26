@@ -13487,7 +13487,7 @@ try {
     assert.match(await p.locator(".kidneySplit").innerText(), /1\.8\b/);
     assert.match(rates, /3\.4\b/);
   }
-  await inspectMealsAndMuscles(p, click, ready, heading);
+  await inspectTransfersAndMovement(p, click, ready, heading);
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
@@ -21307,7 +21307,7 @@ async function inspectWorkingStructures(
   }
 }
 
-async function inspectMealsAndMuscles(
+async function inspectTransfersAndMovement(
   p: import("@playwright/test").Page,
   click: (name: string) => Promise<void>,
   ready: () => Promise<unknown>,
@@ -21995,6 +21995,44 @@ async function inspectMealsAndMuscles(
       "4.15 g stored",
       "2.87 g stored",
     ]);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+  }
+  {
+    await p.goto(
+      url +
+        "?case=drink&dose=600&t=120&organ=bladder&view=reservoir&angle=inlet-view&pose=.084,.01,1,0,0,0&cut=100&still=1&phase=.25&full=1",
+    );
+    await ready();
+    const cut = p.locator("canvas[data-extent=inlet-view][data-inlet='0.2500']");
+    await cut.waitFor();
+    await p.waitForTimeout(480);
+    const pose = await cut.getAttribute("data-camera");
+    const box = (await cut.boundingBox())!;
+    const press = () => p.mouse.click(box.x + box.width * 0.507, box.y + box.height * 0.597);
+    await press();
+    await p.locator("canvas[data-target=trigone]").waitFor();
+    assert.equal(await cut.getAttribute("data-camera"), pose);
+    const info = p.locator('summary[aria-label="About Trigone"]');
+    await info.click();
+    assert.match(await p.locator(".spotInfo[open] section").innerText(), /lower corner leads to the outlet/);
+    await info.click();
+    await press();
+    await p.locator("canvas[data-target=trigone]").waitFor({ state: "hidden" });
+    await click("Trigone");
+    await click("Left jet");
+    const held = p.locator("canvas[data-target=trigone][data-inlet='0.7500']");
+    await held.waitFor();
+    assert.equal(await held.getAttribute("data-camera"), pose);
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await held.waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+    await click("Outlet replay");
+    await p.locator("canvas[data-tissue=voiding]").waitFor();
+    await click("Back to filling");
+    await p.locator("canvas[data-target=trigone]").waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
   }
 }

@@ -21,12 +21,24 @@ export function fullness(amount: number) {
   };
 }
 
+// The same angular interval always spans the two moving openings.
+// Negative distances are inside the smooth patch. Use this for both
+// rendering and selection through the moving fluid section.
+function bladderFloor(latitude: number, angle: number) {
+  const span = (angle - pi) / 0.608;
+  const top = latitude - (0.3 - 0.012 * (1 - span * span)),
+    side = Math.abs(span);
+  return { top, side, gap: Math.max(pi * top, 0.608 * (side - 1)) };
+}
+
 export function bladderScene(neck?: { radius: number; squeeze: number }): InteriorScene {
   const scene = diorama();
   const dome = sheet(70, 130),
     lining = sheet(70, 130),
     lips = [sheet(70, 8), sheet(70, 8)];
   const section = sheet(70, 95);
+  const floorGap = new T.BufferAttribute(new Float32Array(lining.points.count), 1);
+  lining.g.setAttribute("floorGap", floorGap);
   const bedPaint = detrusor(),
     { outer, upper } = bedPaint;
   const inner = bedPaint.lining;
@@ -105,7 +117,7 @@ export function bladderScene(neck?: { radius: number; squeeze: number }): Interi
   cap.setDrawRange(split, dome.g.index!.count - split);
   scene.add("dome", new T.Mesh(cap, upper));
   scene.add("wall", new T.Mesh(dome.g, outer));
-  scene.add("lining", new T.Mesh(lining.g, inner));
+  const mucosa = scene.add("lining", new T.Mesh(lining.g, inner));
   const seams = lips.map((lip) => scene.add("wall", new T.Mesh(lip.g, edge)));
   const output = current(0xb66050, 0xffc454, 1.6, 0.46, true);
   const urethra: Point[] = [
@@ -138,6 +150,7 @@ export function bladderScene(neck?: { radius: number; squeeze: number }): Interi
   const inlet = [bladderInlet(scene, -1), bladderInlet(scene, 1)];
   const connections = new Set(inlet.flatMap((x) => x.paints));
   const walls = new Set([outer, upper, edge]);
+  const corners = new Set<T.Material>([output.paint, ...inlet.flatMap((x) => x.openingPaints)]);
   function shape(amount: number, opening: number, activity: boolean) {
     bedPaint.opening.value = opening;
     const tension = (bedPaint.tension.value = sat(Math.cbrt(amount / 780)));
@@ -171,9 +184,8 @@ export function bladderScene(neck?: { radius: number; squeeze: number }): Interi
           0.37 * sin(26 * theta - 7 * angle);
         // The two inlet sites lie at the upper corners of the smoother
         // trigone. At its base the same longitudes converge at the neck.
-        const span = (angle - pi) / 0.608;
-        const top = theta / pi - (0.3 - 0.012 * (1 - span * span));
-        const side = Math.abs(span);
+        const { side, top, gap } = bladderFloor(theta / pi, angle);
+        floorGap.setX(k, gap);
         const smoothFloor = (1 - smooth(1.08, 1.52, side)) * (1 - smooth(0.026, 0.095, top));
         const upperRidge = Math.exp(-((top / 0.019) ** 2)) * (1 - smooth(0.83, 1.12, side));
         const margin = Math.exp(-(((side - 0.97) / 0.1) ** 2)) * (1 - smooth(-0.037, 0, top));
@@ -259,7 +271,7 @@ export function bladderScene(neck?: { radius: number; squeeze: number }): Interi
         );
       }
     }
-    pathDepth.needsUpdate = true;
+    floorGap.needsUpdate = pathDepth.needsUpdate = true;
     for (const g of [dome, lining, ...lips, section]) g.finish();
     // Place the mouth on the actual folded surface, on the same
     // part of the wall as the visible vessel turns through the cut.
@@ -299,9 +311,14 @@ export function bladderScene(neck?: { radius: number; squeeze: number }): Interi
         scene.group.children.filter((m) => m.visible && m.name),
         false,
       );
-      const first = hits[0];
+      const first = hits[0],
+        back = first?.object === water ? hits.find((h) => h.object !== water) : first;
+      if (back?.object === mucosa && back.uv) {
+        const a = cut * pi * 0.5;
+        const angle = a + (pi * 2 - 2 * a) * back.uv.y;
+        if (bladderFloor(back.uv.x, angle).gap <= 0) return "trigone";
+      }
       if (first?.object === water) {
-        const back = hits.find((h) => h.object !== water);
         if (back?.object.name.endsWith("-inlet") || back?.object.name === "outlet") return back.object.name;
         // Thin edges of the amber film lie over the exposed folds.
         const uv = first.uv;
@@ -311,9 +328,10 @@ export function bladderScene(neck?: { radius: number; squeeze: number }): Interi
     },
     update(f, dt, _, selection, opening, elapsed, _late, study) {
       const activity = study?.bladderView === "activity" || (selection === "urine" && opening === 0);
+      const floor = (bedPaint.floorOnly.value = selection === "trigone");
       scene.focus(
         selection,
-        selection === "ureters" ? connections : selection === "wall" ? walls : undefined,
+        floor ? corners : selection === "ureters" ? connections : selection === "wall" ? walls : undefined,
       );
       for (const m of [outer, upper, inner]) {
         const solid =

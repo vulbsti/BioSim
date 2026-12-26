@@ -213,5 +213,5 @@ export function bladderInlet(scene: Section, side: number) {
     duct.computeVertexNormals();
     duct.boundingSphere = null;
   }
-  return { side, join, update, paints };
+  return { side, join, update, paints, openingPaints: [mouthPaint, capPaint, material] };
 }
