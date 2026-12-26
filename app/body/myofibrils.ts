@@ -95,10 +95,11 @@ export function sheath(scene: Section) {
 export function nearby(scene: Section) {
   const layer = banded(0x733739, true);
   const rest = [
-    [2.72, -1.59, 1.63],
+    // Leave the working capillary a clear channel along the top of the window.
+    [3.29, -1.72, 1.63],
     [-3.14, -1.5, 1.42],
     [0.08, -3.1, 1.51],
-    [2.34, -4.27, 1.31],
+    [2.48, -4.74, 1.31],
     [-2.58, -4, 1.58],
   ];
   const ends: T.BufferGeometry[] = [];

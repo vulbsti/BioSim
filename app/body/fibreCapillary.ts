@@ -1,5 +1,5 @@
 import * as T from "three";
-import { cellGeometry, oxygenSites } from "./micro";
+import { flexibleCell, cellInStream, oxygenOnCup } from "./capillaryCell";
 import {
   destinations,
   carrierId,
@@ -15,44 +15,13 @@ import {
 import { scatter, smallBall, type Section } from "./cells";
 import { v3, sin, cos, pi, sat, smooth, tissue } from "./tissue";
 import { axis } from "./myofibrils";
+import { muscleStream, muscleVessel } from "./muscleCapillary";
 import type { Frame } from "./model";
 
-const at = (x: number) => v3(x, axis(x) + 2.15 + 0.066 * sin(x * 2.4), 0.41 + 0.23 * cos(x * 1.13));
 const track = (path: (x: number) => T.Vector3) =>
   new T.CatmullRomCurve3(Array.from({ length: 55 }, (_, i) => path(-5.48 + (10.96 * i) / 54)));
-function channels(scene: Section, profile: T.CatmullRomCurve3) {
-  const inner = tissue(0x8f3040, "vessel", 0.39, 6, 0.009);
-  const wall = new T.TubeGeometry(profile, 96, 0.43, 43);
-  // Retain the wall behind the red cells and a small part of its rim.
-  const opened = wall.toNonIndexed();
-  wall.dispose();
-  const idx: number[] = [];
-  const n = opened.getAttribute("normal");
-  for (let i = 0; i < n.count; i += 3) if (n.getZ(i) < 0.19) idx.push(i, i + 1, i + 2);
-  opened.setIndex(idx);
-  scene.add("vessel", new T.Mesh(opened, inner));
-  const lip = tissue(0xf59c86, "vessel", 0.45, 6, 0.009);
-  const nucleus = tissue(0x693a5e, "vessel", 0.45, 6, 0.036);
-  const form = new T.SphereGeometry(1, 18, 12);
-  for (const sign of [-1, 1]) {
-    const seam = track((x) => at(x).add(v3(0, 0.41 * sign, 0.071)));
-    scene.add("vessel", new T.Mesh(new T.TubeGeometry(seam, 95, 0.035, 9), lip));
-    for (let k = 0; k < 5; k++) {
-      const p = scene.add("vessel", new T.Mesh(form, nucleus));
-      p.scale.set(0.244, 0.043, 0.053);
-      p.position.copy(seam.getPointAt(0.11 + k * 0.18 + 0.036 * sign));
-      p.position.z += 0.026;
-      p.rotation.z = 0.1 * cos(k * 27);
-    }
-  }
-  const gauze = new T.MeshPhongMaterial({
-    color: 0xe89e8b,
-    transparent: true,
-    depthWrite: false,
-    opacity: 0.106,
-    shininess: 30,
-  });
-  scene.add("", new T.Mesh(new T.TubeGeometry(profile, 82, 0.432, 20), gauze));
+function channels(scene: Section) {
+  muscleVessel(scene);
   const border = tissue(0xa33746, "vessel", 0.4, 6, 0.036);
   for (const side of [-1, 1]) {
     const extra = track((x) =>
@@ -64,24 +33,27 @@ function channels(scene: Section, profile: T.CatmullRomCurve3) {
   scene.add("vessel", new T.Mesh(new T.TubeGeometry(lower, 142, 0.143, 14), border));
 }
 export function capillary(scene: Section, sites: T.Vector3[], receivers: Set<T.Material>[]) {
-  const channel = track(at);
-  channels(scene, channel);
-  const form = cellGeometry();
-  const onFace = oxygenSites(form),
-    turnAtRelease = new T.Euler();
-  function orientation(rot: T.Euler, t: number, lane: number) {
-    return rot.set(
-      0.97 + 0.26 * sin(t * 21 + lane),
-      0.31 * sin(t * 17 + 2 * lane),
-      -0.36 + 0.48 * cos(lane * 5 + t * 17),
-    );
-  }
+  const channel = track(muscleStream);
+  channels(scene);
+  const form = flexibleCell(),
+    onFace = oxygenOnCup(form),
+    position = cellInStream(channel);
   const warm = new T.Color(0xb71e23),
     dark = new T.Color(0x4f1023);
   const cells = Array.from({ length: samples }, () =>
     scene.add("cells", new T.Mesh(form, tissue(0xb51819, "vessel", 0.427, 12, 0.00145))),
   );
   const perCell = 6; // up to five units, with a possible split
+  // Cache the material point where each possible pair leaves. The phase
+  // of a detached pair must never depend on the cell's later movement.
+  const releaseCell = new T.Mesh(form, cells[0].material);
+  releaseCell.scale.setScalar(0.765);
+  const releases = Array.from({ length: perWindow }, (_, lane) =>
+    Array.from({ length: perCell }, (_, free) => {
+      position(releaseCell, leavingAt(lane) + free * stagger, lane);
+      return Array.from({ length: perCell }, (_, j) => onFace(releaseCell, j, v3()));
+    }),
+  );
   function stream(scale: number, light: number, shade: number, glow: number) {
     const gas = scatter(
       scene,
@@ -149,8 +121,7 @@ export function capillary(scene: Section, sites: T.Vector3[], receivers: Set<T.M
     }
     return hit.object.name;
   }
-  const p = v3(),
-    offset = v3();
+  const p = v3();
   let fallback = 0.46;
   function update(f: Frame, dt: number, target: string, phase?: number) {
     selected = carrierId(target);
@@ -166,7 +137,7 @@ export function capillary(scene: Section, sites: T.Vector3[], receivers: Set<T.M
       const goal = sites[destinations[lane]];
       const release = leavingAt(lane);
       const active = selected === i + 1;
-      m.position.copy(channel.getPointAt(t));
+      position(m, t, lane);
       if (active) {
         // On a deliberate ride keep both the cell and its landing site in sight.
         follow.copy(m.position);
@@ -178,7 +149,6 @@ export function capillary(scene: Section, sites: T.Vector3[], receivers: Set<T.M
       }
       const edge = smooth(0, 0.038, Math.min(t, 1 - t));
       m.scale.setScalar(0.765 * edge);
-      orientation(m.rotation, t, lane);
       let remaining = f.content;
       for (let j = 0; j < count; j++) {
         const free = j - bound.length;
@@ -187,23 +157,18 @@ export function capillary(scene: Section, sites: T.Vector3[], receivers: Set<T.M
         const radius = (active ? 1.02 : 0.818) * Math.cbrt(factor) * focus * edge;
         const turn = 1.202 * lane + (j * 2 * pi) / count;
         const spin = turn + t * 13;
-        onFace(m, j, offset);
         const start = release + Math.max(0, free) * stagger;
         const q = (t - start) / transferSpan;
         if (free < 0 || q <= 0) {
-          offset.multiply(m.scale).applyQuaternion(m.quaternion);
           if (!active) owners.push(i + 1);
-          packet.pair(p.copy(m.position).add(offset), 0.91 * radius, spin, 0);
+          packet.pair(onFace(m, j, p), 0.91 * radius, spin, 0);
           continue;
         }
         remaining -= factor * step * smooth(0, 0.35, q);
         if (q >= 1) continue;
         // Leave the position the cell occupied at release. Later cell
         // movement must not drag already released oxygen down the vessel.
-        offset.multiplyScalar(0.765).applyEuler(orientation(turnAtRelease, start, lane));
-        p.copy(channel.getPointAt(start))
-          .add(offset)
-          .lerp(goal, smooth(0, 1, q));
+        p.copy(releases[lane][free][j]).lerp(goal, smooth(0, 1, q));
         const through = sin(pi * q);
         p.x += through * (0.071 * sin(q * 13 + lane) + 0.18 * (free - 0.46));
         p.y += through * 0.045 * cos(q * 13 + 5 * lane);
