@@ -64,7 +64,7 @@ import { ventricularCast, fluidBeat, fluidOverview } from "./ventricles";
 import { tissueBlock } from "./liverSurface";
 import { namedBranch } from "./hepaticBranches";
 import { BarrierProbe } from "./BarrierProbe";
-import { TractLabels, trackTract, trackInsulin } from "./TractLabels";
+import { TractLabels, trackTract, trackInsulin, trackLiverCell } from "./TractLabels";
 import { CuffMeasure, trackCuff } from "./CuffMeasure";
 import { PumpLabels, trackIons } from "./PumpLabels";
 import { HeatProgress, heatRead, SignalSites, signalSites } from "./SweatSignal";
@@ -1698,6 +1698,7 @@ export function BodyView(props: Props) {
   );
   const atReceptor = captureAngle === "follow-receptor";
   const atCoat = captureAngle === "outer-coat";
+  const [rideLobule, seeLobuleCell] = useState(mark?.zone === "lobule-ride");
   const [atTract, seeTract] = useState(mark?.zone === "portal-tract");
   const [rideUnit, travelWithUnit] = useState(mark?.zone === "glycogen-unit");
   const [rideInsulin, rideRelease] = useState(mark?.zone === "insulin-release-ride");
@@ -1735,9 +1736,11 @@ export function BodyView(props: Props) {
                   : depth?.kind === "insulin-capture"
                     ? captureAngle
                     : depth?.kind === "sinusoids"
-                      ? atTract
-                        ? "portal-tract"
-                        : "lobule-map"
+                      ? rideLobule && depth.lobularCell
+                        ? "lobule-ride"
+                        : atTract
+                          ? "portal-tract"
+                          : "lobule-map"
                       : depth?.kind === "collector"
                         ? pumpView
                         : depth?.kind === "drainage"
@@ -3487,7 +3490,12 @@ export function BodyView(props: Props) {
         camera.near = 0.2;
       } else if (mode === "sinusoids") {
         const near = live.current.zone === "portal-tract";
-        size = near ? Math.max(29, 33 / camera.aspect) : Math.max(122, 137 / camera.aspect);
+        size =
+          live.current.zone === "lobule-ride"
+            ? Math.max(10.1, 11 / camera.aspect)
+            : near
+              ? Math.max(29, 33 / camera.aspect)
+              : Math.max(122, 137 / camera.aspect);
         center.set(near ? 45.22 : 0, near ? -1.57 : 0, 0);
         camera.near = 0.12;
       } else if (mode === "ribosome") {
@@ -4784,6 +4792,13 @@ export function BodyView(props: Props) {
                   (e.clientY - b.top) / b.height,
                 )
               : section?.pick(ray);
+        if (d.kind === "sinusoids" && target?.startsWith("cell-")) {
+          const [path, at] = target.split(":");
+          return choice(at ? "Trace this red cell" : "Red cell", () => {
+            if (at) live.current.study(address(d.kind, d.parent, path), Number(at));
+            else seeLobuleCell(true);
+          });
+        }
         if (d.kind === "bend" && zone === "bend-tip" && target === "uptake") {
           const k = tipCrossings(live.current.frame, d)[0];
           if (k)
@@ -6575,6 +6590,7 @@ export function BodyView(props: Props) {
           rider ||
           withCell ||
           zone === "one-portion" ||
+          zone === "lobule-ride" ||
           zone === "red-cell-ride" ||
           zone === "with-nutrient" ||
           zone === "with-filtrate" ||
@@ -7248,7 +7264,9 @@ export function BodyView(props: Props) {
       }
       if (mode === "sinusoid-wall" && zone === "blood-channel")
         trackInsulin(board, canvas, camera, details.get(mode)?.follow);
-      if (mode === "sinusoids" && zone === "portal-tract") trackTract(board, canvas, camera);
+      if (mode === "sinusoids" && depth?.lobularCell && zone !== "lobule-ride")
+        trackLiverCell(board, canvas, camera, details.get(mode)?.follow);
+      else if (mode === "sinusoids" && zone === "portal-tract") trackTract(board, canvas, camera);
       if (mode === "acid-gate") trackIons(board, canvas, details.get("acid-gate")?.group, camera);
       if (mode === "principal" && zone === "principal-cell") {
         for (const tag of board.querySelectorAll<HTMLElement>("[data-principal-side]")) {
@@ -9520,11 +9538,52 @@ export function BodyView(props: Props) {
                 </button>
               </>
             )}
-            {depth.kind === "sinusoids" && (
-              <button className="depthBack" onClick={() => seeTract(!atTract)}>
-                {atTract ? "Full lobule" : "At the edge"}
-              </button>
-            )}
+            {depth.kind === "sinusoids" &&
+              (depth.lobularCell ? (
+                <>
+                  <button className="depthBack" onClick={() => seeLobuleCell(!rideLobule)}>
+                    {rideLobule ? "Pull back" : "Travel with cell"}
+                  </button>
+                  <button
+                    className="depthBack"
+                    onClick={() =>
+                      study(
+                        address(depth.kind, depth.parent, "cell-" + depth.lobularCell!.other),
+                        passed?.current,
+                      )
+                    }
+                  >
+                    {depth.lobularCell.arterial ? "Via portal vein" : "Via artery"}
+                  </button>
+                  <button
+                    className="depthBack"
+                    onClick={() => {
+                      seeLobuleCell(false);
+                      study(address(depth.kind, depth.parent));
+                    }}
+                  >
+                    All channels
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button className="depthBack" onClick={() => seeTract(!atTract)}>
+                    {atTract ? "Full lobule" : "At the edge"}
+                  </button>
+                  <button
+                    className="depthBack"
+                    onClick={() => {
+                      seeLobuleCell(false);
+                      study(
+                        address(depth.kind, depth.parent, depth.target === "artery" ? "cell-1" : "cell-0"),
+                        0.069,
+                      );
+                    }}
+                  >
+                    One red cell
+                  </button>
+                </>
+              ))}
             {coilStudy && (
               <>
                 <button className="depthBack" onClick={() => lookCoil(!nearCoil)}>
@@ -9697,7 +9756,9 @@ export function BodyView(props: Props) {
                     : "Blood channel"}
               </button>
             )}
-            {depth.kind === "sinusoids" && depth.parent === "body" && props.id === "meal" ? (
+            {depth.lobularCell ? null : depth.kind === "sinusoids" &&
+              depth.parent === "body" &&
+              props.id === "meal" ? (
               <button className="depthBack" onClick={() => study(address("insulin-capture", props.view))}>
                 Insulin uptake
               </button>
@@ -11899,7 +11960,17 @@ export function BodyView(props: Props) {
                 <i /> {hepaticLabel}
               </button>
             )}
-          {depth.kind === "sinusoids" && atTract && <TractLabels depth={depth} study={study} />}
+          {depth.lobularCell
+            ? !rideLobule && (
+                <button
+                  type="button"
+                  hidden
+                  className="lobularMarker"
+                  aria-label="Travel with selected red cell"
+                  onClick={() => seeLobuleCell(true)}
+                />
+              )
+            : depth.kind === "sinusoids" && atTract && <TractLabels depth={depth} study={study} />}
           {depth.kind === "knee" && !!depth.knee?.cuff && (!depth.target || depth.target === "cuff") && (
             <CuffMeasure pose={depth.knee} />
           )}

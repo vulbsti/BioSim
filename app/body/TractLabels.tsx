@@ -87,3 +87,17 @@ export function trackInsulin(
   line.style.width = Math.max(1, Math.hypot(dx, dy) - 6) + "px";
   line.style.transform = "rotate(" + Math.atan2(dy, dx) + "rad)";
 }
+
+export function trackLiverCell(
+  board: HTMLElement,
+  canvas: HTMLCanvasElement,
+  camera: Camera,
+  position?: import("three").Vector3,
+) {
+  const tag = board.querySelector<HTMLElement>(".lobularMarker");
+  if (!tag || !position) return;
+  const p = position.clone().project(camera);
+  tag.hidden = Math.abs(p.x) > 0.97 || Math.abs(p.y) > 0.95 || Math.abs(p.z) > 1;
+  tag.style.left = canvas.offsetLeft + canvas.clientWidth * 0.5 * (1 + p.x) + "px";
+  tag.style.top = canvas.offsetTop + canvas.clientHeight * 0.5 * (1 - p.y) + "px";
+}

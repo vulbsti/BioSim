@@ -6,13 +6,18 @@ import type { Flow } from "./lobularPaths";
 // The depressed cut surface is shared at confluences. A cell can keep
 // moving through a junction without passing through the end of a tube.
 export function channelSurface(paths: Flow[]) {
+  return cutChannels(paths).geometry;
+}
+export function cutChannels(paths: Flow[]) {
+  const owners: Flow[] = [];
   const scale = 4,
     n = 116 * scale + 1,
     origin = (n - 1) / 2;
+  const nearest = new Uint16Array(n * n);
   const field = new Float32Array(n * n),
     weight = new Float32Array(n * n),
     height = new Float32Array(n * n);
-  for (const f of paths) {
+  for (const [index, f] of paths.entries()) {
     if (f.role !== "portal") continue;
     const points = f.curve.getSpacedPoints(Math.ceil(f.curve.getLength() * scale));
     for (const [k, p] of points.entries()) {
@@ -28,7 +33,10 @@ export function channelSurface(paths: Flow[]) {
           const h = 1 - ((x - x0) ** 2 + (y - y0) ** 2) / (radius * radius);
           if (h <= 0) continue;
           const idx = y * n + x;
-          field[idx] = Math.max(field[idx], h);
+          if (h > field[idx]) {
+            field[idx] = h;
+            nearest[idx] = index;
+          }
           const q = h * h * h;
           weight[idx] += q;
           height[idx] += p.z * q;
@@ -53,6 +61,7 @@ export function channelSurface(paths: Flow[]) {
     const h = low + 0.29 * ridge - 4 * rim + tile;
     const shade = 0.88 + 0.08 * Math.sin(1.23 * x + 0.85 * y) + 0.08 * tile - 0.65 * rim;
     pos.push(x, y, h);
+    owners.push(paths[nearest[i]]);
     uv.push(53 - Math.hypot(x, y), r);
     color.push(shade, shade, shade);
     refs[i] = ++count;
@@ -71,5 +80,26 @@ export function channelSurface(paths: Flow[]) {
   g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
   g.setIndex(indices);
   g.computeVertexNormals();
-  return g;
+  // Ownership is unique for picking. Light all the shared surface along
+  // a selected course, including any vertex also near a second branch.
+  function light(steps: Flow[], mask: T.BufferAttribute) {
+    const a = mask.array;
+    for (const step of steps) {
+      if (step.role !== "portal") continue;
+      const r = 1.48 * scale * step.width;
+      const samples = step.curve.getSpacedPoints(Math.ceil(step.curve.getLength() * scale));
+      for (const p of samples) {
+        const u = origin + p.x * scale,
+          v = origin + p.y * scale;
+        for (let y = Math.floor(v - r); y <= v + r; y++)
+          for (let x = Math.floor(u - r); x <= u + r; x++) {
+            const i = refs[y * n + x] - 1;
+            if (i < 0) continue;
+            const h = 1 - ((x - u) ** 2 + (y - v) ** 2) / (r * r);
+            a[i] = Math.max(a[i], Math.min(1, h * 2.2));
+          }
+      }
+    }
+  }
+  return { geometry: g, owners, light };
 }

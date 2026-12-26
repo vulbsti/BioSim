@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [Follow the open liver blood channels](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&angle=portal-tract&pose=0,0,1,0,0,0&live=1&still=1&trace=mealCirculating&organ=liver&view=sinusoids~portal-glucose&full=1) · [PR 474](https://github.com/vulbsti/BioSim/pull/474). At the edge, look for red cells joining the flow between liver cells. Toggle **Sinusoids** or **Bile** to distinguish the two directions.
+**Current work.** [Travel with a red cell](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=mealCirculating&organ=liver&view=sinusoids~portal-glucose~cell-0&phase=.485&still=1&angle=lobule-ride&pose=.074,-.16,.984,0,0,0&full=1) · [PR 475](https://github.com/vulbsti/BioSim/pull/475). Select a cell or a channel. Choose **Travel with cell** for a close-up. Use **Via artery** to change the inlet, or **Track glucose** to see the exchange surface.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Pick an individual route across the lobule. Keep the entire section visible until a deliberate request to travel with one cell. Check movement through both inlets and return to the same selected branch. Then review the route from a villus into lymph.
+**Next visible work.** Trace a meal's fat from the villus into lymph and back into the circulation. Check what a first visit actually shows at each scale and where the next step gets lost.
 
 **Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. Body passed 405 checks at PR 468. Pulse passed 15 checks and its browser walkthrough at PR 467. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · The red cell stays in the liver channel · [PR 475](https://github.com/vulbsti/BioSim/pull/475)
+
+- Followed the existing cell instances or a point on the wall along individual courses from two types of inlet. The moving cell and the faded surroundings are separate from the explicit camera action.
+- The lit area includes the shared surface at junctions. Checked reverse travel, switching inlets, entering the glucose wall and returning to the same place. The times and routes illustrate transport. They do not measure passage through a specific person's liver.
 
 ### 26 December · An open branching liver bed · [PR 474](https://github.com/vulbsti/BioSim/pull/474)
 
