@@ -1671,7 +1671,7 @@ export default function Body() {
     }
     if (next.split("~")[0] === "chew") {
       run(false);
-      expand(false);
+      if (depth?.kind !== "salivary") expand(false);
       if (!focus || preview) choose("stomach");
     }
     if (!hearing && next.split("~")[0] === "ear") {
@@ -2380,6 +2380,13 @@ export default function Body() {
             ? address("smell-cells", view)
             : depth.parent,
       );
+      return;
+    }
+    if (depth?.kind === "salivary") {
+      const first = studyFor("stomach", depth.parent, id, mixed);
+      clip?.pause();
+      if (first?.kind === "chew") navigateStudy(variant(first, "cheek", "saliva"));
+      else navigateStudy(depth.parent);
       return;
     }
     if (depth?.kind === "chew") {
@@ -3323,8 +3330,13 @@ export default function Body() {
                                                                                           ? "Restore the cut"
                                                                                           : "Follow maltose"
                                                                                         : depth?.kind ===
-                                                                                            "chew"
-                                                                                          ? "Swallow this bite"
+                                                                                              "salivary" ||
+                                                                                            depth?.kind ===
+                                                                                              "chew"
+                                                                                          ? depth.kind ===
+                                                                                            "salivary"
+                                                                                            ? "See the cheek duct"
+                                                                                            : "Swallow this bite"
                                                                                           : depth?.kind ===
                                                                                               "heme"
                                                                                             ? "Carry oxygen"

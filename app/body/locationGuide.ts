@@ -54,6 +54,7 @@ export function describeSite(key: Site) {
 // never point coordinates for individual cells or fictional lesions.
 const local: Partial<Record<StudyKind, Site>> = {
   chew: "mouth",
+  salivary: "mouth",
   amylase: "mouth",
   "taste-bud": "mouth",
   flavor: "mouth",

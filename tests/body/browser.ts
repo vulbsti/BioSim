@@ -24160,4 +24160,69 @@ async function inspectTransfersAndMovement(
     await heading("External intercostals");
     await p.locator("canvas[data-extent=chest][data-camera]").waitFor();
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=chew~body&phase=.46&still=1");
+    await ready();
+    const phase = p.getByLabel("Scrub chewing");
+    const release = p.getByLabel("Scrub salivary release");
+    const cut = p.getByLabel("Open a salivary gland");
+    const cv = p.locator(".bodyScene canvas");
+    const camera = () => cv.getAttribute("data-camera");
+    await p.locator("canvas[data-tissue=chew][data-camera]").waitFor();
+    await p.waitForTimeout(320);
+    const mouth = await camera();
+    await click("Saliva");
+    await heading("Saliva");
+    await click("Inside gland");
+    await heading("Where saliva begins");
+    await p.locator("canvas[data-extent=in-parotid][data-camera]").waitFor();
+    await p.waitForTimeout(340);
+    assert.equal(await release.inputValue(), "46");
+    const eye = await camera();
+    await cut.fill("28");
+    await p.waitForTimeout(200);
+    const first = await cv.screenshot();
+    await cut.fill("100");
+    await release.fill("32");
+    await p.waitForTimeout(250);
+    assert.ok(!first.equals(await cv.screenshot()));
+    const box = (await cv.boundingBox())!;
+    const unit = Math.min(box.width / 23.3, box.height / 11.55);
+    for (const [x, y, title] of [
+      [5, 0, "A wet path to the teeth"],
+      [-6.97, 1.91, "Saliva makers"],
+      [5, 1.47, "A change in salts"],
+    ] as const) {
+      const a = box.x + box.width / 2 + x * unit,
+        b = box.y + box.height / 2 - y * unit;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(a, b);
+      else await p.mouse.click(a, b);
+      await heading(title);
+      assert.equal(await camera(), eye);
+    }
+    await click("Granules");
+    await heading("Enzyme release");
+    assert.equal(await release.inputValue(), "32");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await click("Close view link");
+    await click("Back to chewing");
+    await heading("Saliva");
+    await p.locator("canvas[data-tissue=chew][data-camera]").waitFor();
+    await p.waitForTimeout(260);
+    assert.equal(await phase.inputValue(), "32");
+    assert.equal(await camera(), mouth);
+    await p.goto(link);
+    await ready();
+    await heading("Enzyme release");
+    await release.fill("61");
+    await click("See the cheek duct");
+    await p.locator("canvas[data-extent=cheek][data-target=saliva]").waitFor();
+    assert.equal(await phase.inputValue(), "61");
+    await click("At teeth");
+    await p.locator("canvas[data-tissue=chew]:not([data-extent=cheek])").waitFor();
+    assert.equal(await phase.inputValue(), "61");
+    await click("Split starch");
+    await p.locator("canvas[data-tissue=amylase]").waitFor();
+  }
 }
