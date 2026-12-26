@@ -13186,6 +13186,54 @@ try {
     assert.equal(await aim.inputValue(), time);
   }
 
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=120&watch=insulin&pair=1&compare=sensitivity&still=1&trace=action&phase=.88&pose=0,.015,1,0,0,0&angle=insulin",
+    );
+    await ready();
+    const menu = p.getByLabel("Match a structure in both rows");
+    const scrub = p.getByLabel("Scrub both muscle membranes");
+    const slots = p.locator('[data-tissue-slot="uptake"]');
+    const probe = p.locator('canvas[data-paired-site="ring-6"]');
+    const matched = p.locator('canvas[data-match="uptake.ring-6"]');
+    await click("One ring");
+    await probe.waitFor();
+    await matched.waitFor();
+    assert.equal(await menu.inputValue(), "uptake.ring-6");
+    assert.equal(await scrub.inputValue(), "88");
+    assert.deepEqual(await slots.locator("strong").allTextContents(), ["Crossing", "Stays outside"]);
+    await click("Replay crossing");
+    await p.locator('[aria-valuetext="Usual: Inside cell. Half sensitivity: Stays outside"]').waitFor();
+    await p.getByRole("button", { name: "Replay crossing", exact: true }).waitFor();
+    assert.equal(await scrub.inputValue(), "100");
+    for (const [i, y] of [0.892, 0.273].entries()) {
+      await click("Clear glucose 6 in both rows");
+      await matched.waitFor({ state: "hidden" });
+      const box = (await slots.nth(i).boundingBox())!;
+      await p.mouse.click(box.x + box.width / 2, box.y + y * box.height);
+      await matched.waitFor();
+    }
+    await click("All sites");
+    await probe.waitFor({ state: "hidden" });
+    assert.equal(await menu.inputValue(), "uptake.ring-6");
+    assert.equal(await slots.first().locator("strong").innerText(), "Carrier arrives");
+    await menu.selectOption("uptake.ring-2");
+    await click("One ring");
+    await p.locator('canvas[data-paired-site="ring-2"]').waitFor();
+    assert.deepEqual(await slots.locator("strong").allTextContents(), ["Inside cell", "Inside cell"]);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=120&watch=insulin&pair=1&compare=sensitivity&still=1&trace=action&phase=.88&pose=0,.015,1,0,0,0&angle=insulin&match=uptake.ring-6&site=ring-6",
+    );
+    await ready();
+    await probe.waitFor();
+    assert.equal(await scrub.inputValue(), "88");
+    await click("Enter half sensitivity muscle uptake");
+    await p.locator('canvas[data-tissue="uptake"][data-target="ring-6"]').waitFor();
+    assert.equal(await p.getByLabel("Scrub transporter delivery").inputValue(), "88");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

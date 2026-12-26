@@ -7,6 +7,7 @@ import { display, type Frame, type Metric } from "./model";
 import type { WatchResponse, SensitivityChoice } from "./Insulin";
 
 export function TissueComparison({
+  site,
   reference,
   frame,
   watch,
@@ -17,6 +18,7 @@ export function TissueComparison({
   clear,
   children,
 }: {
+  site?: string;
   reference: Frame;
   frame: Frame;
   watch: WatchResponse;
@@ -62,6 +64,7 @@ export function TissueComparison({
                     key={kind}
                     data-half={half}
                     data-tissue-slot={kind}
+                    data-site={kind === "uptake" && site ? site : undefined}
                     data-focused={match?.kind === kind}
                     onClick={(e) => {
                       if (e.target === e.currentTarget) inspect(e.currentTarget, e.clientX, e.clientY);
@@ -95,17 +98,19 @@ export function TissueComparison({
                         <ArrowUpRight size={12} />
                       </span>
                     </button>
-                    <strong>
+                    <strong key={kind === "uptake" ? site : kind}>
                       {islet
                         ? display(f, "release") + "× release"
                         : kind === "uptake"
-                          ? ring
-                            ? !response.sugar
-                              ? "No sample"
-                              : ring.index < response.recruited
-                                ? "Carrier arrives"
-                                : "Stays outside"
-                            : display(f, "action") + "× response"
+                          ? site
+                            ? ""
+                            : ring
+                              ? !response.sugar
+                                ? "No sample"
+                                : ring.index < response.recruited
+                                  ? "Carrier arrives"
+                                  : "Stays outside"
+                              : display(f, "action") + "× response"
                           : display(f, "mealMuscle") + " g stored"}
                     </strong>
                   </div>

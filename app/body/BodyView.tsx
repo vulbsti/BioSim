@@ -40,7 +40,7 @@ import { branchPanels } from "./arteryComparison";
 import { ArteryComparisonPanel } from "./ArteryComparisonPanel";
 import { arteryInput } from "../simulation/prepared";
 import type { PairPart, PairClock } from "./arteryComparison";
-import { drawPairedMeal, type TissuePicker } from "./pairedMeal";
+import { drawPairedMeal, pairedRing, type TissuePicker } from "./pairedMeal";
 import { CompareParts, TissueComparison } from "./TissueComparison";
 import { OutletKey } from "./VoidingTrace";
 import { shownInCycle } from "./ovarianStudy";
@@ -2526,6 +2526,8 @@ export function BodyView(props: Props) {
         ? mixStep(depth.target, props.frame)
         : undefined;
   const pairedDelivery = paired && props.metric === "action";
+  const closeSite = pairedDelivery && props.sensitivity?.site;
+  const compareRing = pairedDelivery && pairedRing(props.reference, props.frame, props.sensitivity?.match);
   const deliveryAt = useRef(pairedDelivery ? (mark?.moment ?? 0.88) : resumePhase("uptake", 0.27));
   const delivery = depth?.kind === "uptake";
   const selectedSugar = delivery ? sampleAtSite(depth.target) : undefined;
@@ -6089,6 +6091,7 @@ export function BodyView(props: Props) {
         (zone !== "insulin" ||
           (canvas.dataset.highlight === live.current.metric &&
             (!showPair || canvas.dataset.match === (live.current.sensitivity?.match?.key ?? "")) &&
+            (!showPair || canvas.dataset.pairedSite === (live.current.sensitivity?.site ?? "")) &&
             (!routeClock?.chest || oldCycle === beatCycle.current) &&
             canvas.dataset.signalAt === String(journeyAt))) &&
         (!sweatMetric || branch || canvas.dataset.highlight === sweatMetric) &&
@@ -6415,7 +6418,13 @@ export function BodyView(props: Props) {
                 : mixingSeconds);
         if (moving && !depth?.knee && !depth?.elbow) {
           const next = at.current + dt / span;
-          at.current = carrier ? next % 3 : replay ? Math.min(1, next) : next % 1;
+          if (deliveryNow && showPair && live.current.sensitivity?.site) {
+            at.current = at.current >= 1 ? 0.69 : Math.min(1, next);
+            if (at.current >= 1) {
+              live.current.moving = false;
+              live.current.freeze();
+            }
+          } else at.current = carrier ? next % 3 : replay ? Math.min(1, next) : next % 1;
         }
         oldDrop = at.current;
         if (id === "meal" && mode === "villus" && depth?.transfer) across.current = oldDrop;
@@ -6439,8 +6448,15 @@ export function BodyView(props: Props) {
                   : mixingLabel(oldDrop);
         if (dropBar.current) {
           dropBar.current.value = String(Math.round(scrub * 100));
-          if (dropBar.current.getAttribute("aria-valuetext") !== label)
-            dropBar.current.setAttribute("aria-valuetext", label);
+          const site = showPair && deliveryNow && live.current.sensitivity?.site;
+          const description = site
+            ? "Usual: " +
+              sampleStage(live.current.reference, oldDrop, site) +
+              ". Half sensitivity: " +
+              sampleStage(f, oldDrop, site)
+            : label;
+          if (dropBar.current.getAttribute("aria-valuetext") !== description)
+            dropBar.current.setAttribute("aria-valuetext", description);
         }
         if (dropLabel.current && dropLabel.current.textContent !== label)
           dropLabel.current.textContent = label;
@@ -7219,6 +7235,7 @@ export function BodyView(props: Props) {
         mode === "iron-export";
       canvas.dataset.paired = String(showPair);
       canvas.dataset.match = showPair && !branch ? (live.current.sensitivity?.match?.key ?? "") : "";
+      canvas.dataset.pairedSite = showPair && !branch ? (live.current.sensitivity?.site ?? "") : "";
       canvas.dataset.highlight = branch
         ? (selectedLayer ?? "")
         : zone === "insulin"
@@ -7855,6 +7872,7 @@ export function BodyView(props: Props) {
             obtain,
             deliveryAt.current,
             live.current.sensitivity?.match,
+            live.current.sensitivity?.site,
           );
         else {
           loupes ??= mealWindows(renderer, canvas);
@@ -15159,6 +15177,7 @@ export function BodyView(props: Props) {
             <>
               {paired ? (
                 <TissueComparison
+                  site={props.sensitivity?.site}
                   match={props.sensitivity?.match}
                   inspect={(slot, x, y) => props.sensitivity?.inspectTissue?.(sampleAt.current(slot, x, y))}
                   clear={() => props.sensitivity?.inspectTissue?.("")}
@@ -15169,8 +15188,24 @@ export function BodyView(props: Props) {
                   trace={props.trace}
                 >
                   {pairedDelivery && (
-                    <label className="pairedDelivery">
-                      <span>Both cells</span>
+                    <div className="pairedDelivery">
+                      <button
+                        type="button"
+                        disabled={!closeSite && !compareRing}
+                        title={
+                          closeSite
+                            ? "Show both whole membranes"
+                            : compareRing
+                              ? "Enlarge " + compareRing.name.toLowerCase() + " in both rows"
+                              : "Try minute 60, when glucose reaches both cells"
+                        }
+                        onClick={() =>
+                          props.sensitivity?.magnify?.(closeSite ? "" : compareRing ? compareRing.id : "")
+                        }
+                      >
+                        {closeSite ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+                        {closeSite ? "All sites" : "One ring"}
+                      </button>
                       <input
                         type="range"
                         min={0}
@@ -15184,13 +15219,29 @@ export function BodyView(props: Props) {
                           deliveryAt.current = Number(e.currentTarget.value) / 100;
                         }}
                       />
-                      <span ref={dropLabel}>
-                        {deliveryStage(
-                          deliveryAt.current,
-                          recruitment(props.frame, deliveryAt.current).active,
-                        )}
-                      </span>
-                    </label>
+                      {closeSite ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (props.moving) props.freeze();
+                            else {
+                              deliveryAt.current = 0.69;
+                              props.toggleMotion();
+                            }
+                          }}
+                        >
+                          {props.moving ? <Pause size={14} /> : <Play size={14} />}
+                          {props.moving ? "Pause" : "Replay crossing"}
+                        </button>
+                      ) : (
+                        <span ref={dropLabel}>
+                          {deliveryStage(
+                            deliveryAt.current,
+                            recruitment(props.frame, deliveryAt.current).active,
+                          )}
+                        </span>
+                      )}
+                    </div>
                   )}
                 </TissueComparison>
               ) : (

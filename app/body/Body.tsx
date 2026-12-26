@@ -4,6 +4,7 @@ import { useStageLayout, liveSections, sectionInfo, type LiveSection } from "./W
 import { SlidersHorizontal } from "lucide-react";
 import { bloodInspection } from "./mealBlood";
 import { organNow } from "./organNow";
+import { sampleAtSite } from "./recruitment";
 import { matchTissue } from "./pairedMeal";
 import { useSignalReplay, signalBookmark, signalIndex, signalStops, signalPart } from "./InsulinJourney";
 import { faceActivity, fromFace } from "./faceActivity";
@@ -476,6 +477,9 @@ export default function Body() {
     params.get("pair") === "1" && start.id === "meal" && params.get("watch") === "insulin",
   );
   const [wholeMetric, saveMetric] = useState<Metric | null>(launchMetric);
+  const [pairLens, setPairLens] = useState(() =>
+    paired ? (sampleAtSite(params.get("site") ?? "")?.id ?? "") : "",
+  );
   const [matching, selectPair] = useState(() => (paired ? (params.get("match") ?? "") : ""));
   const [play, run] = useState(false),
     [moving, animate] = useState(
@@ -626,9 +630,13 @@ export default function Body() {
   const compareInsulin =
     watch && config.id === "meal" && (config.trial === "sensitivity" || config.trial === null);
   const pairMode = paired && compareInsulin;
+  const pairSite = pairMode && !focus && metric === "action" ? pairLens : "";
   const tissueMatch = pairMode && !focus ? matchTissue(matching, metric === "action") : undefined;
   useEffect(() => {
-    if (!pairMode) selectPair("");
+    if (!pairMode) {
+      selectPair("");
+      setPairLens("");
+    }
   }, [pairMode]);
   const signalReplay = useSignalReplay(
     initialSignal,
@@ -715,7 +723,10 @@ export default function Body() {
     pick(r ? (wholeMetric && links[wholeMetric]?.[0] === r ? wholeMetric : null) : wholeMetric);
   }
   function trace(m: Metric) {
-    if (pairMode && !focus) selectPair("");
+    if (pairMode && !focus) {
+      selectPair("");
+      setPairLens("");
+    }
     if (!focus && signalReplay.active && signalReplay.jump(m)) return;
     pick(m);
     if (!focus || transfer || bowel) saveMetric(m);
@@ -875,6 +886,7 @@ export default function Body() {
     (watch ? (id === "run" ? "&watch=oxygen" : id === "meal" ? "&watch=insulin" : "&watch=adh") : "") +
     (!focus && signalReplay.active ? "&signalAt=" + Math.floor(signalReplay.clock.current) : "") +
     (pairMode ? "&pair=1" : "") +
+    (pairSite ? "&site=" + pairSite : "") +
     (tissueMatch ? "&match=" + encodeURIComponent(tissueMatch.key) : "") +
     (position ? "&path=" + encodeURIComponent(pathAt(position)) : "") +
     (emptyAt ? "&empty=" + emptyAt + (emptyMode === "open" ? "" : "&void=" + emptyMode) : "") +
@@ -4329,6 +4341,13 @@ export default function Body() {
                   half: trial === "sensitivity",
                   both: pairMode && !focus && data.trial === "sensitivity",
                   match: tissueMatch,
+                  site: pairSite,
+                  magnify(site) {
+                    run(false);
+                    animate(false);
+                    setPairLens(site);
+                    if (site) selectPair("uptake." + site);
+                  },
                   inspectTissue(key) {
                     selectPair(key === tissueMatch?.key ? "" : key);
                   },
