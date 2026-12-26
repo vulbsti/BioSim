@@ -24225,4 +24225,51 @@ async function inspectTransfersAndMovement(
     await click("Split starch");
     await p.locator("canvas[data-tissue=amylase]").waitFor();
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=chew~body&phase=.46&still=1");
+    await ready();
+    const chew = p.getByLabel("Scrub chewing");
+    await chew.fill("52");
+    await click("Saliva");
+    await click("At opening");
+    await heading("Inside the cheek");
+    const cv = p.locator("canvas[data-extent=at-papilla][data-camera]");
+    await cv.waitFor();
+    await p.waitForTimeout(390);
+    assert.equal(await chew.inputValue(), "52");
+    const pose = await cv.getAttribute("data-camera");
+    const box = (await cv.boundingBox())!;
+    const x = box.x + box.width * 0.737,
+      y = box.y + box.height * 0.35;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await heading("Parotid papilla");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Opening");
+    const seen = await cv.screenshot();
+    await chew.fill("66");
+    await p.waitForTimeout(340);
+    assert.ok(!seen.equals(await cv.screenshot()));
+    await click("Food");
+    await heading("Food");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Inside gland");
+    await p.locator("canvas[data-extent=in-parotid]").waitFor();
+    const release = p.getByLabel("Scrub salivary release");
+    assert.equal(await release.inputValue(), "66");
+    await release.fill("54");
+    await click("Back to chewing");
+    await cv.waitFor();
+    await heading("Food");
+    assert.equal(await chew.inputValue(), "54");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await cv.waitFor();
+    assert.equal(await chew.inputValue(), "54");
+    await click("At teeth");
+    await p.locator("canvas[data-tissue=chew][data-target=saliva]:not([data-extent=at-papilla])").waitFor();
+    assert.equal(await chew.inputValue(), "54");
+  }
 }

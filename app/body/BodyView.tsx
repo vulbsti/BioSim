@@ -2526,21 +2526,23 @@ export function BodyView(props: Props) {
                                       ? "air-" + depth.airwayView
                                       : depth?.kind === "salivary"
                                         ? "in-parotid"
-                                        : depth?.kind === "chew" && depth.cheek
-                                          ? "cheek"
-                                          : depth?.kind === "chew" && aboveJaw
-                                            ? "above-jaw"
-                                            : heartVisit
-                                              ? heartVisit.zone
-                                              : fillingPair
-                                                ? "paired-filling"
-                                                : atSac && gasLens && !seat
-                                                  ? wallClose
-                                                    ? "cross-wall"
-                                                    : "cross-sac"
-                                                  : atSac && seat
-                                                    ? "aboard-" + (wallClose ? "wall-" : "sac-") + seat
-                                                    : viewpoint;
+                                        : depth?.papilla
+                                          ? "at-papilla"
+                                          : depth?.kind === "chew" && depth.cheek
+                                            ? "cheek"
+                                            : depth?.kind === "chew" && aboveJaw
+                                              ? "above-jaw"
+                                              : heartVisit
+                                                ? heartVisit.zone
+                                                : fillingPair
+                                                  ? "paired-filling"
+                                                  : atSac && gasLens && !seat
+                                                    ? wallClose
+                                                      ? "cross-wall"
+                                                      : "cross-sac"
+                                                    : atSac && seat
+                                                      ? "aboard-" + (wallClose ? "wall-" : "sac-") + seat
+                                                      : viewpoint;
   const inStep = heldStride && props.focus === "muscle" && !depth;
   const treadmill =
     props.id === "run" &&
@@ -4416,7 +4418,17 @@ export function BodyView(props: Props) {
         center.set(0, 0, 0);
         camera.near = 0.085;
       } else if (mode === "chew") {
-        if (live.current.zone === "cheek") {
+        if (live.current.zone === "at-papilla") {
+          camera.fov = 61;
+          size = Math.max(20.7, 20.5 / camera.aspect);
+          center.set(14.28, 3.93, -1.2);
+          orbit.enablePan = false;
+          orbit.zoomToCursor = false;
+          orbit.minAzimuthAngle = -0.109;
+          orbit.maxAzimuthAngle = 0.189;
+          orbit.minPolarAngle = 1.32;
+          orbit.maxPolarAngle = 1.77;
+        } else if (live.current.zone === "cheek") {
           size = Math.max(234, 238 / camera.aspect);
           center.set(7, 54, -28);
         } else if (live.current.zone === "above-jaw") {
@@ -4751,7 +4763,7 @@ export function BodyView(props: Props) {
       orbit.minDistance =
         distance * (sideWall || atMouth ? 0.805 : insideInlet ? 0.945 : atWall ? 0.78 : 0.25);
       orbit.maxDistance = distance * (inPassage ? 1 : mode === "gastric-fluid" ? 1.25 : 1.7);
-      if (chamberEye || inTube) {
+      if (chamberEye || inTube || live.current.zone === "at-papilla") {
         orbit.minDistance = distance * 0.71;
         orbit.maxDistance = distance * 1.12;
       }
@@ -4862,7 +4874,9 @@ export function BodyView(props: Props) {
         else camera.position.set(1, 0.033, 0.064).setLength(distance).add(center);
       } else if (mode === "flavor") camera.position.set(1, 0.078, 0.098).setLength(distance).add(center);
       else if (mode === "chew") {
-        if (live.current.zone === "cheek")
+        if (live.current.zone === "at-papilla")
+          camera.position.set(0.111, -0.12, 1).setLength(distance).add(center);
+        else if (live.current.zone === "cheek")
           camera.position.set(1, -0.09, 0.253).setLength(distance).add(center);
         else if (live.current.zone === "above-jaw")
           camera.position.set(0.045, 1, 0.15).setLength(distance).add(center);
@@ -11681,7 +11695,19 @@ export function BodyView(props: Props) {
                 Taste bud
               </button>
             )}
-            {depth.kind === "chew" && depth.target === "saliva" ? (
+            {depth.kind === "chew" && (depth.target === "saliva" || depth.papilla) && (
+              <button
+                className="depthBack"
+                onClick={() => {
+                  passed?.pause();
+                  viewJaw(false);
+                  study(variant(depth, depth.papilla ? "" : "opening", depth.papilla ? "saliva" : ""));
+                }}
+              >
+                {depth.papilla ? "At teeth" : "At opening"}
+              </button>
+            )}
+            {depth.kind === "chew" && (depth.target === "saliva" || depth.papilla) ? (
               <button
                 className="depthBack"
                 onClick={() => {
@@ -11717,7 +11743,7 @@ export function BodyView(props: Props) {
                 {depth.cheek ? "At teeth" : "Jaw muscles"}
               </button>
             )}
-            {depth.kind === "chew" && !depth.cheek && (
+            {depth.kind === "chew" && !depth.cheek && !depth.papilla && (
               <button className="depthBack" onClick={() => viewJaw((x) => !x)}>
                 {aboveJaw ? "Side view" : "From above"}
               </button>

@@ -470,6 +470,7 @@ export type Study = {
   pairedFilling?: boolean;
   lumen?: boolean;
   cheek?: boolean;
+  papilla?: boolean;
   airwayView?: NasalStop;
   bronchus?: string;
   swallowView?: string;
@@ -695,6 +696,7 @@ export function targetAddress(d: Study, target: string) {
   if (d.bronchus) return variant(d, "to-" + d.bronchus, d.target === target ? "" : target);
   if (d.kind === "air-entry")
     return variant(d, d.airwayView === "profile" ? "" : d.airwayView!, d.target === target ? "" : target);
+  if (d.kind === "chew" && d.papilla) return variant(d, "opening", d.target === target ? "" : target);
   if (d.kind === "chew" && d.cheek) return variant(d, "cheek", d.target === target ? "" : target);
   if (
     (d.kind === "capacity" ||
@@ -1067,7 +1069,7 @@ export function studyFor(
     return flavorStudy(parent, target, sample === "pinched");
   if (focus === "stomach" && name === "salivary" && id === "meal") return salivaStudy(parent, target);
   if (focus === "stomach" && name === "chew" && id === "meal")
-    return chewStudy(parent, target, sample === "cheek");
+    return chewStudy(parent, target, sample === "cheek", sample === "opening");
   if (focus === "stomach" && name === "reflux" && (id === "meal" || id === "drink"))
     return refluxStudy(parent, target, id === "drink", sample);
   if (focus === "stomach" && name === "swallow" && (id === "meal" || id === "drink"))

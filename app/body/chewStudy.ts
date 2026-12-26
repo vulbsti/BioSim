@@ -68,10 +68,42 @@ const jawSites: (Site & { at: number })[] = [
   },
   ...sites.filter((s) => s.id === "jaw" || s.id === "saliva"),
 ];
-export function chewStudy(parent: string, target: string, cheek = false): Study {
-  const options = cheek
-    ? [...jawSites, ...sites.filter((s) => s.id === target && s.id !== "saliva" && s.id !== "jaw")]
-    : sites;
+const wetSites: (Site & { at: number })[] = [
+  {
+    id: "papilla",
+    name: "Opening",
+    at: 0.308,
+    color: "#f09f8d",
+    note: "The parotid papilla is a little rise in the inner cheek beside the second upper molar. The duct from the gland by the ear opens here.",
+  },
+  {
+    id: "saliva",
+    name: "Saliva",
+    at: 0.561,
+    color: "#88dfff",
+    note: "Watch the liquid touch the moving piece. It wets the food and carries an enzyme that begins to break starch apart.",
+  },
+  {
+    id: "bite",
+    name: "Food",
+    at: 0.527,
+    color: "#f1ac54",
+    note: "The film spreads over the torn surface. The back teeth crush and shift the pieces while the cheek keeps them close.",
+  },
+  {
+    id: "back",
+    name: "Molars",
+    at: 0.455,
+    color: "#efdbbb",
+    note: "The lower molars bring the food up. The upper molars stay fixed beside the opening.",
+  },
+];
+export function chewStudy(parent: string, target: string, cheek = false, papilla = false): Study {
+  const options = papilla
+    ? wetSites
+    : cheek
+      ? [...jawSites, ...sites.filter((s) => s.id === target && s.id !== "saliva" && s.id !== "jaw")]
+      : sites;
   const site = options.find((s) => s.id === target);
   return {
     kind: "chew",
@@ -79,7 +111,12 @@ export function chewStudy(parent: string, target: string, cheek = false): Study 
     target: site?.id ?? "",
     sites: options,
     cheek,
-    title: site?.name ?? (cheek ? "What closes the jaw?" : "How a bite holds together"),
+    papilla,
+    title: papilla
+      ? site?.id === "papilla"
+        ? "Parotid papilla"
+        : (site?.name ?? "Inside the cheek")
+      : (site?.name ?? (cheek ? "What closes the jaw?" : "How a bite holds together")),
     back:
       parent === "body"
         ? "Back to body"
@@ -90,9 +127,11 @@ export function chewStudy(parent: string, target: string, cheek = false): Study 
             : "Back to stomach",
     note:
       site?.note ??
-      (cheek
-        ? "Look at the muscle between the cheekbone and jaw. It thickens as the teeth come together. Follow the blue duct from the gland by the ear, then choose At teeth to see where the saliva goes."
-        : "Watch the back teeth crush the bite. Look from above to see how the tongue gathers the wet pieces. The upper teeth fade to reveal the transfer."),
+      (papilla
+        ? "The cheek is on your right. Follow saliva from the opening beside the back teeth to the rough edge of the moving bite. Move slowly between steps 3 and 5."
+        : cheek
+          ? "Look at the muscle between the cheekbone and jaw. It thickens as the teeth come together. Follow the blue duct from the gland by the ear, then choose At teeth to see where the saliva goes."
+          : "Watch the back teeth crush the bite. Look from above to see how the tongue gathers the wet pieces. The upper teeth fade to reveal the transfer."),
     scope: "Before the meal",
     metrics: ["stomach", "emptying"],
     replay: {

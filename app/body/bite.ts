@@ -98,17 +98,38 @@ function grainOnPiece(g: T.BufferGeometry, i: number) {
   g.setAttribute("grainSpace", grain);
   g.setAttribute("fleck", fleck);
 }
-export function gatheredFood() {
+export function gatheredFood(wetting?: { value: T.Vector4 }) {
   const finish = crumbFinish();
   const crumb = finish.paint;
   // Keep pores on the same piece as its vertices move from teeth to
   // tongue to stomach. Sampling atlas coordinates makes the grain slide.
   const bake = crumb.onBeforeCompile;
-  crumb.customProgramCacheKey = () => "gathered-food";
+  crumb.customProgramCacheKey = () => (wetting ? "chewed-film" : "gathered-food");
   crumb.onBeforeCompile = function (sh, r) {
     bake.call(this, sh, r);
     sh.vertexShader =
       "attribute vec3 grainSpace;\n" + sh.vertexShader.replace("posLocal=position;", "posLocal=grainSpace;");
+    if (wetting) {
+      sh.uniforms.washAt = wetting;
+      sh.vertexShader =
+        "varying vec3 wetVertex;\n" +
+        sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n wetVertex=position;");
+      sh.fragmentShader =
+        "varying vec3 wetVertex;uniform vec4 washAt;\n" +
+        sh.fragmentShader.replace(
+          "#include <opaque_fragment>",
+          `
+        float washDistance=length(wetVertex-washAt.xyz)+.35*(medium-.5)+.24*(pores-.4);
+        float cover=1.-smoothstep(washAt.w-.45,washAt.w+.14,washDistance);
+        float border=1.-smoothstep(0.,.33,abs(washDistance-washAt.w));
+        vec3 wetN=normalize(mix(normal,normalize(vNormal)*faceDirection,.85));
+        float shine=pow(1.-abs(dot(normalize(vViewPosition),wetN)),2.);
+        outgoingLight=mix(outgoingLight,outgoingLight*vec3(.56,.63,.7)+vec3(.061,.148,.18)*(.51+shine)+vec3(.29,.53,.61)*shine,cover);
+        outgoingLight+=vec3(.22,.38,.41)*border*(.23+.41*pores+shine);
+        #include <opaque_fragment>
+      `,
+        );
+    }
     // A moving highlight builds over the pores as the piece wets.
     // Use the broad surface for the film and the bumpy one for the food.
     sh.fragmentShader = sh.fragmentShader.replace(
@@ -136,8 +157,9 @@ export function bite(
   gap: Gap | undefined,
   tongueAt: (x: number, z: number) => number | undefined,
   label = "bite",
+  wetting?: { value: T.Vector4 },
 ) {
-  const { paint: crumb, age } = gatheredFood();
+  const { paint: crumb, age } = gatheredFood(wetting);
   const light = new T.Color(0xffe6b8),
     wet = new T.Color(0xffdaa3);
   const solids = portions().map(({ g, p }, i) => {
