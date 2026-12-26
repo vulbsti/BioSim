@@ -326,6 +326,10 @@ uniform vec3 base;
 varying float facial;
 #endif
 uniform float ghost,signal,beat,shell,context,workload,nearby,walkSignal;
+#ifdef PULL
+ uniform vec4 landmark;
+ uniform float chosen;
+#endif
 #ifdef LUNG
 uniform float lungCut;
 #endif
@@ -815,14 +819,14 @@ if(vesselNow.x>0.&&abs(mainSupply)>.5){
  if(walkSignal>0.){
     float strength=walkSignal*(.27+.6*fibres+.33*bundles);
     vec3 activeMuscle=c*vec3(1.35,1.06,.94)+vec3(.17,.055,.028);
-    gl_FragColor=vec4(activeMuscle+vec3(.93,.62,.075)*strength+edge*vec3(.11,.085,.028),1.);
+    gl_FragColor=vec4(activeMuscle+vec3(.93,.62,.075)*strength+edge*vec3(.11,.085,.028),signalCue.x);
     return;
  }
  // A selected muscle can be only a few pixels across or covered by
  // several translucent neighbours. Keep the fibres warm and opaque.
  if(context>.4){
    vec3 lit=c*vec3(1.3,1.04,1.)+vec3(.37,.108,.025);
-   gl_FragColor=vec4(lit+vec3(.18,.19,.085)*edge,1.);
+   gl_FragColor=vec4(lit+vec3(.18,.19,.085)*edge,signalCue.x);
    return;
  }
  #endif
@@ -844,6 +848,19 @@ if(vesselNow.x>0.&&abs(mainSupply)>.5){
     #endif
    #endif
  }
+ #endif
+ #ifdef PULL
+ float l=max(0.,dot(n,normalize(vec3(-.47,.49,.81))));
+ bool tendon=landmark.w<.5;
+ float falloff=tendon?1.:1.-smoothstep(.32,1.,distance(P,landmark.xyz)/landmark.w);
+ if(falloff<.005) discard;
+ if(tendon){
+   float strand=field(P*vec3(1.47,.035,1.16)+vec3(.15*sin(.093*P.y)));
+   c=mix(c,vec3(.92,.84,.62)*(.71+.33*l+.21*strand),.72);
+ }else c=mix(c,vec3(.91,.82,.65)*(.5+.61*l),.51);
+ if(chosen>.5)c=mix(c,vec3(.27,.94,.80)*(.60+.61*l+.2*edge),.82);
+ gl_FragColor=vec4(c,falloff*(chosen<-.5?.14:chosen>.5?.94:tendon?.87:.42));
+ return;
  #endif
  if(signalCue.y>0.){
    vec3 light=vec3(.09,.93,.82)*(.26+.32*max(0.,dot(n,normalize(vec3(-.43,.6,.74))))+.5*edge);

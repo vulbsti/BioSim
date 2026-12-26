@@ -1,3 +1,4 @@
+import { pullSites } from "./MusclePull";
 import { fatStudy } from "./lipids";
 import { lymphValveStudy } from "./lymphValveStudy";
 import { useStageLayout, liveSections, sectionInfo, type LiveSection } from "./WatchTogether";
@@ -500,6 +501,11 @@ export default function Body() {
   const markedPath = stage < 0 ? readPath(config.id, config.recipe === "mixed", pathTag) : undefined;
   const [experiment, restart] = useState(0);
   const [part, setPart] = useState<Detail | null>(null);
+  const [pull, setPull] = useState({ muscle: view, site: markedView?.pull ?? "" });
+  const pullSite = pull.muscle === view ? pull.site : "";
+  useEffect(() => {
+    if (pull.site && (!pullSite || focus !== "muscle")) setPull({ muscle: "", site: "" });
+  }, [focus, pull.site, pullSite]);
   const [preview, previewAt] = useState(initialStage < 0 && !!initialFocus && params.get("scope") === "body");
   const [pin, pinSection] = useState(() => params.get("sampleAt") ?? "");
   const [entered, rememberEntry] = useState<Region | null>(null);
@@ -2606,6 +2612,10 @@ export default function Body() {
     (part.id === displayView || part.pieces?.some((p) => p.id === displayView))
       ? part
       : null;
+  const attached =
+    currentPart?.key === "muscle" && pullSite
+      ? pullSites(currentPart.id).find((a) => a.id === pullSite)
+      : undefined;
   const nextSection =
     inPlace?.target || inPlace?.kind === "reservoir" ? fromSection(inPlace, view) : undefined;
   const direct = nextSection
@@ -2725,6 +2735,7 @@ export default function Body() {
     transfer?.title ??
     (atStop ? step?.heading : depth?.title) ??
     inPlace?.title ??
+    attached?.title ??
     currentPart?.name ??
     (wallTarget !== undefined ? (layerName(wallTarget) ?? "Chest wall") : undefined) ??
     localInfo?.name ??
@@ -2794,7 +2805,7 @@ export default function Body() {
               : currentPart
                 ? wallTarget !== undefined
                   ? ribWork(currentPart.name, wallTarget)
-                  : (airwayNote(currentPart, breathing) ?? functionOf(currentPart))
+                  : (attached?.note ?? airwayNote(currentPart, breathing) ?? functionOf(currentPart))
                 : wallTarget !== undefined
                   ? ribWork("", wallTarget)
                   : preview && focus === "stomach" && !watch && (id === "drink" || id === "meal")
@@ -4428,6 +4439,8 @@ export default function Body() {
           enter={enter}
           siteAction={siteAction}
           returnToBody={entered && focus && !preview ? returnToBody : undefined}
+          pullSite={attached?.id ?? ""}
+          choosePull={(id) => setPull({ muscle: view, site: pullSite === id ? "" : id })}
           onPart={setPart}
           select={choose}
         />

@@ -31,6 +31,7 @@ import { brainBlock } from "../../app/body/brainSurface";
 import { branchFamily, exteriorList, lobeView, partEntry } from "../../app/body/surfaceParts";
 import { transfers } from "../../app/body/transfers";
 import { landmarksOnSkin, chosenSkin, skinName, showSkin, pickSkin } from "../../app/body/skinSite";
+import { musclePull } from "../../app/body/MusclePull";
 import { exercisePose } from "../../app/body/exercisePose";
 import { walkingScene } from "../../app/body/walkingAnatomy";
 import { functionOf } from "../../app/body/inspect";
@@ -1045,7 +1046,7 @@ test("the assembled body retains every selectable range, group and connection", 
       effects.dispose();
     }
   });
-  await t.test("Whole-body steps keep skin, vessels, bones and muscle together under a pick", () => {
+  await t.test("Whole-body steps keep skin, vessels, bones and muscle together under a pick", async (t) => {
     const scene = new T.Scene(),
       walk = exercisePose(body, scene);
     const parts = ["skin", "muscle", "veins", "vessels", "bones"] as const;
@@ -1150,6 +1151,65 @@ test("the assembled body retains every selectable range, group and connection", 
         muscle.material.dispose();
       }
     }
+    await t.test("The two calf heads, soleus and Achilles stay with the same bones across a stride", () => {
+      type Surface = T.Mesh<T.BufferGeometry, T.ShaderMaterial>;
+      // Pick the nearest two vertices once, before the stride. Letting
+      // the pair change at every pose would hide a sliding attachment.
+      function gap(a: Surface, b: Surface, at: T.Vector3) {
+        const p = new T.Vector3(),
+          q = new T.Vector3(),
+          va = a.geometry.getAttribute("position"),
+          vb = b.geometry.getAttribute("position");
+        let best = Infinity,
+          iA = 0,
+          iB = 0;
+        for (let i = 0; i < va.count; i++) {
+          p.fromBufferAttribute(va, i);
+          if (p.distanceTo(at) > 42) continue;
+          for (let j = 0; j < vb.count; j++) {
+            const d = p.distanceToSquared(q.fromBufferAttribute(vb, j));
+            if (d < best) {
+              best = d;
+              iA = i;
+              iB = j;
+            }
+          }
+        }
+        assert.ok(best < 4);
+        return () => {
+          p.fromBufferAttribute(va, iA);
+          q.fromBufferAttribute(vb, iB);
+          walk.project(p, "muscle", a, iA);
+          walk.project(q, "bones", b, iB);
+          return p.distanceTo(q);
+        };
+      }
+      for (const side of ["", "M"])
+        for (const id of ["FJ1394", "FJ1397", "FJ1437"]) {
+          const part = entries.find((s) => s.id === id + side)!;
+          const m = new T.Mesh(closeUp(muscles.geometry, part, false), muscles.material);
+          const chain = musclePull(scene, body, part.id)!;
+          const [origin, tendon, heel] = chain.entries;
+          assert.equal(tendon.site.id, "FJ1405" + side);
+          assert.equal(heel.site.id, side ? "FJ3256" : "FJ3360");
+          const distances = [
+            gap(m, origin.mesh, new T.Vector3(...origin.site.near)),
+            gap(m, tendon.mesh, new T.Vector3(side ? 79 : -79, id === "FJ1437" ? 144 : 224, -64)),
+            gap(tendon.mesh, heel.mesh, new T.Vector3(...heel.site.near)),
+          ];
+          for (let step = 0; step < 20; step++) {
+            walk.show(true, step / 20);
+            chain.draw(tendon.site.id, walk.project);
+            for (const measure of distances) assert.ok(measure() < 2, part.name + " at " + step / 20);
+            const aim = tendon.position.clone();
+            const ray = new T.Raycaster(aim.clone().add(new T.Vector3(0, 0, -300)), new T.Vector3(0, 0, 1));
+            assert.equal(chain.pick(ray)?.id, tendon.site.id);
+          }
+          chain.dispose();
+          m.geometry.dispose();
+        }
+      assert.equal(musclePull(scene, body, "FJ1439"), undefined);
+    });
     assert.ok(traveled > 135);
     walk.show(false, 0);
     for (const part of group) assert.ok(part.position().equals(part.rest));
