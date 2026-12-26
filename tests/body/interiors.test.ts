@@ -9753,7 +9753,21 @@ test("A cavity visit keeps its origin while offering one illustrated fold. A sel
   assert.equal(pitOnFold(other), specific);
   assert.equal(studyFor("stomach", "gland~cutaway", "meal", true)!.gastricPit, undefined);
 });
-import { bodySection, fromSection, sectionLens } from "../../app/body/BodySection";
+import { activitySample, bodySection, fromSection, sectionLens } from "../../app/body/BodySection";
+
+test("The organ beside the body uses the same structure IDs as the entered section", () => {
+  const heart = activitySample("heart", "run", true, "chambers.lv")!;
+  assert.equal(heart.study.target, "lv");
+  assert.equal(heart.study.kind, "chambers");
+  assert.equal(heart.pin, "chambers.lv");
+  const cell = activitySample("pancreas", "meal", true, "islet.beta-3")!;
+  assert.equal(cell.study.target, "beta-3");
+  assert.equal(cell.study.targetGroup, "beta");
+  assert.equal(activitySample("pancreas", "meal", true, heart.pin)?.pin, "");
+  assert.equal(activitySample("liver", "meal", true, "lobule.blood")?.study.target, "blood");
+  assert.equal(activitySample("liver", "meal", false, "lobule.blood"), undefined);
+  assert.equal(activitySample("kidneys", "drink", false, ""), undefined);
+});
 test("The pancreas section in the body carries the selected islet and surface to both scales", () => {
   const area = "surface~tail";
   const p = address("pancreas-cut", area, "cluster-12");

@@ -22,7 +22,7 @@ export type InteriorScene = {
   // A moving section uses the same shader and cut plane for picking.
   pickPixel?: (
     renderer: T.WebGLRenderer,
-    scene: T.Scene,
+    scene: T.Object3D,
     camera: T.PerspectiveCamera,
     x: number,
     y: number,

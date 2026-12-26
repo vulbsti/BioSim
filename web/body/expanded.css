@@ -2782,3 +2782,76 @@
     padding-inline: 6px;
   }
 }
+
+/* The enlarged tissue is part of the WebGL stage. Leave the circular
+   area clear for direct ray picking. Only its entry button navigates. */
+.whole .liveTissue.workingOrgan > div {
+  display: flex;
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(240px, 24vw);
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  font-size: 13px;
+  text-align: center;
+  line-height: 1.26;
+  text-wrap: balance;
+  color: #e3e9eb;
+  text-shadow: 0 1px 4px #000;
+}
+.whole .liveTissue.workingOrgan button {
+  pointer-events: auto;
+  padding: 7px 12px;
+  color: #9ceada;
+  font-size: 14px;
+  font-weight: 650;
+  background: #11282f;
+  border: 1px solid #77dab975;
+  border-radius: 24px;
+  gap: 4px;
+}
+.whole .liveTissue.workingOrgan button:hover {
+  color: white;
+  background: #21464a;
+}
+@media (max-width: 710px) {
+  .whole .liveTissue.workingOrgan > div {
+    width: min(106px, 33vw);
+    font-size: 11.5px;
+    gap: 3px;
+  }
+  .whole .liveTissue.workingOrgan button {
+    font-size: 12px;
+    gap: 0;
+    padding: 7px 6px;
+  }
+}
+
+@media (max-width: 420px) {
+  .whole .bodyScene.maximized .camera:has(.followBody):has(.viewHistory) {
+    gap: 0;
+    & .viewHistory {
+      margin-inline: 0;
+      padding-inline: 0;
+    }
+    & .viewHistory button,
+    & > button:not(.followBody) {
+      width: clamp(26px, 7.9vw, 32px);
+      padding-inline: 0;
+    }
+    & > button.followBody {
+      max-width: calc(100vw - 220px);
+      padding-inline: 5px;
+      margin: 0 2px;
+      & small {
+        max-width: 100%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+    }
+  }
+}

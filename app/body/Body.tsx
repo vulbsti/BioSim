@@ -32,7 +32,7 @@ import { readView, viewLink } from "./viewLink";
 import { cargoAt, crossingStudy } from "./sinusoidCargo";
 import { routeChamber } from "./legTrace";
 import { airwayNote, partEntry } from "./surfaceParts";
-import { bodySection, fromSection } from "./BodySection";
+import { activitySample, bodySection, fromSection } from "./BodySection";
 import { ureterDestination } from "./ureterStudy";
 import { aboutSkin } from "./skinSite";
 import { SweatPatchReading } from "./SweatPatchReading";
@@ -858,6 +858,11 @@ export default function Body() {
           ["portal", "lymph"].includes(mealLocation(wholeMetric ?? undefined) ?? ""),
         ).find((s) => s.region === focus && s.key === pin)
       : undefined;
+  const foodAt = id === "meal" ? mealLocation(wholeMetric ?? undefined) : undefined;
+  const sample =
+    onOverview && !position && focus && data && !selectedSection && (!foodAt || foodAt === "digesting")
+      ? activitySample(focus, id, tracing(data.frames[i], wholeMetric) === "Carbs", pin)
+      : undefined;
   const query =
     "case=" +
     id +
@@ -878,7 +883,11 @@ export default function Body() {
     (focus ? "&organ=" + focus : "") +
     (preview ? "&scope=body" : "") +
     (watchHome ? "&live=1" : "") +
-    (selectedSection ? "&sampleAt=" + selectedSection.key : "") +
+    (selectedSection
+      ? "&sampleAt=" + selectedSection.key
+      : sample?.pin
+        ? "&sampleAt=" + encodeURIComponent(sample.pin)
+        : "") +
     branch.query +
     replay.query +
     passage.query +
@@ -2328,8 +2337,10 @@ export default function Body() {
   const pickingOnBody = !focus || preview;
   const linked = !focus && (id !== "heat" || waterOverview);
   const labels = usual ? ["Usual sensitivity", "Half sensitivity"] : comparison(data);
-  const k = selectedSection
-      ? selectedSection.metric
+  const sampleReading =
+    selectedSection?.metric ?? (sample?.study.target ? siteTrace(sample.study) : undefined);
+  const k = sampleReading
+      ? sampleReading
       : delivery && metric === wholeMetric
         ? keys[0]
         : metric &&
@@ -3940,6 +3951,30 @@ export default function Body() {
                 : () => compare(trial !== null ? null : id === "heat" ? "runoff" : dose)
           }
           selectedSection={selectedSection}
+          activeSample={
+            sample && focus
+              ? {
+                  ...sample,
+                  pick: (target: string) => {
+                    pauseClocks();
+                    animate(false);
+                    pinSection(
+                      target && sample.study.target !== target ? sample.study.kind + "." + target : "",
+                    );
+                  },
+                  enter: () => {
+                    pauseClocks();
+                    animate(false);
+                    choose(focus);
+                    pinSection(sample.pin);
+                    enteredPatch.current = "";
+                    rememberEntry(focus);
+                    study(address(sample.study.kind, "", sample.study.target));
+                    pick(siteTrace(sample.study) ?? null);
+                  },
+                }
+              : undefined
+          }
           onBodyLink={
             contextNow && relatedOrgan
               ? {
@@ -4162,11 +4197,13 @@ export default function Body() {
           returnOrbit={returnOrbit}
           breathDot={breathDot}
           selectionInfo={
-            selectedSection
-              ? sectionInfo(selectedSection)
-              : inspecting || depth
-                ? { title, note: atOrgan?.note ?? note, scope: readingScope }
-                : undefined
+            sample?.study.target
+              ? { title: sample.study.title, note: sample.study.note, scope: sample.study.scope }
+              : selectedSection
+                ? sectionInfo(selectedSection)
+                : inspecting || depth
+                  ? { title, note: atOrgan?.note ?? note, scope: readingScope }
+                  : undefined
           }
           knee={leg && !involuntary ? knee : undefined}
           sound={hearing ? sound : undefined}

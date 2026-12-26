@@ -172,7 +172,14 @@ import { lungSection, lungPlane, lungView, lobeBeforeCut } from "./lungSection";
 import { BreathControls, breathingView, updateBreath, LungsInPlace } from "./Breath";
 import { RegionalSurface, areaOf, regionFrames, type Area } from "./RegionalSurface";
 import { SurfacePicker } from "./SurfacePicker";
-import { sectionFor, sectionLens, sectionHint, BranchChoices, inAtlas } from "./BodySection";
+import {
+  type activitySample,
+  sectionFor,
+  sectionLens,
+  sectionHint,
+  BranchChoices,
+  inAtlas,
+} from "./BodySection";
 import {
   activeExterior,
   exteriorId,
@@ -383,6 +390,10 @@ type Props = {
   depth: Study | null;
   bodySection?: Study;
   selectionInfo?: { title: string; note: string; scope?: string };
+  activeSample?: NonNullable<ReturnType<typeof activitySample>> & {
+    pick: (target: string) => void;
+    enter: () => void;
+  };
   onBodyLink?: { title: string; cue: string; open: () => void };
   watch?: WatchResponse;
   sound?: import("./Sound").Ear;
@@ -2267,7 +2278,7 @@ export function BodyView(props: Props) {
     !!props.watch?.replay?.chest;
   // Start loading the interior while looking at the outside. The
   // surface and its control stay usable while that request is pending.
-  const warmRidges = needsRidges || wallKind === "chambers";
+  const warmRidges = needsRidges || wallKind === "chambers" || props.activeSample?.study.kind === "chambers";
   const [ridgeState, setRidgeState] = useState(ridgesReady() ? "ready" : "loading");
   useEffect(() => {
     if (!warmRidges) return;
@@ -2292,6 +2303,10 @@ export function BodyView(props: Props) {
     offerPair && props.windows && !legSite && (!waterPair || glomerulusState === "ready")
       ? experimentPair
       : undefined;
+  const inset =
+    props.activeSample?.study.kind === "chambers" && (ridgeState !== "ready" || cycleState !== "ready")
+      ? undefined
+      : props.activeSample;
   const companion = props.onBodyLink;
   const showContext = !!companion && !together && sectionLayout === "wide";
   const slimContext = !!companion && maximized && !together && sectionLayout === "compact";
@@ -2521,6 +2536,7 @@ export function BodyView(props: Props) {
     live = useRef({
       ...props,
       needsRidges,
+      inset,
       together,
       intakeStudy,
       legTrace,
@@ -2572,6 +2588,7 @@ export function BodyView(props: Props) {
   live.current = {
     ...props,
     needsRidges,
+    inset,
     together,
     intakeStudy,
     legTrace,
@@ -4762,6 +4779,13 @@ export function BodyView(props: Props) {
       }
       if (zone === "urine-ride" && arrival?.pick(ray))
         return choice("Inspect bladder inlet", live.current.seeArrival);
+      const inset = live.current.inset;
+      if (inset && loupes?.hitSection(e.clientX - b.left, e.clientY - b.top, ray)) {
+        const drawing = details.get(inset.study.kind);
+        const hit = drawing ? (loupes.select(drawing, e.clientX - b.left, e.clientY - b.top, ray) ?? "") : "";
+        const name = tissueName(inset.study, hit);
+        return choice(name || inset.lens.name, () => inset.pick(name ? hit : ""));
+      }
       const section = live.current.bodySection;
       if (section && loupes?.hitSection(e.clientX - b.left, e.clientY - b.top, ray)) {
         const hit = details.get(section.kind)?.pick(ray);
@@ -5603,6 +5627,13 @@ export function BodyView(props: Props) {
         else delete canvas.dataset.legTrace;
         dirty = true;
       }
+      const inset = live.current.inset;
+      const sampleKey = inset ? inset.study.kind + "." + inset.study.target : "";
+      if (
+        (canvas.dataset.inset ?? "") !== sampleKey ||
+        (inset && !board.querySelector("[data-loupe=section][data-rect]"))
+      )
+        dirty = true;
       const pair = live.current.together;
       const exercisingPair = pair?.[0].kind === "air-sac";
       const wet = mode === "sweat" || pair?.[0].kind === "sweat";
@@ -6196,6 +6227,8 @@ export function BodyView(props: Props) {
       else if (canvas.dataset.archPosition) delete canvas.dataset.archPosition;
       canvas.dataset.preview = live.current.preview ?? "";
       canvas.dataset.together = sectionKey;
+      if (inset) canvas.dataset.inset = sampleKey;
+      else if (canvas.dataset.inset) delete canvas.dataset.inset;
       canvas.dataset.camera = [...camera.position, ...orbit.target].map((v) => v.toFixed(3)).join(",");
       const rider = mode === "air-sac" ? rideId(zone) : 0;
       const crossingLens = mode === "air-sac" && (zone === "cross-wall" || zone === "cross-sac");
@@ -7147,6 +7180,30 @@ export function BodyView(props: Props) {
         releasePrograms();
         releasePrograms = undefined;
       }
+      if (inset) {
+        const { study: part, lens } = inset;
+        let drawing = details.get(part.kind);
+        if (!drawing) {
+          drawing = specimens[part.kind](meshes);
+          drawing.group.visible = false;
+          details.set(part.kind, drawing);
+          scene.add(drawing.group);
+        }
+        const heart = part.kind === "chambers";
+        drawing.update(
+          f,
+          moving ? dt : 0,
+          breath,
+          part.target,
+          heart ? 0.93 : 1,
+          heart ? oldBeat : undefined,
+          false,
+          heart && beatCycle.current ? { ...part, pulse: beatCycle.current } : part,
+        );
+        drawing.group.visible = false;
+        loupes ??= mealWindows(renderer, canvas);
+        loupes.draw(camera, board, f, 0, null, [lens], () => drawing!);
+      }
       if (slice) {
         loupes ??= mealWindows(renderer, canvas);
         loupes.draw(
@@ -7790,7 +7847,7 @@ export function BodyView(props: Props) {
           button.hidden =
             !!samples ||
             (!!pair && (canvas.clientWidth < 730 || pair.some(({ region }) => k === region))) ||
-            (!!slice && dir > 0) ||
+            ((!!slice || (!!inset && canvas.clientWidth < 940)) && dir > 0) ||
             (selection?.key === "muscle" && (live.current.preview === "muscle" || k === "muscle")) ||
             !!branch ||
             zone === "oxygen" ||
@@ -14485,6 +14542,27 @@ export function BodyView(props: Props) {
             </div>
           );
         })}
+      {inset && state === "ready" && (
+        <div className="liveTissue workingOrgan" data-loupe="section">
+          <i aria-hidden="true" />
+          <div>
+            <span>{inset.study.target ? inset.study.title : "Tap a part"}</span>
+            <button
+              type="button"
+              onClick={() => {
+                if (inset.study.kind === "chambers") {
+                  setOpenings((prev) => ({ ...prev, chambers: 93 }));
+                  goInHeart("");
+                }
+                inset.enter();
+              }}
+              aria-label={"Open " + inset.lens.name.toLowerCase() + " from body"}
+            >
+              {inset.lens.name} <ChevronRight size={14} />
+            </button>
+          </div>
+        </div>
+      )}
       {bodySection && state === "ready" && (
         <div className="liveTissue" data-loupe="section" aria-hidden="true">
           <i />

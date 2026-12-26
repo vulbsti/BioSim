@@ -23,6 +23,8 @@ These links open the [local development server](../README.md#run-locally). To fo
 
 ## How to explore
 
+[Hold the left ventricle in view](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&scope=body&live=1&still=1&beat=.725&sampleAt=chambers.lv) on the body. Tap any other chamber in the circle. **Chambers** takes you inside at the same heartbeat. **Body** brings you back. Try the same sequence on [an insulin-producing islet](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=pancreas&scope=body&live=1&still=1) or [a liver section storing glycogen](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=liver&scope=body&live=1&still=1). Select a cell before entering. These are representative sections. The figures beside them describe the larger system.
+
 In the [exercise overview](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&scope=body&live=1&still=1), **Heart** is selected. The amount moved in one beat and the rate are for this experiment minute. Select **See muscles** to keep the body in place and watch where some of that blood goes. Use **Enter muscles** to move closer. On a phone, look for the short reading by the camera controls. **About** shows the full explanation. In a [mixed meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=pancreas&scope=body&live=1&still=1), try the same journey from the pancreas to the liver, then set the clock back to the start.
 
 
