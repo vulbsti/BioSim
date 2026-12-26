@@ -78,7 +78,7 @@ export function sweatStudy(parent: string, target: string): Study {
       site?.note ??
       (parent.startsWith("sweat-duct")
         ? "Sweat beads at the pore. This view returns to whole-skin rates. The forearm patch does not set these values."
-        : "Watch liquid emerge from the duct and spread over the skin. The fine rising marks represent invisible vapor. Compare the wet edge at the two evaporation settings."),
+        : "Follow the blue highlight from the coil up the duct. A new bead spreads at the pore as earlier sweat drains. The mist illustrates invisible vapor."),
     metrics:
       target === "salt"
         ? ["saltSweat", "saltUrine", "sodiumLoss", "cooling"]

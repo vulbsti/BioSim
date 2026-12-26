@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Sweat gland and surface together](http://localhost:3016/body/?case=heat&dose=36&t=48&live=1&still=1) · [PR 568](https://github.com/vulbsti/BioSim/pull/568). Select the gland, then the skin surface in the same body. Switch the evaporation fraction at the same time to compare secretion with cooling.
+**Current work.** [Follow a bead](http://localhost:3016/body/?case=heat&dose=38&t=48&live=1&still=1&phase=.63&angle=surface&pose=0,0,1,0,0,0) · [PR 569](https://github.com/vulbsti/BioSim/pull/569). Scrub under **Sweat gland**, then open the section. Move from **In coil** to **Up duct** and choose **At the pore**. The second slider follows the wet surface.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Join the fluid movement inside the gland to the wetting replay. Let the viewer scrub the delivery of fluid before the surface film spreads, without changing body time. Preserve ongoing sweat and distinguish the slow illustration from measured output.
+**Next visible work.** Fill the physical gap between ribs and lung. Show two sliding pleural surfaces in the same breath as the chest, with a thin film between them. Retain the previous rib or lobe, camera and phase when returning. Do not infer a pleural disorder from a breathing rate.
 
 **Verification so far.** The browser suite pinned to PR 554 passed in sections with updated heart ride and double-window readiness checks from PRs 558 and 563. This included readings without WebGL, Pulse and the oxygen route at 1366 and 390 pixels. The run pinned to PR 562 caught a gastric inset obscuring a previous target, repaired and rechecked in PR 565. Body passed 454 checks and Pulse passed 15 at PR 565. At PR 462, anatomy passed 40 and physiology 18. At PR 537 the preview generator produced 210 images, including 163 Explore examples. See the implementation history for later targeted tests. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Watch gland fluid reach the surface · [PR 569](https://github.com/vulbsti/BioSim/pull/569)
+
+A band travels along the inside of the gland’s coiled tube and duct. The film starts to spread as it reaches the pore. A previous bead can still drain when the next pass begins. Both controls seek the same cycle with the start set to secretion or arrival respectively. The enlarged timings are illustrative. Changing evaporation still compares cooling at one instant. Tested both directions of scrubbing, gland entry at a held phase, link restoration, return and the evaporation comparison. Checked spacing at fourteen screen sizes and ran the targeted gland and wetting tests.
 
 ### 27 December · Restore separate views of secretion and evaporation · [PR 568](https://github.com/vulbsti/BioSim/pull/568)
 

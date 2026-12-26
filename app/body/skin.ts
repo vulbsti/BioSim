@@ -4,7 +4,7 @@ import { diorama, tissue, sheet, pi, sin, cos, smooth, noise, v3, type InteriorS
 import { type Point, conduit, current } from "./ducts";
 import { scatter, smallBall, type Section } from "./cells";
 import { glandState } from "./sweat";
-import { liquidSurface, wettingSeconds } from "./poreFilm";
+import { ductArrival, glandTravel, liquidSurface, poreArrival, wettingSeconds } from "./poreFilm";
 
 // An enlarged section of skin around a single eccrine pore. A gentle
 // downslope lets the viewer distinguish surface runoff from evaporation.
@@ -244,6 +244,29 @@ function plexus(scene: Section) {
   };
 }
 
+// Follow an advancing band of fluid inside the existing lumen. Surface
+// coordinates run from the first to the last sample along each tube.
+function secretion(stream: ReturnType<typeof current>, at: { value: number }, from: number, to: number) {
+  const paint = stream.paint;
+  const compile = paint.onBeforeCompile;
+  const key = paint.customProgramCacheKey();
+  paint.customProgramCacheKey = () => key + "-secretion-" + from;
+  paint.onBeforeCompile = function (shader, renderer) {
+    compile.call(this, shader, renderer);
+    shader.uniforms.glandTravel = at;
+    shader.fragmentShader =
+      "uniform float glandTravel;\n" +
+      shader.fragmentShader.replace(
+        "#include <emissivemap_fragment>",
+        `#include <emissivemap_fragment>
+      float front=glandTravel-mix(${from.toFixed(4)},${to.toFixed(4)},surfaceUV.x);
+      float spread=front>0. ? .11 : .026;
+      float pulse=(1.-smoothstep(0.,spread,abs(front)))*sqrt(flowAmount);
+      totalEmissiveRadiance+=vec3(.12,1.36,1.82)*pulse;
+      diffuseColor.rgb*=.65+.35*pulse;`,
+      );
+  };
+}
 function eccrine(scene: Section) {
   const end = height(poreX, poreZ);
   const coil: Point[] = Array.from({ length: 152 }, (_, i) => {
@@ -264,6 +287,9 @@ function eccrine(scene: Section) {
   }
   const passage = current(0x308994, 0x9bf6fb, 3.5);
   const gland = current(0x39788c, 0xadecf6, 10);
+  const at = { value: 0 };
+  secretion(gland, at, 0, ductArrival);
+  secretion(passage, at, ductArrival, poreArrival);
   for (const [pts, id, r, paint, n] of [
     [coil, "coil", 2.38, gland, 138],
     [duct, "passage", 1.68, passage, 42],
@@ -328,9 +354,10 @@ function eccrine(scene: Section) {
   );
   exit.scale.y = 0.29;
   exit.position.set(poreX, end + 0.31, poreZ);
-  return (dt: number, production: number) => {
-    passage.update(dt, production, production * 2.3);
-    gland.update(dt, production, production * 2.94);
+  return (phase: number, production: number) => {
+    at.value = glandTravel(phase);
+    passage.seek(phase, production, Math.round(wettingSeconds * production * 2.3));
+    gland.seek(phase, production, Math.round(wettingSeconds * production * 2.94));
   };
 }
 
@@ -487,8 +514,8 @@ export function sweatScene(): InteriorScene {
       cut(opening);
       scene.focus(target);
       circulation(dt, state.perfusion);
-      gland(dt, state.production);
       wetTime = elapsed ?? (wetTime + dt / wettingSeconds) % 1;
+      gland(wetTime, state.production);
       drops(wetTime, state);
     },
   };

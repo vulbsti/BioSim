@@ -128,7 +128,7 @@ import {
   type SignalReplay,
 } from "./InsulinJourney";
 import { filtrateSeconds, filtrateStage, loopFraction, loopPhase, insideLoop, loopView } from "./filtrate";
-import { wettingLabel, wettingSeconds } from "./poreFilm";
+import { glandTravel, glandLabel, wettingAtTravel, wettingLabel, wettingSeconds } from "./poreFilm";
 import { viewLink, type ViewMark } from "./viewLink";
 import { ViewLinkButton } from "./ViewLinkButton";
 import type { SceneClock } from "./SceneReplay";
@@ -1730,7 +1730,7 @@ export function BodyView(props: Props) {
   const [sentPore, magnifySent] = useState(poreArrival ? mark?.zone !== "sweat-gland" : true);
   const atPore = poreArrival ? sentPore : originalPore;
   const filmAt = useRef(
-    depth?.kind === "sweat" || (!depth && props.id === "heat" && mark?.expanded)
+    depth?.kind === "sweat" || (!depth && props.id === "heat" && (props.watchingHome || mark?.expanded))
       ? (mark?.moment ?? 0.42)
       : 0.42,
   );
@@ -1760,6 +1760,7 @@ export function BodyView(props: Props) {
     study(targetAddress(depth, side));
   }
   const surfaceTime = useRef<HTMLInputElement>(null);
+  const glandTime = useRef<HTMLInputElement>(null);
   const magnifySkin = poreArrival ? magnifySent : magnifyOriginal;
   const [adrView, lookAdr] = useState(
     mark?.zone === "medulla" || mark?.zone === "adrenal-edge" ? mark.zone : "gland",
@@ -7039,6 +7040,12 @@ export function BodyView(props: Props) {
       if (wet) {
         if (moving) filmAt.current = wrap(filmAt.current + dt / wettingSeconds);
         lastFilm = filmAt.current;
+        const delivery = glandTravel(lastFilm);
+        const where = glandLabel(delivery);
+        const input = glandTime.current;
+        fieldProgress(input, delivery, where);
+        const step = input?.nextElementSibling ?? input?.previousElementSibling;
+        if (step && step.textContent !== where) step.textContent = where;
         const label = wettingLabel(lastFilm);
         fieldProgress(surfaceTime.current, lastFilm, label);
         const stage = surfaceTime.current?.nextElementSibling;
@@ -16210,23 +16217,24 @@ export function BodyView(props: Props) {
           </div>
         </div>
       )}
-      {depth?.kind === "sweat" && atPore && (
-        <label className="wetPatch">
-          <span>Wetting</span>
+      {depth?.kind === "sweat" && (
+        <label className="wetPatch" key={atPore ? "pore" : "gland"}>
+          <span>{atPore ? "Wetting" : "Follow sweat"}</span>
           <input
             type="range"
             min={0}
             max={100}
-            aria-label="Wetting at this pore"
-            defaultValue={Math.round(filmAt.current * 100)}
-            ref={surfaceTime}
+            aria-label={atPore ? "Wetting at this pore" : "Follow sweat from coil to skin"}
+            defaultValue={Math.round((atPore ? filmAt.current : glandTravel(filmAt.current)) * 100)}
+            ref={atPore ? surfaceTime : glandTime}
             onInput={(e) => {
-              filmAt.current = Number(e.currentTarget.value) / 100;
+              const u = Number(e.currentTarget.value) / 100;
+              filmAt.current = atPore ? u : wettingAtTravel(u);
               live.current.moving = false;
               props.freeze();
             }}
           />
-          <span>{wettingLabel(filmAt.current)}</span>
+          <span>{atPore ? wettingLabel(filmAt.current) : glandLabel(glandTravel(filmAt.current))}</span>
         </label>
       )}
       {fillingPair && depth.branch && (
@@ -16596,35 +16604,42 @@ export function BodyView(props: Props) {
                             time: across,
                             bar: pairAcross,
                           }
-                        : s.key === "evaporation"
+                        : s.key === "gland"
                           ? {
-                              title: "Wetting",
-                              name: "Wetting in the skin window",
+                              title: glandLabel(glandTravel(filmAt.current)),
+                              name: "Sweat from coil to skin in the gland window",
                               time: filmAt,
-                              bar: surfaceTime,
+                              bar: glandTime,
                             }
-                          : s.kind === "air-sac"
+                          : s.key === "evaporation"
                             ? {
-                                title: "Breath",
-                                name: "Breath in the air sac window",
-                                time: airPhase,
-                                bar: pairAir,
+                                title: "Wetting",
+                                name: "Wetting in the skin window",
+                                time: filmAt,
+                                bar: surfaceTime,
                               }
-                            : s.kind === "fibres"
+                            : s.kind === "air-sac"
                               ? {
-                                  title: "O₂ crossing",
-                                  name: "Oxygen in the muscle window",
-                                  time: passage,
-                                  bar: pairUse,
+                                  title: "Breath",
+                                  name: "Breath in the air sac window",
+                                  time: airPhase,
+                                  bar: pairAir,
                                 }
-                              : undefined;
+                              : s.kind === "fibres"
+                                ? {
+                                    title: "O₂ crossing",
+                                    name: "Oxygen in the muscle window",
+                                    time: passage,
+                                    bar: pairUse,
+                                  }
+                                : undefined;
             if (!field) return null;
             const { title, name, time, bar, period } = field;
             const jets = s.kind === "reservoir";
             const Track = jets ? "div" : "label";
             function hold(u: number) {
               if (jets) inflowSeek.current = Math.min(0.999999, u);
-              else time.current = u * (period ?? 1);
+              else time.current = s.key === "gland" ? wettingAtTravel(u) : u * (period ?? 1);
               live.current.moving = false;
               props.freeze();
             }
@@ -16649,7 +16664,11 @@ export function BodyView(props: Props) {
                   max={period ? 99 : 100}
                   ref={bar}
                   defaultValue={Math.round(
-                    (period ? (time.current / period) % 1 : localPassage(time.current)) * 100,
+                    (s.key === "gland"
+                      ? glandTravel(time.current)
+                      : period
+                        ? (time.current / period) % 1
+                        : localPassage(time.current)) * 100,
                   )}
                   aria-label={name}
                   onInput={(e) => hold(+e.currentTarget.value / 100)}

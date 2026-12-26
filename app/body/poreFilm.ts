@@ -8,6 +8,29 @@ type Patch = ReturnType<typeof glandState>;
 // A slow example of wetting and retreat. Model inputs cover the whole
 // skin. The enlarged footprint and duration are illustration choices.
 export const wettingSeconds = 7.5;
+
+// While the previous bead drains, the next example starts in the coil.
+// The two controls look at the same cycle from different starting points.
+// These intervals describe a slow illustration, not a measured transit.
+export const ductArrival = 0.32;
+export const poreArrival = 0.53;
+const draining = 1 - poreArrival;
+export function glandTravel(t: number) {
+  return t < draining ? t + poreArrival : t - draining;
+}
+export function wettingAtTravel(u: number) {
+  // Preserve the end stop until playback wraps to a new pass.
+  return u >= poreArrival ? Math.min(u - poreArrival, draining - 1e-7) : u + draining;
+}
+export function glandLabel(u: number) {
+  return u < ductArrival
+    ? "In coil"
+    : u < poreArrival
+      ? "Up duct"
+      : u < poreArrival + 0.15
+        ? "At pore"
+        : "On skin";
+}
 export function wetting(t: number, { production, runoff }: Patch) {
   const emerge = smooth(0, 0.21, t) * (1 - smooth(0.25, 0.64, t));
   const wash = smooth(0.095, 0.54, t) * (1 - smooth(0.55, 1, t));
@@ -32,7 +55,7 @@ function glint() {
     depthWrite: false,
     side: T.DoubleSide,
     forceSinglePass: true,
-    uniforms: { alpha: { value: 1 } },
+    uniforms: { alpha: { value: 1 }, arrival: { value: 0 } },
     vertexShader: `
       varying vec3 N, V;
       varying float rim;
@@ -45,7 +68,7 @@ function glint() {
     vertexColors: true,
     fragmentShader: `
       varying vec3 N,V;varying float rim;
-      uniform float alpha;
+      uniform float alpha, arrival;
       void main(){
         vec3 v=normalize(V);
         vec3 n=normalize(N);
@@ -59,6 +82,7 @@ function glint() {
         float gleam=key+fill+glimmer;
         vec3 col=mix(vec3(.009,.136,.26),vec3(.078,.48,.69),.44+.38*ray.y);
         col+=vec3(.6,.91,1.)*(.53*edge+1.24*gleam)+vec3(.08,.13,.15)*line;
+        col+=vec3(.024,.54,.72)*arrival*exp(-rim*rim*6.);
         gl_FragColor=vec4(col,alpha*min(.96,.6+.23*edge+.55*gleam+.12*line));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -82,6 +106,8 @@ export function liquidSurface(scene: Section, x0: number, z0: number, height: Su
   // z=6 when fully open. Leave room for the stream on the exposed patch.
   return (t: number, state: Patch) => {
     const { radius, neck, film, length } = wetting(t, state);
+    wet.uniforms.arrival.value =
+      Math.sqrt(state.production) * (1 - smooth(0.01, 0.28, t)) * smooth(0, 0.05, t);
     for (let i = 0; i <= cap.rows; i++) {
       const a = (2 * pi * i) / cap.rows;
       const ux = cos(a),

@@ -12836,6 +12836,21 @@ test("One held step retains distinct breath and muscle passage positions", async
   const fresh = new URL(viewLink(link.href, invalid));
   assert.ok(!fresh.searchParams.has("airAt") && !fresh.searchParams.has("fibreAt"));
 });
+test("Following fluid up the sweat duct brings the surface to the start of a fresh bead", async () => {
+  const { glandTravel, wettingAtTravel, glandLabel, wetting } = await import("../../app/body/poreFilm");
+  const { glandState } = await import("../../app/body/sweat");
+  for (let i = 0; i <= 100; i++) {
+    const t = wettingAtTravel(i / 100);
+    assert.ok(t >= 0 && t <= 1);
+    assert.equal(Math.round(100 * glandTravel(t)), i);
+  }
+  assert.deepEqual([0.1, 0.4, 0.53, 0.75].map(glandLabel), ["In coil", "Up duct", "At pore", "On skin"]);
+  assert.equal(glandTravel(0), glandTravel(1));
+  const phase = wettingAtTravel(0.53);
+  assert.equal(phase, 0);
+  const state = glandState(timeline("heat", 38)[48]);
+  assert.ok(wetting(wettingAtTravel(0.71), state).radius > wetting(phase, state).radius);
+});
 test("At a held pore the same liquid spreads, drains and recedes without changing the experiment", async () => {
   const { wetting, wettingLabel } = await import("../../app/body/poreFilm");
   const { glandState } = await import("../../app/body/sweat");
