@@ -12966,6 +12966,50 @@ try {
       }
     }
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=gastric-fluid~antrum!cutaway!juice&phase=.39&angle=surface&pose=0,.166,.986,0,0,0&still=1&full=1",
+    );
+    await ready();
+    const cut = p.getByLabel("Open the mucus layer");
+    assert.equal(await cut.inputValue(), "0");
+    await cut.fill("100");
+    const cv = p.locator(".bodyScene canvas");
+    const flow = p.getByLabel("Scrub the current");
+    await flow.fill("53");
+    await p.waitForTimeout(470);
+    const pose = await cv.getAttribute("data-camera");
+    const tap = async (at: number, key: string) => {
+      const b = (await cv.boundingBox())!,
+        scale = Math.min(1, (85 * b.width) / (116 * b.height));
+      const x = b.x + b.width * 0.51,
+        y = b.y + b.height * (0.5 + at * scale);
+      if (p.viewportSize()!.width <= 710) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+      await p.waitForTimeout(390);
+      assert.equal(await cv.getAttribute("data-target"), key);
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+    };
+    await tap(0.375, "blood");
+    await tap(0.255, "lining");
+    await click("Probe mucus");
+    const acid = p.getByLabel("Surface acid challenge");
+    await acid.waitFor();
+    assert.equal(await acid.inputValue(), "53");
+    await acid.fill("92");
+    await click("Back to juice");
+    await cut.waitFor();
+    await p.waitForTimeout(480);
+    assert.equal(await flow.inputValue(), "53");
+    assert.equal(await cut.inputValue(), "100");
+    assert.equal(await cv.getAttribute("data-target"), "lining");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await cut.fill("0");
+    await p.locator("canvas[data-tissue=gastric-fluid]:not([data-target=lining])").waitFor();
+    assert.equal(await cut.inputValue(), "0");
+    assert.equal(await p.getByRole("button", { name: "Surface cells", exact: true }).count(), 0);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

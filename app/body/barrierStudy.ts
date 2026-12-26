@@ -37,7 +37,7 @@ export function barrierStudy(parent: string, target: string, limited: boolean): 
   return {
     kind: "barrier",
     parent,
-    back: "Back to gland",
+    back: parent.startsWith("gastric-fluid") ? "Back to juice" : "Back to gland",
     target: choice?.id ?? "",
     blocked: limited,
     sites,

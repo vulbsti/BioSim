@@ -1323,6 +1323,10 @@ export default function Body() {
     study(facial.view);
   }
   function navigateStudy(next: string, contactAt?: number) {
+    if (depth?.kind === "gastric-fluid" && clip && next.startsWith("barrier~gastric-fluid")) {
+      clip.pause();
+      clockFor(replays, studyFor("stomach", next, id, mixed), false)?.seek(clip.current);
+    }
     if (depth?.lipaseSite && clip && next !== depth.parent) {
       const chosen = studyFor(focus, next, id, mixed)?.target;
       if (chosen === "uptake" && (clip.current < 0.45 || clip.current > 0.755)) clip.seek(0.627);

@@ -1041,7 +1041,7 @@ export function studyFor(
   }
   if (focus === "stomach" && name === "barrier")
     return barrierStudy(
-      parent.split("~")[0] === "gland" ? parent : "gland~cutaway~mucus",
+      ["gland", "gastric-fluid"].includes(parent.split("~")[0]) ? parent : "gland~cutaway~mucus",
       target,
       sample === "low",
     );

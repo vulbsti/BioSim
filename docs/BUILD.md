@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [Inspect a chamber before entering the heart](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&scope=body&live=1&still=1&beat=.725&sampleAt=chambers.lv) · [PR 481](https://github.com/vulbsti/BioSim/pull/481). Select the wall or a chamber in the circle. **Chambers** enters the same moment. Also try selecting a beta cell or liver cell beside the body.
+**Current work.** [Open the wall under the meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=gastric-fluid~antrum!cutaway!juice&phase=.39&angle=surface&pose=0,.166,.986,0,0,0&still=1&cut=100&full=1) · [PR 482](https://github.com/vulbsti/BioSim/pull/482). The near-surface pair and the meal stay in the current as the wall opens. Inspect the epithelium and blood, carry the same acid pulse into the probe, then return.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review what is visible from the stomach lumen. Give a visitor a way to distinguish the changing meal from the mucus and fluid next to a protective cell and inspect what moves at that boundary.
+**Next visible work.** Give the meal a legible structure. Show a fragment losing material, distinguish mechanical breakup from molecular cleavage and investigate one site without losing the moving wall.
 
-**Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. Body passed 411 checks at PR 479. Pulse passed 15 checks and its browser walkthrough at PR 467. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. Body passed 412 checks at PR 481. Pulse passed 15 checks and its browser walkthrough at PR 481. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · Open the living wall beneath a passing fragment · [PR 482](https://github.com/vulbsti/BioSim/pull/482)
+
+- Juice to Wall cuts the surface the microbes already follow. The wall under it reuses the protective cells, vessel and relative buffer fields from the existing probe. A visible contact band follows local neutralization. Microbes remain examples carried in the liquid.
+- Verified the shared moving boundary, deterministic reaction and return to closed. Tapped blood and surface cells at the same pose on desktop and touch, opened the probe at 53%, moved it ahead and recovered the same sample, wall and moment. Full build and walkthrough status above.
 
 ### 26 December · Touch the working tissue before entering · [PR 481](https://github.com/vulbsti/BioSim/pull/481)
 
