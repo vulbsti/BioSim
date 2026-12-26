@@ -44,7 +44,7 @@ export const signalStops = [
     metric: "venousInsulin",
     organ: "heart",
     title: "Veins to the right heart",
-    note: "The hepatic veins empty into the large vein behind the liver. That blood mixes with the rest of the returning blood. Watch the right ventricle fill. The insulin level is for the mixed blood.",
+    note: "The hepatic veins empty into the large vein behind the liver. That blood mixes with the rest of the returning blood. Teal follows blood through the tricuspid valve as the right ventricle fills. The insulin level is for the mixed blood.",
   },
   {
     at: 393,
@@ -53,7 +53,7 @@ export const signalStops = [
     metric: "venousInsulin",
     organ: "heart",
     title: "Right heart to lungs",
-    note: "The right ventricle pumps the returning blood into both lungs. The volume falls as blood leaves. The route shows one part of a slowed beat. Insulin travels with this blood.",
+    note: "Follow the teal stream through the pulmonary valve. The right ventricle shrinks as it sends blood carrying insulin to both lungs. This shows part of a slowed beat.",
   },
   {
     at: 492,
@@ -62,7 +62,7 @@ export const signalStops = [
     metric: "lungInsulin",
     organ: "lungs",
     title: "Lungs to the left heart",
-    note: "The pulmonary veins return blood to the left atrium. The left ventricle fills. This insulin reading covers all the blood in the lung compartment.",
+    note: "The pulmonary veins return blood to the left atrium. Watch blood pass through the mitral valve into the left ventricle. The insulin reading covers all the blood in the lung compartment.",
   },
   {
     at: 592,
@@ -71,7 +71,7 @@ export const signalStops = [
     metric: "insulin",
     organ: "muscle",
     title: "Arteries reach the limbs",
-    note: "Blood leaves the left ventricle through the aorta. Follow the branches into the arms and thighs. The number is the level in arterial blood.",
+    note: "Blood crosses the aortic valve as it leaves the left ventricle. Follow the branches into the arms and thighs. The number is the level in arterial blood.",
   },
   {
     at: 816,

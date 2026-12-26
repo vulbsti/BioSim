@@ -99,7 +99,7 @@ export function bloodStreams(shared: Record<string, T.IUniform>) {
    ${pickGLSL}
    uniform float keyId;
    uniform float elapsed,aperture,left,gradient,roomKey;
-   uniform vec2 oxygenShade;
+   uniform vec2 oxygenShade,tracerKeys;
    varying vec2 st;
    varying vec3 local,eye,N;
    void main(){
@@ -116,7 +116,14 @@ export function bloodStreams(shared: Record<string, T.IUniform>) {
      c+=mix(vec3(.7,.44,.51),vec3(1.,.56,.35),dye)*(.92*wave+.32*light);
      float plume=smoothstep(.01,.24,st.x)*(1.-smoothstep(.74,1.,st.x));
      float alpha=plume*aperture*(.63+.29*min(1.,gradient/4.))*(.73+.37*eddy);
-     if(roomKey>0.)alpha*=.76*smoothstep(4.,18.,length(eye));
+     // Tint the moving liquid within this opening only. No individual
+    // molecules or local concentrations are inferred from the light.
+    if(tracerKeys.x==keyId){
+      float glow=smoothstep(.28,.78,.6*eddy+.4*ribbon);
+      c=mix(c,vec3(.17,.85,.8)+vec3(.52,.17,.12)*wave,.56+.43*glow);
+      alpha=clamp(alpha*1.3,0.,1.);
+    }
+    if(roomKey>0.)alpha*=.76*smoothstep(4.,18.,length(eye));
      alpha*=emphasis(keyId)*(.45+.42*abs(dot(normalize(eye),normalize(N))));
  gl_FragColor=vec4(c,alpha);
    }`,

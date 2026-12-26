@@ -2,6 +2,7 @@ import * as T from "three";
 import { motion, lighting } from "../surfaces/light";
 import { atPhase, type HeartCycle, type Chamber } from "../simulation/heart";
 import { valveFor } from "./chambers";
+import { valveOrigin } from "./valveSeat";
 import { valveFlow } from "./streams";
 import { refine } from "./refine";
 import { chamberCenters, fourChamberNormal, partId, pickGLSL, cutGLSL, sectionMotion } from "./section";
@@ -35,8 +36,8 @@ export function chamberState(c: HeartCycle, chamber: Chamber, phase: number) {
 const bloodSheet = `
 ${lighting}
 ${pickGLSL}
-uniform vec3 centre;
-uniform vec2 side,oxygenShade;
+uniform vec3 centre,entry,exitValve;
+uniform vec2 side,oxygenShade,tracerKeys;
 uniform vec4 through;
 uniform vec3 cycle;
 uniform float keyId;
@@ -105,7 +106,23 @@ void main(){
  blood+=glint*(.66*gloss+.052*curl+(.53*thread+.12*streak)*drive);
  float roots=ventricle*(1.-smoothstep(-13.,10.,uv.y));
  float strength=(.674+.095*drift+.043*drive)*(1.-.46*roots);
- gl_FragColor=vec4(blood,strength*emphasis(keyId));
+ if(tracerKeys.y==keyId){
+      // Project the valve and this chamber into the cut. The direction
+      // through the inlet is opposite to the direction toward the outlet.
+      vec3 seat=(openIn>0.?entry:exitValve)-centre;
+      vec2 axis=vec2(dot(seat,width),dot(seat,along));
+      float extent=max(1.,length(axis));
+      axis/=extent;
+      vec2 sheetPos=vec2(dot(delta,width),dot(delta,along));
+      float station=dot(sheetPos,axis);
+      float offset=length(sheetPos-axis*clamp(station,0.,extent));
+      float course=station/extent+(openIn>0.?fill:-outflow);
+      float stream=field(vec3(offset*.34,course*4.3,1.6*large)+.33*curl);
+      float strength=exp(-.0067*offset*offset)*max(openIn,openOut);
+      float transport=strength*(.58+.41*smoothstep(.22,.74,stream));
+      blood=mix(blood,vec3(.13,.91,.83)+vec3(.29,.12,.18)*gloss,transport);
+    }
+    gl_FragColor=vec4(blood,strength*emphasis(keyId));
 }
 `;
 
@@ -204,6 +221,8 @@ export function chamberContents(shared: Record<string, T.IUniform>) {
       uniforms: {
         ...shared,
         centre: { value: chamberCenters[id] },
+        entry: { value: valveOrigin(valveFor(id)[0]) },
+        exitValve: { value: valveOrigin(valveFor(id)[1]) },
         side: { value: new T.Vector2(+(id[0] === "l"), +(id[1] === "v")) },
         keyId: { value: partId(id) },
         cycle: { value: new T.Vector3() },

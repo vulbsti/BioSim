@@ -149,12 +149,17 @@ const rightHeart = {
   kind: "chambers",
   point: [6, 1297, 12],
   name: "Right heart",
-  offset: [-3, -15, -1],
+  offset: [-15, -23, 19],
   direction: [0.37, 0.88, 0.39],
-  scale: 159,
+  scale: 125,
   posed: true,
 } as const;
-const leftHeart = { ...rightHeart, name: "Left heart", point: [40, 1297, 12] } as const;
+const leftHeart = {
+  ...rightHeart,
+  offset: [21, -25, -7],
+  name: "Left heart",
+  point: [40, 1297, 12],
+} as const;
 const pulmonary = {
   key: "lungs",
   kind: "lung-loop",

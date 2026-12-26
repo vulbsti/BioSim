@@ -4,19 +4,19 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [Watch an open and a narrowed airway at the same instant](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=air-sac~bronchiole!activity%2521FJ2458!sacs&narrow=40&still=1&phase=.45&angle=paired-filling&pose=0,0,1,0,0,0&cut=85) · [PR 487](https://github.com/vulbsti/BioSim/pull/487). Pause between the filling peaks, open the airway and compare the same wall in both copies.
+**Current work.** [Follow insulin through the right heart](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&signalAt=427&still=1) · [PR 488](https://github.com/vulbsti/BioSim/pull/488). Move from filling to ejection, then enter the right heart at the same cut and compare the left heart.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Check the overview for the whole insulin route at all stops, especially the dark right heart. Verify why the signal can be stronger in blood and weaker at muscle at the same time.
+**Next visible work.** Make the paired muscle response readable. At normal scale one glucose ring is just a few pixels across. Keep the side-by-side choice and show the same carrier site large enough to tell which ring crosses.
 
-**Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. Body passed 415 checks at PR 486. Pulse passed 15 checks and its browser walkthrough at PR 481. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. Body passed 416 checks at PR 487. Pulse passed 15 checks and its browser walkthrough at PR 481. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
 | Question to answer in the app | Current evidence | Next visible result and test |
 |---|---|---|
-| Why does a meal leave more sugar in blood even though the signal is stronger? | The insulin overview and **Compare both** now hold meal composition and time constant across both series. A common scale shows arterial insulin and the modeled response. Both samples support matching in place and explicit entry. The same illuminated branches grow from five fixed sites. The replay follows the vessel walls with phase-matched heart and lung windows. | Check with a first-time visitor whether they can explain the difference after isolating release, transporters and fuel. The current illustration condenses the chemistry between entry and storage. |
+| Why does a meal leave more sugar in blood even though the signal is stronger? | The insulin overview and **Compare both** now hold meal composition and time constant across both series. A common scale shows arterial insulin and the modeled response. Both samples support matching in place and explicit entry. The same illuminated branches grow from five fixed sites. The replay follows the vessel walls with phase-matched heart and lung windows and visible valve flow. | Check with a first-time visitor whether they can explain the difference after isolating release, transporters and fuel. The current illustration condenses the chemistry between entry and storage. |
 | How does the whole body move work between organs? | Four experiment overviews and guided paths connect scales. Several still depend on highlights and overlays. Exercise now carries the organs through one recorded example stride with a separate recovery timeline. | The calf view now connects contraction with venous return. The local recording compares two durations of reverse flow. The vessel map compares rates and shares of pump output. The duct and air sac now share a local expansion example. Heat now separates secretion and evaporative cooling. The gland and duct open into local views. Skin supports patch selection and downhill runoff on the exterior mesh. The heat overview filters vapor and runoff separately. |
 | Can someone investigate an observation without drawing unsupported anatomy? | The Inputs panel connects six questions to observations, estimates, missing data, scan findings and examples. The paired meal record can be compared against both glucose trajectories. Apply here keeps the current organ and time. | Forearm collections and a venous recording now show local missing data. Blood samples now change visibly when hemoglobin is supplied. Test whether the difference between pressure, saturation and content is clear. Keep the analyser outside this product. |
 | How complete is the anatomy? | There are selectable regions, detailed local samples and separate reference anatomies. Small vessel endings, surface attachments, age and sex variation and organ interiors remain uneven. | Inspect connections in context. Fix a visible break with a sourced asset or labelled illustration. Check the surrounding geometry in a rotated view, then verify that the process crosses the boundary. |
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · Blood carrying the signal through the heart · [PR 488](https://github.com/vulbsti/BioSim/pull/488)
+
+- The windows keep full tissue visible until selection. Teal follows the active stream and exposed blood at each valve. An explicit visit inherits the phase and cut. At the chamber the readings stay on insulin in the pooled blood.
+- Reviewed all nine stops. Checked all four valve stations, motion of the ventricular volume across filling and ejection, presence of surrounding tissue and visible tracer, and return to the same second and camera on desktop and touch. The highlighted tract is illustrative.
 
 ### 26 December · The same breath at two airways · [PR 487](https://github.com/vulbsti/BioSim/pull/487)
 

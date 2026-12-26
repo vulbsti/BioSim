@@ -19416,29 +19416,33 @@ async function inspectWorkingStructures(
     await p.locator("canvas[data-beat][data-signal-at]").waitFor();
     const pose = await cv.getAttribute("data-camera");
     const heart = p.locator('[data-loupe="heart"] .glass');
-    const inside = await p.evaluate(
-      async (src) => {
-        const img = new Image();
-        img.src = "data:image/png;base64," + src;
-        await img.decode();
-        const c = document.createElement("canvas");
-        c.width = c.height = 80;
-        const ctx = c.getContext("2d")!;
-        ctx.drawImage(img, 0, 0, 80, 80);
-        const pixels = ctx.getImageData(0, 0, 80, 80).data;
-        let tissue = 0,
-          shade = 0;
-        for (let y = 6; y < 74; y++)
-          for (let x = 6; x < 74; x++) {
-            if (Math.hypot(x - 40, y - 40) > 32) continue;
-            const i = (y * 80 + x) * 4;
-            if (pixels[i] > pixels[i + 2] * 1.35 && pixels[i] > 68) tissue++;
-            if (pixels[i] < pixels[i + 2] && pixels[i] < 65) shade++;
-          }
-        return { tissue, shade };
-      },
-      (await heart.screenshot()).toString("base64"),
-    );
+    const colors = async () =>
+      p.evaluate(
+        async (src) => {
+          const img = new Image();
+          img.src = "data:image/png;base64," + src;
+          await img.decode();
+          const c = document.createElement("canvas");
+          c.width = c.height = 80;
+          const ctx = c.getContext("2d")!;
+          ctx.drawImage(img, 0, 0, 80, 80);
+          const pixels = ctx.getImageData(0, 0, 80, 80).data;
+          let tissue = 0,
+            shade = 0,
+            teal = 0;
+          for (let y = 6; y < 74; y++)
+            for (let x = 6; x < 74; x++) {
+              if (Math.hypot(x - 40, y - 40) > 32) continue;
+              const i = (y * 80 + x) * 4;
+              if (pixels[i] > pixels[i + 2] * 1.35 && pixels[i] > 68) tissue++;
+              if (pixels[i] < pixels[i + 2] && pixels[i] < 65) shade++;
+              if (pixels[i + 1] > pixels[i] * 1.07 && pixels[i + 1] > 100 && pixels[i + 2] > 95) teal++;
+            }
+          return { tissue, shade, teal };
+        },
+        (await heart.screenshot()).toString("base64"),
+      );
+    const inside = await colors();
     assert.ok(inside.tissue > 120 && inside.shade > 125, JSON.stringify(inside));
     const ml = async (n: number) => {
       await rail.fill(String(n));
@@ -19449,18 +19453,32 @@ async function inspectWorkingStructures(
     assert.ok((await ml(317)) < (await ml(364)));
     assert.ok((await ml(402)) > (await ml(465)));
     for (const [n, label, kind, target] of [
+      [337, "right heart", "chambers", "rv"],
       [427, "right heart", "chambers", "rv"],
       [342, "hepatic veins", "caval-return", "hepatic"],
       [433, "lung vessels", "lung-loop", "trunk"],
       [528, "lung vessels", "lung-loop", "la"],
+      [520, "left heart", "chambers", "lv"],
       [688, "left heart", "chambers", "lv"],
     ] as const) {
       await rail.fill(String(n));
       await p.locator('canvas[data-beat][data-signal-at="' + n / 1000 + '"]').waitFor();
       const phase = await cv.getAttribute("data-beat");
+      if (kind === "chambers") {
+        await p.waitForTimeout(340);
+        const seen = await colors();
+        assert.ok(
+          seen.teal > 60 && seen.tissue > 520 && seen.shade > 125,
+          "signal in blood, surrounding tissue and open background at " + n + " " + JSON.stringify(seen),
+        );
+      }
       await click("Enter " + label);
       await p.locator('canvas[data-tissue="' + kind + '"][data-target="' + target + '"]').waitFor();
       assert.equal(await cv.getAttribute("data-beat"), phase);
+      if (kind === "chambers") {
+        const slider = p.getByLabel("Open the heart wall");
+        assert.equal(await slider.inputValue(), n === 427 ? "62" : n === 688 ? "77" : "93");
+      }
       await click("Back to insulin route");
       await p.locator('canvas[data-beat][data-signal-at="' + n / 1000 + '"]').waitFor();
       assert.equal(await cv.getAttribute("data-beat"), phase);

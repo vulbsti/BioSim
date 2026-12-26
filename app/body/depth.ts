@@ -443,6 +443,7 @@ export type Study = {
   coronaryExample?: boolean;
   inRoom?: import("../simulation/heart").Chamber;
   ventricularTip?: boolean;
+  insulinBlood?: boolean;
   followPortion?: boolean;
   atOpening?: boolean;
   atTip?: boolean;
