@@ -1622,6 +1622,7 @@ export function BodyView(props: Props) {
         ? pitNumber(depth.target)
         : (depth?.gastricPit ?? 0);
   const underPit = pit ? gastricState(props.frame) : undefined;
+  const [wetLanding, offerLanding] = useState("");
   const nearestVillus = useRef<() => string | undefined>(() => undefined);
   const [atLining, seeLining] = useState(
     mark?.zone === "gut-lining" ||
@@ -5915,6 +5916,7 @@ export function BodyView(props: Props) {
       lastFood: Study | null = null,
       lastFiltrate = -1,
       lastWave = -1,
+      previousLanding = "",
       oldMouthful = -1,
       oldBranch: Study["branch"],
       oldColon: Study["colon"],
@@ -8038,6 +8040,20 @@ export function BodyView(props: Props) {
           tag.style.top = canvas.offsetTop + ((1 - p.y) * canvas.clientHeight) / 2 + "px";
         }
       }
+      // At the end of the ride, offer a real contact only when it is
+      // visible in the visitor's current view. The free Villi selection
+      // still works anywhere, including above the liquid.
+      const landing =
+        mode === "bend" &&
+        zone === "in-bend" &&
+        lastWave >= portionSeconds - 0.0001 &&
+        (!target || target === "flake" || target === "portion")
+          ? (details.get(mode)?.atLiquid?.(camera) ?? "")
+          : "";
+      if (landing !== previousLanding) {
+        previousLanding = landing;
+        offerLanding(landing);
+      }
       if (mode === "bend" && wallSeat(zone) !== undefined && depth?.targetGroup === "villi") {
         const label = board.querySelector<HTMLElement>("[data-liquid-line]");
         const state = details.get(mode)?.group.userData.contact;
@@ -10076,7 +10092,21 @@ export function BodyView(props: Props) {
                       Split fat
                     </button>
                   )}
-                {inspectingBend && nutrients.length > 0 ? (
+                {wetLanding && bendSeat === "in-bend" && !inspectingBend ? (
+                  <button
+                    type="button"
+                    className="depthBack primaryVisit"
+                    title="Stay beside a villus where this wave touches the lining"
+                    onClick={() => {
+                      live.current.moving = false;
+                      props.freeze();
+                      study(targetAddress(depth, wetLanding));
+                      seeBend("beside-" + wetLanding);
+                    }}
+                  >
+                    Meet the lining
+                  </button>
+                ) : inspectingBend && nutrients.length > 0 ? (
                   <button className="depthBack membraneEntry" onClick={() => followNutrient(nutrients[0])}>
                     Follow uptake
                   </button>
