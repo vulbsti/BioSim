@@ -21,7 +21,7 @@ function vesselWalls(room: Section) {
     color = new T.Color();
   function band(duct: boolean, rows: number, cols: number, draw: Point) {
     const s = sheet(rows, cols);
-    const m = tissue(0xffffff, "edge", 0.47, 0.64, 0.032);
+    const m = tissue(0xffffff, "edge", duct ? 0.359 : 0.394, 1.53, 0.043);
     const mesh = room.add(duct ? "duct" : "vein", new T.Mesh(s.g, m));
     bands.push((slit) => {
       for (let i = 0; i <= rows; i++)
@@ -31,10 +31,14 @@ function vesselWalls(room: Section) {
             k = i * (cols + 1) + j;
           draw(p, u, v, slit, color);
           s.points.setXYZ(k, p.x, p.y, p.z);
+          const run = duct ? p.y : p.x,
+            around = duct ? p.x - 0.54 * p.y : p.y;
           const grain =
-            0.91 +
-            0.065 * sin(p.x * 1.31 + 1.7 * cos(0.8 * p.z) + p.y * 0.6) +
-            0.09 * cos(8.4 * p.y + 0.78 * sin(2 * p.x) + 1.36 * p.z);
+            0.847 +
+            0.106 * sin(p.x * 2.77 + 1.7 * cos(1.82 * p.z) + p.y * 1.13) +
+            0.107 * cos(9.54 * around + 1.17 * sin(2 * run) + 1.36 * p.z) +
+            0.064 *
+              sin(39 * around + 12 * p.z + 1.57 * cos(3.14 * run + around) + 2.87 * cos(8 * around + run));
           s.color.setXYZ(k, grain * color.r, grain * color.g, grain * color.b);
         }
       s.finish();
@@ -123,36 +127,76 @@ function vesselWalls(room: Section) {
   };
 }
 
-// Each cusp begins on one half of the rim. Its thin free margin moves
-// to the wall during forward flow. The two margins coincide at rest.
+// Each cusp starts along an arch on the inner wall of the terminal
+// duct. The two arches descend to common attachments on either side
+// of the opening. Their free margins meet just inside the vein. A small
+// recess remains between the back of the cusp and the inner lining.
 function cusp(room: Section, side: number) {
-  const s = sheet(40, 54);
-  const mat = tissue(0xffffff, "edge", 0.33, 1.04, 0.031);
-  room.add(side < 0 ? "near" : "far", new T.Mesh(s.g, mat));
+  const s = sheet(48, 72),
+    lip = sheet(72, 9);
+  const id = side < 0 ? "near" : "far";
+  const mat = tissue(0xffffff, "edge", 0.28, 2.58, 0.018);
+  room.add(id, new T.Mesh(s.g, mat));
+  room.add(id, new T.Mesh(lip.g, tissue(0xffd6af, "vessel", 0.28, 2.8, 0.011)));
+  for (let j = 0; j <= s.columns; j++) {
+    const a = j / s.columns;
+    for (let i = 0; i <= s.rows; i++) {
+      const k = i * (s.columns + 1) + j,
+        t = i / s.rows;
+      const strand =
+        13 * a + 1.4 * sin(6 * a + side * 0.26) + 0.56 * sin(4 * t - 9 * a) + 0.46 * sin(6 * t + 5 * a);
+      const crease = 0.5 + 0.5 * Math.cos(6.283 * strand);
+      const fibres = 0.055 * sin(14 * strand + side * 31) + 0.054 * cos(49 * strand + side);
+      const shade =
+        (0.6 + 0.4 * smooth(0, 0.27, t)) * (0.85 + 0.12 * crease + fibres + 0.1 * sin(a * 31 + side * 0.4));
+      const gold = 0.74 - 0.17 * smooth(0.28, 0.01, t) + 0.11 * t;
+      s.color.setXYZ(k, shade, shade * gold, shade * (0.48 + 0.16 * t));
+    }
+  }
+  let past = -1,
+    prior = -1;
   return (open: number, gate: number) => {
+    if (past === open && prior === gate) return;
+    past = open;
+    prior = gate;
     const cut = Math.min(1, ((R + 0.44) * (1 - open)) / B);
     for (let j = 0; j <= s.columns; j++) {
-      const angle = -pi / 2 + ((0.5 * pi + Math.asin(cut)) * j) / s.columns;
-      const z = sin(angle) * B,
-        w = cos(angle);
+      const a = -pi / 2 + ((pi / 2 + Math.asin(cut)) * j) / s.columns;
+      const z = B * sin(a),
+        w = cos(a);
+      const base = (0.351 + 0.021 * side + 0.016 * sin(a * 5 + side)) * w;
+      const rootY = root(z);
+      const lipY = rootY - w * (0.245 + 0.104 * cos(5 * a + 0.41) + 0.093 * gate);
+      const edgeX =
+        w * (-0.075 + 0.075 * sin(a * 4.63) + side * gate * (1.26 + 0.067 * side + 0.034 * cos(7 * a)));
       for (let i = 0; i <= s.rows; i++) {
         const t = i / s.rows,
-          k = i * (1 + s.columns) + j;
-        const edge = gate * (0.84 + 0.05 * side);
-        const width = A * (1 - t + edge * t) + 0.27 * sin(pi * t) * (0.72 + gate);
-        const x = w * (-0.6 * t + side * width),
-          y = root(z) - w * (1.64 - 0.31 * gate) * t;
-        s.points.setXYZ(k, x, y, z);
-        const v =
-          0.64 +
-          0.29 * smooth(0.87, 0.99, t) +
-          0.12 * cos(6 * angle + t * 3) +
-          0.055 * sin(42 * angle + t * 3);
-        s.color.setXYZ(k, v, v * (0.71 + 0.12 * gate), v * (0.42 + 0.15 * gate));
+          k = i * (s.columns + 1) + j;
+        const bend = sin(pi * t);
+        const fold = sin(a * 11.35 + side * 0.76 + t * 3.7) + 0.28 * cos(a * 19 + side * 2 + t * 4);
+        const y =
+          rootY + 6.08 * base * (1 - t) + (lipY - rootY) * t - w * bend * (0.46 + 0.064 * fold + 0.05 * side);
+        // Match the exact oval section, tilt and dilation at the root
+        // and stay on its luminal side as the pocket opens.
+        const u = Math.max(0, (y - rootY) / 6.08);
+        const swell = 1 + 0.115 * sin(pi * u) ** 2;
+        const attachment = 3.87 * u - 0.46 * sin(pi * u) + side * A * w * swell * (1 - t);
+        const x = attachment + edgeX * t + w * bend * side * (-0.214 + 0.105 * gate + 0.032 * fold);
+        s.points.setXYZ(k, x, y, z * swell);
+      }
+      for (let r = 0; r <= lip.columns; r++) {
+        const phi = (2 * pi * r) / lip.columns;
+        const rad = 0.031 * w * (1 + 0.12 * sin(7 * a + side));
+        lip.points.setXYZ(
+          j * (lip.columns + 1) + r,
+          edgeX + side * rad * (1 + cos(phi)),
+          lipY + rad * sin(phi),
+          z,
+        );
       }
     }
     s.finish();
-    s.g.boundingSphere = null;
+    lip.finish();
   };
 }
 
@@ -165,12 +209,39 @@ export function lymphPass(t: number) {
   return { gate, x, y };
 }
 
+// The open section ends close to the inlet. From the venous side
+// the same wall continues around a bend beyond the viewing plane.
+function upstream(room: Section) {
+  const s = sheet(76, 104);
+  for (let i = 0; i <= s.rows; i++) {
+    const u = i / s.rows;
+    for (let j = 0; j <= s.columns; j++) {
+      const k = i * (s.columns + 1) + j,
+        theta = (2 * pi * j) / s.columns;
+      const r = 1 + 0.063 * sin(17 * u);
+      const x = A * cos(theta) * r,
+        z = B * sin(theta) * r;
+      s.points.setXYZ(
+        k,
+        x + 3.87 + 2.91 * sin(u * 3.34) + 3.2 * u * u,
+        root(B * sin(theta)) + 6.08 + 11.2 * u,
+        z - 6.4 * u * u,
+      );
+      const h = (1 - smooth(0.027, 0.94, u)) * (0.96 + 0.13 * cos(4.4 * u + 13 * theta)) + 0.035;
+      s.color.setXYZ(k, h, h, h);
+    }
+  }
+  s.finish();
+  return room.add("duct", new T.Mesh(s.g, tissue(0x327263, "edge", 0.44, 1.4, 0.034)));
+}
+
 export function lymphValveScene(): InteriorScene {
   const room = diorama(),
     walls = vesselWalls(room),
+    extra = upstream(room),
     a = cusp(room, -1),
     b = cusp(room, 1);
-  const red = tissue(0xb5111d, "vessel", 0.393, 1, 0.016);
+  const red = tissue(0xb5111d, "vessel", 0.36, 1, 0.017);
   const cells = scatter(room, "blood", disc(24), red, 60);
   const cargo = new T.Group();
   room.group.add(cargo);
@@ -189,6 +260,7 @@ export function lymphValveScene(): InteriorScene {
   ];
   const update: InteriorScene["update"] = (f, _dt, _breath, target, open, t = 0.472) => {
     const { gate, x, y } = lymphPass(t);
+    extra.visible = open === 0 && room.group.userData.zone === "from-vein";
     walls(open);
     a(open, gate);
     b(open, gate);

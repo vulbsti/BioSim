@@ -12761,6 +12761,54 @@ try {
     await vein.getByText("No meal fat now").waitFor();
     await gut.getByText("No uptake now").waitFor();
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=120&trace=lymphFat&organ=vessels&view=lymph-valve~fat-pair&angle=lymph-mouth&phase=.47&still=1&cut=87",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas"),
+      dial = p.getByLabel("One lymph pulse"),
+      cut = p.getByLabel("Open junction wall");
+    await p.locator("canvas[data-extent=lymph-mouth]").waitFor();
+    const front = await cv.getAttribute("data-camera");
+    await click("From the vein");
+    await p.locator("canvas[data-extent=from-vein]").waitFor();
+    assert.equal(await cut.count(), 0);
+    const eye = await cv.getAttribute("data-camera");
+    assert.notEqual(eye, front);
+    await p.waitForTimeout(430);
+    const box = (await cv.boundingBox())!;
+    const x = box.x + 0.5 * box.width,
+      y = box.y + 0.5 * box.height;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.locator("canvas[data-target=fat]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), eye);
+    await click("Package");
+    await dial.fill("5");
+    await p.waitForTimeout(260);
+    const closed = await cv.screenshot();
+    await dial.fill("35");
+    await p.waitForTimeout(270);
+    assert.ok(!closed.equals(await cv.screenshot()));
+    await click("Right flap");
+    await p.locator("canvas[data-target=far]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), eye);
+    await click("Back to section");
+    await p.locator("canvas[data-extent=lymph-mouth]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), front);
+    assert.equal(await cut.inputValue(), "87");
+    assert.equal(await dial.inputValue(), "35");
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=0&trace=lymphFat&organ=vessels&view=lymph-valve~fat-pair&angle=from-vein&phase=.47&still=1&cut=100&full=1",
+    );
+    await ready();
+    await p.locator("canvas[data-extent=from-vein]").waitFor();
+    assert.equal(await dial.getAttribute("aria-valuetext"), "Open passage");
+    assert.equal(await p.getByRole("button", { name: "Package", exact: true }).count(), 0);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
