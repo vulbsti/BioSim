@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [Start in the tissue](http://localhost:3016/body/) · [PR 544](https://github.com/vulbsti/BioSim/pull/544). Meal → Open on Stomach can work while the atlas is still downloading. The full body retains the same experiment and window positions.
+**Current work.** [Inside the left ventricle](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.24&still=1&angle=in-lv-aortic&cut=93&pose=0.514718,-0.854339,0.071900,0,0,0&full=1) · [PR 545](https://github.com/vulbsti/BioSim/pull/545). Expanded chamber interiors reach the edges of the frame. Hide controls keeps the same heart, camera and phase.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Use the room around the four-chamber view to show the cut and valve movement at a readable size. Check how the blood and interior fill a wide screen and how to pick and return at phone widths.
+**Next visible work.** Check the enlarged cells against the moving valve leaflets, including partial openings. Then address why the blood looks absent between distinct pulses and make the cut easier to read.
 
 **Verification so far.** Body, Pulse and the oxygen journey passed the complete browser run pinned to PR 529 with the updated menu checks in PR 530, including the fallback without WebGL and oxygen at 1366 and 390 pixels. Body passed 447 checks at PR 543. Pulse passed 15 checks at PR 488. At PR 462, anatomy passed 40 and physiology 18. At PR 537 the preview generator produced 210 images, including 163 Explore examples. See the implementation history for later targeted tests. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · See the whole chamber from within · [PR 545](https://github.com/vulbsti/BioSim/pull/545)
+
+The camera used to occupy 850 by 490 pixels in the middle of a 1366 by 768 view. The expanded interior now fills the entire 1366 by 676 area above the experiment timeline. The phase and direction controls share the edges with the valve reading. Small screens keep the rate above the beat. H hides the controls and Escape restores them. The section, exterior and side-panel views keep their own camera framing.
+
+Checked at widths from 320 to 1366. Browser checks at 1366, 1024 and 360 cover the open outlet and positive flow, the valve reading clear of the chamber menu, the full frame without controls, the same phase at the muscle tip and inlet and the return to the cut. Inspected the mitral cord from its attachment and from the inlet.
 
 ### 26 December · Let someone enter a working tissue before all the anatomy arrives · [PR 544](https://github.com/vulbsti/BioSim/pull/544)
 
