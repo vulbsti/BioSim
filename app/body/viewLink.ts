@@ -51,6 +51,8 @@ export function readView(params: URLSearchParams) {
     fade: bounded(params, "fade", 100),
     moment,
     ...(bounded(params, "stride", 1) !== undefined ? { stride: bounded(params, "stride", 1) } : {}),
+    ...(params.get("csf") === "1" ? { csf: true } : {}),
+    ...(params.get("pulseRate") === "heart" ? { normalCSF: true } : {}),
     wide: params.get("wide") === "1",
     expanded: params.get("full") === "1",
     ...(params.get("full") === "1" && params.get("windows") === "off" ? { noWindows: true } : {}),
@@ -76,6 +78,10 @@ export function viewLink(url: string, mark: ViewMark) {
     else q.set(name, String(Number(value.toFixed(6))));
   }
   if (mark.stride !== undefined) q.set("stride", String(Number(mark.stride.toFixed(6))));
+  if (mark.csf) q.set("csf", "1");
+  else q.delete("csf");
+  if (mark.normalCSF) q.set("pulseRate", "heart");
+  else q.delete("pulseRate");
   if (mark.wide) q.set("wide", "1");
   if (mark.leg) q.set("leg", mark.leg);
   else q.delete("leg");

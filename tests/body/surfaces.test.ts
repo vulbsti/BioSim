@@ -204,6 +204,49 @@ test("the assembled body retains every selectable range, group and connection", 
   });
   const body = await loadBody(new AbortController().signal);
   await t.test(
+    "Cerebrospinal fluid reverses in the atlas aqueduct and every space stays registered",
+    async () => {
+      const { fluidBeat, ventricularCast } = await import("../../app/body/ventricles");
+      const { fluidSite } = await import("../../app/body/brainSection");
+      const s = ventricularCast(body.structures);
+      try {
+        assert.equal(s.sites.length, 8);
+        assert.equal(s.sites.filter((x) => fluidSite(x.id)).length, s.sites.length);
+        const axis = new T.Vector3(0, -1, -0.26).normalize();
+        const center = (n: number) =>
+          s.sites.find((x) => x.id === "surface~FJ" + n)!.bounds.getCenter(new T.Vector3());
+        const direction = center(1731).sub(center(1730)).normalize();
+        assert.ok(axis.dot(direction) > 0.9);
+        const tube = s.sites.find((p) => p.id === "surface~FJ1738")!;
+        const neck = s.group.children.find((m) => m.userData.site.id === tube.id) as T.Mesh<
+          T.BufferGeometry,
+          T.ShaderMaterial
+        >;
+        for (const t of [0.11, 0.25, 0.4, 0.62, 0.76, 0.94]) {
+          const state = s.update(t, tube, true, false);
+          assert.ok(Math.abs(state.arc - fluidBeat(t + 1).arc) < 1e-12);
+          assert.equal(neck.material.uniforms.swing.value, state.arc);
+          assert.equal(state.velocity > 0, fluidBeat(t + 0.001).arc > state.arc);
+          assert.equal(state.direction, state.velocity > 0 ? "Toward fourth" : "Toward third");
+        }
+        for (const m of s.group.children as T.Mesh<T.BufferGeometry, T.ShaderMaterial>[]) {
+          m.geometry.computeBoundingBox();
+          const p = m.geometry.getAttribute("position");
+          assert.ok(p.array.every(Number.isFinite));
+          assert.ok(m.userData.site.bounds.clone().expandByScalar(0.02).containsBox(m.geometry.boundingBox!));
+          assert.ok(m === neck || m.material.uniforms.alpha.value < neck.material.uniforms.alpha.value);
+        }
+        s.update(0.7, tube, false, true);
+        assert.deepEqual(
+          s.group.children.filter((m) => m.visible).map((m) => m.name),
+          [tube.name],
+        );
+      } finally {
+        s.dispose();
+      }
+    },
+  );
+  await t.test(
     "Brain sections pick the visible atlas volume and recover the same contour when reversed",
     async () => {
       const { brainSection, deepBrainIds, brainInteriorParts, brainPlane } =
@@ -212,7 +255,7 @@ test("the assembled body retains every selectable range, group and connection", 
       const rayAt = (x: number, y: number) =>
         new T.Raycaster(new T.Vector3(x, y, 130), new T.Vector3(0, 0, -1));
       try {
-        assert.equal(deepBrainIds.length, 24);
+        assert.equal(deepBrainIds.length, 25);
         const sites = brainInteriorParts(body.structures);
         assert.equal(sites.length, deepBrainIds.length);
         const inspect = () => {
