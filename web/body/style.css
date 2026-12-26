@@ -14182,3 +14182,19 @@ body:has(.whereAtlas[open]) {
     padding: 3px;
   }
 }
+
+/* The transfer can continue to the whole body even with the panels hidden. */
+.whole .bodyScene .sites .onwardRoute {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+  justify-content: center;
+  color: #a7f3e0;
+  border-color: #4f9b90;
+  background: #0d302f;
+}
+.whole .bodyScene .sites .onwardRoute:hover,
+.whole .bodyScene .sites .onwardRoute:focus-visible {
+  border-color: #9df5dc;
+  color: white;
+}
