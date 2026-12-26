@@ -18,6 +18,13 @@ const sites: Site[] = [
     note: "When insulin binds, the inner ends of this protein activate each other. A series of signals inside the muscle cell helps move vesicles to the surface.",
   },
   {
+    id: "signal",
+    name: "Cell signal",
+    trace: "action",
+    color: "#73b9ff",
+    note: "Insulin stays outside. Inside, blue Akt acts on pink TBC1D4. This lets green Rab help the sac of glucose carriers reach the surface. Use the arrows to pause at each step.",
+  },
+  {
     id: "vesicle",
     name: "Vesicle",
     trace: "action",
@@ -66,21 +73,45 @@ export const muscleLayers: Site[] = [
     note: "Inside the muscle cell, chains of glucose form granules. Gold tips represent stores from this meal. Change meal time to see them grow. The delivery slider replays a single event at that instant.",
   },
 ];
+export const relaySites: Site[] = [
+  {
+    id: "akt",
+    name: "Akt2",
+    trace: "action",
+    color: "#73b9ff",
+    note: "The receptor starts a sequence that activates Akt inside the cell. This blue protein modifies TBC1D4. The illustration skips the intermediate steps and shows the kinase domain.",
+  },
+  {
+    id: "tbc",
+    name: "TBC1D4",
+    trace: "action",
+    color: "#ed739e",
+    note: "This protein normally helps turn Rab off. Akt modifies TBC1D4 and eases that restraint. The pink fragment moving away illustrates the change in control.",
+  },
+  {
+    id: "rab",
+    name: "Rab8A",
+    trace: "action",
+    color: "#b9e26e",
+    note: "Active Rab proteins help a vesicle reach the surface. Follow this green example on the outside of the sac as it brings purple GLUT4 carriers up to the membrane.",
+  },
+];
 export function uptakeStudy(parent: string, target: string): Study {
   const sample = sampleAtSite(target);
   const layer = muscleLayers.find((s) => s.id === target);
-  const site = layer ?? sites.find((s) => s.id === target);
+  const relay = relaySites.find((s) => s.id === target);
+  const site = relay ?? layer ?? sites.find((s) => s.id === target);
   return {
     kind: "uptake",
     parent: parent.split("~")[0] === "reserve" ? parent : "reserve",
     sites,
-    targetGroup: sample ? "glucose" : layer ? "membrane" : undefined,
+    targetGroup: sample ? "glucose" : layer ? "membrane" : relay ? "signal" : undefined,
     target: sample?.id ?? site?.id ?? "",
     title: sample?.name ?? site?.name ?? "How does sugar get in?",
     note: sample
       ? "Drag Delivery to see whether this ring enters the cell. A purple GLUT4 carrier can move glucose across by changing shape. Its recorded shape fades to reveal the passage. These ten examples illustrate access, not a measured fraction."
       : (site?.note ??
-        "Watch insulin bind on the left. A vesicle rises from inside the muscle cell, opens and adds purple transporters to the surface. Now more glucose can cross."),
+        "Insulin binds on the left. Inside, a signal lets a small sac rise and add purple transporters to the surface. Watch the gold glucose rings cross."),
     scope: "Blood and all skeletal muscles",
     back: "Back to storage",
     metrics: ["action", "insulin", "mealMuscle"],
@@ -96,7 +127,7 @@ export function uptakeStudy(parent: string, target: string): Study {
       if (!state.active)
         return "Only background transport is shown. Move later into the meal for additional delivery.";
       return (
-        "This is one illustrated delivery. Across all muscles, " +
+        "One illustrated delivery. Across all muscles, " +
         display(f, "mealMuscle") +
         " g of glucose from the meal is stored as glycogen."
       );

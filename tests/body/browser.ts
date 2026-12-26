@@ -14010,6 +14010,79 @@ try {
       }
     }
   }
+  {
+    // A continuous action from binding to carrier delivery at one meal time.
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=120&watch=insulin&organ=muscle&view=uptake~reserve!inside&still=1&full=1&angle=cell-signal&phase=.2&pose=0,0,1,0,0,0",
+    );
+    await ready();
+    const scene = p.locator(".bodyScene canvas[data-extent=cell-signal]");
+    await scene.waitFor();
+    await p.waitForTimeout(630);
+    const cam = await scene.getAttribute("data-camera");
+    const dial = p.getByLabel("Scrub transporter delivery"),
+      selector = p.getByLabel("Choose a signaling protein");
+    const phase = async (value: number, name: string) => {
+      await p.locator('.deliveryBar input[aria-valuetext="' + name + '"]').waitFor();
+      assert.equal(await dial.inputValue(), String(value));
+      assert.equal(await scene.getAttribute("data-camera"), cam);
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+    };
+    await phase(20, "TBC1D4 changes");
+    const [x, y, z] = cam!.split(",").map(Number),
+      box = (await scene.boundingBox())!;
+    // In order, hit each visible molecular surface at the same phase.
+    for (const [id, px, py, pz] of [
+      ["akt", -13.4, -18.2, -1.6],
+      ["tbc", -8.3, -23, -3.8],
+      ["rab", -4.1, -26.3, -6.1],
+    ] as const) {
+      const scale = box.height / (2 * Math.tan((13.5 * Math.PI) / 180) * (z - pz));
+      const a = box.x + box.width / 2 + (px - x) * scale,
+        b = box.y + box.height / 2 - (py - y) * scale;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(a, b);
+      else await p.mouse.click(a, b);
+      await p.locator("canvas[data-target=" + id + "]").waitFor();
+      await p.waitForTimeout(140);
+      assert.equal(await selector.inputValue(), id);
+      await phase(20, "TBC1D4 changes");
+    }
+    await selector.selectOption("signal");
+    await click("Previous delivery step");
+    await phase(16, "Akt switches on");
+    await click("Next delivery step");
+    await phase(20, "TBC1D4 changes");
+    await click("Next delivery step");
+    await phase(24, "Rab active");
+    await click("Half sensitivity");
+    await ready();
+    await p.waitForTimeout(540);
+    await phase(24, "Rab active");
+    await selector.selectOption("rab");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await p.locator("canvas[data-target=rab][data-extent=cell-signal]").waitFor();
+    await phase(24, "Rab active");
+    await selector.selectOption("");
+    await click("Next delivery step");
+    await phase(41, "Docking");
+    await click("Next delivery step");
+    await phase(53, "Membranes join");
+    await click("Play carrier delivery");
+    await p.waitForFunction(
+      () => Number(document.querySelector<HTMLInputElement>(".deliveryBar input")!.value) > 55,
+    );
+    await click("Pause carrier delivery");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+    await dial.fill("89");
+    await phase(89, "Sugar crosses");
+    await p.getByLabel("Experiment time").fill("0");
+    await ready();
+    await p.locator('.deliveryBar input[aria-valuetext="At rest"]').waitFor();
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
