@@ -22845,4 +22845,29 @@ async function inspectTransfersAndMovement(
     assert.equal(await wave.inputValue(), "22");
     assert.equal(await cv.getAttribute("data-target"), "flake");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway&angle=in-bend&phase=.56&still=1&pose=0,0,1,0,0,0&cut=100&full=1",
+    );
+    await ready();
+    await p.waitForTimeout(460);
+    const cv = p.locator("canvas[data-extent=in-bend]");
+    const path = p.getByLabel("Follow one portion"),
+      eye = await cv.getAttribute("data-camera");
+    const r = (await cv.boundingBox())!;
+    const at = { position: { x: r.width * 0.5 - r.height * 0.129, y: r.height * 0.633 } };
+    if (p.viewportSize()!.width < 711) await cv.tap(at);
+    else await cv.click(at);
+    await p.locator("canvas[data-target=flake]").waitFor({ timeout: 4300 });
+    assert.equal(await cv.getAttribute("data-camera"), eye);
+    assert.equal(await path.inputValue(), "560");
+    await click("Reach the downstream folds");
+    await p.waitForTimeout(350);
+    const end = await cv.screenshot();
+    await click("Cross the pylorus");
+    await p.waitForTimeout(350);
+    assert.ok(!end.equals(await cv.screenshot()));
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }

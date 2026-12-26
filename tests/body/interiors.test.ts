@@ -13351,3 +13351,52 @@ test("Following the crust moves only the eye and keeps it in the meal through a 
     scene.dispose();
   }
 });
+
+test("A wet flake loses its edge in the bend and rewinds to the same rim and detached crumbs", () => {
+  const s = bendScene(),
+    meals = timeline("meal", 75, false, null, "mixed");
+  const view = studyFor("gut", "bend~antrum!cutaway~flake", "meal", true)!;
+  const core = s.group.getObjectByName("flake") as T.Mesh;
+  const loose = s.group.children.find(
+    (m) => m.name === "flake" && m instanceof T.InstancedMesh,
+  ) as T.InstancedMesh;
+  function advance(p: number, f = meals[48], lumen = true) {
+    s.update(f, 0, 0, "flake", 1, p * portionSeconds, false, { ...view, lumen, followPortion: true });
+    s.group.updateMatrixWorld(true);
+    return [...core.geometry.getAttribute("position").array];
+  }
+  function rim() {
+    return [...loose.instanceMatrix.array.slice(0, loose.count * 16)];
+  }
+  try {
+    const gate = advance(releasePhase / endPhase);
+    assert.ok(core.visible && !loose.visible);
+    const sample = advance(0.56),
+      grains = rim();
+    assert.ok(loose.visible && loose.count > 0);
+    assert.notDeepEqual(sample, gate);
+    const m = new T.Matrix4();
+    loose.getMatrixAt(0, m);
+    const point = new T.Vector3().setFromMatrixPosition(m);
+    assert.ok(point.distanceTo(core.position) > 2.4);
+    point.applyMatrix4(loose.matrixWorld);
+    const eye = new T.Vector3(0, 0, 0.23);
+    assert.equal(s.pick(new T.Raycaster(eye, point.sub(eye).normalize())), "flake");
+    assert.deepEqual(advance(0.56, meals[48], false), sample);
+    const end = advance(1);
+    const size = (v: number[]) => v.reduce((s, x) => s + x * x, 0);
+    assert.ok(size(end) < 0.8 * size(gate));
+    assert.deepEqual(advance(0.56), sample);
+    assert.deepEqual(rim(), grains);
+    assert.deepEqual(advance(releasePhase / endPhase), gate);
+    assert.ok(!loose.visible);
+    advance(0.62);
+    advance(0.62, meals[0]);
+    assert.ok(!loose.visible && !core.visible);
+    advance(0.62);
+    advance(0.62, timeline("drink", 600)[48]);
+    assert.ok(!loose.visible && !core.visible);
+  } finally {
+    s.dispose();
+  }
+});
