@@ -134,6 +134,7 @@ function microvilli(s: Section, blade: T.Plane) {
   );
   finger.position.copy(tip);
   finger.position.y -= (targetHeight + 0.33) * 0.5;
+  return finger;
 }
 
 function cell(s: Section, blade: T.Plane) {
@@ -208,9 +209,10 @@ export function sinusoidWall(s: Section) {
   material.vertexColors = true;
   s.add("lining", new T.Mesh(sieve(), material));
   const section = cell(s, blade);
-  microvilli(s, blade);
+  const finger = microvilli(s, blade);
   return {
     blade,
+    finger,
     open(opening: number) {
       blade.constant = (1 - opening) * 19.5;
       section();

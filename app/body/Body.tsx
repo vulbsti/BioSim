@@ -27,6 +27,7 @@ import { SodiumBalance } from "./SodiumBalance";
 import { RateComparison } from "./RateComparison";
 import { adrenalComparison } from "./explanation";
 import { readView, viewLink } from "./viewLink";
+import { cargoAt, crossingStudy } from "./sinusoidCargo";
 import { routeChamber } from "./legTrace";
 import { airwayNote, partEntry } from "./surfaceParts";
 import { bodySection, fromSection } from "./BodySection";
@@ -1004,8 +1005,13 @@ export default function Body() {
     mixed,
     data.frames[i].bladder,
   );
-  const depth =
-    requestedDepth?.oilPair && trial !== "lipase"
+  const depth = requestedDepth?.liverPass
+    ? crossingStudy(
+        requestedDepth.parent,
+        requestedDepth.target,
+        cargoAt(requestedDepth.liverPass.kind, data.frames[i]),
+      )
+    : requestedDepth?.oilPair && trial !== "lipase"
       ? studyFor(focus, variant(requestedDepth, "", requestedDepth.target), id, mixed)
       : requestedDepth;
   if (depth?.oilPair && !depth.target && data.frames[i].gutFat <= 0.05)
@@ -1663,11 +1669,18 @@ export default function Body() {
     if (depth?.kind === "acinus")
       return { label: "Follow to ducts", view: address("biliary", view, "juice") };
     if (depth?.kind === "pancreas-cut" || depth?.kind === "liver-cut") return fromSection(depth, view);
-    if (depth?.kind === "sinusoids" && depth.parent === "portal-amino" && depth.target !== "bile")
-      return { label: "Back to absorption", view: depth.parent };
+    if (depth?.kind === "sinusoids" && depth.parent.startsWith("portal-") && depth.target !== "bile")
+      return {
+        label: depth.parent === "portal-amino" ? "Track amino acid" : "Track glucose",
+        view: address("sinusoid-wall", view),
+      };
+    if (depth?.liverPass)
+      return depth.liverPass.kind === "glucose"
+        ? { label: "See sugar storage", view: address("lobule", view) }
+        : { label: "Back to lobule", view: depth.parent };
     if (depth?.kind === "sinusoids" && id === "meal" && ["portal", "artery", "blood"].includes(depth.target))
       return {
-        label: depth.parent === "portal-glucose" ? "Follow insulin" : "Open blood channel",
+        label: "Open blood channel",
         view: address("sinusoid-wall", view),
       };
     if (

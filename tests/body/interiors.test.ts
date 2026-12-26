@@ -6131,6 +6131,69 @@ import {
   endpoint as receptorAnchor,
   thickness as liningThickness,
 } from "../../app/body/sinusoidalWall";
+test("An open sinusoid distinguishes glucose export, uptake, amino acids and the hormone", async () => {
+  const { cargoAt, crossingStudy, passageSteps } = await import("../../app/body/sinusoidCargo");
+  const { carrierAt, soluteAt } = await import("../../app/body/hepaticCrossing");
+  const f = timeline("meal", 75, false, null, "mixed");
+  const inward = cargoAt("glucose", f[48]),
+    out = cargoAt("glucose", f[8]),
+    amino = cargoAt("amino", f[48]);
+  assert.equal(cargoAt("glucose", f[0]).direction, 0);
+  assert.equal(cargoAt("amino", timeline("meal", 75)[48]).direction, 0);
+  assert.equal(inward.direction, 1);
+  assert.equal(out.direction, -1);
+  const at = (t: number, d: typeof inward) => soluteAt(t, d, passageAt);
+  assert.ok(at(0.76, inward).y > carrierAt.y + 1.4);
+  assert.ok(at(1, inward).y < carrierAt.y - 2.5);
+  assert.ok(at(1, amino).y > carrierAt.y + 1);
+  for (let j = 0; j <= 100; j++) {
+    const u = j / 100;
+    assert.ok(at(u, inward).distanceTo(at(1 - u, out)) < 1e-6);
+    if (u >= 0.37 && u <= 0.6) assert.ok(Math.hypot(at(u, inward).x, at(u, inward).z) < 0.00001);
+  }
+  assert.equal(passageSteps(out).at(-1)?.name, "In blood");
+  assert.equal(passageSteps(amino).at(-1)?.name, "Beside a cell");
+  const scan = sinusoidScene();
+  for (const [k, when] of [
+    ["glucose", 0],
+    ["glucose", 48],
+    ["amino", 48],
+    ["glucose", 8],
+  ] as const) {
+    const state = cargoAt(k, f[when]);
+    const view = "sinusoids~portal-" + k + "~blood";
+    const d = crossingStudy(view, "", state);
+    assert.equal(studyFor("liver", address("sinusoid-wall", view), "meal", true)?.liverPass?.kind, k);
+    assert.equal(!!d.replay, !!state.direction);
+    scan.update(f[when], 0, 0, "", 1, 0.84, false, d);
+    scan.group.updateMatrixWorld();
+    const visible = (id: string) => scan.group.children.filter((m) => m.visible && m.name === id);
+    assert.equal(visible("insulin").length, 0);
+    assert.equal(visible("cargo").length, state.direction ? 1 : 0);
+    assert.equal(visible("carrier").length, k === "amino" ? 0 : 1);
+    if (state.direction) {
+      const bead = visible("cargo")[0];
+      assert.ok(bead.position.distanceTo(scan.follow!) < 1e-6);
+      const ray = new T.Raycaster(bead.position.clone().add(new T.Vector3(0, 0, 3)), new T.Vector3(0, 0, -1));
+      if (k === "glucose" && state.direction > 0) {
+        const hit =
+          ray.intersectObject(bead)[0] ??
+          new T.Raycaster(
+            bead.position.clone().add(new T.Vector3(0.22, 0, 3)),
+            new T.Vector3(0, 0, -1),
+          ).intersectObject(bead)[0];
+        assert.ok(hit);
+        ray.ray.origin.x = hit.point.x;
+        ray.ray.origin.y = hit.point.y;
+        assert.equal(scan.pick!(ray), "cargo");
+      }
+    }
+  }
+  scan.update(f[48], 0, 0, "", 1, 0.49);
+  assert.ok(scan.group.getObjectByName("insulin")!.visible);
+  assert.ok(!scan.group.getObjectByName("carrier")!.visible);
+  scan.dispose();
+});
 test("One insulin trace crosses an open sieve plate and binds the liver receptor at the surface", () => {
   const d = studyFor("liver", "sinusoid-wall~sinusoids!body!blood", "meal")!;
   assert.equal(d.parent, "sinusoids~body~blood");

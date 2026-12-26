@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [A meal crossing the gut and arriving at the liver](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&angle=surface&pose=0,0,1,0,0,0&live=1&still=1&trace=mealCirculating) · [PR 472](https://github.com/vulbsti/BioSim/pull/472). Pick **Blood + tissue**. Keep the villus at the same place, switch to protein or open the arriving side of the liver.
+**Current work.** [Inspect a glucose crossing at the liver membrane](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=mealCirculating&organ=liver&view=sinusoid-wall~sinusoids!portal-glucose!blood&cut=100&phase=.84&still=1&angle=with-solute&pose=.035,.0856,.9957,0,0,0&full=1) · [PR 473](https://github.com/vulbsti/BioSim/pull/473). Enter from either nutrient in the absorption view. In glucose, return via Storage to the same point in the crossing.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow the nutrient itself from a small liver blood channel through the openings in its wall. Keep this distinct from insulin uptake. Join the glucose view to storage, check the path of the selected molecule, and review the liver architecture at higher magnification.
+**Next visible work.** Review the lobule itself. Make the sinusoid branches and the plates of cells more legible in three dimensions. Check flow direction into the existing channel, from there into storage, and onward in the whole body. Then review the other meal route through lymph.
 
 **Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. Body passed 405 checks at PR 468. Pulse passed 15 checks and its browser walkthrough at PR 467. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · Glucose exchange through a cut in the liver cell membrane · [PR 473](https://github.com/vulbsti/BioSim/pull/473)
+
+- Portal glucose and amino acid routes now reach the sinusoids with their own readings and symbols. The glucose path follows net exchange in the preceding interval, including outward release, with a cut through a predicted human GLUT2 surface. The amino acid path ends beside the cell. Insulin still travels to a receptor.
+- Tests cover a pore open to the gap, reverse timing, the first frame, outline selection and travel into storage and back. The molecule, membrane and pore are enlarged separately. No transport time, binding event or local cell flux is inferred from the model.
 
 ### 26 December · From a villus to portal blood · [PR 472](https://github.com/vulbsti/BioSim/pull/472)
 

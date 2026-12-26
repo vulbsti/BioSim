@@ -89,6 +89,7 @@ import { ureterStudy } from "./ureterStudy";
 import { adrenalStudy } from "./adrenalStudy";
 import { splenicStudy } from "./splenicStudy";
 import { airwayStudy, ductStudy } from "./airwayStudy";
+import { crossingStudy, type LiverPass } from "./sinusoidCargo";
 import { sinusoidStudy } from "./sinusoidStudy";
 import { captureStudy } from "./insulinCaptureStudy";
 import { uptakeStudy } from "./uptakeStudy";
@@ -388,6 +389,7 @@ export type Study = {
   surfaceWall?: boolean;
   oilPair?: boolean;
   transfer?: Crossing;
+  liverPass?: LiverPass;
   // Position of a held duodenal pulse while a second clock plays one crossing.
   portionPhase?: number;
   // Molecular travel and travel of the portion through the bend use different clocks.
@@ -774,7 +776,18 @@ export function studyFor(
   if (focus === "bladder" && name === "pelvis")
     return pelvisStudy(parent.split("~")[0] === "reservoir" ? parent : "", target);
   if (focus === "liver" && id === "meal" && name === "insulin-capture") return captureStudy(parent, target);
-  if (focus === "liver" && id === "meal" && name === "sinusoid-wall") return sinusoidStudy(parent, target);
+  if (focus === "liver" && id === "meal" && name === "sinusoid-wall") {
+    const origin = unpackStudy(parent);
+    if (
+      origin.name === "sinusoids" &&
+      (origin.parent === "portal-glucose" || origin.parent === "portal-amino")
+    )
+      return crossingStudy(parent, target, {
+        kind: origin.parent === "portal-amino" ? "amino" : "glucose",
+        direction: 1,
+      });
+    return sinusoidStudy(parent, target);
+  }
   if (focus === "liver" && name === "sinusoids") return lobularStudy(parent, target, id);
   if (focus === "muscle" && name === "muscle-amino" && id === "meal" && mixed)
     return muscleAminoStudy(parent, target);

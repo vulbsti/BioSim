@@ -121,6 +121,10 @@ Daniel Manuel Sieber, Peter Erfurt, Samuel John, Gabriel Ribeiro dos Santos, Dan
 
 BioSim adapts eight surfaces from `ZETA.zip`, entries 01–05 and 08–10 of `07_3D_Models`. The geometry in `app/body/openEar.json` has been simplified, reoriented, translated, quantized and packed with `scripts/ear/prepare.py`. At runtime it is subdivided, shaded and animated. The basilar membrane is an illustrated fit to the space between the two cochlear segmentations. This is a separate specimen from the whole-body atlas.
 
+## Liver glucose transporter · GLUT2
+
+The cyan surface on the liver cell is adapted from [AlphaFold DB AF‑P11168‑F1](https://alphafold.ebi.ac.uk/entry/P11168) by Google DeepMind and EMBL-EBI, obtained through [RCSB AF_AFP11168F1](https://www.rcsb.org/structure/AF_AFP11168F1). These [AlphaFold data](https://www.alphafold.ebi.ac.uk/) are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [Jumper et al.](https://doi.org/10.1038/s41586-021-03819-2) and [Varadi et al.](https://doi.org/10.1093/nar/gkad1011). The [preparation script](../scripts/molecules/glut2.py) uses the membrane orientation annotated in [UniProt P11168](https://www.uniprot.org/uniprotkb/P11168/entry), omits residues below a prediction confidence of 70, and smooths, shades, reduces and rounds the [geometry](../app/body/glut2Surface.json). BioSim adds a cut plane and color. The displayed shape is a prediction. The membrane and glucose movement are illustrations.
+
 ## Muscle membrane · insulin receptor and GLUT4
 
 BioSim uses Protein Data Bank coordinates under [CC0](https://www1.rcsb.org/pages/usage-policy).
