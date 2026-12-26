@@ -66,8 +66,6 @@ export function gastricFilm(scene: Section, wall: Grid) {
     `,
     );
   };
-  const rose = tissue(0xe8795e, "vessel", 0.32, 0.76, 0.014);
-  const dark = tissue(0x6d241e, "vessel", 0.38, 0.82, 0.045);
   const points = Array.from({ length: 20 }, (_, i) => ({
     angle: 0.65 + 1.83 * noise(i + 812),
     origin: 3 + 2.27 * noise(i * 2 + 134),
@@ -75,11 +73,25 @@ export function gastricFilm(scene: Section, wall: Grid) {
     seed: noise(i + 77),
     field: sheet(72, 12),
   }));
-  const pits = scene.add("juice", new T.InstancedMesh(new T.SphereGeometry(1, 15, 8), dark, points.length));
-  const rims = scene.add(
-    "juice",
-    new T.InstancedMesh(new T.TorusGeometry(0.72, 0.23, 8, 24), rose, points.length),
-  );
+  // A representative opening is enlarged for inspection. Give it a
+  // low, irregular lip that disappears into the surface of the fold.
+  const pit = sheet(14, 32);
+  for (let i = 0, k = 0; i <= pit.rows; i++) {
+    const u = i / pit.rows;
+    for (let j = 0; j <= pit.columns; j++, k++) {
+      const a = (2 * pi * j) / pit.columns;
+      const rim = Math.exp(-(((u - 0.48) / 0.22) ** 2));
+      const scallop = sin(5 * a + 0.38) * cos(3 * a - 0.16) + 0.4 * cos(12 * a);
+      const r = u * (1 + 0.091 * cos(3 * a + 0.2) + 0.044 * scallop);
+      const z = 0.121 * rim * (1 + 0.25 * scallop) - 0.24 * smooth(0.72, 1, u);
+      pit.points.setXYZ(k, r * cos(a), 1.29 * r * sin(a), z);
+      const shadow = 0.21 + 0.78 * smooth(0.11, 0.51, u) - 0.115 * rim * cos(10 * a + u);
+      pit.color.setXYZ(k, shadow, shadow * (0.61 + 0.42 * u), shadow * (0.58 + 0.39 * u));
+    }
+  }
+  pit.finish();
+  const lining = tissue(0xd86d62, "mucosa", 0.27, 0.92, 0.021);
+  const pits = scene.add("juice", new T.InstancedMesh(pit.g, lining, points.length));
   pits.userData.mouth = true;
   const trails = points.map(({ field }, i) => {
     const coat = scene.add("juice", new T.Mesh(field.g, paint));
@@ -116,10 +128,9 @@ export function gastricFilm(scene: Section, wall: Grid) {
       follow(origin, angle, opening, 0.092, sample.position);
       follow(origin, angle, opening, 1, n).sub(sample.position).normalize();
       sample.quaternion.setFromUnitVectors(up, n);
-      sample.scale.set(1.04, 1.31, 0.62);
-      sample.updateMatrix();
-      rims.setMatrixAt(i, sample.matrix);
-      sample.scale.set(0.58, 0.74, 0.125);
+      sample.rotateZ(seed * 2 * pi);
+      const widthAtPit = 0.82 + 0.38 * seed;
+      sample.scale.set(widthAtPit, widthAtPit, 1);
       sample.updateMatrix();
       pits.setMatrixAt(i, sample.matrix);
       const cycle = (phase + offset) % 1;
@@ -209,10 +220,8 @@ export function gastricFilm(scene: Section, wall: Grid) {
     }
     paint.emissive.setHex(fed ? 0xbd7843 : 0x77614e);
     paint.emissiveIntensity = selected ? (inside ? 0.39 : 0.83) : 0.235;
-    for (const mesh of [pits, rims]) {
-      mesh.count = count;
-      mesh.boundingSphere = null;
-      mesh.instanceMatrix.needsUpdate = true;
-    }
+    pits.count = count;
+    pits.boundingSphere = null;
+    pits.instanceMatrix.needsUpdate = true;
   };
 }

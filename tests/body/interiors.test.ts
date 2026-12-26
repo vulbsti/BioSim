@@ -2856,6 +2856,33 @@ test("A trabecular packet is removed before deposition, then hardens with a lag 
   assert.ok(["bone", "sensor"].includes(hit(0, 0)!));
   view.dispose();
 });
+test("Stomach markings stay on the same tissue through a squeeze and across the open cut", () => {
+  const food = timeline("meal", 75, false, null, "mixed")[48];
+  for (const view of [stomachScene(), gastricVista()]) {
+    const wall = view.group.getObjectByName("lining") as T.Mesh;
+    const at = (phase: number, cut: number) => {
+      view.update(food, 0, 0, "", cut, phase * squeezeSeconds);
+      const pos = wall.geometry.getAttribute("position");
+      const rest = wall.geometry.getAttribute("liningRest");
+      assert.equal(pos.count, rest.count);
+      return [Float32Array.from(pos.array), Float32Array.from(rest.array)];
+    };
+    const [relaxed, before] = at(0, 1);
+    const [contracted, during] = at(0.37, 1);
+    assert.deepEqual(before, during);
+    assert.ok(contracted.some((v, i) => Math.abs(v - relaxed[i]) > 2));
+    assert.ok(during.every(Number.isFinite));
+    const [, half] = at(0.37, 0.5);
+    // The central meridian on the far wall is the same through every opening.
+    const stride = before.length === 138 * 225 * 3 ? 225 : 205;
+    for (let j = ((stride - 1) / 2) * 3; j < before.length; j += stride * 3) {
+      assert.deepEqual(half.slice(j, j + 3), before.slice(j, j + 3));
+    }
+    const [again] = at(0, 1);
+    assert.deepEqual(relaxed, again);
+    view.dispose();
+  }
+});
 test("The gastric wall keeps its inlet, curvatures, outlet and bowel registered through a cut and a squeeze", () => {
   const view = stomachScene(),
     full = timeline("meal", 75, false, null, "mixed")[48];

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [Which piece gets through?](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway&cut=96&phase=0.68&still=1&full=1&angle=surface&pose=-.15,-.13,.356,-.15,-.13,0) · [PR 502](https://github.com/vulbsti/BioSim/pull/502). Tap the pale flake or brown piece. Compare Through with Return and keep the selection when entering Watch sorting.
+**Current work.** [Across the moving folds](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway&cut=96&phase=0.63&still=1&full=1&pose=.017,.131,.467,.017,.131,0&angle=surface) · [PR 503](https://github.com/vulbsti/BioSim/pull/503). Drag the contraction and watch the finer markings travel with each raised fold. Then go Through inlet to inspect the lining across the meal.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Match the cutaway lining to the inside view, with attached surface detail, smoother folds towards the outlet and visible wet reflections. Check the route taken by juice and food through those folds.
+**Next visible work.** Select a secretion on the cutaway and keep the release at that opening when entering the fold and the gland.
 
-**Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. Body passed 420 checks at PR 501. Pulse passed 15 checks and its browser walkthrough at PR 488. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. Body passed 421 checks at PR 502. Pulse passed 15 checks and its browser walkthrough at PR 488. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · Keep fine markings on the moving folds · [PR 503](https://github.com/vulbsti/BioSim/pull/503)
+
+- Rounded ridges run down the body of the stomach and diminish toward the outlet. A single wet surface treatment now covers the folded and straightened views. The larger pit mouths have a low, irregular lip. The markings stick to tissue and the shine changes as the wall turns.
+- Compared the cutaway at several depths, the view through the inlet and the wall above the pool. Check that a change in wall position leaves the pigment coordinates attached and seeking back restores the original tissue. These are illustrations at exaggerated scales.
 
 ### 26 December · Pick the food at the ring before changing views · [PR 502](https://github.com/vulbsti/BioSim/pull/502)
 

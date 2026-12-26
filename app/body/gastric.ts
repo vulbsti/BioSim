@@ -1,6 +1,7 @@
 import { returningAt, morsel, rollCoarse, rollFlake, flakeAcross } from "./outletFragments";
 import { portionDistance } from "./outletPortion";
 import { squeezeSeconds, pulseSpan, gatePulse } from "./gastricTiming";
+import { gastricLining, liningCoordinates } from "./gastricLining";
 import { gastricFilm } from "./gastricFilm";
 import { cavity, onPool, mealSurface, underFolds } from "./stomachCavity";
 import { biteId, receiving, atArrival, incomingWater, arrivalWave } from "./receiving";
@@ -95,19 +96,24 @@ function crossSection(i: number) {
 type Section = ReturnType<typeof crossSection>;
 type Grid = ReturnType<typeof sheet>;
 function fold(t: number, a: number, range: number) {
-  // Rugae follow the long axis, changing direction and depth as the wall turns.
-  const k = 5.35 * t + 2 * sin(3.4 * a + t) + 2.2 * sin(1.3 * t + 7 * a);
-  const meander = 0.071 * sin(k * 0.56) + 0.065 * cos(4 * a - 2.33 * t) + 0.028 * sin(4.4 * t + 7 * a);
-  const h = (a + meander) * 17 + 1.09 * sin(6 * a + 0.9 * t);
-  const ridges = (0.5 - 0.5 * cos(h)) ** 2;
-  const branches = (0.5 + 0.5 * sin(31 * a + 1.3 * sin(2 * t + 10 * a) + k * 0.24)) ** 4;
-  const distal = 0.5 + 0.5 * cos(t * 16 + 1.3 * sin(a * 4 + t));
-  return (
-    (0.32 + 0.68 * range) *
-      (0.24 + 0.45 * ridges + 0.43 * branches + 0.29 * sin(k) ** 2) *
-      (1 - smooth(13, 14, t)) +
-    0.55 * distal * smooth(14, 15, t)
-  );
+  // Round rugae run along the body. They divide, fade in the distal
+  // antrum and give way to a different transverse pattern in the bowel.
+  const body = range * (1 - smooth(8.4, 11.8, t));
+  const broad = 0.5 + 0.5 * cos(a);
+  const drift = 0.097 * sin(3 * a + 1.12 * t) + 0.041 * cos(7 * a - 1.51 * t) + 0.019 * sin(4.3 * t + 6 * a);
+  const path = 13 * (a + drift) + 1.54 * sin(4 * a + 0.78 * t) + 0.67 * sin(3.78 * t + 5 * a);
+  const crest = 0.5 + 0.5 * cos(path);
+  const rounded = crest * crest * (2.35 - 1.35 * crest);
+  const turn = sin(5 * a + 1.66 * t);
+  const branch = (0.5 + 0.5 * cos(24 * (a + drift) - 1.17 * sin(8 * a + 0.95 * t) - 2.7 * turn)) ** 2;
+  const rise = 0.78 + 0.16 * cos(4 * a + t) + 0.075 * sin(7 * a - 3.5 * t);
+  const vein = 0.5 + 0.5 * sin(23 * a + 2 * sin(2.5 * t + 10 * a) + 1.76 * t);
+  const transverse = 0.5 + 0.5 * cos(t * 16 + 1.3 * sin(a * 4 + t));
+  const rugae =
+    body *
+    (0.68 + 0.32 * broad) *
+    (0.16 + rise * (0.68 * rounded + 0.23 * branch * turn * turn) + 0.062 * vein);
+  return rugae + (0.055 + 0.08 * vein) * (1 - smooth(12, 14, t)) + 0.55 * transverse * smooth(14, 15, t);
 }
 function radius(s: Section, f: number) {
   return max(0.023, (s.stretch - s.wall - s.fold * f) * s.throat);
@@ -164,7 +170,8 @@ export function stomachScene(): InteriorScene {
     skin = sheet(count, 108);
   const side = [sheet(count, 18), sheet(count, 18)];
   const lips = [sheet(8, 224), sheet(8, 224)];
-  const mucosa = tissue(0xd9584c, "mucosa", 0.31);
+  const mucosa = gastricLining(0xd26d65);
+  const rest = liningCoordinates(lumen);
   const map = serosaMap();
   const border = tissue(0xffffff, "edge", 0.44);
   // Share the moving envelope and normals across pickable regions.
@@ -222,6 +229,8 @@ export function stomachScene(): InteriorScene {
               : -opening + ((pi + 2 * opening) * j) / grid.columns;
             const z = sin(a),
               c = cos(a);
+            if (grid === lumen)
+              rest.setXYZ(k, s.x + s.dx * c * 0.84, s.y + s.dy * c * 0.84, s.z - s.r * z * 0.84);
             if (grid === skin) skinUV.setXY(k, s.t / end, (a + pi / 2) / (2 * pi));
             const skinR =
               1 + 0.011 * sin(a * 7 + 0.12 * s.t) * cos(s.t * 4.2 + 2 * a) + 0.01 * cos(3 * a + 2 * s.t);
@@ -240,7 +249,7 @@ export function stomachScene(): InteriorScene {
               const shade =
                 grid === skin
                   ? 1 - 0.12 * sin(7 * a + 2 * s.t) ** 2
-                  : (0.76 + 0.34 * f) *
+                  : (0.65 + 0.46 * f) *
                     (0.85 + 0.12 * sin(a * 9 + s.t * 1.7) ** 2) *
                     (0.69 + 0.31 * smooth(-0.1, 0.25, 1.05 - z));
               liningColor(grid, k, shade, smooth(13.8, 15, s.t));
@@ -255,7 +264,10 @@ export function stomachScene(): InteriorScene {
       }
       grid.finish();
     }
-    if (rebuild) skinUV.needsUpdate = true;
+    if (rebuild) {
+      skinUV.needsUpdate = true;
+      rest.needsUpdate = true;
+    }
     for (const part of shell) part.boundingSphere = null;
     lastAngle = opening;
   }
@@ -744,7 +756,7 @@ export function stomachScene(): InteriorScene {
         s.stretch +=
           inlet * (0.091 * ring - 0.122 * bump((s.t - 7.6 * t + 1.6) / 0.66)) * smooth(0, 0.52, s.t);
       }
-      s.fold = (0.07 + 0.11 * s.stomach) * (1 - 0.22 * load.fill);
+      s.fold = (0.07 + 0.13 * s.stomach) * (1 - 0.31 * load.fill);
       // The terminal squeeze draws the inner folds closer together.
       // The outer contour travels less than the lining. The same throat
       // radius constrains the liquid section at the ring.

@@ -1,3 +1,4 @@
+import { gastricLining, liningCoordinates } from "./gastricLining";
 import { followingAllowed } from "./outletPortion";
 import { entryAt } from "./inlet";
 import { underMeal } from "./underMeal";
@@ -102,57 +103,6 @@ const panels = [
   ["wall", 12, 43, 52, 0xe3766a],
   ["lining", 43, 124, 94, 0xde7063],
 ] as const;
-
-// Light catches a thin wet coating on the folds and pit mouths.
-function gastricLining(color: number, pit = false, area?: T.Vector3) {
-  const coat = tissue(color, "mucosa", pit ? 0.225 : 0.248, 1.23, 0.042);
-  const prepare = coat.onBeforeCompile;
-  coat.customProgramCacheKey = () => (area ? "gastric-panel" : "gastric-lining");
-  coat.onBeforeCompile = (s, renderer) => {
-    prepare.call(coat, s, renderer);
-    if (area) {
-      s.uniforms.inspectBand = { value: area };
-      s.fragmentShader =
-        "uniform vec3 inspectBand;\n" +
-        s.fragmentShader.replace(
-          "#include <opaque_fragment>",
-          `
-        // Feather the transition at a shared ring. A sharp change in
-        // opacity reads as the edge of a second, much larger opening.
-        if(inspectBand.z>0.){
-          float away=max(inspectBand.x-posLocal.z,posLocal.z-inspectBand.y);
-          float edge=1.-smoothstep(.0,7.,away);
-          float centre=1.-smoothstep(-3.,4.,away);
-          diffuseColor.a=mix(diffuseColor.a,1.,edge);
-          outgoingLight*=.82+.28*centre;
-          outgoingLight+=vec3(.084,.039,.013)*centre;
-        }
-        #include <opaque_fragment>
-      `,
-        );
-    }
-    s.fragmentShader = s.fragmentShader.replace(
-      "#include <roughnessmap_fragment>",
-      `
-      vec3 atTissue=posLocal*vec3(1.,.88,1.53);
-      float fieldAt=tissueField(.26*atTissue+.71*medium);
-      float paths=tissueField(atTissue*.125+.39*fieldAt+.029*pores);
-      float capillary=(1.-smoothstep(.004,.026,abs(paths-.455)))*smoothstep(.27,.69,marbling);
-      float bays=tissueField(atTissue*1.58+.41*medium+.059*speck);
-      float hollow=1.-smoothstep(.072,.265,bays);
-      float edge=1.-smoothstep(.038,.167,abs(bays-.315));
-      float lacquer=smoothstep(.35,.74,fieldAt+.12*speck);
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.31,.021,.026),.27*capillary);
-      diffuseColor.rgb*=.94+.132*fieldAt+.095*edge-.25*hollow;
-      diffuseColor.rgb+=vec3(.14,.071,.045)*lacquer*medium;
-      bumpHeight+=.14*edge-.34*hollow+.37*fieldAt;
-      #include <roughnessmap_fragment>
-      roughnessFactor-=.061*lacquer;
-    `,
-    );
-  };
-  return coat;
-}
 
 function gastricFilm(wash: boolean) {
   const material = tissue(0xede4c2, "fluid", 0.108, 0.64, 0.013);
@@ -387,6 +337,7 @@ export function gastricVista(): InteriorScene {
     const grid = sheet(rows, cols);
     const geom = grid.g;
     const skin = add(part, new T.Mesh(geom, gastricLining(color, false, band)));
+    const rest = liningCoordinates(grid);
     const offsets = new Float32Array((rows + 1) * (cols + 1) * 2);
     let n = 0;
     for (let i = 0; i <= rows; i++) {
@@ -394,6 +345,8 @@ export function gastricVista(): InteriorScene {
       for (let j = 0; j <= cols; j++) {
         const a = (j * TAU) / cols;
         const r = 1 - relief(z, a);
+        const radius = (14 + 39 * smooth(0, 98, z) + 7 * smooth(0, 36, z)) * r;
+        rest.setXYZ(n, radius * cos(a), radius * sin(a), z);
         const layer = 0.63 + 0.42 * bump((z - 19) / 45) + 0.2 * smooth(43, 97, z);
         const d = (0.54 + 1.79 * (1 - r) + 0.17 * sin(9 * a + 0.08 * z) ** 2) * layer;
         grid.color.setXYZ(
