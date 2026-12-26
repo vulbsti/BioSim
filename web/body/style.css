@@ -14342,3 +14342,53 @@ body:has(.whereAtlas[open]) {
   border-radius: 50%;
   background: var(--dye);
 }
+
+.whole .bodyScene.study.capacityRoom .depthTop > .scaleCell {
+  display: block;
+  flex: 1 0 100%;
+  font-size: 11px;
+  color: #b5c6cf;
+  margin: 0;
+  text-align: center;
+  letter-spacing: 0.01em;
+}
+.whole .bodyScene.study.capacityRoom .depthTop {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+@media (min-width: 711px) and (min-height: 521px), (min-width: 961px) {
+  .whole .bodyScene.study.capacityRoom.fittedRows:not(.immersed) {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) 45px 36px 44px/100%;
+    justify-items: center;
+    align-items: center;
+  }
+  .whole .bodyScene.study.capacityRoom.fittedRows:not(.immersed) > :is(.depthTop, .sites, .opening, .camera) {
+    grid-column: 1;
+    position: relative;
+    inset: auto;
+    margin: 0;
+  }
+  .whole .bodyScene.study.capacityRoom.fittedRows:not(.immersed) > .depthTop {
+    grid-row: 1;
+    padding-top: 5px;
+  }
+  .whole .bodyScene.study.capacityRoom.fittedRows:not(.immersed) > canvas {
+    position: absolute;
+    inset: 0;
+    grid-area: 2/1/3/2;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+  }
+  .whole .bodyScene.study.capacityRoom.fittedRows:not(.immersed) > .sites {
+    grid-row: 3;
+  }
+  .whole .bodyScene.study.capacityRoom.fittedRows:not(.immersed) > .opening {
+    grid-row: 4;
+  }
+  .whole .bodyScene.study.capacityRoom.fittedRows:not(.immersed) > .camera {
+    grid-row: 5;
+  }
+}

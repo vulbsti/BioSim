@@ -23776,4 +23776,55 @@ async function inspectTransfersAndMovement(
     await p.getByRole("button", { name: "Beyond the liver" }).waitFor();
     assert.equal(await replay.count(), 0);
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&trace=content&watch=oxygen&compare=hemoglobin&still=1&organ=vessels&view=capacity~body&cut=0",
+    );
+    await ready();
+    const view = p.locator("canvas[data-tissue=capacity][data-camera]");
+    const slider = p.getByLabel("Open red cell samples");
+    await view.waitFor();
+    await p.waitForTimeout(510);
+    const home = await view.getAttribute("data-camera");
+    const b = (await view.boundingBox())!;
+    const point = { position: { x: b.width / 2, y: b.height * (0.5 - 114 / 449) } };
+    const tap = async () => (p.viewportSize()!.width < 711 ? view.tap(point) : view.click(point));
+    const shut = await view.screenshot();
+    assert.equal(await slider.inputValue(), "0");
+    await tap();
+    await p.locator("canvas[data-target=reference]").waitFor();
+    await click("Open cells");
+    await view.waitFor();
+    assert.equal(await slider.inputValue(), "100");
+    await tap();
+    await p.locator('canvas[data-target^="reference-"]').waitFor();
+    const selected = await view.getAttribute("data-target");
+    const open = await view.screenshot();
+    assert.ok(!open.equals(shut));
+    await slider.fill("56");
+    await p.waitForTimeout(320);
+    const atWall = await view.screenshot();
+    assert.ok(!atWall.equals(shut) && !atWall.equals(open));
+    assert.equal(await view.getAttribute("data-camera"), home);
+    await click("After tissues");
+    await p.locator("canvas[data-sample=venous]").waitFor();
+    assert.equal(await view.getAttribute("data-target"), selected);
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(link).searchParams.get("cut"), "56");
+    await p.goto(link);
+    await view.waitFor();
+    assert.equal(await slider.inputValue(), "56");
+    await slider.fill("100");
+    await click("Open protein");
+    await p.locator("canvas[data-tissue=hemoglobin]").waitFor();
+    await click("Back to samples");
+    await view.waitFor();
+    assert.equal(await view.getAttribute("data-target"), selected);
+    await click("Ferritin alone");
+    await ready();
+    await p.locator(".sampleBar[data-blood=current]").filter({ hasText: "Assumed" }).waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }

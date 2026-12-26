@@ -1,4 +1,5 @@
 import * as T from "three";
+import { redCellWindow, gasExposure, exposedAt } from "./redCellWindow";
 import { assembly } from "./hemoglobin";
 import { globinGeometry } from "./globinSurface";
 import { globinField, cluster, type Lane } from "./capacityStudy";
@@ -28,12 +29,13 @@ export function capacityScene(): InteriorScene {
     const tag = lane + "-" + i,
       index = order[i];
     const where = v3(
-      ((index % 5) - 2) * 72 + (index < 5 ? -3 : 3) + noise(i + 11) * 6 - 3,
-      row(lane) + (index < 5 ? 34 : -34) + noise(i + 9) * 7 - 3,
+      ((index % 5) - 2) * 61 + (index < 5 ? -3 : 3) + noise(i + 11) * 6 - 3,
+      row(lane) + (index < 5 ? 27 : -27) + noise(i + 9) * 7 - 3,
       -5 + noise(i + 4) * 11,
     );
     const root = new T.Group();
     group.add(root);
+    root.scale.setScalar(0.858);
     const envelope = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.4 });
     const pieces = shells.map((shape) => add(tag, new T.Mesh(shape, envelope), root));
     const gas = new T.MeshStandardMaterial({
@@ -49,10 +51,10 @@ export function capacityScene(): InteriorScene {
     const temp = new T.Object3D();
     const bound = [-1, -1, -1, -1];
     const spin = noise(i + 18) * 6.28;
-    function update(t: number, dt: number, target: string, count: number | undefined) {
-      root.visible = count !== undefined;
+    function update(t: number, dt: number, target: string, count: number | undefined, open: number) {
+      root.visible = count !== undefined && exposedAt(open, where.x);
       for (const piece of pieces) piece.visible = root.visible;
-      if (count === undefined) return;
+      if (count === undefined || !root.visible) return;
       const picked = cluster(target);
       const oxygen = target === "oxygen";
       const self =
@@ -64,7 +66,7 @@ export function capacityScene(): InteriorScene {
         envelope.needsUpdate = true;
       }
       envelope.opacity = self ? (oxygen ? 0.23 : 1) : 0.104;
-      gas.opacity = self ? 1 : 0.112;
+      gas.opacity = (self ? 1 : 0.112) * gasExposure(open, where.x);
       root.position.copy(where);
       root.position.x += 1.94 * sin(0.68 * t + spin);
       root.position.y += 2.1 * cos(0.47 * t + spin * 4.43);
@@ -101,7 +103,9 @@ export function capacityScene(): InteriorScene {
   }
   const lanes = (["reference", "current"] as const).map((lane) => {
     const proteins = order.map((_, i) => makeProtein(i, lane));
-    return { lane, proteins };
+    const cell = redCellWindow();
+    add(lane, cell.mesh);
+    return { lane, proteins, cell };
   });
   const targets = lanes.flatMap((l) => l.proteins.flatMap((p) => p.pieces));
   let t = 0;
@@ -111,17 +115,26 @@ export function capacityScene(): InteriorScene {
     pick(ray) {
       // Each transparent protein remains pickable. Evaluate only its
       // actual surface, never an oxygen marker belonging to a hidden copy.
-      return ray.intersectObjects(
+      const piece = ray.intersectObjects(
         targets.filter((m) => m.visible),
         false,
-      )[0]?.object.name;
+      )[0];
+      const covering = lanes
+        .map(({ cell }) => cell.hit(ray))
+        .filter((x) => !!x)
+        .sort((a, b) => a.distance - b.distance)[0];
+      return covering && (!piece || covering.distance < piece.distance)
+        ? covering.object.name
+        : piece?.object.name;
     },
-    update(f, dt, _b, target, _open, _elapsed, _late, d) {
+    update(f, dt, _b, target, open, _elapsed, _late, d) {
       t += dt;
-      for (const { lane, proteins } of lanes) {
+      const picked = cluster(target);
+      for (const { lane, proteins, cell } of lanes) {
         const frame = lane === "reference" && d?.equalBlood ? d.equalBlood : f;
         const field = globinField(frame, d?.sample);
-        proteins.forEach(({ update }, i) => update(t, dt, target, field.amounts[i]));
+        cell.update(row(lane), t, open, field.saturation, !picked || picked.lane === lane);
+        proteins.forEach(({ update }, i) => update(t, dt, target, field.amounts[i], open));
       }
     },
   };

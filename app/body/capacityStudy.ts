@@ -37,7 +37,7 @@ export function capacityStudy(parent: string, target: string, returned: boolean)
       id: "current",
       name: "This run",
       trace: "hemoglobin",
-      note: "The protein count follows the hemoglobin concentration. Ferritin alone leaves it unknown, so the model keeps the same reference amount.",
+      note: "The enlarged symbols show hemoglobin per volume of blood. Ferritin alone leaves it unknown, so the model keeps the same reference amount.",
     },
     {
       id: "oxygen",
@@ -51,6 +51,7 @@ export function capacityStudy(parent: string, target: string, returned: boolean)
   const which = sites.find((s) => s.id === (item?.lane ?? target));
   return {
     kind: "capacity",
+    opening: "Open red cell samples",
     parent: parent === "body" ? "body" : parent || "activity",
     sample,
     sites,
@@ -60,7 +61,7 @@ export function capacityStudy(parent: string, target: string, returned: boolean)
     scope: returned ? "Mixed venous blood" : "Systemic arterial blood",
     note:
       which?.note ??
-      "Compare the amount of hemoglobin, then look at the blue oxygen pairs. Fewer binding sites can carry less oxygen even when nearly all are full. Each shape represents protein inside red cells.",
+      "Move from Cells to Proteins. Count enlarged hemoglobin models in equal blood volumes, then compare the blue oxygen pairs. Nearly the same percentage can be full while one sample carries less oxygen.",
     back: parent === "body" ? "Back to body" : "Back to vessels",
     metrics: [
       returned ? "venousContent" : "content",
