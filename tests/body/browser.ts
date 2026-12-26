@@ -23377,4 +23377,49 @@ async function inspectTransfersAndMovement(
       () => document.querySelector<HTMLInputElement>('[aria-label="Air sac breath phase"]')?.value === "39",
     );
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~~juice&cut=96&phase=.07356&still=1&full=1&angle=surface",
+    );
+    const cv = p.locator(".bodyScene[data-state=ready] canvas[data-target=juice]");
+    const which = p.getByLabel("Trace a gastric pit"),
+      bar = p.getByLabel("Scrub gastric secretion");
+    await cv.waitFor();
+    await which.waitFor();
+    await p.waitForTimeout(600);
+    const before = await cv.boundingBox(),
+      pose = await cv.getAttribute("data-camera");
+    await which.selectOption("pit-5");
+    const glass = p.getByRole("button", { name: "Open the gland beneath Pit 5" });
+    await glass.waitFor();
+    await bar.fill("42");
+    await p.waitForTimeout(490);
+    const now = p.locator(".bodyScene canvas[data-target=pit-5]");
+    assert.deepEqual(await now.boundingBox(), before);
+    assert.equal(await now.getAttribute("data-camera"), pose);
+    const origin = p.locator('[data-loupe="gland"] > i');
+    assert.ok(await origin.isVisible());
+    const firstAim = await origin.getAttribute("style");
+    await glass.click();
+    await p.locator(".bodyScene canvas[data-tissue=gland]").waitFor();
+    await p.locator('[data-loupe="pit"][data-rect]').waitFor();
+    assert.equal(await bar.inputValue(), "42");
+    await bar.fill("76");
+    await click("Back to cutaway");
+    await glass.waitFor();
+    await p.waitForTimeout(430);
+    assert.equal(await now.getAttribute("data-camera"), pose);
+    assert.equal(await bar.inputValue(), "76");
+    assert.equal(await which.inputValue(), "pit-5");
+    await which.selectOption("pit-2");
+    await p.getByRole("button", { name: "Open the gland beneath Pit 2" }).waitFor();
+    await p.waitForFunction(
+      (aim) => document.querySelector('[data-loupe="gland"] > i')?.getAttribute("style") !== aim,
+      firstAim,
+    );
+    await which.selectOption("juice");
+    await cv.waitFor();
+    assert.equal(await p.locator('[data-loupe="gland"]').count(), 0);
+  }
 }

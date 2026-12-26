@@ -3,6 +3,31 @@ import { cos, sin, pi, bump, v3, smooth, sheet, tissue, type diorama } from "./t
 import { releaseAt, pitSites } from "./gastricPits";
 import { squeezeSeconds } from "./gastricTiming";
 
+// The curved stomach uses instances and the straightened fold uses
+// individually deformed rims. Read the mouth from the displayed tissue
+// after each squeeze, including the surface behind the selected film.
+export function glandWindow(group: T.Group, pit: number) {
+  const mouths = group.children.find((o) => o.userData.mouth) as T.InstancedMesh | undefined;
+  const top = v3();
+  if (mouths && pit <= mouths.count) {
+    const pose = new T.Matrix4();
+    mouths.getMatrixAt(pit - 1, pose);
+    top.setFromMatrixPosition(pose).applyMatrix4(mouths.matrixWorld);
+  } else {
+    const mouth = group.children.find((o) => o.userData.pit === pit - 1) as T.Mesh | undefined;
+    if (!mouth) return;
+    top.fromBufferAttribute(mouth.geometry.getAttribute("position"), 0).applyMatrix4(mouth.matrixWorld);
+  }
+  return {
+    key: "gland",
+    kind: "gland",
+    point: top.toArray(),
+    scale: 131,
+    offset: [1, 5, 5],
+    posed: true,
+  } as const;
+}
+
 // A moving scope on the same rim and pool as the parent view.
 // Both landmarks move with the current squeeze. Keep the near wall
 // behind the eye including at the mouths on the opposite side.
