@@ -1,8 +1,9 @@
 import * as T from "three";
+import { loopCell, loopWall, permeableTint } from "./loopWall";
 import { filtrateSeconds, tintAt, tintLumen, tintOn } from "./filtrate";
 import { pi, cos, sin, smooth, tissue, sheet, v3 } from "./tissue";
 import type { Section } from "./cells";
-import { type Point, conduit, current } from "./ducts";
+import { type Point, current } from "./ducts";
 import type { waterState } from "./water";
 
 const turns: Point[] = [
@@ -101,50 +102,74 @@ export function transport(scene: Section, duct: boolean, parts: Set<T.Material>)
   const path = new T.CatmullRomCurve3(pts.map((v) => v3(...v)));
   path.arcLengthDivisions = 600;
   const sampled = path.getLengths(12 * last);
-  const at = (i: number) => sampled[i * 12] / sampled[12 * last];
+  const ring = 24;
   const pieces = duct
     ? [{ name: "duct" as const, start: 0, end: last }]
     : tubularSites.map((name, i) => ({ name, start: [0, 10, 13, 18][i], end: [10, 13, 18, last][i] }));
   const clock = { value: -1 };
   const sections = pieces.map(({ name, start, end }) => {
-    const wall = epithelium(name);
-    const g = sheet((end - start) * (name === "ascending" || name === "descending" ? 30 : 11), 58);
+    const limb = name === "ascending" || name === "descending";
+    const wall = limb ? loopWall(clock, name === "ascending") : epithelium(name);
+    const arc = limb ? 64 : 26,
+      rim = limb ? 10 : 3;
+    const g = sheet((end - start) * (limb ? 34 : 11), 2 * (arc + rim));
+    const layer = limb ? new T.BufferAttribute(new Float32Array(g.points.count * 2), 2) : null;
+    if (layer) {
+      g.g.setAttribute("layer", layer);
+      tintOn(g.g, (i) => tintAt((start + (Math.floor(i / (g.columns + 1)) * (end - start)) / g.rows) / last));
+    }
     scene.add(name, new T.Mesh(g.g, wall));
     const stream = current(duct ? 0xab581e : 0x27738a, duct ? 0xffce62 : 0x92ecf2, duct ? 4 : 10, 0.23);
     if (!duct) {
       parts.add(wall);
       parts.add(stream.paint);
     }
-    const a = at(start),
-      b = at(end);
-    const seg = Array.from(
-      { length: (end - start) * 8 + 1 },
-      (_, i) => path.getPoint((start + i / 8) / last).toArray() as Point,
-    );
-    const tube = conduit(
-      seg,
-      (u) => {
-        const t = path.getUtoTmapping(a + u * (b - a), 0) * last;
-        return profile(t, duct) * (0.607 + 0.18 * thinWall(t, duct));
-      },
+    // Lay the fluid and the exposed wall on the very same cross sections.
+    // Distance drives texture motion. Spline time drives the replay and
+    // the hand-off to the next tissue. Independent frames left open seams.
+    const tube = new T.TubeGeometry(
+      new T.CatmullRomCurve3(path.points.slice(start, end + 1)),
       g.rows,
-      18,
+      1,
+      ring,
     );
-    const core = scene.add(name, new T.Mesh(tube, stream.paint));
-    const uv = tube.getAttribute("uv");
-    for (let i = 0; i < uv.count; i++) uv.setX(i, a + uv.getX(i) * (b - a));
-    tintOn(tube, (i) => tintAt(path.getUtoTmapping(Math.min(1, uv.getX(i)), 0), duct));
+
     tintLumen(stream.paint, clock, duct);
-    const base = tube.attributes.position.array.slice();
-    const centers = Array.from({ length: g.rows + 1 }, (_, i) => tube.parameters.path.getPointAt(i / g.rows));
-    return { name, start, end, stream, g, base, core, centers };
+    if (!duct) permeableTint(stream.paint);
+    const core = scene.add(name, new T.Mesh(tube, stream.paint));
+    if (!duct) core.renderOrder = 1;
+    const { position, normal, uv } = tube.attributes;
+    const centers = Array.from({ length: g.rows + 1 }, (_, i) => {
+      const t = start + (i * (end - start)) / g.rows;
+      const center = path.getPoint(t / last),
+        d = path.getTangent(t / last);
+      const left = v3(-d.y, d.x, 0).normalize(),
+        out = d.clone().cross(left);
+      const radius = profile(t, duct) * (0.607 + 0.18 * thinWall(t, duct));
+      const m = Math.floor(t * 12),
+        w = t * 12 - m;
+      const arc = (sampled[m] + w * ((sampled[m + 1] ?? sampled[m]) - sampled[m])) / sampled[last * 12];
+      for (let j = 0; j <= ring; j++) {
+        const k = i * (ring + 1) + j;
+        const theta = (2 * pi * j) / ring;
+        const n = out.clone().multiplyScalar(cos(theta)).addScaledVector(left, sin(theta));
+        normal.setXYZ(k, n.x, n.y, n.z);
+        position.setXYZ(k, center.x + n.x * radius, center.y + n.y * radius, center.z + n.z * radius);
+        uv.setXY(k, arc, j / ring);
+      }
+      return center;
+    });
+    tintOn(tube, (i) => tintAt((start + (Math.floor(i / (ring + 1)) * (end - start)) / g.rows) / last, duct));
+
+    const base = position.array.slice();
+    return { name, start, end, stream, g, base, core, centers, layer, arc, rim };
   });
   let previous = -1,
     prevSize = -1;
   function update(opening: number, state: Water, dt: number, phase?: number) {
     clock.value = phase === undefined || state.filtered <= 0 || (duct && state.leaving <= 0) ? -1 : phase;
     const side = duct ? 0.4 + 0.64 * state.outflow : 0.89 + (0.11 * state.filtered) / 120;
-    for (const { g, start, end, stream, core, base, centers } of sections) {
+    for (const { g, start, end, stream, core, base, centers, layer, arc, rim } of sections) {
       (phase === undefined ? stream.update : stream.seek)(
         phase === undefined ? dt : phase * filtrateSeconds,
         duct ? 0.14 + 0.83 * state.outflow : 0.72,
@@ -158,8 +183,8 @@ export function transport(scene: Section, duct: boolean, parts: Set<T.Material>)
         if (prevSize !== side) {
           const v = centers[i];
           const size = duct ? 1 + (side - 1) * smooth(0.19, 0.88, u) : side;
-          for (let j = 0; j <= 18; j++) {
-            const k = i * 19 + j;
+          for (let j = 0; j <= ring; j++) {
+            const k = i * (ring + 1) + j;
             p.setXYZ(
               k,
               v.x + (base[3 * k] - v.x) * size,
@@ -178,28 +203,38 @@ export function transport(scene: Section, duct: boolean, parts: Set<T.Material>)
         const radius = profile(t, duct),
           thin = thinWall(t, duct);
         for (let j = 0; j <= g.columns; j++) {
-          const h = j <= 26 ? j / 26 : j <= 29 ? 1 : j <= 55 ? 1 - (j - 29) / 26 : 0;
-          const outer = j <= 26 ? 0 : j <= 29 ? (j - 26) / 3 : j <= 55 ? 1 : 1 - (j - 55) / 3;
+          const back = arc + rim;
+          const h = j <= arc ? j / arc : j <= back ? 1 : j <= back + arc ? 1 - (j - back) / arc : 0;
+          const outer =
+            j <= arc ? 0 : j <= back ? (j - arc) / rim : j <= back + arc ? 1 : 1 - (j - back - arc) / rim;
           const theta = angle + h * (2 * pi - 2 * angle);
           const cellX = t * (duct ? 4 : 2.54),
             cellY = theta * (duct ? 2.65 : 2.14);
           const dome = sin(pi * (cellX + 0.128 * sin(cellY * 2.11))) ** 2 * sin(pi * cellY) ** 2;
           const lining = 0.634 + 0.18 * thin;
-          const r = radius * (lining + (1 - lining) * outer + 0.048 * outer * dome * smooth(0, 0.4, t));
+          const k = i * (g.columns + 1) + j;
+          const cell = layer ? loopCell(t, theta, thin) : undefined;
+          const fade = smooth(10, 10.3, t) * (1 - smooth(17.61, 18, t));
+          const regular = 0.048 * outer * dome * smooth(0, 0.4, t);
+          const nucleus = cell ? cell.pad * (0.041 * outer - (0.054 + 0.092 * thin) * (1 - outer)) : regular;
+          const r = radius * (lining + (1 - lining) * outer + regular + (nucleus - regular) * fade);
           const point = c
             .clone()
             .addScaledVector(left, r * sin(theta))
             .addScaledVector(out, r * cos(theta));
-          const k = i * 59 + j,
-            shade = (0.81 + 0.19 * outer) * (1 - 0.06 * cos(theta * 7 + u * 41));
+          const shade = (0.81 + 0.19 * outer) * (1 - 0.06 * cos(theta * 7 + u * 41));
           g.points.setXYZ(k, point.x, point.y, point.z);
           g.color.setXYZ(k, shade, shade, shade);
-          g.g.getAttribute("uv").setXY(k, cellX, cellY + outer);
+          if (layer && cell) {
+            layer.setXY(k, outer, thin);
+            g.g.getAttribute("uv").setXY(k, cell.x, cell.y);
+          } else g.g.getAttribute("uv").setXY(k, cellX, cellY + outer);
         }
       }
       p.needsUpdate = true;
       if (previous !== opening) {
         g.g.getAttribute("uv").needsUpdate = true;
+        if (layer) layer.needsUpdate = true;
         g.finish();
       }
     }

@@ -73,7 +73,10 @@ export function nephronScene(): InteriorScene {
     update(f, dt, _breath, target, opening, phase) {
       const state = waterState(f);
       const around = scene.group.userData.zone === "henle";
-      bed(around);
+      returnToBlood.joined.value = around && (!target || target === "descending");
+      bed(
+        around || scene.group.userData.zone === "tracking" || scene.group.userData.zone === "with-filtrate",
+      );
       scene.focus(
         around && !target ? "henle" : target,
         around && !target

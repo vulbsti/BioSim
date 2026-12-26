@@ -17,8 +17,12 @@ export function medullaryBed(scene: Section) {
       const x = span * sin(angle) - 2;
       const margin = cos(angle);
       const z =
+        // Recess the bed below the backs of the two open limbs. The
+        // translucent liquid reveals the lining behind it at any angle.
         -8.4 +
-        7.1 * margin +
+        7.1 * margin -
+        3.84 * bump((x + 14.1) / 4.35) -
+        5.68 * bump((x - 8) / 5.51) +
         0.56 * sin(0.63 * y + 0.4 * sin(x)) +
         0.36 * cos(x * 1.19 + 0.57 * y) +
         0.31 * sin(1.14 * y + 0.7 * x) -
@@ -35,31 +39,50 @@ export function medullaryBed(scene: Section) {
   const slab = scene.add("interstitium", new T.Mesh(bed.g, material));
   // The long fibroblast processes extend across the gap between
   // tubules. Lipid inclusions and nuclei are enlarged for visibility.
-  const body = scatter(
-    scene,
-    "interstitium",
-    new T.SphereGeometry(1, 22, 10),
-    tissue(0xca7867, "vessel", 0.53, 1.31),
-    40,
-  );
+  const process = new T.SphereGeometry(1, 38, 17);
+  const surface = process.attributes.position;
+  for (let k = 0; k < surface.count; k++) {
+    const x = surface.getX(k),
+      y = surface.getY(k),
+      z = surface.getZ(k);
+    const edge = 0.15 + 0.85 * bump(x / 0.435);
+    surface.setXYZ(
+      k,
+      x,
+      y * edge + 0.31 * sin(4.8 * x) + 0.08 * cos(13 * x),
+      z * (0.35 + 0.65 * edge) + 0.17 * cos(6 * x),
+    );
+  }
+  process.computeVertexNormals();
+  const body = scatter(scene, "interstitium", process, tissue(0xca7867, "vessel", 0.53, 1.31), 40);
   const core = scatter(scene, "interstitium", smallBall(), tissue(0x75374f, "vessel", 0.42, 1.5), 32);
   const lipid = scatter(scene, "interstitium", smallBall(), tissue(0xf1a355, "vessel", 0.27, 1.23), 70);
-  for (let i = 0; i < 16; i++) {
-    const y = -5.2 - 2.56 * i + 0.7 * (noise(i + 80) - 0.5),
+  for (let i = 0; i < 20; i++) {
+    const y = -6.1 - 2.012 * i + 1.12 * (noise(i + 80) - 0.5),
       start = -12.7 + 0.27 * cos(i),
       end = 7.4 + sin(i * 0.51);
-    const x = start + (end - start) * (0.19 + 0.62 * noise(i + 26)),
-      z = -0.66 + 0.53 * noise(i + 38);
+    // The descending limb bows toward the centre near the hairpin.
+    // Tuck the supporting cells behind both exposed lumens.
+    const x = start + (end - start) * (0.24 + 0.46 * noise(i + 26)),
+      z = -1.93 + 1.58 * noise(i + 38) - 1.02 * smooth(30, 45, -y);
     const r = 0.65 + noise(i + 4) * 0.33,
-      tilt = 0.078 * sin(i * 2.24);
-    body.put(x, y, z, 4.2 + 1.5 * noise(i), r, 0.72, tilt);
-    core.put(x, y, z + 0.48, 1.6, 0.53, 0.43, tilt);
-    body.put((end + start) * 0.5, y - 0.4, z - 0.16, (end - start) * 0.55, 0.32, 0.44, tilt);
-    for (let j = 0; j < 4; j++) {
-      const offset = (j % 2 ? 1 : -1) * (1.91 + 1.6 * noise(91 + i * 6 + j));
+      tilt = 0.18 * sin(i * 2.24) + 0.08 * cos(i * 5.8);
+    const length = 6.83 + noise(i + 53) * 3.18;
+    body.put(x, y, z, length, r * 1.12, 0.74, tilt);
+    core.put(
+      x,
+      y + 0.11,
+      z + 0.52,
+      1.04 + 0.77 * noise(i + 62),
+      0.41 + 0.12 * noise(i + 70),
+      0.39,
+      tilt + 0.15,
+    );
+    for (let j = 0; j < 3; j++) {
+      const offset = (j % 2 ? 1 : -1) * (1.76 + 1.13 * noise(91 + i * 6 + j));
       lipid.put(
         x + offset,
-        y + tilt * offset - 0.37 + 0.86 * noise(71 + i * 4 + j),
+        y + tilt * offset + 0.28 * sin((4.8 * offset) / length) - 0.31 + 0.6 * noise(71 + i * 4 + j),
         z + 0.47,
         0.13 + 0.19 * noise(14 + i * 4 + j),
       );
