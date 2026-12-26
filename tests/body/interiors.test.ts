@@ -11207,7 +11207,7 @@ test("A shared leg trace is reversible and does not alter the held pose", () => 
   assert.equal(readView(where.searchParams)?.leg, undefined);
 });
 test("Leg vessel choices match every wall on the two recorded atlas routes", async () => {
-  const { legSegments, legWalls, legWall } = await import("../../app/body/legTrace");
+  const { legSegments, legWalls, legWall, lungSide } = await import("../../app/body/legTrace");
   const { readFileSync } = await import("node:fs");
   const g: import("../../app/physical/vessel-flow").VesselGraph = JSON.parse(
     readFileSync("public/models/vessel-graph.json", "utf8"),
@@ -11218,6 +11218,18 @@ test("Leg vessel choices match every wall on the two recorded atlas routes", asy
       (valid[i] = +(["source", "contact"].includes(s.junction) && (s.parent === null || !!valid[s.parent]))),
   );
   const on = legSegments(g, valid);
+  const lung = lungSide(g, valid);
+  for (const id of [1, 2]) {
+    const active = g.segments.filter((_, i) => lung[i] === id);
+    assert.ok(active.length > 25);
+    assert.ok(
+      active.every(
+        (s) => s.circuit === (id === 1 ? "pulmonary-venous" : "pulmonary-arterial") && s.away === (id === 2),
+      ),
+    );
+    assert.ok(active.some((s) => s.points[0] < -400) && active.some((s) => s.points[0] > 400));
+  }
+  assert.ok(lung.every((side, i) => !side || (!on[i] && valid[i] === 1)));
   for (const direction of ["supply", "return"] as const) {
     const supply = direction === "supply";
     const parts = new Set(g.segments.filter((s, i) => on[i] === (supply ? 1 : 2)).map((s) => s.part));

@@ -22,6 +22,17 @@ export function legSegments(graph: VesselGraph, valid: Uint8Array) {
   return route;
 }
 
+// The lung side of each path is the opposite vessel type. The
+// pulmonary veins meet the left heart, which supplies the arteries.
+// Blood returning from muscle reaches the pulmonary arteries via the
+// right heart. Keep the two pumps distinct, with no synthetic shunt.
+export function lungSide(graph: VesselGraph, valid: Uint8Array) {
+  return valid.map((ok, i) => {
+    const circuit = graph.segments[i].circuit;
+    return ok ? (circuit === "pulmonary-venous" ? 1 : circuit === "pulmonary-arterial" ? 2 : 0) : 0;
+  });
+}
+
 type Wall = { id: string; name: string; note: string; side: "left" | "right" | ""; other?: string };
 export const legWalls: Record<LegTrace, Wall[]> = { supply: [], return: [] };
 function trunk(direction: LegTrace, id: string, name: string, note: string) {

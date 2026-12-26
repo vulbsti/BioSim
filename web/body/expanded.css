@@ -2571,3 +2571,85 @@
     }
   }
 }
+
+/* Keep the two blood paths beside the walking legs when both live
+   samples are in view. A selected wall gets the full inspection area. */
+.whole .bodyScene.maximized .legChoice.withExchange,
+.whole .bodyScene.maximized:has(.legInspection) .legChoice.withExchange {
+  display: grid;
+  top: auto;
+  bottom: 11%;
+  left: auto;
+  right: 64%;
+  gap: 4px;
+  & small {
+    font-size: 11px;
+    color: #bdd5e2;
+  }
+  & button {
+    min-height: 34px;
+    gap: 5px;
+  }
+  & b {
+    color: var(--hue);
+    margin-left: auto;
+    padding-left: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+}
+.whole .bodyScene.maximized:has(.legChoice.withExchange) button.labelChoice {
+  top: auto;
+  bottom: 21px;
+}
+@media (min-width: 785px) and (max-width: 1119px) {
+  .whole .bodyScene.maximized .legChoice.withExchange,
+  .whole .bodyScene.maximized:has(.legInspection) .legChoice.withExchange {
+    right: 58.5%;
+    bottom: 13%;
+  }
+}
+@media (max-width: 784px) {
+  .whole .bodyScene.maximized .legChoice.withExchange,
+  .whole .bodyScene.maximized:has(.legInspection) .legChoice.withExchange {
+    left: 0;
+    right: auto;
+    bottom: 48px;
+  }
+}
+@media (max-width: 784px) and (max-height: 719px) {
+  .whole .bodyScene.maximized .legChoice.withExchange,
+  .whole .bodyScene.maximized:has(.legInspection) .legChoice.withExchange {
+    bottom: 39px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    pointer-events: none;
+    & button {
+      pointer-events: auto;
+    }
+    & small {
+      order: 1;
+      background: #0b141eee;
+      padding: 4px;
+      border-radius: 7px;
+    }
+    & button:last-of-type {
+      order: 2;
+    }
+  }
+}
+@media (max-width: 470px) {
+  .whole .bodyScene.maximized .legChoice.withExchange {
+    & small {
+      font-size: 10px;
+    }
+    & button {
+      padding: 5px;
+      gap: 3px;
+    }
+    & b {
+      padding-left: 2px;
+    }
+  }
+}

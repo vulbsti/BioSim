@@ -12436,6 +12436,64 @@ try {
     assert.equal(await bar.inputValue(), "93");
     assert.equal(await beat.inputValue(), "715");
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&angle=surface&pose=0,0,1,0,0,0&live=1&still=1");
+    await ready();
+    const pair = p.locator(".fieldGlass[data-rect]"),
+      cv = p.locator("canvas[data-together=air][data-camera]"),
+      legs = p.getByRole("group", { name: "Follow blood in the legs" }),
+      list = p.getByLabel("Inspect a leg vessel");
+    await pair.last().waitFor();
+    await cv.waitFor();
+    const view = await cv.getAttribute("data-camera");
+    const check = async () => {
+      await cv.waitFor();
+      await pair.last().waitFor();
+      assert.equal(await pair.count(), 2);
+      assert.equal(await cv.getAttribute("data-camera"), view);
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+      for (const button of await legs.locator("button").all()) {
+        assert.ok(
+          await button.evaluate((button) => {
+            const r = button.getBoundingClientRect();
+            return button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+          }),
+        );
+      }
+    };
+    await check();
+    assert.deepEqual(await legs.locator("b").allTextContents(), ["193", "78"]);
+    await click("To legs");
+    await p.locator("canvas[data-leg-trace=supply]").waitFor();
+    await check();
+    await p.waitForTimeout(320);
+    const img = await cv.screenshot();
+    await click("To heart");
+    await p.locator("canvas[data-leg-trace=return]").waitFor();
+    await check();
+    await p.waitForTimeout(320);
+    assert.ok(!img.equals(await cv.screenshot()));
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(link).searchParams.get("leg"), "return");
+    assert.equal(new URL(link).searchParams.get("windows"), null);
+    await p.goto(link);
+    await ready();
+    await p.locator("canvas[data-leg-trace=return]").waitFor();
+    await check();
+    await list.selectOption("FJ2102");
+    await p.getByLabel("Open Calf pump").waitFor();
+    assert.equal(await pair.count(), 0);
+    assert.equal(await p.locator(".bodyScene canvas").getAttribute("data-camera"), view);
+    await click("To legs");
+    await p.getByLabel("Open O₂ exchange").waitFor();
+    assert.equal(await list.inputValue(), "FJ2074");
+    await click("Clear");
+    await check();
+    await click("Done");
+    await p.locator("canvas[data-leg-trace]").waitFor({ state: "detached" });
+    await check();
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

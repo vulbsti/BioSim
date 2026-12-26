@@ -4,7 +4,7 @@ import type { Frame, Metric } from "./model";
 import type { BodyMeshes } from "./anatomy";
 import { stations, locate } from "./vascular";
 import { detailsFor } from "./explore";
-import { legSegments, type LegTrace } from "./legTrace";
+import { legSegments, lungSide, type LegTrace } from "./legTrace";
 import { bloodSection } from "./mealBlood";
 import { insulinSection, insulinStep, signalStation } from "./insulinRoute";
 
@@ -73,7 +73,8 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
       (s.parent === null || valid[s.parent] === 1)
     );
   }
-  const calf = legSegments(graph, valid);
+  const calf = legSegments(graph, valid),
+    lungs = lungSide(graph, valid);
   const fibre = meshes.get("muscle")?.material.uniforms.legFocus;
   const clock = new T.Vector4(0, 0, 0, 0);
   const hormoneLevels = new T.Vector4(),
@@ -245,7 +246,7 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
         // at a junction even when they carry none of this region's flow.
         for (let i = 0; i < valid.length; i++)
           onPath[i] = leg
-            ? calf[i] === leg && levels[i] > 0
+            ? (calf[i] === leg || lungs[i] === leg) && levels[i] > 0
               ? 1
               : parts.has(graph.segments[i].part) && valid[i]
                 ? 0.25

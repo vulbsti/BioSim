@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [Open the heart from the front](http://localhost:3016/body/?case=run&dose=60&t=48&still=1&organ=heart&beat=.715&view=chambers~surface~~wall&cut=93) · [PR 469](https://github.com/vulbsti/BioSim/pull/469). Choose a chamber by its volume, **Enter**, then try **Inlet**, **Muscle tip** and **Outlet** at the same beat.
+**Current work.** [From lung to working muscle](http://localhost:3016/body/?case=run&dose=60&t=48&angle=surface&pose=0,0,1,0,0,0&live=1&still=1&leg=supply) · [PR 470](https://github.com/vulbsti/BioSim/pull/470). Switch **To legs** and **To heart** with the air sac and muscle visible. Select an artery in the thigh, switch to the vein and watch the calf. **Clear** restores both windows.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Trace the connection from an air sac through the pump to working muscle with the body still in view. Reuse the single experiment clock and the existing local inspections. Make it possible to pick the connection without entering a tour.
+**Next visible work.** Show what the heart does between these two visible endpoints. Keep the walking body, actual vessels, experiment minute and a beat that can be inspected. Then review the analogous transition between digestion, liver and storage.
 
-**Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 455, including the fallback without WebGL. Body passed 405 checks at PR 468. Pulse passed 15 checks and its browser walkthrough at PR 467. At PR 462, anatomy passed 40 and physiology 18. The oxygen journey passed at 1366 and 390 pixels after one earlier timeout returning from Pulse. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. Body passed 405 checks at PR 468. Pulse passed 15 checks and its browser walkthrough at PR 467. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · Connecting the living samples through the body · [PR 470](https://github.com/vulbsti/BioSim/pull/470)
+
+- The leg directions used to require hiding the air sac and muscle samples. Both are now reachable from the opening view. The vessel surface pulse follows valid pulmonary segments as well as the chosen lower-body path. The lung part switches from pulmonary veins to arteries. The leg counterpart stays on the chosen side.
+- Both oxygen readings come from the whole muscle bed. At minute 8 and 60% effort they are 193 and 78 mL per litre. The smaller number describes blood leaving muscle before mixing. Use the [NHLBI flow sequence](https://www.nhlbi.nih.gov/health/heart/blood-flow) and [model limits](PHYSIOLOGY_MODEL.md) when interpreting the colors.
+- Exercised selection, both directions, reopening a link, return from a particular wall, and holding the camera on desktop and phone. Checked the live controls from 320 × 568 to 1440 × 900. Checked the graph against both lungs and the direction on incoming and outgoing segments.
 
 ### 26 December · Finding the working heart through the wall · [PR 469](https://github.com/vulbsti/BioSim/pull/469)
 

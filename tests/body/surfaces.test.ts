@@ -3111,8 +3111,6 @@ test("the assembled body retains every selectable range, group and connection", 
     net.draw(f, 0, 0, 2, "gut");
     for (const id of ["FJ1853", "FJ1893", "FJ3128"]) assert.ok(wall("veins", id).length > 0, id);
     assert.equal(wall("vessels", "FJ3107").length, 0);
-    // The insulin trace travels toward the liver in the portal trunk,
-    // away from that junction in the liver, then returns to the heart.
     const legPath = (which: "supply" | "return" | undefined) => {
       net.draw(f, 0, 0, 1, "all", undefined, -1, which);
       const shown = which === "supply" ? 1 : which === "return" ? 2 : 0;
@@ -3140,14 +3138,29 @@ test("the assembled body retains every selectable range, group and connection", 
               id,
             );
         }
+      // Follow the lung side of the pump as well. The vessel type
+      // changes at the heart while the oxygenation color stays the same.
+      const venous = wall("veins", "FJ2933");
+      const arterial = wall("vessels", "FJ2966");
+      assert.ok(venous.length && arterial.length);
       assert.ok(
-        wall("vessels", "FJ2966").every(([, , , way]) => !way),
-        "pulmonary wall stays separate",
+        venous.every(
+          ([d, rich, away, way]) => d <= 0 && rich === 1 && !away && way === +(which === "supply"),
+        ),
       );
+      assert.ok(
+        arterial.every(
+          ([d, rich, away, way]) => d >= 0 && !rich && away === 1 && way === +(which === "return"),
+        ),
+      );
+      const renal = wall("veins", "FJ3477");
+      assert.ok(renal.length && renal.every(([, , , way]) => !way), "renal tributary stays separate");
     };
     legPath("supply");
     legPath("return");
     legPath(undefined);
+    // The insulin trace travels toward the liver in the portal trunk,
+    // away from that junction in the liver, then returns to the heart.
     const signals = vessels.material.uniforms.hormoneLevels.value as T.Vector4;
     net.draw({ ...f, portalInsulin: 9.1 }, 0, 0, 3, "all", "portalInsulin");
     assert.equal(body.get("veins")!.material.uniforms.hormoneLevels.value.x, 9.1);
