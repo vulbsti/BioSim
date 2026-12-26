@@ -358,6 +358,59 @@ test("2DN1 preserves the paired traces and hemes. Sample oxygen changes without 
 });
 import { lymphScene, thoracic } from "../../app/body/lymph";
 import { adiposeScene } from "../../app/body/adipose";
+import { packageAt } from "../../app/body/capillaryLipase";
+import { enzymeSite, fatStudy } from "../../app/body/lipids";
+
+test("A capillary lipase site releases chains during contact and leaves a smaller particle in blood", () => {
+  const early = packageAt(0.12),
+    contact = packageAt(0.38),
+    release = packageAt(0.59),
+    remnant = packageAt(0.94);
+  assert.ok(early.x < contact.x - 5 && remnant.x > release.x + 5);
+  assert.equal(early.radius, contact.radius);
+  assert.ok(contact.radius > release.radius && release.radius > remnant.radius && remnant.radius > 1);
+  assert.ok(Math.abs(contact.y - contact.radius - release.y + release.radius) < 0.01);
+  const site = studyFor("vessels", "adipose~transit~~site-5", "meal", true)!;
+  const anchor = studyFor("vessels", targetAddress(site, "anchor"), "meal", true)!;
+  assert.equal(anchor.parent, "transit");
+  assert.equal(anchor.lipaseSite, 5);
+  assert.equal(anchor.target, "anchor");
+  assert.equal(fatStudy("adipose", false, true, "transit", "cargo", "site-5", false).target, "");
+  assert.equal(fatStudy("adipose", false, false, "transit", "cargo", "site-5").replay, undefined);
+  const s = adiposeScene(),
+    f = timeline("meal", 75, false, null, "mixed")[180];
+  try {
+    const count = () => (s.group.getObjectByName("uptake") as T.InstancedMesh).count;
+    const enzyme = s.group.children.filter((c) => c.name === "lipase") as T.Mesh<
+      T.BufferGeometry,
+      T.Material
+    >[];
+    assert.equal(enzyme.length, 9);
+    s.update(f, 0, 0, "lipase-5", 1);
+    assert.equal(enzyme[4].material.opacity, 1);
+    assert.ok(enzyme[2].material.opacity < 0.5);
+    assert.equal(enzyme[4].position.distanceTo(enzymeSite(5).p), 0);
+    s.update(f, 0, 0, "", 1, 0.38, undefined, site);
+    const before = count();
+    s.update(f, 0, 0, "", 1, 0.55, undefined, site);
+    assert.ok(count() >= 27);
+    s.group.updateMatrixWorld(true);
+    const { p, angle } = enzymeSite(5);
+    const ray = new T.Raycaster(
+      p.add(new T.Vector3(-3.2 * Math.sin(angle), 3.2 * Math.cos(angle), 18)),
+      new T.Vector3(0, 0, -1),
+    );
+    assert.equal(s.pick!(ray), "lipase");
+    s.update(f, 0, 0, "", 1, 0.38, undefined, site);
+    assert.equal(count(), before);
+    s.update({ ...f, fatBlood: 0 }, 0, 0, "", 1, 0.55, undefined, site);
+    assert.equal(count(), 0);
+    assert.equal((s.group.getObjectByName("cargo") as T.InstancedMesh).count, 0);
+  } finally {
+    s.dispose();
+  }
+});
+
 import { fatState } from "../../app/body/lipids";
 test("The meal moves beyond lymph. A new route preserves the exact villus and requires fat", () => {
   const source = address("villus", address("tunnel", "jejunum", "folds"), "lymph");

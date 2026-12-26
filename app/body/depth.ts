@@ -390,6 +390,7 @@ export type Study = {
   oilPair?: boolean;
   transfer?: Crossing;
   liverPass?: LiverPass;
+  lipaseSite?: number;
   lobularCell?: import("./lobuleStudy").LobularCell;
   // Position of a held duodenal pulse while a second clock plays one crossing.
   portionPhase?: number;
@@ -645,6 +646,7 @@ export function coronaryAddress(
   );
 }
 export function targetAddress(d: Study, target: string) {
+  if (d.lipaseSite) return variant(d, "site-" + d.lipaseSite, d.target === target ? "" : target);
   if (d.surfaceWall) return variant(d, "wall", d.target === target ? "" : target);
   if (d.elbow)
     return variant(
@@ -999,7 +1001,7 @@ export function studyFor(
   if ((focus === "gut" || focus === "vessels") && name === "lymph-valve" && id === "meal" && mixed)
     return lymphValveStudy(parent, target);
   if ((focus === "gut" || focus === "vessels") && (name === "lymph" || name === "adipose"))
-    return fatStudy(name, focus === "gut", mixed, parent, target);
+    return fatStudy(name, focus === "gut", mixed, parent, target, sample);
   if (
     (focus === "lungs" ||
       focus === "muscle" ||

@@ -136,6 +136,10 @@ BioSim uses Protein Data Bank coordinates under [CC0](https://www1.rcsb.org/page
 
 `scripts/molecules/muscle.py` verifies the receptor, kinase and GLUT4 sources, extracts resolved Cα runs and helix ranges, reorients them and rounds to 0.1 Å in `app/body/muscleProteins.json`. Ribbon widths, receptor anchors, membrane, vesicle size, counts, motions and positions relative to other molecules are illustrative.
 
+## Meal fat · transport into adipose tissue
+
+Birrane et al., [human lipoprotein lipase and GPIHBP1, 6E7K](https://www.rcsb.org/structure/6E7K), [wwPDB coordinates under CC0](https://www1.rcsb.org/pages/usage-policy). The [preparation script](../scripts/molecules/lpl.py) keeps protein chains A and C in their relative pose, reorients the pair and creates [smoothed display surfaces](../app/body/lplSurface.json) with approximate shading. The attachment, size relative to the vessel, contact with a chylomicron and release of fatty acids are illustrated.
+
 ## Muscle respiration · complex IV and ATP synthase
 
 Two human structures are drawn from [Protein Data Bank coordinates under CC0](https://www1.rcsb.org/pages/usage-policy).
