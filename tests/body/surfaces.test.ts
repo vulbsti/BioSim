@@ -207,6 +207,49 @@ test("the assembled body retains every selectable range, group and connection", 
     return new Response(new Uint8Array(readFileSync("public" + url)));
   });
   const body = await loadBody(new AbortController().signal);
+  await t.test("The salivary film contacts the duct and the same vertex of a moving piece", () => {
+    const study = studyFor("stomach", "chew~body~~opening", "meal")!;
+    assert.ok(study.papilla);
+    const scene = chewingScene(body),
+      frame = snapshot(createBody());
+    const mouth = salivaPath(body).getPoint(1);
+    const meshes: T.Mesh[] = [];
+    scene.group.traverse((m) => {
+      if (m instanceof T.Mesh) meshes.push(m);
+    });
+    const find = (ref: string) => meshes.find((m) => m.userData.reference === ref)!;
+    const stream = find("saliva-film");
+    const fragments = meshes.filter((m) => m.name === "bite");
+    const distances: number[] = [];
+    try {
+      for (const at of [0.21, 0.32, 0.45, 0.56, 0.61, 0.68, 0.32]) {
+        scene.update(frame, 0, 0, "", 1, at, false, study);
+        assert.ok(stream.visible && find("parotid-papilla").visible);
+        assert.ok(!find("left-parotid-duct").visible);
+        const ring = stream.geometry.getAttribute("position");
+        const centre = (from: number) => {
+          const p = new T.Vector3();
+          for (let j = 0; j < 24; j++) p.add(new T.Vector3().fromBufferAttribute(ring, from + j));
+          return p.divideScalar(24);
+        };
+        const contact = centre(ring.count - 25);
+        const { piece, index } = stream.userData;
+        const expected = new T.Vector3().fromBufferAttribute(
+          fragments[piece].geometry.getAttribute("position"),
+          index,
+        );
+        assert.ok(mouth.distanceTo(centre(0)) < 0.002);
+        assert.ok(contact.distanceTo(expected) < 0.002);
+        distances.push(contact.distanceTo(mouth));
+      }
+      assert.equal(distances[1], distances.at(-1));
+      assert.ok(Math.max(...distances) - Math.min(...distances) > 4);
+      scene.update(frame, 0, 0, "", 1, 1, false, study);
+      assert.equal(stream.visible, false);
+    } finally {
+      scene.dispose();
+    }
+  });
   await t.test("the muscle layer explains its visible entries without confusing similar labels", async () => {
     const { muscleActions } = await import("../../app/body/muscleActions");
     const layer = detailsFor(body.get("muscle")!.geometry);
