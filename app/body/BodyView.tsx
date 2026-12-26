@@ -12668,6 +12668,8 @@ export function BodyView(props: Props) {
               </>
             ) : depth.kind === "capacity" ? (
               <CapacityControl
+                opening={opening}
+                cut={cut}
                 d={depth}
                 view={props.view}
                 change={study}
@@ -14225,15 +14227,17 @@ export function BodyView(props: Props) {
                                     ? "Nose"
                                     : nasal || depth.kind === "flavor" || depth.kind === "bend"
                                       ? "Wall"
-                                      : depth.kind === "hemoglobin"
-                                        ? "Surface"
-                                        : depth.kind === "pelvis"
-                                          ? "Surroundings"
-                                          : depth.kind === "barrier" || depth.kind === "gastric-fluid"
-                                            ? "Juice"
-                                            : returning || branchMap || lungLoop
-                                              ? "Tissue"
-                                              : "Closed"}
+                                      : depth.kind === "capacity"
+                                        ? "Cells"
+                                        : depth.kind === "hemoglobin"
+                                          ? "Surface"
+                                          : depth.kind === "pelvis"
+                                            ? "Surroundings"
+                                            : depth.kind === "barrier" || depth.kind === "gastric-fluid"
+                                              ? "Juice"
+                                              : returning || branchMap || lungLoop
+                                                ? "Tissue"
+                                                : "Closed"}
                 </span>
                 <input
                   type="range"
@@ -14286,21 +14290,23 @@ export function BodyView(props: Props) {
                                     ? "Fork"
                                     : nasal || depth.kind === "flavor" || depth.kind === "bend"
                                       ? "Section"
-                                      : depth.kind === "hemoglobin"
-                                        ? "Ribbons"
-                                        : depth.kind === "pelvis"
-                                          ? "Organs"
-                                          : depth.kind === "gastric-fluid"
-                                            ? "Wall"
-                                            : depth.kind === "barrier"
-                                              ? "Cells"
-                                              : lungLoop
-                                                ? "Vessels"
-                                                : branchMap
-                                                  ? "Arteries"
-                                                  : returning
-                                                    ? "Veins"
-                                                    : "Open"}
+                                      : depth.kind === "capacity"
+                                        ? "Proteins"
+                                        : depth.kind === "hemoglobin"
+                                          ? "Ribbons"
+                                          : depth.kind === "pelvis"
+                                            ? "Organs"
+                                            : depth.kind === "gastric-fluid"
+                                              ? "Wall"
+                                              : depth.kind === "barrier"
+                                                ? "Cells"
+                                                : lungLoop
+                                                  ? "Vessels"
+                                                  : branchMap
+                                                    ? "Arteries"
+                                                    : returning
+                                                      ? "Veins"
+                                                      : "Open"}
                 </span>
                 {immersed && (submerged || inColon || inAirway) && (
                   <PassageTravel
@@ -16292,7 +16298,14 @@ export function BodyView(props: Props) {
       {depth?.kind === "chambers" && !heartVisit && (
         <ChamberLabels selected={depth.target} choose={(id) => study(targetAddress(depth, id))} />
       )}
-      {depth?.kind === "capacity" && <CapacityLabels study={depth} frame={props.frame} change={study} />}
+      {depth?.kind === "capacity" && (
+        <CapacityLabels
+          assumed={props.series.trial === "ferritin"}
+          study={depth}
+          frame={props.frame}
+          change={study}
+        />
+      )}
       {emptying && state === "ready" && (
         <OutletWindows
           frame={props.frame}

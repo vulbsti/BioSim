@@ -6,10 +6,12 @@ import { display, type Frame } from "./model";
 import { sampleAddress, targetAddress, type Study } from "./depth";
 
 export function CapacityLabels({
+  assumed,
   study,
   frame,
   change,
 }: {
+  assumed: boolean;
   study: Study;
   frame: Frame;
   change: (next: string) => void;
@@ -29,7 +31,8 @@ export function CapacityLabels({
         onClick={() => change(targetAddress(study, on ? study.target : lane))}
       >
         <strong>
-          {lane === "current" ? "This run" : "Reference"} <span>{line.hemoglobin.toFixed(1)} g/dL</span>
+          {lane === "current" ? (assumed ? "Assumed" : "This run") : "Reference"}{" "}
+          <span>{line.hemoglobin.toFixed(1)} g/dL</span>
         </strong>
         <span>{info.saturation.toFixed(1)}% full</span>
         <b>{display(line, arterial ? "content" : "venousContent")} mL/L</b>
@@ -64,12 +67,16 @@ export function sampleLink(d: Study, view: string) {
   return sampleAddress({ ...d, kind: "hemoglobin", parent: view, target: "" }, d.sample === "venous");
 }
 export function CapacityControl({
+  opening,
+  cut,
   d,
   view,
   change,
   trial,
   compare,
 }: {
+  opening: number;
+  cut: (value: number) => void;
   d: Study;
   view: string;
   change: (next: string) => void;
@@ -90,9 +97,16 @@ export function CapacityControl({
       <button className="depthBack" onClick={() => compare(trial !== "hemoglobin")}>
         {trial === "hemoglobin" ? "Ferritin alone" : "With hemoglobin"}
       </button>
-      <button className="depthBack" onClick={() => change(sampleLink(d, view))}>
-        Open protein
-      </button>
+      {opening < 40 ? (
+        <button className="depthBack" onClick={() => cut(100)}>
+          Open cells
+        </button>
+      ) : (
+        <button className="depthBack" onClick={() => change(sampleLink(d, view))}>
+          Open protein
+        </button>
+      )}
+      <span className="scaleCell">Enlarged symbols per equal blood volume</span>
     </>
   );
 }

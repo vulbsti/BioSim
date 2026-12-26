@@ -5232,6 +5232,23 @@ test("equal volumes change protein count with hemoglobin and occupancy with the 
     const aim = new T.Raycaster(pos.clone().add(new T.Vector3(0, 0, 140)), new T.Vector3(0, 0, -1));
     const picked = view.pick(aim)!;
     assert.equal(picked, "reference-4");
+    // A closed cell catches a tap before the enlarged proteins do.
+    view.update(b, 0, 0, "", 0, 0, false, d);
+    view.group.updateMatrixWorld();
+    assert.equal(view.pick(aim), "reference");
+    assert.equal(sites("reference-4")[0].visible, false);
+    // The near membrane recedes from left to right. Both examples
+    // uncover the same locations before their counts diverge.
+    view.update(b, 0, 0, "", 0.6, 0, false, d);
+    view.group.updateMatrixWorld();
+    for (const lane of ["reference", "current"]) {
+      assert.equal(sites(lane + "-0")[0].visible, true);
+      assert.equal(sites(lane + "-6")[0].visible, false);
+    }
+    view.update(b, 0, 0, "", 1, 0, false, d);
+    view.group.updateMatrixWorld();
+    assert.equal(view.pick(aim), picked);
+    assert.ok(pos.equals(protein.position));
     assert.ok(sites("reference-9")[0].visible && !sites("current-9")[0].visible);
     const selected = studyFor("vessels", targetAddress(d, picked), "run")!;
     const returning = sampleAddress(selected, true);
