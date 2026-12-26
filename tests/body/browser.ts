@@ -23827,4 +23827,49 @@ async function inspectTransfersAndMovement(
     await p.locator(".sampleBar[data-blood=current]").filter({ hasText: "Assumed" }).waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&still=1&trace=taggedPortal&organ=vessels&scope=body&view=absorption-route",
+    );
+    await ready();
+    const route = p.getByLabel("Scrub nutrient route");
+    const time = p.getByLabel("Experiment time");
+    const stopped = p.getByRole("button", { name: "Play nutrient route" });
+    const progress = async () => {
+      const at = await route.inputValue();
+      await p.waitForFunction(
+        (before) => document.querySelector<HTMLInputElement>(".foodJourney input")?.value !== before,
+        at,
+      );
+    };
+    const hold = async () => {
+      const at = await route.inputValue();
+      await p.waitForTimeout(420);
+      assert.equal(await route.inputValue(), at);
+    };
+    await click("Track glucose");
+    await progress();
+    await click("Body inputs");
+    await hold();
+    await click("Close inputs");
+    await stopped.click();
+    await progress();
+    await time.fill("110");
+    await stopped.waitFor();
+    await hold();
+    await stopped.click();
+    await progress();
+    await click("Play timeline");
+    await stopped.waitFor();
+    await hold();
+    assert.ok(Number(await time.inputValue()) > 110);
+    await stopped.click();
+    await progress();
+    await p.getByRole("button", { name: "Play timeline" }).waitFor();
+    await click("Guide");
+    await hold();
+    await p.keyboard.press("Escape");
+    await stopped.waitFor();
+  }
 }
