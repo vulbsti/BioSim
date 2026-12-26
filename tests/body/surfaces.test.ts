@@ -3624,7 +3624,48 @@ test("the assembled body retains every selectable range, group and connection", 
       for (const phase of [0, 0.52, 0.78, 0.97]) assert.notDeepEqual(at(phase, "leftUpper"), baseline);
       assert.equal(mesh("leftUpper").material.uniforms.alpha.value, 1);
       assert.ok(mesh("rightUpper").material.uniforms.alpha.value < 0.12);
+      const { namedVessels, pulmonaryBranch } = await import("../../app/body/pulmonaryBranches");
+      const atlas = JSON.parse(readFileSync("public/models/atlas.json", "utf8")).parts as {
+        id: string;
+        name: string;
+      }[];
+      assert.equal(namedVessels.length, 61);
+      assert.equal(new Set(namedVessels.map((b) => b.id)).size, 61);
+      assert.equal(new Set(detail.sites.map((s) => s.name)).size, detail.sites.length);
+      for (const wall of walls) {
+        for (const id of wall.userData.parts as string[]) {
+          const label = pulmonaryBranch(id)!;
+          assert.equal(label.group, wall.name, id);
+          assert.equal(label.name, atlas.find((p) => p.id === id)?.name, id);
+          assert.ok(detail.sites.some((s) => s.id === label.id));
+        }
+      }
+      at(0.31, "FJ2896");
+      const trace = model.group.children.find((c) => c.userData.trace === "leftA") as T.Mesh<
+        T.BufferGeometry,
+        T.ShaderMaterial[]
+      >;
+      assert.ok(trace.visible);
+      const selected = (id: string) => trace.material[trace.geometry.userData.atlasPieces.indexOf(id)];
+      assert.equal(selected("FJ2896"), selected("FJ2897"));
+      assert.ok(selected("FJ2924").visible, "connected left pulmonary artery");
+      assert.ok(selected("FJ2896").uniforms.accent.value > selected("FJ2924").uniforms.accent.value);
+      assert.equal(selected("FJ2881").visible, false);
       assert.deepEqual(at(0.31), baseline);
+      assert.equal(trace.visible, false);
+      // Two front-view rays through the same wall at opposite ends of a breath.
+      // At the other extreme each sees a different vessel.
+      const origin = new T.Vector3(0, 1294, 697.853);
+      const pick = (x: number, y: number, z: number) =>
+        model.pick(new T.Raycaster(origin, new T.Vector3(x, y, z).sub(origin).normalize()));
+      const exhale = () => pick(80.004, 1323.886, -11.92),
+        inhale = () => pick(82.256, 1316.811, -12.255);
+      assert.equal(exhale(), "FJ2896");
+      assert.notEqual(inhale(), "FJ2896");
+      model.update(frame, 0, 1, "", 1, 0.31, false, { ...detail, pulse: a });
+      model.group.updateMatrixWorld(true);
+      assert.notEqual(exhale(), "FJ2896");
+      assert.equal(inhale(), "FJ2896");
       model.dispose();
     }
     {

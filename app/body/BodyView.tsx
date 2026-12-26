@@ -156,6 +156,7 @@ import { OutletLabels, trunkMarks } from "./OutletLabels";
 import { atrialPeak } from "./atrialMuscle";
 import { atVeins, type VeinSide } from "./atrialView";
 import { VeinLabels, inletMarks } from "./VeinLabels";
+import { pulmonaryBranch } from "./pulmonaryBranches";
 import { PulmonaryLabels, arteryMarks, venousMarks } from "./PulmonaryLabels";
 import { pulmonaryRest } from "./pulmonaryFlow";
 import { HeadLabels, alignHead } from "./HeadLabels";
@@ -812,12 +813,12 @@ export function BodyView(props: Props) {
     study(address("caval-mouths", props.view, site));
   };
   const enterInlets = () => {
-    const target = fromLung ? depth!.target : "";
-    showPairOfVeins(depth?.target.startsWith("right") ? "la-right" : "la-left");
+    const target = fromLung ? (depth!.targetGroup ?? depth!.target) : "";
+    showPairOfVeins(target.startsWith("right") ? "la-right" : "la-left");
     approachVein(0.5);
     study(address("vein-mouths", props.view, target));
   };
-  const fromLung = lungLoop && /^(left|right)(Upper|Lower)$/.test(depth.target);
+  const fromLung = lungLoop && /^(left|right)(Upper|Lower)$/.test(depth.targetGroup ?? depth.target);
   const loopRoom = lungLoop && (depth.target === "rv" || depth.target === "la" || fromLung);
   const branchMap = depth?.kind === "head-supply";
   const arch = depth?.kind === "aorta";
@@ -1359,6 +1360,7 @@ export function BodyView(props: Props) {
           : undefined
       : undefined;
   const faceSection = useRef(() => {});
+  const framePulmonary = useRef(() => {});
   function moveWall(n: number) {
     if (!wallKind) return;
     if (!n) {
@@ -4953,6 +4955,30 @@ export function BodyView(props: Props) {
       camera.aspect = w / h;
       return true;
     }
+    framePulmonary.current = () => {
+      const d = live.current.depth;
+      if (d?.kind !== "lung-loop") return;
+      const wall = pulmonaryBranch(d.target);
+      if (!wall) return;
+      // Fit the actual atlas pieces, allowing for motion and the fine
+      // illustrated tips beyond the atlas surface. A pick never fits.
+      lensBounds.makeEmpty();
+      for (const id of wall.parts) {
+        const g = meshes.structures.get(id);
+        if (!g) continue;
+        if (!g.boundingBox) g.computeBoundingBox();
+        if (g.boundingBox) lensBounds.union(g.boundingBox);
+      }
+      if (lensBounds.isEmpty()) return;
+      const axis = camera.position.clone().sub(orbit.target).normalize();
+      lensBounds.getCenter(orbit.target);
+      const span = lensBounds.getSize(lensSpan).length();
+      const size = Math.max(67, span + 31) / Math.min(1, camera.aspect);
+      const range = size / (2 * Math.tan((camera.fov * Math.PI) / 360));
+      camera.position.copy(orbit.target).addScaledVector(axis, Math.max(orbit.minDistance, range));
+      orbit.update();
+      dirty = true;
+    };
     faceSection.current = () => {
       if (live.current.depth?.kind !== "chambers" || !live.current.openOnSurface) return;
       orbit.target.copy(heartOrigin).add(new T.Vector3(-3, -10, -3));
@@ -7711,8 +7737,10 @@ export function BodyView(props: Props) {
             zone === "ra-wall",
           ),
         );
-      if (mode === "lung-loop")
+      if (mode === "lung-loop") {
+        canvas.dataset.pulmonary = vessels ? "ready" : "loading";
         alignHead(board, canvas, camera, zone === "lung-veins" ? venousMarks : arteryMarks);
+      } else if (canvas.dataset.pulmonary) delete canvas.dataset.pulmonary;
       if (
         ((onHeart && !live.current.heartWindow) || mode === "coronary-bed" || mode === "coronary-slice") &&
         oldCycle
@@ -11707,7 +11735,12 @@ export function BodyView(props: Props) {
               </>
             ) : lungLoop || outlet ? (
               <>
-                {posterior && !outlet ? (
+                {lungLoop && depth.targetGroup && (
+                  <button type="button" className="depthBack" onClick={() => framePulmonary.current()}>
+                    Fit branch
+                  </button>
+                )}
+                {(posterior || (fromLung && depth?.targetGroup)) && !outlet ? (
                   <button className="depthBack" onClick={enterInlets}>
                     Inlets
                   </button>
@@ -11741,7 +11774,7 @@ export function BodyView(props: Props) {
                       travelTrunk(0.5);
                       return;
                     }
-                    if (depth.target && !["left", "right"].includes(depth.target))
+                    if (depth.target && !depth.targetGroup && !["left", "right"].includes(depth.target))
                       study(address("lung-loop", depth.parent));
                     turnChest(!posterior);
                   }}
@@ -13752,6 +13785,10 @@ export function BodyView(props: Props) {
                                     study(address("lung-outlet", props.view));
                                     return;
                                   }
+                                  if (fromLung && depth.targetGroup) {
+                                    enterInlets();
+                                    return;
+                                  }
                                   if (!loopRoom) {
                                     study(address("air-sac", props.view));
                                     return;
@@ -15419,7 +15456,7 @@ export function BodyView(props: Props) {
       )}
       {lungLoop && (
         <PulmonaryLabels
-          selected={depth.target}
+          selected={depth.targetGroup ?? depth.target}
           choose={(id) => study(targetAddress(depth, id))}
           back={posterior}
         />

@@ -22418,4 +22418,89 @@ async function inspectTransfersAndMovement(
     assert.equal(q.get("view"), "mixing~biliary~products");
     assert.equal(q.get("t"), "48");
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=heart&full=1&still=1&beat=.23&cut=100&view=lung-loop~activity&angle=lung-arteries&pose=0,0,1,0,0,0&phase=0",
+    );
+    await ready();
+    const title = async (text: string) =>
+      p.locator(".spotInfo summary:visible,h1:visible").filter({ hasText: text }).first().waitFor();
+    await title("Through the lungs");
+    await p
+      .locator('.bodyScene[data-state="ready"] canvas[data-pulmonary="ready"][data-extent="lung-arteries"]')
+      .waitFor();
+    await p.locator('.chamberDial[data-phase="0.23"]').waitFor();
+    const cv = p.locator(".bodyScene canvas[data-camera]"),
+      menu = p.getByLabel("Inspect pulmonary circulation"),
+      camera = () => cv.getAttribute("data-camera");
+    await menu.waitFor();
+    // The expanded touch layout can resize after the first WebGL frame.
+    // Wait for the canvas backing store and the camera to match the layout.
+    await p.locator(".bodyScene.maximized").waitFor();
+    await cv.evaluate(async (element) => {
+      const c = element as HTMLCanvasElement;
+      for (let i = 0; i < 15; i++) {
+        const before = c.dataset.camera;
+        await new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+        if (
+          before === c.dataset.camera &&
+          Math.abs(c.width / c.height - c.clientWidth / c.clientHeight) < 0.01
+        )
+          return;
+      }
+      throw Error("Pulmonary layout did not settle");
+    });
+    const front = await camera();
+    const box = (await cv.boundingBox())!;
+    if (box.width > 800) {
+      await p.mouse.click(box.x + box.width / 2 + box.height * 0.239, box.y + box.height * 0.419);
+    } else {
+      await menu.selectOption("FJ2896");
+    }
+    await title("Inferior lingular artery");
+    assert.equal(await menu.inputValue(), "FJ2896");
+    assert.equal(await camera(), front);
+    await click("Fit branch");
+    await p.waitForFunction(
+      (start) => document.querySelector(".bodyScene canvas")?.getAttribute("data-camera") !== start,
+      front,
+    );
+    await p.waitForTimeout(450);
+    const fitted = await camera();
+    await click("Air sac");
+    await title("Inside an air sac");
+    await click("Back to circulation");
+    await title("Inferior lingular artery");
+    await p.locator('canvas[data-extent="lung-arteries"]').waitFor();
+    assert.equal(await camera(), fitted);
+    await click("From behind");
+    await p.locator('canvas[data-extent="lung-veins"]').waitFor();
+    assert.equal(await menu.inputValue(), "FJ2896");
+    const rear = await camera();
+    await menu.selectOption("FJ2934");
+    await title("Inferior lingular vein");
+    assert.equal(await camera(), rear);
+    await click("Fit branch");
+    await p.waitForTimeout(450);
+    const returning = await camera();
+    assert.notEqual(returning, rear);
+    await click("To heart");
+    await title("Left superior pulmonary vein");
+    await p.locator('canvas[data-extent="la-left"]').waitFor();
+    await click("Back to pulmonary veins");
+    await title("Inferior lingular vein");
+    await p.locator('canvas[data-extent="lung-veins"]').waitFor();
+    assert.equal(await camera(), returning);
+    await click("Link to this view");
+    const link = await p.locator(".viewUrl input").inputValue();
+    await p.goto(link);
+    await ready();
+    await title("Inferior lingular vein");
+    assert.equal(await menu.inputValue(), "FJ2934");
+    assert.equal(await camera(), returning);
+    await menu.selectOption("FJ2939");
+    await click("Inlets");
+    await title("Left inferior pulmonary vein");
+  }
 }

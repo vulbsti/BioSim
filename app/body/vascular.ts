@@ -68,8 +68,14 @@ export function locate(p: T.Vector3, route: Link[]) {
 export function alongRoute(p: T.Vector3, route: Link[]) {
   return locate(p, route).mm;
 }
-export function wallsOn(paths: Registry, structures: Map<string, T.BufferGeometry>, ids: string[]) {
+export function wallsOn(
+  paths: Registry,
+  structures: Map<string, T.BufferGeometry>,
+  ids: string[],
+  byPiece = false,
+) {
   const pieces: T.BufferGeometry[] = [];
+  const used: string[] = [];
   const v = new T.Vector3();
   for (const id of ids) {
     const source = structures.get(id);
@@ -80,10 +86,12 @@ export function wallsOn(paths: Registry, structures: Map<string, T.BufferGeometr
     const distance = new Float32Array(p.count);
     for (let i = 0; i < p.count; i++) distance[i] = alongRoute(v.fromBufferAttribute(p, i), route);
     g.setAttribute("station", new T.BufferAttribute(distance, 1));
+    if (byPiece) used.push(id);
     pieces.push(extendTips(g, trees[id.slice(2)], route[0].sign));
   }
   if (!pieces.length) return;
-  const g = mergeGeometries(pieces);
+  const g = mergeGeometries(pieces, byPiece);
+  if (byPiece) g.userData.atlasPieces = used;
   for (const p of pieces) p.dispose();
   return g;
 }

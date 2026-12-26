@@ -6,6 +6,7 @@ import { showBeatTrace } from "./beatTrace";
 import type { RefObject } from "react";
 import type { HeartCycle } from "../simulation/heart";
 import type { Study } from "./depth";
+import { pulmonaryBranch } from "./pulmonaryBranches";
 import { variant } from "./depth";
 import { atrialFlow } from "./atrialView";
 import { lungFlowAt } from "./pulmonaryFlow";
@@ -376,11 +377,33 @@ export function ChamberControls({
           }
         >
           <option value="">All structures</option>
-          {depth.sites.map((part) => (
-            <option key={part.id} value={part.id}>
-              {part.id === tip ? "Blood here" : isHead(part.id) ? heads[part.id].short : part.name}
-            </option>
-          ))}
+          {depth.kind === "lung-loop"
+            ? depth.sites
+                .filter((p) => !p.id.startsWith("FJ"))
+                .map((p) => {
+                  const branches = depth.sites.filter(
+                    (s) => pulmonaryBranch(s.id)?.group === p.id && s.id !== p.id,
+                  );
+                  return branches.length ? (
+                    <optgroup label={p.name} key={p.id}>
+                      <option value={p.id}>All · {p.name}</option>
+                      {branches.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ) : (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  );
+                })
+            : depth.sites.map((part) => (
+                <option key={part.id} value={part.id}>
+                  {part.id === tip ? "Blood here" : isHead(part.id) ? heads[part.id].short : part.name}
+                </option>
+              ))}
         </select>
         {enter && (
           <button
