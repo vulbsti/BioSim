@@ -57,7 +57,12 @@ export function muscleAminoStudy(parent: string, target: string): Study {
     parent: parent || "protein-body",
     target: site?.id ?? "",
     sites,
-    back: !parent || parent === "protein-body" ? "Back to protein" : "Back to muscle",
+    back:
+      parent === "blood-trip"
+        ? "Back to blood map"
+        : !parent || parent === "protein-body"
+          ? "Back to protein"
+          : "Back to muscle",
     title: site?.name ?? "From blood to muscle",
     note:
       site?.note ??

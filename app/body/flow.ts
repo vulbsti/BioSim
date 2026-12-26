@@ -222,7 +222,9 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
       timing?: ReturnType<typeof routeBeat>,
       returning?: ReturnType<typeof routeBeat>,
     ) {
-      signalTime.value = mode === 3 ? cursor : -1;
+      // In food mode the cursor covers gut to muscle only. The same
+      // registered walls continue through to 0.85 in signalStation.
+      signalTime.value = mode === 4 && cursor >= 0 ? 0.85 * cursor : mode === 3 ? cursor : -1;
       clock.x = mode;
       ejection.value = timing?.valve ?? -1;
       if (returning && mode === 1) viaRight.set(returning.valve, returning.beds, returning.veins);

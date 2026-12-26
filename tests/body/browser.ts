@@ -11893,7 +11893,10 @@ try {
     const prior = p.viewportSize()!;
     await p.goto(url + "?case=meal&dose=75&food=mixed&t=48&live=1&still=1");
     await ready();
-    await p.locator(".bodyScene[data-state=ready] .fieldGlass[data-rect]").last().waitFor();
+    // Stomach and villus can arrive in separate frames.
+    await p.getByLabel("Contraction in the stomach window").waitFor();
+    await p.getByLabel("Absorption in the villus window").waitFor();
+    await p.locator(".bodyScene[data-state=ready] .fieldGlass[data-rect]").nth(1).waitFor();
     for (const [width, height] of [
       [1120, 600],
       [1280, 720],
@@ -23698,5 +23701,79 @@ async function inspectTransfersAndMovement(
     await click("To portal vein");
     await click("Back to uptake");
     assert.equal(await p.getByLabel("Scrub absorption").inputValue(), "35");
+  }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&still=1&trace=taggedPortal&organ=vessels&scope=body&view=absorption-route&full=1",
+    );
+    await ready();
+    const scene = p.locator(".bodyScene canvas"),
+      replay = p.getByLabel("Scrub nutrient route"),
+      time = p.getByLabel("Experiment time");
+    const sample = p.locator(".tag[data-trip-stop=active]");
+    const readout = p.getByRole("group", { name: "Nutrient route replay" });
+    await click("Track glucose");
+    await p.waitForFunction(
+      () => Number(document.querySelector(".bodyScene canvas")?.getAttribute("data-blood-at")) > 0.003,
+    );
+    await click("Pause nutrient route");
+    const held = await replay.inputValue();
+    await p.waitForTimeout(460);
+    assert.equal(await replay.inputValue(), held);
+    const step = async (at: number) => {
+      await replay.fill(String(at));
+      await p.locator('canvas[data-blood-at="' + (at / 1000).toFixed(5) + '"]').waitFor();
+    };
+    let before: Awaited<ReturnType<typeof scene.screenshot>> | undefined;
+    for (const [at, pool, amount] of [
+      [51, "Portal vein", "73.6"],
+      [240, "Liver in", "73.6"],
+      [340, "Liver out", "60.3"],
+      [430, "Heart in", "41.6"],
+      [521, "Lungs", "41.5"],
+      [634, "Lung veins", "41.5"],
+      [730, "Heart out", "41.2"],
+      [875, "Arteries", "41.2"],
+      [975, "Muscle", "23.0"],
+    ] as const) {
+      await step(at);
+      assert.ok((await sample.innerText()).includes(pool));
+      assert.ok((await sample.innerText()).includes(amount + " mg/dL"));
+      assert.ok((await readout.innerText()).includes(amount + " mg/dL"));
+      assert.equal(await time.inputValue(), "48");
+      const frame = await scene.screenshot();
+      assert.ok(!before?.equals(frame), pool + " advances the visible route");
+      before = frame;
+    }
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(link).searchParams.get("bloodAt"), "0.975");
+    await p.keyboard.press("Escape");
+    await click("Enter muscle");
+    await p.locator("canvas[data-tissue=reserve]").waitFor();
+    await click("Back to blood map");
+    await replay.waitFor();
+    assert.equal(await replay.inputValue(), "975");
+    await click("Portal branches");
+    await click("Protein");
+    await click("Track amino acids");
+    await step(960);
+    assert.match(await readout.innerText(), /Amino acids/);
+    await click("Enter muscle");
+    await p.locator("canvas[data-tissue=muscle-amino]").waitFor();
+    await click("Back to blood map");
+    assert.equal(await replay.inputValue(), "960");
+    await p.goto(link);
+    await ready();
+    await replay.waitFor();
+    assert.equal(await replay.inputValue(), "975");
+    await time.fill("0");
+    await readout.getByText("No meal tracer in blood").waitFor();
+    assert.equal(await p.getByRole("button", { name: "Play nutrient route" }).isEnabled(), false);
+    await time.fill("48");
+    await click("Close nutrient replay");
+    await p.getByRole("button", { name: "Beyond the liver" }).waitFor();
+    assert.equal(await replay.count(), 0);
   }
 }

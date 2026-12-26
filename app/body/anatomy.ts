@@ -494,7 +494,17 @@ if(vesselNow.x>0. && abs(mainSupply)>.5){
 #endif
 #ifdef MUSCLE
 if(transfer.x==6.&&transfer.w>0.){
-  gl_FragColor=mealFibres(P,n,v,normalize(along),ao,transfer.y,transfer.w==1.);
+  vec4 fibre=mealFibres(P,n,v,normalize(along),ao,transfer.y,transfer.w==1.);
+  if(transfer.z>0.){
+    // Reveal the destination. The gold in these fibres belongs to the
+    // same frame, irrespective of the position on the dial.
+    float leg=1.-smoothstep(789.,1015.,P.y);
+    float arm=smoothstep(137.,223.,abs(P.x))*(1.-smoothstep(1340.,1440.,P.y));
+    float visible=max(leg,arm)*smoothstep(.82,.982,transfer.z);
+    if(visible<.012)discard;
+    fibre.a*=.87*visible;
+  }
+  gl_FragColor=fibre;
   return;
 }
 #endif
@@ -1542,6 +1552,7 @@ export function paint(
   signalAt = -1,
   rib?: string,
   delivery = false,
+  bloodAt = -1,
 ) {
   const heatMap = lens === "Activity" && id === "heat" && !focus && !preview && !waterResponse && stage < 0;
   const lungWindow = preview === "lungs" && !oxygenResponse;
@@ -2062,6 +2073,12 @@ export function paint(
         obj.visible = true;
         dim = true;
         u.nearby.value = k === "muscle" ? 0.067 : k === "lungs" ? 0.3 : k === "heart" ? 0.59 : 0.38;
+        if (bloodAt >= 0 && k !== "muscle") {
+          const accent = (at: number) => Math.exp(-(((bloodAt - at) / 0.065) ** 2));
+          const gain =
+            k === "heart" ? accent(0.42) + accent(0.677) : k === "liver" ? accent(0.25) : accent(0.55);
+          u.nearby.value *= 0.43 + 1.42 * gain;
+        }
         obj.renderOrder = 1;
       } else if (k === "portal" || k === "hepatic" || k === "mesenteric" || k === "pancreaticV")
         obj.visible = false;
@@ -2275,8 +2292,16 @@ export function paint(
       if (k === "gut")
         u.transfer.value.y = Math.min(1, nutrient === "Fat" ? f.gutFat / 7 : f.gutProtein / 11);
     }
+    const arriving =
+      delivery &&
+      bloodAt > 0.82 &&
+      k === "muscle" &&
+      f.mealBlood[nutrient === "Protein" ? "aminoAcids" : "glucose"].muscle > 0;
     if (stored && k === "muscle") {
       muscleDeposit(u.transfer.value, f, location === "glycogen");
+    } else if (arriving) {
+      muscleDeposit(u.transfer.value, f, nutrient !== "Protein", true);
+      u.transfer.value.z = bloodAt;
     }
     if (k === "skin") {
       const activeSkin = (focus === "skin" && lens !== "Inside") || preview === "skin";
@@ -2329,6 +2354,7 @@ export function paint(
     m.depthWrite =
       !ghost ||
       (stored && k === "muscle") ||
+      arriving ||
       (renalWall(k) && shell === 1 && !dim) ||
       (k === "skin" && (u.skinHeat.value.x >= 0 || (exercising && !preview))) ||
       (exercising && !selection && (k === "muscle" || k === "lungs" || !!m.defines.SURFACE));
