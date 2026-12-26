@@ -12864,6 +12864,46 @@ try {
     await ready();
     assert.equal(await p.getByRole("button", { name: "Open lipase site", exact: true }).count(), 0);
   }
+  {
+    const cv = p.locator(".bodyScene canvas"),
+      clock = p.getByLabel("Experiment time");
+    const link = p.locator(".bodyScene .followBody:visible");
+    const phone = p.viewportSize()!.width < 711;
+    for (const [query, from, to] of [
+      ["case=run&dose=60&t=48&organ=heart&scope=body&live=1&still=1", "heart", "muscle"],
+      ["case=meal&dose=75&food=mixed&t=48&organ=pancreas&scope=body&live=1&still=1", "pancreas", "liver"],
+      ["case=heat&dose=38&t=126&organ=kidneys&scope=body&live=1&still=1", "kidneys", "skin"],
+      ["case=drink&dose=600&t=60&organ=gut&scope=body&live=1&still=1", "gut", "kidneys"],
+    ]) {
+      await p.goto(url + "?" + query);
+      await ready();
+      await p.locator("canvas[data-preview=" + from + "]").waitFor();
+      await link.waitFor();
+      await p.waitForTimeout(460);
+      const box = (await link.boundingBox())!;
+      const scene = (await p.locator(".bodyScene").boundingBox())!;
+      assert.ok(box.x >= scene.x - 1 && box.x + box.width <= scene.x + scene.width + 1 && box.height >= 28);
+      const time = await clock.inputValue(),
+        eye = await cv.getAttribute("data-camera");
+      const cue = phone ? link.locator("small") : p.locator(".bodyScene .spotInfo p").first();
+      await cue.waitFor();
+      assert.match(await cue.innerText(), /[0-9]/);
+      if (from === "pancreas") {
+        const old = await cue.innerText();
+        await clock.fill("0");
+        await p.waitForTimeout(320);
+        assert.notEqual(await cue.innerText(), old);
+        await clock.fill(time);
+        await p.waitForTimeout(290);
+      }
+      if (phone) await link.tap();
+      else await link.click();
+      await p.locator("canvas[data-preview=" + to + "]").waitFor();
+      await p.waitForTimeout(360);
+      assert.equal(await clock.inputValue(), time);
+      assert.equal(await cv.getAttribute("data-camera"), eye);
+    }
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

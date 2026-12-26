@@ -383,6 +383,7 @@ type Props = {
   depth: Study | null;
   bodySection?: Study;
   selectionInfo?: { title: string; note: string; scope?: string };
+  onBodyLink?: { title: string; cue: string; open: () => void };
   watch?: WatchResponse;
   sound?: import("./Sound").Ear;
   lensControl?: import("./FocusPanel").Lens;
@@ -2291,6 +2292,23 @@ export function BodyView(props: Props) {
     offerPair && props.windows && !legSite && (!waterPair || glomerulusState === "ready")
       ? experimentPair
       : undefined;
+  const companion = props.onBodyLink;
+  const showContext = !!companion && !together && sectionLayout === "wide";
+  const slimContext = !!companion && maximized && !together && sectionLayout === "compact";
+  const nextTissue = companion && (
+    <button
+      type="button"
+      className="followBody"
+      onClick={companion.open}
+      aria-label={"Select " + companion.title.toLowerCase() + " in place"}
+      title={"Select " + companion.title.toLowerCase() + " without leaving the body"}
+    >
+      {slimContext && <small>{companion.cue}</small>}
+      <span>
+        See {companion.title.toLowerCase()} <ChevronRight size={14} />
+      </span>
+    </button>
+  );
   const pairChoice = together && props.changeCondition ? conditionFor(props.series) : undefined;
   const tissueAtLeg = useMemo(() => legSample(legTrace, legSite, stepping), [legTrace, legSite, stepping]);
   function followLeg(next?: LegTrace) {
@@ -8043,13 +8061,14 @@ export function BodyView(props: Props) {
               }
               className="spotInfo"
               open={
-                immersed
+                showContext ||
+                (immersed
                   ? !cellAtWork &&
                     !!depth?.target &&
                     window.matchMedia(
                       downTube || airDuct ? "(min-width:741px)" : "(min-width:741px), (min-height:740px)",
                     ).matches
-                  : !!tissueRoom && window.matchMedia("(min-width:1120px) and (min-height:740px)").matches
+                  : !!tissueRoom && window.matchMedia("(min-width:1120px) and (min-height:740px)").matches)
               }
             >
               <summary aria-label={"About " + props.selectionInfo.title}>
@@ -8084,6 +8103,7 @@ export function BodyView(props: Props) {
                     )}
                   </div>
                 )}
+                {!slimContext && nextTissue}
                 {props.preview && props.siteAction && (
                   <button className="toBody" onClick={props.enter}>
                     Enter {organs[props.preview][0].toLowerCase()} <ChevronRight size={14} />
@@ -15358,7 +15378,9 @@ export function BodyView(props: Props) {
             <CompareParts trace={props.trace} metric={props.metric} choice={props.sensitivity!} />
           ) : (
             <>
-              {props.signalReplay ? (
+              {slimContext ? (
+                nextTissue
+              ) : props.signalReplay ? (
                 <RouteToggle replay={props.signalReplay} />
               ) : (
                 <span>

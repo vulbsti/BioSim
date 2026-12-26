@@ -10,7 +10,7 @@ export function organNow(
   organ: Region,
   f: Frame,
   portion: Portion,
-): { note: string; next: Region } | undefined {
+): { note: string; cue: string; next: Region } | undefined {
   const value = (key: Metric) => display(f, key);
   if ((id === "meal" || id === "drink") && (organ === "stomach" || organ === "gut")) {
     const water = id === "drink";
@@ -25,11 +25,13 @@ export function organNow(
     const unit = water ? "mL" : "g";
     if (organ === "stomach")
       return {
+        cue: value(stomach) + " " + unit + " left in stomach",
         note: `The stomach holds ${value(stomach)} ${unit} of ${element}. Follow the outlet to the intestine, which holds ${value(held)} ${unit}.`,
         next: "gut",
       };
     if (water)
       return {
+        cue: value("absorbed") + " mL absorbed",
         note: f.time
           ? `Blue pockets show water from this drink. The gut holds ${value(held)} mL and the body has absorbed ${value("absorbed")} mL.`
           : "The drink is still in the stomach. Move the clock forward to see water enter the gut.",
@@ -37,11 +39,13 @@ export function organNow(
       };
     if (portion === "Fat")
       return {
+        cue: value("lymphFat") + " g of fat in lymph",
         note: `The gut holds ${value(held)} g of fat. ${value("lymphFat")} g from this meal is travelling through lymph.`,
         next: "vessels",
       };
     const protein = portion === "Protein";
     return {
+      cue: value(held) + " g left in the gut",
       note: `The gut holds ${value(held)} g of ${element}. Blood going to the liver carries ${value(protein ? "proteinPortal" : "taggedPortal")} mg/dL of ${protein ? "amino acids" : "glucose"} from this meal.`,
       next: "liver",
     };
@@ -49,21 +53,25 @@ export function organNow(
   if (id === "meal") {
     if (organ === "liver" && portion === "Protein")
       return {
+        cue: value("proteinLiver") + " mg in liver fluid",
         note: `The liver receives amino acids through the portal vein. The model tracks ${value("proteinLiver")} mg from this meal in liver tissue fluid.`,
         next: "gut",
       };
     if (organ === "liver" && portion === "Fat")
       return {
+        cue: value("fatReturn") + " g reached blood",
         note: `Track fat from the gut through lymph into blood. The model shows ${value("lymphFat")} g in lymph and ${value("fatReturn")} g that has reached blood.`,
         next: "vessels",
       };
     if (organ === "liver")
       return {
+        cue: value("mealLiver") + " g stored from meal",
         note: `The liver holds ${value("stored")} g of glycogen. Sugar from this meal accounts for ${value("mealLiver")} g.`,
         next: "pancreas",
       };
     if (organ === "pancreas")
       return {
+        cue: "Insulin release " + value("release") + "×",
         note: `The pancreas releases insulin at ${value("release")}× its resting rate. The insulin level in blood is ${value("insulin")}× baseline.`,
         next: "liver",
       };
@@ -71,38 +79,45 @@ export function organNow(
   if (id === "drink" || id === "heat") {
     if (organ === "kidneys")
       return {
+        cue: "Filtering " + value("gfr") + " mL/min",
         note: `Both kidneys filter ${value("gfr")} mL/min. They return most of this fluid to blood and pass ${value("urine")} mL/min to urine.`,
         next: id === "drink" ? "bladder" : "skin",
       };
     if (organ === "bladder")
       return {
+        cue: value("bladder") + " mL held",
         note: `The bladder holds ${value("bladder")} mL of urine. The kidneys are producing ${value("urine")} mL/min.`,
         next: "kidneys",
       };
   }
   if (organ === "skin" && (id === "heat" || id === "run"))
     return {
+      cue: value("cooling") + " W lost to evaporation",
       note: `Skin releases ${value("sweat")} mL of sweat per minute. Evaporation carries away ${value("cooling")} W of heat.`,
       next: id === "heat" ? "kidneys" : "heart",
     };
   if (organ === "heart" && (id === "run" || id === "heat"))
     return {
+      cue: value("strokeVolume") + " mL per beat",
       note: `Each beat moves about ${value("strokeVolume")} mL. At ${value("heartRate")} beats a minute, the heart pumps ${value("output")} L/min.`,
       next: id === "run" ? "muscle" : "skin",
     };
   if (id === "run") {
     if (organ === "lungs")
       return {
+        cue: value("tidal") + " mL per breath",
         note: `Together the lungs draw in ${value("tidal")} mL per breath. Blood picks up ${value("uptake")} mL of oxygen per minute on its way to the heart.`,
         next: "heart",
       };
     if (organ === "muscle")
       return {
+        cue: value("muscleUse") + " mL O₂ used/min",
         note: `All skeletal muscles together receive ${value("muscleFlow")} L of blood and use ${value("muscleUse")} mL of oxygen per minute.`,
         next: "lungs",
       };
     if (organ === "brain")
       return {
+        cue: value("brainFlow") + " L/min to the brain",
         note: `Blood supplies the whole brain at ${value("brainFlow")} L/min out of the heart’s ${value("output")} L/min.`,
         next: "heart",
       };

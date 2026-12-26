@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [Trace meal fat at the vessel wall](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=180&organ=vessels&view=adipose~transit~~site-5&angle=lipase-site-5&pose=0,0,1,0,0,0&trace=fatCirculating&still=1&phase=.54&full=1) · [PR 479](https://github.com/vulbsti/BioSim/pull/479). Look for the enzyme attached to a purple support. As the package shrinks, fatty acids leave and a smaller particle continues in blood. Return to tissue and choose another site.
+**Current work.** [Select the pancreas, then the liver](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=pancreas&scope=body&live=1&still=1) · [PR 480](https://github.com/vulbsti/BioSim/pull/480). On the whole body, see a live explanation and follow the link to a related organ without changing the camera or experiment minute. The compact version uses the camera row.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review the first minute outside the body on laptop and phone. Can a visitor see an event, select the moving part in context and open the right interior without knowing which experimental control to use?
+**Next visible work.** Make the organ's work visible where the overview currently goes blank. Start with the heart during exercise and the pancreas and liver during a meal. Link a live section to the organ in place and enter the same event deliberately.
 
-**Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. Body passed 410 checks at PR 478. Pulse passed 15 checks and its browser walkthrough at PR 467. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. Body passed 411 checks at PR 479. Pulse passed 15 checks and its browser walkthrough at PR 467. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · A visible handoff between related organs · [PR 480](https://github.com/vulbsti/BioSim/pull/480)
+
+- Reuse the experiment's connected-organ explanations on the initial screen. In the space left by unrelated close-ups, a selected organ now shows its activity and a link to the next organ. Phones show a short live reading with the link. The complete explanation stays in About. The stomach window now names the cutaway.
+- Verified in-place movement from heart to muscle, pancreas to liver, kidney to skin and intestine to kidney at the same clock and camera. A change of meal minute updates the pancreas reading. No new physiological model.
 
 ### 26 December · From a meal package to released fatty acids · [PR 479](https://github.com/vulbsti/BioSim/pull/479)
 

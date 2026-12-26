@@ -23,6 +23,9 @@ These links open the [local development server](../README.md#run-locally). To fo
 
 ## How to explore
 
+In the [exercise overview](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&scope=body&live=1&still=1), **Heart** is selected. The amount moved in one beat and the rate are for this experiment minute. Select **See muscles** to keep the body in place and watch where some of that blood goes. Use **Enter muscles** to move closer. On a phone, look for the short reading by the camera controls. **About** shows the full explanation. In a [mixed meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=pancreas&scope=body&live=1&still=1), try the same journey from the pancreas to the liver, then set the clock back to the start.
+
+
 [Watch a cooling surface](http://localhost:3016/body/?case=heat&dose=38&t=48&live=1&still=1&organ=skin&scope=body&sampleAt=evaporation). Select **About** and change **Evaporates** to 25%. Compare the cooling power, close the explanation and tap the other circle. It shows how much sweat is made. Select **Skin surface** again and watch water spread and evaporate at the pore.
 
 [Open the live body](http://localhost:3016/body/). A new visit shows two close-ups. Tap a circle to highlight the organ and see a short explanation. **Open** under the circle takes you into that tissue. The top button, such as **Enter lungs**, opens its whole organ. **About** shows the scale of the reading. Use **Back to body** to return. The four experiments share the top row. Choose **All controls** to see detailed readings and layers.
