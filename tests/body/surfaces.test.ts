@@ -207,6 +207,30 @@ test("the assembled body retains every selectable range, group and connection", 
     return new Response(new Uint8Array(readFileSync("public" + url)));
   });
   const body = await loadBody(new AbortController().signal);
+  await t.test("the muscle layer explains its visible entries without confusing similar labels", async () => {
+    const { muscleActions } = await import("../../app/body/muscleActions");
+    const layer = detailsFor(body.get("muscle")!.geometry);
+    assert.ok(layer.length >= 461);
+    for (const m of layer) {
+      assert.doesNotMatch(functionOf(m), /not mapped|Part of the muscular system/i, m.name);
+      assert.ok(muscleActions.filter(([match]) => match.test(m.name)).length <= 1, m.name);
+    }
+    for (const [id, pattern] of [
+      ["FJ1488", /upper arm.*chest/],
+      ["FJ1492", /hand.*fingers/],
+      ["FJ1406", /four smaller toes/],
+      ["FJ1294", /gaze/],
+      ["FJ1557", /bend your neck/],
+      ["FJ1452", /opposite side/],
+      ["FJ2542", /tailbone/],
+      ["FJ2544", /pelvic organs/],
+      ["FJ1450", /regional label/],
+      ["FJ1450M", /anal canal/],
+      ["FJ2782", /vocal folds apart/],
+    ] as const) {
+      assert.match(functionOf(layer.find((p) => p.id === id)!), pattern, id);
+    }
+  });
   await t.test(
     "the muscle sample sits on visible tissue and keeps its meal-dependent shading through selection",
     async () => {
