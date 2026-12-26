@@ -2895,6 +2895,50 @@ test("The gastric wall keeps its inlet, curvatures, outlet and bowel registered 
   view.dispose();
 });
 import { gatePulse, pulseSpan, squeezeSeconds } from "../../app/body/gastric";
+test("Across the stomach cut the outflow shares the last wet edge and travels after the pylorus closes", () => {
+  const view = stomachScene();
+  const point = (m: T.Mesh, k: number) =>
+    new T.Vector3().fromBufferAttribute(m.geometry.getAttribute("position"), k);
+  const get = (name: string) => view.group.children.find((m) => m.visible && m.userData[name]) as T.Mesh;
+  const ring = view.group.children.filter((m) => m.name === "gate").at(-1) as T.Mesh;
+  const wall = view.group.getObjectByName("lining") as T.Mesh;
+  const width = (mesh: T.Mesh, row: number, columns: number) =>
+    point(mesh, row * (columns + 1)).distanceTo(point(mesh, row * (columns + 1) + columns));
+  const meal = timeline("meal", 75, false, null, "mixed"),
+    water = timeline("drink", 600);
+  for (const f of [meal[8], meal[48], meal[135], water[15], water[58]]) {
+    for (const phase of [0, 0.32, 0.46, 0.54, 0.68, 0.75, 0.83, 0.91, 0.96]) {
+      view.update(f, 0, 0, "", 1, squeezeSeconds * phase);
+      const pool = get("poolFace"),
+        jet = get("outlet");
+      assert.ok(pool && jet);
+      const positions = pool.geometry.getAttribute("position");
+      for (let j = 0; j <= 88; j++) {
+        assert.ok(point(pool, positions.count - 89 + j).distanceTo(point(jet, j)) < 1e-5);
+      }
+      const opening = width(ring, 8, 224);
+      const passing = width(jet, 24, 88);
+      assert.ok(passing < opening);
+      if (!gatePulse(phase)) assert.equal(passing, 0);
+      if (phase === 0.68) assert.ok(passing > 1);
+      if (phase === 0.96)
+        assert.ok(width(jet, 54, 88) > 2, "the released portion is downstream of the closed ring");
+    }
+  }
+  const squeeze = (t: number) => {
+    view.update(meal[48], 0, 0, "", 1, t * squeezeSeconds);
+    return [width(wall, 135 - 23, 224), width(wall, 155 - 23, 224)];
+  };
+  const open = squeeze(0),
+    near = squeeze(0.59),
+    end = squeeze(0.74);
+  assert.ok(near[0] < 0.65 * open[0] && near[1] > 0.9 * open[1]);
+  assert.ok(end[0] > 0.9 * open[0] && end[1] < 0.65 * open[1]);
+  assert.deepEqual(squeeze(0.59), near);
+  view.update(meal[0], 0, 0, "", 1, 0.68 * squeezeSeconds);
+  assert.ok(!get("outlet"), "no portion before the meal begins to leave");
+  view.dispose();
+});
 test("One gate and advancing portion for the cut, along the passage and around the bend", () => {
   const foods = [timeline("drink", 600)[12], timeline("meal", 75, false, null, "mixed")[90]];
   const ring = crossSection(pylorusAt / crossSection(1).s);

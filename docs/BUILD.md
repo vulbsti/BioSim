@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [Replay a stride](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=FJ1394&angle=close&pose=-.454,.0267,-.891,0,0,0&phase=.4&still=1) · [PR 500](https://github.com/vulbsti/BioSim/pull/500). Press **Stride** to see a selected muscle and its attachments move together while the exercise clock stays at eight minutes.
+**Current work.** [At the stomach outlet](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway&cut=96&phase=0.63&still=1&full=1&angle=surface&pose=-.15,-.13,.356,-.15,-.13,0) · [PR 501](https://github.com/vulbsti/BioSim/pull/501). Scrub the wave to watch material continue into the duodenum after the pylorus closes.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Check where the moving stomach wall, the contents and the outlet agree in a cutaway. Make the difference between mixing back and leaving the stomach visible before asking anyone to step inside.
+**Next visible work.** Show which fragment returns and which crosses directly in the cutaway. Preserve the chosen piece, opening and current wave when moving to the detailed view and back.
 
 **Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. Body passed 419 checks at PR 498. Pulse passed 15 checks and its browser walkthrough at PR 488. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · Carry the meal across the moving boundary · [PR 501](https://github.com/vulbsti/BioSim/pull/501)
+
+- The traveling constriction now deepens near the outlet. The pulse and pool share the same moving edge, including water. Coarser fragments move forward and turn back. The released liquid continues after the ring closes.
+- Checked all 89 shared points at nine phases for five loads, contraction travel and the downstream stream after closure. Rewinding restores the view at the same experiment time on desktop and phone. Pulse shape and speed are explanatory.
 
 ### 26 December · Watch the step without advancing exercise time · [PR 500](https://github.com/vulbsti/BioSim/pull/500)
 
