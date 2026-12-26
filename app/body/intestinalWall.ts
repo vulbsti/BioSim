@@ -26,7 +26,7 @@ function projections(close = false) {
       [0.198, 0.98],
       [0, 1],
     ].map(([r, y]) => new T.Vector2(r, y)),
-    close ? 36 : 10,
+    close ? 36 : 14,
   );
   const n = g.getAttribute("normal"),
     p = g.getAttribute("position"),
@@ -53,21 +53,50 @@ function projections(close = false) {
   return g;
 }
 
-export function wallMaterial(detail = false) {
-  const m = tissue(0xffba9c, "mucosa", detail ? 0.29 : 0.265, 7.15, detail ? 0.004 : 0.016);
+export function wallMaterial(detail = false, liquidEdge = false) {
+  const m = tissue(0xffb59c, "mucosa", detail ? 0.29 : 0.34, 7.15, detail ? 0.004 : 0.019);
   m.side = detail ? T.DoubleSide : T.FrontSide;
   const compile = m.onBeforeCompile;
   m.userData.exchange = { value: 0 };
+  m.userData.waterInGut = { value: 0 };
   m.userData.cutCell = { value: new T.Matrix4() };
-  m.customProgramCacheKey = () => (detail ? "local-epithelium" : "intestinal-epithelium");
+  m.customProgramCacheKey = () =>
+    detail ? "local-epithelium" : liquidEdge ? "wet-epithelium" : "intestinal-epithelium";
   m.onBeforeCompile = (shader, renderer) => {
     compile.call(m, shader, renderer);
     // Sample a different part of the texture for each root, independent
     // of shortening and of whether this projection is isolated.
-    shader.vertexShader = shader.vertexShader.replace(
-      "posLocal=position;",
-      "posLocal=position;posLocal.z+=fract(13.71*instanceMatrix[3].x)*7.;",
-    );
+    shader.fragmentShader = "varying float villusPhase;\n" + shader.fragmentShader;
+    shader.vertexShader =
+      "varying float villusPhase;\n" +
+      shader.vertexShader.replace(
+        "posLocal=position;",
+        "posLocal=position;villusPhase=fract(13.71*instanceMatrix[3].x);posLocal.z+=villusPhase*7.;",
+      );
+    if (liquidEdge) {
+      shader.uniforms.waterInGut = m.userData.waterInGut;
+      shader.vertexShader =
+        "attribute vec3 immersion; varying float wetEdge;\n" +
+        shader.vertexShader.replace(
+          "#include <begin_vertex>",
+          `
+      #include <begin_vertex>
+      float segment=clamp(position.y,0.,1.)*2.;
+      wetEdge=mix(mix(immersion.x,immersion.y,min(segment,1.)),immersion.z,max(0.,segment-1.));`,
+        );
+      shader.fragmentShader =
+        "uniform float waterInGut; varying float wetEdge;\n" +
+        shader.fragmentShader.replace(
+          "#include <roughnessmap_fragment>",
+          `
+       #include <roughnessmap_fragment>
+       float film=1.-smoothstep(-.13,.54,wetEdge+.115*(pores-.5));
+       vec3 liquidColor=mix(vec3(.54,.23,.048),vec3(.08,.39,.51),waterInGut);
+       diffuseColor.rgb=mix(diffuseColor.rgb,liquidColor,film*.59);
+       roughnessFactor-=.131*film;
+       bumpHeight+=.39*film;`,
+        );
+    }
     if (detail) {
       shader.uniforms.exchange = m.userData.exchange;
       shader.uniforms.cutCell = m.userData.cutCell;
@@ -100,16 +129,20 @@ export function wallMaterial(detail = false) {
 
     // Faint loops visible through the wet surface. Their paths are
     // illustrative. The vessels inside a selected villus have geometry.
-    float phi=6.283185*surfaceUV.x;
-    float winding=phi*3.+1.42*sin(posLocal.y*6.+marbling)+.68*medium;
+    float phi=6.283185*(surfaceUV.x+villusPhase);
+    float winding=phi*2.+.69*sin(posLocal.y*6.+marbling+villusPhase*6.283185)+.44*medium;
     float loop=abs(cos(winding-.68))*.065+.81+.11*(marbling-.44);
-    float field=sin(winding)*.168+.39*smoothstep(loop-.11,loop+.05,posLocal.y)+.028*pores;
+    float field=sin(winding)*.168+.31*smoothstep(loop-.11,loop+.05,posLocal.y)+.036*pores;
     float haze=1.-smoothstep(.014,.091,abs(field));
-    float branch=1.-smoothstep(.012,.026,abs(field)+.8*fwidth(field));
-    diffuseColor.rgb*=vec3(1.,1.-.28*haze-.38*branch,1.-.21*haze-.32*branch);
+    float branch=(1.-smoothstep(.008,.024,abs(field)))*(1.-smoothstep(.09,.18,fwidth(field)));
+    diffuseColor.rgb*=vec3(.98+.09*haze,1.-.34*haze-.39*branch,1.-.23*haze-.28*branch);
     float crown=smoothstep(.48,1.,posLocal.y);
     diffuseColor.rgb *= .54+.46*smoothstep(.03,.56,posLocal.y);
-    diffuseColor.rgb+=vec3(.072,.042,.022)*crown;
+    diffuseColor.rgb+=vec3(.04,.025,.009)*crown;
+    float cap=1.-smoothstep(.02,.085,abs(tissueField(posLocal*vec3(25.,56.,29.)+.43*pores)-.46));
+    float cells=cap*(1.-smoothstep(.013,.051,fwidth(posLocal.y)));
+    diffuseColor.rgb*=1.-.127*cells;
+    bumpHeight-=.21*cells;
     bumpHeight+=.13*haze;
     float folds=sin(14.*phi+sin(32.*posLocal.y)*.66+medium*2.3);
     bumpHeight+=.055*folds*(1.-smoothstep(.62,.92,posLocal.y));
@@ -132,7 +165,11 @@ export function intestinalWall(
   current: ReturnType<typeof intestinalCurrent>,
 ) {
   const { across, along } = inside ? passageGrid : { across: 60, along: 125 };
-  const pile = scene.add("villi", new T.InstancedMesh(projections(), wallMaterial(), across * along), body);
+  const pile = scene.add(
+    "villi",
+    new T.InstancedMesh(projections(), wallMaterial(false, true), across * along),
+    body,
+  );
   const sleeve = inside ? villusSleeve() : undefined;
   const selected = inside
     ? scene.add("selectedVillus", new T.InstancedMesh(sleeve!.geometry, wallMaterial(true), 1), body)
@@ -144,6 +181,23 @@ export function intestinalWall(
     selected.raycast = () => {};
   }
   pile.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  const immersion = new T.InstancedBufferAttribute(new Float32Array(pile.count * 3), 3).setUsage(
+    T.DynamicDrawUsage,
+  );
+  pile.geometry.setAttribute("immersion", immersion);
+  // Distances at the root, middle and tip use the moving liquid, including ripples.
+  const sampleHeights = [0, 0.5, 1].map((t) => inVillus(0, t, 0)),
+    qAt = new T.Vector3(),
+    uvAt = new T.Vector2();
+  function wetEdge(i: number, matrix: T.Matrix4) {
+    for (let j = 0; j < 3; j++) {
+      qAt.copy(sampleHeights[j]).applyMatrix4(matrix);
+      const w = liquidPoint(surface, contour, qAt.x, qAt.z, uvAt, scratch);
+      const level = w ? qAt.y - w.y : 3;
+      if (Math.abs(level) < 1.41) current.touch(uvAt, smooth(1.41, 0.12, Math.abs(level)));
+      immersion.array[3 * i + j] = level;
+    }
+  }
   const sugar = scatter(scene, "uptake", new T.TorusGeometry(0.74, 0.22, 5, 6), spot(0xffda52, 0.63), 1024);
   const amino = scatter(scene, "uptake", new T.OctahedronGeometry(1, 0), spot(0xff9274, 0.55), 1024);
   const lipid = scatter(scene, "uptake", new T.SphereGeometry(1, 7, 5), spot(0xffefbc, 0.41), 1024);
@@ -195,11 +249,11 @@ export function intestinalWall(
       // Each site keeps its original position on the same indexed sheet.
       // A patch shares the lean of its fold, with individual differences in
       // thickness and an irregular transition from blades to narrow fingers.
-      height: 1.95 + 1.44 * noise(i + 9.4) + 0.39 * sin(43 * u + 19 * a),
-      width: 0.9 + 0.58 * noise(2 * i + 52.3),
-      depth: 1.22 + 0.94 * noise(i + 44.3) + 0.14 * cos(25 * u + 52 * a),
-      lean: noise(i + 51) * 0.42 - 0.21,
-      skew: 0.37 * (noise(i + 57) - 0.5),
+      height: 2.84 + 0.93 * noise(i + 9.4) + 0.29 * sin(43 * u + 19 * a),
+      width: 0.72 + 0.32 * noise(2 * i + 52.3),
+      depth: 1.07 + 0.52 * noise(i + 44.3) + 0.17 * cos(25 * u + 52 * a),
+      lean: (noise(i + 51) - 0.5) * 0.122,
+      skew: 0.154 * (noise(i + 57) - 0.5),
       light: 0.67 + 0.33 * noise(i + 61),
       phase: noise(i + 113.3),
       select: noise(i + 3.27),
@@ -216,6 +270,8 @@ export function intestinalWall(
       aminoRate = sqrt(sat(f.proteinUptake / 0.36)),
       fatRate = sqrt(sat(f.fatUptake / 0.31));
     const signal = state.water ? state.flux : sugarRate + aminoRate + fatRate;
+    pile.material.userData.waterInGut.value = Number(state.water);
+    immersion.array.fill(3);
     for (let i = 0; i < sites.length; i++) {
       const site = sites[i];
       if (lastAngle !== open) {
@@ -233,15 +289,23 @@ export function intestinalWall(
       // The taller folds change direction over a few triangles. Tilt the
       // root with both local tangents so the projections fan out around
       // the crest instead of running in parallel straight through it.
+      // On a steep fold the local crease may be much narrower than a
+      // villus. Its root follows the exact triangle. Its tip shares a
+      // direction with the surrounding crest, instead of pointing through
+      // a neighbor or swelling to fill the gap.
+      const delta = site.row > 1 && site.row < inner.rows - 2 ? 2 : 0;
+      const from = delta ? b - stride * delta : b,
+        to = delta ? b + stride * delta : b + stride;
       const axial =
-        ca * (points[b + stride + 1] - points[b + 1]) - sa * (points[b + stride + 2] - points[b + 2]);
+        (ca * (points[to + 1] - points[from + 1]) - sa * (points[to + 2] - points[from + 2])) /
+        (delta ? 2 * delta : 1);
       const around = ca * (points[b + 4] - points[b + 1]) - sa * (points[b + 5] - points[b + 2]);
-      const stroke = sin(38 * site.u + site.phase * 3 - 3.17 * time);
-      const tilt = site.lean + (0.37 * axial) / sqrt(1 + 0.39 * axial * axial) + 0.1 * stroke;
-      const skew = site.skew - (0.17 * around) / sqrt(1 + 0.3 * around * around);
+      const stroke = sin(38 * site.u + site.phase * 0.64 + 16 * site.a - 3.17 * time);
+      const tilt = site.lean + (0.34 * axial) / sqrt(1 + 0.29 * axial * axial) + 0.067 * stroke;
+      const skew = site.skew - (0.126 * around) / sqrt(1 + 0.3 * around * around);
       const height = site.height * (1 + 0.036 * stroke);
-      const w = width * sqrt(1 + 0.23 * axial * axial),
-        d = depth * sqrt(1 + 0.044 * around * around);
+      const w = width * (1 + (0.24 * axial * axial) / (1 + axial * axial)),
+        d = depth * (1 + (0.09 * around * around) / (1 + around * around));
       m.set(
         w,
         tilt * height,
@@ -265,6 +329,7 @@ export function intestinalWall(
       const ridge = s.r - 3.15 - (ca * (y - s.y) - sa * (z - s.z));
       const light = site.light * max(0.24, 0.41 + 0.121 * ridge - 0.06 * ca);
       tint.setRGB(light, light * (0.78 + 0.22 * site.phase), light * (0.74 + 0.16 * site.kind));
+      if (state.visible && ca < 0.15 && Math.abs(y - (s.y - s.r + 3.27 + s.pool)) < 8.5) wetEdge(i, m);
       if (state.visible && signal && ca < 0.15 && site.select < 0.32 * signal) {
         terminal.copy(crown).applyMatrix4(m);
         const { x: tx, y: ty, z: tz } = terminal;
@@ -325,6 +390,7 @@ export function intestinalWall(
     }
     pile.instanceMatrix.needsUpdate = true;
     pile.instanceColor!.needsUpdate = true;
+    immersion.needsUpdate = true;
     pile.boundingSphere = null;
     lastAngle = open;
     for (const set of markers) set.end();
@@ -384,6 +450,9 @@ export function intestinalWall(
       const h = Math.hypot(e[5], e[6]);
       const mag = (material ? 2.82 : 2.54) / Math.hypot(h, e[4]);
       body.rotation.set(Math.atan2(-e[6], e[5]), 0, 0.86 * Math.atan2(e[4], h), "ZXY");
+      // Face the gap between the blood loops so the central lacteal
+      // remains available to a tap in the narrow sections.
+      if (!material) body.rotateOnWorldAxis(new T.Vector3(0, 1, 0), 0.12);
       body.scale.setScalar(mag);
       body.position
         .set(material ? -0.44 : 0.04, material ? 0.52 : 0.41, 0.01)
