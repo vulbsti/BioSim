@@ -594,6 +594,17 @@ export default function Body() {
     if (position?.path.stops.some((stop) => stop.key === "drainage")) saveMetric(crossingMetric);
     pick(crossingMetric);
   }
+  // The local villus route and the whole-body circulation use different
+  // quantities. Keep this meal and minute while switching to its tracer.
+  function followBlood() {
+    if (id !== "meal" || nutrient === "Fat") return;
+    const metric = nutrient === "Protein" ? "proteinCirculating" : "mealCirculating";
+    choose(null);
+    if (position?.path.label === nutrient) setPathTag(pathAt(position));
+    saveMetric(metric);
+    pick(metric);
+    enterInside.current?.prepare("meal-route");
+  }
   function openDelivery() {
     run(false);
     animate(false);
@@ -1530,6 +1541,25 @@ export default function Body() {
         depth?.kind === "lung-loop")
     ) {
       returnToBodyOnOverview();
+      return;
+    }
+    if (!focus && id === "meal" && (next === "reserve~blood-trip" || next === "muscle-amino~blood-trip")) {
+      run(false);
+      choose("muscle");
+      study(next);
+      pick(next.startsWith("reserve") ? "mealMuscle" : "muscleAminoBlood");
+      return;
+    }
+    if (
+      id === "meal" &&
+      next === "blood-trip" &&
+      (depth?.kind === "reserve" || depth?.kind === "muscle-amino")
+    ) {
+      const m = depth.kind === "reserve" ? "mealCirculating" : "proteinCirculating";
+      choose(null);
+      enterInside.current?.prepare("meal-route");
+      saveMetric(m);
+      pick(m);
       return;
     }
     if (!focus && id === "meal" && /^muscle-amino~protein-body(~|$)/.test(next)) {
@@ -4628,6 +4658,7 @@ export default function Body() {
           routeActive={!!transfer}
           territory={transfer ? territory : undefined}
           inspectRoute={inspectRoute}
+          followBlood={followBlood}
           uptakeJump={pickup}
           musclePreview={(muscle) => {
             if (preview && focus === "muscle") study(muscle);

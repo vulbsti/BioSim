@@ -299,6 +299,7 @@ import { transfers } from "./transfers";
 import { absorptionField } from "./absorbed";
 import { mealRoute, regionsOfBowel, sectionName, type Territory } from "./mealRoute";
 import { deliveryPins } from "./mealBlood";
+import { FoodJourney, FoodStop, useFoodJourney } from "./FoodJourney";
 import { amount as mealAmount, mappedBed, mealFuel, used } from "./mealUse";
 import {
   liveSections,
@@ -451,6 +452,7 @@ type Props = {
   uptakeJump?: { returning: boolean; open: () => void };
   territory?: Territory;
   inspectRoute: (site?: Territory) => void;
+  followBlood: () => void;
   skinPreview: (value: string) => void;
   musclePreview: (value: string) => void;
   pullSite: string;
@@ -2457,6 +2459,16 @@ export function BodyView(props: Props) {
   const [aboveJaw, viewJaw] = useState(mark?.zone === "above-jaw");
   const oilPair = !!depth?.oilPair && props.digestion.half && props.series.trial === "lipase";
   const fitMeal = wide === "meal-route" && !props.focus && props.id === "meal" && !monitoring && !survey;
+  const mealBlood = props.frame.mealBlood[portion === "Protein" ? "aminoAcids" : "glucose"];
+  const routeChoice =
+    props.id === "meal" && portion !== "Fat" && (props.routeActive || selectedPlace === "portal");
+  const inBlood = selectedPlace === "portal" && (fitMeal || wide === props.id);
+  const trip = useFoodJourney(
+    inBlood,
+    Object.values(mealBlood).some((value) => value > 0),
+    mark?.bloodAt,
+    props.freeze,
+  );
   const fitDuct = wide === "duct" && !props.focus && props.id === "meal" && !monitoring && !survey;
   const zone =
     cast && !close
@@ -2724,6 +2736,7 @@ export function BodyView(props: Props) {
   useEffect(() => {
     if (formerExperiment.current === props.experiment) return;
     formerExperiment.current = props.experiment;
+    trip.close();
     setOpenings({});
     labelAnatomy(false);
     directWall.current = false;
@@ -2932,6 +2945,7 @@ export function BodyView(props: Props) {
     zoom = useRef((n: number) => {}),
     live = useRef({
       ...props,
+      trip,
       needsRidges,
       inset,
       together,
@@ -2989,6 +3003,7 @@ export function BodyView(props: Props) {
     (props.id === "meal" || props.id === "drink");
   live.current = {
     ...props,
+    trip,
     needsRidges,
     inset,
     together,
@@ -3045,7 +3060,7 @@ export function BodyView(props: Props) {
     requiresAtlas,
     enterWall,
   };
-  const bloodMap = selectedPlace === "portal" && (fitMeal || !detail);
+  const bloodMap = inBlood;
   const total = props.shares.reduce((a, [key]) => a + props.frame[key], 0);
   const showBar =
     onTube || (props.shares.length > 0 && (!inside || (inspectingMuscle && storedInMuscle)) && !monitoring);
@@ -6239,6 +6254,7 @@ export function BodyView(props: Props) {
           : "";
       if ((canvas.dataset.drinkPlace ?? "") !== drinkPlace) dirty = true;
       const delivery = foodPlace === "portal" && (zone === "meal-route" || !detail);
+      const foodAt = delivery ? live.current.trip.advance(dt) : -1;
       const samples = mealSamples(foodPlace);
       if ((canvas.dataset.legWall ?? "") !== live.current.legSite) {
         if (live.current.legSite) canvas.dataset.legWall = live.current.legSite;
@@ -6713,6 +6729,7 @@ export function BodyView(props: Props) {
         !moving &&
         !dirty &&
         previous === f &&
+        (canvas.dataset.bloodAt ?? "") === (foodAt < 0 ? "" : foodAt.toFixed(5)) &&
         (canvas.dataset.paired === "true") === showPair &&
         (!branch ||
           (canvas.dataset.highlight === (selectedLayer ?? "") &&
@@ -7588,6 +7605,7 @@ export function BodyView(props: Props) {
           journeyAt,
           live.current.preview === "lungs" ? ribTarget(live.current.view) : undefined,
           delivery,
+          foodAt,
         );
       if (live.current.openOnSurface && focus && meshes.has(focus)) meshes.get(focus)!.visible = false;
       const brain = meshes.get("brain"),
@@ -7787,6 +7805,7 @@ export function BodyView(props: Props) {
           foodPlace === "used" ||
           drinkPlace === "water" ||
           drinkPlace === "intestinalWater",
+        foodAt,
       );
       if (drinkPlace) canvas.dataset.drinkPlace = drinkPlace;
       else if (canvas.dataset.drinkPlace) delete canvas.dataset.drinkPlace;
@@ -7899,7 +7918,7 @@ export function BodyView(props: Props) {
             delivery ? 4 : trace ? 2 : overview ? 1 : routeInsulin ? 3 : 0,
             route,
             live.current.metric,
-            journeyAt,
+            delivery ? foodAt : journeyAt,
             live.current.legTrace,
             live.current.legSite,
             timing,
@@ -7980,6 +7999,8 @@ export function BodyView(props: Props) {
         : zone === "insulin"
           ? live.current.metric
           : (sweatMetric ?? "");
+      if (foodAt >= 0) canvas.dataset.bloodAt = foodAt.toFixed(5);
+      else if (canvas.dataset.bloodAt) delete canvas.dataset.bloodAt;
       if (zone === "insulin") canvas.dataset.signalAt = String(journeyAt);
       else if (canvas.dataset.signalAt) delete canvas.dataset.signalAt;
       canvas.dataset.example = branch || "";
@@ -9291,12 +9312,30 @@ export function BodyView(props: Props) {
       )}
       {state === "ready" && selectedPlace === "portal" && (
         <div className="mealPeek tributaries" role="group" aria-label="Follow nutrients in blood">
-          <button type="button" aria-pressed={!bloodMap} onClick={() => showAll(null)}>
-            Into liver
-          </button>
-          <button type="button" aria-pressed={bloodMap} onClick={() => showAll("meal-route")}>
-            Beyond the liver
-          </button>
+          {trip.active ? (
+            <FoodStop
+              trip={trip}
+              muscle={() => {
+                trip.pause();
+                study(portion === "Protein" ? "muscle-amino~blood-trip" : "reserve~blood-trip");
+              }}
+              inspect={props.inspect}
+              portal={() => {
+                trip.close();
+                showAll(null);
+                props.inspectRoute();
+              }}
+            />
+          ) : (
+            <>
+              <button type="button" aria-pressed={!bloodMap} onClick={() => showAll(null)}>
+                Into liver
+              </button>
+              <button type="button" aria-pressed={bloodMap} onClick={() => showAll("meal-route")}>
+                Beyond the liver
+              </button>
+            </>
+          )}
         </div>
       )}
       {state === "ready" &&
@@ -9455,138 +9494,140 @@ export function BodyView(props: Props) {
                   }}
                 >
                   ‹{" "}
-                  {depth.kind === "chambers" && depth.parent === "exercise"
-                    ? "Exercise"
-                    : depth.kind === "chambers" && depth.parent === "leg"
-                      ? "Blood route"
-                      : fromFace(depth.parent)
-                        ? "Face"
-                        : systemic
-                          ? depth.parent.startsWith("caval-return")
-                            ? "Route"
-                            : "Heart"
-                          : inlets
-                            ? "Veins"
-                            : lungLoop
-                              ? depth.parent === "leg"
-                                ? "Blood route"
-                                : fromBronchus(depth.parent)
-                                  ? "Branch"
-                                  : "Heart"
-                              : depth.parent.startsWith("lung-outlet")
-                                ? "Split"
-                                : depth.parent.startsWith("lung-loop")
-                                  ? airway
-                                    ? "Air + blood"
-                                    : "Lungs"
-                                  : branchMap
-                                    ? "Arch"
-                                    : depth.kind === "aorta"
-                                      ? "Heart"
-                                      : depth.glycogen
-                                        ? "Storage"
-                                        : depth.kind === "beta-release" ||
-                                            depth.kind === "islet" ||
-                                            depth.kind === "fibres" ||
-                                            depth.kind === "reservoir" ||
-                                            depth.kind === "fingertip" ||
-                                            depth.kind === "axon" ||
-                                            depth.kind === "nerves" ||
-                                            depth.kind === "touch" ||
-                                            depth.kind === "ureter" ||
-                                            depth.parent.startsWith("ureter~") ||
-                                            depth.kind === "kidney" ||
-                                            depth.patch
-                                          ? depth.back.replace("Back to ", "")
-                                          : poreArrival
-                                            ? "Duct"
-                                            : coilStudy
-                                              ? "Gland"
-                                              : depth.kind === "sweat"
-                                                ? depth.parent.startsWith("heat-path")
-                                                  ? "Signal"
-                                                  : "Skin"
-                                                : depth.pace ||
-                                                    depth.duplex ||
-                                                    depth.motion ||
-                                                    depth.kind === "voiding" ||
-                                                    depth.kind === "ovarian" ||
-                                                    depth.kind === "pelvis" ||
-                                                    depth.kind === "liver-cut" ||
-                                                    depth.parent.startsWith("liver-cut") ||
-                                                    depth.kind === "pancreas-cut" ||
-                                                    depth.parent.startsWith("pancreas-cut") ||
-                                                    depth.kind === "acinus" ||
-                                                    depth.parent.startsWith("acinus") ||
-                                                    depth.kind === "sinusoids" ||
-                                                    depth.parent.startsWith("sinusoids") ||
-                                                    depth.parent.startsWith("sinusoid-wall") ||
-                                                    depth.kind === "bend" ||
-                                                    depth.kind === "reflux" ||
-                                                    depth.kind === "rhythm" ||
-                                                    depth.turn ||
-                                                    depth.thyroid ||
-                                                    depth.refill ||
-                                                    depth.kind === "collector" ||
-                                                    depth.patrol ||
-                                                    depth.selection ||
-                                                    depth.evening ||
-                                                    depth.calcium ||
-                                                    depth.kind === "thyrocyte" ||
-                                                    depth.kind === "chromaffin" ||
-                                                    depth.kind === "principal" ||
-                                                    depth.kind === "pept1" ||
-                                                    depth.kind === "brush" ||
-                                                    depth.kind === "taste-path" ||
-                                                    depth.kind === "smell-contact" ||
-                                                    depth.kind === "smell-relay" ||
-                                                    depth.kind === "smell-bulb" ||
-                                                    depth.kind === "smell-cells" ||
-                                                    depth.kind === "taste-bud" ||
-                                                    nasal ||
-                                                    depth.kind === "tears" ||
-                                                    depth.kind === "flavor" ||
-                                                    depth.kind === "v2" ||
-                                                    depth.kind === "collecting"
-                                                  ? depth.kind === "flavor"
-                                                    ? "Chewing"
-                                                    : depth.kind === "taste-bud" ||
-                                                        depth.kind === "smell-cells"
-                                                      ? "Flavor"
-                                                      : depth.back.replace("Back to ", "")
-                                                  : depth.kind === "iron-export"
-                                                    ? "Cell"
-                                                    : crossing
-                                                      ? "Section"
-                                                      : airDuct
-                                                        ? "Airway"
-                                                        : airway
-                                                          ? depth.parent.startsWith("air-entry~")
-                                                            ? "Branch"
-                                                            : "Lungs"
-                                                          : props.sound
-                                                            ? depth.kind === "hair"
-                                                              ? "Cochlea"
-                                                              : depth.kind === "cochlea"
-                                                                ? "Ear"
-                                                                : "Brain"
-                                                            : props.lensControl
-                                                              ? depth.back.replace("Back to ", "")
-                                                              : props.light
-                                                                ? "Brain"
-                                                                : props.reflex
-                                                                  ? "Knee"
-                                                                  : props.knee || depth.elbow
-                                                                    ? depth.back.replace("Back to ", "")
-                                                                    : delivery
-                                                                      ? "Storage"
-                                                                      : depth.kind === "glomerulus"
-                                                                        ? "Nephron"
-                                                                        : depth.kind === "nephron"
-                                                                          ? "Section"
-                                                                          : depth.kind === "reserve"
-                                                                            ? "Muscles"
-                                                                            : depth.back}
+                  {depth.parent === "blood-trip"
+                    ? "Blood map"
+                    : depth.kind === "chambers" && depth.parent === "exercise"
+                      ? "Exercise"
+                      : depth.kind === "chambers" && depth.parent === "leg"
+                        ? "Blood route"
+                        : fromFace(depth.parent)
+                          ? "Face"
+                          : systemic
+                            ? depth.parent.startsWith("caval-return")
+                              ? "Route"
+                              : "Heart"
+                            : inlets
+                              ? "Veins"
+                              : lungLoop
+                                ? depth.parent === "leg"
+                                  ? "Blood route"
+                                  : fromBronchus(depth.parent)
+                                    ? "Branch"
+                                    : "Heart"
+                                : depth.parent.startsWith("lung-outlet")
+                                  ? "Split"
+                                  : depth.parent.startsWith("lung-loop")
+                                    ? airway
+                                      ? "Air + blood"
+                                      : "Lungs"
+                                    : branchMap
+                                      ? "Arch"
+                                      : depth.kind === "aorta"
+                                        ? "Heart"
+                                        : depth.glycogen
+                                          ? "Storage"
+                                          : depth.kind === "beta-release" ||
+                                              depth.kind === "islet" ||
+                                              depth.kind === "fibres" ||
+                                              depth.kind === "reservoir" ||
+                                              depth.kind === "fingertip" ||
+                                              depth.kind === "axon" ||
+                                              depth.kind === "nerves" ||
+                                              depth.kind === "touch" ||
+                                              depth.kind === "ureter" ||
+                                              depth.parent.startsWith("ureter~") ||
+                                              depth.kind === "kidney" ||
+                                              depth.patch
+                                            ? depth.back.replace("Back to ", "")
+                                            : poreArrival
+                                              ? "Duct"
+                                              : coilStudy
+                                                ? "Gland"
+                                                : depth.kind === "sweat"
+                                                  ? depth.parent.startsWith("heat-path")
+                                                    ? "Signal"
+                                                    : "Skin"
+                                                  : depth.pace ||
+                                                      depth.duplex ||
+                                                      depth.motion ||
+                                                      depth.kind === "voiding" ||
+                                                      depth.kind === "ovarian" ||
+                                                      depth.kind === "pelvis" ||
+                                                      depth.kind === "liver-cut" ||
+                                                      depth.parent.startsWith("liver-cut") ||
+                                                      depth.kind === "pancreas-cut" ||
+                                                      depth.parent.startsWith("pancreas-cut") ||
+                                                      depth.kind === "acinus" ||
+                                                      depth.parent.startsWith("acinus") ||
+                                                      depth.kind === "sinusoids" ||
+                                                      depth.parent.startsWith("sinusoids") ||
+                                                      depth.parent.startsWith("sinusoid-wall") ||
+                                                      depth.kind === "bend" ||
+                                                      depth.kind === "reflux" ||
+                                                      depth.kind === "rhythm" ||
+                                                      depth.turn ||
+                                                      depth.thyroid ||
+                                                      depth.refill ||
+                                                      depth.kind === "collector" ||
+                                                      depth.patrol ||
+                                                      depth.selection ||
+                                                      depth.evening ||
+                                                      depth.calcium ||
+                                                      depth.kind === "thyrocyte" ||
+                                                      depth.kind === "chromaffin" ||
+                                                      depth.kind === "principal" ||
+                                                      depth.kind === "pept1" ||
+                                                      depth.kind === "brush" ||
+                                                      depth.kind === "taste-path" ||
+                                                      depth.kind === "smell-contact" ||
+                                                      depth.kind === "smell-relay" ||
+                                                      depth.kind === "smell-bulb" ||
+                                                      depth.kind === "smell-cells" ||
+                                                      depth.kind === "taste-bud" ||
+                                                      nasal ||
+                                                      depth.kind === "tears" ||
+                                                      depth.kind === "flavor" ||
+                                                      depth.kind === "v2" ||
+                                                      depth.kind === "collecting"
+                                                    ? depth.kind === "flavor"
+                                                      ? "Chewing"
+                                                      : depth.kind === "taste-bud" ||
+                                                          depth.kind === "smell-cells"
+                                                        ? "Flavor"
+                                                        : depth.back.replace("Back to ", "")
+                                                    : depth.kind === "iron-export"
+                                                      ? "Cell"
+                                                      : crossing
+                                                        ? "Section"
+                                                        : airDuct
+                                                          ? "Airway"
+                                                          : airway
+                                                            ? depth.parent.startsWith("air-entry~")
+                                                              ? "Branch"
+                                                              : "Lungs"
+                                                            : props.sound
+                                                              ? depth.kind === "hair"
+                                                                ? "Cochlea"
+                                                                : depth.kind === "cochlea"
+                                                                  ? "Ear"
+                                                                  : "Brain"
+                                                              : props.lensControl
+                                                                ? depth.back.replace("Back to ", "")
+                                                                : props.light
+                                                                  ? "Brain"
+                                                                  : props.reflex
+                                                                    ? "Knee"
+                                                                    : props.knee || depth.elbow
+                                                                      ? depth.back.replace("Back to ", "")
+                                                                      : delivery
+                                                                        ? "Storage"
+                                                                        : depth.kind === "glomerulus"
+                                                                          ? "Nephron"
+                                                                          : depth.kind === "nephron"
+                                                                            ? "Section"
+                                                                            : depth.kind === "reserve"
+                                                                              ? "Muscles"
+                                                                              : depth.back}
                 </button>
               ))}
             {depth.kind === "axon" && (
@@ -17032,6 +17073,8 @@ export function BodyView(props: Props) {
             : 1;
         const share = runningLabels && showOutput && k === "muscle";
         const bloodSpot = bloodMap ? deliveryPins[k] : undefined;
+        const atStop = trip.active && trip.region === k;
+        const sampling = atStop && bloodSpot && bloodSpot.pool !== trip.sample;
         const fluid = props.frame.mealBlood[portion === "Protein" ? "aminoAcids" : "glucose"];
         const rate = runningLabels && showOutput && k === "heart";
         const thermal =
@@ -17051,6 +17094,7 @@ export function BodyView(props: Props) {
               (k === (props.preview ?? (!selectedPlace && marked)) ? " marked" : "")
             }
             aria-pressed={props.preview === k}
+            data-trip-stop={bloodSpot && atStop ? "active" : undefined}
             data-meal-pin={
               bloodSpot
                 ? "blood"
@@ -17085,8 +17129,18 @@ export function BodyView(props: Props) {
             <i />
             {bloodSpot ? (
               <>
-                {bloodSpot.label}
-                <small className={"travelName " + portion}>{fluid[bloodSpot.pool].toFixed(1)} mg/dL</small>
+                {sampling
+                  ? k === "heart"
+                    ? trip.sample === "arterial"
+                      ? "Heart out"
+                      : "Lung veins"
+                    : k === "liver"
+                      ? "Liver in"
+                      : "Arteries"
+                  : bloodSpot.label}
+                <small className={"travelName " + portion}>
+                  {fluid[sampling ? trip.sample : bloodSpot.pool].toFixed(1)} mg/dL
+                </small>
               </>
             ) : k === "vessels" ? (
               <>
@@ -17194,7 +17248,10 @@ export function BodyView(props: Props) {
           </button>
         </div>
       )}
-      {state !== "loading" && showBar && !onTube && (
+      {state === "ready" && trip.active && (
+        <FoodJourney trip={trip} blood={mealBlood} protein={portion === "Protein"} />
+      )}
+      {state !== "loading" && showBar && !onTube && !trip.active && (
         <div className="balance">
           <div className="sum">
             {!bladderSection && props.id === "meal" && props.frame.fatIn > 0 ? (
@@ -17246,29 +17303,44 @@ export function BodyView(props: Props) {
                 {props.bladderAction.title}
               </button>
             )}
-            {state === "ready" && !props.focus && !bladderSection && props.id === "meal" && (
-              <button className="replayBite" onClick={() => study(address("chew", "body"))}>
-                Chew
+            {state === "ready" && routeChoice ? (
+              <button
+                className="toBlood"
+                type="button"
+                onClick={() => {
+                  trip.start();
+                  props.followBlood();
+                }}
+              >
+                {portion === "Protein" ? "Track amino acids" : "Track glucose"} <ChevronRight size={14} />
               </button>
+            ) : (
+              <>
+                {state === "ready" && !props.focus && !bladderSection && props.id === "meal" && (
+                  <button className="replayBite" onClick={() => study(address("chew", "body"))}>
+                    Chew
+                  </button>
+                )}
+                {state === "ready" &&
+                  !props.focus &&
+                  !renalSplit &&
+                  !bladderSection &&
+                  (props.id === "meal" || props.id === "drink") && (
+                    <button className="replayBite" onClick={() => props.startSwallow("body")}>
+                      Swallow
+                    </button>
+                  )}
+                {state === "ready" &&
+                  !props.focus &&
+                  !renalSplit &&
+                  !bladderSection &&
+                  (props.id === "meal" || props.id === "drink") && (
+                    <button className="replayBite" onClick={props.seeEmptying}>
+                      Emptying
+                    </button>
+                  )}
+              </>
             )}
-            {state === "ready" &&
-              !props.focus &&
-              !renalSplit &&
-              !bladderSection &&
-              (props.id === "meal" || props.id === "drink") && (
-                <button className="replayBite" onClick={() => props.startSwallow("body")}>
-                  Swallow
-                </button>
-              )}
-            {state === "ready" &&
-              !props.focus &&
-              !renalSplit &&
-              !bladderSection &&
-              (props.id === "meal" || props.id === "drink") && (
-                <button className="replayBite" onClick={props.seeEmptying}>
-                  Emptying
-                </button>
-              )}
             {state === "ready" && !props.focus && props.id !== "heat" && !props.watch && (
               <button onClick={() => showAll(detail ? props.id : null)}>
                 {detail ? "Full body" : "Zoom to organs"}
@@ -17533,6 +17605,7 @@ export function BodyView(props: Props) {
                                                   zone === "oxygen"
                                                 ? airPhase.current
                                                 : undefined;
+                if (trip.active) trip.pause();
                 if (props.signalReplay?.active) {
                   props.freeze();
                   url.searchParams.set("signalAt", String(Math.floor(props.signalReplay.clock.current)));
@@ -17571,6 +17644,8 @@ export function BodyView(props: Props) {
                   props.freeze();
                 props.share.pause();
                 return viewLink(url.href, {
+                  bloodAt:
+                    trip.active || depth?.parent === "blood-trip" ? trip.clock.current / 1000 : undefined,
                   branchAt: airway || airDuct || atSac ? openings["branch-travel"] : undefined,
                   airwayAt:
                     (airDuct || atSac) && tubeView === "bore" ? (openings.bronchiole ?? 0) : undefined,

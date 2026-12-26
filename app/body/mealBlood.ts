@@ -52,6 +52,19 @@ vec4 mealStream(vec3 baseColor,float edge,vec3 normal){
   float shade=.46+.49*max(0.,dot(normal,normalize(vec3(-.38,.63,.68))));
   vec3 tissue=mix(baseColor*.37,vec3(.083,.166,.241),.61)*shade;
   vec3 tint=protein?vec3(1.,.324,.19):vec3(1.,.61,.103);
+  // signalPosition is signed along each registered blood vessel. The
+  // portal wall feeds the hepatic outlet at the same dial position.
+  if(signalTime>=0.){
+    float age=signalTime-signalPosition;
+    float width=segment<4.?.019:.023;
+    float crest=1.-smoothstep(.0,width,abs(age));
+    float trail=smoothstep(-width,0.,age)*(1.-smoothstep(.026,.122,age));
+    float strength=1.-exp(-max(0.,level)/12.);
+    float relief=clamp(.22+.83*shade+.29*edge,0.,1.);
+    vec3 dye=tint*(.72+.59*relief)+vec3(.62,.55,.48)*crest;
+    vec3 tracer=mix(tissue,dye,clamp((trail+.57*crest)*strength,0.,1.));
+    return vec4(tracer,clamp(.115+strength*(.72*trail+.55*crest+.086*edge),0.,1.));
+  }
   vec3 color=tissue+tint*gain*(.59+front+.44*line+.17*edge)*(.49+.65*shade);
   color+=vec3(.47,.4,.17)*line*gain;
   float pick=segment<4.?smoothstep(.68,3.71,caliber):smoothstep(.94,3.97,caliber);

@@ -127,15 +127,17 @@ export function metabolicStudy(
           ? "Beta cell " + cell
           : (site?.name ?? (islet ? "Pancreatic islet" : organ)),
     back:
-      parent === "body" && !islet && meal
-        ? "Back to stores"
-        : parent.startsWith("sinusoid-wall")
-          ? "Back to channel"
-          : parent.startsWith("sinusoids")
-            ? "Back to lobule"
-            : parent.startsWith("liver-cut") || parent.startsWith("pancreas-cut")
-              ? "Back to section"
-              : "Back to " + organ.toLowerCase(),
+      parent === "blood-trip"
+        ? "Back to blood map"
+        : parent === "body" && !islet && meal
+          ? "Back to stores"
+          : parent.startsWith("sinusoid-wall")
+            ? "Back to channel"
+            : parent.startsWith("sinusoids")
+              ? "Back to lobule"
+              : parent.startsWith("liver-cut") || parent.startsWith("pancreas-cut")
+                ? "Back to section"
+                : "Back to " + organ.toLowerCase(),
     note: hepatocyte
       ? "This hepatocyte sits between two blood channels. Gold marks stores from the meal. Violet marks other stores. The readings cover the whole liver."
       : turnover

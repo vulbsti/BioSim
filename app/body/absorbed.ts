@@ -19,6 +19,7 @@ export function absorptionField(body: BodyMeshes) {
       clock: { value: 0 },
       intake: { value: 0 },
       amount: { value: 0 },
+      passage: { value: -1 },
       amino: { value: 0 },
       water: { value: 0 },
       wide: { value: 0 },
@@ -44,7 +45,7 @@ export function absorptionField(body: BodyMeshes) {
     fragmentShader: `
     varying float mm;
     varying vec3 N,E;
-    uniform float clock,intake,amount,amino,water,emphasis,tintStrength,fine,wide;
+    uniform float clock,intake,passage,amount,amino,water,emphasis,tintStrength,fine,wide;
     void main(){
       // The broad wake and the leading edge use the same distance along
         // the actual vessel. Preserve a quiet interval between arrivals.
@@ -65,6 +66,18 @@ export function absorptionField(body: BodyMeshes) {
         tint+=vec3(1.,.946,.83)*(.58*intake*crest*center+.09*pow(h,23.));
         float a=.33+.27*emphasis+.38*load+.11*center+.19*intake*front;
         a*=mix(1.,.61+.36*front*intake+.32*emphasis,fine);
+        if(passage>=0.){
+          // Signed mm are continuous into the mesenteric trunk. Distances
+          // start at the farthest illustrated fold and end in the liver.
+          float station=mm<0.?mix(.0,.161,clamp(1.+mm/350.,0.,1.)):mix(.161,.244,clamp(mm/180.,0.,1.));
+          float age=passage*.85-station;
+          float rim=1.-smoothstep(.0,.018,abs(age));
+          float wake=smoothstep(-.018,0.,age)*(1.-smoothstep(.014,.078,age));
+          float strength=1.-exp(-amount*7.);
+          vec3 dye=color*(.83+.54*h+.22*center)+vec3(.67,.6,.44)*rim;
+          tint=mix(wall,dye,clamp(strength*(wake+.72*rim),0.,1.));
+          a=.19+strength*(wake+.59*rim);
+        }
         gl_FragColor=vec4(tint,clamp(a*tintStrength,0.,1.));
     }`,
   });
@@ -109,6 +122,7 @@ export function absorptionField(body: BodyMeshes) {
     dt: number,
     region?: Territory,
     quiet = false,
+    passage = -1,
   ) {
     group.visible = !!portion;
     if (!portion) return;
@@ -145,6 +159,7 @@ export function absorptionField(body: BodyMeshes) {
     u.water.value = +water;
     u.amino.value = Number(protein);
     u.clock.value = time;
+    u.passage.value = passage;
     // For Water the green current shows ongoing uptake, never a
     // concentration of a tracked drink in portal blood.
     u.amount.value = Math.min(

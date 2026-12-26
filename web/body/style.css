@@ -14198,3 +14198,147 @@ body:has(.whereAtlas[open]) {
   border-color: #9df5dc;
   color: white;
 }
+
+/* A small replay takes the place of the budget beneath the body. */
+.whole .bodyScene .balance .sum button.toBlood,
+.whole .bodyScene .mealPeek button.inspectStop {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: 18px;
+  border: 1px solid #927339;
+  color: #ffe29f;
+  background: #332715;
+  white-space: nowrap;
+}
+.whole .bodyScene .balance .sum button.toBlood:hover,
+.whole .bodyScene .mealPeek button.inspectStop:hover {
+  background: #503a20;
+}
+.whole .bodyScene .balance.foodJourney {
+  --dye: #ffd67e;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 31px;
+  align-items: center;
+  gap: 1px 8px;
+  border-top: 1px solid #614927;
+  background: linear-gradient(to bottom, #191d21ee, #101922dd);
+  padding: 5px 8px 1px;
+  border-radius: 12px;
+  color: #f9f5e9;
+}
+.whole .bodyScene .balance.foodJourney[data-protein="true"] {
+  --dye: #ffad9c;
+}
+.whole .foodJourney button {
+  color: var(--pale);
+  padding: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 31px;
+  border-radius: 50%;
+}
+.whole .foodJourney .playNutrient {
+  color: #182026;
+  background: var(--dye);
+}
+.whole .foodJourney .playNutrient:disabled {
+  opacity: 0.4;
+}
+.whole .foodJourney svg {
+  width: 17px;
+  height: 17px;
+}
+.foodJourney .tripReadout {
+  display: grid;
+  gap: 2px;
+  line-height: 1.2;
+  min-width: 0;
+}
+.foodJourney .tripReadout strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.foodJourney .tripReadout span {
+  font-size: 11.5px;
+  color: var(--dye);
+  white-space: nowrap;
+}
+.foodJourney label {
+  display: flex;
+  grid-column: 1/-1;
+  gap: 9px;
+  align-items: center;
+}
+.foodJourney label small {
+  color: var(--pale);
+  font-size: 11px;
+}
+.whole .foodJourney label input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 27px;
+  accent-color: var(--dye);
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  cursor: pointer;
+}
+.whole .bodyScene .tag[data-trip-stop="active"] {
+  background: rgba(74, 50, 21, 0.94);
+  box-shadow: inset 0 0 0 1px #ffd67e;
+  color: white;
+}
+.whole .bodyScene .tag[data-trip-stop="active"] i:after {
+  box-shadow:
+    0 0 0 4px #ffc9646b,
+    0 0 14px 7px #ffb9347d;
+}
+@media (max-width: 710px), (max-height: 690px) {
+  .whole .bodyScene .balance.foodJourney {
+    padding: 3px 6px 0;
+    column-gap: 6px;
+  }
+  .foodJourney .tripReadout strong {
+    font-size: 13px;
+  }
+  .foodJourney .tripReadout span {
+    font-size: clamp(9.5px, 3vw, 11.5px);
+  }
+  .whole .bodyScene .balance .sum button.toBlood {
+    font-size: clamp(10px, 3.25vw, 12px);
+    padding: 5px;
+  }
+}
+
+.whole .bodyScene .foodJourney button {
+  width: 31px;
+  min-width: 0;
+}
+.whole .foodJourney input::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 9px;
+  background: linear-gradient(90deg, var(--dye) var(--at), #354551 var(--at));
+}
+.whole .foodJourney input::-webkit-slider-thumb {
+  margin-top: -5px;
+  appearance: none;
+  height: 15px;
+  width: 15px;
+  border-radius: 50%;
+  background: var(--dye);
+}
+.whole .foodJourney input::-moz-range-track {
+  height: 5px;
+  border-radius: 9px;
+  background: linear-gradient(90deg, var(--dye) var(--at), #354551 var(--at));
+}
+.whole .foodJourney input::-moz-range-thumb {
+  height: 15px;
+  width: 15px;
+  border-radius: 50%;
+  background: var(--dye);
+}

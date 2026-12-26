@@ -1,0 +1,165 @@
+import { useEffect, useRef, useState } from "react";
+import { ChevronRight, Pause, Play, RotateCcw, X } from "lucide-react";
+import type { MealBlood } from "./mealBlood";
+import type { Region } from "./organs";
+
+// Distances on the signed vessel centerlines drive the light. The dial
+// stretches the ends of short runs for inspection. All the samples belong
+// to one experiment frame, regardless of this replay's position.
+const stops = [
+  [0, "Gut veins → liver", "vessels", "portal", "Portal blood"],
+  [184, "Into liver branches", "liver", "portal", "Portal blood"],
+  [285, "Liver → heart", "liver", "liver", "Liver out"],
+  [376, "Into the right heart", "heart", "returning", "Venous blood"],
+  [462, "Heart → lungs", "lungs", "lungs", "Lung blood"],
+  [574, "Lungs → left heart", "heart", "lungs", "Lung blood"],
+  [692, "Out through the aorta", "heart", "arterial", "Arterial blood"],
+  [813, "Arteries → muscle", "muscle", "arterial", "Arterial blood"],
+  [932, "At the muscle", "muscle", "muscle", "Muscle blood"],
+] as const;
+function foodStop(value: number) {
+  return stops.reduce((best, [at], i) => (value >= at ? i : best), 0);
+}
+export function useFoodJourney(
+  visible: boolean,
+  available: boolean,
+  initial: number | undefined,
+  freeze: () => void,
+) {
+  const [open, setOpen] = useState(initial !== undefined);
+  const [playing, play] = useState(false);
+  const clock = useRef((initial ?? 0) * 1000);
+  const slider = useRef<HTMLInputElement>(null);
+  const [index, setIndex] = useState(() => foodStop(clock.current));
+  const active = visible && open;
+  useEffect(() => {
+    if (!active || !available) play(false);
+  }, [active, available]);
+  function locate(value: number) {
+    clock.current = Math.max(0, Math.min(value, 1000));
+    const next = foodStop(clock.current);
+    if (next !== index) setIndex(next);
+    if (slider.current) {
+      slider.current.value = String(Math.round(clock.current));
+      slider.current.style.setProperty("--at", clock.current / 10 + "%");
+    }
+  }
+  function start() {
+    freeze();
+    setOpen(true);
+    locate(0);
+    play(available && !matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
+  return {
+    active,
+    playing,
+    available,
+    clock,
+    slider,
+    index,
+    start,
+    region: stops[index][2],
+    sample: stops[index][3],
+    close() {
+      play(false);
+      setOpen(false);
+    },
+    pause() {
+      play(false);
+    },
+    seek(value: number) {
+      freeze();
+      play(false);
+      locate(value);
+    },
+    toggle() {
+      freeze();
+      if (!playing && clock.current >= 1000) locate(0);
+      play(!playing);
+    },
+    advance(dt: number) {
+      if (!active) return -1;
+      if (playing && available) {
+        locate(clock.current + Math.min(0.1, dt) * 64);
+        if (clock.current >= 1000) play(false);
+      }
+      return clock.current / 1000;
+    },
+  };
+}
+type Trip = ReturnType<typeof useFoodJourney>;
+export function FoodJourney({ trip, blood, protein }: { trip: Trip; blood: MealBlood; protein: boolean }) {
+  const { clock, playing, slider, index, available } = trip;
+  const [, title, , pool, where] = stops[index];
+  const nutrient = protein ? "Amino acids" : "Glucose";
+  const amount = blood[pool];
+  const reading = amount > 0 && amount < 0.05 ? "<0.1" : amount.toFixed(1);
+  return (
+    <div
+      className="balance foodJourney"
+      role="group"
+      aria-label="Nutrient route replay"
+      data-protein={protein}
+    >
+      <button
+        type="button"
+        disabled={!available}
+        className="playNutrient"
+        aria-label={playing ? "Pause nutrient route" : "Play nutrient route"}
+        onClick={trip.toggle}
+      >
+        {playing ? <Pause /> : clock.current >= 1000 ? <RotateCcw /> : <Play />}
+      </button>
+      <div className="tripReadout" aria-live="polite">
+        <strong>{available ? title : "No meal tracer in blood"}</strong>
+        <span>
+          {available ? nutrient + " · " + where + " " + reading + " mg/dL" : "Move ahead on the meal clock"}
+        </span>
+      </div>
+      <button type="button" aria-label="Close nutrient replay" onClick={trip.close}>
+        <X />
+      </button>
+      <label>
+        <small>Replay</small>
+        <input
+          style={{ "--at": clock.current / 10 + "%" } as React.CSSProperties}
+          ref={slider}
+          type="range"
+          min="0"
+          max="1000"
+          defaultValue={Math.round(clock.current)}
+          aria-label="Scrub nutrient route"
+          aria-valuetext={title}
+          onInput={(e) => trip.seek(+e.currentTarget.value)}
+        />
+      </label>
+    </div>
+  );
+}
+export function FoodStop({
+  trip,
+  inspect,
+  portal,
+  muscle,
+}: {
+  trip: Trip;
+  inspect: (organ: Region) => void;
+  portal: () => void;
+  muscle: () => void;
+}) {
+  const organ = trip.region === "vessels" ? "liver" : trip.region;
+  return (
+    <>
+      <button type="button" className="toUptake" onClick={portal}>
+        Portal branches
+      </button>
+      <button
+        type="button"
+        className="inspectStop"
+        onClick={() => (organ === "muscle" ? muscle() : inspect(organ))}
+      >
+        {organ === "muscle" ? "Enter muscle" : "Select " + organ} <ChevronRight size={13} />
+      </button>
+    </>
+  );
+}
