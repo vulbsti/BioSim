@@ -15,7 +15,8 @@ export function readView(params: URLSearchParams) {
   const filterAt = bounded(params, "filterAt", 1);
   const moment = bounded(params, "phase", 1);
   const waveAt = bounded(params, "waveAt", 1),
-    across = bounded(params, "across", 1);
+    across = bounded(params, "across", 1),
+    junctionAt = bounded(params, "junctionAt", 1);
   const airAt = bounded(params, "airAt", 1),
     fibreAt = bounded(params, "fibreAt", 1);
   const leg = params.get("leg");
@@ -35,6 +36,7 @@ export function readView(params: URLSearchParams) {
     ...(jetAt !== undefined ? { jetAt } : {}),
     ...(filterAt !== undefined ? { filterAt } : {}),
     ...(waveAt !== undefined ? { waveAt } : {}),
+    ...(junctionAt !== undefined ? { junctionAt } : {}),
     ...(across !== undefined ? { across } : {}),
     ...(airAt !== undefined ? { airAt } : {}),
     ...(fibreAt !== undefined ? { fibreAt } : {}),
@@ -73,7 +75,7 @@ export function viewLink(url: string, mark: ViewMark) {
   for (const name of ["branchAt", "airwayAt", "ductAt", "rimAt"] as const) {
     if (mark[name] !== undefined) q.set(name, String(mark[name]));
   }
-  for (const name of ["airAt", "fibreAt", "waveAt", "across", "filterAt", "jetAt"] as const) {
+  for (const name of ["airAt", "fibreAt", "waveAt", "across", "junctionAt", "filterAt", "jetAt"] as const) {
     const value = mark[name];
     if (value === undefined) q.delete(name);
     else q.set(name, String(Number(value.toFixed(6))));

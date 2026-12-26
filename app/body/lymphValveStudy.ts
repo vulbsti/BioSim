@@ -80,8 +80,8 @@ export function lymphValveStudy(parent: string, target: string): Study {
   const selected = sites.find((s) => s.id === target);
   return {
     kind: "lymph-valve",
-    parent: parent.startsWith("lymph~") ? parent : "lymph~fat-body~angle",
-    back: "Back to duct",
+    parent: parent === "fat-pair" || parent.startsWith("lymph~") ? parent : "lymph~fat-body~angle",
+    back: parent === "fat-pair" ? "Back to absorption" : "Back to duct",
     sites,
     target: selected?.id ?? "",
     opening: "Open junction wall",

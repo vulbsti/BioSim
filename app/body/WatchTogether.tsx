@@ -83,7 +83,7 @@ const meals = {
   Protein: ["Protein", "stomachProtein", "proteinUptake"],
   Fat: ["Fat", "stomachFat", "fatUptake"],
 } as const;
-export function liveSections(id: Case, portion: Portion, follow = false, throughLiver = false) {
+export function liveSections(id: Case, portion: Portion, follow = false, downstream = false) {
   if (id === "drink") return water;
   if (id === "heat") return heat;
   if (id === "run") return exercise;
@@ -112,8 +112,20 @@ export function liveSections(id: Case, portion: Portion, follow = false, through
     offset: [44.5, -1.62, 0],
     direction: [0.074, -0.16, 1],
   } as const;
+  const junction = {
+    key: "junction",
+    region: "vessels",
+    kind: "lymph-valve",
+    name: "Lymph into blood",
+    action: "Fat entering vein",
+    metric: "lymphOutflow",
+    point: [24, 1421, 16],
+    scale: 10.72,
+    offset: [0, 1.12, 0],
+    direction: [0.045, -0.187, 1],
+  } as const;
   return [
-    throughLiver && portion !== "Fat" ? inlet : gastric,
+    downstream ? (portion === "Fat" ? junction : inlet) : gastric,
     {
       key: "absorb",
       region: "gut",
@@ -141,6 +153,10 @@ export function sectionInfo(s: LiveSection) {
     use: [
       "The red cells carry oxygen into the capillary. Watch oxygen reach the working fibres, where it helps release energy from fuel.",
       "Total oxygen use by muscle",
+    ],
+    junction: [
+      "The pale duct empties near the left collarbone. Its valve opens into a vein. The gold package shows one possible crossing by fat absorbed earlier.",
+      "Meal fat entering the circulation",
     ],
     lobule: [
       "This is a tiny unit of liver tissue. Blood from the intestine arrives at its edges and joins arterial blood. Follow the red cells inward. Bile travels in the opposite direction.",
@@ -334,6 +350,10 @@ export function sectionCue(s: LiveSection, f: Frame) {
       return "The tubule returns water to blood.";
     case "filling":
       return f.urine > 0 ? "The kidneys send urine in pulses." : "The bladder holds urine between pulses.";
+    case "junction":
+      return f.lymphOutflow > 0
+        ? "Fat joins blood near the left collarbone."
+        : "None of this meal is entering the vein.";
     case "lobule":
       return f[s.metric] <= 0
         ? "None from this meal yet."

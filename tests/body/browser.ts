@@ -12709,6 +12709,58 @@ try {
     await click("Back to absorption");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=120&angle=surface&pose=0,0,1,0,0,0&live=1&still=1&trace=lymphFat&across=.78&junctionAt=.47",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-together=junction]"),
+      gut = p.locator(".fieldGlass[data-loupe=absorb][data-rect]"),
+      vein = p.locator(".fieldGlass[data-loupe=junction][data-rect]");
+    const passage = p.getByLabel("Passage into the vein"),
+      uptake = p.getByLabel("Absorption in the villus window");
+    await vein.waitFor();
+    await gut.waitFor();
+    assert.match(await vein.innerText(), /0\.110 g\/min/);
+    assert.match(await gut.innerText(), /0\.17 g\/min/);
+    const before = await cv.getAttribute("data-camera");
+    await click("Fit duct");
+    await p.locator("canvas[data-extent=duct-route]").waitFor();
+    await p.waitForTimeout(370);
+    const eye = await cv.getAttribute("data-camera");
+    assert.notEqual(eye, before);
+    assert.equal(await passage.inputValue(), "47");
+    await passage.fill("29");
+    await click("Select in place · Lymph into blood");
+    await p.locator(".fieldGlass.focused[data-loupe=junction]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), eye);
+    assert.equal(await cv.getAttribute("data-nutrient"), "Fat");
+    assert.equal(await uptake.inputValue(), "78");
+    await click("Enter · Lymph into blood");
+    await p.locator('canvas[data-tissue="lymph-valve"]').waitFor();
+    const local = p.getByLabel("One lymph pulse");
+    assert.equal(await local.inputValue(), "29");
+    await local.fill("85");
+    await click("Back to absorption");
+    await vein.waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), eye);
+    assert.equal(await passage.inputValue(), "85");
+    assert.equal(await uptake.inputValue(), "78");
+    await click("Link to this view");
+    const share = await p.locator(".viewUrl input").inputValue();
+    assert.equal(new URL(share).searchParams.get("junctionAt"), "0.85");
+    await p.goto(share);
+    await ready();
+    await vein.waitFor();
+    assert.equal(await passage.inputValue(), "85");
+    assert.equal(await uptake.inputValue(), "78");
+    const clock = p.getByLabel("Experiment time");
+    assert.equal(await clock.inputValue(), "120");
+    await clock.fill("0");
+    await vein.getByText("No meal fat now").waitFor();
+    await gut.getByText("No uptake now").waitFor();
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

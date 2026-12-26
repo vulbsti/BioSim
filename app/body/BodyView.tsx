@@ -1,3 +1,4 @@
+import { lymphValveStudy } from "./lymphValveStudy";
 import { PassageTravel } from "./PassageTravel";
 import { viewedAt } from "./activityAreas";
 import { beneathFace, beneathView, outerFace, showFaceLayer } from "./expressionAtlas";
@@ -359,7 +360,11 @@ type Props = {
   changeCondition?: () => void;
   selectedSection?: LiveSection;
   inspectWindow: (s: LiveSection) => void;
-  visitWindow: (s: LiveSection, sample?: { material: Crossing; position: number }) => void;
+  visitWindow: (
+    s: LiveSection,
+    sample?: { material: Crossing; position: number },
+    junctionAt?: number,
+  ) => void;
   enterInside: Ref<InsideView>;
   guidedPassage: boolean;
   locate: (region: Region) => void;
@@ -501,6 +506,7 @@ const placement: Partial<Record<Case, Partial<Record<Region, number>>>> = {
   drink: { stomach: 16, vessels: 17, kidneys: 36, gut: 48, bladder: 68 },
   heat: { face: 7, heart: 22, kidneys: 37, skin: 53 },
 };
+const pulseAtVein = lymphValveStudy("", "").replay!;
 function isReceiving(zone: string | undefined) {
   return zone === "filling" || zone === "inside-filling";
 }
@@ -1333,6 +1339,8 @@ export function BodyView(props: Props) {
   const pairWave = useRef<HTMLInputElement>(null),
     pairAcross = useRef<HTMLInputElement>(null);
   const across = useRef(mark?.across ?? 0.34);
+  const atJunction = useRef(mark?.junctionAt ?? pulseAtVein.start),
+    junctionBar = useRef<HTMLInputElement>(null);
   const enterWall = (target: string, n = 0) => {
     setOpenings((prev) => ({ ...prev, cutaway: n }));
     study(address("cutaway", props.view, target));
@@ -2189,17 +2197,17 @@ export function BodyView(props: Props) {
     [material, mixed],
   );
   const followUptake = !!intakeStudy?.transfer;
-  // Keep the villus in its original position while the stomach gives
-  // way to the receiving liver. An in-place choice can change the
-  // current reading, so keep the experiment selection separately.
-  const throughLiver =
+  // The experiment selection survives an in-place inspection. A meal's
+  // sugar and protein go first to the liver. Fat follows lymph to a vein.
+  const destination = mealLocation(props.visits.here.wholeMetric ?? undefined);
+  const downstream =
     props.id === "meal" &&
     wide !== "meal" &&
     !fitMeal &&
-    mealLocation(props.visits.here.wholeMetric ?? undefined) === "portal";
+    (destination === "portal" || (destination === "lymph" && mixed && portion === "Fat"));
   const experimentPair = useMemo(
-    () => liveSections(props.id, portion, followUptake, throughLiver),
-    [props.id, portion, followUptake, throughLiver],
+    () => liveSections(props.id, portion, followUptake, downstream),
+    [props.id, portion, followUptake, downstream],
   );
   const canWatch =
     sectionLayout !== "small" &&
@@ -2211,7 +2219,7 @@ export function BodyView(props: Props) {
     !survey &&
     !props.routeActive &&
     !selection &&
-    (!selectedPlace || selectedPlace === "digesting" || throughLiver) &&
+    (!selectedPlace || selectedPlace === "digesting" || downstream) &&
     (!props.preview || (!props.view && experimentPair.some(({ region }) => region === props.preview)));
   const offerPair = canWatch && maximized;
   const pairButton = canWatch && !props.preview && sectionLayout === "compact";
@@ -5381,6 +5389,7 @@ export function BodyView(props: Props) {
       lastUse = -1,
       lastFilm = -1,
       lastAcross = -1,
+      lastJunction = -1,
       lastFood: Study | null = null,
       lastFiltrate = -1,
       lastWave = -1,
@@ -5542,7 +5551,9 @@ export function BodyView(props: Props) {
       const exercisingPair = pair?.[0].kind === "air-sac";
       const wet = mode === "sweat" || pair?.[0].kind === "sweat";
       const filtrate = mode === "nephron" || pair?.[0].key === "filter";
-      const pairMeal = pair?.[0].key === "mix" || pair?.[0].key === "lobule";
+      const withLymph = pair?.[0].key === "junction";
+      const atNeck = withLymph && live.current.selectedSection?.key === "junction";
+      const pairMeal = pair?.[1].kind === "villus";
       const pairedUptake = pairMeal ? live.current.intakeStudy : null;
       const sectionKey = pair?.[0].key ?? "";
       if (
@@ -5934,6 +5945,7 @@ export function BodyView(props: Props) {
         (!filtrate || (lastFiltrate === waterAt.current && !!nephronBar.current?.title)) &&
         lastFood === pairedUptake &&
         (!pairedUptake || lastAcross === across.current) &&
+        (!withLymph || lastJunction === atJunction.current) &&
         oldResp === airPhase.current &&
         oldNerve === nervePhase.current &&
         (!live.current.brainPanel || canvas.dataset.csf === String(fluidPhase.current)) &&
@@ -6194,6 +6206,13 @@ export function BodyView(props: Props) {
       if (mode === "heat-path") heatRead(heatBar.current, oldNerve);
       lastWave = gastricTime.current;
       lastFood = pairedUptake;
+      if (withLymph) {
+        if (moving) atJunction.current = wrap(atJunction.current + dt / pulseAtVein.span);
+        lastJunction = atJunction.current;
+        fieldProgress(junctionBar.current, lastJunction, pulseAtVein.label(lastJunction));
+      }
+      if (mode === "lymph-valve" && depth?.parent === "fat-pair" && replay)
+        atJunction.current = replay.current;
       if (pairMeal) {
         const u = (lastWave / squeezeSeconds) % 1;
         fieldProgress(pairWave.current, u, u < 0.46 ? "Squeezing" : u < 0.82 ? "Outlet opens" : "Closing");
@@ -6632,7 +6651,7 @@ export function BodyView(props: Props) {
           selection,
           travel,
           zone === "close",
-          live.current.preview,
+          atNeck ? null : live.current.preview,
           zone === "insulin",
           cycle,
           trace ? route : undefined,
@@ -6647,7 +6666,7 @@ export function BodyView(props: Props) {
             stage < 0 &&
             zone !== "insulin" &&
             zone !== "adh" &&
-            (!live.current.preview || live.current.routeActive)
+            (!live.current.preview || live.current.routeActive || atNeck)
             ? id === "drink"
               ? "Water"
               : live.current.nutrient
@@ -6656,7 +6675,7 @@ export function BodyView(props: Props) {
           inChest,
           phase,
           focus === "liver" ? liverMode(live.current.view) : "activity",
-          live.current.metric,
+          atNeck ? "lymphFat" : live.current.metric,
           journeyAt,
           live.current.preview === "lungs" ? ribTarget(live.current.view) : undefined,
           delivery,
@@ -6840,7 +6859,7 @@ export function BodyView(props: Props) {
         (id === "meal" || id === "drink") &&
         zone !== "insulin" &&
         zone !== "adh" &&
-        (!live.current.preview || onRoute);
+        (!live.current.preview || onRoute || atNeck);
       const intake = id === "drink" ? "Water" : live.current.nutrient;
       if (tracking && !mealField && meshes.size) {
         mealField = absorptionField(meshes);
@@ -6850,7 +6869,7 @@ export function BodyView(props: Props) {
       mealField?.update(
         f,
         tracking ? intake : undefined,
-        onRoute || foodPlace === "portal" || foodPlace === "lymph",
+        onRoute || atNeck || foodPlace === "portal" || foodPlace === "lymph",
         !detail,
         travel,
         moving ? dt : 0,
@@ -7493,19 +7512,21 @@ export function BodyView(props: Props) {
               breath,
               kind === "sinusoids" && live.current.nutrient === "Protein" ? "portal-amino" : "",
               1,
-              kind === "villus" && pairedUptake
-                ? lastAcross
-                : kind === "cutaway"
-                  ? lastWave
-                  : kind === "reservoir"
-                    ? travel + tubeOffset
-                    : kind === "fibres"
-                      ? passage.current
-                      : kind === "sweat" || kind === "nephron"
-                        ? kind === "nephron"
-                          ? lastFiltrate
-                          : filmAt.current
-                        : undefined,
+              kind === "lymph-valve"
+                ? lastJunction
+                : kind === "villus" && pairedUptake
+                  ? lastAcross
+                  : kind === "cutaway"
+                    ? lastWave
+                    : kind === "reservoir"
+                      ? travel + tubeOffset
+                      : kind === "fibres"
+                        ? passage.current
+                        : kind === "sweat" || kind === "nephron"
+                          ? kind === "nephron"
+                            ? lastFiltrate
+                            : filmAt.current
+                          : undefined,
               false,
               kind === "villus" ? (pairedUptake ?? undefined) : undefined,
               cycle,
@@ -14489,55 +14510,64 @@ export function BodyView(props: Props) {
                   {props.frame.bladder <= 6 ? "Jets shown over 6 mL" : "No inflow now"}
                 </span>
               );
+            if (s.kind === "lymph-valve" && !props.frame.lymphOutflow)
+              return <span className="notCrossing">No meal fat now</span>;
             if (s.kind === "villus" && !followUptake)
               return <span className="notCrossing">No uptake now</span>;
             const field =
-              s.kind === "nephron"
-                ? { title: "Filtrate", name: "Filtrate in the kidney window", time: waterAt, bar: nephronBar }
-                : s.kind === "reservoir"
+              s.kind === "lymph-valve"
+                ? { title: "To vein", name: "Passage into the vein", time: atJunction, bar: junctionBar }
+                : s.kind === "nephron"
                   ? {
-                      title: "Inflow",
-                      name: "Inflow in the bladder window",
-                      time: bladderPhase,
-                      bar: pairJet,
+                      title: "Filtrate",
+                      name: "Filtrate in the kidney window",
+                      time: waterAt,
+                      bar: nephronBar,
                     }
-                  : s.kind === "cutaway"
+                  : s.kind === "reservoir"
                     ? {
-                        title: "Contraction",
-                        name: "Contraction in the stomach window",
-                        time: gastricTime,
-                        bar: pairWave,
-                        period: squeezeSeconds,
+                        title: "Inflow",
+                        name: "Inflow in the bladder window",
+                        time: bladderPhase,
+                        bar: pairJet,
                       }
-                    : s.kind === "villus"
+                    : s.kind === "cutaway"
                       ? {
-                          title: material === "fat" ? "To lymph" : "To blood",
-                          name: "Absorption in the villus window",
-                          time: across,
-                          bar: pairAcross,
+                          title: "Contraction",
+                          name: "Contraction in the stomach window",
+                          time: gastricTime,
+                          bar: pairWave,
+                          period: squeezeSeconds,
                         }
-                      : s.key === "evaporation"
+                      : s.kind === "villus"
                         ? {
-                            title: "Wetting",
-                            name: "Wetting in the skin window",
-                            time: filmAt,
-                            bar: surfaceTime,
+                            title: material === "fat" ? "To lymph" : "To blood",
+                            name: "Absorption in the villus window",
+                            time: across,
+                            bar: pairAcross,
                           }
-                        : s.kind === "air-sac"
+                        : s.key === "evaporation"
                           ? {
-                              title: "Breath",
-                              name: "Breath in the air sac window",
-                              time: airPhase,
-                              bar: pairAir,
+                              title: "Wetting",
+                              name: "Wetting in the skin window",
+                              time: filmAt,
+                              bar: surfaceTime,
                             }
-                          : s.kind === "fibres"
+                          : s.kind === "air-sac"
                             ? {
-                                title: "O₂ crossing",
-                                name: "Oxygen in the muscle window",
-                                time: passage,
-                                bar: pairUse,
+                                title: "Breath",
+                                name: "Breath in the air sac window",
+                                time: airPhase,
+                                bar: pairAir,
                               }
-                            : undefined;
+                            : s.kind === "fibres"
+                              ? {
+                                  title: "O₂ crossing",
+                                  name: "Oxygen in the muscle window",
+                                  time: passage,
+                                  bar: pairUse,
+                                }
+                              : undefined;
             if (!field) return null;
             const { title, name, time, bar, period } = field;
             return (
@@ -14581,7 +14611,7 @@ export function BodyView(props: Props) {
                 ? { material: intakeStudy.transfer, position: across.current }
                 : undefined;
             if (s.kind === "villus") trackNutrient(!!sample);
-            props.visitWindow(s, sample);
+            props.visitWindow(s, sample, s.kind === "lymph-valve" ? atJunction.current : undefined);
           }}
         />
       )}
@@ -14652,7 +14682,7 @@ export function BodyView(props: Props) {
                     {props.id === "drink" ? "Zoom to organs" : "Digestion"}
                   </button>
                 )}
-                {props.routeActive && portion === "Fat" && (
+                {(props.routeActive || destination === "lymph" || fitDuct) && portion === "Fat" && (
                   <button aria-pressed={fitDuct} onClick={() => showAll("duct")}>
                     Fit duct
                   </button>
@@ -15458,6 +15488,7 @@ export function BodyView(props: Props) {
                       : undefined,
                   fibreAt:
                     props.id === "run" && (together || atSac) ? localPassage(passage.current) : undefined,
+                  junctionAt: props.id === "meal" && destination === "lymph" ? atJunction.current : undefined,
                   across:
                     props.id === "meal" && (together || depth?.kind === "cutaway") && intakeStudy?.transfer
                       ? across.current
