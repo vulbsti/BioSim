@@ -12368,6 +12368,74 @@ try {
       }
     }
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&still=1&organ=heart&beat=.715");
+    await ready();
+    const cv = p.locator(".bodyScene[data-state=ready] canvas[data-camera]"),
+      camera = () => cv.getAttribute("data-camera"),
+      bar = p.getByLabel("Open the heart wall"),
+      rooms = p.getByLabel("Blood in the chambers", { exact: true }),
+      seat = p.getByLabel("Heart viewpoint"),
+      menu = p.getByLabel("Inspect a heart structure"),
+      beat = p.getByLabel("Scrub one heartbeat");
+    await cv.waitFor();
+    await bar.waitFor();
+    await p.waitForTimeout(360);
+    const front = await camera();
+    await bar.fill("48");
+    await menu.waitFor();
+    assert.ok(!(await rooms.isVisible()));
+    await bar.fill("93");
+    await rooms.waitFor();
+    assert.equal(await rooms.locator("button").count(), 4);
+    const rv = rooms.locator('[data-room="rv"] button');
+    if (p.viewportSize()!.width < 711) await rv.tap();
+    else await rv.click();
+    await heading("Right ventricle");
+    assert.equal(await camera(), front);
+    assert.equal(await beat.inputValue(), "715");
+    await p.locator(".roomMenu").getByRole("button", { name: "Enter", exact: true }).click();
+    const turns = p.getByRole("group", { name: "View from the right ventricle", exact: true });
+    await turns.waitFor();
+    const dial = (await beat.boundingBox())!,
+      row = (await turns.boundingBox())!;
+    assert.ok(row.y > dial.y + dial.height && row.x + row.width <= p.viewportSize()!.width);
+    for (const [action, where] of [
+      ["Muscle tip", "apex"],
+      ["Outlet", "pulmonary"],
+      ["Inlet", "tricuspid"],
+    ]) {
+      await turns.getByRole("button", { name: action, exact: true }).click();
+      const zone = "in-rv-" + where;
+      await p.locator('canvas[data-extent="' + zone + '"]').waitFor();
+      assert.equal(await seat.inputValue(), zone);
+      assert.equal(await menu.inputValue(), "rv");
+      assert.equal(await beat.inputValue(), "715");
+      assert.equal(
+        await turns.getByRole("button", { name: action, exact: true }).getAttribute("aria-pressed"),
+        "true",
+      );
+      if (where === "apex") await p.getByLabel("Blood left after ejection").waitFor();
+      else await p.locator('.chamberDial[data-valve="' + where + '"]').waitFor();
+    }
+    // Turning away from a selected flap clears the local inspection.
+    // The section it came from still belongs to the surface slider.
+    await menu.selectOption("tricuspid");
+    await turns.getByRole("button", { name: "Muscle tip", exact: true }).click();
+    await p.locator('canvas[data-extent="in-rv-apex"]').waitFor();
+    assert.equal(await menu.inputValue(), "");
+    await click("Back to section");
+    await rooms.waitFor();
+    assert.equal(await bar.inputValue(), "93");
+    assert.equal(await camera(), front);
+    await bar.fill("28");
+    await rooms.waitFor({ state: "hidden" });
+    await click("Four chambers");
+    await rooms.waitFor();
+    assert.notEqual(await camera(), front);
+    assert.equal(await bar.inputValue(), "93");
+    assert.equal(await beat.inputValue(), "715");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

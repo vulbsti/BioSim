@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [Does a ventricle empty completely?](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.775&still=1&angle=in-lv-apex&pose=-.365,.764,-.531,0,0,0&cut=93&full=1) · [PR 468](https://github.com/vulbsti/BioSim/pull/468). Tap the central red cell and compare **Full** with **After pumping**. The walls move around the retained blood.
+**Current work.** [Open the heart from the front](http://localhost:3016/body/?case=run&dose=60&t=48&still=1&organ=heart&beat=.715&view=chambers~surface~~wall&cut=93) · [PR 469](https://github.com/vulbsti/BioSim/pull/469). Choose a chamber by its volume, **Enter**, then try **Inlet**, **Muscle tip** and **Outlet** at the same beat.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make these views discoverable from the open heart. Keep the selected chamber and beat clear when entering, looking toward a valve or looking back at the muscular tip. Then trace the connection to the air sac and the working muscle from outside.
+**Next visible work.** Trace the connection from an air sac through the pump to working muscle with the body still in view. Reuse the single experiment clock and the existing local inspections. Make it possible to pick the connection without entering a tour.
 
-**Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 455, including the fallback without WebGL. At PR 467, Body passed 404 checks and Pulse passed 15 checks and its browser walkthrough. At PR 462, anatomy passed 40 and physiology 18. The oxygen journey passed at 1366 and 390 pixels after one earlier timeout returning from Pulse. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 455, including the fallback without WebGL. Body passed 405 checks at PR 468. Pulse passed 15 checks and its browser walkthrough at PR 467. At PR 462, anatomy passed 40 and physiology 18. The oxygen journey passed at 1366 and 390 pixels after one earlier timeout returning from Pulse. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · Finding the working heart through the wall · [PR 469](https://github.com/vulbsti/BioSim/pull/469)
+
+- Opening the surface in its default pose now reveals the chamber names and amounts in place. An oblique face must expose the four casts before the labels appear. Tight portrait views use corners. **Four chambers** turns to the section and opens a shallow cut far enough to see the rooms.
+- The chamber picker also has direct inlet, tip and outlet views. Turning holds the beat and clears any leaflet out of sight. Returning retains the surface section and camera. Try the same moves on the right. The resulting outlet leads toward the lungs.
+- Checked the path from the closed surface to the right chamber, tip, both valves and back with desktop clicks and phone taps. Visually checked the expanded phone at 390 and 320 pixels, including a tall viewport. PR 468 passed 405 Body checks.
 
 ### 26 December · Blood left after pumping · [PR 468](https://github.com/vulbsti/BioSim/pull/468)
 
