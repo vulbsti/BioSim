@@ -98,10 +98,11 @@ export function channel(
   path: (u: number) => T.Vector3,
   r: number,
   n = 22,
-  close = false,
+  close: boolean | "lipase" = false,
 ) {
   // Open trough facing the viewer, with raised edges and exposed blood.
-  const wall = sheet(92, 28);
+  const rim = close === "lipase";
+  const wall = sheet(rim ? 184 : 92, rim ? 48 : 28);
   for (let i = 0; i <= wall.rows; i++) {
     const t = i / wall.rows,
       p = path(t);
@@ -126,7 +127,7 @@ export function channel(
         return p;
       }),
     );
-    scene.add(id, new T.Mesh(new T.TubeGeometry(edge, 82, 0.132 * r, 7, false), lip));
+    scene.add(id, new T.Mesh(new T.TubeGeometry(edge, rim ? 172 : 82, 0.132 * r, rim ? 19 : 7, false), lip));
   }
   const red = close ? tissue(0xb7202c, "fluid", 0.33, 1.45, 0.024) : tissue(0xd61e26, "vessel", 0.32, 6.5);
   const blood = scatter(scene, id, disc(), red, n);
@@ -153,8 +154,9 @@ export function channel(
       const size = r * (0.35 + 0.17 * noise(31 + i)) * sat(54 * Math.min(u, 1 - u));
       blood.put(
         p.x,
-        p.y + r * 0.38 * sin(i * 38.1 + 6 * u),
-        p.z + 0.35 * cos(2 * i + 13 * u) - 0.04 * r,
+        // Keep the red cells in the deeper half of the opened capillary.
+        p.y + r * ((rim ? 0.18 : 0) + (rim ? 0.16 : 0.38) * sin(i * 38.1 + 6 * u)),
+        p.z + 0.35 * cos(2 * i + 13 * u) - (rim ? 0.293 : 0.04) * r,
         size,
         size * 0.94,
         size,

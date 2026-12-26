@@ -1,6 +1,8 @@
 import * as T from "three";
-import { channel, disc, scatter, smallBall, spot } from "./cells";
-import { v3, sin, cos, diorama, pi, tissue, sat, noise, smooth, type InteriorScene } from "./tissue";
+import { channel, disc, scatter, smallBall } from "./cells";
+import { capillaryLipase } from "./capillaryLipase";
+import { capillaryPoint as path, lipaseTarget } from "./lipids";
+import { v3, sin, cos, diorama, pi, tissue, noise, smooth, type InteriorScene } from "./tissue";
 import { fatState } from "./lipids";
 import { adipocytes, adipocyte } from "./adipocytes";
 
@@ -9,7 +11,7 @@ import { adipocytes, adipocyte } from "./adipocytes";
 // this meal's contribution. Local geometry never sets the measured amount.
 export function adiposeScene(): InteriorScene {
   const scene = diorama(),
-    { group, focus, pick, add, dispose } = scene;
+    { group, focus, add, dispose } = scene;
   const wall = tissue(0xf9b094, "mucosa", 0.38, 0.41);
   const gain = { value: 0 };
   function oilMaterial() {
@@ -40,8 +42,6 @@ export function adiposeScene(): InteriorScene {
   }
   const droplets = new Set<T.Material>();
   const branches: T.CatmullRomCurve3[] = [];
-  const path = (t: number) =>
-    v3(-109 + 218 * t, 26 + 3.3 * sin(14 * t) - 2.4 * cos(24 * t), 27 + 1.4 * sin(8 * t));
   const nuclei = scatter(
     scene,
     "cell",
@@ -75,7 +75,11 @@ export function adiposeScene(): InteriorScene {
         const { r, height } = rim(angle);
         return v3(x + (r + 1.02) * cos(angle), y + (r + 1.02) * sin(angle), z + height + 1.69);
       });
-      const inlet = path((seam[0].x + 109) / 218);
+      const branchAt = (seam[0].x + 109) / 218;
+      // Join at the lower wall so no branch cuts through the open lumen.
+      const inlet = path(branchAt);
+      inlet.y -= 10 * (1 + 0.05 * sin(22 * branchAt));
+      inlet.z -= 0.81;
       const outlet = seam.at(-1)!.clone();
       const curve = new T.CatmullRomCurve3([
         inlet,
@@ -127,7 +131,7 @@ export function adiposeScene(): InteriorScene {
   nuclei.end();
   specks.end();
   edges.end();
-  const cells = channel(scene, "blood", path, 10, 23);
+  const cells = channel(scene, "blood", path, 10, 23, "lipase");
   const collagen = tissue(0xac3f42, "vessel", 0.36, 1.2);
   const smallFlow = scatter(
     scene,
@@ -137,43 +141,34 @@ export function adiposeScene(): InteriorScene {
     branches.length * 16,
   );
   for (const curve of branches) add("blood", new T.Mesh(new T.TubeGeometry(curve, 93, 1.53, 9), collagen));
-  const enzyme = scatter(scene, "lipase", smallBall(), spot(0x4abcd1, 0.14), 78);
-  const packages = scatter(scene, "cargo", new T.SphereGeometry(1, 15, 12), spot(0xffe6a8, 0.3), 30);
-  const coat = scatter(scene, "cargo", smallBall(), spot(0xcda670, 0.11), 400);
-  const fatty = scatter(scene, "uptake", smallBall(), spot(0xf9aa28, 0.28), 550);
-  const count = 9;
-  const stations = Array.from({ length: count }, (_, j) => {
-    const t = 0.107 + 0.097 * j;
-    const lip = path(t);
-    lip.y -= 7.4;
-    lip.z += 1.35;
-    for (let k = 0; k < 6; k++)
-      enzyme.put(
-        lip.x + 1.43 * cos(k * 2.18),
-        lip.y + 0.79 * sin(k) + 0.31 * k,
-        lip.z + sin(k * 2.18),
-        1.12,
-        1.41,
-        1.11,
-        k,
-      );
-    return { lip, t };
-  });
-  enzyme.end();
-  let cycle = 0;
+  const enzyme = capillaryLipase(scene);
+  let cycle = 0,
+    close: number | undefined;
   return {
     group,
-    pick,
+    pick(ray) {
+      const hit = scene.firstHit(ray);
+      return hit ? enzyme.pick(hit, close) : undefined;
+    },
     dispose,
-    update(f, dt, _breath, target) {
-      focus(target, target === "reserve" ? droplets : undefined);
+    update(f, dt, _breath, target, _opening, phase, _late, study) {
+      const selected = lipaseTarget(target);
+      close = study?.lipaseSite;
+      const protein = target.startsWith("lipase-") && selected,
+        cargo = target.startsWith("cargo-") && selected;
+      focus(
+        cargo ? "picked-package" : target,
+        target === "reserve" ? droplets : protein ? enzyme.sites[protein - 1].members : undefined,
+      );
       const q = fatState(f);
       gain.value = q.deposit;
-      cycle = (cycle + 0.21 * dt) % 3;
-      cells(cycle / 3);
+      if (!close) cycle = (cycle + 0.21 * dt) % 3;
+      const moment = close ? (phase ?? 0.465) : 0;
+      const now = close ? moment : cycle;
+      cells(now / 3);
       for (const curve of branches)
         for (let j = 0; j < 16; j++) {
-          const t = (cycle / 3 + (j + 0.27 * noise(9 * j)) / 16) % 1;
+          const t = (now / 3 + (j + 0.27 * noise(9 * j)) / 16) % 1;
           const p = curve.getPointAt(t);
           const d = curve.getTangentAt(t);
           const size = 1.21 * smooth(0, 0.12, t) * (1 - smooth(0.87, 1, t));
@@ -189,44 +184,7 @@ export function adiposeScene(): InteriorScene {
           );
         }
       smallFlow.end();
-      for (const [i, { t, lip }] of stations.entries()) {
-        const v = (cycle + noise(i * 7.17 + 2)) % 1;
-        const u = t + (v - 0.57) * 0.17;
-        const receptor = smooth(0.2, 0.56, v) * (1 - smooth(0.63, 0.86, v));
-        const p = path(u);
-        p.y -= 1.4 + 2.7 * receptor;
-        p.z += 2;
-        const density = sat(q.delivered * count - ((i * 5 + 2) % count) * 0.74);
-        const radius =
-          (3.2 - 1.94 * smooth(0.49, 0.73, v)) * density * smooth(0, 0.12, v) * (1 - smooth(0.85, 1, v));
-        if (radius > 0.01) {
-          packages.put(p.x, p.y, p.z, radius);
-          for (let j = 0; j < 13; j++) {
-            const a = j * 2.4 + v * 3.6;
-            coat.put(
-              p.x + radius * 0.85 * cos(a),
-              p.y + radius * 0.85 * sin(a),
-              p.z + 0.38 * radius,
-              radius * 0.23,
-            );
-          }
-        }
-        for (let j = 0; j < 3; j++) {
-          const portion = (v + 0.46 - j * 0.083 + 1) % 1;
-          const to = smooth(0.01, 0.95, portion);
-          const size = density * sat(q.storing * 2.6) * Math.min(1, portion * 11, (1 - portion) * 7);
-          if (size < 0.01) continue;
-          const x = lip.x + (j - 1) * 6 * to + 1.8 * sin(9 * to + j),
-            y = lip.y - 25 * to,
-            z = lip.z - 13 * to;
-          fatty.put(x, y, z, 1.45 * size);
-          for (let k = 1; k < 6; k++)
-            fatty.put(x + 0.8 * sin(k * 1.13 + 6 * to), y + k * 0.91, z + 0.47 * k, 0.63 * size);
-        }
-      }
-      packages.end();
-      coat.end();
-      fatty.end();
+      enzyme.draw(q, now, close, moment, cargo || undefined);
     },
   };
 }

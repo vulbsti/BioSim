@@ -12809,6 +12809,61 @@ try {
     assert.equal(await dial.getAttribute("aria-valuetext"), "Open passage");
     assert.equal(await p.getByRole("button", { name: "Package", exact: true }).count(), 0);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=180&organ=vessels&view=adipose~transit~~site-5&angle=lipase-site-5&pose=0,0,1,0,0,0&trace=fatCirculating&still=1&phase=.54&full=1",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas"),
+      dial = p.getByLabel("Release of fatty acids");
+    await p.locator("canvas[data-extent=lipase-site-5]").waitFor();
+    await p.waitForTimeout(460);
+    const eye = await cv.getAttribute("data-camera");
+    const box = (await cv.boundingBox())!;
+    const x = box.x + 0.5 * box.width,
+      y = box.y + 0.5 * box.height;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.locator("canvas[data-target=lipase]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), eye);
+    await click("Support");
+    await p.locator("canvas[data-target=anchor]").waitFor();
+    await click("Package");
+    await p.locator("canvas[data-target=cargo]").waitFor();
+    await dial.fill("38");
+    assert.equal(await dial.getAttribute("aria-valuetext"), "Contact");
+    await p.waitForTimeout(300);
+    const contact = await cv.screenshot();
+    await click("Fatty acids");
+    await p.locator("canvas[data-target=uptake]").waitFor();
+    assert.equal(await dial.getAttribute("aria-valuetext"), "Release");
+    await click("Package");
+    await dial.fill("85");
+    await p.waitForTimeout(270);
+    assert.equal(await dial.getAttribute("aria-valuetext"), "Separate");
+    assert.ok(!contact.equals(await cv.screenshot()));
+    await click("Back to tissue");
+    await p.locator("canvas[data-target=lipase-5]").waitFor();
+    assert.notEqual(await cv.getAttribute("data-camera"), eye);
+    await click("Open lipase site");
+    await p.locator("canvas[data-extent=lipase-site-5]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), eye);
+    assert.equal(await dial.inputValue(), "85");
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=0&organ=vessels&view=adipose~transit~cargo~site-2&angle=lipase-site-2&pose=0,0,1,0,0,0&trace=fatCirculating&still=1&phase=.54&full=1",
+    );
+    await ready();
+    await p.locator("canvas[data-extent=lipase-site-2]").waitFor();
+    assert.equal(await dial.count(), 0);
+    assert.equal(await p.getByRole("button", { name: "Package", exact: true }).count(), 0);
+    await click("Back to tissue");
+    await p.locator("canvas[data-target=lipase-2]").waitFor();
+    await click("Back to meal fat");
+    await ready();
+    assert.equal(await p.getByRole("button", { name: "Open lipase site", exact: true }).count(), 0);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

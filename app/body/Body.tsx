@@ -1,3 +1,4 @@
+import { fatStudy } from "./lipids";
 import { lymphValveStudy } from "./lymphValveStudy";
 import { useStageLayout, liveSections, sectionInfo, type LiveSection } from "./WatchTogether";
 import { SlidersHorizontal } from "lucide-react";
@@ -1007,17 +1008,27 @@ export default function Body() {
     data.frames[i].bladder,
   );
   const depth =
-    requestedDepth?.kind === "lymph-valve" && !data.frames[i].lymphOutflow
-      ? lymphValveStudy(requestedDepth.parent, requestedDepth.target, false)
-      : requestedDepth?.liverPass
-        ? crossingStudy(
-            requestedDepth.parent,
-            requestedDepth.target,
-            cargoAt(requestedDepth.liverPass.kind, data.frames[i]),
-          )
-        : requestedDepth?.oilPair && trial !== "lipase"
-          ? studyFor(focus, variant(requestedDepth, "", requestedDepth.target), id, mixed)
-          : requestedDepth;
+    requestedDepth?.lipaseSite && !data.frames[i].fatBlood
+      ? fatStudy(
+          "adipose",
+          focus === "gut",
+          mixed,
+          requestedDepth.parent,
+          requestedDepth.target,
+          "site-" + requestedDepth.lipaseSite,
+          false,
+        )
+      : requestedDepth?.kind === "lymph-valve" && !data.frames[i].lymphOutflow
+        ? lymphValveStudy(requestedDepth.parent, requestedDepth.target, false)
+        : requestedDepth?.liverPass
+          ? crossingStudy(
+              requestedDepth.parent,
+              requestedDepth.target,
+              cargoAt(requestedDepth.liverPass.kind, data.frames[i]),
+            )
+          : requestedDepth?.oilPair && trial !== "lipase"
+            ? studyFor(focus, variant(requestedDepth, "", requestedDepth.target), id, mixed)
+            : requestedDepth;
   if (depth?.oilPair && !depth.target && data.frames[i].gutFat <= 0.05)
     depth.note =
       "Move the meal clock to a time when fat is arriving in the intestine to see how lipase changes the drop.";
@@ -1303,6 +1314,16 @@ export default function Body() {
     study(facial.view);
   }
   function navigateStudy(next: string, contactAt?: number) {
+    if (depth?.lipaseSite && clip && next !== depth.parent) {
+      const chosen = studyFor(focus, next, id, mixed)?.target;
+      if (chosen === "uptake" && (clip.current < 0.45 || clip.current > 0.755)) clip.seek(0.627);
+      else if (chosen) clip.pause();
+    }
+    if (depth?.lipaseSite && next === depth.parent) {
+      study(address("adipose", depth.parent, "lipase-" + depth.lipaseSite));
+      pick("fatTissue");
+      return;
+    }
     if (depth?.kind === "sinusoids" && contactAt !== undefined) {
       const entry = studyFor("liver", next, id, mixed);
       if (entry?.lobularCell) {
