@@ -191,7 +191,7 @@ import { Narrow, BreathStrip, BoreTravel, AirwaySection } from "./Airway";
 import { regionAt } from "../simulation/smallAirway";
 import { viewForValve } from "../pulse/section";
 import { lungSection, lungPlane, lungView, lobeBeforeCut } from "./lungSection";
-import { BreathControls, breathingView, updateBreath, LungsInPlace } from "./Breath";
+import { BreathRange, BreathControls, breathingView, updateBreath, LungsInPlace } from "./Breath";
 import { RegionalSurface, areaOf, regionFrames, type Area } from "./RegionalSurface";
 import { SurfacePicker } from "./SurfacePicker";
 import {
@@ -1208,7 +1208,9 @@ export function BodyView(props: Props) {
   }
   const turn = useRef(() => {});
   const lungWindow = props.preview === "lungs" && !props.watch?.active;
-  const [chest, frameChest] = useState(mark?.zone === "chest");
+  const [chest, frameChest] = useState(
+    mark?.zone === "chest" || (depth?.kind === "pleura" && ribTarget(depth.parent) !== undefined),
+  );
   useEffect(() => {
     if (
       props.focus !== "lungs" &&
@@ -2473,64 +2475,66 @@ export function BodyView(props: Props) {
   const trip = useFoodJourney(inBlood, mealBlood, mark?.bloodAt, props.freeze);
   const fitDuct = wide === "duct" && !props.focus && props.id === "meal" && !monitoring && !survey;
   const zone =
-    cast && !close
-      ? "ventricles"
-      : lungWall
-        ? "surface"
-        : depth?.elbow
-          ? (depth.elbow.left ? "left-arm" : "right-arm") +
-            (depth.elbow.turn !== undefined ? "-turn" : depth.elbow.zoom ? "-joint" : "")
-          : depth?.kind === "ribosome"
-            ? withUnit
-              ? "amino-ride"
-              : "ribosome"
-            : depth?.waterStep
-              ? "one-crossing"
-              : fitMeal
-                ? "meal-route"
-                : fitDuct
-                  ? "duct-route"
-                  : depth?.followFat
-                    ? "with-fat"
-                    : oilPair
-                      ? "paired-drops"
-                      : depth?.kind === "taste-path"
-                        ? atEar
-                          ? "taste-ear"
-                          : "taste-path"
-                        : depth?.kind === "smell-contact"
-                          ? "smell-contact"
-                          : depth?.kind === "smell-relay"
-                            ? "smell-relay"
-                            : depth?.kind === "smell-bulb"
-                              ? closeBulb
-                                ? "bulb-detail"
-                                : "smell-bulb"
-                              : branch
-                                ? atBed
-                                  ? cellClock
-                                    ? "cell-pair"
-                                    : "muscle-pair"
-                                  : lumenAt !== undefined
-                                    ? "lumen-pair"
-                                    : "artery-pair"
-                                : nasal
-                                  ? "air-" + depth.airwayView
-                                  : depth?.kind === "chew" && depth.cheek
-                                    ? "cheek"
-                                    : depth?.kind === "chew" && aboveJaw
-                                      ? "above-jaw"
-                                      : heartVisit
-                                        ? heartVisit.zone
-                                        : fillingPair
-                                          ? "paired-filling"
-                                          : atSac && gasLens && !seat
-                                            ? wallClose
-                                              ? "cross-wall"
-                                              : "cross-sac"
-                                            : atSac && seat
-                                              ? "aboard-" + (wallClose ? "wall-" : "sac-") + seat
-                                              : viewpoint;
+    depth?.kind === "pleura"
+      ? "pleural-section"
+      : cast && !close
+        ? "ventricles"
+        : lungWall
+          ? "surface"
+          : depth?.elbow
+            ? (depth.elbow.left ? "left-arm" : "right-arm") +
+              (depth.elbow.turn !== undefined ? "-turn" : depth.elbow.zoom ? "-joint" : "")
+            : depth?.kind === "ribosome"
+              ? withUnit
+                ? "amino-ride"
+                : "ribosome"
+              : depth?.waterStep
+                ? "one-crossing"
+                : fitMeal
+                  ? "meal-route"
+                  : fitDuct
+                    ? "duct-route"
+                    : depth?.followFat
+                      ? "with-fat"
+                      : oilPair
+                        ? "paired-drops"
+                        : depth?.kind === "taste-path"
+                          ? atEar
+                            ? "taste-ear"
+                            : "taste-path"
+                          : depth?.kind === "smell-contact"
+                            ? "smell-contact"
+                            : depth?.kind === "smell-relay"
+                              ? "smell-relay"
+                              : depth?.kind === "smell-bulb"
+                                ? closeBulb
+                                  ? "bulb-detail"
+                                  : "smell-bulb"
+                                : branch
+                                  ? atBed
+                                    ? cellClock
+                                      ? "cell-pair"
+                                      : "muscle-pair"
+                                    : lumenAt !== undefined
+                                      ? "lumen-pair"
+                                      : "artery-pair"
+                                  : nasal
+                                    ? "air-" + depth.airwayView
+                                    : depth?.kind === "chew" && depth.cheek
+                                      ? "cheek"
+                                      : depth?.kind === "chew" && aboveJaw
+                                        ? "above-jaw"
+                                        : heartVisit
+                                          ? heartVisit.zone
+                                          : fillingPair
+                                            ? "paired-filling"
+                                            : atSac && gasLens && !seat
+                                              ? wallClose
+                                                ? "cross-wall"
+                                                : "cross-sac"
+                                              : atSac && seat
+                                                ? "aboard-" + (wallClose ? "wall-" : "sac-") + seat
+                                                : viewpoint;
   const inStep = heldStride && props.focus === "muscle" && !depth;
   const treadmill =
     props.id === "run" &&
@@ -2926,7 +2930,8 @@ export function BodyView(props: Props) {
     travelTo = useRef((percent: number) => {});
   const respiratoryBar = useRef<HTMLDivElement>(null),
     airPhase = useRef(
-      depth?.airPair ||
+      depth?.kind === "pleura" ||
+        depth?.airPair ||
         nasal ||
         lungWindow ||
         breathing ||
@@ -3631,6 +3636,10 @@ export function BodyView(props: Props) {
           orbit.minPolarAngle = 0.04;
           orbit.maxPolarAngle = Math.PI - 0.04;
         }
+      } else if (mode === "pleura") {
+        size = Math.max(10.85, 22.2 / camera.aspect);
+        center.set(0.43, -0.12, 0);
+        camera.near = 0.05;
       } else if (mode === "bronchiole") {
         const lining = live.current.zone === "lining";
         const riding = fleckId(live.current.zone);
@@ -9653,6 +9662,17 @@ export function BodyView(props: Props) {
                                                                               : depth.back}
                 </button>
               ))}
+            {depth.kind === "pleura" && (
+              <div className="lungPhase pleuralBreath" ref={respiratoryBar}>
+                <BreathRange
+                  onInput={(phase) => {
+                    live.current.moving = false;
+                    props.freeze();
+                    airPhase.current = phase;
+                  }}
+                />
+              </div>
+            )}
             {depth.kind === "axon" && (
               <AxonTools
                 d={depth}
@@ -15680,9 +15700,14 @@ export function BodyView(props: Props) {
               </button>
             )}
             {organ === "lungs" && (
-              <button className="depthEntry" onClick={() => study(address("air-entry", view || "surface"))}>
-                Follow air
-              </button>
+              <>
+                <button className="depthEntry" onClick={() => study(address("pleura", view || "surface"))}>
+                  Pleura
+                </button>
+                <button className="depthEntry" onClick={() => study(address("air-entry", view || "surface"))}>
+                  Follow air
+                </button>
+              </>
             )}
             {organ === "lungs" && (
               <button className="depthEntry" onClick={() => study(address("bronchiole", view || "surface"))}>
@@ -16003,6 +16028,11 @@ export function BodyView(props: Props) {
           {chest && (
             <button className="chestFrame" onClick={() => props.inspect(heartWindow ? "lungs" : "heart")}>
               {heartWindow ? "Lungs" : "Heart"}
+            </button>
+          )}
+          {lungWindow && wallPart !== undefined && (
+            <button className="chestFrame pleuraEntry" onClick={() => study(address("pleura", view))}>
+              Pleura
             </button>
           )}
         </div>
@@ -17658,6 +17688,7 @@ export function BodyView(props: Props) {
                                                   airway ||
                                                   airDuct ||
                                                   atSac ||
+                                                  depth?.kind === "pleura" ||
                                                   depth?.airPair ||
                                                   zone === "oxygen"
                                                 ? airPhase.current

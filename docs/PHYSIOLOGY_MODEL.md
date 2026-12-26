@@ -851,6 +851,10 @@ npm run test:browser
 
 ### Chest wall motion
 
+[OpenStax on lung coverings](https://openstax.org/books/anatomy-and-physiology-2e/pages/22-2-the-lungs) and [the breathing cycle](https://openstax.org/books/anatomy-and-physiology-2e/pages/22-3-the-process-of-breathing) distinguish the lining of the chest from the covering of the lung. The [fluid between them](https://www.ncbi.nlm.nih.gov/sites/books/NBK513353/) allows sliding as the layers stay in close apposition. The air spaces are on the lung side. The pressure difference across the lung helps hold it open.
+
+**Pleura** follows the same breath as the ribs and diaphragm. Both surfaces move outward together. The gold mark belongs to the wall, the pale mark to the lung. The film shears between moving edges while keeping its displayed thickness. Tidal volume scales the movement and the size change of the air spaces. These are linked animations. No local volume or pressure is solved. The transverse section combines scales to show a rib pair, the layers and a few air spaces together. The blue colour, thicknesses, displacements and illustrative anatomy do not describe a scan or an effusion.
+
 The [rib and cartilage anatomy](https://www.ncbi.nlm.nih.gov/books/NBK538328/) and [chest wall movements](https://www.ncbi.nlm.nih.gov/books/NBK526023/) inform this illustration. [Measured rib movement during breathing in supine participants](https://journals.physiology.org/doi/10.1152/japplphysiol.01046.2020) varies with position, level and volume. We use qualitative directions only. No excursion or chest circumference is inferred for a person.
 
 The BodyParts3D meshes contain 24 ribs, 14 named strips of costal cartilage and three parts of the sternum. Some lower cartilage connections are missing. The lungs, diaphragm, ribs, muscle surface and skin use the same fraction of the illustrative breath. Motion scales with the volume of one breath up to twice the 500 mL reference. The front and sides rise, the rib arc widens and the dome descends. Frame motion is approximate and the rib joints do not solve forces. The tissue displacements do not determine the volume readout.

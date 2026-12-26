@@ -14440,3 +14440,44 @@ body:has(.whereAtlas[open]) {
     grid-row: 5;
   }
 }
+
+.whole .depthTop .lungPhase.pleuralBreath {
+  position: static;
+  padding: 5px 10px;
+}
+.whole .lungPhase.pleuralBreath label {
+  display: flex;
+  gap: 6px;
+}
+.whole .lungPhase.pleuralBreath input {
+  width: clamp(80px, 14vw, 165px);
+}
+.whole .chestNav:has(.pleuraEntry) {
+  flex-wrap: wrap;
+  max-width: calc(100% - 168px);
+}
+@media (max-width: 710px) {
+  .whole .chestNav:has(.pleuraEntry) {
+    bottom: 47px;
+  }
+}
+
+@media (max-width: 710px) {
+  .whole .depthTop:has(.pleuralBreath) > span {
+    display: none;
+  }
+}
+@media (max-width: 374px) {
+  .whole .depthTop:has(.pleuralBreath) {
+    gap: 4px;
+  }
+  .whole .depthTop:has(.pleuralBreath) button.depthBack {
+    padding-inline: 6px;
+  }
+  .whole .depthTop .lungPhase.pleuralBreath {
+    padding: 4px 6px;
+  }
+  .whole .lungPhase.pleuralBreath input {
+    width: 66px;
+  }
+}

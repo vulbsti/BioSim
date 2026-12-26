@@ -1424,6 +1424,13 @@ export default function Body() {
     study(facial.view);
   }
   function navigateStudy(next: string, contactAt?: number) {
+    if (focus === "lungs" && preview && next.startsWith("pleura~")) {
+      enteredPatch.current = view;
+      previewAt(false);
+      rememberEntry("lungs");
+      study(next);
+      return;
+    }
     if (
       (depth?.kind === "cutaway" && next.startsWith("gastric-fluid~cutaway")) ||
       (depth?.kind === "antrum" && contactAt !== undefined && next.startsWith("gastric-fluid~antrum"))
@@ -1742,6 +1749,13 @@ export default function Body() {
     backTo(next);
   }
   function backTo(next: string) {
+    if (depth?.kind === "pleura" && next === depth.parent && ribTarget(next) !== undefined) {
+      previewAt(true);
+      rememberEntry(null);
+      pick(wholeMetric);
+      study(next);
+      return;
+    }
     const selectedMove =
       depth?.kind === "elbow" && next.endsWith("~body") && inArm(next.slice(0, -5))
         ? next.slice(0, -5)

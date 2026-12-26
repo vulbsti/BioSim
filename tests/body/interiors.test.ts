@@ -1,3 +1,4 @@
+import { pleuralSection, pleuralMotion } from "../../app/body/pleura";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as T from "three";
@@ -13799,5 +13800,51 @@ test("Exercise keeps the live heart off the muscle and out of the way of the wal
     assert.ok(heart.side >= 63 && x > w * 0.52 && y > 0 && x + heart.side <= w);
     if (w < 748) assert.ok(y + heart.side + 56 <= second - side / 2);
     else assert.ok(x + heart.side < w - left - side / 2);
+  }
+});
+
+test("Pleural surfaces stay apposed while lung and chest move along the same breath", () => {
+  const d = studyFor("lungs", address("pleura", "chest-wall~outer"), "run")!;
+  const f = timeline("run", 60)[48];
+  assert.equal(d.back, "Back to ribs");
+  assert.equal(d.parent, "chest-wall~outer");
+  for (const site of d.sites) {
+    const selected = studyFor("lungs", targetAddress(d, site.id), "run")!;
+    assert.equal(selected.target, site.id);
+    assert.equal(selected.parent, d.parent);
+  }
+  const rest = pleuralMotion(0, f.tidal),
+    deep = pleuralMotion(1, f.tidal);
+  assert.ok(deep.lift > pleuralMotion(1, 500).lift && deep.stretch > rest.stretch);
+  assert.equal(pleuralMotion(1, 0).lift, 0);
+  const s = pleuralSection();
+  try {
+    const wall = s.group.getObjectByName("parietal")!;
+    const lung = s.group.getObjectByName("visceral")!;
+    const film = s.group.getObjectByName("film")! as T.Mesh;
+    const track = (mesh: T.Object3D, y: number) => mesh.localToWorld(new T.Vector3(0, y, 0));
+    const h = (film.geometry as T.BoxGeometry).parameters.height / 2;
+    const gap = track(wall, h).distanceTo(track(lung, -h));
+    assert.ok(gap > 0);
+    for (const [phase, cut] of [
+      [0, 0],
+      [0.4, 0.5],
+      [1, 1],
+      [0, 1],
+    ]) {
+      s.update(f, 0, phase, "film", cut);
+      s.group.updateMatrixWorld(true);
+      assert.ok(track(film, h).distanceTo(track(wall, h)) < 1e-5);
+      assert.ok(track(film, -h).distanceTo(track(lung, -h)) < 1e-5);
+      assert.equal(track(wall, h).distanceTo(track(lung, -h)) > gap + 1e-3, phase > 0);
+      if (phase === 0.4)
+        s.group.traverse((m) => {
+          if (m instanceof T.Mesh)
+            for (const name of ["position", "normal", "uv"])
+              assert.ok(m.geometry.getAttribute(name).array.every(Number.isFinite));
+        });
+    }
+  } finally {
+    s.dispose();
   }
 });
