@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [Where is the drink now?](http://localhost:3016/body/?case=drink&dose=600&t=48&live=1&still=1&trace=absorbed&phase=.37&across=.42) · [PR 492](https://github.com/vulbsti/BioSim/pull/492). Select Stomach, Intestine or Absorbed. The two water windows follow the change in place. Enter the lining and keep the local crossing and the contraction when you come back. Choose Kidneys for the return of water into blood and urine production.
+**Current work.** [Meal overview](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&live=1&still=1) · [PR 493](https://github.com/vulbsti/BioSim/pull/493). In each of the eight windows, tap the image to select, or choose the named Open action to enter. The stomach also uses the visible action on phones.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Look at a kidney filter and follow the fluid through a working tubule. Can a first-time visitor see which fluid leaves through the wall and which travels on? Compare the same place after a small and a larger drink, including where the model cannot assign a local rate.
+**Next visible work.** In the kidney loop, show where water leaves and where salt leaves, on the same tubule. Preserve the current location as you return to the entire filtering unit. Compare a smaller drink and a larger one without inventing local rates.
 
-**Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. Body passed 417 checks at PR 491. Pulse passed 15 checks and its browser walkthrough at PR 488. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. Body passed 417 checks at PR 492. Pulse passed 15 checks and its browser walkthrough at PR 488. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · One visible way to open the paired windows · [PR 493](https://github.com/vulbsti/BioSim/pull/493)
+
+- On phones the stomach window said “Stomach cutaway” and lost both the arrow and the action word. Use the same title and Open action as its neighbors. The existing four-experiment browser check exposed this during the longer run at PR 485. The original assertions now pass at 1366 and 360 px with the two selection cues clear of controls and the camera unchanged.
 
 ### 26 December · Separate a drink still in the gut from water already absorbed · [PR 492](https://github.com/vulbsti/BioSim/pull/492)
 
