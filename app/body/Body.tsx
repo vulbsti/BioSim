@@ -6059,8 +6059,20 @@ export default function Body() {
             .
           </p>
           <p>
-            This is an educational model of one fictional adult. It cannot predict individual outcomes. The
-            skeleton is anatomical context. BodyParts3D © The Database Center for Life Science.{" "}
+            This is an educational model of one fictional adult. It cannot predict individual outcomes. A
+            muscle description explains a movement it can help produce. The text alone cannot tell you if the
+            muscle is active in the current pose. See the{" "}
+            <a
+              href="https://medicine.uams.edu/neuroscience/education/medical-school-courses/human-structure-module/anatomy-tables/muscle-tables/"
+              target="_blank"
+              rel="noreferrer"
+            >
+              UAMS muscle tables
+            </a>{" "}
+            for attachments and actions.
+          </p>
+          <p>
+            The skeleton is anatomical context. BodyParts3D © The Database Center for Life Science.{" "}
             <a href="/ATTRIBUTION.md">Credits</a> · <a href="/atlas/">Original atlas</a>
           </p>
         </article>

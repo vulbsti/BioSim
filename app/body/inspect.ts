@@ -1,3 +1,4 @@
+import { muscleActions } from "./muscleActions";
 import { expressionAction } from "./expressionAtlas";
 import { interior, type Detail, type Interior } from "./explore";
 import type { Region } from "./organs";
@@ -9,106 +10,7 @@ export const isMusclePart = (id: string) => /^FJ(1409|1410|1411|1438|1439|1440|1
 
 // Keep these short enough for touch. Sources and scope are listed in the Guide.
 const functions: [RegExp, string][] = [
-  [
-    /rectus femoris/i,
-    "This front thigh muscle crosses the hip and knee. It lifts your thigh and straightens your knee, as when you kick.",
-  ],
-  [
-    /sartorius/i,
-    "This long strap crosses the thigh diagonally. It helps bend the hip and knee and turn the thigh outward.",
-  ],
-  [
-    /vastus/i,
-    "Part of the quadriceps. It pulls on the kneecap to straighten your knee as you rise from a chair.",
-  ],
-  [
-    /biceps femoris|semitendinosus|semimembranosus/i,
-    "Part of the hamstrings on the back of the thigh. It helps bend the knee.",
-  ],
-  [
-    /gluteus maximus/i,
-    "This large buttock muscle drives the thigh backward at the hip. It helps you rise and climb stairs.",
-  ],
-  [
-    /gluteus (medius|minimus)/i,
-    "This muscle moves the thigh sideways and helps keep your pelvis level when you stand on one leg.",
-  ],
-  [
-    /adductor (magnus|longus|brevis|minimus)|gracilis/i,
-    "This inner thigh muscle pulls the leg toward the other leg.",
-  ],
-  [
-    /soleus|gastrocnemius/i,
-    "This calf muscle pulls on the heel through the Achilles tendon to push you off the ground.",
-  ],
-  [
-    /tibialis anterior/i,
-    "At the front of your shin, this muscle lifts your foot so your toes can clear the ground.",
-  ],
-  [
-    /tibialis posterior/i,
-    "This deep calf muscle turns the sole inward and supports the arch on the inner side of your foot.",
-  ],
-  [
-    /fibularis (longus|brevis)/i,
-    "On the outer side of the lower leg, this muscle helps turn the sole outward and point the foot down.",
-  ],
-  [/fibularis tertius/i, "This muscle lifts the foot and helps turn the sole outward."],
-  [
-    /tensor fasciae latae/i,
-    "At the outer hip, this muscle helps move the thigh sideways and steadies the pelvis through the iliotibial band.",
-  ],
-  [
-    /subscapularis/i,
-    "This rotator cuff muscle lies between the shoulder blade and the ribs. It turns your upper arm inward and steadies the shoulder joint.",
-  ],
-  [
-    /levator scapulae/i,
-    "This muscle links the neck and the upper corner of the shoulder blade. It helps lift the shoulder blade.",
-  ],
-  [/psoas major|iliacus/i, "This deep hip muscle helps lift the thigh toward the trunk."],
-  [
-    /pectoralis major/i,
-    "This broad chest muscle brings the upper arm across the body and helps turn it inward.",
-  ],
-  [
-    /pectoralis minor/i,
-    "This deep chest muscle draws the shoulder blade forward and down against the chest.",
-  ],
-  [
-    /deltoid/i,
-    "This muscle wraps over the shoulder. Its different parts lift the arm forward, out to the side or backward.",
-  ],
-  [/biceps brachii/i, "At the front of the upper arm, the biceps bends the elbow and turns the palm upward."],
-  [
-    /triceps brachii|anconeus/i,
-    "At the back of the arm, this muscle helps straighten the elbow when you push.",
-  ],
-  [
-    /brachialis|brachioradialis/i,
-    "This muscle brings your forearm toward your upper arm by bending the elbow.",
-  ],
-  [/latissimus dorsi/i, "This broad back muscle draws the upper arm down and back, as in a pull-up."],
-  [
-    /trapezius/i,
-    "Across the neck and upper back, this muscle steadies and turns the shoulder blade when you reach.",
-  ],
-  [
-    /infraspinatus|teres minor/i,
-    "This rotator cuff muscle helps hold the upper arm in the shoulder socket and turn it outward.",
-  ],
-  [
-    /serratus anterior/i,
-    "This muscle runs from the ribs to the shoulder blade, holding it against the chest as you reach.",
-  ],
-  [
-    /rectus abdominis/i,
-    "This muscle along the front of your abdomen helps bend your spine forward and brace your trunk.",
-  ],
-  [
-    /intercostal/i,
-    "Between neighboring ribs, this muscle helps control the movement of the chest wall during breathing.",
-  ],
+  ...muscleActions,
   [
     /papillary muscle/i,
     "Inside a ventricle, this muscle tensions cords attached to a heart valve as the chamber squeezes.",

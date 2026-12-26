@@ -13850,6 +13850,32 @@ try {
       assert.equal(await clock.inputValue(), t);
     }
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=muscle&scope=body&view=FJ1452&angle=surface&pose=.10,.015,.995,0,0,0&phase=.4&still=1",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-camera]"),
+      menu = p.getByLabel("Choose a muscle", { exact: true });
+    await menu.waitFor();
+    await p.waitForTimeout(500);
+    const here = await cv.getAttribute("data-camera");
+    for (const [id, text] of [
+      ["FJ1488", "pull brings the arm forward"],
+      ["FJ1406", "four smaller toes"],
+      ["FJ1492", "straighten the four fingers"],
+      ["FJ2782", "vocal folds apart"],
+      ["FJ1557", "bend your neck"],
+      ["FJ1294", "lift your gaze"],
+    ]) {
+      await menu.selectOption(id);
+      await p.locator("canvas[data-part=" + id + "]").waitFor();
+      await p.getByText(text, { exact: false }).first().waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), here);
+    }
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
