@@ -2194,6 +2194,14 @@ export function BodyView(props: Props) {
   const [standing, stand] = useState(!!mark?.stand);
   const [allLabels, labelAnatomy] = useState(false);
   const [traceLeg, setTraceLeg] = useState<LegTrace | undefined>(mark?.leg);
+  const directWall = useRef(false);
+  function chooseLegSite(site: string) {
+    if (!site && directWall.current) {
+      directWall.current = false;
+      setTraceLeg(undefined);
+    }
+    pickLegWall(site);
+  }
   const [chosenLegWall, pickLegWall] = useState(mark?.legWall ?? "");
   const showOutput = showPump(props.series, props.metric);
   const stepAt = useRef(props.depth?.pace ? (mark?.moment ?? (props.depth.veins ? 0.44 : 0.08)) : 0.08);
@@ -2620,6 +2628,7 @@ export function BodyView(props: Props) {
   const pairChoice = together && props.changeCondition ? conditionFor(props.series) : undefined;
   const tissueAtLeg = useMemo(() => legSample(legTrace, legSite, stepping), [legTrace, legSite, stepping]);
   function followLeg(next?: LegTrace) {
+    directWall.current = false;
     const matching =
       next && next !== legTrace
         ? lungRoute
@@ -2662,6 +2671,7 @@ export function BodyView(props: Props) {
     formerExperiment.current = props.experiment;
     setOpenings({});
     labelAnatomy(false);
+    directWall.current = false;
     setTraceLeg(undefined);
     pickLegWall("");
     seeInlets(false);
@@ -2872,6 +2882,7 @@ export function BodyView(props: Props) {
       together,
       overviewPump,
       runningLabels,
+      allLabels,
       intakeStudy,
       legTrace,
       legSite,
@@ -2927,6 +2938,7 @@ export function BodyView(props: Props) {
     together,
     overviewPump,
     runningLabels,
+    allLabels,
     intakeStudy,
     legTrace,
     legSite,
@@ -5220,13 +5232,24 @@ export function BodyView(props: Props) {
             ? choice(selection.name, () => live.current.choosePull(""))
             : undefined;
       }
-      if (live.current.legTrace) {
-        const tolerance =
-          ((e.pointerType === "touch" ? 9 : 4) * 2 * Math.tan((camera.fov * Math.PI) / 360)) / b.height;
+      if (live.current.legTrace || (live.current.runningLabels && !live.current.allLabels)) {
+        const trace = live.current.legTrace;
+        const touch = e.pointerType === "touch";
+        // The overview has competing targets (a whole muscle, the heart,
+        // the lung). Use a narrower margin than on an isolated route.
+        const pixels = trace ? (touch ? 9 : 4) : touch ? 2.5 : 0.8;
+        const tolerance = (pixels * 2 * Math.tan((camera.fov * Math.PI) / 360)) / b.height;
         const id = flow?.pickLeg(ray.ray, tolerance, walker?.active ? walker.project : undefined);
-        const wall = legWall(live.current.legTrace, id);
+        const direction = trace ?? (legWall("supply", id) ? "supply" : "return");
+        const wall = legWall(direction, id);
         if (wall)
-          return choice(wall.name, () => pickLegWall(live.current.legSite === wall.id ? "" : wall.id));
+          return choice(wall.name, () => {
+            if (!trace) {
+              directWall.current = true;
+              setTraceLeg(direction);
+            }
+            chooseLegSite(live.current.legSite === wall.id ? "" : wall.id);
+          });
       }
       if (zone === "urine-ride" && arrival?.pick(ray))
         return choice("Inspect bladder inlet", live.current.seeArrival);
@@ -16406,7 +16429,7 @@ export function BodyView(props: Props) {
               onRoute
             />
           ) : legTrace ? (
-            <LegInspection trace={legTrace} site={legSite} pick={pickLegWall} close={() => followLeg()} />
+            <LegInspection trace={legTrace} site={legSite} pick={chooseLegSite} close={() => followLeg()} />
           ) : (
             !inspectingMuscle &&
             !lungWindow &&
