@@ -13384,6 +13384,80 @@ try {
     await share("Intestine").click();
     await downstream.waitFor();
   }
+  {
+    await p.goto(
+      url + "?case=drink&dose=600&t=48&organ=kidneys&view=nephron~kidney&still=1&full=1&cut=100&phase=.31",
+    );
+    await ready();
+    const water = p.getByLabel("Filtrate along the tubule"),
+      loop = p.getByLabel("Filtrate around the loop"),
+      cv = p.locator(".bodyScene canvas"),
+      time = p.getByLabel("Experiment time");
+    await water.waitFor();
+    await p.waitForTimeout(540);
+    const original = await cv.getAttribute("data-camera"),
+      rates = await p.locator(".kidneySplit").innerText();
+    assert.equal(await water.inputValue(), "31");
+    await click("Explore the loop");
+    await p.locator('canvas[data-extent="henle"]').waitFor();
+    await p.waitForTimeout(520);
+    assert.equal(await loop.inputValue(), "24");
+    const pose = await cv.getAttribute("data-camera");
+    assert.notEqual(pose, original);
+    const box = (await cv.boundingBox())!;
+    const controls = (await p.locator(".filteredWater").boundingBox())!;
+    assert.ok(controls.y + controls.height <= box.y + 1);
+    for (const [x, target] of [
+      [-14, "descending"],
+      [9, "ascending"],
+      [-3, "interstitium"],
+    ] as const) {
+      const at = { x: box.width * 0.5 + x * Math.min(box.height / 71, box.width / 63), y: box.height * 0.5 };
+      if (p.viewportSize()!.width < 711) await cv.tap({ position: at });
+      else await cv.click({ position: at });
+      await p.waitForTimeout(350);
+      assert.equal(await cv.getAttribute("data-target"), target);
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      assert.equal(await loop.inputValue(), "24");
+    }
+    await click("↑ Salt leaves");
+    await p.locator('canvas[data-target="ascending"]').waitFor();
+    await p.waitForTimeout(380);
+    assert.equal(await loop.inputValue(), "84");
+    const layer = await cv.screenshot();
+    await loop.fill("28");
+    await p.waitForTimeout(410);
+    assert.ok(!layer.equals(await cv.screenshot()));
+    await click("↓ Water leaves");
+    await p.locator('canvas[data-target="descending"]').waitFor();
+    await loop.fill("20");
+    await p.waitForTimeout(360);
+    assert.equal(await time.inputValue(), "48");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await p.locator('canvas[data-extent="henle"][data-target="descending"]').waitFor();
+    await p.waitForTimeout(430);
+    assert.equal(await loop.inputValue(), "20");
+    await click("Whole unit");
+    await water.waitFor();
+    await p.waitForTimeout(560);
+    assert.equal(await water.inputValue(), "30");
+    assert.equal(await cv.getAttribute("data-camera"), original);
+    assert.equal(await p.locator(".kidneySplit").innerText(), rates);
+    const small = new URL(link);
+    small.searchParams.set("dose", "300");
+    await p.goto(small.href);
+    await ready();
+    await loop.waitFor();
+    await p.waitForTimeout(400);
+    assert.equal(await loop.inputValue(), "20");
+    await click("Whole unit");
+    await water.waitFor();
+    assert.match(await p.locator(".kidneySplit").innerText(), /1\.8\b/);
+    assert.match(rates, /3\.4\b/);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

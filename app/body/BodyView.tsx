@@ -121,7 +121,7 @@ import {
   signalProgress,
   type SignalReplay,
 } from "./InsulinJourney";
-import { filtrateSeconds, filtrateStage } from "./filtrate";
+import { filtrateSeconds, filtrateStage, loopFraction, loopPhase } from "./filtrate";
 import { wettingLabel, wettingSeconds } from "./poreFilm";
 import { viewLink, type ViewMark } from "./viewLink";
 import { ViewLinkButton } from "./ViewLinkButton";
@@ -1550,9 +1550,30 @@ export function BodyView(props: Props) {
       ? (mark?.moment ?? 0.42)
       : 0.42,
   );
-  const waterAt = useRef(resumePhase("nephron", mark?.filterAt ?? 0.21));
+  const initialWater = resumePhase("nephron", mark?.filterAt ?? (mark?.zone === "henle" ? 0.31 : 0.21));
+  const waterAt = useRef(mark?.zone === "henle" ? loopPhase(loopFraction(initialWater)) : initialWater);
   const nephronBar = useRef<HTMLInputElement>(null);
-  const [onWater, trackWater] = useState(mark?.zone === "with-filtrate");
+  const [waterView, setWaterView] = useState(
+    mark?.zone === "with-filtrate" || mark?.zone === "henle" ? mark.zone : "",
+  );
+  const atLoop = depth?.kind === "nephron" && waterView === "henle";
+  function lookAtLoop() {
+    if (!depth) return;
+    if (waterAt.current < loopPhase(0) || waterAt.current > loopPhase(1))
+      waterAt.current = depth.target === "ascending" ? 0.46 : 0.31;
+    if (depth.target && !["descending", "ascending"].includes(depth.target)) study(targetAddress(depth, ""));
+    cut(100);
+    setWaterView("henle");
+  }
+  function loopSide(side: "descending" | "ascending") {
+    if (!depth) return;
+    if (depth.target !== side) {
+      waterAt.current = side === "descending" ? 0.32 : 0.46;
+      live.current.moving = false;
+      props.freeze();
+    }
+    study(targetAddress(depth, side));
+  }
   const surfaceTime = useRef<HTMLInputElement>(null);
   const magnifySkin = poreArrival ? magnifySent : magnifyOriginal;
   const [adrView, lookAdr] = useState(
@@ -2001,8 +2022,8 @@ export function BodyView(props: Props) {
                       ? "gland-mouth"
                       : depth?.kind === "glomerulus" && atPole
                         ? "filter-blood"
-                        : depth?.kind === "nephron" && onWater
-                          ? "with-filtrate"
+                        : depth?.kind === "nephron" && waterView
+                          ? waterView
                           : depth?.kind === "proximal" && atCoil
                             ? "brush-crossing"
                             : depth?.kind === "filter-wall" && atSlit
@@ -2470,7 +2491,7 @@ export function BodyView(props: Props) {
     isletAt.current = 0.36;
     filmAt.current = 0.42;
     waterAt.current = 0.21;
-    trackWater(false);
+    setWaterView("");
     across.current = 0.34;
   }, [props.experiment]);
   // These interiors surround the camera. A larger frame can extend under
@@ -3609,8 +3630,10 @@ export function BodyView(props: Props) {
         size =
           live.current.zone === "with-filtrate"
             ? Math.max(62, 81 / camera.aspect)
-            : Math.max(139, 221 / camera.aspect);
-        center.set(0, 0, 0);
+            : live.current.zone === "henle"
+              ? Math.max(71, 63 / camera.aspect)
+              : Math.max(139, 221 / camera.aspect);
+        center.set(0, live.current.zone === "henle" ? -28 : 0, 0);
         camera.near = 0.2;
       } else if (mode === "sinusoids") {
         const near = live.current.zone === "portal-tract";
@@ -6362,10 +6385,14 @@ export function BodyView(props: Props) {
         } else airPhase.current = (airPhase.current + (dt * f.breaths) / 60) % 1;
       }
       if (filtrate) {
-        if (moving) waterAt.current = wrap(waterAt.current + dt / filtrateSeconds);
+        const loop = mode === "nephron" && zone === "henle";
+        if (moving)
+          waterAt.current = loop
+            ? loopPhase(wrap(loopFraction(waterAt.current) + dt / 8))
+            : wrap(waterAt.current + dt / filtrateSeconds);
         lastFiltrate = waterAt.current;
         const label = filtrateStage(lastFiltrate);
-        fieldProgress(nephronBar.current, lastFiltrate, label);
+        fieldProgress(nephronBar.current, loop ? loopFraction(lastFiltrate) : lastFiltrate, label);
         const item = nephronBar.current?.nextElementSibling;
         if (item && item.textContent !== label) item.textContent = label;
       }
@@ -6679,7 +6706,13 @@ export function BodyView(props: Props) {
       }
       if (mode) {
         meshes.forEach((obj) => (obj.visible = false));
-        if (mode === "gastric-fluid" || mode === "nerves" || mode === "axon" || mode === "lymph-valve")
+        if (
+          mode === "gastric-fluid" ||
+          mode === "nerves" ||
+          mode === "axon" ||
+          mode === "lymph-valve" ||
+          mode === "nephron"
+        )
           details.get(mode)!.group.userData.zone = zone.split("~")[0];
         details.get(mode)!.update(
           f,
@@ -7749,6 +7782,7 @@ export function BodyView(props: Props) {
               details.set(kind, q);
               scene.add(q.group);
             }
+            if (kind === "nephron") q.group.userData.zone = "";
             q.update(
               f,
               moving ? dt : 0,
@@ -10144,7 +10178,21 @@ export function BodyView(props: Props) {
               </>
             )}
 
+            {atLoop && (
+              <span className="henleTitle">
+                {depth.target === "descending"
+                  ? "Water moves into salty tissue"
+                  : depth.target === "ascending"
+                    ? "Salt leaves. Water stays inside."
+                    : depth.target === "interstitium"
+                      ? "Salty fluid surrounds the loop"
+                      : depth.target === "blood" || depth.target === "recovery"
+                        ? "Vessels take up water"
+                        : "Loop of Henle"}
+              </span>
+            )}
             {depth.kind === "nephron" &&
+              !atLoop &&
               (depth.target === "tubule" || nephronSegments.some((s) => s.id === depth.target)) && (
                 <select
                   className="kneeParts renalParts"
@@ -10160,11 +10208,13 @@ export function BodyView(props: Props) {
                   ))}
                 </select>
               )}
-            {depth.kind === "nephron" && (depth.target === "tubule" || depth.target === "distal") && (
-              <button className="depthBack" onClick={() => study(address("distal", props.view))}>
-                Calcium
-              </button>
-            )}
+            {depth.kind === "nephron" &&
+              !atLoop &&
+              (depth.target === "tubule" || depth.target === "distal") && (
+                <button className="depthBack" onClick={() => study(address("distal", props.view))}>
+                  Calcium
+                </button>
+              )}
             {depth.kind === "nephron" && depth.target === "duct" && (
               <button className="depthBack" onClick={() => study(address("principal", props.view))}>
                 Salt pump
@@ -12119,51 +12169,56 @@ export function BodyView(props: Props) {
                 </button>
               </>
             ) : depth.kind === "nephron" ? (
-              <>
-                {["", "filter", "blood", "recovery", "proximal"].includes(depth.target) && (
-                  <>
-                    <button
-                      className="depthBack"
-                      onClick={() => {
-                        seePole(false);
-                        study(
-                          address(
-                            "glomerulus",
-                            props.view,
-                            depth.target === "proximal" ? "fluid" : depth.target === "blood" ? "exit" : "",
-                          ),
-                        );
-                      }}
-                    >
-                      Glomerulus
-                    </button>
-                    {depth.target === "proximal" ? (
+              atLoop ? null : (
+                <>
+                  {["", "filter", "blood", "recovery", "proximal"].includes(depth.target) && (
+                    <>
                       <button
                         className="depthBack"
-                        aria-label="Recover glucose"
-                        onClick={() => study(address("proximal", props.view))}
+                        onClick={() => {
+                          seePole(false);
+                          study(
+                            address(
+                              "glomerulus",
+                              props.view,
+                              depth.target === "proximal" ? "fluid" : depth.target === "blood" ? "exit" : "",
+                            ),
+                          );
+                        }}
                       >
-                        <span className="ductLong">Recover glucose</span>
-                        <span className="ductShort">Glucose</span>
+                        Glomerulus
                       </button>
-                    ) : (
-                      <button className="depthBack" onClick={() => study(address("filter-wall", props.view))}>
-                        Filter wall
-                      </button>
-                    )}
-                  </>
-                )}
-                {["", "filter", "blood", "recovery", "gate", "duct"].includes(depth.target) && (
-                  <button
-                    className="depthBack"
-                    aria-label="Open collecting duct"
-                    onClick={() => study(address("collecting", props.view))}
-                  >
-                    <span className="ductLong">Open collecting duct</span>
-                    <span className="ductShort">Duct</span>
-                  </button>
-                )}
-              </>
+                      {depth.target === "proximal" ? (
+                        <button
+                          className="depthBack"
+                          aria-label="Recover glucose"
+                          onClick={() => study(address("proximal", props.view))}
+                        >
+                          <span className="ductLong">Recover glucose</span>
+                          <span className="ductShort">Glucose</span>
+                        </button>
+                      ) : (
+                        <button
+                          className="depthBack"
+                          onClick={() => study(address("filter-wall", props.view))}
+                        >
+                          Filter wall
+                        </button>
+                      )}
+                    </>
+                  )}
+                  {["", "filter", "blood", "recovery", "gate", "duct"].includes(depth.target) && (
+                    <button
+                      className="depthBack"
+                      aria-label="Open collecting duct"
+                      onClick={() => study(address("collecting", props.view))}
+                    >
+                      <span className="ductLong">Open collecting duct</span>
+                      <span className="ductShort">Duct</span>
+                    </button>
+                  )}
+                </>
+              )
             ) : depth.kind === "kidney" ? (
               <>
                 {!renalIllustration() &&
@@ -13361,6 +13416,11 @@ export function BodyView(props: Props) {
                     ((s.id !== "fibre" || (props.colon?.f.withFibre && props.colon.f.filled)) &&
                       ((s.id !== "sample" && s.id !== "fluid") || props.colon?.f.filled) &&
                       (s.id !== "folds" || (props.colon?.f.progress ?? 0) < 0.94)),
+                )
+                .filter(
+                  (s) =>
+                    depth.kind !== "nephron" ||
+                    (atLoop ? ["blood", "recovery", "interstitium"].includes(s.id) : s.id !== "interstitium"),
                 )
                 .filter((s) => !atPits || s.id === depth.target || ["juice", "lining", "meal"].includes(s.id))
                 .filter((s) => !inAirway || depth.target === s.id || atAirway(opening, s.id))
@@ -14624,38 +14684,57 @@ export function BodyView(props: Props) {
       )}
       {depth?.kind === "nephron" && (
         <div className="filteredWater" role="group" aria-label="Follow filtered water">
-          <div className="kidneySplit" title="Both kidneys together in mL per minute">
-            <span>
-              Filtered <b>{props.frame.gfr.toFixed(1)}</b>
-            </span>
-            <span>
-              Back to blood <b>{props.frame.reclaimed.toFixed(1)}</b>
-            </span>
-            <span>
-              Urine <b>{props.frame.urine.toFixed(1)}</b>
-            </span>
-            <small>mL/min</small>
-          </div>
+          {atLoop ? (
+            <div className="loopSides">
+              <button aria-pressed={depth.target === "descending"} onClick={() => loopSide("descending")}>
+                ↓ Water leaves
+              </button>
+              <button aria-pressed={depth.target === "ascending"} onClick={() => loopSide("ascending")}>
+                ↑ Salt leaves
+              </button>
+            </div>
+          ) : (
+            <div className="kidneySplit" title="Both kidneys together in mL per minute">
+              <span>
+                Filtered <b>{props.frame.gfr.toFixed(1)}</b>
+              </span>
+              <span>
+                Back to blood <b>{props.frame.reclaimed.toFixed(1)}</b>
+              </span>
+              <span>
+                Urine <b>{props.frame.urine.toFixed(1)}</b>
+              </span>
+              <small>mL/min</small>
+            </div>
+          )}
           <div>
+            {!atLoop && (
+              <button className="seeLoop" type="button" aria-label="Explore the loop" onClick={lookAtLoop}>
+                Loop
+              </button>
+            )}
             <button
               type="button"
-              aria-pressed={onWater}
+              aria-pressed={!!waterView}
               onClick={() => {
-                if (!onWater) cut(100);
-                trackWater(!onWater);
+                if (!waterView) cut(100);
+                if (atLoop && depth.target === "interstitium") study(address("nephron", depth.parent));
+                setWaterView(waterView ? "" : "with-filtrate");
               }}
             >
-              {onWater ? "Whole unit" : "Follow"}
+              {waterView ? "Whole unit" : "Follow"}
             </button>
             <input
               type="range"
               min={0}
               max={100}
-              aria-label="Filtrate along the tubule"
+              aria-label={atLoop ? "Filtrate around the loop" : "Filtrate along the tubule"}
+              key={atLoop ? "loop" : "tubule"}
               ref={nephronBar}
-              defaultValue={Math.round(waterAt.current * 100)}
+              defaultValue={Math.round((atLoop ? loopFraction(waterAt.current) : waterAt.current) * 100)}
               onInput={(e) => {
-                waterAt.current = Number(e.currentTarget.value) / 100;
+                const u = Number(e.currentTarget.value) / 100;
+                waterAt.current = atLoop ? loopPhase(u) : u;
                 live.current.moving = false;
                 props.freeze();
               }}
@@ -15065,7 +15144,7 @@ export function BodyView(props: Props) {
           enter={(s) => {
             if (s.kind === "sinusoids") seeTract(true);
             if (s.kind === "reservoir") seeInlets(props.frame.bladder > 6 && props.frame.urine > 0);
-            if (s.kind === "nephron") trackWater(true);
+            if (s.kind === "nephron") setWaterView("with-filtrate");
             if (s.kind === "fibres") seeFibre(true);
             if (s.kind === "sweat") magnifyOriginal(s.key === "evaporation");
             setOpenings((prev) => ({ ...prev, [s.kind]: 100 }));

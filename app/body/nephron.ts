@@ -6,6 +6,7 @@ import type { Section } from "./cells";
 import { waterState } from "./water";
 import { transport } from "./renalTubule";
 import { nephronRecovery } from "./nephronReturn";
+import { medullaryBed } from "./medullaryBed";
 import { mountFilter } from "./glomerulus";
 
 // Use the very same cup and paired lumens in the unfolded view. Their
@@ -57,23 +58,37 @@ export function nephronScene(): InteriorScene {
     tuft = install(scene, tubule),
     duct = transport(scene, true, all);
   const returnToBlood = nephronRecovery(scene, tubule.path, duct.path);
+  const bed = medullaryBed(scene);
+  const region = new Set<T.Material>(returnToBlood.loopReturn);
+  for (const m of scene.group.children)
+    if (
+      m instanceof T.Mesh &&
+      ["descending", "ascending", "proximal", "distal", "interstitium"].includes(m.name)
+    )
+      region.add(m.material as T.Material);
   const follow = new T.Vector3();
   return {
     ...scene,
     follow,
     update(f, dt, _breath, target, opening, phase) {
       const state = waterState(f);
+      const around = scene.group.userData.zone === "henle";
+      bed(around);
       scene.focus(
-        target,
-        target === "tubule"
-          ? all
-          : target === "recovery"
-            ? returnToBlood.receiver
-            : target === "proximal"
-              ? tuft.toCoil
-              : target === "blood"
-                ? tuft.vessels
-                : undefined,
+        around && !target ? "henle" : target,
+        around && !target
+          ? region
+          : target === "tubule"
+            ? all
+            : target === "descending"
+              ? returnToBlood.loopReturn
+              : target === "recovery"
+                ? returnToBlood.receiver
+                : target === "proximal"
+                  ? tuft.toCoil
+                  : target === "blood"
+                    ? tuft.vessels
+                    : undefined,
       );
       const held = phase === undefined ? undefined : phase * filtrateSeconds;
       tuft.render(f, dt, target, opening, held);

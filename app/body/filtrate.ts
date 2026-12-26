@@ -13,6 +13,15 @@ export function filtratePosition(u: number) {
   const duct = u >= join;
   return { duct, t: duct ? from + ((1 - from) * (u - join)) / (1 - join) : u / join };
 }
+// A close-up uses the same clock over the hairpin and a little of
+// the tube on either side. A full pass loops here instead of leaving
+// the field of view. No additional transport or urine is generated.
+export function loopPhase(u: number) {
+  return (1 + u) / 4;
+}
+export function loopFraction(phase: number) {
+  return Math.max(0, Math.min(1, 4 * phase - 1));
+}
 export function filtrateStage(u: number) {
   const { duct, t } = filtratePosition(u);
   if (duct) return t > 0.89 ? "Urine exits" : "Collecting duct";
