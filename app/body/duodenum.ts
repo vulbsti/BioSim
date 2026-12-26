@@ -13,7 +13,7 @@ import {
   smooth,
   type InteriorScene,
 } from "./tissue";
-import { oilCluster } from "./oil";
+import { oilCluster, oilPhase } from "./oil";
 import { villusShape, instancedEnd } from "./intestine";
 import { mixingSeconds } from "./mixingStudy";
 
@@ -159,8 +159,10 @@ export function mixingScene(): InteriorScene {
   const surface = add("wall", new T.Mesh(film.g, wet));
   const showOil = oilCluster(d);
 
-  const pos = v3();
+  const pos = v3(),
+    follow = v3();
   return {
+    follow,
     group,
     dispose,
     pick,
@@ -168,6 +170,8 @@ export function mixingScene(): InteriorScene {
       const u = Math.min(1, Math.max(0, elapsed / mixingSeconds));
       clock.value = u;
       showOil(f, u);
+      const drop = oilPhase(f, u);
+      follow.set(drop.x, drop.y, drop.z);
       const supplied = sat(f.bileRelease / 1.16);
       jet.visible = supplied > 0.001;
       surface.visible = f.gut + f.gutProtein + f.gutFat > 0.001;

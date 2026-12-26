@@ -2327,43 +2327,45 @@ export function BodyView(props: Props) {
                 ? "meal-route"
                 : fitDuct
                   ? "duct-route"
-                  : oilPair
-                    ? "paired-drops"
-                    : depth?.kind === "taste-path"
-                      ? atEar
-                        ? "taste-ear"
-                        : "taste-path"
-                      : depth?.kind === "smell-contact"
-                        ? "smell-contact"
-                        : depth?.kind === "smell-relay"
-                          ? "smell-relay"
-                          : depth?.kind === "smell-bulb"
-                            ? closeBulb
-                              ? "bulb-detail"
-                              : "smell-bulb"
-                            : branch
-                              ? atBed
-                                ? cellClock
-                                  ? "cell-pair"
-                                  : "muscle-pair"
-                                : "artery-pair"
-                              : nasal
-                                ? "air-" + depth.airwayView
-                                : depth?.kind === "chew" && depth.cheek
-                                  ? "cheek"
-                                  : depth?.kind === "chew" && aboveJaw
-                                    ? "above-jaw"
-                                    : heartVisit
-                                      ? heartVisit.zone
-                                      : fillingPair
-                                        ? "paired-filling"
-                                        : atSac && gasLens && !seat
-                                          ? wallClose
-                                            ? "cross-wall"
-                                            : "cross-sac"
-                                          : atSac && seat
-                                            ? "aboard-" + (wallClose ? "wall-" : "sac-") + seat
-                                            : viewpoint;
+                  : depth?.followFat
+                    ? "with-fat"
+                    : oilPair
+                      ? "paired-drops"
+                      : depth?.kind === "taste-path"
+                        ? atEar
+                          ? "taste-ear"
+                          : "taste-path"
+                        : depth?.kind === "smell-contact"
+                          ? "smell-contact"
+                          : depth?.kind === "smell-relay"
+                            ? "smell-relay"
+                            : depth?.kind === "smell-bulb"
+                              ? closeBulb
+                                ? "bulb-detail"
+                                : "smell-bulb"
+                              : branch
+                                ? atBed
+                                  ? cellClock
+                                    ? "cell-pair"
+                                    : "muscle-pair"
+                                  : "artery-pair"
+                                : nasal
+                                  ? "air-" + depth.airwayView
+                                  : depth?.kind === "chew" && depth.cheek
+                                    ? "cheek"
+                                    : depth?.kind === "chew" && aboveJaw
+                                      ? "above-jaw"
+                                      : heartVisit
+                                        ? heartVisit.zone
+                                        : fillingPair
+                                          ? "paired-filling"
+                                          : atSac && gasLens && !seat
+                                            ? wallClose
+                                              ? "cross-wall"
+                                              : "cross-sac"
+                                            : atSac && seat
+                                              ? "aboard-" + (wallClose ? "wall-" : "sac-") + seat
+                                              : viewpoint;
   const inStep = heldStride && props.focus === "muscle" && !depth;
   const treadmill =
     props.id === "run" &&
@@ -3572,7 +3574,10 @@ export function BodyView(props: Props) {
         center.set(0.08, 0.1, -0.44);
         camera.near = 0.023;
       } else if (mode === "mixing") {
-        size = Math.max(145, 202 / camera.aspect);
+        size =
+          live.current.zone === "with-fat"
+            ? Math.max(76, 88 / camera.aspect)
+            : Math.max(145, 202 / camera.aspect);
         center.set(0, 0, 0);
         camera.near = 0.18;
       } else if (mode === "bend") {
@@ -5220,6 +5225,7 @@ export function BodyView(props: Props) {
           if (d.kind === "swallow" && target && live.current.swallow?.playing)
             live.current.swallow.seek(live.current.swallow.frame);
           if (
+            (d.followFat && target) ||
             (d.kind === "bronchiole" && fleckId(target ?? "")) ||
             (d.kind === "cutaway" &&
               (target === "flake" ||
@@ -6737,6 +6743,13 @@ export function BodyView(props: Props) {
               live.current.moving = false;
               live.current.freeze();
             }
+          } else if (mode === "mixing" && depth?.followFat) {
+            // Keep the last dispersed drops in view when playing one cycle.
+            at.current = at.current >= 0.92 ? 0.12 : Math.min(0.92, next);
+            if (at.current >= 0.92) {
+              live.current.moving = false;
+              live.current.freeze();
+            }
           } else if (seatInBlood) {
             const step = rideProgress(seatInBlood, at.current, dt, span);
             at.current = step.phase;
@@ -7132,6 +7145,7 @@ export function BodyView(props: Props) {
           rider ||
           withCell ||
           zone === "one-portion" ||
+          zone === "with-fat" ||
           zone === "lobule-ride" ||
           zone === "red-cell-ride" ||
           zone === "with-nutrient" ||
@@ -10092,10 +10106,40 @@ export function BodyView(props: Props) {
                   One protein cut
                 </button>
               )}
+            {depth.kind === "mixing" &&
+              props.digestion.mixed &&
+              props.id === "meal" &&
+              !oilPair &&
+              (depth.followFat || props.frame.gutFat > 0.05) && (
+                <button
+                  className="depthBack"
+                  onClick={() => {
+                    props.freeze();
+                    if (!depth.followFat && (dropAt.current < 0.08 || dropAt.current > 0.94))
+                      dropAt.current = 0.12;
+                    study(variant(depth, depth.followFat ? "" : "follow", depth.target));
+                  }}
+                >
+                  {depth.followFat ? "Whole view" : "Follow drop"}
+                </button>
+              )}
             {depth.kind === "mixing" && props.digestion.mixed && props.id === "meal" && (
-              <button className="depthBack" onClick={() => study(address("lipase-cut", props.view))}>
-                Open lipase
-              </button>
+              <>
+                <button className="depthBack" onClick={() => study(address("lipase-cut", props.view))}>
+                  Open lipase
+                </button>
+                {depth.followFat && props.frame.fatUptake > 0 && (
+                  <button
+                    className="depthBack"
+                    onClick={() => {
+                      trackNutrient(true);
+                      study(address("villus", props.view) + "~~fat", 0.075);
+                    }}
+                  >
+                    At lining
+                  </button>
+                )}
+              </>
             )}
             {depth.kind === "lymph-valve" && (
               <>
@@ -12029,6 +12073,17 @@ export function BodyView(props: Props) {
                     </button>
                   )
                 )}
+                {inStomach && depth.target === "meal-oil" && props.frame.gutFat > 0.05 && (
+                  <button
+                    className="depthBack primaryVisit"
+                    onClick={() => {
+                      dropAt.current = 0.12;
+                      study(variant({ ...depth, kind: "mixing", parent: props.view }, "follow", ""));
+                    }}
+                  >
+                    Fat in gut
+                  </button>
+                )}
                 {depth.kind === "cutaway" && (inStomach || depth.target !== "entry") && (
                   <button
                     className={
@@ -12066,7 +12121,7 @@ export function BodyView(props: Props) {
                   <button className="depthBack" onClick={() => study(address("pepsin", props.view))}>
                     One protein cut
                   </button>
-                ) : (
+                ) : depth.target === "meal-oil" && props.frame.gutFat > 0.05 ? null : (
                   <button className="depthBack" onClick={() => study(address("gland", props.view))}>
                     One gland
                   </button>
@@ -13041,6 +13096,18 @@ export function BodyView(props: Props) {
                     <ChevronLeft size={16} />
                   </button>
                 </>
+              ) : depth.followFat && props.frame.gutFat > 0.05 ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!props.moving && depth.target) study(variant(depth, "follow", ""));
+                    if (!props.moving && (dropAt.current > 0.8 || dropAt.current < 0.07))
+                      dropAt.current = 0.12;
+                    (props.moving ? props.freeze : props.toggleMotion)();
+                  }}
+                >
+                  {props.moving ? "Pause drop" : "Play drop"}
+                </button>
               ) : mixMoment !== undefined ? (
                 <button
                   type="button"
@@ -14101,6 +14168,7 @@ export function BodyView(props: Props) {
                         if (swallowing && props.swallow?.playing) props.swallow.seek(props.swallow.frame);
                         if (
                           (depth.kind === "bend" && s.id === "villi") ||
+                          depth.followFat ||
                           (inStomach && s.id === "meal-oil")
                         ) {
                           live.current.moving = false;

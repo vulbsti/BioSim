@@ -1422,6 +1422,13 @@ export default function Body() {
         clockFor(replays, entry, false)?.seek(contactAt);
       }
     }
+    if (depth?.kind === "mixing" && contactAt !== undefined && next.startsWith("villus~")) {
+      const entry = studyFor("gut", next, id, mixed);
+      if (entry?.transfer === "fat") {
+        pauseClocks();
+        clockFor(replays, entry, false)?.seek(contactAt);
+      }
+    }
     if ((depth?.kind === "bend" || depth?.kind === "tunnel") && contactAt !== undefined) {
       const entry = studyFor("gut", next, id, mixed);
       if (entry?.kind === depth.kind && entry.transfer) {
@@ -1724,6 +1731,16 @@ export default function Body() {
         select(start);
         next = next.slice(0, -start.length - 1);
       }
+    }
+    if (focus === "stomach" && depth?.kind === "cutaway" && next.startsWith("mixing~")) {
+      pauseClocks();
+      select("gut");
+      pick("dispersedFat");
+    }
+    if (depth?.kind === "mixing" && next.startsWith("cutaway~")) {
+      pauseClocks();
+      select("stomach");
+      pick("stomachFat");
     }
     if (depth?.kind === "bend" && ["cutaway", "antrum", "activity"].includes(next.split("~")[0]))
       select("stomach");

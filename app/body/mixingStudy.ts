@@ -45,24 +45,37 @@ const structures: Site[] = [
     note: "Lining cells take up the products, rebuild fat and package it for lymph. Follow into a villus to see the next transfer.",
   },
 ];
-export function mixingStudy(mixed: boolean, parent: string, target: string, oilPair = false): Study {
+export function mixingStudy(
+  mixed: boolean,
+  parent: string,
+  target: string,
+  oilPair = false,
+  followFat = false,
+): Study {
   const site = structures.find((s) => s.id === target);
   const trace = site?.trace;
   return {
     kind: "mixing",
     oilPair,
+    followFat,
     parent: parent || "biliary",
     target: site?.id ?? "",
     sites: structures,
-    back: parent.startsWith("bend") ? "Back to opening" : "Back to ducts",
-    title: site?.name ?? "A drop of fat",
+    back: parent.startsWith("cutaway~")
+      ? "Back to stomach"
+      : parent.startsWith("bend")
+        ? "Back to opening"
+        : "Back to ducts",
+    title: site?.name ?? (followFat ? "One enlarged drop" : "A drop of fat"),
     note:
       site?.note ??
-      (oilPair
-        ? "Start with the same drop. Choose See split to compare how much oil remains. Teal marks active enzyme. Pale clusters carry products. The labels count fat split across the whole meal."
-        : mixed
-          ? "Scrub one cycle. Watch an amber drop break apart, then look for pale enzymes on its surface. Try half lipase at the same point."
-          : "Add a mixed meal to see what happens to dietary fat at the duct opening."),
+      (followFat
+        ? "Follow one enlarged drop in the first part of the intestine. Mixing separates it. Bile salts keep the drops apart. Watch teal enzymes release smaller molecules."
+        : oilPair
+          ? "Start with the same drop. Choose See split to compare how much oil remains. Teal marks active enzyme. Pale clusters carry products. The labels count fat split across the whole meal."
+          : mixed
+            ? "Scrub one cycle. Watch an amber drop break apart, then look for pale enzymes on its surface. Try half lipase at the same point."
+            : "Add a mixed meal to see what happens to dietary fat at the duct opening."),
     scope: "Whole intestine",
     metrics: [
       trace === "bileRelease" ? "bileRelease" : "lipase",

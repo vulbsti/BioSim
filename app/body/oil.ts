@@ -21,6 +21,7 @@ export function oilPhase(f: Frame, phase: number) {
     radius: material * Math.cbrt(1 - cleaved),
     x: -73 + phase * 139 + Math.sin(phase * 2 * pi) * 6,
     y: 4 - 18 * phase + 6 * sin(phase * 2 * pi),
+    z: 23 + 2 * sin(6 * phase),
     coating: smooth(0.47, 0.59, phase) * smooth(0.97, 0.85, phase) * activity,
   };
 }
@@ -118,7 +119,7 @@ export function oilCluster({ add }: ReturnType<typeof diorama>) {
       return;
     }
     pool.reset();
-    pool.position.set(p.x, p.y, 23 + 2 * sin(6 * t));
+    pool.position.set(p.x, p.y, p.z);
     // One connected interface elongates into several rounded lobes and
     // the necks retract. The inferred oil mass is never read from geometry.
     bead(0, 0, 0, r * 17.9 * (1 - smooth(0, 0.75, fan)));
