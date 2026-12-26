@@ -28,14 +28,14 @@ const structures: Site[] = [
     name: "Lipase",
     color: "#abf8eb",
     trace: "lipase",
-    note: "Teal clusters show lipase on the drops. With help from colipase it splits fat into smaller molecules.",
+    note: "Teal lipase works at the oil surface with violet colipase. Open lipase to see the two cuts that release fatty acids.",
   },
   {
     id: "products",
     name: "Products",
     color: "#fff0bc",
     trace: "lipidProducts",
-    note: "Micelles carry fatty acids and monoglycerides with bile salts. The products leave near the lining.",
+    note: "Gold marks digestion products leaving the oil. Green bile salts help carry them in mixed micelles. Near a lining cell the products can leave the micelle.",
   },
   {
     id: "wall",
@@ -72,9 +72,9 @@ export function mixingStudy(
       (followFat
         ? "Follow one enlarged drop in the first part of the intestine. Mixing separates it. Bile salts keep the drops apart. Watch teal enzymes release smaller molecules."
         : oilPair
-          ? "Start with the same drop. Choose See split to compare how much oil remains. Teal marks active enzyme. Pale clusters carry products. The labels count fat split across the whole meal."
+          ? "Start with the same drop. Choose See split to compare how much oil remains. Teal marks active enzyme. Green rings carry products. The labels count fat split across the whole meal."
           : mixed
-            ? "Scrub one cycle. Watch an amber drop break apart, then look for pale enzymes on its surface. Try half lipase at the same point."
+            ? "Scrub one cycle. Watch an amber drop break apart, then look for teal enzymes on its surface. Try half lipase at the same point."
             : "Add a mixed meal to see what happens to dietary fat at the duct opening."),
     scope: "Whole intestine",
     metrics: [

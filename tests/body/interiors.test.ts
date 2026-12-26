@@ -527,6 +527,52 @@ test("Pancreas, liver and bowel open the same secretion route and each remembers
 });
 import { diorama, tissue, releasePigment } from "../../app/body/tissue";
 import { oilCluster } from "../../app/body/oil";
+test("Lipase contacts the changing oil interface and digestion products separate from that contact", () => {
+  const d = diorama(),
+    pose = oilCluster(d);
+  const oil = d.group.getObjectByName("oil") as T.Mesh;
+  const enzyme = d.group.getObjectByName("lipase") as T.InstancedMesh;
+  const products = d.group.getObjectByName("products") as T.InstancedMesh;
+  const frame = timeline("meal", 75, false, null, "mixed")[48];
+  const transform = new T.Matrix4(),
+    site = new T.Vector3(),
+    product = new T.Vector3(),
+    nearest = new T.Vector3();
+  const triangle = new T.Triangle(),
+    v = oil.geometry.getAttribute("position");
+  function onSurface(p: T.Vector3) {
+    for (let i = 0; i < oil.geometry.drawRange.count; i += 3) {
+      triangle.a.fromBufferAttribute(v, i);
+      triangle.b.fromBufferAttribute(v, i + 1);
+      triangle.c.fromBufferAttribute(v, i + 2);
+      triangle.closestPointToPoint(p, nearest);
+      if (nearest.distanceToSquared(p) < 1e-11) return true;
+    }
+    return false;
+  }
+  for (const t of [0.51, 0.65, 0.83, 0.51]) {
+    pose(frame, t);
+    assert.ok(enzyme.count > 8 && products.count >= 6);
+    oil.updateMatrixWorld(true);
+    for (let i = 0; i < enzyme.count; i++) {
+      enzyme.getMatrixAt(i, transform);
+      site.setFromMatrixPosition(transform);
+      if (i === 0) {
+        products.getMatrixAt(0, transform);
+        product.setFromMatrixPosition(transform);
+        if (t === 0.51) assert.ok(product.distanceTo(site) < 0.3);
+        if (t === 0.83) assert.ok(product.distanceTo(site) > 5);
+      }
+      assert.ok(onSurface(oil.worldToLocal(site)));
+    }
+  }
+  pose({ ...frame, lipase: 0 }, 0.74);
+  assert.equal(enzyme.count, 0);
+  assert.equal(products.count, 0);
+  assert.ok(oil.visible);
+  d.dispose();
+});
+
 test("A moving oil surface separates without losing volume until cleavage. The display leaves the meal alone", () => {
   const d = diorama(),
     pose = oilCluster(d);

@@ -1426,6 +1426,8 @@ export default function Body() {
       const entry = studyFor("gut", next, id, mixed);
       if (entry?.transfer === "fat") {
         pauseClocks();
+        select("gut");
+        pick("fatUptake");
         clockFor(replays, entry, false)?.seek(contactAt);
       }
     }
@@ -1736,6 +1738,14 @@ export default function Body() {
       pauseClocks();
       select("gut");
       pick("dispersedFat");
+    }
+    if (depth?.kind === "villus" && next.startsWith("mixing~")) {
+      const home = (["pancreas", "liver", "gallbladder"] as const).find((k) => next.endsWith("~" + k));
+      if (home) {
+        next = next.slice(0, -home.length - 1);
+        select(home);
+      }
+      pick(siteTrace(studyFor(home ?? "gut", next, id, mixed)) ?? "fatSplit");
     }
     if (depth?.kind === "mixing" && next.startsWith("cutaway~")) {
       pauseClocks();

@@ -1,6 +1,7 @@
 import * as T from "three";
 import { MarchingCubes } from "three/examples/jsm/objects/MarchingCubes.js";
 import { v3, pi, cos, sin, sat, smooth, noise, type diorama } from "./tissue";
+import { lipasePair, surfaceProbe } from "./lipaseContact";
 import { instancedEnd } from "./intestine";
 import type { Frame } from "./model";
 
@@ -88,22 +89,30 @@ export function oilCluster({ add }: ReturnType<typeof diorama>) {
   const enzyme = add(
     "lipase",
     new T.InstancedMesh(
-      new T.IcosahedronGeometry(1, 1),
-      new T.MeshStandardMaterial({ color: 0x68fbdc, roughness: 0.38, emissive: 0x144845 }),
-      180,
+      lipasePair(),
+      new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, emissive: 0x123437 }),
+      56,
     ),
   );
   const carriers = add(
     "products",
     new T.InstancedMesh(
       new T.IcosahedronGeometry(1, 1),
-      new T.MeshStandardMaterial({ color: 0xffed99, emissive: 0x452c02, roughness: 0.31 }),
+      new T.MeshStandardMaterial({ emissive: 0x2a2005, roughness: 0.31 }),
       260,
     ),
   );
   const m = new T.Object3D();
   const centers = lobes.map(() => v3());
-  const sizes = new Float32Array(lobes.length);
+  const bind = surfaceProbe(pool, extent);
+  const core = new T.Color(0xffdf64),
+    salt = new T.Color(0xb1fa83);
+  for (let j = 0; j < 260; j++) carriers.setColorAt(j, j % 6 === 0 ? core : salt);
+  const inward = v3(0, 0, -1),
+    outside = v3(),
+    path = v3();
+  const plug = new T.Quaternion(),
+    spin = new T.Quaternion();
   const offset = v3(),
     normal = v3();
 
@@ -127,7 +136,6 @@ export function oilCluster({ add }: ReturnType<typeof diorama>) {
       const w = sin(12 * t + i * 1.2);
       const center = centers[i].set((x + 1.4 * w) * fan, (y + 1.7 * cos(17 * t + i)) * fan, z * fan);
       const size = r * base * smooth(-0.12, 0.71, fan) * (1 + 0.046 * w);
-      sizes[i] = size;
       bead(center.x, center.y, center.z, size);
     }
     pool.update();
@@ -135,50 +143,57 @@ export function oilCluster({ add }: ReturnType<typeof diorama>) {
     const radius = 17.3 * r;
     const scale = volume > 1e-6 ? Math.cbrt((4 * pi * radius ** 3) / (3 * volume)) : extent;
     pool.scale.set(scale, 0.89 * scale, 0.8 * scale);
-    let used = 0;
-    // Use the same local direction on the same daughter for every pose.
-    // Vertex indices would move to unrelated locations after remeshing.
-    const number = 56 * p.coating * amplitude;
-    for (let i = 0; i < Math.ceil(number) && pool.count > 3; i++) {
+    // Keep a given enzyme on the same daughter during shrinkage.
+    // The enlarged paired silhouette is oriented with the active side
+    // touching the interface. Its exact orientation is illustrative.
+    const count = 56 * p.coating * amplitude;
+    const released = Math.min(39 * p.cleaved, 56 * p.activity) * amplitude;
+    let sites = 0,
+      products = 0;
+    for (let i = 0; i < Math.ceil(Math.max(count, released)) && pool.count > 3; i++) {
       const k = i % lobes.length;
-      const z = noise(i + 101) * 1.57 - 0.57;
-      const angle = i * 2.394 + sin(2 * pi * t + i) * 0.17;
+      // Distribute contacts around each daughter independently, even
+      // when few sites are occupied in a low-activity comparison.
+      const ring = Math.floor(i / lobes.length);
+      const z = [0.63, 0.32, -0.12, 0.84, -0.5, 0.04, -0.78][ring] + 0.16 * (noise(i + 101) - 0.5);
+      const theta = k * 2.03 + ring * 2.394 + sin(2 * pi * t + i) * 0.17;
       const rad = Math.sqrt(1 - z * z);
-      normal.set(cos(angle) * rad, sin(angle) * rad, z);
-      offset
-        .copy(centers[k])
-        .addScaledVector(normal, sizes[k])
-        .divideScalar(extent)
-        .multiply(pool.scale)
-        .add(pool.position);
-      for (let j = 0; j < 3; j++) {
-        m.position.copy(offset).addScaledVector(normal, 0.52 + 0.37 * j);
-        m.position.x += j === 1 ? 0.85 : j === 2 ? -0.6 : 0;
-        m.scale.set(1.42 - j * 0.22, 1.12 - j * 0.15, 0.97).multiplyScalar(sat(number - i));
-        m.rotation.set(0, i, 2 * t + i);
+      normal.set(cos(theta) * rad, sin(theta) * rad, z);
+      if (!bind(centers[k], normal, offset)) continue;
+      outside.copy(normal).divide(pool.scale).normalize();
+      if (i < count) {
+        m.position.copy(offset);
+        spin.setFromAxisAngle(inward, theta * 2 + t * 0.76);
+        m.quaternion.copy(plug.setFromUnitVectors(inward, outside)).multiply(spin);
+        m.scale.setScalar(0.56 * sat(count - i));
         m.updateMatrix();
-        enzyme.setMatrixAt(used++, m.matrix);
+        enzyme.setMatrixAt(sites++, m.matrix);
       }
-    }
-    instancedEnd(enzyme, used);
-    used = 0;
-    // Products take the last step toward the lining in much smaller
-    // mixed micelles. Each symbol has a gold core and a ring of bile salts.
-    const n = Math.round(39 * p.cleaved * amplitude);
-    for (let i = 0; i < n; i++) {
-      const a = (noise(101 + i) * 0.42 + t * 2.4) % 1;
-      const x = p.x + 12 + 24 * a + 12 * sin(i * 4.7 + 3 * t),
-        y = p.y - 4 - 20 * a + 19 * cos(i * 2.4);
-      const scale = smooth(0.0, 0.12, a) * smooth(1, 0.82, a) * (0.65 + noise(i + 10) * 0.67);
+      if (i >= released) continue;
+      // Start on this contact. Products leave the oil and associate
+      // with bile salts in the surrounding liquid. Their gold cores and
+      // green rims match the close-up at the brush border.
+      const age = released - i;
+      const head = smooth(0, 5, age);
+      const travel = smooth(3, 30, age + smooth(0.82, 0.96, t) * 6);
+      const side = centers[k].x + 4 * normal.x > 0 ? 1 : -1;
+      path.copy(offset).addScaledVector(outside, head * 4.7);
+      const lane = smooth(0, 0.71, travel);
+      path.x += lane * (p.x + side * (23 + 12 * noise(i + 64)) - path.x);
+      path.y += travel * (p.y + 7 - 31 * noise(48 + i) - path.y) + 3.5 * sin(travel * 2 * pi);
+      path.z += 8 * sin(pi * travel) + travel * (2 - path.z);
+      const scale = smooth(0, 1, age) * (0.76 + noise(i + 10) * 0.51) * (1 - 0.75 * smooth(0.84, 1, travel));
+      m.quaternion.identity();
       for (let j = 0; j < 6; j++) {
         const u = j * pi * 0.4 + t * 7;
-        const d = j === 0 ? 0 : 1.24 * scale;
-        m.position.set(x + d * cos(u), y + d * sin(u), 20 - 24 * a + 3 * sin(i));
-        m.scale.setScalar((j ? 0.53 : 1.02) * scale);
+        const d = j === 0 ? 0 : 1.47 * scale * head;
+        m.position.set(path.x + d * cos(u), path.y + d * sin(u), path.z + 0.6 * d * cos(u + theta));
+        m.scale.setScalar((j ? 0.58 * head : 1.02) * scale);
         m.updateMatrix();
-        carriers.setMatrixAt(used++, m.matrix);
+        carriers.setMatrixAt(products++, m.matrix);
       }
     }
-    instancedEnd(carriers, used);
+    instancedEnd(enzyme, sites);
+    instancedEnd(carriers, products);
   };
 }
