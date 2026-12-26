@@ -195,7 +195,7 @@ export function mealLocationNote(key: Metric, f: Frame) {
       title: "Sugar set aside",
       note:
         f.mealStored > 0
-          ? "Gold marks sugar from this meal stored as glycogen. Muted clusters are older reserves. Open either sample. Each amount covers the whole tissue."
+          ? "Gold marks sugar from this meal stored as glycogen. Compare the liver with the muscles. The muscle reading covers all skeletal muscle. Open either sample to see the older reserves too."
           : "The muted stores were here before this meal. Move the clock forward to see the first gold deposits in liver and muscle.",
     };
   if (place === "digesting") {

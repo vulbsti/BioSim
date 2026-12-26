@@ -13800,6 +13800,56 @@ try {
     assert.equal(await wave.inputValue(), "76");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    for (const protein of [false, true]) {
+      await p.goto(
+        url +
+          "?case=meal&food=mixed&dose=75&still=1&" +
+          (protein ? "trace=proteinStored&t=180" : "trace=mealStored&t=90"),
+      );
+      await ready();
+      const canvas = p.locator(".bodyScene canvas[data-camera]"),
+        clock = p.getByLabel("Experiment time");
+      await canvas.waitFor();
+      await p
+        .locator("[data-loupe=" + (protein ? "muscle-protein" : "muscle-store") + "][data-rect]")
+        .waitFor();
+      await p.waitForTimeout(550);
+      const camera = await canvas.getAttribute("data-camera"),
+        box = (await canvas.boundingBox())!,
+        t = await clock.inputValue();
+      const x = box.x + box.width / 2 - 0.158 * box.height,
+        y = box.y + 0.636 * box.height;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+      await p.locator("canvas[data-part=FJ1452][data-preview=muscle]").waitFor();
+      await heading("Right external oblique");
+      await p.waitForTimeout(520);
+      assert.equal(await canvas.getAttribute("data-camera"), camera);
+      assert.deepEqual(await canvas.boundingBox(), box);
+      const now = await canvas.screenshot();
+      await clock.fill("0");
+      await ready();
+      await p.waitForTimeout(500);
+      assert.ok(!now.equals(await canvas.screenshot()));
+      await clock.fill(t);
+      await ready();
+      await p.waitForTimeout(470);
+      await click(protein ? "Build protein" : "See glycogen");
+      await p.locator("canvas[data-tissue=" + (protein ? "muscle-amino" : "reserve") + "]").waitFor();
+      await click("Back to body");
+      await p.locator("canvas[data-part=FJ1452][data-preview=muscle]").waitFor();
+      assert.equal(await p.getByLabel("Choose a muscle", { exact: true }).inputValue(), "FJ1452");
+      await p.locator(".muscleChoice").getByRole("button", { name: "Full body", exact: true }).click();
+      await p
+        .locator("[data-loupe=" + (protein ? "muscle-protein" : "muscle-store") + "][data-rect]")
+        .waitFor();
+      await p.waitForTimeout(500);
+      assert.equal(await canvas.getAttribute("data-camera"), camera);
+      assert.deepEqual(await canvas.boundingBox(), box);
+      assert.equal(await clock.inputValue(), t);
+    }
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

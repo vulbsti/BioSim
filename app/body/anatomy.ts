@@ -7,7 +7,7 @@ import { insulinLight, insulinStep } from "./insulinRoute";
 import { renalWall, renalVeins } from "./renalConnections";
 import { type LiverMode, onTree, hepaticTree, underLiver, liverPiece, liverLinks } from "./liverConnections";
 import { pancreasConnection, glandRelief, juiceSignal } from "./pancreasConnections";
-import { workingMuscle } from "./perfusion";
+import { workingMuscle, muscleDeposit } from "./perfusion";
 import { bowelVolume } from "./bowelVolume";
 import { bowelInterior } from "./bowelInterior";
 import { intestinalState } from "./intestine";
@@ -486,6 +486,12 @@ if(vesselNow.x>0. && abs(mainSupply)>.5){
   gl_FragColor=vec4(red*shade,.38+.29*sweep);
   return;
  }
+}
+#endif
+#ifdef MUSCLE
+if(transfer.x==6.&&transfer.w>0.){
+  gl_FragColor=mealFibres(P,n,v,normalize(along),ao,transfer.y,transfer.w==1.);
+  return;
 }
 #endif
 if(context<0.){
@@ -1508,6 +1514,7 @@ export function paint(
   const tract = overview && detail && !insulinView && !waterResponse;
   const location =
     overview && id === "meal" && !insulinView && nutrient ? mealLocation(signalMetric) : undefined;
+  const stored = location === "glycogen" || location === "proteinStore";
   const consumed = location === "used" ? mealFuel(signalMetric) : undefined;
   const drinkMap = overview && id === "drink" && !waterResponse && detail;
   const drinking = overview && id === "drink" && !waterResponse && drinkIntake(signalMetric);
@@ -1972,19 +1979,22 @@ export function paint(
       dim = true;
       u.nearby.value =
         (location === "fatTransit" ? 0.46 : 0.22) + 0.37 * (1 - Math.exp(-f.fatInBlood / 0.64));
-    } else if (location === "proteinStore" && (k === "muscle" || k === "vessels" || k === "veins")) {
+    } else if (location === "proteinStore" && (k === "vessels" || k === "veins")) {
       obj.visible = true;
       dim = true;
       const reached = 1 - Math.exp(-f.muscleAminoBlood / 123);
-      u.nearby.value = k === "muscle" ? 0.17 + 0.25 * reached : 0.16 + 0.31 * reached;
-    } else if (location === "glycogen" && k === "muscle") {
-      // The abdominal wall and limbs provide context for a muscle
-      // sample. The amount is for all muscle, without a regional split.
+      u.nearby.value = 0.16 + 0.31 * reached;
+    } else if (stored && k === "muscle") {
       obj.visible = true;
-      dim = true;
-      u.nearby.value = 0.34;
+      ghost = 1;
+      shell = 1;
+      dim = false;
+      obj.renderOrder = 2;
     } else if (location === "glycogen" && k === "liver") {
       dim = false;
+      // Occlude deeper muscle, including the layers behind the liver.
+      ghost = 0;
+      shell = 1;
     } else if (location && obj.visible && k !== "skin" && k !== "bones") {
       if (location !== "digesting" || (k !== "stomach" && k !== "gut")) {
         dim = true;
@@ -2224,6 +2234,9 @@ export function paint(
       if (k === "gut")
         u.transfer.value.y = Math.min(1, nutrient === "Fat" ? f.gutFat / 7 : f.gutProtein / 11);
     }
+    if (stored && k === "muscle") {
+      muscleDeposit(u.transfer.value, f, location === "glycogen");
+    }
     if (k === "skin") {
       const activeSkin = (focus === "skin" && lens !== "Inside") || preview === "skin";
       const patch = activeSkin ? selectedSkin?.point : undefined;
@@ -2274,6 +2287,7 @@ export function paint(
     m.transparent = !!ghost;
     m.depthWrite =
       !ghost ||
+      (stored && k === "muscle") ||
       (renalWall(k) && shell === 1 && !dim) ||
       (k === "skin" && (u.skinHeat.value.x >= 0 || (exercising && !preview))) ||
       (exercising && !selection && (k === "muscle" || k === "lungs" || !!m.defines.SURFACE));
