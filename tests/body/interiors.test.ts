@@ -8180,7 +8180,14 @@ test("An organ offers relevant entrances on this clock without importing another
       if (id === "heat") assert.deepEqual(at("skin"), ["sweat", "sweat-duct"]);
     }
 });
-import { pitNumber, pitSites, releaseAt as pitReleaseAt, contractionAt } from "../../app/body/gastricPits";
+import {
+  cutSites,
+  cutPit,
+  pitNumber,
+  pitSites,
+  releaseAt as pitReleaseAt,
+  contractionAt,
+} from "../../app/body/gastricPits";
 test("Every pit retains its own highlighted film, contact and phase on the same squeeze", () => {
   const v = gastricVista(),
     f = timeline("meal", 75, false, null, "mixed")[48];
@@ -11526,7 +11533,57 @@ test("The stomach lens follows the chosen pieces on the liquid and vanishes with
   assert.equal(at("juice"), undefined);
   s.dispose();
 });
-import { noise as pitNoise } from "../../app/body/tissue";
+test("Pick all ten visible pit mouths on the stomach and keep the same release into the gland", () => {
+  const s = stomachScene(),
+    f = timeline("meal", 75, false, null, "mixed")[48];
+  const pits = s.group.children.find((o) => o.userData.mouth) as T.InstancedMesh;
+  const matrix = new T.Matrix4(),
+    center = new T.Vector3();
+  const streams = s.group.children.filter((o) => o.userData.stream) as T.Mesh[];
+  try {
+    assert.equal(cutSites.length, 10);
+    assert.equal(streams.length, cutSites.length);
+    s.update(f, 0, 0, "", 0.96, 0.63 * squeezeSeconds);
+    s.group.updateMatrixWorld(true);
+    for (let i = 0; i < cutSites.length; i++) {
+      const n = i + 1,
+        id = "pit-" + n;
+      pits.getMatrixAt(i, matrix);
+      center.setFromMatrixPosition(matrix).applyMatrix4(pits.matrixWorld);
+      const ray = new T.Raycaster(new T.Vector3(center.x, center.y, 400), new T.Vector3(0, 0, -1));
+      assert.equal(s.pick!(ray), id);
+      const cut = address("cutaway", "", id);
+      const study = studyFor("stomach", cut, "meal", true)!;
+      assert.equal(study.targetGroup, "juice");
+      assert.equal(study.target, id);
+      const gland = studyFor("stomach", address("gland", cut, "parietal"), "meal", true)!;
+      assert.equal(gland.gastricPit, n);
+      assert.equal(gland.parent, cut);
+    }
+    for (let i = 0; i < cutSites.length; i++) {
+      const n = i + 1,
+        id = "pit-" + n;
+      const phase = contractionAt(n, 0.12);
+      s.update(f, 0, 0, id, 0.96, phase * squeezeSeconds);
+      assert.deepEqual(
+        streams.filter((o) => o.visible).map((o) => o.userData.stream),
+        [n],
+      );
+      pits.getMatrixAt(i, matrix);
+      const pos = streams[i].geometry.getAttribute("position");
+      assert.ok(
+        center.setFromMatrixPosition(matrix).distanceTo(new T.Vector3().fromBufferAttribute(pos, 0)) < 0.001,
+      );
+      const end = new T.Vector3().fromBufferAttribute(pos, pos.count - 1);
+      s.update(f, 0, 0, id, 0.96, contractionAt(n, 0.76) * squeezeSeconds);
+      assert.ok(end.distanceTo(new T.Vector3().fromBufferAttribute(pos, pos.count - 1)) > 15);
+    }
+    assert.equal(cutPit("pit-11"), 0);
+    assert.equal(cutPit("pit-05"), 0);
+  } finally {
+    s.dispose();
+  }
+});
 test("A cutaway secretion starts on its pit and spreads along the current meal surface", () => {
   const s = stomachScene(),
     meal = timeline("meal", 75, false, null, "mixed");
@@ -11545,7 +11602,7 @@ test("A cutaway secretion starts on its pit and spreads along the current meal s
         0,
         "juice",
         dive ? 0.52 : 1,
-        ((1 + t - pitNoise(45)) % 1) * squeezeSeconds,
+        contractionAt(1, t) * squeezeSeconds,
         false,
         dive ? inside : undefined,
       );

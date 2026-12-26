@@ -181,6 +181,7 @@ export function boluses(
   function pick(ray: T.Raycaster) {
     const hit = scene.firstHit(ray);
     if (!hit) return;
+    if (hit.object.userData.mouth && hit.instanceId !== undefined) return "pit-" + (hit.instanceId + 1);
     if (hit.object.userData.pitNumber) return "pit-" + hit.object.userData.pitNumber;
     if (hit.object.name === "chosen-bite" || hit.object.name === "loose-crumb") return "bite-" + selected;
     if (hit.object.userData.crumb && hit.instanceId !== undefined) {

@@ -21,6 +21,15 @@ export const pitSites = [
   [63, 0.47, 0.83, -1],
 ] as const;
 
+// The cut surface presents the bank seen across the meal. Both views
+// straighten the wall differently. Match the illustrated openings by
+// order, transverse position and release phase, not scanner coordinates.
+export const cutSites = pitSites.filter((p) => p[3] !== -1);
+export function cutPit(target: string) {
+  const n = pitNumber(target);
+  return n <= cutSites.length ? n : 0;
+}
+
 export function pitNumber(target: string) {
   const id = Number(target.slice(4));
   return id > 0 && id <= pitSites.length && Number.isInteger(id) && target === "pit-" + id ? id : 0;

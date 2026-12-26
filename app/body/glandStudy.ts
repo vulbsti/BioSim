@@ -1,5 +1,5 @@
 import { address, unpackStudy } from "./studyAddress";
-import { pitNumber } from "./gastricPits";
+import { pitNumber, cutPit } from "./gastricPits";
 import { display, type Case, type Frame } from "./model";
 import type { Site, Study } from "./depth";
 
@@ -20,8 +20,8 @@ export function splitAt(share: number, portion: number) {
 
 // Keep the position in the full cavity as the direct way back.
 // Its lining and the straightened fold have different coordinates.
-// If the visitor hasn't chosen a numbered pit, label the first one
-// as an example. Never infer a correspondence from a glint.
+// Only explicitly linked numbered pits share their release between the two.
+// Otherwise show Pit 1 as an example.
 export function pitOnFold(d: Study) {
   const prev = unpackStudy(d.parent);
   return prev.name === "antrum" && pitNumber(prev.target)
@@ -32,7 +32,8 @@ export function glandStudy(id: Case, mixed: boolean, parent: string, target: str
   const meal = id === "meal";
   const from = unpackStudy(parent);
   const inCavity = from.name === "cutaway" && from.sample === "inside";
-  const selected = from.name === "antrum" ? pitNumber(from.target) : 0;
+  const selected =
+    from.name === "antrum" ? pitNumber(from.target) : from.name === "cutaway" ? cutPit(from.target) : 0;
   const pit = selected || (inCavity || from.name === "antrum" ? 1 : 0);
   const sites: Site[] = [
     {

@@ -226,6 +226,8 @@ Choose **Step inside** to [look toward the outlet](http://localhost:3016/body/?c
 
 ## Acid and the protective lining
 
+[Follow one release](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~~pit-5&cut=96&phase=.07356&still=1&full=1&pose=.082,.049,.563,.082,.049,0&angle=surface) · Select **At pit**, **Fold**, then **In meal** to see where the thin film lands. Open **One gland** and select **Parietal**. Return to the cutaway and choose **At the pits** to see the same release from across the pool. Switching pits holds the contraction still and shows the local phase of the new opening.
+
 [Across the moving folds](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway&cut=96&phase=0.63&still=1&full=1&pose=.017,.131,.467,.017,.131,0&angle=surface) · Move the contraction forward and back. Look for the fine markings that move with each fold and the reflections that slide over it. Use **Through inlet** and then **By folds** to see the surface from across the meal.
 
 [Which piece gets through?](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway&cut=96&phase=0.68&still=1&full=1&angle=surface&pose=-.15,-.13,.356,-.15,-.13,0) Tap the pale flake at the narrow ring or choose **Small flake** in **Pick a bite**. Switch to **Coarse piece** at the same instant. Compare **Approach**, **Through** and **Return**. Choose **Watch sorting** to keep that fragment selected inside the bend. Step back to the cutaway and check which side of the ring it is on.

@@ -2,7 +2,7 @@ import { underMealStudy } from "./underMealStudy";
 import { bronchialStudy } from "./bronchialRoutes";
 import { nasalStudy, type NasalStop } from "./nasalStudy";
 import { tearStudy } from "./tearStudy";
-import { pitNumber } from "./gastricPits";
+import { pitNumber, cutPit } from "./gastricPits";
 import { biteId } from "./receiving";
 import { outletStudy } from "./pulmonaryOutletStudy";
 import { lungStudy, inletStudy } from "./pulmonaryStudy";
@@ -1174,6 +1174,15 @@ export function studyFor(
   if (option[0] === "kidney") return kidneyStudy(parent, target);
   if (option[0] === "cutaway") {
     const cut = gastricStudy(id, parent, target, mixed, sample === "inside");
+    const pit = cutPit(target);
+    if (pit)
+      return {
+        ...cut,
+        target,
+        targetGroup: "juice",
+        title: "Juice · Pit " + pit,
+        note: "This enlarged opening receives juice from glands below the lining. Move from At pit to Fold to follow the film. The pale colour makes clear liquid visible.",
+      };
     if (id !== "meal" || cut.lumen || (target !== "coarse" && target !== "flake")) return cut;
     const big = target === "coarse";
     return {
