@@ -416,6 +416,7 @@ const firstImages: Record<LiveSection["key"], string> = {
 
 export function LiveSections({
   opening,
+  shown = 2,
   pair,
   frame,
   inspect,
@@ -427,6 +428,7 @@ export function LiveSections({
   motion,
 }: {
   opening?: React.RefObject<HTMLCanvasElement | null>;
+  shown?: number;
   motion?: (section: LiveSection) => React.ReactNode;
   reference: Frame;
   choice?: Condition;
@@ -449,7 +451,7 @@ export function LiveSections({
   }, [opening, pair]);
   return (
     <>
-      {pair.map((section) => {
+      {pair.map((section, i) => {
         const { key, region, name, action } = section;
         const metric: Metric = section.metric;
         const active = pinned ? pinned.key === key : selected === region;
@@ -468,7 +470,7 @@ export function LiveSections({
               aria-label={"Select in place · " + name}
               onClick={() => inspect(section)}
             >
-              {opening && (
+              {opening && i >= shown && (
                 <span className="sampleStill">
                   {pics[firstImages[key]] && <img alt="" src={pics[firstImages[key]]} />}
                   <span>{pics[firstImages[key]] ? "Preview" : name}</span>
@@ -485,7 +487,7 @@ export function LiveSections({
               <div>
                 {action} <LiveReading frame={frame} reference={reference} choice={choice} metric={metric} />
               </div>
-              {!opening && motion?.(section)}
+              {(!opening || i < shown) && motion?.(section)}
               {active && (
                 <p className="sampleCue" role="status">
                   {sectionCue(section, frame)}
