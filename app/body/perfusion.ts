@@ -1,3 +1,13 @@
+import type { Frame } from "./model";
+import type { Vector4 } from "three";
+
+// Same normalization in the whole body and on a selected muscle.
+// The fourth channel opens a window over the liver for glycogen.
+export function muscleDeposit(out: Vector4, f: Frame, carbs: boolean, inPlace = false) {
+  const amount = carbs ? f.mealMuscle / 14 : f.proteinStored / 0.73;
+  out.set(6, Math.min(1, Math.max(0, amount)), 0, carbs && !inPlace ? 1 : 2);
+}
+
 // A single muscle bed supplies the model's L/min reading. Use one
 // scale across efforts, the initial body and recovery. The distribution
 // within the limb is anatomical shading, never a set of local readings.
@@ -28,5 +38,31 @@ vec4 perfusion(vec3 p,vec3 n,vec3 v,vec3 axis,float shadow,float flow,float expo
     tissue=mix(tissue*.52,vec3(.34,.51,.67)*body,.69);
   }
   return vec4(tissue,mix(.104,.9+.095*running,exposed)+selected*.27);
+}
+// The two store windows are examples drawn from this one compartment.
+// The threshold reveals a growing fraction of gold across the same
+// fibres. No regional or muscle-specific rates are assigned.
+vec4 mealFibres(vec3 p,vec3 n,vec3 v,vec3 axis,float shadow,float amount,bool glycogen){
+ vec3 across=p-axis*dot(p,axis);
+ float bed=field(.088*across+.013*p);
+ float strand=field(.282*across+.023*p+.73*bed);
+ float lines=field(.695*across+.031*p+.17*strand);
+ float light=clamp(dot(n,normalize(vec3(-.48,.61,.72))),0.,1.);
+ float rim=pow(1.-clamp(dot(n,v),0.,1.),2.);
+ float shine=pow(max(0.,dot(n,normalize(vec3(-.48,.61,.72)+v))),18.);
+ vec3 tissue=mix(vec3(.39,.086,.067),vec3(.89,.343,.24),.35*bed+.65*strand);
+ tissue=mix(tissue,vec3(.964,.718,.609),.37*smoothstep(.67,.83,lines+.13*(strand-.5)));
+ float fieldAt=.57*bed+.29*strand+.14*lines;
+ float threshold=.816-.257*sqrt(amount);
+ float gold=smoothstep(threshold-.061,threshold+.029,fieldAt)*smoothstep(0.,.059,amount);
+ float shade=(.396+.78*light+.22*rim)*(1.-.61*shadow);
+ vec3 color=mix(tissue,vec3(1.,.637,.136)+vec3(.0,.19,.048)*lines,gold);
+ color*=shade*(.56+.51*strand+.178*lines+.153*bed);
+ color+=vec3(.977,.766,.615)*(.16*shine+.071*rim)+vec3(.181,.072,.01)*gold;
+ // Peel back the trunk over the liver without moving either attachment.
+ vec3 d=(p-vec3(-37.,1184.,28.))/vec3(198.,152.,231.);
+ float window=smoothstep(.76,1.12,length(d));
+ float fade=glycogen?window:1.;
+ return vec4(color,(.017+.975*fade)*(1.-.77*smoothstep(1410.,1470.,p.y)));
 }
 #endif`;

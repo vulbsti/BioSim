@@ -2623,7 +2623,8 @@ export default function Body() {
     (!step || breathing) &&
     focus &&
     (!preview ||
-      (focus === "muscle" && id === "run") ||
+      (focus === "muscle" &&
+        (id === "run" || (!watch && (foodAt === "glycogen" || foodAt === "proteinStore")))) ||
       ((focus === "lungs" || focus === "heart" || !!part?.site) && !watch)) &&
     part &&
     (part.id === displayView || part.pieces?.some((p) => p.id === displayView))
@@ -2660,16 +2661,25 @@ export default function Body() {
       }
     : currentPart && facial
       ? { label: facial.label, open: enterActivity }
-      : currentPart && focus === "muscle" && id === "run"
+      : currentPart && focus === "muscle" && !watch && (foodAt === "glycogen" || foodAt === "proteinStore")
         ? {
-            label: "See oxygen",
+            label: foodAt === "glycogen" ? "See glycogen" : "Build protein",
             open: () => {
               enter();
-              study(address("fibres", view));
-              pick("muscleUse");
+              study(address(foodAt === "glycogen" ? "reserve" : "muscle-amino", view));
+              pick(foodAt === "glycogen" ? "mealMuscle" : "proteinGain");
             },
           }
-        : undefined;
+        : currentPart && focus === "muscle" && id === "run"
+          ? {
+              label: "See oxygen",
+              open: () => {
+                enter();
+                study(address("fibres", view));
+                pick("muscleUse");
+              },
+            }
+          : undefined;
   const bodySelection =
     inPlace ||
     (focus === "skin" && aboutSkin(view)) ||
@@ -2822,7 +2832,11 @@ export default function Body() {
               : currentPart
                 ? wallTarget !== undefined
                   ? ribWork(currentPart.name, wallTarget)
-                  : (attached?.note ?? airwayNote(currentPart, breathing) ?? functionOf(currentPart))
+                  : currentPart.key === "muscle" && preview && !watch && foodAt === "glycogen"
+                    ? "Gold marks glycogen made from this meal. Open a muscle fibre to follow sugar into a growing branch. The reading combines all skeletal muscles."
+                    : currentPart.key === "muscle" && preview && !watch && foodAt === "proteinStore"
+                      ? "Gold tracks amino acids from this meal joining muscle protein. Open a fibre to follow them in from blood. The rate covers all skeletal muscles."
+                      : (attached?.note ?? airwayNote(currentPart, breathing) ?? functionOf(currentPart))
                 : wallTarget !== undefined
                   ? ribWork("", wallTarget)
                   : preview && focus === "stomach" && !watch && (id === "drink" || id === "meal")

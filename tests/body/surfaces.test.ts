@@ -208,6 +208,68 @@ test("the assembled body retains every selectable range, group and connection", 
   });
   const body = await loadBody(new AbortController().signal);
   await t.test(
+    "the muscle sample sits on visible tissue and keeps its meal-dependent shading through selection",
+    async () => {
+      const { muscleDeposit } = await import("../../app/body/perfusion");
+      const { timeline } = await import("../../app/body/model");
+      const frames = timeline("meal", 75, false, null, "mixed");
+      const muscle = body.get("muscle")!,
+        liver = body.get("liver")!;
+      const input = muscle.material.uniforms.transfer.value;
+      for (const carbs of [true, false]) {
+        let previous = -1;
+        for (const n of [0, 90, 180]) {
+          const f = frames[n];
+          paint(
+            body,
+            null,
+            f,
+            frames[0],
+            0,
+            0,
+            -1,
+            "meal",
+            true,
+            "Activity",
+            100,
+            null,
+            null,
+            0,
+            false,
+            null,
+            false,
+            undefined,
+            undefined,
+            false,
+            false,
+            false,
+            0,
+            undefined,
+            undefined,
+            carbs ? "Carbs" : "Protein",
+            undefined,
+            false,
+            0,
+            "activity",
+            carbs ? "mealStored" : "proteinStored",
+          );
+          assert.ok(muscle.visible && muscle.material.depthWrite);
+          assert.equal(muscle.material.blending, T.NormalBlending);
+          if (carbs) assert.ok(liver.visible && liver.material.depthWrite);
+          assert.ok(input.y > previous);
+          if (!n) assert.equal(input.y, 0);
+          previous = input.y;
+          const chosen = new T.Vector4();
+          muscleDeposit(chosen, f, carbs, true);
+          assert.equal(chosen.y, input.y);
+          assert.equal(chosen.w, 2);
+        }
+      }
+      paint(body, null, frames[0], frames[0], 0, 0, -1, "meal", true);
+      assert.equal(muscle.visible, false);
+    },
+  );
+  await t.test(
     "Cerebrospinal fluid reverses in the atlas aqueduct and every space stays registered",
     async () => {
       const { fluidBeat, ventricularCast } = await import("../../app/body/ventricles");

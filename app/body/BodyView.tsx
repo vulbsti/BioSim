@@ -333,6 +333,7 @@ import {
   EyeOff,
   Minimize2,
 } from "lucide-react";
+import { muscleDeposit } from "./perfusion";
 import { loadBody, paint, startBodyPrograms, type BodyMeshes } from "./anatomy";
 import {
   closeUp,
@@ -1154,7 +1155,13 @@ export function BodyView(props: Props) {
       interior[k][0] === organ &&
       (available.has(k) || organ === "skin" || (!available.size && organ === "stomach")),
   );
-  const inspectingMuscle = props.preview === "muscle" && props.id === "run" && !props.watch?.active;
+  const storeTrace = props.visits.here.wholeMetric;
+  const storedInMuscle =
+    props.id === "meal" &&
+    !props.watch?.active &&
+    (storeTrace === "mealStored" || storeTrace === "proteinStored");
+  const inspectingMuscle =
+    props.preview === "muscle" && (props.id === "run" || storedInMuscle) && !props.watch?.active;
   const options = useMemo(
     () =>
       layer || inspectingMuscle
@@ -2738,7 +2745,8 @@ export function BodyView(props: Props) {
   };
   const bloodMap = selectedPlace === "portal" && (fitMeal || !detail);
   const total = props.shares.reduce((a, [key]) => a + props.frame[key], 0);
-  const showBar = onTube || (props.shares.length > 0 && !inside && !monitoring);
+  const showBar =
+    onTube || (props.shares.length > 0 && (!inside || (inspectingMuscle && storedInMuscle)) && !monitoring);
   const renalSplit = props.id === "drink" && renalSection;
   const heading = bladderSection
     ? "Urine made"
@@ -5396,6 +5404,15 @@ export function BodyView(props: Props) {
         );
       }
       const working = !focus && live.current.id === "run" && stage < 0 && zone !== "oxygen";
+      const reserve =
+        !focus &&
+        stage < 0 &&
+        live.current.id === "meal" &&
+        zone !== "insulin" &&
+        (!live.current.preview || live.current.preview === "muscle")
+          ? mealLocation(live.current.visits.here.wholeMetric ?? undefined)
+          : undefined;
+      const storing = reserve === "glycogen" || reserve === "proteinStore";
       // An organ preview dims the limbs but leaves them available for
       // the next pick. Keep the chest wall from intercepting the organs.
       const limbsOnly = working && !!live.current.preview && live.current.preview !== "muscle";
@@ -5403,6 +5420,7 @@ export function BodyView(props: Props) {
         if (!m.visible) return false;
         const key = m.name as Piece;
         if (isLayer(focus)) return region(key) === focus;
+        if (storing) return key === "muscle" || (reserve === "glycogen" && key === "liver");
         if ((working || zone === "insulin" || zone === "oxygen") && key === "muscle") return true;
         if (focus) return key in interior && region(key) === focus;
         if (
@@ -5480,7 +5498,13 @@ export function BodyView(props: Props) {
           );
         }
       }
+      // In the Stores view, pick through the faded trunk to the liver.
+      const exposedLiver =
+        reserve === "glycogen" && !live.current.preview
+          ? hits.find((h) => h.object.name === "liver")
+          : undefined;
       const hit =
+        exposedLiver ??
         lit ??
         through ??
         (isolated === "bronchi" ? hits.find((h) => h.object.name === "bronchi") : undefined) ??
@@ -5503,7 +5527,7 @@ export function BodyView(props: Props) {
       }
       if (!hit) return;
       const key = hit.object.name as Piece;
-      if (working && key === "muscle") {
+      if ((working || storing) && key === "muscle") {
         const part = picked((hit.object as T.Mesh).geometry, hit.faceIndex ?? -1);
         if (part) {
           return choice(title(part), () => {
@@ -7316,6 +7340,20 @@ export function BodyView(props: Props) {
         enlarged.position.copy(pouch.position);
       }
       if (enlarged) {
+        if (selection?.key === "muscle") {
+          // A cloned material would otherwise keep the meal clock from
+          // the frame at which it was selected, even in a new tissue.
+          const transfer = enlarged.material.uniforms.transfer.value;
+          const stored = live.current.visits.here.wholeMetric;
+          if (
+            id === "meal" &&
+            live.current.preview === "muscle" &&
+            zone !== "insulin" &&
+            (stored === "mealStored" || stored === "proteinStored")
+          )
+            muscleDeposit(transfer, f, stored === "mealStored", true);
+          else transfer.set(0, 0, 0, 0);
+        }
         enlarged.material.uniforms.breath.value = breath * Math.min(2, f.tidal / 500);
         enlarged.material.uniforms.air.value.set(
           zone === "breath" ||
@@ -14776,7 +14814,7 @@ export function BodyView(props: Props) {
           choose={props.choosePull}
         />
       )}
-      {inspectingMuscle && selection && (
+      {inspectingMuscle && props.id === "run" && selection && (
         <MovementLink
           part={selection.id}
           selected={movingAttachment(selection.id, props.pullSite)}
