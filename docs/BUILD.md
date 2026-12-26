@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [Tap the contents, juice or folds](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&still=1&organ=stomach&view=cutaway&cut=68&phase=.36&full=1) · [PR 484](https://github.com/vulbsti/BioSim/pull/484). Enter directly from the selected part. Selecting a named bronchial route or a heart chamber highlights its entry as well.
+**Current work.** [Inside the left upper apical branch](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=air-entry~activity!FJ2444!wall~~to-FJ2444&pose=0,.0,1,0,0,0&angle=air-inside&cut=95&phase=.38&full=1&still=1) · [PR 485](https://github.com/vulbsti/BioSim/pull/485). Enter a named bronchus at the selected segment. Use Fork to see where it started and Map + to identify the lobe.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** From outside an open lung, select a named branch. Keep the route identifiable at every internal fork. Check what the destination and the surrounding branches do during a breath. Verify the anatomy and breath are retained when stepping back.
+**Next visible work.** Review the view inside a bronchus and the smaller examples downstream. Make a local change in the airway lining visible at the correct scale and connect its effect to a destination. Compare the main insulin route to the tissue close-ups.
 
 **Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. Body passed 414 checks at PR 483. Pulse passed 15 checks and its browser walkthrough at PR 481. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · Match a selected airway from outside to inside · [PR 485](https://github.com/vulbsti/BioSim/pull/485)
+
+- Twenty entry positions tested on the actual mesh. Entering at the last point of the medial basal route framed a neighbouring wall. Starting a little upstream resolved every forward hit. Trace the wall and see the same route over atlas lobe profiles.
+- Verified the apical route, the map, selection in the medial basal branch and the outside pose on desktop and touch. The full PR 477 walkthrough reached the liver before a camera comparison failed with an empty baseline. Wait for the first rendered frame in that scenario. Both liver and pancreas pointer drags then passed on desktop and touch. A new full walkthrough is pending.
 
 ### 26 December · Let the selected tissue suggest a visit · [PR 484](https://github.com/vulbsti/BioSim/pull/484)
 

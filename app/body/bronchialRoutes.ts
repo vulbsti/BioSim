@@ -72,6 +72,9 @@ export const branches = lobes.flatMap(([code, lobe, numbers]) =>
   })),
 );
 
+// Stay just inside a segment when entering from the outside. Looking
+// all the way through its tip can frame a neighbouring wall instead.
+export const segmentEntry = 95;
 export function branchTo(id: string) {
   return (
     branches.find((p) => p.id === id || p.group === id)?.id ??
@@ -137,15 +140,15 @@ export function bronchialStudy(parent: string, target: string, id: string): Stud
     title: selected?.name ?? route.lobe + " · " + route.name.toLowerCase(),
     note:
       selected?.note ??
-      "Drag from the fork through the " +
-        route.lobe.toLowerCase() +
-        " lobe toward its " +
+      "This route supplies the " +
         route.name.toLowerCase() +
-        " branch. Tap the wall to identify it. The dot on the map follows your position.",
+        " region of the " +
+        route.lobe.toLowerCase() +
+        " lobe. Choose Fork to trace it from the windpipe. Tap the wall to identify a branch or open the map for context.",
     opening: "Travel along the bronchus",
     scope: "Both lungs",
     metrics: ["breaths", "tidal", "ventilation"],
     reading: () =>
-      "The route follows a reconstruction from separate airway surfaces. The lining and joins are illustrated. Air direction follows the breath. Volume covers both lungs.",
+      "The route follows a reconstruction from separate airway surfaces. The lining and joins are illustrated. Colour follows the breath and is strongest on the mapped route. Other branches also carry air. Volume covers both lungs.",
   };
 }
