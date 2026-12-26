@@ -2,7 +2,13 @@ import * as T from "three";
 import { VALVES, type Chamber, type HeartCycle, type Valve } from "../simulation/heart";
 import { motion } from "../surfaces/light";
 import { valveOrigin, valveNormal, seamOffset } from "../pulse/valveSeat";
-import { retainedBlood, retainedCount, type Ventricle } from "./ventricularBlood";
+import {
+  retainedBlood,
+  retainedCount,
+  ventricularCurrent,
+  currentCapacity,
+  type Ventricle,
+} from "./ventricularBlood";
 import { partId, pickGLSL, sectionMotion } from "../pulse/section";
 import { swing, across } from "../pulse/valveTiming";
 import { transport } from "./beat";
@@ -173,16 +179,22 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
   pool.name = "Blood near the ventricular tip";
   pool.frustumCulled = false;
   pool.instanceMatrix.setUsage(T.DynamicDrawUsage);
-  group.add(pool);
+  const current = new T.InstancedMesh(cells, sample, currentCapacity);
+  current.name = "Ventricular current";
+  current.frustumCulled = false;
+  current.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  group.add(pool, current);
   return {
     group,
     update(c: HeartCycle, t: number, room: Chamber | undefined, focus: string, tip = false) {
-      pool.visible = false;
-      if (tip && (room === "lv" || room === "rv") && (!focus || focus === room)) {
-        pool.visible = true;
+      pool.visible = current.visible = false;
+      if ((room === "lv" || room === "rv") && (!focus || focus === room)) {
+        pool.visible = tip;
+        current.visible = true;
         sample.uniforms.left.value = +(room === "lv");
         sample.uniforms.keyId.value = partId(room);
-        retainedBlood(pool, c, room, t, scratch);
+        ventricularCurrent(current, c, room, t, scratch);
+        if (tip) retainedBlood(pool, c, room, t, scratch);
       }
       group.visible = !!room;
       if (room) for (const layer of layers) layer.update(c, t, room, focus);
@@ -192,6 +204,7 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
         mesh.dispose();
         paint.dispose();
       }
+      current.dispose();
       pool.dispose();
       sample.dispose();
       cells.dispose();

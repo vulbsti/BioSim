@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [Watch the partly open mitral valve](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.639&still=1&angle=in-lv-mitral&cut=93&full=1) · [PR 546](https://github.com/vulbsti/BioSim/pull/546). The stream follows the moving opening through each of the four valves.
+**Current work.** [Look around a closed outlet](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.5&still=1&angle=in-lv-aortic&cut=93&full=1) · [PR 547](https://github.com/vulbsti/BioSim/pull/547). The red cells keep turning inside the ventricle while the amount held rises and falls.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Let the ventricle still look full of moving blood between the inlet and outlet pulses. Use the inner casts and ventricular volume to build and check the turn. Distinguish a local current from direct tracking of a cell in a person.
+**Next visible work.** Make the circulating blood itself selectable in place. Show what is inside the chamber alongside what is crossing the valve, then let the viewer deliberately follow the turn.
 
-**Verification so far.** Body, Pulse and the oxygen journey passed the complete browser run pinned to PR 529 with the updated menu checks in PR 530, including the fallback without WebGL and oxygen at 1366 and 390 pixels. Body passed 447 checks at PR 543. Pulse passed 15 checks at PR 488. At PR 462, anatomy passed 40 and physiology 18. At PR 537 the preview generator produced 210 images, including 163 Explore examples. See the implementation history for later targeted tests. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Body, Pulse and the oxygen journey passed the complete browser run pinned to PR 537 in sections with the updated branch and gallery checks in PRs 544 and 546, including the fallback without WebGL and oxygen at 1366 and 390 pixels. Body passed 448 checks and Pulse passed 15 at PR 546. At PR 462, anatomy passed 40 and physiology 18. At PR 537 the preview generator produced 210 images, including 163 Explore examples. See the implementation history for later targeted tests. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · Blood stays visible between valve pulses · [PR 547](https://github.com/vulbsti/BioSim/pull/547)
+
+Enter either ventricle and compare inlet, outlet and the tip. The volume in the rolling stream follows each chamber's starting volume, accumulated inflow and ejection. An enlarged red cell at a valve need not be the same one at the tip. This is a view of ongoing motion in blood between openings, without an inferred residence time. Selecting a leaflet or support clears the sample for inspection.
+
+Seven focused checks passed. Each ventricle was sampled across 42 phases at 72, 138 and 182 beats/min. All 24,495 enlarged discs cleared the reference casts, with at least 2 mm to spare before wall motion. A separate sweep near each moving valve found no contact with the closed or opening sheets. Reviewed all six interior views at three phases. Playback and tip comparisons passed at 1366 and 360 pixels.
 
 ### 26 December · Cross the actual opening at the valve · [PR 546](https://github.com/vulbsti/BioSim/pull/546)
 

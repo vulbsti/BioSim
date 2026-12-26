@@ -1,5 +1,6 @@
 import * as T from "three";
-import { atPhase, type HeartCycle } from "../simulation/heart";
+import { valveOrigin, valveNormal } from "../pulse/valveSeat";
+import { atPhase, type HeartCycle, type Valve } from "../simulation/heart";
 import { transport } from "./beat";
 import { noise } from "./tissue";
 
@@ -79,5 +80,97 @@ export function retainedBlood(
     scratch.updateMatrix();
     mesh.setMatrixAt(i, scratch.matrix);
   }
+  mesh.instanceMatrix.needsUpdate = true;
+}
+
+// A sweeping path between the two valve samples, in the coordinate system
+// of the ventricular blood casts. The right outflow bends up in front of
+// the inlet. Neither stream has to visit the tip before ejection.
+const V = T.Vector3;
+function seat(k: Valve, depth: number) {
+  return valveOrigin(k).addScaledVector(valveNormal(k), depth);
+}
+const steps = 80;
+function bend(points: T.Vector3[]) {
+  const arc = new T.CatmullRomCurve3(points);
+  return { arc, ...arc.computeFrenetFrames(steps, false) };
+}
+const turns = {
+  lv: bend([
+    seat("mitral", 11),
+    new V(20, -46, -9),
+    new V(25, -50, 1),
+    new V(25, -44, 7),
+    new V(20, -34, 3.7),
+    new V(12, -26, -1),
+    seat("aortic", -12),
+  ]),
+  rv: bend([
+    seat("tricuspid", 11),
+    new V(-6.6, -43.1, 24.3),
+    new V(-2, -43, 32),
+    new V(2, -35, 32),
+    new V(2, -25, 25),
+    new V(0.1, -20, 22),
+    seat("pulmonary", -12),
+  ]),
+};
+export const currentCapacity = 256;
+const across = new V(),
+  up = new V();
+const smooth = T.MathUtils.smoothstep;
+export function ventricularCurrent(
+  mesh: T.InstancedMesh,
+  c: HeartCycle,
+  side: Ventricle,
+  phase: number,
+  scratch: T.Object3D,
+) {
+  const left = side === "lv",
+    t = phase === 1 ? 0 : phase;
+  const incoming = transport(c, left ? "mitral" : "tricuspid", t).progress;
+  const outlet = left ? "aortic" : "pulmonary";
+  const outgoing = transport(c, outlet, t).progress;
+  const stroke = Math.max(1, c.passed[outlet][c.samples]);
+  const { arc, normals, binormals } = turns[side];
+  // Measure along the stream in stroke volumes. Inflow pushes on the
+  // upstream end, ejection draws on the downstream end. At constant
+  // volume the sample can still turn. This is an illustration of mixing,
+  // not a prediction of an individual cell's residence time.
+  const held = c.volume[side][0] / stroke + incoming - outgoing;
+  const full = c.summary.endDiastolic[side] / stroke;
+  const perStroke = Math.max(
+    1,
+    Math.min(Math.round(1.12 * stroke), Math.floor((currentCapacity - 2) / full)),
+  );
+  const roll = 2 * Math.PI * (0.18 * t + 0.44 * incoming + 0.38 * outgoing);
+  let n = 0;
+  for (
+    let i = Math.floor(-incoming * perStroke);
+    i < (held - incoming) * perStroke && n < currentCapacity;
+    i++
+  ) {
+    const j = (i + perStroke) % perStroke;
+    const u = ((i + 0.08 + 0.84 * noise(j + 646)) / perStroke + incoming) / held;
+    if (u <= 0 || u >= 1) continue;
+    const at = u * steps,
+      h = Math.min(steps - 1, Math.floor(at));
+    across.lerpVectors(normals[h], normals[h + 1], at - h);
+    up.lerpVectors(binormals[h], binormals[h + 1], at - h);
+    const radial = Math.sqrt(noise(j + 785));
+    const spin = noise(j + 378) * 2 * Math.PI;
+    const angle = spin + roll + u * 2.8;
+    const r = (3.15 + 3.4 * Math.sin(Math.PI * u)) * radial;
+    arc
+      .getPointAt(u, scratch.position)
+      .addScaledVector(across, r * Math.cos(angle))
+      .addScaledVector(up, r * Math.sin(angle));
+    scratch.rotation.set(angle + u * 3.2, spin + u * 1.6, 0.87 * Math.sin(roll) + spin * 0.4);
+    const size = (0.36 + 0.245 * noise(j + 61)) * smooth(u, 0, 0.12) * smooth(1 - u, 0, 0.14);
+    scratch.scale.set(size, 0.84 * size, 0.93 * size);
+    scratch.updateMatrix();
+    mesh.setMatrixAt(n++, scratch.matrix);
+  }
+  mesh.count = n;
   mesh.instanceMatrix.needsUpdate = true;
 }
