@@ -19,6 +19,30 @@ const run = "case=run&dose=60&t=48";
 const meal = "case=meal&dose=75&food=mixed";
 const water = "case=drink&dose=600&t=120";
 const examples = {
+  "kidney-loop": [
+    "Water · 24 min",
+    "case=drink&dose=600&t=48&angle=loop-ride&cut=100&phase=.296&pose=0,0,1,0,0,0&still=1",
+  ],
+  "bladder-floor": [
+    "Water · 1 h",
+    "case=drink&dose=600&t=120&angle=bladder-floor&cut=100&phase=.25&pose=0,0,1,0,0,0&still=1",
+  ],
+  "riding-dust": [
+    "Cilia and mucus",
+    "case=run&dose=60&t=48&phase=.34&angle=dust-33&cut=100&pose=0,0,1,0,0,0&still=1",
+  ],
+  "cell-signal": [
+    "Mixed meal · 1 h",
+    "case=meal&dose=75&food=mixed&t=120&watch=insulin&angle=cell-signal&phase=.2&pose=0,0,1,0,0,0&still=1",
+  ],
+  "chamber-tip": [
+    "Left ventricle · effort",
+    "case=run&dose=60&t=48&beat=.775&angle=in-lv-apex&pose=-.365,.764,-.531,0,0,0&cut=93&still=1",
+  ],
+  "acid-release": [
+    "Mixed meal · 24 min",
+    "case=meal&dose=75&food=mixed&t=48&angle=gastric-pits&pose=-.924,.296,.249,0,0,0&cut=100&phase=.071&still=1",
+  ],
   voiding: ["Bladder outlet · 1 h", water],
   ovarian: ["One 28-day example", water],
   pelvis: ["Female pelvic reference", water],
@@ -190,6 +214,9 @@ export type Destination = {
     | "#artery/60/cross";
   preset: keyof typeof examples;
   words: string;
+  // A closer view of an existing scene. The example can set a time,
+  // but entering from a running experiment should only set the view.
+  viewpoint?: true;
 };
 // Lead with a mix of systems. Each example is a complete, shareable experiment.
 // A jump within the current body only changes the site of inspection.
@@ -1465,6 +1492,64 @@ export const destinations: Destination[] = [
     preset: "crossing",
     words: "colon water balance absorption sodium salt epithelium lining blood large intestine",
   },
+  {
+    subject: "Water & heat",
+    title: "Ride around the kidney loop",
+    region: "kidneys",
+    view: "nephron~kidney",
+    preset: "kidney-loop",
+    viewpoint: true,
+    words:
+      "loop of Henle nephron filtrate thin descending limb thick ascending limb water recovery salt return ride inside tubule",
+  },
+  {
+    subject: "Water & heat",
+    title: "Look inside the bladder",
+    region: "bladder",
+    view: "reservoir",
+    preset: "bladder-floor",
+    viewpoint: true,
+    words:
+      "ureteric jets jet ureter openings urinary tract trigone filling inlets neck outlet inside bladder floor",
+  },
+  {
+    subject: "Breathing",
+    title: "Ride a speck of dust",
+    region: "lungs",
+    view: "bronchiole~activity!FJ2458~dust-33",
+    preset: "riding-dust",
+    viewpoint: true,
+    words: "dust ride mucus movement transport clearance cilia airway bronchiole trapped speck inside lung",
+  },
+  {
+    subject: "Fuel",
+    title: "Follow the insulin signal in muscle",
+    region: "muscle",
+    view: "uptake~reserve!inside~signal",
+    preset: "cell-signal",
+    viewpoint: true,
+    words:
+      "muscle insulin signal response relay glucose transfer sugar uptake GLUT4 membrane Akt2 TBC1D4 Rab8A",
+  },
+  {
+    subject: "Blood",
+    title: "Look inside a pumping ventricle",
+    region: "heart",
+    view: "chambers",
+    preset: "chamber-tip",
+    viewpoint: true,
+    words:
+      "heart chamber papillary muscle apex bridges ridges filling systole stroke volume ejection left ventricle",
+  },
+  {
+    subject: "Digestion",
+    title: "Watch acid leave a gastric pit",
+    region: "stomach",
+    view: "antrum~cutaway~pit-5",
+    preset: "acid-release",
+    viewpoint: true,
+    words: "pit pits release acid mucus secretion wall inside gastric glands lining stomach folds",
+  },
 ];
 export function sampleFor(d: Destination) {
   const [label, q] = examples[d.preset];
@@ -1488,6 +1573,7 @@ export function localTitle(d: Destination, id: Case) {
   return d.title;
 }
 export function available(d: Destination, id: Case, mixed = false, comparingLipase = false) {
+  if (d.preset === "acid-release") return id === "meal";
   if (d.preset === "drops") return id === "meal" && mixed && comparingLipase;
   if (["toMuscle", "proteinLink", "activate", "split", "packet", "valveJoin"].includes(d.preset))
     return id === "meal" && mixed;

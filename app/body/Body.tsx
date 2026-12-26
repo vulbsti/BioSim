@@ -61,7 +61,7 @@ import { Explore, type BrowseHere } from "./ActivityFinder";
 import { destinations, available, type Destination } from "./activities";
 import { LiverTurnover } from "./LiverTurnover";
 import { EntryViews } from "./EntryViews";
-import { nearOrgan, viewedAt } from "./activityAreas";
+import { nearOrgan, viewedAt, sceneKey } from "./activityAreas";
 import { useReflex, ReflexPlayer, ReflexStatus, ReflexCompare } from "./ReflexPlayer";
 import { bodyMuscle } from "./movement";
 import { ElbowPlayer, ElbowStatus, ElbowCompare, useElbow } from "./ElbowPlayer";
@@ -2572,7 +2572,7 @@ export default function Body() {
     }
     const next = visitAddress(d);
     study(next);
-    enterInside.current?.prepare(next);
+    enterInside.current?.prepare(next, false, sceneKey(d));
     if (d.preset === "filling") replay.arrive();
     else if (d.view === "swallow") {
       replay.lookAt("throat");
@@ -3392,6 +3392,7 @@ export default function Body() {
           <Explore
             selected={focus}
             activeView={activeView}
+            viewpoint={() => enterInside.current?.viewpoint()}
             comparingLipase={trial === "lipase"}
             mixed={mixed}
             ref={localBrowser}

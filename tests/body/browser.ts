@@ -4063,7 +4063,8 @@ try {
       q = p.getByLabel("Search activities");
     const entries = p.locator("dialog.explorer .destination");
     await area.selectOption("Stomach");
-    assert.equal(await entries.count(), 13);
+    assert.equal(await entries.count(), 14);
+    assert.equal(await entries.filter({ hasText: "Watch acid leave a gastric pit" }).count(), 1);
     assert.equal(await entries.filter({ hasText: "Below the meal surface" }).count(), 1);
     assert.equal(await entries.filter({ hasText: "See what stays on the esophagus" }).count(), 1);
     assert.equal(await entries.filter({ hasText: "Watch the stomach fill" }).count(), 1);
@@ -22138,5 +22139,37 @@ async function inspectTransfersAndMovement(
     assert.equal(await p.getByLabel("Open nephron").inputValue(), "81");
     assert.equal(await loop.inputValue(), "82");
     assert.equal(await elapsed.inputValue(), "48");
+  }
+  {
+    await p.goto(url + "?case=meal&dose=45&food=mixed&t=78&still=1");
+    await ready();
+    const area = p.getByLabel("Search activities");
+    const time = p.getByLabel("Experiment time");
+    for (const [q, key, zone] of [
+      ["loop of Henle", "kidney-loop", "loop-ride"],
+      ["trigone", "bladder-floor", "bladder-floor"],
+      ["dust", "riding-dust", "dust-33"],
+      ["Akt2", "cell-signal", "cell-signal"],
+      ["papillary muscle", "chamber-tip", "in-lv-apex"],
+      ["gastric pit", "acid-release", "gastric-pits"],
+    ] as const) {
+      if (await p.getByRole("button", { name: "Restore panels", exact: true }).first().isVisible())
+        await click("Restore panels");
+      await click("Explore");
+      await area.fill(q);
+      const choice = p.locator(`.explorer .destination:has([data-scene="${key}"])`);
+      assert.ok(await choice.getAttribute("href"), key);
+      await click("This experiment");
+      await choice.click();
+      await p.locator(`canvas[data-extent="${zone}"]`).waitFor();
+      await ready();
+      await p.waitForTimeout(380);
+      assert.equal(await time.inputValue(), "78", key);
+      const link = new URL(p.url());
+      assert.equal(link.searchParams.get("case"), "meal");
+      assert.equal(link.searchParams.get("dose"), "45");
+      assert.equal(link.searchParams.get("food"), "mixed");
+    }
+    await p.locator("canvas[data-target=pit-5]").waitFor();
   }
 }

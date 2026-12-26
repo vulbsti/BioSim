@@ -23,6 +23,8 @@ These links open the [local development server](../README.md#run-locally). To fo
 
 ## How to explore
 
+In **Explore**, look for **trigone**, **loop of Henle**, **papillary muscle**, **gastric pit**, **dust** or **Akt2**. **Examples** loads a complete scene with a matching clock. Choose **This experiment** to keep your own inputs and timeline. Only compatible visits appear. From a maximized view choose **Restore panels** for the full catalog, or use the nearby views button to stay with this organ.
+
 On a [new visit](http://localhost:3016/body/), choose **Explore → Locate**, search for lungs and select them. The rest of the body fades around them. Use **Enter lungs** for a closer look, then **Back to body**. Try **Paths → Oxygen → Cross an air sac** to watch exchange at that exercise minute. **Next** takes you into a red cell. You can leave the path at any stop.
 
 [Hold the left ventricle in view](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&scope=body&live=1&still=1&beat=.725&sampleAt=chambers.lv) on the body. Tap any other chamber in the circle. **Chambers** takes you inside at the same heartbeat. **Body** brings you back. Try the same sequence on [an insulin-producing islet](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=pancreas&scope=body&live=1&still=1) or [a liver section storing glycogen](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=liver&scope=body&live=1&still=1). Select a cell before entering. These are representative sections. The figures beside them describe the larger system.

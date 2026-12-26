@@ -3875,6 +3875,25 @@ test("The two sacs fit the OpenEar cast and carry distinct crystal beds", () => 
 import { areaOf, areas, anatomicalOrder, sceneKey } from "../../app/body/activityAreas";
 import { previewId } from "../../app/body/gallery";
 import { findLocations } from "../../app/body/Locations";
+test("each newer viewpoint has one searchable sample without borrowing settings during a local visit", () => {
+  for (const [query, key, extent] of [
+    ["loop of Henle", "kidney-loop", "loop-ride"],
+    ["trigone", "bladder-floor", "bladder-floor"],
+    ["dust", "riding-dust", "dust-33"],
+    ["Akt2", "cell-signal", "cell-signal"],
+    ["gastric pit", "acid-release", "gastric-pits"],
+    ["papillary muscle", "chamber-tip", "in-lv-apex"],
+  ]) {
+    const place = findScenes(query, null).find((d) => sceneKey(d) === key);
+    assert.ok(place, query);
+    const q = new URL(sampleFor(place).href, "http://localhost").searchParams;
+    assert.equal(q.get("angle"), extent);
+    assert.equal(previewId(place), key);
+    assert.equal(nearOrgan(place, place.region), true);
+  }
+  assert.equal(findScenes("Akt2", null, "drink").length, 0);
+  assert.ok(findScenes("jet", null, "drink").some((d) => sceneKey(d) === "bladder-floor"));
+});
 test("The browser shows each activity once in its anatomical area with a distinct preview key", () => {
   const list = anatomicalOrder(destinations);
   assert.equal(new Set(list).size, destinations.length);
