@@ -94,12 +94,12 @@ export function juiceFlow(s: Section) {
   small.transparent = true;
   small.depthWrite = false;
   const liquid = scatter(s, "juice", new T.SphereGeometry(1, 12, 7), small, 118);
-  function draw(t: number, load: number) {
+  function draw(t: number, load: number, edge: number) {
     wave.value = t;
     for (let i = 0, k = 0; i <= gel.rows; i++)
       for (let j = 0; j <= gel.columns; j++, k++) {
         const x = (j / gel.columns - 0.5) * 380,
-          z = -115 + (280 * i) / gel.rows,
+          z = -115 + ((115 + edge) * i) / gel.rows,
           y = gelLevel(x, z, t);
         gel.points.setXYZ(k, x, y, z);
         const warm =
@@ -109,7 +109,7 @@ export function juiceFlow(s: Section) {
       }
     gel.finish();
     for (let i = 0, k = 0; i <= threads.rows; i++) {
-      const z0 = 84 * (noise(i + 24.15) - 0.5),
+      const z0 = -42 + Math.min(edge + 36, 84) * noise(i + 24.15),
         x0 = 139 * (noise(i + 3) - 0.5),
         seed = 7 * noise(i + 82);
       for (let j = 0; j <= threads.columns; j++, k++) {
@@ -130,7 +130,7 @@ export function juiceFlow(s: Section) {
     linePaint.opacity = wet.opacity * 0.68;
     for (let i = 0; i < 430; i++) {
       const f = noise(i + 4.7),
-        z = -56 + 90 * noise(i + 13),
+        z = -56 + Math.min(edge + 56, 90) * noise(i + 13),
         r = noise(i + 70.54);
       const x = (noise(801 + i) - 0.66) * 226 + t * (13 + 61 * f) + 2.8 * sin(6 * t + i);
       const y = gelLevel(x, z, t) + 4 + 75 * f;

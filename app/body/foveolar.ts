@@ -3,9 +3,9 @@ import { type Section, scatter, smallBall, channel, spot } from "./cells";
 import { v3, noise, sin, cos, pi, tissue, sheet } from "./tissue";
 export const half = 45;
 export const top = (x: number) => -6.2 + 1.41 * sin(x * 0.174) + 0.52 * cos(0.32 * x) + 0.18 * sin(x * 1.43);
-export function gastricSurface(d: Section) {
-  const n = 13,
-    step = (half * 2) / n;
+export function gastricSurface(d: Section, radius = half) {
+  const n = Math.round((13 * radius) / half),
+    step = (radius * 2) / n;
   const paint = tissue(0xffdad4, "edge", 0.39, 3.5, 0.09);
   const nuclei = scatter(d, "cells", new T.SphereGeometry(1, 22, 16), spot(0x592b54, 0.08), n * 3);
   const chromatin = scatter(d, "cells", smallBall(), spot(0x966092, 0.04), n * 50);
@@ -19,7 +19,7 @@ export function gastricSurface(d: Section) {
   for (let i = 0, k = 0; i <= support.rows; i++) {
     const a = (pi * 2 * i) / support.rows;
     for (let j = 0; j <= support.columns; j++, k++) {
-      const x = (2 * half * j) / support.columns - half;
+      const x = (2 * radius * j) / support.columns - radius;
       const w = 0.46 * sin(0.37 * x + a * 5) + 0.49 * cos(x * 0.731 - 2 * a);
       const y = -22.3 + 12.96 * cos(a) + 0.53 * w;
       support.points.setXYZ(k, x, y, -7.86 + (6.67 + w) * sin(a));
@@ -31,14 +31,14 @@ export function gastricSurface(d: Section) {
   d.add("cells", new T.Mesh(support.g, tissue(0xeac1a8, "edge", 0.45, 3.5, 0.1)));
   const stroma = scatter(d, "cells", smallBall(), spot(0x68353b, 0.05), 172);
   for (let i = 0; i < 165; i++) {
-    const x = half * (2 * noise(i + 12) - 1);
+    const x = radius * (2 * noise(i + 12) - 1);
     stroma.put(x, -26.8 - 4 * noise(i + 9), -1.35, 1.1, 0.27, 0.39, 0.42 * cos(x));
   }
   stroma.end();
   // Surface mucous cells have an apical store of secretory material and
   // a lower, elongated nucleus. Keep the supporting vessel below them.
   for (let c = 0; c < n; c++) {
-    const x = -half + (c + 0.5) * step,
+    const x = -radius + (c + 0.5) * step,
       length = 21 + 1.62 * cos(0.36 * x);
     const y = top(x),
       basal = x + 1.58 * sin(0.255 * x);
@@ -105,7 +105,7 @@ export function gastricSurface(d: Section) {
   const red = channel(
     d,
     "blood",
-    (u) => v3(2 * half * u - half, -33.28 + 0.72 * sin(10 * u), 1.5),
+    (u) => v3(2 * radius * u - radius, -33.28 + 0.72 * sin(10 * u), 1.5),
     4.64,
     16,
     true,

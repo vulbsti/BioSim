@@ -36,6 +36,39 @@ function meshwork(d: Section) {
   nodules.end();
 }
 
+// Use identical fields and tints in the wall under the moving food and in
+// the magnified sample. The brightness of the band follows local reaction.
+export function colorBufferSection(
+  film: ReturnType<typeof sheet>,
+  state: Barrier,
+  radius: number,
+  level: (x: number, z: number) => number,
+) {
+  const t = state.t;
+  for (let i = 0, k = 0; i <= film.rows; i++) {
+    const z = i / film.rows;
+    const a = Math.pow(Math.min(1, state.acid[i] * 1.78), 0.53);
+    const b = Math.pow(Math.min(1, state.base[i] * 1.4), 0.6);
+    const mix = Math.min(1, state.reaction[i] * 24);
+    for (let j = 0; j <= film.columns; j++, k++) {
+      const x = radius * ((2 * j) / film.columns - 1),
+        y = level(x, z);
+      const filaments = cos(0.85 * x + sin(0.49 * y + t * 16) + 0.27 * cos(x)) + sin(0.49 * x + 0.35 * y);
+      const mag = 0.77 + 0.078 * filaments + 0.09 * sin(4 * x + 10 * z);
+      const gold = a * mag * (0.79 + 0.17 * sin(z * 23 - 28 * t + filaments));
+      const aqua = b * mag * (0.78 + 0.2 * sin(z * 27 + 26 * t + filaments));
+      film.points.setXYZ(k, x, y, (0.15 * filaments + 0.125 * cos(0.52 * y - 6 * t)) * sin(pi * z));
+      film.color.setXYZ(
+        k,
+        0.044 + gold + 0.055 * aqua + 0.78 * mix,
+        0.083 + 0.33 * gold + 0.56 * aqua + 0.58 * mix,
+        0.095 + 0.024 * gold + 0.47 * aqua + 0.32 * mix,
+      );
+    }
+  }
+  film.finish();
+}
+
 function mucusLayer(d: Section) {
   const film = sheet(bins - 1, 124),
     surface = sheet(18, 124);
@@ -113,28 +146,7 @@ function mucusLayer(d: Section) {
       crumbs.put(x, y, 0.19 + 0.45 * sin(i), r, r * 0.67, r * 0.54, 3 * t + i);
     }
     crumbs.end();
-    for (let i = 0, k = 0; i <= film.rows; i++) {
-      const z = i / film.rows;
-      const a = Math.pow(Math.min(1, state.acid[i] * 1.78), 0.53);
-      const b = Math.pow(Math.min(1, state.base[i] * 1.4), 0.6);
-      const mix = Math.min(1, state.reaction[i] * 24);
-      for (let j = 0; j <= film.columns; j++, k++) {
-        const x = half * ((2 * j) / film.columns - 1),
-          y = height(x, z);
-        const filaments = cos(0.85 * x + sin(0.49 * y + t * 16) + 0.27 * cos(x)) + sin(0.49 * x + 0.35 * y);
-        const mag = 0.77 + 0.078 * filaments + 0.09 * sin(4 * x + 10 * z);
-        const gold = a * mag * (0.79 + 0.17 * sin(z * 23 - 28 * t + filaments));
-        const aqua = b * mag * (0.78 + 0.2 * sin(z * 27 + 26 * t + filaments));
-        film.points.setXYZ(k, x, y, (0.15 * filaments + 0.125 * cos(0.52 * y - 6 * t)) * sin(pi * z));
-        film.color.setXYZ(
-          k,
-          0.044 + gold + 0.055 * aqua + 0.78 * mix,
-          0.083 + 0.33 * gold + 0.56 * aqua + 0.58 * mix,
-          0.095 + 0.024 * gold + 0.47 * aqua + 0.32 * mix,
-        );
-      }
-    }
-    film.finish();
+    colorBufferSection(film, state, half, height);
     gelSide.fill();
     fluidSide.fill();
   }

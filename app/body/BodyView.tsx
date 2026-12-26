@@ -934,7 +934,9 @@ export function BodyView(props: Props) {
   const receivingView = !!props.swallow?.inside;
   const atFolds = !!depth?.esophagus?.wall;
   const startingDepth =
-    depth?.elbow || depth?.kind === "bronchiole"
+    (depth?.kind === "gastric-fluid" && depth.target !== "lining" && depth.target !== "blood") ||
+    depth?.elbow ||
+    depth?.kind === "bronchiole"
       ? 0
       : depth?.waterStep
         ? 38
@@ -9463,7 +9465,8 @@ export function BodyView(props: Props) {
                 )}
               </>
             )}
-            {(depth.kind === "antrum" || depth.kind === "barrier") && (
+            {(depth.kind === "antrum" ||
+              (depth.kind === "barrier" && !depth.parent.startsWith("gastric-fluid"))) && (
               <button
                 className="depthBack inJuice"
                 onClick={() => {
@@ -9528,9 +9531,29 @@ export function BodyView(props: Props) {
               </>
             )}
             {depth.kind === "gastric-fluid" && (
-              <button className="depthBack" onClick={() => withCurrent(!inCurrent)}>
-                {inCurrent ? "Whole sample" : "Follow drifter"}
-              </button>
+              <>
+                {!inCurrent && !depth.parent.startsWith("barrier") && (
+                  <button
+                    className="depthBack"
+                    onClick={() => {
+                      props.freeze();
+                      study(address("barrier", props.view));
+                    }}
+                  >
+                    Probe mucus
+                  </button>
+                )}
+                <button
+                  className="depthBack"
+                  onClick={() => {
+                    if (!inCurrent && depth.target && depth.target !== "passing")
+                      study(targetAddress(depth, "passing"));
+                    withCurrent(!inCurrent);
+                  }}
+                >
+                  {inCurrent ? "Whole sample" : "Follow drifter"}
+                </button>
+              </>
             )}
             {depth.kind === "barrier" && passed && (
               <BarrierProbe clock={passed} depth={opening} low={!!depth.blocked} />
@@ -12600,6 +12623,7 @@ export function BodyView(props: Props) {
             )
           )}
           {depth.opening &&
+            zone !== "with-current" &&
             zone !== "from-vein" &&
             !(atSac && gasLens && !seat) &&
             !wallKind &&
@@ -12647,7 +12671,7 @@ export function BodyView(props: Props) {
                                         ? "Surface"
                                         : depth.kind === "pelvis"
                                           ? "Surroundings"
-                                          : depth.kind === "barrier"
+                                          : depth.kind === "barrier" || depth.kind === "gastric-fluid"
                                             ? "Juice"
                                             : returning || branchMap || lungLoop
                                               ? "Tissue"
@@ -12674,6 +12698,12 @@ export function BodyView(props: Props) {
                   onChange={(e) => {
                     const n = Number(e.target.value);
                     (inAirway ? travelAir : swallowing && !props.swallow?.filling ? setSwallowCut : cut)(n);
+                    if (
+                      !n &&
+                      depth.kind === "gastric-fluid" &&
+                      (depth.target === "lining" || depth.target === "blood")
+                    )
+                      study(targetAddress(depth, depth.target));
                     if (n && depth.bladderView) study(address("reservoir", props.view, depth.target));
                   }}
                 />
@@ -12702,15 +12732,17 @@ export function BodyView(props: Props) {
                                         ? "Ribbons"
                                         : depth.kind === "pelvis"
                                           ? "Organs"
-                                          : depth.kind === "barrier"
-                                            ? "Cells"
-                                            : lungLoop
-                                              ? "Vessels"
-                                              : branchMap
-                                                ? "Arteries"
-                                                : returning
-                                                  ? "Veins"
-                                                  : "Open"}
+                                          : depth.kind === "gastric-fluid"
+                                            ? "Wall"
+                                            : depth.kind === "barrier"
+                                              ? "Cells"
+                                              : lungLoop
+                                                ? "Vessels"
+                                                : branchMap
+                                                  ? "Arteries"
+                                                  : returning
+                                                    ? "Veins"
+                                                    : "Open"}
                 </span>
                 {immersed && (submerged || inColon || inAirway) && (
                   <PassageTravel
@@ -13054,6 +13086,12 @@ export function BodyView(props: Props) {
               </>
             ) : (
               depth.sites
+                .filter(
+                  (s) =>
+                    depth.kind !== "gastric-fluid" ||
+                    (opening > 0 && !inCurrent) ||
+                    (s.id !== "lining" && s.id !== "blood"),
+                )
                 .filter(
                   (s) =>
                     !inStomach ||

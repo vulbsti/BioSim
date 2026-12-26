@@ -5050,7 +5050,7 @@ test("A moving gastric sample separates suspended material, surface motion and a
   };
   const f = timeline("meal", 75, false, null, "mixed")[48];
   for (const t of [0, 0.24, 0.35, 0.48, 0.74, 0.86, 1]) {
-    scene.update(f, 1, 0, "", 1, t);
+    scene.update(f, 1, 0, "", 0, t);
     assert.deepEqual(scene.follow, passingAt(t));
     assert.deepEqual(passenger.position, scene.follow);
     assert.ok(fragment.visible);
@@ -5062,17 +5062,55 @@ test("A moving gastric sample separates suspended material, surface motion and a
   }
   assert.ok(passingAt(1).distanceTo(passingAt(0)) > 3 * nearAt(1).distanceTo(nearAt(0)));
   const near = nearAt(0.39);
-  scene.update(f, 0, 0, "", 1, 0.39);
+  scene.update(f, 0, 0, "", 0, 0.39);
   const crumb = centre(42);
-  scene.update(f, 0, 0, "passing", 1, 0.87);
+  scene.update(f, 0, 0, "passing", 0, 0.87);
   assert.ok(crumb.distanceTo(centre(42)) > 8);
-  scene.update(f, 0, 0, "near", 1, 0.39);
+  scene.update(f, 0, 0, "near", 0, 0.39);
   assert.deepEqual(crumb, centre(42));
   assert.ok(pair[0].position.distanceTo(near) < 2.7);
   for (const other of [timeline("drink", 600)[48], timeline("run", 60)[24]]) {
-    scene.update(other, 0, 0, "", 1, 0.39);
+    scene.update(other, 0, 0, "", 0, 0.39);
     assert.equal(fragment.visible, false);
   }
+  scene.dispose();
+});
+test("Opening the moving mucus keeps the surface and probe on the same sample", () => {
+  const path = "gastric-fluid~antrum!cutaway!juice~lining";
+  const d = studyFor("stomach", path, "meal", true)!;
+  const probe = studyFor("stomach", address("barrier", path), "meal", true)!;
+  assert.equal(d.title, "Surface cells");
+  assert.equal(probe.parent, path);
+  const scene = juiceScene(),
+    f = timeline("meal", 75, false, null, "mixed")[48];
+  const wall = scene.group.getObjectByName("lining")!;
+  const cap = scene.group.getObjectByName("blood")!;
+  const cut = wall.parent!.parent!;
+  const face = cut.children.find((o) => o.name === "gel") as T.Mesh;
+  const points = face.geometry.getAttribute("position");
+  const colors = face.geometry.getAttribute("color");
+  const cell = scene.group.getObjectByName("passing")!;
+  const tint = () => Array.from(colors.array);
+  const draw = (opening: number, t: number) => {
+    scene.update(f, 1, 0, "", opening, t);
+    scene.group.updateMatrixWorld();
+    assert.deepEqual(cell.position, passingAt(t));
+    assert.ok(cell.getWorldPosition(new T.Vector3()).distanceTo(scene.follow!) < 1e-6);
+    for (const part of [wall, cap, face]) assert.equal(part.visible, opening > 0);
+    if (!opening) return;
+    assert.ok(cut.position.z > nearAt(t).z);
+    for (let j = 0; j <= 100; j += 10)
+      assert.ok(Math.abs(points.getY(j) - gelLevel(points.getX(j), cut.position.z, t) - 1.42) < 1e-4);
+  };
+  draw(0, 0.39);
+  draw(0.53, 0.39);
+  draw(1, 0.39);
+  const before = tint();
+  draw(1, 0.78);
+  assert.notDeepEqual(tint(), before);
+  draw(1, 0.39);
+  assert.deepEqual(tint(), before);
+  draw(0, 0.39);
   scene.dispose();
 });
 import { entryViews } from "../../app/body/EntryViews";

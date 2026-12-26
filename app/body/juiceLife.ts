@@ -1,4 +1,5 @@
 import * as T from "three";
+import { exposedLining } from "./juiceWall";
 import { juiceFlow, gelLevel } from "./juiceFlow";
 import { tissue, smooth, sin, cos, pi, sheet, noise, v3, diorama, type InteriorScene } from "./tissue";
 import { gastricState } from "./gastric";
@@ -135,19 +136,28 @@ export function juiceScene(): InteriorScene {
   const fluid = juiceFlow(s),
     cells = passengers(s),
     food = fragment(s);
-  const follow = v3();
+  const follow = v3(),
+    lining = exposedLining(s);
   const key = new T.PointLight(0xffc78d, 2100, 164, 1.84);
   key.position.set(-27, 38, 10);
   s.group.add(key);
-  for (const part of s.group.children) if (part instanceof T.Light && part !== key) part.intensity *= 0.63;
+  // Keep the directional lights aimed at the specimen as the cut comes into view.
+  for (const lamp of s.group.children) {
+    if (lamp instanceof T.DirectionalLight) lamp.target = s.group;
+    if (lamp instanceof T.Light && lamp !== key) lamp.intensity *= 0.78;
+  }
   return {
     ...s,
     follow,
     update(f, dt, breath, target, opening, t = 0.39) {
       const state = gastricState(f);
       s.focus(target);
-      fluid.draw(t, state.fill);
-      follow.copy(cells(t));
+      const show = smooth(0, 1, opening),
+        edge = 18 + 147 * (1 - opening) ** 3;
+      s.group.position.set(0, show * 24, -show * 9);
+      fluid.draw(t, state.fill, edge);
+      lining(t, edge, opening > 0);
+      follow.copy(cells(t)).add(s.group.position);
       food(state, t);
     },
     dispose() {
