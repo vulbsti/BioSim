@@ -22688,4 +22688,49 @@ async function inspectTransfersAndMovement(
     await p.locator("canvas[data-target=cell-0]:not([data-extent=lobule-ride])").waitFor();
     assert.equal(await bar.inputValue(), "99");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&trace=mealCirculating&organ=liver&view=sinusoids~portal-glucose~cell-0&phase=.485&still=1&angle=lobule-ride&pose=.074,-.16,.984,0,0,0&full=1",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas"),
+      bar = p.getByLabel("Red cell passage", { exact: true });
+    await click("Enter channel");
+    await p.locator("canvas[data-extent=inside-sinusoid]").waitFor();
+    const eye = await cv.getAttribute("data-camera");
+    const tap = async (x: number, y: number) => {
+      const b = (await cv.boundingBox())!,
+        u = b.x + b.width * x,
+        v = b.y + b.height * y;
+      if (p.viewportSize()!.width < 700) await p.touchscreen.tap(u, v);
+      else await p.mouse.click(u, v);
+    };
+    await tap(0.135, 0.49);
+    await p.getByRole("button", { name: "Channel lining", exact: true, pressed: true }).first().waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), eye);
+    await tap(0.48, 0.62);
+    await p.getByRole("button", { name: "Red cell", exact: true, pressed: true }).first().waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), eye);
+    assert.equal(await bar.inputValue(), "49");
+    await click("Track glucose");
+    await p.locator("canvas[data-tissue=sinusoid-wall]").waitFor();
+    await click("Back to lobule");
+    await p.getByRole("button", { name: "Red cell", exact: true, pressed: true }).first().waitFor();
+    await p.locator("canvas[data-extent=inside-sinusoid]").waitFor();
+    assert.equal(await bar.inputValue(), "49");
+    await click("Via artery");
+    await p.locator("canvas[data-extent=inside-sinusoid][data-target=cell-1]").waitFor();
+    assert.equal(await bar.inputValue(), "49");
+    await bar.fill("4");
+    assert.equal(await bar.getAttribute("aria-valuetext"), "Artery");
+    await bar.fill("99");
+    assert.equal(await bar.getAttribute("aria-valuetext"), "Drainage");
+    await click("Above channel");
+    await p.locator("canvas[data-extent=lobule-ride][data-target=cell-1]").waitFor();
+    assert.equal(await bar.inputValue(), "99");
+    await click("Pull back");
+    await click("All channels");
+    await p.locator('canvas[data-target=""]').waitFor();
+  }
 }

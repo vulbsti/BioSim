@@ -3672,6 +3672,77 @@ test("Selecting an actual cell on a sinusoid preserves its location and traces a
   s.dispose();
 });
 
+test("The view inside each hepatic sinusoid keeps its joins, clock and inlet", async () => {
+  const { channelCourse } = await import("../../app/body/insideSinusoid");
+  const { bloodTrails } = await import("../../app/body/lobularPaths");
+  const paths = lobularPaths(),
+    tracks = bloodTrails(paths);
+  for (const t of tracks) {
+    const c = channelCourse(paths, t);
+    assert.equal(c.length, t.length);
+    assert.equal(c.first, t.ends[0]);
+    for (const [j, at] of t.ends.slice(0, -1).entries()) {
+      const p = t.steps[j].curve.points.at(-1);
+      const other = paths.filter(
+        (f) =>
+          f.role !== "bile" &&
+          !t.steps.includes(f) &&
+          (f.curve.points[0] === p || f.curve.points.at(-1) === p),
+      );
+      const forks = c.forks.filter((f) => f.at === at);
+      assert.equal(forks.length, other.length);
+      assert.equal(
+        forks.filter((u) => u.entry).length,
+        other.filter((f) => f.curve.points.at(-1) === p).length,
+      );
+    }
+    const p = new T.Vector3();
+    for (let u = 0; u <= 1; u += 0.05) {
+      const x = c.length * u;
+      assert.ok(c.width(x) > 0.55);
+      c.centre(x, p);
+      assert.equal(p.z, -x);
+      assert.ok(p.toArray().every(Number.isFinite));
+    }
+  }
+  const path = address("sinusoids", "portal-glucose", "cell-0"),
+    at = (s: string) => studyFor("liver", s, "meal", true)!;
+  const d = at(path + "~inside");
+  assert.ok(d.lumen);
+  assert.equal(d.lobularCell!.index, 0);
+  const wall = at(targetAddress(d, "lining"));
+  assert.equal(wall.targetGroup, "lining");
+  assert.equal(targetAddress(wall, "lining"), path + "~inside");
+  const red = at(targetAddress(wall, "red"));
+  assert.equal(red.targetGroup, "red");
+  assert.equal(red.target, "cell-0");
+  assert.ok(!at("sinusoids~portal-glucose~blood~inside").lumen);
+  const f = timeline("meal", 75, false, null, "mixed")[48],
+    s = liverLobule();
+  const update = (d: typeof wall, u: number) => {
+    s.update(f, 0, 0, d.target, 1, u, false, d);
+    s.group.updateMatrixWorld(true);
+  };
+  const ray = (x: number, y: number) =>
+    new T.Raycaster(new T.Vector3(0, 0, 0.23), new T.Vector3(x, y, -1).normalize());
+  update(d, 0.485);
+  assert.equal(s.pick(ray(-0.8, 0.01)), "lining");
+  assert.equal(s.pick(ray(-0.07, -0.24)), "red");
+  update(wall, 0.485);
+  assert.equal(s.pick(ray(-0.07, -0.24)), "red");
+  update(red, 0.485);
+  assert.equal(s.pick(ray(-0.8, 0.01)), "lining");
+  const before = s.group.children.find((o) => o.name === "cell")!;
+  assert.equal(before.visible, false);
+  update(at(path), 0.485);
+  assert.equal(before.visible, true);
+  const point = s.follow!.clone();
+  update(at(path + "~inside"), 0.99);
+  update(at(path), 0.485);
+  assert.ok(s.follow!.distanceTo(point) < 1e-6);
+  s.dispose();
+});
+
 test("Travel keeps a visible cell at the confluence, a tappable neighbour, and the original section on return", () => {
   const s = liverLobule(),
     f = timeline("meal", 75, false, null, "mixed")[48];

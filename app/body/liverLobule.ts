@@ -4,6 +4,7 @@ import { scatter, disc, type Section } from "./cells";
 import { diorama, tissue, sat, noise, v3, sin, cos, pi, sheet, type InteriorScene } from "./tissue";
 import { bed, openings, lobularPaths, centralRadius, bloodTrails, bloodAt, type Flow } from "./lobularPaths";
 import { cutChannels } from "./sinusoidalBed";
+import { insideSinusoid } from "./insideSinusoid";
 import { portalTracts } from "./portalTract";
 
 function substrate(s: Section) {
@@ -491,13 +492,20 @@ export function liverLobule(): InteriorScene {
   const signal = { value: new T.Vector4() };
   const colour = plates(s, paths, signal);
   const flow = perfusion(s, paths, signal);
+  let stream: ReturnType<typeof insideSinusoid> | undefined;
+  const section = s.group.children.slice();
   let riding = false;
   let time = 0,
     epoch: number | undefined;
   return {
     ...s,
     follow: flow.follow,
+    dispose() {
+      stream?.dispose();
+      s.dispose();
+    },
     pick(ray) {
+      if (stream?.group.visible) return stream.pick(ray);
       // At cell scale the open vein can fill the screen. Prefer the
       // actual geometry to the large overview targets beneath it.
       const direct = riding ? s.firstHit(ray) : undefined;
@@ -517,6 +525,20 @@ export function liverLobule(): InteriorScene {
     },
     update(f, dt, _breath, target, _opening, _elapsed, _late, study) {
       const track = study?.lobularCell?.index;
+      if (study?.lumen && track !== undefined) {
+        if (!stream) {
+          stream = insideSinusoid(paths);
+          s.group.add(stream.group);
+        }
+        for (const item of section) item.visible = false;
+        stream.group.visible = true;
+        stream.draw(track, _elapsed ?? 0, study.targetGroup ?? "");
+        return;
+      }
+      if (stream?.group.visible) {
+        stream.group.visible = false;
+        for (const item of section) item.visible = true;
+      }
       if (track === undefined) {
         epoch = undefined;
         time += dt;

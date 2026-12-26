@@ -46,7 +46,7 @@ function cellRoute(target: string): LobularCell | undefined {
   };
 }
 
-export function lobularStudy(parent: string, target: string, id: Case): Study {
+export function lobularStudy(parent: string, target: string, id: Case, sample?: string): Study {
   const meal = id === "meal";
   const signal = parent === "body" && meal;
   const amino = parent === "portal-amino";
@@ -160,6 +160,22 @@ export function lobularStudy(parent: string, target: string, id: Case): Study {
   }
   const site = sites.find((s) => s.id === target);
   const cell = cellRoute(target);
+  const inside = !!cell && (sample === "inside" || sample === "red" || sample === "lining");
+  const parts: Site[] = [
+    {
+      id: "red",
+      name: "Red cell",
+      color: "#f25e63",
+      note: "The soft red disc carries oxygen. Watch it turn as the vessel narrows. It stays in the blood even where small dissolved molecules can leave.",
+    },
+    {
+      id: "lining",
+      name: "Channel lining",
+      color: "#ecad99",
+      note: "Past the inlet, look for groups of small openings in the thin lining. Water and dissolved substances can pass through them to the space by the liver cells. The openings are enlarged here.",
+    },
+  ];
+  const selected = inside ? parts.find((s) => s.id === sample) : undefined;
   return {
     kind: "sinusoids",
     parent,
@@ -170,9 +186,10 @@ export function lobularStudy(parent: string, target: string, id: Case): Study {
         : parent.startsWith("liver-cut")
           ? "Back to section"
           : "Back to liver",
-    sites,
+    lumen: inside || undefined,
+    sites: inside ? parts : sites,
     target: cell ? target : (site?.id ?? ""),
-    targetGroup: cell ? "blood" : undefined,
+    targetGroup: inside ? (selected?.id ?? "") : cell ? "blood" : undefined,
     lobularCell: cell,
     replay: cell
       ? {
@@ -182,24 +199,29 @@ export function lobularStudy(parent: string, target: string, id: Case): Study {
           label: (t) => cell.steps.findLast((s) => s.start <= t)!.name,
         }
       : undefined,
-    title: cell
-      ? cell.arterial
-        ? "From the artery"
-        : "From the portal vein"
-      : (site?.name ??
-        (inlet ? "From gut to liver" : signal ? "Where does insulin go?" : "Two directions in one lobule")),
-    note: cell
-      ? "Follow one red cell to the central vein. The lit channel shows one possible route through the branches. Timing is illustrative."
-      : (site?.note ??
-        (inlet
-          ? "Follow " +
-            (amino ? "coral" : "gold") +
-            " from the edges into the liver. This marks " +
-            solute +
-            " from the meal. Green bile travels out toward the edges."
-          : signal
-            ? "Follow the teal signal inward. It fades as liver cells take up insulin. Select a blood channel, a cell or the central vein to inspect that step."
-            : "Red blood cells travel toward the central vein. Green bile travels the other way. Zoom to the edge to see two blood vessels beside a bile duct.")),
+    title: inside
+      ? (selected?.name ?? "Inside a liver vessel")
+      : cell
+        ? cell.arterial
+          ? "From the artery"
+          : "From the portal vein"
+        : (site?.name ??
+          (inlet ? "From gut to liver" : signal ? "Where does insulin go?" : "Two directions in one lobule")),
+    note: inside
+      ? (selected?.note ??
+        "Ride behind the bright red cell. Drag to look into side branches. Select a red cell or the wall and watch what happens as the channel opens into the central vein.")
+      : cell
+        ? "Follow one red cell to the central vein. The lit channel shows one possible route through the branches. Timing is illustrative."
+        : (site?.note ??
+          (inlet
+            ? "Follow " +
+              (amino ? "coral" : "gold") +
+              " from the edges into the liver. This marks " +
+              solute +
+              " from the meal. Green bile travels out toward the edges."
+            : signal
+              ? "Follow the teal signal inward. It fades as liver cells take up insulin. Select a blood channel, a cell or the central vein to inspect that step."
+              : "Red blood cells travel toward the central vein. Green bile travels the other way. Zoom to the edge to see two blood vessels beside a bile duct.")),
     scope: inlet ? "From this meal · whole liver" : signal ? "Whole liver · insulin" : "Whole liver",
     metrics: inlet
       ? [incoming, artery, outgoing, tissue]
