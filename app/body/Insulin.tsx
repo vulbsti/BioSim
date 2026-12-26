@@ -163,6 +163,8 @@ export type SensitivityChoice = {
   pending: boolean;
   both: boolean;
   match?: import("./pairedMeal").TissueMatch;
+  site?: string;
+  magnify?: (site: string) => void;
   inspectTissue?: (site: string) => void;
   pair: () => void;
 };

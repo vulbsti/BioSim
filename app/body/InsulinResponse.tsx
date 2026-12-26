@@ -19,11 +19,11 @@ export function matchNote(match: TissueMatch, usual: Frame, half: Frame) {
     const top = ring.index < a.recruited,
       bottom = ring.index < b.recruited;
     if (top && !bottom)
-      return "Half sensitivity brings fewer carriers to the surface. Drag Both cells to the end. This ring enters through the purple protein above and stays outside in the lower row.";
+      return "Half sensitivity brings fewer carriers to the surface. Scrub to the end. The ring enters through purple GLUT4 in the top row and stays outside in the lower row.";
     if (bottom && !top)
-      return "Only the lower row has a transporter here. Drag Both cells to the end to compare where the rings finish.";
+      return "Only the lower row has a transporter here. Scrub to the end to compare where the rings finish.";
     return top
-      ? "A transporter arrives at this spot in both rows. Scrub Both cells towards the end and watch the gold rings pass through."
+      ? "A transporter arrives at this spot in both rows. Scrub towards the end and watch the gold rings pass through."
       : "Neither row delivers a transporter to this spot. Both rings stay outside in this example. Try a different ring.";
   }
   if (match.key === "reserve.glycogen") {
@@ -61,7 +61,7 @@ export function responseNote(usual: Frame, half: Frame, metric: Metric, both: bo
   if (both && metric === "action")
     return usual.action <= 1.015 && half.action <= 1.015
       ? "The membranes already have some carriers at rest. Move the meal clock forward to see insulin recruit more."
-      : "Drag Both cells to see purple carriers join each membrane. Look for gold glucose passing through them. The carriers illustrate the response in each run.";
+      : "Scrub to see purple carriers join each membrane. Choose One ring to follow gold glucose at the same spot in both cells. Counts are illustrative.";
   if (metric === "action")
     return "Purple carriers help sugar cross into muscle. Watch how many reach the surface as insulin action changes. Gold branches show sugar stored from this meal.";
   if (metric === "release")

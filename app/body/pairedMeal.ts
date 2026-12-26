@@ -1,5 +1,12 @@
 import * as T from "three";
-import { deliverySeconds } from "./recruitment";
+import {
+  deliverySeconds,
+  sampleAtSite,
+  sampleStage,
+  finalSite,
+  recruitment,
+  glucoseSamples,
+} from "./recruitment";
 import type { Frame, Metric } from "./model";
 import type { InteriorScene } from "./tissue";
 import { metabolicStudy } from "./metabolism";
@@ -24,10 +31,29 @@ export function matchTissue(key: string, membrane: boolean) {
 export type TissueMatch = NonNullable<ReturnType<typeof matchTissue>>;
 export type TissuePicker = (slot: HTMLElement, x: number, y: number) => string;
 
-function frameSample(lens: T.PerspectiveCamera, kind: Sample, width: number, height: number) {
+// Offer a site at which the two illustrative responses actually differ, if
+// possible. An explicit selection always wins, even if both cells agree.
+export function pairedRing(usual: Frame, half: Frame, match?: TissueMatch) {
+  const a = recruitment(usual, 1),
+    b = recruitment(half, 1);
+  if (!a.sugar || !b.sugar) return;
+  const selected = match?.kind === "uptake" ? sampleAtSite(match.id) : undefined;
+  return selected ?? glucoseSamples[a.recruited === b.recruited ? 0 : Math.min(a.recruited, b.recruited)];
+}
+
+function frameSample(lens: T.PerspectiveCamera, kind: Sample, width: number, height: number, site = "") {
   const islet = kind === "islet",
     transport = kind === "uptake";
   lens.aspect = width / height;
+  const ring = transport && sampleAtSite(site);
+  if (ring) {
+    // This address is fixed in the membrane, independent of recruitment.
+    const { x, z } = finalSite(ring);
+    const span = Math.max(30, 22 / lens.aspect);
+    lens.position.set(x, 1.2, z + span / (2 * Math.tan((lens.fov * Math.PI) / 360)));
+    lens.updateProjectionMatrix();
+    return;
+  }
   const span = islet ? 87 : transport ? Math.max(82, 98 / lens.aspect) : Math.max(118, 215 / lens.aspect);
   lens.position.set(0, islet ? 0 : transport ? -15 : -6, span / (2 * Math.tan((lens.fov * Math.PI) / 360)));
   lens.updateProjectionMatrix();
@@ -48,6 +74,7 @@ export function drawPairedMeal(
   get: (kind: Sample) => InteriorScene,
   phase: number,
   match?: TissueMatch,
+  site = "",
 ): TissuePicker {
   const w = canvas.clientWidth,
     h = canvas.clientHeight;
@@ -74,7 +101,12 @@ export function drawPairedMeal(
         bottom = h - Math.round(area.bottom - bounds.top);
       renderer.setScissor(left, bottom, width, height);
       renderer.setViewport(left, bottom, width, height);
-      frameSample(lens, kind, width, height);
+      frameSample(lens, kind, width, height, site);
+      if (transport && site) {
+        const readout = slot.querySelector("strong");
+        const stage = sampleStage(second ? half : usual, phase, site);
+        if (readout && readout.textContent !== stage) readout.textContent = stage;
+      }
       const visible = detail.group.visible;
       detail.group.visible = true;
       const highlight = islet
@@ -110,7 +142,7 @@ export function drawPairedMeal(
     const area = slot.getBoundingClientRect();
     const detail = get(kind),
       record = slot.dataset.half === "true" ? half : usual;
-    frameSample(lens, kind, Math.round(area.width), Math.round(area.height));
+    frameSample(lens, kind, Math.round(area.width), Math.round(area.height), site);
     lens.updateMatrixWorld();
     detail.update(
       record,

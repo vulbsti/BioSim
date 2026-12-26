@@ -1027,6 +1027,16 @@ test("Insulin stays outside as GLUT4 enters the membrane and sugar passes inside
   assert.equal(parts("glucose").length, 1);
   scene.dispose();
 });
+test("One ring honors the chosen site and only proposes differences supported by both samples", () => {
+  const ordinary = timeline("meal", 75)[120],
+    weak = timeline("meal", 75, false, "sensitivity")[120];
+  assert.equal(pairedRing(ordinary, weak)?.id, "ring-6");
+  assert.equal(pairedRing(weak, ordinary)?.id, "ring-6");
+  assert.equal(pairedRing(ordinary, weak, matchTissue("uptake.ring-2", true))?.id, "ring-2");
+  assert.equal(pairedRing(ordinary, ordinary)?.id, "ring-1");
+  assert.equal(pairedRing(ordinary, { ...weak, taggedArterial: 0 }), undefined);
+  assert.equal(pairedRing({ ...ordinary, muscleChange: 0 }, weak), undefined);
+});
 test("Changing sensitivity keeps the same sample outside a site without GLUT4", () => {
   const ordinary = timeline("meal", 75)[120],
     weak = timeline("meal", 75, false, "sensitivity")[120];
@@ -10924,7 +10934,7 @@ test("Picking a stomach structure preserves the moving boundary and the level of
     v.dispose();
   }
 });
-import { matchTissue, pairedStudy } from "../../app/body/pairedMeal";
+import { matchTissue, pairedStudy, pairedRing } from "../../app/body/pairedMeal";
 import { matchNote } from "../../app/body/InsulinResponse";
 test("Tissue matches name visible structures in both samples, including each beta cell", () => {
   for (const kind of ["islet", "reserve", "uptake"] as const) {

@@ -7103,6 +7103,30 @@
   min-height: 30px;
   color: #d5e4e8;
 }
+.whole .pairedDelivery button {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  background: #162a34;
+  border: 1px solid #45656c;
+  border-radius: 18px;
+  color: #a8f1e1;
+  padding: 5px 8px;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.whole .pairedDelivery button:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+.whole .pairedDelivery button:enabled:hover {
+  background: #26535b;
+}
+.whole .pairedDelivery button:last-child {
+  justify-content: center;
+  min-width: 10.6em;
+}
 .pairedDelivery input {
   min-width: 0;
   flex: 1;
@@ -7185,6 +7209,12 @@
   background: linear-gradient(transparent 72%, #08111aee);
   border-radius: inherit;
   pointer-events: none;
+}
+.tissuePair [data-site]:before {
+  background: none;
+}
+.tissuePair [data-site] strong {
+  text-shadow: 0 1px 3px #08111a;
 }
 .whole .tissuePair [data-focused="true"],
 .whole .tissuePair [data-tissue-slot]:focus-within {
