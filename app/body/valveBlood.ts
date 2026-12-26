@@ -1,7 +1,7 @@
 import * as T from "three";
 import { VALVES, type Chamber, type HeartCycle, type Valve } from "../simulation/heart";
 import { motion } from "../surfaces/light";
-import { valveOrigin, valveNormal } from "../pulse/valveSeat";
+import { valveOrigin, valveNormal, seamOffset } from "../pulse/valveSeat";
 import { retainedBlood, retainedCount, type Ventricle } from "./ventricularBlood";
 import { partId, pickGLSL, sectionMotion } from "../pulse/section";
 import { swing, across } from "../pulse/valveTiming";
@@ -22,6 +22,7 @@ export function valveSample(c: HeartCycle, k: Valve, phase: number) {
 const smooth = T.MathUtils.smoothstep;
 const inlet = (k: Valve) => k === "mitral" || k === "tricuspid";
 function route(k: Valve) {
+  const seam = seamOffset(k);
   const from = valveOrigin(k),
     z = valveNormal(k),
     x = new T.Vector3(0, 1, 0).cross(z).normalize(),
@@ -33,10 +34,15 @@ function route(k: Valve) {
   return function at(point: T.Vector3, u: number, x0: number, y0: number, opening: number) {
     const d = T.MathUtils.lerp(a, b, u);
     const widen = 1 + (fill ? 0.53 : 0.38) * smooth(Math.abs(d), 6, 21);
-    const r = width * widen * opening;
+    // Keep the enlarged discs within the free edges as the seam
+    // separates. Outside the throat the original spread is unchanged.
+    const throat = 1 - smooth(Math.abs(d), 10, 22);
+    const margin = 1 - 0.32 * throat * (1 - smooth(opening, 0.38, 1));
+    const r = width * widen * opening * margin;
     const turn = fill ? smooth(d, 5, 30) : 0;
     return point
       .copy(from)
+      .addScaledVector(seam, throat * (1 - opening))
       .addScaledVector(z, d)
       .addScaledVector(x, x0 * r + 3.8 * turn)
       .addScaledVector(y, y0 * r - 4.2 * turn);

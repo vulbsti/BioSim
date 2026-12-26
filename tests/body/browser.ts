@@ -22203,7 +22203,13 @@ async function inspectTransfersAndMovement(
     await click("Explore");
     const shelf = p.locator(".explorer .insideShelf");
     await click("Step inside");
-    assert.equal(await shelf.locator("a.destination").count(), 20);
+    const cards = shelf.locator("a.destination");
+    const scenes = await cards
+      .locator("[data-scene]")
+      .evaluateAll((all) => all.map((el) => el.getAttribute("data-scene")));
+    assert.ok(scenes.length >= 21);
+    assert.equal(new Set(scenes).size, scenes.length);
+    assert.ok(scenes.includes("sinusoid-current"));
     const query = p.getByLabel("Search activities");
     await query.fill("gastric pit");
     assert.equal(await shelf.locator(".destination").count(), 1);

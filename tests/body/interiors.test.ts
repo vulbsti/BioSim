@@ -8404,6 +8404,62 @@ test("Enlarged cells cross each valve forward only while it passes blood and ret
   assert.equal(blood.group.visible, false);
   blood.dispose();
 });
+test("The enlarged cells clear the offset seams of partly opened valve leaflets", () => {
+  // Measure against the actual interpolated triangles in heart coordinates,
+  // before the shared contraction shader moves both cells and tissue.
+  const blood = valveBlood({});
+  const c = heartCycle({ heartRate: 138, strokeVolume: 90, map: 92, sympathetic: 0.5 });
+  const matrix = new T.Matrix4(),
+    p = new T.Vector3(),
+    q = new T.Vector3(),
+    tri = new T.Triangle();
+  for (const [k, room, times] of [
+    ["mitral", "lv", [0.6321, 0.6393, 0.9036, 0.9107]],
+    ["tricuspid", "rv", [0.5964, 0.9179, 0.925, 0.9393]],
+    ["aortic", "lv", [0.1276, 0.1321, 0.4107, 0.4173]],
+    ["pulmonary", "rv", [0.1393, 0.1418, 0.4179, 0.4255]],
+  ] as const) {
+    const mesh = blood.group.getObjectByName("Passing " + k) as T.InstancedMesh;
+    const sheets = valveParts[k].map(([id]) => valveLeaflet(k, id));
+    for (const t of times) {
+      const { opening } = valveSample(c, k, t);
+      blood.update(c, t, room, "");
+      assert.ok(mesh.visible && opening > 0 && opening < 0.8);
+      const cells = [];
+      for (let i = 0; i < mesh.count; i++) {
+        mesh.getMatrixAt(i, matrix);
+        const radius = q.setFromMatrixScale(matrix).x;
+        const at = new T.Vector3().setFromMatrixPosition(matrix);
+        if (radius > 0.02 && at.distanceTo(valveOrigin(k)) < 10) cells.push({ radius, at });
+      }
+      assert.ok(cells.length > 0, k + " should show a crossing");
+      for (const g of sheets) {
+        const { position, opened, rim } = g.attributes;
+        const points = Array.from({ length: position.count }, (_, i) =>
+          rim.getX(i) < 0
+            ? null
+            : new T.Vector3()
+                .fromBufferAttribute(position, i)
+                .lerp(q.fromBufferAttribute(opened, i), opening),
+        );
+        const ix = g.index!;
+        for (let j = 0; j < ix.count; j += 3) {
+          const a = points[ix.getX(j)],
+            b = points[ix.getX(j + 1)],
+            d = points[ix.getX(j + 2)];
+          if (!a || !b || !d) continue;
+          tri.set(a, b, d);
+          for (const { at, radius } of cells) {
+            const free = tri.closestPointToPoint(at, p).distanceTo(at) - radius;
+            if (free < 0) assert.fail(k + " crossing overlaps a flap at " + t);
+          }
+        }
+      }
+    }
+    sheets.forEach((g) => g.dispose());
+  }
+  blood.dispose();
+});
 import { volumeStop } from "../../app/body/ventricularBlood";
 test("The ventricular tip keeps blood after ejection and follows the chosen side and time", () => {
   const blood = valveBlood({});

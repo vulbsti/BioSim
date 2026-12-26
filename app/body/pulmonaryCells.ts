@@ -1,6 +1,6 @@
 import * as T from "three";
 import { noise, smooth, v3 } from "./tissue";
-import { valveNormal, valveOrigin } from "../pulse/valveSeat";
+import { valveNormal, valveOrigin, seamOffset } from "../pulse/valveSeat";
 import type { lungFlowAt } from "./pulmonaryFlow";
 type Flow = ReturnType<typeof lungFlowAt>;
 // A repeating sample column per branch. Its length and the equal
@@ -15,7 +15,8 @@ export function trunkFraction(flow: Flow, offset: number) {
 // The first sixth comes from the ventricular outlet. The next two sixths
 // climb into the trunk and take the turn toward the branch point.
 const origin = valveOrigin("pulmonary"),
-  normal = valveNormal("pulmonary");
+  normal = valveNormal("pulmonary"),
+  seam = seamOffset("pulmonary");
 const routes = [true, false].map(
   (right) =>
     new T.CatmullRomCurve3([
@@ -54,8 +55,11 @@ export function pulmonaryCells() {
     side.crossVectors(tangent, axis).normalize();
     up.crossVectors(side, tangent);
     const a = noise(n + 6) * Math.PI * 2 + t * 0.56;
-    const spread =
-      (1.2 + noise(n + 1) * 6.25) * (1 - 0.53 * (1 - aperture) * (1 - smooth(0, 0.16, Math.abs(t - 1 / 6))));
+    // Both daughter streams share the moving throat. Past the root
+    // their calibre and downstream displacement remain independent.
+    const closing = (1 - aperture) * (1 - smooth(0.06, 0.16, Math.abs(t - 1 / 6)));
+    point.addScaledVector(seam, closing);
+    const spread = (1.2 + noise(n + 1) * 6.25) * (1 - closing);
     point.addScaledVector(side, spread * Math.cos(a)).addScaledVector(up, spread * Math.sin(a));
     const fade = aperture + (1 - aperture) * smooth(0.026, 0.08, Math.abs(t - 1 / 6));
     return (0.44 + 0.425 * noise(n + 8)) * smooth(0, 0.1, t) * (1 - smooth(0.85, 1, t)) * fade;
