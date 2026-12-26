@@ -57,6 +57,13 @@ const foodSteps: Moment[] = [
 ];
 export const sampleSteps = (target: string) =>
   target === "flake" || target === "crumb" ? foodSteps : juiceSteps;
+// A surface selection remains in place until the visitor explicitly
+// enters. Only offer a solid-food sample when that meal is present.
+export function stomachSample(target: string, meal: boolean) {
+  if (target === "juice") return { name: "In the juice", focus: "", opening: 0 };
+  if (target === "lining") return { name: "Acid in mucus", focus: "", opening: 100 };
+  if (target === "meal" && meal) return { name: "Watch food tear", focus: "flake", opening: 0 };
+}
 export function juiceStudy(id: Case, parent: string, target: string): Study {
   const sites: Site[] = [
     {
@@ -120,7 +127,11 @@ export function juiceStudy(id: Case, parent: string, target: string): Study {
     target: chosen?.id ?? "",
     sites,
     opening: "Open the mucus layer",
-    back: parent.startsWith("barrier") ? "Back to mucus" : "Back inside",
+    back: parent.startsWith("barrier")
+      ? "Back to mucus"
+      : parent.startsWith("cutaway")
+        ? "Back to cutaway"
+        : "Back inside",
     title: chosen?.name ?? "Carried in gastric juice",
     note:
       chosen?.note ??

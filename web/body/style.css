@@ -1585,10 +1585,6 @@
     font-size: 11px;
     padding: 8px 9px;
   }
-  .depthTop button:last-child:not([aria-pressed]) {
-    background: #95ebd7;
-    color: #102520;
-  }
   .sites {
     max-width: 100%;
   }
@@ -13667,4 +13663,14 @@ body:has(.whereAtlas[open]) {
 }
 .whole button.lobularMarker:hover {
   border-color: white;
+}
+
+/* The most relevant action is determined by the structure, independent of button order. */
+.whole .bodyScene button:is(.depthEntry, .airTravel, .depthBack).primaryVisit,
+.whole .bodyScene.study > .depthTop .depthBack.primaryVisit {
+  color: #0a2724;
+  background: #95ebd7;
+  border-color: #adf5e7;
+  font-weight: 650;
+  gap: 3px;
 }

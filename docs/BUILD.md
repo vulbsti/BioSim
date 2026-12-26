@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [Follow the loose edge](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=gastric-fluid~antrum!cutaway!juice~flake&phase=.69&angle=with-flake&pose=0,.166,.986,0,0,0&still=1&cut=100&full=1) · [PR 483](https://github.com/vulbsti/BioSim/pull/483). The meal fragment has two matching faces. Tear it, travel with the loose edge, inspect a protein cut and return at the same time.
+**Current work.** [Tap the contents, juice or folds](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&still=1&organ=stomach&view=cutaway&cut=68&phase=.36&full=1) · [PR 484](https://github.com/vulbsti/BioSim/pull/484). Enter directly from the selected part. Selecting a named bronchial route or a heart chamber highlights its entry as well.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review the first route from the whole body to a visible cut or chamber. Look at what is actually apparent on a phone. Reduce unnecessary searching or changes of context, then check a second organ and return.
+**Next visible work.** From outside an open lung, select a named branch. Keep the route identifiable at every internal fork. Check what the destination and the surrounding branches do during a breath. Verify the anatomy and breath are retained when stepping back.
 
-**Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. Body passed 413 checks at PR 482. Pulse passed 15 checks and its browser walkthrough at PR 481. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. Body passed 414 checks at PR 483. Pulse passed 15 checks and its browser walkthrough at PR 481. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · Let the selected tissue suggest a visit · [PR 484](https://github.com/vulbsti/BioSim/pull/484)
+
+- Contents → Watch food tear, Folds → Acid in mucus and Gastric juice → In the juice all leave Step inside available. The outlet still leads into the duodenum. The phone previously highlighted the last button regardless of its purpose.
+- Verified three round trips, wall opening, camera, contraction phase and the unchanged outlet path at desktop and phone widths. Looked at all three cases, a branch and the left ventricular entry on a phone viewport.
 
 ### 26 December · Tear a softened fragment in the current · [PR 483](https://github.com/vulbsti/BioSim/pull/483)
 

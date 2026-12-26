@@ -383,7 +383,11 @@ export function ChamberControls({
           ))}
         </select>
         {enter && (
-          <button type="button" className="depthBack" onClick={enter}>
+          <button
+            type="button"
+            className={entryName === "Enter" && depth.target ? "depthBack primaryVisit" : "depthBack"}
+            onClick={enter}
+          >
             {entryName}
           </button>
         )}
