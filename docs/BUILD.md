@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [Open the stomach](http://localhost:3016/body/?case=meal&dose=75&t=48&food=mixed&organ=stomach&view=cutaway&angle=surface&pose=0,0,1,0,0,0&full=1&still=1&cut=100) · [PR 542](https://github.com/vulbsti/BioSim/pull/542). From launch, choose Meal → Stomach Open → Watch food split → Ride flake. A short slow replay stops after the tear. Choosing the ride continues the same local wave. Close-ups, body time and selected meal are retained.
+**Current work.** [Meet the lining](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~flake&angle=in-bend&phase=1&still=1&pose=0,0,1,0,0,0&cut=100&full=1) · [PR 543](https://github.com/vulbsti/BioSim/pull/543). Ride the flake or water to the folds, then enter the tissue actually meeting the liquid.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make finding a contact between the moving contents and the lining a clear next action even without knowing the term villus. Then review first-use delays and the visible routes out from the heart and lungs.
+**Next visible work.** Measure the opening frame and reduce unnecessary waiting. Review the whole-body and heart experience on the deployed site, including what stays visible through a heartbeat.
 
 **Verification so far.** Body, Pulse and the oxygen journey passed the complete browser run pinned to PR 529 with the updated menu checks in PR 530, including the fallback without WebGL and oxygen at 1366 and 390 pixels. Body passed 442 checks at PR 537. Pulse passed 15 checks at PR 488. At PR 462, anatomy passed 40 and physiology 18. At PR 537 the preview generator produced 210 images, including 163 Explore examples. See the implementation history for later targeted tests. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · Follow the liquid right up to one villus · [PR 543](https://github.com/vulbsti/BioSim/pull/543)
+
+The moving seat now offers **Meet the lining** when it reaches the folds with a visible villus at the liquid edge. It uses the same camera and surface check as direct picking. **Open this villus** keeps that structure and the current experiment minute. Scrubbing away from the folds withdraws the offer. A user-selected structure keeps its own actions. A contact line shows wetting, not uptake.
+
+Production desktop and narrow touch browser checks passed for both a meal and a drink, including leaving and revisiting the folds, holding the same portion time and opening the selected villus.
 
 ### 26 December · A short route from launch to the split · [PR 542](https://github.com/vulbsti/BioSim/pull/542)
 

@@ -83,7 +83,7 @@ export function bendStudy(id: Case, mixed: boolean, parent: string, target: stri
         name: "Small flake",
         trace: rate,
         color: "#ffeaad",
-        note: "Watch the pale edge shed crumbs as the meal mixes. At Folds choose Villi to see where liquid meets the lining. The flake stays in the gut while dissolved nutrients can cross.",
+        note: "Watch the pale edge shed crumbs. At Folds, look for Meet the lining or pick a villus yourself. Dissolved nutrients can cross this surface. The flake stays in the intestine.",
       },
     );
   const single = bendIndex(target) !== undefined;

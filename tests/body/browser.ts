@@ -22956,4 +22956,32 @@ async function inspectTransfersAndMovement(
     await ready();
     assert.equal(await p.getByRole("button", { name: "Watch food split" }).count(), 0);
   }
+  {
+    for (const q of [
+      "case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~flake&angle=in-bend&phase=1&still=1&pose=0,0,1,0,0,0&cut=100&full=1",
+      "case=drink&dose=600&t=24&organ=gut&view=bend~cutaway&angle=in-bend&phase=1&still=1&pose=0,0,1,0,0,0&cut=100&full=1",
+    ]) {
+      await p.goto(url + "?" + q);
+      await ready();
+      const bridge = p.getByRole("button", { name: "Meet the lining", exact: true });
+      await bridge.waitFor();
+      const path = p.getByLabel("Follow one portion");
+      const key = await p.getByLabel("Experiment time").inputValue();
+      await click("Cross the pylorus");
+      await bridge.waitFor({ state: "hidden" });
+      await click("Reach the downstream folds");
+      await bridge.click();
+      await p.locator('canvas[data-extent^="beside-leaf-"]').waitFor();
+      const cv = p.locator(".bodyScene canvas");
+      const leaf = await cv.getAttribute("data-target");
+      assert.match(leaf!, /^leaf-\d+$/);
+      assert.equal(await cv.getAttribute("data-extent"), "beside-" + leaf);
+      await p.locator('[data-liquid-line="edge"]').waitFor();
+      assert.equal(await path.inputValue(), "1000");
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), key);
+      await click("Open this villus");
+      await p.locator('canvas[data-extent="bend-tip"]').waitFor();
+      assert.equal(await cv.getAttribute("data-target"), leaf);
+    }
+  }
 }
