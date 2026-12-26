@@ -22,7 +22,7 @@ function foodStop(value: number) {
 }
 export function useFoodJourney(
   visible: boolean,
-  available: boolean,
+  blood: MealBlood,
   initial: number | undefined,
   freeze: () => void,
 ) {
@@ -32,6 +32,10 @@ export function useFoodJourney(
   const slider = useRef<HTMLInputElement>(null);
   const [index, setIndex] = useState(() => foodStop(clock.current));
   const active = visible && open;
+  const available = Object.values(blood).some((value) => value > 0);
+  // A different experiment frame or nutrient replaces the readings.
+  // Hold the same location so those two samples can be compared.
+  useEffect(() => play(false), [blood]);
   useEffect(() => {
     if (!active || !available) play(false);
   }, [active, available]);

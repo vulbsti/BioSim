@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Face the gastric wall](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=antrum~cutaway!!juice~pit-1&phase=.3&still=1&angle=gastric-pits&pose=-.92358,.29555,.24937,0,0,0) · [PR 565](https://github.com/vulbsti/BioSim/pull/565). Tap the food, the lining, then the pit again. The same opening should be reachable. Tap the smaller round sample to step into the gland.
+**Current work.** [Glucose arriving at the heart](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&trace=mealCirculating&angle=meal-route&pose=0,0,1,0,0,0&bloodAt=.406) · [PR 566](https://github.com/vulbsti/BioSim/pull/566). Play the route, open Inputs, and come back to the same location. Scrub the meal time to read a different sample there.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Check that a nutrient can be stopped in one vessel to read an input and to change experiment time. Then inspect the way a local vessel observation changes the view of a working organ.
+**Next visible work.** Expose the inside of two arterial passages at the same position. Keep the narrowing tied to a separate example scan. Let the visitor connect that opening to supply in nearby heart muscle.
 
 **Verification so far.** The browser suite pinned to PR 554 passed in sections with updated heart ride and double-window readiness checks from PRs 558 and 563. This included readings without WebGL, Pulse and the oxygen route at 1366 and 390 pixels. The next run pinned to PR 562 caught a gastric inset obscuring a previous target. Body passed 454 checks and Pulse passed 15 at PR 563. At PR 462, anatomy passed 40 and physiology 18. At PR 537 the preview generator produced 210 images, including 163 Explore examples. See the implementation history for later targeted tests. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Stop in the same vessel to compare meal samples · [PR 566](https://github.com/vulbsti/BioSim/pull/566)
+
+The replay had kept travelling under Inputs, during a clock scrub and alongside the timeline. Inputs, Guide and the other shared pauses now hold the route. Starting the experiment clock or changing the blood sample also stops travel. Playing the route holds the meal time. Verified those actions and the glucose and amino acid routes at 1366 and 360 pixels, including muscle entry and return and link restoration.
 
 ### 27 December · Keep the openings available when comparing the fold and its contents · [PR 565](https://github.com/vulbsti/BioSim/pull/565)
 

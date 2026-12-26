@@ -2625,6 +2625,7 @@ export default function Body() {
     n = Number(delta.toFixed(desc[2]));
   const pauseClocks = () => {
     run(false);
+    enterInside.current?.pauseRoute();
     clip?.pause();
     if (swallowing) replay.seek(replay.frame);
     if (hearing) sound.run(false);
@@ -3752,7 +3753,13 @@ export default function Body() {
               }
             }}
           />
-          <button aria-label="Guide" onClick={() => dialog.current?.showModal()}>
+          <button
+            aria-label="Guide"
+            onClick={() => {
+              pauseClocks();
+              dialog.current?.showModal();
+            }}
+          >
             <Info size={18} />
             <span>Guide</span>
           </button>
@@ -5217,6 +5224,7 @@ export default function Body() {
               onClick={() => {
                 if (i === steps) move(0);
                 if (insideBeat) animate(false);
+                enterInside.current?.pauseRoute();
                 run(!play);
               }}
             >

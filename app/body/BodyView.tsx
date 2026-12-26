@@ -395,6 +395,7 @@ const highlights: Record<Case, Partial<Record<Region, Metric>>> = {
   heat: { heart: "heartRate", skin: "sweat", kidneys: "urine" },
 };
 export type InsideView = {
+  pauseRoute: () => void;
   fromPreview: () => string;
   viewpoint: () => string | undefined;
   prepare: (view: string, fromOutlet?: boolean, viewpoint?: string) => void;
@@ -1801,6 +1802,7 @@ export function BodyView(props: Props) {
   // Enter through Explore without replacing the active clock or replay.
   // A dry bend still opens as a section, with no invented portion.
   useImperativeHandle(props.enterInside, () => ({
+    pauseRoute: () => trip.pause(),
     // Enter at the opening the visitor was looking through. Edits in
     // the close section stay local when they return to the body.
     fromPreview() {
@@ -2463,12 +2465,7 @@ export function BodyView(props: Props) {
   const routeChoice =
     props.id === "meal" && portion !== "Fat" && (props.routeActive || selectedPlace === "portal");
   const inBlood = selectedPlace === "portal" && (fitMeal || wide === props.id);
-  const trip = useFoodJourney(
-    inBlood,
-    Object.values(mealBlood).some((value) => value > 0),
-    mark?.bloodAt,
-    props.freeze,
-  );
+  const trip = useFoodJourney(inBlood, mealBlood, mark?.bloodAt, props.freeze);
   const fitDuct = wide === "duct" && !props.focus && props.id === "meal" && !monitoring && !survey;
   const zone =
     cast && !close
