@@ -1,7 +1,7 @@
 import * as T from "three";
 import { arrivalPoint, receiving, batches, biteId } from "./receiving";
-import { softEdge, looseCrumb, crumbFinish } from "./softCrumb";
-import { portions } from "./bite";
+import { softEdge, looseCrumb } from "./softCrumb";
+import { portions, gatheredFood } from "./bite";
 import { noise, smooth, sin, cos, pi, sat, tissue, v3, type diorama } from "./tissue";
 import type { gastricState } from "./gastric";
 
@@ -61,6 +61,29 @@ export function biteState(load: Load, id: number) {
 }
 export type Mouthful = ReturnType<typeof mouthfulAt>;
 type Project = (bite: Mouthful, k: number, out: T.Vector3) => number;
+// A torn corner in the dry bread becomes a rounded, wet edge. Relax
+// adjacent vertices of each closed piece without changing its grain,
+// the fracture ordering or the vertex used to release each small flake.
+function roundCrumb(g: T.BufferGeometry) {
+  const p = g.getAttribute("position");
+  const faces = g.index!.array;
+  const sum = Array.from({ length: p.count }, () => v3());
+  const degree = new Uint16Array(p.count);
+  const tmp = v3();
+  for (const i of faces) degree[i]++;
+  for (let pass = 0; pass < 3; pass++) {
+    for (const v of sum) v.set(0, 0, 0);
+    for (let i = 0; i < faces.length; i++) {
+      const next = faces[i % 3 === 2 ? i - 2 : i + 1];
+      sum[faces[i]].add(tmp.fromBufferAttribute(p, next));
+    }
+    for (let i = 0; i < p.count; i++) {
+      tmp.fromBufferAttribute(p, i).lerp(sum[i].multiplyScalar(1 / degree[i]), 0.52);
+      p.setXYZ(i, tmp.x, tmp.y, tmp.z);
+    }
+  }
+}
+
 // The two cameras face different sides of the same load. Their surfaces
 // are fitted separately. Longitudinal order, mixing and phase are shared.
 export function boluses(
@@ -77,7 +100,7 @@ export function boluses(
 ) {
   const wake = contactLayer?.wake,
     center = v3();
-  const { paint, age, level } = crumbFinish();
+  const { paint, age, level } = gatheredFood();
   const loose = inside ? looseCrumb(scene, project) : undefined;
   const follow = loose ? new Set<T.Material>([loose.coat]) : undefined;
   const lit = paint.clone();
@@ -102,12 +125,14 @@ export function boluses(
         y = pos.getY(i),
         z = pos.getZ(i);
       const f =
-        1.06 -
-        0.31 * Math.sqrt(x * x + y * y + z * z) +
+        0.84 +
+        0.082 / Math.max(0.22, Math.hypot(x, y, z)) -
+        0.29 * Math.hypot(x, y, z) +
         0.072 * sin(17 * x + 9 * z) * cos(13 * y - 11 * z) +
         0.061 * sin(22 * y + 13 * z);
       pos.setXYZ(i, f * x, f * y + 0.033 * sin(13 * x + 5 * z), f * z);
     }
+    roundCrumb(g);
     const soften = softEdge(g, j);
     const m = scene.add("meal", new T.InstancedMesh(g, paint, packed.length));
     m.userData.crumb = j + 1;
@@ -122,8 +147,8 @@ export function boluses(
     drag = new T.Quaternion();
   // Crust and a pale interior. A few darker folded inclusions distinguish
   // the synthetic mixed meal. Their size does not report peptide length.
-  const dry = [0xffecc5, 0xfef6df, 0xffdf9a, 0xfbdca4, 0xffeda7].map((k) => new T.Color(k));
-  const inclusion = new T.Color(0xc55531),
+  const dry = [0xffdaa3, 0xffdaa3, 0xffcf90, 0xffdba4, 0xffdea5].map((k) => new T.Color(k));
+  const inclusion = new T.Color(0xcd713a),
     hydrated = new T.Color(0xd69144),
     color = new T.Color();
   // The selected pieces share their position, scale and spin with
@@ -194,7 +219,8 @@ export function boluses(
     slots.length = 0;
     loose?.start();
     if (wake) wake.w = 0;
-    age.value = load.broken;
+    // Start as wet as the final frame on the tongue. Gastric breakup still starts at zero.
+    age.value = 0.18 + 0.82 * load.broken;
     lit.emissiveIntensity = 0.18 + 1.42 * load.broken;
     level.value = inside ? -1000 : -63 + 52 * load.fill;
     for (const { soften } of pieces) soften(load.broken);
@@ -243,10 +269,10 @@ export function boluses(
         const split = spread * smooth(0.0, 0.74, load.broken + 0.17 * noise(seed + 33));
         // Pieces pull apart along their shared fracture planes. Add a
         // return current near the outlet without letting large bits escape.
-        const tilt = 0.42 + 1.54 * split;
+        const tilt = 0.29 + 1.67 * split;
         const chip = load.protein > 0 && noise(seed + 401) < (0.68 * load.protein) / load.amount;
-        const shrink = size * (1.08 - split * (0.54 + 0.19 * noise(seed + 76)));
-        const looseness = 0.74 + 0.12 * noise(seed + 63) + split * (0.73 + 0.56 * noise(seed * 3));
+        const shrink = size * (1.23 - split * (0.64 + 0.19 * noise(seed + 76)));
+        const looseness = 0.61 + 0.13 * noise(seed + 63) + split * (0.85 + 0.56 * noise(seed * 3));
         axis.copy(p).multiplyScalar(looseness).applyQuaternion(drag);
         axis.x += 0.21 * split * sin(2 * spin + seed);
         axis.y *= 0.79 - 0.24 * contact;

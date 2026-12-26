@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [Stay inside from the first bite](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=stomach&view=swallow~body&swallow=330&angle=with-bite&pose=0,0,1,0,0,0&cut=87&still=1&full=1) · [PR 511](https://github.com/vulbsti/BioSim/pull/511). Use **See filling**, then **Full meal** and **Digestion at 0:00**. Select a bite in the pool before moving into digestion. **Back to cutaway** keeps that selection.
+**Current work.** [Where the juice meets the meal](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=stomach&view=cutaway~cutaway~~inside&angle=gastric-cavity&pose=0,0,1,0,0,0&still=1&cut=95&phase=.34&full=1) · [PR 512](https://github.com/vulbsti/BioSim/pull/512). Scrub **Squeeze** toward **Open**. Compare the liquid now and at meal time zero. The chewed pieces keep their crust patterns as the food softens.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow gastric juice from a single pit onto the moving meal. Keep the chewed texture visible during filling and breakup. Review the insulin journey with fresh eyes from the whole body.
+**Next visible work.** Check that a tap in the Stored view reaches the visible liver and muscle. Revisit the insulin route and make the link between binding outside a muscle fibre and the delivery of carriers inside easier to see.
 
-**Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. A later Body walkthrough stopped at the small-airway travel control at PR 499. Body passed 426 checks at PR 510. Pulse passed 15 checks and its browser walkthrough at PR 488. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. A later run at PR 509 exposed a tap on the faded muscle over the liver. Body passed 426 checks at PR 510. Pulse passed 15 checks and its browser walkthrough at PR 488. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · Carry the chewed surfaces into a mixing meal · [PR 512](https://github.com/vulbsti/BioSim/pull/512)
+
+- Keep the grain coordinates and crust colors of all 19 pieces through the handoff from swallowing to filling. Start with damp surfaces, relax the angular edges left after chewing and let the original breakup model erode the pieces.
+- The wet trail curves and spreads on the moving meal or water surface. Its highlight disperses as the film thins. Check contact, width and curvature in both the cutaway and the interior. Confirm a tap on an opening can still trace one release to the gland and back. The film is enlarged for visibility. [Appearance and model limits](PHYSIOLOGY_MODEL.md#following-the-same-meal).
 
 ### 26 December · Stay inside through swallowing, filling and digestion · [PR 511](https://github.com/vulbsti/BioSim/pull/511)
 
