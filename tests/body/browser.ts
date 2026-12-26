@@ -22733,4 +22733,35 @@ async function inspectTransfersAndMovement(
     await click("All channels");
     await p.locator('canvas[data-target=""]').waitFor();
   }
+  {
+    await p.goto(url + "?case=meal&dose=45&food=mixed&t=78&still=1");
+    await ready();
+    await click("Explore");
+    await click("Step inside");
+    const choice = p.locator('.explorer .destination:has([data-scene="sinusoid-current"])');
+    assert.match((await choice.getAttribute("href"))!, /inside-sinusoid/);
+    await click("This experiment");
+    await choice.click();
+    const inside = p.locator("canvas[data-extent=inside-sinusoid]"),
+      bar = p.getByLabel("Red cell passage", { exact: true });
+    await inside.waitFor();
+    await ready();
+    assert.equal(await bar.inputValue(), "48");
+    await click("Side stream");
+    await p.getByRole("button", { name: "Side stream", exact: true, pressed: true }).first().waitFor();
+    const eye = await inside.getAttribute("data-camera");
+    await click("Next inlet");
+    await p.waitForFunction((el) => (el as HTMLInputElement).value === "62", await bar.elementHandle());
+    assert.equal(await inside.getAttribute("data-camera"), eye);
+    assert.equal(await bar.inputValue(), "62");
+    await click("Trace inlet");
+    await p.locator("canvas[data-extent=lobule-ride][data-target=cell-3]").waitFor();
+    assert.equal(await bar.inputValue(), "65");
+    await click("Enter channel");
+    await inside.waitFor();
+    assert.equal(await bar.inputValue(), "65");
+    await click("Back to absorption");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "78");
+    assert.equal(new URL(p.url()).searchParams.get("dose"), "45");
+  }
 }

@@ -4,7 +4,7 @@ import { passageEye } from "./insideBend";
 import { diorama, v3, sheet, noise, smooth, tissue, pi, sin, cos, sat } from "./tissue";
 
 type Path = ReturnType<typeof bloodTrails>[number];
-type Fork = { at: number; angle: number; entry: boolean; width: number };
+type Fork = { at: number; angle: number; entry: boolean; branch: Flow; width: number };
 
 // Unroll one of the 74 example courses for a stable view at cell scale.
 // Preserve distance along the original curves and which branches meet
@@ -28,7 +28,7 @@ export function channelCourse(paths: Flow[], track: Path) {
       const dir = axis.x * side.y - axis.y * side.x > 0;
       const n = dir ? left++ : right++;
       const angle = (dir ? 0 : pi) + 0.29 * sin(17 * i + 3) + (n === 0 ? 0 : n === 1 ? 1.23 : -1.22);
-      forks.push({ at: track.ends[i], angle, entry, width: Math.min(0.68, f.width * 0.68) });
+      forks.push({ at: track.ends[i], angle, entry, branch: f, width: Math.min(0.68, f.width * 0.68) });
     }
   }
   const width = (d: number) => {
@@ -229,7 +229,7 @@ export function insideSinusoid(paths: Flow[]) {
   // Show a tributary joining the stream at each incoming mouth.
   const curves = bloodTrails(paths);
   const tributaries = Array.from({ length: Math.max(...curves.map((t) => t.steps.length)) }, () =>
-    d.add("red", redCell(false), space),
+    d.add("side", redCell(false), space),
   );
   let arrivals: Fork[] = [];
   let current = -1;
@@ -247,7 +247,7 @@ export function insideSinusoid(paths: Flow[]) {
       if (current !== which) {
         current = which;
         c = channelCourse(paths, curves[which]);
-        arrivals = c.forks.filter((f, j, a) => f.entry && a.findIndex((q) => q.entry && q.at === f.at) === j);
+        arrivals = c.forks.filter((f) => f.entry && curves[which].inlets.some((j) => j.branch === f.branch));
         wall.geometry.dispose();
         wall.geometry = lining(c);
         c.centre(c.length + 17, cap.position);
@@ -306,7 +306,8 @@ export function insideSinusoid(paths: Flow[]) {
         cell.scale.set(size, size, size);
       });
       d.focus(part);
-      if (part === "red") material.opacity = 0.34;
+      if (part === "red" || part === "side") material.opacity = 0.34;
+      if (part === "side") for (const cell of cells) cell.material.opacity = 0.36;
     },
   };
 }

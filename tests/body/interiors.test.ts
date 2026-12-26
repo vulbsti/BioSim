@@ -3672,6 +3672,34 @@ test("Selecting an actual cell on a sinusoid preserves its location and traces a
   s.dispose();
 });
 
+test("A side stream opens the incoming path at the same physical junction on every liver route", async () => {
+  const { bloodAt, bloodTrails } = await import("../../app/body/lobularPaths");
+  const tracks = bloodTrails(lobularPaths());
+  const a = new T.Vector3(),
+    b = new T.Vector3();
+  for (const [index, t] of tracks.entries()) {
+    const path = address("sinusoids", "portal-glucose", "cell-" + index);
+    const d = studyFor("liver", path + "~inside", "meal", true)!;
+    const next = studyFor("liver", targetAddress(d, "side"), "meal", true)!;
+    assert.equal(next.targetGroup, "side");
+    assert.equal(next.target, d.target);
+    const joins = next.lobularCell!.inlets;
+    assert.ok(joins.length > 0);
+    assert.equal(joins.length, t.inlets.length);
+    for (const [i, j] of joins.entries()) {
+      assert.notEqual(index, j.index);
+      const incoming = tracks[j.index];
+      assert.ok(incoming.steps.includes(t.inlets[i].branch));
+      bloodAt(t, j.at, a);
+      bloodAt(incoming, j.join, b);
+      assert.ok(a.distanceTo(b) < 1e-5);
+      bloodAt(t, j.at - 0.01, a);
+      bloodAt(incoming, j.join - 0.01, b);
+      assert.ok(a.distanceTo(b) > 0.0001);
+    }
+  }
+});
+
 test("The view inside each hepatic sinusoid keeps its joins, clock and inlet", async () => {
   const { channelCourse } = await import("../../app/body/insideSinusoid");
   const { bloodTrails } = await import("../../app/body/lobularPaths");
@@ -4089,6 +4117,7 @@ import { previewId } from "../../app/body/gallery";
 import { findLocations } from "../../app/body/Locations";
 test("each newer viewpoint has one searchable sample without borrowing settings during a local visit", () => {
   for (const [query, key, extent] of [
+    ["side stream", "sinusoid-current", "inside-sinusoid"],
     ["loop of Henle", "kidney-loop", "loop-ride"],
     ["capillary", "muscle-passage", "behind-wall-1"],
     ["airway fork", "airway-fork", "bore"],
@@ -6483,7 +6512,7 @@ test("Step inside offers distinct views from within on every experiment clock", 
   }
   for (const id of ["run", "heat", "drink", "meal"] as const) {
     const choices = findScenes("", null, id).filter((d) => insideViews.includes(previewId(d)));
-    for (const k of ["kidney-loop", "chamber-tip", "lungs-air-entry", "gut-tunnel"])
+    for (const k of ["kidney-loop", "chamber-tip", "lungs-air-entry", "gut-tunnel", "sinusoid-current"])
       assert.ok(
         choices.some((d) => previewId(d) === k),
         id + " " + k,

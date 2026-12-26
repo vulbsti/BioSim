@@ -1418,6 +1418,18 @@ export default function Body() {
       pick("fatTissue");
       return;
     }
+    if (
+      depth?.kind === "sinusoids" &&
+      depth.lobularCell &&
+      depth.lumen &&
+      contactAt === undefined &&
+      next.endsWith("~side")
+    ) {
+      const inlets = depth.lobularCell.inlets;
+      const at = clip?.current ?? 0;
+      const near = inlets.find((j) => Math.abs(j.at - at) < 0.025);
+      contactAt = near ? at : (inlets.find((j) => j.at > at) ?? inlets[0]).at;
+    }
     if (depth?.kind === "sinusoids" && contactAt !== undefined) {
       const entry = studyFor("liver", next, id, mixed);
       if (entry?.lobularCell) {
@@ -2564,6 +2576,16 @@ export default function Body() {
   // An example can include a fictional finding. A local visit keeps the
   // observations and selected anatomy already under inspection.
   function visitAddress(d: Destination) {
+    if (d.preset === "sinusoid-current") {
+      if (depth?.kind === "sinusoids")
+        return variant(
+          depth,
+          "inside",
+          depth.lobularCell ? depth.target : depth.target === "artery" ? "cell-1" : "cell-0",
+        );
+      const from = depth?.kind === "liver-cut" ? view : id === "meal" ? "portal-glucose" : "liver-cut";
+      return address("sinusoids", from, "cell-0") + "~inside";
+    }
     if (focus === "muscle" && d.region === "muscle" && d.view.startsWith("fibres~")) {
       const source = depth?.kind === "fibres" ? depth.parent : currentPart?.key === "muscle" ? view : "";
       if (source) {
@@ -2656,6 +2678,16 @@ export default function Body() {
     }
     const next = visitAddress(d);
     study(next);
+    if (d.preset === "sinusoid-current" && !depth?.lobularCell) {
+      const entry = studyFor("liver", next, id, mixed);
+      const cell = entry?.lobularCell;
+      if (cell) {
+        // Start a new visit at a join. Reopening the same route must
+        // keep its own position, even when the artery was chosen.
+        const join = cell.inlets.reduce((a, b) => (Math.abs(a.at - 0.48) < Math.abs(b.at - 0.48) ? a : b));
+        clockFor(replays, entry, false)?.seek(join.at);
+      }
+    }
     enterInside.current?.prepare(next, false, sceneKey(d));
     if (d.preset === "filling") replay.arrive();
     else if (d.view === "swallow") {

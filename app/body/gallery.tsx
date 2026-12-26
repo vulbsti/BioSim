@@ -61,6 +61,7 @@ export const insideViews = [
   "heart-coronary-slice",
   "riding-dust",
   "muscle-passage",
+  "sinusoid-current",
   "airway-fork",
   "air-duct",
   "pocket-rim",

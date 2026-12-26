@@ -1692,6 +1692,7 @@ export function BodyView(props: Props) {
       return "cutaway";
     },
     viewpoint() {
+      if (depth?.kind === "sinusoids" && depth.lumen) return "sinusoid-current";
       if (ridingInside) return "muscle-passage";
       if (downTube) return "airway-fork";
       if (inDuct) return "air-duct";
@@ -10424,17 +10425,46 @@ export function BodyView(props: Props) {
                       {depth.lumen ? "Above channel" : "Enter channel"}
                     </button>
                   )}
-                  <button
-                    className="depthBack"
-                    onClick={() =>
-                      study(
-                        variant(depth, depth.lumen ? "inside" : "", "cell-" + depth.lobularCell!.other),
-                        passed?.current,
-                      )
-                    }
-                  >
-                    {depth.lobularCell.arterial ? "Via portal vein" : "Via artery"}
-                  </button>
+                  {depth.lumen && depth.targetGroup === "side" ? (
+                    <>
+                      <button
+                        className="depthBack"
+                        onClick={() => {
+                          const inlets = depth.lobularCell!.inlets;
+                          const here = passed?.current ?? 0;
+                          const selected = inlets.reduce((x, y) =>
+                            Math.abs(y.at - here) < Math.abs(x.at - here) ? y : x,
+                          );
+                          seeLobuleCell(true);
+                          study(address(depth.kind, depth.parent, "cell-" + selected.index), selected.join);
+                        }}
+                      >
+                        Trace inlet
+                      </button>
+                      <button
+                        className="depthBack"
+                        onClick={() => {
+                          const inlets = depth.lobularCell!.inlets;
+                          const next = inlets.find((q) => q.at > (passed?.current ?? 0) + 0.023) ?? inlets[0];
+                          study(props.view, next.at);
+                        }}
+                      >
+                        Next inlet
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      className="depthBack"
+                      onClick={() =>
+                        study(
+                          variant(depth, depth.lumen ? "inside" : "", "cell-" + depth.lobularCell!.other),
+                          passed?.current,
+                        )
+                      }
+                    >
+                      {depth.lobularCell.arterial ? "Via portal vein" : "Via artery"}
+                    </button>
+                  )}
                   <button
                     className="depthBack"
                     onClick={() => {
