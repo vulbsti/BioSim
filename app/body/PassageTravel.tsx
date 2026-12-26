@@ -36,7 +36,9 @@ export function PassageTravel({ read, move, view }: Travel) {
         at = Math.min(100, Math.max(0, at + d * (step ? 1 : elapsed * 0.011)));
         step = false;
         ref.current.move(Math.round(at * 100) / 100);
-        if (at === 0 || at === 100) stop();
+        // The frame timestamp may precede the click. In that frame
+        // elapsed is zero and we are still at the departure end.
+        if (d > 0 ? at === 100 : at === 0) stop();
         else animation.current = requestAnimationFrame(run);
       };
       if (step) run(last);

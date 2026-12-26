@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [Watch the outlet sort two pieces](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~sorting&angle=pylorus&phase=.68&cut=100&pose=-.196,-.059,.979,0,0,0&still=1&full=1) · [PR 508](https://github.com/vulbsti/BioSim/pull/508). Start the wave, then follow the pale flake. [Step inside](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~flake&angle=in-bend&phase=.257&cut=100&pose=0,0,1,0,0,0&still=1&full=1) and travel toward the ducts and the first folds.
+**Current work.** [Ride into a small airway](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=air-entry~activity!FJ2458~~to-FJ2458&phase=.45&angle=air-inside&cut=83&pose=0,0,1,0,0,0&still=1&narrow=40&full=1) · [PR 509](https://github.com/vulbsti/BioSim/pull/509). Choose **Small airway**, travel forward or back, and change the diameter or breath separately.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Fix the first-frame stall seen when starting the small-airway ride, then repeat the full walkthrough. Continue upstream to check that chewing, swallowing and receiving the bite read as one event.
+**Next visible work.** Repeat the full walkthrough with the corrected travel controls. Preserve the shape and texture of one chewed mouthful as it passes through the throat into the stomach.
 
-**Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. A later Body walkthrough stopped at the small-airway travel control at PR 499. Body passed 425 checks at PR 507. Pulse passed 15 checks and its browser walkthrough at PR 488. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. A later Body walkthrough stopped at the small-airway travel control at PR 499. Body passed 426 checks at PR 508. Pulse passed 15 checks and its browser walkthrough at PR 488. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · Let passage travel start on a busy frame · [PR 509](https://github.com/vulbsti/BioSim/pull/509)
+
+- The long Body walkthrough stopped when **Travel forward** never left the starting end. A first frame timestamp equal to or earlier than the click reproduced it on desktop and phone. The control now stops at the destination, so a zero interval at departure no longer cancels the trip.
+- Checked a regular click, both directions with the same delayed start, branch picks, a saved view and return. The airway retains its narrowing and breath settings.
 
 ### 26 December · Carry both fragments through a visible squeeze · [PR 508](https://github.com/vulbsti/BioSim/pull/508)
 
