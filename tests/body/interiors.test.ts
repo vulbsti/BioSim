@@ -10309,6 +10309,42 @@ test("A bladder section in the body connects its inlets, folds and outlet to the
   }
 });
 import { inletPhase, inletTime, transitSeconds } from "../../app/body/urinaryTransit";
+test("the last segment of each ureter stays behind the opened lining as storage changes", () => {
+  const f = timeline("drink", 600),
+    scene = bladderScene();
+  const wall = scene.group.getObjectByName("lining")!;
+  const ray = new T.Raycaster();
+  ray.ray.direction.set(0, 0, -1);
+  try {
+    for (const side of ["left", "right"] as const) {
+      const id = side + "-inlet";
+      const duct = scene.group.children.find(
+        (m) =>
+          m.name === id && m instanceof T.Mesh && m.geometry.type === "TubeGeometry" && m.renderOrder !== 3,
+      ) as T.Mesh<T.TubeGeometry>;
+      const { radialSegments: n, tubularSegments: m } = duct.geometry.parameters;
+      const p = duct.geometry.getAttribute("position");
+      for (const i of [0, 12, 48, 120, 240]) {
+        scene.update(f[i], 0, 0, "", 1, inletTime(side === "left" ? 0.75 : 0.25));
+        scene.group.updateMatrixWorld();
+        let underneath = 0;
+        for (let k = m - 4; k <= m; k++) {
+          for (let j = 0; j < n; j += 3) {
+            const v = k * (n + 1) + j;
+            ray.ray.origin.set(p.getX(v), p.getY(v), 90);
+            const surface = ray.intersectObject(wall, false)[0];
+            if (!surface) continue;
+            assert.ok(p.getZ(v) <= surface.point.z, side + " tube projected above lining at " + i);
+            underneath++;
+          }
+        }
+        assert.ok(underneath > 20);
+      }
+    }
+  } finally {
+    scene.dispose();
+  }
+});
 test("A travelling pocket reaches its own opening and pauses without adding volume", () => {
   const scene = bladderScene(),
     f = timeline("drink", 600)[120],

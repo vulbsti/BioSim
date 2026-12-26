@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [Compare muscle responses](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&pair=1&trace=action&full=1&still=1&phase=.89&compare=sensitivity) · [PR 516](https://github.com/vulbsti/BioSim/pull/516). Choose **Follow sugar**, then **Replay crossing**. At this moment the gold sugar passes through the upper membrane. At the same location below, it stays outside.
+**Current work.** [Look into the filling bladder](http://localhost:3016/body/?case=drink&dose=600&t=120&organ=bladder&view=reservoir&angle=inlet-view&pose=.084,.01,1,0,0,0&cut=100&still=1&phase=.25&full=1) · [PR 517](https://github.com/vulbsti/BioSim/pull/517). Alternate **Right jet** and **Left jet**. Watch the opening change shape as fluid enters. Move to 8 minutes and back to 60. The lining folds in the smaller bladder and stretches around the stored fluid.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Start each experiment from a fresh visit and check what is moving on the body itself. Follow the weakest visible connection from the outside to the working tissue and back.
+**Next visible work.** Allow selection of the smooth bladder floor through the liquid. Relate its three corners to the two inlet pulses and the opening for emptying.
 
 **Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. A later run at PR 509 exposed a tap on the faded muscle over the liver. Body passed 427 checks at PR 514. Pulse passed 15 checks and its browser walkthrough at PR 488. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · See the wall behind the arriving urine · [PR 517](https://github.com/vulbsti/BioSim/pull/517)
+
+- The amber layer used to obscure the source of the alternating pulses. The [folded lining](PHYSIOLOGY_MODEL.md#at-the-two-ureter-openings), its fine vessels, the two slits and the smoother floor now remain visible through the same section in the body window and the enlarged view.
+- Rays through a nearly empty bladder revealed that part of a ureter could project through the wall. The terminal tube tapers and approaches from underneath the folds. Checked the result on both sides over eleven stages of filling. The two arrivals use the existing water balance and clock. Colors and motion illustrate mixing.
 
 ### 26 December · Follow one sugar through the two responses · [PR 516](https://github.com/vulbsti/BioSim/pull/516)
 

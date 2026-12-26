@@ -19,7 +19,7 @@ export function inletMouth(scene: Section, side: number) {
   const id = side < 0 ? "right-inlet" : "left-inlet";
   // A translucent plume widens and mixes at its leading edge. Keep the
   // stream rooted at the opening and sample the same wave on every replay.
-  const material = tissue(0xffe499, "fluid", 0.19, 0.17, 0.015);
+  const material = tissue(0xffdc87, "fluid", 0.19, 0.17, 0.015);
   const base = material.onBeforeCompile;
   const jetPhase = { value: 0 };
   material.customProgramCacheKey = () => "ureter-jet";
@@ -38,9 +38,9 @@ export function inletMouth(scene: Section, side: number) {
       float wisps=.5+.5*sin(3.*az+12.*u-twist+1.42*sin(2.*az-7.*u+twist));
       float tint=pow(streak,2.1)*(.42+.58*wisps);
       float core=abs(dot(normal,normalize(vViewPosition)));
-      float visible=(1.-smoothstep(.25+wisps*.33,1.,u))*(.44+.56*core);
-      diffuseColor.a*=visible*(.44+.43*tint+.14*wisps);
-      outgoingLight=vec3(.81,.46,.095)+vec3(1.02,1.24,1.16)*(tint+.68*wisps)+.18*outgoingLight;
+      float visible=(1.-smoothstep(.35+wisps*.28,1.,u))*(.35+.65*core);
+      diffuseColor.a*=visible*(.62+.35*tint+.19*wisps);
+      outgoingLight=vec3(.89,.47,.042)+vec3(1.12,1.12,.89)*(tint+.42*wisps)+.14*outgoingLight;
       #include <opaque_fragment>`,
       );
   };
@@ -61,11 +61,35 @@ export function inletMouth(scene: Section, side: number) {
   );
   const jet = scene.add(id, new T.Mesh(stream, material));
   jet.renderOrder = 3;
-  const mouthPaint = tissue(0xffb187, "vessel", 0.31, 1.2, 0.061);
-  const capPaint = tissue(0x611c17, "vessel", 0.47, 0.84, 0.055);
-  const mouth = scene.add(id, new T.Mesh(new T.TorusGeometry(2.15, 0.63, 13, 36), mouthPaint));
+  const mouthPaint = tissue(0xf38c78, "vessel", 0.26, 1.2, 0.051);
+  const capPaint = tissue(0x421013, "vessel", 0.42, 0.84, 0.055);
+  // Unequal edges flatten toward the corners of each slit. The
+  // spreading apron merges into the lining below the orifice.
+  function rim(radius: number, thickness: number, apron = false) {
+    const g = new T.TorusGeometry(radius, thickness, 16, 52);
+    const p = g.attributes.position;
+    for (let k = 0; k < p.count; k++) {
+      const x = p.getX(k),
+        y = p.getY(k),
+        z = p.getZ(k);
+      const a = Math.atan2(y, x),
+        edge = cos(a),
+        v = sin(a);
+      const pad = 0.5 - 0.5 * v;
+      const blend = apron ? 1.25 + 0.62 * pad : 1;
+      p.setXYZ(
+        k,
+        x * blend,
+        (y * (1 - 0.38 * edge * edge) + 0.43 * edge * edge + 0.097 * sin(4 * a)) * blend,
+        z + (0.2 * pad + 0.11 * sin(3 * a)) + (apron ? -0.31 * pad - 0.24 * edge * edge : 0),
+      );
+    }
+    g.computeVertexNormals();
+    return g;
+  }
+  const mouth = scene.add(id, new T.Mesh(rim(2.15, 0.62), mouthPaint));
   const cap = scene.add(id, new T.Mesh(new T.SphereGeometry(1, 23, 14), capPaint));
-  const lip = scene.add(id, new T.Mesh(new T.TorusGeometry(2.98, 0.53, 12, 45), mouthPaint));
+  const lip = scene.add(id, new T.Mesh(rim(2.08, 0.75, true), mouthPaint));
   function join(x: number, y: number, z: number) {
     mouth.position.set(x, y, z);
     mouth.rotation.set(-0.31, -side * 0.55, side * 0.19);
@@ -81,7 +105,7 @@ export function inletMouth(scene: Section, side: number) {
     // The broad skirt of the illustrated pocket softens the wall, but
     // should not eject a jet while the crest is still upstream.
     const gate = smooth(0.55, 1, arriving) * sat(3 * speed);
-    const h = 0.35 + 0.415 * gate;
+    const h = 0.26 + 0.505 * gate;
     lip.scale.set(1.06, h + 0.076, 1);
     mouth.scale.set(1.11, h, 1);
     cap.scale.set(2.39, 2.07 * h, 0.54);
@@ -148,6 +172,9 @@ export function bladderInlet(scene: Section, side: number) {
     prev = wave;
     last = speed;
     changed = false;
+    // With little stored volume the folds stand well into the lumen.
+    // Leave room under the lining for the narrowing intramural segment.
+    const clearance = 1.48 + 2.6 * (1 - smooth(0, 0.34, Math.cbrt(amount / 780)));
     for (let i = 0; i <= 84; i++) {
       const t = i / 84,
         p = centers[i],
@@ -158,7 +185,7 @@ export function bladderInlet(scene: Section, side: number) {
         rest = active * q.ring;
       const scale =
         (1 + 0.034 * cos(t * 16) + smooth(0.01, 0.056, t) * (rise * 0.43 - rest * 0.27)) *
-        (1 - 0.71 * smooth(0.954, 1, t));
+        (1 - 0.81 * smooth(0.918, 1, t));
       for (let j = 0; j <= 18; j++) {
         const k = i * 19 + j,
           offset = offsets[k];
@@ -171,8 +198,8 @@ export function bladderInlet(scene: Section, side: number) {
           p.z +
             toward.z * d +
             offset.z * scale -
-            5.1 * smooth(0.69, 0.87, t) * (1 - smooth(0.91, 1, t)) -
-            1.1 * d,
+            5.1 * smooth(0.69, 0.87, t) * (1 - smooth(0.952, 1, t)) -
+            d * (1.1 + clearance * smooth(0.88, 0.966, t)),
         );
         colors.setXYZ(
           k,

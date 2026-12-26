@@ -29,7 +29,7 @@ export function bladderScene(neck?: { radius: number; squeeze: number }): Interi
   const section = sheet(70, 95);
   const bedPaint = detrusor(),
     { outer, upper } = bedPaint;
-  const inner = tissue(0xd68466, "mucosa", 0.34, 0.79, 0.084);
+  const inner = bedPaint.lining;
   const edge = tissue(0xef9f74, "edge", 0.38, 0.6);
   const liquid = tissue(0xffca4c, "fluid", 0.205, 0.16, 0.002);
   const gloss = liquid.onBeforeCompile;
@@ -51,16 +51,18 @@ export function bladderScene(neck?: { radius: number; squeeze: number }): Interi
     shader.fragmentShader =
       `uniform vec4 mouths,pulse;
       varying float liquidDepth;
-      // The rings originate at each actual opening on the folded wall.
-      // Their envelopes move out along the stream after the lip opens.
+      // A narrow wake leaves each opening and fans out. Keep a clear
+      // view through the section to the surface that produced it.
       float wakeAt(vec2 delta, float side, float crest) {
-        vec2 axis=vec2(-.5*side,.866);
+        vec2 axis=vec2(-.58*side,.815);
         vec2 p=vec2(dot(delta,axis),dot(delta,vec2(axis.y,-axis.x)));
-        float r=length(p*vec2(.69,1.18));
-        float behind=fract(pulse.x-crest-.011*r+.5)-.5;
-        float spread=exp(-70.*behind*behind)*(1.-smoothstep(3.,22.,r))*smoothstep(-4.,4.,p.x);
-        float undulation=.5+.5*cos(1.45*r-37.699*pulse.x+.44*sin(.98*p.y+1.2*p.x));
-        return spread*(.18+.82*pow(undulation,5.));
+        float age=fract(pulse.x-crest+.5)-.5;
+        float travel=p.x-age*91.;
+        float width=1.1+.23*max(0.,p.x);
+        float across=p.y/width+.17*sin(.77*p.x-36.*age);
+        float envelope=exp(-.009*travel*travel-1.22*across*across-26.*age*age);
+        float fine=cos(14.*across+1.6*sin(.51*p.x+across*4.-37.*age)+.74*sin(p.x-83.*age));
+        return smoothstep(-.4,2.,p.x)*envelope*(.75+.25*fine);
       }
       ` +
       shader.fragmentShader.replace(
@@ -79,12 +81,11 @@ export function bladderScene(neck?: { radius: number; squeeze: number }): Interi
         float drift=sin(.16*p.y+.43*ripple+sin(.059*p.x+tick));
         float skew=p.y*.098-p.x*.046+.41*ripple+.36*drift;
         float glint=pow(.5+.5*cos(skew),16.)*(.34+.66*drift*drift);
-        float ring=exp(-pow(abs(edge-.923)*75.,2.));
-        float flash=(.22*glint+.19*ring+.52*rim)*(.33+.67*(1.-depthTint))+fresnel*.37;
-        vec3 tint=mix(vec3(1.21,.91,.34),vec3(.72,.345,.023),depthTint);
-        vec3 light=tint*(.82+.08*ripple+.064*drift+.12*medium);
-        outgoingLight=light+.24*outgoingLight+vec3(1.,.987,.815)*(flash+.645*wake);
-        diffuseColor.a*=clamp((.39+.57*depthTint)*(.58+.42*pulse.z)+.37*rim+.32*wake+.52*flash,0.,1.);
+        float flash=(.13*glint+.36*rim)*(.64+.36*(1.-depthTint))+fresnel*.20;
+        vec3 tint=mix(vec3(1.05,.70,.14),vec3(.86,.49,.067),depthTint);
+        vec3 light=tint*(.78+.08*ripple+.064*drift+.085*medium);
+        outgoingLight=light+.13*outgoingLight+vec3(1.,.88,.52)*(flash+.91*wake);
+        diffuseColor.a*=clamp((.145+.185*depthTint)*(.54+.46*pulse.z)+.67*rim+.27*wake+.82*flash,0.,1.);
         #include <opaque_fragment>`,
       );
   };
@@ -168,8 +169,17 @@ export function bladderScene(neck?: { radius: number; squeeze: number }): Interi
           sin(18 * angle + 1.8 * sin(3.1 * theta + 4 * angle) + 0.56 * cos(5 * theta - 3 * angle)) +
           0.68 * cos(13 * theta + 3 * angle + sin(4 * theta - 5 * angle)) +
           0.37 * sin(26 * theta - 7 * angle);
-        // Keep the smooth triangle at the base free of deep folds.
-        const creases = width * fold * rippling * smooth(0.03, 0.35, t + 0.16 * (1 + sz));
+        // The two inlet sites lie at the upper corners of the smoother
+        // trigone. At its base the same longitudes converge at the neck.
+        const span = (angle - pi) / 0.608;
+        const top = theta / pi - (0.3 - 0.012 * (1 - span * span));
+        const side = Math.abs(span);
+        const smoothFloor = (1 - smooth(1.08, 1.52, side)) * (1 - smooth(0.026, 0.095, top));
+        const upperRidge = Math.exp(-((top / 0.019) ** 2)) * (1 - smooth(0.83, 1.12, side));
+        const margin = Math.exp(-(((side - 0.97) / 0.1) ** 2)) * (1 - smooth(-0.037, 0, top));
+        const relief = width * (1.53 * upperRidge + 0.91 * margin);
+        const creases = width * fold * rippling * (1 - 0.95 * smoothFloor) * smooth(0.008, 0.09, t);
+        const pleat = creases + relief;
         const ripple = sin(angle * 3 + theta * 0.86) + 0.46 * sin(4 * angle - 1.56 * theta);
         const shift = 1.9 * width * sin(theta + 1.06) + 2.32 * t * t;
         const rear = (2.05 + tension) * width * width * cos(2 * theta - 0.2) + t * t * 10.7;
@@ -178,7 +188,7 @@ export function bladderScene(neck?: { radius: number; squeeze: number }): Interi
           0.126 * slack * cos(2 * angle) +
           0.038 * width * cos(3 * angle + theta * 0.33);
         const r = body * (1 + irregular) + 0.24 * creases,
-          innerRadius = inside * (1 + irregular) - creases;
+          innerRadius = inside * (1 + irregular) - pleat;
         dome.points.setXYZ(
           k,
           r * sx + shift,
@@ -197,11 +207,12 @@ export function bladderScene(neck?: { radius: number; squeeze: number }): Interi
           innerRadius * sx + shift,
           bed +
             0.39 * creases +
+            0.69 * relief +
             width * width * (1.23 * cos(angle * 2 + theta) + 1.75 * sin(3 * angle - 2 * theta)),
           0.89 * innerRadius * sz + rear,
         );
-        const c = 0.95 - 0.12 * rippling;
-        lining.color.setXYZ(k, c, c * 0.96, 0.88 * c);
+        const c = 0.94 - 0.155 * rippling * (1 - 0.94 * smoothFloor) + 0.19 * relief;
+        lining.color.setXYZ(k, c, c * (0.86 + 0.14 * smoothFloor), c * (0.81 + 0.22 * smoothFloor));
       }
       for (let n = 0; n < 2; n++) {
         const lip = lips[n],
@@ -317,7 +328,7 @@ export function bladderScene(neck?: { radius: number; squeeze: number }): Interi
         m.opacity = ghost ? (m === inner ? 0.065 : 0.27) : solid ? 1 : 0.117;
       }
       liquid.opacity =
-        selection && selection !== "urine" ? 0.078 : selection === "urine" || activity ? 0.94 : 0.77;
+        selection && selection !== "urine" ? 0.078 : selection === "urine" || activity ? 0.96 : 0.86;
       const state = waterState(f);
       // Animate only the one-off change to empty at the current instant.
       // Scrubbing to any other frame samples its exact stored amount.
