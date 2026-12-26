@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [Follow the heart and vessels together](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&angle=surface&pose=0,0,1,0,0,0) · [PR 551](https://github.com/vulbsti/BioSim/pull/551). Freeze motion. Switch between **To legs** and **To heart** at the same instant or select **Ride a cell**.
+**Current work.** [Select a bite without moving the stomach](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway&cut=100&still=1&phase=.62&angle=surface&pose=0,0,1,0,0,0) · [PR 552](https://github.com/vulbsti/BioSim/pull/552). Compare the contents, juice and folds.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** The short phone cutaway changes height on selecting a bite because the action rows reflow. Keep the wall, phase and bite controls fixed across target changes. Then make the newly visible supply and return walls directly selectable.
+**Next visible work.** Tap the visible arterial or venous wall on the unfiltered exercise figure to inspect it. Preserve the stride, camera and beat. Confirm that taps on the muscles, chest and abdominal organs still work.
 
 **Verification so far.** Body, Pulse and the oxygen journey passed the complete browser run pinned to PR 537 in sections with the updated branch and gallery checks in PRs 544 and 546, including the fallback without WebGL and oxygen at 1366 and 390 pixels. Body passed 448 checks and Pulse passed 15 at PR 546. At PR 462, anatomy passed 40 and physiology 18. At PR 537 the preview generator produced 210 images, including 163 Explore examples. See the implementation history for later targeted tests. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · Hold the stomach and its controls steady · [PR 552](https://github.com/vulbsti/BioSim/pull/552)
+
+A full browser run exposed a 32 px shift at 320 px. The extra food-splitting action needed a third row that disappeared on selection. The starting five actions now fit the same two rows as the four contextual actions. A related 34 px shift appeared at 521 px where actions switch to one line. Checked camera, canvas, depth slider, wave slider and explanation while selecting a bite, meal, gastric juice and folds across nine widths from 320 to 1366 px.
 
 ### 26 December · Both sides of the heart drive the walking view · [PR 551](https://github.com/vulbsti/BioSim/pull/551)
 

@@ -14608,6 +14608,7 @@ async function inspectSharedControls(
       { width: 320, height: 640 },
       { width: 360, height: 740 },
       { width: 414, height: 896 },
+      { width: 521, height: 844 },
       { width: 768, height: 994 },
     ]) {
       await p.setViewportSize(dims);
