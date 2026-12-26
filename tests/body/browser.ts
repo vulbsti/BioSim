@@ -12545,6 +12545,55 @@ try {
     await p.locator("canvas[data-together=air]").waitFor();
     assert.equal(await p.locator(".fieldGlass").count(), 2);
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=48&angle=surface&pose=0,0,1,0,0,0&live=1&still=1");
+    await ready();
+    const bar = p.getByLabel("Absorption in the villus window"),
+      body = p.locator(".bodyScene canvas[data-camera]"),
+      share = p.locator(".balance .shares button").filter({ hasText: "Blood + tissue" }),
+      intake = p.locator('.fieldGlass[data-loupe="absorb"][data-rect]'),
+      liver = p.locator('.fieldGlass[data-loupe="lobule"][data-rect]');
+    await intake.waitFor();
+    await bar.fill("82");
+    const where = await body.getAttribute("data-camera"),
+      here = await intake.getAttribute("data-rect");
+    const same = async () => {
+      await liver.waitFor();
+      await intake.waitFor();
+      assert.equal(await body.getAttribute("data-camera"), where);
+      assert.equal(await intake.getAttribute("data-rect"), here);
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+      assert.equal(await bar.inputValue(), "82");
+    };
+    await share.click();
+    await same();
+    assert.match(await liver.innerText(), /73\.6 mg\/dL/);
+    assert.match(await intake.innerText(), /0\.61 g\/min/);
+    await click("Select in place · Liver lobule");
+    await p.locator('.fieldGlass.focused[data-loupe="lobule"]').waitFor();
+    await same();
+    await click("Enter · Liver lobule");
+    await p.locator("canvas[data-tissue=sinusoids]").waitFor();
+    await click("Full lobule");
+    await click("Central vein");
+    await p.locator('canvas[data-target="central"]').waitFor();
+    await click("Back to absorption");
+    await same();
+    await click("Protein");
+    await p.locator("canvas[data-nutrient=Protein]").waitFor();
+    await share.click();
+    await liver.waitFor();
+    assert.match(await liver.innerText(), /9\.9 mg\/dL/);
+    assert.match(await intake.innerText(), /0\.10 g\/min/);
+    await click("Beyond the liver");
+    await p.locator("canvas[data-extent=meal-route]").waitFor();
+    assert.equal(await liver.count(), 0);
+    await click("Into liver");
+    await liver.waitFor();
+    await p.getByLabel("Experiment time").fill("0");
+    await intake.getByText("No uptake now").waitFor();
+    assert.match(await liver.innerText(), /0\.0 mg\/dL/);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

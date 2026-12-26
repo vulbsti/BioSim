@@ -11150,6 +11150,42 @@ test("Every close-up opens its own tissue and meals keep the nutrient on both si
   assert.equal(readView(new URLSearchParams("still=1&windows=off"))!.noWindows, undefined);
 });
 
+test("Absorption keeps the villus in place and reads the same nutrient at each liver opening", () => {
+  const frames = timeline("meal", 75, false, null, "mixed");
+  for (const [portion, route, nutrient, metric, uptake, output, tissue] of [
+    ["Carbs", "portal-glucose", "glucose", "taggedPortal", "absorption", "liverTracer", "mealLiver"],
+    [
+      "Protein",
+      "portal-amino",
+      "aminoAcids",
+      "proteinPortal",
+      "proteinUptake",
+      "proteinHepatic",
+      "proteinLiver",
+    ],
+  ] as const) {
+    const [inlet, villus] = liveSections("meal", portion, true, true);
+    assert.deepEqual(villus, liveSections("meal", portion, true)[1]);
+    assert.equal(villus.metric, uptake);
+    assert.equal(inlet.metric, metric);
+    assert.equal(inlet.kind, "sinusoids");
+    const s = studyFor("liver", "sinusoids~" + route, "meal", true)!;
+    assert.equal(s.back, "Back to absorption");
+    for (const [part, key] of [
+      ["portal", metric],
+      ["central", output],
+      ["tissue", tissue],
+    ] as const)
+      assert.equal(s.sites.find((p) => p.id === part)?.trace, key);
+    for (const f of [frames[0], frames[48], frames[180]]) {
+      assert.equal(f[metric], f.mealBlood[nutrient].portal);
+      assert.equal(f[output], f.mealBlood[nutrient].liver);
+      assert.ok(s.reading(f).includes(f[metric].toFixed(1) + " mg/dL"));
+      assert.ok(s.reading(f).includes(f[output].toFixed(1) + " mg/dL"));
+    }
+  }
+  assert.equal(liveSections("meal", "Fat", true, true)[0].kind, "cutaway");
+});
 import { pairedLayout } from "../../app/body/mealWindows";
 test("Paired windows stay inside the canvas with room for direct picking through the middle", () => {
   for (const [w, h] of [

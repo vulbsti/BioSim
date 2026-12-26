@@ -4,6 +4,13 @@ import type { Site, Study } from "./depth";
 export function lobularStudy(parent: string, target: string, id: Case): Study {
   const meal = id === "meal";
   const signal = parent === "body" && meal;
+  const amino = parent === "portal-amino";
+  const inlet = meal && (amino || parent === "portal-glucose");
+  const solute = amino ? "amino acids" : "glucose";
+  const incoming = amino ? "proteinPortal" : "taggedPortal";
+  const outgoing = amino ? "proteinHepatic" : "liverTracer";
+  const artery = amino ? "proteinArterial" : "taggedArterial";
+  const tissue = amino ? "proteinLiver" : "mealLiver";
   const sites: Site[] = [
     {
       id: "portal",
@@ -74,33 +81,91 @@ export function lobularStudy(parent: string, target: string, id: Case): Study {
     };
     for (const s of sites) [s.trace, s.note] = notes[s.id];
   }
+  if (inlet) {
+    const notes: Record<string, [Metric, string]> = {
+      portal: [
+        incoming,
+        "The large opening at each corner brings " +
+          solute +
+          " from the intestine in portal blood. Look for the smaller arterial opening beside it.",
+      ],
+      artery: [
+        artery,
+        "Arterial blood brings oxygen. It can also bring back " +
+          solute +
+          " from the meal after a trip around the body.",
+      ],
+      blood: [
+        outgoing,
+        "The two supplies mix in these narrow channels. Follow the blood between rows of liver cells toward the centre.",
+      ],
+      central: [outgoing, "The central vein collects the mixture. Larger veins carry it toward the heart."],
+      tissue: [
+        tissue,
+        amino
+          ? "Amino acids can leave the small channels and enter the fluid around liver cells. The amount in that fluid covers the whole liver."
+          : "Liver cells can store some of the incoming glucose as glycogen. Open storage to see the branching reserve.",
+      ],
+      bile: [
+        outgoing,
+        "Green marks bile moving in the opposite direction. It drains to ducts near the corners.",
+      ],
+    };
+    for (const s of sites) [s.trace, s.note] = notes[s.id];
+  }
   const site = sites.find((s) => s.id === target);
   return {
     kind: "sinusoids",
     parent,
-    back: signal ? "Back to insulin" : parent.startsWith("liver-cut") ? "Back to section" : "Back to liver",
+    back: inlet
+      ? "Back to absorption"
+      : signal
+        ? "Back to insulin"
+        : parent.startsWith("liver-cut")
+          ? "Back to section"
+          : "Back to liver",
     sites,
     target: site?.id ?? "",
-    title: site?.name ?? (signal ? "Where does insulin go?" : "Two directions in one lobule"),
+    title:
+      site?.name ??
+      (inlet ? "From gut to liver" : signal ? "Where does insulin go?" : "Two directions in one lobule"),
     note:
       site?.note ??
-      (signal
-        ? "Follow the teal signal inward. It fades as liver cells take up insulin. Select a blood channel, a cell or the central vein to inspect that step."
-        : "Red blood cells travel toward the central vein. Green bile travels the other way. Zoom to the edge to see two blood vessels beside a bile duct."),
-    scope: signal ? "Whole liver · insulin" : "Whole liver",
-    metrics: signal
-      ? ["portalInsulin", "liverIn", "liverInsulin", "removedInsulin"]
-      : meal
-        ? ["portal", "mealLiver", "stored"]
-        : ["portal", "glucose", "stored"],
+      (inlet
+        ? "Follow " +
+          (amino ? "coral" : "gold") +
+          " from the edges into the liver. This marks " +
+          solute +
+          " from the meal. Green bile travels out toward the edges."
+        : signal
+          ? "Follow the teal signal inward. It fades as liver cells take up insulin. Select a blood channel, a cell or the central vein to inspect that step."
+          : "Red blood cells travel toward the central vein. Green bile travels the other way. Zoom to the edge to see two blood vessels beside a bile duct."),
+    scope: inlet ? "From this meal · whole liver" : signal ? "Whole liver · insulin" : "Whole liver",
+    metrics: inlet
+      ? [incoming, artery, outgoing, tissue]
+      : signal
+        ? ["portalInsulin", "liverIn", "liverInsulin", "removedInsulin"]
+        : meal
+          ? ["portal", "mealLiver", "stored"]
+          : ["portal", "glucose", "stored"],
     reading: (f, m) =>
-      signal
-        ? insulinReading(f, m)
-        : (meal
-            ? display(f, "mealLiver") +
-              " g from this meal is stored across the liver. Gold in the blood marks incoming sugar. "
-            : "No meal is arriving. ") +
-          "Sizes, colours and speeds are exaggerated. Bile here is made by the liver. Its flow is separate from gallbladder emptying.",
+      inlet
+        ? "Portal blood brings " +
+          display(f, incoming) +
+          " mg/dL of " +
+          solute +
+          " from this meal. Arterial blood adds a second supply at " +
+          display(f, artery) +
+          " mg/dL. The mixture leaving the liver carries " +
+          display(f, outgoing) +
+          " mg/dL."
+        : signal
+          ? insulinReading(f, m)
+          : (meal
+              ? display(f, "mealLiver") +
+                " g from this meal is stored across the liver. Gold in the blood marks incoming sugar. "
+              : "No meal is arriving. ") +
+            "Sizes, colours and speeds are exaggerated. Bile here is made by the liver. Its flow is separate from gallbladder emptying.",
   };
 }
 function insulinReading(f: import("./model").Frame, m?: Metric) {

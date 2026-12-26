@@ -848,9 +848,12 @@ export default function Body() {
     (maximized || watchHome) && windows && layout !== "small" && !step && !view && preview && focus && !watch;
   const selectedSection =
     onOverview && pin && data
-      ? liveSections(id, tracing(data.frames[i], wholeMetric)).find(
-          (s) => s.region === focus && s.key === pin,
-        )
+      ? liveSections(
+          id,
+          tracing(data.frames[i], wholeMetric),
+          false,
+          mealLocation(wholeMetric ?? undefined) === "portal",
+        ).find((s) => s.region === focus && s.key === pin)
       : undefined;
   const query =
     "case=" +
@@ -1321,6 +1324,10 @@ export default function Body() {
       pick(next === "fibres~leg" ? "muscleUse" : "muscleFlow");
       return;
     }
+    if (depth?.kind === "sinusoids" && (next === "portal-amino" || next === "portal-glucose")) {
+      returnToBodyOnOverview();
+      return;
+    }
     if (
       next === "leg" &&
       (depth?.kind === "fibres" || depth?.kind === "calf-section" || depth?.kind === "chambers")
@@ -1656,13 +1663,18 @@ export default function Body() {
     if (depth?.kind === "acinus")
       return { label: "Follow to ducts", view: address("biliary", view, "juice") };
     if (depth?.kind === "pancreas-cut" || depth?.kind === "liver-cut") return fromSection(depth, view);
+    if (depth?.kind === "sinusoids" && depth.parent === "portal-amino" && depth.target !== "bile")
+      return { label: "Back to absorption", view: depth.parent };
     if (depth?.kind === "sinusoids" && id === "meal" && ["portal", "artery", "blood"].includes(depth.target))
-      return { label: "Open blood channel", view: address("sinusoid-wall", view) };
+      return {
+        label: depth.parent === "portal-glucose" ? "Follow insulin" : "Open blood channel",
+        view: address("sinusoid-wall", view),
+      };
     if (
       depth?.kind === "sinusoids" &&
       id === "meal" &&
       depth.target !== "bile" &&
-      (depth.parent === "body" || depth.target === "tissue")
+      (depth.parent === "body" || (depth.target === "tissue" && depth.parent !== "portal-glucose"))
     )
       return { label: "See insulin uptake", view: address("insulin-capture", view) };
     if (depth?.kind === "sinusoids")
@@ -3889,6 +3901,12 @@ export default function Body() {
                 study(view);
                 return;
               }
+            }
+            if (kind === "sinusoids") {
+              const amino = nutrient === "Protein";
+              study(address(kind, amino ? "portal-amino" : "portal-glucose"));
+              pick(amino ? "proteinPortal" : "taggedPortal");
+              return;
             }
             study(kind);
           }}
