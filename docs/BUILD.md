@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [Open the wall under the meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=gastric-fluid~antrum!cutaway!juice&phase=.39&angle=surface&pose=0,.166,.986,0,0,0&still=1&cut=100&full=1) · [PR 482](https://github.com/vulbsti/BioSim/pull/482). The near-surface pair and the meal stay in the current as the wall opens. Inspect the epithelium and blood, carry the same acid pulse into the probe, then return.
+**Current work.** [Follow the loose edge](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=gastric-fluid~antrum!cutaway!juice~flake&phase=.69&angle=with-flake&pose=0,.166,.986,0,0,0&still=1&cut=100&full=1) · [PR 483](https://github.com/vulbsti/BioSim/pull/483). The meal fragment has two matching faces. Tear it, travel with the loose edge, inspect a protein cut and return at the same time.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Give the meal a legible structure. Show a fragment losing material, distinguish mechanical breakup from molecular cleavage and investigate one site without losing the moving wall.
+**Next visible work.** Review the first route from the whole body to a visible cut or chamber. Look at what is actually apparent on a phone. Reduce unnecessary searching or changes of context, then check a second organ and return.
 
-**Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. Body passed 412 checks at PR 481. Pulse passed 15 checks and its browser walkthrough at PR 481. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. Body passed 413 checks at PR 482. Pulse passed 15 checks and its browser walkthrough at PR 481. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · Tear a softened fragment in the current · [PR 483](https://github.com/vulbsti/BioSim/pull/483)
+
+- Two complementary surfaces separate and turn in the moving juice. Smaller flakes peel away from the surface. Selecting an edge does not change the camera. Travel follows the chosen piece. The same replay works with the mucus wall open.
+- The whole stomach protein reading comes from the meal, independent of the illustrative tear. Mixed meals can open a separate pepsin reaction. Checked coincident surfaces before the tear and their separation, repeatable tracking, a return from the protein cut, no fragment in water and no extra loss from the meal. Replayed the earlier drifter and gel tests in both layouts.
 
 ### 26 December · Open the living wall beneath a passing fragment · [PR 482](https://github.com/vulbsti/BioSim/pull/482)
 

@@ -29,6 +29,34 @@ export const juiceSteps: Moment[] = [
     what: "The moving fluid carries material along the wall. Seeing a microbe pass through the stomach cannot tell us whether it will stay.",
   },
 ];
+const foodSteps: Moment[] = [
+  {
+    start: 0,
+    at: 0.06,
+    name: "One piece",
+    what: "Look along the wet edge. This piece has already been chewed. Small chips still sit on its surface.",
+  },
+  {
+    start: 0.24,
+    at: 0.39,
+    name: "The edge loosens",
+    what: "The current pulls on a weak spot. Watch for a pale seam and small flakes peeling away.",
+  },
+  {
+    start: 0.51,
+    at: 0.62,
+    name: "The piece tears",
+    what: "The exposed faces fit together. Rewind to see them meet. This physical tear happens at a much larger scale than a cut in a protein.",
+  },
+  {
+    start: 0.78,
+    at: 0.91,
+    name: "Separate pieces",
+    what: "The smaller piece turns in the current. Both parts are still in the stomach. Follow the meal clock to see how much leaves.",
+  },
+];
+export const sampleSteps = (target: string) =>
+  target === "flake" || target === "crumb" ? foodSteps : juiceSteps;
 export function juiceStudy(id: Case, parent: string, target: string): Study {
   const sites: Site[] = [
     {
@@ -57,12 +85,20 @@ export function juiceStudy(id: Case, parent: string, target: string): Study {
     },
   ];
   if (id === "meal")
-    sites.push({
-      id: "crumb",
-      name: "Meal fragment",
-      color: "#ffc375",
-      note: "Mixing loosens small pieces of an already chewed bite. Its appearance depends on how much of the meal remains and how far mixing has progressed.",
-    });
+    sites.push(
+      {
+        id: "crumb",
+        name: "Meal fragment",
+        color: "#ffc375",
+        note: "Juice wets this porous piece. The current pulls a softer edge away and carries small flakes from the surface. A piece breaking apart is different from an enzyme cutting a protein.",
+      },
+      {
+        id: "flake",
+        name: "Loose edge",
+        color: "#f8e0a7",
+        note: "Rewind and watch the pale torn face fit back into the larger piece. Choose Follow edge to travel with it. This replay moves one example inside the stomach.",
+      },
+    );
   sites.push(
     {
       id: "lining",
@@ -92,16 +128,27 @@ export function juiceStudy(id: Case, parent: string, target: string): Study {
     scope: "Stomach · illustrated sample",
     metrics: [],
     reading: (f) =>
-      (id === "meal"
-        ? display(f, "stomach") + " g of carbohydrate remains in the stomach. "
-        : id === "drink"
-          ? display(f, "water") + " mL of this drink remains. "
-          : "") + "Microbes are examples. No species, counts or infection are inferred.",
+      id === "meal" && (target === "crumb" || target === "flake")
+        ? f.stomachProtein > 0.025
+          ? display(f, "stomachPeptides") +
+            " g of the " +
+            display(f, "stomachProtein") +
+            " g of protein still in the stomach is in shorter chains. Rewinding a tear leaves that amount unchanged."
+          : display(f, "stomach") + " g of carbohydrate remains. This replay does not empty the stomach."
+        : (id === "meal"
+            ? display(f, "stomach") + " g of carbohydrate remains in the stomach. "
+            : id === "drink"
+              ? display(f, "water") + " mL of this drink remains. "
+              : "") + "Microbes are examples. No species, counts or infection are inferred.",
     replay: {
       name: "Scrub the current",
       span: 12,
       start: 0.39,
-      label: (t) => juiceSteps.reduce((s, step) => (t >= step.start ? step.name : s), juiceSteps[0].name),
+      label: (t) =>
+        sampleSteps(target).reduce(
+          (s, step) => (t >= step.start ? step.name : s),
+          sampleSteps(target)[0].name,
+        ),
     },
   };
 }

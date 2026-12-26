@@ -5075,6 +5075,39 @@ test("A moving gastric sample separates suspended material, surface motion and a
   }
   scene.dispose();
 });
+test("The torn faces share an edge and the camera travels with the smaller piece", () => {
+  const scene = juiceScene(),
+    f = timeline("meal", 75, false, null, "mixed")[48];
+  const sample = { ...f };
+  scene.group.userData.zone = "with-flake";
+  const piece = scene.group.getObjectByName("flake") as T.Mesh;
+  const rest = scene.group.children.find(
+    (o) => o.name === "crumb" && !(o instanceof T.InstancedMesh),
+  ) as T.Mesh;
+  const gap = (i: number) => {
+    const point = (p: T.Mesh) =>
+      new T.Vector3().fromBufferAttribute(p.geometry.attributes.position, i).applyMatrix4(p.matrixWorld);
+    return point(piece).distanceTo(point(rest));
+  };
+  const draw = (t: number) => {
+    scene.update(f, 0, 0, "flake", 1, t);
+    scene.group.updateMatrixWorld();
+    const center = piece.getWorldPosition(new T.Vector3());
+    assert.ok(center.distanceTo(scene.follow!) < 1e-5);
+    return center;
+  };
+  const start = draw(0);
+  const count = piece.geometry.attributes.position.count;
+  for (let i = count - 3000; i < count; i += 17) assert.ok(gap(i) < 0.0001);
+  const end = draw(0.85);
+  assert.ok(gap(count - 20) > 8);
+  assert.ok(end.distanceTo(start) > 29);
+  assert.deepEqual(start, draw(0));
+  assert.deepEqual(f, sample);
+  scene.update(timeline("drink", 600)[48], 0, 0, "", 1, 0.3);
+  assert.ok(!piece.visible && !rest.visible);
+  scene.dispose();
+});
 test("Opening the moving mucus keeps the surface and probe on the same sample", () => {
   const path = "gastric-fluid~antrum!cutaway!juice~lining";
   const d = studyFor("stomach", path, "meal", true)!;

@@ -13,7 +13,7 @@ import { captureMoments } from "./insulinCaptureStudy";
 import { proximalStages } from "./proximalStudy";
 import { filtrationStages } from "./filterStudy";
 import { brainSteps } from "./brainBarrierStudy";
-import { juiceSteps } from "./juiceStudy";
+import { sampleSteps } from "./juiceStudy";
 import { crossingSteps } from "./absorptionStudy";
 import { fingerSteps } from "./fingerStudy";
 import { axonMoments } from "./axonSignal";
@@ -90,7 +90,7 @@ export function stepsOf(d: Study): Moment[] {
             what: "Move the experiment forward to follow a glucose molecule too.",
           },
         ];
-  if (d.kind === "gastric-fluid") return juiceSteps;
+  if (d.kind === "gastric-fluid") return sampleSteps(d.target);
   if (d.transfer) return crossingSteps(d.transfer, d.kind === "tunnel" || d.kind === "bend");
   if (d.kind === "fingertip") return fingerSteps;
   if (d.kind === "axon") return axonMoments(!!d.blocked);

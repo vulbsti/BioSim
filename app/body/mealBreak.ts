@@ -1,0 +1,177 @@
+import * as T from "three";
+import { sin, cos, pi, v3, noise, smooth, sheet, tissue } from "./tissue";
+import type { Section } from "./cells";
+import type { gastricState } from "./gastric";
+import { gelLevel } from "./juiceFlow";
+
+// A soft, porous example. The peel and the core meet on a shared, ragged
+// surface. Breaking this piece changes neither the stomach inventory nor
+// the proportion of protein cleaved. Those come from the meal calculation.
+const wide = 12.8,
+  split = 0.235,
+  rows = 84,
+  cap = 45,
+  sides = 126;
+
+function tornPiece(side: number) {
+  const shell = sheet(rows + cap, sides);
+  const midpoint = (side + split) * 0.5 * wide;
+  for (let i = 0, k = 0; i <= shell.rows; i++) {
+    const u = Math.min(1, i / rows),
+      cut = Math.max(0, (i - rows) / cap);
+    const axis = side * (1 - u) + split * u;
+    const r = (1 - cut) * Math.max(0, 1 - axis * axis) ** 0.41;
+    for (let j = 0; j <= sides; j++, k++) {
+      const a = (2 * pi * j) / sides;
+      const h = 6.83 * r * sin(a),
+        w = 5.33 * r * cos(a);
+      const tear =
+        1.19 * sin(0.83 * h + 0.56 * w) +
+        0.58 * cos(1.46 * w - 0.72 * h) +
+        0.15 * sin(3.46 * h - 2.23 * w) +
+        0.14 * h;
+      let x = axis * wide + tear * u ** 3;
+      let y =
+        h * (1 + 0.15 * cos(0.56 * x + 0.6 * w) + 0.085 * sin(0.27 * x - 2 * w)) +
+        0.79 * cos(0.44 * x) +
+        0.6 * sin(0.54 * w);
+      let z = w * (1 + 0.17 * cos(0.32 * x + 0.72 * h)) + 0.47 * sin(0.49 * x - 0.88 * h);
+      const pit =
+        sin(2.3 * x + 1.72 * z) * cos(1.8 * y - 1.33 * z) +
+        0.34 * sin(4.32 * y + 4.98 * x) * cos(4.52 * z - 0.33 * y);
+      const rind = smooth(0.59, 1.2, pit);
+      const rough =
+        0.21 * sin(4.02 * h + 1.67 * x) * cos(3.91 * z - 0.66 * x) + 0.24 * cos(2 * h - 0.8 * w + 0.41 * x);
+      const core = smooth(0, 0.16, cut);
+      const dent = (rough - 0.62 * rind) * (1 - core);
+      x += axis * dent + (0.54 * rough + 0.58 * rind) * core;
+      y += (h * dent) / 6;
+      z += (w * dent) / 5;
+      shell.points.setXYZ(k, x - midpoint, y, z);
+      const shade = (0.9 + 0.13 * sin(0.71 * y + 0.56 * x + w) + 0.21 * rough) * (1 - 0.64 * rind);
+      shell.color.setXYZ(
+        k,
+        shade * (0.81 + 0.15 * core),
+        shade * (0.45 + 0.33 * core),
+        shade * (0.18 + 0.29 * core),
+      );
+    }
+  }
+  shell.finish();
+  const skin = tissue(0xfff9ea, "chyme", 0.41, 1.45, 0.085);
+  const compile = skin.onBeforeCompile;
+  skin.customProgramCacheKey = () => "porous-food";
+  skin.onBeforeCompile = (sh, renderer) => {
+    compile.call(skin, sh, renderer);
+    sh.fragmentShader = sh.fragmentShader.replace(
+      "#include <roughnessmap_fragment>",
+      `
+    vec3 grain=vec3(q.x*.78,q.yz)+.36*medium;
+    float pocket=tissueField(grain*1.17);
+    float voids=smoothstep(.48,.69,.56*pocket+.29*pores+.15*speck);
+    vec3 f=grain*1.17+vec3(.45*speck,.65*medium,.53*pores);
+    vec3 d=fract(f)-.5;
+    float rim=length(d*vec3(1.,.85,1.05));
+    float lumen=1.-smoothstep(.16,.36,rim+.35*(pocket-.42));
+    float network=smoothstep(.31,.45,rim)*(1.-smoothstep(.43,.56,rim));
+    diffuseColor.rgb*=1.+.21*network-.7*lumen;
+    bumpHeight+=.24*network-1.3*lumen;
+    float lip=smoothstep(.33,.56,voids)*(1.-smoothstep(.56,.79,voids));
+    diffuseColor.rgb*=(.86+.48*speck+.25*lip)*(1.-.85*voids);
+    bumpHeight+=.62*lip-1.39*voids;
+    #include <roughnessmap_fragment>
+   `,
+    );
+  };
+  return { shape: new T.Mesh(shell.g, skin), midpoint };
+}
+function chipMesh() {
+  const g = new T.IcosahedronGeometry(1, 2),
+    p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i),
+      y = p.getY(i),
+      z = p.getZ(i);
+    const h = 1 + 0.26 * sin(7 * x + 3 * z) * cos(y * 6) + 0.14 * cos(5 * z + 2 * x) * sin(y * 12);
+    p.setXYZ(i, h * x, h * (y + 0.28 * x * x), z * h);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+export function fragment(s: Section) {
+  const crumbs = s.add(
+    "crumb",
+    new T.InstancedMesh(chipMesh(), tissue(0xeeb76c, "morsel", 0.29, 1.86, 0.054), 84),
+  );
+  const core = tornPiece(-1),
+    flake = tornPiece(1);
+  s.add("crumb", core.shape);
+  s.add("flake", flake.shape);
+  const m = new T.Object3D(),
+    origin = new T.Object3D();
+  const chips = Array.from({ length: crumbs.count }, (_, i) => {
+    const parent = noise(i + 3.5) > 0.66 ? flake.shape : core.shape;
+    const ring = Math.floor((0.13 + 0.85 * noise(i + 15.13)) * rows);
+    const j = ring * (sides + 1) + Math.floor(noise(i + 2.93) * sides);
+    const point = v3().fromBufferAttribute(parent.geometry.attributes.position, j);
+    const r = 0.18 + 0.73 * noise(i + 6.4) ** 2;
+    const c = 0.59 + 0.57 * noise(i + 4.17);
+    crumbs.setColorAt(i, new T.Color(c, c * (0.8 + 0.49 * noise(i + 0.38)), c));
+    return { parent, point, r };
+  });
+  const delta = v3();
+  return (state: ReturnType<typeof gastricState>, t: number) => {
+    const show = !state.water && state.amountVisible;
+    crumbs.visible = core.shape.visible = flake.shape.visible = show;
+    if (!show) return;
+    const size = (0.41 + 0.59 * Math.sqrt(state.fill)) * (1 - 0.16 * state.broken);
+    const stage = t + 0.39 * (state.broken - 0.74);
+    const tear = smooth(0.26, 0.79, stage);
+    origin.position.set(2 + 30 * t, -5.1 + 4.7 * sin(7 * t + 0.36), -6.8 + 3.22 * cos(t * 6));
+    origin.rotation.set(0.32 * sin(t * 6), 0.58 * t, 0.42 - 1.37 * t);
+    origin.scale.set(size, size * (1 - 0.13 * sin(3.6 * t)), size);
+    origin.updateMatrix();
+    for (const p of [core, flake]) {
+      const o = p.shape;
+      o.position.set(p.midpoint, 0, 0).applyMatrix4(origin.matrix);
+      o.quaternion.copy(origin.quaternion);
+      o.scale.copy(origin.scale);
+      o.material.roughness = 0.57 - 0.173 * state.broken;
+      if (p === flake) {
+        delta.set(9 * tear, 1.5 * tear, 0).applyQuaternion(origin.quaternion);
+        o.position.add(delta);
+        o.position.x += 10 * tear ** 2;
+        o.position.y += tear ** 2 * (8 + 5 * sin(t * 6.35));
+        o.position.z += tear * 6;
+        o.rotateY(tear * 1.56);
+        o.rotateX(tear * 0.87);
+        o.rotateZ(-tear * 1.28);
+      } else {
+        o.position.x -= tear * 4;
+        o.rotateY(-tear * 0.68);
+      }
+      o.position.y = Math.max(o.position.y, gelLevel(o.position.x, o.position.z, t) + 9.8 * size + 1);
+      o.updateMatrix();
+    }
+    for (let i = 0; i < chips.length; i++) {
+      const { parent, point, r } = chips[i];
+      const start = 0.035 + 0.76 * noise(i + 9.24);
+      const drift = smooth(start, start + 0.33 + 0.35 * noise(i + 2.3), stage);
+      m.position.copy(point).applyMatrix4(parent.matrix);
+      m.position.x += drift * (6 + 28 * noise(i + 4.6));
+      m.position.y += drift * (10 + 9 * cos(i + t * 4)) * sin(i + 3 * t);
+      m.position.z += drift * 8 * sin(3.2 * i + t);
+      m.position.y = Math.max(m.position.y, gelLevel(m.position.x, m.position.z, t) + r + 1.53);
+      m.scale
+        .set(r * (1.15 + 0.78 * noise(i + 4)), r * 0.66, r * (0.43 + 0.49 * noise(i + 6)))
+        .multiplyScalar(size);
+      m.rotation.set(2.39996 * i + 0.46 * t, 1.6 * t + i, origin.rotation.z + drift * 2.18);
+      m.updateMatrix();
+      crumbs.setMatrixAt(i, m.matrix);
+    }
+    crumbs.instanceMatrix.needsUpdate = true;
+    crumbs.boundingSphere = null;
+    return flake.shape.position;
+  };
+}

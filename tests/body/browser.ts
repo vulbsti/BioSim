@@ -13010,6 +13010,48 @@ try {
     assert.equal(await cut.inputValue(), "0");
     assert.equal(await p.getByRole("button", { name: "Surface cells", exact: true }).count(), 0);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=gastric-fluid~antrum!cutaway!juice&phase=.63&angle=surface&pose=0,.166,.986,0,0,0&still=1&cut=100&full=1",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas[data-tissue=gastric-fluid]");
+    const flow = p.getByLabel("Scrub the current");
+    await p.waitForTimeout(340);
+    const home = await cv.getAttribute("data-camera");
+    await click("Loose edge");
+    await p.waitForTimeout(360);
+    assert.equal(await cv.getAttribute("data-camera"), home);
+    await click("Follow edge");
+    await p.locator('canvas[data-extent="with-flake"]').waitFor();
+    const focus = async (n: number) => {
+      await flow.fill(String(n));
+      await p.waitForTimeout(480);
+      const frame = (await cv.getAttribute("data-camera"))!;
+      const coords = frame.split(",").map(Number);
+      assert.ok(
+        coords[3] > 5 && coords[3] < 83 && Math.abs(coords[4]) < 36 && Math.abs(coords[5]) < 25,
+        frame,
+      );
+      return frame;
+    };
+    const before = await focus(11);
+    const after = await focus(78);
+    assert.ok(Number(after.split(",")[3]) > Number(before.split(",")[3]) + 25);
+    assert.equal(await focus(11), before);
+    await click("One protein cut");
+    await p.getByLabel("One pepsin cut").waitFor();
+    await click("Back to juice");
+    await cv.waitFor();
+    await p.waitForTimeout(470);
+    assert.equal(await flow.inputValue(), "11");
+    assert.equal(await cv.getAttribute("data-camera"), before);
+    assert.equal(await cv.getAttribute("data-target"), "flake");
+    await click("Whole sample");
+    await p.waitForTimeout(420);
+    assert.equal(await cv.getAttribute("data-camera"), home);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
