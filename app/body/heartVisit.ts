@@ -87,7 +87,8 @@ export const seatFor = (target: string) =>
 // Only offer selections in this blood space. A different valve or
 // chamber remains one explicit viewpoint change away.
 export function inSight(visit: (typeof viewsInHeart)[number], id: string) {
-  if (!id || id === visit.from || id === "wall" || id === "supports") return true;
+  if (!id || id === visit.from || id === visit.from + "-blood" || id === "wall" || id === "supports")
+    return true;
   if (isHead(id)) return heads[id].room[0] === visit.from[0];
   if (id === "ridges") return visit.from === "lv" || visit.from === "rv";
   return viewsInHeart.some((s) => s.from === visit.from && s.to === (leafletGroup(id) ?? id));

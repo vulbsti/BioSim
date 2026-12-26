@@ -14,7 +14,8 @@ import { atrialFlow } from "./atrialView";
 import { lungFlowAt } from "./pulmonaryFlow";
 import { outflowAt } from "./arterialCycle";
 import { localHeartReading, valveIn } from "./chamberSection";
-import { volumeStop, type Ventricle } from "./ventricularBlood";
+import { atPhase } from "../simulation/heart";
+import { bloodRoom, volumeStop, type Ventricle } from "./ventricularBlood";
 import { transport } from "./beat";
 import type { Valve } from "../simulation/heart";
 
@@ -36,6 +37,14 @@ export function updateChamberControl(
     const num = label.querySelector(".valveRates b")!;
     if (num.textContent !== String(rate)) num.textContent = String(rate);
     passing = " · " + sample + " flow " + rate + " mL/s";
+  }
+  const held = label.querySelector<HTMLElement>(".insideVolume");
+  if (held) {
+    const side = held.dataset.side === "rv" ? "rv" : "lv";
+    const volume = String(Math.round(atPhase(cycle.volume[side], phase)));
+    const num = held.querySelector("em")!;
+    if (num.textContent !== volume) num.textContent = volume;
+    passing += " · " + volume + " mL in the ventricle";
   }
   const stops = label.querySelector<HTMLElement>(".ventricleStops");
   if (stops) {
@@ -231,6 +240,7 @@ export function ChamberControls({
   seek,
   enter,
   valve,
+  ventricle,
   tip,
   initialPhase,
   fan,
@@ -246,11 +256,14 @@ export function ChamberControls({
   enter?: () => void;
   entryName?: string;
   valve?: Valve;
+  ventricle?: Ventricle;
   tip?: Ventricle;
   initialPhase: number;
   fan?: Head;
   showEnds?: () => void;
 }) {
+  const sample = bloodRoom(depth.target);
+  const showBlood = ventricle && (!depth.target || depth.target === ventricle || sample === ventricle);
   return (
     <div
       className="chamberDial"
@@ -263,7 +276,7 @@ export function ChamberControls({
         <div
           className="flowRates atriumRates valveRates ventricleStops"
           data-side={tip}
-          data-blood={depth.target === tip ? "selected" : undefined}
+          data-blood={depth.target === tip || sample === tip ? "selected" : undefined}
           role="group"
           aria-label="Compare blood in the ventricle"
         >
@@ -277,7 +290,7 @@ export function ChamberControls({
           >
             Full <b>–</b> mL
           </button>
-          {(!depth.target || depth.target === tip) && <i>Cells enlarged</i>}
+          {showBlood && <i>Cells enlarged</i>}
           <button
             className="cordAction"
             type="button"
@@ -292,7 +305,24 @@ export function ChamberControls({
       )}
       {valve && (
         <div className="flowRates atriumRates valveRates">
-          {showEnds ? (
+          {showBlood ? (
+            <>
+              <button
+                type="button"
+                className="cordAction insideVolume"
+                data-side={ventricle}
+                aria-label="Inspect blood in the ventricle"
+                aria-pressed={!!sample}
+                title="Inspect the blood still inside. Red cells are enlarged."
+                onClick={() =>
+                  change(variant(depth, depth.surfaceWall ? "wall" : "", sample ? "" : ventricle + "-blood"))
+                }
+              >
+                Blood · <em>—</em> mL{sample ? " ×" : ""}
+              </button>
+              <i className="cellCaption">Cells enlarged</i>
+            </>
+          ) : showEnds ? (
             <button type="button" className="cordAction" onClick={showEnds}>
               See both ends
             </button>

@@ -1,6 +1,7 @@
 import * as T from "three";
 import { isHead, heads, headKeys } from "../pulse/supports";
 import { valveOutlets } from "./valveOutlets";
+import { bloodRoom } from "./ventricularBlood";
 import { valveBlood } from "./valveBlood";
 import type { BodyMeshes } from "./anatomy";
 import type { Study, Site } from "./depth";
@@ -44,6 +45,18 @@ const sites: Site[] = [
           : pumpSteps[id].text,
     color: id[0] === "r" ? "#8fcbff" : "#ff9889",
   })),
+  {
+    id: "lv-blood",
+    name: "Blood in the left ventricle",
+    color: "#ff9889",
+    note: "The enlarged cells turn from the mitral valve toward the aorta. Watch how much blood remains when the outlet closes. Some stays for another beat.",
+  },
+  {
+    id: "rv-blood",
+    name: "Blood in the right ventricle",
+    color: "#ff778e",
+    note: "The enlarged cells turn from the tricuspid valve toward the lungs. The right ventricle keeps some blood even after the pulmonary valve closes.",
+  },
   ...VALVES.map((id) => {
     const [, , source, end] = across[id];
     const inlet = id === "mitral" || id === "tricuspid";
@@ -82,7 +95,7 @@ const sites: Site[] = [
 export function chamberStudy(parent: string, target: string): Study {
   const part = sites.find((s) => s.id === target);
   const valve = leafletGroup(target);
-  const room = CHAMBERS.find((k) => k === target),
+  const room = bloodRoom(target) ?? CHAMBERS.find((k) => k === target),
     left = room?.startsWith("l");
   return {
     kind: "chambers",
@@ -135,7 +148,8 @@ export const valveIn = (key: string) => leafletGroup(key) ?? VALVES.find((v) => 
 export const chamberIn = (key: string): Chamber =>
   isHead(key)
     ? heads[key].room
-    : (CHAMBERS.find((h) => h === key) ??
+    : (bloodRoom(key) ??
+      CHAMBERS.find((h) => h === key) ??
       (valveIn(key) === "tricuspid" || valveIn(key) === "pulmonary" ? "rv" : "lv"));
 export function sectionAt(cycle: HeartCycle, side: Chamber, fill: boolean) {
   const valve: Valve = side[0] === "r" ? (fill ? "tricuspid" : "pulmonary") : fill ? "mitral" : "aortic";

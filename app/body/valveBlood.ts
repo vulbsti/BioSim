@@ -9,7 +9,7 @@ import {
   currentCapacity,
   type Ventricle,
 } from "./ventricularBlood";
-import { partId, pickGLSL, sectionMotion } from "../pulse/section";
+import { chamberPartId, partId, pickGLSL, sectionMotion } from "../pulse/section";
 import { swing, across } from "../pulse/valveTiming";
 import { transport } from "./beat";
 import { disc } from "./cells";
@@ -138,12 +138,13 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
       pitch: noise(i + 552) * Math.PI,
       size: 0.43 + 0.305 * noise(i + 85),
     }));
-    function update(c: HeartCycle, t: number, room: Chamber, focus: string) {
+    function update(c: HeartCycle, t: number, room: Chamber, focus: string, bloodId?: number) {
       const [source, to] = across[k];
       const sample = valveSample(c, k, t);
       mesh.visible =
         sample.show && (room === source || room === to) && (!focus || focus === k || focus === room);
       if (!mesh.visible) return;
+      paint.uniforms.keyId.value = bloodId ?? partId(k);
       const { opening, progress } = sample;
       if (turns) {
         const flow = lungFlowAt(c, t);
@@ -188,16 +189,19 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
     group,
     update(c: HeartCycle, t: number, room: Chamber | undefined, focus: string, tip = false) {
       pool.visible = current.visible = false;
-      if ((room === "lv" || room === "rv") && (!focus || focus === room)) {
+      const inside = room === "lv" || room === "rv";
+      const bloodId = inside ? chamberPartId(`${room}-blood`) : undefined;
+      if (inside && focus === room + "-blood") focus = "";
+      if (inside && (!focus || focus === room)) {
         pool.visible = tip;
         current.visible = true;
         sample.uniforms.left.value = +(room === "lv");
-        sample.uniforms.keyId.value = partId(room);
+        sample.uniforms.keyId.value = bloodId;
         ventricularCurrent(current, c, room, t, scratch);
         if (tip) retainedBlood(pool, c, room, t, scratch);
       }
       group.visible = !!room;
-      if (room) for (const layer of layers) layer.update(c, t, room, focus);
+      if (room) for (const layer of layers) layer.update(c, t, room, focus, bloodId);
     },
     dispose() {
       for (const { mesh, paint } of layers) {
