@@ -1323,6 +1323,12 @@ export default function Body() {
     study(facial.view);
   }
   function navigateStudy(next: string, contactAt?: number) {
+    if (depth?.kind === "cutaway" && next.startsWith("gastric-fluid~cutaway")) {
+      const sample = studyFor("stomach", next, id, mixed);
+      const current = clockFor(replays, sample, false);
+      if (sample?.target === "flake") current?.replay();
+      else current?.seek(depth.target === "lining" ? 0.62 : 0.39);
+    }
     if (depth?.kind === "gastric-fluid" && clip && next.startsWith("barrier~gastric-fluid")) {
       clip.pause();
       clockFor(replays, studyFor("stomach", next, id, mixed), false)?.seek(clip.current);

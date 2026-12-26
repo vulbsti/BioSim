@@ -97,6 +97,7 @@ import {
 import { batches, biteId } from "./receiving";
 import { biteWindow } from "./bolus";
 import { bodyBend } from "./bend";
+import { stomachSample } from "./juiceStudy";
 import { gastricState, squeezeSeconds } from "./gastric";
 import { sampleLens, isolatedCoil } from "./foodProtein";
 import { pitOnFold, cutShare, portionNumber, splitAt, samples as proteinSamples } from "./glandStudy";
@@ -1491,6 +1492,11 @@ export function BodyView(props: Props) {
     facePits(depth.target === "juice");
     study(address("antrum", props.view, depth.target === "muscle" ? "wall" : depth.target));
   }
+  const liquidSample =
+    depth?.kind === "cutaway" && !inStomach
+      ? stomachSample(depth.target, props.id === "meal" && gastricState(props.frame).amountVisible)
+      : undefined;
+  const towardIntestine = depth?.target === "gate" || depth?.target === "duodenum";
   const canSeeSorting =
     depth?.kind === "antrum" &&
     !submerged &&
@@ -9477,10 +9483,15 @@ export function BodyView(props: Props) {
             {(depth.kind === "antrum" ||
               (depth.kind === "barrier" && !depth.parent.startsWith("gastric-fluid"))) && (
               <button
-                className="depthBack inJuice"
+                className={
+                  depth.kind === "antrum" && depth.target === "juice"
+                    ? "depthBack inJuice primaryVisit"
+                    : "depthBack inJuice"
+                }
                 onClick={() => {
                   passed?.pause();
                   props.freeze();
+                  withCurrent("");
                   study(address("gastric-fluid", props.view));
                 }}
               >
@@ -11398,10 +11409,32 @@ export function BodyView(props: Props) {
                     Watch sorting
                   </button>
                 )}
-                {!inStomach && !canSeeSorting && depth.target !== "entry" && (
-                  <button className="depthBack" onClick={() => study(address("bend", props.view))}>
-                    Past the outlet
+                {liquidSample ? (
+                  <button
+                    className="depthBack primaryVisit"
+                    onClick={() => {
+                      props.freeze();
+                      withCurrent(liquidSample.focus === "flake" ? "with-flake" : "");
+                      setOpenings((prev) => ({ ...prev, "gastric-fluid": liquidSample.opening }));
+                      study(address("gastric-fluid", props.view, liquidSample.focus));
+                    }}
+                  >
+                    {liquidSample.name}
+                    <ChevronRight size={13} aria-hidden />
                   </button>
+                ) : (
+                  !inStomach &&
+                  !canSeeSorting &&
+                  depth.target !== "entry" && (
+                    <button
+                      className={
+                        depth.kind === "cutaway" && towardIntestine ? "depthBack primaryVisit" : "depthBack"
+                      }
+                      onClick={() => study(address("bend", props.view))}
+                    >
+                      Past the outlet
+                    </button>
+                  )
                 )}
                 {depth.kind === "antrum" &&
                   depth.targetGroup === "meal" &&
@@ -11428,7 +11461,12 @@ export function BodyView(props: Props) {
                   )
                 )}
                 {depth.kind === "cutaway" && (inStomach || depth.target !== "entry") && (
-                  <button className="depthBack" onClick={goToOutlet}>
+                  <button
+                    className={
+                      !inStomach && !liquidSample && !towardIntestine ? "depthBack primaryVisit" : "depthBack"
+                    }
+                    onClick={goToOutlet}
+                  >
                     {depth.targetGroup === "meal"
                       ? "Follow this bite"
                       : inStomach
@@ -12800,7 +12838,10 @@ export function BodyView(props: Props) {
             aria-label="Inspect the tissue"
           >
             {inAirway && !alongBranch && (depth.target === "left-main" || depth.target === "right-main") && (
-              <button className="fromBelow airTravel" onClick={() => takeAirway(branchTo(depth.target))}>
+              <button
+                className="fromBelow airTravel primaryVisit"
+                onClick={() => takeAirway(branchTo(depth.target))}
+              >
                 Enter branch
               </button>
             )}
@@ -13947,7 +13988,7 @@ export function BodyView(props: Props) {
               </button>
             )}
             {organ === "lungs" && branchTo(branchId) && (
-              <button className="depthEntry" onClick={() => takeAirway(branchTo(branchId))}>
+              <button className="depthEntry primaryVisit" onClick={() => takeAirway(branchTo(branchId))}>
                 Enter branch
               </button>
             )}

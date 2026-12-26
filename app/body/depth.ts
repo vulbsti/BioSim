@@ -1333,7 +1333,7 @@ function gastricStudy(id: Case, parent: string, target: string, mixed: boolean, 
     {
       id: "lining",
       name: "Folds",
-      note: "Folds called rugae let the lining unfold as the stomach fills. Mucus helps protect the surface from gastric juice.",
+      note: "Folds called rugae let the lining unfold as the stomach fills. Examine how bicarbonate meets acid in the mucus covering the folds.",
     },
     {
       id: "juice",
@@ -1341,7 +1341,7 @@ function gastricStudy(id: Case, parent: string, target: string, mixed: boolean, 
       color: "#ffdf9a",
       note: inside
         ? "The pale streams show juice emerging at openings in the folds. One gland shows the cells that supply acid and enzymes. The colour helps you track the liquid."
-        : "Watch pale streams run from the folds and spread over the contents. Choose One gland to see where acid and enzymes come from.",
+        : "Watch the pale streams spread over the contents. Follow the current in the juice or open one gland to see where acid and enzymes come from.",
     },
     {
       id: "gate",
@@ -1366,7 +1366,7 @@ function gastricStudy(id: Case, parent: string, target: string, mixed: boolean, 
         ? "Liquid leaves the stomach for the intestine. Watch the water level fall as you scrub forward."
         : inside
           ? "The surface ripples with the mixing wave. Pieces float in the liquid and break down over time. Outlet view shows which pieces turn back."
-          : "Step inside to see which pieces turn back at the outlet. Compare the bread-like pieces at 1 and 12 minutes.",
+          : "Watch one softened piece tear, or step inside to see which pieces turn back at the outlet.",
     });
   const site = sites.find((s) => s.id === target);
   return {
