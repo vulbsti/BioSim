@@ -1,6 +1,7 @@
 import { leafletGroup } from "../pulse/valveParts";
 import { isHead, heads, supportedLeaves, type Head } from "../pulse/supports";
-import { Play, Pause } from "lucide-react";
+import { Play, Pause, ChevronDown } from "lucide-react";
+import { viewsInHeart } from "./heartVisit";
 import { showBeatTrace } from "./beatTrace";
 import type { RefObject } from "react";
 import type { HeartCycle } from "../simulation/heart";
@@ -135,6 +136,66 @@ export function updateChamberControl(
   }
   slider.value = String(Math.round(phase * 1000));
 }
+// Stay in the same ventricle and turn toward its two valves or the
+// contracting tip. The native menu also reaches the other chambers.
+export function HeartViewpoint({
+  visit,
+  turn,
+}: {
+  visit: (typeof viewsInHeart)[number];
+  turn: (zone: string) => void;
+}) {
+  const ventricle = (visit.from === "lv" || visit.from === "rv") && !visit.fan;
+  const inlet = visit.from === "lv" ? "mitral" : "tricuspid";
+  const outlet = visit.from === "lv" ? "aortic" : "pulmonary";
+  return (
+    <div className="opening insideHeart" role="group" aria-label="Look around the heart">
+      <div className="roomPosition">
+        <span aria-hidden="true">
+          {visit.fan
+            ? heads[visit.fan].short + " · attachments"
+            : visit.name + (ventricle ? "" : " → " + visit.to)}{" "}
+          <ChevronDown size={13} />
+        </span>
+        <select aria-label="Heart viewpoint" value={visit.zone} onChange={(e) => turn(e.target.value)}>
+          {visit.fan && <option value={visit.zone}>{heads[visit.fan].short} · attachments</option>}
+          {viewsInHeart.map((v) => (
+            <option key={v.zone} value={v.zone}>
+              {v.name} → {v.to ?? "muscle ridges"}
+            </option>
+          ))}
+        </select>
+      </div>
+      {ventricle && (
+        <div className="roomTurns" role="group" aria-label={"View from the " + visit.name.toLowerCase()}>
+          {(
+            [
+              ["Inlet", inlet],
+              ["Muscle tip", "apex"],
+              ["Outlet", outlet],
+            ] as const
+          ).map(([name, end]) => {
+            const zone = "in-" + visit.from + "-" + end;
+            const looking = end === "apex" ? "muscle ridges near the tip" : end + " valve";
+            return (
+              <button
+                key={end}
+                type="button"
+                aria-pressed={zone === visit.zone}
+                aria-description={"Look at the " + looking}
+                title={"Look at the " + looking}
+                onClick={() => turn(zone)}
+              >
+                {name}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function ChamberControls({
   panel,
   playing,

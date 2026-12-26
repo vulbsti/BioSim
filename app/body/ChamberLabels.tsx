@@ -28,6 +28,10 @@ export function ChamberLabels({ selected, choose }: { selected: string; choose: 
 // Use the centre of each cast near the plane through the four rooms.
 // Restrict callouts to views where all four are still exposed, in frame
 // and on the expected sides. Orbit and zoom remain unrestricted.
+// The surface slider cuts through the same casts from a more oblique
+// angle. Limit callouts to the neighbourhood of the anterior camera
+// where all four openings remain visible.
+const anterior = new Vector3(0.51, 0.14, 0.87).normalize();
 const anchor = new Vector3(),
   eye = new Vector3();
 export function alignChambers(
@@ -48,8 +52,20 @@ export function alignChambers(
   if (offset) anchor.add(offset);
   const size = camera.position.distanceTo(anchor) * 2 * Math.tan((camera.fov * Math.PI) / 360);
   const reference = (h * 161) / size;
-  const edge = Math.max(0.5 * w - 0.373 * reference, Math.min(84, 0.5 * w - 0.318 * reference));
-  if (opening < 74 || face < 0.92 || h < 135 || edge < 65 || size < 142 || size > 232) {
+  const margin = Math.max(0.5 * w - 0.373 * reference, Math.min(84, 0.5 * w - 0.318 * reference));
+  // A portrait screen has room for the labels above and below the cast.
+  const corners = margin < 85 && h >= 238 && reference <= w * 1.11 && (size * w) / h < 194;
+  const edge = corners ? Math.min(w * 0.32, 121) : margin;
+  const inset = corners ? w * 0.13 : edge + 6;
+  const fromSurface = offset && face < 0.92 && face > 0.49 && opening >= 82 && -eye.dot(anterior) > 0.958;
+  if (
+    opening < 74 ||
+    (!fromSurface && face < 0.92) ||
+    h < 135 ||
+    edge < 65 ||
+    size < 142 ||
+    (size > 232 && !corners)
+  ) {
     panel.hidden = true;
     return;
   }
@@ -72,12 +88,12 @@ export function alignChambers(
   if (
     positions.some(
       ({ x, y, left, vent }) =>
-        x < edge + 6 ||
-        x > w - edge - 6 ||
+        x < inset ||
+        x > w - inset ||
         y < 10 ||
         y > h - 10 ||
         (left ? x < w * 0.5 : x > w * 0.5) ||
-        (vent ? y < h * 0.48 : y > h * 0.53),
+        (vent ? y < h * 0.48 : y > h * (fromSurface ? 0.58 : 0.53)),
     )
   ) {
     panel.hidden = true;
@@ -92,7 +108,8 @@ export function alignChambers(
   for (const { id, x, y, left, vent } of positions) {
     const node = panel.querySelector<HTMLElement>('[data-room="' + id + '"]')!;
     const button = node.querySelector("button")!;
-    const startY = (vent ? 0.755 : 0.266) * h,
+    const startY =
+        (corners ? (vent ? 0.895 : 0.16) : fromSurface ? (vent ? 0.795 : 0.36) : vent ? 0.755 : 0.266) * h,
       startX = left ? w - edge : edge;
     button.style.width = labelWidth + "px";
     button.style.left = (left ? startX : startX - labelWidth) + "px";

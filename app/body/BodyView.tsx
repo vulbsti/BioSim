@@ -157,7 +157,7 @@ import { alongside, enterAt } from "./insideArch";
 import { rootLook, mouths as coronaryMouths } from "./coronaryPaths";
 import { rootEye } from "./archPath";
 import { recoilPhase } from "./arterialCycle";
-import { ChamberControls, updateChamberControl } from "./ChamberControls";
+import { ChamberControls, updateChamberControl, HeartViewpoint } from "./ChamberControls";
 import { Heartbeat, HeartInPlace, readBeat, useCycle } from "./Heartbeat";
 import { heartHit, heartNetwork, pumpLink } from "./heartSurface";
 import { heartReturn } from "./pump";
@@ -854,13 +854,22 @@ export function BodyView(props: Props) {
     if (!heartVisit.fan) beforeCord.current = heartVisit.zone;
     goInHeart("cord-" + depth.target);
   }
+  function turnInHeart(zone: string) {
+    const next = heartSeat(zone);
+    if (!next || !depth || !heartVisit || heartVisit.zone === zone) return;
+    goInHeart(zone);
+    const id = depth.target;
+    if (!id || id === next.from || (isHead(id) && inSight(next, id))) return;
+    if (next.to ? valveIn(id) === next.to : id === "ridges" || id === "wall") return;
+    study(variant(depth, depth.surfaceWall ? "wall" : "", next.to ?? ""));
+  }
   function compareValve() {
     if (!depth || !heartVisit) return;
     if (heartVisit.fan) {
       const prior = heartSeat(beforeCord.current);
       const next = prior && prior.from[0] === heartVisit.from[0] ? prior : seatFor(heartVisit.fan);
       goInHeart(next.zone);
-      if (!inSight(next, depth.target)) study(address(depth.kind, depth.parent));
+      if (!inSight(next, depth.target)) study(variant(depth, depth.surfaceWall ? "wall" : "", ""));
       return;
     }
     if (!heartVisit.to) {
@@ -869,7 +878,8 @@ export function BodyView(props: Props) {
         (s) => s.from === heartVisit.from && s.to && (!selected || selected === s.to),
       );
       goInHeart((here ?? seatFor(heartVisit.from)).zone);
-      if (depth.target === "ridges" || depth.target === "wall") study(address("chambers", depth.parent));
+      if (depth.target === "ridges" || depth.target === "wall")
+        study(variant(depth, depth.surfaceWall ? "wall" : "", ""));
       return;
     }
     if (!facing) return;
@@ -878,7 +888,7 @@ export function BodyView(props: Props) {
       const other = viewsInHeart.find((s) => s.to === facing && s.from !== heartVisit.from)!;
       goInHeart(other.zone);
       if (depth.target && valveIn(depth.target) !== facing && !isHead(depth.target))
-        study(address("chambers", depth.parent));
+        study(variant(depth, depth.surfaceWall ? "wall" : "", ""));
       return;
     }
     const parent = variant(depth, heartVisit.zone, depth.target);
@@ -4533,7 +4543,8 @@ export function BodyView(props: Props) {
     faceSection.current = () => {
       if (live.current.depth?.kind !== "chambers" || !live.current.openOnSurface) return;
       orbit.target.copy(heartOrigin).add(new T.Vector3(-3, -10, -3));
-      camera.position.set(0.37, 0.88, 0.39).setLength(distance).add(orbit.target);
+      const framed = Math.max(160, 153 / camera.aspect) / (2 * Math.tan((camera.fov * Math.PI) / 360));
+      camera.position.set(0.37, 0.88, 0.39).setLength(framed).add(orbit.target);
       orbit.update();
       dirty = true;
     };
@@ -10824,7 +10835,13 @@ export function BodyView(props: Props) {
             ) : cardiac ? (
               <>
                 {openOnSurface && (
-                  <button className="depthBack" onClick={() => faceSection.current()}>
+                  <button
+                    className="depthBack"
+                    onClick={() => {
+                      if (opening < 74) cut(93);
+                      faceSection.current();
+                    }}
+                  >
                     Four chambers
                   </button>
                 )}
@@ -12075,50 +12092,7 @@ export function BodyView(props: Props) {
               </span>
             </label>
           )}
-          {heartVisit && (
-            <label className="opening insideHeart">
-              From
-              <select
-                aria-label="Heart viewpoint"
-                value={heartVisit.zone}
-                onChange={(e) => {
-                  const next = heartSeat(e.target.value);
-                  if (next) {
-                    goInHeart(next.zone);
-                    if (!next.to) {
-                      if (
-                        depth.target &&
-                        !(
-                          depth.target === "ridges" ||
-                          depth.target === "wall" ||
-                          depth.target === next.from ||
-                          (isHead(depth.target) && inSight(next, depth.target))
-                        )
-                      )
-                        study(address("chambers", depth.parent));
-                      return;
-                    }
-                    if (
-                      depth.target &&
-                      valveIn(depth.target) !== next.to &&
-                      depth.target !== next.from &&
-                      !(isHead(depth.target) && inSight(next, depth.target))
-                    )
-                      study(address(depth.kind, depth.parent, next.to));
-                  }
-                }}
-              >
-                {heartVisit.fan && (
-                  <option value={heartVisit.zone}>{heads[heartVisit.fan].short} · attachments</option>
-                )}
-                {viewsInHeart.map((v) => (
-                  <option key={v.zone} value={v.zone}>
-                    {v.name} → {v.to ?? "muscle ridges"}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
+          {heartVisit && <HeartViewpoint visit={heartVisit} turn={turnInHeart} />}
           {swallowing && zone === "under-folds" && (
             <div className="opening cordAngle">
               <span>Below the vocal folds</span>
