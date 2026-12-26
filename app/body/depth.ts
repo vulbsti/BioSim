@@ -1414,6 +1414,14 @@ function gastricStudy(id: Case, parent: string, target: string, mixed: boolean, 
           ? "The surface ripples with the mixing wave. Pieces float in the liquid and break down over time. Outlet view shows which pieces turn back."
           : "Watch one softened piece tear, or step inside to see which pieces turn back at the outlet.",
     });
+  if (meal && mixed && inside)
+    sites.splice(5, 0, {
+      id: "meal-oil",
+      trace: "stomachFat",
+      name: "Oil drops",
+      color: "#ffc659",
+      note: "Some fat can collect at the surface. The drops show one possible mixture. The readings count all the fat in the stomach, including fat inside the food.",
+    });
   const site = sites.find((s) => s.id === target);
   return {
     kind: "cutaway",
@@ -1436,24 +1444,32 @@ function gastricStudy(id: Case, parent: string, target: string, mixed: boolean, 
             : "Drag the wall open. Select Gastric juice, Contents or Outlet, then Step inside to see it at work."),
     metrics: water
       ? ["water", "drinkOutflow", "intestinalWater"]
-      : mixed
-        ? ["stomach", "stomachProtein", "stomachFat", "emptying"]
-        : ["stomach", "emptying", "gut"],
+      : site?.id === "meal-oil"
+        ? ["stomachFat", "fatOutflow", "gutFat", "fatUptake"]
+        : mixed
+          ? ["stomach", "stomachProtein", "stomachFat", "emptying"]
+          : ["stomach", "emptying", "gut"],
     scope: "Stomach & intestine",
     back: inside ? "Back to cutaway" : parent.startsWith("activity") ? "Back to transfer" : "Back to stomach",
     opening: inside ? "Travel inside stomach" : "Open stomach wall",
     reading: (f) =>
-      mixed && meal && site?.id === "meal"
-        ? display(f, "intactProtein") +
-          " g of stomach protein is still in long chains. Another " +
-          display(f, "stomachPeptides") +
-          " g is in shorter chains. Open One gland to see how enzymes cut them."
-        : empty
-          ? "The motion illustrates the anatomy. This run has no simulated meal."
-          : f.time === 0
-            ? "The entire input is in the stomach. Advance time to measure the first transfer."
-            : (water ? display(f, "drinkOutflow") + " mL" : display(f, "emptying") + " g of carbohydrate") +
-              " per minute passed through the outlet over the last interval.",
+      site?.id === "meal-oil"
+        ? display(f, "stomachFat") +
+          " g of fat remains in the stomach. " +
+          (f.time === 0
+            ? "Advance time to see fat pass through the outlet."
+            : display(f, "fatOutflow") + " g/min entered the intestine over the last interval.")
+        : mixed && meal && site?.id === "meal"
+          ? display(f, "intactProtein") +
+            " g of stomach protein is still in long chains. Another " +
+            display(f, "stomachPeptides") +
+            " g is in shorter chains. Open One gland to see how enzymes cut them."
+          : empty
+            ? "The motion illustrates the anatomy. This run has no simulated meal."
+            : f.time === 0
+              ? "The entire input is in the stomach. Advance time to measure the first transfer."
+              : (water ? display(f, "drinkOutflow") + " mL" : display(f, "emptying") + " g of carbohydrate") +
+                " per minute passed through the outlet over the last interval.",
   };
 }
 import { wallIndex, villusPart, describeVillus, type TipCell } from "./villusSite";

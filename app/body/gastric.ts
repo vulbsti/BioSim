@@ -4,10 +4,11 @@ import { squeezeSeconds, pulseSpan, gatePulse } from "./gastricTiming";
 import { gastricLining, liningCoordinates } from "./gastricLining";
 import { cutPit } from "./gastricPits";
 import { gastricFilm } from "./gastricFilm";
-import { cavity, onPool, mealSurface, underFolds } from "./stomachCavity";
+import { cavity, onPool, mealSurface, underFolds, surfaceSurge } from "./stomachCavity";
 import { biteId, receiving, atArrival, incomingWater, arrivalWave } from "./receiving";
 import { biteAnchor, biteState, boluses, mixingPool } from "./bolus";
 import { serosa, serosaMap } from "./serosa";
+import { surfaceOil } from "./surfaceOil";
 import { foodLoad } from "./recipe";
 import * as T from "three";
 import {
@@ -275,7 +276,7 @@ export function stomachScene(): InteriorScene {
 
   const liquid = sheet(54, 88);
   const meniscus = sheet(54, 88);
-  const { coat: syrup, move, wake, spots } = mixingPool(false);
+  const { coat: syrup, topCoat, move, wake, spots } = mixingPool(false);
   const lightWater = tissue(0x7bcfde, "fluid", 0.13, 0.163, 0.056);
   lightWater.transparent = true;
   lightWater.opacity = 0.55;
@@ -301,7 +302,7 @@ export function stomachScene(): InteriorScene {
   };
   lightWater.depthWrite = false;
   const front = add("meal", new T.Mesh(liquid.g, syrup));
-  const top = add("meal", new T.Mesh(meniscus.g, syrup));
+  const top = add("meal", new T.Mesh(meniscus.g, topCoat()));
   // Keep a section of the moving food surface behind the enlarged fragments.
   top.layers.enable(1);
   front.layers.enable(1);
@@ -502,6 +503,7 @@ export function stomachScene(): InteriorScene {
     segment = new T.Line3(startEdge, endEdge),
     interp = v3();
   const surfaceFood = mealSurface(meniscus);
+  const oilFilm = surfaceOil(base, surfaceFood);
   const bites = boluses(
     base,
     false,
@@ -555,7 +557,10 @@ export function stomachScene(): InteriorScene {
     top.visible = amountVisible && !water;
     waterFront.visible = !inside && amountVisible && water;
     waterTop.visible = amountVisible && water;
-    if (!inside || !amountVisible) float(load, false, phase);
+    if (!inside || !amountVisible) {
+      float(load, false, phase);
+      oilFilm.draw(load, false, phase);
+    }
     if (!amountVisible) {
       bites(load, phase);
       reset(crumbs, 0);
@@ -579,7 +584,12 @@ export function stomachScene(): InteriorScene {
     const coordinate = (u: number) => minimum + (0.992 - minimum) * u;
     for (let j = 0; j <= cross; j++) {
       const c = coordinate(j / cross);
-      const y = surfaceLevel + 0.72 * sin(9 * c + phase * 2 * pi) + 0.38 * cos(18 * c + phase * pi * 4);
+      // Keep the upper edge at the same height from the slice and the
+      // cavity. The available span gets shorter as the pool empties.
+      const y =
+        surfaceLevel +
+        (0.14 + 0.36 * fill) * sin(7 * c + phase * 2 * pi) +
+        0.11 * fill * cos(13 * c + phase * 4 * pi);
       let start = starts;
       while (start < 132 && position(start, c, 0, scratch).y > y) start++;
       const before = position(start - 1, c, 0, scratch).y;
@@ -622,9 +632,7 @@ export function stomachScene(): InteriorScene {
         meniscus.points.setXYZ(
           i * (cross + 1) + j,
           scratch.x,
-          scratch.y +
-            (disturbance?.(scratch.x, z) ?? 0) +
-            sin(pi * v) * (0.52 + 0.41 * sin(10 * c + 7 * v + phase * 2 * pi)),
+          scratch.y + (disturbance?.(scratch.x, z) ?? 0) + surfaceSurge(scratch.x, z, v, fill, phase),
           z,
         );
       }
@@ -633,6 +641,7 @@ export function stomachScene(): InteriorScene {
     bites(load, phase, arrival);
     if (inside) {
       float(load, true, phase);
+      oilFilm.draw(load, true, phase);
       underFolds(meniscus);
     } else {
       // Compress only the visible portion of the surface into the slice.
@@ -767,12 +776,19 @@ export function stomachScene(): InteriorScene {
     carve(inside ? pi / 2 : ((1 - opening) * pi) / 2);
     move(load, phase);
     const surface = pool(load, arrival, inside);
+    if (inside && target === "meal-oil") {
+      // Keep a waterline to read the motion of the droplets against.
+      top.material.opacity = 0.86;
+      mucosa.opacity = 0.56;
+      syrup.opacity = 0.34;
+    }
+    if (target === "meal") oilFilm.paint.opacity = 1;
     stream(load, !inside && arrival === undefined && f.time > 0);
     const pit = cutPit(target);
     if (pit || target === "juice") {
       // The pool has to stay visible where the stream meets it, especially
       // through the inlet where there is no cut face to mark the waterline.
-      syrup.opacity = inside ? 0.72 : 0.34;
+      syrup.opacity = top.material.opacity = inside ? 0.72 : 0.34;
       lightWater.opacity = inside ? 0.44 : 0.24;
       mucosa.opacity = pit ? (inside ? 0.74 : 0.43) : inside ? 0.53 : 0.17;
     }

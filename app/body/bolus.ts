@@ -354,25 +354,27 @@ export function mixingPool(inside: boolean) {
   const state = new T.Vector4(),
     wake = new T.Vector4(),
     spots = Array.from({ length: 19 }, () => new T.Vector4());
-  const coat = tissue(
-    inside ? 0xc39857 : 0xca782f,
-    "chyme",
-    0.254,
-    inside ? 0.72 : 1.04,
-    inside ? 0.045 : 0.108,
-  );
-  const compile = coat.onBeforeCompile;
-  coat.customProgramCacheKey = () => "food-pool-" + Number(inside);
-  coat.onBeforeCompile = function (sh, r) {
-    compile.call(this, sh, r);
-    sh.uniforms.mixture = { value: state };
-    sh.uniforms.biteWake = { value: wake };
-    sh.uniforms.flakes = { value: spots };
-    sh.fragmentShader =
-      "uniform vec4 mixture,biteWake,flakes[19];\n" +
-      sh.fragmentShader.replace(
-        "#include <roughnessmap_fragment>",
-        `
+  function mixturePaint(surface: boolean) {
+    const coat = tissue(
+      surface ? 0xaf803e : inside ? 0xc39857 : 0xca782f,
+      "chyme",
+      surface ? 0.16 : 0.254,
+      surface ? 1.27 : inside ? 0.72 : 1.04,
+      surface ? 0.019 : inside ? 0.045 : 0.108,
+    );
+    const compile = coat.onBeforeCompile;
+    coat.customProgramCacheKey = () => (surface ? "gastric-liquid" : "food-pool-" + Number(inside));
+    coat.onBeforeCompile = function (sh, r) {
+      compile.call(this, sh, r);
+      sh.uniforms.mixture = { value: state };
+      sh.uniforms.biteWake = { value: wake };
+      sh.uniforms.flakes = { value: spots };
+      sh.fragmentShader =
+        (surface ? "#define POOL_TOP\n" : "") +
+        "uniform vec4 mixture,biteWake,flakes[19];\n" +
+        sh.fragmentShader.replace(
+          "#include <roughnessmap_fragment>",
+          `
        float t=6.2831853*mixture.x;
        float along=${inside ? "1.-" : ""}surfaceUV.x;
        float side=surfaceUV.y-.5;
@@ -393,6 +395,25 @@ export function mixingPool(inside: boolean) {
        bumpHeight=.25*medium+.29*pores+.14*speck+1.04*swirl+.52*oil;
        #include <roughnessmap_fragment>
        roughnessFactor=mix(roughnessFactor,.124,oil);
+       #ifdef POOL_TOP
+         // Work in organ units. UV spacing contracts near the outlet and
+         // would make the crests look like fixed longitudinal ridges.
+         vec2 p=posLocal.xz;
+         float pulse=sin(t-.084*p.x+.09*p.y);
+         vec2 stir=p+vec2(3.4*sin(t+.07*p.y),2.6*cos(t+.135*p.x));
+         vec3 drift=vec3(stir*.137,.41*pulse);
+         float stain=tissueField(drift+vec3(0.56*tissueField(2.2*drift)));
+         float fine=tissueField(4.4*drift+.22*stain);
+         float plume=smoothstep(.38,.74,.75*stain+.25*fine);
+         float grain=smoothstep(.61,.9,fine)*(.34+.66*(1.-mixture.y));
+         vec3 ochre=mix(vec3(.126,.046,.019),vec3(.613,.347,.115),plume);
+         vec3 milk=mix(vec3(.261,.119,.047),vec3(.759,.542,.279),.77*stain+.23*swirl);
+         vec3 broth=mix(ochre,milk,.72*mixture.y);
+         float shade=clamp(diffuseColor.r*2.6,.32,1.11);
+         diffuseColor.rgb=shade*(broth+grain*vec3(.36,.25,.123)+.12*oil*vec3(1.,.68,.04));
+         bumpHeight=.36*stain+.21*fine+.30*swirl+.22*grain+.19*sin(1.8*stir.x+1.33*stir.y+3.*fine);
+         roughnessFactor=.137+.114*grain+.07*fine;
+       #endif
       if(biteWake.w>0.){
         vec2 wake=(posLocal.xz-biteWake.xz)/max(.88,biteWake.w);
         float r=length(wake*vec2(.97,.86));
@@ -416,10 +437,27 @@ export function mixingPool(inside: boolean) {
         bumpHeight+=nearBite*(.22*ripple+.79*lip-.5*shade);
         roughnessFactor=mix(roughnessFactor,.144,nearBite*(.53+.44*lip));
       }`,
-      );
-  };
+        );
+      if (surface)
+        sh.fragmentShader = sh.fragmentShader.replace(
+          "#include <opaque_fragment>",
+          `
+        vec3 gaze=normalize(vViewPosition);
+        vec3 bounce=reflect(-gaze,normal);
+        float fresnel=pow(1.-clamp(dot(gaze,normal),0.,1.),3.);
+        float strip=smoothstep(.58,.99,dot(bounce,normalize(vec3(-.24,.63,-.64))));
+        float secondary=smoothstep(.60,1.,dot(bounce,normalize(vec3(.82,.39,-.22))));
+        vec3 reflection=vec3(.52,.18,.087)*(.3+.67*fresnel)+vec3(1.,.82,.63)*(.55*strip*strip+.3*secondary);
+        outgoingLight+=reflection*(.09+.56*fresnel);
+        #include <opaque_fragment>
+      `,
+        );
+    };
+    return coat;
+  }
   return {
-    coat,
+    coat: mixturePaint(false),
+    topCoat: () => mixturePaint(true),
     wake,
     spots,
     move: (q: Load, phase: number) =>

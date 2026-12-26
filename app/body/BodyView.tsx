@@ -5221,7 +5221,11 @@ export function BodyView(props: Props) {
             live.current.swallow.seek(live.current.swallow.frame);
           if (
             (d.kind === "bronchiole" && fleckId(target ?? "")) ||
-            (d.kind === "cutaway" && (target === "flake" || target === "coarse" || !!cutPit(target ?? ""))) ||
+            (d.kind === "cutaway" &&
+              (target === "flake" ||
+                target === "coarse" ||
+                target === "meal-oil" ||
+                !!cutPit(target ?? ""))) ||
             (d.kind === "adipose" && target && lipaseTarget(target)) ||
             (d.kind === "bend" && target?.startsWith("leaf-")) ||
             (d.kind === "fibres" && carrierId(target ?? ""))
@@ -13824,7 +13828,8 @@ export function BodyView(props: Props) {
                 .filter(
                   (s) =>
                     !inStomach ||
-                    ((s.id === depth.target || ["entry", "lining", "juice", "meal"].includes(s.id)) &&
+                    ((s.id === depth.target ||
+                      ["entry", "lining", "juice", "meal", "meal-oil"].includes(s.id)) &&
                       !(
                         props.id === "meal" &&
                         s.id === "meal" &&
@@ -14094,7 +14099,10 @@ export function BodyView(props: Props) {
                       }
                       onClick={() => {
                         if (swallowing && props.swallow?.playing) props.swallow.seek(props.swallow.frame);
-                        if (depth.kind === "bend" && s.id === "villi") {
+                        if (
+                          (depth.kind === "bend" && s.id === "villi") ||
+                          (inStomach && s.id === "meal-oil")
+                        ) {
                           live.current.moving = false;
                           props.freeze();
                         }

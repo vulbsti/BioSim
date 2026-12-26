@@ -210,6 +210,39 @@ test("Lacteal distinguishes new uptake from the amount in transit and clears on 
 });
 import { gastricMotion, gastricState, stomachScene, biteMoments } from "../../app/body/gastric";
 import { gastricVista } from "../../app/body/antrum";
+test("The moving meal surface carries inspectable oil only with fat present", () => {
+  const scene = stomachScene(),
+    ray = new T.Raycaster();
+  const view = studyFor("stomach", "cutaway~cutaway~meal-oil~inside", "meal", true)!;
+  assert.equal(view.target, "meal-oil");
+  assert.equal(view.sites.find((s) => s.id === view.target)?.trace, "stomachFat");
+  for (const sample of ["cutaway~cutaway~meal-oil~inside", "cutaway~~meal-oil"]) {
+    assert.ok(!studyFor("stomach", sample, "meal", false)?.target);
+  }
+  const drop = scene.group.getObjectByName("meal-oil") as T.Mesh<T.BufferGeometry, T.Material>;
+  const f = timeline("meal", 75, false, null, "mixed")[48];
+  const probe = (frame: typeof f, phase = 0.34, target = "", study: typeof view | undefined = view) => {
+    scene.update(frame, 0, 0, target, 0.95, squeezeSeconds * phase, false, study);
+    scene.group.updateMatrixWorld(true);
+    return Array.from(drop.geometry.getAttribute("position").array);
+  };
+  const first = probe(f);
+  assert.ok(drop.visible && first.every(Number.isFinite));
+  ray.set(new T.Vector3(0, 0, 0.23), new T.Vector3(-0.042, -0.234, -1).normalize());
+  assert.equal(scene.pick(ray), "meal-oil");
+  assert.deepEqual(probe(f, 0.34, view.target), first);
+  assert.equal(drop.material.opacity, 1);
+  assert.notDeepEqual(probe(f, 0.77), first);
+  assert.deepEqual(probe(f), first);
+  probe(timeline("meal", 75)[48]);
+  assert.equal(drop.visible, false);
+  probe(timeline("drink", 600)[48]);
+  assert.equal(drop.visible, false);
+  probe(f, 0.34, "", studyFor("stomach", "cutaway", "meal", true)!);
+  assert.equal(drop.visible, false);
+  scene.dispose();
+});
+
 test("Approaching the stomach outlet retains the parent selection and frozen cycle", () => {
   const cut = address("cutaway", "inside", "lining"),
     passage = address("antrum", cut, "gate");
