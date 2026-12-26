@@ -4,7 +4,11 @@ import { meniscus } from "./pylorus";
 import { crossSection, passing, ductOpening, papillaAt, type Inlet } from "./inlet";
 import { followingAllowed, portionRing } from "./outletPortion";
 import { squeezeSeconds } from "./gastric";
-export const withinBend = (zone: string | undefined) => zone === "in-bend" || zone === "face-ducts";
+import { bendIndex } from "./villusSite";
+export const wallSeat = (zone?: string) =>
+  zone?.startsWith("beside-leaf-") ? bendIndex(zone.slice(7)) : undefined;
+export const withinBend = (zone: string | undefined) =>
+  zone === "in-bend" || zone === "face-ducts" || wallSeat(zone) !== undefined;
 export const onPortion = (zone: string | undefined) =>
   zone === "one-portion" || withinBend(zone) || zone === "bend-tip";
 export const passageEye = { radius: 0.23, fov: 85 };
@@ -63,6 +67,31 @@ export function lookAtOpening() {
   return new T.Matrix4().makeBasis(right, above, back).setPosition(pivot).invert();
 }
 
+// Stay beside one patch as the leading crest passes. Use the moving
+// wall for the frame rather than the selected object: another pick
+// should leave the viewpoint alone. The top of the pool is +front.
+export function besideVillus(a: Inlet, r: ReturnType<typeof crossSection>, basis: T.Matrix4) {
+  const tip = new T.Vector3(0.08, 0, 0.52).applyMatrix4(basis);
+  const inward = r.p.clone().sub(tip);
+  inward.addScaledVector(r.along, -inward.dot(r.along)).normalize();
+  const back = inward.clone().multiplyScalar(0.74).addScaledVector(r.along, -1.21);
+  const h = passing(r, a);
+  const dorsal = tip.clone().sub(r.p).dot(r.front);
+  const ceiling = meniscus(h, 0.87)[1];
+  const amount = Math.max(0.36, ceiling - dorsal + 0.52 - back.dot(r.front));
+  back.addScaledVector(r.front, Math.min(amount, 2.45));
+  const eye = tip.clone().add(back);
+  back.normalize();
+  const up = r.front.clone();
+  if (Math.abs(up.dot(back)) > 0.91) up.copy(inward).negate();
+  const right = up.clone().cross(back).normalize();
+  up.crossVectors(back, right);
+  return new T.Matrix4()
+    .makeBasis(right, up, back)
+    .setPosition(eye.addScaledVector(back, -passageEye.radius))
+    .invert();
+}
+
 // Keep orbit controls local. Move the atlas, the lining, the duct
 // mouths and every pickable moving part together through this frame.
 export function movingBend(group: T.Group) {
@@ -77,7 +106,7 @@ export function movingBend(group: T.Group) {
   contents.matrixAutoUpdate = false;
   group.add(contents, glow);
   let riding = false;
-  return function adjust(a: Inlet, inside: boolean, atTip = false, atOpening = false) {
+  return function adjust(a: Inlet, inside: boolean, atTip = false, atOpening = false, wall?: T.Matrix4) {
     contents.visible = !atTip;
     glow.visible = inside && !atTip;
     for (const light of lights) light.visible = !atTip;
@@ -87,7 +116,8 @@ export function movingBend(group: T.Group) {
       riding = inside;
     }
     if (inside) {
-      contents.matrix.copy(atOpening ? opening : lookAlongBend(a).frame);
+      glow.intensity = wall ? 2.05 : 21;
+      contents.matrix.copy(wall ?? (atOpening ? opening : lookAlongBend(a).frame));
       contents.matrixWorldNeedsUpdate = true;
     }
   };

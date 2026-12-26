@@ -13400,3 +13400,55 @@ test("A wet flake loses its edge in the bend and rewinds to the same rim and det
     s.dispose();
   }
 });
+
+import { wallSeat } from "../../app/body/insideBend";
+
+test("Staying at the wall keeps a moving villus in place while the wash advances, recedes and rewinds", () => {
+  const s = bendScene(),
+    f = timeline("meal", 75, false, null, "mixed")[48];
+  const view = studyFor("gut", "bend~antrum!cutaway~leaf-27321", "meal", true)!;
+  const pin = s.group.getObjectByName("selected-villus") as T.Mesh;
+  const seat = wallSeat("beside-leaf-27321");
+  assert.equal(seat, 27321);
+  assert.equal(wallSeat("beside-leaf-99999"), undefined);
+  const at = (p: number, key = "leaf-27321", observer: number | undefined = seat, frame = f) => {
+    s.update(frame, 0, 0, key, 1, p * portionSeconds, false, {
+      ...view,
+      followPortion: true,
+      lumen: true,
+      wallSeat: observer,
+    });
+    s.group.updateMatrixWorld(true);
+    assert.ok(pin.visible);
+    return s.group.userData.contact;
+  };
+  try {
+    assert.equal(at(1), "edge");
+    const marks = () => [...pin.geometry.getAttribute("clearance").array];
+    const surface = marks();
+    assert.ok(Math.min(...surface) < 0 && Math.max(...surface) > 0);
+    assert.equal(at(0.58), "above");
+    assert.ok(Math.min(...marks()) > 0);
+    const cam = pin.parent!.matrix.clone(),
+      where = pin.matrix.clone();
+    const ray = new T.Raycaster(
+      new T.Vector3(0, 0, passageEye.radius),
+      new T.Vector3(0, 0.34 * Math.tan((passageEye.fov * Math.PI) / 360), -1).normalize(),
+    );
+    const next = s.pick(ray);
+    assert.equal(next, "leaf-27320");
+    at(0.58, next);
+    assert.ok(pin.parent!.matrix.equals(cam));
+    assert.ok(!pin.matrix.equals(where));
+    assert.equal(at(1), "edge");
+    assert.deepEqual(marks(), surface);
+    const drink = timeline("drink", 600)[24];
+    assert.equal(at(1, "leaf-27469", 27469, drink), "edge");
+    assert.equal(at(0.5, "leaf-27469", 27469, drink), "above");
+    s.update(f, 0, 0, "leaf-27321", 1, portionSeconds, false, { ...view, lumen: true, followPortion: true });
+    assert.equal(s.group.userData.contact, undefined);
+    assert.equal(Math.min(...marks()), 1);
+  } finally {
+    s.dispose();
+  }
+});

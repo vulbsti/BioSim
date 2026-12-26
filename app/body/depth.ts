@@ -451,6 +451,7 @@ export type Study = {
   followPortion?: boolean;
   atOpening?: boolean;
   atPylorus?: boolean;
+  wallSeat?: number;
   atTip?: boolean;
   tipFlow?: "blood" | "lymph";
   tipCell?: TipCell;

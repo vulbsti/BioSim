@@ -1,7 +1,8 @@
 import * as T from "three";
 import { pylorusPieces, streamRidge, streamRadius, meniscus } from "./pylorus";
+import { washAtWall } from "./washAtWall";
 import { bendVillus } from "./bendVillus";
-import { movingBend } from "./insideBend";
+import { movingBend, besideVillus } from "./insideBend";
 import { mucosalLeaves, duodenalPapilla } from "./duodenalLining";
 import { extendedBend, followingAllowed, portionRing, portionSeconds } from "./outletPortion";
 import { squeezeSeconds } from "./gastric";
@@ -234,6 +235,7 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
     tone = new T.Color();
   const anchor = rows.findIndex((r) => r.s >= papillaAt);
   const leaves = atBodyScale ? undefined : mucosalLeaves(scene, rows, lining);
+  const wash = leaves ? washAtWall(leaves.pinned, rows, liquid, lining.columns + 1) : undefined;
   const travel = { value: 0 },
     supply = new T.Vector4(0, 0, anchor / count, (end * count) / innerRows);
   if (!atBodyScale) tintSurface(currentPaint, travel, supply);
@@ -532,7 +534,7 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
       travel.value = time;
       supply.x = aboard ? a.bile : 0;
       supply.y = aboard ? a.enzymes : 0;
-      turn?.(a, aboard, false, info?.atOpening);
+      const observer = aboard ? info?.wallSeat : undefined;
       for (const m of external) m.visible = !aboard;
       const max = aboard ? 0 : opening * 1.32;
       const recut = lastCut !== max;
@@ -662,7 +664,12 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
       if (stream.visible) liquid.finish();
       particles(a);
       pieces?.(a, aboard, upstream);
-      leaves?.move(portionRing(time / squeezeSeconds).s, aboard, site);
+      const row = observer === undefined ? undefined : rows[Math.floor(observer / (lining.columns + 1))];
+      const lead = portionRing(time / squeezeSeconds).s;
+      const angle = leaves?.move(row?.s ?? lead, aboard, site, observer);
+      if (row && !angle) leaves?.move(lead, aboard, site);
+      scene.group.userData.contact = wash?.(angle && stream.visible ? site : undefined);
+      turn?.(a, aboard, false, info?.atOpening, angle && row ? besideVillus(a, row, angle) : undefined);
       if (leaves && lookingThrough && target !== "villi" && target !== "folds" && !atLeaf) {
         leaves.leaves.material.depthWrite = true;
         leaves.leaves.material.opacity = 0.49;

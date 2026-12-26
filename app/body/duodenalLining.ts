@@ -46,7 +46,58 @@ export function duodenalPapilla() {
   return new T.Mesh(g.g, tissue(0xffffff, "mucosa", 0.235, 3.46, 0.059));
 }
 
-function projection(refined = false) {
+// A wet epithelial surface with subtle capillary loops under the
+// translucent tips. These markings stay on the villus as the fold
+// moves. Only the opened villus exposes actual vessel geometry.
+function epithelium(selected = false) {
+  const m = tissue(selected ? 0xffad82 : 0xffffff, "mucosa", 0.32, 2.84, 0.0034);
+  if (selected) m.emissive.setHex(0x651d07);
+  const base = m.onBeforeCompile;
+  m.customProgramCacheKey = () => (selected ? "wet-duodenal-tip" : "duodenal-epithelium");
+  m.onBeforeCompile = function (shader, renderer) {
+    base.call(this, shader, renderer);
+    if (selected) {
+      shader.vertexShader =
+        "attribute float clearance; varying float airGap;\n" +
+        shader.vertexShader.replace("posLocal=position;", "posLocal=position;airGap=clearance;");
+      shader.fragmentShader = "varying float airGap;\n" + shader.fragmentShader;
+    }
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <roughnessmap_fragment>",
+      `
+    float along=posLocal.z;
+    float phi=6.2831853*surfaceUV.y;
+    float arc=phi*2.+.44*sin(posLocal.z*6.)+.74*(medium-.5);
+    float cap=sin(arc)*.17+.47*smoothstep(.76,.98,along)+.038*(marbling-.4);
+    float veinMask=(1.-smoothstep(.006,.03,abs(cap)))*(1.-smoothstep(.01,.08,fwidth(cap)));
+    float haze=1.-smoothstep(.015,.093,abs(cap));
+    diffuseColor.rgb*=vec3(1.+.09*haze,1.-.27*haze-.37*veinMask,1.-.13*haze-.21*veinMask);
+    float bump=1.-smoothstep(.018,.082,abs(tissueField(posLocal*vec3(12.,11.,26.)+medium*.4)-.45));
+    float seam=bump*(1.-smoothstep(.012,.028,fwidth(along)));
+    diffuseColor.rgb*=1.-.112*seam;
+    bumpHeight+=.14*haze-.139*seam;
+    #include <roughnessmap_fragment>
+    roughnessFactor+=.026*pores-.069*smoothstep(.38,.96,along);
+    ${
+      selected
+        ? `
+    float edge=airGap+.016*(medium-.5);
+    float gloss=1.-smoothstep(.005,.089,edge);
+    float film=1.-smoothstep(.001,.012,abs(edge-.009));
+    diffuseColor.rgb*=1.-vec3(.27,.39,.52)*gloss;
+    bumpHeight-=.32*gloss;
+    roughnessFactor-=gloss*.097;
+    totalEmissiveRadiance+=vec3(.72,.44,.23)*film;
+    `
+        : ""
+    }
+  `,
+    );
+  };
+  return m;
+}
+
+function projection(refined = 0) {
   const levels = [
     [1.35, -0.31],
     [0.87, 0.22],
@@ -56,7 +107,7 @@ function projection(refined = false) {
     [0.048, 1],
   ];
   const curve = refined ? new T.CatmullRomCurve3(levels.map(([w, t]) => v3(w, t, 0))) : undefined;
-  const g = sheet(curve ? 32 : levels.length - 1, curve ? 30 : 8);
+  const g = sheet(refined || levels.length - 1, refined || 8);
   for (let i = 0; i <= g.rows; i++) {
     const [w, t] = curve ? curve.getPoint(i / g.rows).toArray() : levels[i];
     for (let j = 0; j <= g.columns; j++) {
@@ -101,19 +152,30 @@ export function mucosalLeaves(scene: Scene, rows: Ring[], lining: ReturnType<typ
   const red = new T.Color(0xc9654d),
     light = new T.Color(0xffb590);
   const ids = new Uint32Array(leaves.instanceMatrix.count);
-  const pinned = scene.add(
-    "selected-villus",
-    new T.Mesh(projection(true), tissue(0xffc596, "mucosa", 0.26, 10, 0.067)),
-  );
-  pinned.material.emissive.set(0x994916);
+  // Refine the immediate neighbours only in the wall view.
+  const close = scene.add("folds", new T.InstancedMesh(projection(18), epithelium(), 26 * 26));
+  const localIds = new Uint32Array(close.count);
+  close.visible = false;
+  const pinned = scene.add("selected-villus", new T.Mesh(projection(32), epithelium(true)));
   pinned.matrixAutoUpdate = false;
   pinned.visible = false;
   let chosen: number | undefined;
   function site(hit: T.Intersection) {
+    if (hit.object === close && hit.instanceId !== undefined) return "leaf-" + localIds[hit.instanceId];
     if (hit.object === pinned) return "leaf-" + chosen;
     if (hit.object === leaves && hit.instanceId !== undefined) return "leaf-" + ids[hit.instanceId];
   }
-  function move(s: number, active: boolean, selected?: number) {
+  const anchor = new T.Matrix4();
+  function move(s: number, active: boolean, selected?: number, observer?: number) {
+    let atWall = false,
+      fine = 0;
+    const where = observer ?? -100000;
+    const row = Math.floor(where / (cols + 1)),
+      col = where % (cols + 1);
+    close.visible = false;
+    close.material.opacity = selected !== undefined ? 0.67 : 1;
+    close.material.depthWrite = true;
+    close.material.transparent = selected !== undefined;
     leaves.material.color.setHex(selected !== undefined ? 0xb39088 : 0xffffff);
     if (selected !== undefined) {
       // A shallow translucent layer keeps nearby villi readable. Do not
@@ -170,10 +232,21 @@ export function mucosalLeaves(scene: Scene, rows: Ring[], lining: ReturnType<typ
           inward.multiplyScalar(0.017 + near * (0.29 + 0.48 * noise(id + 16))),
         ).setPosition(p);
         // The isolated mesh uses the very same transform and geometry.
+        if (id === observer) {
+          anchor.copy(m);
+          atWall = true;
+        }
         if (id === selected) {
           pinned.matrix.copy(m);
           pinned.matrixWorldNeedsUpdate = true;
           pinned.visible = true;
+          continue;
+        }
+        const offset = Math.abs(j - col);
+        if (Math.abs(i - row) <= 12 && Math.min(offset, cols - offset) <= 12) {
+          localIds[fine] = id;
+          close.setMatrixAt(fine, m);
+          close.setColorAt(fine++, color.copy(red).lerp(light, 0.2 + 0.59 * w0));
           continue;
         }
         ids[n] = id;
@@ -181,10 +254,18 @@ export function mucosalLeaves(scene: Scene, rows: Ring[], lining: ReturnType<typ
         leaves.setColorAt(n++, color.copy(red).lerp(light, 0.15 + 0.65 * w0));
       }
     }
+    close.count = fine;
+    close.visible = fine > 0;
+    close.boundingSphere = null;
+    if (fine) {
+      close.instanceMatrix.needsUpdate = true;
+      if (close.instanceColor) close.instanceColor.needsUpdate = true;
+    }
     leaves.count = n;
     leaves.boundingSphere = null;
     leaves.instanceMatrix.needsUpdate = true;
     if (leaves.instanceColor) leaves.instanceColor.needsUpdate = true;
+    return atWall ? anchor : undefined;
   }
   // Test only on an explicit selection. The liquid curves around the bend.
   // A leaf grows from one wall triangle, so test its axis against the top
