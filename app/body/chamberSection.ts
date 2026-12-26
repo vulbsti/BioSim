@@ -133,13 +133,15 @@ export function chamberStudy(parent: string, target: string): Study {
       ? [left ? "content" : "venousContent", left ? "saturation" : "venousSaturation", "hemoglobin"]
       : ["heartRate", "output", "strokeVolume"],
     back:
-      parent === "leg"
-        ? "Back to blood route"
-        : parent.startsWith("caval-return")
-          ? "Back to veins"
-          : parent.startsWith("activity")
-            ? "Back to flow"
-            : "Back to heart",
+      parent === "exercise"
+        ? "Back to exercise"
+        : parent === "leg"
+          ? "Back to blood route"
+          : parent.startsWith("caval-return")
+            ? "Back to veins"
+            : parent.startsWith("activity")
+              ? "Back to flow"
+              : "Back to heart",
     opening: "Open the heart wall",
     reading: valve
       ? () =>

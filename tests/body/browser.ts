@@ -23244,4 +23244,39 @@ async function inspectTransfersAndMovement(
     await p.getByLabel("Scrub one heartbeat").waitFor();
     assert.equal(await menu.inputValue(), "in-rv-tricuspid");
   }
+  {
+    await p.goto(url);
+    const pump = p.locator(".exercisingHeart"),
+      cv = p.locator(".bodyScene canvas[data-extent]"),
+      trip = p.getByRole("button", { name: "Ride a cell", exact: true });
+    await trip.waitFor();
+    assert.equal(await cv.getAttribute("data-extent"), "surface");
+    if (!(await pump.getAttribute("data-shortcut"))) {
+      const beat = await cv.getAttribute("data-beat");
+      await p.waitForFunction(
+        (x) => document.querySelector<HTMLCanvasElement>(".bodyScene canvas")?.dataset.beat !== x,
+        beat,
+      );
+      const before = await cv.getAttribute("data-camera");
+      await click("Select in place · Heart");
+      await p.locator(".liveTissue[data-loupe=section][data-rect]").waitFor();
+      assert.equal(await cv.getAttribute("data-extent"), "surface");
+      assert.equal(await cv.getAttribute("data-camera"), before);
+      await p.goto(url);
+      await trip.waitFor();
+    }
+    await trip.click();
+    await p.locator('canvas[data-extent="cell-lv"]').waitFor();
+    await click("Pause ride");
+    const bar = p.getByLabel("Scrub one red cell passage");
+    await bar.fill("138");
+    await p.locator(".cellPlace").filter({ hasText: "Mitral valve" }).waitFor();
+    await click("Step off");
+    await p.locator('canvas[data-extent="in-lv-aortic"]').waitFor();
+    await click("Back to section");
+    await click("Back to exercise");
+    await trip.waitFor();
+    assert.equal(await cv.getAttribute("data-extent"), "surface");
+    assert.equal(new URL(p.url()).searchParams.get("t"), "48");
+  }
 }

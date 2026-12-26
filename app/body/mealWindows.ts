@@ -282,6 +282,26 @@ export function pairedLayout(w: number, h: number, compact: boolean) {
   };
 }
 
+// The exercise view already has the gas exchange and muscle samples.
+// Use the gap to the right of the torso on wide screens, or the corner
+// above muscle on a phone. If the diagram will not fit, the ride
+// action can still sit above muscle or just below the lung.
+export function heartLayout(w: number, h: number, compact: boolean) {
+  const pair = pairedLayout(w, h, compact);
+  const right = w - pair.left - pair.side / 2;
+  if (compact && w < 748) {
+    const y = 10,
+      free = pair.second - pair.side * 0.5 - y;
+    const side = Math.floor(Math.min(w * 0.272, 131, free - 56));
+    if (side < 63) return { side: 0, cx: 0, cy: 0, shortcut: free + y < 56 ? "foot" : ("corner" as const) };
+    return { side, cx: w - Math.max(49, side / 2 + 5), cy: y + side / 2 };
+  }
+  const left = w * 0.5 + Math.min(w * 0.123, h * 0.152);
+  const cx = (left + right) * 0.5;
+  const side = Math.floor(Math.min(right - left - 27, h * 0.244, pair.side * 0.58, 189));
+  return { side: Math.max(0, side), cx, cy: Math.max(side / 2 + 43, Math.min(h * 0.236, h - side / 2 - 80)) };
+}
+
 function positionLens(
   el: HTMLElement,
   left: number,
@@ -454,6 +474,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         axis?: T.Vector3;
         center?: T.Vector3;
         posed?: boolean;
+        reuse?: boolean;
         companion?: boolean;
         follow?: boolean;
         below?: boolean;
@@ -467,6 +488,14 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
     ) {
       const w = canvas.clientWidth,
         h = canvas.clientHeight;
+      const heart =
+        items[0]?.key === "exercise-heart" ? heartLayout(w, h, window.innerWidth < 1120) : undefined;
+      if (heart && heart.side < 63) {
+        const el = container.querySelector<HTMLElement>('[data-loupe="exercise-heart"]');
+        if (el && el.dataset.shortcut !== (heart.shortcut ?? "corner"))
+          el.dataset.shortcut = heart.shortcut ?? "corner";
+        return;
+      }
       const together = items[0]?.region ? pairedLayout(w, h, window.innerWidth < 1120) : undefined;
       const swallow = !!items[0]?.axis;
       const section = items[0]?.key === "section";
@@ -482,35 +511,38 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       lens.layers.set(bite ? 1 : 0);
       const emptying = items[0]?.kind === "bend";
       const side = Math.round(
-        work
-          ? Math.min(w * (w < 940 ? 0.345 : 0.255), h * 0.477, 313, Math.max(67, h - footer - 6))
-          : pump
-            ? Math.min(w * 0.34, h * 0.46, 312)
-            : leg
-              ? Math.min(w * 0.305, h * 0.349, 278)
-              : together
-                ? together.side
-                : bite || villus
-                  ? Math.min(w * 0.31, h * 0.496, 218)
-                  : section
-                    ? Math.min(w * 0.36, h * 0.58, 320)
-                    : items[0]?.below
-                      ? Math.min(w * 0.347, h * 0.418, 242)
-                      : swallow
-                        ? Math.min(w * 0.267, h * 0.374, 246)
-                        : blood
-                          ? Math.min(w * 0.226, h * 0.317, 184)
-                          : storage
-                            ? Math.min(w * 0.283, h * 0.39, 252)
-                            : Math.min(w * 0.295, h * 0.432, 268),
+        heart
+          ? heart.side
+          : work
+            ? Math.min(w * (w < 940 ? 0.345 : 0.255), h * 0.477, 313, Math.max(67, h - footer - 6))
+            : pump
+              ? Math.min(w * 0.34, h * 0.46, 312)
+              : leg
+                ? Math.min(w * 0.305, h * 0.349, 278)
+                : together
+                  ? together.side
+                  : bite || villus
+                    ? Math.min(w * 0.31, h * 0.496, 218)
+                    : section
+                      ? Math.min(w * 0.36, h * 0.58, 320)
+                      : items[0]?.below
+                        ? Math.min(w * 0.347, h * 0.418, 242)
+                        : swallow
+                          ? Math.min(w * 0.267, h * 0.374, 246)
+                          : blood
+                            ? Math.min(w * 0.226, h * 0.317, 184)
+                            : storage
+                              ? Math.min(w * 0.283, h * 0.39, 252)
+                              : Math.min(w * 0.295, h * 0.432, 268),
       );
       diameter = section ? side : 0;
       const res = Math.round(
         side *
-          (section || pump || items[0]?.key === "lobule"
+          (section || pump || heart || items[0]?.key === "lobule"
             ? Math.max(1.8, renderer.getPixelRatio())
             : renderer.getPixelRatio()),
       );
+      const reuse = !!heart && items[0].reuse && target.width === res && target.height === res;
       target.setSize(res, res);
       const left = canvas.offsetLeft,
         top = canvas.offsetTop;
@@ -519,64 +551,68 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       for (const [i, item] of items.entries()) {
         const el = container.querySelector<HTMLElement>('[data-loupe="' + item.key + '"]');
         if (!el) continue;
-        const detail = together && first && item.kind === items[0].kind ? first : get(item.kind);
-        if (!i) first = detail;
+        if (heart && el.dataset.shortcut) delete el.dataset.shortcut;
+
         const inset = Math.max(w * 0.202, side * 0.5 + 6);
         const cx = Math.round(
-            work
-              ? Math.min(w - Math.max(side * 0.5 + 4, 54), w * 0.84)
-              : villus
-                ? spot.fromArray(item.point).project(camera).x < 0
-                  ? w - inset
-                  : inset
-                : leg
-                  ? Math.max(w * 0.814, w * 0.5 + side * 0.67)
-                  : together
-                    ? i
-                      ? w - together.left
-                      : together.left
-                    : bite
-                      ? inset
-                      : section
-                        ? Math.min(w - side / 2 - 6, w * 0.68 + side * 0.33)
-                        : item.below
-                          ? w * 0.5 + (items.length < 2 ? 0 : (i ? 1 : -1) * side * 0.75)
-                          : w / 2 +
-                            (i ? 1 : -1) *
-                              (swallow
-                                ? Math.min(w * 0.32, w * 0.17 + side * 0.65)
-                                : blood
-                                  ? w * 0.305
-                                  : emptying
-                                    ? Math.min(w * 0.303, side * 0.56 + w * 0.147)
-                                    : Math.min(w * 0.322, side * 0.65 + w * 0.152)),
+            heart
+              ? heart.cx
+              : work
+                ? Math.min(w - Math.max(side * 0.5 + 4, 54), w * 0.84)
+                : villus
+                  ? spot.fromArray(item.point).project(camera).x < 0
+                    ? w - inset
+                    : inset
+                  : leg
+                    ? Math.max(w * 0.814, w * 0.5 + side * 0.67)
+                    : together
+                      ? i
+                        ? w - together.left
+                        : together.left
+                      : bite
+                        ? inset
+                        : section
+                          ? Math.min(w - side / 2 - 6, w * 0.68 + side * 0.33)
+                          : item.below
+                            ? w * 0.5 + (items.length < 2 ? 0 : (i ? 1 : -1) * side * 0.75)
+                            : w / 2 +
+                              (i ? 1 : -1) *
+                                (swallow
+                                  ? Math.min(w * 0.32, w * 0.17 + side * 0.65)
+                                  : blood
+                                    ? w * 0.305
+                                    : emptying
+                                      ? Math.min(w * 0.303, side * 0.56 + w * 0.147)
+                                      : Math.min(w * 0.322, side * 0.65 + w * 0.152)),
           ),
           cy = Math.round(
-            work
-              ? Math.max(side * 0.5 + 4, Math.min(h * 0.425, h - side * 0.5 - footer))
-              : leg
-                ? Math.min(h * (pump && w > 740 ? 0.457 : 0.559), h - side * 0.5 - 102)
-                : together
-                  ? i
-                    ? together.second
-                    : together.first
-                  : storage
+            heart
+              ? heart.cy
+              : work
+                ? Math.max(side * 0.5 + 4, Math.min(h * 0.425, h - side * 0.5 - footer))
+                : leg
+                  ? Math.min(h * (pump && w > 740 ? 0.457 : 0.559), h - side * 0.5 - 102)
+                  : together
                     ? i
-                      ? Math.min(h * 0.572, h - (w > 400 ? 112 : 88) - side * 0.5)
-                      : h * 0.265
-                    : bite || villus
-                      ? side * 0.5 + Math.max(5, h * 0.055)
-                      : section
-                        ? h * 0.384
-                        : item.below
-                          ? h * 0.63
-                          : swallow
-                            ? h * (i ? 0.64 : 0.305)
-                            : blood
-                              ? h * (i ? 0.566 : 0.38)
-                              : i
-                                ? Math.min(h * 0.573, h - 60 - side * 0.5)
-                                : h * 0.306,
+                      ? together.second
+                      : together.first
+                    : storage
+                      ? i
+                        ? Math.min(h * 0.572, h - (w > 400 ? 112 : 88) - side * 0.5)
+                        : h * 0.265
+                      : bite || villus
+                        ? side * 0.5 + Math.max(5, h * 0.055)
+                        : section
+                          ? h * 0.384
+                          : item.below
+                            ? h * 0.63
+                            : swallow
+                              ? h * (i ? 0.64 : 0.305)
+                              : blood
+                                ? h * (i ? 0.566 : 0.38)
+                                : i
+                                  ? Math.min(h * 0.573, h - 60 - side * 0.5)
+                                  : h * 0.306,
           );
         const x = Math.round(cx - side / 2),
           y = Math.round(cy - side / 2);
@@ -594,61 +630,65 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
           link.style.width = len + "px";
           link.style.transform = "rotate(" + Math.atan2(dy, dx) + "rad) translateX(" + side * 0.5 + "px)";
         }
-        const visible = detail.group.visible;
-        detail.group.visible = true;
-        const angle = item.fov ?? 27;
-        if (lens.fov !== angle) {
-          lens.fov = angle;
-          lens.updateProjectionMatrix();
-        }
-        const range = item.scale / (2 * Math.tan((lens.fov * Math.PI) / 360));
-        if (item.axis && item.center) {
-          lens.position.copy(item.axis).setLength(range).add(item.center);
-          lens.lookAt(item.center);
-        } else {
-          // Already posed by the central scene when the window shows
-          // the outgoing or incoming side of a stomach contraction.
-          if (!together && !emptying && !item.posed) {
-            const target =
-              item.kind === "sinusoids"
-                ? "hormone"
-                : item.kind === "islet" && highlight === "release"
-                  ? "insulin"
-                  : item.kind === "reserve" && highlight === "action"
-                    ? "action"
-                    : item.kind === "reserve" && highlight === "mealMuscle"
-                      ? "glycogen"
-                      : "";
-            detail.update(f, dt, breath, target, 1);
+        if (!reuse) {
+          const detail = together && first && item.kind === items[0].kind ? first : get(item.kind);
+          if (!i) first = detail;
+          const visible = detail.group.visible;
+          detail.group.visible = true;
+          const angle = item.fov ?? 27;
+          if (lens.fov !== angle) {
+            lens.fov = angle;
+            lens.updateProjectionMatrix();
           }
-          const [x, y, z] = item.offset ?? [0, 0, 0];
-          if (item.follow && detail.follow) {
-            lens.position.copy(detail.follow);
-            lens.position.z += range;
-            lens.quaternion.identity();
-          } else if (item.direction) {
-            spot.set(x, y, z);
-            lens.position.fromArray(item.direction).setLength(range).add(spot);
-            lens.lookAt(spot);
+          const range = item.scale / (2 * Math.tan((lens.fov * Math.PI) / 360));
+          if (item.axis && item.center) {
+            lens.position.copy(item.axis).setLength(range).add(item.center);
+            lens.lookAt(item.center);
           } else {
-            lens.position.set(x, y, z + range);
-            lens.quaternion.identity();
+            // Already posed by the central scene when the window shows
+            // the outgoing or incoming side of a stomach contraction.
+            if (!together && !emptying && !item.posed) {
+              const target =
+                item.kind === "sinusoids"
+                  ? "hormone"
+                  : item.kind === "islet" && highlight === "release"
+                    ? "insulin"
+                    : item.kind === "reserve" && highlight === "action"
+                      ? "action"
+                      : item.kind === "reserve" && highlight === "mealMuscle"
+                        ? "glycogen"
+                        : "";
+              detail.update(f, dt, breath, target, 1);
+            }
+            const [x, y, z] = item.offset ?? [0, 0, 0];
+            if (item.follow && detail.follow) {
+              lens.position.copy(detail.follow);
+              lens.position.z += range;
+              lens.quaternion.identity();
+            } else if (item.direction) {
+              spot.set(x, y, z);
+              lens.position.fromArray(item.direction).setLength(range).add(spot);
+              lens.lookAt(spot);
+            } else {
+              lens.position.set(x, y, z + range);
+              lens.quaternion.identity();
+            }
           }
-        }
-        renderer.setRenderTarget(target);
-        renderer.autoClear = true;
-        renderer.render(detail.group, lens);
-        if (section) {
-          center.set(cx, cy);
-          const mark = el.querySelector<HTMLElement>("[data-crosshair]");
-          if (mark && item.mark) {
-            spot.fromArray(item.mark).project(lens);
-            mark.style.left = (1 + spot.x) * 50 + "%";
-            mark.style.top = (1 - spot.y) * 50 + "%";
+          renderer.setRenderTarget(target);
+          renderer.autoClear = true;
+          renderer.render(detail.group, lens);
+          if (section) {
+            center.set(cx, cy);
+            const mark = el.querySelector<HTMLElement>("[data-crosshair]");
+            if (mark && item.mark) {
+              spot.fromArray(item.mark).project(lens);
+              mark.style.left = (1 + spot.x) * 50 + "%";
+              mark.style.top = (1 - spot.y) * 50 + "%";
+            }
           }
+          detail.group.visible = visible;
+          renderer.setRenderTarget(null);
         }
-        detail.group.visible = visible;
-        renderer.setRenderTarget(null);
         renderer.autoClear = false;
         renderer.setViewport(x, h - y - side, side, side);
         face.material.uniforms.displayCoded.value =
