@@ -863,14 +863,14 @@ export default function Body() {
     !step;
   const sight =
     focus === "brain" &&
-    ["eyes", "optic", "focus", "fundus"].includes(view.split("~")[0]) &&
+    ["eyes", "optic", "focus", "fundus", "cones"].includes(view.split("~")[0]) &&
     !preview &&
     !step;
   const hearing =
     focus === "brain" && ["ear", "cochlea", "hair"].includes(view.split("~")[0]) && !preview && !step;
   const sound = useEar(hearing, params, moving, hearing && view.split("~")[0] === "hair");
   const light = usePupils(sight, params, moving);
-  const focusing = sight && ["focus", "fundus"].includes(view.split("~")[0]);
+  const focusing = sight && ["focus", "fundus", "cones"].includes(view.split("~")[0]);
   const lens = useLens(light.f.right.diameter, params);
   const involuntary = leg && ["tap", "spinal"].includes(view.split("~")[0]);
   const tap = useReflex(involuntary, params, moving);
@@ -1682,7 +1682,7 @@ export default function Body() {
       run(false);
       sound.run(moving);
     }
-    if (["focus", "fundus"].includes(next.split("~")[0])) light.seek(light.f.time);
+    if (["focus", "fundus", "cones"].includes(next.split("~")[0])) light.seek(light.f.time);
     if (!sight && next.split("~")[0] === "eyes") {
       run(false);
       light.start();
@@ -4166,7 +4166,7 @@ export default function Body() {
           ) : hearing ? (
             <EarStatus s={sound} />
           ) : focusing ? (
-            <FocusStatus s={lens} />
+            <FocusStatus s={lens} cone={depth?.kind === "cones" ? depth.target : undefined} />
           ) : sight ? (
             <PupilStatus s={light} />
           ) : involuntary ? (
@@ -5054,7 +5054,7 @@ export default function Body() {
                   view={() => study(address(depth.kind === "cochlea" ? "hair" : "cochlea", view))}
                 />
               ) : focusing ? (
-                <FocusCompare s={lens} />
+                <FocusCompare s={lens} cones={depth?.kind === "cones"} />
               ) : sight && depth ? (
                 <PupilCompare
                   s={light}
@@ -5240,7 +5240,7 @@ export default function Body() {
       ) : hearing ? (
         <EarPlayer s={sound} />
       ) : focusing ? (
-        <LensPlayer s={lens} />
+        <LensPlayer s={lens} cone={depth?.kind === "cones" ? depth.target : undefined} />
       ) : sight ? (
         <PupilPlayer s={light} />
       ) : involuntary ? (

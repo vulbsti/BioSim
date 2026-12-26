@@ -1034,6 +1034,7 @@ export function BodyView(props: Props) {
   const startingDepth =
     (depth?.kind === "gastric-fluid" && depth.target !== "lining" && depth.target !== "blood") ||
     depth?.elbow ||
+    depth?.kind === "cones" ||
     depth?.kind === "bronchiole"
       ? 0
       : depth?.waterStep
@@ -4197,6 +4198,15 @@ export function BodyView(props: Props) {
         if (mode === "ear") center.set(-0.2, 0.08, 0);
         else center.set(6.9, 0.16, -0.4);
         camera.near = 0.035;
+      } else if (mode === "cones") {
+        size = Math.max(47, 65 / camera.aspect);
+        center.set(0, 0, 0);
+        camera.near = 2;
+        camera.fov = 4.2;
+        orbit.minAzimuthAngle = -0.73;
+        orbit.maxAzimuthAngle = 0.73;
+        orbit.minPolarAngle = 1.15;
+        orbit.maxPolarAngle = 2.11;
       } else if (mode === "fundus") {
         camera.near = 0.028;
         size = Math.max(10.9, 11.45 / camera.aspect);
@@ -5139,7 +5149,8 @@ export function BodyView(props: Props) {
           .set(0, live.current.zone === "eye-motion" ? 0.065 : 0.59, 1)
           .setLength(distance)
           .add(center);
-      else if (mode === "calf-section") camera.position.set(0, 0, 1).setLength(distance).add(center);
+      else if (mode === "calf-section" || mode === "cones")
+        camera.position.set(0, 0, 1).setLength(distance).add(center);
       else if (mode === "stride") {
         if (live.current.zone === "calf-view") camera.position.set(-0.37, 0.02, -1);
         else camera.position.set(-1.54, 0.093, 1);
@@ -11958,7 +11969,12 @@ export function BodyView(props: Props) {
               </>
             ) : props.lensControl ? (
               <>
-                <TargetDistance s={props.lensControl} />
+                <TargetDistance s={props.lensControl} cones={depth.kind === "cones"} />
+                {depth.kind === "fundus" && (
+                  <button className="depthBack" onClick={() => study(address("cones", props.view))}>
+                    Cone cells
+                  </button>
+                )}
                 {depth.kind === "focus" && (
                   <button className="depthBack" onClick={() => study(address("fundus", props.view))}>
                     See retina
@@ -14359,37 +14375,39 @@ export function BodyView(props: Props) {
             !(depth.esophagus && !atFolds && insideJunction) && (
               <Opening className={nasal || atSac || airDuct ? "opening pinching" : "opening"}>
                 <span>
-                  {depth.elbow
-                    ? "Muscles"
-                    : depth.waterStep
-                      ? "Salt"
-                      : submerged
-                        ? "Above"
-                        : atFolds
-                          ? "Film"
-                          : throughCoronary
-                            ? "Inlet"
-                            : inColon
-                              ? "Behind"
-                              : receivingView
-                                ? "Inlet"
-                                : alongBranch
-                                  ? "Fork"
-                                  : inAirway
-                                    ? "Nose"
-                                    : nasal || depth.kind === "flavor" || depth.kind === "bend"
-                                      ? "Wall"
-                                      : depth.kind === "capacity"
-                                        ? "Cells"
-                                        : depth.kind === "hemoglobin"
-                                          ? "Surface"
-                                          : depth.kind === "pelvis"
-                                            ? "Surroundings"
-                                            : depth.kind === "barrier" || depth.kind === "gastric-fluid"
-                                              ? "Juice"
-                                              : returning || branchMap || lungLoop
-                                                ? "Tissue"
-                                                : "Closed"}
+                  {depth.kind === "cones"
+                    ? "Face"
+                    : depth.elbow
+                      ? "Muscles"
+                      : depth.waterStep
+                        ? "Salt"
+                        : submerged
+                          ? "Above"
+                          : atFolds
+                            ? "Film"
+                            : throughCoronary
+                              ? "Inlet"
+                              : inColon
+                                ? "Behind"
+                                : receivingView
+                                  ? "Inlet"
+                                  : alongBranch
+                                    ? "Fork"
+                                    : inAirway
+                                      ? "Nose"
+                                      : nasal || depth.kind === "flavor" || depth.kind === "bend"
+                                        ? "Wall"
+                                        : depth.kind === "capacity"
+                                          ? "Cells"
+                                          : depth.kind === "hemoglobin"
+                                            ? "Surface"
+                                            : depth.kind === "pelvis"
+                                              ? "Surroundings"
+                                              : depth.kind === "barrier" || depth.kind === "gastric-fluid"
+                                                ? "Juice"
+                                                : returning || branchMap || lungLoop
+                                                  ? "Tissue"
+                                                  : "Closed"}
                 </span>
                 <input
                   type="range"
@@ -14422,43 +14440,45 @@ export function BodyView(props: Props) {
                   }}
                 />
                 <span>
-                  {depth.elbow
-                    ? "Bones"
-                    : depth.waterStep
-                      ? "Blood"
-                      : submerged
-                        ? "Below"
-                        : atFolds
-                          ? "Tissue"
-                          : throughCoronary
-                            ? "Outlet"
-                            : inColon
-                              ? "Ahead"
-                              : receivingView
-                                ? "Pool"
-                                : alongBranch
-                                  ? "Branch"
-                                  : inAirway
-                                    ? "Fork"
-                                    : nasal || depth.kind === "flavor" || depth.kind === "bend"
-                                      ? "Section"
-                                      : depth.kind === "capacity"
-                                        ? "Proteins"
-                                        : depth.kind === "hemoglobin"
-                                          ? "Ribbons"
-                                          : depth.kind === "pelvis"
-                                            ? "Organs"
-                                            : depth.kind === "gastric-fluid"
-                                              ? "Wall"
-                                              : depth.kind === "barrier"
-                                                ? "Cells"
-                                                : lungLoop
-                                                  ? "Vessels"
-                                                  : branchMap
-                                                    ? "Arteries"
-                                                    : returning
-                                                      ? "Veins"
-                                                      : "Open"}
+                  {depth.kind === "cones"
+                    ? "Side"
+                    : depth.elbow
+                      ? "Bones"
+                      : depth.waterStep
+                        ? "Blood"
+                        : submerged
+                          ? "Below"
+                          : atFolds
+                            ? "Tissue"
+                            : throughCoronary
+                              ? "Outlet"
+                              : inColon
+                                ? "Ahead"
+                                : receivingView
+                                  ? "Pool"
+                                  : alongBranch
+                                    ? "Branch"
+                                    : inAirway
+                                      ? "Fork"
+                                      : nasal || depth.kind === "flavor" || depth.kind === "bend"
+                                        ? "Section"
+                                        : depth.kind === "capacity"
+                                          ? "Proteins"
+                                          : depth.kind === "hemoglobin"
+                                            ? "Ribbons"
+                                            : depth.kind === "pelvis"
+                                              ? "Organs"
+                                              : depth.kind === "gastric-fluid"
+                                                ? "Wall"
+                                                : depth.kind === "barrier"
+                                                  ? "Cells"
+                                                  : lungLoop
+                                                    ? "Vessels"
+                                                    : branchMap
+                                                      ? "Arteries"
+                                                      : returning
+                                                        ? "Veins"
+                                                        : "Open"}
                 </span>
                 {immersed && (submerged || inColon || inAirway) && (
                   <PassageTravel

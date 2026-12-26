@@ -4126,6 +4126,7 @@ try {
         // the outside cutaway still opens at the selected time.
         assert.deepEqual([...scenes].sort(), [
           "acid-release",
+          "cheek-opening",
           "cutaway",
           "stomach-acid-gate",
           "stomach-antrum",
@@ -4140,6 +4141,7 @@ try {
           "stomach-pepsin",
           "stomach-reflux",
           "stomach-reflux-wall",
+          "stomach-salivary",
           "stomach-submerged",
           "stomach-swallow",
         ]);
@@ -24478,5 +24480,86 @@ async function inspectTransfersAndMovement(
     await click("Enter branch");
     await p.locator(".bronchialMap[data-bronchus=FJ2441]").waitFor();
     assert.equal(await p.getByLabel("Upper airway breath phase").inputValue(), "36");
+  }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=brain&still=1&view=fundus~focus!eyes!retina~fovea&object=near&lens=0&light=0",
+    );
+    await ready();
+    const face = p.locator("canvas[data-tissue=fundus][data-target=fovea][data-camera]");
+    await face.waitFor();
+    await p.waitForTimeout(350);
+    const pose = await face.getAttribute("data-camera");
+    await click("Cone cells");
+    const patch = p.locator("canvas[data-tissue=cones][data-camera]");
+    await patch.waitFor();
+    await p.waitForTimeout(530);
+    const box = (await patch.boundingBox())!,
+      camera = await patch.getAttribute("data-camera");
+    const lens = p.getByLabel("Lens rounding"),
+      cut = p.getByLabel("Turn the cone mosaic");
+    const tap = async () => {
+      const x = box.x + box.width / 2,
+        y = box.y + box.height / 2;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+    };
+    assert.equal(await cut.inputValue(), "0");
+    assert.equal(await lens.inputValue(), "0");
+    const before = await patch.screenshot();
+    await click("Focus");
+    await p.waitForTimeout(290);
+    assert.notDeepEqual(before, await patch.screenshot());
+    await tap();
+    await heading("Cone 311");
+    const measure = p.locator("footer.lensPlayer .retinal b");
+    assert.equal(await measure.innerText(), "0% lit");
+    await click("Soften");
+    assert.equal(await lens.inputValue(), "91");
+    assert.equal(await measure.innerText(), "48% lit");
+    await click("On stripe");
+    await heading("Cone 316");
+    await click("Focus");
+    assert.equal(await measure.innerText(), "100% lit");
+    await tap();
+    await heading("Cone 311");
+    await tap();
+    await heading("Can you see two stripes?");
+    await click("In gap");
+    await cut.fill("100");
+    await p.waitForTimeout(330);
+    assert.equal(await patch.getAttribute("data-camera"), camera);
+    const after = (await patch.boundingBox())!;
+    for (const k of ["x", "y", "width", "height"] as const)
+      assert.ok(Math.abs(box[k] - after[k]) < 0.5, "Stationary " + k);
+    await click("Far");
+    await click("Soften");
+    assert.equal(await lens.inputValue(), "9");
+    await p.waitForTimeout(390);
+
+    await click("Back to retina");
+    await face.waitFor();
+    await p.waitForTimeout(320);
+    assert.equal(await face.getAttribute("data-camera"), pose);
+    assert.equal(await lens.inputValue(), "9");
+    await click("Cone cells");
+    await patch.waitFor();
+    await click("In gap");
+    await heading("Cone 311");
+    assert.equal(await cut.inputValue(), "100");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(link).searchParams.get("cut"), "100");
+    await p.goto(link);
+    await ready();
+    await patch.waitFor();
+    await heading("Cone 311");
+    assert.equal(await lens.inputValue(), "9");
+    assert.equal(await cut.inputValue(), "100");
+    assert.equal(
+      await p.getByRole("button", { name: "Far", exact: true }).getAttribute("aria-pressed"),
+      "true",
+    );
   }
 }
