@@ -1945,11 +1945,13 @@ export function BodyView(props: Props) {
                     : depth?.kind === "insulin-capture"
                       ? captureAngle
                       : depth?.kind === "sinusoids"
-                        ? rideLobule && depth.lobularCell
-                          ? "lobule-ride"
-                          : atTract
-                            ? "portal-tract"
-                            : "lobule-map"
+                        ? depth.lumen
+                          ? "inside-sinusoid"
+                          : rideLobule && depth.lobularCell
+                            ? "lobule-ride"
+                            : atTract
+                              ? "portal-tract"
+                              : "lobule-map"
                         : depth?.kind === "collector"
                           ? pumpView
                           : depth?.kind === "drainage"
@@ -3306,6 +3308,7 @@ export function BodyView(props: Props) {
         !!muscleSeat(live.current.zone) ||
         !!bladderSeat(live.current.zone) ||
         insideLoop(live.current.zone) ||
+        live.current.zone === "inside-sinusoid" ||
         live.current.zone === "coronary-stream" ||
         live.current.zone === "in-colon" ||
         live.current.zone === "meal-current" ||
@@ -3856,14 +3859,15 @@ export function BodyView(props: Props) {
         camera.near = 0.2;
       } else if (mode === "sinusoids") {
         const near = live.current.zone === "portal-tract";
-        size =
-          live.current.zone === "lobule-ride"
+        size = inTube
+          ? 2 * passageEye.radius * Math.tan((passageEye.fov * Math.PI) / 360)
+          : live.current.zone === "lobule-ride"
             ? Math.max(10.1, 11 / camera.aspect)
             : near
               ? Math.max(29, 33 / camera.aspect)
               : Math.max(122, 137 / camera.aspect);
         center.set(near ? 45.22 : 0, near ? -1.57 : 0, 0);
-        camera.near = 0.12;
+        camera.near = inTube ? 0.027 : 0.12;
       } else if (mode === "ribosome") {
         const near = live.current.zone === "amino-ride";
         size = near ? Math.max(76, 92 / camera.aspect) : Math.max(265, 307 / camera.aspect);
@@ -5305,6 +5309,7 @@ export function BodyView(props: Props) {
           if (d.kind === "swallow" && target && live.current.swallow?.playing)
             live.current.swallow.seek(live.current.swallow.frame);
           if (
+            (d.kind === "sinusoids" && d.lumen && target) ||
             (d.followFat && target) ||
             (d.kind === "bronchiole" && fleckId(target ?? "")) ||
             (d.kind === "cutaway" &&
@@ -6341,19 +6346,21 @@ export function BodyView(props: Props) {
                                 ? new T.Fog(0x2e070b, 9, 48)
                                 : zone === "under-folds"
                                   ? new T.Fog(0x46100e, 10, 29)
-                                  : zone === "coronary-stream"
-                                    ? new T.Fog(0x410510, 7, 44)
-                                    : zone === "in-colon"
-                                      ? new T.Fog(0x370b0e, 12, 85)
-                                      : withinBend(zone)
-                                        ? new T.Fog(0x421417, 6, 44)
-                                        : zone === "meal-current"
-                                          ? new T.Fog(0x8d491e, 4, 56)
-                                          : mode === "antrum"
-                                            ? new T.Fog(0x391011, 48, 157)
-                                            : mode === "tunnel"
-                                              ? new T.Fog(0x2a0d0b, 23, 162)
-                                              : null;
+                                  : zone === "inside-sinusoid"
+                                    ? new T.Fog(0x390513, 1.7, 8.3)
+                                    : zone === "coronary-stream"
+                                      ? new T.Fog(0x410510, 7, 44)
+                                      : zone === "in-colon"
+                                        ? new T.Fog(0x370b0e, 12, 85)
+                                        : withinBend(zone)
+                                          ? new T.Fog(0x421417, 6, 44)
+                                          : zone === "meal-current"
+                                            ? new T.Fog(0x8d491e, 4, 56)
+                                            : mode === "antrum"
+                                              ? new T.Fog(0x391011, 48, 157)
+                                              : mode === "tunnel"
+                                                ? new T.Fog(0x2a0d0b, 23, 162)
+                                                : null;
         oldDepth = mode;
 
         oldStage = stage;
@@ -6399,6 +6406,7 @@ export function BodyView(props: Props) {
         bladderSeat(zone) ||
         !!muscleSeat(zone) ||
         insideLoop(zone) ||
+        zone === "inside-sinusoid" ||
         zone === "coronary-stream" ||
         zone === "meal-current" ||
         zone === "in-colon" ||
@@ -6413,6 +6421,7 @@ export function BodyView(props: Props) {
           bladderSeat(zone) ||
           !!muscleSeat(zone) ||
           insideLoop(zone) ||
+          zone === "inside-sinusoid" ||
           zone === "coronary-stream" ||
           zone === "meal-current" ||
           zone === "in-colon" ||
@@ -6445,9 +6454,11 @@ export function BodyView(props: Props) {
                   ? Math.max(1, Math.min(2.08, 1.05 / camera.aspect))
                   : zone === "down-duct"
                     ? Math.max(0.92, Math.min(1.45, 0.68 / camera.aspect))
-                    : zone === "bore"
-                      ? 0.73 * Math.max(1, Math.min(1.57, 0.74 / camera.aspect))
-                      : 1;
+                    : zone === "inside-sinusoid"
+                      ? Math.max(1, Math.min(1.46, 0.89 / camera.aspect))
+                      : zone === "bore"
+                        ? 0.73 * Math.max(1, Math.min(1.57, 0.74 / camera.aspect))
+                        : 1;
           const fov =
             (360 / Math.PI) * Math.atan(Math.tan((seat.fov * Math.PI) / 360) * zoom * zoom * spread);
           if (Math.abs(fov - camera.fov) > 0.001) {
@@ -7969,7 +7980,7 @@ export function BodyView(props: Props) {
       }
       if (mode === "sinusoid-wall" && zone === "blood-channel")
         trackInsulin(board, canvas, camera, details.get(mode)?.follow);
-      if (mode === "sinusoids" && depth?.lobularCell && zone !== "lobule-ride")
+      if (mode === "sinusoids" && depth?.lobularCell && !depth.lumen && zone !== "lobule-ride")
         trackLiverCell(board, canvas, camera, details.get(mode)?.follow);
       else if (mode === "sinusoids" && zone === "portal-tract") trackTract(board, canvas, camera);
       if (mode === "acid-gate") trackIons(board, canvas, details.get("acid-gate")?.group, camera);
@@ -10397,14 +10408,27 @@ export function BodyView(props: Props) {
             {depth.kind === "sinusoids" &&
               (depth.lobularCell ? (
                 <>
-                  <button className="depthBack" onClick={() => seeLobuleCell(!rideLobule)}>
-                    {rideLobule ? "Pull back" : "Travel with cell"}
-                  </button>
+                  {!depth.lumen && (
+                    <button className="depthBack" onClick={() => seeLobuleCell(!rideLobule)}>
+                      {rideLobule ? "Pull back" : "Travel with cell"}
+                    </button>
+                  )}
+                  {(rideLobule || depth.lumen) && (
+                    <button
+                      className="depthBack"
+                      onClick={() => {
+                        seeLobuleCell(true);
+                        study(variant(depth, depth.lumen ? "" : "inside", depth.target));
+                      }}
+                    >
+                      {depth.lumen ? "Above channel" : "Enter channel"}
+                    </button>
+                  )}
                   <button
                     className="depthBack"
                     onClick={() =>
                       study(
-                        address(depth.kind, depth.parent, "cell-" + depth.lobularCell!.other),
+                        variant(depth, depth.lumen ? "inside" : "", "cell-" + depth.lobularCell!.other),
                         passed?.current,
                       )
                     }
@@ -12991,7 +13015,8 @@ export function BodyView(props: Props) {
               </button>
             )}
           {depth.lobularCell
-            ? !rideLobule && (
+            ? !depth.lumen &&
+              !rideLobule && (
                 <button
                   type="button"
                   hidden
@@ -16738,6 +16763,7 @@ export function BodyView(props: Props) {
                   inStomach ||
                   inReservoir ||
                   ridingLoop ||
+                  zone === "inside-sinusoid" ||
                   zone === "coronary-stream" ||
                   zone === "meal-current" ||
                   zone === "in-colon" ||

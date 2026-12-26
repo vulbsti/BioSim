@@ -655,6 +655,10 @@ export function coronaryAddress(
   );
 }
 export function targetAddress(d: Study, target: string) {
+  if (d.kind === "sinusoids" && d.lobularCell && d.lumen) {
+    const at = (target === "lining" || target === "red") && target !== d.targetGroup ? target : "inside";
+    return variant(d, at, d.target);
+  }
   if (d.lipaseSite) return variant(d, "site-" + d.lipaseSite, d.target === target ? "" : target);
   if (d.surfaceWall) return variant(d, "wall", d.target === target ? "" : target);
   if (d.elbow)
@@ -802,7 +806,7 @@ export function studyFor(
       });
     return sinusoidStudy(parent, target);
   }
-  if (focus === "liver" && name === "sinusoids") return lobularStudy(parent, target, id);
+  if (focus === "liver" && name === "sinusoids") return lobularStudy(parent, target, id, sample);
   if (focus === "muscle" && name === "muscle-amino" && id === "meal" && mixed)
     return muscleAminoStudy(parent, target);
   if (focus === "muscle" && name === "ribosome" && id === "meal" && mixed)
