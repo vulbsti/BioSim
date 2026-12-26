@@ -122,7 +122,7 @@ import {
   signalProgress,
   type SignalReplay,
 } from "./InsulinJourney";
-import { filtrateSeconds, filtrateStage, loopFraction, loopPhase } from "./filtrate";
+import { filtrateSeconds, filtrateStage, loopFraction, loopPhase, insideLoop, loopView } from "./filtrate";
 import { wettingLabel, wettingSeconds } from "./poreFilm";
 import { viewLink, type ViewMark } from "./viewLink";
 import { ViewLinkButton } from "./ViewLinkButton";
@@ -1603,13 +1603,14 @@ export function BodyView(props: Props) {
       ? (mark?.moment ?? 0.42)
       : 0.42,
   );
-  const initialWater = resumePhase("nephron", mark?.filterAt ?? (mark?.zone === "henle" ? 0.31 : 0.21));
-  const waterAt = useRef(mark?.zone === "henle" ? loopPhase(loopFraction(initialWater)) : initialWater);
+  const initialWater = resumePhase("nephron", mark?.filterAt ?? (loopView(mark?.zone) ? 0.31 : 0.21));
+  const waterAt = useRef(loopView(mark?.zone) ? loopPhase(loopFraction(initialWater)) : initialWater);
   const nephronBar = useRef<HTMLInputElement>(null);
   const [waterView, setWaterView] = useState(
-    mark?.zone === "with-filtrate" || mark?.zone === "henle" ? mark.zone : "",
+    mark?.zone === "with-filtrate" || loopView(mark?.zone) ? (mark?.zone ?? "") : "",
   );
-  const atLoop = depth?.kind === "nephron" && waterView === "henle";
+  const atLoop = depth?.kind === "nephron" && loopView(waterView);
+  const ridingLoop = atLoop && insideLoop(waterView);
   function lookAtLoop() {
     if (!depth) return;
     if (waterAt.current < loopPhase(0) || waterAt.current > loopPhase(1))
@@ -1620,8 +1621,8 @@ export function BodyView(props: Props) {
   }
   function loopSide(side: "descending" | "ascending") {
     if (!depth) return;
-    if (depth.target !== side) {
-      waterAt.current = side === "descending" ? 0.32 : 0.46;
+    if (depth.target !== side || ridingLoop) {
+      waterAt.current = side === "descending" ? (ridingLoop ? 0.296 : 0.32) : ridingLoop ? 0.454 : 0.46;
       live.current.moving = false;
       props.freeze();
     }
@@ -3186,6 +3187,7 @@ export function BodyView(props: Props) {
       const inBend = mode === "bend" && withinBend(live.current.zone);
       const inTube =
         !!bladderSeat(live.current.zone) ||
+        insideLoop(live.current.zone) ||
         live.current.zone === "coronary-stream" ||
         live.current.zone === "in-colon" ||
         live.current.zone === "meal-current" ||
@@ -3718,6 +3720,10 @@ export function BodyView(props: Props) {
         size = pole ? Math.max(23, 30 / camera.aspect) : Math.max(77, 80 / camera.aspect);
         center.set(pole ? -3.1 : 0, pole ? 22.7 : -3, pole ? 10 : 0);
         camera.near = 0.08;
+      } else if (mode === "nephron" && inTube) {
+        size = 2 * passageEye.radius * Math.tan((passageEye.fov * Math.PI) / 360);
+        center.set(0, 0, 0);
+        camera.near = 0.014;
       } else if (mode === "nephron") {
         size =
           live.current.zone === "with-filtrate"
@@ -6154,25 +6160,27 @@ export function BodyView(props: Props) {
                       ? new T.Fog(0x3f0910, 7, 43)
                       : zone === "with-bite"
                         ? new T.Fog(0x380907, 16, 118)
-                        : bladderSeat(zone)
-                          ? new T.Fog(0x713427, 14, 98)
-                          : zone === "air-inside"
-                            ? new T.Fog(0x2e070b, 9, 48)
-                            : zone === "under-folds"
-                              ? new T.Fog(0x46100e, 10, 29)
-                              : zone === "coronary-stream"
-                                ? new T.Fog(0x410510, 7, 44)
-                                : zone === "in-colon"
-                                  ? new T.Fog(0x370b0e, 12, 85)
-                                  : withinBend(zone)
-                                    ? new T.Fog(0x421417, 6, 44)
-                                    : zone === "meal-current"
-                                      ? new T.Fog(0x8d491e, 4, 56)
-                                      : mode === "antrum"
-                                        ? new T.Fog(0x391011, 48, 157)
-                                        : mode === "tunnel"
-                                          ? new T.Fog(0x2a0d0b, 23, 162)
-                                          : null;
+                        : insideLoop(zone)
+                          ? new T.Fog(0x3a2228, 2.4, 18)
+                          : bladderSeat(zone)
+                            ? new T.Fog(0x713427, 14, 98)
+                            : zone === "air-inside"
+                              ? new T.Fog(0x2e070b, 9, 48)
+                              : zone === "under-folds"
+                                ? new T.Fog(0x46100e, 10, 29)
+                                : zone === "coronary-stream"
+                                  ? new T.Fog(0x410510, 7, 44)
+                                  : zone === "in-colon"
+                                    ? new T.Fog(0x370b0e, 12, 85)
+                                    : withinBend(zone)
+                                      ? new T.Fog(0x421417, 6, 44)
+                                      : zone === "meal-current"
+                                        ? new T.Fog(0x8d491e, 4, 56)
+                                        : mode === "antrum"
+                                          ? new T.Fog(0x391011, 48, 157)
+                                          : mode === "tunnel"
+                                            ? new T.Fog(0x2a0d0b, 23, 162)
+                                            : null;
         oldDepth = mode;
 
         oldStage = stage;
@@ -6216,6 +6224,7 @@ export function BodyView(props: Props) {
         atVeins(zone) ||
         inTrunk(zone) ||
         bladderSeat(zone) ||
+        insideLoop(zone) ||
         zone === "coronary-stream" ||
         zone === "meal-current" ||
         zone === "in-colon" ||
@@ -6228,6 +6237,7 @@ export function BodyView(props: Props) {
       ) {
         const seat =
           bladderSeat(zone) ||
+          insideLoop(zone) ||
           zone === "coronary-stream" ||
           zone === "meal-current" ||
           zone === "in-colon" ||
@@ -6538,13 +6548,26 @@ export function BodyView(props: Props) {
         } else airPhase.current = (airPhase.current + (dt * f.breaths) / 60) % 1;
       }
       if (filtrate) {
-        const loop = mode === "nephron" && zone === "henle";
-        if (moving)
+        const loop = mode === "nephron" && loopView(zone);
+        if (moving && loop && insideLoop(zone)) {
+          // Keep the last view at the end of a ride. Starting again
+          // goes back to the entry without changing the body clock.
+          const last = loopFraction(waterAt.current);
+          const at = (last >= 1 ? 0 : last) + dt / 15;
+          waterAt.current = loopPhase(Math.min(1, at));
+          if (at >= 1) {
+            live.current.moving = false;
+            live.current.freeze();
+          }
+        } else if (moving)
           waterAt.current = loop
             ? loopPhase(wrap(loopFraction(waterAt.current) + dt / 8))
             : wrap(waterAt.current + dt / filtrateSeconds);
         lastFiltrate = waterAt.current;
-        const label = filtrateStage(lastFiltrate);
+        const label =
+          loop && Math.abs(lastFiltrate - (0.78 * 13) / 29) < 0.005
+            ? "At the bend"
+            : filtrateStage(lastFiltrate);
         fieldProgress(nephronBar.current, loop ? loopFraction(lastFiltrate) : lastFiltrate, label);
         const item = nephronBar.current?.nextElementSibling;
         if (item && item.textContent !== label) item.textContent = label;
@@ -13177,9 +13200,30 @@ export function BodyView(props: Props) {
               </div>
             )
           )}
+          {ridingLoop && (
+            <div className="opening bearings" role="group" aria-label="View inside the loop">
+              <button aria-pressed={waterView === "loop-ride"} onClick={() => setWaterView("loop-ride")}>
+                Ahead
+              </button>
+              <button
+                onClick={() => {
+                  live.current.moving = false;
+                  props.freeze();
+                  waterAt.current = (0.78 * 13) / 29;
+                  if (depth.target) study(targetAddress(depth, ""));
+                }}
+              >
+                At bend
+              </button>
+              <button aria-pressed={waterView === "loop-wall"} onClick={() => setWaterView("loop-wall")}>
+                Face wall
+              </button>
+            </div>
+          )}
           {inReservoir && <BladderBearings view={inReservoir} move={lookAroundBladder} />}
           {depth.opening &&
             !inReservoir &&
+            !ridingLoop &&
             !fillingPair &&
             zone !== "with-current" &&
             zone !== "with-flake" &&
@@ -13675,7 +13719,10 @@ export function BodyView(props: Props) {
                 .filter(
                   (s) =>
                     depth.kind !== "nephron" ||
-                    (atLoop ? ["blood", "recovery", "interstitium"].includes(s.id) : s.id !== "interstitium"),
+                    (!ridingLoop &&
+                      (atLoop
+                        ? ["blood", "recovery", "interstitium"].includes(s.id)
+                        : s.id !== "interstitium")),
                 )
                 .filter((s) => !atPits || s.id === depth.target || ["juice", "lining", "meal"].includes(s.id))
                 .filter((s) => !inAirway || depth.target === s.id || atAirway(opening, s.id))
@@ -15064,7 +15111,16 @@ export function BodyView(props: Props) {
             </div>
           )}
           <div>
-            {!atLoop && (
+            {atLoop ? (
+              <button
+                className="seeLoop"
+                type="button"
+                aria-label={ridingLoop ? "Back to loop section" : "Ride through the kidney loop"}
+                onClick={() => setWaterView(ridingLoop ? "henle" : "loop-ride")}
+              >
+                {ridingLoop ? "Outside" : "Inside"}
+              </button>
+            ) : (
               <button className="seeLoop" type="button" aria-label="Explore the loop" onClick={lookAtLoop}>
                 Loop
               </button>
@@ -16258,6 +16314,7 @@ export function BodyView(props: Props) {
                   {receivingView ||
                   inStomach ||
                   inReservoir ||
+                  ridingLoop ||
                   zone === "coronary-stream" ||
                   zone === "meal-current" ||
                   zone === "in-colon" ||

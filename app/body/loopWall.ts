@@ -17,23 +17,26 @@ export function loopCell(t: number, theta: number, thin: number) {
   return { x, y, pad };
 }
 
-export function loopWall(clock: { value: number }, rising: boolean) {
-  const paint = tissue(rising ? 0xc97461 : 0xe59274, "mucosa", 0.364, 1.01, 0.103);
+export function loopWall(clock: { value: number }, inside: { value: boolean }) {
+  const paint = tissue(0xde8570, "mucosa", 0.345, 2.42, 0.079);
   const base = paint.onBeforeCompile;
   paint.customProgramCacheKey = () => "renal-loop-wall";
   paint.onBeforeCompile = function (shader, r) {
     base.call(this, shader, r);
     tintShader(shader, clock);
+    shader.uniforms.lumenView = inside;
     shader.vertexShader =
       "attribute vec2 layer; varying vec2 tubule;\n" +
       shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n tubule=layer;");
     shader.fragmentShader =
-      "varying vec2 tubule;\n" +
+      "uniform bool lumenView; varying vec2 tubule;\n" +
       shader.fragmentShader.replace(
         "#include <roughnessmap_fragment>",
         `
       float radial=tubule.x, thin=tubule.y;
-      vec2 coord=surfaceUV+vec2(medium-.5,pores-.5)*.13;
+      vec2 coord=surfaceUV+vec2(medium-.5,pores-.5)*.21;
+      coord.y+=.035*sin(coord.x*8.+pores*4.);
+      coord.x+=.042*cos(coord.y*12.5664+2.4*medium);
       vec2 cell=fract(coord)-.5;
       float border=smoothstep(.395,.52,max(abs(cell.x),abs(cell.y)));
       float cutFace=smoothstep(.012,.106,radial)*(1.-smoothstep(.92,.99,radial));
@@ -53,7 +56,29 @@ export function loopWall(clock: { value: number }, rising: boolean) {
       float dt=filtratePhase-arrival-.012*radial+.009*(medium-.5);
       float crossing=smoothstep(-.011,.008,dt)*(1.-smoothstep(.021,.064,dt));
       vec3 tint=vec3(.08,.77,.96)*water+vec3(1.,.47,.015)*salt;
-      totalEmissiveRadiance+=tint*crossing*(.51+.27*medium-.34*nucleus);
+      if(lumenView){
+        // More contrast at cell scale. The two patches share the same
+        // coordinate, pulse and direction as the open wall.
+        vec3 grain=posLocal*4.9+medium*.52;
+        float cortex=tissueField(grain);
+        float granule=tissueField(grain*3.1+.72*cortex);
+        float ridge=1.-smoothstep(.009,.094,abs(cortex-.53+.067*granule));
+        float seam=smoothstep(.437,.502,max(abs(cell.x),abs(cell.y)));
+        float edge=1.-smoothstep(.008,.094,abs(body-.215));
+        float fold=sin(7.*posLocal.y+5.*posLocal.x+.38*sin(14.*posLocal.z)+2.9*cortex);
+        float mixed=clamp(.68*cortex+.45*granule+.18*speck,0.,1.);
+        diffuseColor.rgb*=.64+.45*mixed+.17*ridge-.44*seam-.31*edge;
+        diffuseColor.rgb+=vec3(.18,.067,.04)*smoothstep(.61,.86,mixed);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.134,.015,.045),nucleus*(.39+.43*granule));
+        bumpHeight+=.13*ridge+.1*edge+.091*(cortex-.5)+.066*granule-.42*seam+.057*fold;
+        float wet=1.-smoothstep(.1,.79,abs(dt+.003)*53.);
+        float permeable=(1.-.8*nucleus)*(1.-.27*seam);
+        float moving=.5+.5*cos(24.*body+96.*dt+2.71*cortex+.47*granule);
+        float wash=(.1+.49*wet+.34*crossing)*permeable;
+        float flux=wash*(.09+.18*ridge+.46*moving*mixed);
+        diffuseColor.rgb=mix(diffuseColor.rgb,tint*.37,clamp(flux*(salt+water),0.,1.));
+        totalEmissiveRadiance+=tint*flux*.83;
+      }else totalEmissiveRadiance+=tint*crossing*(.51+.27*medium-.34*nucleus);
       #include <roughnessmap_fragment>
       `,
       );

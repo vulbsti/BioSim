@@ -106,10 +106,11 @@ export function transport(scene: Section, duct: boolean, parts: Set<T.Material>)
   const pieces = duct
     ? [{ name: "duct" as const, start: 0, end: last }]
     : tubularSites.map((name, i) => ({ name, start: [0, 10, 13, 18][i], end: [10, 13, 18, last][i] }));
-  const clock = { value: -1 };
+  const clock = { value: -1 },
+    immersed = { value: false };
   const sections = pieces.map(({ name, start, end }) => {
     const limb = name === "ascending" || name === "descending";
-    const wall = limb ? loopWall(clock, name === "ascending") : epithelium(name);
+    const wall = limb ? loopWall(clock, immersed) : epithelium(name);
     const arc = limb ? 64 : 26,
       rim = limb ? 10 : 3;
     const g = sheet((end - start) * (limb ? 34 : 11), 2 * (arc + rim));
@@ -166,10 +167,12 @@ export function transport(scene: Section, duct: boolean, parts: Set<T.Material>)
   });
   let previous = -1,
     prevSize = -1;
-  function update(opening: number, state: Water, dt: number, phase?: number) {
+  function update(opening: number, state: Water, dt: number, phase?: number, inside = false) {
+    immersed.value = inside;
     clock.value = phase === undefined || state.filtered <= 0 || (duct && state.leaving <= 0) ? -1 : phase;
     const side = duct ? 0.4 + 0.64 * state.outflow : 0.89 + (0.11 * state.filtered) / 120;
     for (const { g, start, end, stream, core, base, centers, layer, arc, rim } of sections) {
+      core.visible = !inside;
       (phase === undefined ? stream.update : stream.seek)(
         phase === undefined ? dt : phase * filtrateSeconds,
         duct ? 0.14 + 0.83 * state.outflow : 0.72,
@@ -236,6 +239,33 @@ export function transport(scene: Section, duct: boolean, parts: Set<T.Material>)
         g.g.getAttribute("uv").needsUpdate = true;
         if (layer) layer.needsUpdate = true;
         g.finish();
+      }
+    }
+    if (!duct && previous !== opening && opening === 0) {
+      // Closed walls meet at a shared longitude. A cut face has no
+      // area here and must not determine the normals at either edge.
+      const n = v3(),
+        adj = v3();
+      for (const { g, arc } of sections) {
+        const normals = g.g.getAttribute("normal") as T.BufferAttribute;
+        for (let i = 0; i <= g.rows; i++) {
+          const k = i * (g.columns + 1);
+          n.fromBufferAttribute(normals, k + 1)
+            .add(adj.fromBufferAttribute(normals, k + arc - 1))
+            .normalize();
+          normals.setXYZ(k, n.x, n.y, n.z);
+          normals.setXYZ(k + arc, n.x, n.y, n.z);
+        }
+      }
+      const first = sections[1].g,
+        second = sections[2].g;
+      const a = first.g.getAttribute("normal") as T.BufferAttribute,
+        b = second.g.getAttribute("normal") as T.BufferAttribute;
+      for (let j = 0; j <= sections[1].arc; j++) {
+        const k = first.rows * (first.columns + 1) + j;
+        n.fromBufferAttribute(a, k).add(adj.fromBufferAttribute(b, j)).normalize();
+        a.setXYZ(k, n.x, n.y, n.z);
+        b.setXYZ(j, n.x, n.y, n.z);
       }
     }
     previous = opening;
