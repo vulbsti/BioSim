@@ -6042,7 +6042,10 @@ test("The eye travels above this portion and passes the outlet during an opening
       scene.update(f, 0, 0, "", 1, seconds, false, { ...study, followPortion: true, lumen: true });
       scene.group.updateMatrixWorld(true);
       assert.equal(probe(0.01, -1, -0.07), "portion");
-      assert.ok(["folds", "gate"].includes(probe(0.01, 1, -0.07) ?? ""));
+      // Looking up can hit the tip of a pickable villus before the fold
+      // it grows from, particularly as the eye passes the ducts.
+      const roof = probe(0.01, 1, -0.07) ?? "";
+      assert.ok(roof === "folds" || roof === "gate" || bendIndex(roof) !== undefined, roof);
     }
   }
   scene.update(food, 0, 0, "", 0.8, 1, false, study);
@@ -7710,6 +7713,45 @@ test("The returning piece and crossing flake can be selected on the moving stoma
   assert.ok(marks[1][1] < marks[0][1] && marks[2][1] < marks[1][1], "the flake continues on");
   cut.dispose();
   bend.dispose();
+});
+test("Both pieces are in reach at the outlet and the flake stays in view from inside on a phone", () => {
+  const f = timeline("meal", 75, false, null, "mixed")[48];
+  const s = bendScene(),
+    view = studyFor("gut", "bend~antrum", "meal", true)!;
+  const at = (name: string) => s.group.getObjectByName(name)!.getWorldPosition(new T.Vector3());
+  const camera = new T.PerspectiveCamera(27, 1.63, 0.17, 500);
+  const center = new T.Vector3(-14, 1144, 54);
+  camera.position
+    .set(-0.2, -0.06, 1)
+    .setLength(66 / camera.aspect / (2 * Math.tan((27 * Math.PI) / 360)))
+    .add(center);
+  camera.lookAt(center);
+  camera.updateMatrixWorld();
+  for (const i of [0, 4, 8, 14, 39, 68, 81, 92, 99]) {
+    s.update(f, 0, 0, "sorting", 1, (i / 100) * squeezeSeconds, false, { ...view, atPylorus: true });
+    s.group.updateMatrixWorld(true);
+    for (const name of ["coarse", "flake"]) {
+      const p = at(name).project(camera);
+      assert.ok(Math.abs(p.x) < 0.93 && Math.abs(p.y) < 0.93, name + " cropped at " + i);
+      const ray = new T.Raycaster();
+      ray.setFromCamera(new T.Vector2(p.x, p.y), camera);
+      assert.equal(s.pick(ray), name, name + " under the liquid at " + i);
+    }
+  }
+  const phone = new T.PerspectiveCamera(passageEye.fov, 360 / 705, 0.024, 500);
+  phone.position.z = passageEye.radius;
+  phone.updateMatrixWorld();
+  for (let i = 0; i <= 20; i++) {
+    s.update(f, 0, 0, "flake", 1, (i / 20) * endPhase * squeezeSeconds, false, {
+      ...view,
+      followPortion: true,
+      lumen: true,
+    });
+    s.group.updateMatrixWorld(true);
+    const p = at("flake").project(phone);
+    assert.ok(Math.abs(p.x) < 0.74 && Math.abs(p.y) < 0.46 && p.z < 1, "lost flake at " + i);
+  }
+  s.dispose();
 });
 test("One squeeze turns a coarse piece back while a flake crosses into the first bend", () => {
   const data = timeline("meal", 75, false, null, "mixed"),

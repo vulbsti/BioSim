@@ -79,7 +79,10 @@ export function morsel(scene: ReturnType<typeof diorama>, name: "coarse" | "flak
   const { paint, age } = crumbFinish();
   paint.vertexColors = true;
   age.value = large ? 0.62 : 0.19;
-  if (!large) paint.emissive.setHex(0x916532);
+  // Retain the dark crust on the rolling piece even when the wet face
+  // points into the light. The thinnest side of the flake stays pale.
+  if (large) paint.color.setHex(0x6b3727);
+  else paint.emissive.setHex(0xc59849);
   return scene.add(name, new T.Mesh(g, paint));
 }
 

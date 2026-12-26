@@ -1,6 +1,8 @@
 import * as T from "three";
+import { flakeAcross } from "./outletFragments";
+import { meniscus } from "./pylorus";
 import { crossSection, passing, ductOpening, papillaAt, type Inlet } from "./inlet";
-import { portionRing } from "./outletPortion";
+import { followingAllowed, portionRing } from "./outletPortion";
 import { squeezeSeconds } from "./gastric";
 export const withinBend = (zone: string | undefined) => zone === "in-bend" || zone === "face-ducts";
 export const onPortion = (zone: string | undefined) =>
@@ -25,6 +27,14 @@ export function lookAlongBend(a: Inlet) {
   const pass = (lead.s - papillaAt + 4) / 12;
   const interest = Math.exp(-pass * pass);
   aim.addScaledVector(ahead.side, interest * 6.2);
+  // Look slightly ahead of the moving flake. Keep a clear view of
+  // the opening while the food crosses the two streams.
+  if (followingAllowed(a) && !a.water) {
+    const [side, height] = meniscus(passing(lead, a), flakeAcross(a.elapsed / squeezeSeconds));
+    const at = lead.p.clone().addScaledVector(lead.side, side).addScaledVector(lead.front, height);
+    const look = at.sub(eye).setLength(aim.distanceTo(eye)).add(eye);
+    aim.lerp(look, 0.73 - 0.24 * interest);
+  }
   const back = eye.clone().sub(aim).normalize();
   const right = r.front.clone().cross(back).normalize();
   const up = back.clone().cross(right);

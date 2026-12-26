@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [A muscle inside the voice box](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&scope=body&view=FJ2782&angle=surface&pose=.10,.015,.995,0,0,0&phase=.4&still=1) · [PR 507](https://github.com/vulbsti/BioSim/pull/507). Rotate the body, switch to a calf and move through a stride. The round window stays on the chosen surface. Choose **Closer** for a deliberate camera move.
+**Current work.** [Watch the outlet sort two pieces](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~sorting&angle=pylorus&phase=.68&cut=100&pose=-.196,-.059,.979,0,0,0&still=1&full=1) · [PR 508](https://github.com/vulbsti/BioSim/pull/508). Start the wave, then follow the pale flake. [Step inside](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~flake&angle=in-bend&phase=.257&cut=100&pose=0,0,1,0,0,0&still=1&full=1) and travel toward the ducts and the first folds.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Recheck the continuity of food across chewing, swallowing, mixing, emptying and absorption. Look for the first place where the visible material or the visitor’s route breaks.
+**Next visible work.** Fix the first-frame stall seen when starting the small-airway ride, then repeat the full walkthrough. Continue upstream to check that chewing, swallowing and receiving the bite read as one event.
 
-**Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. Body passed 425 checks at PR 506. Pulse passed 15 checks and its browser walkthrough at PR 488. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 463, including the fallback without WebGL. A later Body walkthrough stopped at the small-airway travel control at PR 499. Body passed 425 checks at PR 507. Pulse passed 15 checks and its browser walkthrough at PR 488. At PR 462, anatomy passed 40 and physiology 18. Both oxygen journeys passed at PR 463, at 1366 and 390 pixels. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · Carry both fragments through a visible squeeze · [PR 508](https://github.com/vulbsti/BioSim/pull/508)
+
+- In a first inspection the flake was off screen at the start, the brown piece blended into the liquid and the rising surface could receive a tap meant for the flake. The outlet now includes more of the stomach. The two fragments sit on the same moving surface as the liquid. The interior camera looks slightly ahead of the flake toward the ducts. The name opens its note on phones.
+- Projected both examples across the short cycle at four aspect ratios. Checked selection through the squeeze and portrait framing through the longer ride. Browser checks follow the flake to the duct, reload the same instant and select and reopen a villus from meal and water views. The flake represents some of the mixed contents. No individual swallowed bite is identified downstream.
 
 ### 26 December · Keep the muscle in position and bring its surface into view · [PR 507](https://github.com/vulbsti/BioSim/pull/507)
 

@@ -1,5 +1,5 @@
 import * as T from "three";
-import { pylorusPieces } from "./pylorus";
+import { pylorusPieces, streamRidge, streamRadius, meniscus } from "./pylorus";
 import { bendVillus } from "./bendVillus";
 import { movingBend } from "./insideBend";
 import { mucosalLeaves, duodenalPapilla } from "./duodenalLining";
@@ -290,12 +290,6 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
   let held: { site: number; time: number; frame: import("./model").Frame } | undefined;
   let aboard = false;
   let time = 0;
-  function meniscus(h: ReturnType<typeof passing>, x: number) {
-    const base = -0.81 * h.inside + 1.07 * h.fluid;
-    const height = base + 0.072 * h.fluid * x * x;
-    const width = Math.sqrt(Math.max(0, h.inside * h.inside - base * base)) * 1.07 + 0.45;
-    return [width * x, height] as const;
-  }
   function contents(i: number, r: Ring, state: Inlet, h: ReturnType<typeof passing>) {
     const s = r.s,
       d = s - papillaAt;
@@ -309,9 +303,8 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
       (aboard ? 0.346 : 0.63) * (1 - spread) + 0.105 * sin(eddy) + 0.187 * sin(0.71 * eddy) * spread;
     for (let j = 0; j <= liquid.columns; j++) {
       const a = (tau * j) / liquid.columns;
-      const ridge =
-        sin(phase + sin(4 * a + phase * 0.37) + cos(7 * a - phase * 0.32)) + 0.33 * cos(phase * 2.7 + 9 * a);
-      const y = wide * (1 + 0.091 * ridge + 0.053 * cos(5 * a + phase));
+      const ridge = streamRidge(phase, a);
+      const y = streamRadius(wide, phase, a, ridge);
       const variation = 0.5 + 0.45 * sin(phase * 0.79 + 2 * a + 1.97 * sin(phase * 0.39 + 3 * a));
       const mix = blend * (0.2 + 0.8 * variation);
       const crest = state.fed ? 0.13 * h.pulse ** 2 * (0.5 + 0.5 * cos(2 * a + phase * 0.15)) : 0;
@@ -521,11 +514,17 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
       if (patch) patch.group.visible = false;
       const extended = !!info?.followPortion;
       const a = entryAt(f, time, extended);
+      // In the outlet close-up carry the wall and stream back into
+      // the stomach. Keep the short wave on its own repeating clock.
+      const approach = !!info?.atPylorus;
+      const upstream = approach ? { ...a, continued: true } : a;
       for (const g of [wall, lining, ...cuts, liquid]) {
-        const offset = extended ? 0 : pad * g.columns * 6;
-        g.g.setDrawRange(offset, g.g.index!.count - offset * 2);
+        const end = extended ? 0 : pad * g.columns * 6;
+        const start = approach ? 0 : end;
+        g.g.setDrawRange(start, g.g.index!.count - start - end);
       }
-      for (const cap of ends) cap.visible = !extended;
+      ends[0].visible = !extended && !approach;
+      ends[1].visible = !extended;
       // The wall sits between the eye and the other organs inside
       // the lumen. Refresh the ordinary fade when crossing into section.
       if (aboard !== !!info?.lumen) scene.focus("");
@@ -582,7 +581,8 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
       if (compare) {
         mucosa.opacity = 0.59;
         innerRing.opacity = 0.86;
-        currentPaint.opacity = 0.89;
+        currentPaint.color.setHex(0xf9fcf3);
+        currentPaint.opacity = 0.84;
         currentPaint.depthWrite = true;
         debris.material.opacity = 0.46;
       }
@@ -606,7 +606,7 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
       stream.visible = a.load.amountVisible || a.amount > 0.01;
       for (let i = 0; i <= count; i++) {
         const r = rows[i],
-          h = passing(r, a);
+          h = passing(r, r.s < pylorusAt ? upstream : a);
         if (atBodyScale && r.s < 23) {
           // Tuck the near cap under the atlas stomach. The moving gate
           // itself is clear of the overlap.
@@ -661,7 +661,7 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
       for (const g of [wall, lining, ...cuts, ...caps]) g.finish();
       if (stream.visible) liquid.finish();
       particles(a);
-      pieces?.(a, aboard, meniscus);
+      pieces?.(a, aboard, upstream);
       leaves?.move(portionRing(time / squeezeSeconds).s, aboard, site);
       if (leaves && lookingThrough && target !== "villi" && target !== "folds" && !atLeaf) {
         leaves.leaves.material.depthWrite = true;
