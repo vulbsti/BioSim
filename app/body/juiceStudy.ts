@@ -59,6 +59,14 @@ export const sampleSteps = (target: string) =>
   target === "flake" || target === "crumb" ? foodSteps : juiceSteps;
 // A surface selection remains in place until the visitor explicitly
 // enters. Only offer a solid-food sample when that meal is present.
+export function wetSample(d?: Study | null): "juice" | "lining" | "" {
+  if (!(d?.kind === "cutaway" && d.arrival === undefined) && !(d?.kind === "antrum" && !d.submerged))
+    return "";
+  return d.target === "juice" || d.target === "lining" ? d.target : "";
+}
+
+export const currentSpan = 12;
+
 export function stomachSample(target: string, meal: boolean) {
   if (target === "juice") return { name: "In the juice", focus: "", opening: 0 };
   if (target === "lining") return { name: "Acid in mucus", focus: "", opening: 100 };
@@ -153,7 +161,7 @@ export function juiceStudy(id: Case, parent: string, target: string): Study {
               : "") + "Microbes are examples. No species, counts or infection are inferred.",
     replay: {
       name: "Scrub the current",
-      span: 12,
+      span: currentSpan,
       start: 0.39,
       label: (t) =>
         sampleSteps(target).reduce(

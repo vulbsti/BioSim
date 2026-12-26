@@ -367,6 +367,7 @@ export function gastricVista(): InteriorScene {
   const end = add("duodenum", new T.Mesh(new T.SphereGeometry(24, 32, 18), tissue(0x80251c, "fluid", 0.6)));
   end.position.set(-24, 0, -66);
   const pool = sheet(158, 95);
+  const wetEdge = (group.userData.wetEdge = { lining: v3(), juice: v3() });
   const { coat: sauce, move, wake, spots } = mixingPool(true),
     water = tissue(0x62b6c4, "fluid", 0.15, 0.54, 0.035);
   const immersed = { value: 0 };
@@ -425,6 +426,9 @@ export function gastricVista(): InteriorScene {
       }
     }
     pool.finish();
+    const crossSection = section(73, m);
+    surface(crossSection, 0.937, load, m, wetEdge.lining);
+    surface(crossSection, 0.48, load, m, wetEdge.juice);
   }
 
   const seed = new T.SphereGeometry(1, 26, 17);

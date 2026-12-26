@@ -23422,4 +23422,51 @@ async function inspectTransfersAndMovement(
     await cv.waitFor();
     assert.equal(await p.locator('[data-loupe="gland"]').count(), 0);
   }
+  {
+    const current = p.getByRole("button", { name: "Open the magnified current" });
+    const gel = p.getByRole("button", { name: "Open the mucus cross section" });
+    const play = p.getByLabel("Scrub the current");
+    const layer = p.getByLabel("Open the mucus layer");
+    const wave = p.getByLabel("Scrub stomach contraction");
+    const tissue = p.locator(".bodyScene[data-state=ready] canvas[data-camera]");
+    await p.goto(
+      url +
+        "?case=meal&dose=75&t=48&food=mixed&organ=stomach&view=cutaway~~juice&cut=78&full=1&phase=.27&still=1",
+    );
+    await current.waitFor();
+    await wave.waitFor();
+    await p.waitForTimeout(530);
+    const frame = await tissue.getAttribute("data-camera"),
+      origin = await wave.inputValue();
+    await current.click();
+    await play.waitFor();
+    assert.equal(await layer.inputValue(), "0");
+    assert.equal(await play.inputValue(), "39");
+    await click("Drifting microbe");
+    await play.fill("75");
+    await p.waitForTimeout(540);
+    await click("Back to cutaway");
+    await current.waitFor();
+    await p.waitForTimeout(490);
+    assert.equal(await tissue.getAttribute("data-camera"), frame);
+    assert.equal(await wave.inputValue(), origin);
+    await click("In the juice");
+    await play.waitFor();
+    assert.equal(await play.inputValue(), "75");
+    await click("Back to cutaway");
+    await current.waitFor();
+    await click("Folds");
+    await gel.waitFor();
+    assert.equal(await current.count(), 0);
+    await p.waitForTimeout(450);
+    assert.equal(await tissue.getAttribute("data-camera"), frame);
+    await gel.click();
+    await play.waitFor();
+    assert.equal(await layer.inputValue(), "100");
+    assert.equal(await play.inputValue(), "62");
+    await p.goto(url + "?case=drink&dose=600&t=15&organ=stomach&view=cutaway~~juice&still=1&cut=100");
+    await current.click();
+    await play.waitFor();
+    assert.equal(await p.getByRole("button", { name: "Meal fragment", exact: true }).count(), 0);
+  }
 }

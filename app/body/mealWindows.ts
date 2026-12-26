@@ -504,9 +504,19 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       const footer = items[0]?.kind === "chambers" ? (w < 711 ? 157 : 184) : w < 711 ? 100 : 124;
       const leg = items[0]?.key === "leg-tissue";
       const pump = leg && (items[0]?.kind === "chambers" || items[0]?.kind === "lung-loop");
-      const gland = items[0]?.key === "gland";
-      const insideGland = gland && container.classList.contains("immersed");
-      const opposite = items[0]?.key === "villus" || gland;
+      const stomach = items[0]?.key === "gland" || items[0]?.key === "gastric-fluid";
+      const inStomach = stomach && container.classList.contains("immersed");
+      const opposite = items[0]?.key === "villus" || stomach;
+      // The immersed phone layout wraps its actions above and below
+      // the scene. Keep the glass and its caption between those rows.
+      const rail = inStomach && w <= 740 ? container.querySelector<HTMLElement>(".opening") : null;
+      const controls = rail && container.querySelector<HTMLElement>(".spot");
+      const compactRail = !!rail && window.innerHeight < 740;
+      const note = !compactRail && controls?.querySelector<HTMLElement>(".spotInfo[open] section");
+      const floor = rail ? rail.offsetTop - 18 : h;
+      const ceiling = controls
+        ? controls.offsetTop + (note ? note.offsetHeight + 45 : controls.offsetHeight + 4)
+        : 0;
       const bite = items[0]?.key === "bite";
       const storage =
         items[0]?.key === "liver-store" || items[0]?.kind === "adipose" || items[0]?.kind === "muscle-amino";
@@ -524,7 +534,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
                 : together
                   ? together.side
                   : bite || opposite
-                    ? Math.min(w * 0.31, h * 0.496, 218)
+                    ? Math.min(w * 0.31, h * 0.496, 218, rail ? Math.max(70, floor - ceiling) : Infinity)
                     : section
                       ? Math.min(w * 0.36, h * 0.58, 320)
                       : items[0]?.below
@@ -561,33 +571,35 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
               ? heart.cx
               : work
                 ? Math.min(w - Math.max(side * 0.5 + 4, 54), w * 0.84)
-                : insideGland && w > 740
-                  ? w - Math.max(side * 0.5 + 16, w * 0.14)
-                  : opposite
-                    ? spot.fromArray(item.point).project(camera).x < 0
-                      ? w - inset
-                      : inset
-                    : leg
-                      ? Math.max(w * 0.814, w * 0.5 + side * 0.67)
-                      : together
-                        ? i
-                          ? w - together.left
-                          : together.left
-                        : bite
-                          ? inset
-                          : section
-                            ? Math.min(w - side / 2 - 6, w * 0.68 + side * 0.33)
-                            : item.below
-                              ? w * 0.5 + (items.length < 2 ? 0 : (i ? 1 : -1) * side * 0.75)
-                              : w / 2 +
-                                (i ? 1 : -1) *
-                                  (swallow
-                                    ? Math.min(w * 0.32, w * 0.17 + side * 0.65)
-                                    : blood
-                                      ? w * 0.305
-                                      : emptying
-                                        ? Math.min(w * 0.303, side * 0.56 + w * 0.147)
-                                        : Math.min(w * 0.322, side * 0.65 + w * 0.152)),
+                : compactRail
+                  ? inset
+                  : inStomach && w > 740
+                    ? w - Math.max(side * 0.5 + 16, w * 0.14)
+                    : opposite
+                      ? spot.fromArray(item.point).project(camera).x < 0
+                        ? w - inset
+                        : inset
+                      : leg
+                        ? Math.max(w * 0.814, w * 0.5 + side * 0.67)
+                        : together
+                          ? i
+                            ? w - together.left
+                            : together.left
+                          : bite
+                            ? inset
+                            : section
+                              ? Math.min(w - side / 2 - 6, w * 0.68 + side * 0.33)
+                              : item.below
+                                ? w * 0.5 + (items.length < 2 ? 0 : (i ? 1 : -1) * side * 0.75)
+                                : w / 2 +
+                                  (i ? 1 : -1) *
+                                    (swallow
+                                      ? Math.min(w * 0.32, w * 0.17 + side * 0.65)
+                                      : blood
+                                        ? w * 0.305
+                                        : emptying
+                                          ? Math.min(w * 0.303, side * 0.56 + w * 0.147)
+                                          : Math.min(w * 0.322, side * 0.65 + w * 0.152)),
           ),
           cy = Math.round(
             heart
@@ -604,8 +616,10 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
                       ? i
                         ? Math.min(h * 0.572, h - (w > 400 ? 112 : 88) - side * 0.5)
                         : h * 0.265
-                      : insideGland
-                        ? Math.max(side / 2 + 92, h * (w <= 740 ? 0.46 : 0.418))
+                      : inStomach
+                        ? rail
+                          ? Math.min(floor - side / 2, (ceiling + floor) / 2)
+                          : Math.max(side / 2 + 92, h * 0.418)
                         : bite || opposite
                           ? side * 0.5 + Math.max(5, h * 0.055)
                           : section
