@@ -1,8 +1,9 @@
 import * as T from "three";
-import { cellCount as count, cellId, spaceId, spaces, cellTransit, arrival } from "./oxygenCarrier";
+import { cellCount as count, cellId, spaceId, cellTransit, arrival } from "./oxygenCarrier";
+import { crossingAt } from "./gasPassage";
 import { bloodLoad, cellGeometry, oxygenSites } from "./micro";
 import { airSpaces, axis, bore, span, septum, surfaceHeight } from "./septum";
-import { diorama, tissue, noise, sin, cos, pi, smooth, type InteriorScene } from "./tissue";
+import { diorama, tissue, sin, cos, pi, smooth, type InteriorScene } from "./tissue";
 const wrap = (t: number) => t - Math.floor(t);
 const tau = pi * 2;
 const dark = new T.Color(0x580822),
@@ -123,8 +124,9 @@ export function exchangeScene(): InteriorScene {
       position = cycle?.phase ?? wrap(position + (dt * f.breaths) / 60);
       const riding = study?.carrier ?? 0;
       const chosen = cellId(target);
+      const trace = study?.gasPassage && (target === "oxygen" || target === "carbon");
       d.focus(
-        target,
+        trace ? "" : target,
         chosen
           ? seats[chosen - 1]
           : target === "cells"
@@ -152,6 +154,7 @@ export function exchangeScene(): InteriorScene {
         const load = bloodLoad(f, false, t);
         cell.material.color.copy(dark).lerp(bright, smooth(0.28, 0.99, load.tint));
         if (i + 1 === riding) follow.copy(cell.position).multiply(parent.scale);
+        if (trace) return;
         const selected = chosen === i + 1;
         const marker = selected ? individual : o2;
         // Keep the existing symbols attached to the cell as it turns.
@@ -180,45 +183,25 @@ export function exchangeScene(): InteriorScene {
         const value = oxygen ? f.uptake : f.clearance;
         if (!value) return;
         const toBlood = oxygen ? value > 0 : value < 0;
+        if (trace && oxygen !== (target === "oxygen")) return;
         const active = spaceId(target);
         // Directly adjacent spaces supply the sectioned channel. On
         // the rim, show exchange only as far as the actual lining.
-        const sites = [1, 7, 2, 8, 3, 9, 4, 5, 10, 6, 1, 7, 1, 7];
-        const n = Math.min(36, Math.max(10, Math.ceil(0.9 * Math.sqrt(Math.abs(value)))));
+        const n = trace ? 1 : Math.min(36, Math.max(10, Math.ceil(0.9 * Math.sqrt(Math.abs(value)))));
         for (let i = 0; i < n; i++) {
-          const id = sites[i % sites.length],
-            sample = spaces[id - 1],
-            side = sample.side,
-            local = active === id;
-          const phase = wrap(3 * position + noise(i + (oxygen ? 7.23 : 0.69)));
-          const t = toBlood ? phase : 1 - phase;
-          const jitter = sin(pi * t);
+          const { id, t, jitter, point, sample } = crossingAt(oxygen, toBlood, position, i);
+          const local = active === id;
           const highlight = local || (oxygen ? target === "oxygen" : target === "carbon");
-          const radius = Math.min(1, t * 8, (1 - t) * 8) * (highlight ? 1.21 : 0.76);
+          const radius = trace ? 1.37 : Math.min(1, t * 8, (1 - t) * 8) * (highlight ? 1.21 : 0.76);
           const gas = local ? (oxygen ? localO2 : localCO2) : oxygen ? o2 : co2;
-          if (!sample.depth) {
+          if (!point) {
             const point = open.pockets[id - 1].contacts[(2 * i + Number(oxygen)) % 17];
             const x = sample.x + (point.x - sample.x) * t + 0.047 * jitter * sin(i + 14 * t);
             const y = sample.y + (point.y - sample.y) * t + 0.032 * jitter * cos(i + 17 * t);
             gas.at(x, y, point.z * t, 3 * time + i * 5.2, radius * 0.89);
             continue;
           }
-          const origin = sample.x + (2 * noise(i + (oxygen ? 0.46 : 0.79)) - 1) * sample.spread;
-          // Pick the cell at the instant of contact. Its identity stays
-          // fixed throughout this crossing, including when scrubbing back.
-          const step = count * (position + ((toBlood ? 1 : -1) * (1 - t)) / 3);
-          const cell = Math.round(((origin / span + 1) * count) / 2 - step);
-          const destination = ((2 * (cell + step)) / count - 1) * span;
-          const follow = ((toBlood ? -1 : 1) * (1 - t) * 2 * span) / 3;
-          const x =
-            origin +
-            (destination - origin) * smooth(0.12, 0.91, t) +
-            0.044 * jitter * sin(17 * t + i * 4.5) +
-            follow * smooth(0.78, 0.98, t);
-          const air = surfaceHeight(x, side) + side * sample.depth * (0.48 + 0.47 * noise(i + 17.83));
-          const y = air + (axis(x) + 0.107 * side - air) * t + 0.052 * jitter * cos(15 * t + i * 2.7);
-          const z = -0.22 * (1 - t) + 0.28 * t + 0.055 * jitter * sin(i * 2 + 4 * t + time);
-          gas.at(x, y, z, 3 * time + i * 5.2, radius);
+          gas.at(point.x, point.y, point.z, 3 * time + i * 5.2, radius);
         }
       }
       transfer(true);

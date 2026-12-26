@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [Choose an air space](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=air-sac~activity~space-2&still=1&phase=.22&full=1&angle=surface&cut=100&pose=0,0,1,0,0,0) · [PR 458](https://github.com/vulbsti/BioSim/pull/458). Select a neighbor, scrub the breath and press **At wall**. Six air spaces touch the enlarged vessel. The other four show exchange at the lining. These are illustrative geometry and whole-lung rates.
+**Current work.** [Pause oxygen inside the lung wall](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=air-sac~activity~oxygen&still=1&phase=.3334&full=1&angle=cross-sac&cut=87&pose=0,0,1,0,0,0) · [PR 459](https://github.com/vulbsti/BioSim/pull/459). Scrub **Crossing** from the air through the wall into blood. Choose **CO₂** to see the return direction. **Step back** keeps the selected gas, the cut and the experiment instant.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Check whether a first-time visitor can tell which way each gas moves from the working cut and a single sample. Follow the same meal from gastric mixing to absorption and review what happens when insulin reaches tissue. Keep the actual change in the tissue visible as the user changes inputs.
+**Next visible work.** In the insulin replay at stage eight the muscle becomes a thin strip suspended in a blank field. Keep the receiving membrane, transporters and sugar spatially connected. Check what someone sees at usual and reduced sensitivity before, during and after delivery. Return to the mixed meal and its digestion route.
 
-**Verification so far.** The full Body, Pulse and oxygen browser walkthroughs passed through PR 423, including the fallback without WebGL and the oxygen journey at 1366 and 390 pixels. At PR 457 all 396 Body checks passed. The refreshed browser walkthrough is in progress. Pulse passed 15 checks at PR 442 and its browser walkthrough at PR 423. The anatomy and physiology suites passed 40 and 18 checks at PR 421. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full Body, Pulse and oxygen browser walkthroughs passed through PR 423, including the fallback without WebGL and the oxygen journey at 1366 and 390 pixels. At PR 458 all 397 Body checks passed. The refreshed browser walkthrough is in progress. Pulse passed 15 checks at PR 442 and its browser walkthrough at PR 423. The anatomy and physiology suites passed 40 and 18 checks at PR 421. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · Watch one gas cross the lung wall · [PR 459](https://github.com/vulbsti/BioSim/pull/459)
+
+- Isolate one transfer from the wider cut. Slow it and keep its original trajectory through the selected breath. The indicator tests the gas position against the two lining edges. Six seconds of display time makes directions easier to inspect. This sample illustrates net transport.
+- Checked both transfer signs across four breath positions, the open chamber mesh and marker positions, playback stopping on the far side, a view shared on the wall, the original camera and cut after returning, and zero initial CO₂ transfer. The phone and desktop walkthroughs visit both gases. Moved the location indicator clear of the end of the path.
 
 ### 26 December · Select neighboring air spaces and follow gas across a wall · [PR 458](https://github.com/vulbsti/BioSim/pull/458)
 

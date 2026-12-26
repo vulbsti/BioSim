@@ -3844,6 +3844,50 @@ test("Each air space is a separate pick, with the same gas crossings before and 
     scene.dispose();
   }
 });
+import { advanceGas, gasMoment, gasProgress, crossingAt as gasCrossingAt } from "../../app/body/gasPassage";
+test("An enlarged gas follows the same crossing in either direction and stops at the far side", () => {
+  const frame = timeline("run", 60)[48],
+    scene = exchangeScene();
+  try {
+    for (const gas of ["oxygen", "carbon"] as const) {
+      const oxygen = gas === "oxygen",
+        state = studyFor("lungs", "air-sac~activity~" + gas, "run")!;
+      for (const initial of [0.01, 0.22, 0.48, 0.88]) {
+        const from = gasMoment(gas, initial, 0);
+        let phase = from;
+        const layers = new Set<string>();
+        for (let i = 0; i <= 100; i++) {
+          phase = gasMoment(gas, phase, i / 100);
+          assert.ok(Math.abs(gasProgress(gas, phase) - i / 100) < 1e-6);
+          assert.ok(Math.abs(phase - gasMoment(gas, from, i / 100)) < 1e-6);
+          const mark = gasCrossingAt(oxygen, oxygen, phase).point!;
+          layers.add(mark.place);
+          if (i % 20 === 0) {
+            const b = sacBreath(frame, phase);
+            scene.update(frame, 0, b.full, gas, 1, 0, false, { ...state, gasPassage: true }, b);
+            const obj = scene.group.getObjectByName(gas) as T.InstancedMesh;
+            assert.equal(obj.count, oxygen ? 2 : 3);
+            const m = new T.Matrix4(),
+              v = new T.Vector3();
+            for (let k = 0; k < obj.count; k++) {
+              obj.getMatrixAt(k, m);
+              v.add(new T.Vector3().setFromMatrixPosition(m));
+            }
+            assert.ok(v.divideScalar(obj.count).distanceTo(new T.Vector3(mark.x, mark.y, mark.z)) < 1e-5);
+          }
+        }
+        assert.deepEqual([...layers], oxygen ? ["air", "wall", "blood"] : ["blood", "wall", "air"]);
+        const atEnd = advanceGas(gas, from, 6.1);
+        assert.equal(atEnd.finished, true);
+        assert.ok(Math.abs(atEnd.phase - phase) < 1e-6);
+        assert.ok(gasProgress(gas, advanceGas(gas, phase, 0.1).phase) < 0.02);
+        assert.ok(Math.abs(from - gasMoment(gas, phase, 0)) < 1e-6);
+      }
+    }
+  } finally {
+    scene.dispose();
+  }
+});
 import { alveolarScene } from "../../app/body/alveoli";
 import { openings as pocketOpenings, ductLength } from "../../app/body/airPockets";
 import { chamber as alveolarUnit } from "../../app/simulation/smallAirway";
