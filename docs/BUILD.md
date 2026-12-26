@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 26 December 2026
 
-**Current work.** [At the open villus](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~leaf-27321~open&angle=bend-tip&pose=.209,.2,.957,0,0,0&phase=1&still=1&cut=100) · [PR 465](https://github.com/vulbsti/BioSim/pull/465). Select **Blood** and **Lymph** to see which material arrives. Tap the liquid or the ring, choose **Travel with it** and switch between glucose and food fat late in the replay.
+**Current work.** [What crosses an air sac?](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&organ=lungs&scope=body&sampleAt=air) · [PR 466](https://github.com/vulbsti/BioSim/pull/466). Tap the circle to see what it does. **Open** under it enters that tissue. **Enter lungs** goes to the organ.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Check what a first-time visitor can see and enter from the whole body on a phone and a laptop. Keep the path to the current meal, water, oxygen and heat processes short. Look next at how well the receiving heart chambers and valves explain the returning flow.
+**Next visible work.** Look at the heart as a visitor. Does the opening reveal the filling spaces, valves and direction of flow? Compare the same heartbeat in the four chambers and from a seat inside. Check the connection to the air sac and the path back out.
 
-**Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 455, including the fallback without WebGL. At PR 464, Body passed 403 checks. At PR 462, Pulse passed 15, anatomy 40 and physiology 18. The oxygen journey passed at 1366 and 390 pixels after one earlier timeout returning from Pulse. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full Body and Pulse browser walkthroughs passed at PR 455, including the fallback without WebGL. At PR 465, Body passed 404 checks. At PR 462, Pulse passed 15, anatomy 40 and physiology 18. The oxygen journey passed at 1366 and 390 pixels after one earlier timeout returning from Pulse. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 26 December · Read the tissue at the whole-body entrance · [PR 466](https://github.com/vulbsti/BioSim/pull/466)
+
+- The eight live close-ups explain their role when selected, using the active nutrient and the presence of transfer. The top action keeps the name of the organ on narrow phones. Open beside a circle goes to the tissue. In short layouts a selected caption uses the space of the numeric reading for the explanation. The reading is still in About and at the experiment clock.
+- Checked the camera and controls at both desktop and mobile widths. Verified the difference between the first instant of the meal and the later glucose crossing. Inspected short layouts at 320 × 600 and 1270 × 700. This checks what the controls offer. Independent comprehension still needs a visitor.
 
 ### 26 December · See the incoming film and stay on the same villus · [PR 465](https://github.com/vulbsti/BioSim/pull/465)
 

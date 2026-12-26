@@ -12313,6 +12313,61 @@ try {
     await click("Follow uptake");
     await heading("Glucose at the lining");
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&live=1&still=1");
+    await ready();
+    const cv = p.locator(".bodyScene canvas"),
+      lab = p.getByRole("group", { name: "Live experiments" });
+    const callout = p.locator(".fieldGlass.focused .sampleCue");
+    const t = p.getByLabel("Experiment time");
+    const cases = [
+      ["Exercise", "Air sac", "Muscle fibres", "blood", "oxygen", "lungs"],
+      ["Meal", "Stomach", "Intestinal villus", "outlet", "Glucose", "stomach"],
+      ["Water", "Kidney tubule", "Bladder", "tubule", "urine", "kidneys"],
+      ["Heat", "Sweat gland", "Skin surface", "pore", "evaporates", "skin"],
+    ];
+    for (const [exp, a, b, first, second, organ] of cases) {
+      await lab.getByRole("button", { name: exp, exact: true }).click();
+      await p.getByRole("button", { name: "Select in place · " + a }).waitFor();
+      await p.waitForTimeout(550);
+      const pose = await cv.getAttribute("data-camera");
+      for (const [name, hint] of [
+        [a, first],
+        [b, second],
+      ]) {
+        await click("Select in place · " + name);
+        await callout.filter({ hasText: hint }).waitFor();
+        await p.waitForTimeout(400);
+        assert.equal(await cv.getAttribute("data-camera"), pose);
+        const obscured = await callout.evaluate((el) => {
+          const r = el.getBoundingClientRect();
+          return Array.from(document.querySelectorAll("button,input,select,footer")).some((e) => {
+            if (!e.getClientRects().length || e.contains(el)) return false;
+            const b = e.getBoundingClientRect();
+            return (
+              Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top) > 3 &&
+              Math.min(r.right, b.right) - Math.max(r.left, b.left) > 3
+            );
+          });
+        });
+        assert.ok(!obscured, name);
+        if (name === a) {
+          const enter = p.getByRole("button", { name: "Enter " + organ, exact: true });
+          assert.ok((await enter.innerText()).includes(organ));
+          assert.match(
+            await p.getByRole("button", { name: "Enter · " + a, exact: true }).innerText(),
+            /Open/,
+          );
+        }
+      }
+      if (exp === "Meal") {
+        await t.fill("0");
+        await callout.filter({ hasText: "No uptake" }).waitFor();
+        await t.fill("48");
+        await callout.filter({ hasText: "Glucose" }).waitFor();
+      }
+    }
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

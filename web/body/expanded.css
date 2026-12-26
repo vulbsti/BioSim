@@ -2455,3 +2455,119 @@
     border-color: currentColor;
   }
 }
+
+/* The sample explanation stays attached to the inset. The camera,
+   image and scrubber keep their positions on selection. */
+.whole .maximized .fieldGlass .sampleCue {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: min(290px, 23vw);
+  white-space: normal;
+  text-wrap: balance;
+  line-height: 1.34;
+  margin: 1px 0 0;
+  transform: translateX(-50%);
+  font-size: clamp(12px, 0.94vw, 15px);
+  color: #e1ebf2;
+  pointer-events: none;
+}
+.whole .maximized .fieldGlass.focused .fieldCaption button {
+  background: color-mix(in srgb, currentColor 14%, #0e1924);
+  border-color: currentColor;
+}
+@media (max-width: 790px) {
+  .whole .maximized .fieldGlass.focused .fieldCaption {
+    border-color: currentColor;
+  }
+  .whole .bodyScene.maximized:has(.fieldGlass) .fieldGlass .fieldCaption button {
+    gap: 6px;
+    & span {
+      font-size: 10px;
+    }
+    & svg {
+      display: none;
+    }
+  }
+  .whole .maximized .fieldGlass .sampleCue {
+    left: 0;
+    width: min(126px, 33vw);
+    font-size: 11px;
+    text-align: left;
+    transform: none;
+    padding: 4px 3px;
+    text-shadow: 0 1px 3px #030912;
+  }
+  .whole .maximized .fieldGlass + .fieldGlass .sampleCue {
+    top: auto;
+    bottom: calc(100% + var(--lens-side) + 12px);
+    left: auto;
+    right: 0;
+    text-align: right;
+  }
+}
+
+@media (max-width: 710px) {
+  .whole .bodyScene.maximized:has(.fieldGlass) > .spot:has(.enterOrgan) {
+    gap: 6px;
+    & .enterOrgan {
+      padding-inline: 9px;
+      & span {
+        display: inline;
+      }
+      & svg {
+        display: none;
+      }
+    }
+    & select {
+      width: min(40%, 125px);
+      flex-shrink: 1;
+    }
+    & .spotInfo {
+      flex-shrink: 0;
+    }
+    & .spotInfo summary {
+      padding: 6px 0;
+      font-size: 11px;
+    }
+    & .spotInfo summary span {
+      display: none;
+    }
+  }
+}
+@media (min-width: 791px) {
+  .whole .maximized .fieldGlass .fieldCaption {
+    gap: 4px;
+  }
+}
+@media (min-width: 791px) and (max-height: 780px) {
+  .whole .maximized .fieldGlass .fieldCaption {
+    gap: 3px;
+  }
+  .whole .maximized .fieldGlass .sampleCue {
+    font-size: 12px;
+    line-height: 1.25;
+  }
+}
+
+@media (max-width: 790px) {
+  .whole .maximized .fieldGlass[data-tight].focused .fieldCaption {
+    & > div {
+      display: none;
+    }
+    & .sampleCue {
+      position: static;
+      order: 0;
+      width: 0;
+      min-width: 100%;
+      text-align: center;
+      padding: 1px 4px;
+      margin: 0;
+      font-size: 10px;
+      line-height: 1.19;
+    }
+    & .fieldScrub {
+      order: 1;
+    }
+  }
+}

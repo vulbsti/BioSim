@@ -304,6 +304,40 @@ export function LiveReading({
     </span>
   );
 }
+// A short answer at the selected site. About expands on the process
+// and gives the scope of the reading and the comparison controls.
+export function sectionCue(s: LiveSection, f: Frame) {
+  switch (s.key) {
+    case "air":
+      return f.uptake > 0 ? "O₂ enters blood. CO₂ leaves it." : "Oxygen can cross the thin wall into blood.";
+    case "use":
+      return f.exercise > 0 ? "Fibres use oxygen from red cells." : "Resting fibres still use oxygen.";
+    case "filter":
+      return "The tubule returns water to blood.";
+    case "filling":
+      return f.urine > 0 ? "The kidneys send urine in pulses." : "The bladder holds urine between pulses.";
+    case "mix":
+      return f[s.metric] <= 0
+        ? "None of this nutrient remains here."
+        : !f.time
+          ? "Food has reached the stomach."
+          : "Muscle pushes food to the outlet.";
+    case "absorb":
+      return f[s.metric] <= 0
+        ? "No uptake at this instant."
+        : s.metric === "fatUptake"
+          ? "Packaged fat enters lymph."
+          : s.metric === "proteinUptake"
+            ? "Amino acids enter blood here."
+            : "Glucose enters the blood here.";
+    case "gland":
+      return f.sweat > 0 ? "Sweat moves from coil to pore." : "The gland is quiet at this instant.";
+    case "evaporation":
+      return f.cooling > 0
+        ? "Sweat evaporates and cools the skin."
+        : "Only evaporating sweat cools this way.";
+  }
+}
 export function LiveSections({
   pair,
   frame,
@@ -350,13 +384,18 @@ export function LiveSections({
               <button type="button" onClick={() => enter(section)} aria-label={"Enter · " + name}>
                 <strong>{name}</strong>{" "}
                 <span>
-                  Enter <ChevronRight size={15} />
+                  Open <ChevronRight size={15} />
                 </span>
               </button>
               <div>
                 {action} <LiveReading frame={frame} reference={reference} choice={choice} metric={metric} />
               </div>
               {motion?.(section)}
+              {active && (
+                <p className="sampleCue" role="status">
+                  {sectionCue(section, frame)}
+                </p>
+              )}
             </div>
           </div>
         );

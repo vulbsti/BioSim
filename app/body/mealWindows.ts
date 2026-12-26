@@ -459,6 +459,12 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
           el.style.top = top + y + "px";
           el.style.width = side + "px";
           el.style.height = side + "px";
+          if (together) {
+            el.style.setProperty("--lens-side", side + "px");
+            // Reserve room for the controls above and below the canvas.
+            // Short phones use the reading slot for the active caption.
+            el.toggleAttribute("data-tight", !!i ? y < 60 : h - y - side < 186);
+          }
           el.dataset.rect = [left + x, top + y, side].join();
         }
         const len = Math.hypot(dx, dy) - side * 0.5;
