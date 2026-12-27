@@ -3773,6 +3773,7 @@ export default function Body() {
       className={
         "lab whole" + (watchHome ? " watchHome" : "") + (step ? " journey" : "") + (clip ? " localScene" : "")
       }
+      data-experiment={id}
       data-updating={pending}
       onClickCapture={(e) => {
         const heartSurface = focus === "heart" && !depth && (preview ? !watch : !pumping);

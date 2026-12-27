@@ -9454,7 +9454,8 @@ export function BodyView(props: Props) {
           // edge of a tall phone. The line still ends on the same tissue.
           const margin = Math.max(0, w / 2 - button.offsetWidth - 3);
           const left = w / 2 + dir * Math.min(margin, w * 0.31, h * 0.265),
-            ty = (y * h) / 100;
+            // Leave the space below the heart reading for the leg sample.
+            ty = k === "heart" && legDetail && h < 312 ? Math.max(29, h * 0.135) : (y * h) / 100;
           // Keep labels inside the new viewport during the frame between
           // a phone rotation and the next projection of the anatomy.
           button.style.left = (100 * left) / Math.max(1, w) + "%";

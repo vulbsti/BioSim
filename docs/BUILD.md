@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Look through the chest](http://localhost:3016/body/?case=run&dose=60&t=48&still=1&angle=surface&full=1&windows=off&pose=0,.09,.43,0,.09,0) · [PR 615](https://github.com/vulbsti/BioSim/pull/615). A front opening exposes the lungs, heart, abdomen and pelvic split. A selection at the edge follows the muscle. Turn around and tap the back. Choose a blood route to expose the descending aorta behind the heart.
+**Current work.** [Exercise on a phone](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1) · [PR 616](https://github.com/vulbsti/BioSim/pull/616). Keep the figure free between the tissue captions. On a short screen the blood routes sit to either side of the feet. Select **To legs**, then a femoral artery to see the heart rate above the section.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Keep the walking figure clear of the air-sac and muscle captions on narrow screens. On short screens check both feet, the circulation shortcuts, the clock and live readings. Check the other three experiments too.
+**Next visible work.** Check Meal and Water on a narrow screen. Keep the wall control clear of the two live samples without hiding their readings. Check the short landscape fallback and the visible handoffs around the abdomen.
 
 **Verification so far.** The browser suite pinned to PR 554 passed in sections with updated heart ride and double-window readiness checks from PRs 558 and 563. This included readings without WebGL, Pulse and the oxygen route at 1366 and 390 pixels. The run pinned to PR 562 caught a gastric inset obscuring a previous target and an overlap between wet skin and the sweat gland, repaired and rechecked in PRs 565 and 568. The full browser run pinned to PR 569 passed. A later full run used PR 577 with the updated gastric target in PR 578. Body, Pulse and both oxygen widths passed. The run pinned to 574 exposed overlapping lung controls, reproduced and fixed in PR 577. The full runs pinned to PRs 581 and 588 also passed. Body passed 491 checks at PR 609 and Pulse passed 15 at PR 600. Later runs caught older navigation and muscle-label expectations. Checked the actual controls and updated the affected walkthroughs in PRs 614–615. The PR 593 browser run flagged an older insulin explanation. The individual interaction passed with the updated assertion at PR 600. At PR 462, anatomy passed 40 and physiology 18. At PR 593 the preview generator produced 223 images, including 175 Explore examples. See the implementation history for later targeted tests. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Give both feet and hands room between the live samples · [PR 616](https://github.com/vulbsti/BioSim/pull/616)
+
+Narrow exercise and heat views have smaller captions with a chevron. A short screen now uses the space beside the feet for circulation controls. Keep all three routes and both readings. On selecting a leg wall, leave space above the local section for the heart readings. The leader still ends on the same anatomy. Verified control bounds and hit targets while changing viewport dimensions. Checked the leg section on a 320 × 560 viewport and exercised **One circuit** via a blood route. On the smallest meal and water views the wall control and the two longer captions still compete for space.
 
 ### 27 December · Keep the torso around the working organs · [PR 615](https://github.com/vulbsti/BioSim/pull/615)
 
