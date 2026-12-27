@@ -18909,7 +18909,9 @@ async function followThroughTissues(
     await menu.selectOption("FJ1395M");
     await jump.waitFor({ state: "hidden" });
     await click("Show all");
-    await p.locator(".bodyScene .tag:visible").first().waitFor();
+    const guide = p.getByRole("group", { name: "Muscles on the body" });
+    await guide.locator("[data-muscle=FJ1478M]").waitFor();
+    assert.equal(await guide.locator("button:visible").count(), 8);
   }
   {
     await p.goto(
@@ -26088,6 +26090,32 @@ async function inspectTransfersAndMovement(
       await click("Back to section");
       await p.locator(".chamberLabels").waitFor();
       assert.equal(await menu.inputValue(), id);
+    }
+  }
+  {
+    for (const [z, dx, dy, region, part] of [
+      [".43", 0.16, 0.369, "muscle", "FJ1464M"],
+      [".43", -0.087, 0.376, "lungs", ""],
+      [".43", 0.031, 0.42, "heart", ""],
+      ["-.43", 0.084, 0.39, "muscle", "FJ1520"],
+    ] as const) {
+      await p.goto(
+        url + "?case=run&dose=60&t=48&still=1&angle=surface&full=1&windows=off&pose=0,.09," + z + ",0,.09,0",
+      );
+      await ready();
+      const cv = p.locator('canvas[data-stride="0.08"]');
+      await p.locator('.bodyScene[data-state=ready] canvas[data-stride="0.08"]').waitFor();
+      await p.waitForTimeout(340);
+      const box = (await cv.boundingBox())!,
+        camera = await cv.getAttribute("data-camera");
+      const x = box.x + 0.5 * box.width + dx * box.height,
+        y = box.y + dy * box.height;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+      const selection = part ? "[data-part=" + part + "]" : "";
+      await p.locator("canvas[data-preview=" + region + "]" + selection).waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), camera);
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
     }
   }
 }

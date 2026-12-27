@@ -1,5 +1,28 @@
 import type { Frame } from "./model";
-import type { Vector4 } from "three";
+import { BufferAttribute, type BufferGeometry, type Vector2, type Vector4 } from "three";
+
+// A front opening over the heart, lungs, abdomen and the pelvic split.
+// Store its two coordinates on the resting muscle surfaces. Three interpolates
+// the same UVs for a hit on the walking pose as for a pixel on the GPU.
+export function exerciseWindow(g: BufferGeometry) {
+  const p = g.getAttribute("position"),
+    uv = new Uint8Array(p.count * 2);
+  const byte = (x: number) => Math.round(255 * Math.max(0, Math.min(1, x)));
+  for (let i = 0; i < p.count; i++) {
+    const x = Math.abs(p.getX(i)),
+      y = p.getY(i),
+      z = p.getZ(i);
+    const width =
+      68 + 37 * Math.max(0, Math.min(1, (y - 900) / 310)) - 69 * Math.max(0, Math.min(1, (y - 1330) / 110));
+    uv[2 * i] = byte(0.5 + (x - width) / 38);
+    uv[2 * i + 1] = byte(0.5 + Math.max((-34 - z) / 34, (873 - y) / 58, (y - 1455) / 38));
+  }
+  g.setAttribute("uv", new BufferAttribute(uv, 2, true));
+}
+
+export function exposedInExercise(uv?: Vector2) {
+  return !!uv && Math.max(uv.x, uv.y) > 0.5;
+}
 
 // Same normalization in the whole body and on a selected muscle.
 // The fourth channel opens a window over the liver for glycogen.

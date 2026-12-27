@@ -7,7 +7,7 @@ import { insulinLight, insulinStep } from "./insulinRoute";
 import { renalWall, renalVeins } from "./renalConnections";
 import { type LiverMode, onTree, hepaticTree, underLiver, liverPiece, liverLinks } from "./liverConnections";
 import { pancreasConnection, glandRelief, juiceSignal } from "./pancreasConnections";
-import { workingMuscle, muscleDeposit } from "./perfusion";
+import { workingMuscle, muscleDeposit, exerciseWindow } from "./perfusion";
 import { bowelVolume } from "./bowelVolume";
 import { bowelInterior } from "./bowelInterior";
 import { intestinalState } from "./intestine";
@@ -133,8 +133,8 @@ ${tubeVertex}
  uniform vec4 transit;
  attribute vec4 channel;
  varying float signalPosition;
- attribute vec3 traffic;
- varying float onPath,caliber;
+ attribute vec4 traffic;
+ varying float onPath,caliber,covered;
  varying vec4 circulation;
 #endif
 #ifdef BRONCHUS
@@ -166,6 +166,7 @@ attribute float lobe;
 #ifdef MUSCLE
  attribute vec3 axis;
  varying vec3 along;
+ varying vec2 openingUV;
 #endif
 varying vec3 N,E,P;
 ${gutVertex}
@@ -185,7 +186,7 @@ void main(){
  #ifdef CIRCULATION
  circulation=vec4(channel.xyz,traffic.x);
  signalPosition=channel.w;
- onPath=traffic.y;caliber=traffic.z;
+ onPath=traffic.y;caliber=traffic.z;covered=traffic.w;
  #endif
  #ifdef ORGAN_PATH
  bloodway=organPath;
@@ -204,6 +205,7 @@ mainSupply=coronaryPath;
  #endif
  #ifdef MUSCLE
  along=axis;
+ openingUV=uv;
  #endif
  if(deform.x>0.5){
  vec3 origin=vec3(20.,1332.,22.);
@@ -302,7 +304,7 @@ varying vec2 bloodway;
 uniform vec4 transit;
 uniform float ejection;
 uniform vec3 viaRight;
-varying float onPath,caliber;
+varying float onPath,caliber,covered;
 varying vec4 circulation;
 #endif
 ${insulinLight}
@@ -319,6 +321,7 @@ varying vec3 detail;
 #endif
 #ifdef MUSCLE
  varying vec3 along;
+ varying vec2 openingUV;
 #endif
 uniform float coat;
 #ifdef EPIDERMIS
@@ -430,13 +433,21 @@ void main(){
   // A muted, continuous contour keeps the limbs and head readable.
   // The torso stays transparent over the working heart and lung.
   float area=max(1.-smoothstep(801.,1020.,P.y),smoothstep(133.,202.,abs(P.x)));
-  float head=smoothstep(1402.,1512.,P.y);
+  float head=smoothstep(1455.,1526.,P.y);
   float light=max(0.,dot(n,normalize(vec3(-.41,.68,.77))));
   float edgeLight=pow(edge,.73);
   vec3 shade=mix(vec3(.105,.186,.252),vec3(.545,.71,.76),light*.63+edgeLight*.41);
-  shade*=1.-.62*ao;
-  float alpha=mix(.19,.062,area)+.29*edgeLight;
-  gl_FragColor=vec4(shade+vec3(.10,.15,.17)*edgeLight,mix(alpha,.901+.093*edgeLight,head));
+  vec3 warm=mix(vec3(.26,.127,.091),vec3(.92,.624,.49),.16+.82*light);
+  shade=mix(shade,warm,head*.49);
+  // A soft orbital shadow and brow sit above each of the moving lids.
+  vec2 orbit=P.xy-vec2(P.x<0.?-31.05:29.75,1596.);
+  float orbitMask=smoothstep(24.,56.,P.z)*(1.-smoothstep(8.,25.,abs(orbit.x)));
+  float brow=orbit.y-13.+.013*orbit.x*orbit.x;
+  float arch=1.-smoothstep(.8,4.2,abs(brow)+.87*field(.89*P));
+  shade*=1.-orbitMask*(.42*arch+.19*(1.-smoothstep(1.,16.,abs(orbit.y))));
+  shade*=1.-.67*ao;
+  float alpha=mix(.054,.04,area)+.22*edgeLight;
+  gl_FragColor=vec4(shade+vec3(.10,.15,.17)*edgeLight,mix(alpha,.988+.012*edgeLight,head));
   return;
  }
  if(skinHeat.x>=0.){
@@ -665,7 +676,12 @@ if(context<0.){
          c=tissue+.34*glint+.135*edge*rim;
          float strength=mix(.83+.16*wave,.51+.33*wave,circulation.y);
          alpha=mix(strength,.13+.26*smoothstep(1.3,4.8,caliber),lung);
+         alpha*=1.-.96*covered;
        }
+       // On rotation the posterior muscles come forward over the central vessels.
+       float front=smoothstep(-.4,.61,(v*mat3(viewMatrix)).z);
+       float leg=1.-smoothstep(745.,938.,P.y);
+       alpha*=mix(.032+.968*front,1.,max(leg,smoothstep(132.,204.,abs(P.x))));
     }
     gl_FragColor=vec4(c,alpha);
   }else{
@@ -679,9 +695,15 @@ if(context<0.){
  #endif
  #ifdef MUSCLE
  if(workload>0.){
-   float limbs=max(1.-smoothstep(798.,1006.,P.y),smoothstep(136.,218.,abs(P.x)));
-   if(limbs<.04&&context<=0.)discard;
-   gl_FragColor=perfusion(P,n,v,normalize(along),ao,workload,limbs,step(.05,context));
+   float exposed=smoothstep(.0,1.,max(openingUV.x,openingUV.y));
+   if(exposed<.06&&context<=0.)discard;
+   gl_FragColor=perfusion(P,n,v,normalize(along),ao,workload,exposed,step(.05,context));
+   gl_FragColor.rgb*=1.-.24*smoothstep(785.,968.,P.y)*(1.-smoothstep(146.,198.,abs(P.x)));
+   // The separate temple and jaw surfaces can poke through the face at the top of the stride.
+   if(context<=0.){
+     if(P.y>1518.)discard;
+     gl_FragColor.a*=1.-smoothstep(1465.,1518.,P.y);
+   }
    return;
  }
  #endif
@@ -749,6 +771,10 @@ if(vesselNow.x>0.&&abs(mainSupply)>.5){
  float shadow=0.;
  #ifdef FACIAL
  ${faceShade}
+ if(workload>0.&&context==0.&&type>2){
+   float l=dot(color,vec3(.31,.53,.16));
+   color=mix(color,vec3(.93,1.02,1.09)*l,.63);
+ }
  #endif
  #ifdef SHADED
  shadow=ao;
@@ -905,9 +931,12 @@ if(vesselNow.x>0.&&abs(mainSupply)>.5){
    #else
     float luma=dot(c,vec3(.32,.52,.16));
     vec3 cool=vec3(.47,.758,.91)*luma;
-    c=mix(c,cool,.62);
+    c=mix(c,cool,.21);
     #ifdef LUNG
-     c=mix(c,vec3(.16,.33,.39)*(.85+.46*air.y),.46);
+     // Leave a view through the medial lung border to the heart.
+     float outside=smoothstep(35.,76.,abs(P.x));
+     c=c*vec3(1.09,1.32,1.40)+vec3(.07,.134,.179)*(.65+air.y);
+     alpha*=.25+.81*outside;
     #endif
    #endif
  }
@@ -1399,6 +1428,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
       g.userData.tubes = Object.fromEntries(gs.map((m) => [m.userData.side, m.userData.axis]));
     if (k === "kidneys") g.userData.details = kidneyRanges(g);
     if (k === "gut") g.userData.details = bowelRanges(g);
+    if (k === "muscle") exerciseWindow(g);
     if (k === "heart") {
       g.userData.details = heartRanges(g);
       if (special)
@@ -1795,10 +1825,9 @@ export function paint(
         shell = 1;
         obj.renderOrder = k === "veins" ? 3 : 4;
       } else if (!preview && k === "face") {
-        // Keep the eyes and facial inserts behind the skin without writing
-        // them over the moving head. The full face is pickable as usual.
-        ghost = 1;
-        shell = 0.15;
+        // The skin has open lids. Let the eyes and lids occlude the deeper tissues.
+        ghost = 0;
+        shell = -1;
       } else if (k === "skin") {
         // Draw the translucent contour last. Its own depth separates the
         // near and far surfaces as the head, arms and legs turn.

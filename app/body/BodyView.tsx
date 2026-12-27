@@ -377,7 +377,7 @@ import {
   EyeOff,
   Minimize2,
 } from "lucide-react";
-import { hiddenOverLiver, muscleDeposit } from "./perfusion";
+import { hiddenOverLiver, muscleDeposit, exposedInExercise } from "./perfusion";
 import { loadBody, paint, startBodyPrograms, type BodyMeshes } from "./anatomy";
 import {
   closeUp,
@@ -6252,7 +6252,8 @@ export function BodyView(props: Props) {
         lens === "Activity"
           ? hits.find((h) => {
               if (zone === "adh") return ["pituitary", "kidneys", "bladder"].includes(h.object.name);
-              if ((working || zone === "insulin" || zone === "oxygen") && h.object.name === "muscle")
+              if (working && h.object.name === "muscle") return exposedInExercise(h.uv);
+              if ((zone === "insulin" || zone === "oxygen") && h.object.name === "muscle")
                 return h.point.y < 887 || Math.abs(h.point.x) > 183;
               if (live.current.id === "drink" && h.object.name === "liver" && live.current.detail)
                 return false;
@@ -8090,7 +8091,9 @@ export function BodyView(props: Props) {
       const face = meshes.get("face");
       if (face && !mode && !showPair && (face.visible || selection?.key === "face")) {
         showFaceLayer(face.geometry, focus === "face" && beneathFace(live.current.view));
-        const amount = headBlink(travel);
+        const blink = headBlink(travel);
+        const amount =
+          face.material.uniforms.workload.value > 0 && !live.current.preview ? 0.18 + 0.82 * blink : blink;
         moveLids(face.geometry, amount);
         if (selection?.key === "face" && enlarged && selection.id.includes("-lid"))
           moveLids(enlarged.geometry, amount);
