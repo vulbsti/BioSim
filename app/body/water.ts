@@ -389,3 +389,116 @@ export function collectingStudy(parent: string, target: string): Study {
             : "The water signal helps move channels to the surface."),
   };
 }
+
+const waterSample: Site = {
+  id: "sample",
+  name: "Water",
+  color: "#ffdc64",
+  note: "Gold marks an enlarged water molecule. The two small white atoms are hydrogen. The path is an illustration of net movement through this section.",
+};
+const atDuct = ductSites.filter((s) => s.id !== "return" && s.id !== "wall");
+export function waterMoments(stored: boolean) {
+  const start = {
+    start: 0,
+    at: 0.061,
+    name: "In the duct",
+    what: "Find the gold water molecule in the fluid above the cell.",
+  };
+  if (stored)
+    return [
+      start,
+      {
+        start: 0.14,
+        at: 0.236,
+        name: "Stored",
+        what: "The blue AQP2 site is inside the cell. There is no entry here.",
+      },
+      {
+        start: 0.36,
+        at: 0.54,
+        name: "Pass the cell",
+        what: "The sample moves along the duct with the remaining fluid.",
+      },
+      {
+        start: 0.68,
+        at: 0.904,
+        name: "Downstream",
+        what: "Another site may still recover this water farther along.",
+      },
+    ];
+  return [
+    start,
+    {
+      start: 0.14,
+      at: 0.22,
+      name: "Enter AQP2",
+      what: "Water enters from the duct through a channel on the upper surface.",
+    },
+    {
+      start: 0.302,
+      at: 0.417,
+      name: "Inside the cell",
+      what: "Water moves through the cell. The surrounding tissue draws water out by osmosis.",
+    },
+    {
+      start: 0.55,
+      at: 0.63,
+      name: "Leave the cell",
+      what: "Other channels, AQP3 and AQP4, allow water out on the tissue side.",
+    },
+    {
+      start: 0.71,
+      at: 0.768,
+      name: "In tissue",
+      what: "The water is outside the cell, still short of the small blood vessel.",
+    },
+    {
+      start: 0.837,
+      at: 0.917,
+      name: "Return to blood",
+      what: "The water joins plasma around the red cells and moves with blood.",
+    },
+  ];
+}
+export function waterTravelStudy(parent: string, target: string): Study | null {
+  const gate = waterSite(parent.split("~")[2] ?? "");
+  if (!parent.startsWith("collecting~") || !gate) return null;
+  const sites = [waterSample, ...atDuct];
+  const site = sites.find((s) => s.id === target);
+  return {
+    kind: "water-crossing",
+    parent,
+    back: "Back to duct",
+    title: site?.name ?? "Water at site " + (gate.i + 1),
+    scope: "One illustrative path",
+    target: site?.id ?? "",
+    sites,
+    ductGate: gate.i,
+    metrics: ["adh", "urine"],
+    note:
+      site?.note ??
+      "Follow the gold molecule near this cell. The water signal controls which sites are at the surface at this minute.",
+    reading: (f) =>
+      "Both kidneys produce " +
+      display(f, "urine") +
+      " mL/min of urine. This slowed replay leaves the experiment clock in place.",
+    replay: {
+      name: "Water at one duct site",
+      start: 0.22,
+      span: 12.6,
+      label: (t) =>
+        waterMoments(false)
+          .filter((m) => m.start <= t)
+          .at(-1)!.name,
+    },
+  };
+}
+export function setWaterPath(d: Study, frame: Frame) {
+  if (d.ductGate === undefined || !d.replay) return;
+  d.blocked = surfaceLabel(aqp2Sites[d.ductGate], frame) === "Stored";
+  const steps = waterMoments(d.blocked);
+  d.replay.label = (t) => steps.filter((m) => m.start <= t).at(-1)!.name;
+  if (d.blocked && !d.target)
+    d.note =
+      "This site is stored inside its cell. Follow the water past it. Return to the duct and try the same site at a time with a stronger water signal.";
+}

@@ -38,7 +38,11 @@ export function poreStudy(parent: string, target: string, flat: boolean): Study 
     sites,
     target: site?.id ?? "",
     parent: parent || "collecting",
-    back: parent.startsWith("v2") ? "Back to delivery" : "Back to duct",
+    back: parent.startsWith("water-crossing~")
+      ? "Back to water"
+      : parent.startsWith("v2")
+        ? "Back to delivery"
+        : "Back to duct",
     title: site?.name ?? "Through a water pore",
     noGradient: flat,
     opening: "Open the water pore",

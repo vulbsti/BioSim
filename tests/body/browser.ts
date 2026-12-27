@@ -29476,4 +29476,56 @@ async function traceMaterialsAcrossScales(
     await click("Whole duct");
     await p.locator("canvas[data-extent=duct]").waitFor();
   }
+  {
+    await p.goto(
+      url +
+        "?case=drink&dose=750&t=12&organ=kidneys&view=collecting~nephron!!gate~aqp2-20&live=1&still=1&watch=adh&angle=across",
+    );
+    const duct = p.locator("canvas[data-extent=across][data-target=aqp2-20]");
+    await duct.waitFor();
+    await p.waitForTimeout(430);
+    const pose = await duct.getAttribute("data-camera");
+    await click("Follow water");
+    const step = p.getByLabel("Water at one duct site");
+    const cv = p.locator("canvas[data-tissue=water-crossing]");
+    await cv.waitFor();
+    await click("Ride with water");
+    await p.locator("canvas[data-extent=ride-water]").waitFor();
+    await step.fill("22");
+    await p.waitForTimeout(430);
+    const entry = await cv.getAttribute("data-camera");
+    await click("Water");
+    await p.locator("canvas[data-target=sample]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), entry);
+    await click("Water");
+    await click("Inside AQP2");
+    await p.locator("canvas[data-tissue=pore]").waitFor();
+    await click("Back to water");
+    await cv.waitFor();
+    await p.waitForTimeout(450);
+    assert.equal(await step.inputValue(), "22");
+    assert.equal(await cv.getAttribute("data-camera"), entry);
+    await step.fill("94");
+    await p.waitForTimeout(400);
+    const vessel = await cv.getAttribute("data-camera");
+    assert.notEqual(vessel, entry);
+    await click("Back to duct");
+    await duct.waitFor();
+    await p.waitForTimeout(410);
+    assert.equal(await duct.getAttribute("data-camera"), pose);
+    const time = p.getByLabel("Experiment time");
+    assert.equal(await time.inputValue(), "12");
+    await time.fill("144");
+    await ready();
+    await p.getByRole("button", { name: "Inside AQP2", exact: true }).waitFor({ state: "hidden" });
+    await click("Follow water");
+    await cv.waitFor();
+    await step.fill("94");
+    await p.waitForTimeout(440);
+    assert.equal(await p.getByRole("button", { name: "Inside AQP2", exact: true }).count(), 0);
+    assert.notEqual(await cv.getAttribute("data-camera"), vessel);
+    await click("Back to duct");
+    await duct.waitFor();
+    assert.equal(await time.inputValue(), "144");
+  }
 }

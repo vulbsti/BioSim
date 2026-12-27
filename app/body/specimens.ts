@@ -298,6 +298,7 @@ export const specimens: Record<
   v2: vasopressinScene,
   pore: aquaporinScene,
   collecting: collectingScene,
+  "water-crossing": collectingScene,
   distal: distalScene,
   remodel: remodelScene,
   glomerulus: glomerulusScene,

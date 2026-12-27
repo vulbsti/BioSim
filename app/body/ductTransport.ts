@@ -51,8 +51,9 @@ export function lumen(scene: Section, plane: T.Plane) {
   const mesh = scene.add("lumen", new T.Mesh(section.g, water));
   return {
     mesh,
-    update(dt: number, s: Water) {
-      clock.value = (clock.value + dt * (1.45 + 12 * s.outflow)) % 16000;
+    update(dt: number, s: Water, elapsed?: number) {
+      clock.value =
+        ((elapsed === undefined ? clock.value : 0) + (elapsed ?? dt) * (1.45 + 12 * s.outflow)) % 16000;
       rate.value = s.outflow;
     },
   };
@@ -193,6 +194,7 @@ export function uptakePaths(scene: Section, plane: T.Plane) {
   return {
     parts,
     markers,
+    leaving,
     pick(o: T.Object3D, instance = 0) {
       if (markers.some((m) => m === o)) return gateSites[chosen]?.id;
       const index =
@@ -203,8 +205,8 @@ export function uptakePaths(scene: Section, plane: T.Plane) {
             : channels.findIndex((c) => c === o);
       return gateSites[index]?.id;
     },
-    update(dt: number, s: Water, selectedIndex = -1) {
-      time += dt * (0.49 + 0.43 * s.surface);
+    update(dt: number, s: Water, selectedIndex = -1, elapsed?: number) {
+      time = (elapsed === undefined ? time : 0) + (elapsed ?? dt) * (0.49 + 0.43 * s.surface);
       stream.t.value = selected.t.value = time;
       chosen = selectedIndex;
       surface.length = internal.length = 0;
