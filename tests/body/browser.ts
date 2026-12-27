@@ -30454,4 +30454,64 @@ async function traceMaterialsAcrossScales(
     assert.ok(rest.amount > b.amount && rest.ratio > b.ratio);
     assert.equal(await scene.getAttribute("data-camera"), start);
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=vessels&view=oxygen-loop~exercise&live=1&back=body&still=1&phase=.45",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-tissue=oxygen-loop][data-camera]"),
+      rail = p.getByLabel("One oxygen circuit"),
+      select = p.getByRole("dialog", { name: "Vessels around the circuit" });
+    await cv.waitFor();
+    await p.locator(".sites .branchOpen").waitFor();
+    await p.waitForTimeout(450);
+    const box = (await cv.boundingBox())!,
+      pose = await cv.getAttribute("data-camera");
+    async function expectBranch(id: string) {
+      await p.locator('.branchBrief[data-wall="' + id + '"]').waitFor();
+      await p.waitForTimeout(380);
+      assert.equal(await cv.getAttribute("data-target"), id);
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      assert.deepEqual(await cv.boundingBox(), box);
+      assert.equal(await rail.inputValue(), "45");
+    }
+    async function findVessel(name: string) {
+      await click("Branches");
+      await select.waitFor();
+      await select.getByLabel("Find a vessel").fill(name);
+      await select
+        .getByRole("button", { name: new RegExp("^" + name) })
+        .first()
+        .click();
+    }
+    if (p.viewportSize()!.width === 1366) {
+      // Projected surface of the right femoral artery in the starting view.
+      await p.mouse.click(box.x + box.width * 0.47928, box.y + box.height * 0.93052);
+    } else await findVessel("Right femoral artery");
+    await expectBranch("FJ2143");
+    await click("From Right external iliac artery");
+    await expectBranch("FJ3567");
+    await click("From Right common iliac artery");
+    await expectBranch("FJ3565");
+    await findVessel("Left suprarenal vein");
+    await expectBranch("FJ3480");
+    await click("Into Left renal vein");
+    await expectBranch("FJ3478");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await p.locator('.branchBrief[data-wall="FJ3478"]').waitFor();
+    await click("Enter at red cell");
+    await p.locator("canvas[data-tissue=iliac]").waitFor();
+    await click("Back to oxygen trip");
+    await p.locator('.branchBrief[data-wall="FJ3478"]').waitFor();
+    assert.equal(await rail.inputValue(), "45");
+    await click("Clear branch");
+    await p.locator(".bodyScene").getByRole("button", { name: "To thigh", exact: true }).waitFor();
+    assert.equal(await rail.inputValue(), "45");
+    await click("Back to exercise");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }

@@ -5,7 +5,8 @@ import type { InteriorScene } from "./tissue";
 import { chamberCasts } from "./pump";
 import { seatAorta, joinVessel } from "./heartJoints";
 import { moveCast } from "../pulse/chambers";
-import { detailsFor } from "./explore";
+import { circuitAtlas } from "./circuitNetwork";
+import { detailsFor, picked } from "./explore";
 import { atPhase, transport } from "../simulation/heart";
 import { perfusion, wallsOn, stations, highlight } from "./vascular";
 import { thighs } from "./trails";
@@ -27,31 +28,38 @@ function circuitBranches(
   if (!size) return;
   const g = new T.BufferGeometry();
   const points = source.getAttribute("position");
-  const colors = new Uint8Array(points.count);
+  const colors = new Uint16Array(points.count * 2);
+  const visible: typeof ranges = [];
   const faces = new Uint32Array(size);
   let first = 0;
-  for (const { id, start, count } of ranges) {
+  for (const range of ranges) {
+    const { id, start, count } = range;
     const isRed = Number(warm.get(id));
+    const number = visible.push({ ...range, start: first });
     for (let j = start; j < start + count; j++) {
       const v = index.getX(j);
-      colors[v] = isRed;
+      colors[v * 2] = isRed;
+      colors[2 * v + 1] = number;
       faces[first++] = v;
     }
   }
   g.setAttribute("position", points);
   g.setAttribute("normal", source.getAttribute("normal"));
-  g.setAttribute("rich", new T.BufferAttribute(colors, 1));
+  g.userData.details = visible;
+  g.setAttribute("rich", new T.BufferAttribute(colors, 2));
   g.setIndex(new T.BufferAttribute(faces, 1));
   const material = new T.ShaderMaterial({
     transparent: true,
     depthWrite: false,
-    uniforms: { fade: { value: 0 } },
+    uniforms: { fade: { value: 0 }, chosen: { value: 0 } },
     vertexShader: `
-  attribute float rich;
+  attribute vec2 rich;
+  uniform float chosen;
+  varying float selected;
   varying float red;
   varying vec3 normalHere,place,view;
   void main(){
-   red=rich; place=position; normalHere=normalMatrix*normal;
+   red=rich.x; selected=1.-step(.5,abs(chosen-rich.y)); place=position; normalHere=normalMatrix*normal;
    vec4 p=modelViewMatrix*vec4(position,1.);
    view=-p.xyz;
    gl_Position=projectionMatrix*p;
@@ -60,6 +68,7 @@ function circuitBranches(
   varying vec3 normalHere,place,view;
   varying float red;
   uniform float fade;
+  varying float selected;
   void main(){
    vec3 n=normalize(normalHere);
    float rim=pow(1.-max(0.,dot(n,normalize(view))),2.);
@@ -67,7 +76,9 @@ function circuitBranches(
    vec3 pigment=mix(vec3(.126,.38,.595),vec3(.72,.22,.13),red);
    vec3 c=pigment*(.59+.47*light)+vec3(.17,.17,.15)*rim;
    float torso=1.-smoothstep(128.,202.,abs(place.x));
-   gl_FragColor=vec4(c,fade*mix(.52,1.,torso)*(.68+.23*light+.14*rim));
+   float opacity=fade*mix(.52,1.,torso)*(.68+.23*light+.14*rim);
+   vec3 glow=mix(vec3(.23,.81,1.),vec3(1.,.49,.18),red);
+   gl_FragColor=vec4(c+selected*glow*(.55+.52*rim),mix(opacity,1.,selected));
   }`,
   });
   const branches = new T.Mesh(g, material);
@@ -126,6 +137,10 @@ export function oxygenCircuit(body?: BodyMeshes): InteriorScene {
           group.add(m);
         }
       }
+      this.branches = circuitAtlas(
+        graph,
+        branches.flatMap((m) => detailsFor(m.geometry)),
+      );
       for (const [k, line] of Object.entries(path.tracks)) {
         const g = wallsOn(map, assets, line.parts);
         if (!g) continue;
@@ -157,6 +172,11 @@ export function oxygenCircuit(body?: BodyMeshes): InteriorScene {
     pick(ray) {
       const h = ray.intersectObjects([...tubes, ...chambers.values()], false)[0];
       if (h) return h.object.name;
+      const side = ray.intersectObjects<T.Mesh>(branches, false)[0];
+      if (side?.faceIndex != null) {
+        const id = picked(side.object.geometry, side.faceIndex)?.id;
+        if (id && this.branches?.has(id)) return id;
+      }
       if (leg && ray.intersectObject(leg, false).length) return "muscle";
       if (ray.intersectObject(contours[1], false).length) return "lung";
       return;
@@ -169,7 +189,11 @@ export function oxygenCircuit(body?: BodyMeshes): InteriorScene {
       const phase = circuitBeat(c, t);
       follow.copy(path.point(t));
       const drive = Math.min(1, Math.sqrt(Math.max(0, f.muscleFlow - 0.85) / 10));
-      for (const m of branches) m.material.uniforms.fade.value = target ? 0.082 : 0.48;
+      for (const m of branches) {
+        const u = m.material.uniforms;
+        u.fade.value = target ? 0.082 : 0.48;
+        u.chosen.value = target ? 1 + detailsFor(m.geometry).findIndex((detail) => detail.id === target) : 0;
+      }
       for (const m of tubes) {
         const u = m.material.uniforms;
         // Use each inlet and outlet's own progress through this beat.

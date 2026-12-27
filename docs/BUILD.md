@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [See the route in its vascular bed](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=oxygen-loop~exercise&live=1&back=body&still=1&phase=.39) · [PR 741](https://github.com/vulbsti/BioSim/pull/741). Trace the bright artery past the ribs and through the pelvis. Select To thigh to fade the surrounding vessels in place.
+**Current work.** [Choose a vessel off the highlighted path](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=oxygen-loop~exercise~FJ2143&live=1&back=body&still=1&phase=.45) · [PR 742](https://github.com/vulbsti/BioSim/pull/742). Follow the femoral artery back to the external iliac. Search Branches for the left suprarenal vein to see the other direction.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Identify a side branch in place by tapping its wall or finding it by name. Follow the named contacts that the atlas records and return to the sample.
+**Next visible work.** Offer a deliberate way to frame a small or offscreen side branch and come back to the exact overview.
 
-**Verification so far.** The 738 suite passed 553 Body and 15 Pulse checks. Repaired the right-heart signal from the 725 walk, the old stomach caption from 730 and the kidney replay from 733. The remaining browser walk is running on 734. Compared the same six positions before and after restoring the tree. Checked the branch index, the four flow samples and the response to selecting a wall on the assembled atlas in isolation. Replayed the round trip at 1366 and 390. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 738 suite passed 553 Body and 15 Pulse checks. Repaired the right-heart signal from the 725 walk, the old stomach caption from 730 and the kidney replay from 733. The remaining browser walk is running on 734. The corrected assembly suite passed 26 checks. Tested a direct femoral tap, the two-step route upstream, a search for the left suprarenal vein, the renal return, a saved link and a detour into the split. Checked camera and canvas dimensions at 1366, 390 and 320. The assembly probe checks an ambiguous reverse contact. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Inspect surrounding vessels by touch or name while keeping a blood sample held · [PR 742](https://github.com/vulbsti/BioSim/pull/742)
+
+Give the 1,014 side walls their atlas names and in-place highlights. Show the class of vessel and adjacent walls. Only label a specific direction at individually verified contacts. A shared link and a visit through the sample keep both selections separate.
 
 ### 28 December · Keep neighboring vessels visible around the oxygen and carbon dioxide trips · [PR 741](https://github.com/vulbsti/BioSim/pull/741)
 

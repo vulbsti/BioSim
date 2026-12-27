@@ -368,6 +368,8 @@ import { iliacAddress } from "./iliacStudy";
 import { heldCircuit, holdCircuit, stopName, type CircuitStop } from "./circuitStops";
 import { BileGuide } from "./BileGuide";
 import { exchangeSeat } from "./carbonCellStudy";
+import { CircuitBranches } from "./CircuitBranches";
+import { branchKey, type CircuitAtlas } from "./circuitNetwork";
 import { CircuitGlass, CircuitPanel, CarbonRates } from "./CircuitPanel";
 import { circuitCell } from "./circuitCell";
 import { bloodSample, bloodWindows } from "./bloodSample";
@@ -505,6 +507,7 @@ type Props = {
   pullSite: string;
   choosePull: (id: string) => void;
   onPart: (part: Detail | null) => void;
+  onBranches: (branches: CircuitAtlas) => void;
   enter: () => void;
   siteAction?: { label: string; open: () => void };
   returnToBody?: () => void;
@@ -6337,6 +6340,11 @@ export function BodyView(props: Props) {
           });
         }
         if (!target && !d.target) return;
+        if (d.kind === "oxygen-loop" && target && d.branches?.has(target))
+          return choice(d.branches.get(target)!.name, () => {
+            live.current.clip?.pause();
+            study(targetAddress(d, target));
+          });
         return choice(tissueName(d, target), () => {
           if (d.kind === "nephron" && target) {
             live.current.moving = false;
@@ -6945,7 +6953,10 @@ export function BodyView(props: Props) {
           if (!ctl.signal.aborted) {
             vessels = graph;
             mealField?.connect(graph);
-            for (const detail of details.values()) detail.connect?.(graph);
+            for (const detail of details.values()) {
+              detail.connect?.(graph);
+              if (detail.branches) live.current.onBranches(detail.branches);
+            }
 
             dirty = true;
           }
@@ -7484,6 +7495,7 @@ export function BodyView(props: Props) {
           const specimen = specimens[view](meshes, specimenSide);
           specimen.group.userData.side = specimenSide;
           if (vessels) specimen.connect?.(vessels);
+          if (specimen.branches) live.current.onBranches(specimen.branches);
           scene.add(specimen.group);
           details.set(view, specimen);
         }
@@ -12283,7 +12295,11 @@ export function BodyView(props: Props) {
             )}
             {maximized && depth.kind === "oxygen-loop" && (
               <button type="button" className="depthBack circuitEntry" onClick={props.follow}>
-                {depth.target ? "Enter " + stopName(depth.target) : "Inspect this step"}
+                {branchKey(depth.target)
+                  ? "Clear branch"
+                  : depth.target
+                    ? "Enter " + stopName(depth.target)
+                    : "Inspect this step"}
               </button>
             )}
             {depth.kind === "oxygen-loop" && !depth.carbonLoop && props.clip && (
@@ -16880,7 +16896,18 @@ export function BodyView(props: Props) {
                 Look up from airway
               </button>
             )}
-            {cardiac && !onSection ? (
+            {depth.kind === "oxygen-loop" && depth.branches && (
+              <CircuitBranches
+                atlas={depth.branches}
+                target={depth.target}
+                hold={() => props.clip?.pause()}
+                choose={(id) => {
+                  props.clip?.pause();
+                  study(targetAddress(depth, id));
+                }}
+              />
+            )}
+            {depth.kind === "oxygen-loop" && branchKey(depth.target) ? null : cardiac && !onSection ? (
               <ChamberControls
                 initialPhase={beatPhase.current}
                 ride={riding}
