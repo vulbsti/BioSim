@@ -159,7 +159,7 @@ import { intervalMetric } from "./paths";
 import { Paths, PathBar } from "./Paths";
 import { pathSelection, readPath, pathAt, onPath, type PathPosition } from "./paths";
 import { layerName, ribTarget, ribWork } from "./chestWall";
-import { BodyView, type InsideView } from "./BodyView";
+import { BodyView, ChainShare, type InsideView } from "./BodyView";
 import { isLayer, type Detail } from "./explore";
 import {
   address,
@@ -5037,7 +5037,12 @@ export default function Body() {
               : selectedSection
                 ? sectionInfo(selectedSection)
                 : inspecting || depth
-                  ? { title, note: atOrgan?.note ?? note, scope: readingScope }
+                  ? {
+                      title,
+                      note: atOrgan?.note ?? note,
+                      scope: readingScope,
+                      protein: !pending ? (splitProtein ?? undefined) : undefined,
+                    }
                   : undefined
           }
           knee={leg && !involuntary ? knee : undefined}
@@ -5640,19 +5645,7 @@ export default function Body() {
                     <BloodScale current={frame} other={ref} sample={depth?.sample} tripAt={depth?.tripAt} />
                   )}
                   <p className={foodProtein ? "proteinReading" : undefined}>
-                    {splitProtein !== null && !pending && (
-                      <span className="chainShare">
-                        <span>
-                          Long chains <b>{splitProtein}%</b>
-                        </span>
-                        <span>
-                          Shorter <b>{100 - splitProtein}%</b>
-                        </span>
-                        <i aria-hidden="true">
-                          <i style={{ width: splitProtein + "%" }} />
-                        </i>
-                      </span>
-                    )}
+                    {splitProtein !== null && !pending && <ChainShare long={splitProtein} />}
                     {pending
                       ? "Calculating both runs…"
                       : focus === "liver" &&

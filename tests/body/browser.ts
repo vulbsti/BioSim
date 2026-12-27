@@ -29707,4 +29707,40 @@ async function traceMaterialsAcrossScales(
     assert.equal(await p.evaluate(() => window.scrollY), 0);
     await p.setViewportSize(original);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=24&organ=stomach&view=antrum~cutaway&pose=0,0,0.757,0,0,0&angle=surface&phase=0.68&still=1&full=1",
+    );
+    await ready();
+    const cv = p.locator(".maximized canvas[data-tissue=antrum]");
+    await cv.waitFor();
+    const camera = await cv.getAttribute("data-camera"),
+      time = p.getByLabel("Experiment time");
+    await click("Contents");
+    await p.locator("canvas[data-target=meal]").waitFor();
+    const card = p.locator(".maximized .spotInfo"),
+      shares = card.locator(".chainShare");
+    const visibleShare = async (amount: string) => {
+      const panel = card.locator("section");
+      if (!(await panel.isVisible())) await card.locator("summary").click();
+      await shares.getByText(amount, { exact: true }).waitFor();
+      assert.ok(
+        await panel.evaluate((el) => el.scrollHeight <= el.clientHeight + 1),
+        "Protein split fits in the expanded note",
+      );
+      assert.equal(await cv.getAttribute("data-camera"), camera);
+    };
+    await visibleShare("78%");
+    assert.match(await card.innerText(), /21.0 g/);
+    await time.fill("0");
+    await ready();
+    await visibleShare("100%");
+    await time.fill("24");
+    await ready();
+    await visibleShare("78%");
+    await click("Outlet");
+    await p.locator("canvas[data-target=gate]").waitFor();
+    assert.equal(await shares.count(), 0);
+  }
 }

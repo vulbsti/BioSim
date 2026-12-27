@@ -474,7 +474,7 @@ type Props = {
   constrict: (value: number) => void;
   depth: Study | null;
   bodySection?: Study;
-  selectionInfo?: { title: string; note: string; scope?: string };
+  selectionInfo?: { title: string; note: string; scope?: string; protein?: number };
   activeSample?: NonNullable<ReturnType<typeof activitySample>> & {
     pick: (target: string) => void;
     enter: () => void;
@@ -648,6 +648,22 @@ function fieldProgress(input: HTMLInputElement | null, t: number, label: string)
 }
 
 const noSceneChange = () => () => {};
+export function ChainShare({ long }: { long: number }) {
+  return (
+    <span className="chainShare">
+      <span>
+        Long chains <b>{long}%</b>
+      </span>
+      <span>
+        Shorter <b>{100 - long}%</b>
+      </span>
+      <i aria-hidden="true">
+        <i style={{ width: long + "%" }} />
+      </i>
+    </span>
+  );
+}
+
 export function BodyView(props: Props) {
   const colonClock = props.depth?.fuelStep ? props.clip : undefined;
   const atColonocyte = useSyncExternalStore(
@@ -10462,10 +10478,20 @@ export function BodyView(props: Props) {
                 <p>
                   {wallVillus && !depth.tipFlow
                     ? "Drag toward Vessels to see blood and lymph under the lining. A bright rim shows where the passing liquid touches this villus. Open it to inspect individual cells."
-                    : props.selectionInfo.note}
+                    : props.selectionInfo.protein !== undefined
+                      ? props.frame.emptying > 0
+                        ? "Small flakes pass. Larger pieces turn back."
+                        : "The stomach mixes the meal first."
+                      : props.selectionInfo.note}
                 </p>
-                {props.selectionInfo.scope && <small>{props.selectionInfo.scope}</small>}
-                {depth?.colon ? (
+                {props.selectionInfo.protein !== undefined ? (
+                  <small>Protein in stomach · {display(props.frame, "stomachProtein")} g</small>
+                ) : (
+                  props.selectionInfo.scope && <small>{props.selectionInfo.scope}</small>
+                )}
+                {props.selectionInfo.protein !== undefined ? (
+                  <ChainShare long={props.selectionInfo.protein} />
+                ) : depth?.colon ? (
                   <div>{sampleReading(depth, depth.colon)}</div>
                 ) : (depth?.replay && props.clip) || depth?.canal !== undefined ? (
                   <div>{depth.reading(props.frame, props.metric)}</div>

@@ -14650,6 +14650,9 @@ test("A suspended wake belongs to the actual tear and disappears out of the meal
     for (const name of ["returning", "suspension", "wall", "lining", "gate"])
       assert.equal(uniforms(name).mealHaze.value, mealHaze.value);
     const joined = at(0.06);
+    const gap = () => Math.hypot(start.x - end.x, start.y - end.y, start.z - end.z);
+    const joinedDistance = gap();
+    assert.ok(joinedDistance < 0.7);
     assert.equal(start.w, 0);
     const wake = at(0.23);
     assert.ok(start.w > 0.9 && wake.length > joined.length + 75 * 16);
@@ -14660,6 +14663,18 @@ test("A suspended wake belongs to the actual tear and disappears out of the meal
     const fixedA = new T.Vector3(a.x, a.y, a.z).applyMatrix4(matrix.clone().invert());
     const fixedB = new T.Vector3(b.x, b.y, b.z).applyMatrix4(flake.matrix.clone().invert());
     assert.ok(fixedA.length() < 1.1 && fixedB.length() < 1);
+    assert.ok(gap() > joinedDistance + 2);
+    for (const [m, local] of [
+      [piece, fixedA],
+      [flake, fixedB],
+    ] as const) {
+      const pos = m.geometry.getAttribute("position"),
+        p = new T.Vector3();
+      let distance = Infinity;
+      for (let j = 0; j < pos.count; j++)
+        distance = Math.min(distance, p.fromBufferAttribute(pos, j).distanceTo(local));
+      assert.ok(distance < 1e-5, "Each end of the tear rests on the moving mesh");
+    }
     assert.ok(
       new T.Vector3(0, 0, 1)
         .applyMatrix4(scene.group.matrix)

@@ -22,11 +22,11 @@ if(mealHaze.x>0.) {
   float silt=tissueField(bed*2.3+.63*soft);
   float current=smoothstep(.3,.78,.52*soft+.48*silt);
   float depth=mealHaze.x*max(0.,path-2.6);
-  float murk=(.026+.007*mealHaze.z+.011*current)*depth;
+  float murk=(.016+.006*mealHaze.z+.012*current)*depth;
   float overhead=smoothstep(-.72,.89,ray.y);
-  vec3 veil=mix(vec3(.127,.049,.02),vec3(.39,.184,.055),.49*current+.49*overhead);
+  vec3 veil=mix(vec3(.054,.018,.008),vec3(.37,.155,.038),.49*current+.49*overhead);
   vec3 through=exp(-murk*vec3(.92,1.11,1.47));
-  outgoingLight=mix(veil,outgoingLight,through*.91+.09);
+  outgoingLight=mix(veil,outgoingLight,through*.89+.11);
 
   // A wash of finer material is released between the two moving torn
   // faces. Limit its extent to the light path in front of this fragment.
@@ -47,7 +47,7 @@ if(mealHaze.x>0.) {
     float scatter=tornFrom.w*smoothstep(.03,radius,d)*smoothstep(-radius,.5*radius,path-d)
       * (1.-smoothstep(.21,1.73,length(stream)/radius+.69*(.46-plume)));
     vec3 dust=mix(vec3(.59,.24,.07),vec3(1.14,.79,.39),.4*plume+.6*floc);
-    outgoingLight=mix(outgoingLight,dust,.24*scatter*smoothstep(.41,.83,plume+.21*floc));
+    outgoingLight=mix(outgoingLight,dust,.32*scatter*smoothstep(.41,.83,plume+.21*floc));
   }
 }
 #include <opaque_fragment>
