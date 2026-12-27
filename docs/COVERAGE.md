@@ -67,7 +67,7 @@ Eight front and seven rear selections on the body and in Parts, action cues for 
 
 **What to check next**
 
-Check that a nearly empty outlet keeps the fluid below the wall. Keep the local buffer example distinct from whole-meal pH. Separate mechanical mixing, secretion, chemical change and release.
+At a narrow width, select a bite and drag time while watching the stomach. Verify that the controls stay put and that the folds meet the ebbing liquid. Keep the local buffer example distinct from whole-meal pH. Separate mechanical mixing, secretion, chemical change and release.
 
 **How inputs should carry through**
 
