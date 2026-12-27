@@ -87,7 +87,7 @@ export const signalStops = [
     metric: "mealMuscle",
     organ: "muscle",
     title: "Sugar stored in muscle",
-    note: "Gold branches show sugar joined into glycogen. The reading counts new stores from this meal across skeletal muscle. Choose Compare both to compare storage at the same minute.",
+    note: "Muscle can store sugar as glycogen. When stores build, follow one prepared glucose onto a branch. The gold sugar stays and its green carrier (UDP) leaves. The grams count sugar from this meal across all skeletal muscle.",
   },
 ] as const satisfies ReadonlyArray<{
   at: number;
@@ -216,7 +216,11 @@ export function useSignalReplay(
     },
     advance: (seconds: number) => {
       if (playing) {
-        place(clock.current + seconds * 41);
+        // Hold the meal minute while the two short cellular steps play
+        // slowly enough to see one carrier arrive and one link form.
+        place(
+          clock.current + seconds * (stage?.metric === "action" || stage?.metric === "mealMuscle" ? 16 : 41),
+        );
         if (clock.current >= 1000) play(false);
       }
       return active ? clock.current / 1000 : -1;
@@ -281,7 +285,11 @@ export function RoutePlayer({
           <small>
             {index + 1} of {signalStops.length} · Illustrated sequence
           </small>
-          <strong>{stage.title}</strong>
+          <strong>
+            {stage.metric === "mealMuscle" && frame.mealMuscle < 0.005
+              ? "Waiting for meal sugar"
+              : stage.title}
+          </strong>
         </button>
         <b>
           {display(frame, stage.metric)}

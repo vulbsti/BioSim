@@ -28083,4 +28083,43 @@ async function inspectTransfersAndMovement(
       assert.equal(await onward.isVisible(), false);
     }
   }
+  {
+    await p.goto(url + "?case=meal&food=mixed&dose=75&t=120&watch=insulin&still=1&signalAt=945");
+    await ready();
+    const clock = p.getByLabel("Experiment time"),
+      rail = p.getByLabel("Follow insulin through blood"),
+      tissue = p.locator("canvas[data-signal-at]"),
+      tip = p.locator('[data-loupe="addition"]'),
+      phase = p.getByLabel("One glycogen link");
+    await tip.waitFor();
+    const pose = await tissue.getAttribute("data-camera");
+    await rail.fill("916");
+    await tip.getByText("Sugar + UDP", { exact: true }).waitFor();
+    await rail.fill("958");
+    await tip.getByText("Link forming").waitFor();
+    await click("Select one branch");
+    await p.locator("canvas[data-preview=muscle]").waitFor();
+    assert.equal(await tissue.getAttribute("data-camera"), pose);
+    await click("Back to insulin route");
+    await tip.waitFor();
+    assert.equal(await rail.inputValue(), "958");
+    await click("Enter one glycogen branch");
+    await p.locator('canvas[data-tissue="branch-tip"]').waitFor();
+    await phase.waitFor();
+    assert.equal(await phase.inputValue(), "53");
+    await phase.fill("90");
+    await click("UDP");
+    await p.locator('canvas[data-target="partner"]').waitFor();
+    assert.equal(await phase.inputValue(), "90");
+    await click("Back to insulin route");
+    await tip.waitFor();
+    assert.equal(await rail.inputValue(), "958");
+    assert.equal(await clock.inputValue(), "120");
+    await rail.fill("999");
+    await tip.getByText("Sugar added").waitFor();
+    await clock.fill("0");
+    await tip.waitFor({ state: "detached" });
+    await p.locator('[data-loupe="muscle"]').waitFor();
+    assert.equal(await rail.inputValue(), "999");
+  }
 }

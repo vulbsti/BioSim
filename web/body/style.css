@@ -3373,6 +3373,7 @@
   z-index: 1;
   color: #6de6d4;
 }
+.compareInsulin .liveTissue[data-loupe="addition"],
 .compareInsulin .liveTissue[data-loupe="muscle"] {
   color: #ffca7e;
 }
@@ -3548,6 +3549,11 @@
   appearance: none;
   background: transparent;
   cursor: pointer;
+}
+.whole .signalDial input[type="range"]:focus-visible {
+  outline: 2px solid #92e6da;
+  outline-offset: -3px;
+  border-radius: 12px;
 }
 .whole .signalDial input::-webkit-slider-runnable-track {
   height: 5px;
