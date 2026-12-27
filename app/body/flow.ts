@@ -8,7 +8,7 @@ import type { routeBeat } from "./beat";
 import { pulmonaryBranch } from "./pulmonaryBranches";
 import { legSegments, lungSide, type LegTrace } from "./legTrace";
 import { bloodSection } from "./mealBlood";
-import { insulinSection, insulinStep, signalStation } from "./insulinRoute";
+import { insulinSections, insulinStep, signalStation } from "./insulinRoute";
 
 // Fade two atlas walls where the heart sits in front of them in the
 // overview. The dedicated blood routes expose their entire length.
@@ -96,7 +96,7 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
     liverOut = { value: 0 },
     lungLevel = { value: 0 },
     signalTime = { value: -1 };
-  const sections = graph.segments.map(insulinSection);
+  const sections = insulinSections(graph, valid);
   const mealSections = graph.segments.map(bloodSection);
   const foodBlood = new T.Vector4();
   const mapped = new Uint8Array(valid.length);

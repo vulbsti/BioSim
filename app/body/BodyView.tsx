@@ -3292,6 +3292,8 @@ export function BodyView(props: Props) {
   const pullLabels = useRef<HTMLDivElement>(null);
   const joints = selection?.key === "muscle" && !depth ? pullSites(selection.id) : [];
   const marker = useRef<HTMLDivElement>(null);
+  const [nearTorso, showTorso] = useState(false);
+  const frameTorso = useRef(() => {});
   const branchLens = useRef<HTMLButtonElement>(null);
   const muscleLens = useRef<HTMLButtonElement>(null);
   const beyond = useRef<HTMLButtonElement>(null);
@@ -3844,8 +3846,10 @@ export function BodyView(props: Props) {
         size = Math.max(1044, 1088 / camera.aspect);
       }
       if (live.current.zone === "insulin") {
-        center.set(0, 992, 2);
-        size = Math.max(1004, 1160 / camera.aspect);
+        // Fit the figure between the header and the replay controls.
+        const stacked = canvas.clientWidth <= 740 || camera.aspect < 0.9;
+        center.set(0, stacked ? 868 : 714, 2);
+        size = Math.max(stacked ? 1975 : 2140, 1160 / camera.aspect);
       }
       if (live.current.zone === "meal-route") {
         center.set(0, 1051, 7);
@@ -5806,6 +5810,19 @@ export function BodyView(props: Props) {
       orbit.update();
       dirty = true;
     };
+    frameTorso.current = () => {
+      // Keep the current viewing direction. Only an explicit choice
+      // moves the centre from the full figure to the torso and back.
+      const close = orbit.getDistance() < distance * 0.78;
+      const sight = camera.position.sub(orbit.target);
+      if (close) orbit.target.copy(center);
+      else orbit.target.set(0, 1120, 2);
+      const range = close
+        ? distance
+        : Math.max(748, 590 / camera.aspect) / (2 * Math.tan((camera.fov * Math.PI) / 360));
+      sight.setLength(range).add(orbit.target);
+      orbit.update();
+    };
     zoom.current = (n) => {
       if (!n) frame(live.current.focus);
       else camera.position.sub(orbit.target).multiplyScalar(n).add(orbit.target);
@@ -5820,6 +5837,7 @@ export function BodyView(props: Props) {
     };
     orbit.addEventListener("change", () => {
       dirty = true;
+      if (live.current.zone === "insulin" && distance > 0) showTorso(orbit.getDistance() < distance * 0.78);
       if (approach.current && distance > 0) {
         approachValue.current = Math.max(0, Math.min(100, (1 - orbit.getDistance() / distance) / 0.0075));
         approach.current.value = String(Math.round(approachValue.current));
@@ -8537,7 +8555,7 @@ export function BodyView(props: Props) {
       }
       const face = meshes.get("face");
       if (face && !mode && !showPair && (face.visible || selection?.key === "face")) {
-        const covered = face.material.uniforms.workload.value > 0 && !live.current.preview;
+        const covered = face.material.uniforms.showPortrait.value;
         showFaceLayer(face.geometry, focus === "face" && beneathFace(live.current.view), covered);
         const blink = headBlink(travel);
         const amount = covered ? 0.18 + 0.82 * blink : blink;
@@ -20036,7 +20054,18 @@ export function BodyView(props: Props) {
               {slimContext ? (
                 nextTissue
               ) : props.signalReplay ? (
-                <RouteToggle replay={props.signalReplay} />
+                <>
+                  <RouteToggle replay={props.signalReplay} />
+                  {zone === "insulin" && !props.preview && (
+                    <button
+                      className="openSignal torsoFit"
+                      aria-label={nearTorso ? "Show full figure" : "Zoom to torso"}
+                      onClick={() => frameTorso.current()}
+                    >
+                      {nearTorso ? "Full" : "Torso"}
+                    </button>
+                  )}
+                </>
               ) : (
                 <span>
                   <Rotate3D size={16} />

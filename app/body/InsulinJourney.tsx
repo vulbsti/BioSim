@@ -27,7 +27,7 @@ export const signalStops = [
     metric: "portalInsulin",
     organ: "liver",
     title: "Portal vein to liver",
-    note: "Look between the red cells in the liver window. Teal marks insulin in plasma. Blood from the portal vein meets blood from a smaller artery here.",
+    note: "Follow blood from the head of the pancreas up the portal vein. In the liver window, teal marks insulin between the red cells. Blood from a smaller artery joins it here.",
   },
   {
     at: 201,

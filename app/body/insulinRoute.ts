@@ -5,11 +5,25 @@ import type { Metric } from "./model";
 // those walls once, using the same oriented stations as the flow map.
 // No local concentration is inferred from position or vessel radius.
 const source = new Set(["FJ3545", "FJ3646", "FJ3655"]); // pancreaticoduodenal veins
-const upstream = new Set(["FJ1853", "FJ3641", "FJ3647"]); // portal trunk, splenic and superior mesenteric
-export function insulinSection(s: VesselGraph["segments"][number]) {
+// A pancreatic tributary can join a much longer vessel. Only the
+// portion downstream of that junction carries this illustrated release.
+// Follow the same contact-checked parents used to orient the flow map.
+export function insulinSections({ segments }: VesselGraph, connected: Uint8Array) {
+  const marks = segments.map(section);
+  for (const [index, s] of segments.entries()) {
+    if (!source.has(s.part) || !connected[index]) continue;
+    let j: number | null = index;
+    while (j !== null && !marks[j] && segments[j].circuit === "portal") {
+      marks[j] = 1;
+      j = segments[j].parent;
+    }
+  }
+  return marks;
+}
+function section(s: VesselGraph["segments"][number]) {
   switch (s.circuit) {
     case "portal":
-      return s.away || source.has(s.part) || upstream.has(s.part) ? 1 : 0;
+      return s.away ? 1 : 0;
     case "venous":
       // Hepatic tributaries share a model pool until they reach the cava.
       return s.share.hepatic ? (s.part === "FJ3441" ? 2 : 6) : 0;
@@ -29,7 +43,9 @@ export function signalStation(s: VesselGraph["segments"][number], mm: number) {
     lo + (hi - lo) * Math.max(0, Math.min(1, (mm - a) / (b - a)));
   switch (s.circuit) {
     case "portal":
-      return mm < 0 ? lerp(-215, 0, 0.038, 0.161) : lerp(0, 180, 0.161, 0.244);
+      // Let the packet enter pancreatic blood before emphasizing
+      // outflow. Leave a little time at the receiving liver cells.
+      return mm < 0 ? lerp(-200, 0, 0.078, 0.15) : lerp(0, 180, 0.15, 0.223);
     case "venous":
       return lerp(-233, 0, 0.249, 0.385);
     case "pulmonary-arterial":

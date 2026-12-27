@@ -29062,4 +29062,43 @@ async function traceMaterialsAcrossScales(
     assert.equal(await p.locator("canvas[data-signal-at]").getAttribute("data-camera"), eye);
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
   }
+  {
+    await p.goto(url + "?case=meal&food=mixed&dose=75&t=120&watch=insulin&still=1&signalAt=134&full=1");
+    await ready();
+    const route = p.locator('canvas[data-signal-at="0.134"][data-camera]');
+    await route.waitFor();
+    const full = await route.getAttribute("data-camera");
+    const controls = p.locator(".camera:has(.torsoFit)");
+    assert.ok(
+      await controls.evaluate((el) => {
+        const first = el.querySelector(".openSignal")!.getBoundingClientRect();
+        return first.left >= el.getBoundingClientRect().left - 1;
+      }),
+    );
+    await click("Zoom to torso");
+    await p.getByRole("button", { name: "Show full figure" }).waitFor();
+    await p.waitForFunction(
+      (old) => document.querySelector("canvas[data-signal-at]")?.getAttribute("data-camera") !== old,
+      full,
+    );
+    const close = await route.getAttribute("data-camera");
+    assert.notEqual(close, full);
+    await click("Select liver");
+    await p.locator("canvas[data-preview=liver]").waitFor();
+    assert.equal(await p.locator(".bodyScene canvas").getAttribute("data-camera"), close);
+    await click("Back to insulin route");
+    await route.waitFor();
+    await click("Enter liver inflow");
+    await p.getByLabel("Insulin in liver blood", { exact: true }).waitFor();
+    await click("Back to insulin route");
+    await route.waitFor();
+    assert.equal(await route.getAttribute("data-camera"), close);
+    await click("Show full figure");
+    await p.waitForFunction(
+      (first) => document.querySelector("canvas[data-signal-at]")?.getAttribute("data-camera") === first,
+      full,
+    );
+    assert.equal(await p.getByLabel("Follow insulin through blood").inputValue(), "134");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+  }
 }
