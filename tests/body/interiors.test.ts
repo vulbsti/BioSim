@@ -11682,7 +11682,7 @@ import { readFileSync as readValveAtlas } from "node:fs";
 import { chamberParts, chamberPartId } from "../../app/pulse/section";
 import { valveParts } from "../../app/pulse/valveParts";
 import { chamberIn, valveIn } from "../../app/body/chamberSection";
-import { seatFor, inSight, viewsInHeart } from "../../app/body/heartVisit";
+import { chamberSpread, seatFor, inSight, viewsInHeart } from "../../app/body/heartVisit";
 
 test("All eleven sheets keep their atlas identity on either side, with the pressure of the parent valve", () => {
   const atlas = JSON.parse(readValveAtlas("public/models/atlas.json", "utf8")).parts as {
@@ -12383,6 +12383,20 @@ test("Selecting a related organ describes the same nutrient at the same time", (
   assert.ok(kidneys.note.includes(drink.gfr.toFixed(1) + " mL/min"));
   assert.ok(bladder.note.includes(drink.urine.toFixed(2) + " mL/min"));
   assert.equal(organNow("drink", "pancreas", drink, "Carbs"), undefined);
+});
+test("Portrait chamber views recover the sides of the valve without moving the eye", () => {
+  for (const s of viewsInHeart) {
+    const base = Math.tan((s.fov * Math.PI) / 360);
+    assert.equal(chamberSpread(s.zone, 1.3, s.fov), 1);
+    for (const aspect of [0.47, 0.52, 0.66, 0.8, 0.96]) {
+      const wide = chamberSpread(s.zone, aspect, s.fov);
+      assert.ok(wide >= 1);
+      assert.ok((360 / Math.PI) * Math.atan(base * wide) <= 126.001);
+      if (s.to) assert.ok(wide * aspect > 0.798);
+      assert.ok(Math.abs(s.center.distanceTo(s.eye) - s.radius) < 1e-6);
+    }
+  }
+  assert.equal(chamberSpread("cell-rv", 0.47, 76), 1);
 });
 test("The muscle views retain the ventricular side and stay distinct from the inlet and outlet views", () => {
   const tips = viewsInHeart.filter((s) => !s.to);
