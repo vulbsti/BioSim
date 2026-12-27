@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Inspect the arterial wall](http://localhost:3016/body/?case=run&dose=60&t=48&compare=scan&live=1&still=1&trace=branchSupply) · [PR 602](https://github.com/vulbsti/BioSim/pull/602). Tap the yellow area in the lower right section and select **Cap**. Compare the same layer in the [bend on the heart](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=coronary-slice~surface!lad~cap~narrow&beat=.64&still=1&full=1&cut=90).
+**Current work.** [Follow LDL in the artery wall](http://localhost:3016/body/?case=run&dose=60&t=48&compare=scan&trace=branchSupply&organ=heart&view=foam-cell~artery-pair!plaque&phase=.36&still=1&pose=0,0,1,0,0,0&cut=100) · [PR 603](https://github.com/vulbsti/BioSim/pull/603). Select **Cap → Inside plaque** from [both sections](http://localhost:3016/body/?case=run&dose=60&t=48&compare=scan&live=1&still=1&trace=branchSupply) or the [bend on the heart](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=coronary-slice~surface!lad~plaque~narrow&beat=.64&still=1&cut=90). Move between the steps, open the cell, tap its nucleus and select **Vesicle → Show vesicle**. Return to the same cap or deposit.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Go below the lining of the coronary wall. Follow retained material into a macrophage and see the resulting stored lipid. Keep the enlarged explanation separate from both the heartbeat and the experiment clock.
+**Next visible work.** Make the folding pocket and lysosome readable at phone size. Move from the wall to the particle by deliberate choice. Then check what a visitor can see happening outside the body before entering any organ.
 
 **Verification so far.** The browser suite pinned to PR 554 passed in sections with updated heart ride and double-window readiness checks from PRs 558 and 563. This included readings without WebGL, Pulse and the oxygen route at 1366 and 390 pixels. The run pinned to PR 562 caught a gastric inset obscuring a previous target and an overlap between wet skin and the sweat gland, repaired and rechecked in PRs 565 and 568. The full browser run pinned to PR 569 passed. A later full run used PR 577 with the updated gastric target in PR 578. Body, Pulse and both oxygen widths passed. The run pinned to 574 exposed overlapping lung controls, reproduced and fixed in PR 577. The full runs pinned to PRs 581 and 588 also passed. Body passed 489 checks and Pulse passed 15 at PR 600. The PR 593 browser run flagged an older insulin explanation. The individual interaction passed with the updated assertion at PR 600. At PR 462, anatomy passed 40 and physiology 18. At PR 593 the preview generator produced 223 images, including 175 Explore examples. See the implementation history for later targeted tests. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Follow one modified particle below the lining · [PR 603](https://github.com/vulbsti/BioSim/pull/603)
+
+A section shows blood flowing above the endothelial cells. A selected immune cell folds around an enlarged LDL particle. A sealed compartment crosses the cut cytoplasm, the cargo breaks down and stored lipid grows. Nine parts can be selected independently. The six steps illustrate a pathway over different timescales. See the [model limits](PHYSIOLOGY_MODEL.md) and [tour](TOURS.md#heart-and-blood-vessels).
+
+Checked particle, vesicle, lysosome, droplet and closed surface hits. Verified direct nucleus picking without camera movement, a shared step, return to the selected cap and a separate local coronary example at 320, 360 and 1366 pixels. A phone still needs a closer look at the pocket.
 
 ### 27 December · A continuous edge where the fibrous cap meets the deposit · [PR 602](https://github.com/vulbsti/BioSim/pull/602)
 
