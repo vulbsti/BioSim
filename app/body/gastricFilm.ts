@@ -41,6 +41,40 @@ function trace(wall: Grid) {
   };
 }
 
+// The liquid swells over the opening just before the wet trail extends.
+// The dome and the lining share a normal. Only the upper half protrudes.
+function atMouth(scene: Section, count: number) {
+  const cap = new T.SphereGeometry(1, 28, 14, 0, 2 * pi, 0, pi / 2);
+  cap.rotateX(pi / 2);
+  const wet = tissue(0xffdfab, "fluid", 0.084, 0.78, 0.012);
+  wet.transparent = true;
+  wet.depthWrite = false;
+  wet.opacity = 0.91;
+  const mount = wet.onBeforeCompile;
+  wet.customProgramCacheKey = () => "gastric-meniscus";
+  wet.onBeforeCompile = function (shader, renderer) {
+    mount.call(this, shader, renderer);
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <opaque_fragment>",
+      `
+      vec3 eye=normalize(vViewPosition);
+      vec3 gloss=reflect(-eye,normal);
+      float fresnel=pow(1.-clamp(dot(eye,normal),0.,1.),2.4);
+      float soft=pow(max(0.,dot(gloss,normalize(vec3(-.2,.57,.9)))),12.);
+      float sharp=pow(max(0.,dot(gloss,normalize(vec3(.45,.43,.77)))),70.);
+      outgoingLight=outgoingLight*(.35+.22*medium)+vec3(1.,.96,.81)*(.91*fresnel+1.7*soft+3.3*sharp+.28);
+      diffuseColor.a*= (.44+.32*fresnel+.3*soft+.5*sharp)*smoothstep(.0,.21,posLocal.z);
+      #include <opaque_fragment>
+    `,
+    );
+  };
+  const bead = scene.add("juice", new T.InstancedMesh(cap, wet, count));
+  bead.userData.mouth = true;
+  bead.userData.meniscus = true;
+  bead.renderOrder = 3;
+  return bead;
+}
+
 // Slow, enlarged rivulets make secretion visible. The glints mark
 // gastric juice as a whole. They do not encode pH or secretion rate.
 export function gastricFilm(scene: Section, wall: Grid, tracks: T.Vector4[]) {
@@ -73,10 +107,14 @@ export function gastricFilm(scene: Section, wall: Grid, tracks: T.Vector4[]) {
        float grain=tissueField(vec3(posLocal.xz*.32,age*4.)+.51*medium);
        float bend=.051*sin(speed+11.*grain)+.058*(medium-.5);
        float lip=y+bend;
-       float glint=exp(-310.*(lip-.25)*(lip-.25))+.77*exp(-490.*(lip-.78)*(lip-.78));
+       float glint=exp(-273.*(lip-.25)*(lip-.25))+.61*exp(-417.*(lip-.79)*(lip-.79));
+       // Follow the advancing nose of the actual strand, even when the
+       // camera is outside looking at a subpixel ribbon on a bright fold.
+       float lead=1.-smoothstep(.002,.047,abs(along+1.-smoothstep(.045,.615,age)));
+       float sparkleAlong=.5+.5*sin(speed+.76*sin(12.*along)+grain*4.);
        float rim=pow(max(0.,1.-abs(dot(normal,normalize(vViewPosition)))),2.8);
        float sheen=dot(normalize(vec3(-.33,.65,.71)),reflect(-normalize(vViewPosition),normal));
-       float bead=.67*rim+glint*(.21+1.8*smoothstep(.18,.79,pores)+.56*front)
+       float bead=.47*rim+glint*(.11+sparkleAlong*1.24+smoothstep(.22,.85,pores)+.69*front)+lead*(.41+.62*rim)
                    +1.4*smoothstep(.885,.993,sheen)*(.6+.4*grain);
        // Deform an elongated pattern along the current. Fade the spaces
        // between strands, so the meal and suspended crumbs show through.
@@ -88,9 +126,13 @@ export function gastricFilm(scene: Section, wall: Grid, tracks: T.Vector4[]) {
        float film=(.21+smoothstep(.14,.69,swirl))*(.22+.47*strand+.32*medium);
        float dilution=1.-smoothstep(.18,.99,along+(.45-grain)*.41);
        float sparkle=pow(1.-smoothstep(0.,.24,abs(grain-.59)),3.);
-       vec3 glimmer=vec3(1.,.96,.82);
+       vec3 glimmer=vec3(1.,.96,.81);
+       float coverage=smoothstep(.055,.46,fwidth(y));
+       float wetness=.31+.28*glint+.11*rim+.11*lead+.085*sparkleAlong;
+       bead+=coverage*(.56+.48*lead);
+       wetness=mix(wetness,.84,coverage);
        outgoingLight=outgoingLight*(.48+.28*medium)+glimmer*mix(bead,.17+strand*.58+.53*sparkle+.55*front,onPool);
-       diffuseColor.a*=filmFlow.z*edge*mix(.34+.31*glint+.13*rim,film*dilution,onPool);
+       diffuseColor.a*=filmFlow.z*edge*mix(wetness,film*dilution,onPool);
        #include <opaque_fragment>
     `,
       );
@@ -144,6 +186,7 @@ export function gastricFilm(scene: Section, wall: Grid, tracks: T.Vector4[]) {
   const pits = scene.add("juice", new T.InstancedMesh(pit.g, lining, points.length));
   pits.renderOrder = 1;
   pits.userData.mouth = true;
+  const bead = atMouth(scene, points.length);
   const trails = points.map(({ field }, i) => {
     const coat = scene.add("juice", new T.Mesh(field.g, paint));
     coat.userData.stream = i + 1;
@@ -179,6 +222,7 @@ export function gastricFilm(scene: Section, wall: Grid, tracks: T.Vector4[]) {
     if (selected) {
       paint.opacity = chosen ? 0.97 : 0.8;
       lining.opacity = chosen ? 0.94 : 1;
+      bead.material.opacity = 0.97;
     }
     for (let i = 0; i < points.length; i++) {
       const mesh = trails[i];
@@ -197,9 +241,17 @@ export function gastricFilm(scene: Section, wall: Grid, tracks: T.Vector4[]) {
       pits.setColorAt(i, tint.setHex(!chosen ? 0xffffff : active ? 0xfff6e6 : 0xeededa));
       const track = tracks[2 * i].set(0, 0, 0, 0);
       const turnAt = tracks[2 * i + 1].set(0, 0, 0, 0);
+      const cycle = releaseAt(i + 1, phase);
+      const rise = mesh.visible ? smooth(0.0, 0.065, cycle) * smooth(0.128, 0.067, cycle) : 0;
+      // As the crest moves downstream stretch the mouth of the film
+      // into its base. End the dome before the trail leaves the lip.
+      const start = smooth(0.066, 0.112, cycle);
+      if (start && rise) follow(origin + 0.032 * start, angle, opening, 0.091, sample.position);
+      sample.scale.set(0.67 * widthAtPit, 0.78 * widthAtPit, 0.69).multiplyScalar(Math.max(0.0001, rise));
+      sample.updateMatrix();
+      bead.setMatrixAt(i, sample.matrix);
       if (!mesh.visible) continue;
       flow.needsUpdate = true;
-      const cycle = releaseAt(i + 1, phase);
       const release = smooth(0, 0.086, cycle) * smooth(0.41, 0.092, cycle);
       const head = smooth(0.045, 0.615, cycle);
       const tail = 0.67 * smooth(0.34, 0.85, cycle);
@@ -271,12 +323,14 @@ export function gastricFilm(scene: Section, wall: Grid, tracks: T.Vector4[]) {
         // the bead is still at its opening.
         const behind = (1 - s) * length,
           fromPit = s * length;
-        const radius = 0.96 + 0.31 * seed;
+        const radius = 1.47 + 0.51 * seed;
         const spread = behind / radius;
         const neck = round(fromPit / 0.96) * T.MathUtils.lerp(round(spread), 1, flatten);
-        const bead = release * Math.exp(-0.64 * (fromPit - 1) ** 2) * smooth(2.2, 5, length);
+        const surge = release * Math.exp(-0.64 * (fromPit - 1) ** 2) * smooth(2.2, 5, length);
         const front = Math.exp(-0.38 * Math.max(0, spread - 1) ** 2) * (1 - 0.78 * flatten);
-        const shape = (0.245 + 0.154 * s + 0.345 * front + 0.068 * wave + 0.225 * bead) * neck * fade;
+        const ribbon = 0.054 * sin(34 * v - 10 * cycle + 4 * seed) + 0.069 * wave;
+        const amount = smooth(0.06, 0.106, cycle) * (0.55 + 0.45 * smooth(0.102, 0.254, cycle));
+        const shape = (0.328 + 0.17 * s + 0.38 * front + ribbon + 0.15 * surge) * neck * fade * amount;
         // A narrow fold should not pull the bead into a flat fan.
         follow(t, a - 0.017, opening, 0.09, lip);
         const arc = lip.distanceTo(follow(t, a + 0.017, opening, 0.09, out));
@@ -284,7 +338,7 @@ export function gastricFilm(scene: Section, wall: Grid, tracks: T.Vector4[]) {
         if (j === wallRows) lipShape = shape;
         for (let b = 0; b <= field.columns; b++) {
           const theta = (pi * b) / field.columns;
-          const lift = 0.092 + (0.34 + 0.93 * front + 0.52 * bead) * shape * sin(theta);
+          const lift = 0.092 + (0.32 + 0.82 * front + 0.43 * surge) * shape * sin(theta);
           follow(t, a + span * cos(theta) * shape, opening, lift, out);
           // Let the wet edge bend onto the meniscus without jumping a
           // gap between the folded mucosa and the smoother pool boundary.
@@ -353,11 +407,13 @@ export function gastricFilm(scene: Section, wall: Grid, tracks: T.Vector4[]) {
       field.finish();
     }
     paint.emissive.setHex(fed ? 0xbd7843 : 0x77614e);
-    paint.emissiveIntensity = selected ? (inside ? 0.39 : 0.83) : 0.235;
+    paint.emissiveIntensity = selected ? (inside ? 0.57 : 0.94) : 0.33;
     pits.count = points.length;
     pits.instanceColor!.needsUpdate = true;
     pits.boundingSphere = null;
     pits.instanceMatrix.needsUpdate = true;
+    bead.boundingSphere = null;
+    bead.instanceMatrix.needsUpdate = true;
     return front;
   };
 }
