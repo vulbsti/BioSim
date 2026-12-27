@@ -2,6 +2,7 @@ import * as T from "three";
 import { diorama, noise, v3, tissue, smooth, sheet, pi, sin, cos, type InteriorScene } from "./tissue";
 import { along, arc, glomerularLining, origin } from "./glomerularLining";
 import { disc, scatter, type Section } from "./cells";
+import { capsularSpace } from "./capsularSpace";
 
 // The diameter of the pores and the thickness of each layer are enlarged
 // independently. The rate only changes the cross-section of the water cue.
@@ -69,37 +70,43 @@ function redCells(scene: Section) {
 }
 
 function water(scene: Section) {
-  const film = sheet(104, 24);
-  const tint = tissue(0x307383, "fluid", 0.22, 0.46);
-  tint.opacity = 0.53;
-  tint.transparent = true;
-  tint.depthWrite = false;
-  const pool = scene.add("water", new T.Mesh(film.g, tint));
-  const tracks = [-36, -24, -20, -8, 0, 12, 24, 32].map((x, i) => {
-    const core = x === 0;
-    const geom = sheet(50, 10);
-    const mat = tissue(core ? 0x95efff : 0x46b3ca, "edge", 0.21, 0.45);
-    mat.emissive.setHex(core ? 0x2db8ca : 0x176581);
-    mat.emissiveIntensity = core ? 0.37 : 0.11;
-    mat.transparent = true;
-    mat.opacity = core ? 0.82 : 0.56;
-    mat.depthWrite = false;
-    mat.side = T.FrontSide;
-    scene.add("water", new T.Mesh(geom.g, mat));
-    const path = Array.from({ length: 51 }, (_, j) => {
-      const s = j / 50;
-      const pos = atPore(s, x);
-      const tangent = atPore(Math.min(s + 0.001, 1), x)
-        .sub(atPore(Math.max(0, s - 0.001), x))
-        .normalize();
-      const side = tangent
-        .clone()
-        .cross(v3(0, 0, 1))
-        .normalize();
-      return { pos, side, front: side.clone().cross(tangent) };
-    });
-    return { core, geom, path, lag: core ? 0 : noise(4350 + i) };
-  });
+  const cup = capsularSpace(scene);
+  // Dye marks a small parcel of fluid. A broader front leaving the
+  // slit spreads into the liquid already moving along the capsule.
+  const tracks = [-36, -32, -28, -24, -20, -16, -12, -8, -4, 0, 4, 8, 12, 16, 20, 24, 28, 32, 36].map(
+    (x, i) => {
+      const core = x === 0;
+      const geom = sheet(64, 12);
+      const shade = new T.BufferAttribute(new Float32Array(geom.points.count * 4), 4).setUsage(
+        T.DynamicDrawUsage,
+      );
+      geom.g.setAttribute("color", shade);
+      const mat = new T.MeshBasicMaterial({
+        color: 0xffffff,
+        vertexColors: true,
+        transparent: true,
+        opacity: 1,
+        depthWrite: false,
+        side: T.FrontSide,
+      });
+      const marker = scene.add("water", new T.Mesh(geom.g, mat));
+      marker.userData.pore = x;
+      marker.renderOrder = 4;
+      const path = Array.from({ length: geom.rows + 1 }, (_, j) => {
+        const s = j / geom.rows;
+        const pos = atPore(s, x);
+        const tangent = atPore(Math.min(s + 0.001, 1), x)
+          .sub(atPore(Math.max(0, s - 0.001), x))
+          .normalize();
+        const side = tangent
+          .clone()
+          .cross(v3(0, 0, 1))
+          .normalize();
+        return { pos, side, front: side.clone().cross(tangent) };
+      });
+      return { core, marker, shade, geom, path, lag: core ? 0 : noise(4350 + i) };
+    },
+  );
   let oldPhase = -1,
     lastRate = -1;
   return (t: number, rate: number) => {
@@ -107,55 +114,53 @@ function water(scene: Section) {
     oldPhase = t;
     lastRate = rate;
     const width = filtrationWidth(rate);
-    pool.visible = width > 0;
-    for (let i = 0; i <= film.rows; i++) {
-      const x = -45 + (90 * i) / film.rows;
-      const end = along(x, arc / 2, 10);
-      for (let j = 0; j <= film.columns; j++) {
-        const v = j / film.columns,
-          z = 18 * v - 12;
-        const q = i * (film.columns + 1) + j;
-        const y =
-          end.y -
-          0.5 +
-          width *
-            (0.58 * cos(2 * pi * t - x * 0.39 + 0.18 * z) +
-              0.21 * sin(x * 1.2 - z + 2 * pi * t) +
-              0.21 * cos(0.75 * z)) -
-          0.009 * z * z;
-        film.points.setXYZ(q, x, y, z);
-      }
-    }
-    film.finish();
-    for (const { core, geom, path, lag } of tracks) {
-      const phase = (t + lag) % 1;
+    cup(t, width);
+    for (const { core, marker, shade, geom, path, lag } of tracks) {
+      marker.visible = width > 0;
+      const phase = core ? t : (t + lag) % 1;
       for (let i = 0; i <= geom.rows; i++) {
         const u = i / geom.rows;
         const { pos, side, front } = path[i];
-        const arrival = 1 - smooth(0.012, core ? 0.23 : 0.16, Math.abs(phase - u));
-        const flare = smooth(0.78, 0.99, u) + 1 - smooth(0.04, 0.27, u);
+        const arrival = 1 - smooth(0.008, core ? 0.2 : 0.158, Math.abs(phase - u));
+        const mouth = 1 - smooth(0.06, 0.27, u),
+          out = smooth(0.682, 0.973, u);
+        const signal = (core ? 0.138 : 0.008) + arrival * (core ? 0.985 : 0.27);
+        const exposed = smooth(0, 0.082, u) * smooth(1, 0.904, u);
         const radius =
           width *
-          (core ? 0.66 : 0.34) *
-          (core ? 0.33 + 0.79 * arrival : 0.13 + 0.98 * arrival) *
-          (1 + 0.84 * flare) *
-          smooth(0, 0.09, u) *
-          smooth(1, 0.86, u);
+          (core ? 0.55 : 0.29) *
+          (core ? 0.55 + 0.51 * arrival : 0.48 + 0.36 * arrival) *
+          (1 + 0.55 * mouth + 2.3 * out) *
+          Math.sqrt(exposed);
         for (let j = 0; j <= geom.columns; j++) {
-          const angle = (j * 2 * pi) / geom.columns;
-          const k = i * (geom.columns + 1) + j;
-          const r = radius * (1 + 0.086 * sin(3 * angle + 27 * u + pi * 2 * t)),
-            a = r * cos(angle),
-            b = r * sin(angle);
+          const a = (j * 2 * pi) / geom.columns,
+            k = i * (geom.columns + 1) + j;
+          const swirl = sin(3 * a + 27 * u + pi * 2 * t);
+          const r = radius * (1 + (0.056 + 0.22 * out + 0.13 * mouth) * swirl);
+          const px = r * cos(a),
+            py = r * sin(a);
           geom.points.setXYZ(
             k,
-            pos.x + a * side.x + b * front.x,
-            pos.y + a * side.y + b * front.y,
-            pos.z + a * side.z + b * front.z,
+            pos.x + px * side.x + py * front.x,
+            pos.y + px * side.y + py * front.y,
+            pos.z + px * side.z + py * front.z,
           );
-          geom.color.setXYZ(k, 0.25 + arrival, 0.4 + 1.18 * arrival, 0.6 + 0.74 * arrival);
+          const attenuation = (0.57 + 0.43 * cos(3 * a + 4 * u)) * 0.21 + 0.79 * Math.max(0, sin(a)) ** 1.37;
+          const streak =
+            1 +
+            (0.16 * mouth + 0.19 * out + 0.09) *
+              sin(18 * a + 54 * u - pi * 8 * t) *
+              sin(8 * a - 36 * u + pi * 6 * t);
+          shade.setXYZW(
+            k,
+            0.08 + 0.45 * arrival,
+            0.67 + 0.31 * arrival,
+            1,
+            signal * exposed * attenuation * streak * (1 - 0.27 * out),
+          );
         }
       }
+      shade.needsUpdate = true;
       geom.finish();
     }
   };
@@ -175,16 +180,22 @@ export function filterScene(): InteriorScene {
   return {
     ...scene,
     pick(ray) {
-      return ray
-        .intersectObjects(
-          parts.filter((m) => m.visible),
+      return (
+        ray
+          .intersectObjects(
+            parts.filter((m) => m.visible && !m.userData.medium),
+            false,
+          )
+          .find(
+            ({ object, point }) =>
+              !(object as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>).material.clippingPlanes ||
+              blade.distanceToPoint(point) >= 0,
+          )?.object.name ??
+        ray.intersectObjects(
+          parts.filter((m) => m.visible && m.userData.medium),
           false,
-        )
-        .find(
-          ({ object, point }) =>
-            !(object as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>).material.clippingPlanes ||
-            blade.distanceToPoint(point) >= 0,
-        )?.object.name;
+        )[0]?.object.name
+      );
     },
     update(f, _dt, _breath, target, opening, t = 0.49) {
       open(opening);
@@ -193,7 +204,11 @@ export function filterScene(): InteriorScene {
       // combined opacity low enough to follow the stream through the wall.
       if (target)
         for (const m of parts)
-          if (m.name !== target) m.material.opacity = Math.min(m.material.opacity, 0.041);
+          if (m.name !== target)
+            m.material.opacity = Math.min(
+              m.material.opacity,
+              m.name === "capsule" || (target === "water" && m.name === "feet") ? 0.095 : 0.041,
+            );
       cells(t);
       cross(t, f.gfr);
     },

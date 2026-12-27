@@ -13,7 +13,7 @@ export const filtrationStages: Moment[] = [
     start: 0.22,
     at: 0.315,
     name: "Through a pore",
-    what: "The blue stream slips through one opening in the vessel lining. The much larger red cells stay in blood.",
+    what: "The blue highlight follows fluid through one opening in the vessel lining. The much larger red cells stay in blood.",
   },
   {
     start: 0.385,
@@ -62,11 +62,18 @@ const sites: Site[] = [
     note: "The branching cells are podocytes. Their feet interlock, leaving narrow slits bridged by a thin filter called a slit diaphragm.",
   },
   {
+    id: "capsule",
+    name: "Cup lining",
+    trace: "gfr",
+    color: "#dc9880",
+    note: "Flat cells form the outer wall of Bowman’s capsule. The space between this lining and the filter fills with fluid on its way into the first tubule.",
+  },
+  {
     id: "water",
     name: "Filtrate",
     trace: "reclaimed",
     color: "#8feafa",
-    note: "The blue stream collects in Bowman’s space. This first filtrate still contains water and useful solutes. The tubule takes most of the water back.",
+    note: "Fluid collects between the filter and the wall of Bowman’s capsule. This first filtrate still contains water and useful solutes. The tubule takes most of the water back.",
   },
 ];
 export function filterStudy(parent: string, target: string): Study {
@@ -82,7 +89,7 @@ export function filterStudy(parent: string, target: string): Study {
     opening: "Open filter vessel",
     note:
       chosen?.note ??
-      "Watch the blue stream cross the lower wall. Red cells stay inside. The layers and openings are enlarged so you can see each step.",
+      "Follow the blue highlight across the lower wall. Red cells stay inside. The layers and openings are enlarged so you can see each step.",
     metrics: ["gfr", "reclaimed", "urine"],
     reading: (f) =>
       "Of " +
