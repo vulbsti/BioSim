@@ -4515,3 +4515,25 @@
     }
   }
 }
+
+/* One local cycle. Keep its name beside the slider as the gate opens. */
+.whole .bodyScene.maximized .fieldGlass[data-loupe="mix"] .fieldScrub > span {
+  min-width: 90px;
+  text-align: left;
+}
+.whole .bodyScene.maximized .fieldGlass[data-loupe="mix"] .fieldScrub input:focus-visible {
+  outline-offset: -1px;
+}
+@media (max-width: 1119px) and (min-height: 710px) {
+  .whole .bodyScene.maximized .fieldGlass[data-loupe="mix"] .fieldScrub {
+    flex-direction: column;
+    & > span {
+      display: block;
+      min-width: 0;
+      text-align: center;
+      white-space: nowrap;
+      font-size: 10px;
+      margin-top: 3px;
+    }
+  }
+}

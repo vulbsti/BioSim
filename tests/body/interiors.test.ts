@@ -2607,7 +2607,7 @@ test("The pair crosses PepT1 before separation. A locked pocket prevents both re
   assert.equal(visible("link"), true);
   s.dispose();
 });
-import { entryAt, crossSection, passing, pylorusAt, papillaAt } from "../../app/body/inlet";
+import { entryAt, outletAction, crossSection, passing, pylorusAt, papillaAt } from "../../app/body/inlet";
 import { bendScene } from "../../app/body/bend";
 test("One gate between stomach and duodenum, before and during delivery", () => {
   const meal = timeline("meal", 75, false, null, "mixed");
@@ -9796,6 +9796,22 @@ test("From the ventricle and both sides of the pulmonary turn the same cells adv
 });
 import { bodyBend } from "../../app/body/bend";
 
+test("The stomach window describes a delivery only when material crosses its outlet", () => {
+  const meal = timeline("meal", 75, false, null, "mixed");
+  const drink = timeline("drink", 600);
+  const ring = crossSection(pylorusAt / crossSection(1).s);
+  for (const sample of [meal[0], drink[0], meal[48], drink[24], drink[220]]) {
+    let sent = false;
+    for (let pct = 0; pct < 100; pct++) {
+      const a = entryAt(sample, (squeezeSeconds * pct) / 100);
+      if (outletAction(a) === "Into intestine") {
+        sent = true;
+        assert.ok(passing(ring, a).fluid > 0.01);
+      }
+    }
+    assert.equal(sent, sample === meal[48] || sample === drink[24]);
+  }
+});
 test("A portion passes the same gate and moves into the bend on the body", () => {
   const s = bodyBend(),
     meal = timeline("meal", 75, false, null, "mixed"),

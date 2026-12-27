@@ -85,7 +85,7 @@ import { CuffMeasure, trackCuff } from "./CuffMeasure";
 import { PumpLabels, trackIons } from "./PumpLabels";
 import { HeatProgress, heatRead, SignalSites, signalSites } from "./SweatSignal";
 import { NightSites } from "./EveningTrace";
-import { entryAt } from "./inlet";
+import { entryAt, outletAction } from "./inlet";
 import { prepareCast, castReady, splitStops } from "./bronchialCast";
 import { alternateBranch, branchTo, segmentEntry } from "./bronchialRoutes";
 import { BronchialMap, BronchialRoutes, BranchStops } from "./BronchialMap";
@@ -3369,6 +3369,7 @@ export function BodyView(props: Props) {
       pumpWindow,
       slowWalk,
       detail: false,
+      tractOpen,
       openInPlace,
       lens,
       reveal,
@@ -3431,6 +3432,7 @@ export function BodyView(props: Props) {
     pumpWindow,
     slowWalk,
     detail,
+    tractOpen,
     openInPlace,
     lens,
     reveal: lungWall ? lungAt : renalPanel ? kidneyAt : brainPanel ? brainAt : reveal,
@@ -6260,7 +6262,7 @@ export function BodyView(props: Props) {
           else if (d.target) study(targetAddress(d, d.target));
         });
       }
-      const bendHit = firstBend?.group.visible && firstBend.pick(ray);
+      const bendHit = firstBend?.group.visible && live.current.preview && firstBend.pick(ray);
       // A neighbor's label may end on a fold of the selected organ.
       // Honor a precise tap on its dot, preserving drag-to-orbit and the
       // active organ's own surface and branch picking everywhere else.
@@ -6686,6 +6688,21 @@ export function BodyView(props: Props) {
         through ??
         (isolated === "bronchi" ? hits.find((h) => h.object.name === "bronchi") : undefined) ??
         hits[0];
+      // A foreground organ can cover part of this turn. Only take a
+      // direct pick here if it is visible, or in place of the atlas wall
+      // removed by the bowel shader at the duodenum.
+      if (firstBend?.group.visible && !live.current.preview) {
+        const inlet = ray.intersectObjects(
+          firstBend.group.children.filter((m) => m.visible),
+          false,
+        )[0];
+        const original =
+          hit?.object.name === "gut" &&
+          hit.face &&
+          (hit.object as T.Mesh).geometry.getAttribute("kind")?.getX(hit.face.a) === 14;
+        if (inlet && (!hit || inlet.distance <= hit.distance || original))
+          return choice("Duodenum", () => live.current.inspect("gut", "surface~duodenum~activity"));
+      }
       const aim = live.current.routeActive ? (e.pointerType === "touch" ? 7 : 3) : 0;
       const collecting =
         !focus &&
@@ -7893,7 +7910,12 @@ export function BodyView(props: Props) {
         atJunction.current = replay.current;
       if (pairMeal) {
         const u = (lastWave / squeezeSeconds) % 1;
-        fieldProgress(pairWave.current, u, u < 0.46 ? "Squeezing" : u < 0.82 ? "Outlet opens" : "Closing");
+        if (pairWave.current) {
+          const action = outletAction(entryAt(f, lastWave));
+          fieldProgress(pairWave.current, u, action);
+          const caption = pairWave.current.previousElementSibling;
+          if (caption && caption.textContent !== action) caption.textContent = action;
+        }
         if (pairedUptake?.replay) {
           if (moving) across.current = wrap(across.current + dt / pairedUptake.replay.span);
           lastAcross = across.current;
@@ -8215,7 +8237,17 @@ export function BodyView(props: Props) {
         tracks.update(f, moving ? dt : 0, beat, stationKey(target));
       }
       if (tracks) tracks.group.visible = carrying || oxygenRoute;
+      // While watching the meal, use the very same moving section as
+      // in the stomach inspection. Keep the other investigations clear.
+      const onTract =
+        live.current.tractOpen &&
+        detail &&
+        lens === "Activity" &&
+        (id === "meal"
+          ? !foodPlace || foodPlace === "digesting"
+          : drinkPlace === "water" || drinkPlace === "intestinalWater");
       const besideStomach =
+        onTract ||
         live.current.openInPlace ||
         (live.current.preview === "gut" &&
           selection?.id === "surface~duodenum~activity" &&
@@ -19206,7 +19238,7 @@ export function BodyView(props: Props) {
                       }
                     : s.kind === "cutaway"
                       ? {
-                          title: "Contraction",
+                          title: outletAction(entryAt(props.frame, gastricTime.current)),
                           name: "Contraction in the stomach window",
                           time: gastricTime,
                           bar: pairWave,

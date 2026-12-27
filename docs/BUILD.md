@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Touch the meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&live=1&still=1) · [PR 711](https://github.com/vulbsti/BioSim/pull/711). On a phone, tap the bowel beside the villus and the liver beside the stomach. Both can be selected while the comparison stays open.
+**Current work.** [Watch a portion leave](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&live=1&still=1&phase=.7&trace=mealDigest) · [PR 712](https://github.com/vulbsti/BioSim/pull/712). Change the slider below the stomach. Tap the C-shaped first bend on the body and **Open bend**. Its contraction matches the moment you chose.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Join the stomach and duodenum with the moving section on the whole body. Follow one contraction into the first bend before and after selecting it, including the closed wall and an instant with no transfer.
+**Next visible work.** Review whether the food looks like a changing meal at both distances. Improve texture, motion and the visible breakup of material through the stomach. Keep gastric juice, contraction and mechanical breakup distinguishable.
 
-**Verification so far.** The 705 suite passed 537 Body and 15 Pulse checks. A fresh full run and browser walk started on 710. Three focused layout checks passed. The meal check exercised seven controls at ten sizes from 320 to 1280 CSS pixels. Both newly exposed targets selected in place on a 390 × 844 touch viewport with time and camera unchanged. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 710 run passed 539 Body and 15 Pulse checks. The 710 browser walk is still running. Six focused checks on the passage and its timing passed. At 1366, 390 and 320 CSS pixels the open and closed views differed. The outer tap, entry at 95%, return at 70%, held camera, meal minute and initial no-delivery cue passed. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Watch the same outlet and first bend before and after selection · [PR 712](https://github.com/vulbsti/BioSim/pull/712)
+
+Use the moving C-shaped passage on the meal and digestive water overviews. Clip the former surface behind it and fit the end to the first jejunal contour. Keep the outlet cue tied to the local phase and suppress delivery with no outflow. A tap selects the bend in place before explicit entry.
 
 ### 28 December · Free both sides of the digestive tract for touch · [PR 711](https://github.com/vulbsti/BioSim/pull/711)
 
