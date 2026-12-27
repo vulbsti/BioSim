@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 27 December 2026
 
-**Current work.** [One nerve ending](http://localhost:3016/body/?case=heat&dose=38&t=96&organ=pituitary&view=adh-release~pituitary!!neuron-3&still=1&full=1&phase=.468) · [PR 705](https://github.com/vulbsti/BioSim/pull/705). Follow the impulse, granule and released hormone. Choose Ride along and compare No pulse at the vessel wall. Return to the same selected neuron and gland view.
+**Current work.** [Follow released hormone](http://localhost:3016/body/?case=heat&dose=38&t=96&watch=adh&organ=pituitary&view=adh-release~pituitary!!neuron-3&live=1&still=1&phase=.815&angle=adh-release-ride) · [PR 706](https://github.com/vulbsti/BioSim/pull/706). Choose Follow ADH, advance to Admit water and compare binding on and off. Open one pore, then return to the same cell response and the same nerve ending.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Carry the signal into a kidney cell. Keep the hormone at the receptor as the response moves towards the opposite surface, and check both the return to the original release and the direct route into a water pore.
+**Next visible work.** Let visitors select a single water channel site in the duct wall, watch it move between the surface and a storage sac as circulating ADH changes, and follow water out through the opposite side of that cell.
 
-**Verification so far.** The full 696 suite passed 535 Body and 15 Pulse checks. Its browser walk predates the liver return fix. The last group, WebGL fallback, Pulse and oxygen journeys passed separately on 698. On 705 the release, quiet comparison, camera ride and return to the selected neuron passed at widths 1366, 390 and 320. Fourteen secretion and water checks and the existing insulin release browser journey passed in development. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 696 suite passed 535 Body and 15 Pulse checks. Its browser walk predates the liver return fix. The last group, WebGL fallback, Pulse and oxygen journeys passed separately on 698. On 706 the release, V2 receptor, binding switch, pore and two replay returns passed at widths 1366, 390 and 320. The existing collecting duct entry into V2 still passed on desktop. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Track the kidney response across a cell · [PR 706](https://github.com/vulbsti/BioSim/pull/706)
+
+Connect one posterior pituitary release to a collecting duct cell. The transition skips the circulation interval. Follow signal frames the peptide entering V2, opens out to show both sides, then follows the response to water channel delivery. The same view and clock show what changes without binding. Keep a direct path into a pore in the expanded viewer.
 
 ### 27 December · From a pulse to ADH in blood · [PR 705](https://github.com/vulbsti/BioSim/pull/705)
 

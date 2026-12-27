@@ -193,13 +193,15 @@ export function stepsOf(d: Study): Moment[] {
             start: 0,
             at: 0.19,
             name: "Bind below",
-            what: "ADH sits in the green receptor. Choose V2 binding to see the pocket.",
+            what: d.parent.startsWith("adh-release~")
+              ? "After circulation, gold ADH binds on the blood side of a kidney cell."
+              : "ADH sits in the green receptor. Choose V2 binding to see the pocket.",
           },
           {
             start: 0.2,
             at: 0.3,
             name: "Relay inside",
-            what: "An intracellular signal reaches a sac carrying blue water channels.",
+            what: "ADH stays at the receptor. A signal reaches the sac of blue water channels.",
           },
           {
             start: 0.32,
@@ -217,7 +219,7 @@ export function stepsOf(d: Study): Moment[] {
             start: 0.81,
             at: 0.932,
             name: "Admit water",
-            what: "The new channels now face fluid in the duct.",
+            what: "Water enters from the duct through the new blue channels.",
           },
         ];
   if (d.kind === "pore")
