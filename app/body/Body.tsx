@@ -1498,6 +1498,13 @@ export default function Body() {
     study(stop.view);
   }
   function navigateStudy(next: string, contactAt?: number) {
+    if (depth?.kind === "sinusoids" && next.startsWith("canaliculus~")) {
+      clip?.pause();
+      run(false);
+      const channel = studyFor("liver", next, id);
+      if (channel?.replay) clockFor(replays, channel, false)?.seek(channel.replay.start);
+    }
+    if (depth?.kind === "canaliculus" && next === depth.parent) clip?.pause();
     if (depth?.kind !== "foam-cell" && next.startsWith("foam-cell~")) {
       if (!focus) choose("heart");
       const close = studyFor("heart", next, id);
@@ -2083,6 +2090,7 @@ export default function Body() {
     if (depth?.kind === "acinus")
       return { label: "Follow to ducts", view: address("biliary", view, "juice") };
     if (depth?.kind === "pancreas-cut" || depth?.kind === "liver-cut") return fromSection(depth, view);
+    if (depth?.kind === "canaliculus") return { label: depth.back, view: depth.parent };
     if (depth?.canal !== undefined && !depth.replay)
       return { label: "Trace bile", view: variant(depth, "trace", depth.target) };
     if (depth?.canal !== undefined)

@@ -26312,4 +26312,55 @@ async function inspectTransfersAndMovement(
     await click("All channels");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&still=1&organ=liver&view=sinusoids~portal-glucose~canal-2~trace&full=1&angle=portal-tract&pose=.074,-.16,.984,0,0,0&phase=.38",
+    );
+    await ready();
+    const salt = p.getByLabel("One bile salt crossing"),
+      duct = p.getByLabel("Bile salt spread");
+    await p.locator("[data-tract=bile]").waitFor();
+    const cv = p.locator(".bodyScene canvas");
+    const tract = await cv.getAttribute("data-camera");
+    await click("Between cells");
+    await p.locator("canvas[data-tissue=canaliculus]").waitFor();
+    await salt.fill("46");
+    await p.waitForTimeout(325);
+    const initial = await cv.getAttribute("data-camera"),
+      b = (await cv.boundingBox())!;
+    const scale = Math.min(b.width / 4.54, b.height / 3.73);
+    const x = b.x + 0.5 * b.width - 1.34 * scale,
+      y = b.y + 0.5 * b.height - 0.109 * scale;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.locator("canvas[data-target=pump]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), initial);
+    await click("Bile salt pump");
+    await click("At the pump");
+    await salt.fill("94");
+    await p.waitForTimeout(365);
+    const end = await cv.getAttribute("data-camera"),
+      image = await cv.screenshot();
+    await click("Hold pump");
+    await p.getByRole("button", { name: "Allow pump", exact: true }).first().waitFor();
+    await click("One bile salt");
+    await p.locator("canvas[data-target=salt]").waitFor();
+    assert.equal(await salt.inputValue(), "94");
+    assert.equal(await cv.getAttribute("data-camera"), end);
+    await click("One bile salt");
+    assert.ok(!image.equals(await cv.screenshot()));
+    await click("Allow pump");
+    await click("Follow salt");
+    await p.waitForTimeout(430);
+    assert.ok(Number((await cv.getAttribute("data-camera"))!.split(",")[2]) < 0);
+    await salt.fill("10");
+    await p.waitForTimeout(275);
+    assert.ok(Number((await cv.getAttribute("data-camera"))!.split(",")[2]) > 0);
+    await click("Back to channel");
+    await p.locator("[data-tract=bile]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), tract);
+    assert.equal(await cv.getAttribute("data-target"), "canal-2");
+    assert.equal(await duct.inputValue(), "38");
+  }
 }

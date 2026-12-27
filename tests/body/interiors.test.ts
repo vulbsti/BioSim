@@ -1,3 +1,4 @@
+import { crossingAt as saltCrossingAt, grooveScene } from "../../app/body/bileGroove";
 import { foamAt, foamScene } from "../../app/body/foamCell";
 import { flowRate, indicator, parotidSamples } from "../../app/simulation/parotid";
 import { parotidAt, salivaryScene } from "../../app/body/saliva";
@@ -15205,4 +15206,43 @@ test("Bile spreads from the cell plate into the matching duct without borrowing 
   assert.equal(bad.canal, undefined);
   assert.equal(bad.replay, undefined);
   scene.dispose();
+});
+
+test("one bile salt leaves a shared liver surface and stays in a held pump", () => {
+  const path = "sinusoids~portal-glucose~canal-2~trace";
+  const d = studyFor("liver", address("canaliculus", path), "meal")!;
+  const lock = studyFor("liver", variant(d, "held", "pump"), "meal")!;
+  const salt = studyFor("liver", targetAddress(lock, "salt"), "meal")!;
+  assert.equal(salt.blocked, true);
+  assert.equal(salt.parent, path);
+  assert.equal(salt.target, "salt");
+  const f = timeline("meal", 75, false, null, "mixed")[48];
+  const s = grooveScene();
+  const pick = (x: number, y: number) =>
+    s.pick(new T.Raycaster(new T.Vector3(x, y, 3), new T.Vector3(0, 0, -1)));
+  try {
+    for (const t of [0.06, 0.24, 0.46, 0.68, 0.94]) {
+      s.update(f, 0, 0, "", 1, t, false, d);
+      s.group.updateMatrixWorld(true);
+      const q = saltCrossingAt(t);
+      assert.equal(pick(q.position.x, q.position.y), "salt");
+      assert.equal(pick(-1.8, 0.3), "source");
+      assert.equal(pick(1.5, 0.5), "neighbour");
+      assert.equal(pick(0, 1.17), "seam");
+      assert.equal(pick(-1.33, 0.106), "pump");
+      assert.equal(pick(0.93, 0.01), "brush");
+      assert.equal(pick(0, 0), "bile");
+    }
+    const end = s.follow!.clone();
+    assert.ok(end.z < -1 && end.x > -0.4);
+    s.update(f, 0, 0, "", 1, 0.94, false, lock);
+    const trapped = s.follow!.clone();
+    assert.ok(trapped.z > 0 && trapped.x < -1.2);
+    s.update(f, 0, 0, "", 1, 0.24, false, d);
+    assert.deepEqual(s.follow, trapped);
+    s.update(f, 0, 0, "", 1, 0.94, false, d);
+    assert.deepEqual(s.follow, end);
+  } finally {
+    s.dispose();
+  }
 });

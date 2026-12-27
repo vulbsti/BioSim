@@ -24,6 +24,7 @@ import { ovarianStudy } from "./ovarianStudy";
 import { pelvisStudy } from "./pelvisStudy";
 import { muscleAminoStudy } from "./muscleAminoStudy";
 import { ribosomeStudy } from "./ribosomeStudy";
+import { grooveStudy } from "./grooveStudy";
 import { foamStudy } from "./foamStudy";
 import { storageStudy } from "./storageStudy";
 import { glycogenStudy } from "./glycogenStudy";
@@ -254,6 +255,7 @@ export type StudyKind =
   | "islet"
   | "ribosome"
   | "muscle-amino"
+  | "canaliculus"
   | "foam-cell"
   | "store-glucose"
   | "branch-tip"
@@ -372,6 +374,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   acinus: "Pancreas · one acinus",
   ribosome: "Muscle · one ribosome",
   "muscle-amino": "Muscle · one fibre",
+  canaliculus: "Liver · between two cells",
   "foam-cell": "Artery wall · one cell",
   "store-glucose": "Muscle · storing glucose",
   "branch-tip": "Glycogen · one enlarged end",
@@ -783,6 +786,7 @@ export function targetAddress(d: Study, target: string) {
   if (d.kind === "flavor") return variant(d, d.blocked ? "pinched" : "", d.target === target ? "" : target);
   if (d.glycogen) return variant(d, d.glycogen.split ? "split" : "", d.target === target ? "" : target);
   if (
+    d.kind === "canaliculus" ||
     d.kind === "trypsin-start" ||
     d.kind === "beta-release" ||
     d.kind === "acinus" ||
@@ -864,6 +868,7 @@ export function studyFor(
       });
     return sinusoidStudy(parent, target);
   }
+  if (focus === "liver" && name === "canaliculus") return grooveStudy(parent, target, sample === "held");
   if (focus === "liver" && name === "sinusoids") return lobularStudy(parent, target, id, sample);
   if (focus === "muscle" && name === "muscle-amino" && id === "meal" && mixed)
     return muscleAminoStudy(parent, target);
