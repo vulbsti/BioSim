@@ -7329,7 +7329,7 @@ test("Atrial squeeze follows the activation of this heart rate", () => {
   });
   assert.ok(peak.every((p, i) => !i || p < peak[i - 1]));
 });
-import { beatTrace } from "../../app/body/beatTrace";
+import { beatTrace, rideReading } from "../../app/body/beatTrace";
 test("Beat charts follow the selected chamber, vessel pressure or signed valve difference", () => {
   const c = heartCycle({ heartRate: 120, strokeVolume: 82, map: 92, sympathetic: 0.4 });
   const pressure = beatTrace(c, "chambers", "tricuspid");
@@ -15129,5 +15129,29 @@ test("Upstream blood turns as the valve stays shut, on both approaches and on th
     }
   } finally {
     scene.dispose();
+  }
+});
+test("The ride follows the volume, valve rate and pressure at the cell's current location", () => {
+  for (const heartRate of [72, 138, 182]) {
+    const c = heartCycle({ heartRate, strokeVolume: 79, map: 92, sympathetic: 0.6 });
+    for (const side of ["lv", "rv"] as const) {
+      const clock = rideClock(c, side);
+      const seen = new Set<string>();
+      for (let i = 0; i <= 60; i++) {
+        const t = clock.phase(i / 60);
+        const { site } = clock.at(t);
+        if (seen.has(site)) continue;
+        seen.add(site);
+        const expected =
+          site === "aorta" || site === "pulmonaryArtery"
+            ? ([beatValue(c.pressure[site], t), "mmHg"] as const)
+            : site === "ra" || site === "la" || site === "lv" || site === "rv"
+              ? ([beatValue(c.volume[site], t), "mL"] as const)
+              : ([transport(c, site, t).flux, "mL/s"] as const);
+        assert.equal(rideReading(c, t, site).amount, Math.round(expected[0]) + " " + expected[1]);
+        assert.equal(beatTrace(c, "cell-" + side, site).at(t), expected[0]);
+      }
+      assert.equal(seen.size, 5);
+    }
   }
 });

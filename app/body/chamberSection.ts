@@ -61,13 +61,13 @@ const sites: Site[] = [
     id: "lv-cell",
     name: "Red cell to the body",
     color: "#ff9783",
-    note: "This cell carries oxygen from the lungs. Follow it through the mitral valve, around the left ventricle and into the aorta. This is one possible route. Other cells stay for another beat.",
+    note: "This cell carries oxygen from the lungs. It leaves the left ventricle this beat. Some cells stay longer.",
   },
   {
     id: "rv-cell",
     name: "Red cell to the lungs",
     color: "#ff7d8e",
-    note: "This cell has given up some oxygen to the body. Follow it through the tricuspid valve, around the right ventricle and into the pulmonary trunk. Other cells can stay behind.",
+    note: "This cell has given up some oxygen to the body. It passes through the right heart to pick up more in the lungs.",
   },
   ...VALVES.map((id) => {
     const [, , source, end] = across[id];

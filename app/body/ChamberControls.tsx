@@ -3,7 +3,7 @@ import { isHead, heads, supportedLeaves, type Head } from "../pulse/supports";
 import { Play, Pause, ChevronDown } from "lucide-react";
 import { viewsInHeart } from "./heartVisit";
 import { rideClock, rideRoom } from "./ventricularPassage";
-import { showBeatTrace } from "./beatTrace";
+import { showBeatTrace, rideReading } from "./beatTrace";
 import type { RefObject } from "react";
 import type { HeartCycle } from "../simulation/heart";
 import type { Study } from "./depth";
@@ -29,25 +29,28 @@ export function updateChamberControl(
 ) {
   if (!label) return;
   label.dataset.phase = String(phase);
-  showBeatTrace(label, cycle, phase, key);
   const slider = label.querySelector("input")!;
   const ride = rideRoom(label.dataset.ride ?? "");
   if (ride) {
-    const { x, location } = rideClock(cycle, ride).at(phase);
+    const { x, location, site } = rideClock(cycle, ride).at(phase);
+    showBeatTrace(label, cycle, phase, site);
     const place = label.querySelector(".cellPlace")!;
     if (place.textContent !== location) place.textContent = location;
-    const info = localHeartReading(cycle, phase, ride);
+    const info = rideReading(cycle, phase, site);
     const status = location + " · " + info.label + " · " + info.stage + " · " + info.amount;
     if (slider.getAttribute("aria-valuetext") !== status) {
       label.dataset.stage = info.stage;
       label.querySelector("small")!.textContent = info.label;
       label.querySelector("strong")!.textContent = info.stage;
-      label.querySelector("output")!.textContent = info.amount;
+      const value = label.querySelector("output")!;
+      value.textContent = info.amount;
+      value.title = status;
       slider.setAttribute("aria-valuetext", status);
     }
     slider.value = String(Math.round(x * 1000));
     return;
   }
+  showBeatTrace(label, cycle, phase, key);
   const sample = valveIn(label.dataset.valve ?? "");
   let passing = "";
   if (sample) {

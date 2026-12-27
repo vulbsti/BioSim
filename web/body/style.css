@@ -10582,7 +10582,8 @@
   height: 30px;
 }
 .whole .cardiacWindow .chamberDial small {
-  bottom: 100%;
+  line-height: 12px;
+  bottom: calc(100% + 2px);
 }
 .beatTrace {
   display: block;
@@ -10608,7 +10609,7 @@
 }
 .beatTrace:focus-within {
   outline: 2px solid #8dede3;
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 .beatTrace::before,
 .beatTrace i {
