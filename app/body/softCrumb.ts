@@ -2,6 +2,28 @@ import * as T from "three";
 import { noise, smooth, sat, sin, cos, v3, tissue, type diorama } from "./tissue";
 import type { Mouthful } from "./bolus";
 
+// The same planes initially fit edge to edge. Relax them only as
+// fragments come apart, before the longer gastric softening.
+export function roundCrumb(g: T.BufferGeometry) {
+  const p = g.getAttribute("position");
+  const faces = g.index!.array;
+  const sum = Array.from({ length: p.count }, () => v3());
+  const degree = new Uint16Array(p.count);
+  const tmp = v3();
+  for (const i of faces) degree[i]++;
+  for (let pass = 0; pass < 3; pass++) {
+    for (const v of sum) v.set(0, 0, 0);
+    for (let i = 0; i < faces.length; i++) {
+      const next = faces[i % 3 === 2 ? i - 2 : i + 1];
+      sum[faces[i]].add(tmp.fromBufferAttribute(p, next));
+    }
+    for (let i = 0; i < p.count; i++) {
+      tmp.fromBufferAttribute(p, i).lerp(sum[i].multiplyScalar(1 / degree[i]), 0.52);
+      p.setXYZ(i, tmp.x, tmp.y, tmp.z);
+    }
+  }
+}
+
 // Pitted food surfaces, with a chipped edge that retreats unevenly as
 // the meal mixes. The age coordinate is the existing display transition.
 // Preserve the starting surface so scrubbing to an earlier time is exact.
@@ -52,7 +74,7 @@ export function softEdge(g: T.BufferGeometry, index: number) {
 export function crumbFinish() {
   const age = { value: 0 },
     level = { value: -1000 };
-  const paint = tissue(0xffffff, "chyme", 0.36, 7.9, 0.082);
+  const paint = tissue(0xffffff, "chyme", 0.46, 6.1, 0.088);
   const compile = paint.onBeforeCompile;
   paint.customProgramCacheKey = () => "wet-crumb";
   paint.onBeforeCompile = function (sh, r) {
@@ -73,17 +95,22 @@ export function crumbFinish() {
     vec3 poreSpace=q*1.18+vec3(.32*speck,.58*medium,.43*pores);
     float crust=tissueField(poreSpace);
     float cells=tissueField(poreSpace*2.04+crust*.69);
-    float voids=smoothstep(.49,.76,.4*crust+.22*speck+.38*cells);
+    // Open pockets in the pale crumb, smaller ones along the torn rim.
+    float pocket=tissueField(q*vec3(.71,1.08,.94)+vec3(medium,pores,crust)*.24);
+    float voids=smoothstep(.56,.8,.73*pocket+.27*cells);
+    float fissure=tissueField(q*vec3(.38,2.28,1.45)+.98*medium);
+    float fibre=smoothstep(.52,.8,.82*fissure+.18*speck);
+    float fleck=smoothstep(.57,.82,.6*crust+.4*cells);
     float ridge=smoothstep(.28,.42,voids)*(1.-smoothstep(.38,.67,voids));
     float wick=smoothstep(.24,.98,soaked+medium*.25+(1.-shadeFleck)*.54+.13*pores);
     float glaze=smoothstep(.44,.80,.58*wick+pores*.28+.15*speck+.11*medium);
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.66,.33,.087)*(.66+.72*crust),wick*.48);
     float wetEdge=1.-smoothstep(.15,2.1,abs(abovePool-.24+crust*.65));
-    diffuseColor.rgb*=shadeFleck*(.88+.18*cells+.2*ridge)*(1.-.63*voids);
+    diffuseColor.rgb*=shadeFleck*(1.+.16*cells+.31*ridge+.24*fibre)*(1.-.54*voids)*(1.-.36*fleck);
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.43,.165,.041)*(.7+.41*medium),.62*wetEdge);
-    bumpHeight+=.31*ridge-1.52*voids+.44*(shadeFleck-.9);
+    bumpHeight=.58*bumpHeight+.34*ridge-1.17*voids-.51*fleck+.55*fibre+.44*(shadeFleck-.9);
     #include <roughnessmap_fragment>
-    roughnessFactor=mix(roughnessFactor,.128,min(1.,.32*wick+.33*glaze+.72*wetEdge+.14));
+    roughnessFactor=mix(roughnessFactor,.166,min(1.,.23*wick+.31*glaze+.72*wetEdge));
   `,
       );
   };

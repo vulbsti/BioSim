@@ -2243,6 +2243,44 @@ test("the assembled body retains every selectable range, group and connection", 
         }
       assert.ok(picked.size >= 3 && visible > onFood * 0.5, "occluded chewed surfaces at frame " + frame);
     }
+    // Each little flake turns with its supporting face, even through
+    // the inlet. Compare the actual drawn plane with the mesh, without
+    // using the same mapping as the renderer.
+    const flecks = view.group
+      .getObjectsByProperty("name", "bolus")
+      .find((m) => m instanceof T.InstancedMesh) as T.InstancedMesh;
+    const change = new T.Matrix4(),
+      center = new T.Vector3(),
+      up = new T.Vector3();
+    const triangle = new T.Triangle(),
+      nearest = new T.Vector3();
+    const turned = (time: number) => {
+      view.update(bite, 0, 0, "", 1, time);
+      for (let i = 0; i < flecks.count; i += 53) {
+        flecks.getMatrixAt(i, change);
+        center.setFromMatrixPosition(change);
+        up.setFromMatrixColumn(change, 1).normalize();
+        const g = carried[i % carried.length].geometry;
+        const pos = g.attributes.position,
+          indices = g.index!.array;
+        let touching = false;
+        for (let k = 0; k < indices.length; k += 3) {
+          triangle.setFromAttributeAndIndices(pos, indices[k], indices[k + 1], indices[k + 2]);
+          if (
+            triangle.closestPointToPoint(center, nearest).distanceTo(center) < 0.00015 &&
+            Math.abs(up.dot(triangle.getNormal(nearest))) > 0.999
+          ) {
+            touching = true;
+            break;
+          }
+        }
+        assert.ok(touching, "a flake lost its moving face at " + time);
+      }
+      return flecks.instanceMatrix.array.slice();
+    };
+    const forward = turned(3.5);
+    assert.notDeepEqual(turned(7.8), forward);
+    assert.deepEqual(turned(3.5), forward);
     // The final closure must not draw the bite back up from the floor.
     read(261, 0, false);
     const material = [food, ...carried];

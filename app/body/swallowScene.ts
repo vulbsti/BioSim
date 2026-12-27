@@ -347,7 +347,7 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
   group.add(beam);
   beam.visible = false;
   const body = sheet(42, 32);
-  const binding = tissue(0xb8793b, "chyme", 0.23, 2.4, 0.118);
+  const binding = tissue(0xebbf79, "chyme", 0.34, 1.6, 0.081);
   const filler = binding.onBeforeCompile;
   binding.customProgramCacheKey = () => "gathered-core";
   binding.onBeforeCompile = function (sh, r) {
@@ -368,16 +368,16 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
   const sip = add("bolus", new T.Mesh(water.geometry, film.material), root);
   const flecks = add(
     "bolus",
-    new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), solid(0xfff8e4, "morsel"), 288),
+    new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), solid(0xfff9ec, "morsel"), 1260),
     root,
   );
-  const crust = new T.Color(0xffe19f),
-    brown = new T.Color(0xb55f22),
+  const crust = new T.Color(0xffe6ab),
+    brown = new T.Color(0xe0a56b),
     mix = new T.Color();
   for (let i = 0; i < flecks.count; i++)
     flecks.setColorAt(
       i,
-      mix.copy(i % 12 ? brown : new T.Color(0x874a11)).lerp(crust, noise(i * 7 + 3) ** 1.57),
+      mix.copy(i % 12 ? brown : new T.Color(0x874a11)).lerp(crust, noise(i * 7 + 3) ** 0.58),
     );
   const horizontal = g?.clone().rotateX(Math.PI / 2);
   const glaze = basinSurface.material;
@@ -435,7 +435,7 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
       root.matrixAutoUpdate = false;
       root.matrix.copy(frame);
       root.matrixWorldNeedsUpdate = true;
-      beam.intensity = 11 + 63 * smooth(255, 291, u);
+      beam.intensity = 14 + 60 * smooth(255, 291, u);
     } else if (changed) {
       root.matrixAutoUpdate = true;
       root.updateMatrix();
@@ -650,7 +650,7 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
       for (let j = 0; j <= 32; j++) normalAtTip.setXYZ(33 * i + j, tip.x, tip.y, tip.z);
     }
     for (let i = 0; i < flecks.count; i++) {
-      if (crumbs) crumbs.grain(i, dot.position);
+      if (crumbs) crumbs.grain(i, dot);
       else {
         const t = noise(i * 137.5) * 1.87 - 0.94,
           a = noise(412 + i * 2) * pi * 2;
@@ -662,10 +662,10 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
           .addScaledVector(out, r * cos(a));
         flatten(dot.position, center, s + t * length);
         restAtBottom(dot.position, r, a, t);
+        dot.rotation.set(i * 0.2, i * 2, i);
       }
-      dot.rotation.set(i * 0.2, i * 2, i);
-      const scale = core * (0.094 + noise(i * 0.8) ** 2 * 0.273);
-      dot.scale.set(scale * (1 + noise(i + 9)), scale * (0.41 + 0.37 * noise(i)), scale * 0.67);
+      const scale = core * (0.124 + noise(i * 0.8) ** 2 * 0.416);
+      dot.scale.set(scale * (1.24 + noise(i + 9)), scale * (0.39 + 0.46 * noise(i)), scale * 0.84);
       dot.updateMatrix();
       flecks.setMatrixAt(i, dot.matrix);
     }
