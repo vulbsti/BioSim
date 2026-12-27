@@ -54,43 +54,92 @@ vec3 mucosaIn(vec3 q,vec3 eye,float depth){
 }
 float wetPocket(vec3 q){return loopAt(q).r;}
 ${luminalWater}
-float mealGrain(vec3 q,float t,float u,float turn) {
- // Short reversals at neighboring rings, with a smaller
- // advancing component. This field repeats every mixing cycle.
- float s=u+.42*sin(t*2.+.039*q.z)*sin(2.*u)-t;
- vec3 local=vec3(3.6*cos(s),3.6*sin(s),.089*q.z+.19*q.x);
- return field(.116*q+local+.22*sin(q*.41)+.32*turn);
+// The two wave components describe a circle. Project its change onto
+// the tangent to recover the forward direction even at a phase wrap.
+vec3 alongPocket(vec3 p,vec4 m){
+ vec3 x=vec3(1.6,0.,0.),y=x.yxz,z=x.yzx;
+ vec2 cycle=m.gb-vec2(128./255.);
+ vec2 tangent=vec2(-cycle.y,cycle.x);
+ vec3 delta=vec3(dot(tangent,loopAt(p+x).gb-loopAt(p-x).gb),
+                 dot(tangent,loopAt(p+y).gb-loopAt(p-y).gb),
+                 dot(tangent,loopAt(p+z).gb-loopAt(p-z).gb));
+ return delta*inversesqrt(max(.00001,dot(delta,delta)));
 }
-vec3 intestinalPool(vec3 q,vec3 eye,vec4 m,float t,float depth){
- float u=loopPhase(m),level=levelIn(q,m,t,u);
- if(transfer.w>.5) return acrossWater(q,eye,level,t,depth)*(1.-.33*smoothstep(6.,31.,depth));
- float shine=.5+.5*sin(.32*q.x+q.z*.47-2.*t+.77*sin(3.*u));
- float rim=1.-smoothstep(.02,1.65,abs(level));
- float seam=1.-smoothstep(.0,.43,abs(level));
- float curl=sin(2.*u)*cos(2.*t)+.56*cos(t-u);
- float grain=mealGrain(q,t,u,curl);
- float grain2=field(.596*q+1.42*grain+vec3(.32*curl,0.,.5*shine));
- vec3 c;
- {
-   // Vary the texture by stores in the whole intestine. Colors
-   // distinguish soft food fragments and suspended lipid droplets.
-   float pieces=smoothstep(.514,.697,grain+.313*(grain2-.5));
-   float oil=smoothstep(.811,.863,grain2+.072*shine)*pocket.z;
-   vec3 broth=mix(vec3(.386,.146,.027),vec3(.838,.461,.155),.67*grain+.33*grain2);
-   vec3 clump=mix(vec3(.964,.846,.572),vec3(.93,.437,.197),smoothstep(.49,.76,grain2)*pocket.y);
-   float speck=field(1.12*q+1.45*grain);
-   float drop=smoothstep(.62,.76,speck+.36*(grain2-.48));
-   vec3 x=vec3(.39,0.,0.),y=x.yxz,z=x.yzx;
-   vec3 n0=vec3(mealGrain(q+x,t,u,curl),mealGrain(q+y,t,u,curl),mealGrain(q+z,t,u,curl))-grain;
-   vec3 local=normalize(.076*eye-n0);
-   vec3 light=normalize(vec3(-.33,.67,.61)+.35*eye);
-   float key=max(0.,dot(light,local));
-   float wet=pow(max(0.,dot(normalize(eye+light),local)),21.);
-   c=mix(broth,clump,pieces*.93)*(.59+.45*key+.123*grain2+.05*shine);
-   c+=.129*wet+oil*vec3(.19,.28,.204)+drop*vec3(.086,.065,.03);
+// Integrate from the cut to the far lining of this turn. A partly
+// filled sample contributes gradually, even at the edge of a fold.
+vec3 pocketContents(vec3 p,vec3 eye,vec3 wall,float depth,float t,out float throughDrink){
+ throughDrink=0.;
+ bool drink=transfer.w>.5;
+ vec2 liquid=vec2(0.);
+ float ds=clamp((depth-1.)/17.,.78,1.46);
+ vec3 center=p-eye*(depth*.51);
+ vec4 base=loopAt(center);
+ vec3 axis=alongPocket(center,base);
+ float u=loopPhase(base);
+ float roll=sin(2.*u)*sin(2.*t+.019*center.x-.013*center.y+.01*center.z);
+ float crest=sin(4.*u-t+.93*roll);
+ float remaining=1.,lastFill=-1.,lastLine=0.,lastMask=0.;
+ vec2 film=vec2(0.);
+ vec3 color=vec3(0.);
+ for(int i=0;i<31;i++){
+   float s=1.+ds*(float(i)+.5);
+   if(s>depth||remaining<.018)break;
+   vec3 q=p-s*eye;
+   vec4 layer=loopAt(q);
+   float at=loopPhase(layer);
+   float line=levelIn(q,layer,t,at);
+   float filled=1.-smoothstep(-1.06,.86,line);
+   float mask=smoothstep(.83,.99,layer.r);
+   float wet=mask*filled;
+   if(drink){
+     liquid+=ds*wet*vec2(s,1.);
+     continue;
+   }
+   // A grazing ray can cross the free surface in less than a step.
+   // Interpolate the crossing and weight by the change in coverage.
+   if(lastFill>=0.){
+     float where=abs(line-lastLine)<.001?.5:clamp(line/(line-lastLine),0.,1.);
+     film+=remaining*abs(filled-lastFill)*mix(mask,lastMask,where)*vec2(s-ds*where,1.);
+   }
+   lastFill=filled;
+   lastLine=line;
+   lastMask=mask;
+   if(wet<.001)continue;
+
+   // A short return near the wall opposes the motion in the middle.
+   float y=(layer.a*255.-128.)/6.;
+   float shear=.47+.53*cos(.34*y);
+   float flow=(3.9*roll+1.61*crest)*(1.73*shear-.59);
+   vec3 carried=q-flow*axis+vec3(.42*sin(t+.36*q.y),.82*shear*crest,.39*cos(.38*q.x+t));
+   float grain=field(.22*carried+.18*sin(.67*carried));
+   float fleck=field(.68*carried+.44*grain);
+   float soft=smoothstep(.601,.73,grain+.18*(fleck-.5));
+   float pulp=smoothstep(.723,.815,fleck+.21*(grain-.56));
+   vec3 broth=mix(vec3(.425,.192,.053),vec3(.788,.476,.185),.72*grain+.28*fleck);
+   vec3 piece=mix(vec3(.919,.78,.503),vec3(.83,.371,.174),pocket.y*smoothstep(.34,.73,fleck));
+   vec3 lit=mix(broth,piece,.91*soft)+pulp*vec3(.193,.158,.105);
+   float opacity=1.-exp(-wet*ds*(.096+.221*soft+.25*pulp+.045*pocket.y));
+   color+=remaining*opacity*lit*(1.-.41*smoothstep(2.,19.,s));
+
+   color+=vec3(.186,.137,.039)*pocket.z*remaining*wet*smoothstep(.79,.94,fleck)*.53;
+   remaining*=1.-opacity;
  }
- c+=vec3(1.,.949,.793)*(.135*rim+.105*seam+.064*pow(shine,18.));
- return c*(.684+.305*smoothstep(.84,1.,m.r))*(1.-.4*smoothstep(6.,31.,depth));
+ if(drink){
+   if(liquid.y<.025)return wall;
+   // Estimate the front of the pocket from the depth-weighted center.
+   // A thin edge admits more of the unshifted lining.
+   float d=max(1.,liquid.x/liquid.y-.5*liquid.y);
+   vec3 q=p-eye*d;
+   vec4 m=loopAt(q);
+   vec3 water=acrossWater(q,eye,levelIn(q,m,t,loopPhase(m)),t,d)*(1.-.33*smoothstep(6.,31.,d));
+   throughDrink=1.-exp(-.63*liquid.y);
+   return mix(wall,water,throughDrink);
+ }
+ vec3 skin=p-eye*film.x/max(.0001,film.y);
+ float swirl=.41*skin.z+.26*skin.x+2.*roll;
+ float ripple=.5+.5*cos(6.*u-t+swirl+1.85*field(.33*skin+.48*crest));
+ float shine=(.083+.31*pow(ripple,6.))*(1.-exp(-1.35*film.y));
+ return color+remaining*wall+vec3(1.,.97,.885)*shine;
 }
 vec3 alongCoil(vec3 p,vec3 eye,vec3 outer,float edge,inout float alpha){
  // See through the upper coils toward the kidneys. Keep enough wall
@@ -106,7 +155,6 @@ vec3 alongCoil(vec3 p,vec3 eye,vec3 outer,float edge,inout float alpha){
  float depth=0.,best=0.;
  float t=6.2831853*travel/${squeezeSeconds.toFixed(2)};
  vec3 q=p;
- bool fluid=false;
  for(int i=0;i<32;i++){
    depth+=dt;
    q=p-eye*depth;
@@ -116,8 +164,6 @@ vec3 alongCoil(vec3 p,vec3 eye,vec3 outer,float edge,inout float alpha){
      continue;
    }
    best=max(best,m.r);
-   if(pocket.w<.5||m.r<.947)continue;
-   if(levelIn(q,m,t,loopPhase(m))<=0.){fluid=true;break;}
  }
  if(best<.78)return outer;
  float lo=depth-dt,hi=depth;
@@ -125,14 +171,15 @@ vec3 alongCoil(vec3 p,vec3 eye,vec3 outer,float edge,inout float alpha){
    float mid=.5*(lo+hi);
    q=p-eye*mid;
    vec4 m=loopAt(q);
-   bool hit=fluid?(m.r>.947&&levelIn(q,m,t,loopPhase(m))<=0.):m.r<.772;
-   if(hit)hi=mid;
+   if(m.r<.772)hi=mid;
    else lo=mid;
  }
  q=p-eye*hi;
- vec3 color=fluid?intestinalPool(q,eye,loopAt(q),t,hi):mucosaIn(q,eye,hi);
+ float throughDrink=0.;
+ vec3 color=mucosaIn(q,eye,hi);
+ if(pocket.w>.5)color=pocketContents(p,eye,color,hi,t,throughDrink);
  float rim=smoothstep(.774,.965,best);
- if(showKidneys&&fluid)alpha=mix(alpha,.112+.64*mid,rim*cut);
+ if(showKidneys)alpha=mix(alpha,.112+.64*mid,rim*cut*throughDrink);
  float lip=opening*(1.-rim)*.198;
  return mix(outer+lip*vec3(.95,.467,.323),color*(1.-.47*motility.y),rim*cut);
 }

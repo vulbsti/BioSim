@@ -16317,6 +16317,18 @@ async function inspectSharedControls(
     await mix.fill("43");
     await p.waitForTimeout(360);
     assert.ok(pool.equals(await cv.screenshot()));
+    const experiment = p.getByLabel("Experiment time");
+    await experiment.fill("0");
+    await ready();
+    await p.waitForTimeout(370);
+    assert.equal(await mix.inputValue(), "43");
+    assert.equal(await camera(), near);
+    assert.ok(!pool.equals(await cv.screenshot()));
+    await experiment.fill("48");
+    await ready();
+    await p.waitForTimeout(370);
+    assert.equal(await camera(), near);
+    assert.ok(pool.equals(await cv.screenshot()));
     await click("See uptake");
     await p.locator("canvas[data-target=uptake][data-tissue=passage]").waitFor();
     await click("Back to intestine");
