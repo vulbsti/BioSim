@@ -43,7 +43,7 @@ function trace(wall: Grid) {
 
 // Slow, enlarged rivulets make secretion visible. The glints mark
 // gastric juice as a whole. They do not encode pH or secretion rate.
-export function gastricFilm(scene: Section, wall: Grid) {
+export function gastricFilm(scene: Section, wall: Grid, tracks: T.Vector4[]) {
   const follow = trace(wall);
   const paint = tissue(0xffdea0, "fluid", 0.11, 1.2, 0.017);
   paint.transparent = true;
@@ -75,7 +75,7 @@ export function gastricFilm(scene: Section, wall: Grid) {
        float lip=y+bend;
        float glint=exp(-310.*(lip-.25)*(lip-.25))+.77*exp(-490.*(lip-.78)*(lip-.78));
        float rim=pow(max(0.,1.-abs(dot(normal,normalize(vViewPosition)))),2.8);
-       float bead=.48*rim+glint*(.2+1.27*smoothstep(.18,.79,pores)+.35*front);
+       float bead=.71*rim+glint*(.24+1.8*smoothstep(.18,.79,pores)+.56*front);
        // Deform an elongated pattern along the current. Fade the spaces
        // between strands, so the meal and suspended crumbs show through.
        vec3 streamCoord=vec3(8.*y+1.51*grain,6.4*along-4.6*age,2.*age+.28*medium);
@@ -174,6 +174,8 @@ export function gastricFilm(scene: Section, wall: Grid) {
       sample.updateMatrix();
       pits.setMatrixAt(i, sample.matrix);
       pits.setColorAt(i, tint.setHex(!chosen ? 0xffffff : mesh.visible ? 0xffeed2 : 0x361516));
+      const track = tracks[2 * i].set(0, 0, 0, 0);
+      const turnAt = tracks[2 * i + 1].set(0, 0, 0, 0);
       if (!mesh.visible) continue;
       flow.needsUpdate = true;
       const cycle = releaseAt(i + 1, phase);
@@ -206,7 +208,7 @@ export function gastricFilm(scene: Section, wall: Grid) {
           edge = (lo + hi) * 0.5;
         }
       }
-      const width = (fed ? 0.028 + 0.009 * load.fill : 0.021) * (0.78 + 0.59 * seed);
+      const width = (fed ? 0.044 + 0.013 * load.fill : 0.027) * (0.78 + 0.59 * seed);
       const landed = pool && cycle >= 0.615;
       const wallRows = landed ? 54 : field.rows;
       let lipShape = 0;
@@ -224,11 +226,11 @@ export function gastricFilm(scene: Section, wall: Grid) {
         const bead = release * Math.exp(-364 * (s - 0.092) ** 2);
         const cap = Math.sqrt(Math.max(0, 1 - (Math.max(0, s - 0.966) / 0.034) ** 2));
         const neck = smooth(0, 0.076, s) * T.MathUtils.lerp(cap, 1, pool ? smooth(0.59, 0.64, cycle) : 0);
-        const shape = (0.21 + 0.126 * s + 0.6 * front + 0.061 * wave + 0.77 * bead) * neck * fade;
+        const shape = (0.23 + 0.176 * s + 0.73 * front + 0.081 * wave + 0.77 * bead) * neck * fade;
         if (j === wallRows) lipShape = shape;
         for (let b = 0; b <= field.columns; b++) {
           const theta = (pi * b) / field.columns;
-          const lift = 0.092 + (0.21 + 0.59 * front + 0.78 * bead) * shape * sin(theta);
+          const lift = 0.092 + (0.35 + 0.78 * front + 0.89 * bead) * shape * sin(theta);
           follow(t, a + width * cos(theta) * shape, opening, lift, out);
           // Let the wet edge bend onto the meniscus without jumping a
           // gap between the folded mucosa and the smoother pool boundary.
@@ -252,7 +254,7 @@ export function gastricFilm(scene: Section, wall: Grid) {
           const distance = reach * s;
           const eddy = 9 * distance + i - 5 * reach;
           const width =
-            (0.017 * lipShape + (0.102 + 0.031 * cos(eddy)) * distance * fade) *
+            (0.017 * lipShape + (0.126 + 0.037 * cos(eddy)) * distance * fade) *
             Math.sqrt(1 - smooth(0.68, 1, s));
           const drift = (turn * distance + 0.042 * sin(eddy)) * distance;
           for (let b = 0; b <= field.columns; b++) {
@@ -273,6 +275,18 @@ export function gastricFilm(scene: Section, wall: Grid) {
               out.z,
             );
           }
+        }
+        // At this stage the trail actually lies on the meal. Give the
+        // meniscus its two moving endpoints, in the same coordinate space.
+        // A hidden stream, an empty stomach and water leave no food wake.
+        if (fed) {
+          const mid = field.columns / 2;
+          const a = wallRows * stride + mid,
+            b = field.rows * stride + mid;
+          const p = field.points;
+          track.set(p.getX(a), p.getZ(a), p.getX(b), p.getZ(b));
+          const c = (a + b) / 2;
+          turnAt.set(p.getX(c), p.getZ(c), reach, fade);
         }
       }
       field.finish();

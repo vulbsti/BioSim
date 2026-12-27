@@ -102,9 +102,9 @@ export function cavity(s: Section) {
     lamp.intensity = arriving
       ? 397 - 218 * smooth(0.59, 1, progress) * smooth(0.6, 1, load.fill)
       : 17 +
-        368 * smooth(0.16, 0.29, progress) -
-        125 * smooth(0.4, 0.57, progress) -
-        158 * smooth(0.69, 1, progress);
+        396 * smooth(0.16, 0.29, progress) -
+        91 * smooth(0.4, 0.57, progress) -
+        154 * smooth(0.69, 1, progress);
   };
 }
 

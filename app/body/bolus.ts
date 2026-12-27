@@ -354,13 +354,14 @@ export function mixingPool(inside: boolean) {
   const state = new T.Vector4(),
     wake = new T.Vector4(),
     spots = Array.from({ length: 19 }, () => new T.Vector4());
-  function mixturePaint(surface: boolean) {
+  function mixturePaint(tracks?: T.Vector4[]) {
+    const surface = !!tracks;
     const coat = tissue(
       surface ? 0xaf803e : inside ? 0xc39857 : 0xca782f,
       "chyme",
       surface ? 0.16 : 0.254,
       surface ? 1.27 : inside ? 0.72 : 1.04,
-      surface ? 0.019 : inside ? 0.045 : 0.108,
+      surface ? 0.052 : inside ? 0.045 : 0.108,
     );
     const compile = coat.onBeforeCompile;
     coat.customProgramCacheKey = () => (surface ? "gastric-liquid" : "food-pool-" + Number(inside));
@@ -369,8 +370,11 @@ export function mixingPool(inside: boolean) {
       sh.uniforms.mixture = { value: state };
       sh.uniforms.biteWake = { value: wake };
       sh.uniforms.flakes = { value: spots };
+      if (tracks) sh.uniforms.wash = { value: tracks };
       sh.fragmentShader =
-        (surface ? "#define POOL_TOP\n" : "") +
+        (tracks
+          ? `#define POOL_TOP\n#define WASH_POINTS ${tracks.length}\nuniform vec4 wash[WASH_POINTS];\n`
+          : "") +
         "uniform vec4 mixture,biteWake,flakes[19];\n" +
         sh.fragmentShader.replace(
           "#include <roughnessmap_fragment>",
@@ -401,18 +405,52 @@ export function mixingPool(inside: boolean) {
          vec2 p=posLocal.xz;
          float pulse=sin(t-.084*p.x+.09*p.y);
          vec2 stir=p+vec2(3.4*sin(t+.07*p.y),2.6*cos(t+.135*p.x));
+          // The visible juice has just run down the fold. Pull meal
+          // pigment forward in its wake and push the two banks aside.
+          // Each track records the lip, midpoint and front on this sheet.
+          float foam=0., crest=0.;
+          for(int j=0;j<WASH_POINTS;j+=2) {
+            vec4 control=wash[j+1];
+            if(control.z*control.w<.0001) continue;
+            vec4 ends=wash[j];
+            vec2 axis=ends.zw-ends.xy;
+            float extent=max(.01,length(axis));
+            vec2 forward=axis/extent, across=vec2(-forward.y,forward.x);
+            vec2 delta=p-ends.xy;
+            float span=dot(delta,forward);
+            float u=clamp(span/extent,0.,1.);
+            vec2 bend=control.xy-mix(ends.xy,ends.zw,.5);
+            float crossFlow=dot(delta-bend*(4.*u*(1.-u)),across);
+            float scale=.99+min(extent*.24,5.4)*(.35+.65*u);
+            float left=crossFlow/scale;
+            if(abs(left)>2.5 || span< -4. || span>extent+4.)continue;
+            float strength=smoothstep(.06,1.9,extent)*control.w;
+            float s=span-.6*extent;
+            float curl=left+.14*sin(.75*s+t)+.1*cos(s+3.7*left);
+            float cone=length(vec2(curl,(span-u*extent)*.54));
+            float edge=1.-smoothstep(.07,1.63,cone);
+            float head=length((p-ends.zw)*vec2(.68,1.))+.32*sin(crossFlow*1.8+s);
+            float bow=exp(-.35*head*head);
+            float roll=sin(10.2*cone-1.6*s+1.7*cos(2.*curl-.8*s));
+            float pull=clamp(2.1*edge+.5*roll*edge+.74*bow,0.,3.);
+            stir-=strength*(pull*forward+across*(2.67*edge*curl+1.8*bow*curl));
+            crest+=strength*(1.61*edge*roll+.82*sin(4.7*head)*bow-1.7*bow);
+            foam+=strength*(edge*(.6+.4*roll)+.51*bow);
+          }
          vec3 drift=vec3(stir*.137,.41*pulse);
          float stain=tissueField(drift+vec3(0.56*tissueField(2.2*drift)));
          float fine=tissueField(4.4*drift+.22*stain);
          float plume=smoothstep(.38,.74,.75*stain+.25*fine);
          float grain=smoothstep(.61,.9,fine)*(.34+.66*(1.-mixture.y));
-         vec3 ochre=mix(vec3(.126,.046,.019),vec3(.613,.347,.115),plume);
-         vec3 milk=mix(vec3(.261,.119,.047),vec3(.759,.542,.279),.77*stain+.23*swirl);
+         vec3 ochre=mix(vec3(.17,.055,.015),vec3(.68,.335,.088),plume);
+         vec3 milk=mix(vec3(.192,.065,.021),vec3(.97,.566,.207),.77*stain+.23*swirl);
          vec3 broth=mix(ochre,milk,.72*mixture.y);
          float shade=clamp(diffuseColor.r*2.6,.32,1.11);
          diffuseColor.rgb=shade*(broth+grain*vec3(.36,.25,.123)+.12*oil*vec3(1.,.68,.04));
-         bumpHeight=.36*stain+.21*fine+.30*swirl+.22*grain+.19*sin(1.8*stir.x+1.33*stir.y+3.*fine);
-         roughnessFactor=.137+.114*grain+.07*fine;
+         float breaking=clamp(foam*(.53+.74*fine+.64*grain),0.,1.);
+         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.80,.53)*shade,.67*breaking);
+         bumpHeight=crest+.36*stain+.21*fine+.30*swirl+.22*grain+.19*sin(1.8*stir.x+1.33*stir.y+3.*fine);
+         roughnessFactor=.13+.10*grain+.036*fine;
        #endif
       if(biteWake.w>0.){
         vec2 wake=(posLocal.xz-biteWake.xz)/max(.88,biteWake.w);
@@ -448,7 +486,8 @@ export function mixingPool(inside: boolean) {
         float strip=smoothstep(.58,.99,dot(bounce,normalize(vec3(-.24,.63,-.64))));
         float secondary=smoothstep(.60,1.,dot(bounce,normalize(vec3(.82,.39,-.22))));
         vec3 reflection=vec3(.52,.18,.087)*(.3+.67*fresnel)+vec3(1.,.82,.63)*(.55*strip*strip+.3*secondary);
-        outgoingLight+=reflection*(.09+.56*fresnel);
+        float light=pow(max(0.,dot(bounce,normalize(vec3(.07,.94,.36)))),39.);
+          outgoingLight+=reflection*(.18+.64*fresnel)+vec3(1.,.83,.61)*(.31+.47*breaking)*light;
         #include <opaque_fragment>
       `,
         );
@@ -456,8 +495,8 @@ export function mixingPool(inside: boolean) {
     return coat;
   }
   return {
-    coat: mixturePaint(false),
-    topCoat: () => mixturePaint(true),
+    coat: mixturePaint(),
+    topCoat: (tracks: T.Vector4[]) => mixturePaint(tracks),
     wake,
     spots,
     move: (q: Load, phase: number) =>

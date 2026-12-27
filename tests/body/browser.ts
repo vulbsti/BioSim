@@ -25273,4 +25273,49 @@ async function inspectTransfersAndMovement(
     assert.equal(await time.inputValue(), "120");
     assert.equal(await dial.inputValue(), "96");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=48&organ=stomach&view=cutaway~cutaway~pit-7~inside&angle=gastric-cavity&pose=0,0,1,0,0,0&phase=.576491&still=1&cut=95&full=1",
+    );
+    await ready();
+    const scene = p.locator("canvas[data-extent=gastric-cavity][data-target=pit-7]"),
+      clock = p.getByLabel("Scrub gastric secretion"),
+      pit = p.getByLabel("Trace a gastric pit");
+    await scene.waitFor();
+    await p.waitForTimeout(470);
+    const camera = await scene.getAttribute("data-camera");
+    assert.equal(await pit.inputValue(), "pit-7");
+    assert.equal(await clock.inputValue(), "86");
+    const box = (await scene.boundingBox())!;
+    const sample = async () => {
+      await p.waitForTimeout(380);
+      return p.screenshot({
+        clip: {
+          x: box.x + 0.4 * box.width,
+          y: box.y + 0.36 * box.height,
+          width: box.width * 0.23,
+          height: box.height * 0.25,
+        },
+      });
+    };
+    const plume = await sample();
+    await click("Juice on the fold");
+    await p.waitForFunction(
+      () => document.querySelector<HTMLInputElement>(".gastricCycle input")?.value === "42",
+    );
+    assert.ok(!plume.equals(await sample()));
+    await click("Juice reaches the meal");
+    await p.waitForFunction(
+      () => document.querySelector<HTMLInputElement>(".gastricCycle input")?.value === "76",
+    );
+    await clock.fill("86");
+    assert.equal(await scene.getAttribute("data-camera"), camera);
+    await pit.selectOption("pit-1");
+    const other = p.locator("canvas[data-extent=gastric-cavity][data-target=pit-1]");
+    await other.waitFor();
+    assert.equal(await other.getAttribute("data-camera"), camera);
+    assert.equal(await p.getByLabel("Travel inside stomach").inputValue(), "95");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }
