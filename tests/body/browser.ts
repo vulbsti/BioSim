@@ -15278,9 +15278,15 @@ async function inspectSharedControls(
         await click("Select in place · " + two);
         await p.locator("canvas[data-preview=" + site + "]").waitFor();
         assert.equal(await pose(), body);
-        await click("Hide close-ups");
+        await click(site === "muscle" ? "Show muscle names" : "Hide close-ups");
         await panel.last().waitFor({ state: "detached" });
-        await click("Show close-ups");
+        const biceps = p.getByRole("group", { name: "Muscles on the body" }).locator("[data-muscle=FJ1478M]");
+        if (site === "muscle") {
+          await biceps.waitFor();
+          assert.equal(await pose(), body);
+        }
+        await click(site === "muscle" ? "Show live fibres" : "Show close-ups");
+        if (site === "muscle") await biceps.waitFor({ state: "detached" });
         await panel.last().waitFor();
         await click("Enter · " + two);
         await p.locator("canvas[data-tissue=" + tissue + "]").waitFor();

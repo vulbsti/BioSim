@@ -10,7 +10,7 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 **Next visible work.** Continue from the gallbladder to the shared duct and show what happens when the two secretions mix with food. Then review how easily someone arriving at the whole body can find and follow the trip.
 
-**Verification so far.** The browser suite pinned to PR 554 passed in sections with updated heart ride and double-window readiness checks from PRs 558 and 563. This included readings without WebGL, Pulse and the oxygen route at 1366 and 390 pixels. The run pinned to PR 562 caught a gastric inset obscuring a previous target and an overlap between wet skin and the sweat gland, repaired and rechecked in PRs 565 and 568. The full browser run pinned to PR 569 passed. A later full run used PR 577 with the updated gastric target in PR 578. Body, Pulse and both oxygen widths passed. The run pinned to 574 exposed overlapping lung controls, reproduced and fixed in PR 577. The full runs pinned to PRs 581 and 588 also passed. Body passed 496 checks and Pulse passed 15 at PR 621. Later runs caught older navigation and muscle-label expectations. Checked the actual controls and updated the affected walkthroughs in PRs 614–615. The PR 593 browser run flagged an older insulin explanation. The individual interaction passed with the updated assertion at PR 600. At PR 462, anatomy passed 40 and physiology 18. At PR 593 the preview generator produced 223 images, including 175 Explore examples. See the implementation history for later targeted tests. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The browser walkthrough at PR 618 reached the new muscle name controls and stopped on an old button label. PR 625 checks for the biceps label, toggling the live windows back on, the other three paired experiments and camera continuity. The focused rerun passed. The browser suite pinned to PR 554 passed in sections with updated heart ride and double-window readiness checks from PRs 558 and 563. This included readings without WebGL, Pulse and the oxygen route at 1366 and 390 pixels. The run pinned to PR 562 caught a gastric inset obscuring a previous target and an overlap between wet skin and the sweat gland, repaired and rechecked in PRs 565 and 568. The full browser run pinned to PR 569 passed. A later full run used PR 577 with the updated gastric target in PR 578. Body, Pulse and both oxygen widths passed. The run pinned to 574 exposed overlapping lung controls, reproduced and fixed in PR 577. The full runs pinned to PRs 581 and 588 also passed. Body passed 496 checks and Pulse passed 15 at PR 621. Later runs caught older navigation and muscle-label expectations. Checked the actual controls and updated the affected walkthroughs in PRs 614–615. The PR 593 browser run flagged an older insulin explanation. The individual interaction passed with the updated assertion at PR 600. At PR 462, anatomy passed 40 and physiology 18. At PR 593 the preview generator produced 223 images, including 175 Explore examples. See the implementation history for later targeted tests. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Exercise window controls · [PR 625](https://github.com/vulbsti/BioSim/pull/625)
+
+Switch from the pair of live samples to the muscle map. Confirm that a named muscle is visible and the camera stays still. Switch back, enter muscle fibres and return to the same view. The other three experiments keep the hide and show controls.
 
 ### 27 December · Look along the folded neck · [PR 624](https://github.com/vulbsti/BioSim/pull/624)
 
