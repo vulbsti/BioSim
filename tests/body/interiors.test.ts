@@ -8236,10 +8236,22 @@ test("A crossing on the selected fold keeps its root, vessel endpoints and the s
     frame = timeline("meal", 75, false, null, "mixed")[48];
   const core = view.group.getObjectByName("villus-core")!,
     net = villusNetwork();
+  const tracer = view.group.getObjectByName("uptake-light") as T.PointLight;
+  let lights = 0;
+  view.group.traverseVisible((o) => {
+    if (o instanceof T.Light) lights++;
+  });
   const draw = (path: string, t: number, dt = 0) => {
     const d = studyFor("gut", path, "meal", true)!;
     view.update(frame, dt, 0, d.target, 0.83, t, false, { ...d, atTip: true });
     view.group.updateMatrixWorld(true);
+    let count = 0;
+    view.group.traverseVisible((o) => {
+      if (o instanceof T.Light) count++;
+    });
+    assert.equal(count, lights);
+    if (d.transfer) assert.ok(tracer.getWorldPosition(new T.Vector3()).distanceTo(view.follow!) < 1e-5);
+    else assert.equal(tracer.intensity, 0);
     return d;
   };
   try {

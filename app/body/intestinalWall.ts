@@ -196,6 +196,7 @@ export function intestinalWall(
       new T.InstancedBufferAttribute(new Float32Array(3).fill(3), 3),
     );
     selected.renderOrder = 3;
+    selected.material.forceSinglePass = true;
     selected.visible = false;
     selected.raycast = () => {};
   }
@@ -451,12 +452,17 @@ export function intestinalWall(
   const next = inside ? nearbyVilli(scene, body, pile, projections(true), wallMaterial()) : undefined;
   const fill = new T.PointLight(0xffe1cd, 3.8, 6, 1.6);
   fill.position.set(-1, 1.52, 2.15);
-  fill.visible = false;
+  let glow: number | undefined;
   if (inside) scene.group.add(fill);
   const nearby = inside ? nearbyTissue(body) : undefined;
   const follow = new T.Vector3();
-  const contact = core ? washContact(scene, body, surface, contour, core.paths) : undefined;
-  const film = core ? tipContact(scene, body, core.paths) : undefined;
+  // The pool and the film never play together. The same small light
+  // travels with the material on either route.
+  const tracer = new T.PointLight(0xffda98, 0, 1.17, 1.8);
+  tracer.name = "uptake-light";
+  if (inside) body.add(tracer);
+  const contact = core ? washContact(scene, body, surface, contour, core.paths, tracer) : undefined;
+  const film = core ? tipContact(scene, body, core.paths, tracer) : undefined;
   function select(
     index: number | undefined,
     f: Frame,
@@ -473,8 +479,12 @@ export function intestinalWall(
     contact!.active.visible = false;
     if (layer) layer.shell.visible = false;
     next!(close ? index : undefined);
-    fill.visible = close && index !== undefined;
-    nearby!.value = close ? 1 : index === undefined ? 0 : -1;
+    // Changing the light count relinks the whole passage. Capture the
+    // intensity after the passage adjusts the studio lighting.
+    glow ??= fill.intensity;
+    fill.intensity = close && index !== undefined ? glow : 0;
+    nearby!(close ? 1 : index === undefined ? 0 : -1);
+    tracer.intensity = 0;
     selected.visible = index !== undefined;
     core.core.visible = selected.visible;
     body.position.set(0, 0, 0);
@@ -487,11 +497,8 @@ export function intestinalWall(
     selected.material.userData.exchange.value = Number(!!material);
     if (material) selected.material.userData.cutCell.value.copy(entryCell().pose).invert();
     sleeve!.cut(close ? opening : 0);
-    if (selected.material.transparent === close) {
-      selected.material.transparent = !close;
-      selected.material.depthWrite = close;
-      selected.material.needsUpdate = true;
-    }
+    selected.material.transparent = true;
+    selected.material.depthWrite = close;
     selected.material.opacity = close ? 1 : 0.91;
     const edge = selected.geometry.getAttribute("immersion");
     if (!close) {

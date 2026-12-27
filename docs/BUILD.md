@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Tap one villus](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=gut&view=tunnel&angle=gut-lining&pose=.718,.573,.395,0,0,0&still=1&full=1) · [PR 587](https://github.com/vulbsti/BioSim/pull/587). Hide the controls to reach the whole wall. In the expanded passage a short card appears opposite the chosen site. Use **Inside this villus** to cut it open or **Follow uptake** for an example at that site. Clear the selection to restore the rest of the passage controls.
+**Current work.** [Open this villus](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=gut&view=tunnel~~villus-5676&angle=gut-lining&pose=.718,.573,.395,0,0,0&still=1&full=1) · [PR 588](https://github.com/vulbsti/BioSim/pull/588). Switch from the intact lining to the vessel cut and the local film. The same lighting follows the glucose or fat example. Graphics changes reduce the delay on the first opening.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** A first opening takes seconds on the integrated GPU. Measure the cost of the material and lighting changes between selection, entry and uptake. Reduce the pause without altering the wall, fluid contact or selection. Then revisit following insulin after a meal.
+**Next visible work.** In [the insulin comparison](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&pair=1&trace=action&full=1&still=1&phase=.89&compare=sensitivity) the two responses are legible in numbers but the action is very small. At one matched site a glucose ring appears to pass through a static purple protein. Make the crossing and the missing carrier easy to see and inspect without losing the comparison, site or meal time.
 
 **Verification so far.** The browser suite pinned to PR 554 passed in sections with updated heart ride and double-window readiness checks from PRs 558 and 563. This included readings without WebGL, Pulse and the oxygen route at 1366 and 390 pixels. The run pinned to PR 562 caught a gastric inset obscuring a previous target and an overlap between wet skin and the sweat gland, repaired and rechecked in PRs 565 and 568. The full browser run pinned to PR 569 passed. The run pinned to 574 exposed overlapping lung controls, reproduced and fixed in PR 577. Body passed 470 checks and Pulse passed 15 at PR 581. At PR 462, anatomy passed 40 and physiology 18. At PR 580 the preview generator produced 220 images, including 172 Explore examples. See the implementation history for later targeted tests. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Less waiting on the first villus selection and replay · [PR 588](https://github.com/vulbsti/BioSim/pull/588)
+
+Reuse transparent surface programs and move a shared light with the selected material. Counted browser program links in a fresh 360 × 800 Chromium session on an integrated GPU. From the same paused wall the selection needed 3 links instead of 19. Starting a local uptake replay needed 10 instead of 28. First selection took about 1 s and replay entry about 2.5 s with a screenshot included. These are single-run observations under shared load. Compared the untouched lining, four cut positions, blood and lymph examples. Tests also check that the light reaches the chosen site and goes out when leaving the replay.
 
 ### 27 December · Keep the chosen villus in sight · [PR 587](https://github.com/vulbsti/BioSim/pull/587)
 
