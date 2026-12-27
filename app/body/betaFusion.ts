@@ -5,7 +5,10 @@ import { source, front, floor, betaEvent } from "./betaPacket";
 
 // The pore and sac are a meridional cut open towards the camera.
 // The same instantaneous radius determines the holes in both surfaces.
-export function betaFusion(s: Section) {
+// Pancreatic and nerve granules share the opening geometry. The
+// surrounding tissue and the source of the calcium signal differ.
+export function betaFusion(s: Section, nerve = false) {
+  const extent = nerve ? 9.4 : 16;
   const sphere = smallBall();
   const skin = sheet(22, 76),
     sac = sheet(52, 40),
@@ -21,52 +24,7 @@ export function betaFusion(s: Section) {
     new T.Mesh(new T.IcosahedronGeometry(1, 2), tissue(0x218e87, "fluid", 0.33, 16, 0.031)),
   );
   const grains = scatter(s, "packet", new T.IcosahedronGeometry(1, 0), spot(0x63c8b0, 0.065), 390);
-  // Other granules behind this section give a cue to scale. They
-  // remain intact in both conditions.
-  const bodies = scatter(
-    s,
-    "packet",
-    new T.SphereGeometry(1, 30, 22),
-    tissue(0x606767, "vessel", 0.53, 6, 0.043),
-    8,
-  );
-  const cut = scatter(
-    s,
-    "packet",
-    new T.SphereGeometry(1, 20, 14),
-    tissue(0x30706d, "vessel", 0.38, 8, 0.051),
-    8,
-  );
-  for (const [x, y, z, r] of [
-    [-12, 4.42, -3.2, 2.64],
-    [9.6, 6, -4.3, 2.76],
-    [4.1, 8, -4.1, 1.89],
-    [-8.35, 8, -5.1, 1.86],
-    [13.7, 3.7, -4.1, 1.49],
-  ]) {
-    bodies.put(x, y, z, r, r * 0.97, 0.67 * r);
-    cut.put(x, y, z + 0.52 * r, r * 0.68, r * 0.7, r * 0.39);
-  }
-  bodies.end();
-  cut.end();
-  const cyto = sheet(28, 70);
-  for (let i = 0; i <= cyto.rows; i++)
-    for (let j = 0; j <= cyto.columns; j++) {
-      const k = i * (cyto.columns + 1) + j,
-        x = (j / cyto.columns) * 32 - 16,
-        u = i / cyto.rows;
-      const y = floor + u * (10.37 + 0.43 * sin(x * 0.75) + 0.23 * cos(x * 1.43));
-      const shade = 0.39 + 0.3 * sin(pi * u) + 0.17 * cos(0.6 * x + 2 * u);
-      cyto.points.setXYZ(
-        k,
-        x,
-        y,
-        -6.6 + 0.17 * sin(x + 2 * y) + 0.26 * sin(x * 0.7 - y * 0.44) + 2.5 * smooth(12, 16, Math.abs(x)),
-      );
-      cyto.color.setXYZ(k, shade, shade * 0.9, shade * 0.92);
-    }
-  cyto.finish();
-  s.add("pore", new T.Mesh(cyto.g, tissue(0xc86352, "mucosa", 0.47, 3.4, 0.12)));
+  if (!nerve) isletBank(s);
   const proteins = scatter(
     s,
     "trigger",
@@ -75,17 +33,18 @@ export function betaFusion(s: Section) {
     72,
   );
   const ions = scatter(s, "trigger", sphere, spot(0xb3bfff, 0.55), 95);
-  const slots = [-8.21, 3.66, 9.4];
+  const slots = nerve ? [-7.64, 3.38, 6.47] : [-8.21, 3.66, 9.4];
   return (time: number, held: boolean) => {
     const state = betaEvent(time, held);
-    const { radius, center, shell, stored, calcium } = state;
+    const { radius, center, shell, stored } = state;
+    const calcium = nerve && held ? 0 : state.calcium;
     // Sheet spanning the cell face with a half-disc cut out in front.
     for (let j = 0; j <= skin.columns; j++) {
       const a = (pi * j) / skin.columns,
         x = cos(a),
         z = sin(a);
       const limit = Math.min(
-        (16 - Math.sign(x) * source) / Math.max(0.0001, Math.abs(x)),
+        (extent - Math.sign(x) * source) / Math.max(0.0001, Math.abs(x)),
         (front + 6.7) / Math.max(0.0001, z),
       );
       for (let i = 0; i <= skin.rows; i++) {
@@ -103,7 +62,7 @@ export function betaFusion(s: Section) {
     }
     skin.finish();
     for (const side of [-1, 1]) {
-      const end = 16 - source * side;
+      const end = extent - source * side;
       for (let i = 0; i <= (end - radius) / 0.187; i++) {
         const x = source + (radius + i * 0.187) * side;
         for (const sign of [-1, 1]) join.put(x, floor + 0.133 * sign, front, 0.098, 0.112, 0.125);
@@ -201,4 +160,53 @@ export function betaFusion(s: Section) {
     proteins.end();
     ions.end();
   };
+}
+
+function isletBank(s: Section) {
+  // Other granules behind this section give a cue to scale. They
+  // remain intact in both conditions.
+  const bodies = scatter(
+    s,
+    "packet",
+    new T.SphereGeometry(1, 30, 22),
+    tissue(0x606767, "vessel", 0.53, 6, 0.043),
+    8,
+  );
+  const cut = scatter(
+    s,
+    "packet",
+    new T.SphereGeometry(1, 20, 14),
+    tissue(0x30706d, "vessel", 0.38, 8, 0.051),
+    8,
+  );
+  for (const [x, y, z, r] of [
+    [-12, 4.42, -3.2, 2.64],
+    [9.6, 6, -4.3, 2.76],
+    [4.1, 8, -4.1, 1.89],
+    [-8.35, 8, -5.1, 1.86],
+    [13.7, 3.7, -4.1, 1.49],
+  ]) {
+    bodies.put(x, y, z, r, r * 0.97, 0.67 * r);
+    cut.put(x, y, z + 0.52 * r, r * 0.68, r * 0.7, r * 0.39);
+  }
+  bodies.end();
+  cut.end();
+  const cyto = sheet(28, 70);
+  for (let i = 0; i <= cyto.rows; i++)
+    for (let j = 0; j <= cyto.columns; j++) {
+      const k = i * (cyto.columns + 1) + j,
+        x = (j / cyto.columns) * 32 - 16,
+        u = i / cyto.rows;
+      const y = floor + u * (10.37 + 0.43 * sin(x * 0.75) + 0.23 * cos(x * 1.43));
+      const shade = 0.39 + 0.3 * sin(pi * u) + 0.17 * cos(0.6 * x + 2 * u);
+      cyto.points.setXYZ(
+        k,
+        x,
+        y,
+        -6.6 + 0.17 * sin(x + 2 * y) + 0.26 * sin(x * 0.7 - y * 0.44) + 2.5 * smooth(12, 16, Math.abs(x)),
+      );
+      cyto.color.setXYZ(k, shade, shade * 0.9, shade * 0.92);
+    }
+  cyto.finish();
+  s.add("pore", new T.Mesh(cyto.g, tissue(0xc86352, "mucosa", 0.47, 3.4, 0.12)));
 }

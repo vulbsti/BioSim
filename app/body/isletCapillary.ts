@@ -49,7 +49,9 @@ function capillaryLining() {
   g.computeVertexNormals();
   return g;
 }
-export function isletCapillary(s: Section) {
+// A window in a fenestrated capillary. Both examples share the
+// tissue-fluid crossing and use their own enlarged hormone geometry.
+export function isletCapillary(s: Section, vasopressin?: T.BufferGeometry) {
   s.add("wall", new T.Mesh(capillaryLining(), tissue(0xc95c4d, "vessel", 0.38, 4, 0.067)));
   const nucleus = scatter(
     s,
@@ -110,18 +112,19 @@ export function isletCapillary(s: Section) {
   lining.finish();
   s.add("blood", new T.Mesh(lining.g, tissue(0x9b2635, "mucosa", 0.46, 2.23, 0.1)));
   const cells = scatter(s, "blood", disc(29), tissue(0xb72632, "fluid", 0.29, 2, 0.017), 9);
-  // A magnified ribbon of the same insulin trace used in liver uptake.
+  // The insulin ribbon matches liver uptake. ADH matches the kidney view.
   // Orientations and spacing are illustrative. The path is not molecular dynamics.
-  const fold = protein("D", true);
+  const fold = vasopressin ?? protein("D", true);
+  const cargo = vasopressin ? "adh" : "insulin";
   fold.center();
-  const tracer = tissue(0x46f3ce, "fluid", 0.3, 3, 0.006);
-  tracer.emissive.setHex(0x1cbda5);
+  const tracer = tissue(vasopressin ? 0xffba49 : 0x46f3ce, "fluid", 0.3, 3, 0.006);
+  tracer.emissive.setHex(vasopressin ? 0xde8027 : 0x1cbda5);
   tracer.emissiveIntensity = 0.24;
-  const hormones = scatter(s, "insulin", fold, tracer, 48);
-  const tag = tissue(0xbaffef, "fluid", 0.29, 1, 0.009);
-  tag.emissive.setHex(0x33e9c8);
+  const hormones = scatter(s, cargo, fold, tracer, 48);
+  const tag = tissue(vasopressin ? 0xfff8bc : 0xbaffef, "fluid", 0.29, 1, 0.009);
+  tag.emissive.setHex(vasopressin ? 0xffbc4d : 0x33e9c8);
   tag.emissiveIntensity = 0.92;
-  const sample = s.add("insulin", new T.Mesh(fold, tag));
+  const sample = s.add(cargo, new T.Mesh(fold, tag));
   return (time: number, held: boolean) => {
     for (let i = 0; i < 6; i++) {
       const u = (i / 6 + 0.38 * time + 0.022 * noise(81 + i)) % 1;
@@ -134,7 +137,7 @@ export function isletCapillary(s: Section) {
         r,
         r,
         0.41 * cos(5 * i + u * 7),
-        1.09 + 0.6 * sin(33 * i + 9 * u),
+        1.06 + 0.81 * sin(33 * i + 9 * u),
         0.41 * cos(4 * i + u * 5),
       );
     }

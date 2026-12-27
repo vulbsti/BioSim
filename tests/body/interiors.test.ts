@@ -16925,3 +16925,43 @@ test("Air sac taps follow attached oxygen onto the right cell and free oxygen in
     scene.dispose();
   }
 });
+
+test("A pituitary pulse releases ADH, while silence leaves the granule sealed and calcium outside", async () => {
+  const { adhReleaseScene } = await import("../../app/body/adhRelease");
+  const s = adhReleaseScene(),
+    key = "adh-release~pituitary!!neuron-3";
+  const open = studyFor("pituitary", key, "heat")!;
+  const held = studyFor("pituitary", key + "~~held", "heat")!;
+  assert.equal(open.parent, "pituitary~~neuron-3");
+  assert.equal(held.blocked, true);
+  assert.equal(studyFor("pituitary", targetAddress(held, "trigger"), "heat")!.blocked, true);
+  const frame = timeline("heat", 38)[96];
+  const sample = (t: number, d = open) => {
+    s.update(frame, 0, 0, "", 1, t, false, d);
+    s.group.updateMatrixWorld(true);
+    let molecules = 0,
+      ions = 0,
+      blood = 0;
+    s.group.traverseVisible((o) => {
+      if (o instanceof T.InstancedMesh) {
+        assert.ok(o.count <= o.instanceMatrix.count);
+        if (o.name === "adh") molecules += o.count;
+        if (o.name === "trigger") ions += o.count;
+        if (o.name === "blood") blood += o.count;
+      }
+    });
+    assert.ok(s.follow);
+    return { p: s.follow.clone(), ions, molecules, blood };
+  };
+  assert.ok(sample(0.24).ions > sample(0.24, held).ions);
+  assert.equal(sample(0.325).molecules, 0);
+  assert.ok(sample(0.48).molecules > 0);
+  const crossed = sample(0.815);
+  assert.ok(crossed.p.y < windowY && crossed.p.x > source);
+  const quiet = sample(0.815, held);
+  assert.equal(quiet.molecules, 0);
+  assert.ok(quiet.p.y > betaFloor && quiet.blood > 0);
+  assert.equal(quiet.blood, crossed.blood);
+  assert.deepEqual(sample(0.815), crossed);
+  s.dispose();
+});
