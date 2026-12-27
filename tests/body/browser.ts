@@ -4070,7 +4070,8 @@ try {
       q = p.getByLabel("Search activities");
     const entries = p.locator("dialog.explorer .destination");
     await area.selectOption("Stomach");
-    assert.equal(await entries.count(), 14);
+    assert.equal(await entries.count(), 15);
+    assert.equal(await entries.filter({ hasText: "Follow acid to the stomach lining" }).count(), 1);
     assert.equal(await entries.filter({ hasText: "Watch acid leave a gastric pit" }).count(), 1);
     assert.equal(await entries.filter({ hasText: "Below the meal surface" }).count(), 1);
     assert.equal(await entries.filter({ hasText: "See what stays on the esophagus" }).count(), 1);
@@ -27319,5 +27320,53 @@ async function inspectTransfersAndMovement(
     const oxygen = p.getByLabel("One oxygen circuit");
     await oxygen.waitFor();
     assert.equal(await oxygen.inputValue(), "54");
+  }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=vessels&view=gas-cell&phase=.32&cut=23&still=1");
+    await ready();
+    const cv = p.locator('canvas[data-tissue="gas-cell"][data-camera]');
+    const cut = p.getByLabel("Cut red cell membrane and proteins", { exact: true });
+    const bar = p.getByLabel("Red cell exchange", { exact: true });
+    await cv.waitFor();
+    await p.waitForTimeout(360);
+    const rest = await cv.getAttribute("data-camera");
+    assert.equal(await cut.inputValue(), "23");
+    await click("Follow exchange");
+    const moving = p.locator("canvas[data-extent=with-carbon]");
+    await moving.waitFor();
+    assert.equal(await cut.count(), 0);
+    const at = async (v: number) => {
+      await bar.fill(String(v));
+      await p.waitForTimeout(250);
+      return (await moving.getAttribute("data-camera"))!.split(",").map(Number).slice(3);
+    };
+    const pocket = await at(32);
+    assert.deepEqual(pocket, [-4.21, -3.45, 0.47]);
+    await click("Enzyme");
+    await p.locator("canvas[data-target=enzyme]").waitFor();
+    assert.deepEqual(await at(32), pocket);
+    await click("Enzyme");
+    const ae = await at(63);
+    assert.ok(ae[0] > 3 && ae[1] > 0);
+    const change = await at(76);
+    assert.ok(change[0] > 2 && change[1] > 5);
+    const inside = await at(98);
+    assert.ok(inside[0] > 0 && inside[1] < -2);
+    await click("At lung");
+    assert.deepEqual(await at(2), inside);
+    assert.deepEqual(await at(37), ae);
+    await click("Link to this view");
+    const share = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(share);
+    await ready();
+    await moving.waitFor();
+    assert.equal(await bar.inputValue(), "37");
+    assert.deepEqual(await at(37), ae);
+    assert.deepEqual(await at(68), pocket);
+    await click("Step back");
+    await cut.waitFor();
+    assert.equal(await cut.inputValue(), "23");
+    await p.waitForTimeout(420);
+    assert.equal(await cv.getAttribute("data-camera"), rest);
   }
 }

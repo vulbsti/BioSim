@@ -154,6 +154,7 @@ export function shiftScene(): InteriorScene {
     mesh.scale.setScalar(r);
     return mesh;
   };
+  const follow = v3(0, 0, 0);
   const core = new T.Group();
   d.group.add(core);
   const amber = atom("carbon", 0xff9c14, 0.309, core);
@@ -167,6 +168,7 @@ export function shiftScene(): InteriorScene {
   const exchange = new Set([...agents, chloride.material]);
   return {
     ...d,
+    follow,
     pick(ray) {
       const hits = ray.intersectObjects(d.group.children, true);
       return hits.find((hit) => {
@@ -190,6 +192,9 @@ export function shiftScene(): InteriorScene {
       } = shiftPose(time, study?.gasToAir);
       plane.constant = 5.48 - 5.24 * cut;
       pose(open);
+      // The carbon pauses in plasma while the other ion approaches.
+      // Shift the eye between them during the exchange of carriers.
+      follow.copy(carbon).lerp(green, smooth(0.717, 0.804, t));
       core.position.copy(carbon);
       core.rotation.set(0.25 * sin(9 * t), 0.33 * cos(12 * t), 0.38 + 2.38 * sin(7.1 * t));
       const a = (form * pi) / 6;
