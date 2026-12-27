@@ -44,6 +44,9 @@ import { regionForBranch, tissueBlock } from "../../app/body/liverSurface";
 import { liverSection } from "../../app/body/liverSection";
 import { hepaticBranches } from "../../app/body/hepaticBranches";
 import { absorptionField } from "../../app/body/absorbed";
+import { mealSeats } from "../../app/body/mealInterior";
+import { mouthfuls } from "../../app/body/bolus";
+import { gastricState } from "../../app/body/gastric";
 import { grid as stomachGrid } from "../../app/body/stomachVolume";
 import { abdominalSignal } from "../../app/body/abdominal";
 import { lymphReturnScene } from "../../app/body/lymphReturn";
@@ -4564,6 +4567,44 @@ test("the assembled body retains every selectable range, group and connection", 
   assert.equal(gastric.mealView.value.x, 1);
   assert.equal(gastric.mealView.value.z, 1);
   const high = gastric.stomachWave.value.w;
+  const seats: T.Vector4[] = gastric.mouthful.value;
+  assert.equal(seats.length, mouthfuls);
+  {
+    const display = (phase: number) => {
+      paint(
+        body,
+        null,
+        plate,
+        rest,
+        0,
+        0,
+        -1,
+        "meal",
+        true,
+        "Activity",
+        100,
+        null,
+        null,
+        squeezeSeconds * phase,
+      );
+      const drive = gastric.mealCurrent.value;
+      assert.ok(Math.abs(drive.w - Math.PI * 2 * phase) < 1e-6);
+      return { x: seats[0].x, jet: drive.y, drive: drive.x };
+    };
+    const before = display(0),
+      open = display(0.68),
+      closing = display(0.9);
+    assert.ok(open.x < before.x - 12 && closing.x > open.x + 5);
+    assert.ok(open.drive > 0 && open.jet === 0);
+    assert.ok(closing.drive + closing.jet < 0);
+    assert.deepEqual(display(0), before);
+    const fitted = seats.map((s) => s.clone());
+    for (let i = 1; i <= 20; i++)
+      for (let j = 0; j <= 20; j++) {
+        mealSeats(fitted, { ...gastricState(plate), fill: i / 20, broken: 1 - i / 20 }, j / 20);
+        for (const b of fitted) if (b.w >= 0.52) assert.ok(at(b.x, b.y, b.z) > 244);
+      }
+  }
   const sharedGut = body.get("gut")!.material.uniforms;
   assert.equal(gastric.mealCut.value, 1);
   assert.equal(sharedGut.bowelCut.value, 1);
@@ -4599,6 +4640,7 @@ test("the assembled body retains every selectable range, group and connection", 
   assert.equal(body.get("gut")!.material.depthWrite, false);
   assert.equal(gastric.transfer.value.w, 1);
   assert.equal(gastric.mealView.value.z, 0);
+  assert.ok(seats.every((b) => b.w === 0));
   paint(
     body,
     null,
@@ -4611,6 +4653,7 @@ test("the assembled body retains every selectable range, group and connection", 
     true,
   );
   assert.equal(gastric.mealView.value.x, 0);
+  assert.ok(seats.every((b) => b.w === 0));
   {
     const u = body.get("gut")!.material.uniforms;
     paint(body, null, plate, rest, 0, 0, -1, "meal", true, "Activity", 52, null, null, 0, false, "gut");

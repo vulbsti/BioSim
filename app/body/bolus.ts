@@ -24,6 +24,7 @@ const packed = [
   [101, 0.0, 8, 0.58],
   [110, 0.61, 6.8, 0.61],
 ];
+export const mouthfuls = packed.length;
 // Start in the body of the stomach. As new mouthfuls come in,
 // settle some closer to the outlet. Each uses its normal seat at t=0.
 const arrivalOrder = [11, 9, 8, 6, 1, 5, 0, 4, 2, 10, 3, 7];
