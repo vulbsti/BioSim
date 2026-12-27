@@ -14821,3 +14821,32 @@ body:has(.whereAtlas[open]) {
     font-size: 11px;
   }
 }
+
+/* Leave the result of a crossing visible above the inspection menu. */
+@media (max-width: 1119px) {
+  .whole .bodyScene.study.cellular.sugarRide {
+    --ride-top: 44px;
+    & > .sites {
+      bottom: 89px;
+      max-width: 100%;
+      justify-content: center;
+    }
+    & > .sites select {
+      max-width: 168px;
+      width: auto;
+      min-width: 128px;
+    }
+    & > canvas {
+      top: var(--ride-top);
+      height: calc(100% - var(--ride-top) - 128px);
+    }
+  }
+}
+@media (max-width: 346px) {
+  .whole .bodyScene.study.cellular.sugarRide {
+    --ride-top: 80px;
+    &:not(.maximized) {
+      min-height: 433px;
+    }
+  }
+}

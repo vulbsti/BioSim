@@ -413,6 +413,7 @@ export type Study = {
   liverPass?: LiverPass;
   lipaseSite?: number;
   ridingLobule?: boolean;
+  ridingGlucose?: string;
   lobularCell?: import("./lobuleStudy").LobularCell;
   // Position of a held duodenal pulse while a second clock plays one crossing.
   portionPhase?: number;

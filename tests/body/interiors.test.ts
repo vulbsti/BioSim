@@ -1040,6 +1040,7 @@ import {
   vesicleRadius,
   sampleStage,
   crossingStops,
+  crossingStage,
   sugarTravel,
   glucoseSamples,
 } from "../../app/body/recruitment";
@@ -1238,6 +1239,35 @@ test("Five stops follow the local arrival at each of the ten matched sites", () 
     assert.ok(shut.shut > 0.925);
     assert.ok(inward.inside > 0.96 && inward.released < 0.27);
     assert.ok(result.released > 0.999);
+  }
+});
+test("Tracking the crossing keeps the selected glucose in the camera through release", () => {
+  const f = { ...timeline("meal", 75)[120], action: 4 };
+  const s = uptakeScene();
+  try {
+    const d = studyFor("muscle", address("uptake", "reserve", "ring-2"), "meal")!;
+    for (const ring of glucoseSamples) {
+      const site = ring.id;
+      assert.deepEqual(
+        crossingStops(site).map((t) => crossingStage(f, t / 100, ring)),
+        ["Outside", "Binds", "Closed", "Opens", "Inside cell"],
+      );
+      const m = s.group.children.find((k) => k.userData.sample === site && k.name === "glucose")!;
+      for (const action of [f.action, 1.1]) {
+        for (let p = 76; p <= 100; p += 1) {
+          s.update({ ...f, action }, 0, 0, d.target, 1, (p * deliverySeconds) / 100, false, {
+            ...d,
+            ridingGlucose: site,
+          });
+          // The closest tracking frame has 7.85 scene units of height on
+          // each side. Leave room for the entire molecule, even at the rim.
+          assert.ok(Math.abs(s.follow!.y - m.position.y) < 6);
+          assert.ok(Math.abs(s.follow!.x - m.position.x) < 1);
+        }
+      }
+    }
+  } finally {
+    s.dispose();
   }
 });
 test("Changing sensitivity keeps the same sample outside a site without GLUT4", () => {

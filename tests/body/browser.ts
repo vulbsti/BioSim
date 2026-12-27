@@ -25082,4 +25082,65 @@ async function inspectTransfersAndMovement(
     assert.equal(await cv.getAttribute("data-camera"), pose);
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&t=120&watch=insulin&organ=muscle&view=uptake~reserve!inside~ring-6&still=1&full=1&angle=ring-6&phase=.32&pose=0,0,1,0,0,0",
+    );
+    await ready();
+    const lens = p.getByLabel("Magnify muscle membrane"),
+      dial = p.getByLabel("Scrub transporter delivery");
+    await lens.selectOption("track-ring-6");
+    const scene = p.locator('canvas[data-extent="track-ring-6"]');
+    await scene.waitFor();
+    const phase = async (value: string, label: string) => {
+      await p.waitForFunction(
+        (value) => document.querySelector<HTMLInputElement>(".deliveryBar input")?.value === value,
+        value,
+      );
+      await p.locator('.deliveryBar input[aria-valuetext="' + label + '"]').waitFor();
+      assert.equal(await dial.inputValue(), value);
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+    };
+    await phase("76", "Outside");
+    const inspect = p.getByLabel("Inspect glucose sample");
+    for (const [value, label] of [
+      ["80", "Outside"],
+      ["86", "Binds"],
+      ["88", "Closed"],
+      ["91", "Opens"],
+      ["96", "Inside cell"],
+    ]) {
+      await click("Next delivery step");
+      await phase(value, label);
+    }
+    const center = async () => Number((await scene.getAttribute("data-camera"))!.split(",")[4]);
+    const end = await center();
+    assert.ok(end < -5);
+    const box = (await scene.boundingBox())!,
+      menu = (await inspect.boundingBox())!;
+    if (p.viewportSize()!.width < 711) assert.ok(menu.y > box.y + box.height - 1);
+    // Inspecting another structure never moves the ride to that item.
+    await inspect.selectOption("membrane");
+    await p.locator("canvas[data-target=membrane]").waitFor();
+    assert.equal(await center(), end);
+    await inspect.selectOption("ring-6");
+    await p.locator("canvas[data-target=ring-6]").waitFor();
+    await click("Half sensitivity");
+    await ready();
+    await phase("96", "Stays outside");
+    assert.ok((await center()) > 4);
+    await click("Usual");
+    await phase("96", "Inside cell");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await scene.waitFor();
+    await phase("96", "Inside cell");
+    assert.equal(await center(), end);
+    await lens.selectOption("ring-6");
+    await p.locator('canvas[data-extent="ring-6"]').waitFor();
+    assert.equal(await dial.getAttribute("min"), "0");
+  }
 }
