@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Follow a pulmonary artery](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&full=1&still=1&beat=.23&cut=100&view=lung-loop~activity~FJ2896&angle=lung-arteries&pose=0,0,1,0,0,0&phase=0) · [PR 721](https://github.com/vulbsti/BioSim/pull/721). Choose **Fit branch**, then **Air sac**. Use **‹ Circulation** to return to that artery. In [the insulin comparison](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&compare=sensitivity&live=1&trace=action&still=1&phase=.89), enter the muscle and return. Try **All controls** and revisit the crossing.
+**Current work.** [Look down a branch while inhaling](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=air-entry~activity!FJ2458~~to-FJ2458&angle=air-inside&cut=43&phase=0.22&still=1&full=1) · [PR 722](https://github.com/vulbsti/BioSim/pull/722). Scrub to **End inhale**. The blue streaks stop. Drag farther to see the breath reverse in amber. Tap a neighbouring wall without changing your viewpoint. **Branch** looks along the destination.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review the named bronchus, smaller passage and air pockets as one journey. Check the wall and the moving air at the transition. Keep intentional changes of scale clear without suggesting that the illustrated fine structures are measured anatomy.
+**Next visible work.** Give the cilia in the smaller airway a real bending stroke. Check the root, the tip at the mucus film and a trapped particle on both halves of a breath. Hold the cilia still and compare the crossing air.
 
-**Verification so far.** The full 710 run passed 539 Body and 15 Pulse checks. After the two outdated labels, the remaining browser scenarios are running separately on 720. On 1366, 390 and 320 followed both return paths, re-entered muscle at the held crossing, checked the visible circulation return and reopened the fitted vein. The local clock, selected target and linked pose are checked separately. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 710 run passed 539 Body and 15 Pulse checks. The browser walk through 720 is split across builds after two outdated controls corrected in 721. 25 assembled-body checks passed including all 20 named paths with flow reversed, at rest and under direct taps. At 1366, 390 and 320 travelled the segment, switched branches, picked the wall, opened the smaller passage and returned. Reviewed the same split during inhalation, exhalation and the pause. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Make the direction of the breath visible inside a named bronchus · [PR 722](https://github.com/vulbsti/BioSim/pull/722)
+
+Carry soft blue and amber streaks down the reconstructed passages. Use the same centreline and clearance as the camera and advance them with integrated filling. Dim the bands on the wall and taper the bright reflection at a bend. Keep every wall accessible and the air still at zero flow.
 
 ### 28 December · Keep the lung and muscle returns clear · [PR 721](https://github.com/vulbsti/BioSim/pull/721)
 

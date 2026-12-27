@@ -149,7 +149,7 @@ export function nasalBreath(meshes?: BodyMeshes): InteriorScene {
       if (inside) {
         lumen ??= bronchialCast(s, root, ring);
         lumen.update(b, target, study?.bronchus);
-      } else if (lumen) lumen.wall.visible = false;
+      } else lumen?.hide();
       inlet(inside, ring);
       main(b, target);
       high(b, target);

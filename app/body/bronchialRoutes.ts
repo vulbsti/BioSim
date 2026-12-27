@@ -153,6 +153,6 @@ export function bronchialStudy(parent: string, target: string, id: string): Stud
     scope: "Both lungs",
     metrics: ["breaths", "tidal", "ventilation"],
     reading: () =>
-      "The route follows a reconstruction from separate airway surfaces. The lining and joins are illustrated. Colour follows the breath and is strongest on the mapped route. Other branches also carry air. Volume covers both lungs.",
+      "The route follows a reconstruction from separate airway surfaces. The lining and joins are illustrated. Blue streaks trace the inward breath. Amber returns toward the throat. This example highlights one path. Neighbours also carry air. Volume covers both lungs.",
   };
 }
