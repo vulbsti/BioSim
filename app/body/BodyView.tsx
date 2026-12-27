@@ -410,12 +410,14 @@ const highlights: Record<Case, Partial<Record<Region, Metric>>> = {
 export type InsideView = {
   visitCircuit: (stop: CircuitStop) => void;
   pauseRoute: () => void;
+  keepExerciseView: () => void;
   fromPreview: () => string;
   viewpoint: () => string | undefined;
   prepare: (view: string, fromOutlet?: boolean, viewpoint?: string) => void;
 };
 type Props = {
   watchingHome: boolean;
+  followFinding?: { key: import("./inputScenes").Condition; metric: Metric; inspect: () => void };
   maximized: boolean;
   maximize: (on: boolean) => void;
   windows: boolean;
@@ -1883,6 +1885,7 @@ export function BodyView(props: Props) {
       }
     },
     pauseRoute: () => trip.pause(),
+    keepExerciseView: () => showAll("run"),
     // Enter at the opening the visitor was looking through. Edits in
     // the close section stay local when they return to the body.
     fromPreview() {
@@ -2813,6 +2816,12 @@ export function BodyView(props: Props) {
       </span>
     </button>
   );
+  const finding = !monitoring && props.followFinding;
+  const openArtery = () => {
+    showAll(null);
+    props.watch?.switch(false);
+    props.trace("branchSupply");
+  };
   const pairChoice = together && props.changeCondition ? conditionFor(props.series) : undefined;
   const tissueAtLeg = useMemo(() => legSample(legTrace, legSite, stepping), [legTrace, legSite, stepping]);
   function followLeg(next?: LegTrace) {
@@ -9641,6 +9650,14 @@ export function BodyView(props: Props) {
               </b>
               {pairedDelivery ? "Illustrative carrier counts" : "Illustrated samples"}
             </span>
+          ) : finding ? (
+            <FindingLink
+              finding={finding}
+              frame={props.frame}
+              reference={props.reference}
+              pending={props.digestion.pending}
+              artery={openArtery}
+            />
           ) : pairChoice && props.changeCondition ? (
             <CompareSections
               choice={pairChoice}
@@ -17499,14 +17516,7 @@ export function BodyView(props: Props) {
                 aria-label={oxygenResponse ? "Exercise view" : waterResponse ? "Water view" : "Meal view"}
               >
                 {arteryExample && (
-                  <button
-                    onClick={() => {
-                      showAll(null);
-                      props.watch?.switch(false);
-                      props.trace("branchSupply");
-                    }}
-                    aria-pressed={!!branch}
-                  >
+                  <button onClick={openArtery} aria-pressed={!!branch}>
                     Artery
                   </button>
                 )}
@@ -18631,5 +18641,68 @@ export function BodyView(props: Props) {
         </div>
       )}
     </div>
+  );
+}
+
+function FindingLink({
+  finding,
+  frame,
+  reference,
+  pending,
+  artery,
+}: {
+  finding: NonNullable<Props["followFinding"]>;
+  frame: Frame;
+  reference: Frame;
+  pending: boolean;
+  artery: () => void;
+}) {
+  const { key, metric } = finding;
+  const label = arteryInput(key)
+    ? "Open artery"
+    : key === "sensitivity"
+      ? "Muscle storage"
+      : key === "filtration"
+        ? "Kidney filter"
+        : "Blood oxygen";
+  const hint = key === "ldl" ? "No scan" : key === "ferritin" ? "Hb unknown" : null;
+  const a = display(frame, metric);
+  const b = display(reference, metric);
+  const units = readings[metric][1];
+  return (
+    <button
+      type="button"
+      className="findingLink"
+      onClick={arteryInput(key) ? artery : finding.inspect}
+      disabled={pending}
+      title={
+        hint ??
+        readings[metric][0] +
+          " at this minute. Example " +
+          a +
+          " " +
+          units +
+          " · Reference " +
+          b +
+          " " +
+          units
+      }
+    >
+      <span>
+        {label} <ChevronRight size={12} />
+      </span>
+      <small>
+        {hint ??
+          (key === "scan" ? (
+            <>
+              <b>{a}%</b> of flow need
+            </>
+          ) : (
+            <>
+              <b>{a}</b> vs {b} {units}
+            </>
+          ))}
+      </small>
+    </button>
   );
 }

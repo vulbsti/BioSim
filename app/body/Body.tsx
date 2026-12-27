@@ -3669,6 +3669,81 @@ export default function Body() {
   }
   const visitingFromHome =
     showHome && layout !== "small" && !step && !position && !!entered && !!focus && !preview;
+  const bodyInputs = (
+    <Inputs
+      probe={{
+        current: depth?.esophagus?.kind,
+        moment: depth?.esophagus ? clip?.current : undefined,
+        open:
+          id === "meal" || id === "drink"
+            ? (kind, t) => {
+                const same = depth?.kind === "reflux";
+                const parent = same
+                  ? depth.parent
+                  : focus === "stomach" && ["cutaway", "swallow", "esophagus"].includes(view.split("~")[0])
+                    ? view
+                    : "cutaway~~entry";
+                const next = variant(
+                  same ? depth : studyFor("stomach", address("reflux", parent), id)!,
+                  kind + (same && depth.esophagus?.wall ? "-wall" : ""),
+                  same && !(depth.target === "sensor" && kind === "symptom") ? depth.target : "",
+                );
+                const d = studyFor("stomach", next, id);
+                clockFor(replays, d, false)?.seek(t);
+                if (!same) {
+                  choose("stomach");
+                  enterInside.current?.prepare(next);
+                  pick(id === "drink" ? "water" : "stomach");
+                }
+                study(next);
+                if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
+              }
+            : undefined,
+      }}
+      record={{
+        shown: recordShown,
+        localClock: !!(
+          clip ||
+          swallowing ||
+          hearing ||
+          sight ||
+          involuntary ||
+          bending ||
+          leg ||
+          later ||
+          insideBeat
+        ),
+        show: (index) => {
+          overlaySamples(index !== null);
+          if (index !== null) {
+            seek(index);
+            pick("glucose");
+            saveMetric("glucose");
+          }
+        },
+      }}
+      duplex={depth?.duplex}
+      collection={
+        depth?.kind === "salivary"
+          ? studyFor("stomach", depth.parent, id, mixed)?.collection
+          : depth?.collection
+      }
+      index={i}
+      inspect={inspectEffect}
+      pending={pending}
+      series={data}
+      pause={pauseClocks}
+      change={(next) => {
+        if (arteryInput(next) && !arteryInput(data.trial) && !focus && !watch)
+          enterInside.current?.keepExerciseView();
+        compare(next);
+        if (!focus) {
+          pick(null);
+          saveMetric(null);
+        }
+      }}
+    />
+  );
   const revealControls = () => {
     setShowHome(false);
     maximize(false);
@@ -3757,6 +3832,7 @@ export default function Body() {
             position={position}
             open={takeStop}
           />
+          {watchHome && bodyInputs}
         </div>
         {watchHome && (
           <div className="watchExperiments">
@@ -3849,78 +3925,7 @@ export default function Body() {
             <HeartPulse size={17} />
             Heart
           </a>
-          <Inputs
-            probe={{
-              current: depth?.esophagus?.kind,
-              moment: depth?.esophagus ? clip?.current : undefined,
-              open:
-                id === "meal" || id === "drink"
-                  ? (kind, t) => {
-                      const same = depth?.kind === "reflux";
-                      const parent = same
-                        ? depth.parent
-                        : focus === "stomach" &&
-                            ["cutaway", "swallow", "esophagus"].includes(view.split("~")[0])
-                          ? view
-                          : "cutaway~~entry";
-                      const next = variant(
-                        same ? depth : studyFor("stomach", address("reflux", parent), id)!,
-                        kind + (same && depth.esophagus?.wall ? "-wall" : ""),
-                        same && !(depth.target === "sensor" && kind === "symptom") ? depth.target : "",
-                      );
-                      const d = studyFor("stomach", next, id);
-                      clockFor(replays, d, false)?.seek(t);
-                      if (!same) {
-                        choose("stomach");
-                        enterInside.current?.prepare(next);
-                        pick(id === "drink" ? "water" : "stomach");
-                      }
-                      study(next);
-                      if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
-                    }
-                  : undefined,
-            }}
-            record={{
-              shown: recordShown,
-              localClock: !!(
-                clip ||
-                swallowing ||
-                hearing ||
-                sight ||
-                involuntary ||
-                bending ||
-                leg ||
-                later ||
-                insideBeat
-              ),
-              show: (index) => {
-                overlaySamples(index !== null);
-                if (index !== null) {
-                  seek(index);
-                  pick("glucose");
-                  saveMetric("glucose");
-                }
-              },
-            }}
-            duplex={depth?.duplex}
-            collection={
-              depth?.kind === "salivary"
-                ? studyFor("stomach", depth.parent, id, mixed)?.collection
-                : depth?.collection
-            }
-            index={i}
-            inspect={inspectEffect}
-            pending={pending}
-            series={data}
-            pause={pauseClocks}
-            change={(next) => {
-              compare(next);
-              if (!focus) {
-                pick(null);
-                saveMetric(null);
-              }
-            }}
-          />
+          {!watchHome && bodyInputs}
           <button
             aria-label="Guide"
             onClick={() => {
@@ -4413,6 +4418,21 @@ export default function Body() {
         </section>
         <BodyView
           watchingHome={!!watchHome}
+          followFinding={
+            selectedExample &&
+            watchHome &&
+            !focus &&
+            !recordShown &&
+            !position &&
+            selectedExample !== "runoff"
+              ? {
+                  key: selectedExample,
+                  metric: investigation(selectedExample).result,
+                  inspect: () =>
+                    bloodInput(selectedExample) ? compareBlood() : inspectEffect(selectedExample),
+                }
+              : undefined
+          }
           maximized={maximized || watchHome || visitingFromHome}
           maximize={
             watchHome || visitingFromHome || (showHome && watch && maximized) ? revealControls : maximize
