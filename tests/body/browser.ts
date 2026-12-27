@@ -26167,4 +26167,63 @@ async function inspectTransfersAndMovement(
     assert.ok(rate.y + rate.height <= tissue.y);
     await p.setViewportSize(original);
   }
+  {
+    const original = p.viewportSize()!;
+    for (const q of [
+      "case=meal&food=mixed&dose=75&t=48&live=1&still=1",
+      "case=drink&dose=600&t=120&live=1&still=1",
+    ]) {
+      await p.goto(url + "?" + q);
+      await p.locator(".fieldGlass[data-rect]").last().waitFor();
+      await p.locator(".bodyScene.mealStage .digestivePeek").waitFor();
+      for (const [width, height] of [
+        [390, 844],
+        [375, 667],
+        [320, 740],
+        [320, 560],
+      ]) {
+        await p.setViewportSize({ width, height });
+        await p.waitForFunction(
+          () => {
+            if (
+              !document.querySelector(".bodyScene.mealStage .digestivePeek") ||
+              !document.querySelector(".bodyScene .balance")
+            )
+              return false;
+            const cv = document.querySelector(".bodyScene > canvas")!.getBoundingClientRect(),
+              mid = cv.left + cv.width / 2;
+            const peek = document.querySelector(".digestivePeek")!.getBoundingClientRect(),
+              cam = document.querySelector(".bodyScene .camera")!.getBoundingClientRect(),
+              panel = document.querySelector(".balance")!.getBoundingClientRect();
+            const side = [...document.querySelectorAll<HTMLElement>(".fieldGlass .fieldCaption")];
+            return (
+              document.documentElement.scrollHeight <= innerHeight + 1 &&
+              (peek.bottom <= cam.top + 1 || peek.right <= cam.left) &&
+              Math.max(peek.bottom, cam.bottom) <= panel.top &&
+              side.length === 2 &&
+              side.every((el) => {
+                const r = el.getBoundingClientRect();
+                return (
+                  r.top >= cv.top &&
+                  r.bottom <= peek.top &&
+                  r.left >= cv.left &&
+                  r.right <= cv.right &&
+                  (r.right < mid - 35 || r.left > mid + 35) &&
+                  el.contains(document.elementFromPoint(r.left + 10, r.top + 10))
+                );
+              })
+            );
+          },
+          undefined,
+          { timeout: 15000 },
+        );
+      }
+      const wall = p.locator(".digestivePeek input");
+      await click("Show outer wall");
+      assert.equal(await wall.inputValue(), "0");
+      await click("Show contents");
+      assert.equal(await wall.inputValue(), "100");
+      await p.setViewportSize(original);
+    }
+  }
 }
