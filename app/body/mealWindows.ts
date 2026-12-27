@@ -309,7 +309,7 @@ export const waterWindows = [
 ] as const;
 // On a narrow canvas the two readings take opposite corners, leaving
 // the middle free for direct selection. Reserve space for the wall control.
-export function pairedLayout(w: number, h: number, compact: boolean) {
+export function pairedLayout(w: number, h: number, compact: boolean, digestion = false) {
   if (!compact) {
     // The first circle sits below the switch and above its own caption,
     // phase control and whole-body balance. Switching to a comparison
@@ -329,13 +329,16 @@ export function pairedLayout(w: number, h: number, compact: boolean) {
   // The wall slider uses the bottom of the canvas. On a short phone
   // keep both windows near the top and reserve their full captions.
   const margin = Math.min(18, Math.max(4, h * 0.044));
-  const side = Math.round(Math.min(w * 0.318, h * 0.327, 184, Math.max(42, h - 154 - margin)));
+  // The abdominal view fills more of a portrait canvas than the whole
+  // figure. Keep the projecting bowel turns and stomach rim reachable.
+  const flank = digestion ? Math.max(w * 0.19, w * 0.5 - h * 0.228 - 3) : w;
+  const side = Math.round(Math.min(flank, w * 0.318, h * 0.327, 184, Math.max(42, h - 154 - margin)));
   const left = Math.min(w * 0.22, Math.max(42, side * 0.5 + 3));
   return {
     side,
     left,
     first: side * 0.5 + margin,
-    second: Math.max(side * 0.5 + 4, Math.min(h * 0.624, h - side * 0.5 - 154)),
+    second: Math.max(side * 0.5 + 4, Math.min(h * 0.624, h - side * 0.5 - (digestion ? 208 : 154))),
   };
 }
 
@@ -399,7 +402,8 @@ function positionLens(
 export function placePreviews(canvas: HTMLCanvasElement) {
   const w = canvas.clientWidth,
     h = canvas.clientHeight;
-  const { side, left, first, second } = pairedLayout(w, h, window.innerWidth < 1120);
+  const tract = !!canvas.parentElement?.querySelector('.fieldGlass[data-loupe="mix"]');
+  const { side, left, first, second } = pairedLayout(w, h, window.innerWidth < 1120, tract);
   canvas.parentElement?.querySelectorAll<HTMLElement>(".fieldGlass").forEach((el, i) => {
     const x = Math.round(Math.round(i ? w - left : left) - side / 2),
       y = Math.round(Math.round(i ? second : first) - side / 2);
@@ -654,7 +658,9 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
           el.dataset.shortcut = heart.shortcut ?? "corner";
         return;
       }
-      const together = items[0]?.region ? pairedLayout(w, h, window.innerWidth < 1120) : undefined;
+      const together = items[0]?.region
+        ? pairedLayout(w, h, window.innerWidth < 1120, items[0].key === "mix")
+        : undefined;
       const swallow = !!items[0]?.axis;
       const section = items[0]?.key === "section";
       const work = items[0]?.companion;

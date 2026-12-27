@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Explore this duct](http://localhost:3016/body/?case=drink&dose=750&t=12&organ=kidneys&view=collecting~nephron!!gate~aqp2-20&live=1&still=1&watch=adh&angle=across) · [PR 710](https://github.com/vulbsti/BioSim/pull/710). Open **Explore → This experiment** to travel with water at the selected site. Use **Step inside** for a standalone example from the pituitary or kidney.
+**Current work.** [Touch the meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&live=1&still=1) · [PR 711](https://github.com/vulbsti/BioSim/pull/711). On a phone, tap the bowel beside the villus and the liver beside the stomach. Both can be selected while the comparison stays open.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Clear the digestive tract on narrow screens. Check whether a new visitor can see where the meal is moving, pick the active tissue and understand the next step from the whole body.
+**Next visible work.** Join the stomach and duodenum with the moving section on the whole body. Follow one contraction into the first bend before and after selecting it, including the closed wall and an instant with no transfer.
 
-**Verification so far.** The full 705 suite passed 537 Body and 15 Pulse checks. The 696 browser walk predates the liver return fix. Its last group, WebGL fallback, Pulse and oxygen journeys passed separately on 698. All 17 focused Explore checks passed. At 1366, 390 and 320 CSS pixels the selected site and time survived both routes, including the return to ADH. The 707 replay exposed a transient mismatch between canvas and label positions, addressed here. A fresh full run is due on this revision. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 705 suite passed 537 Body and 15 Pulse checks. A fresh full run and browser walk started on 710. Three focused layout checks passed. The meal check exercised seven controls at ten sizes from 320 to 1280 CSS pixels. Both newly exposed targets selected in place on a 390 × 844 touch viewport with time and camera unchanged. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Free both sides of the digestive tract for touch · [PR 711](https://github.com/vulbsti/BioSim/pull/711)
+
+Use the room beside the abdomen to size and position the live stomach and villus, including their loading previews. Keep the comparison readable and its sliders clear of the wall control. Check taps on the outer turn of bowel and liver that the old windows intercepted.
 
 ### 28 December · Find the water journeys in Explore and keep the response on return · [PR 710](https://github.com/vulbsti/BioSim/pull/710)
 

@@ -4463,3 +4463,55 @@
   min-height: 28px;
   align-items: center;
 }
+
+/* Leave the stomach rim and the outermost turns available to pick.
+   Keep both readings beside the live image, even on a tall phone. */
+@media (max-width: 620px) and (min-height: 660px) {
+  .whole:is([data-experiment="meal"], [data-experiment="drink"])
+    .bodyScene.maximized:has(.fieldGlass[data-loupe="mix"])
+    .fieldGlass {
+    & .fieldCaption {
+      width: clamp(80px, var(--lens-side), 130px);
+      min-width: 0;
+      white-space: normal;
+      grid-template-columns: minmax(0, 1fr);
+      & > button {
+        white-space: normal;
+        text-align: left;
+        line-height: 1.14;
+        gap: 0;
+        padding-inline: 5px 3px;
+        & span {
+          font-size: 0;
+        }
+        & svg {
+          display: block;
+          width: 11px;
+        }
+      }
+      & > div {
+        padding-inline: 2px;
+        text-wrap: balance;
+      }
+      & .sameTime {
+        margin-inline: 0;
+      }
+      & .sameTime > span {
+        gap: 1px;
+        flex-wrap: wrap;
+        justify-content: center;
+        column-gap: 4px;
+      }
+      & .sameTime > span :is(b, em) {
+        white-space: nowrap;
+      }
+      & .fieldScrub {
+        padding-inline: 4px;
+      }
+    }
+    & .sampleCue {
+      width: max(85px, var(--lens-side));
+      max-width: 120px;
+    }
+  }
+}
