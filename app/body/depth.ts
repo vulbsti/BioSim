@@ -1650,7 +1650,9 @@ function gutStudy(
     target: single ? target : (site?.id ?? ""),
     note: single
       ? (detail?.note ??
-        "Tap the surface to inspect its cells. Slide inside for the red blood vessels and green lymph vessel. One villus opens a separate teaching section.")
+        (water
+          ? "This villus absorbs water through its lining. Tiny blood vessels carry it away."
+          : "Cells on this villus pass sugars and amino acids into blood. A lymph vessel takes up most long-chain fat."))
       : (site?.note ??
         (empty
           ? "No food or drink was added in this experiment. Choose Meal or Water to follow the contents."

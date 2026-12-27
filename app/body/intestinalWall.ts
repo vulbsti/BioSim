@@ -116,6 +116,7 @@ export function wallMaterial(detail = false, liquidEdge = false) {
           "#include <roughnessmap_fragment>",
           `
        if(surfaceVillus.y < .02 && opacity>.96)discard;
+                if(opacity<.96 && (surfaceVillus.y<-.04 || surfaceUV.y>.392)) discard;
        if(exchange>.5){
          vec3 cellSpace=(cutCell*vec4(surfaceVillus,1.)).xyz;
          if(cellSpace.x>-.55 && abs(cellSpace.y)<1.05 && abs(cellSpace.z)<.956) discard;
@@ -181,11 +182,20 @@ export function intestinalWall(
   const level = wetSurface(surface, pile.material);
   const sleeve = inside ? villusSleeve() : undefined;
   const selected = inside
-    ? scene.add("selectedVillus", new T.InstancedMesh(sleeve!.geometry, wallMaterial(true), 1), body)
+    ? scene.add("selectedVillus", new T.InstancedMesh(sleeve!.geometry, wallMaterial(true, true), 1), body)
     : undefined;
   const core = inside ? villusCore(scene, body) : undefined;
   if (selected) {
     selected.material.emissive.setHex(0x642413);
+    // Same wet boundary as the surrounding field. The opened view
+    // has a separate film for replaying a crossing at this site.
+    for (const field of ["waterInGut", "level", "rowStep"])
+      selected.material.userData[field] = pile.material.userData[field];
+    selected.geometry.setAttribute(
+      "immersion",
+      new T.InstancedBufferAttribute(new Float32Array(3).fill(3), 3),
+    );
+    selected.renderOrder = 3;
     selected.visible = false;
     selected.raycast = () => {};
   }
@@ -464,7 +474,7 @@ export function intestinalWall(
     if (layer) layer.shell.visible = false;
     next!(close ? index : undefined);
     fill.visible = close && index !== undefined;
-    nearby!.value = Number(close);
+    nearby!.value = close ? 1 : index === undefined ? 0 : -1;
     selected.visible = index !== undefined;
     core.core.visible = selected.visible;
     body.position.set(0, 0, 0);
@@ -482,8 +492,17 @@ export function intestinalWall(
       selected.material.depthWrite = close;
       selected.material.needsUpdate = true;
     }
-    selected.material.opacity = close ? 1 : 0.29;
-    pile.material.opacity = close ? 0.265 : 0.06;
+    selected.material.opacity = close ? 1 : 0.91;
+    const edge = selected.geometry.getAttribute("immersion");
+    if (!close) {
+      body.localToWorld(follow.set(0.03, 0.6, 0).applyMatrix4(m));
+      edge.setXYZ(0, immersion.getX(index), immersion.getY(index), immersion.getZ(index));
+    } else edge.setXYZ(0, 3, 3, 3);
+    edge.needsUpdate = true;
+    selected.material.depthTest = close;
+    selected.material.emissiveIntensity = close ? 1 : 2.45;
+    pile.material.opacity = close ? 0.265 : 0.18;
+    pile.material.depthWrite = !close;
     const route = anchored ? (material === "fat" ? "lymph" : "blood") : flow;
     core.move(m, f, material ? 3.2 * phase : time, route, !!cell, anchored);
     if (close) {

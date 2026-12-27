@@ -91,7 +91,8 @@ export function villusSleeve() {
   return { geometry: grid.g, cut };
 }
 
-// At high magnification, restrict the ghosted context to neighbours.
+// -1 marks a pick in the passage. At high magnification (+1), restrict
+// the ghosted context to neighbours.
 // Otherwise dozens of translucent folds accumulate in front of the lens.
 export function nearbyTissue(body: T.Group) {
   const enabled = { value: 0 };
@@ -124,6 +125,21 @@ export function nearbyTissue(body: T.Group) {
           "#include <color_fragment>",
           `
         #include <color_fragment>
+        if(atTip<-.5){
+          // Looking down the tube puts dozens of translucent walls behind
+          // each other. Let the nearest folds carry the context.
+          float front=1.-smoothstep(20.,72.,length(nearPoint+viewMatrix[3].xyz));
+          diffuseColor.a*=.13+front*front*.87;
+          ${
+            mesh.name === "villi"
+              ? `
+            float light=.33+.56*max(0.,dot(normalize(vNormal),vec3(-.44,.54,.71)));
+            gl_FragColor=vec4(sqrt(max(vec3(0.),diffuseColor.rgb))*vec3(.81,.89,.93)*light,diffuseColor.a);
+            return;
+          `
+              : ""
+          }
+        }
         if(atTip>.5){
           float d=length(nearPoint);
           if(d>6.)discard;

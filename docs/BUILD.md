@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 27 December 2026
 
-**Current work.** [At the lining](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=gut&view=tunnel&angle=gut-lining&pose=.718,.573,.395,0,0,0&still=1&full=1) · [PR 586](https://github.com/vulbsti/BioSim/pull/586). Look at the bases of the villi in [water](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=gut&view=tunnel&angle=gut-lining&pose=.718,.573,.395,0,0,0&still=1&full=1) or [before food arrives](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=0&organ=gut&view=tunnel&angle=gut-lining&pose=.718,.573,.395,0,0,0&still=1&full=1). Resume motion and watch the wet edge follow the liquid up the sloping surfaces.
+**Current work.** [Tap one villus](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=gut&view=tunnel&angle=gut-lining&pose=.718,.573,.395,0,0,0&still=1&full=1) · [PR 587](https://github.com/vulbsti/BioSim/pull/587). Hide the controls to reach the whole wall. In the expanded passage a short card appears opposite the chosen site. Use **Inside this villus** to cut it open or **Follow uptake** for an example at that site. Clear the selection to restore the rest of the passage controls.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** In a 360 × 800 phone viewport a tap on a villus selects the right site, but the explanation and the faded neighbors can obscure it. Make the selected surface visible with its attachment. Keep the tap in place and opening it a separate choice.
+**Next visible work.** A first opening takes seconds on the integrated GPU. Measure the cost of the material and lighting changes between selection, entry and uptake. Reduce the pause without altering the wall, fluid contact or selection. Then revisit following insulin after a meal.
 
 **Verification so far.** The browser suite pinned to PR 554 passed in sections with updated heart ride and double-window readiness checks from PRs 558 and 563. This included readings without WebGL, Pulse and the oxygen route at 1366 and 390 pixels. The run pinned to PR 562 caught a gastric inset obscuring a previous target and an overlap between wet skin and the sweat gland, repaired and rechecked in PRs 565 and 568. The full browser run pinned to PR 569 passed. The run pinned to 574 exposed overlapping lung controls, reproduced and fixed in PR 577. Body passed 470 checks and Pulse passed 15 at PR 581. At PR 462, anatomy passed 40 and physiology 18. At PR 580 the preview generator produced 220 images, including 172 Explore examples. See the implementation history for later targeted tests. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Keep the chosen villus in sight · [PR 587](https://github.com/vulbsti/BioSim/pull/587)
+
+Tapping [a moving villus](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=gut&view=tunnel~~villus-5676&angle=gut-lining&pose=.718,.573,.395,0,0,0&still=1&full=1) leaves its original position and wet edge intact. Surrounding projections remain visible through one another. The two actions move with the side of the frame that is clear. **Follow uptake** uses the same addressed villus and an explicitly illustrated film. The separate teaching section is still available through **One villus**. Checked taps above and below centre, surrounding folds, return position, switching from glucose to fat, entry and clearing the selection. [Absorption routes](https://openstax.org/books/anatomy-and-physiology/pages/23-5-the-small-and-large-intestines) describe the anatomical function of a villus. Uptake readings remain whole-intestine estimates.
 
 ### 27 December · Villi anchored to a moving intestinal wall · [PR 586](https://github.com/vulbsti/BioSim/pull/586)
 
