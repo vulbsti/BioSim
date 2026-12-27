@@ -162,7 +162,7 @@ The visible route follows a release near the head of the pancreas and joins the 
 
 **What to check next**
 
-Review vessel ends and airway wall scale. The reconstructed branches lead to a shared small-airway example that skips intervening generations.
+Use Circulation to return from the air sac to a fitted pulmonary branch. Review vessel ends and airway wall scale. The reconstructed branches lead to a shared small-airway example that skips intervening generations.
 
 **How inputs should carry through**
 
