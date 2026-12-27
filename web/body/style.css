@@ -15119,3 +15119,55 @@ body:has(.whereAtlas[open]) {
 .lungGuide[data-size="small"] button[data-side="left"] strong {
   text-align: right;
 }
+
+.lungGuide[data-tree] button:not([hidden]) {
+  color: #cef1ff;
+}
+.lungGuide[data-tree] button[aria-pressed="true"] {
+  background: #153e48;
+  outline-color: #9bf2df99;
+}
+.lungGuide[data-tree] button i {
+  background: linear-gradient(90deg, #6fdffd70, #8decfc);
+}
+.lungGuide[data-tree] button i:after {
+  background: #f5feff;
+  box-shadow:
+    0 0 0 3px #63d7ef59,
+    0 0 7px #40bae9;
+}
+
+.whole .spot .spotInfo > summary.branchTitle {
+  padding-block: 0;
+  line-height: 1.12;
+  overflow: visible;
+  white-space: nowrap;
+}
+.whole .spot .spotInfo .branchTitle b {
+  margin: 0 3px 0 0;
+  color: inherit;
+  font-weight: 580;
+}
+.whole .spot .spotInfo .branchTitle small {
+  display: block;
+  font-size: 13px;
+  margin-top: 2px;
+  font-weight: 500;
+  color: #d1eafd;
+}
+@media (max-width: 710px) {
+  .whole .spot .spotInfo .branchTitle small {
+    font-size: clamp(10px, 2.8vw, 12px);
+  }
+}
+@media (max-width: 385px) {
+  .whole .spot:has(.branchTitle) select {
+    max-width: 86px;
+  }
+  .whole .spot .spotInfo .branchTitle b {
+    font-size: 11px;
+  }
+  .whole .spot:has(.branchTitle) {
+    gap: 3px;
+  }
+}

@@ -1,4 +1,4 @@
-import { LungGuide, lungGuide } from "./LungGuide";
+import { LungGuide, lungGuide, branchCue } from "./LungGuide";
 import { MuscleGuide, muscleGuide, muscleCue } from "./MuscleGuide";
 import { enzymeSite, lipaseTarget } from "./lipids";
 import { lymphValveStudy } from "./lymphValveStudy";
@@ -1397,6 +1397,7 @@ export function BodyView(props: Props) {
     !inspectingMuscle && !!selection && (savedClose.current || closeId === selection.id || sameLoop);
   const partPicker = layer || isolated === "bronchi";
   const actionCue = !props.pullSite && !close ? muscleCue(selection) : undefined;
+  const regionCue = !depth && !close && (airwayWindow || breathing) ? branchCue(branchId) : undefined;
   const spaceOverview = useMemo(
     () => (cast && !selection ? fluidOverview(surfaces, view) : null),
     [cast, selection, surfaces, view],
@@ -5948,6 +5949,18 @@ export function BodyView(props: Props) {
           return;
         }
         const inner = live.current.view.split("~")[0] === "activity";
+        if (inner && lungHost.current && lungNames?.host === lungHost.current) {
+          const named = lungNames.pick(
+            e.clientX - b.left,
+            e.clientY - b.top,
+            e.pointerType === "touch" ? 5 : 4,
+          );
+          if (named)
+            return path(
+              title(named),
+              breathingView(named.id === selection?.id ? (lungHost.current.dataset.family ?? "") : named.id),
+            );
+        }
         const items = [...meshes.values()].filter(
           (m) =>
             m.visible &&
@@ -9291,10 +9304,11 @@ export function BodyView(props: Props) {
       if (dirty && trace) projectFlow(board, canvas, camera);
       const lungPins = lungHost.current,
         lungShell = meshes.get("lungs"),
-        windpipe = meshes.get("airway");
-      if (lungPins && lungShell && windpipe) {
+        windpipe = meshes.get("airway"),
+        treeMesh = meshes.get("bronchi");
+      if (lungPins && lungShell && windpipe && treeMesh) {
         if (lungNames?.host !== lungPins || lungNames.shell !== lungShell)
-          lungNames = lungGuide(lungPins, lungShell, windpipe);
+          lungNames = lungGuide(lungPins, lungShell, windpipe, treeMesh);
         lungNames.align(camera, canvas, zone === "chest");
       } else lungNames = undefined;
       if (dirty || stepping) {
@@ -9671,9 +9685,11 @@ export function BodyView(props: Props) {
             >
               <summary
                 aria-label={"About " + props.selectionInfo.title}
-                className={actionCue ? "muscleTitle" : undefined}
+                className={actionCue ? "muscleTitle" : regionCue ? "branchTitle" : undefined}
               >
-                {actionCue ? (
+                {regionCue ? (
+                  <b>{regionCue.name}</b>
+                ) : actionCue ? (
                   <>
                     <b className="longMuscle">{props.selectionInfo.title}</b>
                     <b className="shortMuscle">{actionCue.name}</b>
@@ -9688,6 +9704,7 @@ export function BodyView(props: Props) {
                 )}
                 <span aria-hidden="true">ⓘ</span>
                 {actionCue && <small className="whatMuscleDoes">{actionCue.action}</small>}
+                {regionCue && <small>{regionCue.region}</small>}
               </summary>
               <section>
                 <strong>{props.selectionInfo.title}</strong>
@@ -16915,9 +16932,19 @@ export function BodyView(props: Props) {
           )}
         </div>
       )}
-      {lungWindow && !together && !airwayWindow && wallPart === undefined && !depth && state === "ready" && (
-        <LungGuide host={lungHost} selected={outside?.id ?? ""} choose={study} />
-      )}
+      {lungWindow &&
+        !together &&
+        wallPart === undefined &&
+        !depth &&
+        airTarget !== "diaphragm" &&
+        state === "ready" && (
+          <LungGuide
+            host={lungHost}
+            inner={airwayWindow}
+            selected={airwayWindow ? (selection?.id ?? "") : (outside?.id ?? "")}
+            choose={(id) => study(airwayWindow ? breathingView(id) : id)}
+          />
+        )}
       {lungWindow && state === "ready" && (
         <LungsInPlace
           panel={respiratoryBar}

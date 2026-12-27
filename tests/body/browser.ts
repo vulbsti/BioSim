@@ -25858,4 +25858,61 @@ async function inspectTransfersAndMovement(
     assert.equal(await breath.inputValue(), "42");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=lungs&scope=body&live=1&still=1&phase=.12&angle=chest&pose=0,.015,1,0,0,0&view=activity~tree-7333",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas"),
+      group = p.getByRole("group", { name: "Right upper branches" }),
+      picker = p.getByLabel("Choose an airway"),
+      breath = p.getByLabel("Scrub one breath");
+    await group.getByRole("button", { name: "Right upper · Anterior" }).waitFor();
+    const before = await cv.getAttribute("data-camera"),
+      frame = await cv.boundingBox();
+    for (const [id, name] of [
+      ["FJ2453", "Front"],
+      ["FJ2458", "Back"],
+    ]) {
+      await group.locator('[data-lung="' + id + '"]').click();
+      await p.locator('canvas[data-part="' + id + '"]').waitFor();
+      assert.equal(await picker.inputValue(), id);
+      assert.equal(await p.locator(".branchTitle small").innerText(), name);
+      assert.equal(await cv.getAttribute("data-camera"), before);
+      assert.deepEqual(await cv.boundingBox(), frame);
+    }
+    await breath.fill("32");
+    await click("Enter lungs");
+    await p.locator("canvas[data-extent=breath][data-part=FJ2458]").waitFor();
+    assert.equal(await breath.inputValue(), "32");
+    await click("Back to body");
+    await group.waitFor();
+    assert.equal(await picker.inputValue(), "FJ2458");
+    await picker.selectOption("");
+    const root = p.getByRole("group", { name: "Airways on the body" });
+    const trees = ["7333", "7383", "7337", "7370", "7371"];
+    const counts = [3, 2, 5, 5, 5];
+    for (const [i, number] of trees.entries()) {
+      await root.locator("[data-lung=tree-" + number + "]").click();
+      const named = p.locator(".lungGuide[data-family=tree-" + number + "] button:visible");
+      await named.first().waitFor();
+      assert.equal(await named.count(), counts[i]);
+      for (const part of await named.all())
+        assert.ok(
+          await part.evaluate((b) => {
+            const r = b.getBoundingClientRect();
+            return (
+              r.x >= 0 &&
+              r.right <= innerWidth &&
+              b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+            );
+          }),
+          await part.innerText(),
+        );
+      await picker.selectOption("");
+    }
+    assert.equal(await breath.inputValue(), "32");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }
