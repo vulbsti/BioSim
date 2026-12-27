@@ -649,6 +649,14 @@ function fieldProgress(input: HTMLInputElement | null, t: number, label: string)
   }
 }
 
+function showFiltrate(input: HTMLInputElement | null, phase: number, loop = false) {
+  if (!input) return;
+  const label = loop && Math.abs(phase - (0.78 * 13) / 29) < 0.005 ? "At the bend" : filtrateStage(phase);
+  fieldProgress(input, loop ? loopFraction(phase) : phase, label);
+  const caption = input.parentElement?.querySelector(".filterPlace");
+  if (caption && caption.textContent !== label) caption.textContent = label;
+}
+
 const noSceneChange = () => () => {};
 export function ChainShare({ long }: { long: number }) {
   return (
@@ -7962,13 +7970,7 @@ export function BodyView(props: Props) {
             ? loopPhase(wrap(loopFraction(waterAt.current) + dt / 8))
             : wrap(waterAt.current + dt / filtrateSeconds);
         lastFiltrate = waterAt.current;
-        const label =
-          loop && Math.abs(lastFiltrate - (0.78 * 13) / 29) < 0.005
-            ? "At the bend"
-            : filtrateStage(lastFiltrate);
-        fieldProgress(nephronBar.current, loop ? loopFraction(lastFiltrate) : lastFiltrate, label);
-        const item = nephronBar.current?.nextElementSibling;
-        if (item && item.textContent !== label) item.textContent = label;
+        showFiltrate(nephronBar.current, lastFiltrate, loop);
       }
       if (wet) {
         if (moving) filmAt.current = wrap(filmAt.current + dt / wettingSeconds);
@@ -18986,11 +18988,14 @@ export function BodyView(props: Props) {
               onInput={(e) => {
                 const u = Number(e.currentTarget.value) / 100;
                 waterAt.current = atLoop ? loopPhase(u) : u;
+                // The thumb and its accessible value move together, including
+                // while the first frame of the close view is compiling.
+                showFiltrate(e.currentTarget, waterAt.current, atLoop);
                 live.current.moving = false;
                 props.freeze();
               }}
             />
-            <span>{filtrateStage(waterAt.current)}</span>
+            <span className="filterPlace">{filtrateStage(waterAt.current)}</span>
           </div>
         </div>
       )}
@@ -19445,7 +19450,7 @@ export function BodyView(props: Props) {
                 ? { title: "To vein", name: "Passage into the vein", time: atJunction, bar: junctionBar }
                 : s.kind === "nephron"
                   ? {
-                      title: "Filtrate",
+                      title: filtrateStage(waterAt.current),
                       name: "Filtrate in the kidney window",
                       time: waterAt,
                       bar: nephronBar,
@@ -19508,6 +19513,7 @@ export function BodyView(props: Props) {
             function hold(u: number) {
               if (jets) inflowSeek.current = Math.min(0.999999, u);
               else time.current = s.key === "gland" ? wettingAtTravel(u) : u * (period ?? 1);
+              if (s.kind === "nephron") showFiltrate(nephronBar.current, u);
               live.current.moving = false;
               props.freeze();
             }
@@ -19524,7 +19530,7 @@ export function BodyView(props: Props) {
                     R<em>ight</em>
                   </button>
                 ) : (
-                  <span>{title}</span>
+                  <span className={s.kind === "nephron" ? "filterPlace" : undefined}>{title}</span>
                 )}
                 <input
                   type="range"

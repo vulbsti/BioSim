@@ -16081,9 +16081,12 @@ async function inspectSharedControls(
     const patch = p.locator("[data-loupe=filter] .glass");
     const eye = await cv.getAttribute("data-camera"),
       down = await patch.screenshot();
+    const track = await bar.boundingBox();
     await bar.fill("41");
+    assert.equal(await bar.getAttribute("aria-valuetext"), "Up the loop");
+    assert.equal(await p.locator("[data-loupe=filter] .filterPlace").innerText(), "Up the loop");
+    assert.deepEqual(await bar.boundingBox(), track);
     await p.waitForTimeout(270);
-    assert.match((await bar.getAttribute("aria-valuetext")) ?? "", /Up the loop/);
     assert.ok(!down.equals(await patch.screenshot()));
     await jet.fill("75");
     await p.waitForTimeout(320);
@@ -16095,9 +16098,30 @@ async function inspectSharedControls(
     await p.waitForTimeout(450);
     assert.equal(await slide.inputValue(), "41");
     assert.match(held, /Back to blood/);
+    const up = await cv.getAttribute("data-camera");
     await slide.fill("89");
-    await p.waitForTimeout(420);
-    assert.match((await slide.getAttribute("aria-valuetext")) ?? "", /Collecting duct/);
+    assert.equal(await slide.getAttribute("aria-valuetext"), "Collecting duct");
+    assert.equal(await p.locator(".filteredWater .filterPlace").innerText(), "Collecting duct");
+    await p.waitForFunction((before) => {
+      const lens = document.querySelector<HTMLCanvasElement>('canvas[data-extent="with-filtrate"]')?.dataset
+        .camera;
+      return !!lens && lens !== before;
+    }, up);
+    const duct = await cv.getAttribute("data-camera");
+    await slide.fill("41");
+    await p.waitForFunction(
+      (before) =>
+        document.querySelector<HTMLCanvasElement>('canvas[data-extent="with-filtrate"]')?.dataset.camera ===
+        before,
+      up,
+    );
+    await slide.fill("89");
+    await p.waitForFunction(
+      (before) =>
+        document.querySelector<HTMLCanvasElement>('canvas[data-extent="with-filtrate"]')?.dataset.camera ===
+        before,
+      duct,
+    );
     assert.equal(await numbers.innerText(), held);
     await click("Whole unit");
     await p.waitForTimeout(500);
