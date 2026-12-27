@@ -1521,6 +1521,11 @@ export default function Body() {
     study(stop.view);
   }
   function navigateStudy(next: string, contactAt?: number) {
+    if (depth?.isletBurst && next.startsWith("beta-release~") && contactAt !== undefined) {
+      run(false);
+      animate(false);
+      clockFor(replays, studyFor("pancreas", next, id), false)?.seek(contactAt);
+    }
     if (depth?.carbonLoop && next.startsWith("gas-cell~")) {
       clip?.pause();
       run(false);
@@ -4841,6 +4846,11 @@ export default function Body() {
                       : p.focus;
                     saveMetric(next);
                     pick(next);
+                  },
+                  releasePacket() {
+                    if (signalReplay.stage.metric !== "release") return;
+                    openSignalStudy();
+                    study(address("beta-release", signalReplay.stage.inside.view));
                   },
                   addSugar() {
                     openSignalStudy();

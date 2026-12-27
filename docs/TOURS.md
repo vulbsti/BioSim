@@ -531,6 +531,8 @@ Try [a meal after 90 minutes](http://localhost:3016/body/?case=meal&dose=75&t=18
 
 Start in **Explore → Muscle** and choose [Follow glucose into muscle](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&organ=muscle&view=uptake~reserve!inside~ring-6&still=1&phase=.88&angle=track-ring-6&pose=0,0,1,0,0,0&full=1). Press **Compare**, then **Result**. Open the left membrane and choose **Store glucose**. The right membrane has no carrier at this site. To try another meal from your own experiment, enter via **This experiment**. A different meal or minute can leave no new glucose here. Try minute 60 of the example.
 
+[Watch one release from two distances](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=120&watch=insulin&still=1&signalAt=36&full=1). Move the route slider to **Fusion**. Check the edge of the cell at left and the membrane at right. Enter **One granule** to slow this down, then return to the route. Check the meal minute.
+
 From the first screen, try **Meal → Insulin response → Play route**. The smaller slider follows the signal. Pause at the thigh and use the caption under the circle to enter. In the expanded view, **← Insulin** beside the anatomy selector returns to the same stop. The local back button leads to the surrounding tissue.
 
 - [What leaves after the sugar joins?](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=120&watch=insulin&still=1&signalFrom=945&organ=muscle&view=branch-tip~reserve!inside~partner&phase=.81&angle=glycogen-end&pose=.0138989,-.1191337,.9927809,0,0,0) · The green carrier is selected late in the addition. Choose **Back to insulin route** to see the earlier instant when the two are still together. The saved link carries both times.

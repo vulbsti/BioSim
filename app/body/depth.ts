@@ -435,6 +435,7 @@ export type Study = {
   hepatocyte?: string;
   cellPair?: boolean;
   isletNetwork?: boolean;
+  isletBurst?: boolean;
   portalCargo?: LiverPass["kind"];
   liverPass?: LiverPass;
   lipaseSite?: number;
@@ -1324,6 +1325,11 @@ export function studyFor(
     (focus === "pancreas" && name === "islet")
   ) {
     const site = metabolicStudy(name, id, parent, target, name === "islet" && sample === "network");
+    if (name === "islet" && id === "meal" && target === "beta-5" && sample === "burst") {
+      site.isletBurst = true;
+      site.note =
+        "Follow one example release from this cell. The sac approaches the vessel, joins the cell surface and empties. Teal insulin then crosses the lining into blood. Other release sites are hidden.";
+    }
     if (site.hepatocyte && id === "meal" && sample === "pair") site.cellPair = true;
     return site;
   }

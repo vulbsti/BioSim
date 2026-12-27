@@ -179,7 +179,19 @@ const chestWindows = {
   mitral: [pulmonary, leftHeart],
   aortic: [leftHeart, windows[1]],
 } as const;
-const releaseWindows = [{ ...windows[0], scale: 119, posed: true }, windows[1]] as const;
+const releaseWindows = [
+  { ...windows[0], name: "Beta cell 5", offset: [-1, 6, 3], scale: 69, posed: true },
+  {
+    ...windows[0],
+    key: "packet",
+    kind: "beta-release",
+    name: "One granule",
+    offset: [-1.6, -0.43, 0],
+    direction: [0.022, 0.107, 1],
+    scale: 21.5,
+    posed: true,
+  },
+] as const;
 const uptakeWindows = [
   windows[0],
   { ...windows[1], kind: "uptake", scale: 78, offset: [-2, -12, 0], posed: true },
@@ -210,7 +222,7 @@ export function insulinWindows(
   frame?: Frame,
 ) {
   if (valve) return chestWindows[valve];
-  if (stop === "release") return releaseWindows;
+  if (stop === "release" && frame && frame.release > 0) return releaseWindows;
   if (stop === "action") return uptakeWindows;
   if (stop === "mealMuscle" && frame && addingMealSugar(frame)) return additionWindows;
   if (stop === "liverInsulin") return captureWindows;

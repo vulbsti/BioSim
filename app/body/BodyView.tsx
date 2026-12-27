@@ -128,6 +128,7 @@ import { liverCellNumber, liverCells } from "./liverSites";
 import { cargoAt } from "./sinusoidCargo";
 import { hepaticWindow } from "./liverPlates";
 import { betaNames, betaNumber } from "./isletSites";
+import { betaSteps } from "./betaReleaseStudy";
 import { RhythmControl, showRhythm } from "./RhythmControl";
 import { pumpPhase, atEvent } from "./rhythm";
 import {
@@ -136,6 +137,7 @@ import {
   signalBeat,
   signalPart,
   signalProgress,
+  signalStops,
   type SignalReplay,
 } from "./InsulinJourney";
 import { filtrateSeconds, filtrateStage, loopFraction, loopPhase, insideLoop, loopView } from "./filtrate";
@@ -3233,6 +3235,11 @@ export function BodyView(props: Props) {
   // The surface and cell replays are independent after entry. Re-seed
   // only on direct entry. Opening a shared close-up must not replace
   // the visitor's saved local time or heart cut with the parent stop.
+  const releaseClip = useRef<SceneClock | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (depth?.isletBurst && releaseClip.current) isletAt.current = releaseClip.current.current;
+    releaseClip.current = depth?.kind === "beta-release" ? props.clip : undefined;
+  }, [depth?.kind, depth?.isletBurst, props.clip]);
   const priorSignalFocus = useRef(props.focus);
   useLayoutEffect(() => {
     const entered = !priorSignalFocus.current && !!props.focus;
@@ -3245,7 +3252,10 @@ export function BodyView(props: Props) {
     const phase = signalProgress(route.index, route.clock.current);
     if (route.stage.metric === "mealMuscle" && depth?.kind === "branch-tip") props.clip?.seek(phase);
     if (route.stage.metric === "action" && delivery) deliveryAt.current = phase;
-    if (route.stage.metric === "release" && depth?.kind === "islet") isletAt.current = phase;
+    if (route.stage.metric === "release") {
+      if (depth?.kind === "islet") isletAt.current = phase;
+      if (depth?.kind === "beta-release") props.clip?.seek(phase);
+    }
     if (route.stage.metric === "liverInsulin" && depth?.kind === "insulin-capture") props.clip?.seek(phase);
   }, [props.focus]);
   const [admittedSugar, setAdmittedSugar] = useState("");
@@ -6704,6 +6714,8 @@ export function BodyView(props: Props) {
       if (!ctl.signal.aborted) setContext("error");
     };
     canvas.addEventListener("webglcontextlost", fail, { signal: ctl.signal });
+    const packetSteps = betaSteps(false);
+    const releaseCell = studyFor("pancreas", signalStops[0].inside.view, "meal")!;
     let shown = -1;
     let releasePrograms: (() => void) | undefined;
     // Prepare one live lens between frames. Keep its still clickable
@@ -9682,6 +9694,7 @@ export function BodyView(props: Props) {
         const obtain = (
           kind:
             | "islet"
+            | "beta-release"
             | "uptake"
             | "insulin-capture"
             | "branch-tip"
@@ -9709,10 +9722,16 @@ export function BodyView(props: Props) {
             (kind === "uptake" ||
               kind === "branch-tip" ||
               kind === "insulin-capture" ||
-              (kind === "islet" && routeClock.stage.metric === "release"))
+              ((kind === "islet" || kind === "beta-release") && routeClock.stage.metric === "release"))
           ) {
             const u = signalProgress(routeClock.index, routeClock.clock.current);
-            q.update(f, 0, breath, "", 1, kind === "uptake" ? u * deliverySeconds : u);
+            if (kind === "islet") q.update(f, 0, breath, releaseCell.target, 1, u, false, releaseCell);
+            else q.update(f, 0, breath, "", 1, kind === "uptake" ? u * deliverySeconds : u);
+            if (kind === "beta-release") {
+              const label = board.querySelector("[data-packet-step]");
+              const at = packetSteps.findLast((step) => step.start <= u)!.name;
+              if (label && label.textContent !== at) label.textContent = at;
+            }
             if (kind === "branch-tip") {
               const label = board.querySelector("[data-sugar-join]");
               const state =
@@ -12680,7 +12699,12 @@ export function BodyView(props: Props) {
                 >
                   {depth.isletNetwork ? "One channel" : "Whole islet"}
                 </button>
-                <button className="depthBack" onClick={() => study(address("beta-release", props.view))}>
+                <button
+                  className="depthBack"
+                  onClick={() =>
+                    study(address("beta-release", props.view), depth.isletBurst ? isletAt.current : undefined)
+                  }
+                >
                   One release
                 </button>
                 <select

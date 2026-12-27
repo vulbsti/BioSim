@@ -10,11 +10,11 @@ import { openings } from "../pulse/valveTiming";
 export const signalStops = [
   {
     at: 0,
-    inside: { label: "Islet release", organ: "pancreas", view: "islet", metric: "release" },
+    inside: { label: "Islet release", organ: "pancreas", view: "islet~~beta-5~burst", metric: "release" },
     metric: "release",
     organ: "pancreas",
     title: "Pancreas releases insulin",
-    note: "The pancreas releases insulin into the blood. Teal marks the signal. The route shows the order of events at this meal time. Its speed is illustrative.",
+    note: "Watch a sac at the edge of beta cell 5. The enlarged view shows teal insulin leaving it and crossing the vessel lining. This replay shows the order of events at one meal minute. Its speed is illustrative.",
   },
   {
     at: 76,
@@ -218,10 +218,16 @@ export function useSignalReplay(
     },
     advance: (seconds: number) => {
       if (playing) {
-        // Hold the meal minute while the two short cellular steps play
+        // Hold the meal minute while the short cellular steps play
         // slowly enough to see one carrier arrive and one link form.
         place(
-          clock.current + seconds * (stage?.metric === "action" || stage?.metric === "mealMuscle" ? 16 : 41),
+          clock.current +
+            seconds *
+              (stage?.metric === "release"
+                ? 13
+                : stage?.metric === "action" || stage?.metric === "mealMuscle"
+                  ? 16
+                  : 41),
         );
         if (clock.current >= 1000) play(false);
       }
