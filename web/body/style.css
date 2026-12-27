@@ -14691,3 +14691,133 @@ body:has(.whereAtlas[open]) {
     font-size: 11px;
   }
 }
+
+/* Follow sugar is an explicit change of scale. Both cameras now
+   enclose one matched address and use the full height of the stage. */
+.whole .tissueComparison.oneCrossing {
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  & .tissuePair {
+    grid-template-columns: 1fr;
+  }
+  & .trialLabel {
+    flex-wrap: wrap;
+    gap: 3px 5px;
+    justify-content: center;
+  }
+  & .trialLabel b {
+    width: 100%;
+    text-align: center;
+    font-size: 15px;
+  }
+  & .trialLabel button {
+    font-size: 12px;
+  }
+  & .pairedDelivery,
+  & .crossingStops {
+    grid-column: 1/-1;
+  }
+  & .crossingStops {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 32px;
+    justify-content: center;
+  }
+  & .crossingStop {
+    flex: 1;
+    padding: 8px 1px;
+    color: #c7d2e2;
+    border: 1px solid #61869355;
+    border-radius: 10px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  & .crossingStop:hover {
+    background: #19323f;
+  }
+  & .crossingStop[aria-pressed="true"] {
+    color: #073537;
+    background: #a1e9db;
+  }
+  & .tissuePair [data-tissue-slot] {
+    padding: 6px 8px;
+    min-height: 0;
+  }
+  & .tissuePair [data-tissue-slot]:before {
+    background: linear-gradient(transparent 81%, #07122167);
+  }
+  & .tissueTrial {
+    min-height: 0;
+  }
+  & .tissuePair strong {
+    font-size: 13px;
+    color: #eedbff;
+  }
+  & .tissuePair .enterTissue {
+    min-height: 30px;
+  }
+  & .tissuePair .matchName {
+    font-size: 12px;
+  }
+}
+@media (max-width: 1130px) {
+  .whole .tissueComparison.oneCrossing {
+    gap: 4px;
+    & .trialLabel {
+      gap: 0;
+      font-size: 11px;
+    }
+    & .trialLabel b {
+      font-size: 13px;
+    }
+    & .trialLabel button {
+      font-size: 11px;
+      padding: 3px;
+    }
+    & .tissuePair [data-tissue-slot] {
+      padding: 3px 5px;
+    }
+    & .tissuePair .enterTissue span {
+      font-size: 0;
+      gap: 0;
+    }
+    & .tissuePair .enterTissue {
+      width: 28px;
+      justify-content: center;
+    }
+    & .tissuePair strong {
+      font-size: 11px;
+    }
+    & .tissuePair .matchName {
+      width: 26px;
+      height: 26px;
+      justify-content: center;
+      gap: 0;
+      left: 3px;
+      top: 3px;
+    }
+    & .tissuePair .matchName span {
+      display: none;
+    }
+    & .crossingStops {
+      gap: 3px;
+    }
+    & .crossingStop {
+      font-size: 12px;
+    }
+  }
+}
+@media (max-width: 365px) {
+  .whole .tissueComparison.oneCrossing .trialLabel button {
+    font-size: 10px;
+    padding: 4px 1px;
+  }
+  .whole .tissueComparison.oneCrossing .trialLabel > span {
+    display: none;
+  }
+  .whole .tissueComparison.oneCrossing .crossingStop {
+    font-size: 11px;
+  }
+}

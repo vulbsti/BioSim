@@ -72,5 +72,5 @@ export function turnCarrier(m: T.Mesh, step: ReturnType<typeof carrierStep>, act
 export function passRing(ring: T.Mesh, step: ReturnType<typeof carrierStep>, height: number, end: number) {
   const { caught, released } = step;
   ring.position.y = height * (1 - caught) + end * released - 0.17 * (caught - released);
-  ring.scale.setScalar(1 - 0.445 * (caught - released));
+  ring.scale.setScalar(1 - 0.29 * (caught - released));
 }

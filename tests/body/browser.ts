@@ -13275,25 +13275,52 @@ try {
     assert.equal(await menu.inputValue(), "uptake.ring-6");
     assert.equal(await scrub.inputValue(), "88");
     assert.deepEqual(await slots.locator("strong").allTextContents(), ["Crossing", "Stays outside"]);
+    const regions = await slots.evaluateAll((items) =>
+      items.map((item) => item.getBoundingClientRect().toJSON()),
+    );
+    assert.ok(regions[1].x > regions[0].x + regions[0].width && Math.abs(regions[0].y - regions[1].y) < 1);
+    assert.ok(regions.every((item) => item.height > 125 && Math.abs(item.width - regions[0].width) < 2));
+    assert.equal(await scrub.getAttribute("min"), "76");
+    const keyframe = async (name: string, phase: string) => {
+      const marker = p.locator(".crossingStop").filter({ hasText: name });
+      await marker.click();
+      await p.locator('.crossingStop[aria-pressed="true"]').filter({ hasText: name }).waitFor();
+      assert.equal(await scrub.inputValue(), phase);
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+      await matched.waitFor();
+    };
+    await keyframe("Outside", "80");
+    await keyframe("Binds", "86");
+    await keyframe("Closed", "88");
+    await keyframe("Opens", "91");
+    await keyframe("Result", "96");
     await click("Replay crossing");
     await p.locator('[aria-valuetext="Usual: Inside cell. Half sensitivity: Stays outside"]').waitFor();
     await p.getByRole("button", { name: "Replay crossing", exact: true }).waitFor();
     assert.equal(await scrub.inputValue(), "100");
-    for (const [i, y] of [0.892, 0.273].entries()) {
+    // At this address the inside ring rests at -10.57 and the
+    // outside one at +8. Both cameras use the same membrane section.
+    for (const [i, height] of [-10.57, 8].entries()) {
       await click("Clear glucose 6 in both rows");
       await matched.waitFor({ state: "hidden" });
       const box = (await slots.nth(i).boundingBox())!;
+      const y = 0.5 - (height + 1.8) / Math.max(23.8, (11 * box.height) / box.width);
       await p.mouse.click(box.x + box.width / 2, box.y + y * box.height);
       await matched.waitFor();
     }
     await click("All sites");
     await probe.waitFor({ state: "hidden" });
+    assert.equal(await scrub.getAttribute("min"), "0");
     assert.equal(await menu.inputValue(), "uptake.ring-6");
     assert.equal(await slots.first().locator("strong").innerText(), "Carrier arrives");
     await menu.selectOption("uptake.ring-2");
     await click("Follow sugar");
     await p.locator('canvas[data-paired-site="ring-2"]').waitFor();
     assert.deepEqual(await slots.locator("strong").allTextContents(), ["Inside cell", "Inside cell"]);
+    await menu.selectOption("uptake.ring-6");
+    await probe.waitFor();
+    await matched.waitFor();
+    await keyframe("Closed", "88");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
     await p.goto(
       url +

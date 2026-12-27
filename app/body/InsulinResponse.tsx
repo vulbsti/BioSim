@@ -15,16 +15,16 @@ export function matchNote(match: TissueMatch, usual: Frame, half: Frame) {
     const a = recruitment(usual, 1),
       b = recruitment(half, 1);
     if (!a.sugar || !b.sugar)
-      return "Pick a minute when glucose from this meal is reaching muscle and storage is growing in both rows. Try minute 60.";
+      return "Pick a minute when glucose from this meal is reaching muscle and storage is growing in both examples. Try minute 60.";
     const top = ring.index < a.recruited,
       bottom = ring.index < b.recruited;
     if (top && !bottom)
-      return "Half sensitivity brings fewer carriers to the surface. Scrub to the end. The ring enters through purple GLUT4 in the top row and stays outside in the lower row.";
+      return "At usual sensitivity a purple GLUT4 carrier arrives here and takes sugar into muscle. At half sensitivity this site gets no carrier. The same ring stays outside.";
     if (bottom && !top)
-      return "Only the lower row has a transporter here. Scrub to the end to compare where the rings finish.";
+      return "Only the half sensitivity example has a transporter at this site. Scrub to the end to compare the two rings.";
     return top
-      ? "A transporter arrives at this spot in both rows. Scrub towards the end and watch the gold rings pass through."
-      : "Neither row delivers a transporter to this spot. Both rings stay outside in this example. Try a different ring.";
+      ? "Both cells get a transporter at this spot. Watch the purple protein close around a gold ring, then open inside the cell."
+      : "Neither cell delivers a transporter to this spot. Both rings stay outside in this example. Try a different ring.";
   }
   if (match.key === "reserve.glycogen") {
     const a = display(usual, "mealMuscle"),
@@ -45,7 +45,7 @@ export function matchNote(match: TissueMatch, usual: Frame, half: Frame) {
     if (!(a || b))
       return "Muscle already has some carriers at rest. Move forward in the meal to see additional GLUT4 proteins arrive at the surface.";
     if (b < a && half.insulin > usual.insulin)
-      return "Purple GLUT4 proteins carry sugar into muscle. The lower row has more insulin in blood, but the weaker response brings fewer carriers to the surface. Counts are illustrative.";
+      return "Purple GLUT4 proteins carry sugar into muscle. With half sensitivity, more insulin circulates but the weaker response brings fewer carriers to the surface. Counts are illustrative.";
     return "Purple GLUT4 proteins carry sugar into muscle. Insulin helps move more to the surface. The number drawn illustrates the response and can look the same when the readings are close.";
   }
   return match.note;

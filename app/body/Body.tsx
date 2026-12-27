@@ -4773,6 +4773,7 @@ export default function Body() {
                     if (site) selectPair("uptake." + site);
                   },
                   inspectTissue(key) {
+                    if (key.startsWith("islet.")) setPairLens("");
                     selectPair(key === tissueMatch?.key ? "" : key);
                   },
                   pair: () => {
