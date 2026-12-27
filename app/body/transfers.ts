@@ -34,10 +34,12 @@ export function transfers(meshes: BodyMeshes) {
       selected?: T.Vector3,
       close?: T.Vector3,
       only?: string,
+      closeAt?: number,
+      bead?: number,
     ) {
       const live = !focus ? id === "heat" : focus === "skin" && active;
       if (live) elapsed = (elapsed + dt * 0.43) % 1;
-      near.update(live ? close : undefined, elapsed, f.sweat, f.efficiency);
+      near.update(live ? close : undefined, closeAt ?? elapsed, f.sweat, f.efficiency, bead);
       drops.visible = water.group.visible = live && !close;
       if (drops.visible) water.update(elapsed, f.sweat, f.efficiency, selected, only);
     },

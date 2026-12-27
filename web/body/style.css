@@ -8637,6 +8637,38 @@
   }
 }
 
+.whole .beadStudy input[type="range"] {
+  width: clamp(88px, 32vw, 178px);
+  min-width: 0;
+  height: 30px;
+  background: linear-gradient(to right, #72dec9 var(--at), #455969 var(--at)) center / 100% 4px no-repeat;
+  border-radius: 12px;
+  accent-color: #81e7d8;
+  cursor: ew-resize;
+  margin: 0;
+}
+.whole .beadStudy input[type="range"]::-webkit-slider-thumb {
+  background: #99efe0;
+  box-shadow: 0 0 0 3px #4ce0bf24;
+}
+.whole .beadStudy b {
+  color: #a3f6ea;
+  text-align: left;
+  min-width: 8em;
+}
+.whole .bodyScene .beadMarker {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 41px;
+  height: 41px;
+  border: 1.5px solid #b1fff1;
+  box-shadow:
+    0 0 3px #164f4f,
+    inset 0 0 4px #164f4f;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 2;
+}
 .whole .bodyScene.skinField > canvas {
   top: 45px;
   height: calc(100% - 171px);

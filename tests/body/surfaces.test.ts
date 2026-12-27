@@ -30,7 +30,15 @@ import { touchScene } from "../../app/body/touch";
 import { brainBlock } from "../../app/body/brainSurface";
 import { branchFamily, exteriorList, lobeView, partEntry } from "../../app/body/surfaceParts";
 import { transfers } from "../../app/body/transfers";
-import { landmarksOnSkin, chosenSkin, skinName, showSkin, pickSkin } from "../../app/body/skinSite";
+import { beadAge, skinClock, evaporates } from "../../app/body/skinSurface";
+import {
+  landmarksOnSkin,
+  studyBead,
+  chosenSkin,
+  skinName,
+  showSkin,
+  pickSkin,
+} from "../../app/body/skinSite";
 import { musclePull } from "../../app/body/MusclePull";
 import { exposedInExercise } from "../../app/body/perfusion";
 import { exercisePose } from "../../app/body/exercisePose";
@@ -1786,6 +1794,28 @@ test("the assembled body retains every selectable range, group and connection", 
       effects.update("heat", "skin", { ...f, efficiency: 0.25 }, 0, true, p, p);
       assert.ok(near.mist.count < vapor && near.film.count > 2 * tracks);
       assert.notDeepEqual(Array.from(near.water.instanceMatrix.array), pose);
+      const frame = showSkin("surface", p, p);
+      for (let i = 0; i < 66; i++) {
+        assert.equal(chosenSkin(studyBead(frame, i))?.bead, i);
+        for (const a of [0.06, 0.46, 0.711, 0.995]) {
+          assert.ok(Math.abs(beadAge(i, skinClock(i, a)) - a) < 1e-6);
+        }
+        if (evaporates(i, 0.25)) assert.ok(evaporates(i, 0.75));
+      }
+      assert.equal(studyBead(studyBead(frame, 3)), frame);
+      assert.equal(chosenSkin(frame + "~bead-66")?.bead, undefined);
+      near.update(p, 0.64, 5.19, 0.75, 0);
+      const high = near.marker.clone();
+      assert.equal(near.pick(high, 1.4), 0);
+      const layer = near.water.geometry.getAttribute("emphasis");
+      assert.equal(layer.getX(0), 1);
+      assert.ok(layer.getX(1) < 0.3);
+      near.update(p, 0.64, 5.19, 0.25, 0);
+      assert.ok(near.marker.y < high.y - 4);
+      near.update(p, 0.64, 0.25, 0.25, 15);
+      assert.equal(layer.getX(1), 1, "missing bead must not dim the patch");
+      near.update(p, 0.64, 5.19, 0.75, 0);
+      assert.ok(near.marker.distanceTo(high) < 1e-7);
       effects.update("heat", "skin", f, 0, false);
       assert.ok(!near.group.visible && !drops.visible);
     } finally {

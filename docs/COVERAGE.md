@@ -247,7 +247,7 @@ Air temperature, effort and sweat rate → droplets, water loss and cooling resp
 <details>
 <summary>Detailed inventory</summary>
 
-A ridged fingertip with two types of touch ending, selectable skin with magnified beads, evaporation and a wet trail that follows a sloping patch, sensory and sympathetic paths, temperature control, secretion and cooling balance, gland, secretory coil with a local nerve response, opening two-layered duct with regional patch examples, skin section, perfusion, vapor, runoff and salt residue at a magnified pore.
+A ridged fingertip with two types of touch ending, selectable skin and individual magnified beads, local replay and whole-skin cooling comparison, wet trails that follow sloping patches, sensory and sympathetic paths, temperature control, secretion and cooling balance, gland, secretory coil with a local nerve response, opening two-layered duct with regional patch examples, skin section, perfusion, vapor, runoff and salt residue at a magnified pore.
 
 </details>
 

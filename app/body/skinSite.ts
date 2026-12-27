@@ -31,12 +31,13 @@ function decode(v?: string) {
   if (Math.abs(p.x) <= 336 && p.y >= 0 && p.y <= 1720 && Math.abs(p.z) <= 147) return p;
 }
 export function chosenSkin(view: string) {
-  const [mode, selected, near] = view.split("~");
+  const [mode, selected, near, trace] = view.split("~");
   if (mode !== "surface" && mode !== "activity") return;
   const point = decode(selected),
     anchor = decode(near);
   if (!point && !anchor) return;
-  return { point, anchor, activity: mode === "activity" };
+  const bead = anchor && /^bead-([0-9]|[1-5][0-9]|6[0-5])$/.test(trace) ? Number(trace.slice(5)) : undefined;
+  return { point, anchor, bead, activity: mode === "activity" };
 }
 const encode = (p?: Vector3) => (p ? p.toArray().map(Math.round).join(",") : "");
 export function showSkin(view: string, point?: Vector3, anchor?: Vector3) {
@@ -44,6 +45,12 @@ export function showSkin(view: string, point?: Vector3, anchor?: Vector3) {
   if (!point && !anchor) return active ? "activity" : "";
   return (active ? "activity" : "surface") + "~" + encode(point) + (anchor ? "~" + encode(anchor) : "");
 }
+export function studyBead(view: string, bead?: number) {
+  const site = chosenSkin(view);
+  if (!site?.anchor) return view;
+  return showSkin(view, site.point, site.anchor) + (bead === undefined ? "" : "~bead-" + bead);
+}
+
 export function pickSkin(view: string, hit?: Vector3) {
   const now = chosenSkin(view);
   const clear = !hit || (!!now?.point && hit.distanceTo(now.point) < 32);
@@ -51,6 +58,11 @@ export function pickSkin(view: string, hit?: Vector3) {
 }
 export function aboutSkin(view: string) {
   const chosen = chosenSkin(view);
+  if (chosen?.bead !== undefined)
+    return {
+      name: "Sweat bead",
+      text: "Water forms a bead at a pore. Evaporation draws heat from the skin. Water that runs off still leaves the body. The enlarged bead illustrates one possible path under the assumed evaporation rate.",
+    };
   if (!chosen?.point) return;
   const name = skinName(chosen.point);
   const where = name.endsWith("forearm")
