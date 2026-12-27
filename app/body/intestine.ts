@@ -88,7 +88,7 @@ export function intestineScene(tunnel = false): InteriorScene {
     outer = sheet(rows, 56),
     rims = [sheet(rows, 14), sheet(rows, 14)];
   const ends = [sheet(12, cols), sheet(12, cols)];
-  const warm = tissue(0xe06f5c, "mucosa", 0.38),
+  const warm = tissue(0xe48c77, "mucosa", 0.36, 1.68, 0.118),
     serosa = tissue(0xc85d50, "muscle", 0.45);
   const edge = tissue(0xfeb18d, "edge", 0.43);
   add("folds", new T.Mesh(inner.g, warm), body);
@@ -140,7 +140,7 @@ export function intestineScene(tunnel = false): InteriorScene {
     };
   });
   type Row = (typeof contour)[number];
-  const lining = intestinalWall(base, body, inner, contour, tunnel, surface, current);
+  const lining = intestinalWall(base, body, inner, contour, tunnel, surface, current, warm);
   function ridge(u: number, a: number) {
     const choose = sin(a * 4 + u * 14) + 0.5 * sin(7 * a - 32 * u);
     const g = (17 * u + 0.142 * choose + 0.14 * sin(38 * u) + 0.042 * cos(11 * a + 78 * u)) * pi;

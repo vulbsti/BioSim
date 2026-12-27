@@ -109,8 +109,8 @@ export function intestinalCurrent() {
          }
          float seal=texture2D(waterline,uvFlow).r;
          float rim=smoothstep(.06,.29,seal)*(1.-smoothstep(.32,.75,seal));
-         diffuseColor.rgb*=1.-.59*seal;
-         diffuseColor.rgb+=vec3(.084,.067,.043)*rim;
+         diffuseColor.rgb*=1.-.79*seal;
+         diffuseColor.rgb+=vec3(.138,.113,.087)*rim;
          bumpHeight=.27*bumpHeight+.40*wake+.57*curl+.72*contact+1.31*seal+.4*rim;
          #include <roughnessmap_fragment>
          roughnessFactor=max(.125,roughnessFactor-.045*strand-.067*contact-.084*rim);

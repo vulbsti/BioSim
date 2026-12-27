@@ -14431,3 +14431,74 @@ test("Step inside finds the pelvic junctions on exercise with a working trip bac
   assert.deepEqual(specimen.iliac, { vein: false, side: "left" });
   assert.equal(heldCircuit(specimen.parent)?.at, 0.4);
 });
+
+import { rootMap } from "../../app/body/intervillus";
+test("Small-intestine relief follows the same root coordinates and leaves space for crypts", () => {
+  const roots = Array.from({ length: 96 }, (_, i) => ({
+    u: (Math.floor(i / 8) + 0.51) / 12,
+    a: ((i % 8) + 0.48) / 8,
+    width: 0.93,
+    depth: 1.21,
+  }));
+  const map = rootMap(roots, 12, 8, true);
+  try {
+    const { data, width, height } = map.image;
+    for (const root of roots) {
+      const k = 2 * (Math.floor(root.u * width) + Math.floor(root.a * height) * width);
+      assert.ok(data[k] > 181);
+      assert.equal(data[k + 1], 0);
+    }
+    let mouths = 0;
+    for (let k = 0; k < data.length; k += 2)
+      if (data[k + 1] > 242) {
+        assert.ok(data[k] < 44);
+        mouths++;
+      }
+    assert.ok(mouths > 8);
+  } finally {
+    map.dispose();
+  }
+});
+test("The wet edge uses the current liquid triangles and clears on an empty gut", () => {
+  const mixed = timeline("meal", 75, false, null, "mixed"),
+    s = intestineScene(true);
+  const layer = s.group.getObjectByName("villi") as T.InstancedMesh<T.BufferGeometry, T.MeshStandardMaterial>;
+  const placement = layer.geometry.getAttribute("immersion");
+  const field = layer.material.userData.level.value as T.DataTexture;
+  const { data, width, height } = field.image;
+  let disposed = false;
+  field.addEventListener("dispose", () => {
+    disposed = true;
+  });
+  const sample = (food: (typeof mixed)[number], dt: number) => {
+    s.update(food, dt, 0, "", 1);
+    const liquid = layer.parent!.children.find(
+      (x) =>
+        x.visible &&
+        x.name === "contents" &&
+        x instanceof T.Mesh &&
+        x.geometry.getAttribute("position").count === width * height,
+    ) as T.Mesh;
+    const pos = liquid.geometry.getAttribute("position");
+    for (let j = 0; j < width * height; j += 31) {
+      assert.equal(data[2 * j], pos.getY(j));
+      assert.equal(data[2 * j + 1], pos.getZ(j));
+    }
+    let across = 0;
+    for (let n = 0; n < placement.count; n++) if (placement.getX(n) * placement.getZ(n) < 0) across++;
+    assert.ok(across > 5);
+    return data.slice();
+  };
+  try {
+    const one = sample(mixed[48], 0),
+      two = sample(mixed[48], 0.47);
+    assert.notDeepEqual(one, two);
+    const drink = timeline("drink", 600);
+    assert.notDeepEqual(two, sample(drink[48], 0));
+    s.update(mixed[0], 0, 0, "", 1);
+    assert.ok(placement.array.every((x) => x === 3));
+  } finally {
+    s.dispose();
+  }
+  assert.ok(disposed);
+});

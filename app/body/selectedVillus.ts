@@ -7,10 +7,13 @@ import { v3, sin, cos, pi, sat, noise, sheet, smooth } from "./tissue";
 // move with its own instance, including the lean and stretch of the fold.
 // The illustration enlarges blood cells and lymph relative to the villus.
 export function inVillus(x: number, y: number, z: number) {
+  // The flared foot joins the fold. Use the same local coordinates
+  // for the outer skin, the epithelial cells, blood and lymph.
+  const foot = 1 - smooth(-0.09, 0.24, y);
   return v3(
-    x + 0.155 * y * y - 0.044 * sin(4.5 * y),
+    x * (1 + 0.39 * foot) + 0.155 * y * y - 0.044 * sin(4.5 * y),
     y,
-    z * (0.78 + 0.13 * sin(5 * x + 3 * y)) + 0.04 * sin(5 * y),
+    z * (1 + 0.22 * foot) * (0.78 + 0.13 * sin(5 * x + 3 * y)) + 0.04 * sin(5 * y),
   );
 }
 const contour = new T.CatmullRomCurve3(
