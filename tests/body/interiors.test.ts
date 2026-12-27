@@ -2763,6 +2763,40 @@ test("The clipped pump exposes a bound sodium ion for selection, with ATP withhe
   assert.equal(f.saltUrine, original);
   s.dispose();
 });
+test("Looking down the intestinal bend keeps a floor and an unbroken lining throughout travel", () => {
+  const view = intestineScene(true);
+  const study = studyFor("gut", "tunnel", "meal", true)!;
+  const meal = timeline("meal", 75, false, null, "mixed");
+  const wall = view.group.getObjectByName("folds")!;
+  const eye = new T.PerspectiveCamera(72, 0.54, 0.15, 300);
+  const ray = new T.Raycaster();
+  for (const f of [meal[0], meal[48], timeline("drink", 600)[48]]) {
+    for (const approach of [0, 0.5, 1]) {
+      const r = (117 / (2 * Math.tan(Math.PI / 5))) * (1 - 0.75 * approach);
+      view.update(f, 0.19, 0, "", 1, 0, false, { ...study, tunnelDistance: r });
+      view.group.updateMatrixWorld(true);
+      eye.position.set(0, 0.05, 1).setLength(r);
+      eye.position.y += 4.8;
+      eye.lookAt(0, 4.8, 0);
+      eye.updateMatrixWorld();
+      // Test the actual curved wall and free surface, independently
+      // of lighting, small fragments, villi or distance fog.
+      const pool = wall.parent!.children.filter(
+        (o) => o.name === "contents" && o.visible && !(o instanceof T.InstancedMesh),
+      );
+      for (const y of [0, -0.48]) {
+        ray.setFromCamera(new T.Vector2(0, y), eye);
+        const hit = ray.intersectObjects([wall, ...pool], false)[0];
+        assert.ok(hit && hit.distance > 9 && hit.distance < 152);
+        assert.equal(hit.object.name, y < 0 && f !== meal[0] ? "contents" : "folds");
+      }
+    }
+  }
+  view.update(meal[48], 0, 0, "", 1);
+  assert.equal(view.group.position.length(), 0);
+  assert.equal(view.group.quaternion.w, 1);
+  view.dispose();
+});
 test("Moving intestinal surface carries distinct contents and only shows active crossings", () => {
   const meal = timeline("meal", 75, false, null, "mixed");
   const gut = intestineScene(true);

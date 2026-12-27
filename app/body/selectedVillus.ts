@@ -94,7 +94,7 @@ export function villusSleeve() {
 // -1 marks a pick in the passage. At high magnification (+1), restrict
 // the ghosted context to neighbours.
 // Otherwise dozens of translucent folds accumulate in front of the lens.
-export function nearbyTissue(body: T.Group) {
+export function nearbyTissue(body: T.Group, anchor: T.Vector3) {
   const enabled = { value: 0 };
   const seen = new Set<T.Material>();
   for (const mesh of body.children) {
@@ -113,6 +113,7 @@ export function nearbyTissue(body: T.Group) {
     mat.onBeforeCompile = function (shader, renderer) {
       start.call(this, shader, renderer);
       shader.uniforms.atTip = enabled;
+      shader.uniforms.selectedFold = { value: anchor };
       shader.vertexShader =
         "varying vec3 nearPoint;\n" +
         shader.vertexShader.replace(
@@ -123,7 +124,7 @@ export function nearbyTissue(body: T.Group) {
       `,
         );
       shader.fragmentShader =
-        "varying vec3 nearPoint;uniform float atTip;\n" +
+        "varying vec3 nearPoint;uniform float atTip;uniform vec3 selectedFold;\n" +
         shader.fragmentShader.replace(
           "#include <color_fragment>",
           `
@@ -132,11 +133,18 @@ export function nearbyTissue(body: T.Group) {
           // Looking down the tube puts dozens of translucent walls behind
           // each other. Let the nearest folds carry the context.
           float front=1.-smoothstep(20.,72.,length(nearPoint+viewMatrix[3].xyz));
-          diffuseColor.a*=.13+front*front*.87;
+          // Keep the neighbouring tissue in the same 3D patch as a
+          // distant selection visible through the foreground crests.
+          vec3 root=mat3(viewMatrix)*selectedFold;
+          float extent=clamp(.23*length(root+viewMatrix[3].xyz),6.,21.);
+          float foldNear=1.-smoothstep(.23*extent,extent,length(root-nearPoint));
+          diffuseColor.a*=.27+front*front*.73;
+          diffuseColor.a+=foldNear*.34;
           ${
             mesh.name === "villi"
               ? `
-            float light=.33+.56*max(0.,dot(normalize(vNormal),vec3(-.44,.54,.71)));
+            float light=.35+.62*max(0.,dot(normalize(vNormal),vec3(-.44,.54,.71)));
+            diffuseColor.a+=foldNear*.17;
             gl_FragColor=vec4(sqrt(max(vec3(0.),diffuseColor.rgb))*vec3(.81,.89,.93)*light,diffuseColor.a);
             return;
           `

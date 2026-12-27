@@ -503,6 +503,7 @@ export type Study = {
   atOpening?: boolean;
   atPylorus?: boolean;
   wallSeat?: number;
+  tunnelDistance?: number;
   atTip?: boolean;
   tipFlow?: "blood" | "lymph";
   tipCell?: TipCell;

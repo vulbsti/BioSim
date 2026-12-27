@@ -123,6 +123,35 @@ export function intestineScene(tunnel = false): InteriorScene {
   add("blood", new T.Mesh(veins[1].g, fine), body);
   const streaks = add("blood", new T.InstancedMesh(cell, tissue(0xf2794f, "vessel", 0.24), 34), body);
   const obj = new T.Object3D();
+  const heightAt = (u: number) => 5 * cos(6.12 * u) + 8 * sin(5.7 * u) - 2;
+  const bendAt = (u: number) =>
+    7 * cos(6.3 * u) -
+    1 -
+    (tunnel ? 46 * smooth(0.38, 0.66, u) - 54 * smooth(0.69, 1, u) : 35 * smooth(0.38, 0.8, u));
+  const origin = new T.Vector3();
+  function passage(distance?: number) {
+    if (distance === undefined) {
+      group.rotation.set(0, 0, 0);
+      group.position.set(0, 0, 0);
+      return;
+    }
+    // Keep the existing orbit and its saved zoom. Move the local frame
+    // underneath it along the actual contour. Aim past the next few folds
+    // so the stream stays visible as the passage turns.
+    const u = 0.5 - distance / 205,
+      ahead = u + 45 / 205;
+    const eye = bendAt(u),
+      high = heightAt(u) + 1.8;
+    const across = eye - bendAt(ahead);
+    group.rotation.set(
+      Math.atan2(high - heightAt(ahead), Math.hypot(45, across)) - 0.05,
+      -Math.atan2(across, 45),
+      0,
+    );
+    group.position
+      .set(0, 4.8 + 0.05 * distance, distance)
+      .sub(origin.set(eye, high, distance).applyQuaternion(group.quaternion));
+  }
   const contour = Array.from({ length: rows + 1 }, (_, i) => {
     const u = i / rows,
       x = (u - 0.5) * 205;
@@ -130,10 +159,8 @@ export function intestineScene(tunnel = false): InteriorScene {
       i,
       u,
       x,
-      y: 5 * cos(6.12 * u) + 8 * sin(5.7 * u) - 2,
-      // The passage continues around a bend. Keep its near section
-      // aligned with the saved approach and the fluid contact camera.
-      z: 7 * cos(6.3 * u) - 1 - 35 * smooth(0.38, 0.8, u),
+      y: heightAt(u),
+      z: bendAt(u),
       r: 34,
       wave: 0,
       pool: 0,
@@ -241,9 +268,19 @@ export function intestineScene(tunnel = false): InteriorScene {
       }
       for (let j = 0; j <= surface.columns; j++) {
         const u = j / surface.columns;
+        // A wave reaches the two banks at different times around a turn.
+        // The smaller crests travel over it and die away at each edge.
+        const side = 2 * u - 1;
+        const curl = 0.68 * sin(20 * s.u + 4 * u - 2.4 * time);
+        const cross =
+          1.25 * sin(37 * s.u - 4.1 * time + 3.8 * side + curl) +
+          0.87 * cos(23 * s.u - 2.7 * time - 5.5 * side - curl);
         const y =
           h +
-          sin(pi * u) * (0.52 * sin(71 * s.u + 8 * u - 5 * time) + 0.47 * cos(109 * s.u + 11 * u - 6 * time));
+          sin(pi * u) *
+            (cross +
+              0.48 * sin(71 * s.u + 8 * u - 5 * time + curl) +
+              0.35 * cos(109 * s.u + 11 * u - 6 * time));
         surface.points.setXYZ(s.i * (surface.columns + 1) + j, s.x, y, far + u * (near - far));
       }
       for (let j = 0; j <= section.columns; j++) {
@@ -292,6 +329,7 @@ export function intestineScene(tunnel = false): InteriorScene {
     _late?: boolean,
     study?: import("./depth").Study,
   ) {
+    if (tunnel) passage(study?.tunnelDistance);
     const material = tunnel && study?.transfer && inTransit(f, study.transfer) ? study.transfer : undefined;
     close = !!study?.atTip || !!material;
     let index = tunnel ? wallIndex(villusPart(target).key) : undefined;
@@ -360,12 +398,17 @@ export function intestineScene(tunnel = false): InteriorScene {
   }
   if (tunnel) {
     body.rotation.set(0, pi / 2, 0);
-    for (const obj of group.children) if (obj instanceof T.Light) obj.intensity *= 0.46;
+    for (const obj of group.children.slice()) {
+      if (obj instanceof T.Light) obj.intensity *= 0.46;
+      if (obj instanceof T.DirectionalLight) group.add(obj.target);
+    }
     const light = new T.PointLight(0xffdec8, 550, 142, 1.85);
     light.position.set(2, 6, 42);
     const deeper = new T.PointLight(0xffbc86, 640, 55, 1.85);
-    deeper.position.set(-12, 6, -10);
-    group.add(light, deeper);
+    deeper.position.set(-15, 5, -7);
+    const bend = new T.PointLight(0xffb882, 830, 70, 1.82);
+    bend.position.set(-43, -2, -41);
+    group.add(light, deeper, bend);
   } else body.rotation.set(0.22, -0.13, -0.12);
   return {
     group,
