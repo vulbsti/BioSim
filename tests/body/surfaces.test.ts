@@ -4433,6 +4433,29 @@ test("the assembled body retains every selectable range, group and connection", 
   assert.equal(body.get("skin")!.material.depthTest, true);
   assert.equal(exerciseSkin.depthWrite, false);
   assert.ok(body.get("ureters")!.material.uniforms.transfer.value.y > 0);
+  const outerFace = body.get("face")!;
+  function expectHead(visible: boolean, quiet = false) {
+    for (const material of [outerFace.material, exerciseSkin]) {
+      assert.equal(material.uniforms.showPortrait.value, visible);
+      assert.equal(material.uniforms.quietPortrait.value, quiet);
+      if (visible) assert.ok(material.depthWrite);
+    }
+    if (visible) assert.ok(outerFace.visible && body.get("skin")!.visible);
+  }
+  for (const id of ["drink", "meal"] as const) {
+    paint(body, null, loaded, rest, 0, 0, -1, id, false);
+    expectHead(true);
+    paint(body, null, loaded, rest, 0, 0, -1, id, true);
+    expectHead(false);
+  }
+  for (const organ of ["lungs", "heart", "liver", "brain", "face", "skin", "pituitary"] as const) {
+    paint(body, null, loaded, rest, 0, 0, -1, "run", false, "Activity", 75, null, null, 0, false, organ);
+    const belowNeck = ["lungs", "heart", "liver"].includes(organ);
+    expectHead(belowNeck, belowNeck);
+    assert.ok(body.get(organ)!.visible);
+  }
+  paint(body, null, loaded, rest, 0, 0, -1, "heat", false);
+  expectHead(false);
   paint(body, "liver", loaded, rest, 0, 0, -1, "meal", false, "Surface");
   assert.equal(body.get("liver")!.material.uniforms.transfer.value.y, 0);
   assert.equal(portal.visible, true, "the portal trunk stays visible below the liver");

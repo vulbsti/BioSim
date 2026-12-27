@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Explore → Step inside](http://localhost:3016/body/) · [PR 696](https://github.com/vulbsti/BioSim/pull/696). Search for **gastric pit** and press Enter. The direct pit scene appears first. Choose the related result to follow the juice instead.
+**Current work.** [Selecting a lung](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&scope=body&live=1) · [PR 697](https://github.com/vulbsti/BioSim/pull/697). Compare the moving head before and after selecting a lobe, then frame the chest. Check the whole figure in Water and Meal.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Keep the face and surrounding anatomy recognizable when switching between the working body and organ selections. Test where each head marker lands. Then keep the stage open through Oxygen transfer and check its return.
+**Next visible work.** Fix the return from liver storage to the selected carrier. Keep the main experiment view through Oxygen transfer and ADH response. Check both receiving tissue and return to the whole figure.
 
-**Verification so far.** The full 690 suite passed 531 Body and 15 Pulse checks. For 696 the search and navigation scenarios passed on the deployed build at widths 1366, 390 and 320. The complete unit and browser runs started on 696. The previous full walk stopped at the old expectation of a single pit result. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** All 25 assembled-body checks and the targeted scenarios on three deployed widths passed for 697. The later portion of the 693 walk found a liver return that reset the held crossing. Reproduced it on 696. The longer 696 suites are in progress. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Keep one face as the organs change · [PR 697](https://github.com/vulbsti/BioSim/pull/697)
+
+The full Meal and Water views exposed muscles around the eyes. Selecting a lung exposed a skull. The head now uses the outer face and lids, with a muted contour around selected chest and abdominal organs. The jaw and forehead markers clear the eyes. Head, layer, gland and thermal studies keep their own exposure.
+
+Compared the figure, lung selection and chest frame. Confirmed the 25 assembled-body checks and real clicks on lung surfaces, named branches, nose and eye at 1366, 390 and 320 px.
 
 ### 27 December · Find the pit by name · [PR 696](https://github.com/vulbsti/BioSim/pull/696)
 

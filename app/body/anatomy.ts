@@ -348,7 +348,7 @@ uniform vec3 base;
 varying float facial;
 #endif
 uniform float ghost,signal,beat,shell,context,workload,nearby,walkSignal;
-uniform bool showPortrait;
+uniform bool showPortrait, quietPortrait;
 #ifdef PULL
  uniform vec4 landmark;
  uniform float chosen;
@@ -481,6 +481,11 @@ if(showPortrait && context>=0.){
   float alpha=mix(.054,.04,area)+.22*edgeLight;
  // Resting limbs have no bright exercise layer beneath the skin.
  if(workload<=0.)alpha+=.047+.123*area;
+ if(quietPortrait) {
+   // Keep the head as one silhouette while attention moves to the torso.
+   shade=mix(shade,vec3(.093,.17,.235)+vec3(.29,.36,.408)*dot(shade,vec3(.26,.59,.15)),.83);
+   alpha*=.61+.21*area;
+ }
   gl_FragColor=vec4(shade+vec3(.10,.15,.17)*edgeLight,mix(alpha,.988+.012*edgeLight,head));
   return;
  }
@@ -1009,6 +1014,9 @@ if(vesselNow.x>0.&&abs(mainSupply)>.5){
  if(chosen>.5)c=mix(c,vec3(.27,.94,.80)*(.60+.61*l+.2*edge),.82);
  gl_FragColor=vec4(c,falloff*(chosen<-.5?.14:chosen>.5?.94:tendon?.87:.42));
  return;
+ #endif
+ #ifdef FACIAL
+ if(quietPortrait)c=mix(c,vec3(.073,.13,.181)+vec3(.29,.36,.408)*dot(c,vec3(.26,.59,.15)),.83);
  #endif
  if(signalCue.y>0.){
    vec3 light=vec3(.09,.93,.82)*(.26+.32*max(0.,dot(n,normalize(vec3(-.43,.6,.74))))+.5*edge);
@@ -1594,6 +1602,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
         vesselNow: { value: new T.Vector4() },
         workload: { value: 0 },
         showPortrait: { value: false },
+        quietPortrait: { value: false },
         legFocus: { value: 0 },
         drained: { value: 0 },
         atOutlet: { value: false },
@@ -1648,6 +1657,20 @@ const neighbors: Partial<Record<Region, readonly Piece[]>> = {
   bladder: ["kidneys", "ureters", "gut"],
   brain: ["face"],
 };
+const neighborsWithPortrait: readonly Region[] = [
+  "lungs",
+  "heart",
+  "liver",
+  "stomach",
+  "pancreas",
+  "gut",
+  "kidneys",
+  "bladder",
+  "gallbladder",
+  "adrenals",
+  "spleen",
+  "thymus",
+];
 export function paint(
   pieces: BodyMeshes,
   focus: Region | null,
@@ -1703,9 +1726,19 @@ export function paint(
   const drinking = overview && id === "drink" && !waterResponse && drinkIntake(signalMetric);
   const exercising =
     id === "run" && !focus && stage < 0 && !detail && !oxygenResponse && (!preview || preview === "muscle");
-  // Keep the face in the full-body routes independent of the
-  // exercise-specific perfusion of working muscles.
-  const portrait = (exercising || insulinView) && !focus && !preview && !selection;
+  // A selection below the neck should leave the head in the same pose.
+  // The brain, throat, skin and outer layers have their own cutaways.
+  const torsoPreview = !!preview && neighborsWithPortrait.includes(preview);
+  const portrait =
+    !focus &&
+    !close &&
+    stage < 0 &&
+    !waterResponse &&
+    !oxygenResponse &&
+    !supply &&
+    (preview
+      ? torsoPreview
+      : !selection && (exercising || insulinView || (overview && !detail && !consumed)));
   const around: readonly string[] | undefined =
     !focus && preview && stage < 0 && !close && !oxygenResponse && !waterResponse && !supply && !insulinView
       ? isLandmark(preview)
@@ -1912,11 +1945,7 @@ export function paint(
         ghost = 1;
         shell = 1;
         obj.renderOrder = k === "veins" ? 3 : 4;
-      } else if (!preview && k === "face") {
-        // The skin has open lids. Let the eyes and lids occlude the deeper tissues.
-        ghost = 0;
-        shell = -1;
-      } else if (k === "skin") {
+      } else if (k === "skin" && preview) {
         // Draw the translucent contour last. Its own depth separates the
         // near and far surfaces as the head, arms and legs turn.
         ghost = 1;
@@ -1989,11 +2018,7 @@ export function paint(
         ghost = 1;
         shell = 0.69;
       } else if (k === "skin") {
-        ghost = portrait ? 1 : 0.54;
-        if (portrait) {
-          shell = 1;
-          obj.renderOrder = 5;
-        }
+        ghost = 0.54;
       } else if (!preview && (k === "ureters" || k === "esophagus" || k === "airway")) {
         ghost = 1;
         shell = 0.15;
@@ -2356,6 +2381,16 @@ export function paint(
     m.depthTest = !(exercising && !preview && (k === "vessels" || k === "veins"));
     u.workload.value = exercising && !selection ? f.muscleFlow : 0;
     u.showPortrait.value = portrait && (k === "skin" || k === "face");
+    u.quietPortrait.value = u.showPortrait.value && !!preview;
+    if (u.showPortrait.value) {
+      // Open eyelids need opaque eyes behind them. Draw the translucent
+      // skin last, over the organ layers but behind the selected detail.
+      obj.visible = true;
+      dim = false;
+      ghost = k === "skin" ? 1 : 0;
+      shell = k === "skin" ? 1 : -1;
+      obj.renderOrder = k === "skin" ? 5 : 0;
+    }
     if (!obj.visible && !selectedSurface) continue;
     // Both pieces show FJ2817. Contract the body and isolated views
     // around the same fixed neck used when looking past the pancreas.
