@@ -26118,4 +26118,53 @@ async function inspectTransfersAndMovement(
       assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
     }
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&live=1&still=1");
+    await p.locator(".fieldGlass[data-rect]").last().waitFor();
+    await p.locator(".cellTrip").waitFor();
+    const original = p.viewportSize()!;
+    for (const [width, height] of [
+      [320, 560],
+      [320, 646],
+      [320, 740],
+      [375, 667],
+      [390, 844],
+      [412, 914],
+    ]) {
+      await p.setViewportSize({ width, height }); // Wait for the render at the new canvas size to reposition both insets.
+      await p.waitForFunction(
+        () => {
+          const cv = document.querySelector<HTMLCanvasElement>(".bodyScene canvas")!.getBoundingClientRect();
+          const middle = (cv.right + cv.left) / 2;
+          const controls = [...document.querySelectorAll<HTMLElement>(".legChoice button,.fieldCaption")];
+          return (
+            controls.length === 5 &&
+            document.documentElement.scrollHeight <= innerHeight + 1 &&
+            controls.every((el) => {
+              const r = el.getBoundingClientRect();
+              return (
+                (r.left > middle + 0.08 * cv.height || r.right < middle - 0.08 * cv.height) &&
+                r.top >= cv.top &&
+                r.bottom <= cv.bottom + 6 &&
+                r.left >= cv.left &&
+                r.right <= cv.right &&
+                el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+              );
+            })
+          );
+        },
+        undefined,
+        { timeout: 5000 },
+      );
+    }
+    await p.setViewportSize({ width: 320, height: 560 });
+    await click("To legs");
+    await p.getByLabel("Inspect a leg vessel").selectOption("FJ2143");
+    await p.locator(".legGlass[data-rect]").waitFor();
+    await p.waitForTimeout(400);
+    const rate = (await p.locator('.bodyScene .tag[aria-label="Heart"]').boundingBox())!;
+    const tissue = (await p.locator(".legGlass").boundingBox())!;
+    assert.ok(rate.y + rate.height <= tissue.y);
+    await p.setViewportSize(original);
+  }
 }

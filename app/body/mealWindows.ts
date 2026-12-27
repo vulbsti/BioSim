@@ -642,7 +642,10 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
               : work
                 ? Math.max(side * 0.5 + 4, Math.min(h * 0.425, h - side * 0.5 - footer))
                 : leg
-                  ? Math.min(h * (pump && w > 740 ? 0.457 : 0.559), h - side * 0.5 - 102)
+                  ? Math.min(
+                      h * (pump && w > 740 ? 0.457 : 0.559),
+                      h - side * 0.5 - (h < 312 && !pump ? 80 : 102),
+                    )
                   : together
                     ? i
                       ? together.second
