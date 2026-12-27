@@ -83,6 +83,7 @@ import { alternateBranch, branchTo, segmentEntry } from "./bronchialRoutes";
 import { BronchialMap, BronchialRoutes, BranchStops } from "./BronchialMap";
 import { atAirway, airLandmarks } from "./nasalStudy";
 import { StomachLocator } from "./StomachLocator";
+import { sampleReading } from "./colonStudy";
 import { ColonLocator } from "./ColonPlayer";
 import { passageEye, onPortion, withinBend, villusWindow, wallSeat } from "./insideBend";
 import {
@@ -4548,7 +4549,7 @@ export function BodyView(props: Props) {
         else center.set(0, -3, -2);
         camera.near = 0.1;
       } else if (mode === "flora") {
-        size = Math.max(125, 206 / camera.aspect);
+        size = Math.max(124, 132 / camera.aspect);
         center.set(0, 3, 0);
         camera.near = 0.1;
       } else if (mode === "colon-path" && inTube) {
@@ -9874,7 +9875,9 @@ export function BodyView(props: Props) {
                     : props.selectionInfo.note}
                 </p>
                 {props.selectionInfo.scope && <small>{props.selectionInfo.scope}</small>}
-                {(depth?.replay && props.clip) || depth?.canal !== undefined ? (
+                {depth?.colon ? (
+                  <div>{sampleReading(depth, depth.colon)}</div>
+                ) : (depth?.replay && props.clip) || depth?.canal !== undefined ? (
                   <div>{depth.reading(props.frame, props.metric)}</div>
                 ) : (
                   <div>

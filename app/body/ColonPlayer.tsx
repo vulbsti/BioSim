@@ -117,7 +117,17 @@ function progress(f: ColonState) {
   const section = stretchAt(sampleStation(f));
   return section.id === "cecum" || section.id === "rectum" ? section.name : section.name + " colon";
 }
-export function ColonPlayer({ s, moving, freeze }: { s: Later; moving: boolean; freeze: () => void }) {
+export function ColonPlayer({
+  s,
+  moving,
+  freeze,
+  fermentation,
+}: {
+  s: Later;
+  moving: boolean;
+  freeze: () => void;
+  fermentation?: boolean;
+}) {
   const Icon = s.playing ? Pause : s.minute === end ? RotateCcw : Play;
   const f = s.f;
   return (
@@ -152,7 +162,13 @@ export function ColonPlayer({ s, moving, freeze }: { s: Later; moving: boolean; 
       </div>
       <div className="readout">
         <b>{progress(f)}</b>
-        <strong>{f.recovered.toFixed(0)} mL absorbed</strong>
+        <strong>
+          {fermentation
+            ? f.withFibre
+              ? f.fermented.toFixed(2) + " g fermented"
+              : "No added fibre"
+            : f.recovered.toFixed(0) + " mL absorbed"}
+        </strong>
         <button onClick={freeze}>{moving ? "Freeze motion" : "Resume motion"}</button>
       </div>
     </footer>

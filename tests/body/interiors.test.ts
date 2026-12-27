@@ -698,6 +698,39 @@ test("Colon moves the sample into storage and suppresses gas when there is no su
 });
 import { floraScene } from "../../app/body/mucus";
 import { atSample } from "../../app/body/colonStudy";
+import { plantRemnant } from "../../app/body/plantRemnant";
+import { sampleReading } from "../../app/body/colonStudy";
+test("the torn plant piece keeps its wisps on their edges and changes with the colon sample", () => {
+  const section = diorama(),
+    piece = plantRemnant(section),
+    d = studyFor("gut", "flora~colon", "meal")!;
+  const pulses = arrivals(timeline("meal", 75));
+  const [first, third, last] = [6, 12, 26].map((h) => colonAt(pulses, h, false, true));
+  const meshes = section.group.children.filter(
+    (o): o is T.Mesh => o instanceof T.Mesh && !(o instanceof T.InstancedMesh),
+  );
+  const [body, wisp] = meshes;
+  const check = (t: number, f: number) => {
+    piece.draw(t, Math.sqrt(f / 8));
+    const root = new T.Vector3().fromBufferAttribute(wisp.geometry.getAttribute("position"), 0);
+    assert.ok(root.distanceTo(piece.onEdge(0)) < 0.6);
+    return root;
+  };
+  try {
+    const start = check(1, first.fibre);
+    const dx = body.scale.x;
+    assert.ok(start.distanceTo(check(3, first.fibre)) > 0.5);
+    check(1, third.fibre);
+    assert.ok(body.scale.x < dx);
+    assert.match(sampleReading(d, third), /g fermented .*g in the colon/);
+    assert.match(sampleReading(d, last), /reached the rectum/);
+    piece.draw(1, 0);
+    assert.ok(meshes.every((m) => !m.visible));
+    assert.ok(start.equals(check(1, first.fibre)));
+  } finally {
+    section.dispose();
+  }
+});
 test("The mucus patch keeps microbes and secretory cells when the tagged substrate is absent", () => {
   const frames = timeline("meal", 75),
     pulses = arrivals(frames),

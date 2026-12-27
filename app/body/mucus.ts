@@ -1,4 +1,5 @@
 import * as T from "three";
+import { plantRemnant } from "./plantRemnant";
 import {
   diorama,
   tissue,
@@ -241,70 +242,6 @@ function mucus(d: ReturnType<typeof diorama>, sources: T.Vector3[]) {
   };
 }
 
-const bundleX = (u: number, fraction: number) => -33 + u * 102 * fraction;
-const bundleY = (x: number, t: number) => 29 + 5 * sin(0.056 * x + t * 0.73) + 2 * cos(0.15 * x + 0.58 * t);
-function bundle(d: ReturnType<typeof diorama>) {
-  // Each strand tapers independently. Free ends open up and twist apart
-  // at the eroding surface instead of scaling one rigid bundle.
-  const count = 28;
-  const lengths = Array.from({ length: count }, (_, n) => sheet(64, 8));
-  const paint = tissue(0xd59944, "chyme", 0.4, 2, 0.21);
-  const strands = lengths.map((s) => d.add("fibre", new T.Mesh(s.g, paint)));
-  const flecks = scatter(
-    d,
-    "fibre",
-    new T.CapsuleGeometry(1, 1.6, 4, 7),
-    tissue(0xf4b855, "morsel", 0.52, 2),
-    80,
-  );
-  return function (t: number, fraction: number) {
-    strands.forEach((m) => (m.visible = fraction > 0));
-    if (fraction > 0) {
-      lengths.forEach((strand, n) => {
-        const phase = n * 2.4,
-          a = Math.sqrt((n + 0.1) / count);
-        const base = 0.64 + 0.45 * noise(n + 75);
-        const shade = 0.61 + 0.32 * noise(n + 21);
-        for (let i = 0, k = 0; i <= strand.rows; i++) {
-          const u = i / strand.rows;
-          const x = bundleX((u - 0.41) * base - 0.035 + 0.23 * noise(n + 6), fraction);
-          const turn = phase + 3 * u + sin(x * 0.048 + t * 0.43) + 0.23 * cos(18 * u + n);
-          const twist = (3 + 4.8 * a + 5 * smooth(0.56, 1, u)) * a;
-          const y = bundleY(x, t) + twist * sin(turn) + 1.1 * sin(0.23 * x + n);
-          const z = 7 + twist * cos(turn) + 0.8 * sin(u * 19 + phase);
-          const r =
-            (0.51 + 1.04 * noise(n + 31)) *
-            (1 - 0.17 * cos(0.6 * i + n)) *
-            smooth(0, 0.17, u) *
-            (1 - smooth(0.72, 1, u)) *
-            Math.min(1, fraction * 3);
-          for (let j = 0; j <= strand.columns; j++, k++) {
-            const theta = (2 * pi * j) / strand.columns;
-            strand.points.setXYZ(k, x, y + r * cos(theta), z + 0.85 * r * sin(theta));
-            strand.color.setXYZ(k, shade, shade * (0.71 + 0.3 * a), shade);
-          }
-        }
-        strand.finish();
-      });
-      for (let n = 0; n < 67 * fraction; n++) {
-        const u = (t * 0.25 + noise(n + 23)) % 1,
-          x = bundleX(noise(n + 82) - 0.27, fraction);
-        const y = bundleY(x, t);
-        const radius = (1 - u * 0.78) * 0.96;
-        flecks.put(
-          x + 4 * sin(n + 0.61 * t),
-          y - (4 + u * 8) * sin(n),
-          11 + 5 * u * cos(n),
-          radius,
-          radius * 1.6,
-          radius,
-          n + u,
-        );
-      }
-    }
-    flecks.end();
-  };
-}
 // Curved rods with a small variation in width and an occasional waist.
 function rodShape(short: boolean) {
   const surface = sheet(19, 13);
@@ -323,7 +260,7 @@ function rodShape(short: boolean) {
   surface.finish();
   return surface.g;
 }
-function community(d: ReturnType<typeof diorama>) {
+function community(d: ReturnType<typeof diorama>, morsel: ReturnType<typeof plantRemnant>) {
   const cells = scatter(d, "flora", rodShape(false), tissue(0x3dc5b7, "mucosa", 0.29, 5, 0.14), 150);
   const small = scatter(d, "flora", rodShape(true), tissue(0xcf8874, "mucosa", 0.33, 6, 0.11), 130);
   const pairs = scatter(
@@ -337,14 +274,20 @@ function community(d: ReturnType<typeof diorama>) {
     for (let i = 0; i < 218; i++) {
       const a = 2 * pi * noise(i + 32),
         b = 2 * pi * noise(i + 543);
-      const near = i < 47 && fraction > 0;
-      const x = near
-        ? bundleX(noise(i + 119) * 0.91 - 0.28, fraction)
-        : noise(i + 773) * 246 - 123 + 3.5 * sin(t * 0.47 + a);
-      const y = near ? bundleY(x, t) + 9.1 * cos(b) : 9 + noise(i + 144) * 70 + 1.8 * cos(0.86 * t + a);
-      const z = near ? 8 + 9 * sin(b) : noise(i + 614) * 88 - 67;
-      const size = (1.1 + 0.97 * noise(i + 992)) * (near ? 1.17 : 1);
-      const angle = a + 0.31 * sin(t * 0.91 + b);
+      // A few enlarged cells ride the torn edges. The rest are further
+      // back in the contents, including when the substrate is absent.
+      const ride = i < 26 ? smooth(0.025, 0.196 + 0.42 * noise(79 + i), fraction) : 0;
+      const edge = ride ? morsel.onEdge(i) : null;
+      const x =
+        (noise(i + 773) * 254 - 127 + 4.2 * sin(t * 0.46 + a)) * (1 - ride) +
+        ride * ((edge?.x ?? 0) + 1.18 * sin(a + t * 0.57));
+      const y =
+        (8 + noise(i + 144) * 76 + 2.9 * cos(0.74 * t + a)) * (1 - ride) +
+        ride * ((edge?.y ?? 0) + 0.87 * cos(0.69 * t + a));
+      const z =
+        (noise(i + 614) * 96 - 91) * (1 - ride) + ride * ((edge?.z ?? 0) + 1.31 + 0.28 * sin(i + t * 0.37));
+      const size = (1.06 + 0.85 * noise(i + 992)) * (1 - 0.08 * ride);
+      const angle = a + (0.47 - 0.31 * ride) * sin(t * 0.74 + b);
       (i % 3 === 0 ? small : cells).put(
         x,
         Math.max(8, y),
@@ -359,14 +302,16 @@ function community(d: ReturnType<typeof diorama>) {
     }
     for (let i = 0; i < 44; i++) {
       const x = noise(i + 49) * 232 - 116 + 2.2 * sin(i + t * 0.5);
-      const y = 17 + noise(i + 50) * 52,
-        z = noise(i + 20) * 75 - 57;
+      const y = 16 + noise(i + 50) * 64,
+        z = noise(i + 20) * 81 - 82;
+      const turn = i + 0.55 * sin(0.33 * t + i),
+        size = 1.11 + 0.22 * noise(553 + i);
       for (let n = 0; n < 4; n++)
         pairs.put(
-          x + 2.52 * n * cos(i),
-          y + 2.4 * n * sin(i) + 0.71 * cos(n + i + 0.7 * t),
+          x + size * 1.88 * n * cos(turn),
+          y + size * 1.83 * n * sin(turn) + 0.71 * cos(n + i + 0.7 * t),
           z + sin(i + n),
-          1.29,
+          size,
         );
     }
     cells.end();
@@ -379,8 +324,8 @@ export function floraScene(): InteriorScene {
   const d = diorama();
   const sources = epithelium(d);
   const coat = mucus(d, sources),
-    fibre = bundle(d),
-    microbes = community(d);
+    fibre = plantRemnant(d),
+    microbes = community(d, fibre);
   // Groups of beads distinguish products from the many times larger cells.
   // The short-chain acid is a representative product, not a measured yield.
   const acids = scatter(d, "fuel", smallBall(), spot(0xffe681, 0.57), 144);
@@ -418,15 +363,16 @@ export function floraScene(): InteriorScene {
       if (!f) return;
       const fraction = Math.sqrt(f.fibre / 8);
       coat(t);
-      fibre(t, fraction);
+      fibre.draw(t, fraction);
       microbes(t, fraction);
       for (let i = 0; i < 14 * sat(f.breakdown * 1.72); i++) {
         const u = (noise(39 + i) + t * 0.18) % 1;
-        const x0 = bundleX(noise(314 + i) - 0.24, fraction);
+        const point = fibre.onEdge(i);
+        const x0 = point.x;
         const x1 = [-20, -13, 2, 18, 26][i % 5];
         const x = x0 + (x1 - x0) * smooth(0, 1, u) + 3 * sin(7 * u + i) * sin(pi * u);
-        const y0 = bundleY(x0, t) - 10,
-          z = 14 + 9 * u;
+        const y0 = point.y - 0.2,
+          z = point.z + 2.63 + (23 - point.z - 2.63) * u + 5.3 * sin(pi * u);
         const y = y0 + (height(x1, z) - 4 - y0) * u;
         const r = 1.03 * smooth(0, 0.08, u) * (1 - smooth(0.87, 1, u));
         for (let j = 0; j < 4; j++)
