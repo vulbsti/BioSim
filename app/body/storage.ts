@@ -2,8 +2,9 @@ import { muscleFuelScene } from "./muscleFuel";
 import * as T from "three";
 import { diorama, noise, smooth, sin, cos, pi, sat, sqrt, max, min, type InteriorScene } from "./tissue";
 import { scatter, fringe, spot, smallBall } from "./cells";
+import type { Study } from "./depth";
 import type { Frame } from "./model";
-import { buildPlates, sinusoid, hepaticPoint, type GranuleSite } from "./liverPlates";
+import { buildPlates, sinusoid, hepaticPoint, plateTilt, type GranuleSite } from "./liverPlates";
 import { liverCellNumber } from "./liverSites";
 
 export function storageState(f: Frame, muscle: boolean) {
@@ -45,7 +46,7 @@ export function storageScene(muscle = false): InteriorScene {
   if (muscle) return muscleFuelScene();
   const scene = diorama(),
     { group, focus, dispose } = scene;
-  group.rotation.set(0.096, -0.088, -0.143);
+  group.rotation.copy(plateTilt);
   fringe(scene, "tissue", 0x5e2431);
   const { cells, surface, flow } = buildPlates(scene);
   const ball = new T.SphereGeometry(1, 7, 5);
@@ -58,6 +59,7 @@ export function storageScene(muscle = false): InteriorScene {
     for (const s of [tagged, existing, build, split, wave]) {
       own.add(s.mesh.material as T.Material);
       s.mesh.userData.cell = c.id;
+      (s.mesh.material as T.Material).userData.cellPart = s.mesh.name;
     }
     return { tagged, existing, build, split, wave, c, sites, own, i };
   });
@@ -82,8 +84,44 @@ export function storageScene(muscle = false): InteriorScene {
   const nCells = cells.length;
   let time = 0,
     prev: Frame | undefined;
-  function update(f: Frame, dt: number, _breath: number, target: string) {
-    focus(target, emphasis.get(target) ?? drops[liverCellNumber(target) - 1]?.own);
+  const paired: Record<string, string> = {
+    glycogen: "making",
+    reserve: "breaking",
+    making: "glycogen",
+    breaking: "reserve",
+  };
+  let inside = "";
+  let selected = "";
+  function update(
+    f: Frame,
+    dt: number,
+    _breath: number,
+    target: string,
+    _opening: number,
+    _elapsed?: number,
+    _late?: boolean,
+    study?: Study,
+  ) {
+    const anchor = study?.hepatocyte ?? "";
+    if (inside !== anchor || selected !== target) {
+      inside = anchor;
+      selected = target;
+      if (inside && target !== "glucose" && target !== "blood") {
+        const row = drops[liverCellNumber(inside) - 1];
+        const related = paired[target];
+        const visible = target
+          ? new Set(
+              [...row.own].filter((m) => m.userData.cellPart === target || m.userData.cellPart === related),
+            )
+          : new Set(row.own);
+        if (!target) {
+          for (const item of scene.group.children)
+            if (item instanceof T.Mesh && ["glucose", "blood"].includes(item.name))
+              visible.add(item.material);
+        }
+        focus(inside + "-" + target, visible);
+      } else focus(target, emphasis.get(target) ?? drops[liverCellNumber(target) - 1]?.own);
+    }
     if (!dt && prev === f) return;
     const changed = prev !== f;
     prev = f;
@@ -187,6 +225,12 @@ export function storageScene(muscle = false): InteriorScene {
   }
   function pick(ray: T.Raycaster) {
     const hit = scene.firstHit(ray);
+    if (inside && hit?.object instanceof T.Mesh) {
+      const m = hit.object;
+      if ((m.userData.cell ?? m.name) === inside) return m.material.userData.cellPart ?? "tissue";
+      if (m.name === "glucose" || m.name === "blood") return m.name;
+      return;
+    }
     return hit?.object.userData.cell ?? hit?.object.name;
   }
   return { group, update, pick, dispose };

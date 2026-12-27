@@ -4070,7 +4070,8 @@ try {
       q = p.getByLabel("Search activities");
     const entries = p.locator("dialog.explorer .destination");
     await area.selectOption("Stomach");
-    assert.equal(await entries.count(), 15);
+    assert.equal(await entries.count(), 16);
+    assert.equal(await entries.filter({ hasText: "Follow gastric juice over the folds" }).count(), 1);
     assert.equal(await entries.filter({ hasText: "Follow acid to the stomach lining" }).count(), 1);
     assert.equal(await entries.filter({ hasText: "Watch acid leave a gastric pit" }).count(), 1);
     assert.equal(await entries.filter({ hasText: "Below the meal surface" }).count(), 1);
@@ -4129,6 +4130,7 @@ try {
           "acid-release",
           "cheek-opening",
           "cutaway",
+          "juice-ride",
           "mucus-pulse",
           "stomach-acid-gate",
           "stomach-antrum",
@@ -28565,6 +28567,55 @@ async function traceMaterialsAcrossScales(
     await click("Artery");
     await p.locator("canvas[data-target=artery]").waitFor();
     await click("Track amino acid");
+    await p.getByLabel("Scrub nutrient crossing").waitFor();
+  }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&trace=taggedPortal&organ=liver&view=lobule~sinusoid-wall!sinusoids%2521liver-cut%252521sugar-body%252521FJ1893~hepatocyte-4&still=1&full=1",
+    );
+    await ready();
+    const plates = p.getByLabel("Inspect a liver cell");
+    const inside = p.locator("canvas[data-extent=hepatocyte-4]");
+    const clock = p.getByLabel("Experiment time");
+    const picker = p.getByLabel("Inspect inside the liver cell");
+    await click("Inside cell");
+    await inside.waitFor();
+    await p.waitForTimeout(650);
+    const original = await inside.getAttribute("data-camera");
+    const b = (await inside.boundingBox())!;
+    await p.mouse.click(b.x + b.width * 0.5, b.y + b.height * 0.45);
+    await p.waitForTimeout(460);
+    assert.equal(await inside.getAttribute("data-target"), "nucleus");
+    for (const [name, part] of [
+      ["Mitochondria", "mitochondria"],
+      ["Rough ER", "reticulum"],
+      ["Microvilli", "brush"],
+      ["New stores", "glycogen"],
+    ]) {
+      if (await picker.isVisible()) await picker.selectOption(part);
+      else await click(name);
+      await p.locator('canvas[data-target="' + part + '"]').waitFor();
+      assert.equal(await inside.getAttribute("data-camera"), original);
+    }
+    await click("One branch");
+    await p.locator("canvas[data-tissue=branch-tip]").waitFor();
+    await click("Back to storage");
+    await inside.waitFor();
+    await p.waitForTimeout(480);
+    assert.equal(await inside.getAttribute("data-target"), "glycogen");
+    assert.equal(await inside.getAttribute("data-camera"), original);
+    await click("Back to storage");
+    await plates.waitFor();
+    assert.equal(await plates.inputValue(), "hepatocyte-4");
+    await plates.selectOption("hepatocyte-11");
+    await click("Inside cell");
+    await p.locator("canvas[data-extent=hepatocyte-11]").waitFor();
+    assert.equal(await clock.inputValue(), "48");
+    await click("Back to storage");
+    await plates.waitFor();
+    assert.equal(await plates.inputValue(), "hepatocyte-11");
+    await click("Back to channel");
     await p.getByLabel("Scrub nutrient crossing").waitFor();
   }
 }

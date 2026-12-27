@@ -432,6 +432,7 @@ export type Study = {
   followFat?: boolean;
   transfer?: Crossing;
   crossingPart?: CrossingPart;
+  hepatocyte?: string;
   portalCargo?: LiverPass["kind"];
   liverPass?: LiverPass;
   lipaseSite?: number;

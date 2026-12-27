@@ -67,6 +67,19 @@ export function plates() {
   return out;
 }
 
+export const plateTilt = new T.Euler(0.096, -0.088, -0.143);
+
+// Derive this view from the same bent plate as the selected cell.
+// Leave room for the blood channel and both sides of the cut face.
+export function hepaticWindow(id: string) {
+  const c = plates().find((c) => c.id === id)!;
+  const bounds = new T.Box3();
+  for (const p of c.boundary) bounds.expandByPoint(hepaticPoint(p.x, c.side, p.d).applyEuler(plateTilt));
+  for (const x of c.contact!) bounds.expandByPoint(sinusoid(x / 224 + 0.5).applyEuler(plateTilt));
+  const size = bounds.getSize(v3());
+  return { center: bounds.getCenter(v3()), height: size.y + 15, width: size.x + 15 };
+}
+
 function nuclei(c: CutCell) {
   const i = liverCells.indexOf(c.id),
     paired = i === 1 || i === 10;
@@ -97,22 +110,33 @@ export function granuleSites(c: CutCell) {
 export function buildPlates(scene: Section) {
   const surface = new Set<T.Material>();
   const envelope = nuclearEnvelope(),
-    pore = new T.SphereGeometry(1, 8, 5);
+    pore = new T.SphereGeometry(1, 12, 8);
   const platesHere = plates().map((c) => {
     const { seed, side, id } = c;
     const paint = tissue(0xc97658, "mucosa", 0.45, 1.63, 0.088);
     const nuclear = tissue(0x794461, "muscle", 0.41, 12, 0.045);
-    const inner = tissue(0xffffff, "vessel", 0.44, 2.4, 0.047);
-    const filaments = tissue(0xd88b68, "mucosa", 0.35, 5, 0.032);
-    const own = new Set<T.Material>([paint, nuclear, inner, filaments]);
+    paint.userData.cellPart = "tissue";
+    nuclear.userData.cellPart = "nucleus";
+    const filaments = tissue(0xe19a6e, "vessel", 0.38, 5, 0.034);
+    filaments.userData.cellPart = "brush";
+    const own = new Set<T.Material>([paint, nuclear, filaments]);
     for (const p of own) surface.add(p);
     scene.add(id, new T.Mesh(sectionSurface(c, hepaticPoint), paint));
     const sites = granuleSites(c),
       cores = nuclei(c);
-    const detail = scatter(scene, id, pore, inner, 480);
-    let colorIndex = 0;
-    const tint = new T.Color();
-    const color = (value: number) => detail.mesh.setColorAt(colorIndex++, tint.setHex(value));
+    const details = (part: string, count: number) => {
+      const material = tissue(0xffffff, "vessel", 0.44, 2.4, 0.047);
+      material.userData.cellPart = part;
+      own.add(material);
+      surface.add(material);
+      const batch = scatter(scene, id, pore, material, count);
+      let index = 0;
+      const tint = new T.Color();
+      return { ...batch, paint: (hex: number) => batch.mesh.setColorAt(index++, tint.setHex(hex)) };
+    };
+    const chromatin = details("nucleus", 72),
+      rough = details("reticulum", 600),
+      mitochondria = details("mitochondria", 448);
     for (const n of cores) {
       const { x, d, r } = n,
         p = hepaticPoint(x, side, d);
@@ -124,7 +148,7 @@ export function buildPlates(scene: Section) {
         const angle = i * 2.39996 + seed;
         const q = i < 2 ? 0.37 : 0.5 + 0.41 * noise(14 * i + seed);
         const sz = i < 2 ? 0.8 + noise(seed) * 0.48 : 0.2 + 0.27 * noise(i * 7 + seed);
-        detail.put(
+        chromatin.put(
           p.x + r * 0.93 * q * cos(angle),
           p.y + r * q * sin(angle),
           p.z + Math.sqrt(1 - q * q) * r * 0.62,
@@ -133,27 +157,48 @@ export function buildPlates(scene: Section) {
           sz * 0.61,
           angle,
         );
-        color(i < 2 ? 0x441b39 : 0x67344d);
+        chromatin.paint(i < 2 ? 0x441b39 : 0x67344d);
       }
       // Parallel profiles of rough endoplasmic reticulum with ribosomes.
-      for (let j = 0; j < 3; j++)
-        for (let i = 0; i < 12; i++) {
-          const angle = (i - 5.5) * 0.19 + 0.83 * sin(seed),
-            u = r + 0.93 + j * 0.67 + 0.18 * cos(0.82 * i + seed);
+      for (let j = 0; j < 4; j++) {
+        let prev: T.Vector3 | undefined;
+        for (let i = 0; i < 48; i++) {
+          const angle = (i - 23.5) * 0.054 + 0.75 * sin(seed);
+          const u = r + 1.15 + j * 0.75 + 0.23 * cos(0.225 * i + seed);
           const a = x + u * sin(angle),
             b = d + u * cos(angle);
-          if (
-            insideCell(c, a, b) < 1.4 ||
-            sites.some((s) => Math.hypot(a - s.x, b - s.d) < s.r) ||
-            cores.some((m) => m !== n && Math.hypot(a - m.x, b - m.d) < m.r + 0.59)
-          )
-            continue;
           const q = hepaticPoint(a, side, b);
-          detail.put(q.x, q.y, q.z + 0.12, 0.95, 0.18, 0.19, -side * angle);
-          color(j === 0 ? 0x753956 : 0xa94b43);
-          detail.put(q.x, q.y, q.z + 0.31, 0.16);
-          color(0x542647);
+          if (
+            insideCell(c, a, b) < 0.82 ||
+            sites.some((s) => Math.hypot(a - s.x, b - s.d) < s.r) ||
+            Math.hypot(q.x - p.x, q.y - p.y) < r + 0.34 ||
+            cores.some((m) => m !== n && Math.hypot(a - m.x, b - m.d) < m.r + 0.62)
+          ) {
+            prev = undefined;
+            continue;
+          }
+          if (prev) {
+            const dx = q.x - prev.x,
+              dy = q.y - prev.y;
+            const a = Math.atan2(dy, dx);
+            rough.put(
+              (q.x + prev.x) / 2,
+              (q.y + prev.y) / 2,
+              (q.z + prev.z) / 2 + 0.37,
+              Math.hypot(dx, dy) * 0.71 + 0.07,
+              0.212,
+              0.232,
+              a,
+            );
+            rough.paint(j % 2 === 0 ? 0xa25768 : 0xc47f88);
+          }
+          if (i % 2 === 1) {
+            rough.put(q.x, q.y, q.z + 0.59, 0.143, 0.152, 0.118);
+            rough.paint(0x562640);
+          }
+          prev = q;
         }
+      }
     }
     const used: T.Vector2[] = [];
     for (let i = 0; i < 112; i++) {
@@ -172,11 +217,11 @@ export function buildPlates(scene: Section) {
       const p = hepaticPoint(x, side, d);
       const a = angle * 0.67,
         b = 0.68 + 0.83 * noise(i + seed * 3);
-      detail.put(x, p.y, p.z + 0.17, b, 0.53, 0.42, a);
-      color(0x9b3c2c);
+      mitochondria.put(p.x, p.y, p.z + 0.17, b, 0.53, 0.42, a);
+      mitochondria.paint(0x9b3c2c);
       for (let j = -1; j <= 1; j++) {
-        detail.put(
-          x + j * b * 0.41 * cos(a),
+        mitochondria.put(
+          p.x + j * b * 0.41 * cos(a),
           p.y + j * b * 0.41 * sin(a),
           p.z + 0.52,
           0.115,
@@ -184,10 +229,12 @@ export function buildPlates(scene: Section) {
           0.12,
           a + 0.16 * cos(i + j),
         );
-        color(0xe59050);
+        mitochondria.paint(0xe59050);
       }
     }
-    detail.end();
+    chromatin.end();
+    rough.end();
+    mitochondria.end();
     const [left, right] = c.contact!;
     // Short microvilli project into the perisinusoidal space.
     const brush = scatter(scene, id, pore, filaments, 104);
@@ -195,12 +242,12 @@ export function buildPlates(scene: Section) {
       const u = (i + 0.5) / 80;
       const x = left + (right - left) * (0.12 + 0.76 * u);
       const p = hepaticPoint(x, side, 0);
-      const height = 0.52 + 0.53 * noise(17 * i + seed);
+      const height = 0.72 + 0.54 * noise(17 * i + seed);
       brush.put(
         x,
-        p.y - side * height * 0.72,
-        p.z - 0.31 - 0.39 * cos(i * 21),
-        0.145,
+        p.y - side * height * 0.82,
+        p.z + 0.05 - 0.22 * cos(i * 21),
+        0.188,
         height,
         0.18,
         0.33 * sin(i + seed),

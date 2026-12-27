@@ -1,4 +1,4 @@
-import { liverCellNumber } from "./liverSites";
+import { liverCellNumber, storedCell } from "./liverSites";
 import { mg } from "./hepaticFuel";
 import { betaNumber } from "./isletSites";
 import type { Study, Site } from "./depth";
@@ -107,27 +107,71 @@ export function metabolicStudy(
           note: "Muted clusters show the remaining glycogen from other sources. The gold and muted clusters have different magnifications. Compare the amounts in grams.",
         },
       ];
+  const inside = kind === "lobule" ? storedCell(parent) : undefined;
+  if (inside) {
+    const body = sites.find((s) => s.id === "tissue")!;
+    body.name = "Cell body";
+    body.note =
+      "The cut surface shows the inside of one hepatocyte. Dark nuclei and folded membranes share the space with clusters of stored fuel. The blood channel runs along its edge.";
+    sites.splice(
+      2,
+      0,
+      {
+        id: "nucleus",
+        name: "Nucleus",
+        color: "#c681b1",
+        note: "The nucleus holds DNA. Some liver cells have two nuclei. Look for the denser bodies inside each one, where parts of ribosomes are made.",
+      },
+      {
+        id: "mitochondria",
+        name: "Mitochondria",
+        color: "#f08f60",
+        note: "These small bodies release energy from fuel. Folds of the inner membrane provide room for the machinery that makes ATP.",
+      },
+      {
+        id: "reticulum",
+        name: "Rough ER",
+        color: "#dd91ab",
+        note: "The layered membranes near the nucleus carry ribosomes. These make proteins, including proteins the liver releases into blood.",
+      },
+      {
+        id: "brush",
+        name: "Microvilli",
+        color: "#efb183",
+        note: "Short projections reach into fluid beside the blood channel. They increase the surface available for exchange.",
+      },
+    );
+  }
   const cell = islet ? betaNumber(target) : 0;
-  const hepatocyte = kind === "lobule" ? liverCellNumber(target) : 0;
+  const hepatocyte = kind === "lobule" && !inside ? liverCellNumber(target) : 0;
   const turnover = kind === "lobule" && (target === "making" || target === "breaking");
   const site = sites.find((s) => s.id === (cell ? "beta" : hepatocyte ? "tissue" : target));
   return {
     kind,
     parent,
     sites,
+    hepatocyte: inside,
     target: cell || hepatocyte || turnover ? target : (site?.id ?? ""),
     targetGroup: cell ? "beta" : hepatocyte ? "tissue" : undefined,
-    title: hepatocyte
-      ? "Liver cell " + hepatocyte
-      : turnover
-        ? target === "making"
-          ? "Building glycogen"
-          : "Using glycogen"
-        : cell
-          ? "Beta cell " + cell
-          : (site?.name ?? (islet ? "Pancreatic islet" : organ)),
-    back:
-      parent === "blood-trip"
+    title: inside
+      ? site || turnover
+        ? "Cell " +
+          liverCellNumber(inside) +
+          " · " +
+          (site?.name ?? (target === "making" ? "Building glycogen" : "Using glycogen"))
+        : "Inside cell " + liverCellNumber(inside)
+      : hepatocyte
+        ? "Liver cell " + hepatocyte
+        : turnover
+          ? target === "making"
+            ? "Building glycogen"
+            : "Using glycogen"
+          : cell
+            ? "Beta cell " + cell
+            : (site?.name ?? (islet ? "Pancreatic islet" : organ)),
+    back: inside
+      ? "Back to storage"
+      : parent === "blood-trip"
         ? "Back to blood map"
         : parent === "body" && !islet && meal
           ? "Back to stores"
@@ -138,24 +182,27 @@ export function metabolicStudy(
               : parent.startsWith("liver-cut") || parent.startsWith("pancreas-cut")
                 ? "Back to section"
                 : "Back to " + organ.toLowerCase(),
-    note: hepatocyte
-      ? "This hepatocyte sits between two blood channels. Gold marks stores from the meal. Violet marks other stores. The readings cover the whole liver."
-      : turnover
-        ? target === "making"
-          ? "Pale gold trails run into the granules as cells link sugar into glycogen. The amount stored includes sugar from all sources."
-          : "Violet trails leave the granules as cells break down glycogen. Some sugar can stay in the cell. Some can return to blood."
-        : cell
-          ? "Watch the edge next to the vessel. Teal storage sacs release insulin here. The reading covers the whole pancreas. These cell numbers identify the illustrated sample."
-          : (site?.note ??
-            (islet
-              ? "Tap a cell beside the vessel. When blood sugar rises, more teal packets of insulin leave the cells and enter the blood."
-              : meal
-                ? muscle
-                  ? "Follow gold rings through the purple carriers. Scrub forward to see meal sugar stored as golden branches in the fibre."
-                  : "Tap a liver cell by the blood channel. Gold stores grow with this meal. Can the liver still lose stored fuel?"
-                : muscle
-                  ? "The muted clusters are stored fuel. Choose Meal to follow newly absorbed sugar into these cells."
-                  : "Watch liver cells draw down their violet stores. Follow sugar back toward the blood channel. Choose Meal to see both directions.")),
+    note:
+      inside && !target
+        ? "Select a structure in this liver cell. Follow sugar from the blood channel, or compare gold glycogen from the meal with violet stores from other sources. Amounts are for the whole liver."
+        : hepatocyte
+          ? "This hepatocyte sits between two blood channels. Gold marks stores from the meal. Violet marks other stores. The readings cover the whole liver."
+          : turnover
+            ? target === "making"
+              ? "Pale gold trails run into the granules as cells link sugar into glycogen. The amount stored includes sugar from all sources."
+              : "Violet trails leave the granules as cells break down glycogen. Some sugar can stay in the cell. Some can return to blood."
+            : cell
+              ? "Watch the edge next to the vessel. Teal storage sacs release insulin here. The reading covers the whole pancreas. These cell numbers identify the illustrated sample."
+              : (site?.note ??
+                (islet
+                  ? "Tap a cell beside the vessel. When blood sugar rises, more teal packets of insulin leave the cells and enter the blood."
+                  : meal
+                    ? muscle
+                      ? "Follow gold rings through the purple carriers. Scrub forward to see meal sugar stored as golden branches in the fibre."
+                      : "Tap a liver cell by the blood channel. Gold stores grow with this meal. Can the liver still lose stored fuel?"
+                    : muscle
+                      ? "The muted clusters are stored fuel. Choose Meal to follow newly absorbed sugar into these cells."
+                      : "Watch liver cells draw down their violet stores. Follow sugar back toward the blood channel. Choose Meal to see both directions.")),
     scope: muscle ? "All skeletal muscles" : islet ? "Pancreas and blood" : "Whole liver",
     metrics: islet
       ? ["glucose", "release", "insulin"]

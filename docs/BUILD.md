@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Glucose](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=taggedPortal&organ=liver&view=sinusoids~liver-cut!sugar-body!FJ1893&still=1&full=1) or [amino acids](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=proteinPortal&organ=liver&view=sinusoids~liver-cut!protein-body!FJ1893&still=1&full=1) in the same lobule · [PR 684](https://github.com/vulbsti/BioSim/pull/684). Open At the edge and resume motion. Red cells carry on through plasma marked by the chosen nutrient. Drag the clock to zero to remove both highlights.
+**Current work.** [Inside a liver cell](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=liver&view=lobule~lobule!!hepatocyte-4&still=1&full=1) · [PR 685](https://github.com/vulbsti/BioSim/pull/685). Start at [storage](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=taggedPortal&organ=liver&view=lobule~sinusoid-wall!sinusoids%2521liver-cut%252521sugar-body%252521FJ1893~hepatocyte-4&still=1&full=1) to choose another cell without moving. Inside cell is the explicit magnification step. Choose a part, inspect its role and return from One branch to the original point.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** [Visit liver cell 4](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=taggedPortal&organ=liver&view=lobule~sinusoid-wall!sinusoids%2521liver-cut%252521sugar-body%252521FJ1893~hepatocyte-4&still=1&full=1). Compare Usual and Half sensitivity after the update completes. Storage shows a whole-tissue effect but at this size the cell-level action is hard to read. Follow one exchange from the same cell toward the glycogen branch and back. Then compare with muscle.
+**Next visible work.** Compare Usual and Half sensitivity at the same minute in this cell. Make the actual difference visible at the cell and keep the blood exchange distinct from storage and release. Check whether the story still holds early in the meal and at zero. Then compare muscle.
 
 **Verification so far.** PR 684 passed 26 related checks. Sampled the visible colours at desktop and phone sizes with the camera held. PR 683 passed 42 related checks and the round trip at 320, 390 and 1366 pixels wide. PR 682 passed 530 Body and 15 Pulse checks. The longer browser walk is running on 682. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Inspect the cell that receives the meal · [PR 685](https://github.com/vulbsti/BioSim/pull/685)
+
+The closer view follows the actual cut geometry of any of 14 hepatocytes. Select the nucleus, rough ER, mitochondria, microvilli and fuel in place. The phone picker replaces four rows of buttons. Checked rays to all 14 nuclei and the same framing and selected part on return from a glycogen branch. The 682 walk found two old lists missing the gastric juice ride. Both revised stomach checks passed. The new full walk is on the 684 viewer.
 
 ### 27 December · See the meal between the red cells · [PR 684](https://github.com/vulbsti/BioSim/pull/684)
 
