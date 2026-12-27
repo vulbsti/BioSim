@@ -3976,6 +3976,37 @@ test("The same acid pulse faces two buffer supplies. Neutralization consumes mat
   assert.ok(low > 70 && low < 90 && high > 0 && high < 25);
   view.dispose();
 });
+test("Food above the mucus, mucus release and bicarbonate replenishment can change independently", () => {
+  const scene = barrierScene();
+  const meal = timeline("meal", 75, false, null, "mixed");
+  const water = timeline("drink", 750)[12];
+  const marked = (key: string) => scene.group.children.find((o) => o.userData[key]) as T.InstancedMesh;
+  const flakes = marked("suspended"),
+    mucus = marked("mucus"),
+    buffer = marked("buffer");
+  const shape = (m: T.InstancedMesh) => Array.from(m.instanceMatrix.array.slice(0, 16 * m.count));
+  const view = studyFor("stomach", "barrier~gland!cutaway!mucus", "meal", true)!;
+  const draw = (frame: typeof water, t: number, blocked = false) => {
+    scene.update(frame, 0, 0, "", 0.62, t, false, { ...view, blocked });
+    return { film: shape(mucus), base: shape(buffer), food: shape(flakes) };
+  };
+  const a = draw(meal[48], 0.45);
+  assert.ok(a.food.length > 0 && a.film.length > 0 && a.base.length > 0);
+  const reduced = draw(meal[48], 0.45, true);
+  assert.deepEqual(a.film, reduced.film);
+  assert.deepEqual(a.food, reduced.food);
+  assert.notDeepEqual(a.base, reduced.base);
+  const clear = draw(water, 0.45);
+  assert.equal(clear.food.length, 0);
+  assert.ok(!flakes.visible);
+  assert.deepEqual(clear.film, a.film);
+  assert.deepEqual(clear.base, a.base);
+  assert.equal(draw(timeline("run", 60)[48], 0.45).food.length, 0);
+  assert.ok(draw(meal[240], 0.45).food.length < a.food.length);
+  assert.notDeepEqual(draw(meal[48], 0.61).film, a.film);
+  assert.deepEqual(draw(meal[48], 0.45), a);
+  scene.dispose();
+});
 import { liverLobule } from "../../app/body/liverLobule";
 import { lobularPaths, openings } from "../../app/body/lobularPaths";
 

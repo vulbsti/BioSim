@@ -12330,7 +12330,14 @@ export function BodyView(props: Props) {
                 </>
               ))}
             {depth.kind === "barrier" && passed && (
-              <BarrierProbe clock={passed} depth={opening} low={!!depth.blocked} />
+              <>
+                {maximized && (
+                  <button className="depthBack" onClick={props.follow}>
+                    {depth.blocked ? "Restore buffer" : "Less bicarbonate"}
+                  </button>
+                )}
+                <BarrierProbe clock={passed} depth={opening} low={!!depth.blocked} />
+              </>
             )}
             {depth.kind === "gland" && props.acid && !props.digestion.mixed && (
               <button

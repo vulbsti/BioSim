@@ -29754,4 +29754,32 @@ async function traceMaterialsAcrossScales(
     await p.locator("canvas[data-target=gate]").waitFor();
     assert.equal(await shares.count(), 0);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=barrier~gastric-fluid!antrum%2521cutaway%2521juice~secretion&phase=.56&angle=surface&pose=0,.166,.986,0,0,0&still=1&cut=56&full=1",
+    );
+    await ready();
+    const field = p.locator(".maximized canvas[data-tissue=barrier][data-target=secretion]"),
+      clock = p.getByLabel("Surface acid challenge"),
+      probe = p.getByLabel("Sample depth in stomach mucus");
+    await field.waitFor();
+    await clock.fill("98");
+    await probe.fill("100");
+    await p.locator('[data-reading="Buffered"]').waitFor();
+    const pose = await field.getAttribute("data-camera"),
+      box = await field.boundingBox();
+    const toggle = p.getByRole("button", { name: "Less bicarbonate", exact: true });
+    const action = await toggle.boundingBox();
+    assert.ok(box && action && action.y + action.height <= box.y + 1);
+    await toggle.click();
+    await p.locator('[data-reading="Acid present"]').waitFor();
+    await field.waitFor();
+    assert.equal(await field.getAttribute("data-camera"), pose);
+    assert.equal(await probe.inputValue(), "100");
+    assert.equal(await clock.inputValue(), "98");
+    await click("Restore buffer");
+    await p.locator('[data-reading="Buffered"]').waitFor();
+    assert.equal(await field.getAttribute("data-camera"), pose);
+  }
 }
