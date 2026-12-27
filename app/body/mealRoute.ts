@@ -113,11 +113,14 @@ export function mealRoute(portion: Intake, site?: Territory) {
           display(f, "fatReturn") +
           " g have reached blood so far."
         );
+      if (protein)
+        return display(f, trace) + " mg of amino acids from this meal per decilitre of portal blood.";
       return (
-        display(f, trace) +
-        " mg of " +
-        (protein ? "amino acids" : "sugar") +
-        " from this meal per decilitre of portal blood."
+        "Each decilitre of portal blood contains " +
+        display(f, "portal") +
+        " mg of glucose. This meal accounts for " +
+        display(f, "taggedPortal") +
+        " mg of that total."
       );
     },
   };
