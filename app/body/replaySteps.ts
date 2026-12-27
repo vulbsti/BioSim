@@ -29,6 +29,7 @@ import { ovarianSteps } from "./ovarianStudy";
 import { sweatDuctSteps } from "./sweatDuctStudy";
 import { coilSteps } from "./sweatCoilStudy";
 import { ribosomeSteps } from "./ribosomeStudy";
+import { storageSteps } from "./storageStudy";
 import { glycogenSteps } from "./glycogenStudy";
 import { betaSteps } from "./betaReleaseStudy";
 import { acinusSteps } from "./acinusStudy";
@@ -119,6 +120,7 @@ export function stepsOf(d: Study): Moment[] {
   if (d.patch) return sweatDuctSteps(d.patch);
   if (d.kind === "sweat-coil") return coilSteps(!!d.blocked);
   if (d.kind === "ribosome") return ribosomeSteps;
+  if (d.storeRing) return storageSteps;
   if (d.glycogen) return glycogenSteps(d.glycogen.split);
   if (d.kind === "beta-release") return betaSteps(!!d.blocked);
   if (d.kind === "acinus") return acinusSteps(!!d.blocked);

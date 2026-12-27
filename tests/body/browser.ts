@@ -25143,4 +25143,76 @@ async function inspectTransfersAndMovement(
     await p.locator('canvas[data-extent="ring-6"]').waitFor();
     assert.equal(await dial.getAttribute("min"), "0");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&t=120&watch=insulin&organ=muscle&view=uptake~reserve!inside~ring-6&still=1&full=1&angle=track-ring-6&phase=.88&pose=0,0,1,0,0,0",
+    );
+    await ready();
+    const proceed = p.getByRole("button", { name: "Store glucose", exact: true });
+    const delivery = p.getByLabel("Scrub transporter delivery");
+    const view = p.locator('canvas[data-extent="track-ring-6"]');
+    await view.waitFor();
+    assert.ok(await proceed.isDisabled());
+    await delivery.fill("96");
+    await p.locator('.deliveryBar input[aria-valuetext="Inside cell"]').waitFor();
+    const saved = await view.getAttribute("data-camera");
+    await click("Half sensitivity");
+    await p.locator('.deliveryBar input[aria-valuetext="Stays outside"]').waitFor();
+    assert.ok(await proceed.isDisabled());
+    await click("Usual");
+    await proceed.click();
+    const dial = p.getByLabel("Prepare glucose for storage"),
+      stage = p.locator('canvas[data-tissue="store-glucose"]');
+    await stage.waitFor();
+    await dial.fill("37");
+    const camera = () => stage.getAttribute("data-camera");
+    await p.locator('input[aria-valuetext="Two phosphates"]').waitFor();
+    await p.waitForTimeout(320);
+    const pose = await camera();
+    const box = (await stage.boundingBox())!;
+    const x = box.x + box.width * 0.5,
+      y = box.y + box.height * 0.5;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.locator('canvas[data-target="unit"]').waitFor();
+    assert.equal(await camera(), pose);
+    assert.equal(await dial.inputValue(), "37");
+    await click("At carbon 1");
+    await p.locator('canvas[data-target="p1"]').waitFor();
+    assert.equal(await camera(), pose);
+    await click("At carbon 1");
+    await p.locator('canvas[data-target=""]').waitFor();
+    await dial.fill("96");
+    await p.locator('input[aria-valuetext="One longer"]').waitFor();
+    assert.ok(await p.locator(".currentStep p").isVisible());
+    await click("Back to membrane");
+    await view.waitFor();
+    await p.locator('canvas[data-target="ring-6"]').waitFor();
+    assert.equal(await view.getAttribute("data-camera"), saved);
+    assert.equal(await delivery.inputValue(), "96");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+    await proceed.click();
+    await stage.waitFor();
+    assert.equal(await dial.getAttribute("aria-valuetext"), "Just inside");
+    await dial.fill("65");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await stage.waitFor();
+    assert.equal(await dial.inputValue(), "65");
+    await click("Back to membrane");
+    await view.waitFor();
+    await p.locator('.deliveryBar input[aria-valuetext="Inside cell"]').waitFor();
+    // A link with the same claimed storage step cannot move a sugar
+    // across an unavailable site in the other experiment.
+    const unavailable = new URL(link);
+    unavailable.searchParams.set("compare", "sensitivity");
+    await p.goto(unavailable.href);
+    await ready();
+    await p.locator('canvas[data-tissue="uptake"][data-target="ring-6"]').waitFor();
+    assert.equal(await dial.count(), 0);
+    await p.locator('.deliveryBar input[aria-valuetext="Stays outside"]').waitFor();
+  }
 }

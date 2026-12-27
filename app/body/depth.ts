@@ -24,6 +24,7 @@ import { ovarianStudy } from "./ovarianStudy";
 import { pelvisStudy } from "./pelvisStudy";
 import { muscleAminoStudy } from "./muscleAminoStudy";
 import { ribosomeStudy } from "./ribosomeStudy";
+import { storageStudy } from "./storageStudy";
 import { glycogenStudy } from "./glycogenStudy";
 import { betaStudy } from "./betaReleaseStudy";
 import { acinusStudy } from "./acinusStudy";
@@ -252,6 +253,7 @@ export type StudyKind =
   | "islet"
   | "ribosome"
   | "muscle-amino"
+  | "store-glucose"
   | "branch-tip"
   | "beta-release"
   | "sinusoid-wall"
@@ -368,6 +370,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   acinus: "Pancreas · one acinus",
   ribosome: "Muscle · one ribosome",
   "muscle-amino": "Muscle · one fibre",
+  "store-glucose": "Muscle · storing glucose",
   "branch-tip": "Glycogen · one enlarged end",
   "beta-release": "Islet · one enlarged granule",
   aorta: "Aorta · one beat",
@@ -414,6 +417,7 @@ export type Study = {
   lipaseSite?: number;
   ridingLobule?: boolean;
   ridingGlucose?: string;
+  storeRing?: string;
   lobularCell?: import("./lobuleStudy").LobularCell;
   // Position of a held duodenal pulse while a second clock plays one crossing.
   portionPhase?: number;
@@ -858,6 +862,7 @@ export function studyFor(
     return muscleAminoStudy(parent, target);
   if (focus === "muscle" && name === "ribosome" && id === "meal" && mixed)
     return ribosomeStudy(parent, target);
+  if (focus === "muscle" && id === "meal" && name === "store-glucose") return storageStudy(parent, target);
   if ((focus === "liver" || focus === "muscle") && name === "branch-tip")
     return glycogenStudy(focus === "muscle", parent, target, sample === "split");
   if (focus === "pancreas" && name === "beta-release") return betaStudy(parent, target, sample === "held");

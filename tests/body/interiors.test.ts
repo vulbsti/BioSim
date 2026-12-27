@@ -9007,6 +9007,61 @@ test("The selected hepatocyte keeps its position, nucleus and stores while its n
   assert.equal(visible("glycogen"), dense);
   s.dispose();
 });
+import { storeSugarScene, storageEvent } from "../../app/body/storeSugar";
+import { reachesStorage, storageSteps } from "../../app/body/storageStudy";
+test("One admitted glucose can be prepared for glycogen without losing its membrane address", () => {
+  const parent = address("uptake", "reserve~inside", "ring-6");
+  const view = address("store-glucose", parent);
+  const d = studyFor("muscle", view, "meal", true)!;
+  assert.equal(d.parent, parent);
+  assert.equal(d.storeRing, "ring-6");
+  assert.equal(studyFor("muscle", targetAddress(d, "p1"), "meal", true)!.parent, parent);
+  assert.equal(studyFor("muscle", "store-glucose", "meal"), null);
+  assert.equal(studyFor("muscle", address("store-glucose", "uptake~~ring-42"), "meal"), null);
+  assert.equal(studyFor("muscle", view, "run"), null);
+  const f = timeline("meal", 75, false, null, "mixed");
+  const half = timeline("meal", 75, false, "sensitivity", "mixed");
+  assert.equal(reachesStorage(f[0], "ring-6"), false);
+  assert.equal(reachesStorage(f[120], "ring-6"), true);
+  assert.equal(reachesStorage(half[120], "ring-6"), false);
+  assert.equal(reachesStorage(half[120], "ring-2"), true);
+  const poses = storageSteps.map((s) => {
+    const { six, one, carried, longer } = storageEvent(s.at);
+    return [six, one, carried, longer];
+  });
+  assert.deepEqual(poses, [
+    [0, 0, 0, 0],
+    [1, 0, 0, 0],
+    [1, 1, 0, 0],
+    [0, 1, 0, 0],
+    [0, 1, 1, 0],
+    [0, 1, 1, 0],
+    [0, 0, 1, 1],
+  ]);
+  const scene = storeSugarScene();
+  try {
+    const pose = (t: number, part: string) => {
+      scene.update(f[120], 0, 0, part, 1, t, false, d);
+      scene.group.updateMatrixWorld();
+      const invariant: number[] = [];
+      scene.group.traverseVisible((m) => {
+        if (m instanceof T.Mesh) invariant.push(...m.matrixWorld.toArray());
+      });
+      assert.ok(invariant.length > 80 && invariant.every(Number.isFinite));
+      return invariant;
+    };
+    const two = pose(0.37, "");
+    for (let n = 0; n <= 100; n++) {
+      const s = storageEvent(n / 100);
+      assert.ok(!s.one || !s.longer);
+      if (s.carried) assert.equal(s.six, 0);
+      pose(n / 100, n % 2 ? "p1" : "");
+    }
+    assert.deepEqual(pose(0.37, "p6"), two);
+  } finally {
+    scene.dispose();
+  }
+});
 import { branchEvent, branchTipScene } from "../../app/body/branchTip";
 import { releasingAt } from "../../app/body/glycogenStudy";
 import { terminal, attachedO } from "../../app/body/sugarChain";
