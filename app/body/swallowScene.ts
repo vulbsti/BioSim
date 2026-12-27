@@ -5,6 +5,8 @@ import { refine } from "../pulse/refine";
 import type { BodyMeshes } from "./anatomy";
 import { liquidSip, waterSurface, wetProfile } from "./swallowWater";
 import { carryBite } from "./carryBite";
+import { enamel, sectionMaxilla } from "./jaw";
+import { swallowingPalate, palateHeight } from "./swallowPalate";
 import { foldsAt, swallowLining, sectionThroughWall, markLevel } from "./swallowLining";
 import { swallowAt, swallowSpan } from "./swallow";
 import { swallowingChest } from "./swallowChest";
@@ -251,50 +253,55 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
   const relaxed = tongue?.clone();
   // Open the near lip at the same sagittal plane as the jaw. Leaving
   // the near half in place obscures the contact of the tongue and palate.
-  const lip = atlas(2814, "", 0xb9615b, 0.89);
   const lipCut = new T.Plane(inBody(v3(-1, 0, 0)), 0.25);
-  const lipEdge =
-    lip &&
-    add(
+  function sagittal(id: number, color: number, edgeColor: number, alpha = 1) {
+    const g = meshes?.structures.get("FJ" + id);
+    if (!g) return;
+    const gum = id === 1252 || id === 1253;
+    const material = solid(color, id === 3289 ? "muscle" : "mucosa", gum ? 2.4 : 1.5);
+    material.opacity = alpha;
+    material.transparent = alpha < 1;
+    material.depthWrite = alpha === 1;
+    const form = refine(g, gum ? 2 : 1);
+    const side = add("", new T.Mesh(form, material), root);
+    side.userData.reference = "FJ" + id;
+    const edge = add(
       "",
       new T.Mesh(
-        section(contour(lip.geometry, "x", 0.25))
+        section(contour(form, "x", 0.25))
           .rotateY(-pi / 2)
           .translate(0.25, 0, 0),
-        solid(0xde8975, "muscle"),
+        solid(edgeColor, "muscle"),
       ),
       root,
     );
-  const jaw = atlas(3289, "", 0xe7c5a0, 0.28);
-  if (jaw) {
-    const x = jaw.geometry.getAttribute("position");
-    const ids = Array.from(jaw.geometry.index!.array).filter((_, i, a) => x.getX(a[i - (i % 3)]) <= 2);
-    jaw.geometry.setIndex(ids);
+    return (riding: boolean) => {
+      material.clippingPlanes = riding ? null : [lipCut];
+      material.needsUpdate = true;
+      edge.visible = !riding;
+    };
   }
-  atlas(3375, "", 0xe7c5a0, 0.19);
-  for (let i = 1268; i <= 1281; i++) atlas(i, "", 0xf7e7c6, 0.9);
+  const cheekEdges = [
+    sagittal(2814, 0xb9615b, 0xde8975, 0.93),
+    sagittal(1252, 0xb35755, 0xe58372),
+    sagittal(1253, 0xb35755, 0xe58372),
+    sagittal(3289, 0xdfbe98, 0xd1aa8a, 0.4),
+  ];
+  const arch = atlas(3375, "", 0xcba887, 0.63);
+  if (arch) sectionMaxilla(arch.geometry);
+  const toothPaint = new T.MeshStandardMaterial({ color: 0xfff2d9, roughness: 0.263, vertexColors: true });
+  const nearCheek: T.Mesh[] = [];
+  for (let id = 1254; id <= 1281; id++) {
+    const src = meshes?.structures.get("FJ" + id);
+    if (!src) continue;
+    const g = refine(src, 1);
+    enamel(g, id <= 1260 || (id >= 1268 && id <= 1274));
+    const m = add("", new T.Mesh(g, toothPaint), root);
+    m.userData.reference = "FJ" + id;
+    if (id < 1268) nearCheek.push(m);
+  }
   const pharynx = [2752, 2754, 2759].map((id) => atlas(id, "tube", 0xa5524d, 0.55));
-  // The hard palate arches over the tongue. Its near half is open.
-  const palate = sheet(34, 42);
-  for (let i = 0, k = 0; i <= 34; i++)
-    for (let j = 0; j <= 42; j++, k++) {
-      const u = i / 34,
-        v = j / 42,
-        join = smooth(0.63, 1, u),
-        r = 19 * sin(0.09 + 2.83 * u) + 8.6 * join;
-      palate.points.setXYZ(
-        k,
-        r * (v - 1),
-        1556 + 5 * sin(pi * u) - 6 * (1 - v) ** 2 - 3.2 * join + 6.7 * join ** 3,
-        79 - 72 * u,
-      );
-    }
-  palate.finish();
-  add("tongue", new T.Mesh(palate.g, tissue(0xdb927d, "mucosa")), root);
-  const nearCheek = Array.from({ length: 14 }, (_, i) => atlas(1254 + i, "", 0xf7e7c6, 0.94));
-  const roof = add("tongue", new T.Mesh(palate.g, tissue(0xdb927d, "mucosa")), root);
-  roof.scale.x = -1;
-  nearCheek.push(roof);
+  const roof = swallowingPalate(scene, root);
   for (const cheekSide of [-1, 1]) {
     const g = sheet(28, 34);
     for (let i = 0; i <= g.rows; i++)
@@ -430,11 +437,7 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
     );
     const changed = travelling !== beam.visible;
     beam.visible = bounce.visible = travelling;
-    if (lip && lipEdge && (last === -1 || changed)) {
-      lip.material.clippingPlanes = travelling ? null : [lipCut];
-      lip.material.needsUpdate = true;
-      lipEdge.visible = !travelling;
-    }
+    if (last === -1 || changed) for (const section of cheekEdges) section?.(travelling);
     for (const m of nearCheek) if (m) m.visible = travelling;
     for (const m of pharynx) if (m) m.visible = !travelling;
     if (changed) lights.forEach((m, i) => (m.intensity = normal[i] * (travelling ? 0.19 : 1)));
@@ -464,7 +467,13 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
     prevLate = late;
     prevCut = opening;
     const { center: s, length, radius: extent } = mouthful(q.place, drink, q.open);
+    const raised = smooth(0.51, 1.08, elapsed) * (1 - smooth(1.57, 2.14, elapsed));
+    roof(raised, travelling);
     if (tongue && relaxed && actual) {
+      // The tip makes the first seal. Progress toward the pharynx only
+      // once the trailing edge has passed each part of the hard palate.
+      const behindBite = point(Math.min(0, s - length - 7.5)).z;
+      const pressing = smooth(-95, -83, s) * (1 - smooth(1.21, 1.82, elapsed));
       // Let the contact wave rise around the mouthful. Constrain the top
       // of the tongue under its lower surface and release the groove as
       // the trailing edge passes. Both views share this deformation.
@@ -495,7 +504,17 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
           }
         const d = freeY - limit;
         const press = Number.isFinite(d) ? 0.5 * (d + Math.sqrt(d * d + 2.2)) : 0;
-        const moving = freeY - press * smooth(1513, 1529, y);
+        let moving = freeY - press * smooth(1513, 1529, y);
+        const seal =
+          pressing *
+          smooth(18, 30, nextZ) *
+          smooth(1520, 1539, y) *
+          smooth(17, 7, Math.abs(x)) *
+          smooth(0, 9, nextZ - behindBite);
+        if (seal > 0) {
+          const roofY = palateHeight(x, nextZ, raised);
+          moving += seal * Math.max(0, roofY - 0.23 - moving);
+        }
         const initial = collected && !drink ? 1 - smooth(0.045, 0.39, elapsed) : 0;
         tongue.setXYZ(i, x, moving + initial * ((collected?.getY(i) ?? moving) - moving), nextZ);
       }
@@ -526,7 +545,11 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
         const pressure = around * (1 - lower * (1 - q.open));
         const stretch = 1.74 + (drink ? 5.87 : 6.78) * pressure - 0.67 * squeeze;
         const contact = 1.19 + extent((u - s) / length) * (drink ? 1.052 : 1.095);
-        const inner = (1 - rise) * Math.max(resting, stretch, contact) + rise * mouthRadius;
+        // Flare the upper pharynx into the sides of the mouth. Start
+        // inside the lining so an open tube never hangs above the tongue.
+        const join = smooth(-48, -78, u);
+        const openRadius = (1 - rise) * Math.max(resting, stretch, contact) + rise * mouthRadius;
+        const inner = openRadius + join * (30.8 - openRadius);
         const outer =
           inner +
           (4.59 + 1.87 * squeeze + 2.43 * lower + 0.38 * lower * cos(u * 1.14)) * (1 - rise) +
@@ -539,6 +562,10 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
             .addScaledVector(across, r * sin(a))
             .addScaledVector(out, r * cos(a));
           flatten(loc, center, u);
+          if (join > 0) {
+            loc.y += (center.y - loc.y) * join * 0.41;
+            light *= 1 - 0.31 * join;
+          }
           surface.points.setXYZ(k, loc.x, loc.y, loc.z);
           surface.color.setXYZ(k, light, light * (1 - 0.31 * squeeze), light * (1 - 0.31 * squeeze));
         };

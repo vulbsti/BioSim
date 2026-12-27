@@ -2040,7 +2040,7 @@
     font-size: 11px;
   }
 }
-.whole .swallowPlayer[data-wall] .swallowRail button {
+.whole .swallowPlayer:is([data-wall], [data-mouth]) .swallowRail button {
   display: inline-block;
   min-height: 31px;
 }
@@ -2048,7 +2048,7 @@
   .whole .swallowPlayer[data-wall] .transport {
     width: 94px;
   }
-  .whole .swallowPlayer[data-wall] .swallowRail button {
+  .whole .swallowPlayer:is([data-wall], [data-mouth]) .swallowRail button {
     font-size: 10.5px;
   }
 }

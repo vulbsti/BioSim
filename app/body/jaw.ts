@@ -29,7 +29,7 @@ const backIds = [
 // Cut across both maxillae just above the roots. Clip the boundary
 // triangles to the very same plane used to fill each open ring.
 const archPlane = 1563.8;
-function sectionMaxilla(g: T.BufferGeometry) {
+export function sectionMaxilla(g: T.BufferGeometry) {
   const loops = contour(g, "y", archPlane);
   const idx = g.index!.array,
     p = g.getAttribute("position"),
@@ -71,7 +71,7 @@ function sectionMaxilla(g: T.BufferGeometry) {
   g.setIndex(triangles);
 }
 
-function enamel(g: T.BufferGeometry, bottom: boolean) {
+export function enamel(g: T.BufferGeometry, bottom: boolean) {
   const pos = g.getAttribute("position");
   const shades = new T.BufferAttribute(new Float32Array(pos.count * 3), 3);
   g.computeBoundingBox();

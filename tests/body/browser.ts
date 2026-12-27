@@ -30001,4 +30001,54 @@ async function traceMaterialsAcrossScales(
     await p.locator("canvas[data-tissue=swallow]").waitFor();
     assert.equal(await p.getByLabel("Swallow time").inputValue(), "0");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=48&organ=stomach&view=swallow~chew!body&swallow=0&angle=follow&pose=-.20396,.12335,.97118,0,0,0&cut=87&still=1&live=1&back=body",
+    );
+    await ready();
+    const slider = p.getByLabel("Swallow time");
+    const cv = p.locator("canvas[data-tissue=swallow][data-extent=oral][data-camera]");
+    await click("Mouth");
+    await cv.waitFor();
+    await click("Jump to front");
+    await p.waitForTimeout(430);
+    const pose = await cv.getAttribute("data-camera"),
+      box = await cv.boundingBox();
+    assert.equal(await slider.inputValue(), "16");
+    assert.equal(await slider.getAttribute("max"), "60");
+    await click("Palate");
+    await p.locator("canvas[data-target=palate]").waitFor();
+    assert.equal(await slider.inputValue(), "16");
+    assert.deepEqual(await cv.boundingBox(), box);
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Tongue");
+    await click("Jump to back");
+    assert.equal(await slider.inputValue(), "31");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Tongue");
+    await click("Jump to front");
+    await click("Ride inside");
+    await p.locator("canvas[data-extent=with-bite]").waitFor();
+    assert.equal(await slider.inputValue(), "16");
+    await slider.fill("21");
+    await click("Outside");
+    await cv.waitFor();
+    assert.equal(await slider.inputValue(), "21");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Replay push");
+    await p.waitForFunction(
+      () => document.querySelector<HTMLInputElement>('[aria-label="Swallow time"]')?.value === "60",
+    );
+    await click("Follow");
+    await p.locator("canvas[data-extent=follow]").waitFor();
+    assert.equal(await slider.inputValue(), "60");
+    assert.equal(await slider.getAttribute("max"), "330");
+    await click("Jump to entry");
+    await click("Mouth");
+    await cv.waitFor();
+    assert.equal(await slider.inputValue(), "249");
+    await click("Jump to mouth");
+    assert.equal(await slider.getAttribute("max"), "60");
+  }
 }

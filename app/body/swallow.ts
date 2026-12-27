@@ -134,9 +134,10 @@ export function swallowLocation(view: string, phase: ReturnType<typeof swallowAt
 export function swallowPart(view: string, key: string, place?: number) {
   if (view === "at-wall") return key === "tube" || key === "bolus";
   if (view === "with-bite") {
-    if (place === undefined) return ["bolus", "tongue", "tube", "upper", "inlet", "folds"].includes(key);
+    if (place === undefined)
+      return ["bolus", "tongue", "palate", "tube", "upper", "inlet", "folds"].includes(key);
     if (key === "bolus" || key === "tube") return true;
-    if (key === "tongue") return place < 0;
+    if (key === "tongue" || key === "palate") return place < 0;
     if (key === "upper") return place < 46;
     if (key === "inlet") return place > 180;
     return key === "folds" && place > 244;
@@ -147,7 +148,7 @@ export function swallowPart(view: string, key: string, place?: number) {
   if (view === "under-folds") return ["airway", "cords"].includes(key);
   if (view === "throat") return ["airway", "flap", "cords", "hyoid", "upper", "bolus"].includes(key);
   if (view === "entrance") return ["inlet", "bolus", "tube", "stomach", "folds"].includes(key);
-  if (view === "oral") return ["tongue", "airway", "flap", "upper", "bolus", "tube"].includes(key);
+  if (view === "oral") return ["tongue", "palate", "airway", "flap", "upper", "bolus", "tube"].includes(key);
   return !["flap", "cords", "hyoid", "upper"].includes(key);
 }
 
@@ -161,6 +162,12 @@ export function swallowStudy(water: boolean, parent: string, target: string): St
         "The tongue lifts against the roof of the mouth. A wave of contact pushes " +
         (water ? "water" : "chewed food mixed with saliva") +
         " back into the throat.",
+    },
+    {
+      id: "palate",
+      name: "Palate",
+      color: "#efb791",
+      note: "The hard roof gives the tongue something to press against. Watch the gap close behind the mouthful from front to back. The soft part lifts at the rear to help close the way to the nose.",
     },
     {
       id: "airway",
