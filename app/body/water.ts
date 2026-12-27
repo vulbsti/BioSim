@@ -1,6 +1,20 @@
 import { display, type Frame } from "./model";
 import type { Study, Site } from "./depth";
-import { sat } from "./tissue";
+import { noise, sat } from "./tissue";
+
+// Fixed sites make it possible to compare the same patch after a drink.
+// They sample the visual response, never the number of AQP2 proteins.
+export const ductRows = 9;
+export const aqp2Sites = Array.from({ length: ductRows * 4 }, (_, i) => {
+  const cell = Math.floor(i / 4),
+    across = i % 4;
+  const threshold = (((across * 3 + cell) % 4) + 0.15 + 0.7 * noise(215 + i)) / 4;
+  return { id: "aqp2-" + (i + 1), i, cell, across, threshold };
+});
+export const waterSite = (id: string) => aqp2Sites.find((s) => s.id === id);
+export function surfaceLabel(site: (typeof aqp2Sites)[number], f: Frame) {
+  return site.threshold < waterState(f).surface ? "Surface" : "Stored";
+}
 
 export function waterState(f: Frame) {
   const drain = sat(f.urine / 15);
@@ -344,25 +358,34 @@ const ductSites: Site[] = [
   },
 ];
 export function collectingStudy(parent: string, target: string): Study {
+  const gate = waterSite(target);
   const site = ductSites.find((s) => s.id === target);
   return {
     kind: "collecting",
     parent: parent || "nephron",
-    target: site?.id ?? "",
+    target: gate?.id ?? site?.id ?? "",
+    targetGroup: gate ? "gate" : undefined,
     sites: ductSites,
-    title: site?.name ?? "Collecting duct",
+    title: gate ? "AQP2 " + (gate.i + 1) : (site?.name ?? "Collecting duct"),
     back: "Back to nephron",
-    scope: "Both kidneys",
+    scope: gate ? "Duct cell " + (gate.cell + 1) + " · illustrated site" : "Both kidneys",
     opening: "Open collecting duct",
-    note:
-      site?.note ??
-      "Gold flows along the duct. Blue crosses the lower wall toward blood. Scrub time after a drink and watch the surface channels retreat as the hormone signal falls.",
+    note: gate
+      ? "The bright ring marks one water channel site. At the surface, water can enter and continue through the cell to blood. When stored inside, this site no longer takes water from the duct."
+      : (site?.note ??
+        "Gold flows along the duct. Blue crosses the lower wall toward blood. Scrub time after a drink and watch the surface channels retreat as the hormone signal falls."),
     metrics: ["adh", "reclaimed", "urine", "bladder"],
     reading: (f) =>
-      display(f, "urine") +
-      " mL/min leaves both kidneys. " +
-      (f.adh < 0.55
-        ? "Fewer surface channels allow more water to continue down the duct."
-        : "The water signal helps move channels to the surface."),
+      gate
+        ? (surfaceLabel(gate, f) === "Surface"
+            ? "At the surface. A blue current reaches the vessel below. "
+            : "Stored in a sac. Water here continues along the duct. ") +
+          display(f, "urine") +
+          " mL/min leaves both kidneys."
+        : display(f, "urine") +
+          " mL/min leaves both kidneys. " +
+          (f.adh < 0.55
+            ? "Fewer surface channels allow more water to continue down the duct."
+            : "The water signal helps move channels to the surface."),
   };
 }

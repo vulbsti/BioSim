@@ -2,15 +2,15 @@
 
 Read the [experience and quality principles](VISION.md) first. This page keeps the current work, next steps and acceptance checks together. Find an organ in [system coverage](COVERAGE.md) or open a working example in [things to try](TOURS.md).
 
-## Resume here · 27 December 2026
+## Resume here · 28 December 2026
 
-**Current work.** [Follow released hormone](http://localhost:3016/body/?case=heat&dose=38&t=96&watch=adh&organ=pituitary&view=adh-release~pituitary!!neuron-3&live=1&still=1&phase=.815&angle=adh-release-ride) · [PR 706](https://github.com/vulbsti/BioSim/pull/706). Choose Follow ADH, advance to Admit water and compare binding on and off. Open one pore, then return to the same cell response and the same nerve ending.
+**Current work.** [One water channel site](http://localhost:3016/body/?case=drink&dose=750&t=12&organ=kidneys&view=collecting~nephron!!gate~aqp2-20&live=1&still=1&watch=adh&angle=across) · [PR 707](https://github.com/vulbsti/BioSim/pull/707). Compare 6 and 72 minutes after the drink. Switch to site 17 without moving the cell. Find site frames a distant selection on request.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Let visitors select a single water channel site in the duct wall, watch it move between the surface and a storage sac as circulating ADH changes, and follow water out through the opposite side of that cell.
+**Next visible work.** Follow water through one selected site or see it carry on down the duct past a stored channel. Preserve the exact site, cut, pose and minute when moving between scales.
 
-**Verification so far.** The full 696 suite passed 535 Body and 15 Pulse checks. Its browser walk predates the liver return fix. The last group, WebGL fallback, Pulse and oxygen journeys passed separately on 698. On 706 the release, V2 receptor, binding switch, pore and two replay returns passed at widths 1366, 390 and 320. The existing collecting duct entry into V2 still passed on desktop. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 705 suite passed 537 Body and 15 Pulse checks. The 696 browser walk predates the liver return fix. Its last group, WebGL fallback, Pulse and oxygen journeys passed separately on 698. On 707 a direct tap or click, storage after a drink, neighboring site choice, pore return and distant site framing passed at widths 1366, 390 and 320. Eight related unit checks and the existing duct, pore and calcium browser paths passed in development. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Follow a water channel site as ADH changes · [PR 707](https://github.com/vulbsti/BioSim/pull/707)
+
+Make the surface rings, stored sacs and water currents independently selectable across nine collecting duct cells. Each of 36 sites keeps its identity as the display responds to modeled ADH. Keep the host cell in focus, and reveal its route to blood only when the site is at the surface. Move to a distant site on explicit request. Describe the drawing thresholds in the [model notes](PHYSIOLOGY_MODEL.md).
 
 ### 27 December · Track the kidney response across a cell · [PR 706](https://github.com/vulbsti/BioSim/pull/706)
 

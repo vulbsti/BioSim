@@ -2580,7 +2580,7 @@ export default function Body() {
     }
     if (
       depth?.kind === "collecting" &&
-      (depth.target === "gate" || depth.target === "cell" || depth.target === "return")
+      ((depth.targetGroup ?? depth.target) === "gate" || depth.target === "cell" || depth.target === "return")
     ) {
       run(false);
       study(address("pore", view));
@@ -3692,7 +3692,8 @@ export default function Body() {
                                                                                   ? "Inside AQP2"
                                                                                   : depth?.kind ===
                                                                                         "collecting" &&
-                                                                                      (depth.target ===
+                                                                                      ((depth.targetGroup ??
+                                                                                        depth.target) ===
                                                                                         "gate" ||
                                                                                         depth.target ===
                                                                                           "cell" ||

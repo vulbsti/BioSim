@@ -2,7 +2,7 @@ import * as T from "three";
 import { diorama, v3, type InteriorScene } from "./tissue";
 import { ductWall, lining, floor, half } from "./ductWall";
 import { channel } from "./cells";
-import { waterState } from "./water";
+import { ductRows, waterState, waterSite } from "./water";
 import { lumen, uptakePaths } from "./ductTransport";
 
 export function collectingScene(): InteriorScene {
@@ -12,7 +12,11 @@ export function collectingScene(): InteriorScene {
   const wall = ductWall(scene, cover);
   const column = lumen(scene, open);
   const flux = uptakePaths(scene, open);
-  const exposed = new Set([column.mesh, ...lining(scene, open), ...flux.parts]);
+  const cells = Array.from(
+    { length: ductRows },
+    () => new Set<T.Material>(flux.markers.map((m) => m.material)),
+  );
+  const exposed = new Set([column.mesh, ...lining(scene, open, cells), ...flux.parts]);
   const flow = channel(
     scene,
     "blood",
@@ -36,15 +40,16 @@ export function collectingScene(): InteriorScene {
         if (wall.near.includes(mesh)) return p.x >= open.constant;
         return true;
       });
-      return hit?.object.name;
+      return hit ? (flux.pick(hit.object, hit.instanceId) ?? hit.object.name) : undefined;
     },
     update(f, dt, _, target, u) {
       const state = waterState(f);
-      scene.focus(target);
+      const gate = waterSite(target);
+      scene.focus(target, gate ? cells[gate.cell] : undefined);
       wall.update(u);
       open.constant = -cover.constant;
       column.update(dt, state);
-      flux.update(dt, state);
+      flux.update(dt, state, gate?.i);
       time += dt * (f.heartRate / 60) * 0.082;
       flow(time);
     },

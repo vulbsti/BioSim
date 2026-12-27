@@ -62,7 +62,8 @@ import { viewAxon, nerveZoom } from "./axon";
 import { NerveTools, NerveSelect } from "./NerveTools";
 import { validZone, prepareNerves, frameNerves, nervesReady } from "./nerveGeometry";
 import { prepareTouch, touchReady } from "./touchPath";
-import { nephronSegments } from "./water";
+import { nephronSegments, ductRows, aqp2Sites, surfaceLabel, waterSite } from "./water";
+import { cellX as ductCellX } from "./ductWall";
 import { firing, signalState, waterNeuron, waterNeurons } from "./vasopressin";
 import { signalFrame } from "./adhStudy";
 import { prepareKidneys, renalReady, renalIllustration } from "./kidneyAtlas";
@@ -2151,7 +2152,14 @@ export function BodyView(props: Props) {
   const [poreView, seePore] = useState(mark?.zone === "pores" ? "pores" : "file");
   const [closerBone, boneZoom] = useState(mark?.zone === "bone-cell");
   const [crossDistal, setCrossDistal] = useState(mark?.zone === "mineral-cell");
-  const [acrossDuct, setAcrossDuct] = useState(mark?.zone === "across");
+  const [acrossDuct, setAcrossDuct] = useState(
+    mark?.zone && /^across(-[1-9])?$/.test(mark.zone) ? mark.zone : "",
+  );
+  const channelCell = depth?.kind === "collecting" ? waterSite(depth.target)?.cell : undefined;
+  const inView = acrossDuct === "across" ? 4 : Number(acrossDuct.slice(7)) - 1;
+  const revealChannel = channelCell !== undefined && opening < (100 * (channelCell + 1)) / ductRows;
+  const findChannel =
+    channelCell !== undefined && (revealChannel || (!!acrossDuct && Math.abs(inView - channelCell) > 1));
   const [lobeClose, setLobeClose] = useState(mark?.zone === "lobe");
   const [brushZoom, setBrushZoom] = useState(
     mark?.zone === "maltase" || mark?.zone === "sglt" ? mark.zone : "lining-cell",
@@ -2440,9 +2448,8 @@ export function BodyView(props: Props) {
                                                                                         ? poreView
                                                                                         : depth?.kind ===
                                                                                             "collecting"
-                                                                                          ? acrossDuct
-                                                                                            ? "across"
-                                                                                            : "duct"
+                                                                                          ? acrossDuct ||
+                                                                                            "duct"
                                                                                           : depth?.kind ===
                                                                                               "pituitary"
                                                                                             ? lobeClose
@@ -3120,7 +3127,7 @@ export function BodyView(props: Props) {
     seeSide("principal-cell");
     setPeptideView("peptide-cell");
     seePore("file");
-    setAcrossDuct(false);
+    setAcrossDuct("");
     setLobeClose(false);
     setBrushZoom("lining-cell");
     setTube("section");
@@ -4476,9 +4483,10 @@ export function BodyView(props: Props) {
         center.set(0, 0, four ? 0 : 1.8);
         camera.near = 0.035;
       } else if (mode === "collecting" || mode === "distal") {
-        const close = live.current.zone === "across" || live.current.zone === "mineral-cell";
+        const cell = /^across-([1-9])$/.exec(live.current.zone);
+        const close = !!cell || live.current.zone === "across" || live.current.zone === "mineral-cell";
         size = close ? Math.max(18.8, 23.5 / camera.aspect) : Math.max(41, 73 / camera.aspect);
-        center.set(0, close ? -11.5 : -3.22, 0);
+        center.set(cell ? ductCellX(Number(cell[1]) - 1) : 0, close ? -11.5 : -3.22, 0);
         camera.near = 0.15;
       } else if (mode === "glomerulus") {
         const pole = live.current.zone === "filter-blood";
@@ -15324,18 +15332,45 @@ export function BodyView(props: Props) {
               <>
                 <button
                   className="depthBack"
+                  aria-label={
+                    findChannel
+                      ? "Find site"
+                      : acrossDuct
+                        ? "Whole duct"
+                        : opening < 61
+                          ? "Reveal crossing"
+                          : "Across the wall"
+                  }
                   onClick={() => {
-                    if (!acrossDuct && opening < 61) cut(100);
-                    setAcrossDuct(!acrossDuct);
+                    if (revealChannel || (!acrossDuct && opening < 61)) cut(100);
+                    const zoom =
+                      channelCell !== undefined && channelCell !== 4
+                        ? "across-" + (channelCell + 1)
+                        : "across";
+                    setAcrossDuct(acrossDuct && !findChannel ? "" : zoom);
                   }}
                 >
-                  {acrossDuct ? "Whole duct" : opening < 61 ? "Reveal crossing" : "Across the wall"}
+                  {findChannel
+                    ? "Find site"
+                    : acrossDuct
+                      ? "Whole duct"
+                      : opening < 61
+                        ? "Open wall"
+                        : "Across wall"}
                 </button>
-                <button className="depthBack" onClick={() => study(address("v2", props.view))}>
-                  ADH binding
+                <button
+                  className="depthBack"
+                  aria-label="ADH binding"
+                  onClick={() => study(address("v2", props.view))}
+                >
+                  Bind ADH
                 </button>
-                <button className="depthBack" onClick={() => study(address("pore", props.view))}>
-                  Inside AQP2
+                <button
+                  className="depthBack"
+                  aria-label="Inside AQP2"
+                  onClick={() => study(address("pore", props.view))}
+                >
+                  Pore
                 </button>
               </>
             ) : depth.kind === "glomerulus" ? (
@@ -17232,6 +17267,24 @@ export function BodyView(props: Props) {
                       {airSpaces.map(({ name }, i) => (
                         <option key={name} value={"space-" + (i + 1)}>
                           {i + 1} · {name}
+                        </option>
+                      ))}
+                    </select>
+                  ) : depth.kind === "collecting" &&
+                    s.id === "gate" &&
+                    (depth.target === "gate" || depth.targetGroup === "gate") ? (
+                    <select
+                      key={s.id}
+                      className="airPocketPicker"
+                      aria-label="Inspect AQP2 site"
+                      value={depth.target}
+                      onChange={(e) => study(address("collecting", depth.parent, e.target.value))}
+                    >
+                      <option value="">Clear</option>
+                      <option value="gate">All AQP2 sites</option>
+                      {aqp2Sites.map((site) => (
+                        <option key={site.id} value={site.id}>
+                          {site.i + 1} · {surfaceLabel(site, props.frame)}
                         </option>
                       ))}
                     </select>
