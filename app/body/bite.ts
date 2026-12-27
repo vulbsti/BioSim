@@ -3,7 +3,7 @@ import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { ConvexGeometry } from "three/examples/jsm/geometries/ConvexGeometry.js";
 import { pivot, type Chewing } from "./jaw";
 import { v3, smooth, sin, cos, pi, noise } from "./tissue";
-import { crumbFinish } from "./softCrumb";
+import { crumbFinish, roundCrumb } from "./softCrumb";
 import type { Section } from "./cells";
 
 // A single volume partitioned by planes midway between irregular seeds.
@@ -89,9 +89,16 @@ function grainOnPiece(g: T.BufferGeometry, i: number) {
       z = pos.getZ(j);
     const curl = sin(13 * x + 7 * y) * cos(12 * z - 16 * y);
     const band = sin(9 * x - 6 * z + y * 19) * sin(y * 11 - x * 22 + z * 4);
-    const crust = smooth(0.73, 1.03, Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) + 0.11 * curl);
-    const shade = 0.85 + 0.24 * noise(i * 4.13) + 0.15 * curl + 0.11 * band;
-    tint.setXYZ(j, shade * (1 - 0.39 * crust), shade * (1 - 0.77 * crust), shade * (1 - 0.8 * crust));
+    // A toasted upper side tears to reveal the lighter, porous interior.
+    const crust = smooth(0.55, 0.916, 0.97 * y + 0.08 * z + 0.19 * curl + 0.08 * band);
+    const brown = 0.11 * band + 0.09 * curl + 0.18 * noise(37 * i);
+    const shade = 0.94 + 0.2 * noise(i * 4.13) + 0.1 * curl + 0.08 * band;
+    tint.setXYZ(
+      j,
+      shade * (1 - 0.37 * crust),
+      shade * (1 - 0.79 * crust - 0.43 * brown),
+      shade * Math.max(0.052, 1 - 0.89 * crust - 0.53 * brown),
+    );
     fleck.setX(j, 0.95 + 0.14 * curl + 0.094 * band);
     grain.setXYZ(j, x * 2.36, y * 2.36, z * 2.36);
   }
@@ -141,7 +148,9 @@ export function gatheredFood(wetting?: { value: T.Vector4 }) {
       float salivary=smoothstep(.014,.19,soaked)*smoothstep(.16,.74,.39*pores+.41*medium+.2*crust);
       vec3 filmLight=reflect(-filmView,filmN);
       float wetGlint=smoothstep(.84,.988,dot(filmLight,normalize(vec3(-.52,.81,.81))));
-      float coat=pow(filmAngle,3.)*.085+.13*wetGlint+.48*pow(wetGlint,7.);
+      float coat=pow(filmAngle,3.)*.067+.11*wetGlint+.3*pow(wetGlint,7.);
+    // Warm scatter from lamp light along the torn facets.
+    outgoingLight+=vec3(.076,.04,.013)*smoothstep(.11,.19,soaked)*(.5+fibre-.28*voids);
       outgoingLight+=vec3(.97,.84,.72)*coat*salivary;
       #include <opaque_fragment>
     `,
@@ -161,12 +170,14 @@ export function bite(
 ) {
   const { paint: crumb, age } = gatheredFood(wetting);
   const light = new T.Color(0xffe6b8),
-    wet = new T.Color(0xffdaa3);
+    wet = new T.Color(0xffdfac);
   const solids = portions().map(({ g, p }, i) => {
     const surface = s.add(label, new T.Mesh(g, crumb), group);
     const pos = surface.geometry.getAttribute("position");
     const rest = pos.clone();
-    return { surface, p, pos, rest, i };
+    roundCrumb(g);
+    const soft = pos.clone();
+    return { surface, p, pos, rest, soft, i };
   });
   return (q: Chewing) => {
     const release = smooth(0.165, 0.277, q.t);
@@ -174,9 +185,12 @@ export function bite(
     const gather = smooth(0.665, 0.742, q.t);
     crumb.color.copy(light).lerp(wet, q.wet);
     age.value = 0.18 * q.wet;
-    crumb.roughness = 0.73 - 0.51 * q.wet;
+    crumb.roughness = 0.73 - 0.435 * q.wet;
+    const press = release * (0.19 + 0.81 * q.wet);
+    const point = v3(),
+      target = v3();
     // Fragments are rearranged, never regenerated or added to the meal.
-    for (const { p, pos, rest, surface, i } of solids) {
+    for (const { p, pos, rest, soft, surface, i } of solids) {
       const roll = (noise(i + 0.8) - 0.5) * (release + 1.3 * shear);
       const shrink = 1 - 0.13 * release - 0.134 * shear + 0.095 * q.collect;
       const baseX = 22.98 + q.lateral + 0.37 * sin(q.t * 26) - 0.95 * shear;
@@ -188,14 +202,19 @@ export function bite(
       const c = cos(roll),
         w = sin(roll);
       for (let k = 0; k < pos.count; k++) {
-        const a = rest.getX(k) - p.x,
-          b = rest.getY(k) - p.y,
-          d = rest.getZ(k) - p.z;
+        const {
+          x: a,
+          y: b,
+          z: d,
+        } = point.fromBufferAttribute(rest, k).lerp(target.fromBufferAttribute(soft, k), press).sub(p);
         // Round the corners and crumple the torn faces progressively
         // after the teeth separate the pieces.
         const round =
           1 +
-          (0.08 - 0.17 * Math.hypot(a, b, d) + 0.054 * sin(13 * a + 9 * b) * cos(15 * d - 11 * a)) *
+          (0.33 -
+            0.31 * Math.hypot(a, b, d) +
+            0.154 * sin(13 * a + 9 * b) * cos(15 * d - 11 * a) +
+            0.09 * cos(28 * b + 0.9 * i + 5 * d)) *
             q.wet *
             release;
         const px = (a * c - d * w) * shrink * round + p.x;

@@ -2,7 +2,7 @@ import * as T from "three";
 import { bite } from "./bite";
 import { chewingAt, readyTongue } from "./jaw";
 import type { Section } from "./cells";
-import { v3, pi, smooth, type sheet } from "./tissue";
+import { v3, pi, smooth, noise, type sheet } from "./tissue";
 
 // Each food vertex has a fixed location relative to the bolus skin.
 // The same narrowing, bend and settling used by the wall and camera
@@ -41,14 +41,36 @@ export function carryBite(
     b = v3(),
     c = v3(),
     d = v3(),
-    m = v3();
+    m = v3(),
+    tangent = new T.Matrix4();
   return {
     spine,
     // Surface crumbs ride the actual deformed fragment, including
     // the turn at the lower sphincter and contact with the folds.
-    grain(i: number, p: T.Vector3) {
-      const layer = pieces[i % pieces.length].pos;
-      return p.fromBufferAttribute(layer, (43 * i + 17) % layer.count);
+    grain(i: number, fleck: T.Object3D) {
+      // Bind to a triangle so its tangent plane
+      // turns with the torn face under compression.
+      const { surface, pos } = pieces[i % pieces.length];
+      const face = surface.geometry.index!.array;
+      const k = 3 * Math.floor(noise(71 * i + 437) * (face.length / 3));
+      a.fromBufferAttribute(pos, face[k]);
+      b.fromBufferAttribute(pos, face[k + 1]).sub(a);
+      c.fromBufferAttribute(pos, face[k + 2]).sub(a);
+      const r = Math.sqrt(noise(i + 906)),
+        u = noise(i + 91) * r;
+      fleck.position
+        .copy(a)
+        .addScaledVector(b, r - u)
+        .addScaledVector(c, u);
+      m.crossVectors(b, c);
+      if (m.lengthSq() < 1e-12) {
+        fleck.quaternion.identity();
+        return;
+      }
+      b.normalize();
+      m.normalize();
+      d.crossVectors(b, m);
+      fleck.quaternion.setFromRotationMatrix(tangent.makeBasis(b, m, d));
     },
     show(show: boolean) {
       for (const { surface } of pieces) surface.visible = show;
@@ -77,9 +99,9 @@ export function carryBite(
       // the spaces between pieces as they are pressed against the palate.
       // Inset the ends too. At either tip, shrinking only the radius
       // would leave a smooth cap in front of all the chewed surfaces.
-      const core = 0.862 * smooth(0.12, 0.73, elapsed);
+      const core = 0.887 * smooth(0.12, 0.73, elapsed);
       for (let i = 0, k = 0; i <= rows; i++) {
-        const u = rows * 0.5 + (i - rows * 0.5) * 0.49;
+        const u = rows * 0.5 + (i - rows * 0.5) * 0.51;
         const index = Math.floor(u);
         a.copy(spine[index]).lerp(spine[index + 1], u - index);
         for (let j = 0; j <= columns; j++, k++) {

@@ -1,6 +1,6 @@
 import * as T from "three";
 import { arrivalPoint, receiving, batches, biteId } from "./receiving";
-import { softEdge, looseCrumb } from "./softCrumb";
+import { softEdge, looseCrumb, roundCrumb } from "./softCrumb";
 import { portions, gatheredFood } from "./bite";
 import { noise, smooth, sin, cos, pi, sat, tissue, v3, type diorama } from "./tissue";
 import type { gastricState } from "./gastric";
@@ -64,26 +64,6 @@ type Project = (bite: Mouthful, k: number, out: T.Vector3) => number;
 // A torn corner in the dry bread becomes a rounded, wet edge. Relax
 // adjacent vertices of each closed piece without changing its grain,
 // the fracture ordering or the vertex used to release each small flake.
-function roundCrumb(g: T.BufferGeometry) {
-  const p = g.getAttribute("position");
-  const faces = g.index!.array;
-  const sum = Array.from({ length: p.count }, () => v3());
-  const degree = new Uint16Array(p.count);
-  const tmp = v3();
-  for (const i of faces) degree[i]++;
-  for (let pass = 0; pass < 3; pass++) {
-    for (const v of sum) v.set(0, 0, 0);
-    for (let i = 0; i < faces.length; i++) {
-      const next = faces[i % 3 === 2 ? i - 2 : i + 1];
-      sum[faces[i]].add(tmp.fromBufferAttribute(p, next));
-    }
-    for (let i = 0; i < p.count; i++) {
-      tmp.fromBufferAttribute(p, i).lerp(sum[i].multiplyScalar(1 / degree[i]), 0.52);
-      p.setXYZ(i, tmp.x, tmp.y, tmp.z);
-    }
-  }
-}
-
 // The two cameras face different sides of the same load. Their surfaces
 // are fitted separately. Longitudinal order, mixing and phase are shared.
 export function boluses(
@@ -105,8 +85,8 @@ export function boluses(
   const follow = loose ? new Set<T.Material>([loose.coat]) : undefined;
   const lit = paint.clone();
   // Keep selected, soaked fragments readable against the darker folds.
-  lit.emissive.setHex(0x81401b);
-  lit.emissiveIntensity = 0.7;
+  lit.emissive.setHex(0x663012);
+  lit.emissiveIntensity = 0.46;
   lit.onBeforeCompile = paint.onBeforeCompile;
   lit.customProgramCacheKey = paint.customProgramCacheKey;
   const slots: number[] = [];
