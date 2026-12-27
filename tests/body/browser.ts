@@ -28717,4 +28717,63 @@ async function traceMaterialsAcrossScales(
       assert.equal(await next.isVisible(), false);
     }
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=48&live=1&still=1");
+    await ready();
+    await click("Storage");
+    const clock = p.getByLabel("Experiment time"),
+      cv = p.locator("canvas[data-meal-place=glycogen]");
+    const stores = p.locator(".storeGlass .insideGlass");
+    const liver = p.getByRole("button", { name: "Enter liver glycogen stores" });
+    const controls = p.locator(".compareStores");
+    await cv.waitFor();
+    await p.waitForTimeout(650);
+    const pose = await cv.getAttribute("data-camera");
+    const normal = await stores.locator("b").allTextContents();
+    assert.deepEqual(normal, ["0.91 g", "0.22 g"]);
+    await controls.getByRole("button", { name: "Half sensitivity" }).click();
+    await stores.locator("small").first().waitFor();
+    await ready();
+    await p.waitForTimeout(630);
+    assert.deepEqual(await stores.locator("b").allTextContents(), ["0.56 g", "0.13 g"]);
+    assert.deepEqual(
+      await stores.locator("small").allTextContents(),
+      normal.map((s) => "Usual " + s),
+    );
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await clock.inputValue(), "48");
+    await liver.click();
+    await p.locator("canvas[data-tissue=lobule]").waitFor();
+    await click("Inside cell");
+    await click("Compare both");
+    await p.locator("canvas[data-cell-comparison=both]").waitFor();
+    await click("Back to storage");
+    await click("Back to stores");
+    await cv.waitFor();
+    await p.waitForTimeout(580);
+    assert.equal(await clock.inputValue(), "48");
+    assert.deepEqual(await stores.locator("b").allTextContents(), ["0.56 g", "0.13 g"]);
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await clock.fill("0");
+    await p.waitForTimeout(440);
+    assert.deepEqual(await stores.locator("b").allTextContents(), ["0.00 g", "0.00 g"]);
+    await clock.fill("120");
+    await p.waitForTimeout(440);
+    assert.deepEqual(await stores.locator("b").allTextContents(), ["8.54 g", "2.87 g"]);
+    await controls.getByRole("button", { name: "Usual", exact: true }).click();
+    await stores.locator("small").first().waitFor({ state: "detached" });
+    await ready();
+    for (const [nutrient, loupe] of [
+      ["Protein", "muscle-protein"],
+      ["Fat", "fat-oil"],
+      ["Carbs", "liver-store"],
+    ]) {
+      await click(nutrient);
+      await p.locator("[data-loupe=" + loupe + "][data-rect]").waitFor();
+      assert.equal(await clock.inputValue(), "120");
+    }
+    await click("Digestion");
+    await p.getByLabel("Open stomach and intestine together").waitFor();
+    assert.equal(await stores.count(), 0);
+  }
 }

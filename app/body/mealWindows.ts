@@ -22,7 +22,8 @@ const storageWindows = [
     parent: "body",
     target: "",
     point: [-78.4, 1195.1, 79.8],
-    scale: 103,
+    scale: 77,
+    offset: [7, 10, 0],
     metric: "mealLiver",
   },
   {
@@ -33,7 +34,8 @@ const storageWindows = [
     parent: "body",
     target: "",
     point: [101.1, 981.3, 67.9],
-    scale: 104,
+    scale: 78,
+    offset: [0, -2, 0],
     metric: "mealMuscle",
   },
 ] as const;

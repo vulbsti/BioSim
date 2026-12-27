@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 27 December 2026
 
-**Current work.** [From a pore to a glycogen branch](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=taggedPortal&organ=liver&view=sinusoid-wall~sinusoids!liver-cut%2521sugar-body%2521FJ1893&cut=100&phase=.84&still=1&angle=with-solute&pose=.035,.0856,.9957,0,0,0&full=1) · [PR 687](https://github.com/vulbsti/BioSim/pull/687). Finish the crossing. Choose Store this sugar. Follow the ring through the two phosphates to the new link. See stores opens a representative cell at the same meal time. Trace the steps back to the same crossing.
+**Current work.** [Meal → Storage](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&live=1&still=1&trace=mealStored&compare=sensitivity) · [PR 688](https://github.com/vulbsti/BioSim/pull/688). Watch liver and muscle together. Choose Usual or Half sensitivity in place. Enter the liver, open Inside cell, try Compare both and return. Protein and fat lead to different storage sites.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Start at the live body, choose Meal and find the places where one sugar can go without a saved link. Make it possible to see the liver and a responding muscle at the same instant. Make the causal route as easy to find as the organ views.
+**Next visible work.** Make a glucose crossing reachable from the storage view of either liver or muscle. The question is how sugar got here. Preserve the original selection and the meal minute. Check the cases of net release, no transfer and a change of sensitivity.
 
 **Verification so far.** 36 related checks passed for 687. The new trip worked at 320, 390 and 1366 pixels wide, including the return, saved moment and two earlier meal times. Rechecked muscle storage at phone and desktop sizes. The longer browser walk is running on the 685 checkpoint. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Storage from the live body · [PR 688](https://github.com/vulbsti/BioSim/pull/688)
+
+Added Storage next to Digestion, enlarged both tissue samples and made the four nutrient totals look selectable. Keep the two whole-tissue amounts beside their usual values when insulin sensitivity changes. The nutrient switch stays in Storage. Checked loading the meal, changing sensitivity and returning through the liver cell at 320, 390 and 1366 pixels. Rechecked the ordinary two-window return with and without a phone viewport.
 
 ### 27 December · Follow one glucose ring into storage · [PR 687](https://github.com/vulbsti/BioSim/pull/687)
 
