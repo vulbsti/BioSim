@@ -538,6 +538,7 @@ export type Study = {
   swallowView?: string;
   wallLevel?: number;
   arrival?: number;
+  facingInlet?: boolean;
   submerged?: boolean;
   followCrust?: boolean;
   waterStep?: boolean;
@@ -784,7 +785,7 @@ export function targetAddress(d: Study, target: string) {
     return address(d.kind, d.parent);
   if (d.followPit) return variant(d, "along-" + d.followPit, d.target === target ? "" : target);
   if ((d.kind === "cutaway" || d.kind === "colon-path") && d.lumen)
-    return variant(d, "inside", d.target === target ? "" : target);
+    return variant(d, d.facingInlet ? "pool" : "inside", d.target === target ? "" : target);
   if (d.bronchus) return variant(d, "to-" + d.bronchus, d.target === target ? "" : target);
   if (d.kind === "air-entry")
     return variant(d, d.airwayView === "profile" ? "" : d.airwayView!, d.target === target ? "" : target);
@@ -1364,7 +1365,23 @@ export function studyFor(
   if (option[0] === "kidney") return kidneyStudy(parent, target);
   if (option[0] === "cutaway") {
     const follow = trackedPit(sample);
-    const cut = gastricStudy(id, parent, target, mixed, sample === "inside" || follow > 0);
+    const cut = gastricStudy(
+      id,
+      parent,
+      target,
+      mixed,
+      sample === "inside" || sample === "pool" || follow > 0,
+    );
+    if (sample === "pool") {
+      cut.facingInlet = true;
+      cut.opening = "Look around the stomach";
+      if (!cut.target) {
+        cut.title = "Over the meal";
+        if (id === "drink") cut.title = "Over the water";
+        cut.note =
+          "Stay by the opposite wall as the pool moves. Look up at the inlet or down at the surface. Choose Travel to move through the stomach.";
+      }
+    }
     if (follow) {
       cut.followPit = follow;
       cut.back = parent.startsWith("antrum~")

@@ -821,6 +821,7 @@ export function stomachScene(): InteriorScene {
   }
 
   let previousArrival: number | undefined;
+  let facingInlet = false;
   let travelling = false,
     tracked = 0;
   let previous: Frame | undefined,
@@ -837,6 +838,7 @@ export function stomachScene(): InteriorScene {
   ) {
     const change = bites.focus(target);
     const arrival = study?.arrival;
+    const byPool = arrival !== undefined || !!study?.facingInlet;
     const inside = !!study?.lumen && (study.kind === "cutaway" || arrival !== undefined);
     const follow = inside ? (study?.followPit ?? 0) : 0;
     const clock = elapsed ?? seconds + dt;
@@ -846,6 +848,7 @@ export function stomachScene(): InteriorScene {
       f === previous &&
       opening === previousCut &&
       arrival === previousArrival &&
+      byPool === facingInlet &&
       tracked === follow &&
       travelling === inside
     )
@@ -853,6 +856,7 @@ export function stomachScene(): InteriorScene {
     travelling = inside;
     tracked = follow;
     previousArrival = arrival;
+    facingInlet = byPool;
     previous = f;
     previousCut = opening;
     seconds = clock;
@@ -882,7 +886,7 @@ export function stomachScene(): InteriorScene {
       // radius constrains the liquid section at the ring.
       s.throat = (1 - (0.973 - 0.87 * gate) * s.gate) * (1 - 1.45 * strength * distal * s.pulse);
     }
-    if (!follow || group.matrixAutoUpdate) moveThrough(inside, opening, load, arrival !== undefined);
+    if (!follow || group.matrixAutoUpdate) moveThrough(inside, opening, load, byPool);
     carve(inside ? pi / 2 : ((1 - opening) * pi) / 2);
     move(load, phase);
     const surface = pool(load, arrival, inside);

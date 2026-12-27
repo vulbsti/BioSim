@@ -19686,6 +19686,12 @@ async function inspectWorkingStructures(
     await p.locator("canvas[data-tissue=cutaway][data-target=bite-7]").waitFor();
     await p.waitForTimeout(535);
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "0");
+    await p.locator("canvas[data-extent=gastric-cavity][data-target=bite-7]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), eye);
+    assert.equal(await p.getByLabel("Look around the stomach").inputValue(), "97");
+    await click("Back to cutaway");
+    await wall.waitFor();
+    await p.waitForTimeout(350);
     assert.equal(await wall.inputValue(), "77");
     assert.equal(await cv.getAttribute("data-camera"), outside);
     await p.goto(href);
@@ -30050,5 +30056,56 @@ async function traceMaterialsAcrossScales(
     assert.equal(await slider.inputValue(), "249");
     await click("Jump to mouth");
     assert.equal(await slider.getAttribute("max"), "60");
+  }
+  {
+    for (const [q, full] of [
+      [
+        "case=meal&food=mixed&dose=75&t=48&organ=stomach&view=swallow~chew!body&swallow=330&filling=165&fillFrom=follow&angle=filling&pose=0,.04,.9992,0,0,0&cut=77&still=1&live=1&back=body",
+        "Full meal",
+      ],
+      [
+        "case=drink&dose=600&t=48&organ=stomach&view=swallow~body&swallow=330&filling=165&fillFrom=follow&angle=filling&pose=0,.04,.9992,0,0,0&cut=77&still=1&live=1&back=body",
+        "Full drink",
+      ],
+    ]) {
+      await p.goto(url + "?" + q);
+      await ready();
+      const cv = p.locator(".bodyScene.maximized canvas[data-camera]");
+      await cv.waitFor();
+      const wall = p.getByLabel("Open stomach wall");
+      await wall.waitFor();
+      await click("Watch inside");
+      await p.getByLabel("Look around the filling stomach").fill("88");
+      await click(full);
+      await p.waitForTimeout(470);
+      const pose = await cv.getAttribute("data-camera");
+      await click("Digestion at 0:00 →");
+      const tilt = p.getByLabel("Look around the stomach", { exact: true });
+      await tilt.waitFor();
+      const testPool = async (n: string) => {
+        await p.waitForTimeout(280);
+        assert.equal(await cv.getAttribute("data-camera"), pose);
+        assert.equal(await tilt.inputValue(), n);
+        assert.equal(await p.getByLabel("Experiment time").inputValue(), "0");
+      };
+      await testPool("88");
+      await click("Folds");
+      await p.locator("canvas[data-target=lining]").waitFor();
+      await testPool("88");
+      await click("Folds");
+      await tilt.fill("64");
+      await click("Link to this view");
+      const link = await p.getByLabel("View link", { exact: true }).inputValue();
+      await p.keyboard.press("Escape");
+      await click("Back to cutaway");
+      await wall.waitFor();
+      assert.equal(await wall.inputValue(), "77");
+      await p.goto(link);
+      await ready();
+      await tilt.waitFor();
+      await testPool("64");
+      await click("Travel");
+      assert.equal(await p.getByLabel("Travel inside stomach").inputValue(), "95");
+    }
   }
 }
