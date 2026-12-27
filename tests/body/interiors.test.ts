@@ -17006,3 +17006,41 @@ test("A collecting site keeps its host cell and follows the local surface thresh
   assert.equal(pick(at.x + 0.33, at.here), "wall");
   s.dispose();
 });
+
+test("One duct molecule reaches both actual openings or stays in the lumen at a stored site", async () => {
+  const { oneWater } = await import("../../app/body/waterTravel");
+  const { setWaterPath } = await import("../../app/body/water");
+  for (const [i, site] of gateSites.entries()) {
+    const x = oneWater(i, 0.22, false),
+      y = oneWater(i, 0.63, false);
+    assert.ok(Math.hypot(site.x - x.x, site.here - x.y) < 1e-4);
+    assert.ok(Math.hypot(site.out - y.x, site.exit - y.y) < 1e-4);
+    const z = oneWater(i, 0.94, false);
+    assert.ok(Math.abs(z.y - floor(z.x)) < 1);
+    for (let j = 0; j <= 40; j++) {
+      const t = oneWater(i, j / 40, true);
+      assert.ok(t.y > face(t.x, -1, 0) && t.y < face(t.x, 1, 0) && Math.abs(t.x) < 28);
+    }
+  }
+  const path = address("water-crossing", address("collecting", "nephron~~gate", "aqp2-20"));
+  const d = studyFor("kidneys", path, "drink")!,
+    s = collectingScene();
+  assert.equal(d.ductGate, 19);
+  assert.equal(studyFor("kidneys", "water-crossing~collecting", "drink"), null);
+  const trial = timeline("drink", 750);
+  const sample = (at: number, t: number) => {
+    setWaterPath(d, trial[at]);
+    s.update(trial[at], 0.01, 0, d.target, 1, t, false, d);
+    assert.ok(s.follow);
+    return s.follow.clone();
+  };
+  const fromBlood = sample(12, 0.94);
+  assert.equal(d.blocked, false);
+  assert.equal(d.replay?.label(0.94), "Return to blood");
+  const held = sample(144, 0.94);
+  assert.equal(d.blocked, true);
+  assert.equal(d.replay?.label(0.94), "Downstream");
+  assert.ok(held.x > fromBlood.x && held.y > fromBlood.y);
+  assert.deepEqual(sample(12, 0.94), fromBlood);
+  s.dispose();
+});

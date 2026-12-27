@@ -124,7 +124,7 @@ import { carrierId } from "./fibreExchange";
 import { cellId, spaceId, spaces } from "./oxygenCarrier";
 import { hemoglobinStudy, type BloodSample } from "./bloodStudy";
 import { display, type Metric, type Frame, type Case } from "./model";
-import { bladderStudy, kidneyStudy, nephronStudy, collectingStudy } from "./water";
+import { bladderStudy, kidneyStudy, nephronStudy, collectingStudy, waterTravelStudy } from "./water";
 import { swallowStudy } from "./swallow";
 import { pepsinStudy } from "./pepsinStudy";
 import { lipaseStudy } from "./lipaseStudy";
@@ -285,6 +285,7 @@ export type StudyKind =
   | "ureter"
   | "kidney"
   | "nephron"
+  | "water-crossing"
   | "collecting"
   | "v2"
   | "pore"
@@ -325,6 +326,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   hemoglobin: "Red cell · molecular scale",
   amylase: "Saliva · one starch chain",
   v2: "Kidney cell · compressed scale",
+  "water-crossing": "Collecting duct · a water molecule",
   pore: "AQP2 · one crossing",
   brush: "Intestinal lining · one transport cycle",
   "pan-amylase": "Duodenum · one starch chain",
@@ -450,6 +452,7 @@ export type Study = {
   canal?: number;
   bileQuiet?: boolean;
   filterTrack?: "glucose" | "albumin";
+  ductGate?: number;
   lobularCell?: import("./lobuleStudy").LobularCell;
   // Position of a held duodenal pulse while a second clock plays one crossing.
   portionPhase?: number;
@@ -1347,6 +1350,7 @@ export function studyFor(
   if (focus === "kidneys" && name === "v2") return vasopressinStudy(parent, target, sample === "unbound");
   if (focus === "kidneys" && name === "principal") return principalStudy(parent, target, sample === "locked");
   if (focus === "kidneys" && name === "pore") return poreStudy(parent, target, sample === "flat");
+  if (focus === "kidneys" && name === "water-crossing") return waterTravelStudy(parent, target);
   if (focus === "kidneys" && name === "collecting") return collectingStudy(parent, target);
   if (focus === "kidneys" && name === "glomerulus") return glomerulusStudy(parent, target);
   if (focus === "kidneys" && name === "proximal") return proximalStudy(parent, target);

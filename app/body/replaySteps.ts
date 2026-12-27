@@ -38,6 +38,7 @@ import { exportSteps, pumpSteps } from "./grooveStudy";
 import { foamSteps } from "./foamStudy";
 import { liverStorageSteps, storageSteps } from "./storageStudy";
 import { glycogenSteps } from "./glycogenStudy";
+import { waterMoments } from "./water";
 import { adhSteps } from "./adhGranule";
 import { betaSteps } from "./betaReleaseStudy";
 import { acinusSteps } from "./acinusStudy";
@@ -140,6 +141,7 @@ export function stepsOf(d: Study): Moment[] {
   if (d.liverSugar) return liverStorageSteps;
   if (d.storeRing) return storageSteps;
   if (d.glycogen) return glycogenSteps(d.glycogen.split);
+  if (d.kind === "water-crossing") return waterMoments(!!d.blocked);
   if (d.kind === "adh-release") return adhSteps(!!d.blocked);
   if (d.kind === "beta-release") return betaSteps(!!d.blocked);
   if (d.kind === "acinus") return acinusSteps(!!d.blocked);
