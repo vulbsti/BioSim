@@ -15423,3 +15423,27 @@ test("stored bile crosses the cystic junction and reaches the exact illustrated 
     s.dispose();
   }
 });
+
+test("Search separates bile production, storage, and food-triggered discharge", () => {
+  const gland = findScenes("gallbladder", null);
+  assert.deepEqual(gland.slice(0, 2).map(sceneKey), ["bile-pouch", "inside-bile"]);
+  assert.equal(insideViews.includes(previewId(gland[0])), false);
+  assert.equal(insideViews.includes(previewId(gland[1])), true);
+  assert.ok(studyFor(gland[1].region, gland[1].view, "run")?.lumen);
+  for (const [term, key] of [
+    ["bile channel", "bile-channel"],
+    ["pancreatic juice", "juice-path"],
+    ["bile salt pump", "bsep"],
+    ["canaliculus", "canaliculus"],
+    ["cystic duct", "bile-route"],
+  ]) {
+    const d = findScenes(term, "Digestion", "meal", true).find((x) => sceneKey(x) === key);
+    assert.ok(d, key);
+    const travel = key === "juice-path" || key === "bile-route";
+    assert.equal(available(d, "drink"), !travel);
+    assert.equal(available(d, "meal", false), !travel);
+    assert.ok(nearOrgan(d, d.region));
+    if (travel) assert.ok(nearOrgan(d, "gut", "biliary"));
+    if (key === "bile-channel") assert.equal(studyFor("liver", d.view, "meal", true)?.canal, 2);
+  }
+});

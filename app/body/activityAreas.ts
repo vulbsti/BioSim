@@ -34,17 +34,17 @@ export const areas = [
     "gut bowel",
   ),
   area("Colon", ["gut"], "colon-path ride colon colon-wall crossing flora", "gut large intestine bowel"),
-  area("Pancreas", ["pancreas"], "pancreas-cut islet beta-release acinus", "pancreatic"),
+  area("Pancreas", ["pancreas"], "pancreas-cut islet beta-release acinus juice-path", "pancreatic"),
   area(
     "Gallbladder & ducts",
     ["gallbladder", "pancreas", "liver"],
-    "biliary mixing drops lipase-cut",
+    "bile-pouch inside-bile bile-route biliary mixing drops lipase-cut",
     "gall bladder bile",
   ),
   area(
     "Liver",
     ["liver"],
-    "liver-cut sinusoid-wall insulin-capture sinusoids sinusoid-current lobule branch-tip caval-return",
+    "liver-cut sinusoid-wall insulin-capture sinusoids sinusoid-current bile-channel canaliculus bsep lobule branch-tip caval-return",
     "hepatic",
   ),
   area(
@@ -197,6 +197,9 @@ const at: Record<string, string> = {
   "lymph-valve": "Left collarbone",
   lymph: "Lymph route",
   biliary: "Digestive ducts",
+  "bile-pouch": "Gallbladder",
+  "bile-route": "Bile duct",
+  "juice-path": "Pancreatic duct",
   reflux: "Esophagus",
   "reflux-wall": "Esophagus",
   colon: "Colon",
@@ -211,9 +214,19 @@ export function viewedAt(view?: string) {
   return view && Object.hasOwn(at, view) ? at[view] : undefined;
 }
 export function nearOrgan(d: Destination, organ: Region, active?: string) {
-  if (viewedAt(active) === "Duodenum" || active === "biliary")
+  if (
+    viewedAt(active) === "Duodenum" ||
+    active === "biliary" ||
+    active === "bile-route" ||
+    active === "juice-path"
+  )
     return [
       "bend",
+      "bile-pouch",
+      "inside-bile",
+      "bile-route",
+      "juice-path",
+      "canaliculus",
       "biliary",
       "mixing",
       "drops",

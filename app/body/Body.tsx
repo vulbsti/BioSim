@@ -2882,6 +2882,30 @@ export default function Body() {
           ? address("pleura", root)
           : address("pleural-film", address("pleura", root, "film"));
     }
+    if (focus === "gallbladder" && depth?.kind === "bile-pouch") {
+      if (d.preset === "inside-bile") return depth.lumen ? view : address("bile-pouch", view);
+      if (d.preset === "bileStore") return depth.lumen ? depth.parent : view;
+      if (d.preset === "bileRoute" && depth.lumen) return address("bile-route", view);
+    }
+    if (d.preset === "bile-channel" || d.preset === "cellBile" || d.preset === "pumpBile") {
+      if (depth?.kind === "bsep" && d.preset !== "bile-channel")
+        return d.preset === "cellBile" ? depth.parent : view;
+      const trace =
+        depth?.kind === "canaliculus"
+          ? depth.parent
+          : depth?.kind === "sinusoids"
+            ? variant(depth, "trace", "canal-" + (depth.canal ?? 2))
+            : address(
+                "sinusoids",
+                depth?.kind === "liver-cut" ? view : id === "meal" ? "portal-glucose" : "liver-cut",
+                "canal-2",
+              ) + "~trace";
+      if (d.preset === "bile-channel") return trace;
+      const groove = depth?.kind === "canaliculus" ? view : address("canaliculus", trace);
+      return d.preset === "pumpBile"
+        ? pumpStructure(groove, depth?.kind === "canaliculus" && !!depth.blocked)
+        : groove;
+    }
     if (d.preset === "sinusoid-current") {
       if (depth?.kind === "sinusoids")
         return variant(

@@ -19,6 +19,16 @@ const run = "case=run&dose=60&t=48";
 const meal = "case=meal&dose=75&food=mixed";
 const water = "case=drink&dose=600&t=120";
 const examples = {
+  bileStore: ["Mixed meal · 24 min", meal + "&t=48&cut=76&still=1"],
+  "inside-bile": ["Inside the bile store", meal + "&t=48&cut=76&still=1&phase=.215"],
+  bileRoute: ["Mixed meal · 24 min", meal + "&t=48&still=1&phase=.27"],
+  juicePath: ["Mixed meal · 24 min", meal + "&t=48&still=1&phase=.43"],
+  "bile-channel": [
+    "Near the bile duct",
+    meal + "&t=48&still=1&angle=portal-tract&pose=.074,-.16,.984,0,0,0&phase=.38",
+  ],
+  cellBile: ["Between two liver cells", meal + "&t=48&still=1&phase=.46"],
+  pumpBile: ["Inside the cell membrane", meal + "&t=48&still=1&phase=.246"],
   "cheek-opening": ["One bite · sample A", meal + "&t=48&phase=.52&angle=at-papilla&still=1"],
   salivary: ["One gland · during a bite", meal + "&t=48&phase=.323&cut=100&angle=in-parotid&still=1"],
   pleura: ["Ribs and lung · one breath", run + "&still=1&phase=.42&cut=100&angle=pleural-section"],
@@ -1101,6 +1111,68 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Digestion",
+    title: "Open the gallbladder",
+    region: "gallbladder",
+    view: "bile-pouch~surface",
+    preset: "bileStore",
+    words:
+      "gall bladder stores bile reserve contraction cck smooth muscle wall folds neck cystic duct emptying",
+  },
+  {
+    subject: "Digestion",
+    title: "Inside the gallbladder",
+    region: "gallbladder",
+    view: "bile-pouch~bile-pouch!surface",
+    preset: "inside-bile",
+    words: "gall bladder bile neck folds lining fundus lumen fluid cystic duct",
+    viewpoint: true,
+  },
+  {
+    subject: "Digestion",
+    title: "Follow stored bile to food",
+    region: "gallbladder",
+    view: "bile-route~biliary!!bile",
+    preset: "bileRoute",
+    words:
+      "gall bladder secretion fat gallbladder cystic duct common bile duct ampulla opening intestine duodenum",
+  },
+  {
+    subject: "Digestion",
+    title: "Follow pancreatic juice",
+    region: "pancreas",
+    view: "juice-path~biliary!!juice",
+    preset: "juicePath",
+    words: "pancreatic duct pancreas enzyme secretion lipase bile duct ampulla opening intestine duodenum",
+  },
+  {
+    subject: "Digestion",
+    title: "Trace a liver bile channel",
+    region: "liver",
+    view: "sinusoids~portal-glucose~canal-2~trace",
+    preset: "bile-channel",
+    words: "canaliculi canaliculus bile duct ductule portal triad tract hepatocytes liver lobule",
+    viewpoint: true,
+  },
+  {
+    subject: "Digestion",
+    title: "Where does bile start?",
+    region: "liver",
+    view: "canaliculus~sinusoids!portal-glucose!canal-2!trace",
+    preset: "cellBile",
+    words:
+      "canaliculi canaliculus bile salts liver cells secretion microvilli junction hepatocyte transporter",
+  },
+  {
+    subject: "Digestion",
+    title: "Open the bile salt pump",
+    region: "liver",
+    view: "bsep",
+    preset: "pumpBile",
+    words:
+      "transporter protein membrane secretion release export BSEP ABCB11 ATP taurocholate liver cell hepatocyte",
+  },
+  {
+    subject: "Digestion",
     title: "Follow bile and digestive juices",
     region: "pancreas",
     view: "biliary",
@@ -1763,6 +1835,7 @@ export function localTitle(d: Destination, id: Case) {
 }
 export function available(d: Destination, id: Case, mixed = false, comparingLipase = false) {
   if (d.preset === "acid-release") return id === "meal";
+  if (d.preset === "juicePath" || d.preset === "bileRoute") return id === "meal" && mixed;
   if (d.preset === "drops") return id === "meal" && mixed && comparingLipase;
   if (["toMuscle", "proteinLink", "activate", "split", "packet", "valveJoin"].includes(d.preset))
     return id === "meal" && mixed;

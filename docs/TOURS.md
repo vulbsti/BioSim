@@ -414,6 +414,8 @@ In the [mixed meal](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=1
 
 ## Pancreas and liver
 
+In **Explore**, type **gallbladder**. Choose **Open the gallbladder** for a section or **Step inside** for the folds and fluid. In a mixed meal, use **This experiment** to keep the current time while moving between the pouch, the path to food and the pancreatic duct. Search **bile channel** to start in the liver. Try **Next channel**, **Between cells**, then **Pump structure** to inspect the source of bile salts.
+
 [Where does stored bile go?](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&still=1&organ=gallbladder&view=bile-route~biliary!!bile&full=1&phase=.218) Select **With bile**. At the junction, change the meal from **Start** to **Peak**. The bright band from the gallbladder appears where the short duct meets the larger one. Scrub to the last step and choose **At opening**. Find the yellow-green and mint fluids on the intestinal side. **Split fat** takes you to their effect on food. Choose **Bile** to return to your position on the route.
 
 [Look along the folded neck](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&still=1&organ=gallbladder&view=bile-pouch~bile-pouch!biliary%2521%2521reservoir&full=1&cut=76&phase=.215) Drag in the picture to look around. Press play or slide **Through the neck**. The arrow in the small cutaway follows your position. Choose **Duct** in the cutaway to travel there, or tap the tissue to hold your position and identify it. In the last step, look through the side opening into the larger bile duct. **Pouch** at the top restores the section and the same meal time.
