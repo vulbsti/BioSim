@@ -266,7 +266,10 @@ export function cardiacSection(body?: BodyMeshes): InteriorScene {
         target === info.inRoom && !info.ventricularTip
           ? null
           : (chamberParts.find((part) => part === target) ?? null);
-      const room = info.kind === "chambers" ? info.inRoom : undefined;
+      // The reverse view uses the same wall and sinus geometry.
+      // Coronary inspection supplies its own wall around these cusps.
+      const room =
+        info.kind === "chambers" || (info.kind === "aorta" && !info.aboveCusps) ? info.inRoom : undefined;
       blood.update(
         info.pulse,
         phase,

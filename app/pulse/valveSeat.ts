@@ -417,7 +417,7 @@ export function valveLeaflet(k: Valve, id: string) {
 // A local enlargement can expose the caps on the simplified vessel
 // meshes. Continue the measured mouth into a short, flared lining and
 // keep the ventricular tissue visible through the opening.
-export function valveSeat(k: Valve, inside = false) {
+export function valveSeat(k: Valve) {
   const sections = 128,
     depth = 38;
   const av = k === "mitral" || k === "tricuspid";
@@ -431,19 +431,16 @@ export function valveSeat(k: Valve, inside = false) {
         theta = a * 2 * pi;
       const surface = av ? annulus(k, a * 360).z : 0;
       const radius = lineAt(roots[k].radius, a * 360);
-      const d = inside ? (av ? (t - 0.5) * 9 : -12 + 39 * t) : av ? (t - 0.33) * 19 : (t - 0.47) * 29;
+      const d = av ? (t - 0.33) * 19 : (t - 0.47) * 29;
       const curl = av ? 0.71 * Math.max(0, d) : 0.71 * Math.max(0, d - 3.6);
       const flare = av ? 0.28 * curl * curl : 0.44 * curl * curl;
       const basal = Math.max(0, -d);
-      const wall = inside
-        ? radius - 0.42 + (av ? 0.184 * d * d : 0.062 * Math.max(0, -d - 4) ** 2 + 1.67 * Math.sin(0.13 * d))
-        : radius - (av ? 1 : 0.6) + flare + basal * (av ? 0.39 : 0.014);
+      const wall = radius - (av ? 1 : 0.6) + flare + basal * (av ? 0.39 : 0.014);
       const fold =
         Math.sin(13 * theta + 0.8 * Math.sin(6 * theta) + t) * 0.11 + Math.sin(21 * theta - 1.8 * t) * 0.073;
       const R = wall + fold - 0.47 * Math.exp(-d * d * 0.43);
       const z = surface + (av ? -d : d);
-      const bend = inside && !av ? Math.max(0, d - 8) ** 2 : 0;
-      pos.push(Math.cos(theta) * R + 0.018 * bend, Math.sin(theta) * R - 0.012 * bend, z);
+      pos.push(Math.cos(theta) * R, Math.sin(theta) * R, z);
       rim.push(d);
       if (j) {
         const n = j * sections + m,
