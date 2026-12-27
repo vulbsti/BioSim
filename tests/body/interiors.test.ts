@@ -16874,3 +16874,40 @@ test("The insulin inflow follows both vessels, rewinds, and stays separate from 
   assert.ok((red.material as T.Material).opacity > 0.5);
   s.dispose();
 });
+test("Air sac taps follow attached oxygen onto the right cell and free oxygen into the gas view", () => {
+  const scene = exchangeScene(),
+    f = timeline("run", 60)[48];
+  const oxygen = scene.group.getObjectByName("oxygen") as T.InstancedMesh;
+  const ray = new T.Raycaster(),
+    position = new T.Vector3(),
+    m = new T.Matrix4();
+  const aim = (index: number) => {
+    oxygen.getMatrixAt(index, m);
+    position.setFromMatrixPosition(m).applyMatrix4(oxygen.matrixWorld);
+    ray.ray.origin.copy(position);
+    ray.ray.origin.z = 8;
+    ray.ray.direction.set(0, 0, -1);
+    return scene.pick(ray);
+  };
+  try {
+    for (const phase of [0.315, 0.63]) {
+      const pulse = sacBreath(f, phase);
+      scene.update(f, 0, pulse.full, "", 1, 0, false, undefined, pulse);
+      scene.group.updateMatrixWorld(true);
+      let next = 0;
+      for (let id = 1; id <= cellCount; id++) {
+        const count = oxygenLoad(f, false, cellTransit(id, phase)).pairs;
+        if (id === 1 || id === 3) assert.equal(aim(next), "red-" + id);
+        next += 2 * count;
+      }
+      const gas = studyFor("lungs", "air-sac~activity~oxygen", "run")!;
+      const at = gasMoment("oxygen", phase, 0.28),
+        air = sacBreath(f, at);
+      scene.update(f, 0, air.full, "oxygen", 1, 0, false, { ...gas, gasPassage: true }, air);
+      scene.group.updateMatrixWorld(true);
+      assert.equal(aim(0), "oxygen");
+    }
+  } finally {
+    scene.dispose();
+  }
+});

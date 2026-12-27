@@ -80,17 +80,18 @@ export function cellInStream(path: T.CatmullRomCurve3) {
   };
 }
 
-// Six seats on the visible side. Both attached gas and its release
-// point use getVertexPosition so the renderer and the oxygen agree.
+// Spread the six symbols around the shoulder of the cup shared by the
+// section and the view from behind. Both attached gas and its release
+// point use the same deforming vertex, even when switching views.
 export function oxygenOnCup(g: T.BufferGeometry) {
   const uv = g.getAttribute("uv");
   const anchors = [
-    [0.121, 0.28],
-    [0.905, 0.255],
-    [0.006, 0.29],
-    [0.071, 0.42],
-    [0.851, 0.409],
-    [0.008, 0.53],
+    [0.917, 0.475],
+    [0.083, 0.475],
+    [0.979, 0.4],
+    [0.854, 0.5],
+    [0.146, 0.5],
+    [0, 0.65],
   ].map(([u, v]) => {
     let error = Infinity,
       best = 0;
@@ -105,7 +106,7 @@ export function oxygenOnCup(g: T.BufferGeometry) {
   });
   return (cell: T.Mesh, index: number, point: T.Vector3) => {
     cell.getVertexPosition(anchors[index], point);
-    point.z += 0.022;
+    point.z += 0.013;
     return point.multiply(cell.scale).applyQuaternion(cell.quaternion).add(cell.position);
   };
 }

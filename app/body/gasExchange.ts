@@ -19,8 +19,11 @@ function molecules(d: Scene, parent: T.Group, oxygen: boolean) {
   );
   const obj = d.add(oxygen ? "oxygen" : "carbon", new T.InstancedMesh(g, m, 214), parent);
   const o = new T.Object3D();
+  // The exposed load belongs to its moving carrier. Gas crossing the
+  // shared wall stays a direct route to the gas itself.
+  const carrier = new Uint8Array(obj.count);
   let n = 0;
-  function at(x: number, y: number, z: number, angle: number, size: number) {
+  function at(x: number, y: number, z: number, angle: number, size: number, id = 0) {
     if (size < 0.002) return;
     for (const a of oxygen ? [-0.61, 0.61] : [-1, 0, 1]) {
       o.position.set(
@@ -30,12 +33,16 @@ function molecules(d: Scene, parent: T.Group, oxygen: boolean) {
       );
       o.scale.setScalar((oxygen ? 0.058 : a === 0 ? 0.045 : 0.052) * size);
       o.updateMatrix();
+      carrier[n] = id;
       obj.setMatrixAt(n++, o.matrix);
     }
   }
   return {
     at,
     m,
+    attached(hit: T.Intersection) {
+      return hit.object === obj && hit.instanceId !== undefined ? carrier[hit.instanceId] : 0;
+    },
     end() {
       obj.count = n;
       obj.instanceMatrix.needsUpdate = true;
@@ -111,8 +118,12 @@ export function exchangeScene(): InteriorScene {
     dispose: d.dispose,
     follow,
     pick(ray) {
-      const item = d.firstHit(ray)?.object;
-      return item?.userData.ride ?? item?.userData.space ?? item?.name;
+      const hit = d.firstHit(ray);
+      if (!hit) return;
+      const owner = o2.attached(hit) || individual.attached(hit);
+      if (owner) return "red-" + owner;
+      const item = hit.object;
+      return item.userData.ride ?? item.userData.space ?? item.name;
     },
     update(f, dt, breath, target, opening, _t, _delayed, study, cycle) {
       const compare = study?.pairedFilling;
@@ -178,7 +189,14 @@ export function exchangeScene(): InteriorScene {
           const ox = x1 + 0.34 * t1 + 0.036 * sin(32 * t1) * sin(pi * t1);
           const oy = y1 + (surfaceHeight(ox, side) + side * 0.65 - y1) * t1;
           const oz = site.z * (1 - t1) + 0.18 * t1;
-          marker.at(ox, oy, oz, time + 0.7 * j, (selected ? 0.46 : 0.39) * size * (1 - smooth(0.85, 1, t1)));
+          marker.at(
+            ox,
+            oy,
+            oz,
+            time + 0.7 * j,
+            (selected ? 0.84 : 0.68) * size * (1 - smooth(0.85, 1, t1)),
+            t1 ? 0 : i + 1,
+          );
         }
       });
       // A transfer is registered to a passing cell. Displayed molecule and
