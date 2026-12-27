@@ -517,8 +517,31 @@ if(showPortrait && context>=0.){
    vec3 paint=flush*(.207+.756*diffuse)*(.835+.253*band+.096*grain);
    paint+=vec3(.082,.014,.009)*min(1.,perfusion*3.)*smoothstep(-.68,.12,d);
    if(skinHeat.y>.5){
-     float pores=field(3.1*P+.222*field(.6*P));
-     paint*=.924+.179*pores-.23*smoothstep(.643,.791,pores);
+     // At arm's length the heat tint is a locator. In the close view
+     // let the tint pass through a warmer, softly creased skin surface.
+     // All relief is illustrative and stationary in atlas millimetres.
+     float rough=field(.56*P+2.*band);
+     float furrowA=field(vec3(P.x*.43,P.y*1.25,P.z*.56)+rough);
+     float furrowB=field(vec3(.87*P.x+.44*P.y,.21*P.y,1.09*P.z)+.92*rough);
+     float crease=1.-smoothstep(.008,.098,min(abs(furrowA-.53),abs(furrowB-.46)));
+     float pore=smoothstep(.679,.924,field(2.68*P+.61*rough));
+     float micro=smoothstep(.21,.55,grain);
+     float relief=.113*rough+.059*grain-.027*crease-.058*pore;
+     vec3 dx=dFdx(-E),dy=dFdy(-E),a=cross(dy,n),b=cross(n,dx);
+     float det=dot(dx,a);
+     vec3 skinNormal=normalize(n-sign(det)*(dFdx(relief)*a+dFdy(relief)*b)/max(abs(det),.00001));
+     float face=clamp(dot(skinNormal,light),0.,1.);
+     float warm=smoothstep(.018,.69,perfusion);
+     vec3 baseTone=mix(vec3(.607,.346,.26),vec3(.92,.445,.306),warm);
+     vec3 translucent=mix(vec3(.224,.105,.097),vec3(.47,.156,.102),band);
+     paint=mix(translucent,baseTone,.265+.64*face+.08*rough);
+     paint*=.92+.105*grain+.051*micro+.07*band-.091*crease-.148*pore;
+     float glint=pow(max(0.,dot(skinNormal,normalize(light+v))),41.);
+     paint+=vec3(.72,.786,.867)*(.021+.15*skinHeat.z)*glint*(1.-.63*pore);
+     // The request to view this area already gives it the frame.
+     // Keep a soft falloff at the edge so the drops are legible.
+     fade=skinSpot.w>0.?smoothstep(.91,1.65,spot):0.;
+     rim=0.;
    }
    // Damped highlights on convex regions and a cool reflected light
    // along the far edge. Sweat controls the sheen separately from flow.

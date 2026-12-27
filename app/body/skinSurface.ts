@@ -146,10 +146,20 @@ export function exteriorSkin(g: T.BufferGeometry) {
         .addScaledVector(right, r * Math.cos(a))
         .addScaledVector(up, r * Math.sin(a));
       const path = [project(point)];
+      // Vary the length and direction of each downhill run a little.
+      // This stands in for irregular wetting along the fine creases.
+      const step = 1.53 + 1.83 * noise(i * 1.53 + 1.26);
+      const sideways = new T.Vector3();
       for (let j = 1; j <= 9; j++) {
         const last = path[j - 1];
-        const tangent = new T.Vector3(0, -2.85, 0).projectOnPlane(last.normal);
-        path.push(project(last.point.clone().add(tangent)));
+        const tangent = new T.Vector3(0, -step, 0).projectOnPlane(last.normal);
+        sideways.crossVectors(last.normal, tangent);
+        const turn = 0.21 * Math.sin(a + j * 0.83) + 0.22 * (noise(j * 1.7 + i * 17) - 0.5);
+        tangent.addScaledVector(sideways, turn);
+        const next = project(last.point.clone().add(tangent));
+        path.push(
+          next.point.y <= last.point.y && next.point.distanceToSquared(last.point) < 24 ? next : last,
+        );
       }
       return path;
     });
@@ -158,46 +168,156 @@ export function exteriorSkin(g: T.BufferGeometry) {
 }
 
 type Skin = ReturnType<typeof exteriorSkin>;
+// The cap opens against the skin, with its local +Y uphill. Broader
+// caps and narrow wet streaks share a moving reflection. The tint and
+// vapor are visual aids. Dimensions are exaggerated at this scale.
+function wetSkin(count: number, trail = false) {
+  const cap = trail
+    ? new T.PlaneGeometry(2, 2)
+    : new T.SphereGeometry(1, 28, 14, 0, Math.PI * 2, 0, 1.76).rotateX(Math.PI / 2);
+  const paint = new T.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: { film: { value: +trail } },
+    vertexShader: `
+      varying vec3 N,E;
+      varying vec2 local;
+      uniform float film;
+      void main(){
+        mat3 basis=mat3(instanceMatrix);
+        vec3 stretch=vec3(dot(basis[0],basis[0]),dot(basis[1],basis[1]),dot(basis[2],basis[2]));
+        vec3 p=position;
+        // A running bead has a broader head and a drawn-out tail.
+        float pull=(1.-film)*smoothstep(1.,2.45,stretch.y/max(.00001,stretch.x));
+        p.x*=1.-.235*pull*p.y;
+        p.z*=1.-.32*pull*p.y;
+        local=position.xy;
+        N=normalMatrix*(basis*(normal/max(stretch,vec3(.0000001))));
+        vec4 eye=modelViewMatrix*instanceMatrix*vec4(p,1.);
+        E=-eye.xyz;
+        gl_Position=projectionMatrix*eye;
+      }`,
+    fragmentShader: `
+      varying vec3 N,E;
+      varying vec2 local;
+      uniform float film;
+      void main(){
+        vec3 n=normalize(N),v=normalize(E);
+        float rim=pow(1.-clamp(dot(n,v),0.,1.),2.);
+        if(film>.5){
+          // A thin wet trail keeps the skin tone visible underneath.
+          float x=local.x;
+          float gleam=exp(-18.*(x+.32)*(x+.32));
+          vec3 streak=mix(vec3(.17,.115,.11),vec3(.695,.913,.967),gleam);
+          gl_FragColor=vec4(streak,(.287+.157*gleam)*(1.-smoothstep(.4,1.,abs(x))));
+          return;
+        }
+        vec3 env=reflect(-v,n);
+        float sky=smoothstep(-.55,.53,env.y);
+        float softbox=pow(max(0.,dot(env,normalize(vec3(-.52,.74,.62)))),5.);
+        float key=pow(max(0.,dot(env,normalize(vec3(-.53,.59,.68)))),54.);
+        float slit=pow(max(0.,dot(env,normalize(vec3(.657,.311,.586)))),39.);
+        float arc=smoothstep(.33,.89,local.x*.38-local.y*.95)*(1.-smoothstep(.83,1.,length(local)));
+        vec3 tint=mix(vec3(.33,.75,.91),vec3(.045,.305,.43),sky);
+        vec3 water=tint+vec3(.39,.16,.08)*(1.-sky)+vec3(.51,.89,1.)*arc;
+        water+=vec3(.62,.78,.97)*(.37*softbox+.49*rim)+vec3(1.,.99,.92)*(1.32*key+.71*slit);
+        float strength=(.36+.19*sky+.45*rim+.66*arc+.47*softbox+.73*slit+.48*key);
+        gl_FragColor=vec4(water,min(.98,strength));
+      }`,
+  });
+  return new T.InstancedMesh(cap, paint, count);
+}
+
+function risingMist() {
+  const material = new T.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: T.DoubleSide,
+    vertexShader: `
+      varying vec2 st;
+      varying float intensity;
+      void main(){
+        vec3 d=instanceMatrix[0].xyz;
+        float t=instanceMatrix[1].x;
+        float seed=instanceMatrix[1].y;
+        float amount=instanceMatrix[1].z;
+        vec3 n=normalize(normalMatrix*d);
+        vec3 start=instanceMatrix[3].xyz;
+        float age=uv.y*t;
+        vec3 pt=start+d*(.46+age*(7.+5.*seed));
+        pt.y+=age*age*18.;
+        vec4 eye=modelViewMatrix*vec4(pt,1.);
+        vec2 dir=normalize(vec2(n.x+.095,n.y+.385+age));
+        vec2 across=vec2(dir.y,-dir.x);
+        float curl=sin(seed*42.+age*7.-2.*t)+.5*sin(age*16.+4.*seed);
+        eye.xy+=across*((.95+age*8.4)*position.x+1.37*age*curl);
+        st=vec2(uv.x*2.-1.,uv.y);
+        intensity=amount*smoothstep(.01,.39,t)*(1.-smoothstep(.62,1.,t))*smoothstep(-.28,.45,n.z);
+        gl_Position=projectionMatrix*eye;
+      }`,
+    fragmentShader: `
+      varying vec2 st;
+      varying float intensity;
+      void main(){
+        float profile=exp(-5.*st.x*st.x)*smoothstep(0.,.16,st.y)*(1.-smoothstep(.23,1.,st.y));
+        gl_FragColor=vec4(.36,.962,1.,min(.87,.97*profile*intensity));
+      }`,
+  });
+  material.forceSinglePass = true;
+  return new T.InstancedMesh(new T.PlaneGeometry(1, 1, 1, 12), material, 66);
+}
 export function magnifiedDrops(skin: Skin) {
   const group = new T.Group();
-  const bead = new T.MeshPhysicalMaterial({
-    color: 0x63d0ec,
-    transparent: true,
-    opacity: 0.82,
-    roughness: 0.13,
-    clearcoat: 0.92,
-    metalness: 0.06,
-    depthWrite: false,
-  });
-  const lift = new T.MeshBasicMaterial({
-    color: 0xbaf7ff,
-    transparent: true,
-    opacity: 0.52,
-    depthWrite: false,
-  });
-  const water = new T.InstancedMesh(new T.SphereGeometry(1, 18, 10), bead, 66);
-  const mist = new T.InstancedMesh(new T.SphereGeometry(1, 6, 4), lift, 66 * 5);
-  const shine = new T.InstancedMesh(
-    new T.SphereGeometry(1, 7, 5),
-    new T.MeshBasicMaterial({ color: 0xe4fbff, transparent: true, opacity: 0.83, depthWrite: false }),
+  const water = wetSkin(66),
+    film = wetSkin(66 * 9, true),
+    mist = risingMist();
+  const shade = new T.InstancedMesh(
+    new T.PlaneGeometry(2, 2),
+    new T.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      vertexShader: `
+      varying vec2 st;
+      void main(){
+        st=uv*2.-1.;
+        gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
+      }`,
+      fragmentShader: `
+      varying vec2 st;
+      void main(){
+        float d=length(st);
+        gl_FragColor=vec4(.091,.021,.011,(.5*smoothstep(.48,.68,d)+.2)*(1.-smoothstep(.64,.93,d))*.48);
+      }`,
+    }),
     66,
   );
-  for (const m of [water, mist, shine]) {
-    group.add(m);
-    m.frustumCulled = false;
-    m.renderOrder = 7;
+  for (const [i, mesh] of [shade, film, water, mist].entries()) {
+    group.add(mesh);
+    mesh.frustumCulled = false;
+    mesh.renderOrder = 6 + i;
+    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
   }
-  const key = new T.DirectionalLight(0xffffff, 2.02);
-  key.position.set(-0.25, 0.53, 1);
-  group.add(key, new T.HemisphereLight(0xf5fdff, 0x774132, 1.75));
   let spots: ReturnType<Skin["field"]> = [],
     last = new T.Vector3(-900, -900, -900);
-  const m = new T.Object3D(),
-    normal = new T.Vector3();
-  function put(mesh: T.InstancedMesh, r: number, elongation = 1) {
-    m.scale.set(r, r * elongation, r);
-    m.updateMatrix();
-    mesh.setMatrixAt(mesh.count++, m.matrix);
+  const matrix = new T.Matrix4(),
+    pos = new T.Vector3(),
+    normal = new T.Vector3(),
+    up = new T.Vector3(),
+    across = new T.Vector3(),
+    z = new T.Vector3(),
+    to = new T.Vector3(),
+    dir = new T.Vector3();
+  function put(mesh: T.InstancedMesh, w: number, h: number, rise: number, height: number) {
+    matrix.makeBasis(across, up, normal);
+    matrix.scale(z.set(w, h, rise));
+    matrix.setPosition(z.copy(pos).addScaledVector(normal, height));
+    mesh.setMatrixAt(mesh.count++, matrix);
+  }
+  function tangent() {
+    up.set(0, 1, 0).projectOnPlane(normal);
+    if (up.lengthSq() < 1e-5) up.set(0, 0, 1).projectOnPlane(normal);
+    up.normalize();
+    across.crossVectors(up, normal).normalize();
   }
   function update(center: T.Vector3 | undefined, t: number, sweat: number, evaporating: number) {
     group.visible = !!center;
@@ -206,38 +326,66 @@ export function magnifiedDrops(skin: Skin) {
       spots = skin.field(center);
       last.copy(center);
     }
-    water.count = mist.count = shine.count = 0;
+    water.count = shade.count = film.count = mist.count = 0;
     const total = Math.min(spots.length, Math.round(sweat * 9.4));
     for (let i = 0; i < total; i++) {
       const path = spots[i],
         vapor = (i * 0.754877666 + 0.521) % 1 < evaporating;
-      const u = (t + i * 0.696817) % 1;
-      const phase = smooth(0.38, 0.97, u),
-        p = vapor ? 0 : phase * 9,
-        index = Math.min(8, Math.floor(p));
-      const r =
-        (0.45 + 0.95 * noise(i * 1.21 + 0.427)) *
-        smooth(0, 0.372, u) *
-        (vapor ? 1 - phase : smooth(1, 0.809, u));
+      const u = (t + i * 0.696817) % 1,
+        phase = smooth(0.38, 0.97, u),
+        p = vapor ? 0 : phase * 9;
+      const index = Math.min(8, Math.floor(p));
+      const size = 0.74 + 1.29 * noise(i * 1.21 + 0.427);
+      const r = size * smooth(0, 0.372, u) * (vapor ? 1 - phase : smooth(1, 0.809, u));
       normal.lerpVectors(path[index].normal, path[index + 1].normal, p - index).normalize();
-      m.position
-        .lerpVectors(path[index].point, path[index + 1].point, p - index)
-        .addScaledVector(normal, 0.42 * r);
-      put(water, r, vapor ? 1 : 1 + 0.67 * Math.sin(Math.PI * phase));
-      m.position.addScaledVector(normal, 0.847 * r);
-      m.position.x -= 0.285 * r;
-      m.position.y += 0.299 * r;
-      put(shine, r * 0.238);
-      if (vapor && u > 0.338)
-        for (let j = 0; j < 5; j++) {
-          const x = smooth(0.346 + 0.032 * j, 1, u);
-          m.position.copy(path[0].point).addScaledVector(normal, 1 + (5.7 + 4 * noise(i * 7 + j)) * x);
-          m.position.y += 9.6 * x * x;
-          m.position.x += x * 4 * Math.cos(i + j * 1.28 + x * 3.93);
-          put(mist, 0.227 * Math.sin(x * Math.PI));
-        }
+      pos.lerpVectors(path[index].point, path[index + 1].point, p - index);
+      tangent();
+      const stretch = vapor ? 1 : 1 + 0.77 * Math.sin(Math.PI * phase);
+      const w = r / Math.sqrt(stretch);
+      put(shade, 1.54 * w, 1.54 * r * stretch, 1, 0.035);
+      put(water, w, r * stretch, 0.94 * w, 0.035);
+      if (vapor && u > 0.338) {
+        matrix.set(
+          normal.x,
+          smooth(0.338, 1, u),
+          0,
+          pos.x,
+          normal.y,
+          noise(i * 2.84 + 36),
+          0,
+          pos.y,
+          normal.z,
+          size * 0.57,
+          0,
+          pos.z,
+          0,
+          0,
+          0,
+          1,
+        );
+        mist.setMatrixAt(mist.count++, matrix);
+      }
+      if (vapor) continue;
+      // Leave a thinning film along the wet part of the actual path.
+      // Only the last segment grows as the leading edge moves.
+      for (let j = 0; j < p; j++) {
+        const a = path[j],
+          b = path[j + 1],
+          s = Math.min(1, p - j);
+        to.lerpVectors(a.point, b.point, s);
+        dir.subVectors(a.point, to);
+        const l = dir.length();
+        if (l < 0.028) continue;
+        normal.lerpVectors(a.normal, b.normal, s * 0.5).normalize();
+        up.copy(dir).normalize();
+        across.crossVectors(up, normal).normalize();
+        pos.lerpVectors(a.point, to, 0.5);
+        const taper = smooth(10, 3, p - j);
+        const width = (0.14 + 0.48 * taper + 0.22 * noise(i * 1.08 + j * 0.65)) * size * smooth(1, 0.838, u);
+        put(film, width, l * 0.5 + 0.071 * width, width * 0.19, 0.052);
+      }
     }
-    for (const mesh of [water, shine, mist]) mesh.instanceMatrix.needsUpdate = true;
+    for (const mesh of [water, shade, film, mist]) mesh.instanceMatrix.needsUpdate = true;
   }
-  return { group, water, mist, update };
+  return { group, water, mist, film, update };
 }

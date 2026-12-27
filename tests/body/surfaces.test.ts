@@ -1760,11 +1760,31 @@ test("the assembled body retains every selectable range, group and connection", 
       effects.update("heat", "skin", f, 0.23, true, p, p);
       const pose = Array.from(near.water.instanceMatrix.array);
       const vapor = near.mist.count;
+      const tracks = near.film.count;
+      assert.ok(tracks > 0);
+      const mtx = new T.Matrix4(),
+        axis = new T.Vector3(),
+        foot = new T.Vector3();
+      // The caps sit on the actual forearm. Their openings turn with
+      // its slope, as opposed to following the camera.
+      for (let i = 0; i < near.water.count; i += 6) {
+        near.water.getMatrixAt(i, mtx);
+        foot.setFromMatrixPosition(mtx);
+        const hit = outer.nearest(foot);
+        assert.ok(foot.distanceTo(hit.point) < 0.42, "attached cap " + i);
+        axis.setFromMatrixColumn(mtx, 2);
+        if (axis.length() > 0.025) assert.ok(axis.normalize().dot(hit.normal) > 0.67, "outward cap " + i);
+      }
+      for (let i = 0; i < tracks; i++) {
+        near.film.getMatrixAt(i, mtx);
+        assert.ok(mtx.elements.every(Number.isFinite));
+        assert.ok(new T.Vector3().setFromMatrixColumn(mtx, 1).y >= -1e-5);
+      }
       assert.ok(near.group.visible && !drops.visible && near.water.count === 49 && vapor > 0);
       effects.update("heat", "skin", f, 0, true, p, p);
       assert.deepEqual(Array.from(near.water.instanceMatrix.array), pose);
       effects.update("heat", "skin", { ...f, efficiency: 0.25 }, 0, true, p, p);
-      assert.ok(near.mist.count < vapor);
+      assert.ok(near.mist.count < vapor && near.film.count > 2 * tracks);
       assert.notDeepEqual(Array.from(near.water.instanceMatrix.array), pose);
       effects.update("heat", "skin", f, 0, false);
       assert.ok(!near.group.visible && !drops.visible);

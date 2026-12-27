@@ -4815,6 +4815,7 @@ try {
     await p.waitForTimeout(480);
     const surface = await pose();
     await click("Freeze motion");
+    await canvas.scrollIntoViewIfNeeded();
     await tap(0, 0.276);
     await heading("Chest");
     assert.equal(await pose(), surface);
