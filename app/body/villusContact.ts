@@ -97,7 +97,7 @@ export function onward(paths: Network, k: Crossing, t: number) {
   return paths.drain.getPointAt(join + ((1 - join) * (u - 0.79)) / 0.21);
 }
 
-export function tipContact(scene: Section, body: T.Group, paths: Network) {
+export function tipContact(scene: Section, body: T.Group, paths: Network, tracer?: T.PointLight) {
   // The film and the enlarged cell use the scale of the long-passage
   // illustration. Transform both through this exact villus so the point
   // of exchange and the vessel path stay fixed even at a different tilt.
@@ -126,7 +126,7 @@ export function tipContact(scene: Section, body: T.Group, paths: Network) {
         .copyPosition(m);
       units.copy(stream.matrix).invert().multiply(m);
       stream.matrixWorldNeedsUpdate = true;
-      contact ??= washContact(scene, stream, undefined, undefined, paths);
+      contact ??= washContact(scene, stream, undefined, undefined, paths, tracer);
       contact.draw(units, material, phase);
       stream.localToWorld(follow.copy(contact.active.userData.position));
     },
@@ -140,6 +140,7 @@ export function washContact(
   surface: Sheet | undefined,
   rows: IntestinalRow[] | undefined,
   paths: Network,
+  tracer?: T.PointLight,
 ) {
   const active = new T.Group();
   body.add(active);
@@ -162,6 +163,7 @@ export function washContact(
     : tissue(0xffffff, "chyme", 0.224, 6.2, 0.049);
   amber.vertexColors = true;
   amber.transparent = true;
+  amber.forceSinglePass = true;
   amber.opacity = isolated ? 0.87 : 0.84;
   amber.depthWrite = false;
   const finish = amber.onBeforeCompile;
@@ -184,8 +186,8 @@ export function washContact(
   };
   const liquid = add(new T.Mesh(film.g, amber));
   liquid.renderOrder = 1;
-  const light = new T.PointLight(0xffda98, 0.57, 1.17, 1.8);
-  active.add(light);
+  const light = tracer ?? new T.PointLight(0xffda98, 0.57, 1.17, 1.8);
+  if (!tracer) active.add(light);
   const grains = scatter(
     scene,
     "selectedVillus",
@@ -325,6 +327,7 @@ export function washContact(
       (surface ? 1 : (k === "glucose" ? 2.18 : fat ? 1.58 : 1.72) * (1 + 0.4 * wall));
     light.color.setHex(water ? 0x6de7ff : 0xffdd78);
     light.position.copy(cursor);
+    if (tracer && tracer.parent !== body) light.position.applyMatrix4(body.matrix);
     light.intensity = (0.23 - 0.195 * wall) * size * (surface ? 1 : 0.31);
     sugar.visible = k === "glucose" && size > 0.001;
     sugar.position.copy(cursor);

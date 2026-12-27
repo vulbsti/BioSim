@@ -106,7 +106,10 @@ export function nearbyTissue(body: T.Group) {
       tag = mat.customProgramCacheKey();
     const ground = mesh.name === "folds",
       neighbor = mesh.name === "nearby-villi";
-    mat.customProgramCacheKey = () => tag + "-near-tip-" + mesh.name;
+    // Shade both sides of these translucent background surfaces together.
+    mat.forceSinglePass = true;
+    const treatment = ground || neighbor || mesh.name === "villi" ? mesh.name : "wall";
+    mat.customProgramCacheKey = () => tag + "-near-tip-" + treatment;
     mat.onBeforeCompile = function (shader, renderer) {
       start.call(this, shader, renderer);
       shader.uniforms.atTip = enabled;
@@ -170,7 +173,12 @@ export function nearbyTissue(body: T.Group) {
         );
     };
   }
-  return enabled;
+  return (mode: -1 | 0 | 1) => {
+    enabled.value = mode;
+    // Alpha is one in the intact wall. Use the same program when its
+    // opacity changes. Leave normal depth writes on for the intact wall.
+    for (const mat of seen) mat.transparent = true;
+  };
 }
 
 export function villusNetwork() {
