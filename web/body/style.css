@@ -1487,6 +1487,31 @@
   border-color: #a9b9cd44;
   gap: 5px;
 }
+.whole .bodyScene .sites .liverCellPicker {
+  display: none;
+}
+@media (max-width: 710px), (max-height: 590px) {
+  .whole .bodyScene .sites .liverCellPicker {
+    display: block;
+    flex: 1 1 115px;
+    min-width: 100px;
+    max-width: 156px;
+    width: 0;
+    font-size: 12px;
+    padding-inline: 8px 19px;
+  }
+  .whole
+    .bodyScene
+    .sites
+    button[data-cell-site]:not([data-cell-site="glucose"], [data-cell-site="glycogen"]) {
+    display: none;
+  }
+  .whole .bodyScene .sites button[data-cell-site] {
+    flex: 0 1 auto;
+    min-width: 0;
+    padding-inline: 8px;
+  }
+}
 .sites button i {
   width: 8px;
   height: 8px;

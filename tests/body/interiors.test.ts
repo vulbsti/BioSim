@@ -9411,7 +9411,7 @@ test("A granule opens before its contents reach the capillary, and a held membra
   assert.deepEqual(sample(0.76), open);
   s.dispose();
 });
-import { plates, granuleSites } from "../../app/body/liverPlates";
+import { plates, granuleSites, hepaticWindow } from "../../app/body/liverPlates";
 import { liverCells } from "../../app/body/liverSites";
 import { insideCell as cellMargin } from "../../app/body/cellSection";
 test("Glycogen made and mobilised reconcile with the liver store independently of tracer and blood exchange", () => {
@@ -9471,6 +9471,55 @@ test("The selected hepatocyte keeps its position, nucleus and stores while its n
   assert.ok(a.material.opacity < 0.2 && Number(b.material.opacity) === 1);
   s.update(t[120], 0, 0, "", 1);
   assert.equal(visible("glycogen"), dense);
+  s.group.updateMatrixWorld(true);
+  for (const { id } of group) {
+    const source = address("lobule", "sinusoids", id);
+    const path = address("lobule", source);
+    const location = hepaticWindow(id);
+    assert.ok(location.height > 40 && location.width > 22);
+    const cell = studyFor("liver", path, "meal", true)!;
+    assert.equal(cell.hepatocyte, id);
+    assert.equal(cell.parent, source);
+    assert.equal(cell.back, "Back to storage");
+    s.update(t[120], 0, 0, "", 1, 0, false, cell);
+    const core = s.group.children.find(
+      (o) =>
+        o.name === id &&
+        o instanceof T.Mesh &&
+        !(o instanceof T.InstancedMesh) &&
+        o.material.userData.cellPart === "nucleus",
+    ) as T.Mesh<T.BufferGeometry, T.Material>;
+    const dir = new T.Vector3(0, 0, -1).applyQuaternion(s.group.quaternion);
+    const at = core.getWorldPosition(new T.Vector3());
+    assert.equal(s.pick(new T.Raycaster(at.clone().addScaledVector(dir, -26), dir)), "nucleus");
+    for (const part of ["nucleus", "mitochondria", "brush", "reticulum", "glycogen", "action"]) {
+      const view = address("lobule", source, part);
+      const one = studyFor("liver", view, "meal", true)!;
+      assert.equal(one.target, part);
+      assert.equal(one.hepatocyte, id);
+      s.update(t[120], 0, 0, part, 1, 0, false, one);
+      assert.equal(core.material.opacity, part === "nucleus" ? 1 : 0.135);
+      assert.ok(core.getWorldPosition(new T.Vector3()).equals(at));
+      const items = s.group.children.filter(
+        (o) =>
+          o instanceof T.Mesh &&
+          (o.name === id || o.userData.cell === id) &&
+          o.material.userData.cellPart === part,
+      );
+      assert.ok(
+        items.some(
+          (o) =>
+            o instanceof T.Mesh &&
+            (!(o instanceof T.InstancedMesh) || o.count > 0) &&
+            o.material.opacity === 1,
+        ),
+        id + " " + part,
+      );
+      const chain = studyFor("liver", address("branch-tip", view), "meal", true)!;
+      assert.equal(chain.parent, view);
+      assert.ok(chain.title.startsWith("Cell " + (liverCells.indexOf(id) + 1) + " ·"));
+    }
+  }
   s.dispose();
 });
 import { storeSugarScene, storageEvent } from "../../app/body/storeSugar";

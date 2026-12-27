@@ -125,6 +125,7 @@ import { InspectionHistory, type Visits } from "./InspectionHistory";
 import { BodyLocation } from "./BodyLocation";
 import { releasingAt } from "./glycogenStudy";
 import { liverCellNumber, liverCells } from "./liverSites";
+import { hepaticWindow } from "./liverPlates";
 import { betaNames, betaNumber } from "./isletSites";
 import { RhythmControl, showRhythm } from "./RhythmControl";
 import { pumpPhase, atEvent } from "./rhythm";
@@ -2716,8 +2717,9 @@ export function BodyView(props: Props) {
   const inBlood = selectedPlace === "portal" && (fitMeal || wide === props.id);
   const trip = useFoodJourney(inBlood, mealBlood, mark?.bloodAt, props.freeze);
   const fitDuct = wide === "duct" && !props.focus && props.id === "meal" && !monitoring && !survey;
-  const zone =
-    depth?.kind === "bile-pouch" && depth.lumen
+  const zone = depth?.hepatocyte
+    ? depth.hepatocyte
+    : depth?.kind === "bile-pouch" && depth.lumen
       ? "through-neck"
       : depth?.kind === "gas-cell"
         ? byCarbon
@@ -4522,6 +4524,11 @@ export function BodyView(props: Props) {
         size = Math.max(194, 259 / camera.aspect);
         center.set(-12, 1187, 32);
         camera.near = 0.31;
+      } else if (mode === "lobule" && live.current.depth?.hepatocyte) {
+        const cell = hepaticWindow(live.current.depth.hepatocyte);
+        center.copy(cell.center);
+        size = Math.max(cell.height, cell.width / camera.aspect);
+        camera.near = 0.07;
       } else if (mode === "lobule" || mode === "reserve" || mode === "islet") {
         size = mode === "islet" ? Math.max(147, 251 / camera.aspect) : Math.max(143, 238 / camera.aspect);
         center.set(0, 0, 0);
@@ -10034,7 +10041,8 @@ export function BodyView(props: Props) {
                 depth?.kind === "liver-cut" ||
                 depth?.kind === "pancreas-cut" ||
                 depth?.kind === "islet" ||
-                depth?.kind === "sinusoids"
+                depth?.kind === "sinusoids" ||
+                depth?.kind === "lobule"
               ? " fittedRows"
               : "") +
         (props.sound
@@ -12524,6 +12532,19 @@ export function BodyView(props: Props) {
                 </button>
               </>
             )}
+            {depth.kind === "lobule" && !depth.hepatocyte && (
+              <button
+                className="depthBack"
+                onClick={() => {
+                  const source = liverCellNumber(depth.target)
+                    ? props.view
+                    : address("lobule", depth.parent, liverCells[3]);
+                  study(address("lobule", source));
+                }}
+              >
+                Inside cell
+              </button>
+            )}
             {(depth.kind === "lobule" || depth.kind === "reserve") && (
               <button
                 className="depthBack branchButton"
@@ -12535,7 +12556,7 @@ export function BodyView(props: Props) {
                 One branch
               </button>
             )}
-            {depth.kind === "lobule" && (
+            {depth.kind === "lobule" && !depth.hepatocyte && (
               <select
                 className="microscope betaList"
                 aria-label="Inspect a liver cell"
@@ -16194,6 +16215,21 @@ export function BodyView(props: Props) {
             role="group"
             aria-label="Inspect the tissue"
           >
+            {depth.hepatocyte && (
+              <select
+                className="airPocketPicker liverCellPicker"
+                aria-label="Inspect inside the liver cell"
+                value={depth.sites.some((s) => s.id === depth.target) ? depth.target : ""}
+                onChange={(e) => study(address("lobule", depth.parent, e.target.value))}
+              >
+                <option value="">{depth.target ? "Clear selection" : "Inspect a part"}</option>
+                {depth.sites.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            )}
             {depth.kind === "cones" && (
               <button className="airTravel" onClick={() => study(enterCone(props.view))}>
                 See signal
@@ -16953,6 +16989,7 @@ export function BodyView(props: Props) {
                   ) : (
                     <button
                       key={s.id}
+                      data-cell-site={depth.hepatocyte ? s.id : undefined}
                       aria-pressed={
                         depth.target === s.id ||
                         s.id === depth.targetGroup ||

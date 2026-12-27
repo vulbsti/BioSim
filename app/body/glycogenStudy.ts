@@ -2,7 +2,8 @@ import type { Study, Site } from "./depth";
 import type { Moment } from "./replaySteps";
 import type { Frame } from "./model";
 import { mg } from "./hepaticFuel";
-import { liverCellNumber } from "./liverSites";
+import { unpackStudy } from "./studyAddress";
+import { liverCellNumber, storedCell } from "./liverSites";
 
 export function glycogenSteps(split: boolean): Moment[] {
   return split
@@ -78,7 +79,7 @@ export function releasingAt(f: Frame, muscle: boolean, part: string) {
   return !!flow && flow.split > flow.made;
 }
 export function glycogenStudy(muscle: boolean, parent: string, target: string, split: boolean): Study {
-  const cell = !muscle && liverCellNumber(parent.split("~")[2] ?? "");
+  const cell = !muscle && liverCellNumber(storedCell(parent) ?? storedCell(unpackStudy(parent).parent) ?? "");
   const name = muscle ? "Muscle" : cell ? "Cell " + cell : "Liver";
   const enzyme = split ? "Phosphorylase" : "Synthase";
   const sites: Site[] = [
