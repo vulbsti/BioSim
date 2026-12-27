@@ -1,3 +1,4 @@
+import { BowelRing, drawRing, inspectTurn, inTurn, ringWindow } from "./BowelRing";
 import { dischargePeak } from "./gallbladderStudy";
 import { LungGuide, lungGuide, branchCue, lobeWindow } from "./LungGuide";
 import { MuscleGuide, muscleGuide, muscleCue } from "./MuscleGuide";
@@ -1473,6 +1474,20 @@ export function BodyView(props: Props) {
   const smallBowel = bowelPanel && !selection?.id.includes("~large");
   const wallAmount = sectionKind ? (bodySection ? bodyCut : 0) : bowelPanel && !bowelOpen ? 0 : reveal;
   const bowelWave = useRef<HTMLInputElement>(null);
+  const ringCard = useRef<HTMLDivElement>(null);
+  const [ringId, pinRing] = useState<number | undefined>(mark?.ring);
+  const coil = smallBowel && bowelOpen ? selection?.id.split("~")[1] : "";
+  const ringSection = coil === "jejunum" || coil === "ileum" ? coil : "";
+  const ring = inTurn(ringSection, ringId);
+  const exampleRing = ringSection === "jejunum" ? 200 : ringSection === "ileum" ? 1250 : undefined;
+  useEffect(() => {
+    if (
+      !props.depth &&
+      ringId &&
+      (!props.focus || props.focus !== "gut" || !inTurn(props.view.split("~")[1], ringId))
+    )
+      pinRing(undefined);
+  }, [props.depth, props.focus, props.view, ringId]);
   const stomachSurface = organ === "stomach" && !depth && lens === "Surface";
   // Keep the input mounted across the very first opening as well as
   // subsequent picks. A range drag may go out to the wall and back.
@@ -3210,6 +3225,8 @@ export function BodyView(props: Props) {
     zoom = useRef((n: number) => {}),
     live = useRef({
       ...props,
+      ring,
+      ringSection,
       trip,
       needsRidges,
       inset,
@@ -3269,6 +3286,8 @@ export function BodyView(props: Props) {
     (props.id === "meal" || props.id === "drink");
   live.current = {
     ...props,
+    ring,
+    ringSection,
     trip,
     needsRidges,
     inset,
@@ -3566,6 +3585,7 @@ export function BodyView(props: Props) {
     let activePull = "";
     let enlarged: T.Mesh<T.BufferGeometry, T.ShaderMaterial> | undefined;
     let lobar: ReturnType<typeof lobeWindow>;
+    let sliceWindow: ReturnType<typeof ringWindow> | undefined;
     const pose = () => ({
       position: camera.position.clone().sub(center).divideScalar(distance),
       target: orbit.target.clone().sub(center).divideScalar(distance),
@@ -5762,7 +5782,7 @@ export function BodyView(props: Props) {
       if (
         (!meshes.size && live.current.requiresAtlas) ||
         (stage > 0 && zone !== "pump" && zone !== "delivery" && !live.current.depth) ||
-        (zone === "close" && !live.current.depth && !pull)
+        (zone === "close" && !live.current.depth && !pull && !live.current.ringSection)
       )
         return;
       const b = canvas.getBoundingClientRect();
@@ -5781,6 +5801,20 @@ export function BodyView(props: Props) {
         new T.Vector2(((e.clientX - b.left) * 2) / b.width - 1, 1 - ((e.clientY - b.top) * 2) / b.height),
         camera,
       );
+      if (live.current.ringSection && enlarged?.visible && selection?.key === "gut") {
+        // Pick the visible section, even through an overlying faded loop.
+        const hit = ray.intersectObject(enlarged)[0];
+        const coords = enlarged.geometry.getAttribute("bowelArc");
+        const next = hit?.face && coords && inTurn(live.current.ringSection, coords.getW(hit.face.a));
+        if (next) {
+          const clear = Math.abs(next - (live.current.ring ?? -99)) < 5;
+          return choice(clear ? "Clear muscle ring" : "Circular muscle", () =>
+            pinRing(clear ? undefined : next),
+          );
+        }
+        if (zone === "close")
+          return live.current.ring ? choice("Clear muscle ring", () => pinRing(undefined)) : undefined;
+      }
       if (pull && selection?.key === "muscle" && !live.current.depth) {
         const pixels = e.pointerType === "touch" ? 8 : 4;
         const hit = pull.pick(ray, (2 * pixels * Math.tan((camera.fov * Math.PI) / 360)) / b.height);
@@ -6646,6 +6680,7 @@ export function BodyView(props: Props) {
       oldElbow: number | undefined,
       oldKnee: Study["knee"],
       oldDelay = false,
+      watchedTurn: ReturnType<typeof inspectTurn>,
       oldSelection: Detail | null = null,
       oldZone = "",
       oldDepth: StudyKind | undefined,
@@ -7082,7 +7117,7 @@ export function BodyView(props: Props) {
         wasDetail = detail;
         // Registered labels, lenses and paired controls share canvas coordinates.
         // Scaling the canvas alone detaches them during a transition.
-        if (showPair || lungHost.current || branchLens.current) {
+        if (showPair || lungHost.current || branchLens.current || live.current.ringSection) {
           for (const effect of canvas.getAnimations()) effect.cancel();
         } else if (reframe && was !== undefined && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
           canvas.animate(
@@ -7353,6 +7388,7 @@ export function BodyView(props: Props) {
         live.current.opening === oldOpening &&
         (!replay ||
           (replay.current === oldDrop && oldHeld === !!depth?.held && oldBlocked === !!depth?.blocked)) &&
+        canvas.dataset.ring === String(live.current.ring ?? "") &&
         lastWave === gastricTime.current &&
         (mode !== "sarcomere" || contraction.current === oldDrop) &&
         (mode !== "fibres" || passage.current === oldDrop) &&
@@ -8650,6 +8686,32 @@ export function BodyView(props: Props) {
         if (stepping) canvas.dataset.stride = String(strideAt.current);
         else if (canvas.dataset.stride) delete canvas.dataset.stride;
       }
+      if (sliceWindow) sliceWindow.mesh.visible = false;
+      const ring = live.current.ring;
+      if (canvas.dataset.ring !== String(ring ?? "")) canvas.dataset.ring = String(ring ?? "");
+      if (enlarged && selection?.key === "gut" && enlarged.material.uniforms.ringAt) {
+        if (watchedTurn?.id !== ring) watchedTurn = ring ? inspectTurn(enlarged.geometry, ring) : undefined;
+        const sheet = enlarged.material,
+          u = sheet.uniforms;
+        u.ringAt.value = watchedTurn?.id ?? 0;
+        sheet.transparent = !!watchedTurn;
+        if (watchedTurn && ringCard.current && enlarged.visible) {
+          if (!sliceWindow) {
+            sliceWindow = ringWindow();
+            scene.add(sliceWindow.mesh);
+          }
+          drawRing(
+            ringCard.current,
+            watchedTurn,
+            lastWave,
+            u.transfer.value.y,
+            camera,
+            sliceWindow,
+            canvas,
+            u,
+          );
+        }
+      }
       if (lobar && enlarged) {
         lobar.group.visible = !!branchLens.current && enlarged.visible;
         if (lobar.group.visible) {
@@ -9725,6 +9787,7 @@ export function BodyView(props: Props) {
       walker?.dispose();
       pull?.dispose();
       lobar?.dispose();
+      sliceWindow?.dispose();
       enlarged?.geometry.dispose();
       enlarged?.material.dispose();
       pump?.dispose();
@@ -16990,6 +17053,9 @@ export function BodyView(props: Props) {
           </div>
         </>
       )}
+      {state === "ready" && ring && (
+        <BowelRing card={ringCard} clear={() => pinRing(undefined)} drink={props.id === "drink"} />
+      )}
       {state === "ready" && smallBowel && (
         <div className="wallCycle">
           <button
@@ -17012,6 +17078,17 @@ export function BodyView(props: Props) {
               gastricTime.current = Math.min(0.9999, +e.currentTarget.value / 100) * squeezeSeconds;
             }}
           />
+          {exampleRing && (
+            <button
+              className="ringPick"
+              type="button"
+              aria-pressed={!!ring}
+              aria-label={ring ? "Show all turns" : "Inspect a muscle ring"}
+              onClick={() => pinRing(ring ? undefined : exampleRing)}
+            >
+              {ring ? "All turns" : "Ring"}
+            </button>
+          )}
         </div>
       )}
       {state === "ready" && lungPanel && (
@@ -19625,6 +19702,7 @@ export function BodyView(props: Props) {
                     intakeStudy?.transfer
                       ? across.current
                       : undefined,
+                  ring,
                   waveAt:
                     (props.id === "meal" || drinking) && depth?.kind === "villus"
                       ? (gastricTime.current / squeezeSeconds) % 1

@@ -5,11 +5,8 @@ import { squeezeSeconds } from "./gastric";
 // The surface moves around the same atlas coordinates as the cut.
 // Stop at the far wall of this coil, even when another loop sits
 // directly behind it. Folds and pockets resolve local mixing only.
-export const bowelInterior = `
-#ifdef BOWEL
+export const bowelField = `
 uniform highp sampler3D bowelMap;
-uniform float bowelCut;
-uniform bool showKidneys;
 uniform vec4 pocket;
 vec4 loopAt(vec3 q){
  const vec3 origin=vec3(${gutGrid.origin.map((n) => n.toFixed(1)).join(",")});
@@ -40,6 +37,13 @@ float levelIn(vec3 q,vec4 m,float t,float turn){
  float height=-13.5+20.*fill+mix(3.4*crest+2.8*rolling,10.*rolling,first);
  return y-height+11.*pools+1.52*sin(q.x*.37+1.8*t+q.z*.17);
 }
+`;
+export const bowelInterior = `
+#ifdef BOWEL
+uniform float bowelCut,ringAt;
+varying float contour;
+uniform bool showKidneys;
+${bowelField}
 vec3 mucosaIn(vec3 q,vec3 eye,float depth){
  vec3 x=vec3(1.,0.,0.),y=x.yxz,z=x.yzx;
  vec4 m=loopAt(q),a=loopAt(q+x),b=loopAt(q+y),c=loopAt(q+z);

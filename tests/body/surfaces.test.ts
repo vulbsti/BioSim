@@ -4646,3 +4646,45 @@ test("The first pulse follows the fitted bend. All small bowel sections carry mi
   guide.dispose();
   g.dispose();
 });
+
+import { inspectTurn, inTurn } from "../../app/body/BowelRing";
+import { ringRange } from "../../app/body/gutWaves";
+import { squeezeSeconds } from "../../app/body/gastricTiming";
+test("A tap on a fitted loop follows this section of the wall, including when it releases", () => {
+  const g = decodeSurface(asset("gut"));
+  const arc = bowelCoordinates(g);
+  g.setAttribute("bowelArc", arc);
+  const counts = new Map<number, number>();
+  for (let i = 0; i < arc.count; i++) {
+    const k = arc.getW(i);
+    if (k) counts.set(k, 1 + (counts.get(k) ?? 0));
+  }
+  let seen = 0;
+  for (const [section, id] of [
+    ["jejunum", 200],
+    ["ileum", 1250],
+  ] as const) {
+    const { start, end } = ringRange(section)!;
+    assert.equal(inTurn(section, start), start + 2);
+    assert.equal(inTurn(section, end), end - 2);
+    for (let i = start; i <= end; i++) {
+      assert.equal(counts.get(i), i === start || i === end ? 35 : 34);
+      seen++;
+    }
+    const site = inspectTurn(g, id)!;
+    assert.equal(site.points.length, 34);
+    assert.equal(site.outline(3, 0).d, site.rest);
+    assert.equal(site.outline(0, 1).d, site.outline(squeezeSeconds, 1).d);
+    const samples = Array.from({ length: 32 }, (_, i) => site.outline((i * squeezeSeconds) / 32, 1));
+    assert.ok(samples.some((q) => q.state === "Tightening"));
+    assert.ok(samples.some((q) => q.state === "Releasing"));
+    assert.ok(Math.max(...samples.map((q) => q.mean)) > 0.51);
+  }
+  assert.equal(seen, counts.size);
+  assert.equal(inTurn("ileum", 200), undefined);
+  assert.equal(inTurn("jejunum", 1250), undefined);
+  assert.equal(inTurn("jejunum", 173.4), undefined);
+  assert.equal(inTurn("colon", 55), undefined);
+  assert.equal(inspectTurn(g, 655), undefined);
+  g.dispose();
+});
