@@ -17414,19 +17414,6 @@ export function BodyView(props: Props) {
           role="group"
           aria-label="Follow blood in the legs"
         >
-          {together && (
-            <small
-              title={
-                props.frame.passage
-                  ? "Oxygen in each litre of blood before and after skeletal muscle over the last " +
-                    props.frame.passage.seconds +
-                    " seconds"
-                  : "Oxygen in each litre of blood at the start"
-              }
-            >
-              Muscle O₂ · mL/L
-            </small>
-          )}
           <button
             aria-label="To legs"
             aria-description={
@@ -17455,6 +17442,25 @@ export function BodyView(props: Props) {
             <ArrowUp aria-hidden size={15} />
             To heart {together && <b>{Math.round(props.frame.muscleOutlet)}</b>}
           </button>
+          {together && (
+            <button
+              className="tripStart"
+              aria-label="One circuit"
+              onClick={() => study("oxygen-loop~exercise")}
+              title={
+                props.frame.passage
+                  ? "Follow oxygen through the body. These samples cover the last " +
+                    props.frame.passage.seconds +
+                    " seconds before and after skeletal muscle."
+                  : "Follow the path from lung to working muscle and back."
+              }
+            >
+              <span>
+                One circuit <ChevronRight size={13} />
+              </span>
+              <small>Muscle O₂ · mL/L</small>
+            </button>
+          )}
           {legTrace && !together && <small>{legTrace === "supply" ? "Arteries" : "Veins"} enlarged</small>}
         </div>
       )}

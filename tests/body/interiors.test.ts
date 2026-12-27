@@ -14271,3 +14271,17 @@ test("Oxygen trip matches the magnified air sac and switches to mixed blood in t
     }
   }
 });
+
+test("The oxygen circuit belongs to blood vessels and reuses exercise only", () => {
+  const routes = destinations.filter((d) => sceneKey(d) === "oxygen-loop");
+  assert.equal(routes.length, 1);
+  const trip = routes[0];
+  assert.equal(areaOf(trip)?.name, "Blood vessels");
+  assert.ok(firstLook.some((k) => k === previewId(trip)));
+  assert.ok(findScenes("one circuit", null, "run").includes(trip));
+  for (const id of ["meal", "heat", "drink"] as const) assert.ok(!available(trip, id));
+  const link = new URL(sampleFor(trip).href, "http://localhost");
+  assert.equal(link.searchParams.get("case"), "run");
+  assert.equal(link.searchParams.get("organ"), "vessels");
+  assert.equal(studyFor("vessels", link.searchParams.get("view")!, "run")?.parent, "oxygen-map");
+});

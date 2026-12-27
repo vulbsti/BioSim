@@ -32,6 +32,7 @@ export const firstLook = [
   "brain-fundus",
   "cheek-opening",
   "lungs-pleural-film",
+  "vessels-oxygen-loop",
   "cell-lv",
   "heart-coronary-slice",
   "islet",

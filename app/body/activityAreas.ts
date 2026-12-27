@@ -62,7 +62,7 @@ export const areas = [
   area(
     "Blood vessels",
     ["vessels"],
-    "inside vessels-activity #artery/60/cross delivery",
+    "inside vessels-activity #artery/60/cross oxygen-loop delivery",
     "artery vein circulation",
   ),
   area("Red cells", [], "hemoglobin capacity island heme", "red blood cell iron haemoglobin hemoglobin"),
@@ -127,8 +127,8 @@ const related: Partial<Record<Region, string[]>> = {
   stomach: ["swallow", "chew", "cheek-opening", "salivary", "flavor"],
   spleen: ["heme"],
   bones: ["island", "heme"],
-  lungs: ["hemoglobin", "capacity", "cell-rv"],
-  heart: ["#artery/60/cross"],
+  lungs: ["hemoglobin", "capacity", "cell-rv", "oxygen-loop"],
+  heart: ["#artery/60/cross", "oxygen-loop"],
   vessels: ["coronary-slice", "coronary-bed", "duplex", "calf-section"],
 };
 // Some inspections share a simulation region but sit in a different

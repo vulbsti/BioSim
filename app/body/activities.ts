@@ -493,6 +493,15 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Blood",
+    title: "One circuit from lung to thigh and back",
+    region: "vessels",
+    view: "oxygen-loop~oxygen-map",
+    preset: "exercise",
+    words:
+      "oxygen trip circulation red blood cell pulmonary lung heart valve venous mixing femoral artery muscle exercise return",
+  },
+  {
+    subject: "Blood",
     title: "Follow oxygen to muscle",
     region: "vessels",
     view: "delivery",
@@ -1742,7 +1751,7 @@ export function available(d: Destination, id: Case, mixed = false, comparingLipa
     )
   )
     return id === "meal";
-  if (d.view.startsWith("capacity~")) return id === "run";
+  if (d.view.startsWith("oxygen-loop~") || d.view.startsWith("capacity~")) return id === "run";
   if (d.view.startsWith("duplex~") || d.view.startsWith("stride~") || d.view.startsWith("calf-section"))
     return id === "run";
   if (

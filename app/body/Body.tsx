@@ -1459,12 +1459,14 @@ export default function Body() {
       choose("vessels");
       study(next);
       pick("content");
-      clockFor(replays, studyFor("vessels", next, id), false)?.replay();
+      const circuit = clockFor(replays, studyFor("vessels", next, id), false);
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) circuit?.seek(0.09);
+      else circuit?.replay();
       return;
     }
     if (depth?.kind === "oxygen-loop" && (next === "oxygen-map" || next === "exercise")) {
       clip?.pause();
-      choose(null);
+      returnToBodyOnOverview();
       setWatch(next === "oxygen-map");
       const before = next === "oxygen-map" ? "content" : "muscleFlow";
       saveMetric(before);
