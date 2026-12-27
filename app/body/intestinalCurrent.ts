@@ -13,8 +13,10 @@ export function intestinalCurrent() {
   wakes.needsUpdate = true;
   // Contact with tissue darkens the liquid and bends the highlights.
   // Keep this independent of nutrient transfer, including in a quiet lumen.
-  const rim = new Uint8Array(width * height);
-  const meniscus = new T.DataTexture(rim, width, height, T.RedFormat);
+  // R follows the lining, G follows a partially submerged piece,
+  // B follows its wake. None of these channels signal absorption.
+  const rim = new Uint8Array(width * height * 4);
+  const meniscus = new T.DataTexture(rim, width, height, T.RGBAFormat);
   meniscus.minFilter = meniscus.magFilter = T.LinearFilter;
   meniscus.needsUpdate = true;
   function touch(uv: T.Vector2, strength: number) {
@@ -26,9 +28,30 @@ export function intestinalCurrent() {
           dz = (j - y) / 3.4;
         const edge = 1 - dx * dx - dz * dz;
         if (edge > 0) {
-          const k = j * width + i;
+          const k = 4 * (j * width + i);
           rim[k] = Math.max(rim[k], 255 * strength * edge * edge);
         }
+      }
+    }
+  }
+  function disturb(u: number, v: number, r: number, stretch: number, span: number) {
+    // Work in sheet coordinates at this particular width of the pool.
+    // A short pair of ripples fans out upstream of the moving fragment.
+    const x = u * width - 0.5,
+      y = v * height - 0.5;
+    const a = 0.84 + (0.84 * r * stretch * width) / 205,
+      b = 0.82 + (0.9 * r * height) / span,
+      size = Math.min(1, 2.4 * r);
+    for (let j = Math.max(0, Math.ceil(y - 2 * b)); j <= Math.min(height - 1, y + 2 * b); j++) {
+      const side = Math.abs(j - y) / b;
+      for (let i = Math.max(0, Math.ceil(x - 4.5 * a)); i <= Math.min(width - 1, x + 1.65 * a); i++) {
+        const behind = (x - i) / a,
+          k = 4 * (j * width + i);
+        const rimLevel = 1 - 0.42 * (behind * behind + side * side);
+        if (rimLevel > 0) rim[k + 1] = Math.max(rim[k + 1], 255 * size * rimLevel * rimLevel);
+        if (behind <= 0) continue;
+        const wake = Math.max(0, 1 - Math.abs(side - 0.56 - 0.262 * behind) * 2);
+        rim[k + 2] = Math.max(rim[k + 2], 255 * size * wake * Math.min(1, behind) * (1 - behind / 4.5));
       }
     }
   }
@@ -107,13 +130,23 @@ export function intestinalCurrent() {
             diffuseColor.rgb+=vec3(.77,.48,.045)*wet.r+vec3(.70,.13,.11)*wet.g+vec3(.91,.74,.50)*wet.b;
          `
          }
-         float seal=texture2D(waterline,uvFlow).r;
+         vec3 edgeMap=texture2D(waterline,uvFlow).rgb;
+         float seal=edgeMap.r;
+         float hollow=edgeMap.g;
+         float crest=smoothstep(.035,.21,hollow)*(1.-smoothstep(.21,.53,hollow));
+         float ripple=edgeMap.b;
+         float grit=tissueField(q*vec3(3.8,5.2,2.3)+1.62*medium);
+         float fine=smoothstep(.53,.84,grit)*smoothstep(.23,.78,pores);
+         diffuseColor.rgb*=1.-.61*hollow-.093*ripple;
+         diffuseColor.rgb+=vec3(.12,.105,.063)*crest+vec3(.09,.068,.045)*ripple;
+         ${water ? "diffuseColor.rgb+=vec3(.055,.064,.061)*fine;" : "diffuseColor.rgb*=.84+.23*grit-.24*fine;diffuseColor.rgb+=vec3(.19,.136,.07)*smoothstep(.77,.93,grit);"}
          float rim=smoothstep(.06,.29,seal)*(1.-smoothstep(.32,.75,seal));
          diffuseColor.rgb*=1.-.79*seal;
          diffuseColor.rgb+=vec3(.138,.113,.087)*rim;
-         bumpHeight=.27*bumpHeight+.40*wake+.57*curl+.72*contact+1.31*seal+.4*rim;
+         bumpHeight=.41*bumpHeight+.40*wake+.57*curl+.72*contact+1.31*seal+.4*rim;
+         bumpHeight+=.48*crest-.72*hollow+.36*ripple+.17*fine+.089*grit;
          #include <roughnessmap_fragment>
-         roughnessFactor=max(.125,roughnessFactor-.045*strand-.067*contact-.084*rim);
+         roughnessFactor=max(.125,roughnessFactor-.045*strand-.067*contact-.084*rim-.045*crest-.026*ripple+.08*fine);
       `,
           );
     };
@@ -124,6 +157,7 @@ export function intestinalCurrent() {
     water: skin(true),
     stroke,
     touch,
+    disturb,
     start(time: number) {
       drift.value = time * 14.8;
       pixels.fill(0);
