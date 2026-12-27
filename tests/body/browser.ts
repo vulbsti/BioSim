@@ -29233,4 +29233,50 @@ async function traceMaterialsAcrossScales(
       assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
     }
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&live=1&watch=oxygen&still=1");
+    await ready();
+    const trial = p.getByRole("group", { name: "Hemoglobin in g/dL" });
+    const body = p.locator("canvas[data-extent=oxygen][data-camera]");
+    const blood = p.getByRole("button", { name: "Inspect equal blood volumes" });
+    await body.waitFor();
+    const pose = await body.getAttribute("data-camera");
+    const compare = async (label: string, content: number, left: number) => {
+      const button = trial.getByRole("button", { name: label, exact: true });
+      await button.click();
+      await ready();
+      assert.equal(await button.getAttribute("aria-pressed"), "true");
+      assert.equal(await body.getAttribute("data-camera"), pose);
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+      assert.ok((await p.locator(".insideGlass").first().innerText()).includes(content + " mL/L"));
+      assert.ok((await p.locator(".insideGlass").last().innerText()).includes(left + " mL/L"));
+      assert.equal(
+        await p.getByRole("button", { name: "Graph o₂ arriving" }).getAttribute("aria-pressed"),
+        "true",
+      );
+    };
+    await click("Graph o₂ arriving");
+    await compare("10.5", 134, 20);
+    for (const missing of [false, true]) {
+      if (missing) {
+        await compare("Ferritin only", 193, 78);
+        assert.match(await trial.innerText(), /assuming 15 g\/dL/);
+      }
+      await blood.click();
+      await p.locator("canvas[data-tissue=capacity]").waitFor();
+      const sample = async (key: string) => p.locator(".sampleBar[data-blood=" + key + "]").innerText();
+      assert.match(await sample("reference"), /193 mL\/L/);
+      assert.match(await sample("current"), missing ? /193 mL\/L/ : /134 mL\/L/);
+      await click("Back to oxygen transfer");
+      await body.waitFor();
+      assert.equal(await body.getAttribute("data-camera"), pose);
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+      assert.equal(
+        await p.getByRole("button", { name: "Graph o₂ arriving" }).getAttribute("aria-pressed"),
+        "true",
+      );
+    }
+    await compare("15", 193, 78);
+    assert.equal(await blood.count(), 0);
+  }
 }

@@ -1,8 +1,19 @@
+import { referenceHemoglobin } from "../simulation/transport";
+import { samples } from "../simulation/prepared";
 import { ArrowUpRight } from "lucide-react";
 import { insulinWindows, waterWindows, oxygenWindows } from "./mealWindows";
 import type { Region } from "./organs";
 import { display, type Frame, type Metric } from "./model";
+type BloodExample = "hemoglobin" | "ferritin" | null;
+type BloodChoice = {
+  example: BloodExample;
+  pending: boolean;
+  change: (example: BloodExample) => void;
+  inspect: () => void;
+};
+
 export type WatchResponse = {
+  blood?: BloodChoice;
   active: boolean;
   liver?: "in" | "out";
   effect?: boolean;
@@ -393,7 +404,42 @@ export function oxygenExplanation(f: Frame, ref?: Frame) {
     " mL/min to skeletal muscle."
   );
 }
+const lowerHemoglobin = samples.hemoglobin.rows.find((r) => r.key === "hemoglobin")!.value;
+export function HemoglobinChoice({ choice }: { choice: BloodChoice }) {
+  const { example, change, pending } = choice;
+  return (
+    <div className="bloodChoice" role="group" aria-label="Hemoglobin in g/dL" aria-busy={pending}>
+      <span aria-live="polite">
+        {example === "ferritin" ? (
+          <>
+            Hb missing, <span>assuming {referenceHemoglobin} g/dL</span>
+          </>
+        ) : (
+          <>
+            Hemoglobin <span>in g/dL</span>
+          </>
+        )}
+      </span>
+      <div>
+        <button aria-pressed={example === null} onClick={() => change(null)} disabled={pending}>
+          {referenceHemoglobin}
+        </button>
+        <button
+          aria-pressed={example === "hemoglobin"}
+          onClick={() => change("hemoglobin")}
+          disabled={pending}
+        >
+          {lowerHemoglobin}
+        </button>
+        <button aria-pressed={example === "ferritin"} onClick={() => change("ferritin")} disabled={pending}>
+          Ferritin only
+        </button>
+      </div>
+    </div>
+  );
+}
 export function OxygenControls({
+  blood,
   frame,
   trace,
   metric,
@@ -403,12 +449,23 @@ export function OxygenControls({
   frame: Frame;
   metric: Metric;
   trace: (m: Metric) => void;
+  blood?: BloodChoice;
   loop: () => void;
   open: () => void;
 }) {
   return (
     <div className="liveReadings">
       <div className="oxygenTrips">
+        {blood?.example && (
+          <button
+            className="inspectBladder"
+            aria-label="Inspect equal blood volumes"
+            disabled={blood.pending}
+            onClick={blood.inspect}
+          >
+            Equal samples <ArrowUpRight size={13} />
+          </button>
+        )}
         <button className="inspectBladder" onClick={loop}>
           One circuit <ArrowUpRight size={13} />
         </button>

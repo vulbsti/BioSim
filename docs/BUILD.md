@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 27 December 2026
 
-**Current work.** [ADH regulation](http://localhost:3016/body/?case=drink&dose=600&t=24&watch=adh&live=1&still=1) · [PR 700](https://github.com/vulbsti/BioSim/pull/700). Try Fit route, open the pituitary and return to ADH. Switch to Exercise and try the same trip through a muscle fibre. Full restores the head to toe view.
+**Current work.** [Exercise with a hemoglobin result](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&watch=oxygen&still=1&compare=hemoglobin) · [PR 701](https://github.com/vulbsti/BioSim/pull/701). Choose O₂ arriving and Equal samples, then come back with Oxygen. With Ferritin only, the two samples match.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Bring the two hemoglobin examples, the missing result and their blood samples into the live oxygen comparison. Look closely at what the change does inside a working tissue.
+**Next visible work.** Make the difference legible on the actual moving cells. At the moment several oxygen symbols sit at the trailing edge or behind a red cell in the default muscle section. Check the entry and exit in the lung, the wall close-up and the view inside muscle capillaries.
 
-**Verification so far.** The full 696 suite passed 535 Body and 15 Pulse checks. Its browser walk predates the liver return fix. The last group, WebGL fallback, Pulse and oxygen journeys passed separately on 698. On 700 both framing and tissue returns passed at widths 1366, 390 and 320. The assembled body passed 25 checks. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 696 suite passed 535 Body and 15 Pulse checks. Its browser walk predates the liver return fix. The last group, WebGL fallback, Pulse and oxygen journeys passed separately on 698. The new hemoglobin comparisons passed at widths 1366, 390 and 320 plus 13 oxygen and blood checks. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Try a finding at a held effort · [PR 701](https://github.com/vulbsti/BioSim/pull/701)
+
+Choose a hemoglobin input in the live exercise view. Show when the value is assumed. Keep the current effort, minute, camera and graph through an inspection of two equal volumes and the return. At minute 8 of the 60% example, arterial content goes from 193 to 134 mL/L and blood leaving muscle from 78 to 20. Ferritin alone restores the assumed reference.
 
 ### 27 December · Frame the whole response · [PR 700](https://github.com/vulbsti/BioSim/pull/700)
 

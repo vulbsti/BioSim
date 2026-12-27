@@ -259,6 +259,7 @@ import {
   type SensitivityChoice,
   ResponseWindows,
   WaterControls,
+  HemoglobinChoice,
   OxygenControls,
   type WatchResponse,
 } from "./Insulin";
@@ -10418,6 +10419,8 @@ export function BodyView(props: Props) {
               pending={props.digestion.pending}
               artery={openArtery}
             />
+          ) : monitoring && props.watch?.blood ? (
+            <HemoglobinChoice choice={props.watch.blood} />
           ) : pairChoice && props.changeCondition ? (
             <CompareSections
               choice={pairChoice}
@@ -19408,6 +19411,7 @@ export function BodyView(props: Props) {
               )}
               {oxygenResponse ? (
                 <OxygenControls
+                  blood={maximized ? props.watch?.blood : undefined}
                   loop={() => study("oxygen-loop~oxygen-map")}
                   frame={props.frame}
                   trace={props.trace}

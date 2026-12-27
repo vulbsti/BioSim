@@ -126,6 +126,12 @@
       & > * {
         pointer-events: auto;
       }
+      &:has(.bloodChoice) {
+        flex-direction: row;
+        align-items: center;
+        width: auto;
+        top: 10px;
+      }
       & select {
         max-width: 100%;
         text-overflow: ellipsis;
@@ -4301,5 +4307,83 @@
     width: 1px;
     height: 1px;
     overflow: hidden;
+  }
+}
+
+.whole .bloodChoice {
+  display: grid;
+  line-height: 1.15;
+  gap: 4px;
+  text-align: center;
+  font-size: 12px;
+  color: #c4d5dc;
+  & > div {
+    display: flex;
+    align-items: stretch;
+    border: 1px solid #afe9ea47;
+    background: #081725e3;
+    border-radius: 30px;
+    padding: 2px;
+  }
+  & button {
+    font-size: inherit;
+    line-height: inherit;
+    font-variant-numeric: tabular-nums;
+    font-weight: 550;
+    padding: 7px 10px;
+    border-radius: 30px;
+    white-space: nowrap;
+  }
+  & button:hover {
+    background: #8adee918;
+  }
+  & button[aria-pressed="true"] {
+    background: #1f4a46;
+    color: #c8fff4;
+  }
+}
+@media (min-width: 1120px) and (min-height: 600px) {
+  .whole .bloodChoice {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    & > span {
+      text-align: right;
+      & > span {
+        display: block;
+      }
+    }
+  }
+}
+@media (max-width: 1119px), (max-height: 599px) {
+  .whole .bodyScene .spot:has(.bloodChoice) {
+    gap: 6px;
+    top: -44px;
+  }
+  .whole .bloodChoice {
+    font-size: 11px;
+    gap: 1px;
+  }
+  .whole .bloodChoice button {
+    padding: 5px 8px;
+  }
+}
+@media (max-width: 425px) {
+  .oxygenTrips:has(button:nth-child(3)) {
+    gap: 4px;
+  }
+  .oxygenTrips:has(button:nth-child(3)) .inspectBladder {
+    padding-inline: 7px;
+  }
+}
+@media (max-width: 370px) {
+  .whole .bloodChoice button {
+    padding-inline: 6px;
+  }
+  .oxygenTrips:has(button:nth-child(3)) .inspectBladder {
+    padding-inline: 6px;
+  }
+  .oxygenTrips:has(button:nth-child(3)) svg {
+    display: none;
   }
 }
