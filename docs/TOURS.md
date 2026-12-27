@@ -527,6 +527,8 @@ At minute 60, compare the [pancreatic islet](http://localhost:3016/body/?case=me
 
 ## Lungs and oxygen
 
+[Follow oxygen across both walls](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=oxygen-loop~exercise&phase=.061&still=1). Scrub between 4 and 8 percent. Look above the red cell for a blue pair coming through the air sac wall. Other red cells pass as the view widens. At 51–57 percent the wall is **below** the red cell. Follow a pair into the striped muscle. Choose the circle to inspect this step and return to the same spot.
+
 [Lung to thigh and back](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=oxygen-loop~oxygen-map&phase=.09&still=1) connects the left lung, both sides of the heart and the working thigh. On the opening exercise screen, choose **One circuit** beside **To legs** and **To heart**. You can also find it from **Oxygen transfer** or search for **one circuit** in **Explore**. Press Play. Watch the blue pairs reach the blood sample in the lung and leave it at the muscle. The vessel colors distinguish the two directions of transport. The close-up shows red blood on the return as well.
 
 Select **Veins** to isolate the way back without moving the camera or changing the time. Tap **Veins** again to release it. Drag the trip to 36% and then 72%. The [same exercise with less hemoglobin](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=oxygen-loop~oxygen-map&phase=.36&still=1&compare=hemoglobin) changes the amount in a litre. **Back to oxygen** restores the two windows side by side. From the full figure, **Back to exercise** restores the selected supply or return vessels. The trip uses the selected exercise time throughout.

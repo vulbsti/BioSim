@@ -9,10 +9,10 @@ import type { Moment } from "./replaySteps";
 export const course = [
   {
     start: 0,
-    at: 0.092,
+    at: 0.061,
     id: "lung",
     name: "Load in the lung",
-    what: "Oxygen crosses from an air sac into blood. The red cell picks up oxygen.",
+    what: "Blue pairs cross the thin wall from the air sac above. The red cell takes up oxygen and stays in blood.",
   },
   {
     start: 0.155,
@@ -33,7 +33,7 @@ export const course = [
     at: 0.553,
     id: "muscle",
     name: "Working thigh",
-    what: "Oxygen leaves the blood and reaches working muscle. The cell stays in the vessel.",
+    what: "Watch blue pairs leave the blood across the lower wall. The striped muscle below uses oxygen. The red cell stays in the vessel.",
   },
   {
     start: 0.626,
@@ -147,7 +147,7 @@ export function circuitStudy(parent: string, target: string): Study {
       "The circle shows oxygen per litre. At the right heart the sample includes blood from other organs. Timing and small vessels are illustrated.",
     replay: {
       name: "One oxygen circuit",
-      start: 0.08,
+      start: 0.061,
       span: 24,
       label: (t) => {
         const { id, part, stage } = circuitAt(t);
