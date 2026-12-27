@@ -54,6 +54,22 @@ export function colonStudy(parent: string, target: string): Study {
     reading: () => "",
   };
 }
+export function sampleReading(d: Study, f: ColonState) {
+  if (!f.filled) return "The first of this sample arrives after hour 4.";
+  if (d.kind === "flora" || d.target === "fibre" || d.target === "gas") {
+    if (!f.withFibre) return "No added fibre in this sample. Background microbes remain.";
+    return (
+      f.fermented.toFixed(2) +
+      " g fermented · " +
+      f.fibre.toFixed(2) +
+      " g in the colon" +
+      (f.residue > 0 ? " · " + f.residue.toFixed(2) + " g reached the rectum" : "")
+    );
+  }
+  return (
+    f.recovered.toFixed(1) + " mL absorbed · " + (f.water + f.retained).toFixed(1) + " mL still in the sample"
+  );
+}
 export function atSample(d: Study, f: ColonState) {
   d.colon = f;
   if (d.kind === "colon-path") {
@@ -194,7 +210,7 @@ const patch: Site[] = [
     id: "fibre",
     name: "Fibre",
     color: "#ecaf4e",
-    note: "Gold strands represent fermentable fibre. Microbes use the fragments. Watch the bundle shrink over hours, then remove the fibre.",
+    note: "The torn honeycomb is an example of plant cell walls. Microbes can break down some of their fibre. Watch the piece shrink over hours, then remove the tagged fibre.",
   },
   {
     id: "fuel",
@@ -242,7 +258,7 @@ export function floraStudy(parent: string, target: string): Study {
     title: site?.name ?? "How fibre feeds the lining",
     note:
       site?.note ??
-      "Look for microbes around the gold strands. Short chains of butyrate cross the pale mucus layer to reach the cells below. Switch fibre off to see which activity depends on it.",
+      "Watch the microbes on a torn piece of plant tissue. Short chains of butyrate cross the pale mucus layer to reach the cells below. Switch fibre off to see which activity depends on it.",
     scope: "Colon · magnified",
     metrics: ["gut"],
     reading: () => "",

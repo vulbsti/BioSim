@@ -5570,7 +5570,12 @@ export default function Body() {
       ) : leg ? (
         <KneePlayer s={knee} />
       ) : later ? (
-        <ColonPlayer s={passage} moving={moving} freeze={() => animate(!moving)} />
+        <ColonPlayer
+          fermentation={depth?.kind === "flora"}
+          s={passage}
+          moving={moving}
+          freeze={() => animate(!moving)}
+        />
       ) : swallowing ? (
         <SwallowPlayer s={replay} water={id === "drink"} collect={showFilling} />
       ) : (

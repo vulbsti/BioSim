@@ -26859,4 +26859,41 @@ async function inspectTransfersAndMovement(
     await after("renal-glucose");
     assert.equal(await bar.inputValue(), "85");
   }
+  {
+    await p.goto(
+      url + "?case=meal&food=mixed&dose=75&t=120&organ=gut&view=flora~colon&later=720&still=1&full=1",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-tissue=flora]"),
+      time = p.getByLabel("Time after meal");
+    await cv.waitFor();
+    await p.waitForTimeout(452);
+    const read = p.locator(".laterTime .readout strong"),
+      info = p.locator(".spotInfo section");
+    const pose = await cv.getAttribute("data-camera");
+    const b = (await cv.boundingBox())!,
+      k = Math.min(b.width / 132, b.height / 124);
+    const x = b.x + b.width / 2 - 10 * k,
+      y = b.y + b.height / 2 - 35 * k;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.locator("canvas[data-target=fibre]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    const midway = await read.innerText();
+    assert.match(midway, /g fermented/);
+    assert.ok((await info.textContent())!.includes(midway));
+    await time.fill("360");
+    await p.waitForTimeout(263);
+    assert.ok(parseFloat(await read.innerText()) < parseFloat(midway));
+    await click("Butyrate");
+    await time.fill("1560");
+    await info.filter({ hasText: "reached the rectum" }).waitFor({ state: "attached" });
+    assert.doesNotMatch((await info.textContent())!, /Carbs in intestine/);
+    await click("Remove fibre");
+    await read.filter({ hasText: "No added fibre" }).waitFor();
+    await click("Add fibre");
+    await time.fill("720");
+    await read.filter({ hasText: midway }).waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+  }
 }
