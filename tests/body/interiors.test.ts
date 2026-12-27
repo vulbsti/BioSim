@@ -13626,6 +13626,20 @@ test("Absorption keeps the villus in place and reads the same nutrient at each l
   assert.equal(frames[0][vein.metric], 0);
 });
 import { pairedLayout, heartLayout } from "../../app/body/mealWindows";
+test("On a tall phone the stomach and villus leave the outside turns exposed", () => {
+  for (const [w, h] of [
+    [332, 395],
+    [362, 439],
+    [402, 527],
+    [384, 510],
+    [316, 477],
+  ]) {
+    const { left, side, first, second } = pairedLayout(w, h, true, true);
+    assert.ok(side >= 60 && left - side / 2 >= 0);
+    assert.ok(left + side / 2 <= 0.24 * w);
+    assert.ok(first < second && second + side / 2 <= h - 200);
+  }
+});
 test("Paired windows stay inside the canvas with room for direct picking through the middle", () => {
   for (const [w, h] of [
     [290, 238],

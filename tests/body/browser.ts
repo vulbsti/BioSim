@@ -11931,6 +11931,10 @@ try {
       [1280, 720],
       [360, 800],
       [320, 600],
+      [390, 844],
+      [412, 915],
+      [430, 932],
+      [320, 560],
       [802, 625],
       [768, 1024],
     ]) {
@@ -11962,6 +11966,23 @@ try {
         return missed;
       });
       assert.deepEqual(bad, [], width + "×" + height + " unreachable " + bad.join(", "));
+    }
+    // Both spots were once covered by the circular previews or their captions.
+    await p.setViewportSize({ width: 390, height: 844 });
+    await p.waitForFunction(() => document.querySelector("canvas")!.getBoundingClientRect().width < 390);
+    const canvas = p.locator(".bodyScene canvas");
+    const pose = () => canvas.getAttribute("data-camera");
+    await p.waitForTimeout(600);
+    const original = await pose();
+    for (const [x, y, organ] of [
+      [267, 394, "gut"],
+      [121, 324, "liver"],
+    ] as const) {
+      assert.equal(await canvas.evaluate((c, [x, y]) => document.elementFromPoint(x, y) === c, [x, y]), true);
+      await p.mouse.click(x, y);
+      await p.locator("canvas[data-preview=" + organ + "]").waitFor();
+      assert.equal(await pose(), original);
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
     }
     await p.setViewportSize(prior);
   }
