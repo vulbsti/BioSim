@@ -73,9 +73,9 @@ function cellPaint(shared: Record<string, T.IUniform>, k: Valve | Ventricle) {
       }
       #endif
       #ifdef ATRIUM
-      delta*=weight*(1.+sectionCells*.31);
+      delta*=weight*(1.+sectionCells*.55);
       #else
-      delta*=weight*(1.+sectionCells*.34);
+      delta*=weight*(1.+sectionCells*.61);
       #endif
       local=centre+delta;
       vec4 p=eye+modelViewMatrix*vec4(delta,0.);
@@ -128,7 +128,11 @@ function cellPaint(shared: Record<string, T.IUniform>, k: Valve | Ventricle) {
       if(sectionCells>.5) {
         float front=1.-smoothstep(5.,27.,-acrossCut(local));
         vec3 edgeLight=mix(vec3(.96,.39,.475),vec3(1.,.64,.39),oxygen);
-        c=c*(.66+.36*front)+edgeLight*((.19+.14*front)*soft+.22*glint+.16*grazing);
+        c=c*(.54+.52*front)+edgeLight*((.14+.36*front)*soft+.4*glint+.23*grazing);
+    #ifndef RETAINED
+    // The nearer rim catches light as the disc tilts through the seat.
+    c+=edgeLight*front*(.17*soft+.26*glint);
+    #endif
       }
       #ifdef LEAD_CELL
       float wrap=pow(max(0.,1.-abs(dot(n,v))),.85);

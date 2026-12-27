@@ -10181,6 +10181,15 @@
   align-items: flex-start;
   gap: 3px;
 }
+.whole .chamberLabels button small {
+  color: #c6d5e3;
+  font-size: 11px;
+  line-height: 1.2;
+  margin-top: 1px;
+}
+.whole .chamberLabels[data-actions="false"] small {
+  display: none;
+}
 .whole .chamberLabels button strong {
   font-size: 15px;
   color: var(--blood);

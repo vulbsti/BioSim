@@ -6,6 +6,7 @@ import { inMovingHeart } from "./ventricularPassage";
 import { chamberCenters, cutAt, fourChamberNormal, viewForValve } from "../pulse/section";
 import { stroke } from "../pulse/model";
 import { pumpSteps } from "./beat";
+import { localHeartReading } from "./chamberSection";
 
 // Inlet and outlet lie at different depths. Keep a named opening in
 // view while the beat advances, even just after the leaflets close.
@@ -47,6 +48,7 @@ export function ChamberLabels({
               <span>{pumpSteps[id].name}</span>
               <strong />
               <i aria-hidden="true" />
+              <small />
             </button>
           </div>
         ))}
@@ -165,7 +167,7 @@ export function alignChambers(
   // A portrait screen has room for the labels above and below the cast.
   alignValve(board, canvas, camera, cycle, t, face, margin, size, offset);
   const corners = margin < 85 && h >= 238 && reference <= w * 1.2 && (size * w) / h < 194;
-  const edge = corners ? Math.min(w * 0.32, 121) : margin;
+  const edge = corners ? Math.min(w * (h < 335 ? 0.244 : 0.32), 121) : margin;
   const inset = corners ? w * 0.13 : edge + 6;
   const fromSurface = offset && face < 0.92 && face > 0.49 && opening >= 82 && -eye.dot(anterior) > 0.958;
   if (
@@ -215,6 +217,7 @@ export function alignChambers(
   panel.style.width = w + "px";
   panel.style.height = h + "px";
   panel.dataset.small = String(labelWidth < 112);
+  panel.dataset.actions = String((!corners || h > 384) && h >= 282 && labelWidth >= 93);
   for (const { id, x, y, left, vent } of positions) {
     const node = panel.querySelector<HTMLElement>('[data-room="' + id + '"]')!;
     const button = node.querySelector("button")!;
@@ -236,8 +239,16 @@ export function alignChambers(
     button.style.width = labelWidth + "px";
     button.style.left = (left ? startX : startX - labelWidth) + "px";
     button.style.top = startY + "px";
+    // A filling atrium and an ejecting ventricle can share a beat.
+    // Use the same local reading as the dial on selection.
     const amount = atPhase(cycle.volume[id], t);
-    const text = Math.round(amount) + " mL";
+    const { amount: text, stage } = localHeartReading(cycle, t, id);
+    const action = node.querySelector("small")!;
+    const what = stage === "Ejection" ? "Ejecting" : stage;
+    if (action.textContent !== what) {
+      action.textContent = what;
+      button.title = pumpSteps[id].name + " · " + what;
+    }
     const strong = node.querySelector("strong")!;
     if (strong.textContent !== text) strong.textContent = text;
     button.style.setProperty("--fill", String(amount / full));
