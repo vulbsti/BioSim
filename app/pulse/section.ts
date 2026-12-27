@@ -177,11 +177,14 @@ export function cutSurface(uniforms: Record<string, T.IUniform>) {
          float bend=crosswise*(1.+.00026*along*along)+4.*fieldA+strands;
          float bundles=field(vec3(along*.158,bend*.52,.17*p.y));
          float fibres=field(vec3(along*.44,bend*2.6,.3*p.y)+bundles);
-         float d=.75+.19*strands+.16*marbling+.21*fibres;
+         float d=.86+.11*strands+.09*marbling+.23*fibres;
          float tone=.27*fieldA+.24*marbling+.49*bundles;
-         vec3 pigment=mix(vec3(.37,.061,.072),vec3(.93,.44,.36),smoothstep(-.09,1.12,tone));
+         vec3 pigment=mix(vec3(.45,.116,.142),vec3(1.,.58,.44),smoothstep(.04,1.11,tone));
          vec3 col=illuminate(p,eye,N,pigment,.37,0.,0.,-1.);
-         gl_FragColor=vec4(col*d+vec3(.097,.036,.023),emphasis(1.));
+         // Pale strands on the cut face separate it from the darker blood beyond.
+    float split=smoothstep(.56,.92,.72*fibres+.28*strands);
+    vec3 strandsLit=vec3(.18,.153,.13)*split;
+    gl_FragColor=vec4(col*d+strandsLit+vec3(.095,.055,.037),emphasis(1.));
        }
      `,
   });

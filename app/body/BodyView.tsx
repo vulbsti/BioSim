@@ -4295,8 +4295,11 @@ export function BodyView(props: Props) {
         orbit.minPolarAngle = 0.022;
         orbit.maxPolarAngle = Math.PI - 0.022;
       } else if (mode === "chambers") {
-        size = Math.max(154, 150 / camera.aspect);
-        center.set(4, -16, 5);
+        // Offset toward the roots, keeping their openings and both
+        // ventricles in view as the wall moves through the blood pools.
+        camera.fov = 19;
+        size = Math.max(145, 135 / camera.aspect);
+        center.set(2.2, -14.2, 3.3);
         camera.near = 0.16;
       } else if (mode === "rhythm") {
         if (live.current.zone === "sa-node") {
@@ -5597,7 +5600,7 @@ export function BodyView(props: Props) {
           .setLength(distance)
           .add(center);
       else if (chamberEye) camera.position.copy(chamberEye.eye);
-      else if (mode === "chambers") camera.position.set(0.37, 0.88, 0.39).setLength(distance).add(center);
+      else if (mode === "chambers") camera.position.set(0.162, 0.9, 0.406).setLength(distance).add(center);
       else if (mode === "rhythm") {
         const zone = live.current.zone;
         if (zone === "sa-node") camera.position.set(-1, 0.32, -0.71);

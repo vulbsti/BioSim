@@ -6239,23 +6239,30 @@ try {
       assert.equal(await cv.getAttribute("data-camera"), camera);
       assert.equal(await menu.inputValue(), id);
     }
-    await heartHit(0.085, 0.47, "mitral");
+    const action = (id: string) => p.locator('.chamberLabels [data-room="' + id + '"] small');
+    for (const id of ["la", "ra"]) assert.equal(await action(id).textContent(), "Emptying");
+    for (const id of ["lv", "rv"]) assert.equal(await action(id).textContent(), "Filling");
+    if (p.viewportSize()!.width >= 1191) assert.ok(await action("lv").isVisible());
+    await heartHit(0.06, 0.455, "mitral");
     await heading("Mitral valve");
     assert.equal(await dial.getAttribute("data-stage"), "Open");
-    await heartHit(0.08, 0.67, "lv");
+    await heartHit(0.136, 0.605, "ridges");
+    await heartHit(0.127, 0.62, "lv");
     await heading("Left ventricle");
     const filled = parseFloat(await dial.locator("output").innerText());
     // Aim at the exposed leaflets and chamber walls. The right
     // ventricle's papillary muscles are independently selectable.
-    await heartHit(-0.128, 0.462, "tricuspid");
-    await heartHit(-0.17, 0.65, "rv");
-    await heartHit(-0.111, 0.71, "tricuspid-back");
+    await heartHit(-0.22, 0.532, "tricuspid");
+    await heartHit(-0.211, 0.645, "rv");
+    await heartHit(-0.064, 0.66, "tricuspid-back");
     await heading("Posterior papillary muscle");
-    await heartHit(0.1, 0.36, "la");
-    await heartHit(0.09, 0.485, "mitral");
+    await heartHit(0.1, 0.307, "la");
+    await heartHit(0.04, 0.452, "mitral");
     await click("Ejection");
     await p.locator('.chamberDial[data-stage="Closed"]').waitFor();
     assert.equal(await open.inputValue(), "77");
+    for (const id of ["la", "ra"]) assert.equal(await action(id).textContent(), "Filling");
+    for (const id of ["lv", "rv"]) assert.equal(await action(id).textContent(), "Ejecting");
     await menu.selectOption("lv");
     await p.locator('.chamberDial[data-stage="Ejection"]').waitFor();
     assert.ok(parseFloat(await dial.locator("output").innerText()) < filled);

@@ -108,16 +108,16 @@ void main(){
  float gloss=smoothstep(.64,.85,.56*drift+.44*churn);
  float thread=smoothstep(.66,.89,.58*streak+.42*spark);
  float tint=mix(oxygenShade.x,oxygenShade.y,left);
- vec3 wine=mix(vec3(.135,.003,.049),vec3(.291,.006,.016),tint);
- vec3 rose=mix(vec3(.443,.041,.117),vec3(.895,.049,.055),tint);
+ vec3 wine=mix(vec3(.057,.001,.038),vec3(.16,.005,.022),tint);
+ vec3 rose=mix(vec3(.342,.035,.139),vec3(.706,.052,.072),tint);
  vec3 glint=mix(vec3(.93,.44,.57),vec3(1.,.68,.55),tint);
  vec3 blood=mix(wine,rose,velvet);
- blood+=glint*(.66*gloss+.052*curl+(.53*thread+.12*streak)*drive);
+ blood+=glint*(.53*gloss+.05*curl+(.73*thread+.25*streak)*drive);
  float roots=ventricle*(1.-smoothstep(-13.,10.,uv.y));
  // Leave a window onto the moving current where the section crosses
  // an open valve. The cords behind it are still visible.
  float passage=(ventricle>.5 ? (1.-smoothstep(-6.,19.,uv.y)) : smoothstep(-14.,12.,uv.y));
- float strength=(.54+.095*drift)*(1.-.37*roots)*(1.-.68*drive*passage);
+ float strength=(.62+.055*drift)*(1.-.43*roots)*(1.-.78*drive*passage);
  if(tracerKeys.y==keyId){
       float extent=max(1.,length(seat));
       float gap=length(spot-axis*clamp(advance,0.,extent));

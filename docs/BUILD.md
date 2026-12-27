@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Frame a small vein](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=oxygen-loop~exercise~FJ3480&live=1&back=body&still=1&phase=.45&angle=vessel-FJ3480) · [PR 743](https://github.com/vulbsti/BioSim/pull/743). Follow Into Left renal vein without moving, then choose Frame vessel to travel. Return with Whole trip or move the replay.
+**Current work.** [Watch the two inlets](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.775&cut=93&still=1&full=1) · [PR 744](https://github.com/vulbsti/BioSim/pull/744). Compare the upper chambers with the lower pair as you switch between Filling and Ejection. Tap the cords, a flap or the blood space beside it.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Assess the four-chamber section, the inside of the valves and the moving cell together. Check whether a newcomer can see and follow one beat through a chamber.
+**Next visible work.** Let someone see one cell cross a particular valve from the cutaway and enter beside that same cell without losing the moment.
 
-**Verification so far.** The full 738 suite passed 553 Body and 15 Pulse checks. Finished the remaining browser walk in segments across builds. The villus step needed the newer screen and passed on 742, as did fallback, Pulse and both oxygen journeys. A fresh pass from the start is planned against 743. Compared near and far views of the iliac, femoral, renal, adrenal, lung and heart branches. Tested frame, select while framed, saved link, replay and return at 1366, 390 and 320. Checked the position buffers of the nearby bones and muscles against the atlas. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 743 build passed 554 Body and 15 Pulse checks. A browser walk from the start is running on a separate copy of that build. Compared the four chambers, paired outlets, entry and internal views. Tried the whole slider and sampled nine cut and beat combinations. Checked chamber and valve actions, tapped a ridge, a papillary muscle and the adjacent walls and returned through Pulse with the held cut at 1366, 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Read simultaneous changes in four chambers · [PR 744](https://github.com/vulbsti/BioSim/pull/744)
+
+Keep the cut steady and face the inlets more directly. Separate the cut muscle, translucent blood and enlarged cells in motion. Pair the four volumes with their own filling or pumping stages where space permits. Selecting any chamber also shows its stage on the dial. The closed end of the cut still crops the far ends of the great vessels on wide screens.
 
 ### 28 December · Frame the selected vessel in real tissue and return to the sample · [PR 743](https://github.com/vulbsti/BioSim/pull/743)
 
