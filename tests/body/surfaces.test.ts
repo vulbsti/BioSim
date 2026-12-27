@@ -1887,7 +1887,31 @@ test("the assembled body retains every selectable range, group and connection", 
     const active = new Set<string | undefined>();
     for (let i = 0; i < 55; i++)
       for (let j = 0; j < 22; j++) active.add(pit.pick(ray(-2.3 + j * 0.13, -12.6 + i * 0.14)));
-    assert.ok(active.has("axon") && active.has("terminal") && active.has("blood"));
+    assert.ok(active.has("terminal") && active.has("blood"));
+    const endings = pit.group.children.filter((o) => o.name === "terminal" && o.userData.neuron);
+    assert.equal(endings.length, 18);
+    const nerveHits = Array.from(active).filter((t) => t?.startsWith("neuron-"));
+    assert.ok(nerveHits.length >= 12, "Individual endings are accessible through the section");
+    const held = nerveHits[0]!;
+    pit.update(baseline, 0.3, 0, held, 1);
+    pit.group.updateMatrixWorld(true);
+    const focused = pit.group.children.filter(
+      (o) => o.userData.neuron && (o as T.Mesh<T.BufferGeometry, T.Material>).material.opacity === 1,
+    );
+    assert.deepEqual(
+      focused.map((o) => o.name),
+      ["axon", "terminal"],
+    );
+    assert.ok(focused.every((o) => "neuron-" + o.userData.neuron === held));
+    for (const part of endings) {
+      const wire = pit.group.children.find(
+        (o) => o.name === "axon" && o.userData.neuron === part.userData.neuron,
+      ) as T.Mesh;
+      const p = wire.geometry.getAttribute("position");
+      const lo = new T.Box3().setFromObject(part);
+      assert.ok(p.getY(0) > 1 && lo.max.y < -5);
+      assert.ok(new T.Box3().setFromObject(wire).intersectsBox(lo));
+    }
     pit.dispose();
     g.dispose();
   }

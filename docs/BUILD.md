@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 27 December 2026
 
-**Current work.** [One red cell in the lung](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=air-sac~activity~red-1&pose=0,0,1,0,0,0&angle=gas-wall&cut=100&phase=0.5&still=1&full=1) · [PR 703](https://github.com/vulbsti/BioSim/pull/703). Look under the cell name, choose 10.5 g/dL and try Ferritin only. Compare the arriving and departing blood at the same point in this cell’s passage.
+**Current work.** [One pituitary nerve ending](http://localhost:3016/body/?case=heat&dose=38&t=96&watch=adh&organ=pituitary&view=pituitary~~neuron-3&live=1&still=1&angle=lobe&pose=-.23,.05,1,0,0,0) · [PR 704](https://github.com/vulbsti/BioSim/pull/704). Resume motion. Watch where the pulse ends, then follow hormone into the venous channel. Try Full section, select another cell and return from the kidney.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow a water signal from one hypothalamic cell through the stalk to a working ending. Expose its release into blood and follow the effects on the kidney at the same minute.
+**Next visible work.** Step inside one nerve ending, compare a pulse with no pulse and follow released ADH through the capillary lining. Connect the same example to the existing kidney receptor.
 
-**Verification so far.** The full 696 suite passed 535 Body and 15 Pulse checks. Its browser walk predates the liver return fix. The last group, WebGL fallback, Pulse and oxygen journeys passed separately on 698. On 703 the lung and muscle comparisons passed at widths 1366, 390 and 320, including a held carrier and the missing input. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 696 suite passed 535 Body and 15 Pulse checks. Its browser walk predates the liver return fix. The last group, WebGL fallback, Pulse and oxygen journeys passed separately on 698. On 704 direct selection, switching cells and returning from the kidney passed at widths 1366, 390 and 320. The assembly checks covered the new neuron geometry. The final vessel emphasis was also inspected in motion. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Trace one hypothalamic neuron · [PR 704](https://github.com/vulbsti/BioSim/pull/704)
+
+Give each of the 18 illustrated neurons a stable identity across its body, branches, axon, ending and pulse. Selecting it preserves its capillary and draining vein. Separate the travelling electrical signal from a local release entering blood. Use the gland-wide estimate to recruit an illustrative subset, with a common slowed clock. [Model notes](PHYSIOLOGY_MODEL.md#where-adh-enters-blood) cover scale and grounding.
 
 ### 27 December · Change an input from inside the tissue · [PR 703](https://github.com/vulbsti/BioSim/pull/703)
 

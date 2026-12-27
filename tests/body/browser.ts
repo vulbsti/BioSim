@@ -29315,4 +29315,34 @@ async function traceMaterialsAcrossScales(
       }
     }
   }
+  {
+    await p.goto(url + "?case=heat&dose=38&t=96&watch=adh&organ=pituitary&view=pituitary&live=1&still=1");
+    const cv = p.locator("canvas[data-tissue=pituitary][data-camera]");
+    await cv.waitFor();
+    await p.waitForTimeout(410);
+    const full = await cv.getAttribute("data-camera");
+    const rect = (await cv.boundingBox())!;
+    const scale = Math.min(rect.height, (rect.width * 33.2) / 24);
+    const x = rect.x + rect.width / 2 + scale * 0.033,
+      y = rect.y + rect.height / 2 - scale * 0.22;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.locator("canvas[data-target=neuron-1]").waitFor();
+    const choose = p.getByLabel("Inspect water signal neuron");
+    assert.equal(await choose.inputValue(), "neuron-1");
+    assert.equal(await cv.getAttribute("data-camera"), full);
+    await choose.selectOption("neuron-3");
+    await p.locator("canvas[data-target=neuron-3]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), full);
+    await click("Magnify lobe");
+    await p.locator("canvas[data-extent=lobe]").waitFor();
+    const close = await cv.getAttribute("data-camera");
+    assert.notEqual(close, full);
+    await click("At the kidneys");
+    await p.locator("canvas[data-tissue=nephron][data-target=gate]").waitFor();
+    await click("Back to water signal");
+    await p.locator("canvas[data-extent=lobe][data-target=neuron-3]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), close);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "96");
+  }
 }

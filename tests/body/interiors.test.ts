@@ -2275,7 +2275,7 @@ test("Opening the villus reaches its vessel bed. Transfers end on the same loop 
   tissue.dispose();
 });
 
-import { signalState } from "../../app/body/vasopressin";
+import { signalState, firing, waterNeuron, waterNeurons } from "../../app/body/vasopressin";
 test("Release, circulating ADH and urine respond on separate time courses", () => {
   const water = timeline("drink", 600),
     heat = timeline("heat", 36);
@@ -2289,6 +2289,20 @@ test("Release, circulating ADH and urine respond on separate time courses", () =
   assert.ok(late.circulating < early.circulating && late.urine > early.urine);
   assert.ok(hot.release > hot.circulating && hot.circulating > 1 && hot.urine < baseline.urine);
   assert.ok(hot.activity > baseline.activity && baseline.activity > early.activity);
+  const neurons = Array.from({ length: waterNeurons }, (_, i) => i + 1);
+  const active = (activity: number) => neurons.filter((id) => firing(id, activity));
+  assert.ok(active(hot.activity).length > active(baseline.activity).length);
+  assert.ok(active(baseline.activity).length > active(early.activity).length);
+  assert.deepEqual(active(0), []);
+  assert.deepEqual(active(1), neurons);
+  for (const id of neurons) {
+    const view = studyFor("pituitary", "pituitary~~neuron-" + id, "drink")!;
+    assert.equal(view.targetGroup, "axon");
+    assert.equal(waterNeuron(view.target), id);
+    assert.equal(targetAddress(view, view.target), "pituitary");
+  }
+  for (const bad of ["neuron-0", "neuron-19", "neuron-01", "neuron-2!"])
+    assert.equal(studyFor("pituitary", "pituitary~~" + bad, "drink")!.target, "");
   const d = studyFor("pituitary", "pituitary~solo~terminal", "drink")!;
   assert.equal(d.parent, "solo");
   assert.equal(d.target, "terminal");
