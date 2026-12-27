@@ -161,7 +161,7 @@ export function capillary(scene: Section, sites: T.Vector3[], receivers: Set<T.M
         const free = j - bound.length;
         const factor = free >= 0 ? offload[free] : bound[j];
         const packet = !active ? ordinary : free < 0 ? retained : delivered;
-        const radius = (seat ? 0.344 : active ? 1.02 : 0.818) * Math.cbrt(factor) * focus * edge;
+        const radius = (seat ? 0.396 : active ? 1.1 : 0.96) * Math.cbrt(factor) * focus * edge;
         const turn = 1.202 * lane + (j * 2 * pi) / count;
         const spin = turn + t * 13;
         const start = release + Math.max(0, free) * stagger;
