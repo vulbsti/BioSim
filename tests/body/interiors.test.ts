@@ -16052,3 +16052,40 @@ test("After pulmonary closure the column clears the seal and continues down both
     }
   }
 });
+
+import { mealCurrent } from "../../app/body/gastricTiming";
+import { returningAt } from "../../app/body/outletFragments";
+
+test("Pigment and fine food share a reversible forward push and a returning center current inside the pool", () => {
+  const scene = stomachScene(),
+    f = timeline("meal", 75, false, null, "mixed")[48];
+  const sample = (phase: number) => {
+    scene.update(f, 0, 0, "", 1, squeezeSeconds * phase);
+    const face = scene.group.children.find((m) => m.visible && m.userData.poolFace) as T.Mesh;
+    const uv = face.geometry.getAttribute("uv");
+    const { approach, rebound } = returningAt(gastricMotion(gastricState(f), squeezeSeconds * phase).phase);
+    const flow = mealCurrent(approach, rebound, gastricState(f).fill);
+    // Move the material painted at a vertex back to the displayed point.
+    for (const i of [0, 14, 27, 42, 54])
+      for (const j of [0, 10, 42, 68, 88]) {
+        const k = i * 89 + j,
+          v = flow.along(uv.getX(k), uv.getY(k));
+        const u = flow.across(uv.getY(k), v);
+        assert.ok(Math.abs(v - i / 54) < 1e-6 && Math.abs(u - j / 88) < 1e-6);
+      }
+    return [0.48, 0.1].map((u) => flow.along(0.58, u));
+  };
+  try {
+    const rest = sample(0),
+      passing = sample(0.73),
+      returning = sample(0.872);
+    assert.ok(passing[0] > rest[0] + 0.15);
+    assert.ok(returning[0] < passing[0] - 0.22);
+    assert.ok(returning[1] > returning[0] + 0.24);
+    assert.deepEqual(sample(0.73), passing);
+    assert.deepEqual(sample(1), rest);
+    assert.equal(mealCurrent(1, 0.8, 0).along(0.72, 0.41), 0.72);
+  } finally {
+    scene.dispose();
+  }
+});

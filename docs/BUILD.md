@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Open a lobe in place](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&scope=body&live=1&still=1&phase=.12&view=surface~BP3D3-FMA7333) · [PR 649](https://github.com/vulbsti/BioSim/pull/649). Select a lobe. Watch its branches in the surrounding tissue, choose the group and compare two neighbours before entering a passage. The number at the breath control is for both lungs.
+**Current work.** [Watch food roll back](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway&phase=.68&still=1&cut=100&full=1) · [PR 650](https://github.com/vulbsti/BioSim/pull/650). Drag one contraction from Open to Close. A small amount passes the ring. Much of the pool turns back towards the body of the stomach. Watch food split takes you underneath.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Return to the meal from the main view. Inspect what the wall slider actually reveals about mixing and delivery to the intestine. Check whether the route is clear without knowing the internal view names.
+**Next visible work.** Magnify the stomach outlet when someone selects it in the organ. Make both moving fragments large enough to tell apart at phone size, hold the camera and phase on selection and let someone follow the smaller piece downstream.
 
 **Verification so far.** Body 519 and Pulse 15 passed at PR 648. The browser walkthrough on the pinned PR 629 build, with the gallbladder count correction from PR 630, passed the body scenarios, no-WebGL fallback, Pulse and both oxygen widths. At PR 636 the preview generator produced 233 images including 185 Explore examples. Subsequent changes have targeted checks in the history below. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · A visible return current through the meal · [PR 650](https://github.com/vulbsti/BioSim/pull/650)
+
+The squeezing wall used to move beside a field of independently wobbling flecks. A reversible current now carries small pieces and pigment towards the outlet, then returns the middle of the stream. The same current carries the fine suspended fragments in the submerged view. The axial and transverse motions are illustrative. The meal clock still determines inventory. A stronger first version hid the returning crust behind the wall. Reduced the squeeze and diverted the nearby suspension around the solid piece. The ray to its centre now selects it across 101 sampled phases in the mixed meal example. Thirty-eight focused checks passed. The desktop and phone routes exercise both fragments, the closed gate, a rewind and a return from the intestinal side.
 
 ### 27 December · A working lobe on the first tap · [PR 649](https://github.com/vulbsti/BioSim/pull/649)
 
