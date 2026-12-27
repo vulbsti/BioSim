@@ -16965,3 +16965,44 @@ test("A pituitary pulse releases ADH, while silence leaves the granule sealed an
   assert.deepEqual(sample(0.815), crossed);
   s.dispose();
 });
+
+test("A collecting site keeps its host cell and follows the local surface threshold after a drink", async () => {
+  const { surfaceLabel, waterSite } = await import("../../app/body/water");
+  const d = studyFor("kidneys", "collecting~nephron!!gate~aqp2-20", "drink")!;
+  assert.equal(d.targetGroup, "gate");
+  assert.equal(targetAddress(d, d.target), "collecting~nephron!!gate");
+  assert.equal(studyFor("kidneys", "collecting~~aqp2-37", "drink")!.target, "");
+  const s = collectingScene(),
+    trial = timeline("drink", 750);
+  const site = waterSite(d.target)!,
+    at = gateSites[site.i];
+  const pick = (x: number, y: number) =>
+    s.pick(new T.Raycaster(new T.Vector3(x, y, 40), new T.Vector3(0, 0, -1)));
+  for (const tick of [12, 144, 12]) {
+    const frame = trial[tick],
+      active = tick === 12;
+    s.update(frame, 0, 0, d.target, 1);
+    s.group.updateMatrixWorld(true);
+    assert.equal(surfaceLabel(site, frame), active ? "Surface" : "Stored");
+    const current = s.group.children.find(
+      (o) => o.name === "marked" && o instanceof T.Mesh && o.geometry instanceof T.TubeGeometry,
+    )!;
+    assert.equal(current.visible, active);
+    const cells = s.group.children.filter((o) => o.userData.ductCell !== undefined);
+    assert.ok(cells.some((c) => c.userData.ductCell === site.cell));
+    for (const m of cells)
+      if (m instanceof T.Mesh) assert.equal(m.material.opacity === 1, m.userData.ductCell === site.cell);
+    if (active) assert.equal(pick(at.x + 0.33, at.here), d.target);
+    else {
+      const sac = s.group.children.find(
+        (o) => o.name === "marked" && o instanceof T.Mesh && o.geometry instanceof T.SphereGeometry,
+      )!;
+      assert.equal(sac.visible, true);
+      assert.equal(pick(sac.position.x, sac.position.y), d.target);
+    }
+  }
+  // A covered site cannot be selected through the outer wall.
+  s.update(trial[12], 0, 0, "", 0.15);
+  assert.equal(pick(at.x + 0.33, at.here), "wall");
+  s.dispose();
+});

@@ -1,8 +1,8 @@
 import * as T from "three";
 import { type Section, scatter, smallBall, spot } from "./cells";
-import { arch, inside, half, rows, cellX, face, floor } from "./ductWall";
-import { noise, sheet, tissue, v3, pi, sin, cos } from "./tissue";
-import type { waterState } from "./water";
+import { arch, inside, half, cellX, face, floor } from "./ductWall";
+import { noise, sheet, tissue, v3, pi, sin, cos, smooth } from "./tissue";
+import { aqp2Sites, type waterState } from "./water";
 
 type Water = ReturnType<typeof waterState>;
 // Keep a fluid column in the duct. Vary the speed and width of the
@@ -58,13 +58,8 @@ export function lumen(scene: Section, plane: T.Plane) {
   };
 }
 
-export const gateSites = Array.from({ length: rows * 4 }, (_, i) => {
-  const cell = Math.floor(i / 4),
-    across = i % 4;
+export const gateSites = aqp2Sites.map(({ id, i, cell, across, threshold }) => {
   const x = cellX(cell) + 1.37 * (across - 1.5) + 0.17 * cos(i * 4.1);
-  // The same drawing rule as the overview rings. Balance and
-  // concentration come from the body frame, never from counting sites.
-  const threshold = (((across * 3 + cell) % 4) + 0.15 + 0.7 * noise(215 + i)) / 4;
   const out = x + 0.62 * sin(i * 2.1);
   const offset = across < 2 ? -1 : 1;
   const side = cellX(cell) + offset * (1.71 + 0.23 * (i % 3));
@@ -80,7 +75,7 @@ export const gateSites = Array.from({ length: rows * 4 }, (_, i) => {
     v3(out + 0.42, exit - 0.98, 0.78),
     v3(out + 0.73, floor(out + 0.73) + 0.53, 0.41),
   ]);
-  return { x, here, out, exit, path, threshold };
+  return { id, x, here, out, exit, path, threshold };
 });
 // Visualize diffuse movement through the cell with a soft wash.
 // The width flares on either side of the small membrane crossings.
@@ -165,26 +160,98 @@ export function uptakePaths(scene: Section, plane: T.Plane) {
     return scene.add("return", new T.Mesh(wash(path, i), stream.paint));
   });
   exit.end();
-  parts.push(apical.mesh, apicalCore.mesh, reserve.mesh, exit.mesh, ...channels);
-  let time = 0;
+  // Instancing compresses the inactive and surface sets separately. Keep
+  // a per-frame map to the same anatomical site as membership changes.
+  const surface: number[] = [],
+    internal: number[] = [];
+  const selected = flux();
+  selected.paint.clippingPlanes = [plane];
+  const current = scene.add("marked", new T.Mesh(channels[0].geometry, selected.paint));
+  const rim = scene.add(
+    "marked",
+    new T.Mesh(new T.TorusGeometry(0.436, 0.094, 12, 34), crop(spot(0x71efff, 0.9))),
+  );
+  const store = scene.add(
+    "marked",
+    new T.Mesh(new T.SphereGeometry(0.65, 29, 18), crop(tissue(0x3872a4, "fluid", 0.24, 7, 0.028))),
+  );
+  const ports = scatter(
+    scene,
+    "marked",
+    new T.TorusGeometry(0.098, 0.04, 9, 13),
+    crop(spot(0xb3f7ff, 0.62)),
+    4,
+  );
+  const leaving = scene.add(
+    "marked",
+    new T.Mesh(new T.TorusGeometry(0.323, 0.097, 10, 26), crop(spot(0x54ead9, 0.68))),
+  );
+  const markers = [current, rim, store, ports.mesh, leaving];
+  parts.push(apical.mesh, apicalCore.mesh, reserve.mesh, exit.mesh, ...channels, ...markers);
+  let time = 0,
+    chosen = -1;
   return {
     parts,
-    update(dt: number, s: Water) {
+    markers,
+    pick(o: T.Object3D, instance = 0) {
+      if (markers.some((m) => m === o)) return gateSites[chosen]?.id;
+      const index =
+        o === reserve.mesh
+          ? internal[instance]
+          : o === apical.mesh || o === apicalCore.mesh
+            ? surface[instance]
+            : channels.findIndex((c) => c === o);
+      return gateSites[index]?.id;
+    },
+    update(dt: number, s: Water, selectedIndex = -1) {
       time += dt * (0.49 + 0.43 * s.surface);
-      stream.t.value = time;
+      stream.t.value = selected.t.value = time;
+      chosen = selectedIndex;
+      surface.length = internal.length = 0;
+      for (const m of markers) m.visible = false;
       for (const [i, gate] of gateSites.entries()) {
         const { x, here, threshold } = gate;
         const active = threshold < s.surface;
+        // The reserve sac approaches the wall before this opening appears.
+        const offset = active
+          ? 0
+          : (0.72 + 0.73 * noise(i * 3) + 0.084 * cos(3.5 * time + i)) *
+            (1 - 0.73 * smooth(threshold - 0.105, threshold, s.surface));
         channels[i].visible = active;
         if (active) {
+          surface.push(i);
           apical.put(x, here, 0.83, 1, 0.78, 0.8, 0.09 * cos(i), 0.57);
           apicalCore.put(x, here, 0.836, 1, 0.78, 0.8, 0.09 * cos(i), 0.57);
         } else {
-          const offset = 0.72 + 0.73 * noise(i * 3) + 0.084 * cos(3.5 * time + i);
+          internal.push(i);
           reserve.put(x, here - offset, 0.934, 0.29, 0.255, 0.27);
         }
+        if (i !== chosen) continue;
+        store.visible = !active;
+        store.position.set(x, here - offset, 1.07);
+        rim.visible = ports.mesh.visible = true;
+        rim.position.set(x, here - offset, active ? 1.06 : 1.68);
+        rim.scale.setScalar(active ? 1 : 0.78);
+        rim.rotation.set(active ? 0.57 : 0.14, 0, 0.09 * cos(i));
+        for (let j = 0; j < 4; j++) {
+          const a = ((j + 0.5) * pi) / 2;
+          ports.put(
+            x + 0.225 * cos(a),
+            here - offset + 0.19 * sin(a),
+            active ? 1.11 + 0.1 * sin(a) : 1.76,
+            1,
+            0.93,
+            1,
+            0,
+            active ? 0.57 : 0.14,
+          );
+        }
+        current.geometry = channels[i].geometry;
+        current.visible = leaving.visible = active;
+        leaving.position.set(gate.out, gate.exit, 1.19);
+        leaving.rotation.x = -0.48;
       }
-      for (const group of [apical, apicalCore, reserve]) group.end();
+      for (const group of [apical, apicalCore, reserve, ports]) group.end();
     },
   };
 }

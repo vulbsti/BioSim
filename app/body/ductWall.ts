@@ -1,4 +1,5 @@
 import * as T from "three";
+import { ductRows } from "./water";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { v3, sheet, tissue, noise, pi, sin, cos, smooth } from "./tissue";
 import { type Section, scatter, smallBall } from "./cells";
@@ -6,7 +7,7 @@ import { type Section, scatter, smallBall } from "./cells";
 // Longitudinal section. The lumen, cell borders, membrane and moving
 // transverse face share the same centreline and boundary functions.
 export const half = 28,
-  rows = 9;
+  rows = ductRows;
 export const arch = (x: number) => 0.55 * sin(0.164 * x + 0.9) + 0.49 * sin(0.052 * x);
 export const inside = (x: number) => 6.52 + 0.19 * sin(0.83 * x) + 0.14 * cos(1.19 * x + 0.63);
 export const outside = (x: number) => 13.2 + 0.33 * sin(0.56 * x + 1.37) + 0.17 * cos(1.14 * x);
@@ -128,7 +129,7 @@ function panel(i: number, side: number) {
   return q.g;
 }
 export const single = (side: number, i: number) => side < 0 && i === 4;
-export function lining(scene: Section, open: T.Plane) {
+export function lining(scene: Section, open: T.Plane, cells?: Set<T.Material>[]) {
   const parts: T.Mesh[] = [];
   const crop = (m: T.MeshStandardMaterial) => {
     m.clippingPlanes = [open];
@@ -139,7 +140,12 @@ export function lining(scene: Section, open: T.Plane) {
     parts.push(mesh);
     return mesh;
   }
-  for (const id of ["wall", "cell"]) {
+  // The distal section uses a common wall and a single highlighted cell.
+  // In the collecting duct the selected channel keeps its own cell visible.
+  const groups = cells ? ["upper", ...cells.map((_, i) => i)] : ["wall", "cell"];
+  for (const group of groups) {
+    const id = group === "cell" || group === 4 ? "cell" : "wall";
+    const first = parts.length;
     const nuclei = scatter(
       scene,
       id,
@@ -162,7 +168,14 @@ export function lining(scene: Section, open: T.Plane) {
     parts.push(nuclei.mesh, cores.mesh, mitochondria.mesh, vesicles.mesh);
     for (const side of [-1, 1])
       for (let i = 0; i < rows; i++) {
-        if ((id === "cell") !== single(side, i)) continue;
+        if (
+          group === "upper"
+            ? side < 0
+            : typeof group === "number"
+              ? side > 0 || group !== i
+              : (id === "cell") !== single(side, i)
+        )
+          continue;
         bodies.push(panel(i, side));
         const x = cellX(i),
           seed = 1 + i * 13 + 19 * side;
@@ -227,6 +240,12 @@ export function lining(scene: Section, open: T.Plane) {
     join(edges, tissue(0xf4b276, "vessel", 0.34, 5));
     join(folds, tissue(0xce754b, "vessel", 0.4, 6));
     for (const s of [nuclei, cores, mitochondria, vesicles]) s.end();
+    if (cells && typeof group === "number") {
+      for (const mesh of parts.slice(first)) {
+        cells[group].add(mesh.material as T.Material);
+        mesh.userData.ductCell = group;
+      }
+    }
   }
   return parts;
 }

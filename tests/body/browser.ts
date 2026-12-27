@@ -29433,4 +29433,47 @@ async function traceMaterialsAcrossScales(
     await p.locator("canvas[data-tissue=pituitary][data-target=neuron-3]").waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "96");
   }
+  {
+    await p.goto(
+      url +
+        "?case=drink&dose=750&t=12&organ=kidneys&view=collecting~nephron!!gate&live=1&still=1&watch=adh&angle=across",
+    );
+    const cv = p.locator("canvas[data-tissue=collecting][data-extent=across]");
+    await cv.waitFor();
+    await p.waitForTimeout(470);
+    const box = (await cv.boundingBox())!,
+      scale = Math.min(box.width / 23.5, box.height / 18.8);
+    const x = box.x + box.width * 0.5 + 2.065 * scale,
+      y = box.y + box.height * 0.5 - 5.54 * scale;
+    const camera = await cv.getAttribute("data-camera");
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    const mark = p.locator("canvas[data-target=aqp2-20]");
+    await mark.waitFor();
+    const site = p.getByLabel("Inspect AQP2 site");
+    const time = p.getByLabel("Experiment time");
+    assert.match(await site.locator("option:checked").innerText(), /20 · Surface/);
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    await time.fill("144");
+    await ready();
+    assert.match(await site.locator("option:checked").innerText(), /20 · Stored/);
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    await site.selectOption("aqp2-17");
+    await p.locator("canvas[data-target=aqp2-17]").waitFor();
+    assert.match(await site.locator("option:checked").innerText(), /17 · Surface/);
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    await click("Inside AQP2");
+    await p.locator("canvas[data-tissue=pore]").waitFor();
+    await click("Back to duct");
+    await p.locator("canvas[data-target=aqp2-17]").waitFor();
+    assert.equal(await time.inputValue(), "144");
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    await site.selectOption("aqp2-1");
+    await p.locator("canvas[data-target=aqp2-1]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    await click("Find site");
+    await p.locator("canvas[data-extent=across-1]").waitFor();
+    await click("Whole duct");
+    await p.locator("canvas[data-extent=duct]").waitFor();
+  }
 }
