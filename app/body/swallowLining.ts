@@ -91,3 +91,53 @@ export function swallowLining(start: number, end: number) {
   };
   return { lining, frame };
 }
+
+// Layers through the cut edge, from the wet lining to the outer coat.
+// Relative thickness and visible grain are illustrative.
+export function sectionThroughWall() {
+  const paint = tissue(0xffffff, "edge", 0.33, 1.2, 0.095);
+  const compile = paint.onBeforeCompile;
+  paint.customProgramCacheKey = () => "wall-section";
+  paint.onBeforeCompile = function (sh, r) {
+    compile.call(this, sh, r);
+    sh.fragmentShader = sh.fragmentShader.replace(
+      "#include <roughnessmap_fragment>",
+      `
+      float depth=surfaceUV.y+.034*(medium-.5)+.024*(pores-.5);
+      vec3 wallColor=mix(vec3(.88,.34,.24),vec3(.97,.66,.42),smoothstep(.15,.18,depth));
+      wallColor=mix(wallColor,vec3(.43,.073,.069),smoothstep(.32,.352,depth));
+      wallColor=mix(wallColor,vec3(.62,.135,.083),smoothstep(.655,.69,depth));
+      wallColor=mix(wallColor,vec3(.96,.565,.34),smoothstep(.91,.946,depth));
+      float grain=sin(mix(q.y*32.,depth*118.,smoothstep(.58,.71,depth))+4.*medium+pores);
+      float fibre=smoothstep(.31,.36,depth)*(1.-smoothstep(.9,.95,depth))*grain;
+      diffuseColor.rgb*=wallColor*(.94+.14*fibre+.065*speck);
+      bumpHeight+=.23*fibre;
+      #include <roughnessmap_fragment>
+    `,
+    );
+  };
+  return paint;
+}
+
+// The two cut edges, inside and outer muscle share the same length
+// coordinate. The highlight follows those faces even on a closed wall.
+export function markLevel(paint: T.MeshStandardMaterial, level: { value: number }) {
+  const compile = paint.onBeforeCompile;
+  const key = paint.customProgramCacheKey();
+  paint.customProgramCacheKey = () => key + "-level";
+  paint.onBeforeCompile = function (sh, r) {
+    compile.call(this, sh, r);
+    sh.uniforms.fixedLevel = level;
+    sh.fragmentShader =
+      "uniform float fixedLevel;\n" +
+      sh.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        `
+      float station=abs(surfaceUV.x-fixedLevel);
+      float band=1.-smoothstep(.00115,.0024,station);
+      outgoingLight=mix(outgoingLight,vec3(1.,.568,.063)+outgoingLight*.28,band*.92);
+      #include <opaque_fragment>
+    `,
+      );
+  };
+}

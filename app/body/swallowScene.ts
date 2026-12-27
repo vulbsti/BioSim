@@ -5,8 +5,8 @@ import { refine } from "../pulse/refine";
 import type { BodyMeshes } from "./anatomy";
 import { liquidSip, waterSurface, wetProfile } from "./swallowWater";
 import { carryBite } from "./carryBite";
-import { foldsAt, swallowLining } from "./swallowLining";
-import { swallowAt } from "./swallow";
+import { foldsAt, swallowLining, sectionThroughWall, markLevel } from "./swallowLining";
+import { swallowAt, swallowSpan } from "./swallow";
 import { swallowingChest } from "./swallowChest";
 import { passageEye } from "./insideBend";
 import { voiceBox } from "./larynx";
@@ -59,13 +59,8 @@ function point(s: number) {
 }
 const sideViewAngle = -1.07;
 const inBody = (p: T.Vector3) => p.applyAxisAngle(v3(0, 1, 0), sideViewAngle);
-// Give the waiting material room upstream. A long sip otherwise
-// reaches across the still closed sphincter before its centre moves.
 function mouthful(place: number, drink: boolean, openness: number) {
-  const blocked = (1 - openness) * smooth(195, 242, place) * (1 - smooth(246, 268, place));
-  const center = place < 0 ? place * 0.86 : place - (drink ? 10 : 7.5) * blocked;
-  const length = (drink ? 24 : 17.25) * (0.65 + 0.35 * smooth(-82, -40, center)) * (1 - 0.29 * blocked);
-  const width = (drink ? 6.04 : 7.74) / Math.sqrt(1 - 0.29 * blocked);
+  const { center, length, width } = swallowSpan(place, drink, openness);
   const radius = (t: number) => {
     // The lower sphincter admits a narrower leading edge.
     const u = center + length * t;
@@ -89,6 +84,9 @@ function landmark(s: number, water: boolean) {
   return aroundCurve(point(s).lerp(water ? v3(25, top, 71) : settlement(false), water ? wet : end));
 }
 
+export function wallPoint(level: number) {
+  return inBody(point(level));
+}
 // The two lenses see the same moving meshes. Use the centre of the mouthful,
 // including its descent in the stomach, for both the pin and the follow camera.
 export function followSwallow(place: number, water: boolean, open = 1) {
@@ -203,7 +201,7 @@ function poolBelow(g: T.BufferGeometry, horizontal: T.BufferGeometry, height: nu
 }
 export function swallowScene(meshes?: BodyMeshes): InteriorScene {
   const scene = diorama();
-  const { add, focus, dispose, group, pick } = scene;
+  const { add, focus, dispose, group, firstHit } = scene;
   const root = new T.Group();
   root.rotation.y = sideViewAngle;
   group.add(root);
@@ -321,6 +319,8 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
     [14, 246, "tube"],
     [246, 268, "inlet"],
   ] as const;
+  const marker = { value: -1 };
+  let atWall = false;
   const layers = spans.map(([a, b, name]) => {
     const n = Math.ceil((b - a) / 1.05);
     const rings = Array.from({ length: n + 1 }, (_, i) => {
@@ -329,13 +329,16 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
     });
     const make = (m: T.MeshStandardMaterial, segs = 56) => {
       const surface = sheet(n, segs);
+      if (a === 14) markLevel(m, marker);
       const mesh = add(name, new T.Mesh(surface.g, m), root);
+      if (a === 14) mesh.userData.wallSpan = [a, b];
       return { ...surface, mesh };
     };
     const { lining, frame } = swallowLining(a, b);
     const inside = make(lining);
+    inside.mesh.userData.lining = true;
     const outside = make(tissue(name === "inlet" ? 0xb85446 : 0x99413c, "muscle", 0.39, 1.4));
-    const edges = [make(tissue(0xf6baa2, "edge", 0.39, 2), 5), make(tissue(0xf6baa2, "edge", 0.39, 2), 5)];
+    const edges = [make(sectionThroughWall(), 10), make(sectionThroughWall(), 10)];
     return { rings, inside, outside, edges, frame };
   });
   const lights = group.children.filter((m): m is T.Light => m instanceof T.Light);
@@ -411,6 +414,8 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
     const drink = f.water + f.intestinalWater + f.absorbed > 0;
     const inside = !!study?.lumen;
     const view = study?.swallowView ?? (inside ? "under-folds" : "route");
+    atWall = view === "at-wall";
+    marker.value = study?.wallLevel === undefined ? -1 : (study.wallLevel - 14) / 232;
     const travelling = view === "with-bite";
     if (travelling) opening = 0;
     const q = swallowAt(elapsed, late);
@@ -421,6 +426,7 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
       inside ? 0 : opening,
       inside,
       view === "route" || view === "chest" ? q.breathing : undefined,
+      atWall,
     );
     const changed = travelling !== beam.visible;
     beam.visible = bounce.visible = travelling;
@@ -553,7 +559,7 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
           const a = j ? -cut : cut;
           const radius = inner + pleat(a);
           for (let t = 0; t <= edge.columns; t++)
-            insert(edge, t, a, radius + ((outer - radius) * t) / edge.columns, t === 3 ? 0.45 : 1);
+            insert(edge, t, a, radius + ((outer - radius) * t) / edge.columns, 1);
         });
       }
       inside.finish();
@@ -673,7 +679,11 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
   return {
     group,
     pick(ray) {
-      const key = pick(ray) ?? chest.pick(ray);
+      const hit = firstHit(ray);
+      const span = hit?.object.userData.wallSpan;
+      if (!under && !atWall && span && hit?.uv)
+        return "tube:" + Math.round(span[0] + (span[1] - span[0]) * hit.uv.x);
+      const key = hit?.object.name ?? chest.pick(ray);
       return under && key && !["cords", "flap", "airway"].includes(key) ? undefined : key;
     },
     update,

@@ -1957,6 +1957,7 @@
   color: var(--muted);
   font-size: 12px;
 }
+.swallowRail button[aria-current="step"],
 .swallowRail button:hover,
 .whole .comparison .try button[aria-pressed="true"] {
   color: var(--green);
@@ -1999,6 +2000,18 @@
   }
   .whole .balance .replayBite {
     font-size: 11px;
+  }
+}
+.whole .swallowPlayer[data-wall] .swallowRail button {
+  display: inline-block;
+  min-height: 31px;
+}
+@media (max-width: 430px) {
+  .whole .swallowPlayer[data-wall] .transport {
+    width: 94px;
+  }
+  .whole .swallowPlayer[data-wall] .swallowRail button {
+    font-size: 10.5px;
   }
 }
 .whole .swallowPlayer .pause {
