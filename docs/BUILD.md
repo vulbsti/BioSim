@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Travel with glucose](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~tunnel!!villus-5680!wet-0~villus-5680~glucose&angle=gut-contact-track&pose=-.108,.121,.986,0,0,0&phase=.35&still=1&full=1) · [PR 664](https://github.com/vulbsti/BioSim/pull/664). Scrub from the brush edge into the lining, past the red discs and out of the fold. Select See whole fold to put the route back in context.
+**Current work.** [Select a gastric pit](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~~juice&cut=96&phase=.07356&still=1&full=1&angle=surface) · [PR 665](https://github.com/vulbsti/BioSim/pull/665). Select the circle labelled See Pit 1 or choose a different opening. The whole stomach should keep its position and size.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Keep the stomach steady when switching between all pits and one gland. Check both openings, return from the gland and retrace the route on a small screen. Then check the journey through the lungs and beating heart.
+**Next visible work.** Follow the Exercise view into one lung. Try a fine branch and a named route, check what changes during a breath and identify the first gap between the lobes, the small airway and a working air sac. Follow oxygen through the heart.
 
 **Verification so far.** Body 522 and Pulse 15 passed at PR 656. The browser walkthrough on the pinned PR 629 build, with the gallbladder count correction from PR 630, passed the body scenarios, no-WebGL fallback, Pulse and both oxygen widths. At PR 636 the preview generator produced 233 images including 185 Explore examples. Subsequent changes have targeted checks in the history below. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Prevent the stomach resizing when a gland is selected · [PR 665](https://github.com/vulbsti/BioSim/pull/665)
+
+The long walkthrough on PR 655 caught a layout change that a camera check alone missed. The new release window stopped the overview using the side panels at desktop sizes. A 402 px high canvas jumped to 520 px on selection. Both states now use the same layout. Compared 1366, 1024, 390 and 320 px, including the return from a gland and from the microbe. The pit window check now compares the full canvas rectangle as well as the camera.
 
 ### 27 December · Keep the crossing visible from the brush to the vessel exit · [PR 664](https://github.com/vulbsti/BioSim/pull/664)
 

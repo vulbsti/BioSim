@@ -27612,6 +27612,7 @@ async function inspectTransfersAndMovement(
     await sample.waitFor();
     await p.waitForTimeout(415);
     const frame = await cv.getAttribute("data-camera");
+    const area = await cv.boundingBox();
     const at = async (t: number) => {
       await wave.fill(String(t));
       await p.waitForTimeout(409);
@@ -27627,6 +27628,7 @@ async function inspectTransfersAndMovement(
     await p.getByRole("button", { name: "Open the gland beneath Pit 1" }).waitFor();
     assert.equal(await release.inputValue(), "42");
     assert.equal(await cv.getAttribute("data-camera"), frame);
+    assert.deepEqual(await cv.boundingBox(), area);
     await click("Follow juice");
     await p.locator("canvas[data-extent=along-pit-1]").waitFor();
     assert.equal(await release.inputValue(), "42");
@@ -27636,6 +27638,12 @@ async function inspectTransfersAndMovement(
     await p.getByLabel("Trace a gastric pit").selectOption("juice");
     await source.waitFor();
     assert.equal(await wave.inputValue(), "76");
+    // Wait for the return from the journey through the secretion.
+    // Pit selection itself must preserve the same frame.
+    await cv.evaluate(async (el) => {
+      await Promise.allSettled(el.getAnimations().map((a) => a.finished));
+    });
+    assert.deepEqual(await cv.boundingBox(), area);
     await sample.click();
     await p.getByLabel("Scrub the current").waitFor();
     await click("Drifting microbe");
