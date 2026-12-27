@@ -27770,15 +27770,35 @@ async function traceMaterialsAcrossScales(
     assert.ok(await cv.isVisible());
     assert.equal(await p.locator(".sampleStill").count(), 0);
     assert.equal(await p.locator(".bodyScene .fieldGlass[data-rect]").count(), 2);
+    // The atlas is already present. Switching experiments must still
+    // put usable surfaces in place before the new tissue programs link.
+    await p.evaluate(() => {
+      const body = document.querySelector(".bodyScene")!;
+      const watch = new MutationObserver(() => {
+        const stills = body.querySelectorAll(".fieldGlass .sampleStill");
+        if (stills.length !== 2 || !body.querySelector('[data-loupe="mix"] .sampleStill')) return;
+        if (
+          [...stills].every((s) =>
+            s.closest("button")?.getAttribute("aria-label")?.startsWith("Select in place"),
+          )
+        ) {
+          body.setAttribute("data-saw-meal-previews", "yes");
+          watch.disconnect();
+        }
+      });
+      watch.observe(body, { childList: true, subtree: true });
+    });
     await click("Meal");
     await ready();
     await p.locator("canvas[data-together=mix]").waitFor();
+    assert.equal(await p.locator(".bodyScene").getAttribute("data-saw-meal-previews"), "yes");
     const wall = p.getByLabel("Open stomach and intestine together");
     await wall.fill("0");
     await p.waitForTimeout(420);
     assert.equal(await wall.inputValue(), "0");
     await wall.fill("100");
     await p.waitForTimeout(400);
+    await p.locator(".sampleStill").first().waitFor({ state: "detached" });
     await click("Enter · Stomach");
     await p.locator("canvas[data-tissue=cutaway]").waitFor();
     await click("Back to body");

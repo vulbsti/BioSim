@@ -2909,11 +2909,15 @@ export function BodyView(props: Props) {
     if (!tracedRoom && depth?.parent !== "leg") setIsolateRoom(false);
   }, [tracedRoom, depth?.parent]);
   // Keep the first whole-body draw independent of up to three
-  // detailed scenes. The previews are already usable. A direct
-  // selection goes straight to the selected view.
+  // detailed scenes. The previews are already usable. Entering a
+  // view goes straight there, even while the pictures are loading.
   const warmSection = useRef<((n: number) => (() => boolean) | undefined) | null>(null);
-  const [started, setStarted] = useState(props.watchingHome && props.windows ? 0 : 3);
-  const sectionsShown = props.watchingHome && !props.preview && !legTrace ? started : 3;
+  // A switch of experiment keeps this component mounted. A linked air
+  // sac says nothing about whether a stomach is ready to draw.
+  const sectionSet = experimentPair[0].key;
+  const [readySections, setReadySections] = useState({ key: sectionSet, count: 0 });
+  const started = readySections.key === sectionSet ? readySections.count : 0;
+  const sectionsShown = props.watchingHome && !legTrace ? started : 3;
   const livePump = runningLabels && !legTrace && !allLabels && offerPair && props.windows;
   const needsCycle =
     depth?.kind === "oxygen-loop" ||
@@ -3548,22 +3552,22 @@ export function BodyView(props: Props) {
   // Keep the route action in its final place throughout that transition.
   const openingRoute = props.routeActive && state === "loading";
   useEffect(() => {
-    if (state !== "ready" || started >= 3) return;
-    if (sectionsShown === 3 || !together) {
-      setStarted(3);
-      return;
-    }
+    if (state !== "ready" || sectionsShown === 3 || !together) return;
     // Give the last paint and any requested navigation a turn.
     let request = requestAnimationFrame(() => {
       const compiled = warmSection.current?.(started);
       const done = () => {
-        if (!compiled || compiled()) setStarted(started + 1);
+        if (!compiled || compiled())
+          setReadySections({
+            key: sectionSet,
+            count: started === 1 && sectionSet !== "air" ? 3 : started + 1,
+          });
         else request = requestAnimationFrame(done);
       };
       request = requestAnimationFrame(done);
     });
     return () => cancelAnimationFrame(request);
-  }, [state, sectionsShown, started, !!together]);
+  }, [state, sectionSet, sectionsShown, started, !!together]);
   // A selected structure can explain itself immediately in the side
   // column or a passage with enough room around the central activity.
   useLayoutEffect(() => {
@@ -6699,8 +6703,8 @@ export function BodyView(props: Props) {
     // until the programs for that window have finished linking.
     warmSection.current = (i) => {
       const pair = live.current.together;
-      if (pair?.[0].kind !== "air-sac" || i >= 3) return;
-      const k = i === 0 ? "air-sac" : i === 1 ? "fibres" : "chambers";
+      if (!pair || i >= 3 || (i === 2 && pair[0].kind !== "air-sac")) return;
+      const k = i === 2 ? "chambers" : pair[i].kind;
       if (details.has(k) || !meshes.size) return;
       if (k === "chambers" && (!ridgesReady() || !live.current.runningLabels)) return;
       const detail = specimens[k](meshes);
