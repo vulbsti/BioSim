@@ -14959,3 +14959,80 @@ body:has(.whereAtlas[open]) {
     padding-inline: 5px;
   }
 }
+
+/* Muscle names follow their source vertices, including during the stride. */
+.muscleGuide {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.muscleGuide button:not([hidden]) {
+  position: absolute;
+  pointer-events: auto;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: flex-start;
+  white-space: nowrap;
+  flex-direction: column;
+  min-height: 40px;
+  justify-content: center;
+  gap: 2px;
+  color: #ffe6d3;
+  font-size: 14px;
+  padding: 5px 9px;
+  border-radius: 9px;
+  text-shadow: 0 1px 4px #04131e;
+}
+.muscleGuide button[data-side="left"] {
+  transform: translate(-100%, -50%);
+  align-items: flex-end;
+}
+.muscleGuide button strong {
+  font-weight: 610;
+}
+.muscleGuide button small {
+  font-size: 12px;
+  color: #b1c8d7;
+}
+.muscleGuide button i {
+  pointer-events: none;
+  position: absolute;
+  top: 50%;
+  left: 0;
+  height: 1px;
+  transform-origin: left;
+  background: linear-gradient(90deg, #e5b78b6b, #ffd3b0);
+}
+.muscleGuide button[data-side="left"] i {
+  left: 100%;
+}
+.muscleGuide button i:after {
+  content: "";
+  position: absolute;
+  right: -3px;
+  top: -2.5px;
+  background: #fff0ce;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 4px #ff9a5552,
+    0 0 9px #f77c5f;
+}
+.muscleGuide button:is(:hover, :focus-visible) {
+  background: #1b323c;
+  color: #a1f3df;
+}
+.muscleGuide button:is(:hover, :focus-visible) i,
+.muscleGuide button:is(:hover, :focus-visible) i:after {
+  background: #91efdb;
+}
+.muscleGuide[data-size="small"] button:not([hidden]) {
+  padding: 5px;
+  min-height: 34px;
+  font-size: 12px;
+}
+.muscleGuide[data-size="small"] button small {
+  display: none;
+}

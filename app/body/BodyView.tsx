@@ -1,3 +1,4 @@
+import { MuscleGuide, muscleGuide } from "./MuscleGuide";
 import { enzymeSite, lipaseTarget } from "./lipids";
 import { lymphValveStudy } from "./lymphValveStudy";
 import { PassageTravel } from "./PassageTravel";
@@ -2703,6 +2704,15 @@ export function BodyView(props: Props) {
     () => liveSections(props.id, portion, followUptake, downstream, drinking),
     [props.id, portion, followUptake, downstream, drinking],
   );
+  // A named muscle and a pair of live sections use the same margins.
+  // Preserve an explicit window selection and its clock in a saved link.
+  const [muscleWindows, setMuscleWindows] = useState<boolean | undefined>(
+    props.preview === "muscle" && mark?.fibreAt !== undefined ? true : undefined,
+  );
+  useLayoutEffect(() => {
+    if (!inspectingMuscle || selection) setMuscleWindows(undefined);
+  }, [inspectingMuscle, selection]);
+  const showWindows = props.windows && (!inspectingMuscle || (muscleWindows ?? !!props.selectedSection));
   const canWatch =
     sectionLayout !== "small" &&
     props.stage < 0 &&
@@ -2714,7 +2724,8 @@ export function BodyView(props: Props) {
     !props.routeActive &&
     !selection &&
     (!selectedPlace || selectedPlace === "digesting" || downstream) &&
-    (!props.preview || (!props.view && experimentPair.some(({ region }) => region === props.preview)));
+    (!props.preview ||
+      ((!props.view || inspectingMuscle) && experimentPair.some(({ region }) => region === props.preview)));
   const offerPair = canWatch && maximized;
   const pairButton = canWatch && !props.preview && sectionLayout === "compact";
   const runningLabels =
@@ -2796,7 +2807,7 @@ export function BodyView(props: Props) {
   // While a particular vessel is selected, make space for its own
   // explanation and local sample. Clearing restores the same pair.
   const together =
-    offerPair && props.windows && !legSite && (!waterPair || glomerulusState === "ready")
+    offerPair && showWindows && !legSite && (!waterPair || glomerulusState === "ready")
       ? experimentPair
       : undefined;
   const inset =
@@ -3091,6 +3102,7 @@ export function BodyView(props: Props) {
         ? (mark?.moment ?? 0.16)
         : (mark?.airAt ?? 0.16),
     );
+  const guideHost = useRef<HTMLDivElement>(null);
   const pullLabels = useRef<HTMLDivElement>(null);
   const joints = selection?.key === "muscle" && !depth ? pullSites(selection.id) : [];
   const marker = useRef<HTMLDivElement>(null);
@@ -3501,6 +3513,7 @@ export function BodyView(props: Props) {
     const center = new T.Vector3(),
       arr = Array.from(board.querySelectorAll<HTMLButtonElement>(".tag"));
     const pinEnds = arr.map(() => new T.Vector2());
+    let muscleNames: ReturnType<typeof muscleGuide> | undefined;
     function frame(focus: Region | null, keepView = false) {
       // When the inspector opens, the available height changes. Fit to
       // that space without losing the viewer's angle or relative zoom.
@@ -5573,6 +5586,14 @@ export function BodyView(props: Props) {
       )
         return;
       const b = canvas.getBoundingClientRect();
+      if (guideHost.current && muscleNames?.host === guideHost.current) {
+        const part = muscleNames.hit(
+          e.clientX - b.left,
+          e.clientY - b.top,
+          e.pointerType === "touch" ? 9 : 5,
+        );
+        if (part) return choice(title(part), () => live.current.musclePreview(part.id));
+      }
       ray.setFromCamera(
         new T.Vector2(((e.clientX - b.left) * 2) / b.width - 1, 1 - ((e.clientY - b.top) * 2) / b.height),
         camera,
@@ -9254,6 +9275,13 @@ export function BodyView(props: Props) {
       }
       if (dirty && trace) projectFlow(board, canvas, camera);
       if (dirty || stepping) {
+        const host = guideHost.current,
+          muscle = meshes.get("muscle");
+        if (host && muscle) {
+          if (muscleNames?.host !== host || muscleNames.mesh !== muscle)
+            muscleNames = muscleGuide(host, muscle);
+          muscleNames.align(camera, canvas);
+        } else muscleNames = undefined;
         arr.forEach((button, i) => {
           const [k, side, baseY] = pins[i],
             using = foodPlace === "used",
@@ -9289,6 +9317,8 @@ export function BodyView(props: Props) {
                           : undefined,
             mesh = meshes!.get(k);
           button.hidden =
+            !!host ||
+            (live.current.preview === "muscle" && !!pair) ||
             !!samples ||
             (k === "heart" &&
               !!overviewPump &&
@@ -9725,6 +9755,9 @@ export function BodyView(props: Props) {
           )}
         </div>
       )}
+      {state === "ready" && inspectingMuscle && !selection && !together && options.length > 0 && (
+        <MuscleGuide host={guideHost} parts={options} choose={props.musclePreview} />
+      )}
       {state === "ready" && inspectingMuscle && (
         <div className="mealSwitch muscleChoice" role="group" aria-label="Inspect a muscle in place">
           <select
@@ -9739,7 +9772,15 @@ export function BodyView(props: Props) {
               </option>
             ))}
           </select>
-          {selection && <button onClick={() => props.musclePreview("")}>Show all</button>}
+          {selection ? (
+            <button onClick={() => props.musclePreview("")}>Show all</button>
+          ) : (
+            !together && (
+              <button aria-label="Turn body around" onClick={() => turn.current()}>
+                Turn around
+              </button>
+            )
+          )}
           <button onClick={() => props.inspect("muscle")}>Full body</button>
         </div>
       )}
@@ -17359,16 +17400,34 @@ export function BodyView(props: Props) {
         <button
           type="button"
           className="showSections"
-          aria-label={props.windows ? "Hide close-ups" : "Show close-ups"}
-          onClick={() => props.showWindows(!props.windows)}
+          aria-label={
+            inspectingMuscle
+              ? showWindows
+                ? "Show muscle names"
+                : "Show live fibres"
+              : props.windows
+                ? "Hide close-ups"
+                : "Show close-ups"
+          }
+          onClick={() => {
+            if (!inspectingMuscle) props.showWindows(!props.windows);
+            else {
+              if (!props.windows) props.showWindows(true);
+              setMuscleWindows(!showWindows);
+            }
+          }}
         >
-          {sectionLayout === "compact"
-            ? props.windows
-              ? "Body only"
-              : "Live views"
-            : props.windows
-              ? "Hide close-ups"
-              : "Show close-ups"}
+          {inspectingMuscle
+            ? showWindows
+              ? "Names"
+              : "Fibres"
+            : sectionLayout === "compact"
+              ? props.windows
+                ? "Body only"
+                : "Live views"
+              : props.windows
+                ? "Hide close-ups"
+                : "Show close-ups"}
         </button>
       )}
       {waterPair && glomerulusState !== "ready" && (
