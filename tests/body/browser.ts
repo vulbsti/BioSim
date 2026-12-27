@@ -4148,7 +4148,14 @@ try {
       } else {
         // The ordinary mixed meal includes lipase at the duct opening.
         // The two-drop comparison needs its own active experiment.
-        assert.deepEqual([...scenes].sort(), ["pancreas-biliary", "pancreas-lipase-cut", "pancreas-mixing"]);
+        assert.deepEqual([...scenes].sort(), [
+          "gallbladder-bile-pouch",
+          "gallbladder-bile-route",
+          "inside-bile",
+          "pancreas-biliary",
+          "pancreas-lipase-cut",
+          "pancreas-mixing",
+        ]);
       }
       if (organ === "Stomach")
         assert.equal(await list.getByRole("button", { name: /Microbes in gastric juice/ }).count(), 1);
@@ -26750,5 +26757,46 @@ async function inspectTransfersAndMovement(
     await p.locator("canvas[data-extent=renal-slit][data-target=capsule]").waitFor();
     assert.equal(await bar.inputValue(), "89");
     assert.equal(await cv.getAttribute("data-camera"), here);
+  }
+  {
+    await p.goto(
+      url +
+        "?case=drink&dose=600&t=120&organ=kidneys&view=filter-wall~nephron!kidney!filter&angle=renal-slit&pose=.043,.066,.997,0,0,0&phase=.31&still=1&full=1",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-extent=renal-slit]"),
+      bar = p.getByLabel("Scrub filtration");
+    await cv.waitFor();
+    await p.waitForTimeout(402);
+    const before = await cv.getAttribute("data-camera"),
+      b = (await cv.boundingBox())!;
+    const span = Math.min(b.width / 32, b.height / 22);
+    const select = async (x: number, y: number, id: string) => {
+      const a = b.x + b.width / 2 + x * span,
+        c = b.y + b.height / 2 - (y + 12) * span;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(a, c);
+      else await p.mouse.click(a, c);
+      await p.locator("canvas[data-target=" + id + "]").waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), before);
+    };
+    await select(0.38, -7.18, "albumin");
+    const step = p.locator(".stepCaption .currentStep");
+    await step.filter({ hasText: "Near the coat" }).waitFor();
+    await click("Albumin");
+    await select(-4.05, -9.65, "glucose");
+    await bar.fill("86");
+    await step.filter({ hasText: "Recover glucose" }).waitFor();
+    await click("Recover glucose");
+    await p.locator("canvas[data-tissue=proximal]").waitFor();
+    const reabsorb = p.getByLabel("Follow filtered glucose");
+    assert.equal(await reabsorb.inputValue(), "10");
+    await reabsorb.fill("90");
+    await step.filter({ hasText: "Back in blood" }).waitFor();
+    await click("Back to filter wall");
+    await p.locator("canvas[data-extent=renal-slit][data-target=glucose]").waitFor();
+    assert.equal(await bar.inputValue(), "86");
+    await p.waitForTimeout(384);
+    assert.equal(await cv.getAttribute("data-camera"), before);
+    assert.equal(new URL(p.url()).searchParams.get("t"), "120");
   }
 }

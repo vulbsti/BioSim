@@ -16,7 +16,7 @@ import { passageSteps } from "./sinusoidCargo";
 import { sinusoidSteps } from "./sinusoidStudy";
 import { captureMoments } from "./insulinCaptureStudy";
 import { proximalStages } from "./proximalStudy";
-import { filtrationStages } from "./filterStudy";
+import { filterSteps } from "./filterStudy";
 import { brainSteps } from "./brainBarrierStudy";
 import { sampleSteps } from "./juiceStudy";
 import { crossingSteps } from "./absorptionStudy";
@@ -82,7 +82,7 @@ export function stepsOf(d: Study): Moment[] {
   if (d.kind === "sinusoid-wall") return d.liverPass ? passageSteps(d.liverPass) : sinusoidSteps;
   if (d.kind === "insulin-capture") return captureMoments;
   if (d.kind === "proximal") return proximalStages;
-  if (d.kind === "filter-wall") return filtrationStages;
+  if (d.kind === "filter-wall") return filterSteps(d.target);
   if (d.kind === "brain-barrier")
     return d.sites.some((s) => s.id === "glucose")
       ? brainSteps

@@ -1508,6 +1508,13 @@ export default function Body() {
     study(stop.view);
   }
   function navigateStudy(next: string, contactAt?: number) {
+    if (depth?.kind === "filter-wall" && next.startsWith("proximal~")) {
+      clip?.pause();
+      run(false);
+      const coil = studyFor(focus, next, id, mixed);
+      if (coil?.replay) clockFor(replays, coil, false)?.seek(coil.replay.start);
+    }
+    if (depth?.kind === "proximal" && next.startsWith("filter-wall")) clip?.pause();
     if (depth?.kind === "bile-route") clip?.pause();
     if (depth?.kind === "bile-pouch") {
       if (depth.lumen) clip?.pause();

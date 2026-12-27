@@ -86,13 +86,14 @@ const sites: Site[] = [
 
 export function proximalStudy(parent: string, target: string): Study {
   const chosen = sites.find((s) => s.id === target);
+  const filtered = parent.split("~")[0] === "filter-wall";
   return {
     kind: "proximal",
     sites,
-    parent: parent.split("~")[0] === "nephron" ? parent : "nephron~kidney~proximal",
+    parent: filtered || parent.split("~")[0] === "nephron" ? parent : "nephron~kidney~proximal",
     target: chosen?.id ?? "",
     title: chosen?.name ?? "Recovering glucose",
-    back: "Back to nephron",
+    back: filtered ? "Back to filter wall" : "Back to nephron",
     opening: "Open the first coil",
     scope: "Both kidneys · estimate",
     note:

@@ -11428,9 +11428,14 @@ export function BodyView(props: Props) {
               </button>
             )}
             {depth.kind === "filter-wall" && (
-              <button className="depthBack" onClick={() => seeSlit(!atSlit)}>
-                {atSlit ? "Whole vessel" : "At the slit"}
-              </button>
+              <>
+                <button className="depthBack" onClick={() => seeSlit(!atSlit)}>
+                  {atSlit ? "Whole vessel" : "At the slit"}
+                </button>
+                <button className="depthBack" onClick={() => study(address("proximal", props.view))}>
+                  Recover glucose
+                </button>
+              </>
             )}
             {depth.kind === "brain-barrier" && (
               <>
