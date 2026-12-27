@@ -1,7 +1,8 @@
 import * as T from "three";
+import { pulmonaryPath } from "./pulmonaryPath";
 import { motion, lighting } from "../surfaces/light";
 import { valveOrigin, valveNormal, seamOffset } from "./valveSeat";
-import { transport, type HeartCycle, type Valve, VALVES } from "../simulation/heart";
+import { transport, type HeartCycle, type Chamber, type Valve, VALVES } from "../simulation/heart";
 import { cutGLSL, sectionMotion, partId, pickGLSL } from "./section";
 import { progress, swing, across } from "./valveTiming";
 
@@ -9,6 +10,14 @@ import { progress, swing, across } from "./valveTiming";
 // the seam at closure. Past each inlet the current turns into the chamber.
 const smooth = T.MathUtils.smoothstep;
 export function valveRoute(k: Valve) {
+  if (k === "pulmonary") {
+    const path = pulmonaryPath();
+    return (point: T.Vector3, u: number, x: number, y: number, opening: number) => {
+      // Stay within the common trunk. At u=1/2 both columns pass the valve.
+      path(point, u / 3, 0, opening, x * 6.35, y * 6.35);
+      return point;
+    };
+  }
   const seam = seamOffset(k);
   const from = valveOrigin(k),
     z = valveNormal(k),
@@ -149,7 +158,14 @@ export function bloodStreams(shared: Record<string, T.IUniform>) {
       c=mix(c,vec3(.17,.85,.8)+vec3(.52,.17,.12)*wave,.56+.43*glow);
       alpha=clamp(alpha*1.3,0.,1.);
     }
-    if(roomKey>0.)alpha*=.76*smoothstep(4.,18.,length(eye));
+    if(roomKey>0.){
+      // A softly moving core, with broken streaks of light travelling
+      // in the direction of the sample. Leave the valve edges visible.
+      float wet=field(vec3(v.xy*8.,v.z*2.4)+ribbon*.54);
+      float gleam=smoothstep(.51,.79,.6*wet+.4*eddy);
+      c+=vec3(.37,.135,.076)*gleam;
+      alpha*=smoothstep(4.,17.,length(eye))*(.2+.95*gleam+.3*wave);
+    }
      // Keep a selected chamber connected through its open valve.
      float connected=max(emphasis(keyId),max(emphasis(linked.x),emphasis(linked.y)));
      alpha*=connected*(.58+.37*abs(dot(normalize(eye),normalize(N))));
@@ -163,8 +179,12 @@ export function bloodStreams(shared: Record<string, T.IUniform>) {
   });
   return {
     group,
-    update(cycle: HeartCycle, phase: number) {
+    update(cycle: HeartCycle, phase: number, room?: Chamber) {
       for (const { mesh, k } of streams) {
+        if (room && across[k][0] !== room && across[k][1] !== room) {
+          mesh.visible = false;
+          continue;
+        }
         const state = valveFlow(cycle, k, phase);
         mesh.visible = !!state && state.aperture > 0 && state.flux > 0;
         if (!state) continue;

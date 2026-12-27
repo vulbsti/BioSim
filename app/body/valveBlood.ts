@@ -13,6 +13,7 @@ import {
 import { chamberPartId, partId, cutGLSL, pickGLSL, sectionMotion, throughBlood } from "../pulse/section";
 import { swing, across } from "../pulse/valveTiming";
 import { archCell, archFraction, archLength, station } from "./archPath";
+import { outletBlood } from "./outletBlood";
 import { outflowAt } from "./arterialCycle";
 import { followHeartCell } from "./ventricularPassage";
 import { transport } from "./beat";
@@ -74,7 +75,7 @@ function cellPaint(shared: Record<string, T.IUniform>, k: Valve | Ventricle) {
       #ifdef ATRIUM
       delta*=weight*(1.+sectionCells*.31);
       #else
-      delta*=weight*(1.+sectionCells*.65);
+      delta*=weight*(1.+sectionCells*.34);
       #endif
       local=centre+delta;
       vec4 p=eye+modelViewMatrix*vec4(delta,0.);
@@ -151,7 +152,7 @@ function cellPaint(shared: Record<string, T.IUniform>, k: Valve | Ventricle) {
     side: T.DoubleSide,
   });
 }
-function alongArch(mesh: T.InstancedMesh, c: HeartCycle, t: number, scratch: T.Object3D) {
+function alongArch(mesh: T.InstancedMesh, c: HeartCycle, t: number, scratch: T.Object3D, height: number) {
   const f = outflowAt(c, t);
   let n = 0;
   for (let lane = 1; lane <= 62; lane++) {
@@ -163,7 +164,10 @@ function alongArch(mesh: T.InstancedMesh, c: HeartCycle, t: number, scratch: T.O
       const loc = station(d),
         radius = loc.r + loc.spread * f.stretch;
       archCell(scratch.position, loc, lane, radius, l + 0.078 * Math.sin(x * 27 + lane));
-      const size = (0.44 + 0.53 * noise(lane * 4.9)) * smooth(d, 25, 34) * (1 - smooth(d, 94, 118));
+      // Keep the limb behind the arch hidden until the bend is in the section.
+      const connected = 1 - (1 - smooth(height, 32, 40)) * smooth(d, 69, 90);
+      const size =
+        connected * (0.44 + 0.53 * noise(lane * 4.9)) * smooth(d, 25, 34) * (1 - smooth(d, 94, 118));
       scratch.scale.set(size, 0.84 * size, size);
       scratch.rotation.set(lane * 3.3 + x * 11, x * 7.24, lane + x * 5.62);
       scratch.updateMatrix();
@@ -180,6 +184,8 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
   shared = { ...shared, onRide, nearCell, sectionCells };
   const group = new T.Group();
   group.name = "Flow through the valves";
+  const outlet = outletBlood(shared);
+  group.add(outlet.group);
   const cells = disc(18),
     scratch = new T.Object3D();
   const layers = VALVES.map((k) => {
@@ -199,11 +205,18 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
       pitch: noise(i + 552) * Math.PI,
       size: 0.43 + 0.305 * noise(i + 85),
     }));
-    function update(c: HeartCycle, t: number, room: Chamber | undefined, focus: string, bloodId?: number) {
+    function update(
+      c: HeartCycle,
+      t: number,
+      room: Chamber | undefined,
+      focus: string,
+      sectionHeight: number,
+      bloodId?: number,
+    ) {
       const [source, to] = across[k];
       const sample = valveSample(c, k, t);
       mesh.visible =
-        (sample.show || !!(turns && onRide.value)) &&
+        (sample.show || !!(turns && (onRide.value || (sectionCells.value && sectionHeight > 17)))) &&
         (!!sectionCells.value || room === source || room === to) &&
         (!focus ||
           focus === k ||
@@ -212,11 +225,11 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
       if (!mesh.visible) return;
       paint.uniforms.keyId.value = bloodId ?? partId(k);
       const { opening, progress } = sample;
-      if (turns && !sectionCells.value) {
+      if (turns) {
         const flow = lungFlowAt(c, t);
         for (let i = 0; i < count; i++) {
           const branch = Math.floor(i / branchSamples);
-          const r = turns(flow, opening, branch, i % branchSamples, scratch.position);
+          const r = turns(flow, opening, branch, i % branchSamples, scratch.position, sectionHeight);
           const spin = streamSpin(branch, i, scratch.position);
           scratch.rotation.set(spin * 4, spin * 0.89, spin * 0.41);
           scratch.scale.set(r, r * 0.84, r);
@@ -291,8 +304,10 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
       tip = false,
       ride?: T.Group,
       inSection = false,
+      cutHeight = 0,
     ) {
       sectionCells.value = +(inSection && !room);
+      const height = sectionCells.value ? cutHeight : 100;
       pool.visible = current.visible = returning.visible = false;
       if (sectionCells.value) {
         current.visible = !focus || focus === "lv" || focus === "lv-blood";
@@ -325,8 +340,21 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
       tracked.renderOrder = showWall ? 4 : 0;
       lead.transparent = showWall;
       lead.depthWrite = !showWall;
-      ahead.visible = tracked.visible && !showWall && room === "lv" && focus !== "lv-cell";
-      if (ahead.visible) alongArch(ahead, c, t, scratch);
+      ahead.visible = sectionCells.value
+        ? height > -6 && (!focus || focus === "lv" || focus === "aortic" || focus === "lv-blood")
+        : tracked.visible && !showWall && room === "lv" && focus !== "lv-cell";
+      outlet.update(
+        c,
+        t,
+        !!sectionCells.value && ahead.visible,
+        !!sectionCells.value &&
+          height > 8 &&
+          (!focus || focus === "rv" || focus === "pulmonary" || focus === "rv-blood"),
+      );
+      if (ahead.visible) {
+        sample.uniforms.left.value = 1;
+        alongArch(ahead, c, t, scratch, height);
+      }
       if (inside && ride) {
         const s = followHeartCell(ride, nearCell.value, c, room, t);
         lead.uniforms.left.value = +(room === "lv");
@@ -358,13 +386,14 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
         if (tip) retainedBlood(pool, c, room, t, scratch);
       }
       group.visible = !!room || !!sectionCells.value;
-      if (group.visible) for (const layer of layers) layer.update(c, t, room, focus, bloodId);
+      if (group.visible) for (const layer of layers) layer.update(c, t, room, focus, height, bloodId);
     },
     dispose() {
       for (const { mesh, paint } of layers) {
         mesh.dispose();
         paint.dispose();
       }
+      outlet.dispose();
       ahead.dispose();
       tracked.dispose();
       tracked.geometry.dispose();

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Follow blood through the four-chamber cut](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers~~lv&beat=.775&cut=93&still=1&full=1) · [PR 719](https://github.com/vulbsti/BioSim/pull/719). From **Left ventricle**, choose **Filling** or **Ejection**. The corresponding opening has a live label. Tap it, then drag the heartbeat through closure. Repeat on the right. The label stays with the ring and the camera stays put.
+**Current work.** [Watch blood move into the pulmonary branches](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers~~rv&beat=.279&cut=45&still=1&full=1) · [PR 720](https://github.com/vulbsti/BioSim/pull/720). Compare [the arch](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers~~lv&beat=.279&cut=28&still=1&full=1) at the same beat. Drag the heartbeat toward filling and follow the blood beyond each closing valve. **Ejection** takes the cut back to the valve.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow the two outlets from the section into the chamber. Check where the blood appears to stop and keep the current readable against moving tissue when looking along it.
+**Next visible work.** Recheck the return from muscle to the live insulin view, including the comparison, clock and path after sharing. Continue from an unlinked body view and inspect one lung branch from the outside.
 
-**Verification so far.** The full 710 run passed 539 Body and 15 Pulse checks. The 710 browser walk is still running. 39 focused checks passed. On 1366, 390 and 320 selected all four valve labels, checked their bounds, dragged the beat to closure, checked the selection, camera and cut, then closed the wall. Reviewed the sections and refreshed four gallery images. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 710 run passed 539 Body and 15 Pulse checks. The long browser run stopped looking for the old panel control on a live insulin return. Its remaining scenarios are running separately on 719. 48 focused checks passed. Reviewed both outlets as the wall opens and compared the pulmonary samples in section and inside. At 1366, 390 and 320 tested flow, closure, reversal, links and return for the close views. Refreshed four previews. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Carry living blood beyond the outlet valves · [PR 720](https://github.com/vulbsti/BioSim/pull/720)
+
+Give the two arterial outlets a body of moving blood around the cells. Use the valve and peripheral flow integrals to carry each pattern. Clip it with the wall and fade the far limb when the section removes the bend. Share the pulmonary route between the section, ventricular view and ride. Look through the same jet in both directions from inside a chamber.
 
 ### 28 December · Connect both ventricles to their working valves in the section · [PR 719](https://github.com/vulbsti/BioSim/pull/719)
 

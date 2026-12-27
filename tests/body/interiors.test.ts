@@ -16038,6 +16038,85 @@ test("In section each crossing uses its own valve, and blood turns on both sides
     blood.dispose();
   }
 });
+import { cutAt } from "../../app/pulse/section";
+import { bloodStreams, valveRoute } from "../../app/pulse/streams";
+test("The pulmonary bend and aortic arch stay connected to their valves at a shallow cut", () => {
+  const blood = valveBlood({}),
+    c = heartCycle({ heartRate: 138, strokeVolume: 85, map: 99, sympathetic: 0.62 });
+  const mesh = (name: string) => blood.group.getObjectByName(name) as T.InstancedMesh;
+  const centers = (name: string) => {
+    const layer = mesh(name),
+      m = new T.Matrix4(),
+      p: T.Vector3[] = [];
+    if (!layer.visible) return p;
+    for (let i = 0; i < layer.count; i++) {
+      layer.getMatrixAt(i, m);
+      if (new T.Vector3().setFromMatrixScale(m).x > 0.02) p.push(new T.Vector3().setFromMatrixPosition(m));
+    }
+    return p;
+  };
+  try {
+    const phase = 0.27,
+      turn = "Passing pulmonary",
+      rise = "Flow into the arch";
+    assert.ok(valveSample(c, "pulmonary", phase).show);
+    const draw = (cut: number, t = phase, id = "rv") =>
+      blood.update(c, t, undefined, id, false, undefined, true, cutAt(100 - cut));
+    draw(62);
+    assert.ok(centers(turn).length > 0 && centers(turn).every((p) => p.z > -2));
+    draw(43);
+    const fromAbove = centers(turn);
+    assert.ok(fromAbove.some((p) => p.z < -17));
+    assert.equal(centers(rise).length, 0);
+    blood.update(c, phase, "rv", "");
+    assert.deepEqual(centers(turn), fromAbove);
+    // Recoil can still carry blood downstream when the valve shuts.
+    draw(43, 0.66);
+    assert.ok(!valveSample(c, "pulmonary", 0.66).show);
+    const after = centers(turn).filter((p) => p.z < -17);
+    draw(43, 0.76);
+    assert.ok(after.length > 0 && !valveSample(c, "pulmonary", 0.76).show);
+    assert.notDeepEqual(
+      centers(turn).filter((p) => p.z < -17),
+      after,
+    );
+    draw(26, phase, "lv");
+    assert.ok(centers(rise).some((p) => p.y > 44));
+    assert.equal(centers(turn).length, 0);
+    draw(43, phase, "lv");
+    assert.ok(centers(rise).length > 0 && centers(rise).every((p) => p.z > -37));
+    const throat = valveRoute("pulmonary");
+    assert.ok(throat(new T.Vector3(), 0.5, 0, 0, 1).distanceTo(valveOrigin("pulmonary")) < 1e-5);
+    assert.ok(throat(new T.Vector3(), 1, 0, 0, 1).distanceTo(new T.Vector3(9, 18, 13)) < 1e-5);
+  } finally {
+    blood.dispose();
+  }
+});
+
+test("Inside a heart chamber the visible current follows just the open adjacent valve", () => {
+  const streams = bloodStreams({}),
+    c = heartCycle({ heartRate: 138, strokeVolume: 85, map: 99, sympathetic: 0.62 });
+  try {
+    for (const room of ["la", "ra", "lv", "rv"] as const) {
+      for (const phase of [0.27, 0.75]) {
+        streams.update(c, phase, room);
+        const visible = streams.group.children.filter((p) => p.visible) as T.Mesh<
+          T.BufferGeometry,
+          T.ShaderMaterial
+        >[];
+        if (room.endsWith("a") && phase < 0.5) {
+          assert.equal(visible.length, 0);
+          continue;
+        }
+        assert.equal(visible.length, 1);
+        assert.equal(visible[0].material.uniforms.left.value, Number(room[0] === "l"));
+        assert.ok(visible[0].material.uniforms.aperture.value > 0);
+      }
+    }
+  } finally {
+    streams.dispose();
+  }
+});
 test("Each atrium shows the same upstream current in section and inside, including when both inlets shut", () => {
   const blood = valveBlood({});
   const c = heartCycle({ heartRate: 138, strokeVolume: 90, map: 94, sympathetic: 0.6 });
