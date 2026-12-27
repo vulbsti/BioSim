@@ -9687,6 +9687,12 @@ export function BodyView(props: Props) {
         // the trunk transform of the current step.
         lensBounds.applyMatrix4(enlarged.matrixWorld);
         loupes ??= mealWindows(renderer, canvas);
+        const local = branchLens.current.dataset.local;
+        if (local) {
+          p.fromBufferAttribute(enlarged.geometry.getAttribute("position"), anchorIndex);
+          respiratoryPose(p, strength);
+          p.applyMatrix4(enlarged.matrixWorld);
+        }
         loupes.part(
           camera,
           branchLens.current,
@@ -9694,6 +9700,7 @@ export function BodyView(props: Props) {
           lensBounds,
           lensBounds.getSize(lensSpan).length() * (lobar ? 0.695 : 0.79),
           true,
+          local ? p : undefined,
         );
       }
       if (muscleLens.current && enlarged && selection?.key === "muscle" && !mode && zone !== "close") {
@@ -17914,7 +17921,7 @@ export function BodyView(props: Props) {
           </span>
         </button>
       )}
-      {airwayWindow &&
+      {(airwayWindow || (organ === "lungs" && breathing)) &&
         !depth &&
         regionCue &&
         selection?.key === "bronchi" &&
@@ -17924,16 +17931,23 @@ export function BodyView(props: Props) {
             ref={branchLens}
             type="button"
             className="branchLens"
+            data-local={organ === "lungs" || undefined}
             aria-label={
               "Enter " + regionCue.name.toLowerCase() + " branch · " + regionCue.region.toLowerCase()
             }
             title={selection.name}
             onClick={() => {
-              props.enter();
+              if (airwayWindow) props.enter();
               takeAirway(branchId, segmentEntry);
             }}
           >
             <small aria-hidden="true" />
+            {organ === "lungs" && (
+              <>
+                <i aria-hidden="true" />
+                <em>Air to and from {regionCue.where}</em>
+              </>
+            )}
             <span>
               Enter branch <ChevronRight size={13} aria-hidden />
             </span>

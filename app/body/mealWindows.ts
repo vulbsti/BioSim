@@ -302,6 +302,15 @@ export function heartLayout(w: number, h: number, compact: boolean) {
   return { side: Math.max(0, side), cx, cy: Math.max(side / 2 + 43, Math.min(h * 0.236, h - side / 2 - 80)) };
 }
 
+function pointToSite(link: HTMLElement, spot: T.Vector3, dx: number, dy: number, side: number) {
+  const len = Math.hypot(dx, dy) - side * 0.5;
+  link.hidden = len < 0 || Math.abs(spot.x) > 1 || Math.abs(spot.y) > 1 || spot.z > 1 || spot.z < 0;
+  if (!link.hidden) {
+    link.style.width = len + "px";
+    link.style.transform = "rotate(" + Math.atan2(dy, dx) + "rad) translateX(" + side * 0.5 + "px)";
+  }
+}
+
 function positionLens(
   el: HTMLElement,
   left: number,
@@ -442,6 +451,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       bounds: T.Box3,
       span: number,
       airway = false,
+      site?: T.Vector3,
     ) {
       const w = canvas.clientWidth,
         h = canvas.clientHeight;
@@ -450,19 +460,38 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       // A surface label occupies both banks. Keep the window below
       // the lower label and above the breath controls. In the chest
       // frame inspect the opened lobe directly on the body.
-      const base = surface ? 0.288 * h + Math.max(w < 645 || h < 370 ? 40 : 54, 0.117 * h) + 46 : 12;
+      const base = site
+        ? 24
+        : surface
+          ? 0.288 * h + Math.max(w < 645 || h < 370 ? 40 : 54, 0.117 * h) + 46
+          : 12;
       const size = Math.round(
-        airway ? Math.min(276, w * 0.317, h * 0.36, h - base - 127) : Math.min(175, w * 0.275, h * 0.322),
+        site
+          ? Math.min(271, w * 0.313, h * 0.392, h - 98)
+          : airway
+            ? Math.min(276, w * 0.317, h * 0.36, h - base - 127)
+            : Math.min(175, w * 0.275, h * 0.322),
       );
       if (size < 57 || (family && canvas.dataset.extent === "chest")) {
         el.hidden = true;
         return;
       }
-      const opposite = airway && bounds.getCenter(spot).project(camera).x <= 0;
+      if (site) spot.copy(site).project(camera);
+      const opposite = airway && (site ? spot : bounds.getCenter(spot).project(camera)).x <= 0;
+      // Keep a selected airway clear even when it fills the narrow screen.
       const y = Math.round(
-        airway
-          ? Math.max(base, Math.min(h - size - 127, h * (surface ? 0.62 : 0.51) - size * 0.5))
-          : Math.min(27, h * 0.048),
+        site
+          ? Math.max(
+              base,
+              Math.min(
+                h - size - (h < 172 ? 48 : 90),
+                h * (w < h * 1.18 ? 0.455 + T.MathUtils.clamp(spot.y * 0.55, -0.165, 0.165) : 0.436) -
+                  size * 0.5,
+              ),
+            )
+          : airway
+            ? Math.max(base, Math.min(h - size - 127, h * (surface ? 0.62 : 0.51) - size * 0.5))
+            : Math.min(27, h * 0.048),
       );
       const inspector = el.parentElement?.querySelector<HTMLElement>(":scope > .spot");
       const margin =
@@ -486,6 +515,17 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         el.style.left = canvas.offsetLeft + x + "px";
         el.style.top = canvas.offsetTop + y + "px";
         el.style.height = el.style.width = size + "px";
+      }
+      if (site) {
+        const link = el.querySelector("i")!;
+        pointToSite(
+          link,
+          spot,
+          ((spot.x + 1) * w) / 2 - x - size * 0.5,
+          ((1 - spot.y) * h) / 2 - y - size * 0.5,
+          size,
+        );
+        el.toggleAttribute("data-tight", h < 172);
       }
       const r = Math.ceil(size * Math.max(1.65, renderer.getPixelRatio()));
       target.setSize(r, r);
@@ -737,12 +777,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
           dy = ((1 - spot.y) * h) / 2 - cy;
         const link = el.firstElementChild as HTMLElement;
         positionLens(el, left, top, x, y, side, h, i, !!together);
-        const len = Math.hypot(dx, dy) - side * 0.5;
-        link.hidden = len < 0 || Math.abs(spot.x) > 1 || Math.abs(spot.y) > 1 || spot.z > 1 || spot.z < 0;
-        if (!link.hidden) {
-          link.style.width = len + "px";
-          link.style.transform = "rotate(" + Math.atan2(dy, dx) + "rad) translateX(" + side * 0.5 + "px)";
-        }
+        pointToSite(link, spot, dx, dy, side);
         if (!reuse) {
           const detail = together && first && item.kind === items[0].kind ? first : get(item.kind);
           if (!i) first = detail;

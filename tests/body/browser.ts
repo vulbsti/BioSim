@@ -27860,4 +27860,46 @@ async function inspectTransfersAndMovement(
       assert.equal(await card.getByRole("button", { name: "Follow uptake" }).count(), 0);
     }
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=lungs&view=activity&phase=.42&still=1&full=1");
+    await ready();
+    const menu = p.getByLabel("Inspect breathing structure"),
+      cv = p.locator(".bodyScene canvas[data-camera]"),
+      bar = p.getByLabel("Scrub one breath");
+    await menu.waitFor();
+    await p.waitForTimeout(480);
+    const view = await cv.getAttribute("data-camera"),
+      box = (await cv.boundingBox())!;
+    const x = box.x + box.width * 0.5 + box.height * 0.126,
+      y = box.y + box.height * 0.285;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    const lens = p.locator(".branchLens[data-local][data-rect]");
+    await lens.waitFor();
+    assert.equal(await menu.inputValue(), "FJ2447");
+    assert.match(await lens.innerText(), /back of the left upper lobe/i);
+    assert.ok(await lens.locator("i").isVisible());
+    assert.equal(await cv.getAttribute("data-camera"), view);
+    assert.deepEqual(await cv.boundingBox(), box);
+    await bar.fill("17");
+    await p.locator('.branchLens[data-flow="Air in"]').waitFor();
+    await menu.selectOption("FJ2458");
+    await p.locator("canvas[data-part=FJ2458]").waitFor();
+    await bar.fill("72");
+    await p.locator('.branchLens[data-flow="Air out"]').waitFor();
+    assert.ok((await lens.boundingBox())!.x > box.x + box.width / 2);
+    assert.ok((await lens.locator("span").boundingBox())!.y + 24 < (await bar.boundingBox())!.y);
+    await lens.click();
+    await p.locator("canvas[data-extent=air-inside]").waitFor();
+    assert.equal(await p.getByLabel("Travel to a lung branch").inputValue(), "FJ2458");
+    assert.equal(await p.getByLabel("Upper airway breath phase").inputValue(), "72");
+    await click("Back to lungs");
+    await lens.waitFor();
+    await p.waitForTimeout(410);
+    assert.equal(await cv.getAttribute("data-camera"), view);
+    assert.deepEqual(await cv.boundingBox(), box);
+    assert.equal(await bar.inputValue(), "72");
+    await menu.selectOption("");
+    await lens.waitFor({ state: "hidden" });
+  }
 }

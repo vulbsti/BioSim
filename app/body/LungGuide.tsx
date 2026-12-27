@@ -33,7 +33,20 @@ const plain: Record<string, string> = {
 };
 export function branchCue(id: string) {
   const branch = branches.find((b) => b.id === id);
-  if (branch) return { name: branch.lobe, region: plain[branch.name] ?? branch.name };
+  if (branch) {
+    const region = plain[branch.name] ?? branch.name;
+    const lobe = branch.lobe.toLowerCase() + " lobe";
+    const where = branch.name.includes("lingular")
+      ? "the " + region.toLowerCase() + " in the left lung"
+      : branch.name.endsWith("basal")
+        ? "the " + region.split(" · ")[1] + " part of the " + lobe + " at its base"
+        : "the " +
+          region.toLowerCase() +
+          (region === "Inner" || region === "Outer" ? " side" : "") +
+          " of the " +
+          lobe;
+    return { name: branch.lobe, region, where };
+  }
   const lobe = lobes.find(([code]) => id === "tree-" + code);
   if (lobe) return { name: lobe[1], region: lobe[2].length + " branches" };
 }
