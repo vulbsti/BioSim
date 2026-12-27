@@ -1,4 +1,5 @@
 import * as T from "three";
+import { openColonocyte } from "./colonocyte";
 import { fermentation, fibreSite } from "./fermentation";
 import { plantRemnant } from "./plantRemnant";
 import {
@@ -100,7 +101,13 @@ function epithelium(d: ReturnType<typeof diorama>) {
     990,
   );
   const foreground = scatter(d, "cells", columnProfile(), tissue(0xcf7665, "mucosa", 0.39, 2.51, 0.053), 130);
-  const nuclei = scatter(d, "cells", smallBall(), spot(0x8e485c, 0.04), 990);
+  const nuclei = scatter(
+    d,
+    "cells",
+    new T.SphereGeometry(1, 18, 13),
+    tissue(0x813b5a, "vessel", 0.45, 1.22, 0.04),
+    990,
+  );
   const goblet = scatter(
     d,
     "goblet",
@@ -119,6 +126,7 @@ function epithelium(d: ReturnType<typeof diorama>) {
     10300,
   );
   const receiver = v3();
+  let receivingCell!: ReturnType<typeof openColonocyte>;
   const sources: T.Vector3[] = [],
     tint = new T.Color();
   let front = 0;
@@ -127,7 +135,9 @@ function epithelium(d: ReturnType<typeof diorama>) {
   for (let i = -18; i <= 18; i++)
     for (let j = -13; j <= 4; j++) {
       const k = i * 91 + j + 9919;
-      const x = i * 7.55 + (j % 2 === 0 ? 3.8 : 0) + noise(k) * 1.3,
+      // Preserve the full cut face beside the staggered foreground cells.
+      const shift = j === 4 && (i === -1 || i === 0) ? (1 - i) * 0.45 : 0;
+      const x = i * 7.55 + (j % 2 === 0 ? 3.8 : 0) + noise(k) * 1.3 + shift,
         z = j * 6.6 + noise(k + 35) * 1.6;
       const a = depth(x, z);
       if (a < 11.6) continue;
@@ -150,11 +160,15 @@ function epithelium(d: ReturnType<typeof diorama>) {
           );
         }
       } else {
-        if (i === -2 && j === 4) receiver.set(x, y - 6.62, z + r - 0.1);
-        const model = j >= 2 ? foreground : column;
-        model.mesh.setColorAt(j >= 2 ? front++ : nc++, tint.setRGB(shade, shade, shade));
-        model.put(x, y - 11.6, z, r, 5.15, r, 0.031 * sin(i + j));
-        nuclei.put(x, y - 15, z + 3.26, 1.99, 3.28, 1.38, 0.21 * sin(k));
+        if (i === -2 && j === 4) {
+          receiver.set(x, y - 6.62, z + r - 0.1);
+          receivingCell = openColonocyte(d, columnProfile(), v3(x, y, z), r);
+        } else {
+          const model = j >= 2 ? foreground : column;
+          model.mesh.setColorAt(j >= 2 ? front++ : nc++, tint.setRGB(shade, shade, shade));
+          model.put(x, y - 11.6, z, r - 0.53 * shift, 5.15, r, 0.031 * sin(i + j));
+          nuclei.put(x, y - 15, z + 3.26, 1.99, 3.28, 1.38, 0.21 * sin(k));
+        }
         const tips = j >= 2 ? 56 : 17;
         for (let n = 0; n < tips; n++) {
           const phi = 2.4 * n,
@@ -206,7 +220,7 @@ function epithelium(d: ReturnType<typeof diorama>) {
   base.finish();
   d.add("cells", new T.Mesh(base.g, tissue(0xb26053, "muscle", 0.54, 1.1)));
 
-  return { sources, receiver };
+  return { sources, receiver, receivingCell };
 }
 
 function mucus(d: ReturnType<typeof diorama>, sources: T.Vector3[]) {
@@ -369,7 +383,7 @@ function community(d: ReturnType<typeof diorama>, morsel: ReturnType<typeof plan
 
 export function floraScene(): InteriorScene {
   const d = diorama();
-  const { sources, receiver } = epithelium(d);
+  const { sources, receiver, receivingCell } = epithelium(d);
   const route = fermentation(d, receiver);
   const coat = mucus(d, sources),
     fibre = plantRemnant(d),
@@ -407,6 +421,7 @@ export function floraScene(): InteriorScene {
   return {
     ...d,
     follow: route.follow,
+    pick: receivingCell.pick,
     update(_f, _dt, _breath, target, _opening, t = 0, _, study) {
       const f = study?.colon;
       if (!f) return;
@@ -414,6 +429,7 @@ export function floraScene(): InteriorScene {
       const local = !!study?.fuelStep && !!f.breakdown;
       const phase = local ? t : (0.47 + t * 0.117) % 1;
       if (local) t = 0.52 + phase * 5.46;
+      receivingCell.open(local ? phase : 0);
       coat(t);
       fibre.draw(t, fraction);
       microbes(t, fraction);
@@ -441,7 +457,8 @@ export function floraScene(): InteriorScene {
         local &&
         ((target === "fuel" && (phase < 0.383 || phase > 0.977)) ||
           (target === "fibre" && phase > 0.52) ||
-          (target === "flora" && phase > 0.57));
+          (target === "flora" && phase > 0.57) ||
+          ((target === "nucleus" || target === "mitochondria") && phase < 0.81));
       d.focus(outside || ((target === "fuel" || target === "fibre") && !fraction) ? "" : target);
     },
   };

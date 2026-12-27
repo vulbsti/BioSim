@@ -175,7 +175,8 @@ export function fermentation(d: Section, cell: T.Vector3) {
       skin.emissive.set(0xff861e);
       skin.emissiveIntensity = 0.4 * reaction;
       const p = crossingPoint(edge, cell, phase);
-      const scale = size * smooth(0.368, 0.45, phase) * smooth(1, 0.881, phase);
+      if (local) p.z -= 2.33 * smooth(0.772, 0.924, phase);
+      const scale = size * smooth(0.368, 0.45, phase) * smooth(0.965, 0.855, phase);
       core.visible = head.visible = scale > 0.001;
       for (const m of [core, head]) {
         m.position.copy(p);
@@ -183,7 +184,7 @@ export function fermentation(d: Section, cell: T.Vector3) {
         m.rotation.set(0.35 * sin(8 * phase), 0.76 * sin(11 * phase), -0.46 + 2.3 * phase + sin(12 * phase));
       }
       const arrival =
-        smooth(0.818, 0.91, phase) * (local ? 1 - 0.44 * smooth(0.938, 1, phase) : smooth(1, 0.94, phase));
+        smooth(0.818, 0.91, phase) * (local ? 0.59 - 0.39 * smooth(0.929, 1, phase) : smooth(1, 0.94, phase));
       light.position.copy(p);
       light.position.z += 2.42;
       light.intensity =
@@ -191,6 +192,7 @@ export function fermentation(d: Section, cell: T.Vector3) {
           ? 0
           : (reaction * 6 + scale * 4.38 + arrival * 31) * size;
       follow.copy(microbe.position).lerp(p, smooth(0.342, 0.462, phase));
+      if (local) follow.y -= 2.26 * smooth(0.898, 0.986, phase);
     },
   };
 }
