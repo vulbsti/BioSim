@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Follow glucose into a liver cell](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=mealStored&organ=liver&view=lobule~body&full=1&still=1) or [a muscle fibre](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=mealStored&organ=muscle&view=reserve~body&full=1&still=1) · [PR 689](https://github.com/vulbsti/BioSim/pull/689). Choose Follow glucose in. Scrub the crossing and the storage sequence to the end. See stores highlights new glycogen at the original site.
+**Current work.** [Exercise → Meal](http://localhost:3016/body/) · [PR 690](https://github.com/vulbsti/BioSim/pull/690). Check the first switch from a fresh visit. The stomach and villus can be selected or opened while the detailed live scenes finish loading.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make the first switch from Exercise to Meal responsive. The calculation finished in about a second on the review machine, then drawing new materials blocked interaction for several more. Keep the close-ups clickable as their live views load. Measure the first switch and try entering directly.
+**Next visible work.** Give pancreatic islets a distinct shape in the insulin view. Show the capillary network among the cells, then follow release from a particular beta cell. Preserve the local replay and the positions of the 18 selectable cells in the existing section. Check the same instant with different secretion rates.
 
-**Verification so far.** 40 related checks passed for 689. Tried the direct muscle tap and the return to a paired liver cell, plus net release, zero transfer and a sensitivity change. Rechecked the earlier muscle route with a saved moment. The longer browser walk is running on the 685 checkpoint. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The switch from a running Exercise view, preview controls, meal slider and return worked at 320, 390 and 1366 pixels wide on the test build. Also checked entry with the anatomy download deliberately delayed. The longer browser walk is running on the 685 checkpoint. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Use the meal controls while the tissue windows load · [PR 690](https://github.com/vulbsti/BioSim/pull/690)
+
+Keep the opening previews through the switch and prepare the windows in turn. An Exercise window being ready no longer tells the viewer to draw both meal windows at once. One phone-sized Chromium test reduced the longest main-thread task after the tap from 6.3 seconds to 2.9. Changing the body materials can still take several seconds on this machine. Starting more shader work during the calculation gave inconsistent results and was left out.
 
 ### 27 December · Which way does sugar cross? · [PR 689](https://github.com/vulbsti/BioSim/pull/689)
 
