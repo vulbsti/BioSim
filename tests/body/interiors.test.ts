@@ -4230,6 +4230,7 @@ test("each newer viewpoint has one searchable sample without borrowing settings 
     ["pocket rim", "pocket-rim", "at-rim-side-17"],
     ["trigone", "bladder-floor", "bladder-floor"],
     ["dust", "riding-dust", "dust-33"],
+    ["hexokinase", "glucose-crossing", "track-ring-6"],
     ["Akt2", "cell-signal", "cell-signal"],
     ["gastric pit", "acid-release", "gastric-pits"],
     ["papillary muscle", "chamber-tip", "in-lv-apex"],

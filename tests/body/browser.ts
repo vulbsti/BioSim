@@ -25215,4 +25215,62 @@ async function inspectTransfersAndMovement(
     assert.equal(await dial.count(), 0);
     await p.locator('.deliveryBar input[aria-valuetext="Stays outside"]').waitFor();
   }
+  {
+    await p.goto(url + "?case=meal&food=mixed&dose=45&t=78&still=1");
+    await ready();
+    const search = p.getByLabel("Search activities");
+    const card = p.locator('.explorer .destination:has([data-scene="glucose-crossing"])');
+    const arrive = async () => {
+      await click("Explore");
+      await search.fill("hexokinase");
+      await card.waitFor();
+    };
+    const time = p.getByLabel("Experiment time");
+    const scene = p.locator('canvas[data-extent="track-ring-6"][data-target="ring-6"]');
+    const dial = p.getByLabel("Scrub transporter delivery");
+    await arrive();
+    assert.ok(await card.getAttribute("href"));
+    await click("This experiment");
+    await card.click();
+    await scene.waitFor();
+    assert.equal(await time.inputValue(), "78");
+    await arrive();
+    await card.click();
+    await ready();
+    await scene.waitFor();
+    assert.equal(await time.inputValue(), "120");
+    assert.equal(await dial.inputValue(), "88");
+    const frame = (await scene.boundingBox())!;
+    const compareToggle = (await p.getByRole("button", { name: "Compare both", exact: true }).boundingBox())!;
+    assert.ok(compareToggle.y + compareToggle.height <= frame.y + 1);
+    const matched = p.locator('canvas[data-paired-site="ring-6"][data-match="uptake.ring-6"]');
+    const scrub = p.getByLabel("Scrub both muscle membranes");
+    await click("Compare both");
+    await ready();
+    await matched.waitFor();
+    assert.equal(await scrub.inputValue(), "88");
+    const result = p.locator(".crossingStop").filter({ hasText: "Result" });
+    await result.click();
+    await p.locator(".crossingStop[aria-pressed=true]").filter({ hasText: "Result" }).waitFor();
+    await click("Enter half sensitivity muscle uptake");
+    await ready();
+    await scene.waitFor();
+    const storeSugar = p.getByRole("button", { name: "Store glucose", exact: true });
+    await p.locator('.deliveryBar input[aria-valuetext="Stays outside"]').waitFor();
+    assert.equal(await dial.inputValue(), "96");
+    assert.ok(await storeSugar.isDisabled());
+    await click("Compare both");
+    await matched.waitFor();
+    assert.equal(await scrub.inputValue(), "96");
+    await click("Enter usual muscle uptake");
+    await ready();
+    await scene.waitFor();
+    await p.locator('.deliveryBar input[aria-valuetext="Inside cell"]').waitFor();
+    await storeSugar.click();
+    await p.getByLabel("Prepare glucose for storage").waitFor();
+    await click("Back to membrane");
+    await scene.waitFor();
+    assert.equal(await time.inputValue(), "120");
+    assert.equal(await dial.inputValue(), "96");
+  }
 }

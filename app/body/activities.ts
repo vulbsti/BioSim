@@ -57,6 +57,10 @@ const examples = {
     "Cilia and mucus",
     "case=run&dose=60&t=48&phase=.34&angle=dust-33&cut=100&pose=0,0,1,0,0,0&still=1",
   ],
+  "glucose-crossing": [
+    "Mixed meal · 1 h",
+    meal + "&t=120&watch=insulin&angle=track-ring-6&phase=.88&pose=0,0,1,0,0,0&still=1&full=1",
+  ],
   "cell-signal": [
     "Mixed meal · 1 h",
     "case=meal&dose=75&food=mixed&t=120&watch=insulin&angle=cell-signal&phase=.2&pose=0,0,1,0,0,0&still=1",
@@ -1594,6 +1598,16 @@ export const destinations: Destination[] = [
     preset: "riding-dust",
     viewpoint: true,
     words: "dust ride mucus movement transport clearance cilia airway bronchiole trapped speck inside lung",
+  },
+  {
+    subject: "Fuel",
+    title: "Follow glucose into muscle",
+    region: "muscle",
+    view: "uptake~reserve!inside~ring-6",
+    preset: "glucose-crossing",
+    viewpoint: true,
+    words:
+      "glucose sugar insulin sensitivity compare GLUT4 carrier membrane transport glycogen synthesis store storage ATP phosphate UDP hexokinase",
   },
   {
     subject: "Fuel",

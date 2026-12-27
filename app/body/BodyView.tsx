@@ -1896,6 +1896,7 @@ export function BodyView(props: Props) {
       if (inPocket) return "pocket-rim";
       if (ridingLoop) return "kidney-loop";
       if (inReservoir) return "bladder-floor";
+      if (depth?.kind === "uptake" && trackedGlucose(sampleZoom)) return "glucose-crossing";
       if (depth?.kind === "uptake" && sampleZoom === "cell-signal") return "cell-signal";
       if (ridingDust) return "riding-dust";
       if (depth?.papilla) return "cheek-opening";
@@ -1907,7 +1908,13 @@ export function BodyView(props: Props) {
       // Explorer can go straight to a working surface. Keep the current
       // experiment (including its inputs) and use its own local replay.
       if (viewpoint) {
-        if (viewpoint === "kidney-loop") {
+        if (viewpoint === "glucose-crossing") {
+          const ring = sampleAtSite(destination.split("~")[2] ?? "");
+          if (ring) {
+            setSampleZoom("track-" + ring.id);
+            if (deliveryAt.current < 0.76) deliveryAt.current = crossingStops(ring.id)[0] / 100;
+          }
+        } else if (viewpoint === "kidney-loop") {
           if (waterAt.current < 0.25 || waterAt.current > 0.5) waterAt.current = 0.296;
           setWaterView("loop-ride");
         } else if (viewpoint === "bladder-floor") {
@@ -13928,6 +13935,17 @@ export function BodyView(props: Props) {
                     {half ? "Half sensitivity" : "Usual"}
                   </button>
                 ))}
+                {sugarRide && sensitivity.compareRing && (
+                  <button
+                    type="button"
+                    disabled={sensitivity.pending}
+                    aria-label="Compare both"
+                    title="Compare this glucose in both cells"
+                    onClick={() => sensitivity.compareRing?.(sugarRide.id)}
+                  >
+                    Compare
+                  </button>
+                )}
               </div>
             ) : depth.motion ||
               depth.kind === "voiding" ||
