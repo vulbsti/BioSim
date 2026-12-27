@@ -221,6 +221,7 @@ import {
   finalSite,
   sampleAtSite,
   sampleStage,
+  crossingStops,
 } from "./recruitment";
 import { turnMode } from "../simulation/headTurn";
 import { Gaze, NervePair } from "./Gaze";
@@ -2988,10 +2989,14 @@ export function BodyView(props: Props) {
   const pairedDelivery = paired && props.metric === "action";
   const uptakeWindow = monitoring && !paired && !!props.watch?.effect;
   const closeSite = pairedDelivery && props.sensitivity?.site;
+  const atRing = closeSite ? sampleAtSite(closeSite) : undefined;
+  const samples = atRing ? [props.frame, props.reference].map((f) => recruitment(f, 1)) : [];
+  const mealReachingCell = samples.some((r) => r.sugar);
+  const hasTransfer = atRing && samples.some((r) => r.sugar && atRing.index < r.recruited);
   const compareRing = pairedDelivery && pairedRing(props.reference, props.frame, props.sensitivity?.match);
   const deliveryAt = useRef(
     pairedDelivery
-      ? (mark?.moment ?? 0.88)
+      ? Math.max(closeSite ? 0.76 : 0, mark?.moment ?? 0.88)
       : uptakeWindow
         ? (mark?.moment ?? 0.2)
         : resumePhase("uptake", 0.27),
@@ -7301,7 +7306,7 @@ export function BodyView(props: Props) {
         if (moving && !depth?.knee && !depth?.elbow) {
           const next = at.current + dt / span;
           if (deliveryNow && showPair && live.current.sensitivity?.site) {
-            at.current = at.current >= 1 ? 0.69 : Math.min(1, next);
+            at.current = at.current >= 1 ? 0.76 : Math.min(1, at.current + dt / (span * 2.25));
             if (at.current >= 1) {
               live.current.moving = false;
               live.current.freeze();
@@ -7352,6 +7357,21 @@ export function BodyView(props: Props) {
               ". Half sensitivity: " +
               sampleStage(f, oldDrop, site)
             : label;
+          if (site) {
+            const parts = board.querySelectorAll<HTMLButtonElement>(".crossingStop");
+            // Keep playback and keyboard scrubbing on the same event.
+            let closest = 0;
+            for (let j = 1; j < parts.length; j++)
+              if (
+                Math.abs(scrub * 100 - Number(parts[j].value)) <
+                Math.abs(scrub * 100 - Number(parts[closest].value))
+              )
+                closest = j;
+            parts.forEach((b, j) => {
+              const flag = String(j === closest);
+              if (b.getAttribute("aria-pressed") !== flag) b.setAttribute("aria-pressed", flag);
+            });
+          }
           if (dropBar.current.getAttribute("aria-valuetext") !== description)
             dropBar.current.setAttribute("aria-valuetext", description);
         }
@@ -17332,6 +17352,37 @@ export function BodyView(props: Props) {
                   metric={props.metric}
                   trace={props.trace}
                 >
+                  {atRing && (
+                    <div
+                      className="crossingStops"
+                      role="group"
+                      aria-label={"GLUT4 crossing for " + atRing.name.toLowerCase()}
+                    >
+                      {!mealReachingCell ? (
+                        <small>No meal glucose here. Try minute 60.</small>
+                      ) : (
+                        crossingStops(atRing.id).map((value, i) => (
+                          <button
+                            className="crossingStop"
+                            type="button"
+                            key={i}
+                            value={value}
+                            onClick={() => {
+                              live.current.moving = false;
+                              props.freeze();
+                              deliveryAt.current = value / 100;
+                            }}
+                          >
+                            {
+                              (hasTransfer
+                                ? ["Outside", "Binds", "Closed", "Opens", "Result"]
+                                : ["Outside", "Near wall", "At wall", "Leaves", "Result"])[i]
+                            }
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  )}
                   {pairedDelivery && (
                     <div className="pairedDelivery">
                       <button
@@ -17344,16 +17395,18 @@ export function BodyView(props: Props) {
                               ? "Enlarge " + compareRing.name.toLowerCase() + " in both rows"
                               : "Try minute 60, when glucose reaches both cells"
                         }
-                        onClick={() =>
-                          props.sensitivity?.magnify?.(closeSite ? "" : compareRing ? compareRing.id : "")
-                        }
+                        onClick={() => {
+                          if (!closeSite && compareRing && deliveryAt.current < 0.76)
+                            deliveryAt.current = 0.76;
+                          props.sensitivity?.magnify?.(closeSite ? "" : compareRing ? compareRing.id : "");
+                        }}
                       >
                         {closeSite ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
                         {closeSite ? "All sites" : "Follow sugar"}
                       </button>
                       <input
                         type="range"
-                        min={0}
+                        min={atRing ? 76 : 0}
                         max={100}
                         aria-label="Scrub both muscle membranes"
                         ref={dropBar}
@@ -17370,7 +17423,7 @@ export function BodyView(props: Props) {
                           onClick={() => {
                             if (props.moving) props.freeze();
                             else {
-                              deliveryAt.current = 0.69;
+                              deliveryAt.current = 0.76;
                               props.toggleMotion();
                             }
                           }}

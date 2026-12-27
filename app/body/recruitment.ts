@@ -30,9 +30,18 @@ export function finalSite({ t, angle }: GlucoseSample) {
   const r = 2 * vesicleRadius * t;
   return { x: dock + r * sin(angle), z: -r * cos(angle) };
 }
+const crossingStart = (i: number) => 0.785 + 0.018 * (i % 4);
 export function sugarTravel(i: number, phase: number) {
-  const delay = 0.018 * (i % 4);
-  return smooth(0.785 + delay, 0.937 + delay, phase);
+  const start = crossingStart(i);
+  return smooth(start, start + 0.152, phase);
+}
+// Pause both samples at the same events, even when one has no carrier.
+// The displayed ruler is in percent of the entire delivery animation.
+export function crossingStops(site: string) {
+  const ring = sampleAtSite(site);
+  if (!ring) return [];
+  const start = crossingStart(ring.index);
+  return [0, 0.058, 0.076, 0.105, 0.152].map((dt) => Math.min(100, Math.round((start + dt) * 100)));
 }
 // The same action threshold gates the local replay, transporters and
 // vesicle. Nothing turns on in a baseline frame, even when scrubbed.

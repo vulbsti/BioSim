@@ -1039,6 +1039,8 @@ import {
   deliverySeconds,
   vesicleRadius,
   sampleStage,
+  crossingStops,
+  sugarTravel,
   glucoseSamples,
 } from "../../app/body/recruitment";
 import { uptakeScene } from "../../app/body/uptake";
@@ -1223,6 +1225,19 @@ test("The pocket closes on glucose before the carrier exposes it to the cell", (
     assert.equal(sugar.renderOrder, 0);
   } finally {
     s.dispose();
+  }
+});
+test("Five stops follow the local arrival at each of the ten matched sites", () => {
+  assert.deepEqual(crossingStops("membrane"), []);
+  for (const { index, id } of glucoseSamples) {
+    const stops = crossingStops(id);
+    const [start, bind, shut, inward, result] = stops.map((p) => carrierStep(sugarTravel(index, p / 100)));
+    assert.ok(stops[0] >= 76 && stops[4] <= 100);
+    assert.ok(start.caught < 0.01);
+    assert.ok(bind.caught > 0.88 && bind.outside > 0.65);
+    assert.ok(shut.shut > 0.925);
+    assert.ok(inward.inside > 0.96 && inward.released < 0.27);
+    assert.ok(result.released > 0.999);
   }
 });
 test("Changing sensitivity keeps the same sample outside a site without GLUT4", () => {

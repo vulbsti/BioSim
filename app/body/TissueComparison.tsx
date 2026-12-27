@@ -30,7 +30,11 @@ export function TissueComparison({
   clear: () => void;
 }) {
   return (
-    <div className="tissueComparison" role="group" aria-label="Same meal at two insulin sensitivities">
+    <div
+      className={"tissueComparison" + (site ? " oneCrossing" : "")}
+      role="group"
+      aria-label="Same meal at two insulin sensitivities"
+    >
       {[reference, frame].map((f, i) => {
         const half = i === 1;
         const ring = match?.kind === "uptake" ? sampleAtSite(match.id) : undefined;
@@ -59,6 +63,7 @@ export function TissueComparison({
             <div className="tissuePair">
               {(["islet", metric === "action" ? "uptake" : "reserve"] as const).map((kind) => {
                 const islet = kind === "islet";
+                if (site && islet) return null;
                 return (
                   <div
                     key={kind}
@@ -165,7 +170,13 @@ export function CompareParts({
         <select
           aria-label="Match a structure in both rows"
           value={choice.match?.key ?? ""}
-          onChange={(e) => choice.inspectTissue?.(e.currentTarget.value)}
+          onChange={(e) => {
+            const key = e.currentTarget.value;
+            // An explicit address in a magnified comparison changes
+            // both viewports together. Ordinary picks still stay in place.
+            if (choice.site && key.startsWith("uptake.ring-")) choice.magnify?.(key.slice("uptake.".length));
+            else choice.inspectTissue?.(key);
+          }}
         >
           <option value="">All structures</option>
           {(["islet", metric === "action" ? "uptake" : "reserve"] as const).map((kind) => (

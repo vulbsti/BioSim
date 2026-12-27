@@ -68,6 +68,12 @@ export function uptakeScene(): InteriorScene {
       r: molecule.name === "rab" ? 1.52 : 1.95,
     })),
   ];
+  // On the wall a missing carrier should leave a visible stretch of
+  // membrane. Keep its phospholipid heads and tails as context.
+  const rim = group.children.filter(
+    (mesh): mesh is T.InstancedMesh<T.BufferGeometry, T.Material> =>
+      mesh instanceof T.InstancedMesh && (mesh.name === "vesicle" || mesh.name === "membrane"),
+  );
   let previous = -1;
   return {
     group,
@@ -142,6 +148,7 @@ export function uptakeScene(): InteriorScene {
       }
       focus(target, target === "signal" ? relay.paint : selected?.materials);
       if (selected) {
+        for (const mesh of rim) mesh.material.opacity = 0.44;
         // Keep the selected ring visible within the two moving bundles.
         const { channel, molecule } = selected;
         const opacity = molecule.visible ? 0.64 + 0.36 * smooth(1, 4.5, Math.abs(molecule.position.y)) : 1;
