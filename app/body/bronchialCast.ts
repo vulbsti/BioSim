@@ -1,5 +1,6 @@
 import * as T from "three";
 import { unzlibSync } from "three/examples/jsm/libs/fflate.module.js";
+import { bronchialCurrent } from "./bronchialCurrent";
 import { passageEye } from "./insideBend";
 import { alongAirway } from "./insideBreath";
 import { joinWindpipe } from "./airwayFork";
@@ -115,6 +116,7 @@ function bytes(text: string) {
 // Each label comes from a named atlas surface. The inside and short
 // connections between surfaces are a reconstruction for this view.
 export function bronchialCast(s: Section, root: T.Group, windpipe: ReturnType<typeof sheet>) {
+  const current = bronchialCurrent(s, root);
   const cast = data!;
   const raw = packedSurface(cast.surface, 0);
   const labels = Array.from(bytes(cast.owners));
@@ -264,7 +266,7 @@ float wave=pathHere.x*.44+80.*.147-22.*bronchialFlow.x+.34*medium+.51*relief;
 float band=pow(.5+.5*cos(wave),14.)*bronchialFlow.z*smoothstep(0.,5.,pathHere.x)*(.68+.28*groove+.16*medium);
 vec3 direction=mix(vec3(.046,.90,1.),vec3(1.,.605,.1),bronchialFlow.y);
 float route=smoothstep(.1,.92,pathHere.z);
-          diffuseColor.rgb=mix(diffuseColor.rgb,direction,band*mix(.51,.17+.57*route,tracing));
+          diffuseColor.rgb=mix(diffuseColor.rgb,direction,band*mix(.51,.13+.087*route,tracing));
           if(tracing>.5 && bronchialFlow.w==0.){
             // The selected ring stays visible at the turn of the breath.
             float edge=4.*route*(1.-route);
@@ -286,6 +288,8 @@ float route=smoothstep(.1,.92,pathHere.z);
       float reach=smoothstep(28.,76.,pathHere.x)*tracing;
       float deep=smoothstep(6.,19.,length(vViewPosition))*reach;
       outgoingLight*=mix(vec3(1.),vec3(.14,.079,.088),deep);
+      float high=max(max(outgoingLight.r,outgoingLight.g),outgoingLight.b);
+      outgoingLight/=1.+tracing*.26*max(0.,high-.64);
       #include <opaque_fragment>
       `,
         );
@@ -298,6 +302,10 @@ float route=smoothstep(.1,.92,pathHere.z);
     at = v3();
   return {
     wall,
+    hide() {
+      wall.visible = false;
+      current.hide();
+    },
     branch(hit: T.Intersection) {
       if (!hit.face) return;
       const { a, b, c } = hit.face;
@@ -326,6 +334,7 @@ float route=smoothstep(.1,.92,pathHere.z);
               ? 2541
               : Number(target.slice(2)) || 0;
       soften(id);
+      current.update(b, path, !!id, (u) => onBranch(path, u));
       flow.value.set(b.full, b.flow < 0 ? 1 : 0, smooth(0, 0.22, Math.abs(b.flow)), id);
     },
   };

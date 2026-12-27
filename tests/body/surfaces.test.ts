@@ -995,6 +995,28 @@ test("the assembled body retains every selectable range, group and connection", 
           }
           if (at >= 90) openings.add(id);
         }
+        // The current reverses at the same place in the named lumen. It
+        // cannot intercept a tap or remain as a streak at zero flow.
+        const gas = view.group
+          .getObjectsByProperty("isMesh", true)
+          .find((m) => m.userData.current === "bronchial") as T.Mesh<T.BufferGeometry, T.ShaderMaterial>;
+        assert.ok(gas?.visible);
+        const state = gas.material.uniforms.air.value as T.Vector3;
+        assert.equal(state.y, 0);
+        assert.ok(state.x > 0 && state.z > 0);
+        assert.equal(ray.intersectObject(gas).length, 0);
+        const atEnd = view.pick(ray);
+        const p = gas.geometry.getAttribute("position");
+        const bounds = new T.Box3().setFromBufferAttribute(p as T.BufferAttribute);
+        assert.ok(bounds.containsPoint(eye), part.id);
+        for (const phase of [0.71, 0.42, 1]) {
+          const cycle = breathAt(f, phase);
+          view.update(f, 0, cycle.full, "", 1, 0, false, study, cycle);
+          view.group.updateMatrixWorld(true);
+          assert.equal(view.pick(ray), atEnd);
+          assert.equal(gas.visible, phase === 0.71);
+          if (phase === 0.71) assert.equal(state.y, 1);
+        }
       }
       assert.deepEqual(
         branches.filter((p) => !openings.has(p.id)).map((p) => p.id),
