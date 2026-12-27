@@ -193,6 +193,13 @@ for (const { id, code, tissue, name, text } of expressions) {
 
 export const faceMember = (id: string) => id === "FJ2811" || members.has(id);
 
+// Only these surfaces meet the gaps in the atlas skin. Keep
+// expression muscles, teeth and nasal plates below that outer coat.
+export function exposedFace(id: string) {
+  const code = members.get(id)?.code ?? "";
+  return /-(ear|eye|lid)$/.test(code) || code === "lips";
+}
+
 export function faceMeshes(id: string, raw: T.BufferGeometry) {
   // The pinnae are stored together. Separate them across the midline.
   const halves: [string, T.BufferGeometry][] = [];

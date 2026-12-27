@@ -27111,4 +27111,27 @@ async function inspectTransfersAndMovement(
     assert.equal(await spot("fibre-fuel").count(), 0);
     await click("Close explorer");
   }
+  {
+    await p.goto(
+      url + "?case=run&dose=60&t=48&still=1&angle=surface&full=1&windows=off&pose=0,0.184,0.206,0,0.184,0",
+    );
+    await ready();
+    const head = p.locator('canvas[data-stride="0.08"]');
+    await head.waitFor();
+    await p.waitForTimeout(410);
+    const b = (await head.boundingBox())!,
+      pose = await head.getAttribute("data-camera");
+    const tap = async (dx: number, dy: number, part: string) => {
+      const x = b.x + b.width / 2 + dx * b.height,
+        y = b.y + dy * b.height;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+      await p.locator('canvas[data-preview=face][data-part="surface~face-' + part + '"]').waitFor();
+      assert.equal(await head.getAttribute("data-camera"), pose);
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    };
+    await tap(-0.01, 0.586, "nose");
+    await p.getByRole("button", { name: "Follow air", exact: true }).first().waitFor();
+    await tap(0.058, 0.521, "left-eye");
+  }
 }

@@ -57,7 +57,10 @@ function linksFor(key: Piece, g: T.BufferGeometry, refined?: Detail) {
   const segments = key === "muscle" || key === "bones" ? strideWeights(g, refined) : undefined;
   const link = new T.Vector3();
   for (let i = 0; i < p.count; i++) {
-    if (segments && (segments.skinWeight.getX(i) || segments.skinWeight.getY(i))) {
+    // Across the neck even a long muscle has to move with the same
+    // blend as the skin above it. A rigid trunk attachment leaves
+    // its upper end outside the skin when the head turns.
+    if (p.getY(i) <= 1450 && segments && (segments.skinWeight.getX(i) || segments.skinWeight.getY(i))) {
       links.setXYZ(
         i,
         segments.skinIndex.getX(i),

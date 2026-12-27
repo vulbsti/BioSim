@@ -38,7 +38,7 @@ import { opticIds } from "./visualStudy";
 import { armIds } from "./elbowStudy";
 import { rightLegIds } from "./movement";
 import { loadLayers, loadSurface, surfaces, type Surface } from "../surfaces/data";
-import { faceDetails, faceMember, faceMeshes, faceShade } from "./faceAssets";
+import { exposedFace, faceDetails, faceMember, faceMeshes, faceShade } from "./faceAssets";
 import { bowelCoordinates, gutVertex } from "./gutWaves";
 import { abdominalSignal, transportLight, transportDefines } from "./abdominal";
 import { atlasField, pigmentVolume } from "./atlasField";
@@ -270,6 +270,17 @@ mainSupply=coronaryPath;
  p+=chestShift.xyz*(chestMotion.x/16.);
  chestPart=chestShift.w;
  #endif
+ #ifdef EPIDERMIS
+ // The atlas platysma crosses the front of the skin by several mm
+ // on both sides. Give only this cutaway a soft collar of clearance.
+ // Keep the skin reference, head and other entry points unchanged.
+ if(workload>0.){
+   float neck=smoothstep(1398.,1427.,p.y)*(1.-smoothstep(1482.,1516.,p.y));
+   neck*=smoothstep(-10.,15.,p.z)*(1.-smoothstep(45.,75.,abs(p.x)));
+   p.x*=1.+.056*neck;
+   p.z+=6.1*neck;
+ }
+ #endif
  #ifdef STEP
  if(takingStep){
    float w=strideLink.z/255.;
@@ -434,19 +445,35 @@ void main(){
   // A muted, continuous contour keeps the limbs and head readable.
   // The torso stays transparent over the working heart and lung.
   float area=max(1.-smoothstep(801.,1020.,P.y),smoothstep(133.,202.,abs(P.x)));
-  float head=smoothstep(1455.,1526.,P.y);
+  float head=smoothstep(1434.,1491.,P.y);
   float light=max(0.,dot(n,normalize(vec3(-.41,.68,.77))));
   float edgeLight=pow(edge,.73);
   vec3 shade=mix(vec3(.105,.186,.252),vec3(.545,.71,.76),light*.63+edgeLight*.41);
-  vec3 warm=mix(vec3(.26,.127,.091),vec3(.92,.624,.49),.16+.82*light);
-  shade=mix(shade,warm,head*.49);
-  // A soft orbital shadow and brow sit above each of the moving lids.
-  vec2 orbit=P.xy-vec2(P.x<0.?-31.05:29.75,1596.);
-  float orbitMask=smoothstep(24.,56.,P.z)*(1.-smoothstep(8.,25.,abs(orbit.x)));
-  float brow=orbit.y-13.+.013*orbit.x*orbit.x;
-  float arch=1.-smoothstep(.8,4.2,abs(brow)+.87*field(.89*P));
-  shade*=1.-orbitMask*(.42*arch+.19*(1.-smoothstep(1.,16.,abs(orbit.y))));
-  shade*=1.-.67*ao;
+  vec3 warm=mix(vec3(.41,.194,.143),vec3(.955,.727,.576),.14+.82*light);
+    shade=mix(shade,warm,head*.79);
+  // Keep these details in atlas coordinates as the head turns.
+    if(head>.001) {
+      float front=smoothstep(28.,58.,P.z);
+      float scale=1.-smoothstep(.7,2.8,length(fwidth(P)));
+      vec2 orbit=vec2(abs(P.x+.65)-30.4,P.y-1595.85);
+      float brow=orbit.y-(14.6-.016*orbit.x*orbit.x+.087*orbit.x);
+      float bed=1.-smoothstep(1.7,4.4,abs(brow)+.008*orbit.x*orbit.x);
+      float fiber=field(vec3(.45*orbit.x-.66*brow,brow*1.93,.2*P.z));
+      float hairs=smoothstep(.13,.96,fiber);
+      float arch=bed*front*smoothstep(-24.,-13.,orbit.x)*(1.-smoothstep(16.,27.,orbit.x));
+      float pores=field(P*2.9+.63*field(P*.34));
+      float flush=front*(1.-smoothstep(1.,24.,length(orbit-vec2(7.,-22.))));
+      float socket=front*(1.-smoothstep(7.,22.,length(orbit*vec2(.76,1.2))));
+      float nose=front*(1.-smoothstep(.7,4.2,length(vec2(abs(P.x)-7.,P.y-1559.))));
+      float grain=field(P*.138+pores*.58);
+      shade*=1.+head*(.066*(grain-.49)+.108*scale*(pores-.49));
+      shade+=vec3(.051,-.035,-.021)*flush;
+      shade*=1.-.24*socket-.23*nose;
+      shade=mix(shade,vec3(.175,.107,.087)*(.68+.67*light),arch*(.55+.45*mix(.47,hairs,scale)));
+      vec3 h=normalize(normalize(vec3(-.46,.62,.73))+v);
+      shade+=.053*pow(max(0.,dot(n,h)),21.)*(.64+.61*pores);
+    }
+    shade*=1.-.54*ao;
   float alpha=mix(.054,.04,area)+.22*edgeLight;
   gl_FragColor=vec4(shade+vec3(.10,.15,.17)*edgeLight,mix(alpha,.988+.012*edgeLight,head));
   return;
@@ -702,8 +729,8 @@ if(context<0.){
    gl_FragColor.rgb*=1.-.24*smoothstep(785.,968.,P.y)*(1.-smoothstep(146.,198.,abs(P.x)));
    // The separate temple and jaw surfaces can poke through the face at the top of the stride.
    if(context<=0.){
-     if(P.y>1518.)discard;
-     gl_FragColor.a*=1.-smoothstep(1465.,1518.,P.y);
+     if(P.y>1494.)discard;
+     gl_FragColor.a*=1.-smoothstep(1442.,1494.,P.y);
    }
    return;
  }
@@ -772,10 +799,19 @@ if(vesselNow.x>0.&&abs(mainSupply)>.5){
  float shadow=0.;
  #ifdef FACIAL
  ${faceShade}
- if(workload>0.&&context==0.&&type>2){
-   float l=dot(color,vec3(.31,.53,.16));
-   color=mix(color,vec3(.93,1.02,1.09)*l,.63);
- }
+ if(workload>0.&&context==0.){
+      if(type<=2){
+        // Soften the upper iris under the rim of the moving lid.
+        float r=abs(P.x+.65)-30.4;
+        float upper=P.y-1595.85+.019*r*r;
+        color*=vec3(.88,.79,.71)*(.86-.56*smoothstep(-.6,4.6,upper));
+      } else if(type==4){
+        float lip=1.-smoothstep(1544.,1567.,P.y);
+        color=mix(mix(color,vec3(.68,.436,.335),.83),vec3(.659,.407,.354)*(.88+.25*tissue),lip);
+      }else if(type==9){
+        color=mix(color,vec3(.65,.446,.39),.77);
+      }
+    }
  #endif
  #ifdef SHADED
  shadow=ao;
@@ -1383,6 +1419,21 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
   }
   // The outer facial tissues stay contiguous. Removing that layer takes
   // those triangles out of hit testing without changing the frame.
+  // Put the features at skin openings first. A single draw range
+  // then clips the deeper tissue for both rendering and ray hits.
+  const shapes = bins.get("face")!;
+  const inventory = sources.get("face")!;
+  const entries = inventory.map((part, i) => ({ part, g: shapes[i], visible: exposedFace(part.id) }));
+  entries.sort((a, b) => Number(b.visible) - Number(a.visible));
+  bins.set(
+    "face",
+    entries.map((e) => e.g),
+  );
+  sources.set(
+    "face",
+    entries.map((e) => e.part),
+  );
+  const exposedFaceCount = entries.reduce((n, e) => n + (e.visible ? e.part.indexCount : 0), 0);
   const innerFaceCount = sources.get("face")!.reduce((n, p) => n + p.indexCount, 0);
   for (const { g, muscle, source } of expressionParts(faceAtlas.default)) {
     bins.get("face")!.push(g);
@@ -1424,7 +1475,10 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
                 ? glandEntries(k, groups)
                 : surfaceParts(k, groups);
     }
-    if (k === "face") g.userData.innerFaceCount = innerFaceCount;
+    if (k === "face") {
+      g.userData.innerFaceCount = innerFaceCount;
+      g.userData.exposedFaceCount = exposedFaceCount;
+    }
     if (k === "ureters")
       g.userData.tubes = Object.fromEntries(gs.map((m) => [m.userData.side, m.userData.axis]));
     if (k === "kidneys") g.userData.details = kidneyRanges(g);

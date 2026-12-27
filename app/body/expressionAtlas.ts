@@ -219,6 +219,6 @@ export function beneathView(view: string) {
   const part = view.split("~").slice(0, 2).join("~");
   return part.startsWith("surface~face-") && !outer.has(part) ? part + "~beneath" : "beneath";
 }
-export function showFaceLayer(g: T.BufferGeometry, beneath: boolean) {
-  g.setDrawRange(0, beneath ? g.userData.innerFaceCount : Infinity);
+export function showFaceLayer(g: T.BufferGeometry, beneath: boolean, covered = false) {
+  g.setDrawRange(0, covered ? g.userData.exposedFaceCount : beneath ? g.userData.innerFaceCount : Infinity);
 }
