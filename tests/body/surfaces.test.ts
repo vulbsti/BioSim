@@ -976,7 +976,7 @@ test("the assembled body retains every selectable range, group and connection", 
         assert.ok(0 < main && main < split && split < 100);
         const { eye } = onBranch(part.id, 1);
         assert.ok(part.bounds.containsPoint(eye), part.id);
-        for (const at of [0, main, split, 90, segmentEntry, 100]) {
+        for (const at of [0, main, split, 90, segmentEntry, 96, 97, 98, 99, 100]) {
           view.update(f, 0, b.full, "", at / 100, 0, false, study, b);
           view.group.updateMatrixWorld(true);
           const cast = view.group.getObjectByName("bronchial lumen") as T.Mesh;
@@ -987,7 +987,8 @@ test("the assembled body retains every selectable range, group and connection", 
           );
           const id = view.pick(ray);
           assert.ok(id && /^FJ\d+$/.test(id));
-          if (at === segmentEntry) {
+          if (at >= segmentEntry) {
+            assert.ok(hit.distance > 15, part.id + " at " + at + "% should look along the remaining lumen");
             assert.equal(id, part.id, "The camera must face the segment that was selected");
             const corridor = cast.geometry.getAttribute("corridor");
             assert.ok(corridor.getX(hit.face!.a) > 0.9, "The same wall carries the route");
