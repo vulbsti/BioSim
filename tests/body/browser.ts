@@ -25523,4 +25523,63 @@ async function inspectTransfersAndMovement(
     await click("Outside");
     assert.equal(await p.getByLabel("Open the esophagus").inputValue(), "87");
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&live=1&still=1&angle=surface&pose=0,0,1,0,0,0");
+    await ready();
+    const body = p.locator(".watchHome .bodyScene.maximized canvas[data-camera]"),
+      outcome = p.locator(".findingLink"),
+      compare = p.locator(".mealSwitch"),
+      clock = p.getByLabel("Experiment time");
+    await body.waitFor();
+    await p.waitForTimeout(465);
+    const initial = await body.getAttribute("data-camera");
+    const samePlace = async () => {
+      await ready();
+      await p.waitForTimeout(375);
+      assert.equal(await body.getAttribute("data-camera"), initial);
+      assert.equal(await clock.inputValue(), "48");
+      await compare.getByRole("button", { name: "Full body", exact: true, pressed: true }).waitFor();
+    };
+    const inputs = p.getByRole("button", { name: "Body inputs", exact: true });
+    assert.equal(await inputs.count(), 1);
+    assert.ok((await inputs.innerText()).includes("Inputs"));
+    await inputs.click();
+    await click("Apply here");
+    await samePlace();
+    assert.match(await outcome.innerText(), /134 vs 193 mL\/L/);
+    const b = (await outcome.boundingBox())!,
+      other = (await p.locator("button.showSections").boundingBox())!;
+    assert.ok(
+      b.y >= other.y + other.height || b.x + b.width <= other.x,
+      "the result is covered by the close-up switch",
+    );
+    await inputs.click();
+    await click("Ferritin alone");
+    await click("Apply here");
+    await samePlace();
+    assert.match(await outcome.innerText(), /Hb unknown/);
+    await inputs.click();
+    await click("Artery inputs");
+    await click("Apply here");
+    await samePlace();
+    assert.match(await outcome.innerText(), /No scan/);
+    await inputs.click();
+    await click("With a scan");
+    await click("Apply here");
+    await samePlace();
+    assert.match(await outcome.innerText(), /64% of flow need/);
+    await outcome.click();
+    await compare.getByRole("button", { name: "Artery", exact: true, pressed: true }).waitFor();
+    await p.getByRole("button", { name: "Compare inside", exact: true }).waitFor();
+    await click("Full body");
+    await samePlace();
+    await inputs.click();
+    await click("Remove example");
+    await samePlace();
+    assert.equal(await outcome.count(), 0);
+    assert.equal(await inputs.getAttribute("data-sample"), "false");
+    await click("All controls");
+    await p.locator(".bodyScene:not(.maximized) canvas").waitFor();
+    assert.equal(await inputs.count(), 1);
+  }
 }

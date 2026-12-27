@@ -3573,3 +3573,143 @@
     }
   }
 }
+
+/* Keep the prepared findings one action from the body. */
+.whole.watchHome > header .home .inputButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: center;
+  min-height: 36px;
+  padding: 7px 12px;
+  font-size: 13px;
+  font-weight: 550;
+  color: #c0d4e6;
+  background: #111c28;
+  border: 1px solid #739cc357;
+  border-radius: 24px;
+  position: relative;
+  &:hover,
+  &[data-sample="true"] {
+    border-color: #89dbd483;
+    color: #9feada;
+    background: #152f35;
+  }
+  & i {
+    position: absolute;
+    top: 0;
+    right: 0;
+    background: #ffc687;
+    width: 8px;
+    height: 8px;
+  }
+}
+.whole .bodyScene.maximized > .spot:has(.findingLink) {
+  width: max-content;
+  gap: 5px;
+  & select {
+    max-width: 162px;
+  }
+}
+.whole .bodyScene.maximized .spot button.findingLink {
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-items: center;
+  color: #9be8d8;
+  border-radius: 14px;
+  background: #10292fee;
+  border: 1px solid #7fcfbe66;
+  padding: 6px 11px;
+  line-height: 1.15;
+  font-weight: 610;
+  white-space: nowrap;
+  & span {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+  & small {
+    color: #c0d2de;
+    font-variant-numeric: tabular-nums;
+    font-size: 11px;
+  }
+  & b {
+    font-size: inherit;
+    color: white;
+  }
+  &:hover,
+  &:focus-visible {
+    border-color: #a1fcfcbb;
+    background: #154144;
+  }
+}
+@media (max-width: 1119px) {
+  .whole .bodyScene.maximized > .spot:has(.findingLink) {
+    top: -45px;
+    width: min(276px, calc(100% - 81px));
+    height: 43px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    & select {
+      flex: 1;
+      min-width: 0;
+      max-width: 151px;
+      padding-left: 7px;
+      padding-right: 16px;
+    }
+  }
+  .whole .bodyScene.maximized .spot button.findingLink {
+    gap: 1px;
+    padding: 4px 6px;
+    font-size: 11px;
+  }
+}
+@media (max-width: 1080px) {
+  .whole.watchHome > header .home .inputButton {
+    padding-inline: 9px;
+    font-size: 12px;
+    gap: 4px;
+  }
+}
+@media (min-width: 701px) and (max-width: 1040px) {
+  .whole.watchHome:has(.bodyScene.maximized) > header,
+  .whole.watchHome:has(.bodyScene.maximized) > header .watchExperiments {
+    gap: 6px;
+  }
+  .whole .watchExperiments [role="group"] button {
+    padding-inline: 9px;
+  }
+  .whole.watchHome > header .home :is(.inputButton, .seePath, .discover) {
+    padding-inline: 8px;
+  }
+}
+@media (min-width: 701px) and (max-width: 885px) {
+  .whole.watchHome > header .home :is(.inputButton, .seePath, .discover) svg,
+  .whole .watchExperiments .allControls svg {
+    display: none;
+  }
+  .whole .watchExperiments [role="group"] button {
+    padding-inline: 6px;
+    gap: 4px;
+  }
+}
+@media (max-width: 700px) {
+  .whole.watchHome > header .home .inputButton {
+    min-height: 34px;
+  }
+}
+@media (max-width: 416px) {
+  .whole.watchHome > header .home :is(.inputButton, .seePath, .discover) {
+    gap: 3px;
+    padding-inline: 7px;
+  }
+}
+@media (max-width: 385px) {
+  .whole.watchHome > header .home :is(.inputButton, .seePath, .discover) svg {
+    display: none;
+  }
+}

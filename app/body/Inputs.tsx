@@ -1,7 +1,7 @@
 import { bloodSaturation, type BloodSample } from "./bloodStudy";
 import { useState, useRef, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
-import { SlidersHorizontal } from "lucide-react";
+import { FlaskConical } from "lucide-react";
 import { Conditions, type ConditionsProps } from "./Conditions";
 import { condition } from "./inputScenes";
 import type { Frame } from "./model";
@@ -25,7 +25,7 @@ export function Inputs({ pause, ...props }: Omit<ConditionsProps, "close"> & { p
           setHost(e.currentTarget.closest<HTMLElement>(".whole"));
         }}
       >
-        <SlidersHorizontal size={17} />
+        <FlaskConical size={16} aria-hidden />
         <span>Inputs</span>
         {(props.record.shown || !!props.probe.current || condition(props.series.trial)) && <i />}
       </button>
