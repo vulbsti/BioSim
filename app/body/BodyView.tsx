@@ -1,3 +1,4 @@
+import { LungGuide, lungGuide } from "./LungGuide";
 import { MuscleGuide, muscleGuide, muscleCue } from "./MuscleGuide";
 import { enzymeSite, lipaseTarget } from "./lipids";
 import { lymphValveStudy } from "./lymphValveStudy";
@@ -2706,15 +2707,18 @@ export function BodyView(props: Props) {
     () => liveSections(props.id, portion, followUptake, downstream, drinking),
     [props.id, portion, followUptake, downstream, drinking],
   );
-  // A named muscle and a pair of live sections use the same margins.
-  // Preserve an explicit window selection and its clock in a saved link.
-  const [muscleWindows, setMuscleWindows] = useState<boolean | undefined>(
-    props.preview === "muscle" && mark?.fibreAt !== undefined ? true : undefined,
+  // The landmarks and live tissue windows share the same margins.
+  // A link with the other tissue clock came from the two-window view.
+  const naming = inspectingMuscle || lungWindow;
+  const [namedWindows, setNamedWindows] = useState<boolean | undefined>(
+    (props.preview === "muscle" || props.preview === "lungs") && mark?.fibreAt !== undefined
+      ? true
+      : undefined,
   );
   useLayoutEffect(() => {
-    if (!inspectingMuscle || selection) setMuscleWindows(undefined);
-  }, [inspectingMuscle, selection]);
-  const showWindows = props.windows && (!inspectingMuscle || (muscleWindows ?? !!props.selectedSection));
+    if (!naming || selection) setNamedWindows(undefined);
+  }, [naming, selection]);
+  const showWindows = props.windows && (!naming || (namedWindows ?? !!props.selectedSection));
   const canWatch =
     sectionLayout !== "small" &&
     props.stage < 0 &&
@@ -3104,6 +3108,7 @@ export function BodyView(props: Props) {
         ? (mark?.moment ?? 0.16)
         : (mark?.airAt ?? 0.16),
     );
+  const lungHost = useRef<HTMLDivElement>(null);
   const guideHost = useRef<HTMLDivElement>(null);
   const pullLabels = useRef<HTMLDivElement>(null);
   const joints = selection?.key === "muscle" && !depth ? pullSites(selection.id) : [];
@@ -3515,6 +3520,7 @@ export function BodyView(props: Props) {
     const center = new T.Vector3(),
       arr = Array.from(board.querySelectorAll<HTMLButtonElement>(".tag"));
     const pinEnds = arr.map(() => new T.Vector2());
+    let lungNames: ReturnType<typeof lungGuide> | undefined;
     let muscleNames: ReturnType<typeof muscleGuide> | undefined;
     function frame(focus: Region | null, keepView = false) {
       // When the inspector opens, the available height changes. Fit to
@@ -6502,7 +6508,11 @@ export function BodyView(props: Props) {
         return;
       // The atlas can draw a paused bookmark before React mounts the
       // labels. Project them once when the ready controls arrive.
-      if (board.dataset.state !== boardState || (guideHost.current ?? undefined) !== muscleNames?.host) {
+      if (
+        board.dataset.state !== boardState ||
+        (guideHost.current ?? undefined) !== muscleNames?.host ||
+        (lungHost.current ?? undefined) !== lungNames?.host
+      ) {
         boardState = board.dataset.state;
         dirty = true;
       }
@@ -9279,6 +9289,14 @@ export function BodyView(props: Props) {
         marker.current.style.top = canvas.offsetTop + ((1 - p.y) * canvas.clientHeight) / 2 + "px";
       }
       if (dirty && trace) projectFlow(board, canvas, camera);
+      const lungPins = lungHost.current,
+        lungShell = meshes.get("lungs"),
+        windpipe = meshes.get("airway");
+      if (lungPins && lungShell && windpipe) {
+        if (lungNames?.host !== lungPins || lungNames.shell !== lungShell)
+          lungNames = lungGuide(lungPins, lungShell, windpipe);
+        lungNames.align(camera, canvas, zone === "chest");
+      } else lungNames = undefined;
       if (dirty || stepping) {
         const host = guideHost.current,
           muscle = meshes.get("muscle");
@@ -9323,6 +9341,7 @@ export function BodyView(props: Props) {
             mesh = meshes!.get(k);
           button.hidden =
             !!host ||
+            live.current.preview === "lungs" ||
             (live.current.preview === "muscle" && !!pair) ||
             !!samples ||
             (k === "heart" &&
@@ -16896,6 +16915,9 @@ export function BodyView(props: Props) {
           )}
         </div>
       )}
+      {lungWindow && !together && !airwayWindow && wallPart === undefined && !depth && state === "ready" && (
+        <LungGuide host={lungHost} selected={outside?.id ?? ""} choose={study} />
+      )}
       {lungWindow && state === "ready" && (
         <LungsInPlace
           panel={respiratoryBar}
@@ -17429,33 +17451,41 @@ export function BodyView(props: Props) {
           type="button"
           className="showSections"
           aria-label={
-            inspectingMuscle
+            lungWindow
               ? showWindows
-                ? "Show muscle names"
-                : "Show live fibres"
-              : props.windows
-                ? "Hide close-ups"
-                : "Show close-ups"
+                ? "Show lobe names"
+                : "Show live air sac"
+              : inspectingMuscle
+                ? showWindows
+                  ? "Show muscle names"
+                  : "Show live fibres"
+                : props.windows
+                  ? "Hide close-ups"
+                  : "Show close-ups"
           }
           onClick={() => {
-            if (!inspectingMuscle) props.showWindows(!props.windows);
+            if (!naming) props.showWindows(!props.windows);
             else {
               if (!props.windows) props.showWindows(true);
-              setMuscleWindows(!showWindows);
+              setNamedWindows(!showWindows);
             }
           }}
         >
-          {inspectingMuscle
+          {lungWindow
             ? showWindows
               ? "Names"
-              : "Fibres"
-            : sectionLayout === "compact"
-              ? props.windows
-                ? "Body only"
-                : "Live views"
-              : props.windows
-                ? "Hide close-ups"
-                : "Show close-ups"}
+              : "Air sac"
+            : inspectingMuscle
+              ? showWindows
+                ? "Names"
+                : "Fibres"
+              : sectionLayout === "compact"
+                ? props.windows
+                  ? "Body only"
+                  : "Live views"
+                : props.windows
+                  ? "Hide close-ups"
+                  : "Show close-ups"}
         </button>
       )}
       {waterPair && glomerulusState !== "ready" && (

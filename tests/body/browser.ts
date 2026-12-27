@@ -25790,4 +25790,72 @@ async function inspectTransfersAndMovement(
     assert.equal(await p.getByLabel("Inspect one structure").inputValue(), "FJ1395");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=lungs&scope=body&live=1&still=1&phase=.12&angle=surface&pose=0,.015,1,0,0,0",
+    );
+    await ready();
+    const guide = p.getByRole("group", { name: "Lobes on the body" }),
+      cv = p.locator(".bodyScene canvas");
+    const upper = guide.getByRole("button", { name: "Right upper lobe" }),
+      lower = guide.getByRole("button", { name: "Left lower lobe" }),
+      middle = guide.getByRole("button", { name: "Right middle lobe" });
+    const checkLabels = async () => {
+      await upper.waitFor();
+      assert.equal(await guide.locator("button:visible").count(), 6);
+      assert.equal(await p.locator(".bodyScene button.tag:visible,.liveTissue:visible").count(), 0);
+      for (const label of await guide.locator("button:visible").all())
+        assert.ok(
+          await label.evaluate((b) => {
+            const r = b.getBoundingClientRect();
+            return (
+              r.left >= 0 &&
+              r.right <= innerWidth &&
+              b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+            );
+          }),
+          await label.innerText(),
+        );
+    };
+    await checkLabels();
+    const pose = await cv.getAttribute("data-camera"),
+      frame = await cv.boundingBox(),
+      breath = p.getByLabel("Scrub one breath");
+    await upper.click();
+    await p.locator('canvas[data-part="surface~BP3D3-FMA7333"]').waitFor();
+    await middle.click();
+    await p.locator('canvas[data-part="surface~BP3D3-FMA7383"]').waitFor();
+    assert.equal(await breath.inputValue(), "12");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.deepEqual(await cv.boundingBox(), frame);
+    await middle.click();
+    await click("Frame chest");
+    await p.locator("canvas[data-extent=chest]").waitFor();
+    await checkLabels();
+    const end = () =>
+      lower.locator("i").evaluate((line) => {
+        const t = new DOMMatrixReadOnly(getComputedStyle(line).transform),
+          r = line.getBoundingClientRect();
+        return { x: t.a > 0 ? r.right : r.left, y: t.b > 0 ? r.bottom : r.top };
+      });
+    const start = await end();
+    await breath.fill("42");
+    await p.waitForTimeout(280);
+    const current = await end();
+    assert.ok(current.y > start.y + 2);
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(current.x, current.y);
+    else await p.mouse.click(current.x, current.y);
+    await p.locator('canvas[data-part="surface~BP3D3-FMA7371"]').waitFor();
+    await lower.click();
+    if (await p.getByRole("button", { name: "Show live air sac" }).isVisible()) {
+      await click("Show live air sac");
+      await p.locator(".liveTissue").first().waitFor();
+      assert.equal(await guide.count(), 0);
+      await click("Show lobe names");
+      await checkLabels();
+    }
+    assert.equal(await breath.inputValue(), "42");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }
