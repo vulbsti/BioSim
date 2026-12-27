@@ -8,16 +8,19 @@ import { scatter, smallBall, spot, disc, type Section } from "./cells";
 const mix = T.MathUtils.lerp;
 const tau = 2 * pi;
 export function foamAt(t: number) {
-  const bind = smooth(0.115, 0.265, t),
+  const bind = smooth(0.115, 0.229, t),
     wrap = smooth(0.25, 0.386, t),
     seal = smooth(0.366, 0.45, t);
-  const transport = smooth(0.412, 0.624, t);
+  const detach = smooth(0.418, 0.48, t);
+  const transport = smooth(0.448, 0.624, t);
   const release = smooth(0.57, 0.735, t);
   const storage = smooth(0.755, 0.969, t);
   return {
-    x: mix(-1.39, -0.925, bind) + 0.274 * wrap + 0.158 * seal + 0.661 * transport,
+    x: mix(-1.39, -0.968, bind) + 0.346 * wrap + 0.163 * detach + 0.627 * transport,
+    z: 0.119 * detach,
     y: mix(0.22, -0.19, bind) - 0.072 * sin(pi * transport) + 0.146 * transport,
-    indent: wrap * (1 - seal),
+    indent: seal < 0.68 ? wrap : 0,
+    recoil: seal < 0.68 ? 0 : 1 - smooth(0.419, 0.468, t),
     wrap,
     transport,
     seal,
@@ -31,6 +34,25 @@ const sphere = (n = 26) => new T.SphereGeometry(1, n, Math.round(n * 0.72));
 const paint = (hue: number, scale = 19, rough = 0.44) => tissue(hue, "vessel", rough, scale, 0.0095);
 function strand(path: T.Vector3[], radius: number, segments = 28, closed = false) {
   return new T.TubeGeometry(new T.CatmullRomCurve3(path, closed), segments, radius, 6, closed);
+}
+function taper(pts: T.Vector3[], r: number, length: number, process = false) {
+  const g = strand(pts, r, length),
+    p = g.getAttribute("position");
+  const delta = v3(),
+    base = v3();
+  for (let k = 0; k <= length; k++) {
+    const t = k / length;
+    const f =
+      (process ? 1 - 0.79 * smooth(0.15, 1, t) : 0.93 + 0.073 * sin(t * 11.6)) *
+      Math.sqrt(smooth(0, 0.135, t) * smooth(0, 0.135, 1 - t));
+    base.copy(g.parameters.path.getPointAt(t));
+    for (let i = k * 7; i < (k + 1) * 7; i++) {
+      delta.fromBufferAttribute(p, i).sub(base).multiplyScalar(f).add(base);
+      p.setXYZ(i, delta.x, delta.y, delta.z);
+    }
+  }
+  g.computeVertexNormals();
+  return g;
 }
 function bundle(d: Section, key: string, lines: T.BufferGeometry[], material: T.Material, parent?: T.Group) {
   const geo = mergeGeometries(lines);
@@ -62,7 +84,7 @@ function outside(d: Section) {
     const level = i < 105 ? -0.95 + noise(i) * 1.86 : 0;
     const slope = 0.24 * (noise(i + 52) - 0.5);
     const near = i >= 105;
-    const zBase = near ? noise(i + 113) * 1.24 - 0.94 : -0.89 - 0.21 * noise(217 + i);
+    const zBase = near ? noise(i + 113) * 1.24 - 0.94 : -0.944 - 0.155 * noise(217 + i);
     const line = Array.from({ length: 26 }, (_, n) => {
       const x = (n / 25 - 0.5) * 6.6,
         z = zBase + 0.075 * sin(5 * x + i);
@@ -166,8 +188,8 @@ function outside(d: Section) {
 // particle. During invagination the membrane between them draws in.
 const gauss = (x: number) => Math.exp(-x * x);
 function macrophage(d: Section) {
-  const shell = sheet(74, 196),
-    edge = sheet(6, 196);
+  const shell = sheet(84, 288),
+    edge = sheet(6, 288);
   const material = paint(0x419591, 24, 0.35);
   material.vertexColors = true;
   const border = paint(0x9ce1cb, 29, 0.32);
@@ -193,10 +215,10 @@ function macrophage(d: Section) {
         z - 0.33 * t + 0.062 * sin(i + t * 6),
       );
     });
-    for (let k = 0; k < 3; k++) strands.push(strand(pts.slice(3 * k, 6 + 3 * k), 0.078 - 0.027 * k, 13));
+    strands.push(taper(pts, 0.064, 36, true));
     const fork = pts[8];
     strands.push(
-      strand(
+      taper(
         [
           fork,
           pts[9].clone().add(v3(0.04 * dy, -0.075 * dx, 0.025)),
@@ -214,7 +236,7 @@ function macrophage(d: Section) {
     const a = tau * noise(3 * i + 17);
     const r = 0.43 + 0.413 * noise(287 + i);
     inner.push(
-      strand(
+      taper(
         Array.from({ length: 19 }, (_, j) => {
           const f = a + j * 0.033;
           const k = r + 0.051 * sin(11 * f + i) + 0.013 * sin(38 * f);
@@ -230,17 +252,23 @@ function macrophage(d: Section) {
     );
   }
   bundle(d, "macrophage", inner, paint(0x599e9a, 25));
-  const receptors = scatter(d, "macrophage", smallBall(), paint(0xa7dfc9, 9, 0.33), 84);
-  let last = -1,
+  const receptors = scatter(d, "macrophage", smallBall(), paint(0xa7dfc9, 9, 0.33), 100);
+  let pinch = -1,
+    recoil = -1,
+    last = -1,
     fold = -1;
   return (q: Uptake, opening: number) => {
-    if (last === opening && fold === q.indent) return;
+    if (last === opening && fold === q.indent && pinch === q.seal && recoil === q.recoil) return;
+    recoil = q.recoil;
+    pinch = q.seal;
     last = opening;
     fold = q.indent;
-    const cut = sat(opening) * 1.547;
+    const cut = sat(opening) * pi * 0.5;
     lip.visible = cut > 0.01;
     for (let j = 0; j <= shell.columns; j++) {
-      const a = (tau * j) / shell.columns;
+      const base = (tau * j) / shell.columns;
+      // Pack samples near the pinching rim without refining the whole cell.
+      const a = base - 0.51 * sin(base - pi);
       const dx = cos(a),
         dy = sin(a);
       const dist = a - pi;
@@ -258,12 +286,29 @@ function macrophage(d: Section) {
         const relief =
           0.027 * sin(15 * dx * rad + 7 * front) * cos(14 * dy * rad - 5 * front) +
           0.017 * cos(22 * dy * rad - 11 * dx * rad + 2 * front);
-        const pocket = gauss(dist / 0.164) * gauss(front / 0.213);
-        const flare = gauss((Math.abs(dist) - 0.177) / 0.079) * gauss(front / 0.166);
-        const x = 0.65 + dx * 1.45 * rad * wave + fold * (0.321 * pocket - 0.082 * flare);
-        const y = -0.19 + dy * 0.986 * rad * wave * (1 - 0.43 * flare * fold);
-        const z =
+        let x = 0.65 + dx * 1.45 * rad * wave;
+        let y = -0.19 + dy * 0.986 * rad * wave;
+        let z =
           front * (0.806 * wave + relief) + 0.012 * sin(11 * angle + 14 * a) * rad * rad * (1 - atMouth);
+        const r = Math.sqrt(dist * dist + 0.66 * front * front);
+        const pocket = 1 - smooth(0.23, 0.364, r);
+        x -= 0.086 * recoil * gauss(r / 0.238);
+        if (pocket > 0 && fold > 0) {
+          // At the neck the two sides approach behind the particle.
+          // At closure the arc transfers to the independent vesicle shell.
+          const arc = Math.min(1, r / 0.231) * (1.92 + 1.195 * smooth(0.024, 0.68, pinch));
+          const radius = 0.178;
+          const side = (radius * sin(arc)) / Math.max(r, 0.00001);
+          const w = pocket * fold;
+          x = mix(
+            x,
+            -0.622 + radius * cos(arc) - 0.103 * (1 - smooth(0.06, 0.65, pinch)) * smooth(0.226, 0.29, r),
+            w,
+          );
+          x -= 0.062 * smooth(0.18, 0.62, pinch) * smooth(0.215, 0.266, r) * pocket;
+          y = mix(y, -0.19 - side * dist, w);
+          z = mix(z, side * front * 0.812, w);
+        }
         const index = i * (shell.columns + 1) + j;
         shell.points.setXYZ(index, x, y, z);
         const shade =
@@ -272,19 +317,54 @@ function macrophage(d: Section) {
           0.26 * fold * pocket +
           2.73 * relief;
         shell.color.setXYZ(index, shade * (0.84 + 0.16 * rad), shade, shade * 1.04);
-        if (i !== 0) continue;
-        for (let k = 0; k <= edge.rows; k++) {
-          const b = (pi * k) / edge.rows;
-          const width = 0.033 * (1 - cos(b)) * rad;
-          const ix = k * (edge.columns + 1) + j;
-          edge.points.setXYZ(ix, x - dx * width, y - dy * width, z + 0.029 * sin(b));
-          const h = 0.85 + 0.14 * sin(b) - 0.42 * smooth(1.93, pi, b);
-          edge.color.setXYZ(ix, h * 0.85, h, h);
-        }
-        if (j % 3 === 0 && Math.abs(dist) < 0.92 && cut > 0.51) {
-          receptors.put(x + dx * 0.019, y + dy * 0.019, z + 0.004, 0.05, 0.019, 0.016, a);
-          receptors.put(x + dx * 0.065, y + dy * 0.065, z + 0.006, 0.019, 0.024, 0.019, a);
-        }
+      }
+    }
+    const rad = sin(cut);
+    for (let j = 0; j <= shell.columns; j++) {
+      const before = (j + shell.columns - 1) % shell.columns,
+        after = (j + 1) % shell.columns;
+      const vx = shell.points.getX(after) - shell.points.getX(before);
+      const vy = shell.points.getY(after) - shell.points.getY(before);
+      const dir = Math.atan2(-vx, vy),
+        dx = cos(dir),
+        dy = sin(dir);
+      const x = shell.points.getX(j),
+        y = shell.points.getY(j),
+        z = shell.points.getZ(j);
+      const a = (tau * j) / shell.columns - pi;
+      const near = gauss(a / 0.77);
+      const thick =
+        0.031 -
+        0.011 * near * fold -
+        0.017 * near * smooth(0.095, 0.623, pinch) * (1 - smooth(0.724, 1, pinch));
+      for (let k = 0; k <= edge.rows; k++) {
+        const b = (pi * k) / edge.rows,
+          width = thick * (1 - cos(b)) * rad;
+        const ix = k * (edge.columns + 1) + j;
+        edge.points.setXYZ(ix, x - dx * width, y - dy * width, z + thick * sin(b));
+        const h = 0.85 + 0.14 * sin(b) - 0.42 * smooth(1.93, pi, b);
+        edge.color.setXYZ(ix, h * 0.85, h, h);
+      }
+      if (j % 6 === 0 && Math.abs(a) < 1.27 && cut > 0.51) {
+        const f = 1 - 0.62 * near;
+        receptors.put(
+          x + dx * 0.019 * f,
+          y + dy * 0.019 * f,
+          z + 0.004,
+          0.046 * f,
+          0.016 * f,
+          0.014 * f,
+          dir,
+        );
+        receptors.put(
+          x + dx * 0.061 * f,
+          y + dy * 0.061 * f,
+          z + 0.006,
+          0.018 * f,
+          0.024 * f,
+          0.019 * f,
+          dir,
+        );
       }
     }
     shell.finish();
@@ -369,7 +449,7 @@ function particle(d: Section) {
   }
   rest.end();
   return (q: Uptake) => {
-    group.position.set(q.x, q.y, 0.119);
+    group.position.set(q.x, q.y, q.z);
     group.scale.setScalar(Math.max(0.001, q.intact));
     group.rotation.set(0.42 + 0.92 * q.transport, -0.39 + 0.7 * q.wrap, -0.44 * q.wrap - 1.2 * q.transport);
     group.children.forEach((m) => (m.visible = q.intact > 0.012));
@@ -407,16 +487,16 @@ function digestion(d: Section) {
   lysosomes.end();
   const bits = scatter(d, "lysosome", smallBall(), spot(0xffdf60, 0.14), 31);
   return (q: Uptake) => {
-    const size = 0.177 * q.seal * q.intact;
+    const size = q.seal < 0.68 ? 0 : 0.172 * q.intact;
     sac.visible = size > 0.01;
-    sac.position.set(q.x, q.y, 0.119);
+    sac.position.set(q.x, q.y, q.z);
     sac.scale.set(size, size * (0.932 + 0.1 * q.transport), size);
     if (sac.visible)
       for (let j = 0; j < 148; j++) {
         const a = j * 2.39996 + 1.6 * q.transport,
           z = (j + 0.5) / 74 - 1;
         const w = size * Math.sqrt(1 - z * z);
-        coat.put(q.x + w * cos(a), q.y + w * sin(a), 0.119 + size * z, size * (0.04 + 0.036 * noise(j)));
+        coat.put(q.x + w * cos(a), q.y + w * sin(a), q.z + size * z, size * (0.04 + 0.036 * noise(j)));
       }
     coat.end();
     if (q.release > 0.02)
@@ -478,15 +558,21 @@ export function foamScene(): InteriorScene {
     blood = outside(d),
     cell = macrophage(d);
   nucleus(d);
+  const follow = v3();
   const ldl = particle(d),
     process = digestion(d),
     store = droplets(d);
   return {
     group: d.group,
+    follow,
     pick: d.pick,
     dispose: d.dispose,
     update(_frame, _seconds, _breath, target, opening, t = 0.06) {
       const q = foamAt(t);
+      // Keep the pocket just ahead of the particle. Once the cargo
+      // breaks down, hold on its destination and the adjacent droplets.
+      const drift = smooth(0.708, 0.936, t);
+      follow.set(q.x + 0.086 * (1 - q.transport) + 0.048 * drift, q.y + 0.174 * drift, q.z);
       cell(q, opening);
       ldl(q);
       process(q);
@@ -495,7 +581,11 @@ export function foamScene(): InteriorScene {
       // Outside its brief lifetime, keep the source or receiving
       // compartment lit until the viewer chooses the vesicle step.
       d.focus(
-        target === "sac" && q.seal * q.intact <= 0.057 ? (q.seal < 0.5 ? "macrophage" : "lysosome") : target,
+        target === "sac" && (q.seal < 0.68 || q.intact <= 0.057)
+          ? q.seal < 0.68
+            ? "macrophage"
+            : "lysosome"
+          : target,
       );
     },
   };
