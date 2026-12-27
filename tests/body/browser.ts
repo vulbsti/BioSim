@@ -22362,7 +22362,12 @@ async function inspectTransfersAndMovement(
     assert.ok(scenes.includes("sinusoid-current"));
     const query = p.getByLabel("Search activities");
     await query.fill("gastric pit");
-    assert.equal(await shelf.locator(".destination").count(), 1);
+    const hits = await cards
+      .locator("[data-scene]")
+      .evaluateAll((all) => all.map((el) => el.getAttribute("data-scene")));
+    assert.equal(hits[0], "acid-release");
+    assert.ok(hits.includes("juice-ride"));
+    assert.equal(new Set(hits).size, hits.length);
     await click("This experiment");
     await shelf.getByText("No matching scenes").waitFor();
     await query.fill("");
@@ -29100,5 +29105,20 @@ async function traceMaterialsAcrossScales(
     );
     assert.equal(await p.getByLabel("Follow insulin through blood").inputValue(), "134");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+  }
+  {
+    await p.goto(url + "?case=drink&dose=450&t=68&still=1");
+    await ready();
+    await click("Explore");
+    await click("Step inside");
+    const input = p.getByLabel("Search activities");
+    const entries = p.locator(".insideShelf .destination [data-scene]");
+    await input.fill("juice over folds");
+    assert.equal(await entries.first().getAttribute("data-scene"), "juice-ride");
+    await input.fill("gastric pit");
+    assert.equal(await entries.first().getAttribute("data-scene"), "acid-release");
+    await input.press("Enter");
+    await p.locator("canvas[data-extent=gastric-pits][data-target=pit-5]").waitFor();
+    await ready();
   }
 }

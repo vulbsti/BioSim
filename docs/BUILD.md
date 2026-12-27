@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 27 December 2026
 
-**Current work.** [From the pancreatic head to the liver](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=120&watch=insulin&still=1&signalAt=134&full=1) · [PR 695](https://github.com/vulbsti/BioSim/pull/695). Switch from Full to Torso. Select the liver in place, enter its inflow and check that the closer view returns.
+**Current work.** [Explore → Step inside](http://localhost:3016/body/) · [PR 696](https://github.com/vulbsti/BioSim/pull/696). Search for **gastric pit** and press Enter. The direct pit scene appears first. Choose the related result to follow the juice instead.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Keep the direct gastric pit title first when searching Step inside. Rerun the long browser walk. Check the figure and surrounding anatomy when selecting organs in the four experiments.
+**Next visible work.** Keep the face and surrounding anatomy recognizable when switching between the working body and organ selections. Test where each head marker lands. Then keep the stage open through Oxygen transfer and check its return.
 
-**Verification so far.** The full 690 suite passed 531 Body and 15 Pulse checks. For 695, the assembled body and three production widths passed. The 685 browser walk stopped at a search expecting one gastric pit result. Two relevant scenes are present. The remaining scenarios are running separately on 693. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 690 suite passed 531 Body and 15 Pulse checks. For 696 the search and navigation scenarios passed on the deployed build at widths 1366, 390 and 320. The complete unit and browser runs started on 696. The previous full walk stopped at the old expectation of a single pit result. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Find the pit by name · [PR 696](https://github.com/vulbsti/BioSim/pull/696)
+
+Step inside used the gallery sequence even after a search had ranked the best title first. Keep that sequence for browsing and honor the ranking while typing. On desktop and both phone sizes, went from Water to the gastric pit by keyboard. Checked the related juice result, the local kidney scene, an empty local search and the heart by papillary muscle.
 
 ### 27 December · Follow the veins at the pancreatic head · [PR 695](https://github.com/vulbsti/BioSim/pull/695)
 
