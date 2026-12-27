@@ -10,7 +10,14 @@ import { wetPleura, pleuralSection, pleuralMotion } from "../../app/body/pleura"
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as T from "three";
-import { destinations, sampleFor, findScenes, available, referenceView } from "../../app/body/activities";
+import {
+  destinations,
+  sampleFor,
+  findScenes,
+  available,
+  referenceView,
+  activeAt,
+} from "../../app/body/activities";
 import { ids, parseTrial, settings, timeline } from "../../app/body/model";
 import { address, studyFor, targetAddress, variant } from "../../app/body/depth";
 import { intestinalState, intestineScene } from "../../app/body/intestine";
@@ -4468,6 +4475,9 @@ test("each newer viewpoint has one searchable sample without borrowing settings 
     ["hexokinase", "glucose-crossing", "track-ring-6"],
     ["Akt2", "cell-signal", "cell-signal"],
     ["gastric pit", "acid-release", "gastric-pits"],
+    ["gastric juice", "juice-ride", "along-pit-7"],
+    ["glucose villus", "villus-glucose", "gut-contact-track"],
+    ["muscle sugar", "muscle-sugar", "glycogen-end"],
     ["papillary muscle", "chamber-tip", "in-lv-apex"],
   ]) {
     const place = findScenes(query, null).find((d) => sceneKey(d) === key);
@@ -7010,6 +7020,28 @@ test("The folds meet before the upper food passage opens and part after the mout
   s.dispose();
 });
 import { firstLook, insideViews } from "../../app/body/gallery";
+test("Meal examples return to the right anatomy without implying a transfer before arrival", () => {
+  const meal = timeline("meal", 45, false, null, "mixed");
+  for (const key of ["villus-glucose", "muscle-sugar"]) {
+    const d = destinations.find((s) => sceneKey(s) === key)!;
+    assert.ok(available(d, "meal"));
+    assert.ok(!available(d, "drink"));
+    assert.equal(activeAt(d, meal[0]), false);
+    assert.equal(activeAt(d, meal[78]), true);
+    const demo = studyFor(d.region, d.view, "meal", true)!;
+    if (key === "villus-glucose") {
+      assert.equal(demo.washAt, 0);
+      assert.equal(demo.transfer, "glucose");
+      const here = studyFor(d.region, referenceView(d)!, "meal", false)!;
+      assert.equal(here.transfer, "glucose");
+      assert.equal(here.washAt, undefined);
+    } else {
+      assert.equal(demo.glycogen?.muscle, true);
+      assert.equal(demo.glycogen.split, false);
+      assert.equal(new URL(sampleFor(d).href, "http://localhost").searchParams.get("signalFrom"), "945");
+    }
+  }
+});
 test("Step inside offers distinct views from within on every experiment clock", () => {
   assert.equal(new Set(insideViews).size, insideViews.length);
   for (const k of insideViews) {

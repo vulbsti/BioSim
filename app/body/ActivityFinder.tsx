@@ -2,8 +2,16 @@ import { createPortal } from "react-dom";
 import { firstLook, insideViews, usePreviews, PictureLink, previewId, localPicture } from "./gallery";
 import { type Ref, useImperativeHandle, useEffect, useRef, useState } from "react";
 import { ChevronRight, Compass, Grid2x2, DoorOpen, Search, X } from "lucide-react";
-import { subjects, sampleFor, localTitle, findScenes, type Destination, type Subject } from "./activities";
-import type { Case } from "./model";
+import {
+  activeAt,
+  subjects,
+  sampleFor,
+  localTitle,
+  findScenes,
+  type Destination,
+  type Subject,
+} from "./activities";
+import type { Case, Frame } from "./model";
 import { experiments } from "./model";
 import { organs, type Region } from "./organs";
 import { sceneKey, areaOf, areas, anatomicalOrder, nearOrgan, viewedAt } from "./activityAreas";
@@ -17,6 +25,7 @@ export function Explore({
   selected,
   activeView,
   viewpoint,
+  frame,
   comparingLipase,
   fermenting,
   mixed,
@@ -28,6 +37,7 @@ export function Explore({
   pulse,
 }: {
   ref: Ref<BrowseHere>;
+  frame: Frame;
   selected: Region | null;
   activeView?: string;
   viewpoint: () => string | undefined;
@@ -99,7 +109,9 @@ export function Explore({
   const found =
     !shown || mapping
       ? []
-      : findScenes(q, category, local ? id : undefined, mixed, comparingLipase, fermenting);
+      : findScenes(q, category, local ? id : undefined, mixed, comparingLipase, fermenting).filter(
+          (d) => !local || activeAt(d, frame),
+        );
   const withinArea = scoped
     ? found.filter((d) => nearOrgan(d, selected, activeView))
     : place

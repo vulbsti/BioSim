@@ -1,7 +1,7 @@
 import type { Region } from "./organs";
 import { wordMatch } from "./wordSearch";
 import { areaOf } from "./activityAreas";
-import type { Case } from "./model";
+import { addingMealSugar, type Frame, type Case } from "./model";
 import type { StudyKind } from "./depth";
 
 export const subjects = [
@@ -84,6 +84,20 @@ const examples = {
   "chamber-tip": [
     "Left ventricle · effort",
     "case=run&dose=60&t=48&beat=.775&angle=in-lv-apex&pose=-.365,.764,-.531,0,0,0&cut=93&still=1",
+  ],
+  "juice-ride": [
+    "From a pit · 24 min",
+    meal + "&t=48&angle=along-pit-7&pose=0,0,1,0,0,0&phase=.780491&still=1&cut=95&full=1",
+  ],
+  "living-bend": ["Mixed meal · 24 min", meal + "&t=48&still=1&full=1"],
+  "villus-glucose": [
+    "At the liquid edge · 24 min",
+    meal + "&t=48&angle=gut-contact-track&pose=-.108,.121,.986,0,0,0&phase=.35&still=1&full=1",
+  ],
+  "muscle-sugar": [
+    "Insulin route · 1 h",
+    meal +
+      "&t=120&watch=insulin&signalFrom=945&angle=glycogen-end&phase=.414&still=1&full=1&pose=.0138989,-.1191337,.9927809,0,0,0",
   ],
   "acid-release": [
     "Mixed meal · 24 min",
@@ -1214,8 +1228,8 @@ export const destinations: Destination[] = [
     subject: "Digestion",
     title: "Step inside the small intestine",
     region: "gut",
-    view: "tunnel~passage",
-    preset: "meal",
+    view: "tunnel~passage~contents",
+    preset: "living-bend",
     words: "gut passage intestine intestinal wall lining carbohydrate food liquid",
   },
   {
@@ -1791,6 +1805,34 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Digestion",
+    title: "Follow gastric juice over the folds",
+    region: "stomach",
+    view: "cutaway~cutaway!cutaway!pit-7!inside~pit-7~along-7",
+    preset: "juice-ride",
+    viewpoint: true,
+    words: "stomach secretion acid fluid lining pit gland mucus release flow inside folds meal",
+  },
+  {
+    subject: "Digestion",
+    title: "Follow glucose through a villus",
+    region: "gut",
+    view: "tunnel~tunnel!!villus-5680!wet-0~villus-5680~glucose",
+    preset: "villus-glucose",
+    viewpoint: true,
+    words:
+      "wet villi intestine sugar absorption carbohydrate lining brush border cell wall blood uptake ring",
+  },
+  {
+    subject: "Fuel",
+    title: "Watch muscle store glucose",
+    region: "muscle",
+    view: "branch-tip~reserve!inside",
+    preset: "muscle-sugar",
+    viewpoint: true,
+    words: "insulin route meal glucose sugar glycogen storage muscle synthase UDP chain branch",
+  },
+  {
+    subject: "Digestion",
     title: "Watch acid leave a gastric pit",
     region: "stomach",
     view: "antrum~cutaway~pit-5",
@@ -1856,16 +1898,25 @@ export function sampleFor(d: Destination) {
 // A gallery example can include an explicit what-if or endoscopy.
 // A local thumbnail should not suggest that finding is already present.
 export function referenceView(d: Destination) {
+  // This site was wet at the example time. A local visit starts at a
+  // representative fold, without importing the example's liquid level.
+  if (d.preset === "villus-glucose") return "tunnel~tunnel!passage~uptake~glucose";
   if (d.preset === "cheek-opening") return "chew~body~~opening";
   if (d.preset === "stream") return "coronary-slice~surface!lad~~through";
   if (d.preset === "perfusion") return "coronary-bed~coronary-slice!surface%21lad!!through";
   if (d.preset === "coating") return "reflux~cutaway!!entry~~probe-wall";
 }
 export function localTitle(d: Destination, id: Case) {
+  if (d.preset === "villus-glucose") return "Follow glucose through the lining";
   if (d.preset === "coating") return "Look across the esophageal lining";
   if (d.preset === "portion") return "Inside the first bend";
   if (d.preset === "cavity" && id === "drink") return "Look across the water in the stomach";
   return d.title;
+}
+export function activeAt(d: Destination, f: Frame) {
+  if (d.preset === "villus-glucose") return f.absorption > 0;
+  if (d.preset === "muscle-sugar") return addingMealSugar(f);
+  return true;
 }
 export function available(
   d: Destination,
@@ -1875,7 +1926,8 @@ export function available(
   fermenting = false,
 ) {
   if (d.preset === "fibre-fuel") return id === "meal" && fermenting;
-  if (d.preset === "acid-release") return id === "meal";
+  if (["acid-release", "juice-ride", "villus-glucose", "muscle-sugar"].includes(d.preset))
+    return id === "meal";
   if (d.preset === "juicePath" || d.preset === "bileRoute") return id === "meal" && mixed;
   if (d.preset === "drops") return id === "meal" && mixed && comparingLipase;
   if (["toMuscle", "proteinLink", "activate", "split", "packet", "valveJoin"].includes(d.preset))

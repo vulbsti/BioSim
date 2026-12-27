@@ -28234,4 +28234,41 @@ async function inspectTransfersAndMovement(
     assert.equal(await p.getByLabel("Follow insulin through blood").inputValue(), "945");
     await p.setViewportSize(prior);
   }
+  {
+    const profile = "case=meal&dose=45&food=mixed&t=";
+    const search = p.getByLabel("Search activities");
+    const card = (id: string) => p.locator('.explorer .destination:has([data-scene="' + id + '"])');
+    await p.goto(url + "?" + profile + "0&still=1");
+    await ready();
+    await click("Explore");
+    await search.fill("glucose villus");
+    await card("villus-glucose").waitFor();
+    await click("This experiment");
+    await card("villus-glucose").waitFor({ state: "detached" });
+    await search.fill("muscle sugar");
+    assert.equal(await card("muscle-sugar").count(), 0);
+    for (const [key, q, extent] of [
+      ["juice-ride", "gastric juice", "along-pit-7"],
+      ["gut-tunnel", "small intestine", "gut-passage"],
+      ["villus-glucose", "glucose villus", "gut-contact-track"],
+      ["muscle-sugar", "muscle sugar", "glycogen-end"],
+    ]) {
+      await p.goto(url + "?" + profile + "78&still=1");
+      await ready();
+      await click("Explore");
+      await search.fill(q);
+      const found = card(key);
+      await found.waitFor();
+      const demo = new URL((await found.getAttribute("href"))!, url);
+      assert.equal(demo.searchParams.get("t"), key === "muscle-sugar" ? "120" : "48");
+      await click("This experiment");
+      await found.click();
+      await p.locator('canvas[data-extent="' + extent + '"]').waitFor();
+      const here = new URL(p.url()).searchParams;
+      assert.equal(here.get("t"), "78");
+      assert.equal(here.get("dose"), "45");
+      assert.equal(here.has("signalFrom"), false);
+      if (key === "villus-glucose") assert.doesNotMatch(here.get("view")!, /wet-/);
+    }
+  }
 }
