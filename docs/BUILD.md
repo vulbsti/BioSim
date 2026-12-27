@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Meal → Storage](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&live=1&still=1&trace=mealStored&compare=sensitivity) · [PR 688](https://github.com/vulbsti/BioSim/pull/688). Watch liver and muscle together. Choose Usual or Half sensitivity in place. Enter the liver, open Inside cell, try Compare both and return. Protein and fat lead to different storage sites.
+**Current work.** [Follow glucose into a liver cell](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=mealStored&organ=liver&view=lobule~body&full=1&still=1) or [a muscle fibre](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=mealStored&organ=muscle&view=reserve~body&full=1&still=1) · [PR 689](https://github.com/vulbsti/BioSim/pull/689). Choose Follow glucose in. Scrub the crossing and the storage sequence to the end. See stores highlights new glycogen at the original site.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make a glucose crossing reachable from the storage view of either liver or muscle. The question is how sugar got here. Preserve the original selection and the meal minute. Check the cases of net release, no transfer and a change of sensitivity.
+**Next visible work.** Make the first switch from Exercise to Meal responsive. The calculation finished in about a second on the review machine, then drawing new materials blocked interaction for several more. Keep the close-ups clickable as their live views load. Measure the first switch and try entering directly.
 
-**Verification so far.** 36 related checks passed for 687. The new trip worked at 320, 390 and 1366 pixels wide, including the return, saved moment and two earlier meal times. Rechecked muscle storage at phone and desktop sizes. The longer browser walk is running on the 685 checkpoint. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** 40 related checks passed for 689. Tried the direct muscle tap and the return to a paired liver cell, plus net release, zero transfer and a sensitivity change. Rechecked the earlier muscle route with a saved moment. The longer browser walk is running on the 685 checkpoint. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Which way does sugar cross? · [PR 689](https://github.com/vulbsti/BioSim/pull/689)
+
+The storage views lead to glucose entry or net release. Compare at the same carrier site and see what happens to a glucose that stays outside. A completed inward trip can continue onto a glycogen chain. Return to the original cell and comparison. Fixed the inactive first tap on Store glucose after scrubbing. No route at zero exchange.
 
 ### 27 December · Storage from the live body · [PR 688](https://github.com/vulbsti/BioSim/pull/688)
 

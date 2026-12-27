@@ -263,12 +263,12 @@ export function ReplayPlayer({ d, clock, continueSugar }: Clip & { continueSugar
             {continueSugar && i === event.length - 1 ? (
               <div className="sugarHandoff">
                 <p>
-                  {d.liverSugar
+                  {d.liverSugar || d.storeRing
                     ? "UDP leaves. The sugar stays on the chain."
                     : "The ring is inside. It could join glycogen."}
                 </p>
                 <button type="button" tabIndex={i === index ? 0 : -1} onClick={continueSugar}>
-                  {d.liverSugar ? "See stores" : "Store this sugar"}
+                  {d.liverSugar || d.storeRing ? "See stores" : "Store this sugar"}
                   <ChevronRight size={14} aria-hidden />
                 </button>
               </div>

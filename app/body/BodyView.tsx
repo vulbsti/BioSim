@@ -125,6 +125,7 @@ import { InspectionHistory, type Visits } from "./InspectionHistory";
 import { BodyLocation } from "./BodyLocation";
 import { releasingAt } from "./glycogenStudy";
 import { liverCellNumber, liverCells } from "./liverSites";
+import { cargoAt } from "./sinusoidCargo";
 import { hepaticWindow } from "./liverPlates";
 import { betaNames, betaNumber } from "./isletSites";
 import { RhythmControl, showRhythm } from "./RhythmControl";
@@ -3216,6 +3217,10 @@ export function BodyView(props: Props) {
       : (stops.reverse().find((k) => k < t) ?? stops[0]);
     deliveryAt.current = next / 100;
   };
+  const enteringMuscle =
+    depth?.kind === "reserve" && props.id === "meal" ? recruitment(props.frame, 1) : undefined;
+  const exchangingLiver =
+    depth?.kind === "lobule" && props.id === "meal" ? cargoAt("glucose", props.frame).direction : 0;
   const selectedSugar = delivery ? sampleAtSite(depth.target) : undefined;
   const sugarLens = sugarRide ?? sampleAtSite(sampleZoom);
   const ringViews = sugarLens && sugarLens !== selectedSugar ? [sugarLens, selectedSugar] : [selectedSugar];
@@ -3237,7 +3242,7 @@ export function BodyView(props: Props) {
     if (route.stage.metric === "release" && depth?.kind === "islet") isletAt.current = phase;
     if (route.stage.metric === "liverInsulin" && depth?.kind === "insulin-capture") props.clip?.seek(phase);
   }, [props.focus]);
-  const storeButton = useRef<HTMLButtonElement>(null);
+  const [admittedSugar, setAdmittedSugar] = useState("");
   const dropBar = useRef<HTMLInputElement>(null),
     dropLabel = useRef<HTMLSpanElement>(null),
     dropAt = useRef(resumePhase("mixing", 0.36));
@@ -3274,6 +3279,7 @@ export function BodyView(props: Props) {
     zoom = useRef((n: number) => {}),
     live = useRef({
       ...props,
+      admittedSugar,
       ring,
       ringSection,
       trip,
@@ -3335,6 +3341,7 @@ export function BodyView(props: Props) {
     (props.id === "meal" || props.id === "drink");
   live.current = {
     ...props,
+    admittedSugar,
     ring,
     ringSection,
     trip,
@@ -7903,9 +7910,11 @@ export function BodyView(props: Props) {
           if (dropBar.current.getAttribute("aria-valuetext") !== description)
             dropBar.current.setAttribute("aria-valuetext", description);
         }
-        if (storeButton.current && ridingGlucose) {
-          const disabled = label !== "Inside cell";
-          if (storeButton.current.disabled !== disabled) storeButton.current.disabled = disabled;
+        if (deliveryNow) {
+          // Update React at the boundary. Changing disabled on the
+          // DOM alone leaves React suppressing the first click.
+          const arrived = ridingGlucose && label === "Inside cell" ? ridingGlucose.id : "";
+          if (live.current.admittedSugar !== arrived) setAdmittedSugar(arrived);
         }
         if (dropLabel.current && dropLabel.current.textContent !== label)
           dropLabel.current.textContent = label;
@@ -10816,7 +10825,9 @@ export function BodyView(props: Props) {
                                                                                             "nephron"
                                                                                           ? "Section"
                                                                                           : depth.kind ===
-                                                                                              "reserve"
+                                                                                                "reserve" &&
+                                                                                              depth.parent !==
+                                                                                                "body"
                                                                                             ? "Muscles"
                                                                                             : atContact
                                                                                               ? depth.atTip
@@ -11863,7 +11874,8 @@ export function BodyView(props: Props) {
                   {trackingCargo ? "Full channel" : "Follow " + hepaticLabel.toLowerCase()}
                 </button>
                 {depth.liverPass ? (
-                  depth.liverPass.kind === "glucose" && (
+                  depth.liverPass.kind === "glucose" &&
+                  depth.parent.split("~")[0] !== "lobule" && (
                     <button className="depthBack" onClick={() => study(address("lobule", props.view))}>
                       Storage
                     </button>
@@ -12582,6 +12594,34 @@ export function BodyView(props: Props) {
                 }}
               >
                 Inside cell
+              </button>
+            )}
+            {!!exchangingLiver && (
+              <button
+                type="button"
+                className="depthBack primaryVisit"
+                onClick={() => {
+                  seeWindow("with-solute");
+                  study(address("sinusoid-wall", props.view));
+                }}
+              >
+                {exchangingLiver > 0 ? "Follow glucose in" : "Follow glucose out"}
+              </button>
+            )}
+            {enteringMuscle?.sugar && (
+              <button
+                type="button"
+                className="depthBack primaryVisit"
+                onClick={() => {
+                  // Revisit this particular carrier even if a comparison
+                  // changes which sites receive extra GLUT4.
+                  const ring = glucoseSamples[Math.min(5, enteringMuscle.recruited - 1)];
+                  deliveryAt.current = 0.76;
+                  setSampleZoom("track-" + ring.id);
+                  study(address("uptake", props.view, ring.id));
+                }}
+              >
+                Follow glucose in
               </button>
             )}
             {(depth.kind === "lobule" || depth.kind === "reserve") && (
@@ -16589,13 +16629,16 @@ export function BodyView(props: Props) {
                 </select>
                 {selectedSugar === sugarRide && (
                   <button
-                    ref={storeButton}
                     className="storeGlucose"
-                    disabled={crossingStage(props.frame, deliveryAt.current, sugarRide) !== "Inside cell"}
+                    disabled={
+                      admittedSugar !== sugarRide.id ||
+                      crossingStage(props.frame, deliveryAt.current, sugarRide) !== "Inside cell"
+                    }
                     title="Available when this glucose has entered the muscle"
                     onClick={() => {
                       props.freeze();
-                      study(address("store-glucose", address("uptake", depth.parent, sugarRide.id)));
+                      if (crossingStage(props.frame, deliveryAt.current, sugarRide) === "Inside cell")
+                        study(address("store-glucose", address("uptake", depth.parent, sugarRide.id)));
                     }}
                   >
                     Store glucose

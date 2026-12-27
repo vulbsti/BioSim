@@ -869,6 +869,11 @@ export function inspectCrossing(d: Study, part?: CrossingPart) {
   const path = d.kind === "bend" ? bendCrossing(d, d.transfer!) : variant(d, d.transfer!, d.target);
   return part ? path + "-" + part : path;
 }
+function liverCargo(parent: string) {
+  const origin = unpackStudy(parent);
+  if (origin.name === "lobule") return "glucose";
+  return origin.name === "sinusoids" ? lobuleCargo(origin.parent) : undefined;
+}
 export function studyFor(
   focus: Region | null,
   view: string,
@@ -902,17 +907,13 @@ export function studyFor(
     return pelvisStudy(parent.split("~")[0] === "reservoir" ? parent : "", target);
   if (focus === "liver" && id === "meal" && name === "insulin-capture") return captureStudy(parent, target);
   if (focus === "liver" && id === "meal" && name === "store-glucose") {
-    const crossing = unpackStudy(parent),
-      origin = unpackStudy(crossing.parent);
-    return crossing.name === "sinusoid-wall" &&
-      origin.name === "sinusoids" &&
-      lobuleCargo(origin.parent) === "glucose"
+    const crossing = unpackStudy(parent);
+    return crossing.name === "sinusoid-wall" && liverCargo(crossing.parent) === "glucose"
       ? liverStorageStudy(parent, target, sample)
       : null;
   }
   if (focus === "liver" && id === "meal" && name === "sinusoid-wall") {
-    const origin = unpackStudy(parent);
-    const kind = origin.name === "sinusoids" && lobuleCargo(origin.parent);
+    const kind = liverCargo(parent);
     if (kind) return crossingStudy(parent, target, { kind, direction: 1 });
     return sinusoidStudy(parent, target);
   }

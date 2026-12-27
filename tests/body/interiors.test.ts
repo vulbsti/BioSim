@@ -9576,6 +9576,19 @@ test("One glucose enters through a liver pore before taking the storage route", 
   assert.equal(focus.parent, channel);
   assert.match(focus.note, /predicted/);
   assert.match(stepsOf(d)[1].what, /Glucokinase/);
+  for (const from of ["lobule~body", "lobule~lobule!body!hepatocyte-11~glucose~pair"]) {
+    const fromStore = address("sinusoid-wall", from);
+    const crossing = studyFor("liver", fromStore, "meal", true)!;
+    assert.equal(crossing.liverPass?.kind, "glucose");
+    assert.equal(crossing.back, "Back to storage");
+    assert.equal(crossing.parent, from);
+    assert.equal(studyFor("liver", targetAddress(crossing, "carrier"), "meal", true)?.parent, from);
+    assert.equal(
+      studyFor("liver", address("store-glucose", fromStore) + "~~entered96", "meal", true)!.parent,
+      fromStore,
+    );
+    assert.equal(studyFor("liver", fromStore, "drink"), null);
+  }
   assert.ok(stepsOf(d).every((e) => !/GLUT4|muscle/i.test(e.what)));
   const muscle = studyFor("muscle", address("store-glucose", "uptake~~ring-6"), "meal", true)!;
   const scene = storeSugarScene();
