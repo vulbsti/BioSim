@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Ride with water](http://localhost:3016/body/?case=drink&dose=750&t=12&organ=kidneys&view=water-crossing~collecting!nephron%2521%2521gate!aqp2-20&live=1&still=1&watch=adh&phase=.417&angle=ride-water) · [PR 708](https://github.com/vulbsti/BioSim/pull/708). Step forward to blood. Enter the duct and compare site 20 at 6 and 72 minutes. The later example passes the stored site and may still meet another channel.
+**Current work.** [Follow water across a cell](http://localhost:3016/body/?case=drink&dose=750&t=12&organ=kidneys&view=water-crossing~collecting!nephron%2521%2521gate!aqp2-20&live=1&still=1&watch=adh&phase=.417&angle=ride-water) · [PR 708](https://github.com/vulbsti/BioSim/pull/708). The latest [meal storage check](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=180&still=1&trace=fatCirculating) · [PR 709](https://github.com/vulbsti/BioSim/pull/709) · covers switching nutrients at the same minute.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Refresh the meal storage check for switching nutrients, then put the new water journeys into Explore with previews. Review how visitors can discover related activities without a deep link.
+**Next visible work.** Make hormone release and the water crossing easy to find in Explore. Verify that a local visit keeps the selected neuron or channel and experiment time. Recheck the broader experience at the whole-body scale.
 
-**Verification so far.** The full 705 suite passed 537 Body and 15 Pulse checks. The 696 browser walk predates the liver return fix. Its last group, WebGL fallback, Pulse and oxygen journeys passed separately on 698. On 708 the moving camera, selection, pore return, stored site and held experiment passed at widths 1366, 390 and 320. Five related unit checks passed. The long 696 walk stopped on an obsolete meal-storage assertion. The later scenarios are running separately. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 705 suite passed 537 Body and 15 Pulse checks. The 696 browser walk predates the liver return fix. Its last group, WebGL fallback, Pulse and oxygen journeys passed separately on 698. The corrected storage transition passed at desktop width on the current build. The rest of the 696 browser journey is running from the next scenario on 707. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Check both storage readings after switching nutrients · [PR 709](https://github.com/vulbsti/BioSim/pull/709)
+
+The long browser walk expected every inspection to disappear after switching from fat storage to carbs. The intended action keeps Storage selected. Require the fat views to leave and the liver and muscle stores to take their place. Both start at zero at the held start minute. Check the two different gains later in the meal. The separate control to exit Storage still needs to clear both views.
 
 ### 28 December · Follow water through a selected cell or past it · [PR 708](https://github.com/vulbsti/BioSim/pull/708)
 

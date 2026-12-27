@@ -15057,8 +15057,17 @@ async function inspectSharedControls(
     assert.match(await sample("fat-oil").innerText(), /0\.0 mg/);
     assert.match(await sample("fat-transfer").innerText(), /—/);
     await click("Carbs");
-    await p.locator("canvas[data-nutrient=Carbs]").waitFor();
-    assert.equal(await p.locator(".storeGlass").count(), 0);
+    // Changing the nutrient keeps the storage question and the held minute.
+    await p.locator("canvas[data-nutrient=Carbs][data-meal-place=glycogen]").waitFor();
+    await sample("liver-store").waitFor();
+    await sample("muscle-store").waitFor();
+    assert.equal(await clock.inputValue(), "0");
+    assert.equal(await p.locator('[data-loupe^="fat-"]').count(), 0);
+    const stores = p.locator(".storeGlass .insideGlass b");
+    assert.deepEqual(await stores.allTextContents(), ["0.00 g", "0.00 g"]);
+    await clock.fill("90");
+    await ready();
+    assert.deepEqual(await stores.allTextContents(), ["5.62 g", "2.17 g"]);
   }
   {
     await p.goto(
