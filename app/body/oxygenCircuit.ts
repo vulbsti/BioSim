@@ -51,7 +51,12 @@ function circuitBranches(
   const material = new T.ShaderMaterial({
     transparent: true,
     depthWrite: false,
-    uniforms: { fade: { value: 0 }, chosen: { value: 0 } },
+    uniforms: {
+      fade: { value: 0 },
+      chosen: { value: 0 },
+      closeWall: { value: 0 },
+      slice: { value: new T.Vector4() },
+    },
     vertexShader: `
   attribute vec2 rich;
   uniform float chosen;
@@ -67,7 +72,8 @@ function circuitBranches(
     fragmentShader: `
   varying vec3 normalHere,place,view;
   varying float red;
-  uniform float fade;
+  uniform float fade,closeWall;
+  uniform vec4 slice;
   varying float selected;
   void main(){
    vec3 n=normalize(normalHere);
@@ -77,14 +83,101 @@ function circuitBranches(
    vec3 c=pigment*(.59+.47*light)+vec3(.17,.17,.15)*rim;
    float torso=1.-smoothstep(128.,202.,abs(place.x));
    float opacity=fade*mix(.52,1.,torso)*(.68+.23*light+.14*rim);
+   if(closeWall>.5){
+     float farSide=smoothstep(.48,1.68,distance(place,slice.xyz)/slice.w);
+     opacity*=1.-.935*farSide;
+   }
    vec3 glow=mix(vec3(.23,.81,1.),vec3(1.,.49,.18),red);
-   gl_FragColor=vec4(c+selected*glow*(.55+.52*rim),mix(opacity,1.,selected));
+   vec3 key=normalize(vec3(-.61,.47,.84));
+   float glint=pow(max(0.,dot(n,normalize(key+normalize(view)))),28.);
+   float fiber=sin(1.2*place.x+.28*place.y+.73*place.z+1.3*sin(.54*place.z));
+   float variation=sin(dot(place,vec3(.47,.18,.25))+.61*fiber);
+   vec3 deep=mix(vec3(.058,.19,.34),vec3(.466,.068,.051),red);
+   vec3 wall=deep*(.48+.82*light+.105*fiber+.12*variation)+glow*(.24+.46*rim+.18*light)+vec3(.49,.52,.56)*glint;
+   vec3 focus=mix(c+glow*(.38+.32*rim),wall,closeWall);
+   gl_FragColor=vec4(mix(c,focus,selected),mix(opacity,1.,selected));
   }`,
   });
   const branches = new T.Mesh(g, material);
   branches.name = "branches";
   branches.renderOrder = 3;
   return branches;
+}
+
+// Keep nearby tissue visible even when a selected branch is only a few
+// millimetres across. Use the body vertices and original triangle ranges.
+function nearbyTissue(body: BodyMeshes, bounds: T.Box3) {
+  const pivot = bounds.getCenter(new T.Vector3());
+  const radius = Math.max(55, bounds.getSize(new T.Vector3()).length() * 0.8);
+  const box = bounds.clone().expandByScalar(radius * 0.83);
+  const context: T.Mesh<T.BufferGeometry, T.ShaderMaterial>[] = [];
+  for (const key of [
+    "bones",
+    "muscle",
+    "kidneys",
+    "liver",
+    "stomach",
+    "pancreas",
+    "gut",
+    "brain",
+    "airway",
+  ] as const) {
+    const source = body.get(key)?.geometry;
+    if (!source?.index) continue;
+    const pieces = detailsFor(source).filter((d) => d.bounds.intersectsBox(box));
+    if (!pieces.length) continue;
+    const index = new Uint32Array(pieces.reduce((n, p) => n + p.count, 0));
+    let offset = 0;
+    for (const p of pieces) {
+      index.set(source.index.array.subarray(p.start, p.start + p.count), offset);
+      offset += p.count;
+    }
+    const g = new T.BufferGeometry();
+    for (const attribute of ["position", "normal"]) g.setAttribute(attribute, source.getAttribute(attribute));
+    g.setIndex(new T.BufferAttribute(index, 1));
+    const m = new T.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: {
+        pivot: { value: pivot },
+        radius: { value: radius },
+        hue: {
+          value:
+            key === "muscle"
+              ? new T.Vector3(0.58, 0.231, 0.17)
+              : key === "bones"
+                ? new T.Vector3(0.78, 0.688, 0.542)
+                : new T.Vector3(0.68, 0.33, 0.24),
+        },
+        shell: { value: key === "muscle" ? 0.123 : key === "bones" ? 0.26 : 0.31 },
+      },
+      vertexShader: `
+      varying vec3 p,n,eye;
+      void main(){
+        p=position;n=normalMatrix*normal;
+        vec4 v=modelViewMatrix*vec4(position,1.);
+        gl_Position=projectionMatrix*v;eye=-v.xyz;
+      }`,
+      fragmentShader: `
+      varying vec3 p,n,eye;
+      uniform vec3 pivot,hue;
+      uniform float radius,shell;
+      void main(){
+       vec3 v=normalize(eye),N=normalize(n);
+       float lit=max(0.,dot(N,normalize(vec3(-.6,.62,.58))));
+       float rim=pow(1.-clamp(dot(v,N),0.,1.),2.);
+       float range=1.-smoothstep(.64,1.57,length(p-pivot)/radius);
+       float strands=sin(p.x*1.31+.26*p.y+.81*p.z+.66*sin(dot(.22*p,vec3(1.,.46,.56))));
+       vec3 tissue=hue*(.36+.57*lit+.15*rim+.064*strands)+vec3(.105,.123,.173)*rim;
+       gl_FragColor=vec4(tissue,shell*range*(.49+.58*rim+.42*lit));
+      }`,
+    });
+    const mesh = new T.Mesh(g, m);
+    mesh.renderOrder = 1;
+    mesh.name = "nearby-" + key;
+    context.push(mesh);
+  }
+  return context;
 }
 
 export function oxygenCircuit(body?: BodyMeshes): InteriorScene {
@@ -118,6 +211,16 @@ export function oxygenCircuit(body?: BodyMeshes): InteriorScene {
   const seams: (() => void)[] = [];
   let path: ReturnType<typeof oxygenPath> | undefined;
   const assets = body.structures;
+  let around: ReturnType<typeof nearbyTissue> = [],
+    lastWall = "";
+  function releaseTissue() {
+    for (const m of around) {
+      group.remove(m);
+      m.geometry.dispose();
+      m.material.dispose();
+    }
+    around = [];
+  }
   return {
     group,
     follow,
@@ -187,11 +290,25 @@ export function oxygenCircuit(body?: BodyMeshes): InteriorScene {
       if (study?.carbonLoop) t = returnTime(t);
       const { id } = circuitAt(t);
       const phase = circuitBeat(c, t);
+      const frame = study?.branchFrame ?? "";
+      if (frame !== lastWall) {
+        releaseTissue();
+        lastWall = frame;
+        const wall = frame && branches.flatMap((m) => detailsFor(m.geometry)).find((p) => p.id === frame);
+        if (wall) {
+          around = nearbyTissue(atlas, wall.bounds);
+          for (const m of around) group.add(m);
+          const center = wall.bounds.getCenter(new T.Vector3());
+          const radius = Math.max(38, wall.bounds.getSize(new T.Vector3()).length() * 0.69);
+          for (const m of branches) m.material.uniforms.slice.value.set(center.x, center.y, center.z, radius);
+        }
+      }
       follow.copy(path.point(t));
       const drive = Math.min(1, Math.sqrt(Math.max(0, f.muscleFlow - 0.85) / 10));
       for (const m of branches) {
         const u = m.material.uniforms;
-        u.fade.value = target ? 0.082 : 0.48;
+        u.closeWall.value = +!!frame;
+        u.fade.value = target ? (frame ? 0.24 : 0.092) : 0.48;
         u.chosen.value = target ? 1 + detailsFor(m.geometry).findIndex((detail) => detail.id === target) : 0;
       }
       for (const m of tubes) {
@@ -256,6 +373,7 @@ export function oxygenCircuit(body?: BodyMeshes): InteriorScene {
       }
     },
     dispose() {
+      releaseTissue();
       grain.dispose();
       for (const m of [...branches, ...tubes, ...chambers.values(), leg]) {
         m?.geometry.dispose();

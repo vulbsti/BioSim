@@ -2833,96 +2833,118 @@ export function BodyView(props: Props) {
   const inBlood = selectedPlace === "portal" && (fitMeal || wide === props.id);
   const trip = useFoodJourney(inBlood, mealBlood, mark?.bloodAt, props.freeze);
   const fitDuct = wide === "duct" && !props.focus && props.id === "meal" && !monitoring && !survey;
-  const zone = depth?.isletNetwork
-    ? "islet-network"
-    : depth?.hepatocyte
-      ? depth.hepatocyte
-      : depth?.kind === "bile-pouch" && depth.lumen
-        ? "through-neck"
-        : depth?.kind === "gas-cell"
-          ? byCarbon
-            ? "with-carbon"
-            : "gas-cell"
-          : depth?.kind === "bsep"
-            ? nearBsep
-              ? "salt-pocket"
-              : "bsep-fold"
-            : depth?.kind === "canaliculus"
-              ? grooveView
-              : depth?.kind === "foam-cell"
-                ? rideLDL
-                  ? "ldl-pocket"
-                  : "artery-wall"
-                : depth?.kind === "cone-signal"
-                  ? coneLook
-                  : depth?.kind === "pleural-film"
-                    ? "along-pleura"
-                    : depth?.kind === "pleura"
-                      ? "pleural-section"
-                      : cast && !close
-                        ? "ventricles"
-                        : lungWall
-                          ? "surface"
-                          : depth?.elbow
-                            ? (depth.elbow.left ? "left-arm" : "right-arm") +
-                              (depth.elbow.turn !== undefined ? "-turn" : depth.elbow.zoom ? "-joint" : "")
-                            : depth?.kind === "ribosome"
-                              ? withUnit
-                                ? "amino-ride"
-                                : "ribosome"
-                              : depth?.waterStep
-                                ? "one-crossing"
-                                : fitMeal
-                                  ? "meal-route"
-                                  : fitDuct
-                                    ? "duct-route"
-                                    : depth?.followFat
-                                      ? "with-fat"
-                                      : oilPair
-                                        ? "paired-drops"
-                                        : depth?.kind === "taste-path"
-                                          ? atEar
-                                            ? "taste-ear"
-                                            : "taste-path"
-                                          : depth?.kind === "smell-contact"
-                                            ? "smell-contact"
-                                            : depth?.kind === "smell-relay"
-                                              ? "smell-relay"
-                                              : depth?.kind === "smell-bulb"
-                                                ? closeBulb
-                                                  ? "bulb-detail"
-                                                  : "smell-bulb"
-                                                : branch
-                                                  ? atBed
-                                                    ? cellClock
-                                                      ? "cell-pair"
-                                                      : "muscle-pair"
-                                                    : lumenAt !== undefined
-                                                      ? "lumen-pair"
-                                                      : "artery-pair"
-                                                  : nasal
-                                                    ? "air-" + depth.airwayView
-                                                    : depth?.kind === "salivary"
-                                                      ? "in-parotid"
-                                                      : depth?.papilla
-                                                        ? "at-papilla"
-                                                        : depth?.kind === "chew" && depth.cheek
-                                                          ? "cheek"
-                                                          : depth?.kind === "chew" && aboveJaw
-                                                            ? "above-jaw"
-                                                            : heartVisit
-                                                              ? heartVisit.zone
-                                                              : fillingPair
-                                                                ? "paired-filling"
-                                                                : atSac && gasLens && !seat
-                                                                  ? wallClose
-                                                                    ? "cross-wall"
-                                                                    : "cross-sac"
-                                                                  : atSac && seat
-                                                                    ? "aboard-" +
-                                                                      (wallClose ? "wall-" : "sac-") +
-                                                                      seat
-                                                                    : viewpoint;
+  // Selection belongs to the study. This anchor changes only when Frame is
+  // pressed, so inspecting an adjacent wall never drags the camera after it.
+  const [branchFrame, frameBranch] = useState(mark?.zone.match(/^vessel-(FJ\d{1,5}M?)$/)?.[1] ?? "");
+  const atBranch =
+    depth?.kind === "oxygen-loop" && branchFrame && (!depth.branches || depth.branches.has(branchFrame))
+      ? branchFrame
+      : "";
+  useEffect(() => {
+    if (!depth) frameBranch("");
+  }, [!!depth]);
+  useEffect(() => {
+    const clip = props.clip;
+    if (!clip || !atBranch) return;
+    const held = clip.current;
+    // Looking at another vessel pauses the sample. Deliberately moving
+    // its replay brings that sample back into view.
+    return clip.watch(() => {
+      if (clip.playing || clip.current !== held) frameBranch("");
+    });
+  }, [props.clip, atBranch]);
+  const zone = atBranch
+    ? "vessel-" + atBranch
+    : depth?.isletNetwork
+      ? "islet-network"
+      : depth?.hepatocyte
+        ? depth.hepatocyte
+        : depth?.kind === "bile-pouch" && depth.lumen
+          ? "through-neck"
+          : depth?.kind === "gas-cell"
+            ? byCarbon
+              ? "with-carbon"
+              : "gas-cell"
+            : depth?.kind === "bsep"
+              ? nearBsep
+                ? "salt-pocket"
+                : "bsep-fold"
+              : depth?.kind === "canaliculus"
+                ? grooveView
+                : depth?.kind === "foam-cell"
+                  ? rideLDL
+                    ? "ldl-pocket"
+                    : "artery-wall"
+                  : depth?.kind === "cone-signal"
+                    ? coneLook
+                    : depth?.kind === "pleural-film"
+                      ? "along-pleura"
+                      : depth?.kind === "pleura"
+                        ? "pleural-section"
+                        : cast && !close
+                          ? "ventricles"
+                          : lungWall
+                            ? "surface"
+                            : depth?.elbow
+                              ? (depth.elbow.left ? "left-arm" : "right-arm") +
+                                (depth.elbow.turn !== undefined ? "-turn" : depth.elbow.zoom ? "-joint" : "")
+                              : depth?.kind === "ribosome"
+                                ? withUnit
+                                  ? "amino-ride"
+                                  : "ribosome"
+                                : depth?.waterStep
+                                  ? "one-crossing"
+                                  : fitMeal
+                                    ? "meal-route"
+                                    : fitDuct
+                                      ? "duct-route"
+                                      : depth?.followFat
+                                        ? "with-fat"
+                                        : oilPair
+                                          ? "paired-drops"
+                                          : depth?.kind === "taste-path"
+                                            ? atEar
+                                              ? "taste-ear"
+                                              : "taste-path"
+                                            : depth?.kind === "smell-contact"
+                                              ? "smell-contact"
+                                              : depth?.kind === "smell-relay"
+                                                ? "smell-relay"
+                                                : depth?.kind === "smell-bulb"
+                                                  ? closeBulb
+                                                    ? "bulb-detail"
+                                                    : "smell-bulb"
+                                                  : branch
+                                                    ? atBed
+                                                      ? cellClock
+                                                        ? "cell-pair"
+                                                        : "muscle-pair"
+                                                      : lumenAt !== undefined
+                                                        ? "lumen-pair"
+                                                        : "artery-pair"
+                                                    : nasal
+                                                      ? "air-" + depth.airwayView
+                                                      : depth?.kind === "salivary"
+                                                        ? "in-parotid"
+                                                        : depth?.papilla
+                                                          ? "at-papilla"
+                                                          : depth?.kind === "chew" && depth.cheek
+                                                            ? "cheek"
+                                                            : depth?.kind === "chew" && aboveJaw
+                                                              ? "above-jaw"
+                                                              : heartVisit
+                                                                ? heartVisit.zone
+                                                                : fillingPair
+                                                                  ? "paired-filling"
+                                                                  : atSac && gasLens && !seat
+                                                                    ? wallClose
+                                                                      ? "cross-wall"
+                                                                      : "cross-sac"
+                                                                    : atSac && seat
+                                                                      ? "aboard-" +
+                                                                        (wallClose ? "wall-" : "sac-") +
+                                                                        seat
+                                                                      : viewpoint;
   const inStep = heldStride && props.focus === "muscle" && !depth;
   const treadmill =
     props.id === "run" &&
@@ -3705,7 +3727,7 @@ export function BodyView(props: Props) {
   // A selected structure can explain itself immediately in the side
   // column or a passage with enough room around the central activity.
   useLayoutEffect(() => {
-    if (!maximized || !depth?.target || state !== "ready") return;
+    if (!maximized || !depth?.target || depth.kind === "oxygen-loop" || state !== "ready") return;
     const info = root.current?.querySelector<HTMLDetailsElement>(".spotInfo");
     if (info && getComputedStyle(info).getPropertyValue("--room-for-detail").trim() === "1") info.open = true;
   }, [maximized, depth?.target, props.view, state]);
@@ -4219,6 +4241,19 @@ export function BodyView(props: Props) {
       } else if (mode === "oxygen-loop") {
         size = Math.max(851, 551 / camera.aspect);
         center.set(camera.aspect < 1 ? 73 : 12, 1098, -5);
+        if (live.current.zone.startsWith("vessel-")) {
+          const id = live.current.zone.slice(7);
+          const wall =
+            meshes &&
+            [meshes.get("vessels"), meshes.get("veins")]
+              .flatMap((m) => (m ? detailsFor(m.geometry) : []))
+              .find((w) => w.id === id);
+          if (wall) {
+            const span = wall.bounds.getSize(new T.Vector3()).length();
+            wall.bounds.getCenter(center);
+            size = Math.max(54, 1.33 * span) / Math.min(1, camera.aspect);
+          }
+        }
         camera.near = 0.23;
       } else if (mode === "lung-loop") {
         size = Math.max(camera.aspect < 1.55 ? 365 : 337, 396 / camera.aspect);
@@ -8474,6 +8509,10 @@ export function BodyView(props: Props) {
                           : (mode === "oxygen-loop" || mode === "rhythm" || usesHeartbeat(mode)) && depth
                             ? {
                                 ...depth,
+                                branchFrame:
+                                  mode === "oxygen-loop" && zone.startsWith("vessel-")
+                                    ? zone.slice(7)
+                                    : undefined,
                                 pulse: beatCycle.current ?? undefined,
                                 airPair: depth.airPair ? { ...depth.airPair, cycle } : undefined,
                                 outletView: inTrunk(zone)
@@ -9626,7 +9665,7 @@ export function BodyView(props: Props) {
           );
         }
       }
-      if (mode === "oxygen-loop") {
+      if (mode === "oxygen-loop" && !zone.startsWith("vessel-")) {
         const here = details.get(mode)!.follow;
         if (here) {
           carrierLens ??= circuitCell();
@@ -10321,6 +10360,7 @@ export function BodyView(props: Props) {
     <div
       className={
         "bodyScene" +
+        (depth?.kind === "oxygen-loop" ? " circuitRoom" : "") +
         (showSurface ? " outerInspection" : "") +
         (lungPanel ? " dissection lungWall fittedRows" : "") +
         (bowelPanel || renalPanel || brainPanel ? " dissection cycleWall" : "") +
@@ -12302,36 +12342,60 @@ export function BodyView(props: Props) {
                     : "Inspect this step"}
               </button>
             )}
-            {depth.kind === "oxygen-loop" && !depth.carbonLoop && props.clip && (
+            {depth.kind === "oxygen-loop" && (atBranch || depth.branches?.has(depth.target)) && (
               <>
-                <button
-                  className="depthBack primaryVisit"
-                  onClick={() => {
-                    const clip = props.clip;
-                    if (!clip) return;
-                    clip.pause();
-                    props.freeze();
-                    study(address("capacity", holdCircuit(depth, clip.current)));
-                  }}
-                >
-                  Inside blood
-                </button>
-                <button
-                  className="depthBack"
-                  onClick={() => {
-                    const clip = props.clip;
-                    if (!clip) return;
-                    const origin = holdCircuit(depth, clip.current);
-                    props.freeze();
-                    study(address("oxygen-loop", origin));
-                    if (matchMedia("(prefers-reduced-motion: reduce)").matches) clip.seek(0.071);
-                    else clip.replay();
-                  }}
-                >
-                  CO₂ return
-                </button>
+                {atBranch && (
+                  <button className="depthBack primaryVisit" onClick={() => frameBranch("")}>
+                    Whole trip
+                  </button>
+                )}
+                {depth.branches?.has(depth.target) && depth.target !== atBranch && (
+                  <button
+                    className="depthBack primaryVisit"
+                    onClick={() => {
+                      props.clip?.pause();
+                      frameBranch(depth.target);
+                    }}
+                  >
+                    Frame vessel
+                  </button>
+                )}
               </>
             )}
+            {depth.kind === "oxygen-loop" &&
+              !depth.carbonLoop &&
+              !atBranch &&
+              !branchKey(depth.target) &&
+              props.clip && (
+                <>
+                  <button
+                    className="depthBack primaryVisit"
+                    onClick={() => {
+                      const clip = props.clip;
+                      if (!clip) return;
+                      clip.pause();
+                      props.freeze();
+                      study(address("capacity", holdCircuit(depth, clip.current)));
+                    }}
+                  >
+                    Inside blood
+                  </button>
+                  <button
+                    className="depthBack"
+                    onClick={() => {
+                      const clip = props.clip;
+                      if (!clip) return;
+                      const origin = holdCircuit(depth, clip.current);
+                      props.freeze();
+                      study(address("oxygen-loop", origin));
+                      if (matchMedia("(prefers-reduced-motion: reduce)").matches) clip.seek(0.071);
+                      else clip.replay();
+                    }}
+                  >
+                    CO₂ return
+                  </button>
+                </>
+              )}
             {depth.kind === "filter-wall" && (
               <>
                 <button
@@ -15903,6 +15967,8 @@ export function BodyView(props: Props) {
                 ) : depth.kind === "oxygen-loop" ? (
                   depth.carbonLoop ? (
                     <CarbonRates f={props.frame} />
+                  ) : atBranch ? (
+                    "Atlas view"
                   ) : (
                     "Blue pairs · oxygen"
                   )
@@ -18695,7 +18761,7 @@ export function BodyView(props: Props) {
       {depth?.kind === "bile-pouch" && depth.lumen && state === "ready" && props.clip && (
         <BileGuide clock={props.clip} reserve={props.frame.bileStore} />
       )}
-      {depth?.kind === "oxygen-loop" && state === "ready" && props.clip && (
+      {depth?.kind === "oxygen-loop" && !atBranch && state === "ready" && props.clip && (
         <>
           {maximized && (
             <div className="circuitReading">

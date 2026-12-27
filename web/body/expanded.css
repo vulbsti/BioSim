@@ -4898,3 +4898,12 @@ dialog.circuitList {
     }
   }
 }
+
+/* Keep the camera and screen coordinates stable when an adjacent wall
+   becomes the selection and the Frame button becomes available again. */
+@media (max-width: 610px) {
+  .whole .bodyScene.study.circuitRoom > .depthTop {
+    min-height: 70px;
+    align-content: center;
+  }
+}

@@ -3967,6 +3967,17 @@ test("the assembled body retains every selectable range, group and connection", 
             thigh.id,
           );
           assert.ok(scene.follow!.distanceTo(path.point(0.45)) < 0.001);
+          scene.update(f, 0, 0, thigh.id, 1, 0.45, false, { ...study, pulse: a, branchFrame: thigh.id });
+          for (const key of ["muscle", "bones"] as const) {
+            const context = scene.group.getObjectByName("nearby-" + key) as T.Mesh;
+            assert.ok(context && context.geometry.index!.count > 0);
+            assert.equal(context.geometry.attributes.position, body.get(key)!.geometry.attributes.position);
+          }
+          const local = scene.group.getObjectByName("nearby-bones");
+          scene.update(f, 0, 0, "FJ3567", 1, 0.45, false, { ...study, pulse: a, branchFrame: thigh.id });
+          assert.equal(scene.group.getObjectByName("nearby-bones"), local);
+          scene.update(f, 0, 0, "FJ3567", 1, 0.45, false, { ...study, pulse: a });
+          assert.equal(scene.group.getObjectByName("nearby-bones"), undefined);
           for (const id of ["vessels", "veins"] as const) {
             const source = body.get(id)!.geometry;
             const mesh = context.find((m) => m.geometry.attributes.position === source.attributes.position)!;
