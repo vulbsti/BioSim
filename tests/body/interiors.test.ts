@@ -12659,6 +12659,54 @@ test("Pick all ten visible pit mouths on the stomach and keep the same release i
   }
 });
 
+test("A wet dome grows at the same moving opening before the release spreads down the wall", () => {
+  const scene = stomachScene(),
+    meal = timeline("meal", 75, false, null, "mixed")[48];
+  const mouth = scene.group.children.find((o) => o.userData.mouth && !o.userData.meniscus) as T.InstancedMesh;
+  const cap = scene.group.children.find((o) => o.userData.meniscus) as T.InstancedMesh;
+  const a = new T.Matrix4(),
+    b = new T.Matrix4(),
+    origin = new T.Vector3(),
+    top = new T.Vector3();
+  try {
+    for (let i = 0; i < cutSites.length; i++) {
+      const target = "pit-" + (i + 1);
+      const swell = (t: number) => {
+        scene.update(meal, 0, 0, target, 0.96, contractionAt(i + 1, t) * squeezeSeconds);
+        mouth.getMatrixAt(i, a);
+        cap.getMatrixAt(i, b);
+        origin.setFromMatrixPosition(a);
+        assert.ok(top.setFromMatrixPosition(b).distanceTo(origin) < 1e-5);
+        assert.ok(
+          new T.Vector3(0, 0, 1).transformDirection(a).dot(new T.Vector3(0, 0, 1).transformDirection(b)) >
+            0.999,
+        );
+        return top.set(0, 0, 1).applyMatrix4(b).distanceTo(origin);
+      };
+      const start = swell(0.003),
+        rise = swell(0.034),
+        out = swell(0.064);
+      assert.ok(start < 0.01 && rise > 0.19 && rise < out && out > 0.55);
+      assert.ok(swell(0.35) < 0.01);
+      assert.equal(swell(0.064), out);
+      // The meniscus now stretches downstream from the same lip. It
+      // must still touch the film as the rest of the bead comes out.
+      scene.update(meal, 0, 0, target, 0.96, contractionAt(i + 1, 0.09) * squeezeSeconds);
+      cap.getMatrixAt(i, b);
+      const stream = scene.group.children.find((o) => o.userData.stream === i + 1) as T.Mesh;
+      const surface = stream.geometry.getAttribute("position");
+      const inverse = b.clone().invert();
+      assert.ok(
+        Array.from({ length: surface.count }, (_, j) =>
+          top.fromBufferAttribute(surface, j).applyMatrix4(inverse).length(),
+        ).some((length) => length < 1),
+      );
+    }
+  } finally {
+    scene.dispose();
+  }
+});
+
 test("The juice ride keeps the rendered bead in view from each pit through the fold and onto the meal", () => {
   const scene = stomachScene(),
     meal = timeline("meal", 75, false, null, "mixed"),

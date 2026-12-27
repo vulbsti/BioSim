@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Inspect the outlet on a phone](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~~gate&phase=.68&still=1&cut=100&full=1) · [PR 652](https://github.com/vulbsti/BioSim/pull/652). Turn the phone, choose the small flake and use Watch sorting. Move the wave and step back. Check which side of the ring the flake is on.
+**Current work.** [Watch juice leave the wall](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=stomach&view=cutaway~cutaway!cutaway!pit-7!inside~pit-7~along-7&angle=along-pit-7&pose=0,0,1,0,0,0&phase=.780491&still=1&cut=95&full=1) · [PR 653](https://github.com/vulbsti/BioSim/pull/653). Seek through the first tenth of a release. A dome forms over the opening and stretches down the fold. Follow it into the meal.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make release from the stomach wall visible before diving into the liquid. The current window at Gastric juice makes the microbe easy to find, but the first view barely shows where juice comes from.
+**Next visible work.** Give someone looking at the whole stomach a way to see and select a single release directly. Distinguish the pit from the separate microbe moving in the contents.
 
 **Verification so far.** Body 519 and Pulse 15 passed at PR 648. The browser walkthrough on the pinned PR 629 build, with the gallbladder count correction from PR 630, passed the body scenarios, no-WebGL fallback, Pulse and both oxygen widths. At PR 636 the preview generator produced 233 images including 185 Explore examples. Subsequent changes have targeted checks in the history below. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Secretion starts at a moving opening · [PR 653](https://github.com/vulbsti/BioSim/pull/653)
+
+The glint on a thin rivulet disappeared at organ scale. Its first visible frame could look like an isolated flat patch. A wet dome now rises along the normal of each of the ten moving openings and stretches into the leading edge of the film. A broader front and distance-aware highlights help it remain visible from outside. The warm tint and enlarged scale illustrate clear liquid. Its brightness has no pH calibration. Twenty-five focused tests passed including checks that the dome touches its film at each opening. Verified selection from the section, the trip along the fold, entry into the gland and return at two screen sizes.
 
 ### 27 December · Room for the two stomach clocks on a phone · [PR 652](https://github.com/vulbsti/BioSim/pull/652)
 
