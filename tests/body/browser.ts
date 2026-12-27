@@ -30362,4 +30362,58 @@ async function traceMaterialsAcrossScales(
     await mix.waitFor();
     assert.equal(await low.count(), 0);
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&live=1&still=1");
+    await ready();
+    const cv = p.locator(".bodyScene.maximized canvas"),
+      trip = p.getByLabel("One oxygen circuit"),
+      lens = p.getByRole("button", { name: "Enter at red cell" });
+    await cv.waitFor();
+    await click("One circuit");
+    await trip.fill("54");
+    await p.locator(".bodyScene.maximized canvas[data-tissue=oxygen-loop]").waitFor();
+    await lens.filter({ hasText: "Muscle" }).waitFor();
+    await p.waitForTimeout(480);
+    const eye = await cv.getAttribute("data-camera"),
+      box = await cv.boundingBox();
+    assert.ok(eye && box);
+    const bars = p.locator(".circuitLevels b");
+    assert.deepEqual(await bars.allTextContents(), ["193 mL", "141 mL", "78 mL"]);
+    const checkTrip = async (reopened = false) => {
+      await trip.waitFor();
+      await p.waitForTimeout(450);
+      assert.equal(await trip.inputValue(), "54");
+      const camera = await cv.getAttribute("data-camera");
+      if (reopened) {
+        // The URL rounds the orbit vector.
+        const saved = eye.split(",").map(Number);
+        assert.ok(camera && camera.split(",").every((n, i) => Math.abs(Number(n) - saved[i]) < 0.01));
+      } else assert.equal(camera, eye);
+      assert.deepEqual(await cv.boundingBox(), box);
+    };
+    await click("To thigh");
+    await checkTrip();
+    await click("Enter arteries");
+    await p.locator(".bodyScene.maximized canvas[data-extent=iliac-to-left]").waitFor();
+    await click("Back to oxygen trip");
+    await checkTrip();
+    await click("To thigh");
+    await lens.click();
+    await p.locator(".bodyScene.maximized canvas[data-extent=along-wall]").waitFor();
+    await click("Back to oxygen trip");
+    await checkTrip();
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(link).searchParams.get("back"), "body");
+    await p.goto(link);
+    await ready();
+    await cv.waitFor();
+    await checkTrip(true);
+    await trip.fill("86");
+    await p.locator(".circuitLevels").filter({ hasText: "Mixed return" }).waitFor({ state: "attached" });
+    assert.equal(await bars.nth(1).textContent(), "100 mL");
+    await click("Back to exercise");
+    await p.getByRole("button", { name: "One circuit", exact: true }).waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }

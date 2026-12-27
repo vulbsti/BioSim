@@ -25,7 +25,17 @@ export function CarbonRates({ f }: { f: Frame }) {
     </span>
   );
 }
-export function CircuitPanel({ clock, f, carbon }: { clock: SceneClock; f: Frame; carbon?: boolean }) {
+export function CircuitPanel({
+  clock,
+  f,
+  carbon,
+  compare,
+}: {
+  clock: SceneClock;
+  f: Frame;
+  carbon?: boolean;
+  compare?: boolean;
+}) {
   useSyncExternalStore(clock.watch, clock.tick);
   if (carbon) {
     const number = (v: number) => (f.time ? Math.round(v) : "—");
@@ -53,20 +63,41 @@ export function CircuitPanel({ clock, f, carbon }: { clock: SceneClock; f: Frame
   const mixing = id === "right" || id === "pulmonary";
   return (
     <div className="circuitPanel">
-      <div className="circuitBar" aria-label="Oxygen in a litre of blood">
-        <strong>
-          O₂ <small>mL/L</small>
-        </strong>
-        <span>
-          To thigh <b>{Math.round(f.content)}</b>
-        </span>
-        <span>
-          {mixing ? "Mixed" : "Here"} <b>{Math.round(content)}</b>
-        </span>
-        <span>
-          Leaving <b>{Math.round(f.muscleOutlet)}</b>
-        </span>
-      </div>
+      {compare ? (
+        <div className="circuitLevels" aria-label="Oxygen in a litre of blood">
+          <strong>O₂ in one litre of blood</strong>
+          {(
+            [
+              ["To muscle", f.content],
+              [mixing ? "Mixed return" : "Here", content],
+              ["Leaving muscle", f.muscleOutlet],
+            ] as const
+          ).map(([name, value]) => (
+            <div key={name}>
+              <span>{name}</span>
+              <b>{Math.round(value)} mL</b>
+              <i aria-hidden>
+                <i style={{ width: 100 * Math.min(1, value / Math.max(f.content, 1)) + "%" }} />
+              </i>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="circuitBar" aria-label="Oxygen in a litre of blood">
+          <strong>
+            O₂ <small>mL/L</small>
+          </strong>
+          <span>
+            To thigh <b>{Math.round(f.content)}</b>
+          </span>
+          <span>
+            {mixing ? "Mixed" : "Here"} <b>{Math.round(content)}</b>
+          </span>
+          <span>
+            Leaving <b>{Math.round(f.muscleOutlet)}</b>
+          </span>
+        </div>
+      )}
       <p>
         {mixing ? (
           <>

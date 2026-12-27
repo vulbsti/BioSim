@@ -4580,3 +4580,74 @@
     }
   }
 }
+
+.circuitReading {
+  display: none;
+}
+.whole .bodyScene.study.maximized:has(> .circuitGlass) .circuitEntry {
+  min-width: 136px;
+  color: #ffe1ae;
+  border-color: #e7b16588;
+}
+@media (min-width: 960px) and (min-height: 610px) {
+  .whole .bodyScene.maximized > .circuitReading {
+    display: block;
+    position: absolute;
+    z-index: 3;
+    left: 2.6%;
+    top: 40%;
+    transform: translateY(-40%);
+    width: clamp(228px, 21vw, 298px);
+    pointer-events: none;
+  }
+  .whole .bodyScene.maximized .circuitPanel p {
+    font-size: 13px;
+    line-height: 1.55;
+    max-width: 34ch;
+  }
+}
+
+.circuitLevels {
+  display: grid;
+  gap: 12px;
+  font-size: 13px;
+  color: #b7cdd5;
+  & strong {
+    color: #f2fafa;
+    font-size: 15px;
+  }
+  & > div {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 5px;
+  }
+  & b {
+    font-variant-numeric: tabular-nums;
+    color: #ecf3fa;
+  }
+  & i {
+    display: block;
+    height: 5px;
+    border-radius: 4px;
+  }
+  & div > i {
+    grid-column: 1/-1;
+    background: #243848;
+  }
+  & i > i {
+    background: #84a5b6;
+  }
+  & > div:nth-of-type(2) {
+    color: #82e8ff;
+  }
+  & > div:nth-of-type(2) b {
+    color: inherit;
+  }
+  & > div:nth-of-type(2) i > i {
+    background: #78e6ff;
+  }
+}
+.whole .bodyScene.maximized .circuitLevels + p {
+  margin-top: 16px;
+}
