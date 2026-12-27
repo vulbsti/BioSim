@@ -65,7 +65,7 @@ export function softFlake(scene: ReturnType<typeof diorama>) {
       previous = p;
       const soaked = smooth(0.08, 0.94, p);
       age.value = 0.19 + 0.68 * soaked;
-      paint.emissive.setHex(0xc59849).multiplyScalar(1 - 0.63 * soaked);
+      paint.emissive.setHex(0xaf7b32).multiplyScalar(1 - 0.63 * soaked);
       for (let j = 0; j < positions.count; j++) {
         const start = peels[j];
         const k = 1 - 0.084 * soaked - weak[j] * smooth(start, start + 0.225, p);

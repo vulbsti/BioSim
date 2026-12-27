@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Look towards the outlet](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=antrum~cutaway&pose=0,0,0.757,0,0,0&angle=surface&phase=0.47&still=1&full=1) · [PR 715](https://github.com/vulbsti/BioSim/pull/715). The broad squeeze precedes opening at the far end. In a mixed meal choose **Contents**. Move meal time to compare the shares of long and shorter protein chains.
+**Current work.** [Watch the flake separate](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=antrum~cutaway~~crust&phase=.29&still=1&angle=meal-current&pose=0,0,1,0,0,0&cut=72&full=1) · [PR 716](https://github.com/vulbsti/BioSim/pull/716). Choose **Replay split** and follow the paler part. The crust turns back. **Ride flake** carries the smaller part into the bend. Expanded **Contents** keeps its protein bar on short phones.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Look under the meal. Make the origin of a flake and its torn surface intelligible. Keep its return path distinct from the larger piece as that piece rolls away from the opening.
+**Next visible work.** Compare the same meal from the outlet and in the moving juice. Make it possible to recognize the surrounding contents and see the different currents near and away from the lining. Check a drink and a depleted stomach.
 
-**Verification so far.** The full 710 run passed 539 Body and 15 Pulse checks. The 710 browser walk is still running. 49 focused checks passed. Compared wet edges with food and water at four phases, a depleted meal and the view below. At widths 1366, 390 and 320 the clock, gland, tear, flake, exit and return passed. On phones the protein bar stayed fixed through a wave and changed with time. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 710 run passed 539 Body and 15 Pulse checks. The 710 browser walk is still running. 24 focused checks passed. Reviewed the tear at six instants and regenerated seven previews. Replayed the tear and followed the flake into the bend at 1366, 390 and 320. The expanded note fit at all three widths at both 0 and 12 minutes. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Follow a flake from a turning piece of food · [PR 716](https://github.com/vulbsti/BioSim/pull/716)
+
+Root the small crumbs between paired points on the moving surfaces. Give the wet crust a porous texture, keep the torn face pale and use its color in the bend. Clear the view through the meal. Include the protein comparison in the expanded Contents note.
 
 ### 28 December · See the antral contraction reach the pylorus · [PR 715](https://github.com/vulbsti/BioSim/pull/715)
 

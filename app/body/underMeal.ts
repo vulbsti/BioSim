@@ -26,6 +26,22 @@ export function coarsePath(f: number) {
   };
 }
 
+// Pick actual points on the two faces once. Carry the attachments
+// through every rotation, even on a seek directly into the tear.
+function anchor(g: T.BufferGeometry, x: number, y: number, z: number) {
+  const xyz = g.getAttribute("position"),
+    p = v3();
+  let best = Infinity;
+  for (let i = 0; i < xyz.count; i++) {
+    const cost = (xyz.getX(i) - x) ** 2 + (xyz.getY(i) - y) ** 2 + (xyz.getZ(i) - z) ** 2;
+    if (cost < best) {
+      best = cost;
+      p.fromBufferAttribute(xyz, i);
+    }
+  }
+  return p;
+}
+
 export function underMeal(s: Section, scope: T.PointLight) {
   const p = v3(),
     q = v3(),
@@ -39,20 +55,15 @@ export function underMeal(s: Section, scope: T.PointLight) {
     tau = pi * 2;
   const flake = morsel(s, "flake");
   const { g, paint, age } = morselShape(true);
-  paint.color.setHex(0xffa34c);
-  // Expose a soft, pale interior on the torn side of the crust.
-  const xyz = g.getAttribute("position"),
-    pigment = g.getAttribute("color");
-  const starch = new T.Color(0xfffee5),
-    rgb = new T.Color();
-  for (let i = 0; i < xyz.count; i++) {
-    p.fromBufferAttribute(xyz, i);
-    const boundary = -p.x + 0.54 * p.y + 0.25 * p.z + 0.17 * cos(p.x * 8 + p.y * 5) * sin(p.z * 11);
-    const amount = smooth(0.58, 1.16, boundary);
-    rgb.fromBufferAttribute(pigment, i).lerp(starch, amount * 0.86);
-    pigment.setXYZ(i, rgb.r * (1 + 0.092 * amount), rgb.g * (1 + 1.34 * amount), rgb.b * (1 + 3.29 * amount));
-  }
-  paint.emissive.setHex(0x471603);
+  paint.color.setHex(0xe69b5a);
+  paint.emissive.setHex(0x351200);
+  const attachments = Array.from({ length: 7 }, (_, i) => {
+    const u = i / 6 - 0.5;
+    return {
+      base: anchor(g, -0.421 + 0.477 * u, 0.498 + 0.246 * u, -0.641 + 0.051 * sin(1.3 * i)),
+      tip: anchor(flake.geometry, 0.69 * u, 0.089 + 0.096 * cos(1.9 * i), 0.6 - 0.115 * u),
+    };
+  });
   const piece = s.add("returning", new T.InstancedMesh(g, paint, 1));
   // The bulk population is capped at 105 groups times 3.6 samples.
   const perEdge = 32,
@@ -67,10 +78,11 @@ export function underMeal(s: Section, scope: T.PointLight) {
 
   for (let j = 0; j < capacity; j++) fines.setColorAt(j, j % 7 === 0 ? peach : j % 4 === 0 ? gold : pale);
   const crumb = morselShape(false, 3);
-  crumb.paint.emissive.setHex(0x6a3611);
-  crumb.age.value = 0.46;
+  crumb.paint.emissive.setHex(0x824625);
+  crumb.age.value = 0.32;
   const strands = s.add("returning", new T.InstancedMesh(crumb.g, crumb.paint, 84));
-  for (let j = 0; j < 84; j++) strands.setColorAt(j, j % 7 < 3 ? gold : pale);
+  const core = new T.Color(0xfff1da);
+  for (let j = 0; j < 84; j++) strands.setColorAt(j, j % 7 < 2 ? pale : core);
   const bankA = v3(),
     bankB = v3();
   const startEdge = v3(),
@@ -105,12 +117,8 @@ export function underMeal(s: Section, scope: T.PointLight) {
     let n = 0;
     for (let row = 0; row < 7; row++) {
       const u = row / 6 - 0.5;
-      startEdge
-        .set(-0.757 + 0.065 * cos(row * 5), 0.17 + 0.83 * u, 0.314 + 0.17 * cos(row * 2.7))
-        .applyMatrix4(point.matrix);
-      tipEdge
-        .set(0.38 + u * 0.7, -0.17 + 0.13 * sin(row), 0.43 - 0.18 * sin(row * 2.4))
-        .applyMatrix4(flake.matrix);
+      startEdge.copy(attachments[row].base).applyMatrix4(point.matrix);
+      tipEdge.copy(attachments[row].tip).applyMatrix4(flake.matrix);
       if (row === 3) suspension.tear(startEdge, tipEdge, size, f, join);
       const split = smooth(0.083 + 0.039 * noise(row), 0.193 + 0.052 * noise(row * 6.4), f);
       // Bread-like fines come off the moving seam in a narrow wake.
@@ -155,9 +163,9 @@ export function underMeal(s: Section, scope: T.PointLight) {
         tmp.position.x += 0.11 * sin(j * 15) - drift * (1.9 + 3.1 * noise(32 * j)) - 0.36 * sin(t * pi);
         tmp.position.y += 0.13 * cos(j * 6.7) + drift * (4.55 * noise(71 * j) - 0.52);
         tmp.position.z += 0.15 * cos(j * 18) + sin(t * pi) * 0.19 - drift * (3.4 + 6.7 * noise(j * 13));
-        const a = size * (0.064 + 0.074 * noise(j + 71)) * span * (1 - 0.53 * split * near * 2);
+        const a = size * (0.056 + 0.071 * noise(j + 71)) * span * (1 - 0.53 * split * near * 2);
         tmp.rotation.set(row * 4.6 + drift * j, j * 0.45 + drift * 6.7, j * 0.23 + f * 0.66);
-        tmp.scale.set(a * (1.04 + 0.18 * split), a * 0.83, a * 0.86);
+        tmp.scale.set(a * (1.24 + 0.31 * split), a * 0.77, a * 0.68);
         tmp.updateMatrix();
         strands.setMatrixAt(n++, tmp.matrix);
       }
