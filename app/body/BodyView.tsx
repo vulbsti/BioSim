@@ -12621,7 +12621,11 @@ export function BodyView(props: Props) {
               </>
             )}
             {depth.kind === "sinusoids" && depth.canal === undefined && props.id === "meal" && (
-              <button className="depthBack" onClick={() => study(address("sinusoid-wall", props.view))}>
+              <button
+                className="depthBack"
+                data-tracer={depth.portalCargo}
+                onClick={() => study(address("sinusoid-wall", props.view))}
+              >
                 {depth.portalCargo === "glucose"
                   ? "Track glucose"
                   : depth.portalCargo === "amino"

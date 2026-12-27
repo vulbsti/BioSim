@@ -1465,6 +1465,19 @@
   padding: 8px 13px;
   font-weight: 650;
 }
+.whole .depthTop .depthBack[data-tracer="glucose"] {
+  color: #ffe293;
+  border-color: #f5c652a1;
+  background: #302819;
+}
+.whole .depthTop .depthBack[data-tracer="amino"] {
+  color: #ffc2af;
+  border-color: #f59686a1;
+  background: #362122;
+}
+.whole .depthTop .depthBack[data-tracer]:is(:hover, :focus-visible) {
+  border-color: currentColor;
+}
 .sites {
   bottom: 52px;
 }

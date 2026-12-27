@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Follow glucose from a left portal branch](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=taggedPortal&organ=liver&view=sinusoid-wall~sinusoids!liver-cut%2521sugar-body%2521FJ1893&cut=100&phase=.84&still=1&angle=with-solute&pose=.035,.0856,.9957,0,0,0&full=1) · [PR 683](https://github.com/vulbsti/BioSim/pull/683). Going through the atlas section now carries glucose or amino acids into a representative lobule. Follow the material through the vessel lining. Check where the two examples end.
+**Current work.** [Glucose](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=taggedPortal&organ=liver&view=sinusoids~liver-cut!sugar-body!FJ1893&still=1&full=1) or [amino acids](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=proteinPortal&organ=liver&view=sinusoids~liver-cut!protein-body!FJ1893&still=1&full=1) in the same lobule · [PR 684](https://github.com/vulbsti/BioSim/pull/684). Open At the edge and resume motion. Red cells carry on through plasma marked by the chosen nutrient. Drag the clock to zero to remove both highlights.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make nutrient delivery visible in the channels of the lobule as well as the close-up. At minute 24 the [glucose](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=taggedPortal&organ=liver&view=sinusoids~liver-cut!sugar-body!FJ1893&still=1&full=1) and [protein](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=proteinPortal&organ=liver&view=sinusoids~liver-cut!protein-body!FJ1893&still=1&full=1) frames are too similar to each other and to minute zero. Keep the arterial input, portal input and central outflow separate. Then follow the effect on storage and muscle.
+**Next visible work.** [Visit liver cell 4](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=taggedPortal&organ=liver&view=lobule~sinusoid-wall!sinusoids%2521liver-cut%252521sugar-body%252521FJ1893~hepatocyte-4&still=1&full=1). Compare Usual and Half sensitivity after the update completes. Storage shows a whole-tissue effect but at this size the cell-level action is hard to read. Follow one exchange from the same cell toward the glycogen branch and back. Then compare with muscle.
 
-**Verification so far.** PR 682 keeps the action under the same finger during the first atlas load. The full walk on 674 stopped at the return from an air sac. Five repeats agreed on the camera and showed a one-level change in one colour channel of the first capture only. Four trips passed with the same consecutive-frame check as gastric fluid, still requiring exact equality on return. A fresh walk started on 682. PR 681 passed 27 related checks. PR 677 passed 527 Body and 15 Pulse tests. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** PR 684 passed 26 related checks. Sampled the visible colours at desktop and phone sizes with the camera held. PR 683 passed 42 related checks and the round trip at 320, 390 and 1366 pixels wide. PR 682 passed 530 Body and 15 Pulse checks. The longer browser walk is running on 682. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · See the meal between the red cells · [PR 684](https://github.com/vulbsti/BioSim/pull/684)
+
+Portal and arterial blood enter at different concentrations. The six groups of openings and the central vein use three blood samples from the meal model. A moving tint in the plasma makes the change visible in context. The path and timing between samples are illustrative. Checked the effect of changing the arterial sample alone, no meal, the separate insulin view, return from a named branch and two magnifications. Reviewed and reduced the first pass to keep the red cells visible.
 
 ### 27 December · Keep the selected nutrient through a named liver branch · [PR 683](https://github.com/vulbsti/BioSim/pull/683)
 

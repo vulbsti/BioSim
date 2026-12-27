@@ -4210,6 +4210,34 @@ test("A lobule conducts blood centrally and bile into peripheral ducts. The open
       assert.ok(m.instanceMatrix.array.every(Number.isFinite));
     }
   assert.equal(pick(openings(0).artery), "artery");
+  // Each opening has a pool of plasma below its rim. Vary only
+  // arterial blood and check that both other samples stay still.
+  const samples = (f: (typeof series)[number], route: string) => {
+    const d = studyFor("liver", "sinusoids~" + route, "meal", true)!;
+    s.update(f, 0, 0, "", 1, 0, false, d);
+    return ["portal", "artery", "central"].map((name) => {
+      const pool = s.group.children.find(
+        (o) => o.name === name && o instanceof T.InstancedMesh && o.instanceMatrix.count === 6,
+      ) as T.InstancedMesh<T.BufferGeometry, T.MeshStandardMaterial>;
+      return pool.material.emissive.clone();
+    });
+  };
+  const meal = series[48];
+  for (const [route, nutrient] of [
+    ["portal-glucose", "glucose"],
+    ["portal-amino", "aminoAcids"],
+  ] as const) {
+    const [portal, artery, centre] = samples(meal, route);
+    assert.ok(portal.r > centre.r && centre.r > artery.r && artery.r > 0);
+    assert.equal(portal.g > portal.b * 2, nutrient === "glucose");
+    const changed = samples(
+      { ...meal, mealBlood: { ...meal.mealBlood, [nutrient]: { ...meal.mealBlood[nutrient], arterial: 0 } } },
+      route,
+    );
+    assert.deepEqual(changed, [portal, new T.Color(0), centre]);
+    assert.ok(samples(series[0], route).every((c) => c.r === 0));
+  }
+  assert.ok(samples(meal, "body").every((c) => c.r === 0));
   s.dispose();
 });
 import { acinusScene } from "../../app/body/acinus";
@@ -13412,6 +13440,7 @@ test("Absorption keeps the villus in place and reads the same nutrient at each l
     for (const f of [frames[0], frames[48], frames[180]]) {
       assert.equal(f[metric], f.mealBlood[nutrient].portal);
       assert.equal(f[output], f.mealBlood[nutrient].liver);
+      if (f[metric] === 0 && f[output] === 0) assert.match(s.reading(f), /three blood samples/);
       assert.ok(s.reading(f).includes(f[metric].toFixed(1) + " mg/dL"));
       assert.ok(s.reading(f).includes(f[output].toFixed(1) + " mg/dL"));
     }

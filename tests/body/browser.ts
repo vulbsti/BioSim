@@ -28512,4 +28512,59 @@ async function traceMaterialsAcrossScales(
     assert.equal(await bar.count(), 0);
     assert.equal(await p.getByRole("button", { name: "Follow amino acid" }).isDisabled(), true);
   }
+  {
+    const cv = p.locator("canvas[data-tissue=sinusoids]");
+    const colour = async () => {
+      await cv.waitFor();
+      await p.waitForTimeout(530);
+      const image = await cv.screenshot();
+      return p.evaluate(async (src) => {
+        const img = new Image();
+        img.src = "data:image/png;base64," + src;
+        await img.decode();
+        const c = document.createElement("canvas");
+        c.width = img.width;
+        c.height = img.height;
+        const ctx = c.getContext("2d")!;
+        ctx.drawImage(img, 0, 0);
+        const side = Math.floor(Math.min(c.width, c.height) * 0.52);
+        const v = ctx.getImageData((c.width - side) / 2, (c.height - side) / 2, side, side).data;
+        let gold = 0,
+          coral = 0;
+        for (let j = 0; j < v.length; j += 4) {
+          const r = v[j],
+            g = v[j + 1],
+            b = v[j + 2];
+          if (r > 196 && g > 137 && b < 105 && g > b * 1.7) gold++;
+          if (r > 185 && g > 84 && b > 88 && r > 1.42 * g && g < b * 1.25) coral++;
+        }
+        return { gold, coral };
+      }, image.toString("base64"));
+    };
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&trace=taggedPortal&organ=liver&view=sinusoids~liver-cut!sugar-body!FJ1893&still=1&full=1",
+    );
+    await ready();
+    const sugar = await colour();
+    const pose = await cv.getAttribute("data-camera");
+    await p.getByLabel("Experiment time").fill("0");
+    const empty = await colour();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&trace=proteinPortal&organ=liver&view=sinusoids~liver-cut!protein-body!FJ1893&still=1&full=1",
+    );
+    await ready();
+    const protein = await colour();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.ok(sugar.gold > 3 * Math.max(empty.gold, protein.gold) + 45);
+    assert.ok(protein.coral > 1.6 * Math.max(sugar.coral, empty.coral) + 45);
+    await click("At the edge");
+    await p.locator("canvas[data-extent^=portal-tract]").waitFor();
+    await click("Artery");
+    await p.locator("canvas[data-target=artery]").waitFor();
+    await click("Track amino acid");
+    await p.getByLabel("Scrub nutrient crossing").waitFor();
+  }
 }
