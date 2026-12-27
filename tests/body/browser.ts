@@ -28776,4 +28776,65 @@ async function traceMaterialsAcrossScales(
     await p.getByLabel("Open stomach and intestine together").waitFor();
     assert.equal(await stores.count(), 0);
   }
+  {
+    const clock = p.getByLabel("Experiment time");
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&trace=mealStored&organ=muscle&view=reserve~body&full=1&still=1",
+    );
+    await ready();
+    await click("Follow glucose in");
+    const bar = p.getByLabel("Scrub transporter delivery");
+    const store = p.getByRole("button", { name: "Store glucose", exact: true });
+    await p.locator('canvas[data-extent="track-ring-6"][data-target=ring-6]').waitFor();
+    assert.ok(await store.isDisabled());
+    await bar.fill("98");
+    // A direct tap must work without any intervening interaction.
+    await store.click();
+    const prep = p.getByLabel("Prepare glucose for storage");
+    await prep.fill("95");
+    await click("See stores");
+    await p.locator("canvas[data-tissue=reserve][data-target=glycogen]").waitFor();
+    assert.equal(await clock.inputValue(), "48");
+    await click("Follow glucose in");
+    await bar.fill("98");
+    await click("Half sensitivity");
+    await ready();
+    await p.locator('input[aria-valuetext="Stays outside"]').waitFor();
+    assert.ok(await store.isDisabled());
+    await click("Back to storage");
+    await clock.fill("0");
+    await p.waitForTimeout(460);
+    assert.equal(await p.getByRole("button", { name: "Follow glucose in" }).count(), 0);
+    await p.goto(
+      url + "?case=meal&dose=75&food=mixed&t=48&trace=mealStored&organ=liver&view=lobule~body&full=1&still=1",
+    );
+    await ready();
+    await p.getByLabel("Inspect a liver cell").selectOption("hepatocyte-11");
+    await click("Inside cell");
+    await click("Compare both");
+    await p.locator("canvas[data-extent=hepatocyte-11][data-cell-comparison=both]").waitFor();
+    await click("Follow glucose in");
+    const pass = p.getByLabel("Scrub nutrient crossing");
+    await p.locator("canvas[data-extent=with-solute]").waitFor();
+    await pass.fill("98");
+    await click("Store this sugar");
+    await p.getByLabel("Store glucose in the liver").fill("95");
+    await click("See stores");
+    await p
+      .locator("canvas[data-extent=hepatocyte-11][data-cell-comparison=both][data-target=glycogen]")
+      .waitFor();
+    assert.equal(await clock.inputValue(), "48");
+    await clock.fill("8");
+    await click("Follow glucose out");
+    await pass.fill("98");
+    assert.equal(await pass.getAttribute("aria-valuetext"), "In blood");
+    assert.equal(await p.getByRole("button", { name: "Store this sugar" }).count(), 0);
+    await click("Back to storage");
+    await p.locator("canvas[data-extent=hepatocyte-11][data-cell-comparison=both]").waitFor();
+    await p.waitForTimeout(450);
+    const labels = await p.locator(".liverCellLabels").boundingBox();
+    const surface = await p.locator("canvas[data-cell-comparison=both]").boundingBox();
+    assert.ok(labels && surface && Math.abs(labels.x - surface.x) < 1 && Math.abs(labels.y - surface.y) < 1);
+  }
 }

@@ -159,7 +159,7 @@ export function crossingStudy(parent: string, target: string, state: LiverPass):
   return {
     kind: "sinusoid-wall",
     parent,
-    back: "Back to lobule",
+    back: parent.split("~")[0] === "lobule" ? "Back to storage" : "Back to lobule",
     opening: "Open blood channel",
     sites,
     liverPass: state,

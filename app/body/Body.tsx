@@ -8,6 +8,7 @@ import { organNow } from "./organNow";
 import { sampleAtSite } from "./recruitment";
 import { canStoreLiverSugar, reachesStorage } from "./storageStudy";
 import { liverCells } from "./liverSites";
+import { unpackStudy } from "./studyAddress";
 import { matchTissue } from "./pairedMeal";
 import { useSignalReplay, signalBookmark, signalIndex, signalStops, signalPart } from "./InsulinJourney";
 import { faceActivity, fromFace } from "./faceActivity";
@@ -1588,6 +1589,14 @@ export default function Body() {
         return;
       }
     }
+    if (depth?.kind === "lobule" && next.startsWith("sinusoid-wall~")) {
+      if (!data || !cargoAt("glucose", data.frames[i]).direction) return;
+      const through = studyFor("liver", next, id, mixed);
+      const crossing = clockFor(replays, through, false);
+      run(false);
+      if (moving) crossing?.replay();
+      else crossing?.seek(0.1);
+    }
     if (depth?.liverSugar && next === depth.parent) {
       clip?.pause();
       clockFor(replays, studyFor("liver", depth.parent, id, mixed), false)?.seek(depth.liverSugar);
@@ -1606,6 +1615,7 @@ export default function Body() {
       if (!data || !story?.storeRing || !reachesStorage(data.frames[i], story.storeRing)) return;
       clockFor(replays, story, false)?.seek(story.replay!.start);
     }
+    if (depth?.kind === "reserve" && next.startsWith("uptake~")) run(false);
     if (depth?.storeRing && next === depth.parent) clip?.pause();
     if (depth?.iliac && clip && next.startsWith("iliac~")) {
       const mode = studyFor("vessels", next, id)?.iliac;
@@ -2188,6 +2198,8 @@ export default function Body() {
         label: depth.portalCargo === "amino" ? "Track amino acid" : "Track glucose",
         view: address("sinusoid-wall", view),
       };
+    if (depth?.liverPass && unpackStudy(depth.parent).name === "lobule")
+      return { label: depth.back, view: depth.parent };
     if (depth?.liverPass)
       return depth.liverPass.kind === "glucose"
         ? { label: "See sugar storage", view: address("lobule", view) }
@@ -5649,15 +5661,30 @@ export default function Body() {
                     address("store-glucose", source) + "~~entered" + Math.round(100 * clip.current),
                   );
                 }
-              : depth.liverSugar
+              : depth.storeRing && unpackStudy(depth.parent).parent.startsWith("reserve~body")
                 ? () => {
                     clip.pause();
                     run(false);
                     animate(false);
-                    const source = address("lobule", view, liverCells[3]);
-                    navigateStudy(address("lobule", source, "glycogen"));
+                    navigateStudy(address("reserve", "body", "glycogen"));
                   }
-                : undefined
+                : depth.liverSugar
+                  ? () => {
+                      clip.pause();
+                      run(false);
+                      animate(false);
+                      const origin = unpackStudy(depth.parent).parent;
+                      if (unpackStudy(origin).name === "lobule") {
+                        const location = studyFor("liver", origin, id, mixed);
+                        if (location) {
+                          navigateStudy(variant(location, location.cellPair ? "pair" : "", "glycogen"));
+                          return;
+                        }
+                      }
+                      const source = address("lobule", view, liverCells[3]);
+                      navigateStudy(address("lobule", source, "glycogen"));
+                    }
+                  : undefined
           }
         />
       ) : hearing ? (

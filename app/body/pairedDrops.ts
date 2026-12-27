@@ -30,18 +30,10 @@ export function alignPairLabels(canvas: HTMLCanvasElement) {
     h = canvas.clientHeight;
   const labels = canvas.parentElement?.querySelector<HTMLElement>(".dropLabels");
   if (labels) {
-    const root = canvas.parentElement!.getBoundingClientRect(),
-      box = canvas.getBoundingClientRect();
+    // The entry animation briefly scales the canvas. Use the same layout
+    // dimensions as the two viewports, even on a paused return.
     const position =
-      "left:" +
-      (box.left - root.left) +
-      "px;top:" +
-      (box.top - root.top) +
-      "px;width:" +
-      w +
-      "px;height:" +
-      h +
-      "px";
+      "left:" + canvas.offsetLeft + "px;top:" + canvas.offsetTop + "px;width:" + w + "px;height:" + h + "px";
     if (labels.dataset.bounds !== position) {
       labels.dataset.bounds = position;
       labels.style.cssText = position;
