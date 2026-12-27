@@ -3337,7 +3337,9 @@ export default function Body() {
           ? regulationNote(frame, k)
           : hormoneOverview
             ? signalReplay.active
-              ? signalReplay.stage.note
+              ? signalReplay.stage.metric === "mealMuscle" && frame.mealMuscle < 0.005
+                ? "The model shows less than 0.01 g stored from this meal. Move the meal clock forward to see how a muscle stores sugar. The route slider only moves through the illustrated steps."
+                : signalReplay.stage.note
               : compareInsulin
                 ? responseNote(normal, reduced, k, pairMode)
                 : k === "action"
@@ -4800,6 +4802,10 @@ export default function Body() {
                       : p.focus;
                     saveMetric(next);
                     pick(next);
+                  },
+                  addSugar() {
+                    openSignalStudy();
+                    study(address("branch-tip", signalReplay.stage.inside.view));
                   },
                   open(organ, half, uptake) {
                     const valve = signalReplay.chest;

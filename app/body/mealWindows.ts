@@ -181,14 +181,37 @@ const uptakeWindows = [
   windows[0],
   { ...windows[1], kind: "uptake", scale: 78, offset: [-2, -12, 0], posed: true },
 ] as const;
+// Keep one window on the whole fibre while the other shows an
+// illustrative addition. Both lines lead to the same muscle.
+const additionWindows = [
+  windows[1],
+  {
+    ...windows[1],
+    key: "addition",
+    region: "muscle",
+    kind: "branch-tip",
+    name: "One branch",
+    scale: 3.83,
+    offset: [-0.8, -0.24, 0],
+    posed: true,
+  },
+] as const;
 const captureWindows = [
   { ...liverWindows[0], kind: "insulin-capture", scale: 96, offset: [12, -21, 0], posed: true },
   windows[1],
 ] as const;
-export function insulinWindows(liver?: "in" | "out", valve?: keyof typeof chestWindows, stop?: Metric) {
+export function insulinWindows(
+  liver?: "in" | "out",
+  valve?: keyof typeof chestWindows,
+  stop?: Metric,
+  frame?: Frame,
+) {
   if (valve) return chestWindows[valve];
   if (stop === "release") return releaseWindows;
   if (stop === "action") return uptakeWindows;
+  // The whole muscle may be storing other fuel before any of this
+  // meal has arrived. Don't illustrate meal sugar in that interval.
+  if (stop === "mealMuscle" && frame?.muscleFuel?.made && frame.mealMuscle >= 0.005) return additionWindows;
   if (stop === "liverInsulin") return captureWindows;
   return liver === "in" ? portalWindows : liver === "out" ? liverWindows : windows;
 }

@@ -9,6 +9,7 @@ export type WatchResponse = {
   replay?: import("./InsulinJourney").SignalReplay;
   signal: "insulin" | "adh" | "oxygen";
   switch: (show: boolean) => void;
+  addSugar?: () => void;
   open: (
     organ:
       "pancreas" | "liver" | "heart" | "muscle" | "pituitary" | "kidneys" | "bladder" | "lungs" | "vessels",
@@ -45,122 +46,138 @@ export function ResponseWindows({
           watch.liver,
           watch.replay?.chest,
           watch.effect ? "action" : watch.replay?.stage.metric,
+          frame,
         );
   return (
     <>
-      {items.map(({ key, name, kind }, i) => (
-        <div
-          key={key}
-          data-loupe={key}
-          className={"liveTissue " + (preview === key ? "focused" : preview ? "muted" : "")}
-        >
-          <i />
-          <button
-            className="glass"
-            aria-label={"Select " + name.toLowerCase()}
-            aria-pressed={preview === key}
-            onClick={() => inspect(key)}
-          />
-          <button
-            className="insideGlass"
-            aria-label={
-              oxygen
-                ? i
-                  ? "Enter muscle fibre"
-                  : "Enter air sac"
-                : water
-                  ? i
-                    ? "Enter collecting duct"
-                    : "Enter pituitary"
-                  : kind === "caval-return" || kind === "chambers" || kind === "lung-loop"
-                    ? "Enter " + name.toLowerCase()
-                    : watch.replay?.active && watch.replay.stage.organ === key
-                      ? "Enter " + watch.replay.stage.inside.label.toLowerCase()
-                      : kind === "uptake"
-                        ? "Enter glucose uptake"
-                        : key === "muscle"
-                          ? "Enter muscle storage"
-                          : key === "liver"
-                            ? "Enter liver lobule"
-                            : "Enter pancreatic islet"
-            }
-            onClick={() => watch.open(key, undefined, kind === "uptake")}
+      {items.map(({ key: id, name, kind }, i) => {
+        const key = id === "addition" ? "muscle" : id;
+        return (
+          <div
+            key={id}
+            data-loupe={id}
+            className={"liveTissue " + (preview === key ? "focused" : preview ? "muted" : "")}
           >
-            <span>
-              {kind === "uptake" ? "Glucose entry" : name}
-              <ArrowUpRight size={13} />
-            </span>
-            <b>
-              {oxygen ? (
-                i ? (
-                  display(frame, "muscleOutlet") + " mL/L out"
-                ) : (
-                  display(frame, "content") + " mL/L in arteries"
-                )
-              ) : water ? (
-                i ? (
-                  display(frame, "urine") + " mL/min"
-                ) : (
-                  display(frame, "adhRelease") + "× release"
-                )
-              ) : kind === "caval-return" ? (
-                display(frame, "liverInsulin") + "× leaving liver"
-              ) : kind === "chambers" ? (
-                <>
-                  {watch.replay?.chest === "tricuspid" || watch.replay?.chest === "mitral"
-                    ? "Filling"
-                    : "Ejecting"}
-                  <span
-                    data-ventricle=""
-                    style={{ display: "inline", fontSize: "inherit", color: "inherit" }}
-                  />
-                </>
-              ) : kind === "lung-loop" ? (
-                display(frame, "lungInsulin") + "× in lungs"
-              ) : kind === "uptake" ? (
-                display(frame, "action") + "× response"
-              ) : key === "muscle" ? (
-                display(frame, "mealMuscle") + " g stored"
-              ) : key === "liver" ? (
-                watch.liver === "in" ? (
-                  display(frame, "liverIn") + "× mixed"
-                ) : frame.insulinBalance ? (
-                  display(frame, "removedInsulin") + "% removed"
-                ) : (
-                  "See inside"
-                )
-              ) : (
-                display(frame, "release") + "× release"
-              )}
-            </b>
-            {oxygen && (
-              <span className="loadBar" aria-hidden="true">
-                <em style={{ width: Math.min(100, (i ? frame.muscleOutlet : frame.content) / 2.2) + "%" }} />
-                {reference && (
-                  <i
-                    style={{
-                      left: Math.min(100, (i ? reference.muscleOutlet : reference.content) / 2.2) + "%",
-                    }}
-                  />
-                )}
-              </span>
-            )}
-            {reference && key !== "liver" && kind !== "chambers" && kind !== "lung-loop" && (
-              <small>
-                {oxygen
+            <i />
+            <button
+              className="glass"
+              aria-label={"Select " + name.toLowerCase()}
+              aria-pressed={preview === key}
+              onClick={() => inspect(key)}
+            />
+            <button
+              className="insideGlass"
+              aria-label={
+                oxygen
                   ? i
-                    ? changeAgainstUsual(frame.muscleOutlet, reference.muscleOutlet)
-                    : changeAgainstUsual(frame.content, reference.content)
-                  : kind === "uptake"
-                    ? changeAgainstUsual(frame.action, reference.action)
-                    : key === "muscle"
-                      ? changeAgainstUsual(frame.mealMuscle, reference.mealMuscle)
-                      : changeAgainstUsual(frame.release, reference.release)}
-              </small>
-            )}
-          </button>
-        </div>
-      ))}
+                    ? "Enter muscle fibre"
+                    : "Enter air sac"
+                  : water
+                    ? i
+                      ? "Enter collecting duct"
+                      : "Enter pituitary"
+                    : kind === "caval-return" || kind === "chambers" || kind === "lung-loop"
+                      ? "Enter " + name.toLowerCase()
+                      : kind === "branch-tip"
+                        ? "Enter one glycogen branch"
+                        : watch.replay?.active && watch.replay.stage.organ === key
+                          ? "Enter " + watch.replay.stage.inside.label.toLowerCase()
+                          : kind === "uptake"
+                            ? "Enter glucose uptake"
+                            : key === "muscle"
+                              ? "Enter muscle storage"
+                              : key === "liver"
+                                ? "Enter liver lobule"
+                                : "Enter pancreatic islet"
+              }
+              onClick={
+                kind === "branch-tip" ? watch.addSugar : () => watch.open(key, undefined, kind === "uptake")
+              }
+            >
+              <span>
+                {kind === "uptake" ? "Glucose entry" : name}
+                <ArrowUpRight size={13} />
+              </span>
+              <b data-sugar-join={kind === "branch-tip" ? "" : undefined}>
+                {kind === "branch-tip" ? (
+                  "Gold sugar"
+                ) : oxygen ? (
+                  i ? (
+                    display(frame, "muscleOutlet") + " mL/L out"
+                  ) : (
+                    display(frame, "content") + " mL/L in arteries"
+                  )
+                ) : water ? (
+                  i ? (
+                    display(frame, "urine") + " mL/min"
+                  ) : (
+                    display(frame, "adhRelease") + "× release"
+                  )
+                ) : kind === "caval-return" ? (
+                  display(frame, "liverInsulin") + "× leaving liver"
+                ) : kind === "chambers" ? (
+                  <>
+                    {watch.replay?.chest === "tricuspid" || watch.replay?.chest === "mitral"
+                      ? "Filling"
+                      : "Ejecting"}
+                    <span
+                      data-ventricle=""
+                      style={{ display: "inline", fontSize: "inherit", color: "inherit" }}
+                    />
+                  </>
+                ) : kind === "lung-loop" ? (
+                  display(frame, "lungInsulin") + "× in lungs"
+                ) : kind === "uptake" ? (
+                  display(frame, "action") + "× response"
+                ) : key === "muscle" ? (
+                  display(frame, "mealMuscle") + " g stored"
+                ) : key === "liver" ? (
+                  watch.liver === "in" ? (
+                    display(frame, "liverIn") + "× mixed"
+                  ) : frame.insulinBalance ? (
+                    display(frame, "removedInsulin") + "% removed"
+                  ) : (
+                    "See inside"
+                  )
+                ) : (
+                  display(frame, "release") + "× release"
+                )}
+              </b>
+              {oxygen && (
+                <span className="loadBar" aria-hidden="true">
+                  <em
+                    style={{ width: Math.min(100, (i ? frame.muscleOutlet : frame.content) / 2.2) + "%" }}
+                  />
+                  {reference && (
+                    <i
+                      style={{
+                        left: Math.min(100, (i ? reference.muscleOutlet : reference.content) / 2.2) + "%",
+                      }}
+                    />
+                  )}
+                </span>
+              )}
+              {reference &&
+                kind !== "branch-tip" &&
+                key !== "liver" &&
+                kind !== "chambers" &&
+                kind !== "lung-loop" && (
+                  <small>
+                    {oxygen
+                      ? i
+                        ? changeAgainstUsual(frame.muscleOutlet, reference.muscleOutlet)
+                        : changeAgainstUsual(frame.content, reference.content)
+                      : kind === "uptake"
+                        ? changeAgainstUsual(frame.action, reference.action)
+                        : key === "muscle"
+                          ? changeAgainstUsual(frame.mealMuscle, reference.mealMuscle)
+                          : changeAgainstUsual(frame.release, reference.release)}
+                  </small>
+                )}
+            </button>
+          </div>
+        );
+      })}
     </>
   );
 }

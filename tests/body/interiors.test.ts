@@ -11473,6 +11473,18 @@ test("The uptake windows follow local event time and storage has a separate scen
   assert.equal(insulinWindows(undefined, undefined, "action")[1].kind, "uptake");
   assert.equal(insulinWindows("out", undefined, "liverInsulin")[0].kind, "insulin-capture");
   assert.equal(insulinWindows(undefined, undefined, "mealMuscle")[1].kind, "reserve");
+  const meal = timeline("meal", 75, false, null, "mixed");
+  const stores = (f: (typeof meal)[number]) => insulinWindows(undefined, undefined, "mealMuscle", f);
+  assert.equal(stores(meal[0])[1].kind, "reserve");
+  assert.ok(meal[1].muscleFuel?.made && meal[1].mealMuscle < 0.005);
+  assert.equal(stores(meal[1])[1].kind, "reserve");
+  assert.equal(stores({ ...meal[120], muscleFuel: undefined })[1].kind, "reserve");
+  const [fibre, tip] = stores(meal[120]);
+  assert.equal(fibre.kind, "reserve");
+  assert.equal(tip.kind, "branch-tip");
+  assert.deepEqual(tip.point, fibre.point);
+  assert.ok("posed" in tip && tip.posed && tip.region === fibre.key);
+  assert.equal(signalProgress(signalIndex(947), 947), 36 / 89);
   assert.equal(insulinWindows("out")[0].kind, "sinusoids");
   for (const [n, expected] of [
     [38, 0.5],

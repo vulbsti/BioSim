@@ -3212,6 +3212,7 @@ export function BodyView(props: Props) {
     const route = props.watch?.replay;
     if (!route || !props.focus) return;
     const phase = signalProgress(route.index, route.clock.current);
+    if (route.stage.metric === "mealMuscle" && depth?.kind === "branch-tip") props.clip?.seek(phase);
     if (route.stage.metric === "action" && delivery) deliveryAt.current = phase;
     if (route.stage.metric === "release" && depth?.kind === "islet") isletAt.current = phase;
     if (route.stage.metric === "liverInsulin" && depth?.kind === "insulin-capture") props.clip?.seek(phase);
@@ -9591,6 +9592,7 @@ export function BodyView(props: Props) {
             | "islet"
             | "uptake"
             | "insulin-capture"
+            | "branch-tip"
             | "sinusoids"
             | "reserve"
             | "pituitary"
@@ -9613,11 +9615,26 @@ export function BodyView(props: Props) {
           if (
             routeClock &&
             (kind === "uptake" ||
+              kind === "branch-tip" ||
               kind === "insulin-capture" ||
               (kind === "islet" && routeClock.stage.metric === "release"))
           ) {
             const u = signalProgress(routeClock.index, routeClock.clock.current);
             q.update(f, 0, breath, "", 1, kind === "uptake" ? u * deliverySeconds : u);
+            if (kind === "branch-tip") {
+              const label = board.querySelector("[data-sugar-join]");
+              const state =
+                u < 0.18
+                  ? "Sugar + UDP"
+                  : u < 0.435
+                    ? "Approaching"
+                    : u < 0.6
+                      ? "Link forming"
+                      : u < 0.934
+                        ? "UDP leaves"
+                        : "Sugar added";
+              if (label && label.textContent !== state) label.textContent = state;
+            }
           }
           if (kind === "uptake" && uptakeWindowActive)
             q.update(f, 0, breath, "", 1, deliveryAt.current * deliverySeconds);
@@ -9687,6 +9704,7 @@ export function BodyView(props: Props) {
                     live.current.watch?.liver,
                     routeClock?.chest,
                     uptakeWindowActive ? "action" : routeClock?.stage.metric,
+                    f,
                   ),
             obtain,
             false,
