@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Four chambers](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&cut=93&beat=.775&still=1) · [PR 618](https://github.com/vulbsti/BioSim/pull/618). Both inlet valves, the ventricular walls and the posterior papillary muscle can be picked directly at filling. The exercise changes the opening from 93 to 77 at ejection.
+**Current work.** [Two sources of portal glucose](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&live=1&trace=mealCirculating&organ=liver&scope=body&sampleAt=lobule) · [PR 619](https://github.com/vulbsti/BioSim/pull/619). At 24 minutes the liver receives blood with 189.9 mg/dL glucose, including 73.6 from this mixed meal. Select **Total peak** then **Meal peak**. Time carries into the lobule.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow the meal into the liver. Distinguish the glucose contributed by this meal from total portal glucose in the overview and on entry. Check whether the inward blood flow and outward bile are readable at lobule scale.
+**Next visible work.** Follow a bile salt out of a liver cell. Show why the fine passages between cells drain separately from blood, then reconnect the example to the duct leading toward the gut.
 
 **Verification so far.** The browser suite pinned to PR 554 passed in sections with updated heart ride and double-window readiness checks from PRs 558 and 563. This included readings without WebGL, Pulse and the oxygen route at 1366 and 390 pixels. The run pinned to PR 562 caught a gastric inset obscuring a previous target and an overlap between wet skin and the sweat gland, repaired and rechecked in PRs 565 and 568. The full browser run pinned to PR 569 passed. A later full run used PR 577 with the updated gastric target in PR 578. Body, Pulse and both oxygen widths passed. The run pinned to 574 exposed overlapping lung controls, reproduced and fixed in PR 577. The full runs pinned to PRs 581 and 588 also passed. Body passed 491 checks at PR 609 and Pulse passed 15 at PR 600. Later runs caught older navigation and muscle-label expectations. Checked the actual controls and updated the affected walkthroughs in PRs 614–615. The PR 593 browser run flagged an older insulin explanation. The individual interaction passed with the updated assertion at PR 600. At PR 462, anatomy passed 40 and physiology 18. At PR 593 the preview generator produced 223 images, including 175 Explore examples. See the implementation history for later targeted tests. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Separate total glucose from the meal’s contribution in portal blood · [PR 619](https://github.com/vulbsti/BioSim/pull/619)
+
+The live lobule labelled 73.6 mg/dL as portal glucose while the liver reported 189.9 mg/dL. The first is only sugar traced to this meal. Plot both on one scale at selection, in the portal branches and on entry to the lobule. The clock now offers jumps to both peaks. In this synthetic example total glucose peaks at 38:30 and the tagged amount peaks at 80:30. Checked the starting values, both jumps, the camera on return, changing nutrient, the water timeline and the whole readout at 320 × 560.
 
 ### 27 December · Check heart selection with the current wall opening · [PR 618](https://github.com/vulbsti/BioSim/pull/618)
 

@@ -15206,3 +15206,71 @@ body:has(.whereAtlas[open]) {
 .whole .bodyScene .branchLens[data-flow="Air out"] small {
   color: #ffc182;
 }
+
+/* Gold is glucose from this meal. The diamond follows the total
+   concentration in exactly the same sample of portal blood. */
+.whole .portalPair.portal,
+.whole .portalPair .portal,
+.whole .timeline .ends.portalPair button.portal {
+  color: #80e1d1;
+}
+.whole .portalPair.taggedPortal,
+.whole .portalPair .taggedPortal,
+.whole .timeline .ends.portalPair button.taggedPortal {
+  color: #ffcd79;
+}
+.whole .portalPair path:is(.taggedPortal, .portal) {
+  stroke: currentColor;
+}
+.whole .portalPair i.portal {
+  border-radius: 1px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  height: 8px;
+  width: 8px;
+}
+.whole .rateLegend.portalPair b.portal::before {
+  border-radius: 0;
+  transform: rotate(45deg);
+}
+@media (max-width: 710px) {
+  .whole .rateKey .rateLegend.portalPair {
+    display: grid;
+    gap: 1px 7px;
+    & :is(b, strong) {
+      line-height: 14px;
+    }
+  }
+}
+@media (max-width: 360px) {
+  .whole .rateKey .rateLegend.portalPair {
+    gap: 0 5px;
+    & b {
+      gap: 3px;
+    }
+    & :is(b, strong, small) {
+      font-size: 10px;
+    }
+  }
+}
+
+.whole .timeline .ends.portalPair button {
+  font-variant-numeric: tabular-nums;
+  min-height: 20px;
+  & span {
+    color: inherit;
+  }
+  &[aria-current="true"] {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+}
+@media (max-width: 419px) {
+  .whole .timeline .ends.portalPair button span {
+    display: none;
+  }
+}
+@media (max-width: 1119px) and (min-height: 560px) {
+  .whole[data-experiment="meal"]:has(.bodyScene.maximized) {
+    min-height: 0;
+  }
+}

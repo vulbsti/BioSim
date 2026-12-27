@@ -235,6 +235,7 @@ const resumeBeat =
 function Plot({
   samples = false,
   waterRates = false,
+  portalPair = false,
   data,
   k,
   i,
@@ -249,18 +250,34 @@ function Plot({
   moments: ExperimentMoment[];
   samples?: boolean;
   waterRates?: boolean;
+  portalPair?: boolean;
   mouthful?: boolean;
 }) {
   const offset = intervalMetric(k) ? 1 : 0;
   const a = data.frames.slice(offset).map((f) => f[k]),
     b = data.reference.slice(offset).map((f) => f[k]);
-  // The two water rates use one time axis and one mL/min scale.
-  // The reference still belongs to urine production alone.
-  const uptake = waterRates ? data.frames.map((f) => f.waterUptake) : [];
+  // Both samples share an axis and a scale. The dashed line and the
+  // jump to the high point belong to the selected measurement.
+  const other = waterRates
+    ? "waterUptake"
+    : portalPair
+      ? k === "portal"
+        ? "taggedPortal"
+        : "portal"
+      : undefined;
+  const extra = other ? data.frames.map((f) => f[other]) : [];
+  const extraClass = waterRates ? "intoBlood" : other;
+  const activeClass = portalPair ? k : undefined;
+  const peaks = portalPair
+    ? (["portal", "taggedPortal"] as const).map((m) => {
+        const at = data.frames.reduce((best, f, n) => (f[m] > data.frames[best][m] ? n : best), 0);
+        return { metric: m, at, label: m === "portal" ? "Total peak" : "Meal peak" };
+      })
+    : [];
   const observed = samples && k === "glucose" ? sampledTimes(data) : [];
   const measured = observed.flatMap((o) => (o.glucose === null ? [] : [o.glucose]));
-  const lo = Math.min(...a, ...b, ...measured, ...uptake),
-    hi = Math.max(...a, ...b, ...measured, ...uptake),
+  const lo = Math.min(...a, ...b, ...measured, ...extra),
+    hi = Math.max(...a, ...b, ...measured, ...extra),
     pad = Math.max((hi - lo) * 0.1, Math.abs(hi) * 0.002, 0.001);
   const y = (n: number) => 54 - (50 * (n - lo + pad)) / (hi - lo + 2 * pad);
   const low = Math.min(...a),
@@ -272,7 +289,7 @@ function Plot({
     v.map((x, j) => (j ? "L" : "M") + ((j + offset) * 1000) / steps + " " + y(x).toFixed(2)).join("");
   return (
     <div className="timeline">
-      <div className={waterRates ? "plot waterRates" : "plot"}>
+      <div className={waterRates ? "plot waterRates" : portalPair ? "plot portalPair " + k : "plot"}>
         <svg
           className="wave"
           viewBox="0 0 1000 58"
@@ -280,7 +297,9 @@ function Plot({
           aria-label={
             waterRates
               ? "Water uptake and urine production in mL/min over time"
-              : readings[k][0] + " over time"
+              : portalPair
+                ? "Portal glucose and the part from this meal in mg/dL over time"
+                : readings[k][0] + " over time"
           }
         >
           <defs>
@@ -315,8 +334,8 @@ function Plot({
           )}
           <path d={line(a) + "V58H0Z"} fill="url(#wash)" />
           <path d={line(b)} stroke="#93adbb" strokeWidth="1.8" strokeDasharray="6 5" fill="none" />
-          {waterRates && <path className="intoBlood" d={line(uptake)} strokeWidth="2.3" fill="none" />}
-          <path d={line(a)} stroke="currentColor" strokeWidth="2.4" fill="none" />
+          {other && <path className={extraClass} d={line(extra)} strokeWidth="2.3" fill="none" />}
+          <path className={activeClass} d={line(a)} stroke="currentColor" strokeWidth="2.4" fill="none" />
         </svg>
         {observed.map(
           (o) =>
@@ -333,15 +352,15 @@ function Plot({
               />
             ),
         )}
-        {waterRates && (
+        {other && (
           <i
-            className="sampleDot intoBlood"
-            style={{ left: (100 * i) / steps + "%", top: (y(uptake[i]) * 100) / 58 + "%" }}
+            className={"sampleDot " + extraClass}
+            style={{ left: (100 * i) / steps + "%", top: (y(extra[i]) * 100) / 58 + "%" }}
           />
         )}
         {i >= offset && (
           <i
-            className="sampleDot"
+            className={"sampleDot" + (activeClass ? " " + activeClass : "")}
             style={{ left: (100 * i) / steps + "%", top: (y(a[i - offset]) * 100) / 58 + "%" }}
           />
         )}
@@ -351,8 +370,16 @@ function Plot({
           aria-valuetext={
             timeLabel(data.frames[i].time) +
             " · " +
-            (waterRates ? "Into blood " + display(data.frames[i], "waterUptake") + " mL/min · Urine " : "") +
-            (i < offset ? "no preceding interval" : display(data.frames[i], k) + " " + readings[k][1])
+            (portalPair
+              ? "Portal glucose " +
+                display(data.frames[i], "portal") +
+                " mg/dL including " +
+                display(data.frames[i], "taggedPortal") +
+                " mg/dL from this meal"
+              : (waterRates
+                  ? "Into blood " + display(data.frames[i], "waterUptake") + " mL/min · Urine "
+                  : "") +
+                (i < offset ? "no preceding interval" : display(data.frames[i], k) + " " + readings[k][1]))
           }
           min={0}
           max={steps}
@@ -376,6 +403,22 @@ function Plot({
             >
               <span>{o.second / 60}m</span>
               <b>{o.glucose ?? "—"}</b>
+            </button>
+          ))}
+        </div>
+      ) : portalPair ? (
+        <div className="ends portalPair" role="group" aria-label="Peak glucose in portal blood">
+          {peaks.map(({ metric, at, label }) => (
+            <button
+              key={metric}
+              className={metric}
+              onClick={() => seek(at)}
+              aria-label={label + " · " + timeLabel(data.frames[at].time)}
+              aria-current={i === at}
+              disabled={data.frames[at][metric] === data.frames[0][metric]}
+            >
+              {label}
+              <span> · {timeLabel(data.frames[at].time)}</span>
             </button>
           ))}
         </div>
@@ -2711,6 +2754,7 @@ export default function Body() {
     reduced = usual ? ref : frame,
     desc = readings[k];
   const waterRates = !step && !focus && !watch && id === "drink" && k === "urine";
+  const portalPair = id === "meal" && (k === "portal" || k === "taggedPortal");
   const pumpSplit = !step && !focus && !oxygenOverview && showPump(data, k);
   const samplesShown = recordShown && k === "glucose" && !pending;
   const currentSample = samplesShown ? sampledTimes(data).find((s) => s.index === i) : undefined;
@@ -5481,6 +5525,7 @@ export default function Body() {
           </div>
           <Plot
             waterRates={waterRates}
+            portalPair={portalPair}
             samples={samplesShown}
             moments={moments}
             data={data}
@@ -5505,8 +5550,26 @@ export default function Body() {
                 depth?.kind === "antrum")
             }
           />
-          <div className={"readout" + (samplesShown ? " withSamples" : waterRates ? " rateKey" : "")}>
-            {waterRates ? (
+          <div
+            className={
+              "readout" + (samplesShown ? " withSamples" : waterRates || portalPair ? " rateKey" : "")
+            }
+          >
+            {portalPair ? (
+              <div
+                className="rateLegend portalPair"
+                role="group"
+                aria-label="Portal glucose including glucose from this meal"
+              >
+                <b className="portal">
+                  Portal glucose <strong>{display(frame, "portal")}</strong>
+                </b>
+                <b className="taggedPortal">
+                  From meal <strong>{display(frame, "taggedPortal")}</strong>
+                </b>
+                <small>mg/dL</small>
+              </div>
+            ) : waterRates ? (
               <div className="rateLegend">
                 <b className="intoBlood">
                   Into blood <strong>{display(frame, "waterUptake")}</strong>
@@ -5540,7 +5603,7 @@ export default function Body() {
               </span>
             )}
             <span>
-              – – {waterRates ? "Urine · " : ""}
+              – – {waterRates ? "Urine · " : portalPair ? (k === "portal" ? "Total · " : "Meal · ") : ""}
               {labels[1]}
             </span>
             {insideBeat ? (

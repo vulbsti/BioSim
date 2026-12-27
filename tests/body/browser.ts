@@ -12647,8 +12647,37 @@ try {
     await click("Select in place · Liver lobule");
     await p.locator('.fieldGlass.focused[data-loupe="lobule"]').waitFor();
     await same();
+    const time = p.getByLabel("Experiment time");
+    const portal = p.locator(".rateLegend.portalPair");
+    const pair = async () => {
+      await portal.waitFor();
+      assert.equal(await portal.locator(".taggedPortal strong").textContent(), "73.6");
+      assert.equal(await portal.locator(".portal strong").textContent(), "189.9");
+      const top = async (cls: string) =>
+        p.locator(".plot.portalPair i." + cls).evaluate((el) => parseFloat((el as HTMLElement).style.top));
+      assert.ok((await top("taggedPortal")) > (await top("portal")));
+      assert.match((await time.getAttribute("aria-valuetext"))!, /189\.9 mg\/dL including 73\.6 mg\/dL/);
+    };
+    await pair();
+    await time.fill("0");
+    await portal
+      .locator(".taggedPortal strong")
+      .filter({ hasText: /^0\.0$/ })
+      .waitFor();
+    assert.ok(Number(await portal.locator(".portal strong").textContent()) > 0);
+    await time.fill("48");
+    await pair();
     await click("Enter · Liver lobule");
     await p.locator("canvas[data-tissue=sinusoids]").waitFor();
+    await pair();
+    await click("Total peak · 38:30");
+    assert.equal(await time.inputValue(), "77");
+    assert.equal(await portal.locator(".portal strong").textContent(), "197.2");
+    await click("Meal peak · 80:30");
+    assert.equal(await time.inputValue(), "161");
+    assert.equal(await portal.locator(".taggedPortal strong").textContent(), "107.0");
+    assert.equal(await portal.locator(".portal strong").textContent(), "189.6");
+    await time.fill("48");
     await click("Full lobule");
     await click("Central vein");
     await p.locator('canvas[data-target="central"]').waitFor();
@@ -12658,6 +12687,7 @@ try {
     await p.locator("canvas[data-nutrient=Protein]").waitFor();
     await share.click();
     await liver.waitFor();
+    assert.equal(await portal.count(), 0);
     assert.match(await liver.innerText(), /9\.9 mg\/dL/);
     assert.match(await intake.innerText(), /0\.10 g\/min/);
     await click("Beyond the liver");

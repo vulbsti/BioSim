@@ -116,7 +116,7 @@ export function liveSections(
     region: "liver",
     kind: "sinusoids",
     name: "Liver lobule",
-    action: protein ? "Amino acids in portal vein" : "Glucose in portal vein",
+    action: protein ? "Meal amino acids" : "Meal glucose",
     metric: protein ? "proteinPortal" : "taggedPortal",
     point: [-64, 1193, 43],
     scale: 30.4,
@@ -374,7 +374,11 @@ export function sectionCue(s: LiveSection, f: Frame) {
         ? "None from this meal yet."
         : s.metric === "proteinPortal"
           ? "Amino acids arrive in the larger opening."
-          : "Glucose arrives in the larger opening.";
+          : f.portal > 0
+            ? (f.taggedPortal < 0.005 * f.portal
+                ? "Under 1"
+                : Math.round((100 * f.taggedPortal) / f.portal)) + "% of portal glucose comes from this meal."
+            : "Glucose enters with blood from the gut.";
     case "mix":
       if (s.metric === "water")
         return f.water > 0 ? "Water leaves through the outlet." : "The drink has left the stomach.";
