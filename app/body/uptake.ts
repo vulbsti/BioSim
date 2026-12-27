@@ -75,8 +75,10 @@ export function uptakeScene(): InteriorScene {
       mesh instanceof T.InstancedMesh && (mesh.name === "vesicle" || mesh.name === "membrane"),
   );
   let previous = -1;
+  const follow = v3();
   return {
     group,
+    follow,
     pick(ray) {
       const hit = firstHit(ray);
       // A ray straight through a sugar ring or a gap in a folded
@@ -97,7 +99,7 @@ export function uptakeScene(): InteriorScene {
       return name;
     },
     dispose,
-    update(f, _dt, _breath, target, _open, elapsed = 0) {
+    update(f, _dt, _breath, target, _open, elapsed = 0, _delay, study) {
       const phase = Math.min(1, elapsed / deliverySeconds);
       const state = recruitment(f, phase);
       const m = membraneProfile(state);
@@ -135,6 +137,14 @@ export function uptakeScene(): InteriorScene {
         if (!ready && state.sugar)
           molecule.position.y -= 3.85 * smooth(0.005, 0.34, time) * (1 - smooth(0.69, 1, time));
         molecule.rotation.set(0.5 * sin(i + phase * 5), 0.58 * cos(i * 3 + phase * 4), i + phase * 4.8);
+      }
+      if (study?.ridingGlucose) {
+        const site = cargo.find((c) => c.id === study.ridingGlucose);
+        if (site) {
+          // The viewer travels only partway. The ring still crosses the
+          // frame and the membrane stays visible on the opposite side.
+          follow.set(site.x, site.molecule.visible ? site.molecule.position.y * 0.57 : 0, site.z);
+        }
       }
       const version = state.advance + Number(state.opened) + state.spread + 4 * state.recruited;
       if (version !== previous) {

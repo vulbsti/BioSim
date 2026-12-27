@@ -26,6 +26,10 @@ export type GlucoseSample = (typeof glucoseSamples)[number];
 export function sampleAtSite(id: string) {
   return glucoseSamples.find((s) => s.id === id);
 }
+// A ride follows its original glucose even when the visitor taps a neighbour.
+export function trackedGlucose(zone: string) {
+  return zone.startsWith("track-ring-") ? sampleAtSite(zone.slice(6)) : undefined;
+}
 export function finalSite({ t, angle }: GlucoseSample) {
   const r = 2 * vesicleRadius * t;
   return { x: dock + r * sin(angle), z: -r * cos(angle) };
@@ -64,6 +68,17 @@ export function sampleStage(f: Frame, phase: number, target: string) {
   const progress = sugarTravel(s.index, phase);
   if (progress < 0.175) return "Outside";
   if (progress < 0.82) return "Crossing";
+  return "Inside cell";
+}
+export function crossingStage(f: Frame, phase: number, ring: GlucoseSample) {
+  const state = recruitment(f, phase);
+  if (!state.sugar) return "No sample";
+  if (ring.index >= state.recruited) return "Stays outside";
+  const u = sugarTravel(ring.index, phase);
+  if (u < 0.12) return "Outside";
+  if (u < 0.428) return "Binds";
+  if (u < 0.58) return "Closed";
+  if (u < 0.975) return "Opens";
   return "Inside cell";
 }
 export function deliveryStage(phase: number, active: boolean) {

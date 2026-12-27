@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Two cells, one glucose site](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&pair=1&compare=sensitivity&still=1&trace=action&phase=.88&pose=0,.015,1,0,0,0&angle=insulin&match=uptake.ring-6&site=ring-6) · [PR 590](https://github.com/vulbsti/BioSim/pull/590). Press **Closed**, **Opens** and **Result**. Which cell took up the gold ring? Choose glucose 2 at the same meal minute to see both admit it.
+**Current work.** [Travel through the membrane](http://localhost:3016/body/?case=meal&dose=75&t=120&watch=insulin&organ=muscle&view=uptake~reserve!inside~ring-6&still=1&full=1&angle=track-ring-6&phase=.8&pose=0,0,1,0,0,0) · [PR 591](https://github.com/vulbsti/BioSim/pull/591). Step forward to **Inside cell**, then switch to **Half sensitivity**. The tracked ring is still outside in that example.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow the chosen ring after it crosses the membrane. The branch view begins with a prepared sugar. Show how the cell prepares it for storage and keep the return to the same glucose, position and time. Keep energy use available as a different fate. Check the route from Explore.
+**Next visible work.** Carry this glucose into the storage example. Right now **One branch** opens with an already prepared sugar. Show where its phosphate and UDP come from, the fate of the sugar and a return to the same patch. Make the distinction between storage and use for energy explicit.
 
 **Verification so far.** The browser suite pinned to PR 554 passed in sections with updated heart ride and double-window readiness checks from PRs 558 and 563. This included readings without WebGL, Pulse and the oxygen route at 1366 and 390 pixels. The run pinned to PR 562 caught a gastric inset obscuring a previous target and an overlap between wet skin and the sweat gland, repaired and rechecked in PRs 565 and 568. The full browser run pinned to PR 569 passed. A later full run used PR 577 with the updated gastric target in PR 578. Body, Pulse and both oxygen widths passed. The run pinned to 574 exposed overlapping lung controls, reproduced and fixed in PR 577. Body passed 470 checks and Pulse passed 15 at PR 581. At PR 462, anatomy passed 40 and physiology 18. At PR 586 the preview generator produced 222 images, including 174 Explore examples. See the implementation history for later targeted tests. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Travel into muscle with a single glucose · [PR 591](https://github.com/vulbsti/BioSim/pull/591)
+
+At high magnification the fixed view could lose the ring below the membrane. **Track ring** keeps the molecule in frame. The arrows stop at its own five events and playback ends with the ring visible. **At ring** is still a stationary view. In tracking mode one inspection menu clears the bottom of the scene, including at 320 pixels.
+
+Checked the ring position at every percent of the crossing at all ten sites. Reviewed phone, tablet and desktop layouts with panels open and closed. Tested switching sensitivity, inspecting the membrane without retargeting the ride, opening a saved link and returning to the stationary lens.
 
 ### 27 December · Compare the same glucose at five moments · [PR 590](https://github.com/vulbsti/BioSim/pull/590)
 
