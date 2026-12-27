@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Inside the pulmonary outlet](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=0.72&still=1&angle=in-rv-pulmonary&cut=93&full=1) · [PR 644](https://github.com/vulbsti/BioSim/pull/644). Check the attached edge as the three cusps lift apart. Reverse the view to look down into the pockets from the artery.
+**Current work.** [Watch a cusp seal](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=0.72&still=1&angle=in-rv-pulmonary&cut=93&full=1) · [PR 645](https://github.com/vulbsti/BioSim/pull/645). The free edge meets its two neighbors at the centre. Pause as pressure changes and use **Other side** to compare the crescent of attachment with the margin.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make the thin tissue, curved attachment and thicker sealing edge legible on both sides of both arterial valves. Then check whether the moving blood clearly explains why the valve opens and closes.
+**Next visible work.** Keep the whole valve and all three labels usable when switching to the arterial side on a phone. Then follow the red cells through opening, ejection, closure and continued downstream flow.
 
 **Verification so far.** Body 515 and Pulse 15 passed at PR 642. The browser walkthrough on the pinned PR 629 build, with the gallbladder count correction from PR 630, passed the body scenarios, no-WebGL fallback, Pulse and both oxygen widths. At PR 636 the preview generator produced 233 images including 185 Explore examples. Subsequent changes have targeted checks in the history below. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Make the sealing edge and the hinge legible on both outlets · [PR 645](https://github.com/vulbsti/BioSim/pull/645)
+
+Added relief near the free margin and centre with smaller folds travelling with each cusp. Curved and crossing highlights suggest the orientation of the tissue. The surface is illustrative. Verified all six closures, wall attachments and separation during ejection with nine tests and compared both sides of the two outlets visually. The arterial view can still crop labels on narrow phones.
 
 ### 27 December · One attachment for the pulmonary wall and moving cusps · [PR 644](https://github.com/vulbsti/BioSim/pull/644)
 

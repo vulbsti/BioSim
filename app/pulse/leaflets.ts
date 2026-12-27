@@ -250,22 +250,38 @@ ${throughBlood}
  // Keep the crescent of attachment continuous with the red wall.
  // Coordinates run with the leaflet, including the thin marginal band.
  if(muscles.x<0.&&(roomKey>0.||closeView>.5)){
-   float u=along,t=contact,mid=abs(u-.5);
-   float bow=cos(u*6.283)*.037+.012*sin(u*31.+soft*1.4);
-   float row=t+bow*(.3+.7*t);
-   float fibers=.53*texture2D(grain,vec2(u*.06,row*.56)).r
-              +.47*texture2D(grain,vec2(u*.19,row*1.12+fiber*.013)).r;
-   float hinge=1.-smoothstep(.23,.65,t+.088*(fibers-.5));
-   float band=exp(-pow(9.*(1.-t),2.));
-   float centre=exp(-164.*mid*mid-72.*(t-1.)*(t-1.));
-   float crimp=sin(row*97.+4.*fibers+4.*sin(7.*u));
-   vec3 film=mix(vec3(.48,.196,.14),vec3(.99,.792,.604),.17+.21*fibers+.32*soft+.16*fiber+.015*crimp);
-   film*=.49+.36*diffuse+.16*abs(dot(n,v));
-   film=mix(film,vec3(.34,.085,.056)*(.83+.46*fibers),.85*hinge);
-   float sheen=pow(max(.0,dot(normalize(light*.55+v),normalize(n+vec3((.5-fibers)*.1,(.5-fiber)*.13,0.)))),68.);
-   film+=vec3(.48,.372,.313)*(.47*edge+.89*spec+.65*sheen+.21*band+.39*centre);
-   c=mix(c,film,.69);
-   c*=1.-.42*smoothstep(.965,1.,t);
+          float u=along,t=contact;
+          // Carry the texture with the sheet. Sweep bundles between the
+          // two high corners and finer fibres from hinge to free margin.
+          float bell=sin(3.141593*u);
+          float bow=.078*bell+.014*sin(20.*u+variation*30.+3.*t);
+          float row=t-.55*bow-.022*sin(9.*u+6.*t)+.17*variation;
+          float cloud=texture2D(grain,vec2(u*.052,row*.038)).r;
+          float layer=texture2D(grain,vec2(u*.083,row*.224+.009*cloud)).r;
+          float arcs=texture2D(grain,vec2(u*.142,row*.79+.012*layer)).r;
+          float spokes=texture2D(grain,vec2(.86*u+.02*row+.004*layer,.13*row)).r;
+          float crossGrain=texture2D(grain,vec2(.46*u,.37*row)).r;
+          float knot=exp(-230.*(u-.5)*(u-.5)-165.*(t-.92)*(t-.92));
+          float band=exp(-155.*(t-.875)*(t-.875));
+          float seam=smoothstep(.925,1.,t);
+          float root=1.-smoothstep(.012,.41,t+.13*(layer-.5));
+          float weave=texture2D(grain,vec2(.23*u+.002*layer,.28*row+.009*cloud)).r;
+          float lines=.18*cloud+.16*layer+.15*arcs+.106*spokes+.17*crossGrain+.12*weave+.114*soft;
+          float crimp=.5+.5*sin(row*92.+5.*cloud+2.2*sin(9.*u)+.43*arcs);
+          float relief=.093*cloud+.027*layer+.008*arcs+.009*spokes+.018*weave+.057*band+.06*knot;
+          vec3 dx=dFdx(-E),dy=dFdy(-E),a=cross(dy,n),b=cross(n,dx);
+          float det=dot(dx,a);
+          vec3 wet=normalize(n-sign(det)*(a*dFdx(relief)+b*dFdy(relief))/max(.00001,abs(det)));
+          float fill=.44+.39*max(0.,dot(wet,light))+.19*abs(dot(wet,v));
+          float glint=pow(max(.0,dot(normalize(light*.67+v),wet)),67.);
+          float side=pow(max(0.,dot(wet,normalize(v+vec3(.65,.23,.4)))),39.);
+          vec3 film=mix(vec3(.46,.111,.088),vec3(1.,.818,.708),.064+.97*lines+.044*crimp);
+          vec3 margin=vec3(.97,.76,.58)*(.76+.39*lines);
+          film=mix(film,margin,.56*band+.34*knot);
+          film=mix(film,vec3(.437,.106,.081)*(.61+.7*lines),root*.91);
+          film*=fill*(1.-(.64-.46*amount)*seam);
+          film+=vec3(.99,.842,.747)*(.26*edge+.39*glint+.295*side+.094*band+.084*knot);
+          c=mix(c,film,.88);
  }
  // The folded band that seals against the next flap is thicker
  // than the clear middle. Anchor both grain and highlights to the

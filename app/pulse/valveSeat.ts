@@ -368,6 +368,13 @@ function pocket(k: "aortic" | "pulmonary", i: number, open: boolean) {
     p.addScaledVector(dir, curve * span * (open ? 0.009 : 0.075));
     p.z += curve * span * (open ? -0.016 : -0.245);
     p.z += curve * (0.17 * Math.sin(29 * s + 2 * t) + 0.79 * Math.pow(t, 3));
+    // Raised lunule just below the free margin. Give the central
+    // nodule more relief. Neither the hinge nor the shared seam moves.
+    const lip = Math.exp(-((t - 0.9) ** 2) * 213) * Math.sin(pi * t) * bell;
+    const knot = Math.exp(-((s - 0.5) ** 2) * 198);
+    const grain = Math.sin(46 * s + 4 * t + 2.2 * i) + 0.43 * Math.cos(87 * s - 3 * t);
+    p.z -= lip * (0.52 + 1.04 * knot) + curve * 0.087 * grain;
+    p.addScaledVector(dir, -lip * (open ? 0.98 : 0.3) - 0.063 * grain * curve);
     return p;
   };
 }
