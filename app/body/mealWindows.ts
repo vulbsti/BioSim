@@ -408,26 +408,44 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         detail.group.visible = visible;
       }
     },
-    // The same mesh is rendered twice. It still uses the body's live
-    // joint palette, selection and materials. Rotate the body to look
-    // around the selected part without deciding to enter the muscle layer.
-    muscle(camera: T.PerspectiveCamera, el: HTMLButtonElement, part: T.Mesh, bounds: T.Box3, span: number) {
+    // Render the same selected mesh with the active pose and material
+    // a second time. The part stays in place when the body turns.
+    part(
+      camera: T.PerspectiveCamera,
+      el: HTMLButtonElement,
+      part: T.Mesh,
+      bounds: T.Box3,
+      span: number,
+      airway = false,
+    ) {
       const w = canvas.clientWidth,
         h = canvas.clientHeight;
-      const size = Math.round(Math.min(175, w * 0.275, h * 0.322));
+      const size = Math.round(
+        airway ? Math.min(276, w * 0.317, h * 0.36) : Math.min(175, w * 0.275, h * 0.322),
+      );
       if (size < 57) {
         el.hidden = true;
         return;
       }
-      const y = Math.round(Math.min(27, h * 0.048));
+      const opposite = airway && bounds.getCenter(spot).project(camera).x <= 0;
+      const y = Math.round(
+        airway ? Math.max(8, Math.min(h - size - 93, h * 0.53 - size * 0.5)) : Math.min(27, h * 0.048),
+      );
       const inspector = el.parentElement?.querySelector<HTMLElement>(":scope > .spot");
       const margin =
+        !airway &&
         inspector &&
         inspector.offsetTop + inspector.offsetHeight > canvas.offsetTop + y &&
         inspector.offsetWidth < w * 0.4
           ? inspector.offsetLeft + inspector.offsetWidth + 16 - canvas.offsetLeft
           : 0;
-      const x = Math.round(Math.max(4, (w - size) * 0.028, margin));
+      const x = Math.round(
+        airway
+          ? opposite
+            ? w * 0.814 - size * 0.5
+            : w * 0.186 - size * 0.5
+          : Math.max(4, (w - size) * 0.028, margin),
+      );
       el.hidden = false;
       const frame = [canvas.offsetLeft + x, canvas.offsetTop + y, size].join();
       if (el.dataset.rect !== frame) {
@@ -439,7 +457,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       const r = Math.ceil(size * Math.max(1.65, renderer.getPixelRatio()));
       target.setSize(r, r);
       bounds.getCenter(spot);
-      const range = Math.max(3, 2.49 * span);
+      const range = Math.max(3, (airway ? 2.29 : 2.49) * span);
       magnifier.quaternion.copy(camera.quaternion);
       magnifier.position.set(0, 0, range).applyQuaternion(camera.quaternion).add(spot);
       const auto = renderer.autoClear,

@@ -25915,4 +25915,54 @@ async function inspectTransfersAndMovement(
     assert.equal(await breath.inputValue(), "32");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=lungs&scope=body&live=1&still=1&phase=.12&angle=chest&pose=0,.015,1,0,0,0&view=activity~FJ2458",
+    );
+    await ready();
+    const glass = p.locator(".branchLens[data-rect]"),
+      bar = p.getByLabel("Scrub one breath"),
+      cv = p.locator(".bodyScene canvas");
+    await glass.waitFor();
+    const position = await cv.getAttribute("data-camera");
+    const frame = await cv.boundingBox();
+    assert.equal(await glass.getAttribute("data-flow"), "Air in");
+    const button = await glass.locator("span").boundingBox();
+    const slider = await p.locator(".lungPhase").boundingBox();
+    assert.ok(
+      button!.y + button!.height < slider!.y || button!.x + button!.width < slider!.x,
+      JSON.stringify({ button, slider }),
+    );
+    await bar.fill("0");
+    await p.locator(".branchLens[data-flow=Still]").waitFor();
+    await bar.fill("72");
+    await p.locator('.branchLens[data-flow="Air out"]').waitFor();
+    await glass.click();
+    const route = p.getByLabel("Travel to a lung branch");
+    await route.waitFor();
+    assert.equal(await route.inputValue(), "FJ2458");
+    assert.equal(await p.getByLabel("Travel along the bronchus").inputValue(), "95");
+    assert.equal(await p.getByLabel("Upper airway breath phase").inputValue(), "72");
+    await click("Back to lungs");
+    await p.locator("canvas[data-extent=breath][data-part=FJ2458]").waitFor();
+    await click("Back to body");
+    await p.locator("canvas[data-extent=chest][data-part=FJ2458]").waitFor();
+    await glass.waitFor();
+    assert.equal(await bar.inputValue(), "72");
+    assert.equal(await cv.getAttribute("data-camera"), position);
+    assert.deepEqual(await cv.boundingBox(), frame);
+    await p.getByLabel("Choose an airway").selectOption("FJ2445");
+    await p.locator("canvas[data-part=FJ2445]").waitFor();
+    await p.waitForFunction(
+      () => document.querySelector(".branchLens")!.getBoundingClientRect().right < innerWidth / 2,
+    );
+    const cue = (await p.locator(".branchTitle small").boundingBox())!,
+      enter = (await p.locator(".spot .enterOrgan:visible").boundingBox())!;
+    assert.ok(cue.x + cue.width <= enter.x || cue.y + cue.height <= enter.y, JSON.stringify({ cue, enter }));
+    await click("Step back");
+    await p.locator("canvas[data-extent=surface][data-part=FJ2445]").waitFor();
+    assert.equal(await glass.getAttribute("data-flow"), "Air out");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }

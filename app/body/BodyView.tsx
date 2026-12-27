@@ -3114,6 +3114,7 @@ export function BodyView(props: Props) {
   const pullLabels = useRef<HTMLDivElement>(null);
   const joints = selection?.key === "muscle" && !depth ? pullSites(selection.id) : [];
   const marker = useRef<HTMLDivElement>(null);
+  const branchLens = useRef<HTMLButtonElement>(null);
   const muscleLens = useRef<HTMLButtonElement>(null);
   const beyond = useRef<HTMLButtonElement>(null);
   const nameTag = useRef<HTMLDivElement>(null);
@@ -6868,10 +6869,9 @@ export function BodyView(props: Props) {
         oldZone = zone;
         oldCase = id;
         wasDetail = detail;
-        // The four panels are registered to HTML controls. A fading scale
-        // on the canvas alone would misalign the panels, even after the
-        // transition on a paused frame. Cancel a rapid previous entry too.
-        if (showPair) {
+        // Registered labels, lenses and paired controls share canvas coordinates.
+        // Scaling the canvas alone detaches them during a transition.
+        if (showPair || lungHost.current || branchLens.current) {
           for (const effect of canvas.getAnimations()) effect.cancel();
         } else if (reframe && was !== undefined && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
           canvas.animate(
@@ -8333,11 +8333,13 @@ export function BodyView(props: Props) {
         }
         enlarged.material.uniforms.breath.value = breath * Math.min(2, f.tidal / 500);
         enlarged.material.uniforms.air.value.set(
-          zone === "breath" ||
-            live.current.lungWall ||
-            (live.current.preview === "lungs" && selection?.key === "bronchi")
-            ? 1
-            : 0,
+          branchLens.current && selection?.key === "bronchi"
+            ? 2
+            : zone === "breath" ||
+                live.current.lungWall ||
+                (live.current.preview === "lungs" && selection?.key === "bronchi")
+              ? 1
+              : 0,
           breath,
           cycle.flow,
         );
@@ -9263,11 +9265,34 @@ export function BodyView(props: Props) {
           );
         }
       }
+      if (branchLens.current && enlarged && selection?.key === "bronchi" && !mode) {
+        const strength = breath * Math.min(2, f.tidal / 500);
+        const direction = Math.abs(cycle.flow) < 0.001 ? "Still" : cycle.flow > 0 ? "Air in" : "Air out";
+        if (branchLens.current.dataset.flow !== direction) {
+          branchLens.current.dataset.flow = direction;
+          branchLens.current.querySelector("small")!.textContent = direction;
+        }
+        lensBounds.copy(selection.bounds);
+        respiratoryPose(lensBounds.min, strength);
+        respiratoryPose(lensBounds.max, strength);
+        // Outside the chest frame the breathing point also rides
+        // the trunk transform of the current step.
+        lensBounds.applyMatrix4(enlarged.matrixWorld);
+        loupes ??= mealWindows(renderer, canvas);
+        loupes.part(
+          camera,
+          branchLens.current,
+          enlarged,
+          lensBounds,
+          lensBounds.getSize(lensSpan).length(),
+          true,
+        );
+      }
       if (muscleLens.current && enlarged && selection?.key === "muscle" && !mode && zone !== "close") {
         if (stepping && walker) walker.fitMuscle(selection, strideAt.current, lensBounds);
         else lensBounds.copy(selection.bounds);
         loupes ??= mealWindows(renderer, canvas);
-        loupes.muscle(
+        loupes.part(
           camera,
           muscleLens.current,
           enlarged,
@@ -16944,6 +16969,31 @@ export function BodyView(props: Props) {
             selected={airwayWindow ? (selection?.id ?? "") : (outside?.id ?? "")}
             choose={(id) => study(airwayWindow ? breathingView(id) : id)}
           />
+        )}
+      {airwayWindow &&
+        !depth &&
+        regionCue &&
+        selection?.key === "bronchi" &&
+        branchTo(branchId) === branchId &&
+        state === "ready" && (
+          <button
+            ref={branchLens}
+            type="button"
+            className="branchLens"
+            aria-label={
+              "Enter " + regionCue.name.toLowerCase() + " branch · " + regionCue.region.toLowerCase()
+            }
+            title={selection.name}
+            onClick={() => {
+              props.enter();
+              takeAirway(branchId, segmentEntry);
+            }}
+          >
+            <small aria-hidden="true" />
+            <span>
+              Enter branch <ChevronRight size={13} aria-hidden />
+            </span>
+          </button>
         )}
       {lungWindow && state === "ready" && (
         <LungsInPlace
