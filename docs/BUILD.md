@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Meet the cell at the inlet](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers~~lv-cell&beat=.700619&cut=93&still=1&full=1) or [on the way to the lungs](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers~~rv-cell&beat=.261836&cut=93&still=1&full=1) · [PR 745](https://github.com/vulbsti/BioSim/pull/745). Press Ride inside to move with it, Section to return. End trace and select a chamber on the other side to try the other route.
+**Current work.** [Compare evaporation](http://localhost:3016/body/?case=heat&dose=36&t=192&still=1&organ=skin&view=surface~230,1013,23~230,1013,23&full=1) and [runoff](http://localhost:3016/body/?case=heat&dose=36&t=192&still=1&organ=skin&view=surface~230,1013,23~230,1013,23&full=1&compare=runoff) · [PR 746](https://github.com/vulbsti/BioSim/pull/746). Turn the arm and watch where the water touches it. Resume motion and watch what happens where a drop has passed.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Revisit Heat at skin scale. Keep its sense of motion. Compare evaporation and runoff at the same spot on the body, then follow a bead back to the gland.
+**Next visible work.** Let someone touch and hold one of these beads. Compare the two assumed fractions on the same patch, then reach the pore.
 
-**Verification so far.** The 743 build passed 554 Body and 15 Pulse checks. A browser walk from the start is running on a separate copy of that build. Compared the coordinates of the disc between section and ride for 61 instants per side at 72, 138 and 182 beats per minute. Checked the inlet, ventricle, outlet, artery, fixed action, return, saved view and close ride at 1366, 390 and 320 pixels. Wait for the expanded scene before comparing its camera. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 743 build passed 554 Body and 15 Pulse checks. A browser walk from the start is running on a separate copy of that build. Checked contact against the sloping reference skin, wet trail coverage, the same forearm at both settings, selecting skin from the body, close-up, returns from Patch test and Gland and a saved link at 1366, 390 and 320 pixels. The short screen needs a scroll back to the model after using Freeze motion. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Show water growing and running along the skin · [PR 746](https://github.com/vulbsti/BioSim/pull/746)
+
+Fit enlarged beads, their contact shadows and curved traces of water to a textured patch of the actual skin mesh. Let a mist lift from shrinking beads and stretch the head of each running drop downhill. Keep the whole-body effect. The mist is a visual cue, and the examples are magnified.
 
 ### 28 December · Enter beside the cell marked in the heart section · [PR 745](https://github.com/vulbsti/BioSim/pull/745)
 
