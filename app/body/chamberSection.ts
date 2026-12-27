@@ -7,7 +7,7 @@ import type { BodyMeshes } from "./anatomy";
 import type { Study, Site } from "./depth";
 import type { InteriorScene } from "./tissue";
 import { atPhase, CHAMBERS, VALVES, type Chamber, type HeartCycle, type Valve } from "../simulation/heart";
-import { chamberParts, viewForValve, partId, arteryRoom } from "../pulse/section";
+import { cutAt, chamberParts, viewForValve, partId, arteryRoom } from "../pulse/section";
 import { valveFor } from "../pulse/chambers";
 import { leafletGroup, valveParts } from "../pulse/valveParts";
 import { sectionFromBody } from "../pulse/anatomy";
@@ -291,6 +291,7 @@ export function cardiacSection(body?: BodyMeshes): InteriorScene {
       // Coronary inspection supplies its own wall around these cusps.
       const room =
         info.kind === "chambers" || (info.kind === "aorta" && !info.aboveCusps) ? info.inRoom : undefined;
+      const wall = info.inRoom ? 100 : 100 * (1 - opening);
       blood.update(
         info.pulse,
         phase,
@@ -299,6 +300,7 @@ export function cardiacSection(body?: BodyMeshes): InteriorScene {
         info.ventricularTip,
         info.withHeartCell ? group : undefined,
         info.kind === "chambers" && !signal && !info.inRoom && opening > 0,
+        cutAt(wall),
       );
       linings.update(info.pulse, phase, room, target, info.kind === "chambers");
       model.update(
@@ -317,7 +319,7 @@ export function cardiacSection(body?: BodyMeshes): InteriorScene {
         false,
         true,
         info.inRoom ?? side,
-        info.inRoom ? 100 : 100 * (1 - opening),
+        wall,
         false,
         focus,
       );

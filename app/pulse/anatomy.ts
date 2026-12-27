@@ -648,8 +648,8 @@ function prepareHeart(surface: T.BufferGeometry | null) {
       section.group.visible = sectional && wall < 100;
       section.update(planeHeight);
       muscles.visible = sectional;
-      streams.group.visible = sectional && wall < 100;
-      if (streams.group.visible) streams.update(cycle, phase);
+      streams.group.visible = sectional && (wall < 100 || (!!model.inRoom && !model.outlet));
+      if (streams.group.visible) streams.update(cycle, phase, model.inRoom);
       uniforms.shortening.value.set(
         sectional ? contraction(cycle, phase, "lv") : 0,
         sectional ? contraction(cycle, phase, "rv") : 0,
