@@ -27776,4 +27776,31 @@ async function inspectTransfersAndMovement(
     assert.equal(await cv.getAttribute("data-camera"), pose);
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(url + "?case=meal&food=mixed&dose=75&t=48&organ=gut&view=tunnel&still=1&phase=.43&full=1");
+    await ready();
+    const cv = p.locator("canvas[data-extent=gut-passage]");
+    const range = p.getByLabel("Travel inside intestine", { exact: true });
+    await range.fill("100");
+    await p.waitForTimeout(590);
+    const b = (await cv.boundingBox())!,
+      position = await cv.getAttribute("data-camera");
+    const x = b.x + b.width * 0.5 + b.height * 0.115,
+      y = b.y + b.height * 0.41;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    const card = p.locator(".villusPick");
+    await card.waitFor();
+    const key = await cv.getAttribute("data-target");
+    assert.match(key!, /^villus-\d+$/);
+    assert.equal(await cv.getAttribute("data-camera"), position);
+    await click("Inside this villus");
+    await p.locator('canvas[data-extent=gut-tip-folds][data-target="' + key + '"]').waitFor();
+    await click("Back to folds");
+    await card.waitFor();
+    await p.waitForTimeout(450);
+    assert.equal(await range.inputValue(), "100");
+    assert.equal(await cv.getAttribute("data-camera"), position);
+    assert.equal(await cv.getAttribute("data-target"), key);
+  }
 }

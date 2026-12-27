@@ -454,8 +454,8 @@ export function intestinalWall(
   fill.position.set(-1, 1.52, 2.15);
   let glow: number | undefined;
   if (inside) scene.group.add(fill);
-  const nearby = inside ? nearbyTissue(body) : undefined;
   const follow = new T.Vector3();
+  const nearby = inside ? nearbyTissue(body, follow) : undefined;
   // The pool and the film never play together. The same small light
   // travels with the material on either route.
   const tracer = new T.PointLight(0xffda98, 0, 1.17, 1.8);

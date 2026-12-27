@@ -7218,7 +7218,7 @@ export function BodyView(props: Props) {
                                                 : mode === "antrum"
                                                   ? new T.Fog(0x391011, 48, 157)
                                                   : mode === "tunnel"
-                                                    ? new T.Fog(0x2a0d0b, 23, 162)
+                                                    ? new T.Fog(0x260809, 34, 216)
                                                     : null;
         oldDepth = mode;
 
@@ -8152,48 +8152,50 @@ export function BodyView(props: Props) {
                                 ? { ...depth, followBite: biteId(zone.slice(3)) }
                                 : mode === "chew" && depth
                                   ? { ...depth, lumen: zone === "above-jaw" }
-                                  : mode === "tunnel" && depth && zone.startsWith("gut-tip-")
-                                    ? { ...depth, atTip: true }
-                                    : mode === "bend" && depth
-                                      ? {
-                                          ...depth,
-                                          atOpening: zone === "face-ducts",
-                                          wallSeat: wallSeat(zone),
-                                          atPylorus: zone === "pylorus",
-                                          tipPhase: tipPhase.current,
-                                          followPortion: onPortion(zone) || zone.startsWith("gut-contact"),
-                                          lumen:
-                                            withinBend(zone) ||
-                                            zone === "bend-tip" ||
-                                            zone.startsWith("gut-contact"),
-                                          atTip: zone === "bend-tip" || zone.startsWith("gut-contact"),
-                                        }
-                                      : mode === "bile-route" && depth
-                                        ? { ...depth, lumen: zone === "with-bile" }
-                                        : mode === "juice-path" && depth
-                                          ? { ...depth, lumen: zone === "with-juice" }
-                                          : mode === "acid-gate" && depth
-                                            ? { ...depth, lumen: zone === "potassium-site" }
-                                            : mode === "reservoir" && depth && bladderSeat(zone)
-                                              ? { ...depth, bladderSeat: bladderSeat(zone) }
-                                              : mode === "reflux" && depth
-                                                ? { ...depth, lumen: zone === "down-inlet" }
-                                                : mode === "alveoli" && depth
-                                                  ? {
-                                                      ...depth,
-                                                      lumen: zone === "down-duct",
-                                                      pocket: pocketId(
-                                                        zone.replace(/^at-rim-(?:end|side)-/, "pocket-"),
-                                                      ),
-                                                    }
-                                                  : mode === "bronchiole" && depth
+                                  : mode === "tunnel" && depth && zone === "gut-passage"
+                                    ? { ...depth, tunnelDistance: orbit.getDistance() }
+                                    : mode === "tunnel" && depth && zone.startsWith("gut-tip-")
+                                      ? { ...depth, atTip: true }
+                                      : mode === "bend" && depth
+                                        ? {
+                                            ...depth,
+                                            atOpening: zone === "face-ducts",
+                                            wallSeat: wallSeat(zone),
+                                            atPylorus: zone === "pylorus",
+                                            tipPhase: tipPhase.current,
+                                            followPortion: onPortion(zone) || zone.startsWith("gut-contact"),
+                                            lumen:
+                                              withinBend(zone) ||
+                                              zone === "bend-tip" ||
+                                              zone.startsWith("gut-contact"),
+                                            atTip: zone === "bend-tip" || zone.startsWith("gut-contact"),
+                                          }
+                                        : mode === "bile-route" && depth
+                                          ? { ...depth, lumen: zone === "with-bile" }
+                                          : mode === "juice-path" && depth
+                                            ? { ...depth, lumen: zone === "with-juice" }
+                                            : mode === "acid-gate" && depth
+                                              ? { ...depth, lumen: zone === "potassium-site" }
+                                              : mode === "reservoir" && depth && bladderSeat(zone)
+                                                ? { ...depth, bladderSeat: bladderSeat(zone) }
+                                                : mode === "reflux" && depth
+                                                  ? { ...depth, lumen: zone === "down-inlet" }
+                                                  : mode === "alveoli" && depth
                                                     ? {
                                                         ...depth,
-                                                        lumen: zone === "bore",
-                                                        atLining: zone === "lining" || !!fleckId(zone),
-                                                        ridingDust: fleckId(zone),
+                                                        lumen: zone === "down-duct",
+                                                        pocket: pocketId(
+                                                          zone.replace(/^at-rim-(?:end|side)-/, "pocket-"),
+                                                        ),
                                                       }
-                                                    : (depth ?? undefined),
+                                                    : mode === "bronchiole" && depth
+                                                      ? {
+                                                          ...depth,
+                                                          lumen: zone === "bore",
+                                                          atLining: zone === "lining" || !!fleckId(zone),
+                                                          ridingDust: fleckId(zone),
+                                                        }
+                                                      : (depth ?? undefined),
           cycle,
         );
         // Look back through the arch's moving cusps into the real
