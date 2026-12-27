@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Selecting a lung](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&scope=body&live=1) · [PR 697](https://github.com/vulbsti/BioSim/pull/697). Compare the moving head before and after selecting a lobe, then frame the chest. Check the whole figure in Water and Meal.
+**Current work.** [GLUT2 at the liver cell](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=taggedPortal&organ=liver&view=sinusoid-wall~sinusoids!liver-cut%2521sugar-body%2521FJ1893&cut=100&phase=.96&still=1&angle=with-solute&pose=.035,.0856,.9957,0,0,0&full=1) · [PR 698](https://github.com/vulbsti/BioSim/pull/698). Select **GLUT2 → Storage → Back to channel**. The marker stays on the same carrier at 96%. Changing to minute zero removes the crossing without taking away the return.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Fix the return from liver storage to the selected carrier. Keep the main experiment view through Oxygen transfer and ADH response. Check both receiving tissue and return to the whole figure.
+**Next visible work.** Keep the live header through Oxygen transfer, ADH response and Insulin response. Check direct return from a tissue, saved links and small phones. Then improve the cutoffs around the head in the oxygen and ADH views.
 
-**Verification so far.** All 25 assembled-body checks and the targeted scenarios on three deployed widths passed for 697. The later portion of the 693 walk found a liver return that reset the held crossing. Reproduced it on 696. The longer 696 suites are in progress. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 696 suite passed 535 Body and 15 Pulse checks. On 698 the targeted browser checks passed at widths 1366, 390 and 320. The full walk pinned to 696 predates the liver return fix. Its last group is running separately on 698. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Distinguish a new crossing from the way back · [PR 698](https://github.com/vulbsti/BioSim/pull/698)
+
+Returning from the storage view wrongly restarted a glucose crossing at 10%. Reproduced with the carrier held at 96%. Only a new crossing from storage should start afresh. On three production widths, followed the villus to a carrier and back, changed minute while inside, and checked both directions from a selected cell. Also ran the protein route and the muscle sensitivity comparison.
 
 ### 27 December · Keep one face as the organs change · [PR 697](https://github.com/vulbsti/BioSim/pull/697)
 

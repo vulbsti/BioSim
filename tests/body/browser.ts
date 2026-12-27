@@ -29121,4 +29121,25 @@ async function traceMaterialsAcrossScales(
     await p.locator("canvas[data-extent=gastric-pits][data-target=pit-5]").waitFor();
     await ready();
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&trace=taggedPortal&organ=liver&view=sinusoid-wall~sinusoids!liver-cut%2521sugar-body%2521FJ1893&cut=100&phase=.96&still=1&angle=with-solute&pose=.035,.0856,.9957,0,0,0&full=1",
+    );
+    await ready();
+    const bar = p.getByLabel("Scrub nutrient crossing");
+    await bar.fill("96");
+    await click("GLUT2");
+    await click("Storage");
+    await click("Back to channel");
+    await p.locator("canvas[data-extent=with-solute][data-target=carrier]").waitFor();
+    assert.equal(await bar.inputValue(), "96");
+    await click("Storage");
+    await p.getByLabel("Experiment time").fill("0");
+    await ready();
+    await click("Back to channel");
+    await p.locator("canvas[data-tissue=sinusoid-wall]").waitFor();
+    assert.equal(await bar.count(), 0);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "0");
+  }
 }
