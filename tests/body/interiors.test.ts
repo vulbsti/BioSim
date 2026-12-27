@@ -8621,6 +8621,16 @@ test("A villus opens at its fold with separate pickable blood and lymph paths an
     update("villus-" + id, true);
     assert.deepEqual(matrix(mesh("villi"), id), core.matrix);
     const world = core.matrixWorld;
+    const red = cells.find((part) => part.userData.form === "erythrocyte")!;
+    assert.ok(red.count > 0);
+    for (const index of [0, 20, red.count - 1]) {
+      const placed = matrix(red, index).premultiply(world);
+      const size = new T.Vector3().setFromMatrixScale(placed);
+      assert.ok(
+        size.x > 0 && Math.abs(size.x - size.y) + Math.abs(size.x - size.z) < size.x * 1e-5,
+        "the villus lean and stretch must not turn the red disc into a rod",
+      );
+    }
     assert.ok(new T.Vector3(0.04, 0.41, 0.01).applyMatrix4(world).length() < 0.001);
   }
   const cam = new T.PerspectiveCamera(27, 1.5, 0.15, 500);

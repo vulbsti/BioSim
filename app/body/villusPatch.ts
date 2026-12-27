@@ -74,20 +74,29 @@ function base(scene: Section, shell: T.Group) {
   mat.transparent = true;
   mat.depthWrite = true;
   const paint = mat.onBeforeCompile;
+  const section = { value: 0 };
   mat.customProgramCacheKey = () => "villus-base";
   mat.onBeforeCompile = (shader, renderer) => {
     paint.call(mat, shader, renderer);
-    shader.fragmentShader = shader.fragmentShader.replace(
-      "#include <roughnessmap_fragment>",
-      `
-      diffuseColor.a*=1.-smoothstep(.34,.99,surfaceUV.x);if(diffuseColor.a<.09)discard;
+    shader.uniforms.showDrain = section;
+    shader.fragmentShader =
+      "uniform float showDrain;\n" +
+      shader.fragmentShader.replace(
+        "#include <roughnessmap_fragment>",
+        `
+      // Extend the cut through the near lip of the fold so the drain
+        // can be followed as it descends below the root.
+        float outlet=length(vec2((posLocal.x-.04)*2.6,(posLocal.z-.23)*1.58));
+        diffuseColor.a*=(1.-smoothstep(.34,.99,surfaceUV.x))*mix(1.,smoothstep(1.12,1.34,outlet),showDrain);
+        if(diffuseColor.a<.09)discard;
       #include <roughnessmap_fragment>
     `,
-    );
+      );
   };
   const base = scene.add("selectedVillus", new T.Mesh(grid.g, mat), shell);
   base.raycast = () => {};
   base.renderOrder = 1;
+  return section;
 }
 type CoatPoint = (u: number, a: number) => T.Vector3;
 // Keep the cells anchored in wall coordinates. Each successive turn
@@ -161,7 +170,7 @@ export function surfaceCells(s: Section, body: T.Group) {
   shell.visible = false;
   shell.name = "epithelial layer";
   body.add(shell);
-  base(s, shell);
+  const section = base(s, shell);
   const make = (g: T.BufferGeometry, m: T.MeshStandardMaterial, limit: number, id: string) => {
     const part = s.add("selectedVillus", new T.InstancedMesh(g, m, limit), shell);
     part.userData.lining = id;
@@ -197,7 +206,7 @@ export function surfaceCells(s: Section, body: T.Group) {
       drops = 0,
       bases = 0;
     for (const { pose, a, scale, goblet, k, y, cap, out, around, down } of marks) {
-      const cut = 1.73 * open * smooth(-0.02, 0.205, y);
+      const cut = 1.73 * open * (exchange ? 1 : smooth(-0.02, 0.205, y));
       if (k === skip || y < 0.032 || a + 0.3 * scale < cut) continue;
       const dest = goblet ? gobs : cells;
       const index = goblet ? n++ : count++;
@@ -289,6 +298,7 @@ export function surfaceCells(s: Section, body: T.Group) {
         part.material.color.setScalar(cell && !active ? 0.49 : 1).multiply(tints[i]);
       }
       if (exchange) border ??= brush();
+      section.value = Number(exchange);
       if (border) border.visible = exchange;
       shell.visible = true;
       shell.matrix.copy(m);
