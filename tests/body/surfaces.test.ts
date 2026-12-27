@@ -803,6 +803,22 @@ test("the assembled body retains every selectable range, group and connection", 
       const ray = new T.Raycaster(new T.Vector3(145, 1549, 36), new T.Vector3(-1, 0, 0));
       const hits = () => ray.intersectObject(face).map((h) => picked(g, h.faceIndex!)!.id);
       assert.equal(hits()[0], "surface~face-left-masseter");
+      showFaceLayer(g, false, true);
+      assert.ok(!hits().some((id) => /masseter|gums|molars/.test(id)));
+      const uncovered = detailsFor(g).filter((d) => d.start < g.drawRange.count);
+      assert.equal(
+        uncovered.reduce((n, d) => n + d.count, 0),
+        g.drawRange.count,
+      );
+      assert.deepEqual([...new Set(uncovered.map((d) => d.id.replace("surface~face-", "")))].sort(), [
+        "left-ear",
+        "left-eye",
+        "left-lid",
+        "lips",
+        "right-ear",
+        "right-eye",
+        "right-lid",
+      ]);
       showFaceLayer(g, true);
       assert.equal(hits()[0], "surface~face-gums");
       assert.ok(hits().includes("surface~face-molars"));
@@ -1270,6 +1286,17 @@ test("the assembled body retains every selectable range, group and connection", 
       traveled = Math.max(traveled, Math.abs(offsets[0].z));
       for (const d of offsets)
         assert.ok(d.distanceTo(offsets[0]) < 78, "moving shin stays within the skin envelope");
+      const neck = detailsFor(muscles.geometry).find((d) => d.id === "FJ1558")!;
+      let checked = 0;
+      for (let j = neck.start; j < neck.start + neck.count; j += 13) {
+        const i = muscles.geometry.index!.getX(j);
+        const pin = new T.Vector3().fromBufferAttribute(muscles.geometry.getAttribute("position"), i);
+        if (pin.y <= 1450 || pin.y >= 1520) continue;
+        walk.project(pin, "skin");
+        assert.ok(muscles.getVertexPosition(i, new T.Vector3()).distanceTo(pin) < 0.18);
+        checked++;
+      }
+      assert.ok(checked > 0);
       const eye = new T.Vector3(30, 1600, 71);
       const insert = eye.clone().applyMatrix4(body.get("face")!.matrix);
       walk.project(eye, "skin");

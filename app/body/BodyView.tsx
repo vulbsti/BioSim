@@ -6324,10 +6324,15 @@ export function BodyView(props: Props) {
       const storing = reserve === "glycogen" || reserve === "proteinStore";
       // An organ preview dims the limbs but leaves them available for
       // the next pick. Keep the chest wall from intercepting the organs.
+      const headSkin =
+        working && !live.current.preview && zone === "surface" ? meshes.get("face") : undefined;
+      const nearHead =
+        headSkin && ray.ray.distanceSqToPoint(headSkin.localToWorld(new T.Vector3(0, 1586, -12))) < 151 * 151;
       const limbsOnly = working && !!live.current.preview && live.current.preview !== "muscle";
       const candidates = [...meshes.values()].filter((m) => {
         if (!m.visible) return false;
         const key = m.name as Piece;
+        if (key === "skin" && nearHead) return true;
         if (isLayer(focus)) return region(key) === focus;
         if (storing)
           return (
@@ -6359,6 +6364,17 @@ export function BodyView(props: Props) {
             )
           : ray
               .intersectObjects(candidates)
+              .filter((h) => {
+                if (!headSkin) return true;
+                // Use the bind coordinates. The skin and the overlying
+                // muscle can have different weights through the neck.
+                if (h.object.name === "muscle" && h.face)
+                  return (h.object as T.Mesh).geometry.getAttribute("position").getY(h.face.a) < 1440;
+                return (
+                  h.object.name !== "skin" ||
+                  (h.face && (h.object as T.Mesh).geometry.getAttribute("position").getY(h.face.a) > 1480)
+                );
+              })
               .filter(
                 (h) =>
                   reserve !== "glycogen" ||
@@ -6442,6 +6458,14 @@ export function BodyView(props: Props) {
       }
       if (!hit) return;
       const key = hit.object.name as Piece;
+      if (headSkin && key === "skin") {
+        const p = headSkin.worldToLocal(hit.point.clone());
+        if (p.y > 1622 || (p.z < -25 && p.y > 1550))
+          return choice("Brain", () => live.current.inspect("brain"));
+        if (Math.abs(p.x) < 15 && p.y > 1550 && p.y < 1589 && p.z > 58)
+          return choice("Nose", () => live.current.inspect("face", "surface~face-nose"));
+        return choice("Face", () => live.current.inspect("face"));
+      }
       if ((working || storing) && key === "muscle") {
         const part = picked((hit.object as T.Mesh).geometry, hit.faceIndex ?? -1);
         if (part) {
@@ -8238,10 +8262,10 @@ export function BodyView(props: Props) {
       }
       const face = meshes.get("face");
       if (face && !mode && !showPair && (face.visible || selection?.key === "face")) {
-        showFaceLayer(face.geometry, focus === "face" && beneathFace(live.current.view));
+        const covered = face.material.uniforms.workload.value > 0 && !live.current.preview;
+        showFaceLayer(face.geometry, focus === "face" && beneathFace(live.current.view), covered);
         const blink = headBlink(travel);
-        const amount =
-          face.material.uniforms.workload.value > 0 && !live.current.preview ? 0.18 + 0.82 * blink : blink;
+        const amount = covered ? 0.18 + 0.82 * blink : blink;
         moveLids(face.geometry, amount);
         if (selection?.key === "face" && enlarged && selection.id.includes("-lid"))
           moveLids(enlarged.geometry, amount);
