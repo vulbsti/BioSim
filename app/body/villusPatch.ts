@@ -204,8 +204,8 @@ export function surfaceCells(s: Section, body: T.Group) {
     part.raycast = () => {};
     return part;
   };
-  const cells = make(column(), tissue(0xf49781, "mucosa", 0.37, 0.37, 0.009), marks.length, "epithelium");
-  const gobs = make(column(), tissue(0xc95a52, "mucosa", 0.33, 0.36, 0.008), marks.length, "goblet");
+  const cells = make(column(true), tissue(0xf49781, "mucosa", 0.33, 9.4, 0.019), marks.length, "epithelium");
+  const gobs = make(column(true), tissue(0xc95a52, "mucosa", 0.3, 8.3, 0.018), marks.length, "goblet");
   const mucus = make(
     new T.IcosahedronGeometry(1, 1),
     tissue(0xffdaa4, "fluid", 0.14, 0.45, 0.04),
@@ -213,8 +213,8 @@ export function surfaceCells(s: Section, body: T.Group) {
     "goblet",
   );
   const bulb = make(
-    new T.SphereGeometry(1, 10, 8),
-    tissue(0x883843, "vessel", 0.36, 1.5, 0.06),
+    new T.SphereGeometry(1, 16, 12),
+    tissue(0x883843, "vessel", 0.36, 4.2, 0.045),
     marks.length,
     "epithelium",
   );

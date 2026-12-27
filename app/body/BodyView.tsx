@@ -8308,7 +8308,7 @@ export function BodyView(props: Props) {
         }
       }
       let lensZoom = 1;
-      if (mode === "tunnel" && zone.startsWith("gut-contact-track") && replay) {
+      if ((mode === "tunnel" || mode === "bend") && zone.startsWith("gut-contact-track") && replay) {
         const t = replay.current;
         // A cell is much thinner than a villus. Narrow the field while
         // the tracer crosses its two faces. Orbit and pan stay independent.
@@ -8318,12 +8318,15 @@ export function BodyView(props: Props) {
         // A wide camera already starts closer than a tall one.
         const wide = T.MathUtils.smoothstep(camera.aspect, 0.57, 1.12);
         const gain =
-          depth?.transfer === "fat"
-            ? 1.92
-            : depth?.transfer === "water"
-              ? 3.1 - 0.65 * wide
-              : 4.2 - 1.68 * wide;
-        lensZoom = 1 + gain * entering - (gain - 0.87) * leaving;
+          mode === "bend"
+            ? 2.62 - 1.245 * wide
+            : depth?.transfer === "fat"
+              ? 1.92
+              : depth?.transfer === "water"
+                ? 3.1 - 0.65 * wide
+                : 4.2 - 1.68 * wide;
+        const vessel = mode === "bend" ? 0.31 : 0.87;
+        lensZoom = 1 + gain * entering - (gain - vessel) * leaving;
       }
       if (camera.zoom !== lensZoom) {
         camera.zoom = lensZoom;

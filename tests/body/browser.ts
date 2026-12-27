@@ -28371,4 +28371,29 @@ async function inspectTransfersAndMovement(
     await click("Back to selected villus");
     await p.locator("[data-contact-pin]").waitFor();
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~bend!antrum%2521cutaway!leaf-26947!open~leaf-26947~fat-1000000&angle=gut-contact-track-bend&phase=.33&still=1&full=1",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-extent=gut-contact-track-bend][data-target=leaf-26947]");
+    const phase = p.getByLabel("Scrub contact");
+    await cv.waitFor();
+    await p.waitForTimeout(520);
+    const pose = await cv.getAttribute("data-camera");
+    const b = (await cv.boundingBox())!;
+    await cv.click({ position: { x: b.width / 2, y: b.height / 2 } });
+    await cv.and(p.locator("[data-crossing-part=cargo]")).waitFor();
+    assert.equal(await phase.inputValue(), "33");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.match(await p.locator(".stepCaption .currentStep").innerText(), /fatty acids/);
+    await phase.fill("73");
+    await p.locator(".stepCaption .currentStep").filter({ hasText: "chylomicron" }).waitFor();
+    await cv.click({ position: { x: b.width / 2, y: b.height / 2 } });
+    await cv.and(p.locator('[data-crossing-part=""]')).waitFor();
+    await click("Whole villus");
+    await cv.waitFor({ state: "hidden" });
+    assert.equal(await phase.inputValue(), "73");
+  }
 }

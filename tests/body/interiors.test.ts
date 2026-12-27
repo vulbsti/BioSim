@@ -16506,3 +16506,46 @@ test("A paused lining inspection keeps the original projection, crossing, and re
     );
   }
 });
+
+test("Fat fragments fit an opened duodenal cell and free particles stay round despite the leaning vessel", () => {
+  const gut = bendScene();
+  const meal = timeline("meal", 75, false, null, "mixed")[48];
+  const d = studyFor(
+    "gut",
+    "bend~bend!antrum%21cutaway!leaf-26947!open~leaf-26947~fat-1000000",
+    "meal",
+    true,
+  )!;
+  const draw = (at: number) => {
+    gut.update(meal, 0, 0, d.target, 1, at, false, { ...d, followPortion: true, lumen: true });
+    gut.group.updateMatrixWorld(true);
+  };
+  const span = (name: string) =>
+    new T.Box3().setFromObject(gut.group.getObjectByName(name)!, true).getSize(new T.Vector3());
+  try {
+    draw(0.33);
+    const cell = gut.group.getObjectByName("absorbing-cell")!,
+      width = 2 * cell.getWorldScale(new T.Vector3()).x;
+    const pieces = span("lipid-products");
+    assert.ok(pieces.y > 0.4 * width && pieces.y < width);
+    const place = gut.follow!.clone();
+    draw(0.73);
+    const free = gut.group
+      .getObjectByName("villus-core")!
+      .children.find((a) => a.userData.form === "lipid") as T.InstancedMesh;
+    assert.ok(free.count > 1);
+    const local = new T.Matrix4(),
+      scale = new T.Vector3();
+    for (let i = 0; i < free.count; i++) {
+      free.getMatrixAt(i, local);
+      scale.setFromMatrixScale(local.premultiply(free.matrixWorld));
+      assert.ok(scale.x > 0.01 && Math.abs(scale.x - scale.y) + Math.abs(scale.y - scale.z) < 1e-6);
+    }
+    assert.ok(span("chylomicron").x > pieces.y);
+    draw(0.33);
+    assert.ok(gut.follow!.distanceTo(place) < 1e-6);
+    assert.ok(span("lipid-products").distanceTo(pieces) < 1e-6);
+  } finally {
+    gut.dispose();
+  }
+});
