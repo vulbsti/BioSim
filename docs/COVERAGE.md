@@ -162,7 +162,7 @@ The visible route follows a release near the head of the pancreas and joins the 
 
 **What to check next**
 
-Use Circulation to return from the air sac to a fitted pulmonary branch. The selected bronchus carries air streaks through its reconstructed bends, with no streaks at rest. Check the smaller airway at film height as well as from above. Cilia now bend from fixed roots within the cell mosaic. Review vessel ends and airway wall scale. The reconstructed branches lead to a shared small-airway example that skips intervening generations.
+Use Circulation to return from the air sac to a fitted pulmonary branch. The selected bronchus carries air streaks through its reconstructed bends, with no streaks at rest. Check the smaller airway from above and in **Side view**. A section at a trapped fleck now shows how the tall stroke reaches the gel and the return folds beneath it. Review vessel ends and airway wall scale. The reconstructed branches lead to a shared small-airway example that skips intervening generations.
 
 **How inputs should carry through**
 

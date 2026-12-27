@@ -36,8 +36,8 @@ export function filmHeight(u: number, a: number, travel: number) {
   const x = 2 * pi * (6 * u + travel);
   return 1.59 + 0.077 * cos(11 * a + x) + 0.054 * sin(3 * a + 2 * x);
 }
-export function lining(scene: Section, point: Surface) {
-  const { mat, move } = brush(scene, point);
+export function lining(scene: Section, point: Surface, include?: (u: number, a: number) => boolean) {
+  const { mat, move } = brush(scene, point, include);
   // Irregular specks embedded at the top of the film. These are the
   // only free grains here, so a tap and a dragged breath track the same dust.
   function dustShape(detail: number) {
@@ -89,7 +89,7 @@ export function lining(scene: Section, point: Surface) {
     for (let i = 0; i < 84; i++) {
       const travel = filmTravel(phase),
         { u, a, lane } = fleck(i + 1, travel, arc);
-      if (u <= 0 || u >= 0.97) {
+      if (u <= 0 || u >= 0.97 || (include && !include(u, a))) {
         dust.put(0, 0, 0, 0);
         continue;
       }

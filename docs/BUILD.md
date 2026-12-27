@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Ride dust fleck 33](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&still=1&narrow=40&phase=.34&view=bronchiole~activity!FJ2458~dust-33&angle=dust-33&full=1) · [PR 723](https://github.com/vulbsti/BioSim/pull/723). Watch the cell boundaries move past. **Back to lining** fixes the camera to the wall. Stop the cilia and reverse the breath. The lining and dust now stay fixed in the replay.
+**Current work.** [Watch the gel move over the same cells](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&still=1&narrow=40&phase=.34&view=bronchiole~activity!FJ2458~dust-33&angle=film-33&full=1) · [PR 724](https://github.com/vulbsti/BioSim/pull/724). Choose **Cilia**, then tap the trapped dust. The view stays put. **Ride this fleck** moves with it. Switch back to **Side view** and compare the stroke with the cilia stopped.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Show the same patch in profile to make contact between the tips, film and dust visible. Keep the selected fleck, breath and comparison when switching perspective.
+**Next visible work.** Check the oxygen circuit return in the live experiment and then review the whole-body scenes once their tissue windows are running. Start at the front door and follow what happens without a saved link.
 
-**Verification so far.** The full 722 check is running. The long browser walk continued on 722 after finding a hidden heading in a live oxygen return. Verify the visible return before relying on it. 12 focused checks passed including fixed roots, length, moving film and stop behaviour. At 1366, 390 and 320 tapped a real grain, rode it, stopped and restarted the cilia, reversed the air and rewound to the same image. Refreshed three gallery pictures. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 722 suite passed 548 Body and 15 Pulse checks. The last portion of its browser walk is running separately. 28 targeted checks passed including flight through the folded tube, grain picking, the fixed wall and the stroke. At 1366, 390 and 320 picked a grain twice, switched perspective and checked the images after stopping and rewinding. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Look across the airway wall at the stroke that moves mucus · [PR 724](https://github.com/vulbsti/BioSim/pull/724)
+
+Cut through the airway along the selected grain. Hold the camera at its mid-journey while the hairs reach the gel, fold back through the hydrated layer and reach again. Reuse the airway geometry along that path and the same hairs, grain and film clock. Open neighbouring folds in depth. Keep the controls clear of the fleck on phones.
 
 ### 28 December · Anchor bending cilia to the cells below the mucus film · [PR 723](https://github.com/vulbsti/BioSim/pull/723)
 

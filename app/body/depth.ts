@@ -527,6 +527,7 @@ export type Study = {
   ductArm?: "upper" | "lower";
   atLining?: boolean;
   ridingDust?: number;
+  filmAt?: number;
   pairedFilling?: boolean;
   lumen?: boolean;
   cheek?: boolean;

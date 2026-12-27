@@ -56,11 +56,14 @@ const roots = Array.from({ length: perCell }, (_, i) => {
   };
 });
 
-export function brush(scene: Section, point: Surface) {
+export function brush(scene: Section, point: Surface, include?: (u: number, a: number) => boolean) {
   const mat = spot(0xf5c9ac, 0.021);
   mat.roughness = 0.45;
   const g = new T.CylinderGeometry(0.94, 1, 1, 5, 1, true);
-  const mesh = scene.add("cilia", new T.InstancedMesh(g, mat, sites.length * perCell * segments));
+  const mesh = scene.add(
+    "cilia",
+    new T.InstancedMesh(g, mat, (include ? 256 : sites.length) * perCell * segments),
+  );
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
   mesh.renderOrder = 1;
   mesh.frustumCulled = false;
@@ -78,7 +81,7 @@ export function brush(scene: Section, point: Surface) {
     for (const site of sites) {
       if (!close && site.rank > (arc === pi ? 0.088 : 0.173)) break;
       const { u, theta: a, length, bias } = site;
-      if (Math.abs(a) > arc - 0.03) continue;
+      if (Math.abs(a) > arc - 0.03 || (include && !include(u, a))) continue;
       const local = phase * 5 - u * 10 + a * 0.52 + 0.073 * bias;
       tangents(local, angles);
       const step = (length * (1 - smooth(0.865, 0.995, u))) / segments;

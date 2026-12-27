@@ -5,6 +5,7 @@ import { type Section, scatter, spot } from "./cells";
 import { air, lining, fleck, filmTravel, filmHeight, type Surface, type Inside } from "./clearance";
 import { passageEye } from "./insideBend";
 import { airwayLining, airwayFilm } from "./airwayLining";
+import { filmProfile } from "./filmProfile";
 import { fleckId } from "./airwayStudy";
 import { respiratoryFork } from "./respiratoryFork";
 
@@ -169,9 +170,14 @@ export function bronchioleScene(): InteriorScene {
     flow = air(scene, point, split.trace);
   let prior = -1;
   const { group, focus, dispose } = scene;
+  const passage = new T.Group();
+  passage.add(...group.children);
+  group.add(passage);
+  let section: ReturnType<typeof filmProfile> | undefined;
   return {
     group,
     pick(ray) {
+      if (section?.group.visible) return section.pick(ray);
       const hit = scene.firstHit(ray);
       const part = hit?.object;
       if (part?.name === "mucus") {
@@ -180,7 +186,10 @@ export function bronchioleScene(): InteriorScene {
       }
       return part?.userData.fork ?? part?.name;
     },
-    dispose,
+    dispose() {
+      dispose();
+      section?.dispose();
+    },
     update(f, _dt, _breath, target, progress, _elapsed, _late, study, cycle) {
       const unit = study?.branch ?? chamber(f.breaths, 0),
         narrow = unit.narrow;
@@ -192,6 +201,19 @@ export function bronchioleScene(): InteriorScene {
       const chosen = fleckId(target);
       const patch = chosen ? "mucus" : target;
       const r: Inside = (u, a) => lumen(u, a, narrow);
+      passage.visible = !study?.filmAt;
+      if (study?.filmAt) {
+        group.rotation.set(0, 0, 0);
+        group.position.set(0, 0, 0);
+        if (!section) {
+          section = filmProfile(point);
+          group.add(section.group);
+        }
+        section.group.visible = true;
+        section.update(study.filmAt, beat, arc, r, patch, chosen, narrow);
+        return;
+      }
+      if (section) section.group.visible = false;
       group.rotation.set(0, study?.lumen ? pi * 0.5 : 0, 0);
       if (study?.lumen) {
         bronchioleEye(progress, eye);
