@@ -3915,6 +3915,69 @@ test("the assembled body retains every selectable range, group and connection", 
     }
     const circuit = heartReturn(body.structures, graph);
     const a = heartCycle({ heartRate: 72, strokeVolume: 70, map: 92, sympathetic: 0.15 });
+    await t.test(
+      "The oxygen path excludes its own walls from the surrounding tree and uses the four pulse traces",
+      async () => {
+        const { oxygenCircuit } = await import("../../app/body/oxygenCircuit");
+        const { oxygenPath, circuitBeat } = await import("../../app/body/circuitPath");
+        const { transport } = await import("../../app/simulation/heart");
+        const scene = oxygenCircuit(body),
+          f = snapshot(createBody()),
+          study = studyFor("vessels", "oxygen-loop~exercise", "run")!;
+        const path = oxygenPath(graph),
+          traced = new Set(Object.values(path.tracks).flatMap((p) => p.parts));
+        const ids = new Set(graph.segments.map((s) => s.part));
+        try {
+          scene.connect!(graph);
+          const context = scene.group.getObjectsByProperty("name", "branches") as T.Mesh<
+            T.BufferGeometry,
+            T.ShaderMaterial
+          >[];
+          assert.equal(context.length, 2);
+          for (const id of ["vessels", "veins"] as const) {
+            const source = body.get(id)!.geometry;
+            const mesh = context.find((m) => m.geometry.attributes.position === source.attributes.position)!;
+            const pieces = detailsFor(source).filter((p) => ids.has(p.id) && !traced.has(p.id));
+            assert.ok(pieces.length > 80);
+            assert.equal(
+              mesh.geometry.index!.count,
+              pieces.reduce((n, p) => n + p.count, 0),
+            );
+            let j = 0;
+            for (const part of pieces) {
+              assert.equal(mesh.geometry.index!.getX(j), source.index!.getX(part.start));
+              j += part.count;
+            }
+          }
+          for (const t of [0.24, 0.54, 0.9, 0.24]) {
+            const phase = circuitBeat(a, t);
+            scene.update(f, 0, 0, "", 1, t, false, { ...study, pulse: a });
+            for (const [name, outlet] of [
+              ["artery", "aortic"],
+              ["vein", "toRight"],
+              ["lung", "toLeft"],
+              ["pulmonary", "pulmonary"],
+            ] as const) {
+              const mesh = scene.group.children.find(
+                (o) =>
+                  o.name === name &&
+                  (o as T.Mesh<T.BufferGeometry, T.ShaderMaterial>).material.uniforms.nearHeart,
+              ) as T.Mesh<T.BufferGeometry, T.ShaderMaterial>;
+              const clip = mesh.material.uniforms.nearHeart.value as T.Vector2;
+              const measured = transport(a, outlet, phase);
+              assert.equal(clip.x, measured.progress);
+              assert.equal(clip.y > 0, measured.flux !== 0);
+            }
+            const alpha = context[0].material.uniforms.fade.value;
+            scene.update(f, 0, 0, "artery", 1, t, false, { ...study, pulse: a });
+            assert.ok(context[0].material.uniforms.fade.value < alpha * 0.25);
+            assert.ok(scene.follow!.distanceTo(path.point(t)) < 0.001);
+          }
+        } finally {
+          scene.dispose();
+        }
+      },
+    );
     {
       const surface = body.get("heart")!.geometry;
       const at = (id: T.BufferGeometry) =>
@@ -4272,10 +4335,10 @@ test("the assembled body retains every selectable range, group and connection", 
     assert.ok(femoral.material.transparent && !returnVein.material.transparent);
     assert.ok(returnVein.geometry.getAttribute("station").array.every((x) => x <= 0));
     assert.ok(femoral.geometry.getAttribute("station").array.every((x) => x > 0));
-    const t = femoral.material.uniforms.sweep.value;
+    const sweep = femoral.material.uniforms.sweep.value;
     route.update(sample, 0, 0.8, "feed");
     assert.ok(!femoral.material.transparent && returnVein.material.transparent);
-    assert.equal(t, femoral.material.uniforms.sweep.value);
+    assert.equal(sweep, femoral.material.uniforms.sweep.value);
     route.dispose();
   }
   const leg = legScene(body),
