@@ -15715,3 +15715,65 @@ body:has(.whereAtlas[open]) {
     padding-left: 7px;
   }
 }
+
+.chainShare {
+  display: none;
+}
+@media (max-width: 710px) {
+  /* The comparison normally folds away with the dose controls. Show
+     the requested reading when the visitor picks stomach contents. */
+  .whole:not(:has(.maximized)) .experiment:not(.open):has(.proteinReading) {
+    display: contents;
+    & > :not(.comparison),
+    & .comparison > :not(.proteinReading) {
+      display: none;
+    }
+    & .comparison {
+      display: contents;
+    }
+    & .proteinReading {
+      order: 0;
+      margin: 4px var(--edge) 12px;
+      padding: 10px 12px;
+      background: #16202c;
+      border-radius: 12px;
+      color: #cbd5df;
+      font-size: 13px;
+      line-height: 1.42;
+    }
+  }
+  .whole:not(:has(.maximized)):has(.proteinReading) .quick {
+    order: 1;
+  }
+}
+@media (max-width: 710px) and (max-height: 731px) {
+  .whole:not(:has(.maximized)) .experiment:not(.open):has(.proteinReading) .proteinReading {
+    order: -1;
+  }
+}
+@media (max-width: 710px), (min-width: 961px) and (min-height: 840px) {
+  .whole .proteinReading .chainShare {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: space-between;
+    gap: 6px;
+    color: var(--green);
+    font-size: 12px;
+    margin-bottom: 8px;
+    & > span:first-child {
+      color: #ffc67b;
+    }
+    & > i {
+      grid-column: 1/-1;
+      height: 6px;
+      background: var(--green);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    & > i > i {
+      display: block;
+      height: 100%;
+      background: #ffc67b;
+    }
+  }
+}
