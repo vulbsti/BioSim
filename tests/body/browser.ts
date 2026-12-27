@@ -28014,4 +28014,73 @@ async function inspectTransfersAndMovement(
       assert.notEqual(await menu.inputValue(), id);
     }
   }
+  {
+    const bar = p.getByLabel("Scrub one red cell passage"),
+      running = p.getByLabel("Scrub one heartbeat"),
+      cv = p.locator("canvas[data-extent]"),
+      back = p.getByRole("button", { name: "Back to red cell ride" });
+    for (const [side, next, name, travel, part] of [
+      ["lv", "in-aorta", "aorta", "Move along the aorta", "lv-cell"],
+      ["rv", "lung-split", "pulmonary trunk", "Move along a lung artery", "trunk-lining"],
+    ]) {
+      await p.goto(
+        url +
+          "?case=run&dose=60&t=48&organ=heart&view=chambers~activity~" +
+          part +
+          "&angle=cell-" +
+          side +
+          "&beat=.59&still=1&cut=93&full=1",
+      );
+      await ready();
+      const onward = p.getByRole("button", { name: "Continue inside the " + name, exact: true });
+      await bar.fill("500");
+      await p
+        .locator(".cellPlace")
+        .filter({ hasText: /ventricle/ })
+        .waitFor();
+      assert.equal(await onward.isVisible(), false);
+      await bar.fill("955");
+      await onward.waitFor();
+      await p.waitForTimeout(245);
+      const beat = Number(await cv.getAttribute("data-beat")),
+        pose = await cv.getAttribute("data-camera");
+      assert.equal(await cv.getAttribute("data-target"), part);
+      const row = await p.locator(".ridePlaces").boundingBox();
+      const box = await onward.boundingBox();
+      assert.ok(row && box && box.x >= 0 && box.x + box.width <= p.viewportSize()!.width);
+      await onward.click();
+      await p.locator('canvas[data-extent="' + next + '"]').waitFor();
+      await back.waitFor();
+      assert.ok(Math.abs(Number(await cv.getAttribute("data-beat")) - beat) < 1e-5);
+      const dial = p.getByLabel(travel);
+      if (side === "lv") await dial.fill("448");
+      await p.waitForTimeout(310);
+      const rates = await p.locator(".chamberDial .flowRates").boundingBox(),
+        rail = await dial.boundingBox();
+      assert.ok(rates && rail && rates.y + rates.height <= rail.y, "flow readings leave the slider free");
+      const exits = side === "lv" ? ["Trunk", "Carotid", "Subclavian"] : ["Right artery", "Left artery"];
+      for (const item of exits)
+        await p.getByRole("button", { name: item, exact: true }).first().click({ trial: true });
+      await dial.fill("712");
+      await running.fill("169");
+      await p.locator('canvas[data-beat="0.169"]').waitFor();
+      await click("Link to this view");
+      const link = await p.locator(".viewUrl input").inputValue();
+      await p.goto(link);
+      await ready();
+      await p.locator('canvas[data-extent="' + next + '"]').waitFor();
+      assert.equal(await p.getByLabel(travel).inputValue(), "712");
+      await back.click();
+      await p.locator('canvas[data-extent="cell-' + side + '"][data-target="' + part + '"]').waitFor();
+      assert.equal(await bar.inputValue(), "955");
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      assert.ok(Math.abs(Number(await cv.getAttribute("data-beat")) - beat) < 1e-5);
+      await click("At turn");
+      await p
+        .locator(".cellPlace")
+        .filter({ hasText: /ventricle/ })
+        .waitFor();
+      assert.equal(await onward.isVisible(), false);
+    }
+  }
 }

@@ -2,6 +2,7 @@ import { isHead, heads, type Head } from "../pulse/supports";
 import { leafletGroup } from "../pulse/valveParts";
 import { arteryRoom } from "../pulse/section";
 import { chaseDistance } from "./ventricularPassage";
+import { address, unpackStudy } from "./studyAddress";
 import { Vector3 } from "three";
 import { valveNormal, valveOrigin } from "../pulse/valveSeat";
 import type { Chamber, Valve } from "../simulation/heart";
@@ -96,6 +97,15 @@ const rides = (["lv", "rv"] as const).map((side) => {
     zone: "cell-" + side,
   };
 });
+// Hold the beat on the cell route independently of any later
+// scrubbing inside the artery, including after reopening a link.
+export function heldRide(value: string) {
+  if (!value.startsWith("chambers~")) return;
+  const { sample, parent, target } = unpackStudy(value);
+  const match = /^(cell-(?:lv|rv))-at-(\d{1,7})$/.exec(sample ?? "");
+  if (!match || +match[2] > 1e6) return;
+  return { zone: match[1], phase: +match[2] / 1e6, view: address("chambers", parent, target) };
+}
 const allSeats = [...viewsInHeart, ...fansInHeart, ...rides];
 export const heartSeat = (zone: string) => allSeats.find((s) => s.zone === zone);
 export const seatFor = (target: string) =>

@@ -34,6 +34,7 @@ export function updateChamberControl(
   if (ride) {
     const { x, location, site } = rideClock(cycle, ride).at(phase);
     showBeatTrace(label, cycle, phase, site);
+    label.dataset.arrived = String(site === "aorta" || site === "pulmonaryArtery");
     const place = label.querySelector(".cellPlace")!;
     if (place.textContent !== location) place.textContent = location;
     const info = rideReading(cycle, phase, site);
@@ -282,6 +283,7 @@ export function ChamberControls({
   enter,
   valve,
   ride,
+  onward,
   ventricle,
   atrium,
   tip,
@@ -300,6 +302,7 @@ export function ChamberControls({
   entryName?: string;
   valve?: Valve;
   ride?: Ventricle;
+  onward?: () => void;
   ventricle?: Ventricle;
   atrium?: "la" | "ra";
   tip?: Ventricle;
@@ -329,6 +332,16 @@ export function ChamberControls({
         >
           <span className="cellPlace">Atrium</span>
           <i className="cellCaption">Enlarged cell</i>
+          {onward && (
+            <button
+              className="cordAction onward"
+              type="button"
+              onClick={onward}
+              aria-label={ride === "lv" ? "Continue inside the aorta" : "Continue inside the pulmonary trunk"}
+            >
+              Continue inside ›
+            </button>
+          )}
           <button className="cordAction" type="button" onClick={() => seek(0.5)}>
             At turn
           </button>

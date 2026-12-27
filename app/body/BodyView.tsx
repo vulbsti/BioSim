@@ -154,7 +154,7 @@ import {
 import { pullLabel, repeatSeconds } from "./contraction";
 import { isHead, heads } from "../pulse/supports";
 import { leafletGroup } from "../pulse/valveParts";
-import { chamberSpread, inSight, heartSeat, seatFor, viewsInHeart } from "./heartVisit";
+import { chamberSpread, inSight, heldRide, heartSeat, seatFor, viewsInHeart } from "./heartVisit";
 import { rideClock, rideRoom, heartRideSeconds } from "./ventricularPassage";
 import { bloodRoom } from "./ventricularBlood";
 import { sectionAt, chamberIn, valveIn, insideHeart, localHeartReading, heartOrigin } from "./chamberSection";
@@ -953,6 +953,23 @@ export function BodyView(props: Props) {
         ? heads[depth.target].valve
         : (valveIn(depth.target) ?? heartVisit.to)
       : undefined;
+  const fromCell = arch || outlet ? heldRide(depth.parent) : undefined;
+  function followIntoArtery() {
+    if (!riding || !depth || !heartVisit) return;
+    const phase = beatPhase.current;
+    setHeartTime(phase);
+    const parent = variant(depth, heartVisit.zone + "-at-" + Math.round(phase * 1e6), depth.target);
+    if (riding === "lv") {
+      showBulb(false);
+      showOrigins("");
+      travelArch(0);
+      study(address("aorta", parent));
+    } else {
+      faceValve(false);
+      travelTrunk(0.5);
+      study(address("lung-outlet", parent));
+    }
+  }
   const previousSide =
     (arch || outlet) && depth?.parent.startsWith("chambers")
       ? heartSeat(depth.parent.split("~")[3] ?? "")
@@ -3103,6 +3120,8 @@ export function BodyView(props: Props) {
       inStomach ||
       inColon ||
       !!heartVisit ||
+      insideArch ||
+      (outlet && !valveView) ||
       withinBend(zone));
   const immersed = maximized && surrounds;
   const selectedInPassage =
@@ -5144,6 +5163,7 @@ export function BodyView(props: Props) {
         (downAirway ||
           downDuct ||
           atMouth ||
+          ((live.current.zone === "lung-split" || live.current.zone === "in-aorta") && camera.aspect < 1) ||
           (mode === "chambers" && live.current.zone.startsWith("in-") && camera.aspect < 1)) &&
         root.current?.classList.contains("immersed") &&
         canvas.clientWidth <= 740 &&
@@ -7335,29 +7355,31 @@ export function BodyView(props: Props) {
           const spread =
             mode === "iliac"
               ? Math.max(1, Math.min(1.85, 0.88 / camera.aspect))
-              : zone === "pulmonary-root"
-                ? Math.max(1.12, Math.min(2.72, 1.36 / camera.aspect))
-                : zone === "aortic-root"
-                  ? Math.max(1, Math.min(2.2, 1.07 / camera.aspect))
-                  : mode === "chambers" && zone.startsWith("in-")
-                    ? chamberSpread(zone, camera.aspect, seat.fov)
-                    : zone.startsWith("cord-")
-                      ? Math.max(1, Math.min(2, 1.15 / camera.aspect))
-                      : muscleSeat(zone)
-                        ? 1.5 * Math.max(1, Math.min(2.5, 0.96 / camera.aspect))
-                        : zone === "bladder-floor"
-                          ? Math.max(1, Math.min(2.2, 1.03 / camera.aspect))
-                          : zone === "air-inside"
-                            ? Math.max(1, Math.min(2.08, 1.05 / camera.aspect))
-                            : zone === "down-duct"
-                              ? Math.max(0.92, Math.min(1.45, 0.68 / camera.aspect))
-                              : zone === "through-neck"
-                                ? 0.715 * Math.max(1, Math.min(1.61, 0.86 / camera.aspect))
-                                : zone === "inside-sinusoid"
-                                  ? Math.max(1, Math.min(1.46, 0.89 / camera.aspect))
-                                  : zone === "bore"
-                                    ? 0.73 * Math.max(1, Math.min(1.57, 0.74 / camera.aspect))
-                                    : 1;
+              : (zone === "lung-split" || zone === "in-aorta") && root.current?.classList.contains("immersed")
+                ? Math.max(1, Math.min(1.86, 0.978 / camera.aspect))
+                : zone === "pulmonary-root"
+                  ? Math.max(1.12, Math.min(2.72, 1.36 / camera.aspect))
+                  : zone === "aortic-root"
+                    ? Math.max(1, Math.min(2.2, 1.07 / camera.aspect))
+                    : mode === "chambers" && zone.startsWith("in-")
+                      ? chamberSpread(zone, camera.aspect, seat.fov)
+                      : zone.startsWith("cord-")
+                        ? Math.max(1, Math.min(2, 1.15 / camera.aspect))
+                        : muscleSeat(zone)
+                          ? 1.5 * Math.max(1, Math.min(2.5, 0.96 / camera.aspect))
+                          : zone === "bladder-floor"
+                            ? Math.max(1, Math.min(2.2, 1.03 / camera.aspect))
+                            : zone === "air-inside"
+                              ? Math.max(1, Math.min(2.08, 1.05 / camera.aspect))
+                              : zone === "down-duct"
+                                ? Math.max(0.92, Math.min(1.45, 0.68 / camera.aspect))
+                                : zone === "through-neck"
+                                  ? 0.715 * Math.max(1, Math.min(1.61, 0.86 / camera.aspect))
+                                  : zone === "inside-sinusoid"
+                                    ? Math.max(1, Math.min(1.46, 0.89 / camera.aspect))
+                                    : zone === "bore"
+                                      ? 0.73 * Math.max(1, Math.min(1.57, 0.74 / camera.aspect))
+                                      : 1;
           const fov =
             (360 / Math.PI) * Math.atan(Math.tan((seat.fov * Math.PI) / 360) * zoom * zoom * spread);
           if (Math.abs(fov - camera.fov) > 0.001) {
@@ -9938,6 +9960,7 @@ export function BodyView(props: Props) {
         (depth?.duplex ? " duplexStudy" : "") +
         (tissueRoom ? " tissueRoom" : "") +
         (cardiac && !onSection ? " cardiacWindow" : "") +
+        (insideArch || (outlet && !valveView) ? " insideArtery" : "") +
         (depth?.kind === "fibres" ? " fibreRoom" : "") +
         (band
           ? " bands"
@@ -10463,6 +10486,18 @@ export function BodyView(props: Props) {
                 >
                   ‹ Trip
                 </button>
+              ) : fromCell ? (
+                <button
+                  className="depthBack"
+                  aria-label="Back to red cell ride"
+                  onClick={() => {
+                    setHeartTime(fromCell.phase);
+                    goInHeart(fromCell.zone);
+                    study(fromCell.view);
+                  }}
+                >
+                  ‹ Cell
+                </button>
               ) : insideArch ? (
                 <button className="depthBack" aria-label="Back to arch" onClick={() => travelArch(undefined)}>
                   ‹ Arch
@@ -10489,7 +10524,8 @@ export function BodyView(props: Props) {
                   aria-label="Back to section"
                   onClick={() => {
                     goInHeart("");
-                    const parent = leafletGroup(depth.target) ?? bloodRoom(depth.target);
+                    const parent =
+                      leafletGroup(depth.target) ?? bloodRoom(depth.target) ?? arteryRoom(depth.target);
                     if (parent) study(variant(depth, depth.surfaceWall ? "wall" : "", parent));
                   }}
                 >
@@ -16158,6 +16194,7 @@ export function BodyView(props: Props) {
               <ChamberControls
                 initialPhase={beatPhase.current}
                 ride={riding}
+                onward={riding ? followIntoArtery : undefined}
                 fan={heartVisit?.fan}
                 atrium={
                   heartVisit && (heartVisit.from === "la" || heartVisit.from === "ra")
