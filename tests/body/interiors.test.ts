@@ -17630,3 +17630,56 @@ test("A villus keeps its index, pose and wet boundary from the section to the in
     inside.dispose();
   }
 });
+
+test("At the intestinal waterline the eye clears the moving surface while the meal stays in place", () => {
+  const passage = intestineScene(true);
+  const cam = new T.PerspectiveCamera(72, 0.54, 0.15, 400);
+  const sheet = passage.group
+    .getObjectByName("folds")!
+    .parent!.children.filter((o) => o instanceof T.Mesh && o.geometry.name === "Intestinal free surface");
+  const ray = new T.Raycaster();
+  try {
+    for (const id of ["meal", "drink"] as const) {
+      const frame =
+        id === "meal" ? timeline("meal", 75, false, null, "mixed")[48] : timeline("drink", 600)[48];
+      const study = studyFor("gut", "tunnel", id, true)!;
+      const set = (d: number, t: number, low: boolean) => {
+        cam.position.set(0.09, 0.055, 1).setLength(d);
+        cam.position.y += 4.8;
+        cam.lookAt(0, 4.8, 0);
+        cam.updateMatrixWorld();
+        passage.update(frame, 0.01, 0, "", 1, 0, false, {
+          ...study,
+          mixAt: t,
+          tunnelDistance: d,
+          waterlineEye: low ? cam.position : undefined,
+        });
+        passage.group.updateMatrixWorld(true);
+      };
+      for (const d of [80.5, 64, 48, 33, 20.15]) {
+        for (const t of [0, 1.35, 2.84, 4.37]) {
+          set(d, t, true);
+          const pool = sheet.find((o) => o.visible) as T.Mesh;
+          const xyz = pool.geometry.attributes.position;
+          const before = xyz.array.slice();
+          const at = pool.worldToLocal(cam.position.clone());
+          assert.ok(Math.abs(at.x + d) < 0.0001);
+          const vertex = 13 + 27 * Math.round((0.5 - d / 205) * 208);
+          assert.ok(at.y > xyz.getY(vertex) + 2.2);
+          assert.ok(Math.abs(at.z - xyz.getZ(vertex)) < 1);
+          ray.setFromCamera(new T.Vector2(0, -0.7), cam);
+          const hit = ray.intersectObjects([pool, passage.group.getObjectByName("folds")!], false)[0];
+          assert.ok(hit && hit.distance > 1.0 && hit.distance < 87);
+          const pose = passage.group.matrix.clone();
+          set(d, t, false);
+          assert.notDeepEqual(pose, passage.group.matrix);
+          assert.deepEqual(xyz.array, before);
+          set(d, t, true);
+          assert.deepEqual(pose, passage.group.matrix);
+        }
+      }
+    }
+  } finally {
+    passage.dispose();
+  }
+});

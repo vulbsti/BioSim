@@ -86,7 +86,7 @@ Meal type, amount, time, emptying and supported secretion state → changing con
 
 **What to check next**
 
-Seek a wave with Current. Check the same bend, moving meal and liquid in cutaway and inside. Turn toward a wet villus, follow the selected material and return to the wave. Open and close the wall around one wave. Select a villus directly or with Villi. Open the same projection, follow uptake and come back to its mark. Check exposed folds and fragments for sideways movement. Check movement and absorption across different segments before assigning regional measurements.
+Seek a wave with Current. Check the same bend, moving meal and liquid in cutaway, above the channel and at the waterline. Try a shallow pool and a time with no added contents. Turn toward a wet villus, follow the selected material and return to the wave. Open and close the wall around one wave. Select a villus directly or with Villi. Open the same projection, follow uptake and come back to its mark. Check exposed folds and fragments for sideways movement. Check movement and absorption across different segments before assigning regional measurements.
 
 **How inputs should carry through**
 

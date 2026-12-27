@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Follow fluid along a kidney tubule](http://localhost:3016/body/?case=drink&dose=600&t=48&angle=surface&pose=0,0,1,0,0,0&full=1&still=1&jetAt=.25&filterAt=.27) · [PR 736](https://github.com/vulbsti/BioSim/pull/736). Move the slider in the kidney window. Open it and follow the tint up the loop and into the collecting duct. Switch to Whole unit to follow from a fixed camera.
+**Current work.** [Stand beside the moving meal](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&still=1&phase=.22&organ=gut&view=tunnel&mixAt=1.35&full=1&live=1&back=body&waterline=1) · [PR 737](https://github.com/vulbsti/BioSim/pull/737). Try Waterline, Near–Far and Current separately. Follow uptake from a wet villus and come back to that wave.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Lower the intestinal view to the moving meal. Check what the pool, projections and carried fragments look like from the surface, including away from the default position.
+**Next visible work.** Give passing food, droplets and bubbles a visible effect on the surface where they touch. Check how to get from the whole body into this experience without a saved link.
 
-**Verification so far.** The 729 suite passed 550 Body and 15 Pulse checks. Fixed the right-heart signal found in the 725 walk, corrected the 730 stomach caption test and revisited the 733 kidney stop. The remaining walk is running on 734. Checked the route from the body, the camera return, label, rate and clock, then the kidney loop. Viewed the body window, duct and loop at 1366 and 390. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 729 suite passed 550 Body and 15 Pulse checks. Fixed the right-heart signal found in the 725 walk, corrected the 730 stomach caption test and revisited the 733 kidney stop. The remaining walk is running on 734. Checked 40 combinations of contents, current and distance against the 3D surface. All 24 focused checks passed. Viewed a sequence over one contraction. Tested height, travel, share, wet crossing and dry controls at 1366, 390 and 320. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Lower the view to the surface of the moving meal · [PR 737](https://github.com/vulbsti/BioSim/pull/737)
+
+Look along the liquid at a chosen distance and contraction. The eye clears the surrounding ripples and exposed lining. Keep the same waves, selection and framing through a raise, a shared view and a visit to the wet edge. Leave the control out when no pool is present.
 
 ### 28 December · Name the stage while someone scrubs the kidney replay · [PR 736](https://github.com/vulbsti/BioSim/pull/736)
 

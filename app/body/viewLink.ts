@@ -43,6 +43,7 @@ export function readView(params: URLSearchParams) {
     ...(ring && Number.isInteger(ring) ? { ring } : {}),
     ...(waveAt !== undefined ? { waveAt } : {}),
     ...(mixAt !== undefined ? { mixAt } : {}),
+    ...(params.get("waterline") === "1" ? { waterline: true } : {}),
     ...(junctionAt !== undefined ? { junctionAt } : {}),
     ...(across !== undefined ? { across } : {}),
     ...(airAt !== undefined ? { airAt } : {}),
@@ -77,6 +78,8 @@ export function viewLink(url: string, mark: ViewMark) {
   const q = href.searchParams;
   if (mark.pose) q.set("pose", mark.pose.map((x) => Number(x.toFixed(8))).join(","));
   if (mark.zone) q.set("angle", mark.zone);
+  if (mark.waterline) q.set("waterline", "1");
+  else q.delete("waterline");
   if (mark.cut !== undefined) q.set("cut", String(mark.cut));
   if (mark.fade !== undefined && mark.fade !== 75) q.set("fade", String(mark.fade));
   if (mark.moment !== undefined) q.set("phase", String(Number(mark.moment.toFixed(6))));

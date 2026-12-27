@@ -1,3 +1,4 @@
+import { liquidPoint } from "./villusContact";
 import { intestinalCurrent } from "./intestinalCurrent";
 import { inTransit } from "./absorptionStudy";
 import { wallIndex, villusPart } from "./villusSite";
@@ -134,7 +135,8 @@ export function intestineScene(tunnel = false): InteriorScene {
   // A fragment stays on the same bend when we switch viewpoints.
   const bendAt = (u: number) => 7 * cos(6.3 * u) - 1 - 46 * smooth(0.38, 0.66, u) + 54 * smooth(0.69, 1, u);
   const origin = new T.Vector3();
-  function passage(distance?: number) {
+  const wet = new T.Vector3();
+  function passage(distance?: number, low?: { x: number; y: number; z: number }) {
     if (distance === undefined) {
       group.rotation.set(0, 0, 0);
       group.position.set(0, 0, 0);
@@ -143,8 +145,46 @@ export function intestineScene(tunnel = false): InteriorScene {
     // Keep the existing orbit and its saved zoom. Move the local frame
     // underneath it along the actual contour. Aim past the next few folds
     // so the stream stays visible as the passage turns.
-    const u = 0.5 - distance / 205,
-      ahead = u + 45 / 205;
+    const u = 0.5 - distance / 205;
+    if (low) {
+      // Stand over the centre of this ripple. Look less far round
+      // a bend from here so the near bank stays in view. The camera
+      // turns about the eye instead of orbiting through the wall.
+      const across = bendAt(u);
+      const sample = (d: number) =>
+        liquidPoint(surface, contour, d - distance, bendAt(u + d / 205), undefined, wet)?.y;
+      const h = sample(0);
+      if (h !== undefined) {
+        const reach = 25,
+          next = u + reach / 205,
+          bank = bendAt(next);
+        // Let the next ripple come into view without following the
+        // pitch of each small wave. This also works when seeking back.
+        let high = h + 3.9;
+        for (let d = -3; d <= 17; d += 2) {
+          const next = (sample(d) ?? h) + 3.9 - 0.085 * Math.abs(d);
+          high = max(high, next) + 0.45 * max(0, 1 - Math.abs(high - next) / 1.8) ** 2;
+        }
+        // Shallow pools expose crests of the lining. Clear the villi
+        // on either side of the eye before looking downstream.
+        const step = inner.columns + 1,
+          middle = u * rows;
+        for (let i = Math.floor(middle) - 7; i <= middle + 8; i++)
+          for (let j = 74; j <= 76; j++)
+            high = max(high, inner.points.getY(i * step + j) + 6.8 - 0.44 * Math.abs(middle - i));
+        const end = ((sample(14) ?? h) + 2 * (sample(reach) ?? h) + (sample(36) ?? h)) * 0.25;
+        group.rotation.set(
+          Math.atan2(min(6, high - end - 4.75), Math.hypot(reach, across - bank)) - 0.05,
+          -Math.atan2(across - bank, reach),
+          0,
+        );
+        group.position
+          .set(low.x, low.y, low.z)
+          .sub(origin.set(across, high, distance).applyQuaternion(group.quaternion));
+        return;
+      }
+    }
+    const ahead = u + 45 / 205;
     const eye = bendAt(u),
       high = heightAt(u) + 1.8;
     const across = eye - bendAt(ahead);
@@ -359,7 +399,6 @@ export function intestineScene(tunnel = false): InteriorScene {
     _late?: boolean,
     study?: import("./depth").Study,
   ) {
-    if (tunnel) passage(study?.tunnelDistance);
     const material = tunnel && study?.transfer && inTransit(f, study.transfer) ? study.transfer : undefined;
     close = !!study?.atTip || !!material;
     let index = wallIndex(villusPart(target).key);
@@ -379,6 +418,7 @@ export function intestineScene(tunnel = false): InteriorScene {
     const site = material && study?.atTip ? index : undefined;
     const time = material && site === undefined && study?.mixAt === undefined ? 0 : mixingTime;
     if (time === heldTime && held === !!material && heldSite === site && prev === f && opening === oldOpen) {
+      if (tunnel) passage(study?.tunnelDistance, study?.waterlineEye);
       lining.select(
         material ? activeIndex : index,
         f,
@@ -414,6 +454,7 @@ export function intestineScene(tunnel = false): InteriorScene {
     perimeter(open);
     bloodVessels(time);
     fluid(state, time, open);
+    if (tunnel) passage(study?.tunnelDistance, state.visible ? study?.waterlineEye : undefined);
     contents(f, state, time);
     current.start(time);
     lining.update(f, state, time, open);
