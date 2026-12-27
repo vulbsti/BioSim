@@ -6,7 +6,8 @@ import { SlidersHorizontal } from "lucide-react";
 import { bloodInspection } from "./mealBlood";
 import { organNow } from "./organNow";
 import { sampleAtSite } from "./recruitment";
-import { reachesStorage } from "./storageStudy";
+import { canStoreLiverSugar, reachesStorage } from "./storageStudy";
+import { liverCells } from "./liverSites";
 import { matchTissue } from "./pairedMeal";
 import { useSignalReplay, signalBookmark, signalIndex, signalStops, signalPart } from "./InsulinJourney";
 import { faceActivity, fromFace } from "./faceActivity";
@@ -1125,13 +1126,16 @@ export default function Body() {
         }
       : undefined;
   const guided = guidedStudy(stage, view);
-  const requestedDepth = studyFor(
+  const requestedView = studyFor(
     (step && !guided) || preview ? null : focus,
     guided ?? view,
     id,
     mixed,
     data.frames[i].bladder,
   );
+  const diverted =
+    requestedView?.liverSugar && !canStoreLiverSugar(data.frames[i]) ? requestedView.parent : undefined;
+  const requestedDepth = diverted ? studyFor("liver", diverted, id, mixed) : requestedView;
   // A link with a different minute or sensitivity can put the same
   // glucose outside. Keep it at the membrane until it actually enters.
   const depth =
@@ -1583,6 +1587,19 @@ export default function Body() {
         pick("branchSupply");
         return;
       }
+    }
+    if (depth?.liverSugar && next === depth.parent) {
+      clip?.pause();
+      clockFor(replays, studyFor("liver", depth.parent, id, mixed), false)?.seek(depth.liverSugar);
+    }
+    if (depth?.kind === "sinusoid-wall" && next.startsWith("store-glucose~")) {
+      const story = studyFor("liver", next, id, mixed);
+      if (!story?.liverSugar || !clip || clip.current < 0.91 || !data || !canStoreLiverSugar(data.frames[i]))
+        return;
+      clip.pause();
+      run(false);
+      animate(false);
+      clockFor(replays, story, false)?.seek(story.replay!.start);
     }
     if (depth?.kind === "uptake" && next.startsWith("store-glucose~")) {
       const story = studyFor("muscle", next, id);
@@ -4926,7 +4943,7 @@ export default function Body() {
           bodySection={inPlace}
           depth={depth}
           follow={follow}
-          view={guided ?? view}
+          view={diverted ?? guided ?? view}
           study={navigateStudy}
           inspectCircuit={() => inspectCircuit(false)}
           pulse={pulse}
@@ -5621,7 +5638,28 @@ export default function Body() {
         </aside>
       </main>
       {clip && depth ? (
-        <ReplayPlayer d={depth} clock={clip} />
+        <ReplayPlayer
+          d={depth}
+          clock={clip}
+          continueSugar={
+            depth.liverPass?.kind === "glucose" && canStoreLiverSugar(frame)
+              ? () => {
+                  const source = diverted ?? view;
+                  navigateStudy(
+                    address("store-glucose", source) + "~~entered" + Math.round(100 * clip.current),
+                  );
+                }
+              : depth.liverSugar
+                ? () => {
+                    clip.pause();
+                    run(false);
+                    animate(false);
+                    const source = address("lobule", view, liverCells[3]);
+                    navigateStudy(address("lobule", source, "glycogen"));
+                  }
+                : undefined
+          }
+        />
       ) : hearing ? (
         <EarPlayer s={sound} />
       ) : focusing ? (

@@ -129,16 +129,20 @@ export function ReplaySteps({
     </section>
   );
 }
-export function StorageEnzyme({ clock }: { clock: SceneClock }) {
+export function StorageEnzyme({ clock, liver = false }: { clock: SceneClock; liver?: boolean }) {
   return useSyncExternalStore(clock.watch, () => {
     const t = clock.current;
     return t < 0.246
-      ? "Hexokinase II"
+      ? liver
+        ? "Glucokinase"
+        : "Hexokinase II"
       : t < 0.498
         ? "Phosphoglucomutase"
         : t < 0.715
           ? "UGP2 · activation"
-          : "Glycogen synthase";
+          : liver
+            ? "Liver synthase · predicted"
+            : "Glycogen synthase";
   });
 }
 // The filter can narrate the same instant from either side of the
@@ -151,7 +155,7 @@ const filterCaptions = ["", "albumin", "glucose"].flatMap((id) =>
     </div>
   )),
 );
-export function ReplayPlayer({ d, clock }: Clip) {
+export function ReplayPlayer({ d, clock, continueSugar }: Clip & { continueSugar?: () => void }) {
   useSyncExternalStore(clock.watch, clock.tick);
   const event = stepsOf(d),
     index = stepAt(event, clock.current);
@@ -256,7 +260,21 @@ export function ReplayPlayer({ d, clock }: Clip) {
             aria-hidden={!!selected || i !== index}
           >
             <strong>{moment.name}</strong>
-            <p>{moment.what}</p>
+            {continueSugar && i === event.length - 1 ? (
+              <div className="sugarHandoff">
+                <p>
+                  {d.liverSugar
+                    ? "UDP leaves. The sugar stays on the chain."
+                    : "The ring is inside. It could join glycogen."}
+                </p>
+                <button type="button" tabIndex={i === index ? 0 : -1} onClick={continueSugar}>
+                  {d.liverSugar ? "See stores" : "Store this sugar"}
+                  <ChevronRight size={14} aria-hidden />
+                </button>
+              </div>
+            ) : (
+              <p>{moment.what}</p>
+            )}
           </div>
         ))}
       </div>

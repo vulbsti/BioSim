@@ -175,13 +175,15 @@ export function metabolicStudy(
         ? "Back to blood map"
         : parent === "body" && !islet && meal
           ? "Back to stores"
-          : parent.startsWith("sinusoid-wall")
-            ? "Back to channel"
-            : parent.startsWith("sinusoids")
-              ? "Back to lobule"
-              : parent.startsWith("liver-cut") || parent.startsWith("pancreas-cut")
-                ? "Back to section"
-                : "Back to " + organ.toLowerCase(),
+          : parent.startsWith("store-glucose~")
+            ? "Back to sugar"
+            : parent.startsWith("sinusoid-wall")
+              ? "Back to channel"
+              : parent.startsWith("sinusoids")
+                ? "Back to lobule"
+                : parent.startsWith("liver-cut") || parent.startsWith("pancreas-cut")
+                  ? "Back to section"
+                  : "Back to " + organ.toLowerCase(),
     note:
       inside && !target
         ? "Select a structure in this liver cell. Follow sugar from the blood channel, or compare gold glycogen from the meal with violet stores from other sources. Amounts are for the whole liver."

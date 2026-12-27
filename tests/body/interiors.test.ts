@@ -9549,7 +9549,53 @@ test("The selected hepatocyte keeps its position, nucleus and stores while its n
   s.dispose();
 });
 import { storeSugarScene, storageEvent } from "../../app/body/storeSugar";
-import { reachesStorage, storageSteps } from "../../app/body/storageStudy";
+import { canStoreLiverSugar, reachesStorage, storageSteps } from "../../app/body/storageStudy";
+test("One glucose enters through a liver pore before taking the storage route", () => {
+  const f = timeline("meal", 75, false, null, "mixed");
+  const channel = address("sinusoid-wall", "sinusoids~portal-glucose~blood", "carrier");
+  const jump = address("store-glucose", channel);
+  const d = studyFor("liver", jump + "~~entered98", "meal", true)!;
+  assert.equal(d.liverSugar, 0.98);
+  assert.equal(d.parent, channel);
+  assert.equal(d.storeRing, undefined);
+  assert.equal(studyFor("muscle", jump + "~~entered98", "meal", true), null);
+  for (const wrong of [
+    jump,
+    jump + "~~entered82",
+    jump + "~~entered102",
+    (jump + "~~entered98").replace("portal-glucose", "portal-amino"),
+  ]) {
+    assert.equal(studyFor("liver", wrong, "meal", true), null, wrong);
+  }
+  assert.equal(canStoreLiverSugar(f[0]), false);
+  assert.equal(canStoreLiverSugar(f[8]), false);
+  assert.ok(canStoreLiverSugar(f[48]));
+  assert.equal(canStoreLiverSugar({ ...f[48], liverFuel: { ...f[48].liverFuel!, made: 0 } }), false);
+  const focus = studyFor("liver", targetAddress(d, "enzyme"), "meal", true)!;
+  assert.equal(focus.liverSugar, 0.98);
+  assert.equal(focus.parent, channel);
+  assert.match(focus.note, /predicted/);
+  assert.match(stepsOf(d)[1].what, /Glucokinase/);
+  assert.ok(stepsOf(d).every((e) => !/GLUT4|muscle/i.test(e.what)));
+  const muscle = studyFor("muscle", address("store-glucose", "uptake~~ring-6"), "meal", true)!;
+  const scene = storeSugarScene();
+  try {
+    const visible = (s: typeof d, t: number) => {
+      scene.update(f[48], 0, 0, "enzyme", 1, t, false, s);
+      const proteins = scene.group.children.filter((x) => x.name === "enzyme" && x.visible);
+      assert.equal(proteins.length, 1);
+      return proteins[0];
+    };
+    for (const t of [0.1, 0.89]) {
+      const one = visible(d, t);
+      assert.notEqual(one, visible(muscle, t));
+      assert.equal(one, visible(focus, t));
+    }
+    for (const t of [0.37, 0.61]) assert.equal(visible(d, t), visible(muscle, t));
+  } finally {
+    scene.dispose();
+  }
+});
 test("One admitted glucose can be prepared for glycogen without losing its membrane address", () => {
   const parent = address("uptake", "reserve~inside", "ring-6");
   const view = address("store-glucose", parent);

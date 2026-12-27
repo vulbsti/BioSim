@@ -3,6 +3,8 @@ import type { Moment } from "./replaySteps";
 import { display, type Frame } from "./model";
 import { sampleAtSite, recruitment } from "./recruitment";
 import { unpackStudy } from "./studyAddress";
+import { cargoAt } from "./sinusoidCargo";
+import { mg } from "./hepaticFuel";
 
 export function reachesStorage(f: Frame, site: string) {
   const s = sampleAtSite(site);
@@ -54,6 +56,20 @@ export const storageSteps: Moment[] = [
     what: "Green UDP leaves. The gold sugar is now part of the coral chain.",
   },
 ];
+export const liverStorageSteps = storageSteps.map((step, i) => {
+  const text = [
+    "The gold glucose ring has crossed GLUT2. Storing it as glycogen is one possible fate.",
+    "Glucokinase moves a phosphate from ATP onto glucose. GLUT2 cannot carry this phosphorylated sugar back out.",
+  ];
+  return text[i] ? { ...step, what: text[i] } : step;
+});
+
+// Use both transfers. The liver can make glycogen and also be a net
+// source of blood glucose. This route starts with an entering ring.
+export function canStoreLiverSugar(f: Frame) {
+  return cargoAt("glucose", f).direction === 1 && (f.liverFuel?.made ?? 0) > 1e-7;
+}
+
 const parts: Site[] = [
   {
     id: "unit",
@@ -123,6 +139,58 @@ export function storageStudy(parent: string, target: string): Study | null {
       start: 0.035,
       span: 23,
       label: (t) => storageSteps.filter((s) => s.start <= t).at(-1)!.name,
+    },
+  };
+}
+
+const inLiver = parts.map((part): Site => {
+  switch (part.id) {
+    case "p6":
+      return {
+        ...part,
+        note: "Glucokinase transfers a phosphate from ATP onto carbon 6. This glucose 6-phosphate can feed several pathways. Here phosphoglucomutase takes it on toward glycogen.",
+      };
+    case "enzyme":
+      return {
+        ...part,
+        note: "Glucokinase, phosphoglucomutase, UDP-glucose pyrophosphorylase and liver glycogen synthase work in sequence. The final ribbon is a predicted shape. The spacing and motion are illustrative.",
+      };
+    case "glycogen":
+      return {
+        ...part,
+        note: "The new link joins the glucose to an existing chain. Liver cells can later draw on this stored fuel to supply the blood.",
+      };
+    default:
+      return part;
+  }
+});
+export function liverStorageStudy(parent: string, target: string, held: string | undefined): Study | null {
+  const at = Number(held?.match(/^entered(9[1-9]|100)$/)?.[1]);
+  if (!at) return null;
+  const part = inLiver.find((p) => p.id === target);
+  return {
+    kind: "store-glucose",
+    liverSugar: at / 100,
+    parent,
+    target: part?.id ?? "",
+    sites: inLiver,
+    title: part?.name ?? "Sugar to glycogen",
+    scope: "One storage example in liver",
+    note:
+      part?.note ??
+      "Follow a possible fate of the glucose that crossed GLUT2. The bright sugar joins a branch of stored fuel.",
+    metrics: ["mealLiver", "stored", "action"],
+    back: "Back to channel",
+    reading: (f) =>
+      mg(f.liverFuel?.made ?? 0) +
+      " added across the liver in the last " +
+      (f.liverFuel?.seconds ?? 0) +
+      " s. This enlarged example shows one possible route.",
+    replay: {
+      name: "Store glucose in the liver",
+      start: 0.035,
+      span: 23,
+      label: (t) => liverStorageSteps.filter((s) => s.start <= t).at(-1)!.name,
     },
   };
 }

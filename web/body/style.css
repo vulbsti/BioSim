@@ -4864,6 +4864,28 @@
   border-left: 1px solid var(--rule);
   display: grid;
 }
+.stepCaption .sugarHandoff {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.whole .stepCaption .sugarHandoff button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 7px 7px 11px;
+  border-radius: 20px;
+  color: #ffdc8e;
+  background: #332819;
+  border: 1px solid #a67d40;
+  font-size: 12px;
+  white-space: nowrap;
+  min-height: 34px;
+}
+.whole .stepCaption .sugarHandoff button:hover {
+  background: #5e4325;
+}
 .stepCaption > div {
   grid-area: 1/1;
   align-self: center;
