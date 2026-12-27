@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Watch a cusp seal](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=0.72&still=1&angle=in-rv-pulmonary&cut=93&full=1) · [PR 645](https://github.com/vulbsti/BioSim/pull/645). The free edge meets its two neighbors at the centre. Pause as pressure changes and use **Other side** to compare the crescent of attachment with the margin.
+**Current work.** [Look back at the pulmonary valve](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=lung-outlet~chambers!!!in-rv-pulmonary&beat=.72&still=1&angle=pulmonary-root&full=1) · [PR 646](https://github.com/vulbsti/BioSim/pull/646). Choose a cusp during ejection, move from far to near and return to the ventricle. The anchors follow the tissue and the three names stay put.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Keep the whole valve and all three labels usable when switching to the arterial side on a phone. Then follow the red cells through opening, ejection, closure and continued downstream flow.
+**Next visible work.** In the aortic view from the artery use the same sinuses as the ventricular view. Watch the free edge against the real attachment and confirm blood can keep travelling along the artery when the valve closes.
 
 **Verification so far.** Body 515 and Pulse 15 passed at PR 642. The browser walkthrough on the pinned PR 629 build, with the gallbladder count correction from PR 630, passed the body scenarios, no-WebGL fallback, Pulse and both oxygen widths. At PR 636 the preview generator produced 233 images including 185 Explore examples. Subsequent changes have targeted checks in the history below. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Keep the cusp names within reach from the artery · [PR 646](https://github.com/vulbsti/BioSim/pull/646)
+
+Separated the mobile anchors from fixed controls around the root. Adjusted the arterial field of view to fit narrow screens. Tested all three markers through ejection and filling with the approach at 0%, 50% and 100%, then switched selections and reversed sides without changing beat. Passed in browser viewports of 1366, 768, 390 and 320 pixels.
 
 ### 27 December · Make the sealing edge and the hinge legible on both outlets · [PR 645](https://github.com/vulbsti/BioSim/pull/645)
 

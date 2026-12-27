@@ -7229,25 +7229,29 @@ export function BodyView(props: Props) {
           const spread =
             mode === "iliac"
               ? Math.max(1, Math.min(1.85, 0.88 / camera.aspect))
-              : mode === "chambers" && zone.startsWith("in-")
-                ? chamberSpread(zone, camera.aspect, seat.fov)
-                : zone.startsWith("cord-")
-                  ? Math.max(1, Math.min(2, 1.15 / camera.aspect))
-                  : muscleSeat(zone)
-                    ? 1.5 * Math.max(1, Math.min(2.5, 0.96 / camera.aspect))
-                    : zone === "bladder-floor"
-                      ? Math.max(1, Math.min(2.2, 1.03 / camera.aspect))
-                      : zone === "air-inside"
-                        ? Math.max(1, Math.min(2.08, 1.05 / camera.aspect))
-                        : zone === "down-duct"
-                          ? Math.max(0.92, Math.min(1.45, 0.68 / camera.aspect))
-                          : zone === "through-neck"
-                            ? 0.715 * Math.max(1, Math.min(1.61, 0.86 / camera.aspect))
-                            : zone === "inside-sinusoid"
-                              ? Math.max(1, Math.min(1.46, 0.89 / camera.aspect))
-                              : zone === "bore"
-                                ? 0.73 * Math.max(1, Math.min(1.57, 0.74 / camera.aspect))
-                                : 1;
+              : zone === "pulmonary-root"
+                ? Math.max(1.12, Math.min(2.72, 1.36 / camera.aspect))
+                : zone === "aortic-root"
+                  ? Math.max(1, Math.min(2.2, 1.07 / camera.aspect))
+                  : mode === "chambers" && zone.startsWith("in-")
+                    ? chamberSpread(zone, camera.aspect, seat.fov)
+                    : zone.startsWith("cord-")
+                      ? Math.max(1, Math.min(2, 1.15 / camera.aspect))
+                      : muscleSeat(zone)
+                        ? 1.5 * Math.max(1, Math.min(2.5, 0.96 / camera.aspect))
+                        : zone === "bladder-floor"
+                          ? Math.max(1, Math.min(2.2, 1.03 / camera.aspect))
+                          : zone === "air-inside"
+                            ? Math.max(1, Math.min(2.08, 1.05 / camera.aspect))
+                            : zone === "down-duct"
+                              ? Math.max(0.92, Math.min(1.45, 0.68 / camera.aspect))
+                              : zone === "through-neck"
+                                ? 0.715 * Math.max(1, Math.min(1.61, 0.86 / camera.aspect))
+                                : zone === "inside-sinusoid"
+                                  ? Math.max(1, Math.min(1.46, 0.89 / camera.aspect))
+                                  : zone === "bore"
+                                    ? 0.73 * Math.max(1, Math.min(1.57, 0.74 / camera.aspect))
+                                    : 1;
           const fov =
             (360 / Math.PI) * Math.atan(Math.tan((seat.fov * Math.PI) / 360) * zoom * zoom * spread);
           if (Math.abs(fov - camera.fov) > 0.001) {
