@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Select a forehead during a stride](http://localhost:3016/body/?case=run&dose=60&t=48&still=1&angle=surface&full=1&windows=off&pose=0,0,1,0,0,0) · [PR 655](https://github.com/vulbsti/BioSim/pull/655). Select a front thigh and tap the forehead again. The pose and the camera should hold both times.
+**Current work.** [Open a turn in the jejunum](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=gut&still=1&phase=.43&angle=close&pose=.3047,.0143,.9523,0,0,0&view=surface~jejunum~activity&cut=91&full=1) · [PR 656](https://github.com/vulbsti/BioSim/pull/656). Drag back to Wall and look at the neighboring bends. Move to minute zero to leave only the lining. Select See uptake to go deeper.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Separate adjacent turns in the intestine and compare the empty cut, a meal and a drink in the same view. Retain the route through the atlas and check the small vessels.
+**Next visible work.** Make the meal look suspended in the intestinal contents. Use depth, transmission from the folds, a moving free surface and soft fragments. Keep water clear and the same camera, selected turn and time on return.
 
 **Verification so far.** Body 519 and Pulse 15 passed at PR 648. The browser walkthrough on the pinned PR 629 build, with the gallbladder count correction from PR 630, passed the body scenarios, no-WebGL fallback, Pulse and both oxygen widths. At PR 636 the preview generator produced 233 images including 185 Explore examples. Subsequent changes have targeted checks in the history below. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Keep a real gap between turns and an open passage between sections · [PR 656](https://github.com/vulbsti/BioSim/pull/656)
+
+The merged envelope of the atlas pieces welded close turns. Refit the small bowel to that envelope with separate, flattened sides at contact. One guide drives the Blender loft, moving wall, vessel attachments and first bend. The cavity keeps overlaps open at the joins. Inspected four fits and tested the exported triangles for crossings. The final build repeated byte for byte. A volume check follows both sections to just before the terminal cap. The old five-button spacing had pushed Passage out of the viewport. Checked 13 widths and scrubbed into and back out of the lining. The route, diameters and motion are illustrations. The food still looks metallic.
 
 ### 27 December · Let a first tap reach the forehead muscle during exercise · [PR 655](https://github.com/vulbsti/BioSim/pull/655)
 

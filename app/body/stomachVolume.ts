@@ -14,9 +14,16 @@ export function gastricVolume(g: T.BufferGeometry) {
   map.needsUpdate = true;
   return map;
 }
-export function wallGrid(g: T.BufferGeometry, dimensions: typeof grid, passes: number, lastKind?: number) {
+export function wallGrid(
+  g: T.BufferGeometry,
+  dimensions: typeof grid,
+  passes: number,
+  sections?: readonly [number, number],
+) {
   const { origin, width: w, height: h, depth: d, pitch } = dimensions;
   const kinds = g.getAttribute("kind");
+  if (sections && (!kinds || sections[1] - sections[0] >= 8))
+    throw Error("Expected up to eight section labels");
   const slice = w * h;
   const cells = new Uint8Array(slice * d);
   const p = g.getAttribute("position"),
@@ -29,7 +36,14 @@ export function wallGrid(g: T.BufferGeometry, dimensions: typeof grid, passes: n
     const a = faces ? faces[i] : i,
       b = faces ? faces[i + 1] : i + 1,
       c = faces ? faces[i + 2] : i + 2;
-    if (lastKind !== undefined && kinds.getX(a) > lastKind) continue;
+    // Overlapping ends belong to the same passage. Track parity per
+    // section so their shared space stays inside both at the join.
+    let mask = 255;
+    if (sections) {
+      const label = kinds.getX(a);
+      if (label < sections[0] || label > sections[1]) continue;
+      mask = 1 << (label - sections[0]);
+    }
     const x0 = x(a),
       x1 = x(b),
       x2 = x(c),
@@ -55,10 +69,11 @@ export function wallGrid(g: T.BufferGeometry, dimensions: typeof grid, passes: n
           v = (dy * ux - dx * uy) / det;
         if (u < 0 || v < 0 || u + v > 1) continue;
         const layer = Math.ceil(z(a) * (1 - u - v) + z(b) * u + z(c) * v);
-        cells[xp + yp * w + layer * slice] ^= 255;
+        cells[xp + yp * w + layer * slice] ^= mask;
       }
   }
   for (let i = slice; i < cells.length; i++) cells[i] ^= cells[i - slice];
+  if (sections) for (let i = 0; i < cells.length; i++) if (cells[i]) cells[i] = 255;
   // The grid has a margin of at least four cells beyond this atlas.
   // Smooth in index space. Only the middle of the blur is used for the
   // wall, never its tail at the edge of a scan line.
