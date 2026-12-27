@@ -288,6 +288,13 @@ export function skinClock(i: number, age: number) {
   // A held end of a cycle belongs to this bead, just before the next appears.
   return (Math.min(age, 0.99999) + 1 - ((i * 0.696817) % 1)) % 1;
 }
+// Use the same growth and departure on both sides of the magnification step.
+export function beadProfile(u: number, vapor: boolean) {
+  const phase = smooth(0.38, 0.97, u);
+  const span = smooth(0, 0.372, u) * (vapor ? 1 - phase : smooth(1, 0.809, u));
+  const stretch = vapor ? 1 : 1 + 0.77 * Math.sin(Math.PI * phase);
+  return { span, stretch, downhill: vapor ? 0 : phase };
+}
 export function beadStage(age: number, vapor: boolean) {
   if (age < 0.038) return "At the pore";
   if (age < 0.38) return "Bead grows";
@@ -397,15 +404,14 @@ export function magnifiedDrops(skin: Skin) {
       const path = spots[i],
         vapor = evaporates(i, evaporating);
       const u = beadAge(i, t),
-        phase = smooth(0.38, 0.97, u),
-        p = vapor ? 0 : phase * 9;
+        { span, stretch, downhill } = beadProfile(u, vapor),
+        p = downhill * 9;
       const index = Math.min(8, Math.floor(p));
       const size = i === 0 ? 2.02 : 0.74 + 1.29 * noise(i * 1.21 + 0.427);
-      const r = size * smooth(0, 0.372, u) * (vapor ? 1 - phase : smooth(1, 0.809, u));
+      const r = size * span;
       normal.lerpVectors(path[index].normal, path[index + 1].normal, p - index).normalize();
       pos.lerpVectors(path[index].point, path[index + 1].point, p - index);
       tangent();
-      const stretch = vapor ? 1 : 1 + 0.77 * Math.sin(Math.PI * phase);
       const w = r / Math.sqrt(stretch);
       positions[i].copy(pos);
       radii[i] = r * stretch;

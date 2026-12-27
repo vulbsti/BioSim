@@ -1,4 +1,5 @@
 import * as T from "three";
+import { beadProfile } from "./skinSurface";
 import type { Section } from "./cells";
 import type { glandState } from "./sweat";
 import { cos, sin, pi, smooth, sheet } from "./tissue";
@@ -80,10 +81,12 @@ function glint() {
         float fill=pow(max(0.,dot(ray,normalize(vec3(.41,.15,.89)))),126.);
         float glimmer=pow(max(0.,1.-abs(ray.y-.71+.13*ray.x)),58.)*.32;
         float gleam=key+fill+glimmer;
-        vec3 col=mix(vec3(.009,.136,.26),vec3(.078,.48,.69),.44+.38*ray.y);
+        vec3 col=mix(vec3(.21,.082,.047),vec3(.006,.088,.17),smoothstep(-.85,.75,ray.y));
+      float window = pow(max(0.,dot(ray,normalize(vec3(-.38,.46,.82)))),6.);
+      col+=vec3(.39,.65,.79)*(.47*window+.15*line);
         col+=vec3(.6,.91,1.)*(.53*edge+1.24*gleam)+vec3(.08,.13,.15)*line;
         col+=vec3(.024,.54,.72)*arrival*exp(-rim*rim*6.);
-        gl_FragColor=vec4(col,alpha*min(.96,.6+.23*edge+.55*gleam+.12*line));
+        gl_FragColor=vec4(col,alpha*min(.96,.34+.38*edge+.64*gleam+.22*line+.21*window));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
@@ -104,7 +107,61 @@ export function liquidSurface(scene: Section, x0: number, z0: number, height: Su
   }
   // Coordinates follow the gentle slope. The front edge of the cut is
   // z=6 when fully open. Leave room for the stream on the exposed patch.
-  return (t: number, state: Patch) => {
+  return (t: number, state: Patch, bead?: { vapor: boolean; present: boolean }) => {
+    // The entered pore follows a single enlarged sample. Untracked views keep
+    // the overlapping wetting cycles of the whole patch.
+    if (bead) {
+      const { span, downhill, stretch } = beadProfile(t, bead.vapor);
+      const size = bead.present ? span : 0;
+      const r = (3.04 * size) / Math.sqrt(stretch);
+      const travel = bead.present ? downhill * 16.3 : 0;
+      const slope = (u: number) => z0 - 1.24 * smooth(0, 6, u) + 0.35 * sin(0.61 * u);
+      const cx = x0 + travel,
+        cz = slope(travel);
+      const top = height(cx, cz) + 0.25;
+      wet.uniforms.arrival.value = 0;
+      for (let i = 0; i <= cap.rows; i++) {
+        const a = (2 * pi * i) / cap.rows;
+        const along = cos(a),
+          across = sin(a);
+        const contour = 1 + 0.035 * sin(4 * a + t * 2 * pi) + 0.019 * cos(7 * a);
+        for (let j = 0; j <= cap.columns; j++) {
+          const u = j / cap.columns,
+            k = i * (cap.columns + 1) + j;
+          const d = sin(0.5 * pi * u);
+          const x = cx + along * d * 3.51 * size * stretch * contour;
+          const depth = r * d * across * (1 + 0.29 * along * (stretch - 1)) * contour;
+          const z = cz + (depth > 0 ? (5.94 - cz) * Math.tanh(depth / (5.94 - cz)) : depth);
+          const base = height(x, z);
+          const lift = cos(0.5 * pi * u);
+          // Seat the cap in the actual furrows, keeping the crown smooth.
+          const y = base - 0.073 + lift * ((3.49 * size) / Math.sqrt(stretch) + 0.8 * (top - base) * lift);
+          cap.points.setXYZ(k, x, y, z);
+          cap.color.setX(k, u);
+        }
+      }
+      cap.finish();
+      for (let i = 0; i <= trail.rows; i++) {
+        const u = i / trail.rows,
+          head = smooth(0, 0.2, u) * (1 - smooth(0.92, 1, u));
+        const l = u * travel,
+          x = x0 + l;
+        const width = (0.4 + 0.46 * u + 0.11 * sin(l * 2.13)) * Math.sqrt(head);
+        for (let j = 0; j <= trail.columns; j++) {
+          const v = (2 * j) / trail.columns - 1,
+            k = i * (trail.columns + 1) + j;
+          const z = slope(l) + v * width;
+          const y =
+            height(x, z) -
+            0.05 +
+            smooth(0, 2, travel) * head * (0.36 + 0.09 * cos(l)) * Math.sqrt(1 - v * v) * smooth(1, 0.89, t);
+          trail.points.setXYZ(k, x, y, z);
+          trail.color.setX(k, Math.abs(v));
+        }
+      }
+      trail.finish();
+      return { radius: r, neck: 2.88 * size, film: 0.23 * size, length: travel };
+    }
     const { radius, neck, film, length } = wetting(t, state);
     wet.uniforms.arrival.value =
       Math.sqrt(state.production) * (1 - smooth(0.01, 0.28, t)) * smooth(0, 0.05, t);

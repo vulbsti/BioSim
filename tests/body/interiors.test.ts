@@ -14315,6 +14315,26 @@ test("At a held pore the same liquid spreads, drains and recedes without changin
   assert.equal(cap.material.opacity, 1);
   scene.update(high, 0, 0, "salt", 1, 0.54);
   assert.ok(cap.material.opacity < 0.2);
+  const { sweatStudy } = await import("../../app/body/sweat");
+  const studied = sweatStudy("surface~230,1013,23~230,1013,23~bead-0", "");
+  assert.equal(studied.skinBead, 0);
+  function crown(age: number, f = high) {
+    scene.update(f, 0, 0, "", 1, age, false, studied);
+    for (const part of [cap, trail]) {
+      part.geometry.computeBoundingBox();
+      assert.ok(part.geometry.boundingBox!.max.z <= 6);
+      assert.ok(part.geometry.getAttribute("position").array.every(Number.isFinite));
+    }
+    return cap.geometry.boundingBox!.clone();
+  }
+  assert.deepEqual(crown(0.22), crown(0.22, low));
+  const stem = crown(0.37),
+    mist = crown(0.71);
+  assert.ok(mist.max.y < stem.max.y);
+  assert.ok(crown(0.71, low).min.x > mist.max.x);
+  assert.deepEqual(crown(0.71), mist);
+  assert.ok(crown(0.98).max.x - crown(0.98).min.x < 0.01);
+  assert.deepEqual(sample(0.54), full);
   scene.dispose();
 });
 test("The paired meal follows only a nutrient actually crossing the wall at this minute", async () => {

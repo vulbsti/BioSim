@@ -30733,4 +30733,56 @@ async function traceMaterialsAcrossScales(
     await click("Back to skin");
     await at("Evaporating", "72");
   }
+  {
+    await p.goto(
+      url +
+        "?case=heat&dose=36&t=192&still=1&organ=skin&view=surface~230,1013,23~230,1013,23~bead-0&phase=.64&full=1",
+    );
+    await ready();
+    const canvas = p.locator(".bodyScene canvas");
+    const skin = p.getByLabel("Life of this sweat bead");
+    const pore = p.getByLabel("Wetting at this pore");
+    const gland = p.getByLabel("Follow sweat from coil to skin");
+    const stage = async (name: string) => {
+      await p.locator("canvas[data-extent=" + name + "]").waitFor();
+      await p.waitForTimeout(480);
+      return canvas.getAttribute("data-camera");
+    };
+    const held = await stage("skin-near");
+    await click("Gland");
+    const at = await stage("sweat-pore");
+    assert.equal(await pore.inputValue(), "64");
+    assert.equal(await pore.getAttribute("aria-valuetext"), "Evaporating");
+    await p.getByRole("group", { name: "Assumed evaporation" }).getByRole("button", { name: "25%" }).click();
+    await p.locator('.wetPatch input[aria-valuetext="Running down"]').waitFor();
+    assert.equal(await pore.inputValue(), "64");
+    assert.equal(await canvas.getAttribute("data-camera"), at);
+    await pore.fill("33");
+    await click("Full gland");
+    await stage("sweat-gland");
+    assert.equal(await gland.inputValue(), "86");
+    await gland.fill("72");
+    await click("At the pore");
+    assert.equal(await stage("sweat-pore"), at);
+    assert.equal(await pore.inputValue(), "19");
+    await pore.fill("77");
+    await p.locator('.wetPatch input[aria-valuetext="Running down"]').waitFor();
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.ok(new URL(link).searchParams.get("view")?.includes("bead-0"));
+    assert.equal(new URL(link).searchParams.get("phase"), "0.77");
+    await p.goto(link);
+    await ready();
+    await stage("sweat-pore");
+    assert.equal(await pore.inputValue(), "77");
+    await click("Back to skin");
+    await stage("skin-near");
+    assert.equal(await skin.inputValue(), "77");
+    await click("Gland");
+    await stage("sweat-pore");
+    assert.equal(await pore.inputValue(), "77");
+    await click("Back to skin");
+    assert.equal(await stage("skin-near"), held);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "192");
+  }
 }
