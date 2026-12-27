@@ -1,7 +1,7 @@
 import * as T from "three";
 import { contour, section as fill } from "./incision";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { pi, cos, sin, v3, tissue, noise } from "./tissue";
+import { pi, cos, sin, smooth, v3, tissue, noise } from "./tissue";
 import { type Section, scatter } from "./cells";
 
 export const arc = pi / 11;
@@ -59,7 +59,7 @@ function windows(scene: Section, clip: T.Plane) {
         a = arc * (j + 0.5),
         start = pos.length / 3;
       const u = (k + 12) * 33 + j,
-        r = 0.325 + 0.179 * noise(u);
+        r = x === -4 && j === 0 ? 0.489 : 0.325 + 0.179 * noise(u);
       jitterX = j ? 1.11 * (noise(659 + u) - 0.5) : 0;
       jitterA = j ? 0.091 * (noise(374 + u) - 0.5) : 0;
       for (let h = 0; h < 24; h++) {
@@ -145,22 +145,41 @@ function coating(scene: Section, clip: T.Plane) {
   const mat = tissue(0xe3bd87, "vessel", 0.46, 1.32);
   mat.clippingPlanes = [clip];
   const net: T.BufferGeometry[] = [];
+  // Weave around the enlarged example ring. Each strand stays on its
+  // own side of the opening even if its undulation crosses the centre.
+  const flank = (at: number, side: number, halfGap: number, weight: number) => {
+    const sign = side < 0 ? -1 : 1;
+    return at + weight * sign * Math.max(0, halfGap - at * sign);
+  };
   for (let h = 0; h < 96; h++) {
     const a = (2 * pi * h) / 96;
-    const points = Array.from({ length: 56 }, (_, i) => {
-      const x = -42 + (84 * i) / 55;
+    const node = (x: number) => {
       const mix = sin(0.29 * x + 3 * a) * 0.054 + cos(7 * a + 0.093 * x) * 0.059;
-      return along(x, a + mix + 0.028 * sin(1.6 * x + h), 1.78 + 0.41 * cos(0.8 * x + h * 4));
+      return a + mix + 0.028 * sin(1.6 * x + h);
+    };
+    const near = Math.abs(a - arc / 2) < 0.25;
+    const segments = near ? 220 : 55;
+    const points = Array.from({ length: segments + 1 }, (_, i) => {
+      const x = -42 + (84 * i) / segments;
+      const passing = near
+        ? arc / 2 + flank(node(x) - arc / 2, node(-4) - arc / 2, 0.081, smooth(2.45, 1, Math.abs(x + 4)))
+        : node(x);
+      return along(x, passing, 1.78 + 0.41 * cos(0.8 * x + h * 4));
     });
-    net.push(fibre(points, 0.228 + 0.078 * noise(h), 96, 5));
+    net.push(fibre(points, 0.228 + 0.078 * noise(h), near ? 242 : 96, near ? 8 : 5));
   }
   for (let h = 0; h < 73; h++) {
-    const points = Array.from({ length: 63 }, (_, i) => {
-      const a = (2 * pi * i) / 62;
-      const x = -41 + (h * 82) / 72 + 0.32 * cos(h + 8 * a) + 0.6 * sin(3 * a + 4 * h);
+    const node = (a: number) => -41 + (h * 82) / 72 + 0.32 * cos(h + 8 * a) + 0.6 * sin(3 * a + 4 * h);
+    const near = Math.abs(node(arc / 2) + 4) < 3,
+      segments = near ? 248 : 62;
+    const points = Array.from({ length: segments + 1 }, (_, i) => {
+      const a = (2 * pi * i) / segments;
+      const x = near
+        ? -4 + flank(node(a) + 4, node(arc / 2) + 4, 1.18, smooth(0.14, 0.065, Math.abs(a - arc / 2)))
+        : node(a);
       return along(x, a, 1.86 + 0.32 * cos(h + 7 * a));
     });
-    net.push(fibre(points, 0.229, 81, 5));
+    net.push(fibre(points, 0.229, near ? 254 : 81, near ? 8 : 5));
   }
   scene.add("matrix", new T.Mesh(collect(net), mat));
 }
@@ -208,6 +227,12 @@ function feet(scene: Section, clip: T.Plane) {
         for (let n = 0; n <= 10; n++) {
           const q = k * 11 + n,
             pt = v3().fromBufferAttribute(p, q).sub(at).multiplyScalar(scale).add(at);
+          // Keep space between the two interlocking feet at this slit.
+          if (j === 0 && Math.abs(x + 4) === 2) {
+            const gap = smooth(3, 1.3, Math.abs(pt.z + 2.6));
+            const edge = x < -4 ? -4.72 : -3.32;
+            pt.x += gap * (x < -4 ? Math.min(0, edge - pt.x) : Math.max(0, edge - pt.x));
+          }
           p.setXYZ(q, pt.x, pt.y, pt.z);
         }
       }
@@ -223,7 +248,13 @@ function feet(scene: Section, clip: T.Plane) {
       if (i === 21) continue;
       const corridor = x + 2;
       for (let h = 0; h < 15; h++) {
-        const a = angle + 0.024 * (h - 7) * 2.2;
+        const at = angle + 0.024 * (h - 7) * 2.2;
+        const a =
+          j === 0 && corridor === -4
+            ? h < 10
+              ? Math.min(at, 0.089)
+              : Math.max(at, 0.206 + (h - 10) * 0.043)
+            : at;
         bridges.push(
           fibre(
             [

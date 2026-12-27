@@ -433,6 +433,7 @@ export type Study = {
   storeRing?: string;
   canal?: number;
   bileQuiet?: boolean;
+  filterTrack?: "glucose" | "albumin";
   lobularCell?: import("./lobuleStudy").LobularCell;
   // Position of a held duodenal pulse while a second clock plays one crossing.
   portionPhase?: number;
@@ -720,6 +721,7 @@ export function coronaryAddress(
   );
 }
 export function targetAddress(d: Study, target: string) {
+  if (d.filterTrack) return variant(d, d.filterTrack, d.target === target ? "" : target);
   if (d.iliac) return iliacAddress(d.parent, d.iliac, d.target === target ? "" : target);
   if (d.kind === "sinusoids" && d.lobularCell && d.lumen) {
     const at =
@@ -1276,7 +1278,7 @@ export function studyFor(
   if (focus === "kidneys" && name === "collecting") return collectingStudy(parent, target);
   if (focus === "kidneys" && name === "glomerulus") return glomerulusStudy(parent, target);
   if (focus === "kidneys" && name === "proximal") return proximalStudy(parent, target);
-  if (focus === "kidneys" && name === "filter-wall") return filterStudy(parent, target);
+  if (focus === "kidneys" && name === "filter-wall") return filterStudy(parent, target, sample);
   if (focus === "kidneys" && name === "nephron") return nephronStudy(parent, target);
   const option = entry(focus);
   if (!option || name !== option[0]) return null;

@@ -82,7 +82,7 @@ export function stepsOf(d: Study): Moment[] {
   if (d.kind === "sinusoid-wall") return d.liverPass ? passageSteps(d.liverPass) : sinusoidSteps;
   if (d.kind === "insulin-capture") return captureMoments;
   if (d.kind === "proximal") return proximalStages;
-  if (d.kind === "filter-wall") return filterSteps(d.target);
+  if (d.kind === "filter-wall") return filterSteps(d.filterTrack ?? d.target);
   if (d.kind === "brain-barrier")
     return d.sites.some((s) => s.id === "glucose")
       ? brainSteps

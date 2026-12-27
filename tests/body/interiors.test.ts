@@ -6151,6 +6151,33 @@ test("the filter keeps the albumin surface inside and carries a pickable glucose
     s.dispose();
   }
 });
+test("both filter cameras stay with their molecule through a reversible crossing", () => {
+  const s = filterScene(),
+    model = timeline("drink", 600)[120];
+  const glucose = studyFor("kidneys", "filter-wall~nephron!kidney!filter~~glucose", "drink")!;
+  const selected = studyFor("kidneys", targetAddress(glucose, "matrix"), "drink")!;
+  const albumin = studyFor("kidneys", "filter-wall~nephron!kidney!filter~~albumin", "drink")!;
+  assert.equal(selected.filterTrack, "glucose");
+  assert.equal(selected.target, "matrix");
+  assert.equal(selected.parent, albumin.parent);
+  assert.equal(albumin.replay?.label(0.86), "Still in blood");
+  assert.equal(selected.replay?.label(0.86), "Into the cup");
+  const ring = s.group.children.find((o) => o.name === "glucose")!;
+  const protein = s.group.children.find((o) => o.name === "albumin")!;
+  try {
+    for (const t of [0.08, 0.31, 0.48, 0.65, 0.84, 1, 0.42]) {
+      s.update(model, 0, 0, selected.target, 1, t, false, selected);
+      assert.ok(s.follow!.equals(ring.position));
+      const saved = s.follow!.clone();
+      s.update(model, 0, 0, "", 1, t, false, albumin);
+      assert.ok(s.follow!.equals(protein.position));
+      assert.ok(saved.equals(ring.position));
+      assert.ok(saved.distanceTo(protein.position) > 1);
+    }
+  } finally {
+    s.dispose();
+  }
+});
 test("the cut travels along the tubule, and the loop can transfer focus without resetting the cut", async () => {
   await prepareGlomerulus();
   const view = nephronScene(),
