@@ -6,6 +6,7 @@ import { diorama, sheet, tissue, cos, sin, pi, noise, sat, type InteriorScene } 
 import { sectionProfile, reach, type Profile } from "./coronaryProfile";
 import { endothelium, coronaryDisc, bloodPaint } from "./arteryLining";
 import { scatter } from "./cells";
+import { arteryCoat, coatField, coreExtent, taperEdges } from "./arteryCoat";
 import type { VesselGraph } from "../physical/vessel-flow";
 
 // An opened sector removes only the near wall. Each coat wraps around
@@ -17,46 +18,19 @@ const layers = [
   { id: "cap", inner: 1.064, outer: 1.064, color: 0xffd7a1, edge: 0xffdeb9 },
   { id: "plaque", inner: 1.064, outer: 1.064, color: 0xde922c, edge: 0xf9bb47 },
 ] as const;
-// A Gaussian profile never quite reaches zero. Omit vanishing wedges
-// from picking and rendering, especially when isolating the cap. Keeping
-// a coincident shell here would light up the entire artery on selection.
-function trimDeposit(p: ReturnType<typeof sheet>, profile: Profile, angle: (t: number) => number) {
-  const index = p.g.index!;
-  let count = 0;
-  const stride = p.columns + 1;
-  for (let row = 0; row < p.rows; row++) {
-    const loss = 1 - profile.radius((row + 0.5) / p.rows);
-    if (loss < 0.018) continue;
-    for (let j = 0; j < p.columns; j++) {
-      if (loss * (1 - sin(angle((j + 0.5) / p.columns))) < 0.037) continue;
-      const k = row * stride + j;
-      index.array[count] = k;
-      index.array[count + 1] = k + stride;
-      index.array[count + 2] = k + stride + 1;
-      index.array[count + 3] = k + stride + 1;
-      index.array[count + 4] = k + 1;
-      index.array[count + 5] = k;
-      count += 6;
-    }
-  }
-  p.g.setDrawRange(0, count);
-  index.needsUpdate = true;
-}
 function coats(d: ReturnType<typeof diorama>) {
   const n = 128,
     k = 52;
   const faces = layers.map(({ id, color, edge, inner, outer }, i) => {
     const patch = (rows: number, cols: number, shade: number, edge = false) => {
       const a = sheet(rows, cols);
-      const paint = tissue(
-        shade,
-        edge ? "edge" : id === "muscle" ? "muscle" : "vessel",
-        id === "lining" ? 0.3 : 0.53,
-        0.75,
-      );
+      const paint =
+        id === "lining" ? tissue(shade, edge ? "edge" : "vessel", 0.3, 0.75) : arteryCoat(id, shade, 10);
+      const coat = id === "lining" ? undefined : coatField(a.g, a.points.count);
       paint.vertexColors = true;
       const obj = d.add(id, new T.Mesh(a.g, paint));
-      return { ...a, obj };
+      const trim = id === "cap" || id === "plaque" ? taperEdges(a.g, coat!) : undefined;
+      return { ...a, obj, coat, trim };
     };
     const lips = [patch(n, 4, edge, true), patch(n, 4, edge, true)];
     const ends = [patch(k, 4, edge, true), patch(k, 4, edge, true)];
@@ -73,6 +47,7 @@ function coats(d: ReturnType<typeof diorama>) {
       if (!visible) continue;
       for (let row = 0; row <= n; row++) {
         const lost = 1 - profile.radius(row / n);
+        const x = 9 * (row / n - bend.station);
         const { p, up, front: z } = bend.at(row / n);
         for (let col = 0; col <= k; col++) {
           const a = gap + ((2 * pi - 2 * gap) * col) / k;
@@ -81,12 +56,16 @@ function coats(d: ReturnType<typeof diorama>) {
           const radius = bend.radius * (1 + 0.008 * wave + 0.004 * hoop);
           const r = sin(a) * radius,
             s = cos(a) * radius;
+          const c = -sin(a),
+            arc = -cos(a);
+          const base = i >= 3 ? coreExtent(x, c, arc) : 0;
           const set = (g: typeof back, index: number, f: number, tint: number, across = 0) => {
+            g.coat?.setXYZW(index, x, c, arc, across);
             // Eccentric plaque displaces the lumen and its lining together.
             // The opposite wall stays fixed. Each cut lip shares the exact
             // contours of the adjoining layer, even at a partial opening.
             const shift =
-              lost * (i === 0 ? 1 : i === 3 ? 1 - 0.15 * across : i === 4 ? 0.85 * (1 - across) : 0);
+              lost * (i === 0 ? 1 : i === 3 ? 1 - (1 - base) * across : i === 4 ? base * (1 - across) : 0);
             tmp
               .copy(p)
               .addScaledVector(up, r * (f - shift) + radius * shift)
@@ -124,13 +103,12 @@ function coats(d: ReturnType<typeof diorama>) {
         }
       }
       if (i === 0) back.g.getAttribute("uv").needsUpdate = true;
-      if (i >= 3) {
-        for (const a of ends) a.obj.visible = false;
-        for (const a of [front, back]) trimDeposit(a, profile, (t) => gap + (2 * pi - 2 * gap) * t);
-        trimDeposit(lips[0], profile, () => gap);
-        trimDeposit(lips[1], profile, () => 2 * pi - gap);
+      if (i >= 3) for (const a of ends) a.obj.visible = false;
+      for (const patch of [front, back, ...lips, ...ends]) {
+        patch.trim?.();
+        if (patch.coat) patch.coat.needsUpdate = true;
+        patch.finish();
       }
-      for (const patch of [front, back, ...lips, ...ends]) patch.finish();
     }
   };
 }

@@ -25582,4 +25582,29 @@ async function inspectTransfersAndMovement(
     await p.locator(".bodyScene:not(.maximized) canvas").waitFor();
     assert.equal(await inputs.count(), 1);
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&compare=scan&live=1&still=1&trace=branchSupply");
+    await ready();
+    const stage = p.locator(".branchPair"),
+      first = stage.locator(".branchTitle strong").first(),
+      pick = p.locator(".mealSwitch.arteryMenu"),
+      clock = p.getByLabel("Experiment time");
+    await first.waitFor();
+    const a = (await first.boundingBox())!,
+      b = (await pick.boundingBox())!;
+    assert.ok(
+      a.y >= b.y + b.height || a.x + a.width <= b.x,
+      "the reference reading is behind the view switch",
+    );
+    const face = stage.locator("[data-branch-slot=finding-cross]");
+    await face.click({
+      position: { x: (await face.boundingBox())!.width * 0.5, y: (await face.boundingBox())!.height * 0.63 },
+    });
+    await p.locator('canvas[data-highlight="plaque"]').waitFor();
+    const pose = await face.boundingBox();
+    await click("Cap");
+    await p.locator('canvas[data-highlight="cap"]').waitFor();
+    assert.deepEqual(await face.boundingBox(), pose);
+    assert.equal(await clock.inputValue(), "48");
+  }
 }

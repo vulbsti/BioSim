@@ -3688,6 +3688,12 @@
   }
 }
 @media (min-width: 701px) and (max-width: 885px) {
+  .whole.watchHome > header .home .seePath {
+    width: auto;
+  }
+  .whole.watchHome > header .home .seePath span {
+    display: inline;
+  }
   .whole.watchHome > header .home :is(.inputButton, .seePath, .discover) svg,
   .whole .watchExperiments .allControls svg {
     display: none;
@@ -3711,5 +3717,12 @@
 @media (max-width: 385px) {
   .whole.watchHome > header .home :is(.inputButton, .seePath, .discover) svg {
     display: none;
+  }
+}
+
+/* Clear the artery menu and the organ picker above the two sections. */
+@media (min-width: 1120px) {
+  .whole .coronaryPair.maximized .branchPair {
+    top: 60px;
   }
 }

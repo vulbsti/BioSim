@@ -4,76 +4,9 @@ import { tissue } from "../body/tissue";
 import { passage, radiusAt, start, end, type Circulation } from "./model";
 import { contour, lumenView, shells, type Layer, type Angle, type ArteryPart } from "./coronary";
 
-const grain = `
-varying vec3 samplePoint;
-float h(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
-float n(vec3 x){
-  vec3 p=floor(x),f=fract(x);f=f*f*(3.-2.*f);
-  return mix(mix(mix(h(p),h(p+vec3(1,0,0)),f.x),mix(h(p+vec3(0,1,0)),h(p+vec3(1,1,0)),f.x),f.y),
-   mix(mix(h(p+vec3(0,0,1)),h(p+vec3(1,0,1)),f.x),mix(h(p+vec3(0,1,1)),h(p+1.),f.x),f.y),f.z);
-}
-`;
-function mural(name: Exclude<Layer, "lining">) {
-  const materials = { lining: 0xd66a60, cap: 0xffc09b, plaque: 0xf4af49, muscle: 0xb4464a, outer: 0xd9816d };
-  const paint = new T.MeshStandardMaterial({
-    color: materials[name],
-    side: T.DoubleSide,
-    roughness: name === "cap" ? 0.37 : 0.49,
-  });
-  paint.customProgramCacheKey = () => "coronary-" + name;
-  const detail = {
-    muscle: `
-    float fibres=.5+.5*cos(124.*p.x+sin(24.*p.y+.54*medium)+22.*large);
-    diffuseColor.rgb*=.72+.46*fibres;
-    diffuseColor.rgb+=vec3(.14,.031,.022)*smoothstep(.4,.77,n(p*vec3(59.,6.,5.)));
-   `,
-    plaque: `
-    float pool=smoothstep(.4,.64,medium)*smoothstep(.21,.72,large);
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.82,.31,.02),pool);
-    diffuseColor.rgb+=vec3(.48,.39,.12)*smoothstep(.69,.87,n(26.*p+large));
-    diffuseColor.rgb*=.72+.44*small;
-   `,
-    outer: `
-    float vein=1.-smoothstep(.01,.035,abs(n(p*vec3(.82,2.,2.)+medium*.1)-.52));
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.25,.013,.018),.52*vein);
-    diffuseColor.rgb*=.86+.14*sin(23.*p.x+31.*large);
-   `,
-    cap: `diffuseColor.rgb*=.93+.11*cos(104.*p.y+37.*large+8.*medium);`,
-  };
-  paint.onBeforeCompile = (shader) => {
-    shader.vertexShader =
-      "varying vec3 samplePoint;\n" +
-      shader.vertexShader.replace(
-        "#include <begin_vertex>",
-        "#include <begin_vertex>\n samplePoint=position;",
-      );
-    shader.fragmentShader =
-      grain +
-      shader.fragmentShader
-        .replace(
-          "#include <color_fragment>",
-          `
-    #include <color_fragment>
-    vec3 p=samplePoint;
-    float large=n(3.7*p), medium=n(13.*p+large), small=n(54.*p+.6*medium);
-    diffuseColor.rgb*=.64+.24*large+.27*medium+.24*small;
-    ${detail[name]}
-    `,
-        )
-        .replace(
-          "#include <normal_fragment_maps>",
-          `
-    #include <normal_fragment_maps>
-    float relief=medium*.003+small*.002;
-    vec3 r1=cross(dFdy(-vViewPosition),normal),r2=cross(normal,dFdx(-vViewPosition));
-    float det=dot(dFdx(-vViewPosition),r1);
-    normal=normalize(normal-sign(det)*(r1*dFdx(relief)+r2*dFdy(relief))/max(.0000001,abs(det)));
-    `,
-        );
-  };
-  return paint;
-}
+import { arteryCoat, coatField, coreExtent, taperEdges } from "../body/arteryCoat";
 
+const coatColors = { cap: 0xffc09b, plaque: 0xf4af49, muscle: 0xcc5a52, outer: 0xf39e7d };
 // Connect adjacent contours to make separately inspectable solid layers.
 // Duplicate the borders at each cut to keep their normals crisp.
 function shell(layer: Layer, group: T.Group) {
@@ -98,12 +31,14 @@ function shell(layer: Layer, group: T.Group) {
   const xyz = new T.BufferAttribute(new Float32Array(3 * corners.length), 3).setUsage(T.DynamicDrawUsage);
   geo.setAttribute("position", xyz);
   geo.setIndex(indices);
-  const deposit = layer === "cap" || layer === "plaque" ? new Uint8Array(corners.length) : undefined;
   const uv =
     layer === "lining"
       ? new T.BufferAttribute(new Float32Array(2 * corners.length), 2).setUsage(T.DynamicDrawUsage)
       : null;
-  const mat = layer === "lining" ? tissue(0xb14a42, "vessel", 0.41, 6.8, 0.014) : mural(layer);
+  const mat =
+    layer === "lining" ? tissue(0xb14a42, "vessel", 0.41, 6.8, 0.014) : arteryCoat(layer, coatColors[layer]);
+  const coat = layer === "lining" ? undefined : coatField(geo, corners.length);
+  const trim = layer === "cap" || layer === "plaque" ? taperEdges(geo, coat!) : undefined;
   if (uv) {
     geo.setAttribute("uv", uv);
     endothelium(mat);
@@ -125,39 +60,22 @@ function shell(layer: Layer, group: T.Group) {
       });
       corners.forEach(([i, j, k], m) => {
         const a = -arc + ((Math.PI + arc * 2) * j) / nt,
-          { r, y } = cross[i][k];
-        const x = along(i);
+          section = cross[i][k];
+        const x = along(i),
+          c = Math.cos(a),
+          s = Math.sin(a);
+        const y = edge + k === 2 ? (1 - radiusAt(x, radius)) * coreExtent(x, c, s) : section.y;
+        const r = section.r + section.y - y;
+        coat?.setXYZW(m, x, c, s, k);
         const relief = (0.005 + (0.012 * edge) / 5) * Math.sin(9 * x + 6 * a) * Math.sin(13 * x - 4 * a);
         const rim =
           edge === 1 || edge === 2 ? Math.min(0.00065, 0.06 * (cross[i][1].r - cross[i][0].r)) : 0.00065;
         const d = r + (edge + k === 5 ? relief : 0) + (k ? -rim : rim);
         xyz.setXYZ(m, x, y - d * Math.cos(a), -d * Math.sin(a));
         uv?.setXY(m, (x - start) / (end - start), a / (2 * Math.PI));
-        if (deposit) {
-          // Together the cap and core taper in both directions. Omit
-          // unresolved thickness at the opposite wall and beyond the
-          // shoulders. Otherwise a coincident film fills the entire
-          // segment when the rest of the artery becomes transparent.
-          deposit[m] = (1 - radiusAt(x, radius)) * (1 + Math.cos(a)) > 0.022 * (1 - radius) ? 1 : 0;
-        }
       });
-      if (deposit) {
-        const index = geo.index!;
-        let count = 0;
-        for (let i = 0; i < indices.length; i += 3) {
-          const a = indices[i],
-            b = indices[i + 1],
-            c = indices[i + 2];
-          if (!(deposit[a] || deposit[b] || deposit[c])) continue;
-          index.setX(count++, a);
-          index.setX(count++, b);
-          index.setX(count++, c);
-        }
-        // Keep a fixed buffer. Exclude unused triangles from normals as well.
-        index.array.fill(0, count);
-        index.needsUpdate = true;
-        geo.setDrawRange(0, count);
-      }
+      trim?.();
+      if (coat) coat.needsUpdate = true;
       if (uv) uv.needsUpdate = true;
       xyz.needsUpdate = true;
       geo.computeVertexNormals();
