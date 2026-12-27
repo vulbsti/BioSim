@@ -284,6 +284,7 @@ export function cardiacSection(body?: BodyMeshes): InteriorScene {
           inRoom: info.inRoom,
           outlet: info.kind === "aorta" ? "aortic" : undefined,
           externalRoot: !!info.aboveCusps,
+          linedOutlet: room === "rv" ? "pulmonary" : undefined,
         },
         info.pulse,
         phase,

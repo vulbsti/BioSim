@@ -315,15 +315,19 @@ function support(
 // The cusps bulge into pockets against the root as the opening grows.
 // Use the same hinge for the root lining and the three cusps.
 export function aorticHinge(degrees: number) {
+  return outletHinge("aortic", degrees);
+}
+
+export function outletHinge(k: "aortic" | "pulmonary", degrees: number) {
   const deg = ((degrees % 360) + 360) % 360;
-  const a = deg < roots.aortic.boundaries[0] ? deg + 360 : deg;
-  const bounds = roots.aortic.boundaries;
+  const bounds = roots[k].boundaries;
+  const a = deg < bounds[0] ? deg + 360 : deg;
   const i = bounds.findIndex((x) => x > a) - 1;
   const u = (a - bounds[i]) / (bounds[i + 1] - bounds[i]);
   const bell = Math.sin(Math.PI * u);
   return {
-    r: lineAt(roots.aortic.radius, deg) + 0.5,
-    z: 3.4 - 11.5 * Math.pow(Math.max(0, bell), 0.73),
+    r: lineAt(roots[k].radius, deg) + 0.5,
+    z: 3.4 - (k === "aortic" ? 11.5 : 14) * Math.pow(Math.max(0, bell), 0.73),
     bell,
   };
 }
@@ -343,7 +347,7 @@ function pocket(k: "aortic" | "pulmonary", i: number, open: boolean) {
     const bell = Math.sin(pi * s),
       dir = new V(Math.cos(theta), Math.sin(theta), 0);
     const base = junction(angle);
-    base.z -= span * Math.pow(bell, 0.73);
+    base.z = outletHinge(k, angle).z;
     const u = s < 0.5 ? 2 * s : 2 - 2 * s;
     const free = open
       ? junction(angle).addScaledVector(dir, -bell * (0.22 * span + 0.4))
@@ -355,15 +359,14 @@ function pocket(k: "aortic" | "pulmonary", i: number, open: boolean) {
       free.applyAxisAngle(new V(0, 0, 1), (k === "pulmonary" ? 0.16 : 0.212) * arch);
       free.z += (k === "pulmonary" ? 0.91 : 1.07) * Math.pow(u, 8) - (k === "pulmonary" ? 1.4 : 1.57) * arch;
     } else free.z += 0.46 * bell;
-    // Bow a closed aortic cusp into a shallow pocket. Move only
-    // its belly, keeping the matched seam and wall insertion fixed.
-    const closedAorta = k === "aortic" && !open;
+    // Keep the belly on the blood side of the curved attachment in
+    // both roots. Let it bow towards the ventricle during closure.
     const curve = Math.sin(pi * t) * bell;
     const z = T.MathUtils.lerp(base.z, free.z, t);
-    const p = base.lerp(free, closedAorta ? t + 0.2 * curve : t);
-    if (closedAorta) p.z = z;
-    p.addScaledVector(dir, curve * span * (open ? 0.009 : closedAorta ? 0.075 : 0.23));
-    p.z += curve * span * (open ? -0.016 : closedAorta ? -0.245 : -0.134);
+    const p = base.lerp(free, open ? t : t + 0.2 * curve);
+    p.z = z;
+    p.addScaledVector(dir, curve * span * (open ? 0.009 : 0.075));
+    p.z += curve * span * (open ? -0.016 : -0.245);
     p.z += curve * (0.17 * Math.sin(29 * s + 2 * t) + 0.79 * Math.pow(t, 3));
     return p;
   };
