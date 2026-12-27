@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Glucose across one cell](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~tunnel!!villus-5680!wet-0~villus-5680~glucose&angle=gut-contact-track&pose=-.108,.121,.986,0,0,0&phase=.35&still=1&full=1) and [fat entering lymph](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~tunnel!!villus-5680!wet-0~villus-5680~fat&angle=gut-contact-track&pose=-.108,.121,.986,0,0,0&phase=.73&still=1&full=1) · [PR 679](https://github.com/vulbsti/BioSim/pull/679). The folded lining no longer obscures the cell or its two destinations. Tapping the visible cell during travel still gives no explanation.
+**Current work.** [Tap the brush or nucleus](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~tunnel!!villus-5680!wet-0~villus-5680~glucose-brush&angle=gut-contact-track&pose=-.108,.121,.986,0,0,0&phase=.35&still=1&full=1) · [PR 680](https://github.com/vulbsti/BioSim/pull/680). Taps and **Inspect** pause the replay with the same projection, camera, material and local time. The caption identifies the part. The selected vessel can change without switching cargo.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Let a visitor tap the brush border, the cell body, its nucleus and the tissue side of the cell. Pause on the same view and say what the selected part contributes to this crossing. Check the same tap on a phone. Avoid another layer of controls over the event.
+**Next visible work.** [Follow fat in the first bend](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~bend!antrum%2521cutaway!leaf-26947!open~leaf-26947~fat-1000000&angle=gut-contact-track-bend&phase=.33&still=1&full=1). The carrier is legible, but the separated pieces nearly disappear at the cell and the vessel looks flat. Check the side view and other projections, then pick up the longer journey toward the liver and muscle. Keep the two clocks and the way back intact.
 
-**Verification so far.** PR 679 passed 22 related checks. Reviewed the brush, crossing, exit and both vessel routes on desktop and at phone sizes, including the selected projection and an automatic contact. The browser check samples visible colour in the held frames. PR 677 passed 527 Body and 15 Pulse tests. The longer walk is pinned to the PR 674 viewer with the PR 675 gastric return check. Keep it distinct from later focused reviews. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** PR 680 passed 24 related checks. Exercised the actual taps, cleared the selection and reopened a link at desktop, 390 px and 320 px widths. PR 679 passed 22 related checks. Reviewed the brush, crossing, exit and both vessel routes on desktop and at phone sizes, including the selected projection and an automatic contact. The browser check samples visible colour in the held frames. PR 677 passed 527 Body and 15 Pulse tests. The longer walk is pinned to the PR 674 viewer with the PR 675 gastric return check. Keep it distinct from later focused reviews. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Touch the part doing the work · [PR 680](https://github.com/vulbsti/BioSim/pull/680)
+
+The wet villus replay now accepts direct picks on its brush, cell, nucleus, exit, vessel network and enlarged material. Selection changes the shading, fades other pieces and explains the function in the replay caption. Select again to clear. Shared views keep the inspection. The same controls work in the first bend. Narrow screens now leave room for a fingertip over the brush.
 
 ### 27 December · One cell between liquid and two vessels · [PR 679](https://github.com/vulbsti/BioSim/pull/679)
 

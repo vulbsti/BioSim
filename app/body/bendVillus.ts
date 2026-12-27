@@ -3,6 +3,7 @@ import { diorama, v3, tissue, sheet } from "./tissue";
 import { villusCore, villusSleeve } from "./selectedVillus";
 import { wallMaterial } from "./intestinalWall";
 import { firstContact, tipCrossings } from "./absorptionStudy";
+import { columnFrame } from "./absorbingCell";
 import { tipContact } from "./villusContact";
 import { surfaceCells, entryCell } from "./villusPatch";
 import type { mucosalLeaves } from "./duodenalLining";
@@ -136,18 +137,21 @@ export function bendVillus(source: ReturnType<typeof mucosalLeaves>, lining: Ret
         time += dt;
         phase = info.tipPhase ?? firstContact;
       }
-      film.draw(m, material, phase, follow);
+      film.draw(m, material, phase, follow, info.crossingPart);
+      selected.material.color.setHex(info.crossingPart ? 0x995c55 : 0xf7a489);
       selected.material.userData.exchange.value = Number(!!material);
       if (material) {
         if (tracing) opening = 1;
-        selected.material.userData.cutCell.value.copy(entryCell().pose).invert();
+        columnFrame(selected.material.userData.cutCell.value, m, entryCell().pose).invert().multiply(m);
       }
       sleeve.cut(opening);
       const flow = tracing ? (material === "fat" ? "lymph" : "blood") : info.tipFlow;
-      core.move(m, f, tracing ? 3.2 * phase : time, flow, !!info.tipCell, tracing);
+      core.move(m, f, tracing ? 3.2 * phase : time, flow, !!info.tipCell, tracing, info.crossingPart);
       layer.draw(m, opening, info.tipCell, !!material);
     },
     pick(ray: T.Raycaster) {
+      const part = preview ? undefined : film.pick(ray);
+      if (part) return part;
       const tissue = core.pick(ray, selected, layer.meshes);
       return tissue ?? (preview && film.touches(ray) ? "uptake" : undefined);
     },

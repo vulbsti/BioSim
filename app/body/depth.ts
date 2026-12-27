@@ -14,7 +14,7 @@ import { sectionView } from "./coronaryLink";
 import { coronaryStudy, deliveryStudy } from "./coronaryStudy";
 import { aorticStudy } from "./aorticStudy";
 import { cavalStudy, insideCavae } from "./cavalStudy";
-import { withCrossing, type Crossing } from "./absorptionStudy";
+import { withCrossing, type Crossing, type CrossingPart } from "./absorptionStudy";
 import { chamberStudy } from "./chamberSection";
 import { gravityStudy } from "./otolithStudy";
 import { asMotion, type MotionCue } from "../simulation/inertia";
@@ -431,6 +431,7 @@ export type Study = {
   oilPair?: boolean;
   followFat?: boolean;
   transfer?: Crossing;
+  crossingPart?: CrossingPart;
   liverPass?: LiverPass;
   lipaseSite?: number;
   ridingLobule?: boolean;
@@ -858,6 +859,10 @@ export function bendCrossing(d: Study, k: Crossing, phase = d.portionPhase ?? 1)
   const at = Math.round(Math.max(0, Math.min(1, phase)) * 1000000);
   return variant({ ...d, parent }, k + "-" + at, villusPart(d.target).key);
 }
+export function inspectCrossing(d: Study, part?: CrossingPart) {
+  const path = d.kind === "bend" ? bendCrossing(d, d.transfer!) : variant(d, d.transfer!, d.target);
+  return part ? path + "-" + part : path;
+}
 export function studyFor(
   focus: Region | null,
   view: string,
@@ -1247,7 +1252,7 @@ export function studyFor(
     };
   }
   if (focus === "gut" && name === "bend") {
-    const pick = /^(water|glucose|amino|fat)-(\d{1,7})$/.exec(sample ?? "");
+    const pick = /^(water|glucose|amino|fat)-(\d{1,7})(-[a-z]+)?$/.exec(sample ?? "");
     const home = unpackStudy(parent);
     if (
       pick &&
@@ -1258,7 +1263,7 @@ export function studyFor(
     ) {
       const d = bendStudy(id, mixed, parent, target, true);
       if (d.atTip) {
-        const scene = withCrossing(d, id, mixed, pick[1]);
+        const scene = withCrossing(d, id, mixed, pick[1] + (pick[3] ?? ""));
         if (scene.transfer) return { ...scene, portionPhase: Number(pick[2]) / 1000000 };
         return bendStudy(id, mixed, home.parent, home.target, true);
       }

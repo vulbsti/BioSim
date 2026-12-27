@@ -1,6 +1,6 @@
 import * as T from "three";
 
-import type { Crossing } from "./absorptionStudy";
+import type { Crossing, CrossingPart } from "./absorptionStudy";
 import type { Section } from "./cells";
 import { v3, noise, sin, cos, pi, smooth, tissue, sheet } from "./tissue";
 
@@ -73,7 +73,7 @@ export function exchangeLens(scene: Section, parent: T.Group, cell: T.Matrix4) {
       diffuseColor.rgb*=.83+.16*medium+.18*pores+.19*surfaceCap-.34*band;
       float front=smoothstep(-.09,.34,posLocal.x);
       float rim=1.-smoothstep(.02,.18,abs(posLocal.x-.065));
-      diffuseColor.a = min(.89,.46+.15*medium+.39*edge+.12*band+.35*rim)*(1.-.88*front);
+      diffuseColor.a = min(.89,.46+.15*medium+.39*edge+.12*band+.35*rim)*(1.-.88*front)*opacity;
       diffuseColor.rgb*=1.+.33*rim;
       bumpHeight+=.16*speck+.45*band;
       #include <roughnessmap_fragment>
@@ -81,7 +81,7 @@ export function exchangeLens(scene: Section, parent: T.Group, cell: T.Matrix4) {
     );
   };
   paint.transparent = true;
-  paint.opacity = 0.38;
+  paint.opacity = 1;
   paint.depthWrite = false;
   paint.emissive.setHex(0xc86b37);
   const membrane = add(new T.Mesh(sectionedColumn(), paint));
@@ -153,7 +153,21 @@ export function exchangeLens(scene: Section, parent: T.Group, cell: T.Matrix4) {
     rim.setMatrixAt(edges++, pose.matrix);
   }
   rim.count = edges;
-  return (m: T.Matrix4, t: number, k: Crossing) => {
+  function pick(ray: T.Raycaster): CrossingPart | undefined {
+    // Test solid structures before the viewing window around them.
+    const hits: T.Intersection[] = [];
+    T.Mesh.prototype.raycast.call(nucleus, ray, hits);
+    if (hits.length) return "nucleus";
+    T.InstancedMesh.prototype.raycast.call(fringe, ray, hits);
+    if (hits.length) return "brush";
+    T.InstancedMesh.prototype.raycast.call(rim, ray, hits);
+    T.Mesh.prototype.raycast.call(membrane, ray, hits);
+    const nearest = hits.sort((a, b) => a.distance - b.distance)[0];
+    if (!nearest) return;
+    const y = group.worldToLocal(nearest.point).y;
+    return y > 0.8 ? "brush" : y < -0.75 ? "base" : "cell";
+  }
+  function draw(m: T.Matrix4, t: number, k: Crossing, part?: CrossingPart) {
     columnFrame(group.matrix, m, cell);
     group.matrixWorldNeedsUpdate = true;
     const intake = smooth(0.136, 0.217, t) * smooth(0.323, 0.25, t);
@@ -165,5 +179,21 @@ export function exchangeLens(scene: Section, parent: T.Group, cell: T.Matrix4) {
     highlight.emissiveIntensity = 0.095 + 0.38 * intake;
     envelope.emissive.setHex(color);
     envelope.emissiveIntensity = 0.12 + 0.47 * exit;
-  };
+    const muted = part && part !== "cell";
+    paint.opacity = muted ? 0.27 : 1;
+    if (part === "cell") paint.emissiveIntensity = 0.49;
+    highlight.opacity = muted && part !== "brush" ? 0.16 : 0.94;
+    if (part === "brush") highlight.emissiveIntensity = 0.82;
+    envelope.opacity = muted && part !== "base" ? 0.22 : 0.88;
+    if (part === "base") envelope.emissiveIntensity = 0.76;
+    dark.emissive.setHex(part === "nucleus" ? 0xff806e : 0);
+    dark.emissiveIntensity = 0.55;
+    dark.transparent = !!muted && part !== "nucleus";
+    dark.opacity = dark.transparent ? 0.19 : 1;
+    dark.depthWrite = !dark.transparent;
+    specks.material.transparent = !!muted;
+    specks.material.opacity = muted ? 0.13 : 1;
+    specks.material.depthWrite = !muted;
+  }
+  return { draw, pick };
 }

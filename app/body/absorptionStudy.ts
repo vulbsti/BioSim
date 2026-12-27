@@ -108,10 +108,80 @@ export function crossingSteps(k: Crossing, edge = false): Moment[] {
     },
   ];
 }
+// A held crossing can be inspected without changing its timing, the
+// nutrient in transit, the projection or the position of the camera.
+export const crossingParts = {
+  brush: "Brush border",
+  cell: "Absorptive cell",
+  nucleus: "Nucleus",
+  base: "Tissue side",
+  blood: "Blood vessels",
+  lymph: "Lacteal",
+  cargo: "Material in transit",
+} as const;
+export type CrossingPart = keyof typeof crossingParts;
+export const liningChoices: Record<CrossingPart, string> = {
+  brush: "Brush",
+  cell: "Cell",
+  nucleus: "Nucleus",
+  base: "Exit",
+  blood: "Blood",
+  lymph: "Lymph",
+  cargo: "Cargo",
+};
+export function crossingPart(key?: string): CrossingPart | undefined {
+  return key && Object.hasOwn(crossingParts, key) ? (key as CrossingPart) : undefined;
+}
+export function crossingCaption(part: CrossingPart, k: Crossing, t: number) {
+  const fat = k === "fat";
+  switch (part) {
+    case "brush":
+      return fat
+        ? "The short bristles face the meal. Fat fragments leave the carrier here."
+        : "Tiny projections called microvilli give the cell more surface for absorption.";
+    case "cell":
+      return fat
+        ? "Inside this cell, fat is rebuilt and packed for the journey into lymph."
+        : k === "water"
+          ? "Water also passes between cells. This replay takes the route through one."
+          : k === "amino"
+            ? "The cell takes in an amino acid here and releases it toward blood."
+            : "The cell takes glucose in at its brush and releases it on the tissue side.";
+    case "nucleus":
+      return "This oval holds the cell’s DNA. The material passes beside it.";
+    case "base":
+      return fat
+        ? "The package leaves here. It crosses tissue fluid before reaching lymph."
+        : "The cell releases material here. Tissue fluid separates it from blood.";
+    case "blood":
+      return fat
+        ? "Red cells pass through this loop. The large fat package takes the pale vessel."
+        : "Material enters the plasma between red cells. The blood heads to the liver.";
+    case "lymph":
+      return fat
+        ? "This lymph vessel carries the new fat package away from the lining."
+        : "This lymph vessel carries large fat packages. This example takes the red loop.";
+    case "cargo":
+      return fat
+        ? t < 0.165
+          ? "Green bile salts surround the products of fat digestion."
+          : t < 0.385
+            ? "Two fatty acids and a monoglyceride leave the green carrier behind."
+            : "The gold coat marks a chylomicron, a new package bound for lymph."
+        : k === "water"
+          ? "The blue cluster follows one route taken by water through the lining."
+          : k === "amino"
+            ? "This peach pair marks an amino acid on its way to the blood."
+            : "The gold ring represents one glucose molecule on its way into blood.";
+  }
+}
+
 export function withCrossing(d: Study, id: Case, mixed: boolean, sample?: string): Study {
   const selectedTip = (d.kind === "bend" || d.kind === "tunnel") && d.atTip;
   const edge =
     selectedTip || (d.kind === "tunnel" && d.target === "uptake" && d.parent.split("~")[0] === "tunnel");
+  const part = edge ? crossingPart(sample?.split("-")[1]) : undefined;
+  if (part && sample) sample = sample.slice(0, -part.length - 1);
   if ((!edge && d.kind !== "villus") || !sample || !Object.hasOwn(uptakeKinds, sample)) return d;
   const k = sample as Crossing;
   if (id === "drink" ? k !== "water" : id !== "meal" || k === "water" || (!mixed && k !== "glucose"))
@@ -123,6 +193,7 @@ export function withCrossing(d: Study, id: Case, mixed: boolean, sample?: string
   return {
     ...d,
     transfer: k,
+    crossingPart: part,
     back: selectedTip ? "Back to selected villus" : edge ? "Back to folds" : d.back,
     metrics,
     opening: undefined,

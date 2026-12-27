@@ -2,7 +2,7 @@ import { fatParcel } from "./fatParcel";
 import * as T from "three";
 import { sheet, tissue, v3, sat, smooth, noise, sin, cos, pi } from "./tissue";
 import { scatter, spot, type Section } from "./cells";
-import type { Crossing } from "./absorptionStudy";
+import type { Crossing, CrossingPart } from "./absorptionStudy";
 import { glucoseShapes } from "./starch";
 import { entryCell } from "./villusPatch";
 import { columnFrame, exchangeLens } from "./absorbingCell";
@@ -157,7 +157,13 @@ export function tipContact(scene: Section, body: T.Group, paths: Network, tracer
   let contact: ReturnType<typeof washContact> | undefined;
 
   return {
-    draw(m: T.Matrix4, material: Crossing | undefined, phase: number, follow: T.Vector3) {
+    draw(
+      m: T.Matrix4,
+      material: Crossing | undefined,
+      phase: number,
+      follow: T.Vector3,
+      part?: CrossingPart,
+    ) {
       stream.visible = !!material;
       if (!material) return;
       // Keep free particles round even where a local projection is
@@ -173,9 +179,10 @@ export function tipContact(scene: Section, body: T.Group, paths: Network, tracer
       units.copy(stream.matrix).invert().multiply(m);
       stream.matrixWorldNeedsUpdate = true;
       contact ??= washContact(scene, stream, undefined, undefined, paths, tracer);
-      contact.draw(units, material, phase);
+      contact.draw(units, material, phase, part);
       stream.localToWorld(follow.copy(contact.active.userData.position));
     },
+    pick: (ray: T.Raycaster) => (stream.visible ? contact?.pick(ray) : undefined),
     touches: (ray: T.Raycaster) => stream.visible && contact?.touches(ray),
   };
 }
@@ -192,7 +199,7 @@ export function washContact(
   body.add(active);
   active.visible = false;
   active.name = "lining-contact";
-  const add = (item: T.Mesh) => {
+  const add = <M extends T.Mesh>(item: M) => {
     scene.add("selectedVillus", item, active);
     item.raycast = () => {};
     return item;
@@ -264,7 +271,9 @@ export function washContact(
   const paint = clusters.mesh.material as T.MeshStandardMaterial;
   active.add(clusters.mesh);
   clusters.mesh.raycast = () => {};
-  const packet = fatParcel(scene, active, "selectedVillus"),
+  const lipid = new T.Group();
+  active.add(lipid);
+  const packet = fatParcel(scene, lipid, "selectedVillus"),
     release = v3();
   for (const obj of [sugar, oxygen, clusters.mesh]) obj.renderOrder = 5;
   const center = v3(),
@@ -272,7 +281,7 @@ export function washContact(
     cursor = v3(),
     tint = new T.Color();
   let close: ReturnType<typeof exchangeLens> | undefined;
-  function draw(m: T.Matrix4, k: Crossing, t: number) {
+  function draw(m: T.Matrix4, k: Crossing, t: number, part?: CrossingPart) {
     active.visible = true;
     const water = k === "water",
       fat = k === "fat";
@@ -364,7 +373,10 @@ export function washContact(
       cursor.y += 0.156 * smooth(0, 0.42, d);
     } else cursor.copy(onward(paths, k, t)).applyMatrix4(m);
     close ??= exchangeLens(scene, active, entryCell().pose);
-    close(m, t, k);
+    close.draw(m, t, k, part);
+    const faded = !!part && part !== "cargo";
+    amber.opacity = (isolated ? 0.87 : 0.84) * (part ? 0.43 : 1);
+    sugar.material.opacity = oxygen.material.opacity = paint.opacity = faded ? 0.22 : 1;
     columnFrame(brushSpace.value, m, entryCell().pose).invert();
     active.userData.material = k;
     active.userData.position = cursor;
@@ -411,7 +423,7 @@ export function washContact(
       const scale = 1 - 0.72 * smooth(0.09, 0.218, u) + 0.095 * smooth(0.44, 0.69, u);
       return radius * packetScale * scale;
     };
-    packet(fat ? t : undefined, cursor, release, lipidRadius(t) * fade, lipidRadius(0.165));
+    packet(fat ? t : undefined, cursor, release, lipidRadius(t) * fade, lipidRadius(0.165), faded);
     paint.color.setHex(k === "amino" ? 0xff8761 : water ? 0x62ddfb : 0xffeeaf);
     paint.emissive.copy(paint.color);
     const count = k === "glucose" || fat ? 0 : water ? 6 : 2;
@@ -443,5 +455,23 @@ export function washContact(
     T.Mesh.prototype.raycast.call(liquid, ray, hits);
     return hits.some(({ uv }) => uv && uv.x > 0.06 && uv.x < 0.96 && uv.y > 0.13 && uv.y < 0.91);
   }
-  return { draw, active, touches };
+  function pick(ray: T.Raycaster): CrossingPart | undefined {
+    if (!active.visible) return;
+    const hits: T.Intersection[] = [];
+    if (sugar.visible) {
+      // Include the hole inside the ring. Derive the tolerance from
+      // its current scale, since a whole-fold target would cover the cell.
+      const q = sugar.getWorldPosition(v3());
+      if (ray.ray.distanceToPoint(q) < sugar.getWorldScale(v3()).x * 0.093) return "cargo";
+      T.Mesh.prototype.raycast.call(sugar, ray, hits);
+      T.Mesh.prototype.raycast.call(oxygen, ray, hits);
+    }
+    if (clusters.mesh.count) T.InstancedMesh.prototype.raycast.call(clusters.mesh, ray, hits);
+    lipid.traverseVisible((item) => {
+      if (item instanceof T.Mesh && item.material.opacity > 0.05)
+        T.Mesh.prototype.raycast.call(item, ray, hits);
+    });
+    return hits.length ? "cargo" : close?.pick(ray);
+  }
+  return { draw, active, touches, pick };
 }
