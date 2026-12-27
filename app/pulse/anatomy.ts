@@ -164,7 +164,7 @@ vec3 endocardium(vec3 p,vec3 E,vec3 N){
  float depth=smoothstep(9.,61.,length(E));
  return mix(c,vec3(.083,.012,.016),.73*depth);
 }
-uniform float deficit,highlight,chest,section,sideGlow,lensOn,roomKey,outletDepth;
+uniform float deficit,highlight,chest,section,sideGlow,lensOn,roomKey,outletDepth,linedOutlet;
 uniform vec3 seatCenter,seatNormal;
 uniform vec3 selectedCenter;
 void main(){
@@ -184,6 +184,13 @@ void main(){
  // From above the outlet, keep the inner arterial lining in place of
  // closed triangles on the outer atlas at the vessel attachment.
  if(outletDepth>.5&&dot(pos-seatCenter,seatNormal)>-outletDepth)discard;
+ // A second lining continues from this chamber into the artery. Trim
+ // only the overlapping part of the simplified ventricular wall.
+ if(linedOutlet>.5){
+   vec3 delta=pos-seatCenter;
+   float z=dot(delta,seatNormal);
+   if(z> -10.95 && z<20. && length(delta-z*seatNormal)<18.9)discard;
+ }
  #ifdef SURFACE
  if(section>.5&&acrossCut(local)+retreat>0.)discard;
  #else
@@ -321,6 +328,7 @@ function prepareHeart(surface: T.BufferGeometry | null) {
     picking: { value: 0 },
     lensOn: { value: 0 },
     outletDepth: { value: 0 },
+    linedOutlet: { value: 0 },
     seatCenter: { value: new T.Vector3() },
     seatNormal: { value: new T.Vector3() },
     focus: { value: 0 },
@@ -596,6 +604,7 @@ function prepareHeart(surface: T.BufferGeometry | null) {
         gases?: OxygenSides;
         inRoom?: Chamber;
         outlet?: Valve;
+        linedOutlet?: "aortic" | "pulmonary";
         externalRoot?: boolean;
       },
       cycle: HeartCycle,
@@ -614,7 +623,8 @@ function prepareHeart(surface: T.BufferGeometry | null) {
       // The arch's intact sleeve ends 13 mm behind its valve. Stop
       // the adjacent ventricular surface just inside that lining.
       uniforms.outletDepth.value = model.outlet ? (model.externalRoot ? 12.5 : 5) : 0;
-      const seat = lens ?? model.outlet;
+      uniforms.linedOutlet.value = +!!model.linedOutlet;
+      const seat = lens ?? model.outlet ?? model.linedOutlet;
       if (seat) {
         uniforms.seatCenter.value.copy(valveOrigin(seat));
         uniforms.seatNormal.value

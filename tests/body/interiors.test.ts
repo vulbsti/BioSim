@@ -15958,3 +15958,43 @@ test("the red cell pick respects the pocket cut and retains the held circulation
   }
   s.dispose();
 });
+
+test("pulmonary cusps retain the hinge while the moving sheet clears the arterial wall", () => {
+  const k = "pulmonary",
+    origin = valveOrigin(k),
+    axis = valveNormal(k);
+  const g = outflowShape(k),
+    m = new T.MeshBasicMaterial({ side: T.DoubleSide }),
+    wall = new T.Mesh(g, m);
+  const ray = new T.Raycaster();
+  // Compare the two rendered surfaces, independently of the analytic hinge.
+  const gap = (point: T.Vector3) => {
+    const z = point.clone().sub(origin).dot(axis);
+    const start = origin.clone().addScaledVector(axis, z);
+    const dir = point.clone().sub(start),
+      r = dir.length();
+    ray.set(start, dir.normalize());
+    return ray.intersectObject(wall)[0].distance - r;
+  };
+  for (const id of leafletIds.filter((id) => leafletGroup(id) === k)) {
+    const sheet = valveLeaflet(k, id);
+    const rim = sheet.getAttribute("rim"),
+      width = (rim.array as Float32Array).findIndex((t) => t > 0);
+    const at = (i: number, key: string) => new T.Vector3().fromBufferAttribute(sheet.getAttribute(key), i);
+    for (const fraction of [0.1875, 0.5, 0.8125]) {
+      const i = Math.round(fraction * (width - 1));
+      const start = at(i, "position");
+      assert.ok(at(i, "opened").distanceTo(start) < 1e-4);
+      const join = gap(start);
+      assert.ok(join > -0.29 && join < 0.02, id + " attachment " + join);
+      const belly = i + Math.round((rim.count / width - 1) * 0.5) * width;
+      for (const state of ["position", "opened"]) {
+        const space = gap(at(belly, state));
+        assert.ok(space > 0.52, id + " " + state + " pocket " + space);
+      }
+    }
+    sheet.dispose();
+  }
+  g.dispose();
+  m.dispose();
+});

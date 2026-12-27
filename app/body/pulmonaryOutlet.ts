@@ -6,7 +6,7 @@ import { diorama, smooth, v3, type InteriorScene } from "./tissue";
 import { lumen, enlargedCells } from "./bloodSpace";
 import { semilunar } from "./semilunar";
 import { trunkFrame } from "./trunkView";
-import { valveOrigin, valveNormal } from "../pulse/valveSeat";
+import { valveOrigin, valveNormal, outletHinge } from "../pulse/valveSeat";
 import { swing } from "../pulse/valveTiming";
 import { lungFlowAt } from "./pulmonaryFlow";
 import { branchSamples, perBeat, pulmonaryCells } from "./pulmonaryCells";
@@ -15,6 +15,10 @@ export { trunkFraction } from "./pulmonaryCells";
 const regions = ["trunk", "rightA", "leftA", "rv"];
 const origin = valveOrigin("pulmonary"),
   normal = valveNormal("pulmonary");
+
+// Use the same three scallops on the valve and the arterial wall.
+const horizontal = v3(0, 1, 0).cross(normal).normalize();
+const vertical = normal.clone().cross(horizontal);
 
 export function pulmonaryLining() {
   const g = packedSurface(shell.trunk);
@@ -31,6 +35,21 @@ export function pulmonaryLining() {
   for (let i = 0; i < p.count; i++) {
     v.fromBufferAttribute(p, i);
     const d = delta.copy(v).sub(origin).dot(normal);
+    if (d > -16 && d < 13) {
+      const x = delta.dot(horizontal),
+        y = delta.dot(vertical),
+        r = Math.hypot(x, y);
+      const hinge = outletHinge("pulmonary", (Math.atan2(y, x) * 180) / Math.PI);
+      const fit = smooth(-16, -11.9, d) * smooth(13, 4.2, d) * smooth(5.5, 3.2, Math.abs(r - hinge.r));
+      // A pocket behind each cusp fades back into the measured trunk.
+      const pocket = smooth(hinge.z, hinge.z + 7.2, d) * smooth(13, 5, d);
+      const radius =
+        hinge.r - 0.12 + pocket * (0.25 + 1.86 * hinge.bell ** 2) + 1.65 * smooth(-10.6, -14.5, d);
+      if (fit > 0 && r > 0) {
+        v.addScaledVector(delta.addScaledVector(normal, -d), fit * (radius / r - 1));
+        p.setXYZ(i, v.x, v.y, v.z);
+      }
+    }
     const branch = v.z < -13 || (v.x < -10 && v.z < 0);
     const right = v.x < 4;
     region[i] = branch ? (right ? 1 : 2) : d < -6 && v.z > 0 ? 3 : 0;
@@ -47,6 +66,7 @@ export function pulmonaryLining() {
     v.addScaledVector(delta.copy(v).sub(axis), weight);
     open.setXYZ(i, v.x, v.y, v.z);
   }
+  g.computeVertexNormals();
   g.setAttribute("color", tone);
   g.morphAttributes.position = [open];
   return { g, region };

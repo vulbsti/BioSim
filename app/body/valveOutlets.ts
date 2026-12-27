@@ -76,7 +76,8 @@ function build(k: Outlet, shared: Record<string, T.IUniform>) {
     uniform float keyId;
     void main(){
       float h=dot(P-origin,axis);
-      if(h< -11.8)discard;
+      float lower=${k === "pulmonary" ? "-15.2" : "-11.8"};
+      if(h<lower)discard;
       if(picking>.5){gl_FragColor=idColor(keyId);return;}
       vec3 v=normalize(E),n=normalize(N);
       if(dot(n,v)<0.)n=-n;
@@ -98,9 +99,10 @@ function build(k: Outlet, shared: Record<string, T.IUniform>) {
       float reach=distance(P,origin);
       c=mix(c,vec3(.088,.008,.017),.89*smoothstep(11.,44.,reach));
       c=mix(c,vec3(.135,.015,.025),.57*smoothstep(47.,103.,d));
-      float blend=smoothstep(-11.8,-3.2,h);
+      float blend=smoothstep(lower,-3.2,h);
       c=mix(vec3(.208,.036,.043),c,.53+.47*blend);
-      gl_FragColor=vec4(c,emphasis(keyId)*blend);
+      float overlap=smoothstep(lower,${k === "pulmonary" ? "-11.2" : "-3.2"},h);
+      gl_FragColor=vec4(c,emphasis(keyId)*overlap);
     }`,
   });
   const mesh = new T.Mesh(g, m);
