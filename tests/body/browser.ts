@@ -26799,4 +26799,64 @@ async function inspectTransfersAndMovement(
     assert.equal(await cv.getAttribute("data-camera"), before);
     assert.equal(new URL(p.url()).searchParams.get("t"), "120");
   }
+  {
+    await p.goto(
+      url +
+        "?case=drink&dose=600&t=120&organ=kidneys&view=filter-wall~nephron!kidney!filter&angle=renal-slit&pose=.043,.066,.997,0,0,0&phase=.31&still=1&full=1",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas"),
+      bar = p.getByLabel("Scrub filtration"),
+      step = p.locator(".stepCaption .currentStep");
+    const after = async (zone: string) => {
+      await p.locator("canvas[data-extent=" + zone + "]").waitFor();
+      await p.waitForTimeout(422);
+      return await cv.getAttribute("data-camera");
+    };
+    const slit = await after("renal-slit");
+    await click("Follow glucose");
+    const entering = await after("renal-glucose");
+    assert.equal(await bar.inputValue(), "31");
+    await bar.fill("47");
+    await step.filter({ hasText: "Through the mesh" }).waitFor();
+    const crossing = await after("renal-glucose");
+    assert.notEqual(crossing, entering);
+    const b = (await cv.boundingBox())!,
+      x = b.x + b.width / 2,
+      y = b.y + b.height / 2;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.locator("canvas[data-target=glucose]").waitFor();
+    assert.equal(await after("renal-glucose"), crossing);
+    await click("Follow albumin");
+    const stillInBlood = await after("renal-albumin");
+    assert.notEqual(stillInBlood, crossing);
+    assert.equal(await bar.inputValue(), "47");
+    await bar.fill("85");
+    await step.filter({ hasText: "Still in blood" }).waitFor();
+    const carried = await after("renal-albumin");
+    assert.notEqual(carried, stillInBlood);
+    await click("Link to this view");
+    const href = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(href).searchParams.get("phase"), "0.85");
+    await p.goto(href);
+    await ready();
+    const close = (a: string | null, b: string | null) =>
+      assert.ok(
+        a && b && a.split(",").every((n, i) => Math.abs(+n - Number(b.split(",")[i])) < 0.04),
+        a + " did not restore " + b,
+      );
+    close(await after("renal-albumin"), carried);
+    assert.equal(await bar.inputValue(), "85");
+    await click("Back to slit");
+    close(await after("renal-slit"), slit);
+    assert.equal(await bar.inputValue(), "85");
+    await click("Follow glucose");
+    await after("renal-glucose");
+    await click("Recover glucose");
+    await p.locator("canvas[data-tissue=proximal]").waitFor();
+    await click("Back to filter wall");
+    await after("renal-glucose");
+    assert.equal(await bar.inputValue(), "85");
+  }
 }

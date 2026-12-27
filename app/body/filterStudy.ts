@@ -127,26 +127,35 @@ const sites: Site[] = [
     note: "Fluid collects between the filter and the wall of Bowman’s capsule. This first filtrate still contains water and useful solutes. The tubule takes most of the water back.",
   },
 ];
-export function filterStudy(parent: string, target: string): Study {
+export function filterStudy(parent: string, target: string, sample?: string): Study {
+  const filterTrack = sample === "albumin" || sample === "glucose" ? sample : undefined;
   const chosen = sites.find((s) => s.id === target);
+  const subject = chosen ?? sites.find((s) => s.id === filterTrack);
   return {
     kind: "filter-wall",
+    filterTrack,
     sites,
     parent: parent || "nephron~kidney~filter",
     target: chosen?.id ?? "",
     back: parent.split("~")[0] === "glomerulus" ? "Back to filter" : "Back to nephron",
-    title: chosen?.name ?? "What gets through?",
+    title:
+      chosen?.name ??
+      (filterTrack === "glucose"
+        ? "With glucose"
+        : filterTrack === "albumin"
+          ? "With albumin"
+          : "What gets through?"),
     scope: "Both kidneys",
     opening: "Open filter vessel",
     note:
-      chosen?.note ??
+      subject?.note ??
       "Follow the blue highlight across the lower wall. Red cells stay inside. The layers and openings are enlarged so you can see each step.",
     metrics: ["gfr", "reclaimed", "urine", "filteredGlucose"],
     reading: (f) =>
-      target === "glucose"
+      subject?.id === "glucose"
         ? display(f, "filteredGlucose") +
           " mg/min of glucose enters both kidneys’ tubules in this example. The estimate uses blood glucose and the volume filtered each minute."
-        : target === "albumin"
+        : subject?.id === "albumin"
           ? "This is a reference shape. The experiment estimates fluid filtration, without measuring or predicting protein loss."
           : "Of " +
             display(f, "gfr") +
@@ -159,7 +168,7 @@ export function filterStudy(parent: string, target: string): Study {
       name: "Scrub filtration",
       span: 11,
       start: 0.49,
-      label: (t) => filterSteps(target).findLast((m) => t >= m.start)!.name,
+      label: (t) => filterSteps(filterTrack ?? target).findLast((m) => t >= m.start)!.name,
     },
   };
 }

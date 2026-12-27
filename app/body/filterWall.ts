@@ -180,8 +180,11 @@ export function filterScene(): InteriorScene {
     (c): c is T.Mesh<T.BufferGeometry, T.MeshStandardMaterial> => c instanceof T.Mesh,
   );
   const ring = parts.find((o) => o.name === "glucose")!;
+  const protein = parts.find((o) => o.name === "albumin")!;
+  const follow = v3();
   return {
     ...scene,
+    follow,
     pick(ray) {
       const first = ray
         .intersectObjects(
@@ -209,7 +212,7 @@ export function filterScene(): InteriorScene {
         )[0]?.object.name
       );
     },
-    update(f, _dt, _breath, target, opening, t = 0.49) {
+    update(f, _dt, _breath, target, opening, t = 0.49, _delayed, study) {
       open(opening);
       scene.focus(target);
       // Several semitransparent layers surround the same slit. Keep their
@@ -224,6 +227,7 @@ export function filterScene(): InteriorScene {
       cells(t);
       cross(t, f.gfr);
       cargo(t, f.filteredGlucose, target);
+      follow.copy(study?.filterTrack === "albumin" ? protein.position : ring.position);
     },
   };
 }
