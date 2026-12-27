@@ -301,8 +301,10 @@ varying float chestPart;
 ${atlasField}
 ${lightResponse}
 ${transportLight}
+#ifndef WALL_ONLY
 ${mealInterior}
 ${bowelInterior}
+#endif
 ${workingMuscle}
 #ifdef CORONARY
 varying float mainSupply;
@@ -924,9 +926,9 @@ if(vesselNow.x>0.&&abs(mainSupply)>.5){
  #ifdef SURFACE
  kind=detail.x;
  #endif
- #ifdef STOMACH
+ #if defined(STOMACH) && !defined(WALL_ONLY)
  if(transfer.x>.5)c=contents(P,normalize(v*mat3(viewMatrix)),c,edge);
- #elif defined(BOWEL)
+ #elif defined(BOWEL) && !defined(WALL_ONLY)
  if(bowelCut>=0.){
    if(kind>16.5){
      float over=1.-smoothstep(62.,106.,abs(P.x-12.));
@@ -1049,6 +1051,16 @@ function surfaceProgram(k: Piece, special: boolean, shaded: boolean): T.ShaderMa
   };
 }
 
+// Only meal and water render a cut through the digestive contents.
+// Keep the same wall and its vertex motion in the other experiments.
+function showDigestiveInterior(m: T.ShaderMaterial, id: Case) {
+  if (!m.defines.BOWEL && !m.defines.STOMACH) return;
+  const off = id === "run" || id === "heat";
+  if (off === !!m.defines.WALL_ONLY) return;
+  if (off) m.defines.WALL_ONLY = 1;
+  else delete m.defines.WALL_ONLY;
+  m.needsUpdate = true;
+}
 // Start linking programs while the atlas is still downloading. These
 // meshes are never drawn. They share the renderer cache with the real
 // materials, which take over the references on the first paint.
@@ -1069,6 +1081,7 @@ export function startBodyPrograms(
     // Three's cache key. The unfitted wall is never drawn during a step.
     if (stride?.has(k)) m.defines.STEP = 1;
     if (id === "run" && k === "vessels") m.defines.CIRCULATION = 1;
+    showDigestiveInterior(m, id);
     materials.push(m);
     scene.add(new T.Mesh(geometry, m));
   }
@@ -1698,6 +1711,7 @@ export function paint(
       m = obj.material,
       u = m.uniforms,
       active = focus === r;
+    showDigestiveInterior(m, id);
     let ghost = active
       ? 0
       : focus

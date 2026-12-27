@@ -2865,6 +2865,7 @@ export function BodyView(props: Props) {
   // Keep the first whole-body draw independent of up to three
   // detailed scenes. The previews are already usable. A direct
   // selection goes straight to the selected view.
+  const warmSection = useRef<((n: number) => (() => boolean) | undefined) | null>(null);
   const [started, setStarted] = useState(props.watchingHome && props.windows ? 0 : 3);
   const sectionsShown = props.watchingHome && !props.preview && !legTrace ? started : 3;
   const livePump = runningLabels && !legTrace && !allLabels && offerPair && props.windows;
@@ -3111,7 +3112,9 @@ export function BodyView(props: Props) {
       return;
     }
     function close(e: KeyboardEvent) {
-      if (document.querySelector("dialog[open]")) return;
+      // Escape in search can synchronously close the dialog before
+      // bubbling here. It has already handled this press.
+      if (e.defaultPrevented || document.querySelector("dialog[open]")) return;
       if (e.key === "Escape") {
         if (immersed && quietRoom) hideTools(false);
         else maximize(false);
@@ -3496,7 +3499,12 @@ export function BodyView(props: Props) {
     }
     // Give the last paint and any requested navigation a turn.
     let request = requestAnimationFrame(() => {
-      request = requestAnimationFrame(() => setStarted(started + 1));
+      const compiled = warmSection.current?.(started);
+      const done = () => {
+        if (!compiled || compiled()) setStarted(started + 1);
+        else request = requestAnimationFrame(done);
+      };
+      request = requestAnimationFrame(done);
     });
     return () => cancelAnimationFrame(request);
   }, [state, sectionsShown, started, !!together]);
@@ -6594,6 +6602,21 @@ export function BodyView(props: Props) {
     canvas.addEventListener("webglcontextlost", fail, { signal: ctl.signal });
     let shown = -1;
     let releasePrograms: (() => void) | undefined;
+    // Prepare one live lens between frames. Keep its still clickable
+    // until the programs for that window have finished linking.
+    warmSection.current = (i) => {
+      const pair = live.current.together;
+      if (pair?.[0].kind !== "air-sac" || i >= 3) return;
+      const k = i === 0 ? "air-sac" : i === 1 ? "fibres" : "chambers";
+      if (details.has(k) || !meshes.size) return;
+      if (k === "chambers" && (!ridgesReady() || !live.current.runningLabels)) return;
+      const detail = specimens[k](meshes);
+      detail.group.visible = false;
+      details.set(k, detail);
+      scene.add(detail.group);
+      loupes ??= mealWindows(renderer, canvas);
+      return loupes.prepare(detail.group);
+    };
     function requestAtlas() {
       requested = true;
       fetch("/models/vessel-graph.json", { signal: ctl.signal })
@@ -7028,6 +7051,8 @@ export function BodyView(props: Props) {
           if (selection) {
             const source = meshes.get(selection.key)!;
             const material = source.material.clone();
+            // A lens can outlive the experiment in which it was opened.
+            delete material.defines.WALL_ONLY;
             material.uniforms.tissueCells = source.material.uniforms.tissueCells;
             if (selection.site) {
               for (const name of [
@@ -9781,6 +9806,7 @@ export function BodyView(props: Props) {
       props.bookmark.current = null;
       ctl.abort();
       renderer.setAnimationLoop(null);
+      warmSection.current = null;
       releasePrograms?.();
       observer.disconnect();
       orbit.dispose();
