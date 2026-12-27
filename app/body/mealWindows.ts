@@ -513,6 +513,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         follow?: boolean;
         below?: boolean;
         mark?: readonly number[];
+        context?: (draw: () => void) => void;
       }[],
       get: (key: Key) => InteriorScene,
       blood = false,
@@ -557,6 +558,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         ? controls.offsetTop + (note ? note.offsetHeight + 45 : controls.offsetHeight + 4)
         : 0;
       const bite = items[0]?.key === "bite";
+      const outlet = items[0]?.key === "pylorus";
       const storage =
         items[0]?.key === "liver-store" || items[0]?.kind === "adipose" || items[0]?.kind === "muscle-amino";
       lens.layers.set(bite ? 1 : 0);
@@ -574,24 +576,26 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
                   ? together.side
                   : atPits
                     ? Math.min(w * 0.29, h * 0.34, 170)
-                    : bite || opposite
-                      ? Math.min(w * 0.31, h * 0.496, 218, rail ? Math.max(70, floor - ceiling) : Infinity)
-                      : section
-                        ? Math.min(w * 0.36, h * 0.58, 320)
-                        : items[0]?.below
-                          ? Math.min(w * 0.347, h * 0.418, 242)
-                          : swallow
-                            ? Math.min(w * 0.267, h * 0.374, 246)
-                            : blood
-                              ? Math.min(w * 0.226, h * 0.317, 184)
-                              : storage
-                                ? Math.min(w * 0.283, h * 0.39, 252)
-                                : Math.min(w * 0.295, h * 0.432, 268),
+                    : outlet
+                      ? Math.min(w * 0.38, h * 0.445, 246)
+                      : bite || opposite
+                        ? Math.min(w * 0.31, h * 0.496, 218, rail ? Math.max(70, floor - ceiling) : Infinity)
+                        : section
+                          ? Math.min(w * 0.36, h * 0.58, 320)
+                          : items[0]?.below
+                            ? Math.min(w * 0.347, h * 0.418, 242)
+                            : swallow
+                              ? Math.min(w * 0.267, h * 0.374, 246)
+                              : blood
+                                ? Math.min(w * 0.226, h * 0.317, 184)
+                                : storage
+                                  ? Math.min(w * 0.283, h * 0.39, 252)
+                                  : Math.min(w * 0.295, h * 0.432, 268),
       );
       diameter = section ? side : 0;
       const res = Math.round(
         side *
-          (section || pump || heart || items[0]?.key === "lobule"
+          (section || outlet || pump || heart || items[0]?.key === "lobule"
             ? Math.max(1.8, renderer.getPixelRatio())
             : renderer.getPixelRatio()),
       );
@@ -628,7 +632,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
                             ? i
                               ? w - together.left
                               : together.left
-                            : bite
+                            : bite || outlet
                               ? inset
                               : section
                                 ? Math.min(w - side / 2 - 6, w * 0.68 + side * 0.33)
@@ -668,7 +672,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
                           : Math.max(side / 2 + 92, h * 0.418)
                         : atPits
                           ? h * 0.615
-                          : bite || opposite
+                          : bite || outlet || opposite
                             ? side * 0.5 + Math.max(5, h * 0.055)
                             : section
                               ? h * 0.384
@@ -744,7 +748,15 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
           }
           renderer.setRenderTarget(target);
           renderer.autoClear = true;
-          renderer.render(detail.group, lens);
+          if (item.context) item.context(() => renderer.render(detail.group, lens));
+          else renderer.render(detail.group, lens);
+          if (outlet) {
+            for (const button of el.querySelectorAll<HTMLElement>("[data-fragment]")) {
+              detail.group.getObjectByName(button.dataset.fragment!)!.getWorldPosition(spot).project(lens);
+              button.style.left = (1 + spot.x) * 50 + "%";
+              button.style.top = (1 - spot.y) * 50 + "%";
+            }
+          }
           if (section) {
             center.set(cx, cy);
             const mark = el.querySelector<HTMLElement>("[data-crosshair]");

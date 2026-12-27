@@ -110,7 +110,7 @@ import { biteWindow } from "./bolus";
 import { bodyBend } from "./bend";
 import { currentSpan, stomachSample, wetSample } from "./juiceStudy";
 import { currentWindow } from "./juiceLife";
-import { gastricState, squeezeSeconds } from "./gastric";
+import { gastricState, outletWindow, squeezeSeconds } from "./gastric";
 import { sampleLens, isolatedCoil } from "./foodProtein";
 import { pitOnFold, cutShare, portionNumber, splitAt, samples as proteinSamples } from "./glandStudy";
 import { glandWindow, pitWindow } from "./glandJuice";
@@ -1746,6 +1746,7 @@ export function BodyView(props: Props) {
     props.id === "meal" &&
     depth.arrival === undefined &&
     followingAllowed(entryAt(props.frame, 0));
+  const showOutlet = atMealOutlet && (cutPiece || depth.target === "gate") && opening >= 65;
   const canSeeSorting = cutPiece
     ? atMealOutlet
     : depth?.kind === "antrum" &&
@@ -7314,6 +7315,9 @@ export function BodyView(props: Props) {
           !!board.querySelector("[data-loupe=bite][data-read]")) &&
         wallDetail === oldWallDetail &&
         (!wallDetail || !!board.querySelector("[data-loupe=" + wallDetail + "][data-read]")) &&
+        // A quick close and reopen can mount a new magnifier between two
+        // renders at the same wall depth. Position it even when paused.
+        (mode !== "cutaway" || !board.querySelector(".sampleGlass:not([data-rect],[hidden])")) &&
         (!samples || !!board.querySelector("[data-loupe=" + samples[1].key + "][data-rect]")) &&
         (zone !== "calf-view" || !!board.querySelector("[data-loupe=sinus][data-rect]")) &&
         (zone !== "delivery" || !!board.querySelector("[data-loupe=feed][data-rect]")) &&
@@ -8974,11 +8978,12 @@ export function BodyView(props: Props) {
           }
         }
       }
-      if (mode === "cutaway" && depth && !depth.lumen && biteId(depth.target)) {
-        const tag = board.querySelector<HTMLElement>("[data-loupe=bite]");
+      if (mode === "cutaway" && depth && !depth.lumen) {
+        const bite = biteId(depth.target);
+        const tag = board.querySelector<HTMLElement>(bite ? "[data-loupe=bite]" : "[data-loupe=pylorus]");
         if (tag) {
           const stomach = details.get(mode)!;
-          const lens = biteWindow(stomach.group);
+          const lens = bite ? biteWindow(stomach.group) : outletWindow(stomach.group, depth.target);
           tag.dataset.read = depth.target;
           tag.hidden = !lens;
           if (lens) {
@@ -18098,6 +18103,30 @@ export function BodyView(props: Props) {
             </button>
           </div>
         )}
+      {showOutlet && state === "ready" && (
+        <div className="liveTissue sampleGlass" data-loupe="pylorus">
+          <i aria-hidden="true" />
+          {(["coarse", "flake"] as const).map((piece) => {
+            const name = piece === "coarse" ? "Coarse piece" : "Small flake";
+            return (
+              <button
+                key={piece}
+                data-fragment={piece}
+                aria-label={"Inspect " + name.toLowerCase() + " at the outlet"}
+                title={name}
+                aria-pressed={depth.target === piece}
+                onClick={() => {
+                  props.freeze();
+                  study(address(depth.kind, depth.parent, depth.target === piece ? "gate" : piece));
+                }}
+              />
+            );
+          })}
+          <span className="insideGlass">
+            <span>{cutPiece ? depth.title : "Tap a piece"}</span>
+          </span>
+        </div>
+      )}
       {depth?.kind === "cutaway" && !depth.lumen && biteId(depth.target) > 0 && state === "ready" && (
         <div className="liveTissue sampleGlass" data-loupe="bite">
           <i aria-hidden="true" />

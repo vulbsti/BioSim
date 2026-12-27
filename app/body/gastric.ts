@@ -179,6 +179,52 @@ export function gastricMotion(load: ReturnType<typeof gastricState>, seconds: nu
   return { phase, wave, gate, strength };
 }
 
+// Fit the actual cut surface to a second camera without moving the organ.
+// Keep both fragments and the ring in view, even on the return stroke.
+export function outletWindow(group: T.Group, target: string) {
+  const coarse = group.getObjectByName("coarse"),
+    flake = group.getObjectByName("flake");
+  const gate = group.userData.throat as T.Vector3 | undefined;
+  if (!(coarse instanceof T.Mesh) || !(flake instanceof T.Mesh) || !coarse.visible || !flake.visible || !gate)
+    return;
+  const center = v3().lerpVectors(
+    flake.position.x < gate.x ? flake.position : gate,
+    flake.position.x > coarse.position.x ? flake.position : coarse.position,
+    0.5,
+  );
+  const radius = max(
+    center.distanceTo(gate) + 4,
+    center.distanceTo(coarse.position) + 5.5,
+    center.distanceTo(flake.position) + 4,
+  );
+  const anchor = target === "coarse" ? coarse.position : target === "flake" ? flake.position : gate;
+  return {
+    key: "pylorus",
+    kind: "cutaway",
+    point: anchor.clone().applyMatrix4(group.matrixWorld).toArray(),
+    center: center.applyMatrix4(group.matrixWorld),
+    axis: new T.Vector3(0, 0, 1).transformDirection(group.matrixWorld),
+    scale: max(26, radius * 2.35),
+    fov: 17,
+    // Keep the unselected piece translucent on the organ. Restore its
+    // contrast only inside this small comparison of the two trajectories.
+    context(draw: () => void) {
+      const other = (target === "coarse" ? flake : coarse).material as T.Material;
+      const { opacity, transparent, depthWrite } = other;
+      try {
+        other.opacity = 1;
+        other.transparent = false;
+        other.depthWrite = true;
+        draw();
+      } finally {
+        other.opacity = opacity;
+        other.transparent = transparent;
+        other.depthWrite = depthWrite;
+      }
+    },
+  } as const;
+}
+
 export function stomachScene(): InteriorScene {
   const base = diorama(),
     { group, add } = base;
@@ -360,6 +406,7 @@ export function stomachScene(): InteriorScene {
   // front of the advancing portion bulges out of that plane. Its back
   // settles onto the floor of the duodenum, rather than dangling in air.
   const spout = sheet(78, liquid.columns);
+  const throat = (group.userData.throat = v3());
   const firstEdge = new Float32Array(liquid.columns + 1),
     lastEdge = new Float32Array(liquid.columns + 1),
     limits = new Float32Array(liquid.columns + 1),
@@ -484,6 +531,7 @@ export function stomachScene(): InteriorScene {
     }
     spout.finish();
     if (!flake.visible) return;
+    throat.fromBufferAttribute(spout.points, gateRow * (spout.columns + 1) + spout.columns / 2);
     // Find a point on the drawn cut surface at a distance from the
     // pylorus. At low fill its join with the pool moves up the slope.
     // Interpolate along a real column so that the piece cannot detach.
@@ -829,6 +877,19 @@ export function stomachScene(): InteriorScene {
     }
     if (target === "meal") oilFilm.paint.opacity = 1;
     stream(load, !inside && arrival === undefined && f.time > 0);
+    if (change && !inside && (target === "gate" || target === "coarse" || target === "flake")) {
+      if (target === "gate")
+        for (const piece of [turning, flake]) {
+          piece.material.opacity = 1;
+          piece.material.depthWrite = true;
+          piece.material.transparent = false;
+        }
+      syrup.opacity = 0.49;
+      border.opacity = 0.39;
+      for (const part of group.children)
+        if (part.name === "gate" && part instanceof T.Mesh)
+          part.material.opacity = target === "gate" ? 1 : 0.54;
+    }
     if (pit || target === "juice") {
       // The pool has to stay visible where the stream meets it, especially
       // through the inlet where there is no cut face to mark the waterline.
