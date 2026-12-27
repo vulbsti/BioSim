@@ -9,6 +9,8 @@ type Tile = { site: Pair; vertices: Pair[]; order: number; seed: number };
 const rings = 8,
   rows = 6;
 export const ductLength = 5.02;
+// Use the same pocket centres at the fork, along its outlet and at the rim.
+export const ductLayout = (arm: "upper" | "lower") => (arm === "upper" ? 0 : 73);
 const tau = pi * 2;
 const angle = (v: number) => (tau * v) / rings;
 // Tile a cylinder rather than pushing individual closed sacs through
@@ -78,8 +80,8 @@ function project(x: number, y: number, r: number, out: T.Vector3) {
 }
 // A deliberate move to the lip of one opening. Keep the entrance in the
 // same place while the wall changes size, preserving its actual neighbors.
-export function mouthFrame() {
-  const tiles = openings(),
+export function mouthFrame(arm: "upper" | "lower" = "upper") {
+  const tiles = openings(ductLayout(arm)),
     point = new T.Vector3(),
     normal = new T.Vector3();
   return (seed: number, scale: number, group: T.Group) => {
@@ -89,6 +91,10 @@ export function mouthFrame() {
     project(x, y, 1.07, point);
     project(x, y, 0, normal);
     normal.subVectors(point, normal);
+    if (arm === "lower") {
+      point.y *= -1;
+      normal.y *= -1;
+    }
     group.rotation.set(-Math.atan2(normal.y, -normal.z), 0, 0);
     point.x -= ductLength * 0.5;
     group.position.copy(point).applyQuaternion(group.quaternion).multiplyScalar(-scale);
@@ -450,8 +456,8 @@ export function sleeve(d: Section, parent: T.Group, reduced = false, overview = 
 // Faint bands move along the lumen and turn into the mouths during
 // filling. Their course reverses when the local volume starts to fall.
 // They only encode flow direction in a schematic group of alveoli.
-export function airCue(d: Section, parent: T.Group) {
-  const channels = openings();
+export function airCue(d: Section, parent: T.Group, variant = 0) {
+  const channels = openings(variant);
   const paint = new T.Color();
   const mat = new T.ShaderMaterial({
     transparent: true,

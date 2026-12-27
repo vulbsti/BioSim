@@ -6494,48 +6494,59 @@ test("The whole colon and its enlarged sample share one later clock and keep all
 });
 import { pocketId } from "../../app/body/airwayStudy";
 test("Each rim opens on the actual picked geometry with a reversible route into the representative exchange wall", () => {
-  const d = alveolarScene(),
-    f = { tidal: 992, breaths: 23 } as import("../../app/body/model").Frame;
-  const c = ductBreath(f, 0.45),
-    branch = alveolarUnit(23, 40);
-  const ray = new T.Raycaster(new T.Vector3(0, 0, 1.269), new T.Vector3(0, 0, -1));
-  const seen = new Set<string>();
-  try {
-    for (let i = 1; i <= 48; i++) {
-      const target = "pocket-" + i;
-      const view = address("alveoli", "bronchiole~activity!FJ2458~sacs", target);
-      const m = studyFor("lungs", view, "run")!;
-      assert.equal(pocketId(m.target), i);
-      assert.equal(m.targetGroup, "pockets");
-      const sac = studyFor("lungs", address("air-sac", view), "run")!;
-      assert.equal(sac.parent, view);
-      d.update(f, 0, 0, "", 1, 0, false, { ...m, pocket: i, branch }, c);
-      d.group.updateMatrixWorld(true);
-      // Hit the original wall first, without any selection or air cues.
-      d.group.traverse((o) => {
-        if (o.name === "stream") o.visible = false;
-      });
-      assert.equal(d.pick(ray), target);
-      d.update(f, 0.03, 0, target, 1, 0, false, { ...m, pocket: i, branch }, c);
-      const here: T.Mesh[] = [];
-      d.group.traverse((o) => {
-        if (o.name === "selected-pocket" && o.visible) here.push(o as T.Mesh);
-      });
-      assert.equal(here.length, 3);
-      assert.ok(here.every((o) => o.userData.seed === i && o.geometry.drawRange.count > 0));
-      seen.add(here[0].geometry.drawRange.start + "");
-      // Once isolated, the row across this very pocket can be picked too.
-      const patch = d.pick(ray)!;
-      assert.equal(pocketId(patch), i);
-      assert.equal(patch, target + "-red-2");
-      d.update(f, 0, 0, patch, 1, 0, false, { ...m, target: patch, pocket: i, branch }, c);
-      assert.equal(d.pick(ray), target);
+  for (const arm of ["upper", "lower"] as const) {
+    const d = alveolarScene(arm),
+      f = { tidal: 992, breaths: 23 } as import("../../app/body/model").Frame;
+    const c = ductBreath(f, 0.45),
+      branch = alveolarUnit(23, 40);
+    const ray = new T.Raycaster(new T.Vector3(0, 0, 1.269), new T.Vector3(0, 0, -1));
+    const seen = new Set<string>();
+    try {
+      const rims = d.group.getObjectByName("rims") as T.Mesh;
+      assert.deepEqual(
+        rims.userData.openings.tiles.map((p: { site: number[] }) => p.site),
+        pocketOpenings(arm === "upper" ? 0 : 73).map((p) => p.site),
+      );
+      const parent = address("bronchiole", "activity~FJ2458", arm);
+      for (let i = 1; i <= 48; i++) {
+        const target = "pocket-" + i;
+        const view = address("alveoli", parent, target);
+        const m = studyFor("lungs", view, "run")!;
+        assert.equal(m.ductArm, arm);
+        assert.equal(m.parent, parent);
+        assert.equal(pocketId(m.target), i);
+        assert.equal(m.targetGroup, "pockets");
+        const sac = studyFor("lungs", address("air-sac", view), "run")!;
+        assert.equal(sac.parent, view);
+        d.update(f, 0, 0, "", 1, 0, false, { ...m, pocket: i, branch }, c);
+        d.group.updateMatrixWorld(true);
+        assert.equal(Math.sign(rims.parent!.scale.y), arm === "lower" ? -1 : 1);
+        // Hit the original wall first, without any selection or air cues.
+        d.group.traverse((o) => {
+          if (o.name === "stream") o.visible = false;
+        });
+        assert.equal(d.pick(ray), target);
+        d.update(f, 0.03, 0, target, 1, 0, false, { ...m, pocket: i, branch }, c);
+        const here: T.Mesh[] = [];
+        d.group.traverse((o) => {
+          if (o.name === "selected-pocket" && o.visible) here.push(o as T.Mesh);
+        });
+        assert.equal(here.length, 3);
+        assert.ok(here.every((o) => o.userData.seed === i && o.geometry.drawRange.count > 0));
+        seen.add(here[0].geometry.drawRange.start + "");
+        // Once isolated, the row across this very pocket can be picked too.
+        const patch = d.pick(ray)!;
+        assert.equal(pocketId(patch), i);
+        assert.equal(patch, target + "-red-2");
+        d.update(f, 0, 0, patch, 1, 0, false, { ...m, target: patch, pocket: i, branch }, c);
+        assert.equal(d.pick(ray), target);
+      }
+      assert.equal(seen.size, 48);
+      assert.equal(pocketId("pocket-49"), 0);
+      assert.equal(pocketId("pocket-08"), 0);
+    } finally {
+      d.dispose();
     }
-    assert.equal(seen.size, 48);
-    assert.equal(pocketId("pocket-49"), 0);
-    assert.equal(pocketId("pocket-08"), 0);
-  } finally {
-    d.dispose();
   }
 });
 test("Air continues through the same fork from either view and each arm stays independently selectable", () => {

@@ -510,6 +510,7 @@ export type Study = {
   tipFlow?: "blood" | "lymph";
   tipCell?: TipCell;
   branch?: import("../simulation/smallAirway").Airway;
+  ductArm?: "upper" | "lower";
   atLining?: boolean;
   ridingDust?: number;
   pairedFilling?: boolean;

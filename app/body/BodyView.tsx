@@ -7006,12 +7006,13 @@ export function BodyView(props: Props) {
       const resized = (resizeNeeded || changed) && measure();
       if (changed || resized || (movedLeg && zone === "close")) {
         const sameOrgan = !restart && focus === was && stage === oldStage && detail === wasDetail;
+        const specimenSide = depth?.glandSide ?? depth?.ductArm;
         const fit = [
           stage,
           focus ?? "body",
           +detail,
           live.current.openOnSurface ? "outside" : (mode ?? "outside"),
-          depth?.glandSide ?? "",
+          specimenSide ?? "",
           zone === "gut-contact-bend" ? "bend-tip" : zone,
           zone === "close"
             ? (stepping ? "stride:" : "") +
@@ -7176,7 +7177,7 @@ export function BodyView(props: Props) {
             { duration: 370, easing: "ease-out" },
           );
         }
-        if (mode && depth?.glandSide && details.get(mode)?.group.userData.side !== depth.glandSide) {
+        if (mode && specimenSide && details.get(mode)?.group.userData.side !== specimenSide) {
           const previous = details.get(mode);
           if (previous) {
             scene.remove(previous.group);
@@ -7188,8 +7189,8 @@ export function BodyView(props: Props) {
         const required: (StudyKind | undefined | null)[] = showVentricle ? [kind, "chambers"] : [kind];
         for (const view of required) {
           if (!view || details.has(view)) continue;
-          const specimen = specimens[view](meshes, depth?.glandSide);
-          specimen.group.userData.side = depth?.glandSide;
+          const specimen = specimens[view](meshes, specimenSide);
+          specimen.group.userData.side = specimenSide;
           if (vessels) specimen.connect?.(vessels);
           scene.add(specimen.group);
           details.set(view, specimen);
@@ -13228,7 +13229,12 @@ export function BodyView(props: Props) {
                   </option>
                 </select>
                 <button
-                  className="depthBack"
+                  className={depth.targetGroup === "sacs" ? "depthBack primaryVisit" : "depthBack"}
+                  title={
+                    depth.targetGroup === "sacs"
+                      ? "Follow the " + depth.target + " branch"
+                      : "Inspect an alveolar duct"
+                  }
                   onClick={() => {
                     seeMouth(0);
                     seeDuct(downTube);
