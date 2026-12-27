@@ -30416,4 +30416,42 @@ async function traceMaterialsAcrossScales(
     await p.getByRole("button", { name: "One circuit", exact: true }).waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&live=1&still=1");
+    await ready();
+    const scene = p.locator("canvas[data-together=air][data-camera]");
+    await scene.waitFor();
+    const sample = p.locator(".legChoice button[aria-pressed]");
+    const amounts = async () => {
+      await p.waitForTimeout(300);
+      return sample.evaluateAll((els) =>
+        els.map((b) => {
+          const bar = b.querySelector("i")!,
+            amount = Number(b.querySelector("b")!.textContent);
+          return {
+            amount,
+            ratio: bar.firstElementChild!.getBoundingClientRect().width / bar.getBoundingClientRect().width,
+          };
+        }),
+      );
+    };
+    await sample.first().waitFor();
+    const start = await scene.getAttribute("data-camera");
+    const [a, b] = await amounts();
+    assert.equal(a.amount, 193);
+    assert.equal(b.amount, 78);
+    assert.ok(a.ratio > 0.99 && Math.abs(b.ratio - 78 / 193) < 0.01);
+    await click("To heart");
+    await p.locator("canvas[data-leg-trace=return]").waitFor();
+    assert.equal(await scene.getAttribute("data-camera"), start);
+    assert.deepEqual(await amounts(), [a, b]);
+    await click("To legs");
+    await p.locator("canvas[data-leg-trace=supply]").waitFor();
+    assert.equal(await scene.getAttribute("data-camera"), start);
+    await click("Done");
+    await p.getByLabel("Experiment time").fill("228");
+    const [_, rest] = await amounts();
+    assert.ok(rest.amount > b.amount && rest.ratio > b.ratio);
+    assert.equal(await scene.getAttribute("data-camera"), start);
+  }
 }
