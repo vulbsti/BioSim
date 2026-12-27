@@ -14161,3 +14161,74 @@ test("An eye search opens three scales of the same optical example", () => {
     if (key === "cones") assert.equal(visit.parent, "fundus~focus!eyes!retina~fovea");
   }
 });
+
+import { oxygenPath, circuitBeat, atrialCross, ejection } from "../../app/body/circuitPath";
+import { course as oxygenCourse, runSample } from "../../app/body/circuitStudy";
+import { circuitCell } from "../../app/body/circuitCell";
+test("One oxygen circuit uses contacting walls, closes the loop and crosses each valve while open", () => {
+  const graph: import("../../app/physical/vessel-flow").VesselGraph = JSON.parse(
+    readCoronaryGraph("public/models/vessel-graph.json", "utf8"),
+  );
+  const path = oxygenPath(graph);
+  for (const [k, track] of Object.entries(path.tracks)) {
+    for (const i of track.chain) {
+      const s = graph.segments[i];
+      assert.ok(s.junction === "source" || s.junction === "contact");
+      assert.equal(s.away, k === "artery" || k === "trunk");
+    }
+  }
+  assert.deepEqual(path.tracks.vein.parts.slice(-2), ["FJ3484", "FJ2099"]);
+  assert.equal(path.tracks.artery.parts.at(-1), "FJ2063");
+  assert.ok(path.point(1).distanceTo(path.point(0)) < 1e-6);
+  for (let j = 1; j <= 5000; j++) assert.ok(path.point(j / 5000).distanceTo(path.point((j - 1) / 5000)) < 2);
+  for (const heartRate of [65, 117, 165]) {
+    const c = heartCycle({ heartRate, strokeVolume: 79, map: 93, sympathetic: 0.45 });
+    for (const [i, valve, when] of [
+      [1, "mitral", atrialCross],
+      [1, "aortic", ejection],
+      [5, "tricuspid", atrialCross],
+      [5, "pulmonary", ejection],
+    ] as const) {
+      const t = T.MathUtils.lerp(oxygenCourse[i].start, oxygenCourse[i + 1].start, when);
+      const phase = circuitBeat(c, t);
+      assert.equal(c.open[valve][Math.floor(phase * c.samples)], 1);
+    }
+    for (let i = 1; i <= 1000; i++) {
+      const before = circuitBeat(c, (i - 1) / 1000),
+        after = circuitBeat(c, i / 1000);
+      assert.ok((after - before + 1) % 1 < 0.015);
+    }
+  }
+});
+test("One oxygen circuit reversibly loads the same sample and responds to oxygen capacity", () => {
+  const normal = timeline("run", 60)[48],
+    low = timeline("run", 60, false, "hemoglobin")[48];
+  const cell = circuitCell();
+  function count(f: typeof normal, t: number) {
+    cell.update(f, 0, 0, "", 1, t);
+    return cell.group.getObjectsByProperty("name", "oxygen").filter((m) => m.parent!.visible).length / 2;
+  }
+  for (const f of [normal, low]) {
+    const loaded = runSample(f, 0.37);
+    assert.equal(loaded.content, f.muscleInlet);
+    assert.equal(runSample(f, 0.72).content, f.muscleOutlet);
+    assert.equal(runSample(f, 0).content, runSample(f, 1).content);
+    assert.ok(runSample(f, 0.5).content > runSample(f, 0.56).content);
+    assert.ok(runSample(f, 0.04).content < runSample(f, 0.09).content);
+    const first = count(f, 0.37);
+    assert.ok(first > count(f, 0.72));
+    assert.equal(first, count(f, 0.37));
+  }
+  assert.equal(count(normal, 0.37), 4);
+  assert.equal(count(low, 0.37), 3);
+  assert.equal(count(normal, 0.72), 2);
+  assert.equal(count(low, 0.72), 1);
+  for (const f of [normal, low])
+    for (const t of [0.37, 0.72]) {
+      count(f, t);
+      const visible = cell.group.getObjectsByProperty("name", "oxygen").filter((m) => m.parent!.visible);
+      const area = visible.reduce((sum, m) => sum + m.parent!.scale.x ** 2, 0) / 2;
+      assert.ok(Math.abs((area * 201) / 4 - runSample(f, t).content) < 1e-6);
+    }
+  cell.dispose();
+});

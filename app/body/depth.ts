@@ -109,6 +109,7 @@ import { mixingStudy } from "./mixingStudy";
 import { juicePathStudy } from "./pancreaticJourneyStudy";
 import { biliaryStudy } from "./biliaryStudy";
 import { fatStudy } from "./lipids";
+import { circuitStudy } from "./circuitStudy";
 import { capacityStudy } from "./capacityStudy";
 import { carrierId } from "./fibreExchange";
 import { cellId, spaceId, spaces } from "./oxygenCarrier";
@@ -200,6 +201,7 @@ export type StudyKind =
   | "biliary"
   | "adipose"
   | "lymph"
+  | "oxygen-loop"
   | "capacity"
   | "hemoglobin"
   | "alveoli"
@@ -296,6 +298,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   crista: "Inner membrane · two proteins",
   synthase: "Human ATP synthase · 8H9S",
   mitochondrion: "Muscle cell · slow illustration",
+  "oxygen-loop": "Lung to thigh · illustrated timing",
   capacity: "Hemoglobin · relative amounts",
   hemoglobin: "Red cell · molecular scale",
   amylase: "Saliva · one starch chain",
@@ -811,6 +814,7 @@ export function studyFor(
   volume = 0,
 ): Study | null {
   const { name, parent, target, sample, encoded } = unpackStudy(view);
+  if (focus === "vessels" && id === "run" && name === "oxygen-loop") return circuitStudy(parent, target);
   if (focus === "vessels" && id === "run" && name === "capacity")
     return capacityStudy(parent, target, sample === "return");
   if (focus === "muscle" && name === "calf-section" && id === "run") return calfStudy(parent, target, sample);

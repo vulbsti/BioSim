@@ -333,6 +333,8 @@ import {
 import { needsAtlas, specimens } from "./specimens";
 import { releasePigment, type InteriorScene } from "./tissue";
 import { legBlood, stationKey, checkpoints } from "./trails";
+import { CircuitGlass } from "./CircuitPanel";
+import { circuitCell } from "./circuitCell";
 import { bloodSample, bloodWindows } from "./bloodSample";
 import { Samples } from "./Delivery";
 import {
@@ -2650,6 +2652,7 @@ export function BodyView(props: Props) {
   const sectionsShown = props.watchingHome && !props.preview && !legTrace ? started : 3;
   const livePump = runningLabels && !legTrace && !allLabels && offerPair && props.windows;
   const needsCycle =
+    depth?.kind === "oxygen-loop" ||
     runningLabels ||
     !!legTrace ||
     heartWindow ||
@@ -3278,6 +3281,7 @@ export function BodyView(props: Props) {
       scene = new T.Scene(),
       orbit = new OrbitControls(camera, canvas);
     let tracks: ReturnType<typeof legBlood> | undefined;
+    let carrierLens: InteriorScene | undefined;
     let inlet: InteriorScene | undefined, outlet: InteriorScene | undefined;
     let pancreaticOutlet: InteriorScene | undefined;
     let oneCoil: InteriorScene | undefined;
@@ -3743,6 +3747,10 @@ export function BodyView(props: Props) {
         center.set(0, 0, 0);
         size = 2 * passageEye.radius * Math.tan((passageEye.fov * Math.PI) / 360);
         camera.near = 0.038;
+      } else if (mode === "oxygen-loop") {
+        size = Math.max(851, 551 / camera.aspect);
+        center.set(camera.aspect < 1 ? 73 : 12, 1098, -5);
+        camera.near = 0.23;
       } else if (mode === "lung-loop") {
         size = Math.max(camera.aspect < 1.55 ? 365 : 337, 396 / camera.aspect);
         center.set(0, camera.aspect < 1.55 ? 1284 : 1294, -4);
@@ -4959,6 +4967,7 @@ export function BodyView(props: Props) {
           .add(center);
       else if (mode === "distal") camera.position.set(0.024, 0.055, 1).setLength(distance).add(center);
       else if (mode === "collecting") camera.position.set(-0.13, 0.145, 1).setLength(distance).add(center);
+      else if (mode === "oxygen-loop") camera.position.set(-0.177, 0.082, 1).setLength(distance).add(center);
       else if (mode === "lung-loop")
         camera.position
           .set(
@@ -6300,7 +6309,8 @@ export function BodyView(props: Props) {
       // Until the first beat has arrived, a valve and the camera inside
       // its vessel have not been positioned. Never show the raw meshes.
       if (
-        (usesHeartbeat(live.current.depth?.kind) ||
+        (live.current.depth?.kind === "oxygen-loop" ||
+          usesHeartbeat(live.current.depth?.kind) ||
           live.current.depth?.kind === "rhythm" ||
           live.current.tracedRoom ||
           live.current.lungPanelStudy) &&
@@ -7564,7 +7574,7 @@ export function BodyView(props: Props) {
                       ? { ...depth, calfLens: zone === "calf-view" }
                       : mode === "ovarian" && depth
                         ? { ...depth, cycleView: zone }
-                        : (mode === "rhythm" || usesHeartbeat(mode)) && depth
+                        : (mode === "oxygen-loop" || mode === "rhythm" || usesHeartbeat(mode)) && depth
                           ? {
                               ...depth,
                               pulse: beatCycle.current ?? undefined,
@@ -8556,6 +8566,32 @@ export function BodyView(props: Props) {
           );
         }
       }
+      if (mode === "oxygen-loop") {
+        const here = details.get(mode)!.follow;
+        if (here) {
+          carrierLens ??= circuitCell();
+          carrierLens.update(f, 0, 0, "", 1, oldDrop);
+          loupes ??= mealWindows(renderer, canvas);
+          loupes.draw(
+            camera,
+            board,
+            f,
+            0,
+            null,
+            [
+              {
+                key: "carrier",
+                kind: "carrier",
+                point: here.toArray(),
+                scale: 1.52,
+                companion: true,
+                posed: true,
+              },
+            ],
+            () => carrierLens!,
+          );
+        }
+      }
       if (carrying) {
         loupes ??= mealWindows(renderer, canvas);
         loupes.draw(
@@ -9091,6 +9127,7 @@ export function BodyView(props: Props) {
       firstBend?.dispose();
 
       tracks?.dispose();
+      carrierLens?.dispose();
       inlet?.dispose();
       outlet?.dispose();
       effects?.dispose();
@@ -13698,7 +13735,9 @@ export function BodyView(props: Props) {
                         ? atFolds
                           ? "Spread lining"
                           : "Illustrated section"
-                        : "Enlarged · representative"}
+                        : depth.kind === "oxygen-loop"
+                          ? "Blue pairs · oxygen"
+                          : "Enlarged · representative"}
               </span>
             )}
           </div>
@@ -16190,6 +16229,9 @@ export function BodyView(props: Props) {
             )}
         </>
       )}
+      {depth?.kind === "oxygen-loop" && state === "ready" && props.clip && (
+        <CircuitGlass clock={props.clip} f={props.frame} />
+      )}
       {carrying && state === "ready" && (
         <Samples
           f={props.frame}
@@ -17184,6 +17226,7 @@ export function BodyView(props: Props) {
               )}
               {oxygenResponse ? (
                 <OxygenControls
+                  loop={() => study("oxygen-loop~oxygen-map")}
                   frame={props.frame}
                   trace={props.trace}
                   metric={props.metric}

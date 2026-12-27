@@ -1,0 +1,169 @@
+import type { Study, Site } from "./depth";
+import type { Frame } from "./model";
+import type { Moment } from "./replaySteps";
+
+// One display clock for the location, cell, exchange and text. These are
+// proportions of an illustrative trip, not transit or beat durations.
+export const course = [
+  {
+    start: 0,
+    at: 0.092,
+    id: "lung",
+    name: "Load in the lung",
+    what: "Oxygen crosses from an air sac into blood. The red cell picks up oxygen.",
+  },
+  {
+    start: 0.155,
+    at: 0.235,
+    id: "left",
+    name: "Left heart",
+    what: "Pulmonary veins fill the left atrium. Blood passes the mitral valve and leaves the ventricle through the aortic valve.",
+  },
+  {
+    start: 0.295,
+    at: 0.39,
+    id: "artery",
+    name: "Down the aorta",
+    what: "The aorta divides in the pelvis. This path follows blood into the left thigh.",
+  },
+  {
+    start: 0.46,
+    at: 0.553,
+    id: "muscle",
+    name: "Working thigh",
+    what: "Oxygen leaves the blood and reaches working muscle. The cell stays in the vessel.",
+  },
+  {
+    start: 0.626,
+    at: 0.718,
+    id: "vein",
+    name: "Return through veins",
+    what: "Blood from the thigh joins other veins and enters the right atrium from below.",
+  },
+  {
+    start: 0.79,
+    at: 0.867,
+    id: "right",
+    name: "Right heart",
+    what: "Blood crosses the tricuspid valve. The right ventricle sends it through the pulmonary valve toward the lungs.",
+  },
+  {
+    start: 0.93,
+    at: 0.978,
+    id: "pulmonary",
+    name: "Back to the lung",
+    what: "The pulmonary artery brings oxygen-poorer blood to the lung for another pass.",
+  },
+] satisfies (Moment & { id: string })[];
+export function circuitAt(t: number) {
+  const time = Math.max(0, Math.min(1, t));
+  let index = 0;
+  while (index < course.length - 1 && time >= course[index + 1].start) index++;
+  const stage = course[index];
+  const part = (time - stage.start) / ((course[index + 1]?.start ?? 1) - stage.start);
+  return { index, id: stage.id, stage, part };
+}
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+export function runSample(f: Pick<Frame, "muscleInlet" | "muscleOutlet" | "capacity">, t: number) {
+  const at = circuitAt(t);
+  const transition = at.id === "muscle" || at.id === "lung";
+  const u = Math.max(0, Math.min(1, (at.part - 0.13) / 0.72));
+  const load = u * u * (3 - 2 * u);
+  const filled = transition
+    ? at.id === "lung"
+      ? load
+      : 1 - load
+    : Number(at.id === "left" || at.id === "artery");
+  const content = mix(f.muscleOutlet, f.muscleInlet, filled);
+  return { ...at, filled, content, tint: Math.min(1, Math.max(0, content / f.capacity)) };
+}
+
+export const circuitSites: Site[] = [
+  {
+    id: "lung",
+    name: "Lung",
+    color: "#e0958a",
+    note: "At tiny vessels beside an air sac, oxygen enters blood. The pulmonary veins take that blood toward the left atrium. The upper part of the left lung is shown here.",
+  },
+  {
+    id: "left",
+    name: "Left heart",
+    color: "#ff8063",
+    note: "The left atrium receives blood from the lungs. The mitral valve opens into the ventricle. Its next squeeze pushes blood through the aortic valve.",
+  },
+  {
+    id: "artery",
+    name: "To thigh",
+    color: "#ff9b6a",
+    note: "The aorta arches over the heart and descends behind it. Follow the left iliac artery into the femoral artery of the thigh.",
+  },
+  {
+    id: "muscle",
+    name: "Muscle",
+    color: "#eba860",
+    note: "Working muscle extracts oxygen across capillary walls. Compare how much a litre of blood carries on arrival and departure. The small exchange bed is enlarged in the round view.",
+  },
+  {
+    id: "vein",
+    name: "Veins",
+    color: "#6fc6fa",
+    note: "Blood from the thigh joins the iliac veins and returns through the inferior vena cava. Other tissues also return blood here. The circle keeps the thigh sample for comparison.",
+  },
+  {
+    id: "right",
+    name: "Right heart",
+    color: "#779de8",
+    note: "Blood enters the right atrium and crosses the tricuspid valve. The right ventricle ejects it through the pulmonary valve.",
+  },
+  {
+    id: "pulmonary",
+    name: "To lung",
+    color: "#93caef",
+    note: "An artery takes blood away from the heart. Here that blood still needs oxygen. Follow it to the lung to complete the loop.",
+  },
+];
+export function circuitStudy(parent: string, target: string): Study {
+  const site = circuitSites.find((s) => s.id === target);
+  const from = parent.startsWith("delivery") ? parent : parent === "exercise" ? "exercise" : "oxygen-map";
+  return {
+    kind: "oxygen-loop",
+    parent: from,
+    target: site?.id ?? "",
+    sites: circuitSites,
+    metrics: ["delivery", "content", "muscleUse"],
+    title: site?.name ?? "One red cell’s trip",
+    scope: "Exercise · lung to thigh and back",
+    back:
+      from === "exercise" ? "Back to exercise" : from === "oxygen-map" ? "Back to oxygen" : "Back to route",
+    note:
+      site?.note ??
+      "Play the trip or drag the line below. Watch the blue oxygen pairs load in the lung and leave at the thigh. Tap a part to keep it in view.",
+    reading: () =>
+      "Follow one example from the left lung to the left thigh. The close-up enlarges a blood sample. Travel time and short crossings are illustrated.",
+    replay: {
+      name: "One oxygen circuit",
+      start: 0.08,
+      span: 24,
+      label: (t) => {
+        const { id, part, stage } = circuitAt(t);
+        if (id === "left")
+          return part < 0.15
+            ? "Pulmonary veins"
+            : part < 0.29
+              ? "Left atrium"
+              : part < 0.85
+                ? "Left ventricle"
+                : "Aortic valve";
+        if (id === "right")
+          return part < 0.29 ? "Right atrium" : part < 0.85 ? "Right ventricle" : "Pulmonary valve";
+        if (id === "lung") return part < 0.82 ? "Gas exchange" : "Pulmonary vein";
+        // The transition points follow arc length through the four atlas paths.
+        if (id === "artery") return part < 0.643 ? "Aorta" : part < 0.862 ? "Iliac artery" : "Thigh arteries";
+        if (id === "muscle") return "Oxygen release";
+        if (id === "vein")
+          return part < 0.13 ? "Deep femoral vein" : part < 0.546 ? "Iliac vein" : "Inferior vena cava";
+        return stage.id === "pulmonary" ? "Pulmonary artery" : stage.name;
+      },
+    },
+  };
+}

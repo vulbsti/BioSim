@@ -24689,4 +24689,58 @@ async function inspectTransfersAndMovement(
     await heading("Fovea");
     assert.equal(await p.getByLabel("Lens rounding").inputValue(), "91");
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&still=1");
+    await ready();
+    await click("Oxygen transfer");
+    await click("One circuit");
+    await heading("One red cell’s trip");
+    const cv = p.locator('canvas[data-tissue="oxygen-loop"][data-camera]');
+    await cv.waitFor();
+    const rail = p.getByLabel("One oxygen circuit");
+    await p.waitForFunction(
+      () =>
+        Number(document.querySelector<HTMLInputElement>('input[aria-label="One oxygen circuit"]')?.value) > 1,
+    );
+    await click("Pause replay");
+    await rail.fill("36");
+    const lens = p.locator(".circuitGlass");
+    await lens.filter({ hasText: "193 mL/L" }).waitFor();
+    await p.waitForFunction(() => document.querySelector<HTMLElement>(".circuitGlass")!.offsetWidth > 32);
+    const rect = (await lens.boundingBox())!,
+      board = (await cv.boundingBox())!;
+    assert.ok(rect.x > board.x && rect.x + rect.width <= board.x + board.width);
+    assert.ok(rect.y >= board.y - 1 && rect.y + rect.height <= board.y + board.height);
+    if (p.viewportSize()!.width > 1119)
+      assert.ok(rect.x + rect.width <= (await p.locator("#experiment").boundingBox())!.x);
+    const pose = await cv.getAttribute("data-camera");
+    await p.locator(".bodyScene").getByRole("button", { name: "To thigh", exact: true }).click();
+    await heading("To thigh");
+    await p.waitForTimeout(360);
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await rail.inputValue(), "36");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(link).searchParams.get("phase"), "0.36");
+    await p.goto(link);
+    await ready();
+    await cv.waitFor();
+    await heading("To thigh");
+    assert.equal(await rail.inputValue(), "36");
+    await p.locator(".bodyScene").getByRole("button", { name: "To thigh", exact: true }).click();
+    await heading("One red cell’s trip");
+    await rail.fill("72");
+    await lens.filter({ hasText: "78 mL/L" }).waitFor();
+    await click("Back to oxygen");
+    await heading("How much oxygen reaches muscle?");
+    await p.getByRole("button", { name: "One circuit", exact: true }).waitFor();
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&compare=hemoglobin&organ=vessels&view=oxygen-loop~oxygen-map&phase=.35&still=1",
+    );
+    await ready();
+    await cv.waitFor();
+    await lens.filter({ hasText: "134 mL/L" }).waitFor();
+    assert.equal(await rail.inputValue(), "35");
+  }
 }
