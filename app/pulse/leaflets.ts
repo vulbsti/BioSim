@@ -130,14 +130,6 @@ export function leaflets(
       return [k, m] as const;
     }),
   );
-  const rings = VALVES.filter((k) => k === "aortic" || k === "pulmonary").map((k) => {
-    const m = lining.clone();
-    m.uniforms = { ...lining.uniforms, ring: { value: partId(k) } };
-    const root = new T.Mesh(valveSeat(k, true), m);
-    root.visible = false;
-    group.add(root);
-    return root;
-  });
   const surfaces: T.Mesh<T.BufferGeometry, T.ShaderMaterial>[] = [];
   for (const set of sets.values()) group.add(set);
   function add(id: string) {
@@ -367,22 +359,10 @@ ${throughBlood}
       normal: T.Vector3,
       shortening: T.Vector2,
       lens: Valve | null = null,
-      outlet?: Valve,
+
       externalRoot = false,
     ) {
       pose.closeView.value = +!!lens;
-      for (const r of rings) {
-        // Looking back from above an outlet uses a short join. From inside
-        // the chambers the body viewer supplies the complete artery walls.
-        r.visible =
-          !externalRoot &&
-          !!outlet &&
-          shared.roomKey.value > 0 &&
-          r.material.uniforms.ring.value === partId(outlet);
-        const fade = shared.focus.value > 0 && r.material.uniforms.ring.value !== shared.focus.value;
-        r.material.transparent = fade;
-        r.material.depthWrite = !fade;
-      }
       const flow = lens ? valveFlow(cycle, lens, phase) : null;
       for (const [k, m] of currents) m.visible = k === lens && !!flow && !shared.focus.value;
       if (lens && flow) {
@@ -407,10 +387,6 @@ ${throughBlood}
       }
     },
     dispose() {
-      rings.forEach((r) => {
-        r.material.dispose();
-        r.geometry.dispose();
-      });
       for (const m of collars.values()) m.geometry.dispose();
       for (const m of currents.values()) m.geometry.dispose();
       fluid.dispose();

@@ -672,7 +672,6 @@ function prepareHeart(surface: T.BufferGeometry | null) {
           fourChamberNormal,
           uniforms.shortening.value,
           lens,
-          model.outlet,
           model.externalRoot,
         );
       uniforms.breath.value = (1 - Math.cos(breath * 2 * Math.PI)) * 0.5;

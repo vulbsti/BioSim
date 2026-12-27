@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Look back at the pulmonary valve](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=lung-outlet~chambers!!!in-rv-pulmonary&beat=.72&still=1&angle=pulmonary-root&full=1) · [PR 646](https://github.com/vulbsti/BioSim/pull/646). Choose a cusp during ejection, move from far to near and return to the ventricle. The anchors follow the tissue and the three names stay put.
+**Current work.** [Above the aortic valve](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=aorta~chambers!!!in-lv-aortic&beat=.72&still=1&angle=aortic-root&full=1) · [PR 647](https://github.com/vulbsti/BioSim/pull/647). Watch the free edges move out into the three pockets. The frame of the valve stays on the expanding arterial lining when you cross to the other side.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** In the aortic view from the artery use the same sinuses as the ventricular view. Watch the free edge against the real attachment and confirm blood can keep travelling along the artery when the valve closes.
+**Next visible work.** During relaxation keep the pulmonary stream moving toward the lungs without bunching red cells against the seal. Check the crossing from both sides and follow the same beat through the split.
 
 **Verification so far.** Body 515 and Pulse 15 passed at PR 642. The browser walkthrough on the pinned PR 629 build, with the gallbladder count correction from PR 630, passed the body scenarios, no-WebGL fallback, Pulse and both oxygen widths. At PR 636 the preview generator produced 233 images including 185 Explore examples. Subsequent changes have targeted checks in the history below. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · One aortic root from both directions · [PR 647](https://github.com/vulbsti/BioSim/pull/647)
+
+The arterial viewpoint used a second flared tube. It now shares the chamber view’s three moving sinuses and two coronary openings. The coronary close-up keeps its own selectable lining. Removed the extra tube and its separate motion and disposal. Comparing frames at 31% and 72% on a phone and desktop exposed a protruding cap on the first pass. The clipping of the overlying atlas is retained. Sixteen targeted checks passed, including tracing the rendered bases and bellies of all six outlet cusps against their walls. The crossings exercise each heart valve, preserve phase and selection, and load the reverse links. These surfaces are modeled fits to atlas anatomy.
 
 ### 27 December · Keep the cusp names within reach from the artery · [PR 646](https://github.com/vulbsti/BioSim/pull/646)
 
