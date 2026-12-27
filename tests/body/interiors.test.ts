@@ -2763,6 +2763,69 @@ test("The clipped pump exposes a bound sodium ion for selection, with ATP withhe
   assert.equal(f.saltUrine, original);
   s.dispose();
 });
+test("A visible meniscus keeps the same wet cell through the close crossing and back", () => {
+  const gut = intestineScene(true);
+  const camera = new T.PerspectiveCamera(72, 0.54, 0.15, 300);
+  const meal = timeline("meal", 75, false, null, "mixed");
+  const selected = gut.group.getObjectByName("selectedVillus") as T.InstancedMesh;
+  const edge = gut.group.getObjectByName("lining-contact")!;
+  const pose = () => {
+    const m = new T.Matrix4();
+    selected.getMatrixAt(0, m);
+    return m;
+  };
+  for (const id of ["meal", "drink"] as const) {
+    const f = id === "meal" ? meal[48] : timeline("drink", 600)[48];
+    const d = studyFor("gut", "tunnel~~contents", id, true)!;
+    const r = id === "meal" ? 80.5 : 20.13;
+    camera.position.set(0, 0.05, 1).setLength(r);
+    camera.position.y += 4.8;
+    camera.lookAt(0, 4.8, 0);
+    camera.updateMatrixWorld();
+    const apply = (study: typeof d, frame = f, seconds = 0) => {
+      gut.update(
+        frame,
+        seconds,
+        0,
+        study.target,
+        1,
+        0.21,
+        false,
+        study.transfer ? study : { ...study, tunnelDistance: r },
+      );
+      gut.group.updateMatrixWorld(true);
+    };
+    apply(d, f, 0.46);
+    const site = gut.wetSite!(camera)!;
+    assert.match(site.key, /^villus-\d+$/);
+    const key = variant(d, "wet-" + Math.round(site.seconds * 1000), site.key);
+    const spot = studyFor("gut", key, id, true)!;
+    apply(spot);
+    assert.ok(gut.group.userData.visibleContact);
+    const exact = pose();
+    const visit = address("tunnel", key, site.key) + "~" + (id === "meal" ? "glucose" : "water");
+    const close = studyFor("gut", visit, id, true)!;
+    assert.equal(close.washAt, spot.washAt);
+    assert.equal(close.parent, key);
+    apply(close);
+    assert.ok(edge.visible);
+    assert.deepEqual(pose(), exact);
+    apply(spot);
+    assert.ok(!edge.visible);
+    assert.deepEqual(pose(), exact);
+    apply(spot, meal[0]);
+    assert.equal(gut.group.userData.visibleContact, false);
+    assert.equal(gut.wetSite!(camera), undefined);
+    apply(spot, f);
+    assert.ok(gut.group.userData.visibleContact);
+    camera.lookAt(0, 300, 10);
+    camera.updateMatrixWorld();
+    assert.equal(gut.wetSite!(camera), undefined);
+  }
+  assert.equal(studyFor("gut", "tunnel~~villus-19~wet--1", "meal")!.washAt, undefined);
+  assert.equal(studyFor("gut", "tunnel~~villus-19~wet-0", "meal")!.washAt, 0);
+  gut.dispose();
+});
 test("Looking down the intestinal bend keeps a floor and an unbroken lining throughout travel", () => {
   const view = intestineScene(true);
   const study = studyFor("gut", "tunnel", "meal", true)!;

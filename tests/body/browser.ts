@@ -27803,4 +27803,53 @@ async function inspectTransfersAndMovement(
     assert.equal(await cv.getAttribute("data-camera"), position);
     assert.equal(await cv.getAttribute("data-target"), key);
   }
+  {
+    for (const [source, material, approach] of [
+      ["case=meal&food=mixed&dose=75&t=48&organ=gut&view=tunnel~~contents&still=1&full=1", "glucose", "0"],
+      ["case=drink&dose=600&t=48&organ=gut&view=tunnel~~uptake&still=1&full=1", "water", "100"],
+    ]) {
+      await p.goto(url + "?" + source);
+      await ready();
+      const cv = p.locator(".bodyScene canvas[data-extent=gut-passage]");
+      const travel = p.getByLabel("Travel inside intestine");
+      await cv.waitFor();
+      await travel.fill(approach);
+      await p.waitForTimeout(580);
+      const original = await cv.getAttribute("data-camera");
+      await click("Find a wet villus");
+      const pin = p.locator("[data-contact-pin]"),
+        card = p.locator(".villusPick");
+      await pin.waitFor();
+      await card.waitFor();
+      const site = await cv.getAttribute("data-target"),
+        at = (await pin.boundingBox())!;
+      assert.match(site!, /^villus-\d+$/);
+      assert.equal(await cv.getAttribute("data-camera"), original);
+      await click("Follow uptake");
+      const focus = p.locator('canvas[data-target="' + site + '"][data-crossing="' + material + '"]');
+      await focus.waitFor();
+      await p.getByLabel("Scrub contact").fill("35");
+      await click("Travel with it");
+      await focus.and(p.locator("[data-extent=gut-contact-track]")).waitFor();
+      if (material === "water") {
+        await click("Link to this view");
+        const link = await p.getByLabel("View link", { exact: true }).inputValue();
+        assert.match(new URL(link).searchParams.get("view")!, /!wet-/);
+        await p.goto(link);
+        await ready();
+        await focus.and(p.locator("[data-extent=gut-contact-track]")).waitFor();
+        assert.equal(await p.getByLabel("Scrub contact").inputValue(), "35");
+      }
+      await click("Back to selected villus");
+      await pin.waitFor();
+      assert.equal(await cv.getAttribute("data-target"), site);
+      assert.equal(await cv.getAttribute("data-camera"), original);
+      const after = (await pin.boundingBox())!;
+      assert.ok(Math.hypot(at.x - after.x, at.y - after.y) < 1);
+      await p.getByLabel("Experiment time").fill("0");
+      await pin.waitFor({ state: "hidden" });
+      assert.match(await card.innerText(), /No uptake/);
+      assert.equal(await card.getByRole("button", { name: "Follow uptake" }).count(), 0);
+    }
+  }
 }

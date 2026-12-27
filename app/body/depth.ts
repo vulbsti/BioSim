@@ -504,6 +504,8 @@ export type Study = {
   atPylorus?: boolean;
   wallSeat?: number;
   tunnelDistance?: number;
+  washAt?: number;
+  washPosition?: number[];
   atTip?: boolean;
   tipFlow?: "blood" | "lymph";
   tipCell?: TipCell;
@@ -1265,16 +1267,33 @@ export function studyFor(
   if (focus === "gut" && (name === "passage" || name === "tunnel" || name === "villus")) {
     const d = gutStudy(id, name, parent, target, mixed);
     if (name === "tunnel" && d.targetGroup === "villi" && sample) {
+      // The close-up owns the live camera. Store the prior position
+      // with the contact so a shared crossing can return to its bend.
+      const readWave = (token?: string) => {
+        const parts = /^wet-(0|[1-9][0-9]{0,10})(?:-(\d{1,8})-(\d{1,8})-(\d{1,8}))?$/.exec(token ?? "");
+        if (!parts) return;
+        const washPosition = parts[2] ? parts.slice(2).map((n) => Number(n) / 1e7 - 1) : undefined;
+        if (washPosition && (washPosition[2] < 0.22 || Math.hypot(...washPosition) > 1.001)) return;
+        return { washAt: Number(parts[1]) / 1000, washPosition };
+      };
+      const wave = readWave(sample);
+      if (wave && target === villusPart(target).key && (id === "meal" || id === "drink"))
+        return {
+          ...d,
+          ...wave,
+          note: "The bright patch marks contact with the liquid. Keep this villus selected to see the level change as the wall moves.",
+        };
       // The parent retains the exact vessel or cell the visitor came from.
       // A different site cannot supply the return or the local film.
       const home = unpackStudy(parent);
+      const contact = readWave(home.sample);
       if (
         home.name === "tunnel" &&
-        !home.sample &&
+        (!home.sample || contact) &&
         villusPart(home.target).key === target &&
         !home.target.endsWith("-goblet")
       ) {
-        const scene = withCrossing({ ...d, atTip: true }, id, mixed, sample);
+        const scene = withCrossing({ ...d, atTip: true, ...contact }, id, mixed, sample);
         if (scene.transfer) return scene;
         return gutStudy(id, name, home.parent, home.target, mixed);
       }

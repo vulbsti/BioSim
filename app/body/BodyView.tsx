@@ -1784,7 +1784,13 @@ export function BodyView(props: Props) {
   const travelPit = depth?.followPit ?? 0;
   const underPit = pit || travelPit ? gastricState(props.frame) : undefined;
   const [wetLanding, offerLanding] = useState("");
+  const [edgeSite, markEdgeSite] = useState("");
+  const contactPin = useRef<HTMLDivElement>(null);
+  const [missedEdge, offerExample] = useState(false);
+  useEffect(() => offerExample(false), [props.view, props.frame]);
   const nearestVillus = useRef<() => string | undefined>(() => undefined);
+  const findContact = useRef<() => { key: string; stamp: string } | undefined>(() => undefined);
+  const sourceAtWall = depth?.kind === "tunnel" && (depth.target === "contents" || depth.target === "uptake");
   const [atLining, seeLining] = useState(
     mark?.zone === "gut-lining" ||
       mark?.zone === "gut-tip-wall" ||
@@ -1794,7 +1800,7 @@ export function BodyView(props: Props) {
   const [tipLens, lookInTip] = useState(
     !!depth?.tipFlow ||
       !!depth?.tipCell ||
-      (depth?.kind === "tunnel" && !!depth.atTip) ||
+      (depth?.kind === "tunnel" && !!depth.atTip && depth.washAt === undefined) ||
       !!mark?.zone?.startsWith("gut-tip-"),
   );
   const atContact = (depth?.kind === "tunnel" || bendTip) && !!depth?.transfer;
@@ -5737,6 +5743,19 @@ export function BodyView(props: Props) {
       }
     });
     const ray = new T.Raycaster();
+    findContact.current = () => {
+      const site = details.get("tunnel")?.wetSite?.(camera);
+      if (!site) return;
+      const from = pose()
+        .position.toArray()
+        .map((v) => Math.round((1 + v) * 1e7))
+        .join("-");
+      return {
+        key: site.key,
+        stamp:
+          "wet-" + Math.round(1000 * site.seconds) + (live.current.zone === "gut-passage" ? "-" + from : ""),
+      };
+    };
     nearestVillus.current = () => {
       const bend = live.current.depth?.kind === "bend";
       const scene = details.get(bend ? "bend" : "tunnel");
@@ -6697,6 +6716,7 @@ export function BodyView(props: Props) {
       lastFiltrate = -1,
       lastWave = -1,
       previousLanding = "",
+      previousEdgeSite = "",
       oldMouthful = -1,
       oldBranch: Study["branch"],
       oldColon: Study["colon"],
@@ -7227,6 +7247,8 @@ export function BodyView(props: Props) {
         if (reframe || resized || (movedLeg && zone === "close"))
           frame(focus, !reframe || (carryLens && !back));
         if (back) restore(back);
+        else if (reframe && zone === "gut-passage" && depth?.washPosition)
+          restore({ position: new T.Vector3().fromArray(depth.washPosition), target: new T.Vector3() });
         else if (reframe && mode === "antrum" && live.current.guidedPassage && approach.current)
           travelTo.current(78);
         // Shared views take precedence over a locally remembered pose.
@@ -8783,6 +8805,14 @@ export function BodyView(props: Props) {
         // Keep the actions opposite the moving site, including after an orbit.
         // The middle band holds its side while a contraction passes.
         const p = anchor.copy(details.get(mode)!.follow!).project(camera);
+        if (contactPin.current) {
+          const pin = contactPin.current;
+          pin.hidden =
+            !details.get(mode)!.group.userData.visibleContact ||
+            Math.max(Math.abs(p.x), Math.abs(p.y), Math.abs(p.z)) > 1;
+          pin.style.left = canvas.offsetLeft + ((p.x + 1) * canvas.clientWidth) / 2 + "px";
+          pin.style.top = canvas.offsetTop + ((1 - p.y) * canvas.clientHeight) / 2 + "px";
+        }
         const dock =
           Math.abs(p.y) < 0.12 && canvas.dataset.villusDock
             ? canvas.dataset.villusDock
@@ -9048,6 +9078,17 @@ export function BodyView(props: Props) {
         (!target || target === "flake" || target === "portion")
           ? (details.get(mode)?.atLiquid?.(camera) ?? "")
           : "";
+      const activeEdge =
+        mode === "tunnel" &&
+        depth?.washAt !== undefined &&
+        !depth.transfer &&
+        details.get(mode)?.group.userData.visibleContact
+          ? depth.target
+          : "";
+      if (previousEdgeSite !== activeEdge) {
+        previousEdgeSite = activeEdge;
+        markEdgeSite(activeEdge);
+      }
       if (landing !== previousLanding) {
         previousLanding = landing;
         offerLanding(landing);
@@ -9993,9 +10034,12 @@ export function BodyView(props: Props) {
       ref={root}
       data-state={state}
     >
+      {depth?.kind === "tunnel" && depth.washAt !== undefined && !onTip && !atContact && (
+        <div ref={contactPin} className="locator glandPin" aria-hidden="true" data-contact-pin="" hidden />
+      )}
       {selectedInPassage && state === "ready" && (
         <section className="villusPick" aria-label="Selected villus">
-          <strong>{depth.title}</strong>
+          <strong>{edgeSite && depth.target === edgeSite ? "Villus at the liquid edge" : depth.title}</strong>
           <button
             className="clearVillus"
             type="button"
@@ -10004,7 +10048,13 @@ export function BodyView(props: Props) {
           >
             ×
           </button>
-          <p>{depth.note}</p>
+          <p>
+            {depth.washAt !== undefined && tipNutrients.length
+              ? edgeSite && depth.target === edgeSite
+                ? "The ring marks where liquid touches this villus. Follow uptake through a single cell."
+                : "The level has shifted. Follow uptake shows an example in a thin film on this villus."
+              : depth.note}
+          </p>
           <div>
             <button type="button" className="enterPicked" onClick={() => lookInTip(true)}>
               Inside this villus <ChevronRight size={15} aria-hidden />
@@ -14506,10 +14556,26 @@ export function BodyView(props: Props) {
                   <button
                     className="depthBack membraneEntry"
                     onClick={() => {
+                      if (sourceAtWall && !missedEdge) {
+                        const spot = findContact.current();
+                        if (!spot) {
+                          offerExample(true);
+                          return;
+                        }
+                        props.freeze();
+                        study(variant(depth, spot.stamp, spot.key));
+                        return;
+                      }
                       study(address("tunnel", props.view, "uptake") + "~" + nutrients[0]);
                     }}
                   >
-                    {props.id === "drink" ? "Where water crosses" : "Where food crosses"}
+                    {missedEdge && sourceAtWall
+                      ? "No edge in sight · See example"
+                      : sourceAtWall
+                        ? "Find a wet villus"
+                        : props.id === "drink"
+                          ? "Where water crosses"
+                          : "Where food crosses"}
                   </button>
                 )}
                 {depth.kind === "tunnel" && depth.targetGroup === "villi" && (

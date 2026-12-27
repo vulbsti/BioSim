@@ -1,7 +1,7 @@
 import { foldSurface, rootMap, wetSurface, clearanceShader } from "./intervillus";
 import { nearbyVilli, surfaceCells, entryCell } from "./villusPatch";
 import type { intestinalCurrent } from "./intestinalCurrent";
-import { washContact, tipContact, closestWash, liquidPoint } from "./villusContact";
+import { washContact, tipContact, closestWash, liquidPoint, visibleWash, portalPoint } from "./villusContact";
 import type { Crossing } from "./absorptionStudy";
 import { inVillus, villusCore, villusSleeve, nearbyTissue } from "./selectedVillus";
 import { passageGrid, type TipCell } from "./villusSite";
@@ -304,6 +304,7 @@ export function intestinalWall(
   });
   const chart = rootMap(sites, along, across, inside);
   foldSurface(fold, chart);
+  let hasLiquid = false;
   let lastAngle = -1;
   const points = inner.points.array,
     stride = (inner.columns + 1) * 3;
@@ -314,6 +315,7 @@ export function intestinalWall(
     const signal = state.water ? state.flux : sugarRate + aminoRate + fatRate;
     pile.material.userData.waterInGut.value = Number(state.water);
     immersion.array.fill(3);
+    hasLiquid = state.visible;
     if (state.visible) level();
     for (let i = 0; i < sites.length; i++) {
       const site = sites[i];
@@ -454,6 +456,13 @@ export function intestinalWall(
   fill.position.set(-1, 1.52, 2.15);
   let glow: number | undefined;
   if (inside) scene.group.add(fill);
+  const entry = inside ? portalPoint() : undefined;
+  function touchesPool(matrix: T.Matrix4) {
+    if (!hasLiquid || !entry) return false;
+    terminal.copy(entry).applyMatrix4(matrix);
+    const hit = liquidPoint(surface, contour, terminal.x, terminal.z, undefined, scratch);
+    return !!hit && Math.abs(hit.y - terminal.y) < 0.5;
+  }
   const follow = new T.Vector3();
   const nearby = inside ? nearbyTissue(body, follow) : undefined;
   // The pool and the film never play together. The same small light
@@ -474,6 +483,7 @@ export function intestinalWall(
     phase = 0,
     cell?: TipCell,
     anchored = false,
+    atPool = false,
   ) {
     if (!selected || !core) return;
     contact!.active.visible = false;
@@ -490,9 +500,15 @@ export function intestinalWall(
     body.position.set(0, 0, 0);
     body.scale.setScalar(1);
     body.rotation.set(0, pi / 2, 0);
+    if (index !== undefined) pile.getMatrixAt(index, m);
+    const atEdge = atPool && index !== undefined && touchesPool(m);
+    scene.group.userData.visibleContact = atEdge;
+    if (atEdge) {
+      anchored = false;
+      if (!close) nearby!(-1, body.localToWorld(scratch));
+    }
     if (index === undefined || !anchored) film!.draw(m, undefined, 0, follow);
     if (index === undefined) return;
-    pile.getMatrixAt(index, m);
     if (material) opening = 1;
     selected.material.userData.exchange.value = Number(!!material);
     if (material) selected.material.userData.cutCell.value.copy(entryCell().pose).invert();
@@ -502,7 +518,8 @@ export function intestinalWall(
     selected.material.opacity = close ? 1 : 0.91;
     const edge = selected.geometry.getAttribute("immersion");
     if (!close) {
-      body.localToWorld(follow.set(0.03, 0.6, 0).applyMatrix4(m));
+      if (atEdge) follow.copy(scratch);
+      else body.localToWorld(follow.set(0.03, 0.6, 0).applyMatrix4(m));
       edge.setXYZ(0, immersion.getX(index), immersion.getY(index), immersion.getZ(index));
     } else edge.setXYZ(0, 3, 3, 3);
     edge.needsUpdate = true;
@@ -548,6 +565,8 @@ export function intestinalWall(
     follow,
     explain,
     nearestWash: () => closestWash(surface, contour, pile),
+    visibleWash: (wall: T.Mesh, liquid: T.Mesh, camera: T.PerspectiveCamera) =>
+      visibleWash(surface, contour, pile, wall, liquid, camera),
     pick: (ray: T.Raycaster) =>
       core && selected
         ? core.pick(ray, selected, layer?.shell.visible ? layer.meshes : undefined)
