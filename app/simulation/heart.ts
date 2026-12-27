@@ -81,24 +81,45 @@ export function activation(t: number, period: number) {
     atrial = 0.16 * root,
     start = period - atrial;
   const ventricle =
-    t < rise ? (1 - Math.cos((Math.PI * t) / rise)) / 2 : t < end ? (1 + Math.cos((Math.PI * (t - rise)) / (end - rise))) / 2 : 0;
+    t < rise
+      ? (1 - Math.cos((Math.PI * t) / rise)) / 2
+      : t < end
+        ? (1 + Math.cos((Math.PI * (t - rise)) / (end - rise))) / 2
+        : 0;
   const atrium = t >= start ? (1 - Math.cos((2 * Math.PI * (t - start)) / atrial)) / 2 : 0;
   return { ventricle, atrium };
 }
 
-type Beat = { cycle: Omit<HeartCycle, "summary" | "events" | "point">; state: Float64Array; out: number; rightOut: number; atrialFill: number; fill: number; meanArterial: number };
+type Beat = {
+  cycle: Omit<HeartCycle, "summary" | "events" | "point">;
+  state: Float64Array;
+  out: number;
+  rightOut: number;
+  atrialFill: number;
+  fill: number;
+  meanArterial: number;
+};
 /** State order: la, lv, ra, rv, systemic arteries, systemic veins, pulmonary arteries, pulmonary veins. */
 function beat(point: HeartPoint, y: Float64Array, record: boolean): Beat {
   const p = HEART_PARAMETERS,
     period = 60 / point.heartRate,
     dt = period / STEPS;
   const gain = Math.max(0.5, 1 + p.inotropy * (point.sympathetic - 0.15));
-  const systemic = Math.max(0.05, (point.map - p.centralVenousPressure) / ((point.heartRate * point.strokeVolume) / 60));
+  const systemic = Math.max(
+    0.05,
+    (point.map - p.centralVenousPressure) / ((point.heartRate * point.strokeVolume) / 60),
+  );
   const cycle = {
     samples: SAMPLES,
-    passed: Object.fromEntries([...VALVES, "toLeft", "toRight", "systemic", "lungs"].map((k) => [k, new Float32Array(SAMPLES + 1)])) as HeartCycle["passed"],
-    volume: Object.fromEntries(CHAMBERS.map((k) => [k, new Float32Array(SAMPLES)])) as Beat["cycle"]["volume"],
-    pressure: Object.fromEntries([...CHAMBERS, "aorta", "pulmonaryArtery"].map((k) => [k, new Float32Array(SAMPLES)])) as Beat["cycle"]["pressure"],
+    passed: Object.fromEntries(
+      [...VALVES, "toLeft", "toRight", "systemic", "lungs"].map((k) => [k, new Float32Array(SAMPLES + 1)]),
+    ) as HeartCycle["passed"],
+    volume: Object.fromEntries(
+      CHAMBERS.map((k) => [k, new Float32Array(SAMPLES)]),
+    ) as Beat["cycle"]["volume"],
+    pressure: Object.fromEntries(
+      [...CHAMBERS, "aorta", "pulmonaryArtery"].map((k) => [k, new Float32Array(SAMPLES)]),
+    ) as Beat["cycle"]["pressure"],
     open: Object.fromEntries(VALVES.map((k) => [k, new Uint8Array(SAMPLES)])) as Beat["cycle"]["open"],
   };
   let out = 0,
@@ -126,7 +147,7 @@ function beat(point: HeartPoint, y: Float64Array, record: boolean): Beat {
       toRight = (psv - pra) / p.resistance.systemicVenousReturn,
       toLeft = (ppv - pla) / p.resistance.pulmonaryVenousReturn;
     if (record) {
-      const n = Math.floor(i * SAMPLES / STEPS) + 1;
+      const n = Math.floor((i * SAMPLES) / STEPS) + 1;
       cycle.passed.toLeft[n] += toLeft * dt;
       cycle.passed.toRight[n] += toRight * dt;
       cycle.passed.aortic[n] += aortic * dt;
@@ -164,9 +185,10 @@ function beat(point: HeartPoint, y: Float64Array, record: boolean): Beat {
     if (a.atrium > 0) atrialFill += mitral * dt;
     meanArterial += psa / STEPS;
   }
-  if (record) for (const a of Object.values(cycle.passed)) {
-    for (let i = 1; i <= SAMPLES; i++) a[i] += a[i - 1];
-  }
+  if (record)
+    for (const a of Object.values(cycle.passed)) {
+      for (let i = 1; i <= SAMPLES; i++) a[i] += a[i - 1];
+    }
   return { cycle, state: y, out, rightOut, fill, atrialFill, meanArterial };
 }
 /** Runs beats from a standing start until successive strokes agree, then records one. */
@@ -179,7 +201,9 @@ function settle(point: HeartPoint, stressedVolume: number) {
     total = c.systemicArteries + c.systemicVeins + c.pulmonaryArteries + c.pulmonaryVeins;
   const y = Float64Array.from([
     ...chambers.map((v) => v * scale),
-    ...[c.systemicArteries, c.systemicVeins, c.pulmonaryArteries, c.pulmonaryVeins].map((k) => (rest * k) / total),
+    ...[c.systemicArteries, c.systemicVeins, c.pulmonaryArteries, c.pulmonaryVeins].map(
+      (k) => (rest * k) / total,
+    ),
   ]);
   let last = -1;
   for (let n = 0; n < 80; n++) {
@@ -225,7 +249,8 @@ export function heartCycle(raw: HeartPoint): HeartCycle {
   const { volume: v, pressure, open } = best.cycle,
     max = (a: Float32Array) => a.reduce((m, x) => Math.max(m, x), -Infinity),
     min = (a: Float32Array) => a.reduce((m, x) => Math.min(m, x), Infinity),
-    each = (pick: (a: Float32Array) => number) => Object.fromEntries(CHAMBERS.map((k) => [k, pick(v[k])])) as Record<Chamber, number>;
+    each = (pick: (a: Float32Array) => number) =>
+      Object.fromEntries(CHAMBERS.map((k) => [k, pick(v[k])])) as Record<Chamber, number>;
   const cycle: HeartCycle = {
     point,
     ...best.cycle,
@@ -237,7 +262,12 @@ export function heartCycle(raw: HeartPoint): HeartCycle {
       endSystolic: each(min),
       ejectionFraction: best.out / max(v.lv),
       atrialContribution: best.fill > 0 ? best.atrialFill / best.fill : 0,
-      peak: { lv: max(pressure.lv), rv: max(pressure.rv), aorta: max(pressure.aorta), pulmonaryArtery: max(pressure.pulmonaryArtery) },
+      peak: {
+        lv: max(pressure.lv),
+        rv: max(pressure.rv),
+        aorta: max(pressure.aorta),
+        pulmonaryArtery: max(pressure.pulmonaryArtery),
+      },
       aorticDiastolic: min(pressure.aorta),
       meanArterial: best.meanArterial,
       leftVentricularEndDiastolicPressure: pressure.lv[0],
@@ -255,4 +285,23 @@ export function atPhase(trace: Float32Array, phase: number) {
     i = Math.floor(x),
     j = (i + 1) % trace.length;
   return trace[i] + (trace[j] - trace[i]) * (x - i);
+}
+
+// These traces include the end sample. Hold the total there before wrapping the beat.
+export function crossed(trace: Float32Array, phase: number) {
+  const steps = trace.length - 1;
+  const t = Math.min(1, Math.max(phase, 0)) * steps;
+  const i = Math.min(steps - 1, Math.floor(t));
+  return trace[i] + (trace[i + 1] - trace[i]) * (t - i);
+}
+export function transport(cycle: HeartCycle, key: keyof HeartCycle["passed"], phase: number) {
+  const a = cycle.passed[key];
+  const i = Math.max(0, Math.min(a.length - 2, Math.floor(phase * cycle.samples)));
+  const value = crossed(a, phase);
+  const delta = a[i + 1] - a[i];
+  return {
+    value,
+    progress: value / Math.max(1, a[a.length - 1]),
+    flux: (delta * cycle.samples * cycle.point.heartRate) / 60,
+  };
 }

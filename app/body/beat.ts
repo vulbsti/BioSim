@@ -1,4 +1,5 @@
-import { atPhase, type Chamber, type HeartCycle } from "../simulation/heart";
+import { transport, atPhase, type Chamber, type HeartCycle } from "../simulation/heart";
+export { transport, crossed } from "../simulation/heart";
 export const pumpSteps = {
   toLeft: {
     name: "Pulmonary veins",
@@ -51,23 +52,6 @@ export const pumpName = (k: string) => {
 };
 export const pumpIntro =
   "Blue shows blood travelling to the lungs. Red follows it back to the heart and out to the body. Tap either lower chamber and scrub the beat to see it empty and refill.";
-export function crossed(trace: Float32Array, phase: number) {
-  const steps = trace.length - 1;
-  const t = Math.min(1, Math.max(phase, 0)) * steps;
-  const i = Math.min(steps - 1, Math.floor(t));
-  return trace[i] + (trace[i + 1] - trace[i]) * (t - i);
-}
-export function transport(cycle: HeartCycle, key: keyof HeartCycle["passed"], phase: number) {
-  const a = cycle.passed[key];
-  const i = Math.max(0, Math.min(a.length - 2, Math.floor(phase * cycle.samples)));
-  const value = crossed(a, phase);
-  const delta = a[i + 1] - a[i];
-  return {
-    value,
-    progress: value / Math.max(1, a[a.length - 1]),
-    flux: (delta * cycle.samples * cycle.point.heartRate) / 60,
-  };
-}
 // Three phases for the light on the connected vessel walls. Use
 // the volume that has actually passed each boundary since beat start.
 // Ejection stops at valve closure. Downstream flow can continue.

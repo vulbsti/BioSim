@@ -25988,6 +25988,12 @@ async function inspectTransfersAndMovement(
     assert.equal(await cv.getAttribute("data-camera"), pose);
     assert.deepEqual(await wall.boundingBox(), bar);
     await click("Four chambers");
+    // Both camera positions already have the four labels. Wait for the
+    // section frame before testing their new hit areas.
+    await p.waitForFunction((from) => {
+      const value = document.querySelector(".bodyScene canvas")?.getAttribute("data-camera");
+      return !!value && value !== from;
+    }, pose);
     await rooms.waitFor();
     assert.equal(await beat.inputValue(), "715");
     assert.notEqual(await cv.getAttribute("data-camera"), pose);

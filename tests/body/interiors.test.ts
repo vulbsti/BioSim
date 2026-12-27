@@ -15046,3 +15046,44 @@ test("Foam cell uptake wraps before transport, releases before storage and rewin
     scene.dispose();
   }
 });
+test("In section each crossing uses its own valve, and blood turns on both sides after it shuts", () => {
+  const blood = valveBlood({});
+  const sample = (id: string) => blood.group.getObjectByName(id) as T.InstancedMesh;
+  const left = sample("Ventricular current"),
+    right = sample("Right ventricular current in section");
+  try {
+    for (const heartRate of [72, 138]) {
+      const c = heartCycle({ heartRate, strokeVolume: 77, map: 92, sympathetic: 0.5 });
+      const draw = (t: number, focus = "") => blood.update(c, t, undefined, focus, false, undefined, true);
+      let closed = 0;
+      for (let i = 0; i < c.samples; i += 2) {
+        const t = (i + 0.5) / c.samples;
+        draw(t);
+        assert.ok(blood.group.visible && left.visible && right.visible && left.count > 0 && right.count > 0);
+        let open = 0;
+        for (const k of ["mitral", "tricuspid", "aortic", "pulmonary"] as const) {
+          const passing = sample("Passing " + k),
+            s = valveSample(c, k, t);
+          assert.equal(passing.visible, s.show);
+          if (!passing.visible) continue;
+          assert.ok(c.open[k][i] && c.passed[k][i + 1] > c.passed[k][i]);
+          open++;
+        }
+        if (!open) closed++;
+      }
+      assert.ok(closed > 0);
+      draw(0.68, "lv");
+      assert.ok(left.visible && !right.visible);
+      draw(0.68, "rv");
+      assert.ok(!left.visible && right.visible);
+      draw(0.68, "wall");
+      assert.ok(!left.visible && !right.visible);
+      blood.update(c, 0.68, "lv", "");
+      assert.ok(left.visible && !right.visible);
+      blood.update(c, 0.68, undefined, "");
+      assert.equal(blood.group.visible, false);
+    }
+  } finally {
+    blood.dispose();
+  }
+});

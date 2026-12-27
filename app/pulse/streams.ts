@@ -1,66 +1,83 @@
 import * as T from "three";
 import { motion, lighting } from "../surfaces/light";
-import { type HeartCycle, type Valve, VALVES } from "../simulation/heart";
+import { valveOrigin, valveNormal, seamOffset } from "./valveSeat";
+import { transport, type HeartCycle, type Valve, VALVES } from "../simulation/heart";
 import { cutGLSL, sectionMotion, partId, pickGLSL } from "./section";
 import { progress, swing, across } from "./valveTiming";
 
-// Representative streamlines through the atlas valve rings, local mm.
-// The sampled forward pressure difference controls the intensity. The
-// flow pattern describes direction only, not a measured speed or jet size.
-const path: Record<Valve, number[][]> = {
-  mitral: [
-    [-5, -16, -34],
-    [3, -24, -25],
-    [9, -29, -18],
-    [16, -36, -9],
-    [23, -43, -2],
-    [32, -50, 6],
-  ],
-  tricuspid: [
-    [-36, -22, -6],
-    [-28, -27, 2],
-    [-20, -31, 10],
-    [-12, -37, 19],
-    [-4, -40, 24],
-    [5, -44, 29],
-  ],
-  aortic: [
-    [25, -45, -1],
-    [15, -33, -5],
-    [6, -21, -7],
-    [0, -9, -3],
-    [-4, 3, 0],
-    [-8, 15, 3],
-  ],
-  pulmonary: [
-    [-4, -40, 25],
-    [6, -30, 26],
-    [8, -16, 24],
-    [8, -1, 21],
-    [11, 13, 18],
-    [10, 22, 14],
-  ],
-};
+// One envelope for the jet and the sampled discs. The centre follows
+// the seam at closure. Past each inlet the current turns into the chamber.
+const smooth = T.MathUtils.smoothstep;
+export function valveRoute(k: Valve) {
+  const seam = seamOffset(k);
+  const from = valveOrigin(k),
+    z = valveNormal(k),
+    x = new T.Vector3(0, 1, 0).cross(z).normalize(),
+    y = z.clone().cross(x);
+  const fill = k === "mitral" || k === "tricuspid";
+  const a = fill ? -30 : -35,
+    b = fill ? 28 : 21;
+  const width = fill ? 5.6 : 4.7;
+  return function at(point: T.Vector3, u: number, x0: number, y0: number, opening: number) {
+    const d = T.MathUtils.lerp(a, b, u);
+    const widen = 1 + (fill ? 0.53 : 0.38) * smooth(Math.abs(d), 6, 21);
+    // Keep the enlarged discs within the free edges as the seam
+    // separates. Outside the throat the original spread is unchanged.
+    const throat = 1 - smooth(Math.abs(d), 10, 22);
+    const margin = 1 - 0.32 * throat * (1 - smooth(opening, 0.38, 1));
+    const r = width * widen * opening * margin;
+    const turn = fill ? smooth(d, 5, 30) : 0;
+    return point
+      .copy(from)
+      .addScaledVector(seam, throat * (1 - opening))
+      .addScaledVector(z, d)
+      .addScaledVector(x, x0 * r + 3.8 * turn)
+      .addScaledVector(y, y0 * r - 4.2 * turn);
+  };
+}
+
+function currentEnvelope(k: Valve) {
+  const at = valveRoute(k),
+    g = new T.PlaneGeometry(1, 1, 24, 48);
+  const { position, normal, uv } = g.attributes;
+  const centres = [],
+    shifts = [],
+    delta = new T.Vector3(),
+    p = new T.Vector3(),
+    axis = new T.Vector3();
+  for (let i = 0; i < position.count; i++) {
+    const u = 1 - uv.getY(i),
+      v = uv.getX(i),
+      angle = 2 * Math.PI * v;
+    at(axis, u, 0, 0, 1);
+    at(delta, u, 0, 0, 0).sub(axis);
+    at(p, u, Math.cos(angle), Math.sin(angle), 1);
+    position.setXYZ(i, p.x, p.y, p.z);
+    p.sub(axis).normalize();
+    normal.setXYZ(i, p.x, p.y, p.z);
+    uv.setXY(i, u, v);
+    centres.push(axis.x, axis.y, axis.z);
+    shifts.push(delta.x, delta.y, delta.z);
+  }
+  g.setAttribute("centre", new T.Float32BufferAttribute(centres, 3));
+  g.setAttribute("shift", new T.Float32BufferAttribute(shifts, 3));
+  return g;
+}
 export function valveFlow(cycle: HeartCycle, key: Valve, phase: number) {
+  // At the seam use the first sample, as for pressure and volume.
+  if (phase === 1) phase = 0;
   const elapsed = progress(cycle, key, phase);
   if (elapsed === null) return null;
   const [up, down] = across[key],
     sample = Math.floor(phase * cycle.samples) % cycle.samples;
   const gradient = Math.max(0, cycle.pressure[up][sample] - cycle.pressure[down][sample]);
-  return { elapsed, aperture: swing(cycle, key, phase), gradient };
+  const { progress: travel, flux } = transport(cycle, key, phase);
+  return { elapsed, travel, flux, aperture: swing(cycle, key, phase), gradient };
 }
 export function bloodStreams(shared: Record<string, T.IUniform>) {
   const group = new T.Group();
   const streams = VALVES.map((k) => {
-    const curve = new T.CatmullRomCurve3(path[k].map((p) => new T.Vector3().fromArray(p)));
-    const inlet = k === "mitral" || k === "tricuspid";
-    const geometry = new T.TubeGeometry(curve, 60, inlet ? 9.7 : 7.9, 22, false);
-    const centres = [];
-    for (let i = 0; i <= 60; i++) {
-      const p = curve.getPointAt(i / 60);
-      for (let j = 0; j <= 22; j++) centres.push(p.x, p.y, p.z);
-    }
-    geometry.setAttribute("centre", new T.Float32BufferAttribute(centres, 3));
+    const geometry = currentEnvelope(k);
     const material = new T.ShaderMaterial({
       uniforms: {
         ...shared,
@@ -77,15 +94,17 @@ export function bloodStreams(shared: Record<string, T.IUniform>) {
   ${motion}
   ${sectionMotion}
   uniform float squeeze,atrium,elapsed,aperture;
-  attribute vec3 centre;
+  attribute vec3 centre,shift;
   varying vec3 local,eye,N;
   varying vec2 st;
   void main(){
     st=uv;
     float turn=uv.y*6.283185;
-    float r=.91-.27*exp(-60.*(uv.x-.48)*(uv.x-.48))+.12*sin(5.*turn+16.*uv.x-14.*elapsed);
-    r+=.055*sin(9.*turn-24.*(uv.x-elapsed));
-    vec3 p=centre+(position-centre)*r*sqrt(aperture);
+    float throat=1.-smoothstep(.14,.32,abs(uv.x-.53));
+    float r=1.08-.12*throat+.12*sin(5.*turn+16.*uv.x-12.566371*elapsed);
+    r+=.055*sin(9.*turn-25.132741*(uv.x-elapsed));
+    float margin=1.-.32*throat*(1.-smoothstep(.38,1.,aperture));
+    vec3 p=centre+shift*(1.-aperture)+(position-centre)*r*aperture*margin;
     vec3 n=normal;
     deform(p,n,squeeze,atrium);
     local=p;
@@ -105,17 +124,21 @@ export function bloodStreams(shared: Record<string, T.IUniform>) {
    void main(){
      if(acrossCut(local)>0.||picking>.5) discard;
      float turn=st.y*6.283185+.84*st.x;
-     float travel=st.x-1.85*elapsed;
+     float travel=st.x-2.*elapsed;
+     // Blend over a wrap when an open interval crosses beat zero.
      vec3 v=vec3(cos(turn),sin(turn),travel);
+     float wrap=smoothstep(.87,1.,elapsed);
      float ribbon=field(v*vec3(10.,10.,5.));
+     if(wrap>0.)ribbon=mix(ribbon,field((v+vec3(0.,0.,2.))*vec3(10.,10.,5.)),wrap);
      float eddy=field(v*vec3(22.,22.,11.)+.62*ribbon);
+     if(wrap>0.)eddy=mix(eddy,field((v+vec3(0.,0.,2.))*vec3(22.,22.,11.)+.62*ribbon),wrap);
      float light=pow(max(0.,dot(normalize(N),normalize(vec3(-.4,.4,.8)))),7.);
      float wave=smoothstep(.62,.91,eddy*.45+ribbon*.55);
      float dye=mix(oxygenShade.x,oxygenShade.y,left);
      vec3 c=mix(vec3(.38,.016,.102),vec3(.78,.038,.036),dye)*(.58+.74*ribbon);
      c+=mix(vec3(.7,.44,.51),vec3(1.,.56,.35),dye)*(.92*wave+.32*light);
      float plume=smoothstep(.01,.24,st.x)*(1.-smoothstep(.74,1.,st.x));
-     float alpha=plume*aperture*(.63+.29*min(1.,gradient/4.))*(.73+.37*eddy);
+     float alpha=plume*aperture*(.35+.18*min(1.,gradient/4.))*(.63+.42*eddy);
      // Tint the moving liquid within this opening only. No individual
     // molecules or local concentrations are inferred from the light.
     if(tracerKeys.x==keyId){
@@ -138,10 +161,10 @@ export function bloodStreams(shared: Record<string, T.IUniform>) {
     update(cycle: HeartCycle, phase: number) {
       for (const { mesh, k } of streams) {
         const state = valveFlow(cycle, k, phase);
-        mesh.visible = !!state && state.aperture > 0;
+        mesh.visible = !!state && state.aperture > 0 && state.flux > 0;
         if (!state) continue;
         const u = mesh.material.uniforms;
-        u.elapsed.value = state.elapsed;
+        u.elapsed.value = state.travel;
         u.aperture.value = state.aperture;
         u.gradient.value = state.gradient;
       }

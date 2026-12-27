@@ -155,7 +155,7 @@ export function chamberStudy(parent: string, target: string): Study {
               Math.round(left ? f.content : f.venousContent) +
               " mL of oxygen per litre. The beat slider tracks blood volume in the chamber."
           : () =>
-              "Scrub one slowed beat. Try Filling, then Ejection. Tap a flap to check the pressure across it. Blood is shown translucent inside the chambers.",
+              "The red cells are enlarged. Try Filling, then Ejection. Tap a flap to check the pressure across it. Blood inside the chambers is translucent.",
   };
 }
 export const valveIn = (key: string) => leafletGroup(key) ?? VALVES.find((v) => v === key);
@@ -262,6 +262,7 @@ export function cardiacSection(body?: BodyMeshes): InteriorScene {
         leafletGroup(target) ?? target,
         info.ventricularTip,
         info.withHeartCell ? group : undefined,
+        info.kind === "chambers" && !signal && !info.inRoom && opening > 0,
       );
       linings.update(info.pulse, phase, room, target);
       model.update(

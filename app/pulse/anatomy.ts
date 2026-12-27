@@ -95,8 +95,11 @@ varying vec3 pos,norm,eye,local;
 varying float tissue;
 ${cutGLSL}
 ${pickGLSL}
+vec4 chamberDistances(vec3 p){
+ return vec4(${(["la", "lv", "ra", "rv"] as const).map((id) => "distance(p,vec3(" + chamberCenters[id].toArray().join(",") + "))").join(",")});
+ }
 float chamber(vec3 p){
- vec4 d=vec4(${(["la", "lv", "ra", "rv"] as const).map((id) => "distance(p,vec3(" + chamberCenters[id].toArray().join(",") + "))").join(",")});
+ vec4 d=chamberDistances(p);
  float m=min(min(d.x,d.y),min(d.z,d.w));
  return m==d.x?3.:m==d.y?4.:m==d.z?5.:6.;
 }
@@ -236,6 +239,20 @@ void main(){
  gl_FragColor=vec4(c,.047+.17*edge);
  #else
  float alpha=emphasis(keyId);
+ #ifdef SURFACE
+ // The picking IDs meet at a mathematical bisector. Keep it out
+ // of the image. Let the tissue fade across the septum instead.
+ if(roomKey==0. && lensOn<.5 && focus>=3. && focus<=6. && tissue<.5 && plane<15.){
+   vec4 d=chamberDistances(pos);
+   vec4 selected=1.-step(.5,abs(vec4(3.,4.,5.,6.)-focus));
+   float localDistance=dot(d,selected);
+   d+=1000.*selected;
+   float other=min(min(d.x,d.y),min(d.z,d.w));
+   float highlightRoom=smoothstep(-3.,13.,other-localDistance)*(1.-smoothstep(27.,44.,localDistance));
+   alpha=.14+.76*highlightRoom;
+   c+=vec3(.14,.053,.02)*highlightRoom;
+ } else
+ #endif
  if(focus>.5&&alpha==1.)c+=vec3(.14,.053,.02);
  #ifdef TRABECULAE
   c*=.32+.68*smoothstep(.06,.84,rise);

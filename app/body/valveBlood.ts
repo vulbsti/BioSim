@@ -1,7 +1,7 @@
 import * as T from "three";
 import { VALVES, type Chamber, type HeartCycle, type Valve } from "../simulation/heart";
 import { motion } from "../surfaces/light";
-import { valveOrigin, valveNormal, seamOffset } from "../pulse/valveSeat";
+import { valveRoute } from "../pulse/streams";
 import {
   retainedBlood,
   retainedCount,
@@ -9,7 +9,7 @@ import {
   currentCapacity,
   type Ventricle,
 } from "./ventricularBlood";
-import { chamberPartId, partId, pickGLSL, sectionMotion } from "../pulse/section";
+import { chamberPartId, partId, cutGLSL, pickGLSL, sectionMotion } from "../pulse/section";
 import { swing, across } from "../pulse/valveTiming";
 import { archCell, archFraction, archLength, station } from "./archPath";
 import { outflowAt } from "./arterialCycle";
@@ -30,34 +30,6 @@ export function valveSample(c: HeartCycle, k: Valve, phase: number) {
 }
 const smooth = T.MathUtils.smoothstep;
 const inlet = (k: Valve) => k === "mitral" || k === "tricuspid";
-function route(k: Valve) {
-  const seam = seamOffset(k);
-  const from = valveOrigin(k),
-    z = valveNormal(k),
-    x = new T.Vector3(0, 1, 0).cross(z).normalize(),
-    y = z.clone().cross(x);
-  const fill = inlet(k);
-  const a = fill ? -30 : -35,
-    b = fill ? 28 : 21;
-  const width = fill ? 5.6 : 4.7;
-  return function at(point: T.Vector3, u: number, x0: number, y0: number, opening: number) {
-    const d = T.MathUtils.lerp(a, b, u);
-    const widen = 1 + (fill ? 0.53 : 0.38) * smooth(Math.abs(d), 6, 21);
-    // Keep the enlarged discs within the free edges as the seam
-    // separates. Outside the throat the original spread is unchanged.
-    const throat = 1 - smooth(Math.abs(d), 10, 22);
-    const margin = 1 - 0.32 * throat * (1 - smooth(opening, 0.38, 1));
-    const r = width * widen * opening * margin;
-    const turn = fill ? smooth(d, 5, 30) : 0;
-    return point
-      .copy(from)
-      .addScaledVector(seam, throat * (1 - opening))
-      .addScaledVector(z, d)
-      .addScaledVector(x, x0 * r + 3.8 * turn)
-      .addScaledVector(y, y0 * r - 4.2 * turn);
-  };
-}
-
 function cellPaint(shared: Record<string, T.IUniform>, k: Valve | Ventricle) {
   return new T.ShaderMaterial({
     defines: k === "lv" || k === "rv" ? { RETAINED: 1 } : {},
@@ -69,7 +41,8 @@ function cellPaint(shared: Record<string, T.IUniform>, k: Valve | Ventricle) {
     vertexShader: `
     ${motion}
     ${sectionMotion}
-    uniform float squeeze,atrium,onRide;
+    uniform float squeeze,atrium,onRide,sectionCells;
+    varying vec3 local;
     uniform vec3 nearCell;
     varying vec3 E,N;
     varying float edge;
@@ -92,7 +65,9 @@ function cellPaint(shared: Record<string, T.IUniform>, k: Valve | Ventricle) {
         weight*=smoothstep(1.2,2.5,length(eye.xy)+max(0.,-eye.z-6.));
       }
       #endif
-      vec4 p=eye+modelViewMatrix*vec4(delta*weight,0.);
+      delta*=weight*(1.+sectionCells*.77);
+      local=centre+delta;
+      vec4 p=eye+modelViewMatrix*vec4(delta,0.);
       E=-p.xyz;
       N=normalMatrix*n;
       edge=length(position.xz);
@@ -100,11 +75,17 @@ function cellPaint(shared: Record<string, T.IUniform>, k: Valve | Ventricle) {
     }`,
     fragmentShader: `
     ${pickGLSL}
+    ${cutGLSL}
+    varying vec3 local;
+    uniform float sectionCells;
     uniform vec2 oxygenShade;
     uniform float keyId,left;
     varying vec3 E,N;
     varying float edge;
     void main(){
+      // In section the cells move in the same clipped volume as the
+      // leaflets. Leave the selectable tissue behind them accessible.
+      if(sectionCells>.5 && (picking>.5||acrossCut(local)>0.)) discard;
       if(picking>.5){gl_FragColor=idColor(keyId);return;}
       vec3 n=normalize(N),v=normalize(E),sun=normalize(vec3(-.42,.67,.72));
       // The lathe profile is drawn from pole to pole. Face the normal
@@ -119,10 +100,15 @@ function cellPaint(shared: Record<string, T.IUniform>, k: Valve | Ventricle) {
       c+=vec3(.76,.29,.14)*grazing*.26+vec3(1.,.79,.6)*glint*.34;
       c+=vec3(.92,.53,.45)*pow(max(0.,dot(normalize(v+vec3(.53,.2,.76)),n)),29.)*.305;
       #ifdef RETAINED
-      c=mix(c,vec3(.31,.022,.029),.45*smoothstep(8.,25.,length(E)));
+      c=mix(c,vec3(.31,.022,.029),.45*(1.-sectionCells)*smoothstep(8.,25.,length(E)));
       #else
-      c=mix(c,vec3(.23,.017,.027),.66*smoothstep(20.,65.,length(E)));
+      c=mix(c,vec3(.23,.017,.027),.66*(1.-sectionCells)*smoothstep(20.,65.,length(E)));
       #endif
+      if(sectionCells>.5) {
+        float front=1.-smoothstep(5.,27.,-acrossCut(local));
+        vec3 edgeLight=mix(vec3(.96,.39,.475),vec3(1.,.64,.39),oxygen);
+        c=c*(.66+.36*front)+edgeLight*((.19+.14*front)*soft+.22*glint+.16*grazing);
+      }
       #ifdef LEAD_CELL
       float wrap=pow(1.-abs(dot(n,v)),.7);
       float rim=smoothstep(.85,1.,edge);
@@ -183,9 +169,10 @@ function alongArch(mesh: T.InstancedMesh, c: HeartCycle, t: number, scratch: T.O
   mesh.instanceMatrix.needsUpdate = true;
 }
 export function valveBlood(shared: Record<string, T.IUniform>) {
-  const onRide = { value: 0 },
+  const sectionCells = { value: 0 },
+    onRide = { value: 0 },
     nearCell = { value: new T.Vector3() };
-  shared = { ...shared, onRide, nearCell };
+  shared = { ...shared, onRide, nearCell, sectionCells };
   const group = new T.Group();
   group.name = "Flow through the valves";
   const cells = disc(18),
@@ -193,31 +180,34 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
   const layers = VALVES.map((k) => {
     const turns = k === "pulmonary" ? pulmonaryCells() : null;
     const count = turns ? 2 * branchSamples : inlet(k) ? 94 : 78;
-    const at = route(k);
+    const at = valveRoute(k);
     const paint = cellPaint(shared, k);
     const mesh = new T.InstancedMesh(cells, paint, count);
     mesh.name = "Passing " + k;
     mesh.frustumCulled = false;
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
     group.add(mesh);
-    const seeds = Array.from({ length: turns ? 0 : count }, (_, i) => ({
+    const seeds = Array.from({ length: count }, (_, i) => ({
       phase: (i + noise(i + 458)) / count,
       spin: noise(i + 34) * Math.PI * 2,
       radius: Math.sqrt(noise(i + 51)),
       pitch: noise(i + 552) * Math.PI,
       size: 0.43 + 0.305 * noise(i + 85),
     }));
-    function update(c: HeartCycle, t: number, room: Chamber, focus: string, bloodId?: number) {
+    function update(c: HeartCycle, t: number, room: Chamber | undefined, focus: string, bloodId?: number) {
       const [source, to] = across[k];
       const sample = valveSample(c, k, t);
       mesh.visible =
         (sample.show || !!(turns && onRide.value)) &&
-        (room === source || room === to) &&
-        (!focus || focus === k || focus === room);
+        (!!sectionCells.value || room === source || room === to) &&
+        (!focus ||
+          focus === k ||
+          focus === room ||
+          (!!sectionCells.value && (focus === source || focus === to)));
       if (!mesh.visible) return;
       paint.uniforms.keyId.value = bloodId ?? partId(k);
       const { opening, progress } = sample;
-      if (turns) {
+      if (turns && !sectionCells.value) {
         const flow = lungFlowAt(c, t);
         for (let i = 0; i < count; i++) {
           const branch = Math.floor(i / branchSamples);
@@ -255,6 +245,11 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
   current.name = "Ventricular current";
   current.frustumCulled = false;
   current.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  const returnPaint = cellPaint(shared, "rv");
+  const returning = new T.InstancedMesh(cells, returnPaint, currentCapacity);
+  returning.name = "Right ventricular current in section";
+  returning.frustumCulled = false;
+  returning.instanceMatrix.setUsage(T.DynamicDrawUsage);
   const lead = cellPaint(shared, "lv");
   lead.defines.LEAD_CELL = 1;
   const ahead = new T.InstancedMesh(cells, sample, 62 * 4);
@@ -265,11 +260,29 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
   tracked.name = "One passing cell";
   tracked.frustumCulled = false;
   tracked.instanceMatrix.setUsage(T.DynamicDrawUsage);
-  group.add(pool, current, tracked, ahead);
+  group.add(pool, current, returning, tracked, ahead);
   return {
     group,
-    update(c: HeartCycle, t: number, room: Chamber | undefined, focus: string, tip = false, ride?: T.Group) {
-      pool.visible = current.visible = false;
+    update(
+      c: HeartCycle,
+      t: number,
+      room: Chamber | undefined,
+      focus: string,
+      tip = false,
+      ride?: T.Group,
+      inSection = false,
+    ) {
+      sectionCells.value = +(inSection && !room);
+      pool.visible = current.visible = returning.visible = false;
+      if (sectionCells.value) {
+        current.visible = !focus || focus === "lv" || focus === "lv-blood";
+        returning.visible = !focus || focus === "rv" || focus === "rv-blood";
+        if (current.visible) {
+          sample.uniforms.left.value = 1;
+          ventricularCurrent(current, c, "lv", t, scratch);
+        }
+        if (returning.visible) ventricularCurrent(returning, c, "rv", t, scratch);
+      }
       const inside = room === "lv" || room === "rv";
       const bloodId = inside ? chamberPartId(`${room}-blood`) : undefined;
       if (inside && focus === room + "-blood") focus = "";
@@ -302,8 +315,8 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
         ventricularCurrent(current, c, room, t, scratch);
         if (tip) retainedBlood(pool, c, room, t, scratch);
       }
-      group.visible = !!room;
-      if (room) for (const layer of layers) layer.update(c, t, room, focus, bloodId);
+      group.visible = !!room || !!sectionCells.value;
+      if (group.visible) for (const layer of layers) layer.update(c, t, room, focus, bloodId);
     },
     dispose() {
       for (const { mesh, paint } of layers) {
@@ -314,6 +327,8 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
       tracked.dispose();
       tracked.geometry.dispose();
       lead.dispose();
+      returnPaint.dispose();
+      returning.dispose();
       current.dispose();
       pool.dispose();
       sample.dispose();

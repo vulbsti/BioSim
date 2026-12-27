@@ -105,7 +105,10 @@ void main(){
  vec3 blood=mix(wine,rose,velvet);
  blood+=glint*(.66*gloss+.052*curl+(.53*thread+.12*streak)*drive);
  float roots=ventricle*(1.-smoothstep(-13.,10.,uv.y));
- float strength=(.674+.095*drift+.043*drive)*(1.-.46*roots);
+ // Leave a window onto the moving current where the section crosses
+ // an open valve. The cords behind it are still visible.
+ float passage=(ventricle>.5 ? (1.-smoothstep(-6.,19.,uv.y)) : smoothstep(-14.,12.,uv.y));
+ float strength=(.54+.095*drift)*(1.-.37*roots)*(1.-.68*drive*passage);
  if(tracerKeys.y==keyId){
       // Project the valve and this chamber into the cut. The direction
       // through the inlet is opposite to the direction toward the outlet.
@@ -128,7 +131,11 @@ void main(){
 
 export function chamberContents(shared: Record<string, T.IUniform>) {
   const group = new T.Group();
-  const plane = new T.PlaneGeometry(265, 265);
+  // The section can also be mounted in the body's frame. Keep the
+  // texture tied to the tissue when an ancestor translates or rotates it.
+  const plane = new T.PlaneGeometry(265, 265).applyQuaternion(
+    new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), fourChamberNormal),
+  );
   // The source casts extend into the venous mouths beyond the cropped
   // atrial walls. Reserve one stencil bit for visible backing tissue so
   // those extensions cannot float outside the heart silhouette.
@@ -240,16 +247,17 @@ export function chamberContents(shared: Record<string, T.IUniform>) {
       stencilFail: T.ReplaceStencilOp,
       stencilZFail: T.ReplaceStencilOp,
       vertexShader: `
+       uniform float plane;
+       uniform vec3 planeNormal;
        varying vec3 samplePos;
        void main(){
-         samplePos=(modelMatrix*vec4(position,1.)).xyz;
-         gl_Position=projectionMatrix*viewMatrix*vec4(samplePos,1.);
+         samplePos=position+planeNormal*(plane-.12);
+         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
        }`,
       fragmentShader: bloodSheet,
     });
     material.forceSinglePass = true;
     const face = new T.Mesh(plane, material);
-    face.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), fourChamberNormal);
     const a = new T.Mesh(g, back),
       b = new T.Mesh(g, front);
     a.renderOrder = order;
@@ -268,9 +276,9 @@ export function chamberContents(shared: Record<string, T.IUniform>) {
         const { fraction, inlet, outlet } = chamberState(c, id, phase);
         u.cycle.value.set(phase, fraction, shared.squeeze.value);
         u.through.value.set(
-          inlet?.elapsed ?? 0,
+          inlet?.travel ?? 0,
           inlet?.aperture ?? 0,
-          outlet?.elapsed ?? 0,
+          outlet?.travel ?? 0,
           outlet?.aperture ?? 0,
         );
         face.position.copy(fourChamberNormal).multiplyScalar(height - 0.12);
