@@ -13602,6 +13602,7 @@ try {
     assert.match(rates, /3\.4\b/);
   }
   await inspectTransfersAndMovement(p, click, ready, heading);
+  await traceMaterialsAcrossScales(p, click, ready, heading);
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
@@ -24823,6 +24824,14 @@ async function inspectTransfersAndMovement(
     await heading("Fovea");
     assert.equal(await p.getByLabel("Lens rounding").inputValue(), "91");
   }
+}
+
+async function traceMaterialsAcrossScales(
+  p: import("@playwright/test").Page,
+  click: (name: string) => Promise<void>,
+  ready: () => Promise<unknown>,
+  heading: (name: string) => Promise<void>,
+) {
   {
     await p.goto(url + "?case=run&dose=60&t=48&still=1");
     await ready();
@@ -28451,5 +28460,56 @@ async function inspectTransfersAndMovement(
     await click("Back to selected villus");
     await p.locator("[data-contact-pin]").waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
+  {
+    const bar = p.getByLabel("Scrub nutrient crossing"),
+      branch = p.getByLabel("Inspect liver branch");
+    for (const amino of [false, true]) {
+      await p.goto(
+        url +
+          "?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~tunnel!!villus-5680!wet-0~villus-5680~glucose-nucleus&angle=gut-contact-track&pose=-.108,.121,.986,0,0,0&phase=.35&still=1&full=1",
+      );
+      await ready();
+      await click("To portal vein");
+      if (amino) await click("Protein");
+      await click("Open liver branches");
+      await branch.selectOption("FJ1893");
+      await click("One lobule");
+      await p.locator("canvas[data-tissue=sinusoids]").waitFor();
+      if (amino) assert.equal(await p.getByRole("button", { name: "Storage", exact: true }).count(), 0);
+      await click(amino ? "Track amino acid" : "Track glucose");
+      await click(amino ? "Follow amino acid" : "Follow glucose");
+      await p.locator("canvas[data-extent=with-solute]").waitFor();
+      await bar.fill("98");
+      assert.equal(await bar.getAttribute("aria-valuetext"), amino ? "Beside a cell" : "Inside a cell");
+      if (amino) assert.equal(await p.getByRole("button", { name: "GLUT2", exact: true }).count(), 0);
+      else {
+        await click("GLUT2");
+        await click("Storage");
+        await click("Back to channel");
+        await p.locator("canvas[data-extent=with-solute][data-target=carrier]").waitFor();
+        assert.equal(await bar.inputValue(), "98");
+      }
+      await click("Back to lobule");
+      await click("Back to section");
+      await branch.waitFor();
+      assert.equal(await branch.inputValue(), "FJ1893");
+      await click("Back to route");
+      await click(amino ? "See uptake" : "Back to uptake");
+      await p.locator("canvas[data-target=villus-5680][data-extent=gut-contact-track]").waitFor();
+      assert.equal(await p.getByLabel("Follow at the lining").inputValue(), amino ? "amino" : "glucose");
+      assert.equal(await p.getByLabel("Scrub contact").inputValue(), "35");
+      await click("Back to selected villus");
+      await p.locator("[data-contact-pin]").waitFor();
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    }
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=0&trace=proteinPortal&organ=liver&view=sinusoid-wall~sinusoids!liver-cut%2521protein-body%2521FJ1893&full=1&still=1",
+    );
+    await ready();
+    await p.locator("canvas[data-tissue=sinusoid-wall]").waitFor();
+    assert.equal(await bar.count(), 0);
+    assert.equal(await p.getByRole("button", { name: "Follow amino acid" }).isDisabled(), true);
   }
 }

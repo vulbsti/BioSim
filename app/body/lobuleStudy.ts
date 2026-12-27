@@ -2,6 +2,18 @@ import { display, type Case, type Metric } from "./model";
 import type { Site, Study } from "./depth";
 import { bloodTrails, lobularPaths } from "./lobularPaths";
 import type { Moment } from "./replaySteps";
+import { unpackStudy } from "./studyAddress";
+
+// Both doors into this lobule must carry the same tracer. Keep the full
+// section address for the return trip, including the named branch.
+export function lobuleCargo(parent: string): Study["portalCargo"] {
+  if (parent === "portal-amino") return "amino";
+  if (parent === "portal-glucose") return "glucose";
+  const source = unpackStudy(parent);
+  if (source.name !== "liver-cut") return;
+  if (source.parent === "protein-body") return "amino";
+  if (source.parent === "sugar-body") return "glucose";
+}
 
 export const bileSteps: Moment[] = [
   {
@@ -87,8 +99,8 @@ function cellRoute(target: string): LobularCell | undefined {
 export function lobularStudy(parent: string, target: string, id: Case, sample?: string): Study {
   const meal = id === "meal";
   const signal = parent === "body" && meal;
-  const amino = parent === "portal-amino";
-  const inlet = meal && (amino || parent === "portal-glucose");
+  const inlet = meal ? lobuleCargo(parent) : undefined;
+  const amino = inlet === "amino";
   const solute = amino ? "amino acids" : "glucose";
   const incoming = amino ? "proteinPortal" : "taggedPortal";
   const outgoing = amino ? "proteinHepatic" : "liverTracer";
@@ -227,13 +239,15 @@ export function lobularStudy(parent: string, target: string, id: Case, sample?: 
   return {
     kind: "sinusoids",
     parent,
-    back: inlet
-      ? "Back to absorption"
-      : signal
-        ? "Back to insulin"
-        : parent.startsWith("liver-cut")
-          ? "Back to section"
-          : "Back to liver",
+    portalCargo: inlet,
+    back:
+      inlet && !parent.startsWith("liver-cut")
+        ? "Back to absorption"
+        : signal
+          ? "Back to insulin"
+          : parent.startsWith("liver-cut")
+            ? "Back to section"
+            : "Back to liver",
     lumen: inside || undefined,
     sites: inside ? parts : sites,
     canal,

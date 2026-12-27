@@ -55,6 +55,7 @@ export function hepaticStudy(parent: string, target: string, id: Case): Study {
   const site = sites.find((s) => s.id === (part?.[1] ?? target));
   return {
     kind: "liver-cut",
+    portalCargo: meal && fromBody ? (protein ? "amino" : "glucose") : undefined,
     parent,
     back: fromBody ? "Back to route" : parent === "inside" ? "Back to connections" : "Back to liver",
     sites,
