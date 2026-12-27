@@ -52,6 +52,17 @@ function position(from: Chamber, to: Valve | undefined, fov: number, eye: Vector
     fov,
   };
 }
+// Preserve the width of the inlet or outlet in portrait. A cap on the
+// vertical angle keeps the near walls readable. The camera itself and
+// the valve pivot never move, even when the user hides the controls.
+export function chamberSpread(zone: string, aspect: number, fov: number) {
+  if (!zone.startsWith("in-") || aspect >= 1) return 1;
+  // From the right atrium the tricuspid ring is particularly close.
+  const limit = zone === "in-ra-tricuspid" ? 63 : 59;
+  const cap = Math.tan((limit * Math.PI) / 180) / Math.tan((fov * Math.PI) / 360);
+  const width = zone.endsWith("-apex") ? 0.82 : 1;
+  return Math.max(1, Math.min(cap, width / aspect));
+}
 export const viewsInHeart = [
   look("lv", "mitral", 73, 5),
   look("lv", "aortic", 50, 1.8),

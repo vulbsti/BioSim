@@ -532,6 +532,7 @@ function prepareHeart(surface: T.BufferGeometry | null) {
     y: number,
   ) {
     const aspect = camera.aspect,
+      view = camera.view?.enabled ? { ...camera.view } : undefined,
       target = renderer.getRenderTarget(),
       focus = uniforms.focus.value;
     // A square tissue view and a full-viewport beat use different pixel grids.
@@ -547,7 +548,22 @@ function prepareHeart(surface: T.BufferGeometry | null) {
         selectionTarget.setSize(size, size);
         partPixels = new Uint8Array(4 * size * size);
       }
-      camera.setViewOffset(w, h, Math.floor(w * x) - radius, Math.floor(h * y) - radius, size, size);
+      // Crop the touch tile out of the existing image. On a portrait
+      // display that image already frames the valve above the controls.
+      const left = Math.floor(w * x) - radius,
+        top = Math.floor(h * y) - radius;
+      if (view) {
+        const sx = view.width / w,
+          sy = view.height / h;
+        camera.setViewOffset(
+          view.fullWidth,
+          view.fullHeight,
+          view.offsetX + sx * left,
+          view.offsetY + sy * top,
+          sx * size,
+          sy * size,
+        );
+      } else camera.setViewOffset(w, h, left, top, size, size);
       renderer.setRenderTarget(selectionTarget);
       renderer.render(scene, camera);
       renderer.readRenderTargetPixels(selectionTarget, 0, 0, size, size, partPixels);
@@ -555,7 +571,10 @@ function prepareHeart(surface: T.BufferGeometry | null) {
     } finally {
       renderer.setRenderTarget(target);
       camera.aspect = aspect;
-      camera.clearViewOffset();
+      if (view) {
+        camera.view = view;
+        camera.updateProjectionMatrix();
+      } else camera.clearViewOffset();
       uniforms.picking.value = 0;
       emphasize(focus);
     }

@@ -26105,7 +26105,7 @@ async function inspectTransfersAndMovement(
       if (id === "la" && bb.width > 1100)
         await cv.click({ position: { x: bb.width / 2 + bb.height * 0.282, y: bb.height * 0.633 } });
       else if (id === "ra" && bb.width === 390 && bb.height === 752)
-        await p.touchscreen.tap(bb.x + 73, bb.y + 519);
+        await p.touchscreen.tap(bb.x + 127, bb.y + 382);
       else await click("Inspect blood in the atrium");
       await balance.waitFor();
       const dial = p.locator(".chamberDial"),
@@ -27239,5 +27239,32 @@ async function inspectTransfersAndMovement(
     assert.equal(new URL(p.url()).searchParams.get("t"), "121");
     await glass.locator("span").filter({ hasText: "O₂ ·" }).waitFor();
     assert.equal(await p.locator(".bodyScene canvas").getAttribute("data-camera"), before);
+  }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=heart&view=chambers&beat=0.72&still=1&angle=in-rv-pulmonary&cut=93&full=1",
+    );
+    await ready();
+    const cv = p.locator('canvas[data-extent="in-rv-pulmonary"][data-camera]');
+    await cv.waitFor();
+    await p.waitForTimeout(420);
+    const pose = await cv.getAttribute("data-camera");
+    const rect = (await cv.boundingBox())!;
+    // At this instant the three cusps meet. Touch each surface on
+    // opposite sides of their seam, with the controls still visible.
+    for (const [x, y, target] of [
+      [0.29, 0.42, "FJ2434"],
+      [0.68, 0.42, "FJ2417"],
+      [0.5, 0.54, "FJ2427"],
+    ] as const) {
+      const px = rect.x + rect.width * x,
+        py = rect.y + rect.height * y;
+      if (await p.evaluate(() => navigator.maxTouchPoints > 0)) await p.touchscreen.tap(px, py);
+      else await p.mouse.click(px, py);
+      await p.locator('canvas[data-target="' + target + '"]').waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      assert.equal(await p.getByLabel("Scrub one heartbeat").inputValue(), "720");
+    }
   }
 }
