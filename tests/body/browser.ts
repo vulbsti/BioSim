@@ -26600,4 +26600,47 @@ async function inspectTransfersAndMovement(
     await click("Back to ducts");
     await p.locator("canvas[data-tissue=biliary][data-target=bile]").waitFor();
   }
+  {
+    await p.goto(url + "?case=meal&food=mixed&dose=75&t=75&still=1");
+    await ready();
+    const q = p.getByLabel("Search activities");
+    const options = p.locator(".explorer .destination");
+    await click("Explore");
+    await q.fill("gallbladder");
+    assert.match(await options.first().innerText(), /Open the gallbladder/);
+    await click("Step inside");
+    const inside = options.filter({ hasText: "Inside the gallbladder" });
+    await inside.locator('[data-scene="inside-bile"] img').waitFor();
+    await click("This experiment");
+    await inside.click();
+    await p.locator("canvas[data-extent=through-neck]").waitFor();
+    const neck = p.getByLabel("Through the neck");
+    await neck.fill("91");
+    await click("Explore Gallbladder activities");
+    await options
+      .filter({ hasText: "Inside the gallbladder" })
+      .and(p.locator("[aria-current=location]"))
+      .waitFor();
+    await options.filter({ hasText: "Follow stored bile to food" }).click();
+    await p.locator("canvas[data-tissue=bile-route]").waitFor();
+    await click("Back inside gallbladder");
+    await p.locator("canvas[data-extent=through-neck]").waitFor();
+    assert.equal(await neck.inputValue(), "91");
+    await click("Explore");
+    await click("This experiment");
+    await q.fill("bile channel");
+    await options.filter({ hasText: "Trace a liver bile channel" }).click();
+    await p.locator("canvas[data-extent=portal-tract][data-target=canal-2]").waitFor();
+    await click("Next channel");
+    await p.locator("canvas[data-target=canal-3]").waitFor();
+    await click("Explore Liver activities");
+    await options.filter({ hasText: "Where does bile start?" }).click();
+    await p.locator("canvas[data-tissue=canaliculus]").waitFor();
+    await click("Back to channel");
+    await p.locator("canvas[data-target=canal-3]").waitFor();
+    await click("Link to this view");
+    const query = new URL(await p.getByLabel("View link", { exact: true }).inputValue()).searchParams;
+    assert.equal(query.get("t"), "75");
+    assert.equal(query.get("food"), "mixed");
+  }
 }
