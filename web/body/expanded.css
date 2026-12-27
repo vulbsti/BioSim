@@ -4651,3 +4651,68 @@
 .whole .bodyScene.maximized .circuitLevels + p {
   margin-top: 16px;
 }
+
+/* The two traces sample blood on either side of the working muscle. */
+.whole .bodyScene.maximized .legChoice.withExchange button[aria-pressed] {
+  position: relative;
+  & span {
+    display: none;
+  }
+  & > i {
+    position: absolute;
+    bottom: 3px;
+    left: 9px;
+    right: 9px;
+    height: 2px;
+    border-radius: 3px;
+    background: #69879d5c;
+    & > i {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--hue);
+    }
+  }
+}
+@media (min-width: 1280px) and (min-height: 710px) {
+  .whole .bodyScene.maximized .legChoice.withExchange,
+  .whole .bodyScene.maximized:has(.legInspection) .legChoice.withExchange {
+    width: 186px;
+    right: 60%;
+    bottom: 7%;
+    gap: 5px;
+    & button[aria-pressed] {
+      min-height: 45px;
+      padding-bottom: 13px;
+      font-size: 13px;
+      & span {
+        display: block;
+        margin-left: auto;
+        color: #b4c9d7;
+        font-weight: 450;
+        font-size: 12px;
+      }
+      & b {
+        font-size: 15px;
+        padding: 0;
+        min-width: 28px;
+        text-align: right;
+        margin: 0;
+      }
+      & > i {
+        height: 4px;
+        bottom: 7px;
+      }
+    }
+    & button.tripStart {
+      padding: 6px;
+      gap: 2px;
+      & span {
+        font-size: 14px;
+      }
+      & small {
+        font-size: 12px;
+      }
+    }
+  }
+}

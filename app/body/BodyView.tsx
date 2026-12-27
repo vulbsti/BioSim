@@ -2997,6 +2997,8 @@ export function BodyView(props: Props) {
     !survey &&
     zone === "surface" &&
     props.stage < 0;
+  // Compare the paired muscle samples on the same scale, including when pumping changes.
+  const legScale = Math.max(1, props.frame.muscleInlet, props.frame.muscleOutlet);
   const legTrace = runningLabels && !allLabels ? traceLeg : undefined;
   const legSite = legWall(legTrace, chosenLegWall)?.id ?? "";
   const tracedRoom = routeChamber(legTrace, legSite);
@@ -20044,10 +20046,19 @@ export function BodyView(props: Props) {
             }
             aria-pressed={legTrace === "supply"}
             onClick={() => followLeg("supply")}
-            title="From the heart down both legs · arteries enlarged"
+            title="Oxygen arriving at leg muscle · follow arteries from the heart"
           >
             <ArrowDown aria-hidden size={15} />
-            To legs {together && <b>{Math.round(props.frame.muscleInlet)}</b>}
+            To legs{" "}
+            {together && (
+              <>
+                <span>Before</span>
+                <b>{Math.round(props.frame.muscleInlet)}</b>
+                <i aria-hidden>
+                  <i style={{ width: (100 * props.frame.muscleInlet) / legScale + "%" }} />
+                </i>
+              </>
+            )}
           </button>
           <button
             aria-label="To heart"
@@ -20058,10 +20069,19 @@ export function BodyView(props: Props) {
             }
             aria-pressed={legTrace === "return"}
             onClick={() => followLeg("return")}
-            title="From the lower legs up to the heart · veins enlarged"
+            title="Oxygen leaving leg muscle · follow veins back to the heart"
           >
             <ArrowUp aria-hidden size={15} />
-            To heart {together && <b>{Math.round(props.frame.muscleOutlet)}</b>}
+            To heart{" "}
+            {together && (
+              <>
+                <span>After</span>
+                <b>{Math.round(props.frame.muscleOutlet)}</b>
+                <i aria-hidden>
+                  <i style={{ width: (100 * props.frame.muscleOutlet) / legScale + "%" }} />
+                </i>
+              </>
+            )}
           </button>
           {together && (
             <button
@@ -20079,7 +20099,7 @@ export function BodyView(props: Props) {
               <span>
                 One circuit <ChevronRight size={13} />
               </span>
-              <small>Muscle O₂ · mL/L</small>
+              <small>O₂ at muscle · mL/L</small>
             </button>
           )}
           {legTrace && !together && <small>{legTrace === "supply" ? "Arteries" : "Veins"} enlarged</small>}
