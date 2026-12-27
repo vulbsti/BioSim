@@ -1,0 +1,339 @@
+# What can I investigate in BioSim?
+
+Pick the question closest to the experience you want to check. The linked tours give reproducible starting points. Each system below lists a suggested investigation, outstanding work and the full inventory of implemented parts. The [active checkpoint](BUILD.md) tracks what has been reviewed most recently.
+
+Track **anatomy → motion → inspection → connected response → reviewed** separately. A detailed exterior can still hide a missing interior. A shared tissue example represents the process at that scale. Its presence alone provides no measurement of activity in one cell or branch.
+
+| Area | Try to answer |
+|---|---|
+| [Whole body](#whole-body) | [Can I identify a part, see it work and stay oriented?](TOURS.md#how-to-explore) |
+| [Movement](#movement) | [What changes in a working muscle?](TOURS.md#muscle-and-movement) |
+| [Mouth, esophagus and stomach](#mouth-esophagus-and-stomach) | [Where did the bite go and what changed it?](TOURS.md#mouth-and-stomach) |
+| [Small intestine](#small-intestine) | [What passes through the wall and where does it go?](TOURS.md#intestines-and-digestion) |
+| [Lymph and fat](#lymph-and-fat) | [How does fat leave the intestine?](TOURS.md#immune-system-and-lymph) |
+| [Colon and microbiome](#colon-and-microbiome) | [What reaches the colon and what leaves it?](TOURS.md#intestines-and-digestion) |
+| [Pancreas, liver and biliary system](#pancreas-liver-and-biliary-system) | [How do digestive secretions and the insulin signal differ?](TOURS.md#pancreas-and-liver) |
+| [Lungs](#lungs) | [Which part of a breath reaches blood?](TOURS.md#lungs-and-oxygen) |
+| [Heart](#heart) | [How do moving walls and valves send blood forward?](TOURS.md#heart-and-blood-vessels) |
+| [Vessels and blood](#vessels-and-blood) | [Where does the blood go and what does it carry?](TOURS.md#heart-and-blood-vessels) |
+| [Kidneys and bladder](#kidneys-and-bladder) | [What gets filtered, recovered or collected?](TOURS.md#water-heat-and-salt) |
+| [Skin and temperature](#skin-and-temperature) | [When does sweat cool the body?](TOURS.md#water-heat-and-salt) |
+| [Brain, nerves and senses](#brain-nerves-and-senses) | [How can I follow a signal?](TOURS.md#nerves-and-touch) |
+| [Glands and lymphatic organs](#glands-and-lymphatic-organs) | [What does the receiving tissue do?](TOURS.md#hormones-and-feedback) |
+| [Pelvis](#pelvis) | [Which anatomy and timescale am I seeing?](TOURS.md#pelvis) |
+| [Remaining systems](#remaining-systems) | [Where does the working anatomy end?](TOURS.md#how-to-explore) |
+
+## Whole body
+
+**[Can I identify a part, see it work and stay oriented?](TOURS.md#how-to-explore)** Select a thigh muscle, turn the body and switch to a neighbour. Enter the tissue and check that the way back restores the same event.
+
+**What to check next**
+
+Audit missing or disconnected structures, fill high-impact gaps, preserve attachments and stable identities. Keep neighbors visible through focus.
+
+**How inputs should carry through**
+
+Active process and time → visible source, route and destination. Return from any detail to the same event.
+
+<details>
+<summary>Detailed inventory</summary>
+
+An anterior window on the moving body with the flanks and rear muscles in place, 188 Explore examples with 31 views from within, area and system filters that carry into Step inside, linked organ selections with current readings and pickable heart, islet and storage sections, direct travel through surrounding views, regional landmarks for digestive activity and lymph, hover or hold to identify a part, in-place named parts with translucent neighbors and an organ menu with directions to offscreen regions, selectable label endpoints during organ inspection, expanded inspection and return, full-stage digestive interiors with reversible travel, regional framing, 22 regions including 83 sites on the face and throat with grouped choices and links to working examples, 18 searchable locations, a regional atlas in tissue views, 34 browsable areas, organ and site shortcuts, shared atlas texture, one or two illustrated entrances per selected organ, plus two visible shortcuts per experiment including a live choice of nutrient at the lining and a set of featured examples in Explore, a six-question input explorer with one timed fictional meal record, reversible examples from seven regions, direct experiment switching on phones, adaptive entry and replay controls with visible explanations and direct steps, resumable Paths with illustrated stops across four experiments and nutrient-specific guidance from the meal overview, searchable activities, layers, labels, saved framing across jumps, previous and next visits, selection-linked readings, supply and return on a partial vessel network with three arch-to-destination traces, both sides of the pulmonary circuit selectable from the exercise route, and two live sections with in-place comparisons beside each experiment on phones and wide screens, simultaneous tissue samples for gastric emptying, insulin, water conservation and oxygen transport.
+
+</details>
+
+## Movement
+
+**[What changes in a working muscle?](TOURS.md#muscle-and-movement)** Hold part of a stride. Inspect a muscle, its attachments and the calf pump. Compare fibre activity with the blood arriving.
+
+**What to check next**
+
+Review joint contact, marrow detail and other supported movements.
+
+**How inputs should carry through**
+
+Effort and organ-level fuel use → show shared demand and representative fibre action. Require a movement model or supplied motion for specific recruitment.
+
+<details>
+<summary>Detailed inventory</summary>
+
+Eight front and seven rear selections on the body and in Parts, action cues for 14 paired muscle sites, both calves with three selectable routes through the Achilles tendon to the heel, both upper limbs with 14 selectable muscle routes and a guided elbow bend, palm rotation and selectable structures, direct entry from a selected muscle on the held stride to the seated right leg, 22 additional muscles and tendons in the seated knee and reflex, an adjustable held stride with aligned facial inserts, direct selection across regions, knee angle and working close-ups during Exercise, flow shading over the limbs and 461 selectable muscle entries with action or support descriptions and a separate skeletal layer, one trabecular remodeling cycle with a refill comparison, amino acid transfer from blood through muscle membrane to a row of ribosomes, one five-stage ribosome cycle with a selectable chain and tRNA pair, opening fibre with scrubbed capillary transfer, nuclei, myofibrils, calcium stores and cut-open mitochondria, cristae, complex IV, ATP synthase, capillary transfer, aggregate muscle use, slower recovery of muscle blood flow than demand, ATP and calcium in a sarcomere, filament overlap at the seated right knee, attachment motion, visible lever arm and extra cuff torque, a tap replay, reference walking at three speeds and four selectable muscle signals visible on the held atlas and in the comparison, a calf view that follows the shin and an opening venous sinus, live local sections on selected leg vessels linked to oxygen exchange and calf compression.
+
+</details>
+
+## Mouth, esophagus and stomach
+
+**[Where did the bite go and what changed it?](TOURS.md#mouth-and-stomach)** Follow a swallow into the stomach. Open the wall. Watch a fragment meet juice, break apart and leave. Compare with water.
+
+**What to check next**
+
+Keep the local buffer example distinct from whole-meal pH. Separate mechanical mixing, secretion, chemical change and release.
+
+**How inputs should carry through**
+
+Meal type, amount, time, emptying and supported secretion state → changing contents and outflow to duodenum. Meal mass is available separately for three nutrients. Meal pH is an explicit assumption.
+
+<details>
+<summary>Detailed inventory</summary>
+
+28 teeth, jaw movement with cheek and muscle attachments, an enlarged parotid acinus with exocytosis, an intercalated duct and striated duct, grinding, a cheek opening with an attached film and a wet patch on a moving food fragment, two fictional timed duct collections and an unmeasured example, starch cleavage, tongue collection, a shared moving bite with softening pieces and attached flakes from the teeth onto the stomach lining or a separate sip with a moving inside view and stationary inspection of a chosen stretch of wall, repeated mouthfuls entering a filling cutaway and a matching inside view of each landing, a moving viewpoint and draggable location map from the esophagus down to the pool, ten selectable releases with a shared phase across cutaway, fold and gland and a moving viewpoint along each film, gastric juice emerging onto folds and meeting the changing liquid surface, shared groups of chewed pieces at and beneath the moving surface with selectable oil in mixed meals, a brief ring of water around swallowed air, a side view of the throat and an upward view of vocal fold closure, linked breathing pause with lungs, branching airways and diaphragm, a moving esophagus with unfolding wet lining, lower sphincter section, reflux and clearance, seekable pH samples and a spread view of the draining film with an independent local lining finding, a waiting bite or sip, continuous inlet section, selectable gastric folds and a waterline fitted to the lining, a single overview cut through stomach and gut, the outlet and receiving bend working together in place, in-place wall sliders and contents within the atlas cavity, continuous outer wall, layered section, one seekable contraction, individual mouthfuls selectable from arrival to separation with a moving magnifier, an optional moving camera, a descent beneath the same meal with a visible current carrying fragments off a torn edge, selectable returning food and a flake carried through to the first bend, approach to pylorus, mixed food, live current and mucus samples at the wet lining, a moving gland window at a selected opening with the reverse view inside the gland, a section through both glands with a view down the opening, parietal cell membrane recruitment, local acid release, a selectable H⁺/K⁺ pump, a probe in the protective mucus, a selected bite shedding flakes with meal-time stops for visible stages, ten selectable protein samples with paired pH views, a pepsin fold with a seekable cut and the share of remaining protein in shorter chains, water, a section and an inside ride on the same wave through the pylorus, a crumbling edge under the meal and two pieces selectable on either side of the ring.
+
+</details>
+
+## Small intestine
+
+**[What passes through the wall and where does it go?](TOURS.md#intestines-and-digestion)** Choose a wet villus. Follow glucose through one cell into blood. Follow fat from the same lining into lymph. Recheck at a minute with no uptake.
+
+**What to check next**
+
+Check movement and absorption across different segments before assigning regional measurements.
+
+**How inputs should carry through**
+
+Inflow, contents and nutrient absorption → declining contents, uptake into the appropriate route, then liver or lymph. Do not apportion regional rates without a model.
+
+<details>
+<summary>Detailed inventory</summary>
+
+A magnified crossing through one lining cell and a cut to the vessel exit, selection through overlapping fine branches, in-place inspection of circular muscle with a moving cross section and local contents, selectable sections in place with matched venous and lymph branches, a shared cut through the coils with a separate mixing scrubber on the entered surface and separate pockets of water, fitted first bend, opening pylorus, a side-by-side comparison of return and passage at the outlet, a seekable food or water pulse with section and inside views, a wet edge dispersing into the current, papilla, duct entry, a fixed viewpoint beside a villus with a moving contact line, in-place blood and lymph flow under its translucent lining and an enlarged section with selectable cells, vessels and an illustrative crossing, cutaway, visible contact selection and return to one active wave, travel around a double bend with a visible pool, curved moving folds with varied villus shapes, widened roots and a wet edge traced on the moving liquid, selectable uptake on a moving liquid surface with optional enlarged symbols, a view across the contact surface and a selectable villus with a moving base, absorptive and goblet cells, both flows and a moving view from the pool or a local film on the chosen projection through a specific absorptive cell to blood or lymph, a moving camera from an enlarged oil drop to wall uptake, a side-by-side comparison of active lipase, two illustrative cuts at the 1LPB pocket, a selectable micelle releasing its contents, reassembly and a chylomicron entering the lacteal, folds, opening villus, goblet cells, surface maltase, sodium-coupled glucose entry, peptide transport and cleavage inside the lining, capillaries, aggregate absorption and fat transport through a lacteal.
+
+</details>
+
+## Lymph and fat
+
+**[How does fat leave the intestine?](TOURS.md#immune-system-and-lymph)** Follow a parcel from the lacteal to a vein. Inspect a storage cell. Distinguish recent meal fat from existing reserves.
+
+**What to check next**
+
+Review the widened route, junction anatomy and timing. Extend to identified depots only with support.
+
+**How inputs should carry through**
+
+Tagged meal uptake and intestinal lymph inventory → return to blood, transfer and fat reserve. Separate meal fat from the existing droplet.
+
+<details>
+<summary>Detailed inventory</summary>
+
+In-place routing of long-chain meal fat, lacteal, illustrated thoracic duct, atlas veins, two simultaneous windows for uptake and venous entry, an opening section of one lymphovenous valve with passage into blood, nine capillary lipase sites with an enlarged release of fatty acids, 19 packed fat cells with individually selectable oil droplets, a meal-dependent rim and linked blood, tissue and storage windows.
+
+</details>
+
+## Colon and microbiome
+
+**[What reaches the colon and what leaves it?](TOURS.md#intestines-and-digestion)** Compare the later fibre example before and after fermentation. Inspect the wall and water movement, then find the remaining material.
+
+**What to check next**
+
+The inlet and local wall motion are approximate. Show regional rates only with support.
+
+**How inputs should carry through**
+
+Substrate and transit scenario → local change, water balance and remaining material. A stool report cannot locate individual microbes.
+
+<details>
+<summary>Detailed inventory</summary>
+
+A cut through the receiving cell with inspectable mitochondria and nucleus, a close route through fermentation and butyrate uptake, torn plant tissue with tethered strands, microbes on the edges and a tagged fibre balance, a scrubbed absorptive crossing, opened glands and circulation beneath the surface, separately settling fluid and fibre, uptake at the wet edge, fitted cutaway through the atlas with six selectable stretches, a travelling view along the sample with a locator, selected folds, receding fluid and fibre, opened wall, sample transit, water recovery, fibre fermentation, crypts, goblet cells, mucus, representative microbes, product uptake and storage in the rectum.
+
+</details>
+
+## Pancreas, liver and biliary system
+
+**[How do digestive secretions and the insulin signal differ?](TOURS.md#pancreas-and-liver)** Find the duct and the nearby blood supply. Follow bile and pancreatic juice into the first bend. Separately, trace insulin through the liver to muscle and compare sensitivity.
+
+**What to check next**
+
+Review enzyme and product scale and the drive for secretion. Check how easily a visitor can follow the journey from the organ itself.
+
+**How inputs should carry through**
+
+Absorption, glucose and sensitivity → secretion, response and storage in liver and muscle. Trace a meal separately from existing reserves.
+
+<details>
+<summary>Detailed inventory</summary>
+
+Five selectable liver volumes with nine attached groups, separate blood and bile routes, a continuous wall slider on both entered surfaces, in-place liver cutaway with 67 named branches and route-specific readings, lobule and portal triads with two inlets, a ride between rows of liver cells and an interior view of the sinusoid with selectable cells, lining and traceable incoming branches, three pancreas regions, six attached structures including a working duodenum, fourteen selectable teaching islets, a magnified and pickable curved section in the body, main and accessory ducts, a journey to the shared papilla from either side, acinus and granule fusion, gallbladder, lipase activity, amylase, trypsin activation at the brush border and the intestinal protease response, islet secretion from 18 selectable beta cells, one release through a deforming fusion pore into blood, portal insulin and glucose, modeled transfers and clearance inside a lobule, a blood channel with sieve plates and a ride to a liver cell projection, an inward membrane pocket with a removable clathrin coat, a nine-stop replay from pancreatic veins through the lungs to muscle, arterial insulin, receptor binding, muscle GLUT4 delivery with a shared comparison slider, matched selection across both runs, ten glucose sites with individual carrier arrival and crossing and branching storage of meal sugar, tagged liver storage and selectable muscle stores in both carbohydrate and protein overviews.
+
+</details>
+
+## Lungs
+
+**[Which part of a breath reaches blood?](TOURS.md#lungs-and-oxygen)** Select a branch without moving the camera. Enter the airway, cross a fork and find an air pocket. Reverse the breath and inspect exchange at the wall.
+
+**What to check next**
+
+Review vessel ends and airway wall scale. The reconstructed branches lead to a shared small-airway example that skips intervening generations.
+
+**How inputs should carry through**
+
+Breath phase, tidal volume and aggregate exchange → air entering, oxygen entering blood and carbon dioxide returning to air. Continue to the heart.
+
+<details>
+<summary>Detailed inventory</summary>
+
+Two distinct layouts carried from the small airway into their 48 pockets, the selected branch magnified in the lung with its destination, twenty named branches selectable by position within a lobe with a magnified breath and entry into the selected branch, five lobe names and the windpipe attached to a breath on the body, an opening through five independently deforming lobes with pickable branches at the exposed surface, 41 selectable chest wall structures and six intercostal sheets on the same breath as the diaphragm, a section through two ribs and the lung with a selectable pleural film between the sliding layers and an inside view of both mesothelial sheets, nasal entry and travel inside through the moving vocal folds to two selectable main bronchi with a continuous wall and independent travel along 20 named routes from the fork, frontal entry from direct links, a shared chest framing, five lobes selectable from the body, matched segmental trees, diaphragm, 23 named airway groups, illustrated extensions, scrubbed breath, travel through a narrowing airway with a simultaneous open reference, a mucus film with individually selectable trapped particles, a moving close-up and an independent stop for the ciliary sweep, paired air sac expansion at one pressure drive, a continuous fork with two selectable outlets, 48 selectable mouths with the capillary network and a selectable row of 11 cells visible from each entrance and a view along the passage, a one-beat view with selectable pulmonary trunk, 61 named selections on the breathing artery and vein walls, four inlet routes and lung flow including the left lingula, 19 named airway and arterial pairings with combined lung flow and linked breath and beat clocks, selectable air sac in the oxygen journey, an opening shared wall, selectable red cells with a moving camera and oxygen load, blood content and saturation.
+
+</details>
+
+## Heart
+
+**[How do moving walls and valves send blood forward?](TOURS.md#heart-and-blood-vessels)** Hold a beat, open a chamber and follow a cell through an outlet. Look back as the valve closes, return to the same cell and compare the other side.
+
+**What to check next**
+
+The pulmonary pathway opens a representative air sac and returns to the left atrium. The right atrial view connects the venae cavae with the tricuspid view. The crest and branching muscle ridges now move and can be selected. From inside both ventricles the working outlet opens onto the adjacent artery. Other side reverses the view. The opened aorta continues through a three-branch arch and into the thoracic descent. Enlarged red cells cross the four valves in all six views facing a valve. Selectable blood turns through both ventricles between pulses. A travelling red cell passes from each atrium through the two working valves into the artery. The viewpoint menu separates those journeys from stationary inspection. The valve views compare flow with current chamber volume. The two ventricular tips show retained blood with full and end-systolic stops. Both coronary origins connect to the exterior with four named arterial trunks, shared timing, an opening curved wall at each selected branch, a moving fork and a slow beat. Eleven leaflets and cusps can be followed from either side. Complete small-vessel connections.
+
+**How inputs should carry through**
+
+Phase, pressure difference, valve state and chamber volume → filling and ejection through the correct opening into the next vessel.
+
+<details>
+<summary>Detailed inventory</summary>
+
+Direct travel from a cell into either artery with a held return point, inspectable walls of the aorta and pulmonary trunk, three pulmonary cusps fitted to the pockets in the same trunk from above and below, framed chamber interiors and direct cusp selection in portrait, inspect inflow and outflow in either atrium, a red cell ride with local volume, flow and pressure, turning atrial blood before valve opening, moving valve and ventricular blood in section, full-size cut with a stable surface camera, slow beat and wall opening directly on the surface, flow and surface selection in place, a shared Body and Pulse section with a cut through the attached great vessels and direct selection, four simultaneous volume callouts in Body and eight general views inside the four chambers and five views along selected valve supports, eleven selectable moving surface regions, sinus node, AV delay, conducting network on chamber walls, steady versus responsive adrenal release with matched aortic flow, timed activation and contraction, moving section, four fitted valves with selectable leaflets and shared closing edges, five selectable papillary heads with branching cords and highlighted leaflet attachments, joined networks of ventricular muscle with open recesses, phase-gated currents, moving sections through all four blood spaces with saturation shading and sample readings, reversible pulmonary return and ejection, two pairs of pulmonary vein openings from inside the left atrium with beat and position controls, internal pulmonary split, a shared sample stream from the ventricle into both arteries and three moving cusps, upper and lower systemic inlets inside the right atrium, two coronary mouths with a view past the three moving leaflets into the left ventricle, four selected bends with an adjustable straight example and a supply comparison in beating muscle.
+
+</details>
+
+## Vessels and blood
+
+**[Where does the blood go and what does it carry?](TOURS.md#heart-and-blood-vessels)** Follow one arch branch. Change the example’s hemoglobin and inspect a red cell. Compare a supplied narrowing with a risk marker alone.
+
+**What to check next**
+
+Continuous inlet and outlet geometry, blood within a lumen, walls and capillary beds. Separate material transport from signaling.
+
+**How inputs should carry through**
+
+Organ flows and transported substances → visible exchange with tissue. Local narrowing needs a finding or a labelled what-if.
+
+<details>
+<summary>Detailed inventory</summary>
+
+An inspectable red cell with carbonic anhydrase, hemoglobin and AE1 at both ends of an illustrated bicarbonate return from muscle to air with whole-body production and release, equal volumes and hemoglobin at the exact location of a travelling blood sample with distinct lung and muscle exchange walls and other cells in larger vessels, a reversible pathway from a retained particle to droplets in a macrophage, with the lining, local matrix, folding pocket, sealed vesicle and lysosome below the paired and coronary cuts, inside both common iliac junctions from the oxygen circuit or a selected vessel on the full figure, seven regional traces on actual vessel walls with selectable flow shares, selectable portal and mesenteric activity for meal glucose and amino acids with five simultaneous blood samples and a reversible glucose or amino acid replay through the liver and lungs to the muscle membrane, selectable supply and return routes on the moving legs from the heart to the tibial vessels with 30 individually selectable walls, a calf-to-atrium return route during walking, hepatic vein and vena cava return into the beating right heart, an opening aorta with a reverse view through the valve and a continuous passage past three directly selectable outlets, two local venous valve cutaways with signed velocity and missing data, paired muscle samples, oxygen balance, hemoglobin input, matched cell cutaways with a comparison per blood volume, selectable proteins and molecular sites, heme formation, oxygen per litre, layered coronary wall with a tapered cap and lipid-rich core, a trip through any named branch and a local what-if with a matched red cell in the muscle it supplies, section, lumen, matching muscle beds with seekable red cells, reference and scan sections in Body and an adjustable coronary example in Pulse.
+
+</details>
+
+## Kidneys and bladder
+
+**[What gets filtered, recovered or collected?](TOURS.md#water-heat-and-salt)** Compare glucose and albumin at the filter. Trace the water response through a duct, then watch the bladder fill and empty.
+
+**What to check next**
+
+Review the timing and limits of prolonged storage. Extend the renal model before adding segment readings.
+
+**How inputs should carry through**
+
+The Water overview switches between gut uptake and the two urinary windows when a drink amount is selected. Drink, water balance and ADH → filtration, reabsorption, urine and accumulation. Preserve mixing after water enters circulation.
+
+<details>
+<summary>Detailed inventory</summary>
+
+Following glucose and albumin at the same instant, opening both kidneys in place with selectable collecting systems and a reversible drainage wave, renal arteries and veins with the abdominal aorta, return to the right atrium, side-specific HRA sections linked to the body with a filtration balance, 21 selectable pyramids, 20 minor cups and seven major ones, an HRA glomerulus with two moving blood currents, 15 selectable podocytes, nearby vessel regions and a draining cup, a representative capillary with a coated porous lining, basement mesh, podocyte feet and filtered fluid beside a selectable capsule wall, a selectable albumin retained in blood alongside glucose passing into the first coil, a sliding cut from the same cup through the nephron with selectable tubule segments and nearby vessels, glucose and sodium crossing the brush border in the first coil, a distal section with PTH-responsive calcium recovery and calcium transfer into blood, opening collecting duct with channel redistribution and water return, ADH binding to V2 and vesicle fusion, four aquaporin pores in 4NEF, whole-kidney sodium loss with delayed aldosterone response, ENaC and ATP-driven sodium exchange in a principal cell, collecting system, a reversible wash inside an unfolded nephron with a closer look at water return, tissue between the limbs, a ride inside the same bend, a continuous cut from thin to thick cells and salt leaving the thick rising wall, selectable ureters with wall motion, a ride along each side to its own inlet, rising bladder dome and stretching folds, an interior view of the same two openings with a hold for either jet from the body, smooth floor and closed neck, two attached openings synchronized with the ureter walls at body and organ scale, an illustrated cut in the body with a storage and release balance, outlet and sphincter replay with incomplete emptying.
+
+</details>
+
+## Skin and temperature
+
+**[When does sweat cool the body?](TOURS.md#water-heat-and-salt)** Move between a gland, its duct and the skin. Change the heat example. Compare what evaporates with what runs off.
+
+**What to check next**
+
+Check local variation, convection and the time course of the thermal response.
+
+**How inputs should carry through**
+
+Air temperature, effort and sweat rate → droplets, water loss and cooling response. Distinguish ambient, skin and core temperatures.
+
+<details>
+<summary>Detailed inventory</summary>
+
+A ridged fingertip with two types of touch ending, selectable skin with magnified beads and runoff, sensory and sympathetic paths, temperature control, secretion and cooling balance, gland, secretory coil with a local nerve response, opening two-layered duct with regional patch examples, skin section, perfusion, vapor, runoff and salt residue at a magnified pore.
+
+</details>
+
+## Brain, nerves and senses
+
+**[How can I follow a signal?](TOURS.md#nerves-and-touch)** Start at a fingertip or toe. Trace a named route to its relay and back to the selected side. Distinguish the illustrated electrical event from a blood supply.
+
+**What to check next**
+
+The selected carotid and vertebral routes now reach the cerebral views from the arch. Review the inner ears and illustrated branch paths.
+
+**How inputs should carry through**
+
+Use a sourced circuit or prepared signal with adequate location. Perfusion alone cannot establish neural firing or thought.
+
+<details>
+<summary>Detailed inventory</summary>
+
+Whole-body atlas of selected nerve paths with a toe-to-cortex signal and an opening tibial nerve down to one myelinated fibre and local channels, 42 brain surface selections with atlas volumes, a coronal slice with 25 deeper structures and eight inspectable parts of a 3D fluid view, 18 cerebral artery groups with pulsed oxygen delivery, opening capillary with a blood–brain barrier, GLUT1 transport, endfeet and a pericyte, finger pad section with moving receptors, one finger-to-cortex pathway with a wrist interruption, aggregate perfusion, spinal stretch circuit, orbital anatomy, paired pupils, light reflex, intraocular focus and a view across the retinal surface to a separate disc and fovea with selectable artery and vein trees, 621 selectable foveal cones with shared optics, a local flash from cone channels to ribbon release, middle ear, cochlear vibration, hair cells, ribbon synapse, a horizontal vestibulo-ocular reflex, opening semicircular canals, an anchored cupula, a vestibular hair cell, paired signals and weighted sensory patches fitted in two illustrated sacs for tilt and acceleration, a nasal cutaway with exhaled aroma and independent tongue sensing, an opening taste bud with a shared ATP comparison through the right chorda tympani and facial nerve to a medullary relay and an olfactory section from cilia through the cribriform plate to a right bulb cutaway with nerve bundles, a representative glomerulus, a synaptic vesicle and receiving branch, a mitral cell and tract.
+
+</details>
+
+## Glands and lymphatic organs
+
+**[What does the receiving tissue do?](TOURS.md#hormones-and-feedback)** Choose a gland, identify what leaves it and find the target. Check one downstream change before adding another signal.
+
+**What to check next**
+
+Review downstream branches and the effects of external compression.
+
+**How inputs should carry through**
+
+Separate local appearance from supported functional observations. Demonstrate one downstream consequence at a time.
+
+<details>
+<summary>Detailed inventory</summary>
+
+Reference surfaces, context and isolation for thyroid, parathyroids, adrenals, pituitary, pineal, spleen and thymus, section through the hypothalamus and pituitary, release and circulation of ADH, separately selectable thyroid lobes and isthmus, a follicle with a capillary bed, uptake and cleavage of thyroglobulin in one cell, carrier-mediated T4 exit and an eight-week TSH feedback comparison in the head and neck, with a short portal bed and anterior pituitary cells, four opening parathyroid glands, chief-cell release, blood PTH and delayed calcium conservation, a day of retinal illumination with a sympathetic pathway to pineal melatonin release and a section through the nerve endings, pinealocytes and blood, separate sections through the two adrenal glands with adrenaline, aldosterone and cortisol, nerve stimulation and secretion from a chromaffin cell, moving splenic section, red cell passage, clearance, iron export, an opened breastbone, red cell formation, iron incorporation into heme and entry into blood, a section with three T cell histories in either thymic lobe and a lymph node with two exits linked to regional and central vessels, one contracting collector with paired valves and a leak comparison.
+
+</details>
+
+## Pelvis
+
+**[Which anatomy and timescale am I seeing?](TOURS.md#pelvis)** Check the named reference before tracing the cycle or a change at the bladder outlet. Return without combining different reference bodies.
+
+**What to check next**
+
+Keep this female reference separate from the existing BodyParts3D anatomy with prostate and testes. The prostate and proximal urethra now have an outlet replay. Check the pelvic floor, reproductive glands and partial vessel paths.
+
+**How inputs should carry through**
+
+Follow a cycle from follicle to lining. Show a change at the outlet alter flow and residual volume. Keep examples and measured findings separate.
+
+<details>
+<summary>Detailed inventory</summary>
+
+47 aligned Human Reference Atlas surfaces, 18 inspectable groups, four viewpoints, an arterial pulse cue and separate paired ovarian and uterine sections with an LH comparison.
+
+</details>
+
+## Remaining systems
+
+**[Where does the working anatomy end?](TOURS.md#how-to-explore)** Look for an explicit limit at missing connections. Choose the next addition based on a process that visitors cannot yet follow.
+
+**What to check next**
+
+Audit age and sex variation and missing reference anatomy. Taste reaches a first relay in the medulla. Smell reaches the tract. Higher sensory integration remains open. Record missing anatomy, model and measurement coverage separately.
+
+**How inputs should carry through**
+
+Define an observable process and destination for each before enabling it. Keep representative anatomy and population assumptions explicit.
+
+<details>
+<summary>Detailed inventory</summary>
+
+Incomplete or unverified.
+
+</details>
+
+## Questions across systems
+
+| Question to answer in the app | Current evidence | Next visible result and test |
+|---|---|---|
+| Why does a meal leave more sugar in blood even though the signal is stronger? | The insulin overview and **Compare both** now hold meal composition and time constant across both series. A common scale shows arterial insulin and the modeled response. Both samples support matching in place and explicit entry. The magnified pair compares one glucose crossing in five steps at the same membrane address. The same illuminated branches grow from five fixed sites. The replay follows the vessel walls with phase-matched heart and lung windows and visible valve flow. At the thigh it shows a single addition alongside the muscle stores. Saved studies remember the route stop separately from the local view. | Check with a first-time visitor whether they can explain the difference after isolating release, transporters and fuel. Glucose now continues from entry to the preparation steps and a longer glycogen chain. The paired result now opens directly at a matched glucose. |
+| How does the whole body move work between organs? | Four experiment overviews and guided paths connect scales. Several still depend on highlights and overlays. Exercise now carries the organs through one recorded example stride with a separate recovery timeline. | The calf view now connects contraction with venous return. The local recording compares two durations of reverse flow. The vessel map compares rates and shares of pump output. One oxygen circuit follows the left lung and working thigh through both sides of the pump. The duct and air sac now share a local expansion example. Heat now separates secretion and evaporative cooling. The gland and duct open into local views. Skin supports patch selection and downhill runoff on the exterior mesh. The heat overview filters vapor and runoff separately. |
+| Can someone investigate an observation without drawing unsupported anatomy? | The Inputs panel opens from the first body view and connects six questions to observations, estimates, missing data, scan findings and examples. The paired meal record can be compared against both glucose trajectories. Apply here keeps the current organ and time. | Forearm collections and a venous recording now show local missing data. Blood samples now change visibly when hemoglobin is supplied. Test whether the difference between pressure, saturation and content is clear. Keep the analyser outside this product. |
+| How complete is the anatomy? | There are selectable regions, detailed local samples and separate reference anatomies. Small vessel endings, surface attachments, age and sex variation and organ interiors remain uneven. | Inspect connections in context. Fix a visible break with a sourced asset or labelled illustration. Check the surrounding geometry in a rotated view, then verify that the process crosses the boundary. |
+
+The order reflects what needs review after comparing all four experiments on the deployed build. Revisit it after each visible result. Additional activities are useful when they answer a question the existing views leave unresolved.
