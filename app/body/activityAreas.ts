@@ -24,13 +24,13 @@ export const areas = [
   area(
     "Stomach",
     ["stomach"],
-    "cutaway cavity acid-release submerged filling antrum gastric-fluid mucus-pulse reflux reflux-wall gland parietal acid-gate barrier pepsin",
+    "cutaway cavity acid-release juice-ride submerged filling antrum gastric-fluid mucus-pulse reflux reflux-wall gland parietal acid-gate barrier pepsin",
     "gastric",
   ),
   area(
     "Small intestine",
     ["gut"],
-    "passage bend tunnel proteolysis trypsin-start pan-amylase villus brush pept1 fat-uptake",
+    "passage bend tunnel villus-glucose proteolysis trypsin-start pan-amylase villus brush pept1 fat-uptake",
     "gut bowel",
   ),
   area(
@@ -78,7 +78,7 @@ export const areas = [
   area(
     "Muscle",
     ["muscle"],
-    "stride calf-section duplex fibres muscle-passage sarcomere mitochondrion crista synthase reserve uptake glucose-crossing cell-signal ribosome muscle-amino",
+    "stride calf-section duplex fibres muscle-passage sarcomere mitochondrion crista synthase reserve muscle-sugar uptake glucose-crossing cell-signal ribosome muscle-amino",
     "muscles",
   ),
   area("Arm & hand", ["muscle", "bones"], "elbow palm", "arm forearm movement hand wrist"),

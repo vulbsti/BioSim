@@ -1,7 +1,7 @@
 import * as T from "three";
 import type { Region } from "./organs";
 import type { InteriorScene } from "./tissue";
-import type { Frame, Metric } from "./model";
+import { addingMealSugar, type Frame, type Metric } from "./model";
 
 // Same live tissue objects as the corresponding detail views. Draw them
 // into one reusable buffer with the existing GL context, then composite
@@ -209,9 +209,7 @@ export function insulinWindows(
   if (valve) return chestWindows[valve];
   if (stop === "release") return releaseWindows;
   if (stop === "action") return uptakeWindows;
-  // The whole muscle may be storing other fuel before any of this
-  // meal has arrived. Don't illustrate meal sugar in that interval.
-  if (stop === "mealMuscle" && frame?.muscleFuel?.made && frame.mealMuscle >= 0.005) return additionWindows;
+  if (stop === "mealMuscle" && frame && addingMealSugar(frame)) return additionWindows;
   if (stop === "liverInsulin") return captureWindows;
   return liver === "in" ? portalWindows : liver === "out" ? liverWindows : windows;
 }

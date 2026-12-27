@@ -335,6 +335,10 @@ export function snapshot(
   };
 }
 export type Frame = ReturnType<typeof snapshot>;
+// Whole muscle can store unlabelled fuel before the current meal arrives.
+// Show one addition only while synthesis is active and this meal registers
+// in the displayed total (hundredths of a gram).
+export const addingMealSugar = (f: Frame) => !!f.muscleFuel?.made && f.mealMuscle >= 0.005;
 // The side panel and live anatomy compare against the same starting dose.
 export function alternateDose(id: Case, dose: number) {
   const p = experiments[id];

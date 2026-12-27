@@ -1982,6 +1982,9 @@ export function BodyView(props: Props) {
       return "cutaway";
     },
     viewpoint() {
+      if (depth?.followPit) return "juice-ride";
+      if (depth?.kind === "tunnel" && depth.transfer === "glucose" && carry) return "villus-glucose";
+      if (depth?.glycogen?.muscle && !depth.glycogen.split) return "muscle-sugar";
       if (depth?.byGel) return "mucus-pulse";
       if (depth?.fuelStep) return "fibre-fuel";
       if (depth?.filterTrack === "glucose") return "renal-glucose";
@@ -2006,6 +2009,11 @@ export function BodyView(props: Props) {
       // Explorer can go straight to a working surface. Keep the current
       // experiment (including its inputs) and use its own local replay.
       if (viewpoint) {
+        if (viewpoint === "villus-glucose" || viewpoint === "tunnel") {
+          seeLining(false);
+          followContact(viewpoint === "villus-glucose");
+        }
+        if (viewpoint === "muscle-sugar") travelWithUnit(false);
         if (viewpoint === "glucose-crossing") {
           const ring = sampleAtSite(destination.split("~")[2] ?? "");
           if (ring) {

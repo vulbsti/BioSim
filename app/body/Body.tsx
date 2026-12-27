@@ -65,7 +65,7 @@ import { ConeStatus, FocusCompare, FocusStatus, LensPlayer, useLens } from "./Fo
 import { usePupils, PupilPlayer, PupilStatus, PupilCompare } from "./PupilPlayer";
 import { setLight } from "./visualStudy";
 import { Explore, type BrowseHere } from "./ActivityFinder";
-import { destinations, available, referenceView, type Destination } from "./activities";
+import { activeAt, destinations, available, referenceView, type Destination } from "./activities";
 import { LiverTurnover } from "./LiverTurnover";
 import { EntryViews } from "./EntryViews";
 import { nearOrgan, viewedAt, sceneKey } from "./activityAreas";
@@ -2908,6 +2908,8 @@ export default function Body() {
   // An example can include a fictional finding. A local visit keeps the
   // observations and selected anatomy already under inspection.
   function visitAddress(d: Destination) {
+    if (d.preset === "living-bend" && id !== "meal") return "tunnel~passage";
+    if (d.preset === "villus-glucose") return referenceView(d)!;
     if (d.preset === "cheek-opening") return sameBite(depth, referenceView(d)!);
     if (d.preset === "fundus") {
       if (depth?.kind === "focus") return address("fundus", view);
@@ -3263,7 +3265,10 @@ export default function Body() {
   const activityCount =
     focus && stage < 0
       ? destinations.filter(
-          (d) => nearOrgan(d, focus, activeView) && available(d, id, mixed, trial === "lipase", fermenting),
+          (d) =>
+            nearOrgan(d, focus, activeView) &&
+            available(d, id, mixed, trial === "lipase", fermenting) &&
+            activeAt(d, frame),
         ).length
       : 0;
   // Uptake on a selected fold names the route. During the crossing the
@@ -4003,6 +4008,7 @@ export default function Body() {
             {watchHome && <small>Synthetic body</small>}
           </button>
           <Explore
+            frame={frame}
             selected={focus}
             activeView={activeView}
             viewpoint={() => enterInside.current?.viewpoint()}
