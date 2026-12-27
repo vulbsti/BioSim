@@ -1536,7 +1536,7 @@ function gastricStudy(id: Case, parent: string, target: string, mixed: boolean, 
       color: "#ffdf9a",
       note: inside
         ? "Pale streams trace juice leaving the folds. Choose a pit to find its gland or open the enlarged example of a microbe drifting in the liquid."
-        : "Pale streams carry juice from the glands. Pick a pit to see where it starts. The round window follows an example of a swallowed microbe in the liquid.",
+        : "The pale tint makes clear juice visible. Select a pit to follow liquid down the fold. In the juice shows a separate example of a swallowed microbe.",
     },
     {
       id: "gate",

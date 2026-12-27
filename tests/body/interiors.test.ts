@@ -10874,7 +10874,7 @@ test("A held duodenal projection supplies one cell and two different exits durin
     s.dispose();
   }
 });
-import { pitWindow } from "../../app/body/glandJuice";
+import { pitWindow, releaseWindow } from "../../app/body/glandJuice";
 test("One pit keeps the phase of its gland, moving rim and meal contact in the paired views", () => {
   const v = gastricVista(),
     g = glandScene();
@@ -12701,6 +12701,47 @@ test("A wet dome grows at the same moving opening before the release spreads dow
           top.fromBufferAttribute(surface, j).applyMatrix4(inverse).length(),
         ).some((length) => length < 1),
       );
+    }
+  } finally {
+    scene.dispose();
+  }
+});
+
+test("The window follows the wet tip while its pointer stays at the opening on the fold", () => {
+  const scene = stomachScene();
+  const wall = scene.group.getObjectByName("lining") as T.Mesh<T.BufferGeometry, T.Material>;
+  const stream = scene.group.children.find((o) => o.userData.stream === 1) as T.Mesh;
+  const p = stream.geometry.getAttribute("position");
+  const camera = new T.PerspectiveCamera(46, 1, 0.1, 300);
+  const ray = new T.Raycaster(),
+    aim = new T.Vector3();
+  try {
+    for (const f of [timeline("meal", 75, false, null, "mixed")[48], timeline("drink", 600)[15]]) {
+      let origin: T.Vector3 | undefined;
+      for (const t of [0.02, 0.086, 0.15, 0.36, 0.597, 0.65, 0.78, 0.94]) {
+        scene.update(f, 0, 0, "juice", 0.88, squeezeSeconds * t);
+        scene.group.updateMatrixWorld(true);
+        const lens = releaseWindow(scene.group)!;
+        const point = new T.Vector3(...lens.point);
+        if (!origin) origin = point;
+        assert.ok(point.distanceTo(origin) < 0.1);
+        aim.fromBufferAttribute(p, p.count - 7).applyMatrix4(stream.matrixWorld);
+        camera.position
+          .copy(lens.axis)
+          .setLength(lens.scale / (2 * Math.tan((lens.fov * Math.PI) / 360)))
+          .add(lens.center);
+        camera.lookAt(lens.center);
+        camera.updateMatrixWorld(true);
+        const { x, y } = aim.clone().project(camera);
+        assert.ok(Math.hypot(x, y) < 0.49);
+        ray.set(camera.position, aim.clone().sub(camera.position).normalize());
+        ray.far = aim.distanceTo(camera.position) - 0.17;
+        wall.geometry.computeBoundingSphere();
+        assert.equal(ray.intersectObject(wall, false).length, 0);
+        const opacity = wall.material.opacity;
+        lens.context(() => assert.equal(wall.material.opacity, 1));
+        assert.equal(wall.material.opacity, opacity);
+      }
     }
   } finally {
     scene.dispose();

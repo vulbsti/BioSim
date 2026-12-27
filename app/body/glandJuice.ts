@@ -3,6 +3,71 @@ import { cos, sin, pi, bump, v3, smooth, sheet, tissue, type diorama } from "./t
 import { releaseAt, pitSites } from "./gastricPits";
 import { squeezeSeconds } from "./gastricTiming";
 
+// Pair the first opening on the real cut surface with a separate
+// downstream sample. Pit 1 uses the unshifted contraction clock.
+export function releaseWindow(group: T.Group) {
+  const mouths = group.children.find((o) => o.userData.mouth && !o.userData.meniscus);
+  const wall = group.getObjectByName("lining");
+  const stream = group.children.find((o) => o.userData.stream === 1);
+  if (!(stream instanceof T.Mesh) || !stream.visible) return;
+  if (!(mouths instanceof T.InstancedMesh) || !mouths.count || !(wall instanceof T.Mesh)) return;
+  const pose = new T.Matrix4();
+  mouths.getMatrixAt(0, pose);
+  pose.premultiply(mouths.matrixWorld);
+  const origin = v3().setFromMatrixPosition(pose);
+  const axis = v3(0, 0, 1).transformDirection(pose);
+  const down = v3(0, -1, 0).projectOnPlane(axis).normalize();
+  // Keep the pointer on the opening. The small camera follows the
+  // moving tip, lifting above the surface as the film spreads out.
+  const points = stream.geometry.getAttribute("position");
+  const phase = stream.geometry.getAttribute("flow").getY(0);
+  const end = v3()
+    .fromBufferAttribute(points, points.count - 7)
+    .applyMatrix4(stream.matrixWorld);
+  const arrive = smooth(0.39, 0.665, phase);
+  const center = origin
+    .clone()
+    .addScaledVector(down, 1.24)
+    .lerp(end, smooth(0.07, 0.16, phase));
+  center.addScaledVector(down, -0.54 * smooth(0.13, 0.25, phase) * (1 - arrive));
+  axis.lerp(v3(0.07, 0.84, 0.57), arrive).normalize();
+  const lining = wall.material as T.Material;
+  const food = group.children.find((o) => o.visible && o.userData.mealSurface);
+  const surface = food instanceof T.Mesh ? (food.material as T.Material) : undefined;
+  return {
+    key: "release",
+    kind: "cutaway",
+    point: origin.toArray(),
+    axis,
+    center,
+    scale: 7.8 + 4.1 * arrive,
+    fov: 46,
+    context(draw: () => void) {
+      const { opacity, depthWrite } = lining;
+      const mealOpacity = surface?.opacity,
+        mealDepth = surface?.depthWrite;
+      // The overview fades the tissue to reveal all ten openings.
+      // Here the far wall has to occlude everything behind the fold.
+      try {
+        lining.opacity = 1;
+        lining.depthWrite = true;
+        if (surface) {
+          surface.opacity = 1;
+          surface.depthWrite = true;
+        }
+        draw();
+      } finally {
+        lining.opacity = opacity;
+        lining.depthWrite = depthWrite;
+        if (surface) {
+          surface.opacity = mealOpacity!;
+          surface.depthWrite = mealDepth!;
+        }
+      }
+    },
+  } as const;
+}
+
 // The curved stomach uses instances and the straightened fold uses
 // individually deformed rims. Read the mouth from the displayed tissue
 // after each squeeze, including the surface behind the selected film.

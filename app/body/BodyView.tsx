@@ -113,7 +113,7 @@ import { currentWindow } from "./juiceLife";
 import { gastricState, outletWindow, squeezeSeconds } from "./gastric";
 import { sampleLens, isolatedCoil } from "./foodProtein";
 import { pitOnFold, cutShare, portionNumber, splitAt, samples as proteinSamples } from "./glandStudy";
-import { glandWindow, pitWindow } from "./glandJuice";
+import { glandWindow, pitWindow, releaseWindow } from "./glandJuice";
 import { cutPit, cutSites, nextRelease, pitNumber, pitSites } from "./gastricPits";
 import { parathyroids } from "./calciumStudy";
 import { ThyroidSites } from "./ThyroidSites";
@@ -9032,15 +9032,24 @@ export function BodyView(props: Props) {
             if (wetSite) sample.update(f, 0, 0, "", wetSite === "lining" ? 1 : 0, t);
             else sample.update(f, 0, 0, "", 1, lastWave, false, { ...depth, gastricPit: openingAt });
             loupes ??= mealWindows(renderer, canvas);
-            loupes.draw(
-              camera,
-              board,
-              f,
-              0,
-              null,
-              [{ ...lens, atPits: zone === "gastric-pits" }],
-              () => sample!,
-            );
+            const source =
+              mode === "cutaway" && board.querySelector("[data-loupe=release]")
+                ? releaseWindow(stomach)
+                : undefined;
+            if (source)
+              loupes.draw(camera, board, f, 0, null, [source, lens], (kind) =>
+                kind === "cutaway" ? details.get("cutaway")! : sample!,
+              );
+            else
+              loupes.draw(
+                camera,
+                board,
+                f,
+                0,
+                null,
+                [{ ...lens, atPits: zone === "gastric-pits" }],
+                () => sample!,
+              );
           }
         }
       }
@@ -18194,6 +18203,28 @@ export function BodyView(props: Props) {
           <span className="sectionHint">{sectionHint(bodySection)}</span>
         </div>
       )}
+      {showPatch &&
+        patch === "juice" &&
+        depth?.kind === "cutaway" &&
+        !inStomach &&
+        opening >= 55 &&
+        state === "ready" && (
+          <div className="liveTissue sampleGlass" data-loupe="release">
+            <i aria-hidden="true" />
+            <button
+              className="glass"
+              aria-label="Inspect juice from Pit 1"
+              onClick={() => {
+                props.freeze();
+                study(targetAddress(depth, "pit-1"));
+              }}
+            >
+              <span className="insideGlass">
+                <span>See Pit 1</span>
+              </span>
+            </button>
+          </div>
+        )}
       {showPatch && state === "ready" && (
         <div className="liveTissue sampleGlass" data-loupe="gastric-fluid">
           <i aria-hidden="true" />
