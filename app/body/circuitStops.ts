@@ -1,4 +1,6 @@
 import { iliacAddress } from "./iliacStudy";
+import { carbonPath } from "./carbonTrail";
+import { returnTime } from "./carbonStudy";
 import { circuitAt, course } from "./circuitStudy";
 import type { Study } from "./depth";
 import type { Region } from "./organs";
@@ -33,9 +35,10 @@ export function holdCircuit(d: Study, at: number) {
   );
 }
 export function visitStop(d: Study, at: number, selected: boolean) {
-  const here = circuitAt(at);
+  const location = d.carbonLoop ? returnTime(at) : at;
+  const here = circuitAt(location);
   const stage = (selected && course.find((p) => p.id === d.target)) || here.stage;
-  const t = here.id === stage.id ? at : stage.at;
+  const t = here.id === stage.id ? location : stage.at;
   const key = stage.id as keyof typeof stops;
   const [organ, kind, target, metric] = stops[key];
   const parent = holdCircuit(d, at);
@@ -52,6 +55,27 @@ export function visitStop(d: Study, at: number, selected: boolean) {
       view: iliacAddress(parent, { vein, side: "left" }),
     };
   }
+  if (d.carbonLoop && key === "lung")
+    return {
+      key,
+      organ,
+      kind,
+      metric: "clearance" as const,
+      t,
+      part,
+      crossing: here.id === key ? carbonPath(at).escape : 0.5,
+      view: address(kind, parent, "carbon"),
+    };
+  if (d.carbonLoop && key === "muscle")
+    return {
+      key,
+      organ,
+      kind,
+      metric: "muscleCarbon" as const,
+      t,
+      part,
+      view: address(kind, parent, "mitochondria"),
+    };
   return { key, organ, kind, metric, t, part, view: address(kind, parent, target) };
 }
 export type CircuitStop = ReturnType<typeof visitStop>;

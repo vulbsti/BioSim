@@ -347,7 +347,7 @@ import { circuitBeat } from "./circuitPath";
 import { iliacAddress } from "./iliacStudy";
 import { heldCircuit, holdCircuit, type CircuitStop } from "./circuitStops";
 import { BileGuide } from "./BileGuide";
-import { CircuitGlass } from "./CircuitPanel";
+import { CircuitGlass, CarbonRates } from "./CircuitPanel";
 import { circuitCell } from "./circuitCell";
 import { bloodSample, bloodWindows } from "./bloodSample";
 import { Samples } from "./Delivery";
@@ -442,6 +442,7 @@ type Props = {
   guidedPassage: boolean;
   locate: (region: Region) => void;
   otherRun: string;
+  seekExperiment: (index: number) => void;
   changeBlood: (known: boolean) => void;
   changeArtery: (key: "scan" | "ldl") => void;
   related?: { count: number; label: string; open: () => void };
@@ -1876,19 +1877,22 @@ export function BodyView(props: Props) {
   // Enter through Explore without replacing the active clock or replay.
   // A dry bend still opens as a section, with no invented portion.
   useImperativeHandle(props.enterInside, () => ({
-    visitCircuit({ key, t, part }) {
+    visitCircuit({ key, t, part, metric, crossing }) {
       const pulse = beatCycle.current;
       if (pulse) beatPhase.current = circuitBeat(pulse, t);
       if (key === "lung") {
         seeWall(true);
-        seeGas(false);
-        boardCell(1);
-        airPhase.current = passagePhase(1, lungProgress(part));
+        const tracing = crossing !== undefined && props.frame.clearance > 0;
+        seeGas(tracing);
+        boardCell(crossing === undefined ? 1 : 0);
+        airPhase.current = tracing
+          ? gasMoment("carbon", 0.33, crossing)
+          : passagePhase(1, lungProgress(part));
         setOpenings((prev) => ({ ...prev, "air-sac": 100 }));
       } else if (key === "muscle") {
         passage.current = phaseAtCell(1, 0.38 + 0.29 * part);
         behindCell(0);
-        setTravelCell(true);
+        setTravelCell(metric !== "muscleCarbon");
         seeFibre(true);
         setOpenings((prev) => ({ ...prev, fibres: 100 }));
       } else if (key === "left" || key === "right") {
@@ -9043,7 +9047,7 @@ export function BodyView(props: Props) {
         const here = details.get(mode)!.follow;
         if (here) {
           carrierLens ??= circuitCell();
-          carrierLens.update(f, 0, 0, "", 1, oldDrop);
+          carrierLens.update(f, 0, 0, "", 1, oldDrop, false, depth ?? undefined);
           loupes ??= mealWindows(renderer, canvas);
           loupes.draw(
             camera,
@@ -11499,19 +11503,56 @@ export function BodyView(props: Props) {
                 {atCoil ? "Whole coil" : "Across one cell"}
               </button>
             )}
-            {depth.kind === "oxygen-loop" && props.clip && (
-              <button
-                className="depthBack primaryVisit"
-                onClick={() => {
-                  const clip = props.clip;
-                  if (!clip) return;
-                  clip.pause();
-                  props.freeze();
-                  study(address("capacity", holdCircuit(depth, clip.current)));
-                }}
-              >
-                Inside blood
-              </button>
+            {depth.carbonLoop && (
+              <div className="responseChoice heatChoice" role="group" aria-label="Exercise time">
+                {(
+                  [
+                    ["Effort", 48],
+                    ["Recovery", 121],
+                  ] as const
+                ).map(([label, index]) => (
+                  <button
+                    key={label}
+                    aria-pressed={props.frame.time === index * 10}
+                    onClick={() => {
+                      props.clip?.pause();
+                      props.seekExperiment(index);
+                    }}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+            {depth.kind === "oxygen-loop" && !depth.carbonLoop && props.clip && (
+              <>
+                <button
+                  className="depthBack primaryVisit"
+                  onClick={() => {
+                    const clip = props.clip;
+                    if (!clip) return;
+                    clip.pause();
+                    props.freeze();
+                    study(address("capacity", holdCircuit(depth, clip.current)));
+                  }}
+                >
+                  Inside blood
+                </button>
+                <button
+                  className="depthBack"
+                  onClick={() => {
+                    const clip = props.clip;
+                    if (!clip) return;
+                    const origin = holdCircuit(depth, clip.current);
+                    props.freeze();
+                    study(address("oxygen-loop", origin));
+                    if (matchMedia("(prefers-reduced-motion: reduce)").matches) clip.seek(0.071);
+                    else clip.replay();
+                  }}
+                >
+                  CO₂ return
+                </button>
+              </>
             )}
             {depth.kind === "filter-wall" && (
               <>
@@ -14845,7 +14886,11 @@ export function BodyView(props: Props) {
                     "Illustrated section"
                   )
                 ) : depth.kind === "oxygen-loop" ? (
-                  "Blue pairs · oxygen"
+                  depth.carbonLoop ? (
+                    <CarbonRates f={props.frame} />
+                  ) : (
+                    "Blue pairs · oxygen"
+                  )
                 ) : depth.storeRing && props.clip ? (
                   <StorageEnzyme clock={props.clip} />
                 ) : (
@@ -17455,7 +17500,12 @@ export function BodyView(props: Props) {
         <BileGuide clock={props.clip} reserve={props.frame.bileStore} />
       )}
       {depth?.kind === "oxygen-loop" && state === "ready" && props.clip && (
-        <CircuitGlass clock={props.clip} f={props.frame} enter={props.inspectCircuit} />
+        <CircuitGlass
+          clock={props.clip}
+          f={props.frame}
+          enter={props.inspectCircuit}
+          carbon={depth.carbonLoop}
+        />
       )}
       {carrying && state === "ready" && (
         <Samples

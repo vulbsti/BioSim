@@ -15807,3 +15807,77 @@ test("the oxygen circuit opens equal volumes and one protein at the same stop", 
     }
   }
 });
+
+import { carbonForm, carbonBalance, returnTime } from "../../app/body/carbonStudy";
+import { carbonPath } from "../../app/body/carbonTrail";
+import * as exerciseCarbon from "../../app/simulation/engine";
+import { totalSubstance as totalInBlood } from "../../app/simulation/transport";
+test("carbon return uses the same ten second window for muscle, all production and clearance", () => {
+  const state = exerciseCarbon.createBody(),
+    frames = timeline("run", 60);
+  exerciseCarbon.applyAction(state, { kind: "environment", values: { exercise: 0.6 } });
+  assert.equal(frames[0].carbonMade, 0);
+  assert.equal(frames[0].clearance, 0);
+  for (let i = 1; i <= 130; i++) {
+    if (i === 121) exerciseCarbon.applyAction(state, { kind: "environment", values: { exercise: 0 } });
+    const before = totalInBlood(state, "carbonDioxide");
+    const f = frames[i],
+      prev = state.transport.musclePassage.produced;
+    exerciseCarbon.advance(state, 10);
+    const after = totalInBlood(state, "carbonDioxide");
+    assert.ok(f.muscleCarbon > 0 && f.muscleCarbon < f.carbonMade);
+    assert.ok(Math.abs(f.muscleCarbon - (state.transport.musclePassage.produced - prev) * 6) < 0.00001);
+    assert.ok(Math.abs((after - before) * 6 - (f.carbonMade - f.clearance)) < 0.00001);
+  }
+  assert.ok(frames[1].carbonMade > frames[1].clearance);
+  assert.ok(Math.abs(frames[48].carbonMade - frames[48].clearance) < 3);
+  assert.ok(frames[121].clearance > frames[121].carbonMade * 2);
+  assert.match(carbonBalance(frames[121]), /earlier/);
+});
+test("carbon return changes form in the cell and visits the corresponding anatomical stops", () => {
+  const original = studyFor("vessels", "oxygen-loop~exercise~vein", "run")!;
+  const held = holdCircuit(original, 0.422003);
+  const view = address("oxygen-loop", held, "right");
+  const d = studyFor("vessels", view, "run")!;
+  assert.ok(d.carbonLoop);
+  assert.equal(d.parent, held);
+  assert.equal(stepsOf(d).length, 8);
+  const frames = timeline("run", 60),
+    lens = circuitCell();
+  const f = frames[48];
+  const pose = (time: number) => {
+    lens.update(f, 0, 0, "", 1, time, false, d);
+    return [...new Set(lens.group.getObjectsByProperty("name", "carbon").map((m) => m.parent!))].map((o) =>
+      o.position.toArray(),
+    );
+  };
+  const start = pose(0.052);
+  assert.equal(start.length, 2);
+  assert.ok(start.every((p) => p[1] < -0.29));
+  assert.ok(pose(0.121).every((p) => Math.abs(p[0]) < 0.2));
+  assert.ok(pose(0.44).every((p) => Math.abs(p[0]) > 0.35));
+  assert.ok(pose(0.86).every((p) => Math.abs(p[0]) < 0.2));
+  assert.ok(pose(0.96).every((p) => p[1] > 0.44));
+  assert.deepEqual(pose(0.052), start);
+  assert.equal(carbonForm(0.42), "HCO₃⁻");
+  assert.equal(carbonForm(0.96), "CO₂");
+  assert.equal(carbonPath(0.36).plasma, 1);
+  for (const [time, key] of [
+    [0, "muscle"],
+    [0.25, "vein"],
+    [0.5, "right"],
+    [0.68, "pulmonary"],
+    [0.76, "lung"],
+    [1, "lung"],
+  ] as const) {
+    const stop = visitStop(d, time, false);
+    assert.equal(stop.key, key);
+    assert.equal(stop.t, returnTime(time));
+    const child = studyFor(stop.organ, stop.view, "run")!;
+    assert.deepEqual(heldCircuit(child.parent), { at: time, view });
+  }
+  lens.update(f, 0, 0, "", 1, 0.069, false, original);
+  assert.ok(lens.group.getObjectsByProperty("name", "carbon").every((o) => !o.parent!.visible));
+  assert.ok(lens.group.getObjectsByProperty("name", "oxygen").some((o) => o.parent!.visible));
+  lens.dispose();
+});

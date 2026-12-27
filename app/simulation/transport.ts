@@ -37,7 +37,8 @@ export const oxygenFraction = (pressure: number) =>
 export const oxygenContent = (pressure: number, capacity = 1) =>
   0.201 * capacity * oxygenFraction(pressure) + 0.00003 * pressure;
 export function oxygenPressure(content: number, capacity = 1) {
-  let low = 0, high = 700;
+  let low = 0,
+    high = 700;
   for (let i = 0; i < 45; i++) {
     const mid = (low + high) / 2;
     if (oxygenContent(mid, capacity) < content) low = mid;
@@ -105,13 +106,7 @@ export function createTransport(capacity = 1): TransportState {
   // Keep the reference venous pressure at initialization across examples.
   const venous = capacity === 1 ? 0.15 : oxygenContent(oxygenPressure(0.15), capacity);
   const compartments: Record<string, Compartment> = {};
-  const add = (
-    id: string,
-    name: string,
-    kind: Compartment["kind"],
-    organ: Organ | null,
-    volume: number,
-  ) => {
+  const add = (id: string, name: string, kind: Compartment["kind"], organ: Organ | null, volume: number) => {
     const c: Compartment = {
       id,
       name,
@@ -128,8 +123,7 @@ export function createTransport(capacity = 1): TransportState {
       if (kind === "blood") {
         c.amounts.oxygen =
           volume * (id === "arterial" || id === "lungs-blood" ? oxygenContent(98, capacity) : venous);
-        c.amounts.carbonDioxide =
-          volume * (id === "arterial" || id === "lungs-blood" ? 0.48 : 0.516);
+        c.amounts.carbonDioxide = volume * (id === "arterial" || id === "lungs-blood" ? 0.48 : 0.516);
       }
     }
     compartments[id] = c;
@@ -143,8 +137,7 @@ export function createTransport(capacity = 1): TransportState {
     add(`${b.id}-tissue`, `${b.name} interstitium`, "tissue", b.id, b.tissue);
   }
   add("lymph", "Intestinal lymph lipid transit", "lymph", "gut", 100);
-  const total = (key: Substance) =>
-    Object.values(compartments).reduce((a, c) => a + c.amounts[key], 0);
+  const total = (key: Substance) => Object.values(compartments).reduce((a, c) => a + c.amounts[key], 0);
   return {
     compartments,
     fluxes: [],
@@ -153,14 +146,11 @@ export function createTransport(capacity = 1): TransportState {
     cumulativeFluxes: [],
     mark: createMark(Object.keys(compartments)),
     metabolism: Object.fromEntries(
-      beds.map((b) => [
-        b.id,
-        { glucose: 0, lipids: 0, oxygen: 0, oxygenDemand: 0, carbonDioxide: 0 },
-      ]),
+      beds.map((b) => [b.id, { glucose: 0, lipids: 0, oxygen: 0, oxygenDemand: 0, carbonDioxide: 0 }]),
     ),
     oxygenAbsorbed: 0,
     oxygenConsumed: 0,
-    musclePassage: { blood: 0, entering: 0, leaving: 0, used: 0 },
+    musclePassage: { blood: 0, entering: 0, leaving: 0, used: 0, produced: 0 },
     co2Produced: 0,
     co2Exhaled: 0,
     initialOxygen: total("oxygen"),
@@ -175,7 +165,8 @@ export function totalSubstance(s: BodyState, species: Substance) {
 /** Labelled grams of each nutrient over every pool; equals what the marked meal contained. */
 export function markedTotal(s: BodyState) {
   const total = unmarked();
-  for (const pool of Object.values(s.transport.mark.pools)) for (const key of NUTRIENTS) total[key] += pool[key];
+  for (const pool of Object.values(s.transport.mark.pools))
+    for (const key of NUTRIENTS) total[key] += pool[key];
   return total;
 }
 export function syncNutrientTotals(s: BodyState) {
@@ -204,7 +195,15 @@ function routeId(from: string, to: string, substance: Substance, mechanism: Tran
   if (!id) c.set(mechanism, (id = `${from}:${to}:${substance}:${mechanism}`));
   return id;
 }
-function addFlux(list: TransportFlux[], id: string, from: string, to: string, substance: Substance, amount: number, mechanism: TransportFlux["mechanism"]) {
+function addFlux(
+  list: TransportFlux[],
+  id: string,
+  from: string,
+  to: string,
+  substance: Substance,
+  amount: number,
+  mechanism: TransportFlux["mechanism"],
+) {
   let index = fluxIndexes.get(list);
   if (!index) {
     index = new Map(list.map((f) => [f.id, f]));
@@ -246,7 +245,14 @@ export function transfer(
   reservoir = 0,
 ) {
   const a = s.transport.compartments[from];
-  carryMark(s, from, to, species, Math.max(0, a ? Math.min(a.amounts[species], requested) : requested), a ? a.amounts[species] : reservoir);
+  carryMark(
+    s,
+    from,
+    to,
+    species,
+    Math.max(0, a ? Math.min(a.amounts[species], requested) : requested),
+    a ? a.amounts[species] : reservoir,
+  );
   return move(s, from, to, species, requested, mechanism);
 }
 /** A transfer of amounts only; the caller accounts for the meal label. */
@@ -327,11 +333,17 @@ export function transportSubstances(s: BodyState, dt: number) {
   // negligible inspired CO₂ here. VCO₂ = VA * PCO₂ / 863 in mL/min.
   // Integrate clearance across each substep with the linear content model.
   const ventilation = s.respiratoryRate * Math.max(0, s.tidalVolume - 150);
-  const clearance = -Math.expm1(-ventilation * subdt / (863 * CO2_SLOPE * c["lungs-blood"].volume));
+  const clearance = -Math.expm1((-ventilation * subdt) / (863 * CO2_SLOPE * c["lungs-blood"].volume));
   // Compartments and their meal labels, looked up once per call.
   const pools = s.transport.mark.pools,
     marked = s.transport.mark.at >= 0;
-  const route = edges.map((e) => ({from: c[e.from], to: c[e.to], flow: e.flow, fromPool: pools[e.from], toPool: pools[e.to]}));
+  const route = edges.map((e) => ({
+    from: c[e.from],
+    to: c[e.to],
+    flow: e.flow,
+    fromPool: pools[e.from],
+    toPool: pools[e.to],
+  }));
   // Each bed exchanges with its tissue in proportion to the blood passing through it.
   const bedPairs = beds.map((b) => ({
       blood: c[`${b.id}-blood`],
@@ -381,7 +393,7 @@ export function transportSubstances(s: BodyState, dt: number) {
       }
     // Finite permeability exchange. This represents capillary / interstitial transport, without cellular detail.
     let k = 0;
-    for (const {blood, tissue, flow, bloodPool, tissuePool} of bedPairs)
+    for (const { blood, tissue, flow, bloodPool, tissuePool } of bedPairs)
       for (const species of EXCHANGED) {
         const ps = flow * 0.6 * (species === "lipids" ? 0.3 : 3);
         const gradient = concentration(blood, species) - concentration(tissue, species);
@@ -410,14 +422,7 @@ export function transportSubstances(s: BodyState, dt: number) {
       const part = a.amount / steps;
       transfer(s, "intestinal lumen", a.to, a.species, part, "absorption", a.lumen - part * step);
     }
-    transfer(
-      s,
-      "lymph",
-      "venous",
-      "lipids",
-      c.lymph.amounts.lipids * -Math.expm1(-subdt / 35),
-      "absorption",
-    );
+    transfer(s, "lymph", "venous", "lipids", c.lymph.amounts.lipids * -Math.expm1(-subdt / 35), "absorption");
     const lungs = c["lungs-blood"],
       factor = -Math.expm1(-subdt / 0.005);
     const oxygen = (s.lungOxygenTarget - concentration(lungs, "oxygen")) * lungs.volume * factor;
@@ -431,24 +436,10 @@ export function transportSubstances(s: BodyState, dt: number) {
         "exchange",
       );
     else
-      s.transport.oxygenAbsorbed -= transfer(
-        s,
-        "lungs-blood",
-        "expired air",
-        "oxygen",
-        -oxygen,
-        "exchange",
-      );
+      s.transport.oxygenAbsorbed -= transfer(s, "lungs-blood", "expired air", "oxygen", -oxygen, "exchange");
     const co2 = Math.max(0, lungs.amounts.carbonDioxide - CO2_BASE * lungs.volume) * clearance;
     if (co2 > 0)
-      s.transport.co2Exhaled += transfer(
-        s,
-        "lungs-blood",
-        "expired air",
-        "carbonDioxide",
-        co2,
-        "exchange",
-      );
+      s.transport.co2Exhaled += transfer(s, "lungs-blood", "expired air", "carbonDioxide", co2, "exchange");
   }
   s.transport.absorbing = [];
   // One ledger entry per bed and nutrient for the whole step: its net blood-to-tissue exchange.

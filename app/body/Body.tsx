@@ -1582,7 +1582,7 @@ export default function Body() {
       expand(false);
       choose("vessels");
       study(trip.view);
-      pick("content");
+      pick(studyFor("vessels", trip.view, id)?.carbonLoop ? "clearance" : "content");
       clockFor(replays, studyFor("vessels", trip.view, id), false)?.seek(trip.at);
       return;
     }
@@ -4212,6 +4212,8 @@ export default function Body() {
                 "Right adrenal · illustrated layers"
               ) : depth.kind === "kidney" ? (
                 <KidneyLabel right={depth.kidneySide === "right"} />
+              ) : depth.carbonLoop ? (
+                depth.scope
               ) : (
                 (locationCaptions[depth.kind] ??
                 (focus ? organs[focus][0] + " · " : "") + "Representative tissue")
@@ -4434,7 +4436,9 @@ export default function Body() {
               seek={seek}
             />
           )}
-          {clip && depth?.kind === "oxygen-loop" && <CircuitPanel f={frame} clock={clip} />}
+          {clip && depth?.kind === "oxygen-loop" && (
+            <CircuitPanel f={frame} clock={clip} carbon={depth.carbonLoop} />
+          )}
           {clip && depth?.kind === "cone-signal" && <ConeStatus d={depth} clock={clip} />}
           {clip && depth?.patch && <SweatPatchReading mode={depth.patch} />}
           {clip && depth?.duplex && <DuplexTrace mode={depth.duplex} clock={clip} />}
@@ -4703,6 +4707,7 @@ export default function Body() {
               : undefined
           }
           otherRun={labels[1]}
+          seekExperiment={seek}
           changeArtery={compare}
           changeBlood={(known) => compare(known ? "hemoglobin" : "ferritin")}
           experiment={experiment}

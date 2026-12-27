@@ -2,6 +2,8 @@ import * as T from "three";
 import { diorama, tissue, v3, sin, cos, pi, smooth, noise, type InteriorScene } from "./tissue";
 import { cellGeometry, oxygenSites, oxygenPerPair } from "./micro";
 import { exchangeTissue, exchangeWindow } from "./circuitExchange";
+import { returnTime } from "./carbonStudy";
+import { carbonTracer } from "./carbonTrail";
 import { runSample } from "./circuitStudy";
 
 // A close camera travels with an illustrative red cell. Counts refer to
@@ -103,9 +105,12 @@ export function circuitCell(): InteriorScene {
     company.instanceMatrix.needsUpdate = true;
   }
   const spot = v3();
+  let tracer: ReturnType<typeof carbonTracer> | undefined;
   return {
     ...d,
-    update(f, _, __, target, ___, t = 0) {
+    update(f, _, __, target, ___, t = 0, _late, study) {
+      const carbon = study?.carbonLoop ? t : undefined;
+      if (carbon !== undefined) t = returnTime(carbon);
       const { low, filled, id, part, tint } = runSample(f, t);
       const load = id === "lung",
         release = id === "muscle";
@@ -135,6 +140,8 @@ export function circuitCell(): InteriorScene {
       cell.rotation.set(1.05 + 0.296 * sin(angle * 3), angle * 2, 0.21 * cos(angle * 2));
       cell.scale.set(1 - 0.296 * bend, 1 - 0.15 * bend, 1 - 0.334 * bend);
       cell.updateMatrix();
+      if (carbon !== undefined) tracer ??= carbonTracer(d);
+      tracer?.(carbon, cell);
       // A positive remainder can be less than half a symbol. Preserve
       // it with a smaller symbol. The area of each group scales with
       // its share of the original sample even when counts round.
@@ -148,7 +155,7 @@ export function circuitCell(): InteriorScene {
         const depart = 0.05 + (0.36 * (j - kept)) / Math.max(1, full - kept - 1);
         const u = exchange ? smooth(depart, depart + 0.55, release ? 1 - filled : filled) : filled;
         const gap = moving ? (release ? u : 1 - u) : 0;
-        pair.visible = j < full && gap < 0.997;
+        pair.visible = carbon === undefined && j < full && gap < 0.997;
         if (!pair.visible) continue;
         pair.scale.setScalar(Math.sqrt(moving ? lost / given : retained / kept));
         seat(cell, j, spot).applyMatrix4(cell.matrix);

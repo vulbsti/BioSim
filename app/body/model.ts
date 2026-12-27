@@ -92,6 +92,7 @@ export const steps = 240;
 function boundary(s: BodyState) {
   return {
     ...s.transport.musclePassage,
+    made: s.transport.co2Produced,
     held: s.transport.compartments["muscle-blood"].amounts.oxygen,
     time: s.time,
   };
@@ -104,6 +105,8 @@ function between(s: BodyState, before: ReturnType<typeof boundary>) {
     entering: end.entering - before.entering,
     leaving: end.leaving - before.leaving,
     used: end.used - before.used,
+    produced: end.produced - before.produced,
+    made: end.made - before.made,
     held: end.held - before.held,
   };
 }
@@ -178,6 +181,8 @@ export function snapshot(
     ventilation: (s.respiratoryRate * s.tidalVolume) / 1000,
     uptake,
     clearance,
+    carbonMade: passage && passage.seconds > 0 ? (60 * passage.made) / passage.seconds : 0,
+    muscleCarbon: passage && passage.seconds > 0 ? (60 * passage.produced) / passage.seconds : 0,
     content,
     delivery,
     carried: s.cardiacOutput * content,
@@ -474,6 +479,8 @@ export const readings = {
   ventilation: ["Air breathed", "L/min", 1],
   uptake: ["O₂ uptake", "mL/min", 0],
   clearance: ["CO₂ to air", "mL/min", 0],
+  muscleCarbon: ["Muscle CO₂", "mL/min", 0],
+  carbonMade: ["CO₂ made", "mL/min", 0],
   venousContent: ["Returning O₂", "mL/L", 0],
   muscleOutlet: ["Leaving muscle", "mL/L", 0],
   venousSaturation: ["Return saturation", "%", 1],

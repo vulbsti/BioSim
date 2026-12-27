@@ -14706,6 +14706,40 @@ body:has(.whereAtlas[open]) {
   font-variant-numeric: tabular-nums;
   text-shadow: 0 1px 6px #081421;
 }
+.circuitGlass em {
+  font-style: normal;
+  color: #ffd783;
+}
+.carbonRate {
+  display: inline-flex;
+  gap: 9px;
+  font-variant-numeric: tabular-nums;
+  color: #f7e0c3;
+}
+.carbonRate span {
+  min-width: 84px;
+  text-align: left;
+}
+.carbonRate span:last-child {
+  color: #9de6da;
+}
+.carbonRate i {
+  display: block;
+  width: 84px;
+  background: #294151;
+  margin-top: 3px;
+  border-radius: 3px;
+  height: 4px;
+  overflow: hidden;
+}
+.carbonRate b {
+  display: block;
+  height: 100%;
+  background: #ffaf4c;
+}
+.carbonRate span:last-child b {
+  background: #62d8c2;
+}
 .circuitPanel {
   font-size: 13px;
   line-height: 1.4;
