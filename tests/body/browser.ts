@@ -27902,4 +27902,65 @@ async function inspectTransfersAndMovement(
     await menu.selectOption("");
     await lens.waitFor({ state: "hidden" });
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=lungs&view=bronchiole~activity!FJ2458~lower&narrow=40&angle=bore&phase=.35&cut=95&still=1&full=1",
+    );
+    await ready();
+    const branch = p.getByLabel("Inspect airway branch"),
+      pocket = p.getByLabel("Inspect air pocket"),
+      station = p.getByLabel("Travel along the alveolar duct");
+    const duct = p.locator("canvas[data-tissue=alveoli][data-extent=down-duct]");
+    const pictures: Buffer[] = [];
+    for (const arm of ["lower", "upper", "lower"]) {
+      await branch.selectOption(arm);
+      await p.locator("canvas[data-tissue=bronchiole][data-target=" + arm + "]").waitFor();
+      await click("Duct");
+      await duct.waitFor();
+      await station.fill("29");
+      await p.waitForTimeout(540);
+      assert.equal(await p.getByLabel("Duct breath phase").inputValue(), "35");
+      assert.equal(await p.getByLabel("Airway diameter loss").inputValue(), "40");
+      // Compare the openings themselves. The text and the travel
+      // controls float over the edges of this canvas.
+      const box = (await duct.boundingBox())!;
+      pictures.push(
+        await p.screenshot({
+          clip: {
+            x: Math.round(box.x + 0.29 * box.width),
+            y: Math.round(box.y + 0.22 * box.height),
+            width: Math.floor(0.42 * box.width),
+            height: Math.floor(0.24 * box.height),
+          },
+        }),
+      );
+      if (pictures.length === 3) {
+        await pocket.selectOption("pocket-17");
+        await click("At rim");
+        await p.locator("canvas[data-target=pocket-17][data-extent^=at-rim]").waitFor();
+        await click("Blood");
+        await p.locator("canvas[data-target^=pocket-17-red-]").waitFor();
+        await click("Enlarge");
+        await p.locator("canvas[data-extent=gas-wall]").waitFor();
+        await click("Link to this view");
+        const link = await p.getByLabel("View link", { exact: true }).inputValue();
+        assert.match(new URL(link).searchParams.get("view")!, /lower/);
+        await p.goto(link);
+        await ready();
+        await p.locator("canvas[data-extent=gas-wall]").waitFor();
+        await click("Back to duct");
+        await p.locator("canvas[data-target^=pocket-17-red-]").waitFor();
+        await click("Back out");
+        await station.waitFor();
+        assert.equal(await station.inputValue(), "29");
+      }
+      await click("Back to airway");
+      await branch.waitFor();
+      assert.equal(await branch.inputValue(), arm);
+      assert.equal(await p.getByLabel("Airway breath phase").inputValue(), "35");
+    }
+    assert.ok(!pictures[0].equals(pictures[1]), "the two outlets have distinct pockets");
+    assert.ok(pictures[0].equals(pictures[2]), "returning to the lower outlet restores its own view");
+  }
 }

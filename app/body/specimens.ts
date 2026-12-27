@@ -150,7 +150,10 @@ import { kidneyScene } from "./renal";
 
 // Share one scene constructor per mode. BodyView allocates them on first
 // visit, passes the same timeline frame and disposes them with the canvas.
-export const specimens: Record<StudyKind, (meshes?: BodyMeshes, side?: "left" | "right") => InteriorScene> = {
+export const specimens: Record<
+  StudyKind,
+  (meshes?: BodyMeshes, side?: "left" | "right" | "upper" | "lower") => InteriorScene
+> = {
   amylase: () => amylaseScene(),
   "pan-amylase": () => amylaseScene(true),
   brush: brushScene,
@@ -158,7 +161,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes, side?: "left" | 
   bronchiole: bronchioleScene,
   pleura: pleuralSection,
   "pleural-film": wetPleura,
-  alveoli: alveolarScene,
+  alveoli: (_, side) => alveolarScene(side === "lower" ? "lower" : "upper"),
   pituitary: pituitaryScene,
   balance: balanceScene,
   otolith: otolithScene,
@@ -205,7 +208,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes, side?: "left" | 
   fundus: fundusScene,
   cones: coneScene,
   "cone-signal": coneSignalScene,
-  tears: tearScene,
+  tears: (meshes, side) => tearScene(meshes, side === "left" ? "left" : "right"),
   eyes: eyeScene,
   optic: opticScene,
   spinal: spinalScene,

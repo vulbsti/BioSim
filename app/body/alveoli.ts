@@ -1,19 +1,29 @@
 import * as T from "three";
 import { chamber, regionAt } from "../simulation/smallAirway";
-import { bloodAtPoint, sleeve, airCue, ductLength, branches, pocketAt, mouthFrame } from "./airPockets";
+import {
+  bloodAtPoint,
+  sleeve,
+  airCue,
+  ductLength,
+  branches,
+  pocketAt,
+  mouthFrame,
+  ductLayout,
+} from "./airPockets";
 import { cellTransit } from "./oxygenCarrier";
 import { bloodLoad } from "./micro";
 import { wallSample, pocketCell, pocketId } from "./airwayStudy";
 import { passageEye } from "./insideBend";
 import { diorama, type InteriorScene } from "./tissue";
 
-export function alveolarScene(): InteriorScene {
+export function alveolarScene(arm: "upper" | "lower" = "upper"): InteriorScene {
   const d = diorama(),
     parent = new T.Group();
   d.group.add(parent);
-  const atMouth = mouthFrame(),
-    peel = sleeve(d, parent),
-    air = airCue(d, parent);
+  const variant = ductLayout(arm),
+    atMouth = mouthFrame(arm),
+    peel = sleeve(d, parent, false, false, variant),
+    air = airCue(d, parent, variant);
   const trace = new T.Vector4();
   const lining = d.group.getObjectByName("pockets")!;
   let phase = 0.22,
@@ -43,7 +53,8 @@ export function alveolarScene(): InteriorScene {
       const local = regionAt(unit, phase);
       const scale = Math.cbrt(0.83 + 0.72 * local.fill * Math.min(1.19, f.tidal / 930));
       const cut = study?.lumen || study?.pocket ? 0 : opening;
-      parent.scale.setScalar(scale);
+      // The lower passage is reflected about the divider in respiratoryFork.
+      parent.scale.set(scale, arm === "lower" ? -scale : scale, scale);
       parent.position.x = -ductLength * 0.5 * scale;
       d.group.rotation.set(0, study?.lumen ? Math.PI * 0.5 : 0, 0);
       d.group.position.set(0, 0, 0);

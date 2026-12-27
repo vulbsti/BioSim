@@ -1,4 +1,5 @@
 import type { Study, Site } from "./depth";
+import { unpackStudy } from "./studyAddress";
 import { cellCount } from "./oxygenCarrier";
 const parts: Site[] = [
   {
@@ -67,7 +68,7 @@ export function airwayStudy(parent: string, target: string, stopped = false): St
         : grain
           ? "This fleck is caught in mucus. Ride with it and watch the cells pass underneath. Cilia push it toward the throat even while you breathe in. Stop the cilia to compare the same breath."
           : arm
-            ? "Follow the narrowing passage from the fork into the air sacs. Both branches share this region’s breath. Duct shows one example in detail, skipping the intervening branches."
+            ? "Choose Duct to follow the selected opening to its air pockets. Both branches share one breath. The illustration skips several smaller forks."
             : (s?.note ??
               "Narrow the tube. See the lining fold inward and the sacs expand less with each breath. Choose Look down and expand the view to travel. This example skips several generations of branches."),
     back: parent.startsWith("air-entry~") ? "Back to branch" : "Back to lungs",
@@ -123,8 +124,14 @@ export function ductStudy(parent: string, target: string): Study {
   const single = pocketId(target),
     cell = pocketCell(target);
   const picked = passages.find((p) => p.id === target);
+  const origin = unpackStudy(parent);
+  const arm =
+    origin.name === "bronchiole" && (origin.target === "upper" || origin.target === "lower")
+      ? origin.target
+      : undefined;
   return {
     kind: "alveoli",
+    ductArm: arm ?? "upper",
     parent: parent.split("~")[0] === "bronchiole" ? parent : "bronchiole~activity!FJ2458~sacs",
     target: single ? target : (picked?.id ?? ""),
     targetGroup: single ? "pockets" : undefined,
@@ -135,13 +142,17 @@ export function ductStudy(parent: string, target: string): Study {
       ? "Cell " + cell + " · pocket " + single
       : single
         ? "Air pocket " + single
-        : (picked?.name ?? "Inside an alveolar duct"),
+        : (picked?.name ??
+          (arm ? (arm === "upper" ? "Upper" : "Lower") + " branch · duct" : "Inside an alveolar duct")),
     note: cell
       ? "Follow the marked blood sample along the wall. As oxygen enters, its content rises. Enlarge the same cell to see oxygen cross the lining. Cell size and timing are illustrative."
       : single
         ? "Blue marks air entering, amber marks it leaving. At the rim, tap a red cell crossing the middle of the wall or choose Blood. Then enlarge the cell to see oxygen enter."
         : (picked?.note ??
-          "Air reaches these pockets through one passage. Tap an opening, then choose At rim. Expand the view to travel past the openings or switch to Section to see the outside."),
+          (arm
+            ? "These pockets belong to the " + arm + " branch you chose. "
+            : "Air reaches these pockets through one passage. ") +
+            "Tap an opening, then choose At rim. Follow the breath or switch to Section to see the outside."),
     metrics: cell ? ["venousContent", "content", "capacity"] : ["breaths", "tidal", "ventilation"],
     scope: cell ? "Blood entering and leaving" : "Both lungs",
     reading: () =>

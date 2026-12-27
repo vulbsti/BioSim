@@ -2,7 +2,7 @@ import * as T from "three";
 import { sheet, tissue, cos, sin, smooth, pi, v3 } from "./tissue";
 import type { Section } from "./cells";
 import type { Surface } from "./clearance";
-import { sleeve, ductLength } from "./airPockets";
+import { sleeve, ductLength, ductLayout } from "./airPockets";
 
 type Wall = (u: number, a: number, loss: number) => number;
 type Panel = ReturnType<typeof sheet>;
@@ -20,7 +20,7 @@ export function respiratoryFork(d: Section, point: Surface, lumen: Wall, outer: 
     d.group.add(section);
     const tilt = side === 1 ? 0.37 : -0.27;
     section.rotation.set(0, side === 1 ? 0.104 : -0.094, tilt);
-    const peel = sleeve(d, section, true, true, side === 1 ? 0 : 73);
+    const peel = sleeve(d, section, true, true, ductLayout(arm));
     for (const child of section.children) {
       if (child instanceof T.Mesh) {
         child.userData.fork = arm;
