@@ -6,6 +6,7 @@ import { SlidersHorizontal } from "lucide-react";
 import { bloodInspection } from "./mealBlood";
 import { organNow } from "./organNow";
 import { sampleAtSite } from "./recruitment";
+import { reachesStorage } from "./storageStudy";
 import { matchTissue } from "./pairedMeal";
 import { useSignalReplay, signalBookmark, signalIndex, signalStops, signalPart } from "./InsulinJourney";
 import { faceActivity, fromFace } from "./faceActivity";
@@ -1079,28 +1080,32 @@ export default function Body() {
     mixed,
     data.frames[i].bladder,
   );
+  // A link with a different minute or sensitivity can put the same
+  // glucose outside. Keep it at the membrane until it actually enters.
   const depth =
-    requestedDepth?.lipaseSite && !data.frames[i].fatBlood
-      ? fatStudy(
-          "adipose",
-          focus === "gut",
-          mixed,
-          requestedDepth.parent,
-          requestedDepth.target,
-          "site-" + requestedDepth.lipaseSite,
-          false,
-        )
-      : requestedDepth?.kind === "lymph-valve" && !data.frames[i].lymphOutflow
-        ? lymphValveStudy(requestedDepth.parent, requestedDepth.target, false)
-        : requestedDepth?.liverPass
-          ? crossingStudy(
-              requestedDepth.parent,
-              requestedDepth.target,
-              cargoAt(requestedDepth.liverPass.kind, data.frames[i]),
-            )
-          : requestedDepth?.oilPair && trial !== "lipase"
-            ? studyFor(focus, variant(requestedDepth, "", requestedDepth.target), id, mixed)
-            : requestedDepth;
+    requestedDepth?.storeRing && !reachesStorage(data.frames[i], requestedDepth.storeRing)
+      ? studyFor("muscle", requestedDepth.parent, id, mixed)
+      : requestedDepth?.lipaseSite && !data.frames[i].fatBlood
+        ? fatStudy(
+            "adipose",
+            focus === "gut",
+            mixed,
+            requestedDepth.parent,
+            requestedDepth.target,
+            "site-" + requestedDepth.lipaseSite,
+            false,
+          )
+        : requestedDepth?.kind === "lymph-valve" && !data.frames[i].lymphOutflow
+          ? lymphValveStudy(requestedDepth.parent, requestedDepth.target, false)
+          : requestedDepth?.liverPass
+            ? crossingStudy(
+                requestedDepth.parent,
+                requestedDepth.target,
+                cargoAt(requestedDepth.liverPass.kind, data.frames[i]),
+              )
+            : requestedDepth?.oilPair && trial !== "lipase"
+              ? studyFor(focus, variant(requestedDepth, "", requestedDepth.target), id, mixed)
+              : requestedDepth;
   if (depth?.oilPair && !depth.target && data.frames[i].gutFat <= 0.05)
     depth.note =
       "Move the meal clock to a time when fat is arriving in the intestine to see how lipase changes the drop.";
@@ -1445,6 +1450,12 @@ export default function Body() {
     study(stop.view);
   }
   function navigateStudy(next: string, contactAt?: number) {
+    if (depth?.kind === "uptake" && next.startsWith("store-glucose~")) {
+      const story = studyFor("muscle", next, id);
+      if (!data || !story?.storeRing || !reachesStorage(data.frames[i], story.storeRing)) return;
+      clockFor(replays, story, false)?.seek(story.replay!.start);
+    }
+    if (depth?.storeRing && next === depth.parent) clip?.pause();
     if (depth?.iliac && clip && next.startsWith("iliac~")) {
       const mode = studyFor("vessels", next, id)?.iliac;
       if (mode) {

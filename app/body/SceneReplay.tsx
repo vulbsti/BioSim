@@ -123,6 +123,18 @@ export function ReplaySteps({
     </section>
   );
 }
+export function StorageEnzyme({ clock }: { clock: SceneClock }) {
+  return useSyncExternalStore(clock.watch, () => {
+    const t = clock.current;
+    return t < 0.246
+      ? "Hexokinase II"
+      : t < 0.498
+        ? "Phosphoglucomutase"
+        : t < 0.715
+          ? "UGP2 · activation"
+          : "Glycogen synthase";
+  });
+}
 export function ReplayPlayer({ d, clock }: Clip) {
   useSyncExternalStore(clock.watch, clock.tick);
   const event = stepsOf(d),
@@ -131,7 +143,7 @@ export function ReplayPlayer({ d, clock }: Clip) {
   const label = d.replay!.label(clock.current);
   const position = clock.current * 100;
   return (
-    <footer className="scenePlayer" aria-label="Local replay">
+    <footer className="scenePlayer" aria-label="Local replay" data-storage={d.storeRing}>
       <div className="localKeys">
         <button
           className="pause"

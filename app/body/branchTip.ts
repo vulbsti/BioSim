@@ -32,7 +32,7 @@ export function branchEvent(t: number, split: boolean) {
   other.copy(unit).add(v3(-1.44 * leave, -0.93 * leave - 0.2 * smooth(0.475, 0.575, t), 0.63 * leave));
   return { unit, other, turn: arrival, paired: 1 - smooth(0.435, 0.505, t), joined: smooth(0.505, 0.581, t) };
 }
-function referenceFold(shape: typeof data.synthase, color: number, scale: number) {
+export function referenceFold(shape: typeof data.synthase, color: number, scale: number) {
   const g = combined(
     shape.map(({ trace, helices }) =>
       ribbon(

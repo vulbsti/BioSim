@@ -105,6 +105,7 @@ import { swallowScene } from "./swallowScene";
 import { intestineScene } from "./intestine";
 import { muscleAminoScene } from "./muscleAmino";
 import { ribosomeScene } from "./ribosome";
+import { storeSugarScene } from "./storeSugar";
 import { branchTipScene } from "./branchTip";
 import { betaReleaseScene } from "./betaRelease";
 import { isletScene } from "./islet";
@@ -262,6 +263,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes, side?: "left" | 
   "beta-release": betaReleaseScene,
   ribosome: ribosomeScene,
   "muscle-amino": muscleAminoScene,
+  "store-glucose": storeSugarScene,
   "branch-tip": branchTipScene,
   reserve: () => storageScene(true),
   acinus: acinusScene,

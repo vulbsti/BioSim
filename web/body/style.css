@@ -14850,3 +14850,26 @@ body:has(.whereAtlas[open]) {
     }
   }
 }
+
+.whole .sugarRide .sites .storeGlucose {
+  color: var(--green);
+  border-color: currentColor;
+  flex: 0 0 auto;
+  min-height: 31px;
+  padding: 6px 12px;
+}
+.whole .sugarRide .sites .storeGlucose:disabled {
+  opacity: 0.61;
+  color: #b4cadc;
+  border-color: #577586;
+}
+
+@media (max-width: 710px) and (min-height: 540px) {
+  .whole.localScene:has(.maximized) footer.scenePlayer[data-storage] .currentStep {
+    display: block;
+    min-height: 49px;
+  }
+  .whole.localScene:has(.maximized) footer.scenePlayer[data-storage] .currentStep strong {
+    display: none;
+  }
+}

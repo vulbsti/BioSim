@@ -5,8 +5,8 @@ import { spot, type Section } from "./cells";
 import { cos, sin, v3 } from "./tissue";
 
 const coordinates = (a: number[][]) => a.map((p) => v3().fromArray(p).multiplyScalar(0.01));
-const unit = coordinates(data.sugar);
-const ligand = coordinates(data.carrier);
+export const unit = coordinates(data.sugar);
+export const ligand = coordinates(data.carrier);
 const first = unit[0],
   fourth = unit[6],
   sixth = unit[8];
