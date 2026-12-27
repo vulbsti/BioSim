@@ -27533,4 +27533,55 @@ async function inspectTransfersAndMovement(
     await clock.fill("0");
     await lens.waitFor({ state: "hidden" });
   }
+  {
+    const size = p.viewportSize()!;
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~~gate&phase=.68&still=1&cut=100&full=1",
+    );
+    await ready();
+    const piece = p.locator("[data-loupe=pylorus] [data-fragment=flake]");
+    await piece.waitFor();
+    const fit = async (width: number, height: number) => {
+      await p.setViewportSize({ width, height });
+      await p.waitForTimeout(484);
+      const missed = await p.evaluate(() => {
+        const scene = document.querySelector(".bodyScene")!,
+          floor = document.querySelector("footer")!.getBoundingClientRect();
+        const bad = [...scene.querySelectorAll("button,input,select")]
+          .filter((el) => {
+            const b = el.getBoundingClientRect();
+            if (!b.width || el.closest("dialog")) return false;
+            const top = document
+              .elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)
+              ?.closest("button,input,select");
+            return (
+              b.left < -0.5 ||
+              b.right > innerWidth + 0.5 ||
+              b.top < -0.5 ||
+              b.bottom > floor.top + 1 ||
+              top !== el
+            );
+          })
+          .map((el) => el.getAttribute("aria-label") || el.textContent);
+        if (floor.bottom > innerHeight + 0.5 || document.documentElement.scrollWidth > innerWidth)
+          bad.push("timeline");
+        return bad;
+      });
+      assert.deepEqual(missed, [], "Reach the wall, wave, history, both pieces and clock at " + width);
+    };
+    await fit(320, 560);
+    await piece.click();
+    await fit(667, 375);
+    await click("Watch sorting");
+    await p.locator("canvas[data-extent=pylorus][data-target=flake]").waitFor();
+    await fit(844, 390);
+    await click("Back to cutaway");
+    await piece.waitFor();
+    await fit(568, 320);
+    await fit(390, 844);
+    assert.equal(await p.getByLabel("Track a bite").inputValue(), "flake");
+    assert.equal(await p.getByLabel("Scrub stomach contraction").inputValue(), "68");
+    await p.setViewportSize(size);
+  }
 }

@@ -577,7 +577,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
                   : atPits
                     ? Math.min(w * 0.29, h * 0.34, 170)
                     : outlet
-                      ? Math.min(w * 0.38, h * 0.445, 246)
+                      ? Math.min(w * 0.38, Math.max(88, h * 0.445), 246)
                       : bite || opposite
                         ? Math.min(w * 0.31, h * 0.496, 218, rail ? Math.max(70, floor - ceiling) : Infinity)
                         : section

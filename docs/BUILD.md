@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Pick a moving fragment](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~~gate&phase=.68&still=1&cut=100&full=1) · [PR 651](https://github.com/vulbsti/BioSim/pull/651). Choose the brown crust or pale flake in the magnified outlet. Try Approach, Through and Return. Watch sorting follows that selection into the first bend.
+**Current work.** [Inspect the outlet on a phone](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~~gate&phase=.68&still=1&cut=100&full=1) · [PR 652](https://github.com/vulbsti/BioSim/pull/652). Turn the phone, choose the small flake and use Watch sorting. Move the wave and step back. Check which side of the ring the flake is on.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** On short phones the contraction control meets the main clock. Fit the open stomach and the two controls in portrait and landscape, including a return visit with history buttons.
+**Next visible work.** Make release from the stomach wall visible before diving into the liquid. The current window at Gastric juice makes the microbe easy to find, but the first view barely shows where juice comes from.
 
 **Verification so far.** Body 519 and Pulse 15 passed at PR 648. The browser walkthrough on the pinned PR 629 build, with the gallbladder count correction from PR 630, passed the body scenarios, no-WebGL fallback, Pulse and both oxygen widths. At PR 636 the preview generator produced 233 images including 185 Explore examples. Subsequent changes have targeted checks in the history below. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Room for the two stomach clocks on a phone · [PR 652](https://github.com/vulbsti/BioSim/pull/652)
+
+At 320 by 560 the two clocks used to overlap. The enlarged section now fits the phase slider above the meal clock. In short landscape views the wall and outlet controls sit beside the organ, including at the first bend. Checked a rotation and return with history in use. The interaction checks each visible control at its centre, including both moving fragments. The sweep includes 568 by 320 in a browser. Physical phones remain unverified.
 
 ### 27 December · A pickable view of the two pieces at the ring · [PR 651](https://github.com/vulbsti/BioSim/pull/651)
 
