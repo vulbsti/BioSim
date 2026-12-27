@@ -433,6 +433,7 @@ export type Study = {
   transfer?: Crossing;
   crossingPart?: CrossingPart;
   hepatocyte?: string;
+  cellPair?: boolean;
   portalCargo?: LiverPass["kind"];
   liverPass?: LiverPass;
   lipaseSite?: number;
@@ -759,7 +760,7 @@ export function targetAddress(d: Study, target: string) {
   if (d.fuelStep) return variant(d, "product", d.target === target ? "" : target);
   if (d.waterStep) return variant(d, "cross", d.target === target ? "" : target);
   if (d.followFat) return variant(d, "follow", d.target === target ? "" : target);
-  if (d.oilPair) return variant(d, "pair", d.target === target ? "" : target);
+  if (d.oilPair || d.cellPair) return variant(d, "pair", d.target === target ? "" : target);
   if (d.submerged) return variant(d, d.followCrust ? "crust" : "below", d.target === target ? "" : target);
   if (d.kind === "smell-contact") return variant(d, d.held ? "held" : "", d.target === target ? "" : target);
   if (d.kind === "coronary-slice")
@@ -1306,8 +1307,11 @@ export function studyFor(
     (focus === "muscle" && name === "reserve") ||
     (focus === "liver" && name === "lobule") ||
     (focus === "pancreas" && name === "islet")
-  )
-    return metabolicStudy(name, id, parent, target);
+  ) {
+    const site = metabolicStudy(name, id, parent, target);
+    if (site.hepatocyte && id === "meal" && sample === "pair") site.cellPair = true;
+    return site;
+  }
   if (focus === "bladder" && name === "ureter" && parent.endsWith("-inlet"))
     return ureterStudy(parent, target, sample === "held");
   if (focus === "kidneys" && name === "ureter") return ureterStudy(parent, target, sample === "held");

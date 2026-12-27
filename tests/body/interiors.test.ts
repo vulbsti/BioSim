@@ -9466,6 +9466,26 @@ test("The selected hepatocyte keeps its position, nucleus and stores while its n
       owned.every((m) => (m as T.Mesh<T.BufferGeometry, T.Material>).material.opacity === 1),
   );
   const dense = visible("glycogen");
+  const half = timeline("meal", 75, false, "sensitivity", "mixed");
+  const taggedAmount = () => {
+    let n = 0;
+    for (const m of s.group.children) {
+      if (m.name !== "glycogen" || !(m instanceof T.InstancedMesh) || m.userData.cell !== "hepatocyte-4")
+        continue;
+      const mat = new T.Matrix4();
+      for (let i = 0; i < m.count; i++) {
+        m.getMatrixAt(i, mat);
+        n += mat.determinant();
+      }
+    }
+    return n;
+  };
+  s.update(t[48], 0, 0, "", 1);
+  const usual = taggedAmount();
+  s.update(half[48], 0, 0, "", 1);
+  assert.ok(taggedAmount() > 0 && taggedAmount() < usual);
+  s.update(t[48], 0, 0, "", 1);
+  assert.equal(taggedAmount(), usual);
   s.update(t[0], 0, 0, "hepatocyte-5", 1);
   assert.ok(dense > 0 && visible("glycogen") === 0 && visible("making") === 0 && visible("breaking") === 0);
   assert.ok(a.material.opacity < 0.2 && Number(b.material.opacity) === 1);
@@ -9481,6 +9501,12 @@ test("The selected hepatocyte keeps its position, nucleus and stores while its n
     assert.equal(cell.hepatocyte, id);
     assert.equal(cell.parent, source);
     assert.equal(cell.back, "Back to storage");
+    const pair = studyFor("liver", variant(cell, "pair", ""), "meal", true)!;
+    assert.equal(pair.cellPair, true);
+    const stores = studyFor("liver", targetAddress(pair, "glycogen"), "meal", true)!;
+    assert.ok(stores.cellPair && stores.hepatocyte === id && stores.target === "glycogen");
+    assert.ok(!studyFor("liver", variant(stores, "", "glycogen"), "meal", true)!.cellPair);
+    assert.ok(!studyFor("liver", address("lobule", "sinusoids", id) + "~pair", "meal", true)!.cellPair);
     s.update(t[120], 0, 0, "", 1, 0, false, cell);
     const core = s.group.children.find(
       (o) =>

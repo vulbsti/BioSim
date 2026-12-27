@@ -28618,4 +28618,53 @@ async function traceMaterialsAcrossScales(
     await click("Back to channel");
     await p.getByLabel("Scrub nutrient crossing").waitFor();
   }
+  {
+    await p.goto(
+      url + "?case=meal&dose=75&food=mixed&t=48&organ=liver&view=lobule~lobule!!hepatocyte-4&still=1&full=1",
+    );
+    await ready();
+    await click("Compare both");
+    const pair = p.locator("canvas[data-cell-comparison=both]");
+    await pair.waitFor();
+    await ready();
+    await p.waitForTimeout(700);
+    const camera = await pair.getAttribute("data-camera");
+    const labels = p.getByLabel("Stored from the meal across the whole liver");
+    const values = () => labels.locator("b").allTextContents();
+    const initial = await values();
+    assert.deepEqual(initial, ["0.91 g · whole liver", "0.56 g · whole liver"]);
+    const b = (await pair.boundingBox())!;
+    const top = Math.min(73, Math.floor(b.height * 0.25));
+    for (const x of [0.25, 0.75]) {
+      const at = b.height - top > b.width ? 0.48 : 0.45;
+      await p.mouse.click(b.x + b.width * x, b.y + top + at * (b.height - top));
+      await p.waitForTimeout(450);
+      assert.equal(await pair.getAttribute("data-target"), x === 0.25 ? "nucleus" : "");
+      assert.equal(await pair.getAttribute("data-camera"), camera);
+    }
+    await click("New stores");
+    await p.locator("canvas[data-target=glycogen]").waitFor();
+    const clock = p.getByLabel("Experiment time");
+    await clock.fill("0");
+    await p.waitForTimeout(450);
+    assert.deepEqual(await values(), ["0.00 g · whole liver", "0.00 g · whole liver"]);
+    await clock.fill("48");
+    await p.waitForTimeout(450);
+    assert.deepEqual(await values(), initial);
+    await click("One branch");
+    await p.locator("canvas[data-tissue=branch-tip]").waitFor();
+    await click("Back to storage");
+    await pair.waitFor();
+    await p.waitForTimeout(520);
+    assert.equal(await pair.getAttribute("data-target"), "glycogen");
+    assert.equal(await pair.getAttribute("data-camera"), camera);
+    await p.reload();
+    await ready();
+    await pair.waitFor();
+    assert.deepEqual(await values(), initial);
+    await click("Usual");
+    await labels.waitFor({ state: "detached" });
+    await ready();
+    await p.locator("canvas[data-extent=hepatocyte-4][data-target=glycogen]").waitFor();
+  }
 }

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Inside a liver cell](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=liver&view=lobule~lobule!!hepatocyte-4&still=1&full=1) · [PR 685](https://github.com/vulbsti/BioSim/pull/685). Start at [storage](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=taggedPortal&organ=liver&view=lobule~sinusoid-wall!sinusoids%2521liver-cut%252521sugar-body%252521FJ1893~hepatocyte-4&still=1&full=1) to choose another cell without moving. Inside cell is the explicit magnification step. Choose a part, inspect its role and return from One branch to the original point.
+**Current work.** [The same liver cell at two sensitivities](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&compare=sensitivity&organ=liver&view=lobule~lobule!!hepatocyte-4~~pair&still=1&full=1) · [PR 686](https://github.com/vulbsti/BioSim/pull/686). Tap either nucleus. Choose New stores, rewind to zero and move through the meal. The two labels refer to the whole liver. Amber deposits remain in place and pale synthesis trails move toward clusters.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Compare Usual and Half sensitivity at the same minute in this cell. Make the actual difference visible at the cell and keep the blood exchange distinct from storage and release. Check whether the story still holds early in the meal and at zero. Then compare muscle.
+**Next visible work.** Stay with one glucose ring from the blood channel into storage. Distinguish exchange from synthesis, including when blood receives glucose or the liver is still drawing on older reserves. Compare the response in a muscle, then revisit the route from the full body.
 
-**Verification so far.** PR 684 passed 26 related checks. Sampled the visible colours at desktop and phone sizes with the camera held. PR 683 passed 42 related checks and the round trip at 320, 390 and 1366 pixels wide. PR 682 passed 530 Body and 15 Pulse checks. The longer browser walk is running on 682. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** 15 relevant checks passed for 686. PR 682 passed 530 Body and 15 Pulse checks. The longer browser walk repeated after updating the stomach activity list in 685. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Matched liver cells · [PR 686](https://github.com/vulbsti/BioSim/pull/686)
+
+Compared the usual and reduced-sensitivity runs at the same minute, camera and animation phase. Added continuous growth at fixed sites with a common magnification. Checked taps on either half, zero and reverse scrubbing, return from One branch, a shared link and exit to the original cell at 320, 390 and 1366 pixels wide. Verified that a change in the locally drawn deposit corresponds to the difference in the model. The cell is representative.
 
 ### 27 December · Inspect the cell that receives the meal · [PR 685](https://github.com/vulbsti/BioSim/pull/685)
 

@@ -282,6 +282,7 @@ import { inArm } from "./elbowStudy";
 import { inRightLeg } from "./movement";
 import { proteaseLabel, proteinMoment } from "./peptides";
 import { mixingSeconds, mixingLabel, mixStep } from "./mixingStudy";
+import { drawStoragePair, hitStoragePair } from "./pairedStorage";
 import { drawDrops, hitDrop } from "./pairedDrops";
 import { drawFilling, hitFilling, betweenPeaks } from "./pairedFilling";
 import {
@@ -2709,6 +2710,7 @@ export function BodyView(props: Props) {
     mark?.zone === "cone-gates" || mark?.zone === "cone-contact" ? mark.zone : "cone-all",
   );
   const [aboveJaw, viewJaw] = useState(mark?.zone === "above-jaw");
+  const cellPair = !!depth?.cellPair && props.series.trial === "sensitivity";
   const oilPair = !!depth?.oilPair && props.digestion.half && props.series.trial === "lipase";
   const fitMeal = wide === "meal-route" && !props.focus && props.id === "meal" && !monitoring && !survey;
   const mealBlood = props.frame.mealBlood[portion === "Protein" ? "aminoAcids" : "glucose"];
@@ -5989,22 +5991,21 @@ export function BodyView(props: Props) {
       if (d) {
         const section = details.get(isReceiving(live.current.zone) ? "cutaway" : d.kind);
         const target =
-          zone === "paired-filling" && section && d.branch
-            ? hitFilling(
+          d.cellPair && section && live.current.series.trial === "sensitivity"
+            ? hitStoragePair(
                 ray,
+                canvas,
                 e.clientX - b.left,
                 e.clientY - b.top,
-                b.width,
-                b.height,
                 section,
                 camera,
                 oilLens,
                 d,
+                live.current.reference,
                 live.current.frame,
-                airPhase.current,
               )
-            : zone === "paired-drops" && section
-              ? hitDrop(
+            : zone === "paired-filling" && section && d.branch
+              ? hitFilling(
                   ray,
                   e.clientX - b.left,
                   e.clientY - b.top,
@@ -6014,19 +6015,33 @@ export function BodyView(props: Props) {
                   camera,
                   oilLens,
                   d,
-                  live.current.reference,
                   live.current.frame,
-                  dropAt.current,
+                  airPhase.current,
                 )
-              : section?.pickPixel
-                ? section.pickPixel(
-                    renderer,
-                    scene,
+              : zone === "paired-drops" && section
+                ? hitDrop(
+                    ray,
+                    e.clientX - b.left,
+                    e.clientY - b.top,
+                    b.width,
+                    b.height,
+                    section,
                     camera,
-                    (e.clientX - b.left) / b.width,
-                    (e.clientY - b.top) / b.height,
+                    oilLens,
+                    d,
+                    live.current.reference,
+                    live.current.frame,
+                    dropAt.current,
                   )
-                : section?.pick(ray);
+                : section?.pickPixel
+                  ? section.pickPixel(
+                      renderer,
+                      scene,
+                      camera,
+                      (e.clientX - b.left) / b.width,
+                      (e.clientY - b.top) / b.height,
+                    )
+                  : section?.pick(ray);
         if (d.kind === "swallow" && target?.startsWith("tube:")) {
           const at = Number(target.slice(5));
           return choice("Wall", () => {
@@ -7421,6 +7436,8 @@ export function BodyView(props: Props) {
         previous === f &&
         (canvas.dataset.bloodAt ?? "") === (foodAt < 0 ? "" : foodAt.toFixed(5)) &&
         (canvas.dataset.paired === "true") === showPair &&
+        (canvas.dataset.cellComparison === "both") ===
+          !!(depth?.cellPair && live.current.series.trial === "sensitivity") &&
         (!branch ||
           (canvas.dataset.highlight === (selectedLayer ?? "") &&
             board.querySelector("[data-branch-slot]") &&
@@ -8781,6 +8798,7 @@ export function BodyView(props: Props) {
         mode === "bsep" ||
         mode === "iron-export";
       canvas.dataset.paired = String(showPair);
+      if (!depth?.cellPair && canvas.dataset.cellComparison) delete canvas.dataset.cellComparison;
       canvas.dataset.match = showPair && !branch ? (live.current.sensitivity?.match?.key ?? "") : "";
       canvas.dataset.pairedSite = showPair && !branch ? (live.current.sensitivity?.site ?? "") : "";
       canvas.dataset.highlight = branch
@@ -8854,7 +8872,20 @@ export function BodyView(props: Props) {
         m.uniforms.signalCue.value.x = activePull ? 0.24 : 1;
         alignPull(pullLabels.current, pull, camera, canvas);
       }
-      if (zone === "paired-filling" && depth?.branch && details.has("air-sac")) {
+      if (depth?.cellPair && live.current.series.trial === "sensitivity" && details.has("lobule")) {
+        drawStoragePair(
+          renderer,
+          canvas,
+          scene,
+          details.get("lobule")!,
+          camera,
+          oilLens,
+          depth,
+          live.current.reference,
+          f,
+        );
+        canvas.dataset.cellComparison = "both";
+      } else if (zone === "paired-filling" && depth?.branch && details.has("air-sac")) {
         drawFilling(renderer, canvas, scene, details.get("air-sac")!, camera, oilLens, depth, f, oldResp);
       } else if (zone === "paired-drops" && depth && details.has("mixing")) {
         drawDrops(
@@ -15224,13 +15255,30 @@ export function BodyView(props: Props) {
                   <button
                     type="button"
                     key={String(half)}
-                    aria-pressed={sensitivity.half === half}
+                    aria-pressed={!cellPair && sensitivity.half === half}
                     disabled={sensitivity.pending}
-                    onClick={() => sensitivity.half !== half && sensitivity.change(half)}
+                    onClick={() => {
+                      if (depth.cellPair) study(variant(depth, "", depth.target));
+                      if (sensitivity.half !== half) sensitivity.change(half);
+                    }}
                   >
                     {half ? "Half sensitivity" : "Usual"}
                   </button>
                 ))}
+                {depth.hepatocyte && (
+                  <button
+                    type="button"
+                    aria-pressed={cellPair}
+                    disabled={sensitivity.pending}
+                    onClick={() => {
+                      if (cellPair) return;
+                      if (!sensitivity.half) sensitivity.change(true);
+                      study(variant(depth, "pair", depth.target));
+                    }}
+                  >
+                    Compare both
+                  </button>
+                )}
                 {sugarRide && sensitivity.compareRing && (
                   <button
                     type="button"
@@ -16220,7 +16268,7 @@ export function BodyView(props: Props) {
                 className="airPocketPicker liverCellPicker"
                 aria-label="Inspect inside the liver cell"
                 value={depth.sites.some((s) => s.id === depth.target) ? depth.target : ""}
-                onChange={(e) => study(address("lobule", depth.parent, e.target.value))}
+                onChange={(e) => study(variant(depth, cellPair ? "pair" : "", e.target.value))}
               >
                 <option value="">{depth.target ? "Clear selection" : "Inspect a part"}</option>
                 {depth.sites.map((s) => (
@@ -18354,6 +18402,21 @@ export function BodyView(props: Props) {
             <AirwaySection narrow={depth.branch.narrow} />
             {depth.branch.narrow ? depth.branch.narrow + "% narrower" : "Open airway"} <b />
           </span>
+        </div>
+      )}
+      {cellPair && (
+        <div
+          className="dropLabels liverCellLabels"
+          role="group"
+          aria-label="Stored from the meal across the whole liver"
+        >
+          {[props.reference, props.frame].map((f, i) => (
+            <span key={i}>
+              {i ? "Half sensitivity" : "Usual"}
+              <b>{display(f, "mealLiver")} g · whole liver</b>
+              <small>Insulin effect {display(f, "action")}×</small>
+            </span>
+          ))}
         </div>
       )}
       {oilPair && (

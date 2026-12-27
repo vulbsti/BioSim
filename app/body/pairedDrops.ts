@@ -25,22 +25,9 @@ function frameDrop(
   lens.updateProjectionMatrix();
   lens.updateMatrixWorld();
 }
-export function drawDrops(
-  renderer: T.WebGLRenderer,
-  canvas: HTMLCanvasElement,
-  scene: T.Scene,
-  detail: InteriorScene,
-  camera: T.PerspectiveCamera,
-  lens: T.PerspectiveCamera,
-  study: Study,
-  usual: Frame,
-  half: Frame,
-  t: number,
-) {
+export function alignPairLabels(canvas: HTMLCanvasElement) {
   const w = canvas.clientWidth,
-    h = canvas.clientHeight,
-    cut = Math.floor(w / 2);
-  if (cut < 1 || h < 1) return;
+    h = canvas.clientHeight;
   const labels = canvas.parentElement?.querySelector<HTMLElement>(".dropLabels");
   if (labels) {
     const root = canvas.parentElement!.getBoundingClientRect(),
@@ -60,6 +47,24 @@ export function drawDrops(
       labels.style.cssText = position;
     }
   }
+}
+export function drawDrops(
+  renderer: T.WebGLRenderer,
+  canvas: HTMLCanvasElement,
+  scene: T.Scene,
+  detail: InteriorScene,
+  camera: T.PerspectiveCamera,
+  lens: T.PerspectiveCamera,
+  study: Study,
+  usual: Frame,
+  half: Frame,
+  t: number,
+) {
+  const w = canvas.clientWidth,
+    h = canvas.clientHeight,
+    cut = Math.floor(w / 2);
+  if (cut < 1 || h < 1) return;
+  alignPairLabels(canvas);
   renderer.setScissorTest(true);
   try {
     // The normal scene update has already prepared the half-activity run.
