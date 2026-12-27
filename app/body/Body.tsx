@@ -1594,7 +1594,9 @@ export default function Body() {
         return;
       }
     }
-    if (depth?.kind === "lobule" && next.startsWith("sinusoid-wall~")) {
+    // Following uptake from storage starts a crossing. Back to the same
+    // channel must keep the held moment, even if the minute has changed.
+    if (depth?.kind === "lobule" && next !== depth.parent && next.startsWith("sinusoid-wall~")) {
       if (!data || !cargoAt("glucose", data.frames[i]).direction) return;
       const through = studyFor("liver", next, id, mixed);
       const crossing = clockFor(replays, through, false);
