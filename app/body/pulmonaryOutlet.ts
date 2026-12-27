@@ -3,7 +3,8 @@ import shell from "./trunkShell.json";
 import { packedSurface } from "./packedSurface";
 import { scatter, type Section } from "./cells";
 import { diorama, smooth, v3, type InteriorScene } from "./tissue";
-import { lumen, enlargedCells } from "./bloodSpace";
+import { lumen, enlargedCells, vesselCells } from "./bloodSpace";
+import type { OxygenSides } from "../pulse/chamberContents";
 import { semilunar } from "./semilunar";
 import { trunkFrame } from "./trunkView";
 import { valveOrigin, valveNormal, outletHinge } from "../pulse/valveSeat";
@@ -82,18 +83,17 @@ type Flow = ReturnType<typeof lungFlowAt>;
 function column(d: Section, body: T.Group) {
   const shape = enlargedCells();
   const streams = [true, false].map((right, k) => {
-    const paint = new T.MeshStandardMaterial({ side: T.DoubleSide, vertexColors: true, roughness: 0.41 });
+    const { paint, stain } = vesselCells();
     const cloud = scatter(d, right ? "rightA" : "leftA", shape, paint, branchSamples);
     body.add(cloud.mesh);
-    return { cloud, paint, k };
+    return { cloud, stain, k };
   });
   const point = v3(),
     sample = pulmonaryCells();
-  const rich = new T.Color(0xe72d25),
-    poor = new T.Color(0x7a0c28);
-  return (flow: Flow, aperture: number, eye: T.Vector3, oxygen: number) => {
-    for (const { cloud, paint, k } of streams) {
-      paint.color.copy(poor).lerp(rich, oxygen * 0.69);
+
+  return (flow: Flow, aperture: number, eye: T.Vector3, gases: OxygenSides) => {
+    for (const { cloud, stain, k } of streams) {
+      stain(gases, "right");
       for (let i = 0; i < branchSamples; i++) {
         const r = sample(flow, aperture, k, i, point) * smooth(5, 13, point.distanceTo(eye));
         if (r <= 0.03) continue;
@@ -137,7 +137,7 @@ export function pulmonaryOutlet(): InteriorScene {
       lamp.intensity = side === "pulmonary-root" ? 190 - 92 * position : 184;
       wall.morphTargetInfluences![0] = smooth(7, 48, flow.pressure);
       valve(aperture, target);
-      cells(flow, aperture, eye, Math.min(1, f.venousContent / 210));
+      cells(flow, aperture, eye, f);
       for (const [i, m] of wall.material.entries()) {
         const dim = !!target && target !== regions[i];
         m.opacity = dim ? 0.28 : 1;

@@ -17,6 +17,7 @@ import { outflowAt } from "./arterialCycle";
 import { followHeartCell } from "./ventricularPassage";
 import { transport } from "./beat";
 import { disc } from "./cells";
+import { closeDisc } from "./bloodSpace";
 import { noise } from "./tissue";
 import { pulmonaryCells, branchSamples, streamSpin } from "./pulmonaryCells";
 import { lungFlowAt } from "./pulmonaryFlow";
@@ -145,31 +146,6 @@ function cellPaint(shared: Record<string, T.IUniform>, k: Valve | Ventricle) {
     }`,
     side: T.DoubleSide,
   });
-}
-// The cell we travel beside is seen much closer than the surrounding
-// sample. Give its folded edge a smooth profile and a slight bend.
-function closeDisc() {
-  const profile = Array.from({ length: 41 }, (_, i) => {
-    const t = (i * Math.PI) / 40,
-      r = Math.sin(t),
-      r2 = r * r;
-    return new T.Vector2(r, Math.cos(t) * (0.105 + 0.8 * r2 - 0.28 * r2 * r2));
-  });
-  const g = new T.LatheGeometry(profile, 48);
-  const a = g.attributes.position;
-  for (let i = 0; i < a.count; i++) {
-    const x = a.getX(i),
-      z = a.getZ(i),
-      y = a.getY(i);
-    a.setXYZ(
-      i,
-      x * 1.04,
-      y + 0.076 * (x * x - z * z) + 0.018 * Math.sin(4 * x + 1.5 * z),
-      z * (0.95 + 0.055 * x),
-    );
-  }
-  g.computeVertexNormals();
-  return g;
 }
 function alongArch(mesh: T.InstancedMesh, c: HeartCycle, t: number, scratch: T.Object3D) {
   const f = outflowAt(c, t);

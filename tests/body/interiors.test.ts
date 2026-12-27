@@ -6679,6 +6679,49 @@ test("Selecting a passing red cell keeps the wall active and a ride follows that
   s.dispose();
 });
 import { oxygenShades } from "../../app/pulse/chamberContents";
+import { vesselCells } from "../../app/body/bloodSpace";
+test("The cell tint follows saturation across each outlet, independently of oxygen per litre", () => {
+  const f = timeline("run", 60)[48],
+    low = {
+      ...f,
+      hemoglobin: f.hemoglobin * 0.65,
+      content: f.content * 0.65,
+      venousContent: f.venousContent * 0.65,
+    };
+  const paint = vesselCells();
+  const trunk = pulmonaryOutlet();
+  const view = studyFor("heart", "lung-outlet~lung-loop!chambers!trunk", "run")!;
+  const pulse = heartCycle({ heartRate: 138, strokeVolume: 85, map: 99, sympathetic: 0.62 });
+  const color = (sample: typeof f) => {
+    trunk.update(sample, 0, 0, "", 1, 0.18, false, {
+      ...view,
+      pulse,
+      outletView: { side: "lung-split", position: 0.5 },
+    });
+    const values = ["leftA", "rightA"].map((key) =>
+      (
+        trunk.group.getObjectByName(key) as T.InstancedMesh<T.BufferGeometry, T.MeshStandardMaterial>
+      ).material.color.getHex(),
+    );
+    assert.equal(values[0], values[1]);
+    return values[0];
+  };
+  try {
+    const right = color(f);
+    assert.equal(color(low), right);
+    assert.notEqual(color({ ...f, venousSaturation: f.saturation }), right);
+    paint.stain(f, "left");
+    const left = paint.paint.color.getHex();
+    assert.notEqual(left, right);
+    paint.stain(low, "left");
+    assert.equal(paint.paint.color.getHex(), left);
+    paint.stain({ ...f, saturation: f.venousSaturation }, "left");
+    assert.equal(paint.paint.color.getHex(), right);
+  } finally {
+    paint.paint.dispose();
+    trunk.dispose();
+  }
+});
 test("Each side of a heart in Body receives the matching blood sample and the Pulse illustration stays independent", () => {
   const f = timeline("run", 60)[48],
     q = new T.Vector2();
