@@ -1,7 +1,8 @@
 import * as T from "three";
 import type { RefObject } from "react";
-import { lobes } from "./bronchialRoutes";
-import { detailsFor, type Detail } from "./explore";
+import { branchFamily } from "./surfaceParts";
+import { branches, lobes } from "./bronchialRoutes";
+import { detailsFor, groupBranches, type Detail } from "./explore";
 import { respiratoryPose } from "./breathing";
 
 type Landmark = { id: string; title: string; side: number; level: number; hint: string };
@@ -15,18 +16,65 @@ const outer: Landmark[] = [
   })),
   { id: "surface~FJ2541", title: "Windpipe", side: 1, level: -0.65, hint: "Air to both lungs" },
 ];
+const plain: Record<string, string> = {
+  Apical: "Top",
+  Anterior: "Front",
+  Posterior: "Back",
+  Lateral: "Outer",
+  Medial: "Inner",
+  Superior: "Top",
+  "Medial basal": "Base · inner",
+  "Anterior basal": "Base · front",
+  "Lateral basal": "Base · side",
+  "Posterior basal": "Base · back",
+  "Superior lingular": "Upper lingula",
+  "Inferior lingular": "Lower lingula",
+};
+export function branchCue(id: string) {
+  const branch = branches.find((b) => b.id === id);
+  if (branch) return { name: branch.lobe, region: plain[branch.name] ?? branch.name };
+  const lobe = lobes.find(([code]) => id === "tree-" + code);
+  if (lobe) return { name: lobe[1], region: lobe[2].length + " branches" };
+}
+const groups: Landmark[] = outer.map(({ id, ...item }) => ({
+  ...item,
+  id: id.startsWith("surface~BP") ? "tree-" + id.slice(-4) : "FJ2541",
+}));
+function segments(family: string) {
+  return branches
+    .filter((b) => b.group === family)
+    .map((b, i) => ({
+      id: b.id,
+      side: b.lobe.startsWith("Right") ? -1 : 1,
+      level: i,
+      title: plain[b.name] ?? b.name,
+      hint: b.name,
+    }));
+}
 export function LungGuide({
+  inner = false,
   host,
   selected,
   choose,
 }: {
+  inner?: boolean;
   host: RefObject<HTMLDivElement | null>;
   selected: string;
   choose: (view: string) => void;
 }) {
+  const family = inner && branches.find((b) => b.id === selected || b.group === selected);
+  const landmarks = family ? segments(family.group) : inner ? groups : outer;
   return (
-    <div ref={host} role="group" aria-label="Lobes on the body" className="lungGuide">
-      {outer.map(({ id, title, side, level, hint }) => {
+    <div
+      ref={host}
+      role="group"
+      aria-label={family ? family.lobe + " branches" : inner ? "Airways on the body" : "Lobes on the body"}
+      className="lungGuide"
+      key={family ? family.group : inner ? "airways" : "surface"}
+      data-family={family ? family.group : undefined}
+      data-tree={inner || undefined}
+    >
+      {landmarks.map(({ id, title, side, level, hint }) => {
         const current = selected === id;
         return (
           <button
@@ -36,9 +84,18 @@ export function LungGuide({
             data-bank={side}
             data-level={level}
             aria-pressed={current}
-            aria-label={id.startsWith("surface~BP") ? title + " lobe" : title}
+            title={family ? family.lobe + " · " + hint : hint}
+            aria-label={
+              family
+                ? family.lobe + " · " + hint
+                : id.startsWith("surface~BP")
+                  ? title + " lobe"
+                  : id.startsWith("tree-")
+                    ? title + " branches"
+                    : title
+            }
             hidden
-            onClick={() => choose(current ? "" : id)}
+            onClick={() => choose(current ? (family ? family.group : "") : id)}
           >
             <i aria-hidden="true" />
             <strong>{title}</strong>
@@ -66,29 +123,36 @@ function anchor(mesh: T.Mesh, part: Detail, side: number, rear: boolean) {
       : part.id.endsWith("7337") || part.id.endsWith("7371")
         ? -0.265
         : 0;
-  for (let j = part.start; j < part.start + part.count; j++) {
-    const i = index.getX(j);
-    const x = (pos.getX(i) - c.x) / d.x,
-      y = (pos.getY(i) - c.y) / d.y,
-      z = (pos.getZ(i) - c.z) / d.z;
-    const score = (rear ? -z : z) - 3 * (x - 0.115 * side) ** 2 - 6 * (y - height) ** 2;
-    if (score > best) {
-      best = score;
-      k = i;
+  for (const piece of part.pieces ?? [part])
+    for (let j = piece.start; j < piece.start + piece.count; j++) {
+      const i = index.getX(j);
+      const x = (pos.getX(i) - c.x) / d.x,
+        y = (pos.getY(i) - c.y) / d.y,
+        z = (pos.getZ(i) - c.z) / d.z;
+      const score = (rear ? -z : z) - 3 * (x - 0.115 * side) ** 2 - 6 * (y - height) ** 2;
+      if (score > best) {
+        best = score;
+        k = i;
+      }
     }
-  }
   return {
     point: new T.Vector3().fromBufferAttribute(pos, k),
     weight: 1 + 0.054 * (g.getAttribute("lobe")?.getX(k) ?? 0),
   };
 }
 
-export function lungGuide(host: HTMLDivElement, shell: T.Mesh, airway: T.Mesh) {
+export function lungGuide(host: HTMLDivElement, shell: T.Mesh, airway: T.Mesh, bronchi: T.Mesh) {
+  const inner = !!host.dataset.tree,
+    family = host.dataset.family;
+  const tree = inner ? groupBranches(detailsFor(bronchi.geometry)) : [];
+  const facing = new T.Vector3();
   const points = Array.from(host.querySelectorAll<HTMLButtonElement>("button[data-lung]")).flatMap(
     (button) => {
       const id = button.dataset.lung,
-        mesh = id === "surface~FJ2541" ? airway : shell;
-      const part = detailsFor(mesh.geometry).find((p) => p.id === id);
+        mesh = inner ? bronchi : id === "surface~FJ2541" ? airway : shell;
+      const part = inner
+        ? (branchFamily(tree, id!) ?? tree.find((p) => p.id === id))
+        : detailsFor(mesh.geometry).find((p) => p.id === id);
       if (!part) return [];
       const side = Number(button.dataset.bank);
       return [
@@ -105,17 +169,32 @@ export function lungGuide(host: HTMLDivElement, shell: T.Mesh, airway: T.Mesh) {
       ];
     },
   );
-  const facing = new T.Vector3();
+
+  // Keep the order from the atlas stable throughout a breath. Order
+  // the leaders by their anchors so neighbouring lines do not cross.
+  if (family) points.sort((a, b) => b.front.point.y - a.front.point.y);
+
   function align(camera: T.PerspectiveCamera, canvas: HTMLCanvasElement, chest: boolean) {
     camera.getWorldDirection(facing);
     const rear = facing.z > 0;
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
     const small = w < 645 || h < 370;
-    const gap = Math.max(small ? 40 : 54, h * (chest ? 0.15 : 0.117));
+    const gap = family
+      ? Math.min((h - 104) / Math.max(1, points.length - 1), Math.max(small ? 41 : 54, h * 0.114))
+      : Math.max(small ? 40 : 54, h * (chest ? 0.15 : 0.117));
     const centre = chest ? 0.421 : 0.288;
-    const indent = Math.min(w / 2 - (small ? 66 : 141), h * (chest ? 0.34 : 0.235), 0.293 * w);
+    const indent = Math.min(
+      w / 2 - (small ? (family ? 67 : 66) : 141),
+      h * (chest ? 0.34 : 0.235),
+      0.293 * w,
+    );
     host.dataset.size = small ? "small" : "normal";
+    const start = Math.max(
+      24,
+      Math.min(h - 78 - (points.length - 1) * gap, centre * h - ((points.length - 1) * gap) / 2),
+    );
+    let index = 0;
     for (const { button, part, mesh, side, row, front, back, pixel } of points) {
       const { point, weight } = rear ? back : front;
       const breath = (mesh.material as T.ShaderMaterial).uniforms.breath.value;
@@ -126,7 +205,7 @@ export function lungGuide(host: HTMLDivElement, shell: T.Mesh, airway: T.Mesh) {
         x = w * (0.5 + 0.5 * pixel.x),
         y = h * (0.5 - 0.5 * pixel.y);
       const left = w * 0.5 + dir * indent,
-        top = Math.max(25, centre * h + (row - 1) * gap);
+        top = family ? start + index++ * gap : Math.max(25, centre * h + (row - 1) * gap);
       button.hidden =
         Math.abs(facing.z) < 0.6 ||
         h < 210 ||
@@ -137,7 +216,7 @@ export function lungGuide(host: HTMLDivElement, shell: T.Mesh, airway: T.Mesh) {
         y > h ||
         (rear && (part.id === "surface~BP3D3-FMA7383" || part.id === "surface~FJ2541")) ||
         dir * (left - x) < -4 ||
-        Math.abs(top - y) > h * 0.28;
+        Math.abs(top - y) > h * (family ? 0.58 : 0.28);
       if (button.hidden) continue;
       button.dataset.side = dir < 0 ? "left" : "right";
       button.style.left = canvas.offsetLeft + left + "px";
@@ -148,5 +227,18 @@ export function lungGuide(host: HTMLDivElement, shell: T.Mesh, airway: T.Mesh) {
       pixel.set(x, y, 0);
     }
   }
-  return { host, shell, align };
+  function pick(x: number, y: number, radius: number) {
+    if (!inner) return;
+    let part: Detail | undefined;
+    for (const site of points) {
+      if (site.button.hidden) continue;
+      const d = Math.hypot(site.pixel.x - x, site.pixel.y - y);
+      if (d < radius) {
+        radius = d;
+        part = site.part;
+      }
+    }
+    return part;
+  }
+  return { host, shell, align, pick };
 }
