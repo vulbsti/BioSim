@@ -4,6 +4,7 @@ import type { Section } from "./cells";
 import { morsel, morselShape, flakeAcross, rollFlake } from "./outletFragments";
 import { portionDistance } from "./outletPortion";
 import { passageEye } from "./insideBend";
+import { mealSuspension } from "./mealSuspension";
 import type { gastricState } from "./gastric";
 
 type Load = ReturnType<typeof gastricState>;
@@ -52,15 +53,18 @@ export function underMeal(s: Section, scope: T.PointLight) {
   }
   paint.emissive.setHex(0x471603);
   const piece = s.add("returning", new T.InstancedMesh(g, paint, 1));
+  // The bulk population is capped at 105 groups times 3.6 samples.
+  const perEdge = 32,
+    capacity = Math.ceil(105 * 3.6) + 7 * perEdge;
   const fines = s.add(
     "suspension",
-    new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), tissue(0xffedd5, "morsel", 0.36, 3, 0.06), 364),
+    new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), tissue(0xffedd5, "morsel", 0.36, 3, 0.06), capacity),
   );
   const pale = new T.Color(0xffd693),
     gold = new T.Color(0xff9127),
     peach = new T.Color(0xff8457);
 
-  for (let j = 0; j < 364; j++) fines.setColorAt(j, j % 7 === 0 ? peach : j % 4 === 0 ? gold : pale);
+  for (let j = 0; j < capacity; j++) fines.setColorAt(j, j % 7 === 0 ? peach : j % 4 === 0 ? gold : pale);
   const crumb = morselShape(false, 3);
   crumb.paint.emissive.setHex(0x6a3611);
   crumb.age.value = 0.46;
@@ -78,6 +82,7 @@ export function underMeal(s: Section, scope: T.PointLight) {
       new T.MeshBasicMaterial({ color: 0x3d1309, side: T.BackSide }),
     ),
   );
+  const suspension = mealSuspension(s.group);
   dark.renderOrder = -100;
   dark.raycast = () => {};
   strands.visible = flake.visible = piece.visible = fines.visible = dark.visible = false;
@@ -90,11 +95,11 @@ export function underMeal(s: Section, scope: T.PointLight) {
   // The two anchor points use the current transformations of the real
   // pieces. Grains bridge the wet edge until strain pulls the layer
   // apart. Loose fragments peel off in the direction of the outflow.
-  function drawEdge(size: number, f: number, join: number) {
+  function drawEdge(size: number, f: number, join: number, flecks: number) {
     const span = join * (1 - smooth(0.36, 0.54, f));
     if (span <= 0) {
       show(strands, 0);
-      return;
+      return flecks;
     }
     let n = 0;
     for (let row = 0; row < 7; row++) {
@@ -105,7 +110,37 @@ export function underMeal(s: Section, scope: T.PointLight) {
       tipEdge
         .set(0.38 + u * 0.7, -0.17 + 0.13 * sin(row), 0.43 - 0.18 * sin(row * 2.4))
         .applyMatrix4(flake.matrix);
+      if (row === 3) suspension.tear(startEdge, tipEdge, size, f, join);
       const split = smooth(0.083 + 0.039 * noise(row), 0.193 + 0.052 * noise(row * 6.4), f);
+      // Bread-like fines come off the moving seam in a narrow wake.
+      // Spread and curl increase with time since each small release.
+      // Keep the thick inner grains attached longer than the dust.
+      for (let i = 0; i < perEdge; i++) {
+        const j = perEdge * row + i;
+        const a = noise(7 * j + 41),
+          b = noise(79 * j + 53);
+        const age = (f - 0.102 - 0.112 * b) / (0.132 + 0.14 * a);
+        if (age <= 0 || age >= 1) continue;
+        const bulk =
+          size *
+          (0.011 + 0.04 * noise(j + 14) ** 1.6) *
+          span *
+          smooth(0, 0.104, age) *
+          (1 - smooth(0.43, 1, age));
+        if (bulk < 0.005) continue;
+        const travel = age * (0.32 + age * 0.68);
+        const eddy = 11.7 * travel + 6.28 * noise(row + 0.21) + 2 * b;
+        const bend = travel * size;
+        const start = 0.08 + 0.83 * a;
+        tmp.position.copy(startEdge).lerp(tipEdge, start);
+        tmp.position.x += bend * (-0.71 + 1.09 * cos(eddy) + 0.4 * u);
+        tmp.position.y += bend * (0.4 + 0.78 * sin(eddy) + 0.51 * (b - 0.5));
+        tmp.position.z += size * (0.162 + 0.11 * sin(eddy)) - bend * (3.49 + 1.09 * b);
+        tmp.rotation.set(row * 0.4 + travel * 4, 0.76 - 1.47 * travel, eddy + 2 * a);
+        tmp.scale.set(bulk * (0.47 + 0.8 * b), bulk * 0.63, bulk * (1.35 + 1.78 * a));
+        tmp.updateMatrix();
+        fines.setMatrixAt(flecks++, tmp.matrix);
+      }
       const fly = smooth(0.16 + 0.07 * noise(row), 0.421 + 0.157 * noise(4 + row), f);
       for (let i = 0; i < 12; i++) {
         const j = row * 12 + i;
@@ -127,6 +162,7 @@ export function underMeal(s: Section, scope: T.PointLight) {
       }
     }
     show(strands, n);
+    return flecks;
   }
   return (
     active: boolean,
@@ -141,6 +177,7 @@ export function underMeal(s: Section, scope: T.PointLight) {
     const group = s.group;
     if (!active) {
       if (!group.matrixAutoUpdate) {
+        suspension.update(l, f, 0);
         group.matrixAutoUpdate = true;
         group.updateMatrix();
         scope.position.copy(start);
@@ -209,6 +246,7 @@ export function underMeal(s: Section, scope: T.PointLight) {
       .setPosition(p.addScaledVector(behind, -passageEye.radius))
       .invert();
     group.matrixWorldNeedsUpdate = true;
+    suspension.update(l, f, near ? 1 : smooth(0.38, 0.55, dive));
     const pull = smooth(0.098, 0.334, f),
       strain = smooth(0.04, 0.233, f) * (1 - smooth(0.23, 0.45, f));
     age.value = 0.2 + 0.61 * l.broken + 0.084 * strain;
@@ -236,7 +274,6 @@ export function underMeal(s: Section, scope: T.PointLight) {
       tmp.updateMatrix();
       fines.setMatrixAt(count++, tmp.matrix);
     }
-    show(fines, count);
     flake.visible = strands.visible = false;
     if (through) {
       // Negative z runs downstream from the ring. The ring is at z=0
@@ -254,7 +291,8 @@ export function underMeal(s: Section, scope: T.PointLight) {
       flake.position.x += (point.position.x - 1.07 * size - flake.position.x) * edge - 2.1 * separate;
       flake.position.y += (point.position.y + (0.42 + 0.16 * strain) * size - flake.position.y) * edge;
       flake.updateMatrix();
-      drawEdge(size, f, join);
+      count = drawEdge(size, f, join, count);
     }
+    show(fines, count);
   };
 }

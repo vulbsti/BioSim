@@ -13714,6 +13714,78 @@ test("The coarse edge sheds the outgoing flake before their paths diverge", () =
   }
 });
 
+test("A suspended wake belongs to the actual tear and disappears out of the meal", () => {
+  const scene = gastricVista(),
+    meal = timeline("meal", 75, false, null, "mixed");
+  const near = studyFor("stomach", "antrum~antrum!cutaway~~crust", "meal", true)!;
+  const free = studyFor("stomach", variant(near, "below", ""), "meal", true)!;
+  const above = studyFor("stomach", "antrum~cutaway", "meal", true)!;
+  const grains = scene.group.getObjectByName("suspension") as T.InstancedMesh;
+  const flake = scene.group.getObjectByName("flake") as T.Mesh;
+  const piece = scene.group.getObjectByName("returning") as T.InstancedMesh;
+  const uniforms = (name: string) => {
+    const m = (scene.group.getObjectByName(name) as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>)
+      .material;
+    const shader = {
+      uniforms: {} as Record<string, T.IUniform>,
+      vertexShader: T.ShaderLib.standard.vertexShader,
+      fragmentShader: T.ShaderLib.standard.fragmentShader,
+    };
+    m.onBeforeCompile(shader as Parameters<typeof m.onBeforeCompile>[0], {} as T.WebGLRenderer);
+    return shader.uniforms;
+  };
+  const { mealHaze, mealFrame, tornFrom, tornTo } = uniforms("flake");
+  const start = tornFrom.value as T.Vector4,
+    end = tornTo.value as T.Vector4;
+  const at = (t: number, study = near, depth = 0.72, f = meal[48]) => {
+    scene.update(f, 0, 0, study.target, depth, squeezeSeconds * t, false, study);
+    assert.ok(grains.count <= grains.instanceMatrix.count);
+    return grains.instanceMatrix.array.slice(0, grains.count * 16);
+  };
+  try {
+    for (const name of ["returning", "suspension", "wall", "lining", "gate"])
+      assert.equal(uniforms(name).mealHaze.value, mealHaze.value);
+    const joined = at(0.06);
+    assert.equal(start.w, 0);
+    const wake = at(0.23);
+    assert.ok(start.w > 0.9 && wake.length > joined.length + 75 * 16);
+    const a = start.clone(),
+      b = end.clone(),
+      matrix = new T.Matrix4();
+    piece.getMatrixAt(0, matrix);
+    const fixedA = new T.Vector3(a.x, a.y, a.z).applyMatrix4(matrix.clone().invert());
+    const fixedB = new T.Vector3(b.x, b.y, b.z).applyMatrix4(flake.matrix.clone().invert());
+    assert.ok(fixedA.length() < 1.1 && fixedB.length() < 1);
+    assert.ok(
+      new T.Vector3(0, 0, 1)
+        .applyMatrix4(scene.group.matrix)
+        .applyMatrix4(mealFrame.value)
+        .distanceTo(new T.Vector3(0, 0, 1)) < 1e-6,
+    );
+    at(0.29);
+    piece.getMatrixAt(0, matrix);
+    assert.ok(fixedA.applyMatrix4(matrix).distanceTo(new T.Vector3(start.x, start.y, start.z)) < 1e-5);
+    assert.ok(fixedB.applyMatrix4(flake.matrix).distanceTo(new T.Vector3(end.x, end.y, end.z)) < 1e-5);
+    at(0.68);
+    assert.equal(start.w, 0);
+    at(0.23, free, 0);
+    assert.equal(mealHaze.value.x, 0);
+    at(0.23, free, 1);
+    assert.ok(mealHaze.value.x > 0.9);
+    at(0.23, near, 0.72, meal[0]);
+    assert.equal(start.w, 0);
+    at(0.23, near, 0.72, timeline("drink", 600)[12]);
+    assert.equal(mealHaze.value.x, 0);
+    at(0.23, above);
+    assert.equal(mealHaze.value.x, 0);
+    assert.ok(!grains.visible);
+    assert.deepEqual(at(0.23), wake);
+    assert.deepEqual(start, a);
+    assert.deepEqual(end, b);
+  } finally {
+    scene.dispose();
+  }
+});
 test("Following the crust moves only the eye and keeps it in the meal through a passing wave", () => {
   const scene = gastricVista(),
     frames = timeline("meal", 75, false, null, "mixed");
