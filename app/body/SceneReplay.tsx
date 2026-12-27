@@ -8,7 +8,7 @@ import { RemodelNow } from "./RemodelTrace";
 import { CalciumNow } from "./CalciumTrace";
 import { ThyroidNow } from "./ThyroidTrace";
 import { useSyncExternalStore } from "react";
-import { ChevronRight, Pause, Play, RotateCcw } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw } from "lucide-react";
 import type { Study, StudyKind } from "./depth";
 import { stepsOf, stepAt } from "./replaySteps";
 
@@ -139,11 +139,12 @@ export function ReplayPlayer({ d, clock }: Clip) {
   useSyncExternalStore(clock.watch, clock.tick);
   const event = stepsOf(d),
     index = stepAt(event, clock.current);
-  const active = event[index];
+  const previous = event[index - 1],
+    next = event[index + 1];
   const label = d.replay!.label(clock.current);
   const position = clock.current * 100;
   return (
-    <footer className="scenePlayer" aria-label="Local replay" data-storage={d.storeRing}>
+    <footer className="scenePlayer" aria-label="Local replay">
       <div className="localKeys">
         <button
           className="pause"
@@ -161,8 +162,19 @@ export function ReplayPlayer({ d, clock }: Clip) {
           <span>
             Step {index + 1} of {event.length}
           </span>
-          <strong>{label}</strong>
+          <strong title={label} data-repeated={event[index].name === label}>
+            {label}
+          </strong>
         </div>
+        <button
+          className="stepArrow"
+          aria-label="Previous replay step"
+          disabled={!previous}
+          title={previous?.name}
+          onClick={() => clock.seek(previous.at)}
+        >
+          <ChevronLeft size={17} />
+        </button>
         <div className="localRail">
           <i style={{ width: position + "%" }} />
           {event.slice(1).map((s) => (
@@ -185,6 +197,15 @@ export function ReplayPlayer({ d, clock }: Clip) {
             onChange={(e) => clock.seek(Number(e.currentTarget.value) / Number(e.currentTarget.max))}
           />
         </div>
+        <button
+          className="stepArrow"
+          aria-label="Next replay step"
+          disabled={!next}
+          title={next?.name}
+          onClick={() => clock.seek(next.at)}
+        >
+          <ChevronRight size={17} />
+        </button>
       </div>
       {d.kind === "fingertip" && <PressNow time={clock.current} />}
       {d.duplex && <DuplexNow time={clock.current} mode={d.duplex} />}
@@ -195,9 +216,19 @@ export function ReplayPlayer({ d, clock }: Clip) {
       {d.evening && <EveningNow time={clock.current} mode={d.evening} />}
       {d.calcium && <CalciumNow time={clock.current} mode={d.calcium} distal={d.kind === "distal"} />}
       {d.thyroid && <ThyroidNow time={clock.current} mode={d.thyroid} />}
-      <div className="currentStep">
-        <strong>{active.name}</strong>
-        <p>{active.what}</p>
+      {/* Share a grid cell so changes of line count during playback
+          never move the rail or resize the camera. */}
+      <div className="stepCaption" aria-live={clock.playing ? "off" : "polite"} aria-atomic="true">
+        {event.map((moment, i) => (
+          <div
+            key={moment.start}
+            className={i === index ? "currentStep" : undefined}
+            aria-hidden={i !== index}
+          >
+            <strong>{moment.name}</strong>
+            <p>{moment.what}</p>
+          </div>
+        ))}
       </div>
     </footer>
   );

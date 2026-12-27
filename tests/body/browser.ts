@@ -25406,4 +25406,46 @@ async function inspectTransfersAndMovement(
     assert.equal(await at.getAttribute("data-camera"), pose);
     assert.equal(await scrub.inputValue(), "77");
   }
+  {
+    // The short description is how an expanded view explains what changed.
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=gastric-fluid~antrum!cutaway!juice~crumb&phase=.39&angle=surface&pose=0,.166,.986,0,0,0&still=1&full=1",
+    );
+    const dial = p.locator(".localRail input"),
+      caption = p.locator(".currentStep p"),
+      next = p.getByRole("button", { name: "Next replay step", exact: true }),
+      previous = p.getByRole("button", { name: "Previous replay step", exact: true }),
+      sample = p.locator('canvas[data-tissue="gastric-fluid"]');
+    await sample.waitFor();
+    await caption.waitFor();
+    await p.evaluate(() => document.fonts.ready.then(() => true));
+    await p.waitForTimeout(320);
+    const frame = await dial.boundingBox(),
+      view = await sample.boundingBox(),
+      pose = await sample.getAttribute("data-camera");
+    assert.equal(await dial.inputValue(), "39");
+    assert.match(await caption.innerText(), /a pale seam/);
+    await next.click();
+    await p.locator(".currentStep p").filter({ hasText: "fit together" }).waitFor();
+    assert.equal(await dial.inputValue(), "62");
+    assert.deepEqual(await dial.boundingBox(), frame);
+    assert.deepEqual(await sample.boundingBox(), view);
+    assert.equal(await sample.getAttribute("data-camera"), pose);
+    assert.ok(await caption.evaluate((e) => e.getBoundingClientRect().bottom <= innerHeight + 1));
+    await next.click();
+    assert.ok(await next.isDisabled());
+    assert.equal(await dial.inputValue(), "91");
+    await previous.click();
+    await previous.click();
+    await previous.click();
+    assert.ok(await previous.isDisabled());
+    assert.equal(await dial.inputValue(), "6");
+    await click("Play replay");
+    await p.getByRole("button", { name: "Pause replay" }).waitFor();
+    await next.click();
+    await p.getByRole("button", { name: "Play replay" }).waitFor();
+    assert.equal(await dial.inputValue(), "39");
+    assert.equal(await p.locator(".stepCaption [aria-hidden=false]").count(), 1);
+  }
 }
