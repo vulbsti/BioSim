@@ -117,10 +117,13 @@ export function Explore({
     : place
       ? found.filter((d) => areaOf(d)?.name === place)
       : found;
-  // Keep the chosen region, system or search term while stepping inside.
-  const visible = inside
-    ? insideViews.flatMap((k) => withinArea.filter((d) => previewId(d) === k))
-    : withinArea;
+  // Use the curated sequence for browsing. When typing, keep findScenes'
+  // title matches ahead of related terms so Enter opens the most relevant view.
+  const visible = !inside
+    ? withinArea
+    : q.trim()
+      ? withinArea.filter((d) => insideViews.includes(previewId(d)))
+      : insideViews.flatMap((k) => withinArea.filter((d) => previewId(d) === k));
   const count = visible.length + (visible.length === 1 ? " scene" : " scenes");
   const gallery = shown && !mapping && !local && !q.trim() && !place && !category;
   const pics = usePreviews(shown && !mapping);
