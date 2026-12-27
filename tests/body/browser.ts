@@ -24801,4 +24801,51 @@ async function inspectTransfersAndMovement(
     assert.equal(await rail.inputValue(), "96");
     assert.equal(new URL(p.url()).searchParams.get("t"), "48");
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&live=1&still=1");
+    await ready();
+    const full = p.locator('canvas[data-together="air"][data-camera]');
+    const button = p.locator(".legChoice .tripStart");
+    await full.waitFor();
+    await button.waitFor();
+    const pose = await full.getAttribute("data-camera");
+    const go = p.locator('canvas[data-tissue="oxygen-loop"][data-camera]');
+    const reachable = async () => {
+      for (const el of await p.locator(".legChoice button").all())
+        assert.ok(
+          await el.evaluate((b) => {
+            const r = b.getBoundingClientRect();
+            return (
+              r.x >= 0 &&
+              r.right <= innerWidth &&
+              b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+            );
+          }),
+          await el.innerText(),
+        );
+    };
+    await reachable();
+    await click("To heart");
+    await p.locator('canvas[data-leg-trace="return"]').waitFor();
+    await reachable();
+    await button.click();
+    await go.waitFor();
+    await click("Pause replay");
+    await click("Back to exercise");
+    await full.waitFor();
+    await button.waitFor();
+    await p.locator('canvas[data-leg-trace="return"]').waitFor();
+    assert.equal(await full.getAttribute("data-camera"), pose);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await click("Explore");
+    await p.getByLabel("Search activities").fill("one circuit");
+    const card = p.locator('dialog.explorer .destination:has([data-scene="vessels-oxygen-loop"])');
+    await card.waitFor();
+    await click("This experiment");
+    await card.click();
+    await go.waitFor();
+    await heading("Lung to thigh and back");
+    await click("Back to oxygen");
+    await heading("How much oxygen reaches muscle?");
+  }
 }
