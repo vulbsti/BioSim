@@ -5,7 +5,7 @@ const sites: Site[] = [
     id: "juice",
     name: "Juice",
     color: "#ffb047",
-    note: "Fluid in the stomach can be very acidic. Here the same pulse of acid enters the gel from above in both runs. The enlarged fragments mark motion of the meal.",
+    note: "The same pulse of acid enters the gel from above in both runs. Amber marks the incoming pulse. If food is present, watch fragments drift along the surface.",
   },
   {
     id: "gel",
@@ -17,7 +17,7 @@ const sites: Site[] = [
     id: "secretion",
     name: "Secretion",
     color: "#abedb8",
-    note: "These surface cells store mucus in granules. Bicarbonate released at the cell face helps neutralize incoming acid. The comparison keeps the same layer of mucus.",
+    note: "Pale packets at the tops of the cells release mucus. Turquoise marks bicarbonate, which helps neutralize incoming acid. Compare the same mucus with less bicarbonate.",
   },
   {
     id: "cells",

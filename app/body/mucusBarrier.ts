@@ -3,7 +3,9 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { type Section, scatter, smallBall, spot } from "./cells";
 import { type InteriorScene, diorama, noise, sheet, tissue, v3, sin, cos, pi, smooth } from "./tissue";
 import { gastricSurface, top, half } from "./foveolar";
-import { barrierAt, bins, sampleLayer, type Barrier } from "../simulation/gastricBarrier";
+import { gastricState } from "./gastric";
+import { chipMesh } from "./mealBreak";
+import { barrierAt, bins, sampleLayer, acidPulse, type Barrier } from "../simulation/gastricBarrier";
 
 const boundary = (x: number) => 23.6 + 1.59 * sin(0.14 * x) + 0.5 * sin(0.44 * x);
 const height = (x: number, z: number) => z * top(x) + (1 - z) * boundary(x);
@@ -107,7 +109,8 @@ function mucusLayer(d: Section) {
   const juice = d.add("juice", new T.Mesh(surface.g, tissue(0xffedce, "edge", 0.17, 2.23, 0.046)));
   const gelSide = wrap(film, material, "gel");
   const fluidSide = wrap(surface, juice.material, "juice");
-  const crumbs = scatter(d, "juice", smallBall(), tissue(0xbb7c42, "morsel", 0.46, 3.2), 100);
+  const crumbs = scatter(d, "juice", chipMesh(1), tissue(0xf4bc78, "morsel", 0.36, 3.2), 100);
+  crumbs.mesh.userData.suspended = true;
   const back = sheet(36, 124);
   for (let i = 0, k = 0; i <= back.rows; i++)
     for (let j = 0; j <= back.columns; j++, k++) {
@@ -118,9 +121,12 @@ function mucusLayer(d: Section) {
     }
   back.finish();
   d.add("juice", new T.Mesh(back.g, juice.material));
-  function update(state: Barrier) {
+  function update(state: Barrier, stomach: ReturnType<typeof gastricState>) {
     const t = state.t;
-    const load = smooth(0.045, 0.17, t) * smooth(0.93, 0.716, t);
+    const load = acidPulse(t);
+    // The challenge holds the incoming pulse constant across samples.
+    // Changing the meal only changes material carried above the gel.
+    const solids = stomach.amountVisible && !stomach.water ? stomach.fill : 0;
     for (let i = 0, k = 0; i <= surface.rows; i++)
       for (let j = 0; j <= surface.columns; j++, k++) {
         const x = half * ((2 * j) / surface.columns - 1),
@@ -135,15 +141,25 @@ function mucusLayer(d: Section) {
           boundary(x) + (9.37 + 0.65 * cos(0.26 * x)) * u,
           0.26 * wave * sin(pi * u),
         );
-        surface.color.setXYZ(k, shade * (0.31 + 0.65 * load), shade * (0.108 + 0.226 * load), shade * 0.06);
+        surface.color.setXYZ(
+          k,
+          shade * (0.16 + 0.14 * solids + 0.72 * load),
+          shade * (0.065 + 0.047 * solids + 0.24 * load),
+          shade * (0.04 + 0.028 * solids),
+        );
       }
     surface.finish();
-    for (let i = 0; i < 68; i++) {
-      const u = (noise(i + 30) + 0.42 * t) % 1,
+    for (let i = 0; i < Math.round(95 * solids); i++) {
+      const h = noise(i * 16);
+      const u = (noise(i + 30) + (0.23 + 0.4 * h) * t) % 1,
         x = half * (2 * u - 1);
-      const y = boundary(x) + 1.7 + 6 * noise(i * 16);
-      const r = (0.29 + 1.04 * noise(i + 71)) * smooth(0, 0.04, u) * smooth(1, 0.96, u);
-      crumbs.put(x, y, 0.19 + 0.45 * sin(i), r, r * 0.67, r * 0.54, 3 * t + i);
+      const y = boundary(x) + 1.7 + 6 * h;
+      const r =
+        (0.32 + 1.01 * noise(i + 71) ** 2) *
+        (1.07 - 0.52 * stomach.broken) *
+        smooth(0, 0.04, u) *
+        smooth(1, 0.96, u);
+      crumbs.put(x, y, 0.56 + 0.29 * sin(i), 1.16 * r, r * 0.71, r * 0.6, 3 * t + i, 1.6 * t + i * 0.62);
     }
     crumbs.end();
     colorBufferSection(film, state, half, height);
@@ -188,11 +204,11 @@ export function barrierScene(): InteriorScene {
       if (hit?.uv) return "gel-" + Math.round(100 * hit.uv.x);
       return picked;
     },
-    update(_f, _dt, _breath, target, depth, t = 0.974, _late, study) {
+    update(f, _dt, _breath, target, depth, t = 0.974, _late, study) {
       const limited = !!study?.blocked;
       const s = barrierAt(t, limited);
       surface(t, limited);
-      gel.update(s);
+      gel.update(s, gastricState(f));
       mark(s, depth);
       d.focus(target);
     },

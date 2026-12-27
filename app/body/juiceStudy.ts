@@ -168,7 +168,7 @@ export function juiceStudy(id: Case, parent: string, target: string, sample?: st
       id: "lining",
       name: "Surface cells",
       color: "#e7817c",
-      note: "The pale packets at the cell tops hold mucus. These cells also supply bicarbonate. Follow the turquoise going up into the gel and the amber acid coming down.",
+      note: "Pale packets at the cell tops release mucus. Look for the wisps spreading above them. Turquoise marks bicarbonate from these cells. Amber marks acid arriving from above.",
     },
     {
       id: "blood",

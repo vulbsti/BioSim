@@ -85,7 +85,7 @@ function tornPiece(side: number) {
   };
   return { shape: new T.Mesh(shell.g, skin), midpoint };
 }
-function chipMesh(detail = 2) {
+export function chipMesh(detail = 2) {
   const g = new T.IcosahedronGeometry(1, detail),
     p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
