@@ -732,7 +732,8 @@ export function stomachScene(): InteriorScene {
   }
 
   let previousArrival: number | undefined;
-  let travelling = false;
+  let travelling = false,
+    tracked = 0;
   let previous: Frame | undefined,
     previousCut = -1;
   function update(
@@ -748,6 +749,7 @@ export function stomachScene(): InteriorScene {
     const change = bites.focus(target);
     const arrival = study?.arrival;
     const inside = !!study?.lumen && (study.kind === "cutaway" || arrival !== undefined);
+    const follow = inside ? (study?.followPit ?? 0) : 0;
     const clock = elapsed ?? seconds + dt;
     if (
       !change &&
@@ -755,10 +757,12 @@ export function stomachScene(): InteriorScene {
       f === previous &&
       opening === previousCut &&
       arrival === previousArrival &&
+      tracked === follow &&
       travelling === inside
     )
       return;
     travelling = inside;
+    tracked = follow;
     previousArrival = arrival;
     previous = f;
     previousCut = opening;
@@ -789,7 +793,7 @@ export function stomachScene(): InteriorScene {
       // radius constrains the liquid section at the ring.
       s.throat = (1 - (0.973 - 0.87 * gate) * s.gate) * (1 - 1.45 * strength * distal * s.pulse);
     }
-    moveThrough(inside, opening, load, arrival !== undefined);
+    if (!follow || group.matrixAutoUpdate) moveThrough(inside, opening, load, arrival !== undefined);
     carve(inside ? pi / 2 : ((1 - opening) * pi) / 2);
     move(load, phase);
     const surface = pool(load, arrival, inside);
@@ -818,7 +822,8 @@ export function stomachScene(): InteriorScene {
       lightWater.opacity = inside ? 0.44 : 0.24;
       mucosa.opacity = pit ? (inside ? 0.74 : 0.43) : inside ? 0.53 : 0.17;
     }
-    film(load, phase, lastAngle, surface, inside, target);
+    const guide = film(load, phase, lastAngle, surface, inside, target, follow);
+    if (guide) moveThrough(inside, opening, load, false, guide);
   }
   group.position.set(17, -4, 0);
   group.rotation.set(0.075, -0.095, -0.025);

@@ -25318,4 +25318,92 @@ async function inspectTransfersAndMovement(
     assert.equal(await p.getByLabel("Travel inside stomach").inputValue(), "95");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=48&organ=stomach&view=cutaway~cutaway~pit-7~inside&angle=gastric-cavity&pose=0,0,1,0,0,0&phase=.576491&still=1&cut=95&full=1",
+    );
+    await ready();
+    const room = p.locator('canvas[data-extent="gastric-cavity"][data-target="pit-7"]');
+    const route = p.locator('canvas[data-extent="along-pit-7"]');
+    const time = p.getByLabel("Experiment time");
+    const release = p.getByLabel("Scrub gastric secretion");
+    const picker = p.getByLabel("Trace a gastric pit");
+    await room.waitFor();
+    await p.waitForTimeout(540);
+    const eye = await room.getAttribute("data-camera");
+    await click("Follow juice");
+    await route.waitFor();
+    assert.equal(await release.inputValue(), "86");
+    await click("Juice at the pit");
+    await p.waitForTimeout(480);
+    const source = await route.screenshot();
+    await click("Juice on the fold");
+    await p.waitForTimeout(405);
+    assert.ok(!source.equals(await route.screenshot()));
+    await click("One gland");
+    await p.locator("canvas[data-tissue=gland]").waitFor();
+    assert.equal(await p.locator("h1").textContent(), "Gastric gland · Pit 7");
+    assert.equal(await release.inputValue(), "42");
+    await click("Back to stream");
+    await route.waitFor();
+    assert.equal(await release.inputValue(), "42");
+    await click("Juice reaches the meal");
+    await p.waitForFunction(
+      () => document.querySelector<HTMLInputElement>(".gastricCycle input")?.value === "76",
+    );
+    await click("Play secretion");
+    await p.waitForFunction(
+      () => document.querySelector<HTMLInputElement>(".gastricCycle input")?.value === "88",
+    );
+    await p.getByRole("button", { name: "Play secretion", exact: true }).waitFor();
+    assert.equal(await time.inputValue(), "48");
+    await picker.selectOption("pit-3");
+    await p.locator('canvas[data-extent="along-pit-7"][data-target="pit-3"]').waitFor();
+    assert.equal(await release.inputValue(), "88");
+    await picker.selectOption("pit-7");
+    await p.locator('canvas[data-extent="along-pit-7"][data-target="pit-7"]').waitFor();
+    await click("Link to this view");
+    const href = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.keyboard.press("Escape");
+    await click("Back inside");
+    await room.waitFor();
+    await p.waitForTimeout(530);
+    assert.equal(await room.getAttribute("data-camera"), eye);
+    assert.equal(await p.getByLabel("Travel inside stomach").inputValue(), "95");
+    assert.equal(await release.inputValue(), "88");
+    await p.goto(href);
+    await ready();
+    await route.waitFor();
+    assert.equal(await picker.inputValue(), "pit-7");
+    assert.equal(await release.inputValue(), "88");
+    await click("Play secretion");
+    await p.waitForFunction(
+      () => Number(document.querySelector<HTMLInputElement>(".gastricCycle input")?.value) < 25,
+    );
+    await click("Pause secretion");
+    assert.equal(await time.inputValue(), "48");
+  }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&angle=gastric-pits&pose=-.924,.296,.249,0,0,0&cut=100&phase=.071&still=1&organ=stomach&view=antrum~cutaway~pit-5",
+    );
+    await ready();
+    const at = p.locator("canvas[data-extent=gastric-pits][data-target=pit-5]");
+    const scrub = p.getByLabel("Scrub gastric secretion");
+    await at.waitFor();
+    await p.waitForTimeout(460);
+    const pose = await at.getAttribute("data-camera"),
+      phase = await scrub.inputValue();
+    await click("Follow juice");
+    await p.locator("canvas[data-extent=along-pit-5]").waitFor();
+    assert.equal(await scrub.inputValue(), phase);
+    await scrub.fill("77");
+    await click("Back to pits");
+    await at.waitFor();
+    await p.waitForTimeout(505);
+    assert.equal(await at.getAttribute("data-camera"), pose);
+    assert.equal(await scrub.inputValue(), "77");
+  }
 }

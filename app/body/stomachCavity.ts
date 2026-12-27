@@ -65,6 +65,25 @@ function viewFrom(eye: T.Vector3, aim: T.Vector3) {
   return { eye, aim, frame };
 }
 
+// Travel alongside a release without rotating with every small ridge.
+// Aim at the film itself. Pull out toward the middle of the cavity, then
+// lean forward over the meal as the stream crosses the liquid surface.
+type Ride = { aim: T.Vector3; cycle: number; landed: boolean };
+function filmEye({ aim, cycle, landed }: Ride, load: Load) {
+  const spread = landed ? smooth(0.615, 0.84, cycle) : 0;
+  const level = load.amountVisible ? poolLevel(load.fill) : -80;
+  const slope = smooth(level + 19, level, aim.y);
+  const inward = v3((20 - aim.x) * 0.78, 0, Math.max(16, -aim.z)).normalize();
+  const lift = Math.min(6, Math.max(-4, (27 - aim.y) * 0.22));
+  const eye = aim
+    .clone()
+    .addScaledVector(inward, 9.1 + 4.9 * smooth(0.06, 0.37, cycle) + 2 * slope - 7 * spread);
+  eye.y += lift + 6 * slope + 5 * spread;
+  const look = aim.clone();
+  look.y += 0.45 * slope;
+  return viewFrom(eye, look);
+}
+
 export function cavity(s: Section) {
   const lights = s.group.children.filter((o): o is T.Light => o instanceof T.Light);
   const original = lights.map((m) => m.intensity);
@@ -82,7 +101,7 @@ export function cavity(s: Section) {
   dark.raycast = () => {};
   lamp.visible = dark.visible = false;
   s.group.add(lamp);
-  return (inside: boolean, progress: number, load: Load, arriving = false) => {
+  return (inside: boolean, progress: number, load: Load, arriving = false, ride?: Ride) => {
     const group = s.group;
     if (!inside && group.matrixAutoUpdate) return;
     lamp.visible = dark.visible = inside;
@@ -92,19 +111,25 @@ export function cavity(s: Section) {
       group.updateMatrix();
       return;
     }
-    const { eye, frame } = arriving ? intakeEye(progress, load.fill) : stomachEye(progress, load.fill);
+    const { eye, frame } = ride
+      ? filmEye(ride, load)
+      : arriving
+        ? intakeEye(progress, load.fill)
+        : stomachEye(progress, load.fill);
     group.matrixAutoUpdate = false;
     group.matrix.copy(frame);
     group.matrixWorldNeedsUpdate = true;
     dark.position.copy(eye);
     dark.material.opacity = 1;
     lamp.position.copy(eye);
-    lamp.intensity = arriving
-      ? 397 - 218 * smooth(0.59, 1, progress) * smooth(0.6, 1, load.fill)
-      : 17 +
-        396 * smooth(0.16, 0.29, progress) -
-        91 * smooth(0.4, 0.57, progress) -
-        154 * smooth(0.69, 1, progress);
+    lamp.intensity = ride
+      ? 53 + 29 * smooth(0.06, 0.37, ride.cycle)
+      : arriving
+        ? 397 - 218 * smooth(0.59, 1, progress) * smooth(0.6, 1, load.fill)
+        : 17 +
+          396 * smooth(0.16, 0.29, progress) -
+          91 * smooth(0.4, 0.57, progress) -
+          154 * smooth(0.69, 1, progress);
   };
 }
 

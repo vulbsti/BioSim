@@ -43,3 +43,16 @@ export function releaseAt(pit: number, phase: number) {
 export function contractionAt(pit: number, release: number) {
   return (release - releaseAt(pit, 0) + 1) % 1;
 }
+
+export function trackedPit(sample = "") {
+  return sample.startsWith("along-") ? cutPit("pit-" + sample.slice(6)) : 0;
+}
+
+// Slow a single illustrative release for the close camera. Hold while
+// the leading edge is still visible. Resume from the pit after the hold.
+export function nextRelease(pit: number, phase: number, seconds: number) {
+  const current = releaseAt(pit, phase);
+  const stop = 0.88;
+  const next = (current >= stop - 1e-6 ? 0.045 : current) + seconds / 11;
+  return { phase: contractionAt(pit, Math.min(stop, next)), hold: next >= stop };
+}

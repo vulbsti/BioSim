@@ -1,3 +1,4 @@
+import { trackedPit } from "./gastricPits";
 import type { Study, Site } from "./depth";
 import type { Moment } from "./replaySteps";
 import type { Case } from "./model";
@@ -137,9 +138,11 @@ export function juiceStudy(id: Case, parent: string, target: string): Study {
     opening: "Open the mucus layer",
     back: parent.startsWith("barrier")
       ? "Back to mucus"
-      : parent.startsWith("cutaway")
-        ? "Back to cutaway"
-        : "Back inside",
+      : trackedPit(parent.split("~")[3])
+        ? "Back to stream"
+        : parent.startsWith("cutaway")
+          ? "Back to cutaway"
+          : "Back inside",
     title: chosen?.name ?? "Carried in gastric juice",
     note:
       chosen?.note ??

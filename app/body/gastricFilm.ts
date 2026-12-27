@@ -54,10 +54,10 @@ export function gastricFilm(scene: Section, wall: Grid, tracks: T.Vector4[]) {
   paint.onBeforeCompile = function (shader, renderer) {
     finish.call(this, shader, renderer);
     shader.vertexShader =
-      "attribute vec2 flow; varying vec2 filmFlow;\n" +
+      "attribute vec3 flow; varying vec3 filmFlow;\n" +
       shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nfilmFlow=flow;");
     shader.fragmentShader =
-      "varying vec2 filmFlow;\n" +
+      "varying vec3 filmFlow;\n" +
       shader.fragmentShader.replace(
         "#include <opaque_fragment>",
         `
@@ -75,7 +75,9 @@ export function gastricFilm(scene: Section, wall: Grid, tracks: T.Vector4[]) {
        float lip=y+bend;
        float glint=exp(-310.*(lip-.25)*(lip-.25))+.77*exp(-490.*(lip-.78)*(lip-.78));
        float rim=pow(max(0.,1.-abs(dot(normal,normalize(vViewPosition)))),2.8);
-       float bead=.71*rim+glint*(.24+1.8*smoothstep(.18,.79,pores)+.56*front);
+       float sheen=dot(normalize(vec3(-.33,.65,.71)),reflect(-normalize(vViewPosition),normal));
+       float bead=.67*rim+glint*(.21+1.8*smoothstep(.18,.79,pores)+.56*front)
+                   +1.4*smoothstep(.885,.993,sheen)*(.6+.4*grain);
        // Deform an elongated pattern along the current. Fade the spaces
        // between strands, so the meal and suspended crumbs show through.
        vec3 streamCoord=vec3(8.*y+1.51*grain,6.4*along-4.6*age,2.*age+.28*medium);
@@ -88,14 +90,14 @@ export function gastricFilm(scene: Section, wall: Grid, tracks: T.Vector4[]) {
        float sparkle=pow(1.-smoothstep(0.,.24,abs(grain-.59)),3.);
        vec3 glimmer=vec3(1.,.96,.82);
        outgoingLight=outgoingLight*(.48+.28*medium)+glimmer*mix(bead,.17+strand*.58+.53*sparkle+.55*front,onPool);
-       diffuseColor.a*=edge*mix(.34+.31*glint+.13*rim,film*dilution,onPool);
+       diffuseColor.a*=filmFlow.z*edge*mix(.34+.31*glint+.13*rim,film*dilution,onPool);
        #include <opaque_fragment>
     `,
       );
   };
   const points = cutSites.map(([z, a], i) => {
     const field = sheet(72, 12);
-    const flow = new T.BufferAttribute(new Float32Array(field.points.count * 2), 2).setUsage(
+    const flow = new T.BufferAttribute(new Float32Array(field.points.count * 3), 3).setUsage(
       T.DynamicDrawUsage,
     );
     field.g.setAttribute("flow", flow);
@@ -117,7 +119,7 @@ export function gastricFilm(scene: Section, wall: Grid, tracks: T.Vector4[]) {
       const rim = Math.exp(-(((u - 0.48) / 0.22) ** 2));
       const scallop = sin(5 * a + 0.38) * cos(3 * a - 0.16) + 0.4 * cos(12 * a);
       const r = u * (1 + 0.091 * cos(3 * a + 0.2) + 0.044 * scallop);
-      const z = 0.121 * rim * (1 + 0.25 * scallop) - 0.24 * smooth(0.72, 1, u);
+      const z = 0.138 * rim * (1 + 0.32 * scallop) - 0.24 * smooth(0.72, 1, u);
       pit.points.setXYZ(k, r * cos(a), 1.29 * r * sin(a), z);
       const shadow = 0.21 + 0.78 * smooth(0.11, 0.51, u) - 0.115 * rim * cos(10 * a + u);
       pit.color.setXYZ(k, shadow, shadow * (0.61 + 0.42 * u), shadow * (0.58 + 0.39 * u));
@@ -125,7 +127,22 @@ export function gastricFilm(scene: Section, wall: Grid, tracks: T.Vector4[]) {
   }
   pit.finish();
   const lining = tissue(0xd86d62, "mucosa", 0.27, 0.92, 0.021);
+  lining.transparent = true;
+  lining.depthWrite = false;
+  const rim = lining.onBeforeCompile;
+  lining.customProgramCacheKey = () => "gastric-opening";
+  lining.onBeforeCompile = function (shader, renderer) {
+    rim.call(this, shader, renderer);
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <opaque_fragment>",
+      `
+      diffuseColor.a*=1.-smoothstep(.41,.95,surfaceUV.x);
+      #include <opaque_fragment>
+    `,
+    );
+  };
   const pits = scene.add("juice", new T.InstancedMesh(pit.g, lining, points.length));
+  pits.renderOrder = 1;
   pits.userData.mouth = true;
   const trails = points.map(({ field }, i) => {
     const coat = scene.add("juice", new T.Mesh(field.g, paint));
@@ -153,17 +170,21 @@ export function gastricFilm(scene: Section, wall: Grid, tracks: T.Vector4[]) {
       | undefined,
     inside: boolean,
     target: string,
+    riding = 0,
   ) => {
+    let front: { aim: T.Vector3; cycle: number; landed: boolean } | undefined;
     const fed = load.amountVisible && !load.water;
     const chosen = cutPit(target);
     const selected = !!chosen || target === "juice";
-    if (chosen) {
-      paint.opacity = 0.97;
-      lining.opacity = 0.94;
+    if (selected) {
+      paint.opacity = chosen ? 0.97 : 0.8;
+      lining.opacity = chosen ? 0.94 : 1;
     }
     for (let i = 0; i < points.length; i++) {
       const mesh = trails[i];
-      mesh.visible = !chosen || i + 1 === chosen;
+      const active = !chosen || i + 1 === chosen;
+      mesh.visible = active || i + 1 === riding;
+      const strength = active ? 1 : 0.28;
       const { origin, angle, field, seed, flow } = points[i];
       follow(origin, angle, opening, 0.092, sample.position);
       follow(origin, angle, opening, 1, n).sub(sample.position).normalize();
@@ -173,7 +194,7 @@ export function gastricFilm(scene: Section, wall: Grid, tracks: T.Vector4[]) {
       sample.scale.set(widthAtPit, widthAtPit, 1);
       sample.updateMatrix();
       pits.setMatrixAt(i, sample.matrix);
-      pits.setColorAt(i, tint.setHex(!chosen ? 0xffffff : mesh.visible ? 0xffeed2 : 0x361516));
+      pits.setColorAt(i, tint.setHex(!chosen ? 0xffffff : active ? 0xfff6e6 : 0xeededa));
       const track = tracks[2 * i].set(0, 0, 0, 0);
       const turnAt = tracks[2 * i + 1].set(0, 0, 0, 0);
       if (!mesh.visible) continue;
@@ -187,7 +208,7 @@ export function gastricFilm(scene: Section, wall: Grid, tracks: T.Vector4[]) {
       // Aim for the liquid edge computed during this particular squeeze.
       // Its width and position both change as the meal empties. The inner
       // view extends the edge beneath the folds, so intersect it by depth.
-      const u = 0.5 + 0.37 * cos(angle);
+      let u = 0.5 + 0.37 * cos(angle);
       let endT = 8.2,
         endAngle = angle,
         edge = 1;
@@ -196,14 +217,34 @@ export function gastricFilm(scene: Section, wall: Grid, tracks: T.Vector4[]) {
           k = Math.floor(j);
         endT = T.MathUtils.lerp(pool.first[k], pool.first[k + 1], j - k) / 12;
         endAngle = Math.acos(pool.coordinate(u));
-        follow(endT, endAngle, opening, 0.12, lip);
         if (inside) {
-          let lo = 0.55,
-            hi = 1;
-          for (let k = 0; k < 7; k++) {
-            const v = (lo + hi) * 0.5;
-            if (pool.sample(u, v, out).z > lip.z) lo = v;
-            else hi = v;
+          // The sheet continues underneath the folds. Intersect the
+          // actual lining with the current height, then find the same
+          // point on the sheet across its width and down its depth.
+          const level = pool.sample(u, 0.9, out).y;
+          let lo = Math.max(origin, endT - 0.88),
+            hi = Math.min(13.26, endT + 0.88);
+          for (let k = 0; k < 10; k++) {
+            const mid = (lo + hi) / 2;
+            if (follow(mid, endAngle, opening, 0.29, lip).y > level) lo = mid;
+            else hi = mid;
+          }
+          endT = (lo + hi) * 0.5;
+          follow(endT, endAngle, opening, 0.48, lip);
+          lo = 0;
+          hi = 1;
+          for (let k = 0; k < 11; k++) {
+            const mid = (lo + hi) / 2;
+            if (pool.sample(mid, 0.5, out).x < lip.x) lo = mid;
+            else hi = mid;
+          }
+          u = T.MathUtils.clamp((lo + hi) * 0.5, 0.05, 0.95);
+          lo = 0.52;
+          hi = 1;
+          for (let k = 0; k < 10; k++) {
+            const mid = (lo + hi) / 2;
+            if (pool.sample(u, mid, out).z > lip.z) lo = mid;
+            else hi = mid;
           }
           edge = (lo + hi) * 0.5;
         }
@@ -212,6 +253,9 @@ export function gastricFilm(scene: Section, wall: Grid, tracks: T.Vector4[]) {
       const landed = pool && cycle >= 0.615;
       const wallRows = landed ? 54 : field.rows;
       let lipShape = 0;
+      const flatten = pool ? smooth(0.55, 0.69, cycle) : 0;
+      const round = (x: number) => Math.sqrt(Math.max(0, 1 - Math.max(0, 1 - x) ** 2));
+      const length = Math.max(0.005, (head - tail) * (endT - origin) * 15);
       for (let j = 0; j <= wallRows; j++) {
         // Concentrate samples around the curved leading edge.
         const fraction = j / wallRows;
@@ -222,16 +266,26 @@ export function gastricFilm(scene: Section, wall: Grid, tracks: T.Vector4[]) {
         const a =
           T.MathUtils.lerp(angle, endAngle, smooth(0.08, 1, v)) +
           (0.045 * sin(5 * v + i) + 0.014 * wave) * sin(pi * v);
-        const front = Math.exp(-448 * (s - 0.968) ** 2) * smooth(0.83, 0.68, cycle);
-        const bead = release * Math.exp(-364 * (s - 0.092) ** 2);
-        const cap = Math.sqrt(Math.max(0, 1 - (Math.max(0, s - 0.966) / 0.034) ** 2));
-        const neck = smooth(0, 0.076, s) * T.MathUtils.lerp(cap, 1, pool ? smooth(0.59, 0.64, cycle) : 0);
-        const shape = (0.23 + 0.176 * s + 0.73 * front + 0.081 * wave + 0.77 * bead) * neck * fade;
+        // Model the rounded leading cap in organ units. A cap defined
+        // as a fraction of the trail collapses to a thin blade while
+        // the bead is still at its opening.
+        const behind = (1 - s) * length,
+          fromPit = s * length;
+        const radius = 0.96 + 0.31 * seed;
+        const spread = behind / radius;
+        const neck = round(fromPit / 0.96) * T.MathUtils.lerp(round(spread), 1, flatten);
+        const bead = release * Math.exp(-0.64 * (fromPit - 1) ** 2) * smooth(2.2, 5, length);
+        const front = Math.exp(-0.38 * Math.max(0, spread - 1) ** 2) * (1 - 0.78 * flatten);
+        const shape = (0.245 + 0.154 * s + 0.345 * front + 0.068 * wave + 0.225 * bead) * neck * fade;
+        // A narrow fold should not pull the bead into a flat fan.
+        follow(t, a - 0.017, opening, 0.09, lip);
+        const arc = lip.distanceTo(follow(t, a + 0.017, opening, 0.09, out));
+        const span = T.MathUtils.clamp(0.055 / Math.max(arc, 0.3), width * 0.54, width * 1.37);
         if (j === wallRows) lipShape = shape;
         for (let b = 0; b <= field.columns; b++) {
           const theta = (pi * b) / field.columns;
-          const lift = 0.092 + (0.35 + 0.78 * front + 0.89 * bead) * shape * sin(theta);
-          follow(t, a + width * cos(theta) * shape, opening, lift, out);
+          const lift = 0.092 + (0.34 + 0.93 * front + 0.52 * bead) * shape * sin(theta);
+          follow(t, a + span * cos(theta) * shape, opening, lift, out);
           // Let the wet edge bend onto the meniscus without jumping a
           // gap between the folded mucosa and the smoother pool boundary.
           if (pool && v > 0.934) {
@@ -241,7 +295,7 @@ export function gastricFilm(scene: Section, wall: Grid, tracks: T.Vector4[]) {
             out.lerp(lip, join);
           }
           const k = j * (field.columns + 1) + b;
-          flow.setXY(k, v - 1, cycle);
+          flow.setXYZ(k, v - 1, cycle, strength);
           field.points.setXYZ(k, out.x, out.y, out.z);
         }
       }
@@ -265,9 +319,9 @@ export function gastricFilm(scene: Section, wall: Grid, tracks: T.Vector4[]) {
               edge -
               distance * (0.32 + 0.23 * seed) +
               curl * smooth(0, 0.12, distance) * (0.46 * cos(eddy) + 0.18 * sin(eddy * 2));
-            pool.sample(across, v, out);
+            pool.sample(T.MathUtils.clamp(across, 0, 1), T.MathUtils.clamp(v, 0, 1), out);
             const k = j * stride + b;
-            flow.setXY(k, s, cycle);
+            flow.setXYZ(k, s, cycle, strength);
             field.points.setXYZ(
               k,
               out.x,
@@ -286,8 +340,15 @@ export function gastricFilm(scene: Section, wall: Grid, tracks: T.Vector4[]) {
           const p = field.points;
           track.set(p.getX(a), p.getZ(a), p.getX(b), p.getZ(b));
           const c = (a + b) / 2;
-          turnAt.set(p.getX(c), p.getZ(c), reach, fade);
+          turnAt.set(p.getX(c), p.getZ(c), reach, fade * strength);
         }
+      }
+      if (riding === i + 1) {
+        // Ride just behind the leading bead. Keep the address even
+        // if another part of the lining is selected during the ride.
+        const row = landed ? wallRows + 14 : field.rows - 3;
+        const index = row * (field.columns + 1) + field.columns / 2;
+        front = { aim: v3().fromBufferAttribute(field.points, index), cycle, landed: !!landed };
       }
       field.finish();
     }
@@ -297,5 +358,6 @@ export function gastricFilm(scene: Section, wall: Grid, tracks: T.Vector4[]) {
     pits.instanceColor!.needsUpdate = true;
     pits.boundingSphere = null;
     pits.instanceMatrix.needsUpdate = true;
+    return front;
   };
 }

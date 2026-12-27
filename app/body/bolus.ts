@@ -431,10 +431,10 @@ export function mixingPool(inside: boolean) {
             float edge=1.-smoothstep(.07,1.63,cone);
             float head=length((p-ends.zw)*vec2(.68,1.))+.32*sin(crossFlow*1.8+s);
             float bow=exp(-.35*head*head);
-            float roll=sin(10.2*cone-1.6*s+1.7*cos(2.*curl-.8*s));
+            float roll=sin(9.1*cone-1.45*s+1.75*cos(2.*curl-.8*s)+.73*sin(3.*left+.8*s)+.56*swirl);
             float pull=clamp(2.1*edge+.5*roll*edge+.74*bow,0.,3.);
             stir-=strength*(pull*forward+across*(2.67*edge*curl+1.8*bow*curl));
-            crest+=strength*(1.61*edge*roll+.82*sin(4.7*head)*bow-1.7*bow);
+            crest+=strength*(1.17*edge*roll+.78*sin(4.7*head)*bow-1.46*bow);
             foam+=strength*(edge*(.6+.4*roll)+.51*bow);
           }
          vec3 drift=vec3(stir*.137,.41*pulse);

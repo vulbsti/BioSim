@@ -1,5 +1,5 @@
 import { address, unpackStudy } from "./studyAddress";
-import { pitNumber, cutPit } from "./gastricPits";
+import { pitNumber, cutPit, trackedPit } from "./gastricPits";
 import { display, type Case, type Frame } from "./model";
 import type { Site, Study } from "./depth";
 
@@ -34,7 +34,8 @@ export function glandStudy(id: Case, mixed: boolean, parent: string, target: str
   const inCavity = from.name === "cutaway" && from.sample === "inside";
   const selected =
     from.name === "antrum" ? pitNumber(from.target) : from.name === "cutaway" ? cutPit(from.target) : 0;
-  const pit = selected || (inCavity || from.name === "antrum" ? 1 : 0);
+  const onStream = from.name === "cutaway" ? trackedPit(from.sample) : 0;
+  const pit = selected || onStream || (inCavity || from.name === "antrum" ? 1 : 0);
   const sites: Site[] = [
     {
       id: "mucus",
@@ -84,7 +85,11 @@ export function glandStudy(id: Case, mixed: boolean, parent: string, target: str
     opening: "Open gastric gland",
     gastricPit: pit || undefined,
     parent: parent || "cutaway",
-    back: inCavity || from.name === "antrum" ? "Back inside" : "Back to cutaway",
+    back: onStream
+      ? "Back to stream"
+      : inCavity || from.name === "antrum"
+        ? "Back inside"
+        : "Back to cutaway",
     target: coil ? target : (choice?.id ?? ""),
     targetGroup: coil ? "protein" : undefined,
     sites,

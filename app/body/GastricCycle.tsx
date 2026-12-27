@@ -143,6 +143,7 @@ export function GastricCycle({
   tearing = false,
   initialSeconds,
   pit = 0,
+  following = false,
   into,
   bar,
   seek,
@@ -153,6 +154,7 @@ export function GastricCycle({
   tearing?: boolean;
   initialSeconds: number;
   pit?: number;
+  following?: boolean;
   into?: "meal" | "water";
   bar: RefObject<HTMLDivElement | null>;
   seek: (n: number) => void;
@@ -201,7 +203,7 @@ export function GastricCycle({
         }
       >
         {playing ? <Pause size={13} /> : <Play size={13} />}
-        {pit ? "One pit" : "One wave"}
+        {following ? "Pit " + pit : pit ? "One pit" : "One wave"}
       </button>
       <div className="waveRoute">
         {stops.map(([label, at, title]) => (

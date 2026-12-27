@@ -3,7 +3,7 @@ import { pleuralStudy, pleuralFilmStudy } from "./pleuralStudy";
 import { bronchialStudy } from "./bronchialRoutes";
 import { nasalStudy, type NasalStop } from "./nasalStudy";
 import { tearStudy } from "./tearStudy";
-import { pitNumber, cutPit } from "./gastricPits";
+import { pitNumber, cutPit, trackedPit } from "./gastricPits";
 import { biteId } from "./receiving";
 import { outletStudy } from "./pulmonaryOutletStudy";
 import { lungStudy, inletStudy } from "./pulmonaryStudy";
@@ -424,6 +424,7 @@ export type Study = {
   // Molecular travel and travel of the portion through the bend use different clocks.
   tipPhase?: number;
   gastricPit?: number;
+  followPit?: number;
   foot?: import("./plantarSignal").Foot;
   hand?: import("./touchSignal").Hand;
   kidneySide?: "left" | "right";
@@ -725,6 +726,7 @@ export function targetAddress(d: Study, target: string) {
     return coronaryAddress(d, !!d.lumen, !!d.coronaryExample, d.target === target ? "" : target);
   if ((d.kind === "glomerulus" || d.kind === "adipose") && target === d.targetGroup)
     return address(d.kind, d.parent);
+  if (d.followPit) return variant(d, "along-" + d.followPit, d.target === target ? "" : target);
   if ((d.kind === "cutaway" || d.kind === "colon-path") && d.lumen)
     return variant(d, "inside", d.target === target ? "" : target);
   if (d.bronchus) return variant(d, "to-" + d.bronchus, d.target === target ? "" : target);
@@ -1251,7 +1253,22 @@ export function studyFor(
   if (option[0] === "reservoir") return bladderStudy(parent, target);
   if (option[0] === "kidney") return kidneyStudy(parent, target);
   if (option[0] === "cutaway") {
-    const cut = gastricStudy(id, parent, target, mixed, sample === "inside");
+    const follow = trackedPit(sample);
+    const cut = gastricStudy(id, parent, target, mixed, sample === "inside" || follow > 0);
+    if (follow) {
+      cut.followPit = follow;
+      cut.back = parent.startsWith("antrum~")
+        ? "Back to pits"
+        : parent.endsWith("~inside")
+          ? "Back inside"
+          : "Back to cutaway";
+      cut.opening = undefined;
+      if (!cut.target) {
+        cut.title = "Following Pit " + follow;
+        cut.note =
+          "Follow the pale film from the pit across the lining. Select a part to inspect it along the way.";
+      }
+    }
     const pit = cutPit(target);
     if (pit)
       return {
@@ -1259,7 +1276,12 @@ export function studyFor(
         target,
         targetGroup: "juice",
         title: "Juice · Pit " + pit,
-        note: "This enlarged opening receives juice from glands below the lining. Move from At pit to Fold to follow the film. The pale colour makes clear liquid visible.",
+        note:
+          follow === pit
+            ? "Juice emerges from a gland below this opening. Press play to follow the pale film down the fold. Its colour makes clear juice visible."
+            : follow
+              ? "This pit is on the same wall. Follow juice switches the camera to this release."
+              : "This enlarged opening receives juice from glands below the lining. Move from At pit to Fold to follow the film. The pale colour makes clear liquid visible.",
       };
     if (id !== "meal" || cut.lumen || (target !== "coarse" && target !== "flake")) return cut;
     const big = target === "coarse";
