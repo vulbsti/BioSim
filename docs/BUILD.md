@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Watch the mouth press a bite backward](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=stomach&view=swallow~chew!body&swallow=16&angle=oral&cut=87&still=1&live=1&back=body) · [PR 729](https://github.com/vulbsti/BioSim/pull/729). Try Front, Back and Release, then Replay push. Select the palate, then the tongue. From Front take Ride inside and return to the same moment.
+**Current work.** [Look over the filling stomach](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=stomach&view=swallow~chew!body&swallow=330&filling=165&fillFrom=follow&angle=filling&pose=0,.04,.9992,0,0,0&cut=77&still=1&live=1&back=body) · [PR 730](https://github.com/vulbsti/BioSim/pull/730). Watch inside, tilt toward the pool and choose Full meal. Start digestion at 0:00. Follow a bite, try Travel, then return to the cutaway.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Keep the same seat over the pool, tilt and selected bite from filling to digestion. Preserve the outside cut and camera for the way back.
+**Next visible work.** Open the small intestine from the live meal. Find a wet villus in the field and follow the chosen nutrient. Recheck the visibility of the insulin signal leaving the right heart.
 
-**Verification so far.** The full 722 suite passed 548 Body and 15 Pulse checks. The browser walk on 725 and the new full suite on 729 are running. Measured the front and back gaps in the animated mesh for both a bite and a sip. The travelling camera stayed clear of the tongue at 61 instants each. The assembled check passed on the new palate before the final flare at the upper throat. Checked the slower replay, inside ride, return to chewing and transfer to the stomach at 1366, 390 and 320. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 729 suite passed 550 Body and 15 Pulse checks. The browser walk on 725 stopped at the insulin signal in the right heart during ejection. The remaining scenarios are running on 730. Compared the geometry of twelve portions, liquid surface and camera across the handoff at four tilts for a mixed meal and for water. Checked tilt, selection, saved view, travel and return at 1366, 390 and 320. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Keep the view over the pool through the start of digestion · [PR 730](https://github.com/vulbsti/BioSim/pull/730)
+
+Look at the last mouthful from beside the inlet. Keep the liquid, food, tilt, camera and selected portion in place as the experiment takes over. Travel is a separate choice. Back to cutaway restores the wall opening. Share either view.
 
 ### 28 December · See the tongue press behind the mouthful · [PR 729](https://github.com/vulbsti/BioSim/pull/729)
 

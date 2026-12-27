@@ -718,7 +718,7 @@ export function BodyView(props: Props) {
                 ? "bend-tip"
                 : props.depth.esophagus?.wall
                   ? "esophageal-film"
-                  : props.swallow?.inside
+                  : props.swallow?.inside || props.depth.facingInlet
                     ? "arrival-view"
                     : props.depth.kind === "coronary-slice" && props.depth.lumen
                       ? "coronary-travel"
@@ -1129,7 +1129,7 @@ export function BodyView(props: Props) {
   const inColon = depth?.kind === "colon-path" && !!depth.lumen;
   const submerged = !!depth?.submerged;
   const inStomach = depth?.kind === "cutaway" && !!depth.lumen;
-  const receivingView = !!props.swallow?.inside;
+  const receivingView = !!props.swallow?.inside || !!depth?.facingInlet;
   const atFolds = !!depth?.esophagus?.wall;
   const startingDepth =
     depth?.kind === "bile-pouch"
@@ -2133,6 +2133,8 @@ export function BodyView(props: Props) {
       }
       if (destination.startsWith("proximal~")) seeCoil(true);
       if (destination.startsWith("glomerulus~")) seePole(false);
+      if (receivingView && destination.endsWith("~pool"))
+        setOpenings((prev) => ({ ...prev, "arrival-view": opening }));
       if (destination === "cutaway~cutaway~~inside")
         setOpenings((prev) => ({ ...prev, "gastric-travel": 95 }));
       if (destination === "swallow~body") setOpenings((prev) => ({ ...prev, "arrival-view": 58 }));
@@ -3216,6 +3218,7 @@ export function BodyView(props: Props) {
       downTube ||
       (airDuct && (lookDuct || mouth > 0)) ||
       inStomach ||
+      receivingView ||
       inColon ||
       !!heartVisit ||
       insideArch ||
@@ -3639,7 +3642,7 @@ export function BodyView(props: Props) {
   const waitingForBeat = loadingModel === "ready" && (cardiac || conduction || !!tracedRoom || !!lungRoute);
   const state = waitingForBeat ? cycleState : loadingModel;
   const stomachLocator =
-    inStomach && !travelPit && !depth?.target && state === "ready" ? (
+    inStomach && !receivingView && !travelPit && !depth?.target && state === "ready" ? (
       <StomachLocator load={gastricState(props.frame)} position={opening} move={cut} />
     ) : null;
   // Use the final experiment bar and window positions from the first
@@ -7276,15 +7279,13 @@ export function BodyView(props: Props) {
         const reframe = fit !== activeFit;
         if (reframe && activeFit && distance > 0) poses.set(activeFit, pose());
         const mealReady = isReceiving(oldZone) && depth?.kind === "cutaway";
-        // A cavity pose is expressed in the inlet's frame. At minute
-        // zero restore the most recent outside view of this same section.
-        const back = mealReady
-          ? oldZone === "filling"
-            ? pose()
-            : poses.get(activeFit.replace("/inside-filling/", "/filling/"))
-          : reframe
-            ? poses.get(fit)
-            : undefined;
+        // Filling and digestion can share either the section or the
+        // seat opposite the inlet. Keep the outside pose for Back.
+        if (mealReady && oldZone === "inside-filling" && depth?.facingInlet) {
+          const section = poses.get(activeFit.replace("/inside-filling/", "/filling/"));
+          if (section) poses.set(fit.replace("/gastric-cavity/", "/surface/"), section);
+        }
+        const back = mealReady ? pose() : reframe ? poses.get(fit) : undefined;
         if (mealReady) gastricTime.current = 0;
         activeFit = fit;
         const wasRoute = oldZone.startsWith("route:"),
@@ -17324,7 +17325,11 @@ export function BodyView(props: Props) {
                         }
                         study(
                           inStomach
-                            ? variant(depth, travelPit ? "along-" + travelPit : "inside", target)
+                            ? variant(
+                                depth,
+                                travelPit ? "along-" + travelPit : depth.facingInlet ? "pool" : "inside",
+                                target,
+                              )
                             : address("cutaway", depth.parent, target),
                         );
                       }}
@@ -17610,7 +17615,11 @@ export function BodyView(props: Props) {
                     if (event.target.value === "coarse" || event.target.value === "flake") props.freeze();
                     study(
                       inStomach
-                        ? variant(depth, travelPit ? "along-" + travelPit : "inside", event.target.value)
+                        ? variant(
+                            depth,
+                            travelPit ? "along-" + travelPit : depth.facingInlet ? "pool" : "inside",
+                            event.target.value,
+                          )
                         : address(depth.kind, depth.parent, event.target.value),
                     );
                   }}
@@ -17970,11 +17979,17 @@ export function BodyView(props: Props) {
       {state === "ready" && !travelPit && (stomachSurface || depth?.kind === "cutaway") && (
         <div className={"opening stomachTravel" + (inStomach ? " travelling" : "")}>
           {immersed && stomachLocator}
-          {inStomach && immersed && <PassageTravel read={() => opening} move={cut} view={props.view} />}
-          {inStomach ? <button onClick={() => cut(0)}>At top</button> : <span>Closed</span>}
+          {inStomach && !receivingView && immersed && (
+            <PassageTravel read={() => opening} move={cut} view={props.view} />
+          )}
+          {inStomach ? (
+            <button onClick={() => cut(0)}>{receivingView ? "Inlet" : "At top"}</button>
+          ) : (
+            <span>Closed</span>
+          )}
           <input
             type="range"
-            aria-label={inStomach ? "Travel inside stomach" : "Open stomach wall"}
+            aria-label={inStomach ? depth?.opening : "Open stomach wall"}
             min={0}
             max={100}
             value={stomachSurface ? 0 : opening}
@@ -17982,7 +17997,19 @@ export function BodyView(props: Props) {
               stomachSurface ? enterWall("", Number(e.target.value)) : cut(Number(e.target.value))
             }
           />
-          {inStomach ? (
+          {depth?.facingInlet ? (
+            <>
+              <button onClick={() => cut(100)}>Pool</button>
+              <button
+                onClick={() => {
+                  setOpenings((prev) => ({ ...prev, "gastric-travel": 95 }));
+                  study(variant(depth, "inside", depth.target));
+                }}
+              >
+                Travel
+              </button>
+            </>
+          ) : inStomach ? (
             <>
               <button onClick={() => cut(57)}>By folds</button>
               <button onClick={() => cut(95)}>

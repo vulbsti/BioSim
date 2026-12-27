@@ -2796,12 +2796,12 @@ export default function Body() {
       return;
     }
     if (swallowing) {
-      const target = depth?.targetGroup === "meal" ? depth.target : "";
+      const target = replay.filling ? (depth?.target ?? "") : "";
       const outside = target ? address("cutaway", "", target) : "cutaway";
-      const stayInside = replay.inside && replay.previous === "with-bite" && depth;
-      if (stayInside) {
-        enterInside.current?.prepare("cutaway~cutaway~~inside");
-        study(variant({ ...depth, kind: "cutaway", parent: outside }, "inside", target));
+      if (replay.inside && depth) {
+        const destination = variant({ ...depth, kind: "cutaway", parent: outside }, "pool", target);
+        enterInside.current?.prepare(destination);
+        study(destination);
       } else study(outside);
       seek(0);
       pick(id === "drink" ? "water" : "stomach");

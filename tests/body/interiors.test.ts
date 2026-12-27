@@ -10266,6 +10266,29 @@ test("Filling from inside keeps the incoming bite, liquid impact and wall in the
     assert.equal(top.visible, f === food);
     return parts.map((m) => Array.from(m.instanceMatrix.array.slice(0, m.count * 16)));
   };
+  for (const frame of [food, water]) {
+    const id = frame === food ? "meal" : "drink";
+    const fromPool = studyFor("stomach", "cutaway~cutaway~~pool", id, true)!;
+    assert.ok(fromPool.facingInlet && fromPool.lumen);
+    for (const tilt of [0, 0.27, 0.58, 0.97]) {
+      const arrived = mark(330, tilt, true, frame);
+      const eye = s.group.matrixWorld.clone();
+      const skin = (frame === food ? top : waterTop).geometry.attributes.position;
+      const freeSurface = skin.array.slice();
+      s.update(frame, 0, 0, "", tilt, 0, false, fromPool);
+      s.group.updateMatrixWorld(true);
+      assert.ok(eye.equals(s.group.matrixWorld));
+      assert.deepEqual(skin.array, freeSurface);
+      assert.deepEqual(
+        parts.map((m) => Array.from(m.instanceMatrix.array.slice(0, m.count * 16))),
+        arrived,
+      );
+      const travel = studyFor("stomach", "cutaway~cutaway~~inside", id, true)!;
+      s.update(frame, 0, 0, "", tilt, 0, false, travel);
+      s.group.updateMatrixWorld(true);
+      assert.ok(!eye.equals(s.group.matrixWorld));
+    }
+  }
   const pose = mark(165, 0.94, false);
   assert.ok(front.visible);
   assert.equal(parts.length, 19);
