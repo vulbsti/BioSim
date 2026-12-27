@@ -25758,4 +25758,36 @@ async function inspectTransfersAndMovement(
     }
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=muscle&view=inside&full=1&still=1&phase=.4&pose=.10,.015,.995,0,0,0&angle=surface",
+    );
+    await ready();
+    const target = p.locator("[data-muscle=FJ1478M]"),
+      search = p.getByLabel("Filter structures"),
+      cv = p.locator(".bodyScene canvas");
+    await target.waitFor();
+    await search.fill("deltoid");
+    await target.waitFor({ state: "hidden" });
+    await search.fill("");
+    await target.waitFor();
+    const pos = await cv.boundingBox(),
+      camera = await cv.getAttribute("data-camera");
+    await target.click();
+    await p.locator("canvas[data-part=FJ1478M]").waitFor();
+    const cue = p.locator(".whatMuscleDoes:visible");
+    assert.equal(await cue.innerText(), "Bends elbow");
+    const box = (await cue.boundingBox())!,
+      bar = (await p.locator(".lenses").boundingBox())!;
+    assert.ok(box.y + box.height <= bar.y + 1, JSON.stringify({ box, bar }));
+    assert.deepEqual(await cv.boundingBox(), pos);
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    await click("Show all");
+    await click("Turn body around");
+    await p.locator("[data-muscle=FJ1395]").click();
+    assert.equal(await cue.innerText(), "Bends knee");
+    assert.equal(await p.getByLabel("Inspect one structure").inputValue(), "FJ1395");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }

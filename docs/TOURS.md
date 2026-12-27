@@ -603,6 +603,8 @@ Oxygen uptake is the change in cumulative net lung transfer per minute over the 
 
 ## Muscle and movement
 
+[Open the muscle layer](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=inside&full=1&still=1&phase=.4&pose=.10,.015,.995,0,0,0&angle=surface). Tap **Biceps**. Read the action under the muscle name. **Show all** brings the other muscles back. Turn the figure around and try the hamstrings. Type in the filter to find smaller structures, then clear it to see the landmarks again.
+
 [Find a muscle on the figure](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&scope=body&live=1&still=1&phase=.4&pose=.10,.015,.995,0,0,0&angle=surface). Select **Biceps**. The surrounding anatomy fades and the step stays where it was. Choose **Show all → Turn around** and tap the small dot on the calf. Move the stride slider. Choose **Show all** to see where that same point has moved. **Fibres** brings back the two live windows and **Names** returns to the landmarks.
 
 The labels lead to individual parts of the BodyParts3D atlas. Each short cue names one possible movement. The detailed selection names the actual part and side. See [arm and shoulder actions](https://openstax.org/books/anatomy-and-physiology-2e/pages/11-5-muscles-of-the-pectoral-girdle-and-upper-limbs), [abdominal movement](https://pressbooks.bccampus.ca/dcbiol11031109/chapter/11-4-axial-muscles-of-the-abdominal-wall-and-thorax/) and [hip and leg actions](https://openstax.org/books/anatomy-and-physiology/pages/11-6-appendicular-muscles-of-the-pelvic-girdle-and-lower-limbs). Only the recorded examples have a signal on the stride slider.

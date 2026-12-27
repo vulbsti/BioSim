@@ -1,4 +1,4 @@
-import { MuscleGuide, muscleGuide } from "./MuscleGuide";
+import { MuscleGuide, muscleGuide, muscleCue } from "./MuscleGuide";
 import { enzymeSite, lipaseTarget } from "./lipids";
 import { lymphValveStudy } from "./lymphValveStudy";
 import { PassageTravel } from "./PassageTravel";
@@ -1395,6 +1395,7 @@ export function BodyView(props: Props) {
   const close =
     !inspectingMuscle && !!selection && (savedClose.current || closeId === selection.id || sameLoop);
   const partPicker = layer || isolated === "bronchi";
+  const actionCue = !props.pullSite && !close ? muscleCue(selection) : undefined;
   const spaceOverview = useMemo(
     () => (cast && !selection ? fluidOverview(surfaces, view) : null),
     [cast, selection, surfaces, view],
@@ -1404,6 +1405,7 @@ export function BodyView(props: Props) {
   useEffect(() => props.onPart(displayedPart), [props.onPart, displayedPart]);
   const inside =
     !breathing && !outside && !!(selection || isolated || (view === "inside" && (layer || keys.length > 0)));
+  const muscleParts = organ === "muscle" && !depth && inside;
   const emptying =
     organ === "stomach" &&
     !depth &&
@@ -5592,7 +5594,10 @@ export function BodyView(props: Props) {
           e.clientY - b.top,
           e.pointerType === "touch" ? 9 : 5,
         );
-        if (part) return choice(title(part), () => live.current.musclePreview(part.id));
+        if (part)
+          return choice(title(part), () =>
+            focus === "muscle" ? study(part.id) : live.current.musclePreview(part.id),
+          );
       }
       ray.setFromCamera(
         new T.Vector2(((e.clientX - b.left) * 2) / b.width - 1, 1 - ((e.clientY - b.top) * 2) / b.height),
@@ -6497,7 +6502,7 @@ export function BodyView(props: Props) {
         return;
       // The atlas can draw a paused bookmark before React mounts the
       // labels. Project them once when the ready controls arrive.
-      if (board.dataset.state !== boardState) {
+      if (board.dataset.state !== boardState || (guideHost.current ?? undefined) !== muscleNames?.host) {
         boardState = board.dataset.state;
         dirty = true;
       }
@@ -9645,8 +9650,16 @@ export function BodyView(props: Props) {
                   : !!tissueRoom && window.matchMedia("(min-width:1120px) and (min-height:740px)").matches)
               }
             >
-              <summary aria-label={"About " + props.selectionInfo.title}>
-                {wallVillus ? (
+              <summary
+                aria-label={"About " + props.selectionInfo.title}
+                className={actionCue ? "muscleTitle" : undefined}
+              >
+                {actionCue ? (
+                  <>
+                    <b className="longMuscle">{props.selectionInfo.title}</b>
+                    <b className="shortMuscle">{actionCue.name}</b>
+                  </>
+                ) : wallVillus ? (
                   <b data-liquid-line="">Villus</b>
                 ) : props.preview &&
                   (props.selectedSection || props.selectionInfo.title === organs[props.preview][0]) ? (
@@ -9655,6 +9668,7 @@ export function BodyView(props: Props) {
                   props.selectionInfo.title
                 )}
                 <span aria-hidden="true">ⓘ</span>
+                {actionCue && <small className="whatMuscleDoes">{actionCue.action}</small>}
               </summary>
               <section>
                 <strong>{props.selectionInfo.title}</strong>
@@ -9755,9 +9769,13 @@ export function BodyView(props: Props) {
           )}
         </div>
       )}
-      {state === "ready" && inspectingMuscle && !selection && !together && options.length > 0 && (
-        <MuscleGuide host={guideHost} parts={options} choose={props.musclePreview} />
-      )}
+      {state === "ready" &&
+        (inspectingMuscle || (muscleParts && !filter.trim())) &&
+        !selection &&
+        !together &&
+        options.length > 0 && (
+          <MuscleGuide host={guideHost} parts={options} choose={muscleParts ? study : props.musclePreview} />
+        )}
       {state === "ready" && inspectingMuscle && (
         <div className="mealSwitch muscleChoice" role="group" aria-label="Inspect a muscle in place">
           <select
@@ -16672,6 +16690,16 @@ export function BodyView(props: Props) {
           )}
           {inside && partPicker && (
             <div className="partPick">
+              {muscleParts && !selection && (
+                <button
+                  title="Turn body around"
+                  aria-label="Turn body around"
+                  className="turnMuscles"
+                  onClick={() => turn.current()}
+                >
+                  <Rotate3D size={17} />
+                </button>
+              )}
               {!selection && (
                 <input
                   type="search"
