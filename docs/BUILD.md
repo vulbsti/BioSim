@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Open a turn in the jejunum](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=gut&still=1&phase=.43&angle=close&pose=.3047,.0143,.9523,0,0,0&view=surface~jejunum~activity&cut=91&full=1) · [PR 656](https://github.com/vulbsti/BioSim/pull/656). Drag back to Wall and look at the neighboring bends. Move to minute zero to leave only the lining. Select See uptake to go deeper.
+**Current work.** [Watch food between folds](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=gut&still=1&phase=.43&angle=close&pose=.056,.133,.309,0,0,0&view=surface~jejunum~activity&cut=91&full=1) or [compare water](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=gut&still=1&phase=.43&angle=close&pose=.056,.133,.309,0,0,0&view=surface~jejunum~activity&cut=91&full=1) · [PR 657](https://github.com/vulbsti/BioSim/pull/657). Play Mixing. Watch the edges, middle and lining as the pocket moves. Return to the wider turn with the minus button.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make the meal look suspended in the intestinal contents. Use depth, transmission from the folds, a moving free surface and soft fragments. Keep water clear and the same camera, selected turn and time on return.
+**Next visible work.** Give someone who taps an open turn a way to stay with that contraction. The nearby wall should fade in place, the explanation should follow the mixing clock, and entering the lining should be a separate choice.
 
-**Verification so far.** Body 519 and Pulse 15 passed at PR 648. The browser walkthrough on the pinned PR 629 build, with the gallbladder count correction from PR 630, passed the body scenarios, no-WebGL fallback, Pulse and both oxygen widths. At PR 636 the preview generator produced 233 images including 185 Explore examples. Subsequent changes have targeted checks in the history below. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Body 522 and Pulse 15 passed at PR 656. The browser walkthrough on the pinned PR 629 build, with the gallbladder count correction from PR 630, passed the body scenarios, no-WebGL fallback, Pulse and both oxygen widths. At PR 636 the preview generator produced 233 images including 185 Explore examples. Subsequent changes have targeted checks in the history below. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Carry the suspended meal through each turn · [PR 657](https://github.com/vulbsti/BioSim/pull/657)
+
+The first-surface reflection made the meal look metallic. Integrate the moving suspension between the cut and the far wall. Blend across the wet edge and let shallow water show the folds below. Reviewed empty, carbohydrate, mixed and water states, multiple angles and phases. The same camera, time and mix returned the same pixels on desktop and phone. The preview and previous build each delivered a median 17 ms between browser frame callbacks in one desktop comparison. This does not establish device frame rates. The colors, optical depth, oscillation and local return are illustrations.
 
 ### 27 December · Keep a real gap between turns and an open passage between sections · [PR 656](https://github.com/vulbsti/BioSim/pull/656)
 
