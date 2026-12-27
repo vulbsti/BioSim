@@ -490,7 +490,7 @@ type Props = {
   colon?: ReturnType<typeof import("./ColonPlayer").useColon>;
   swallow?: ReturnType<typeof import("./SwallowPlayer").useSwallow>;
   startSwallow: (parent: string) => void;
-  seeEmptying: () => void;
+  seeDigestion: (region: "stomach" | "gut") => void;
   preview: Region | null;
   inspect: (id: Region, site?: string) => void;
   nutrient: Portion;
@@ -1852,7 +1852,9 @@ export function BodyView(props: Props) {
   useEffect(() => offerExample(false), [props.view, props.frame]);
   const nearestVillus = useRef<() => string | undefined>(() => undefined);
   const findContact = useRef<() => { key: string; stamp: string } | undefined>(() => undefined);
-  const sourceAtWall = depth?.kind === "tunnel" && (depth.target === "contents" || depth.target === "uptake");
+  const sourceAtWall =
+    depth?.kind === "tunnel" &&
+    (depth.target === "contents" || depth.target === "uptake" || (maximized && !depth.target));
   const [atLining, seeLining] = useState(
     mark?.zone === "gut-lining" ||
       mark?.zone === "gut-tip-wall" ||
@@ -1874,7 +1876,12 @@ export function BodyView(props: Props) {
   );
   const [carry, followContact] = useState(!!mark?.zone?.startsWith("gut-contact-track"));
   const onTip = depth?.kind === "tunnel" && depth.targetGroup === "villi" && tipLens;
-  const tipNutrients = onTip || bendTip || wallVillus ? tipCrossings(props.frame, depth) : nutrients;
+  const tipOptions = onTip || bendTip || wallVillus ? tipCrossings(props.frame, depth) : nutrients;
+  // A click on a vessel specifies its own route. Otherwise continue with
+  // the material chosen at the body, even when several routes are active at the same time.
+  const fromMeal = depth?.kind === "tunnel" && !depth.tipFlow && props.id === "meal";
+  const inMeal = fromMeal ? mealCrossing(props.frame, portion) : undefined;
+  const tipNutrients = fromMeal ? tipOptions.filter((k) => k === inMeal) : tipOptions;
   useEffect(() => {
     if (depth?.kind === "tunnel" && !depth.targetGroup) lookInTip(false);
   }, [depth?.kind, depth?.targetGroup]);
@@ -15127,7 +15134,7 @@ export function BodyView(props: Props) {
                 >
                   {depth.kind === "passage" ? "Step inside" : "Cutaway"}
                 </button>
-                {depth.kind === "tunnel" && !onTip && nutrients.length > 0 && (
+                {depth.kind === "tunnel" && !onTip && tipNutrients.length > 0 && (
                   <button
                     className="depthBack membraneEntry"
                     onClick={() => {
@@ -15141,7 +15148,7 @@ export function BodyView(props: Props) {
                         study(variant(depth, spot.stamp, spot.key));
                         return;
                       }
-                      study(address("tunnel", props.view, "uptake") + "~" + nutrients[0]);
+                      study(address("tunnel", props.view, "uptake") + "~" + tipNutrients[0]);
                     }}
                   >
                     {missedEdge && sourceAtWall
@@ -20165,6 +20172,7 @@ export function BodyView(props: Props) {
                 {(["Carbs", "Protein", "Fat"] as const).map((n) => (
                   <button
                     key={n}
+                    aria-label={n === portion ? n + " · " + total.toFixed(0) + " g" : n}
                     onClick={() =>
                       props.trace(
                         atStores
@@ -20179,7 +20187,7 @@ export function BodyView(props: Props) {
                     aria-pressed={portion === n}
                   >
                     {n}
-                    {n === portion ? " · " + total.toFixed(0) + " g" : ""}
+                    {n === portion && <span className="portionMass">{" · " + total.toFixed(0) + " g"}</span>}
                   </button>
                 ))}
               </div>
@@ -20264,18 +20272,25 @@ export function BodyView(props: Props) {
                   !renalSplit &&
                   !bladderSection &&
                   (props.id === "meal" || props.id === "drink") && (
-                    <button className="replayBite" onClick={() => props.startSwallow("body")}>
-                      Swallow
-                    </button>
-                  )}
-                {state === "ready" &&
-                  !props.focus &&
-                  !renalSplit &&
-                  !bladderSection &&
-                  (props.id === "meal" || props.id === "drink") && (
-                    <button className="replayBite" onClick={props.seeEmptying}>
-                      Emptying
-                    </button>
+                    <>
+                      <button className="replayBite" onClick={() => props.startSwallow("body")}>
+                        Swallow
+                      </button>
+                      <button className="replayBite" onClick={() => props.seeDigestion("stomach")}>
+                        Emptying
+                      </button>
+                      {props.watchingHome && (
+                        <button
+                          className="replayBite gutEntry"
+                          aria-label="Inside gut"
+                          title="Inside the small intestine"
+                          onClick={() => props.seeDigestion("gut")}
+                        >
+                          <span>Inside </span>
+                          <span>gut</span>
+                        </button>
+                      )}
+                    </>
                   )}
               </>
             )}

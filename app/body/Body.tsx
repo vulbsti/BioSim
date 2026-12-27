@@ -5068,11 +5068,21 @@ export default function Body() {
           reflex={involuntary ? tap : undefined}
           colon={later ? passage : undefined}
           startSwallow={startSwallow}
-          seeEmptying={() => {
+          seeDigestion={(region) => {
             run(false);
-            choose("stomach");
+            choose(region);
             if (watchHome && !focus) rememberEntry("body");
-            study("activity");
+            study(region === "gut" ? "tunnel" : "activity");
+            if (region === "gut")
+              pick(
+                id === "drink"
+                  ? "intestinalWater"
+                  : nutrient === "Protein"
+                    ? "gutProtein"
+                    : nutrient === "Fat"
+                      ? "gutFat"
+                      : "gut",
+              );
           }}
           swallow={swallowing ? replay : undefined}
           bodySection={inPlace}
