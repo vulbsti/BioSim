@@ -8,6 +8,7 @@ export function metabolicStudy(
   id: Case,
   parent: string,
   target: string,
+  network = false,
 ): Study {
   const muscle = kind === "reserve",
     islet = kind === "islet",
@@ -142,6 +143,21 @@ export function metabolicStudy(
       },
     );
   }
+  if (islet && network) {
+    sites.push({
+      id: "pericytes",
+      name: "Pericytes",
+      color: "#da95be",
+      note: "These cells rest against the outside of capillaries. Their long arms wrap the vessel wall. Some can help adjust its width. The branches here illustrate one possible layout.",
+    });
+    const blood = sites.find((s) => s.id === "blood")!;
+    blood.note =
+      "The opened capillaries carry red cells between clusters of cells. Follow insulin into blood in the middle channel. The illustrated branches show possible connections, with one example of flow at each fork.";
+    const other = sites.find((s) => s.id === "islet")!;
+    other.name = "Neighbors";
+    other.note =
+      "An islet includes several kinds of hormone-producing cells. This section identifies the beta cells along one channel. The surrounding profiles show the rest of the cluster without assigning a hormone to each cell.";
+  }
   const cell = islet ? betaNumber(target) : 0;
   const hepatocyte = kind === "lobule" && !inside ? liverCellNumber(target) : 0;
   const turnover = kind === "lobule" && (target === "making" || target === "breaking");
@@ -151,6 +167,7 @@ export function metabolicStudy(
     parent,
     sites,
     hepatocyte: inside,
+    isletNetwork: (islet && network) || undefined,
     target: cell || hepatocyte || turnover ? target : (site?.id ?? ""),
     targetGroup: cell ? "beta" : hepatocyte ? "tissue" : undefined,
     title: inside
@@ -197,7 +214,9 @@ export function metabolicStudy(
               ? "Watch the edge next to the vessel. Teal storage sacs release insulin here. The reading covers the whole pancreas. These cell numbers identify the illustrated sample."
               : (site?.note ??
                 (islet
-                  ? "Tap a cell beside the vessel. When blood sugar rises, more teal packets of insulin leave the cells and enter the blood."
+                  ? network
+                    ? "Follow red cells through branches between hormone-producing cells. The teal bursts show where beta cells release insulin. Select a cell by the central channel, then open that channel. The layout and direction of flow are illustrative."
+                    : "Tap a cell beside the vessel. When blood sugar rises, more teal packets of insulin leave the cells and enter the blood."
                   : meal
                     ? muscle
                       ? "Follow gold rings through the purple carriers. Scrub forward to see meal sugar stored as golden branches in the fibre."

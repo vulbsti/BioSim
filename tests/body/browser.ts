@@ -11132,8 +11132,10 @@ try {
     const camera = await cv.getAttribute("data-camera");
     const hit = async (x: number, y: number, i: number) => {
       const box = (await cv.boundingBox())!,
-        u = box.x + box.width / 2 + box.height * x,
-        v = box.y + box.height * y;
+        // Use the section's fitted scale in portrait as well as landscape.
+        scale = Math.min(box.height, (box.width * 147) / 251),
+        u = box.x + box.width / 2 + scale * x,
+        v = box.y + box.height / 2 + scale * (y - 0.5);
       if (p.viewportSize()!.width < 711) await p.touchscreen.tap(u, v);
       else await p.mouse.click(u, v);
       await heading("Beta cell " + i);
@@ -28856,5 +28858,54 @@ async function traceMaterialsAcrossScales(
     const labels = await p.locator(".liverCellLabels").boundingBox();
     const surface = await p.locator("canvas[data-cell-comparison=both]").boundingBox();
     assert.ok(labels && surface && Math.abs(labels.x - surface.x) < 1 && Math.abs(labels.y - surface.y) < 1);
+  }
+  {
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=48&still=1&watch=insulin&trace=insulin&full=1");
+    await ready();
+    await click("Enter pancreatic islet");
+    const bed = p.locator("canvas[data-tissue=islet][data-extent=islet-network]");
+    const picker = p.getByLabel("Inspect a beta cell");
+    await bed.waitFor();
+    await p.waitForTimeout(560);
+    const camera = await bed.getAttribute("data-camera");
+    await click("Pericytes");
+    await p.locator("canvas[data-target=pericytes]").waitFor();
+    assert.equal(await bed.getAttribute("data-camera"), camera);
+    await click("Pericytes");
+    await p.locator('canvas[data-target=""]').waitFor();
+    const b = (await bed.boundingBox())!;
+    // The fifth beta cell touches the upper lip of the central channel.
+    const x = b.x + b.width / 2,
+      y = b.y + b.height / 2 - 21 * Math.min(b.width / 309, b.height / 257);
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.waitForTimeout(280);
+    assert.equal(await picker.inputValue(), "beta-5");
+    assert.equal(await bed.getAttribute("data-camera"), camera);
+    await click("One channel");
+    await p
+      .locator("canvas[data-tissue=islet][data-target=beta-5]:not([data-extent=islet-network])")
+      .waitFor();
+    assert.equal(await p.getByRole("button", { name: "Pericytes" }).count(), 0);
+    await click("Whole islet");
+    await bed.waitFor();
+    assert.equal(await picker.inputValue(), "beta-5");
+    await click("One release");
+    await p.getByLabel("One insulin release", { exact: true }).fill("47");
+    await click("Back to islet");
+    await bed.waitFor();
+    assert.equal(await picker.inputValue(), "beta-5");
+    await click("Half sensitivity");
+    await ready();
+    await bed.waitFor();
+    assert.equal(await picker.inputValue(), "beta-5");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(link).searchParams.get("view"), "islet~~beta-5~network");
+    await p.goto(link);
+    await ready();
+    await bed.waitFor();
+    assert.equal(await picker.inputValue(), "beta-5");
   }
 }

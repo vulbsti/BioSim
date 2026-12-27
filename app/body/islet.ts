@@ -4,6 +4,8 @@ import { scatter, fringe, spot, smallBall, channel } from "./cells";
 import type { Frame } from "./model";
 import { betaDock, isletCells, isletPoint, isletVessel, type IsletCell } from "./isletSection";
 import { buildCells } from "./isletCells";
+import { isletBed } from "./isletBed";
+import type { Study } from "./depth";
 import { betaNumber } from "./isletSites";
 
 // Amounts belong to the whole pancreas. The selected magnification,
@@ -21,6 +23,9 @@ export function isletScene(): InteriorScene {
   const cells = isletCells(),
     betas = cells.filter((c) => c.contact);
   const { allBetas, byCell, paints } = buildCells(scene, cells);
+  const sectionEdges = group.children.filter((o) => o.name === "islet");
+  let bed: ReturnType<typeof isletBed> | undefined,
+    wide = false;
   const ball = smallBall(),
     round = new T.SphereGeometry(1, 19, 12);
   const ring = scatter(scene, "insulin", new T.TorusGeometry(1, 0.13, 6, 18), spot(0x63eccf, 0.16), 72);
@@ -42,11 +47,29 @@ export function isletScene(): InteriorScene {
   let at = 0,
     prev: Frame | undefined,
     lastSite = "";
-  function update(f: Frame, dt: number, _breath: number, target: string, _cut: number, phase?: number) {
+  function update(
+    f: Frame,
+    dt: number,
+    _breath: number,
+    target: string,
+    _cut: number,
+    phase?: number,
+    _delayed?: boolean,
+    study?: Study,
+  ) {
+    const network = !!study?.isletNetwork;
+    if (network && !bed) {
+      bed = isletBed(scene);
+      // Reapply an existing selection to the newly built materials.
+      focus("");
+    }
     const one = byCell.get(target);
     focus(target, target === "beta" ? allBetas : one);
     const bloodTime = phase ?? (at + dt / 9.2) % 1;
-    if (at === bloodTime && prev === f && target === lastSite) return;
+    if (at === bloodTime && prev === f && target === lastSite && wide === network) return;
+    if (wide !== network) for (const edge of sectionEdges) edge.visible = !network;
+    wide = network;
+    bed?.(wide, bloodTime, target);
     at = bloodTime;
     prev = f;
     lastSite = target;
@@ -76,7 +99,7 @@ export function isletScene(): InteriorScene {
         c.side,
         1.25 + 4.3 * (1 - fusion),
       );
-      const r = 1.29 * (1 - smooth(0.46, 0.62, t)) * smooth(0, 0.145, t);
+      const r = (wide ? 1.62 : 1.29) * (1 - smooth(0.46, 0.62, t)) * smooth(0, 0.145, t);
       if (r > 0.02) granule.put(granulePos.x, granulePos.y, granulePos.z + 0.91, r, r * 1.04, r * 0.93);
       const open = smooth(0.34, 0.49, t) * (1 - smooth(0.52, 0.81, t));
       if (open > 0.001) {
@@ -91,7 +114,8 @@ export function isletScene(): InteriorScene {
           Math.atan(tangent.y),
           0.36 * c.side,
         );
-        halo.put(x, edge.y, edge.z + 0.91, open * 4.6, open * 3.1, open * 2.6);
+        const pulse = wide ? open * 1.4 : open;
+        halo.put(x, edge.y, edge.z + 0.91, pulse * 4.6, pulse * 3.1, pulse * 2.6);
         const paint = paints.get(c.id)!;
         paint.emissiveIntensity = Math.max(paint.emissiveIntensity, open * 0.16);
       }
@@ -103,7 +127,7 @@ export function isletScene(): InteriorScene {
         const a = u + 0.097 * step * step + 0.021 * step * sin(j + k * 39);
         if (a > 1) continue;
         const w = isletVessel(a);
-        const size = 0.43 + 0.43 * noise(k + j * 27);
+        const size = (wide ? 1.48 : 1) * (0.43 + 0.43 * noise(k + j * 27));
         const scale = size * (1 - smooth(0.62, 1, phase)) * smooth(0, 0.07, step);
         if (scale < 0.01) continue;
         const spread = 2.22 * step * cos(32 * k + j);

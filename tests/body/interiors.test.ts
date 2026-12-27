@@ -16735,3 +16735,63 @@ test("Fat fragments fit an opened duodenal cell and free particles stay round de
     gut.dispose();
   }
 });
+
+import { isletBranches, isletPaths } from "../../app/body/isletBed";
+test("Islet branches meet the opened channel and red cell paths remain connected", () => {
+  const branches = isletBranches(),
+    seen = new Set<number>();
+  for (const path of isletPaths) {
+    const route = path.map((i) => {
+      seen.add(i);
+      return branches[i];
+    });
+    assert.ok(route[0].path.getPoint(1).distanceTo(isletVessel(0)) < 1e-5);
+    assert.ok(route.at(-1)!.path.getPoint(0).distanceTo(isletVessel(1)) < 1e-5);
+    for (let i = 1; i < route.length; i++) {
+      assert.ok(route[i - 1].path.getPoint(1).distanceTo(route[i].path.getPoint(0)) < 1e-5);
+    }
+  }
+  assert.equal(seen.size, branches.length);
+});
+test("The islet keeps the same selected beta cell in both views and separates release from blood flow", () => {
+  const d = studyFor("pancreas", "islet~~~network", "meal")!;
+  const chosen = studyFor("pancreas", targetAddress(d, "beta-5"), "meal")!;
+  const narrow = studyFor("pancreas", "islet~~beta-5", "meal")!;
+  assert.ok(chosen.isletNetwork);
+  assert.equal(targetAddress(chosen, chosen.target), "islet~~~network");
+  assert.ok(d.sites.some((s) => s.id === "pericytes"));
+  assert.ok(!narrow.sites.some((s) => s.id === "pericytes"));
+  const scene = isletScene(),
+    f = timeline("meal", 75)[72];
+  let previous: T.Object3D | undefined;
+  const sample = (study: typeof d, release: number) => {
+    scene.update({ ...f, release }, 0, 0, study.target, 1, 0.36, false, study);
+    const selected = scene.group.getObjectByName("beta-5")!;
+    if (previous) assert.equal(selected, previous);
+    previous = selected;
+    const support = scene.group.getObjectByName("pericytes") as
+      T.Mesh<T.BufferGeometry, T.Material> | undefined;
+    if (study.isletNetwork) {
+      assert.ok(support?.visible);
+      if (study.target === "beta-5") assert.ok(support.material.opacity < 0.25);
+    } else assert.ok(!support?.visible);
+    let moving = 0,
+      releaseMarks = 0;
+    scene.group.traverseVisible((o) => {
+      if (!(o instanceof T.InstancedMesh)) return;
+      assert.ok(o.count <= o.instanceMatrix.count, o.name);
+      if (o.name === "blood") moving += o.count;
+      if (o.name === "insulin") releaseMarks += o.count;
+    });
+    return { moving, releaseMarks };
+  };
+  const close = sample(narrow, f.release),
+    wide = sample(chosen, f.release);
+  assert.ok(close.moving < wide.moving);
+  assert.ok(wide.releaseMarks > 0);
+  assert.equal(wide.releaseMarks, close.releaseMarks);
+  assert.deepEqual(sample(chosen, 0), { moving: wide.moving, releaseMarks: 0 });
+  assert.deepEqual(sample(narrow, f.release), close);
+  assert.deepEqual(sample(chosen, f.release), wide);
+  scene.dispose();
+});

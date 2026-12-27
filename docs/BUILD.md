@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Exercise → Meal](http://localhost:3016/body/) · [PR 690](https://github.com/vulbsti/BioSim/pull/690). Check the first switch from a fresh visit. The stomach and villus can be selected or opened while the detailed live scenes finish loading.
+**Current work.** [Pancreatic islet](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&full=1&organ=pancreas&view=islet~~~network&phase=.36) · [PR 691](https://github.com/vulbsti/BioSim/pull/691). Inspect Blood and Pericytes. Choose a beta cell by the middle vessel. One channel preserves the cell in the close section. Whole islet restores the wider bed. One release follows a granule at the vessel-facing edge.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Give pancreatic islets a distinct shape in the insulin view. Show the capillary network among the cells, then follow release from a particular beta cell. Preserve the local replay and the positions of the 18 selectable cells in the existing section. Check the same instant with different secretion rates.
+**Next visible work.** Show insulin coming from one releasing sac into blood at the start of the body route. Keep the enlarged event synchronized with the highlighted cell. Make the release and its return work at any held replay position. Moving the local playhead must leave the meal minute alone.
 
-**Verification so far.** The switch from a running Exercise view, preview controls, meal slider and return worked at 320, 390 and 1366 pixels wide on the test build. Also checked entry with the anatomy download deliberately delayed. The longer browser walk is running on the 685 checkpoint. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 690 suite passed 531 Body and 15 Pulse checks. For 691, 15 related checks passed. Tested a cell tap at three widths, both section scales, release and return, a saved link and a sensitivity change. Rechecked the earlier cell taps using the fitted portrait scale. The longer browser walk is running on the 685 checkpoint. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · A branching bed around an insulin release · [PR 691](https://github.com/vulbsti/BioSim/pull/691)
+
+Open the pancreas window from Insulin response to see the same section as the body window. The 18 central beta cells keep their locations and secretion time. Red cells move through eight connected paths around them. Inspect the cells wrapped around the capillaries. The model gives no local flow estimates. The network shape, occupancy and direction are examples. The signal replay and matched comparison still use the closer central section.
 
 ### 27 December · Use the meal controls while the tissue windows load · [PR 690](https://github.com/vulbsti/BioSim/pull/690)
 

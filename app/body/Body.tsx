@@ -4909,7 +4909,9 @@ export default function Body() {
                       tissueMatch?.kind === kind
                         ? address(kind, kind === "islet" ? "" : "inside", tissueMatch.id)
                         : organ === "pancreas"
-                          ? "islet"
+                          ? pairMode || signalReplay.active
+                            ? "islet"
+                            : "islet~~~network"
                           : "reserve~inside",
                     );
                     pick(organ === "pancreas" ? "release" : "mealMuscle");

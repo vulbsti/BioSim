@@ -1,5 +1,6 @@
 import * as T from "three";
 import type { Region } from "./organs";
+import { metabolicStudy } from "./metabolism";
 import type { InteriorScene } from "./tissue";
 import { addingMealSugar, type Frame, type Metric } from "./model";
 
@@ -7,7 +8,7 @@ import { addingMealSugar, type Frame, type Metric } from "./model";
 // into one reusable buffer with the existing GL context, then composite
 // above the atlas. The buttons use exactly the same centre and diameter.
 export const windows = [
-  { key: "pancreas", kind: "islet", point: [-25, 1111, 22], scale: 119, name: "Pancreas" },
+  { key: "pancreas", kind: "islet", point: [-25, 1111, 22], scale: 258, name: "Pancreas" },
   { key: "muscle", kind: "reserve", point: [75, 665, 34], scale: 111, name: "Muscle" },
 ] as const;
 // Two sites on the atlas surfaces. Each label reports the amount
@@ -178,7 +179,7 @@ const chestWindows = {
   mitral: [pulmonary, leftHeart],
   aortic: [leftHeart, windows[1]],
 } as const;
-const releaseWindows = [{ ...windows[0], posed: true }, windows[1]] as const;
+const releaseWindows = [{ ...windows[0], scale: 119, posed: true }, windows[1]] as const;
 const uptakeWindows = [
   windows[0],
   { ...windows[1], kind: "uptake", scale: 78, offset: [-2, -12, 0], posed: true },
@@ -374,6 +375,7 @@ export function placePreviews(canvas: HTMLCanvasElement) {
 }
 
 export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement) {
+  const network = metabolicStudy("islet", "meal", "", "", true);
   // chamberContents masks blood to the exposed chamber with stencil bits.
   // The offscreen lens needs the same stencil as the main renderer.
   const target = new T.WebGLRenderTarget(1, 1, { samples: 2, stencilBuffer: true });
@@ -829,7 +831,16 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
                       : item.kind === "reserve" && highlight === "mealMuscle"
                         ? "glycogen"
                         : "";
-              detail.update(f, dt, breath, target, 1);
+              detail.update(
+                f,
+                dt,
+                breath,
+                target,
+                1,
+                undefined,
+                false,
+                item.kind === "islet" ? network : undefined,
+              );
             }
             const [x, y, z] = item.offset ?? [0, 0, 0];
             if (item.follow && detail.follow) {
