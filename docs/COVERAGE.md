@@ -86,7 +86,7 @@ Meal type, amount, time, emptying and supported secretion state → changing con
 
 **What to check next**
 
-Check movement and absorption across different segments before assigning regional measurements.
+Seek a wave with Current. Check the same bend, moving meal and liquid in cutaway and inside. Turn toward a wet villus, follow the selected material and return to the wave. The cutaway still uses a coarser sample of villi. Check movement and absorption across different segments before assigning regional measurements.
 
 **How inputs should carry through**
 

@@ -4554,3 +4554,22 @@
     padding-inline: 4px;
   }
 }
+
+@media (max-width: 370px) {
+  .whole:has(.immersed) > main > .bodyScene.study.depthStudy.maximized.immersed:has(.passageCycle) {
+    & > .sites {
+      gap: 3px;
+    }
+    & > .sites button {
+      font-size: 10.5px;
+      padding-inline: 5px;
+    }
+    & > .sites button i {
+      display: none;
+    }
+    & > .passageCycle {
+      padding: 2px 5px;
+      gap: 8px;
+    }
+  }
+}

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Watch insulin reach the pulmonary valve](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&signalAt=427&still=1) · [PR 732](https://github.com/vulbsti/BioSim/pull/732). Move the route back to filling, then forward into ejection. Enter the right heart to look at the same opening and the same beat.
+**Current work.** [Hold one contraction inside the intestine](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&still=1&phase=.22&organ=gut&view=tunnel&mixAt=1.35&full=1&live=1&back=body) · [PR 733](https://github.com/vulbsti/BioSim/pull/733). Move Current, then try Cutaway and Step inside. Find a wet villus and follow its uptake. Come back to see where the liquid sits against that fold.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Hold the same intestinal wave, liquid and fragments in cutaway and inside. Visit a villus and come back to the same event. Take a closer look at the material passing the lining.
+**Next visible work.** Stop the cut itself moving the food and stretching the lining. Let someone choose a single villus in section and visit the same projection inside.
 
-**Verification so far.** The full 729 suite passed 550 Body and 15 Pulse checks. The 725 walk stopped at the right heart. Its remaining scenarios started on 730. Fixed the missed signal at ejection. The original image and chamber re-entry checks now pass at 1366, 390 and 320. Forty focused checks passed including the new overlap test between the ventricular bend and the approach to the valve. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 729 suite passed 550 Body and 15 Pulse checks. The signal failure in the 725 walk passed on 732. The rest on 730 stopped at an outdated stomach caption. A continuation on 733 checks the current wording. Compared the entire fold and surface geometry and the transforms of moving flakes or bubbles at the same held instant before opening the wall. All 22 focused checks passed. Tested play, seeking, both views, share, a wet spot, uptake and return at 1366, 390 and 320. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Share the moving intestinal wave between passage and cutaway · [PR 733](https://github.com/vulbsti/BioSim/pull/733)
+
+Use one bend and continuous local clock for the cutaway and the passage. Scrub a contraction without advancing the meal. Preserve fractional seconds over a share and back from a close crossing. Keep space above the controls for the meal on a short phone.
 
 ### 28 December · Join the current in the right ventricle to the pulmonary valve · [PR 732](https://github.com/vulbsti/BioSim/pull/732)
 

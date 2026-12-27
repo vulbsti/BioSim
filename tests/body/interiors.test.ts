@@ -17518,3 +17518,50 @@ test("One duct molecule reaches both actual openings or stays in the lumen at a 
   assert.deepEqual(sample(12, 0.94), fromBlood);
   s.dispose();
 });
+test("A held intestinal current preserves folding, fluid height and travelling fragments through a crossing", () => {
+  for (const id of ["meal", "drink"] as const) {
+    const frame = id === "meal" ? timeline("meal", 75, false, null, "mixed")[48] : timeline("drink", 600)[48];
+    const passage = intestineScene(),
+      space = intestineScene(true);
+    try {
+      const view = studyFor("gut", "tunnel", id, true)!;
+      const section = studyFor("gut", "passage", id, true)!;
+      const now = 5.848,
+        material = id === "meal" ? "glucose" : "water";
+      const sample = (scene: typeof space, d: typeof view, mixAt: number) => {
+        scene.update(frame, 0.23, 0, d.target, 0, 0.12, false, { ...d, mixAt });
+        const wall = scene.group.getObjectByName("folds") as T.Mesh;
+        const part = wall.parent!.children.find(
+          (m) => m.userData.form === (id === "meal" ? "crumb" : "bubbles"),
+        ) as T.InstancedMesh;
+        const sheet = wall.parent!.children.find(
+          (m) =>
+            m.name === "contents" &&
+            m.visible &&
+            m instanceof T.Mesh &&
+            !(m instanceof T.InstancedMesh) &&
+            m.geometry.name === "Intestinal free surface",
+        ) as T.Mesh;
+        assert.ok(part.count > 0);
+        return {
+          food: part.instanceMatrix.array.slice(0, 16 * part.count),
+          wall: wall.geometry.attributes.position.array.slice(),
+          fluid: sheet.geometry.attributes.position.array.slice(),
+        };
+      };
+      const a = sample(space, view, now);
+      assert.deepEqual(sample(passage, section, now), a);
+      const b = sample(space, view, now + 0.34);
+      assert.notDeepEqual(a.food, b.food);
+      assert.notDeepEqual(a.fluid, b.fluid);
+      assert.notDeepEqual(a.wall, b.wall);
+      const spot = studyFor("gut", "tunnel~tunnel!!villus-5680!wet-0~villus-5680~" + material, id, true)!;
+      assert.equal(spot.transfer, material);
+      sample(space, spot, now);
+      assert.deepEqual(sample(space, view, now), a);
+    } finally {
+      space.dispose();
+      passage.dispose();
+    }
+  }
+});
