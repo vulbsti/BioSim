@@ -11,7 +11,7 @@ export type Inspection = {
   stage: number;
   preview: boolean;
   // The selected body region can differ from the internal owner of a view.
-  entered: Region | null;
+  entered: Region | "body" | null;
   view: string;
   watch: boolean;
   metric: Metric | null;

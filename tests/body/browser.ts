@@ -29899,4 +29899,68 @@ async function traceMaterialsAcrossScales(
     await cut.fill("12");
     await p.locator(".valveLabel").waitFor({ state: "hidden" });
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=48&live=1&still=1&phase=.22");
+    await ready();
+    const home = p.locator("canvas[data-together=mix][data-camera]");
+    await home.waitFor();
+    const wave = p.getByLabel("Contraction in the stomach window");
+    const wall = p.getByLabel("Open stomach and intestine together");
+    await wave.waitFor();
+    await wall.fill("62");
+    await wave.fill("68");
+    await p.waitForTimeout(370);
+    const camera = await home.getAttribute("data-camera");
+    const back = p.locator(".bodyScene").getByRole("button", { name: "Back to body", exact: true });
+    const check = async () => {
+      await home.waitFor();
+      await wave.waitFor();
+      assert.equal(await home.getAttribute("data-camera"), camera);
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+      assert.equal(await wall.inputValue(), "62");
+      assert.equal(await wave.inputValue(), "68");
+      assert.ok(await p.getByRole("button", { name: "All controls", exact: true }).isVisible());
+    };
+    const root = async () => {
+      await back.first().waitFor();
+      assert.equal(await back.count(), 1);
+      await back.click();
+      await check();
+    };
+    await click("Emptying");
+    const emptying = p.locator(".bodyScene.maximized canvas[data-extent=emptying]");
+    await emptying.waitFor();
+    const local = p.getByLabel("Scrub stomach contraction");
+    assert.equal(await local.inputValue(), "68");
+    await click("Select first bend");
+    await click("Enter first bend");
+    await p.locator(".bodyScene.maximized canvas[data-tissue=bend]").waitFor();
+    assert.equal(await local.inputValue(), "68");
+    await local.fill("92");
+    await click("Back to transfer");
+    await emptying.waitFor();
+    assert.equal(await local.inputValue(), "92");
+    await click("The outlet opens");
+    await root();
+    for (const [name, kind] of [
+      ["Chew", "chew"],
+      ["Swallow", "swallow"],
+    ]) {
+      await click(name);
+      await p.locator(".bodyScene.maximized canvas[data-tissue=" + kind + "]").waitFor();
+      await root();
+    }
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=48&still=1&organ=stomach&view=activity&pose=0,0,1,0,0,0&angle=emptying&phase=0.68&live=1&back=body",
+    );
+    await ready();
+    await emptying.waitFor();
+    assert.equal(await local.inputValue(), "68");
+    await back.click();
+    await home.waitFor();
+    await wave.waitFor();
+    assert.equal(await wave.inputValue(), "68");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }

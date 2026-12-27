@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Compare the two sides of the outlet](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&still=1&organ=stomach&view=activity&pose=0,0,1,0,0,0&angle=emptying&phase=0.68) · [PR 726](https://github.com/vulbsti/BioSim/pull/726). Watch a pale piece move left in the stomach as the ring opens, then turn as it closes. Compare the first minute with minute 24 and a drink.
+**Current work.** [Take a closer look at a meal](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&still=1&live=1&phase=.22) · [PR 727](https://github.com/vulbsti/BioSim/pull/727). Stop the contraction. Choose Chew, Swallow or Emptying. Enter the first bend. Use Back to body to recover the two live windows where you left them.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Keep the live body present through Chew, Swallow and Emptying. Return to the same experiment and inspect a held contraction without needing to switch panels.
+**Next visible work.** Join the saliva opening to a moving cheek. Give the food, teeth, gum and tongue distinct surfaces. Keep the same individual pieces as they move on to swallowing.
 
-**Verification so far.** 548 Body and 15 Pulse checks passed on 722. The last group of 722 browser scenarios, no-WebGL fallback, Pulse and the oxygen journeys passed separately. The fresh walk on 725 is running. The assembled body suite and 45 targeted interiors passed. Checked 39,531 visible-size centres in the atlas pocket across fill levels and phases. At 1366, 390 and 320 followed material from the body, changed phase inside the bend, returned and checked both sides of the outlet. Reviewed fresh food, return flow, a nearly empty stomach and water. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** 548 Body and 15 Pulse checks passed on 722. The last group of 722 browser scenarios, no-WebGL fallback, Pulse and the oxygen journeys passed separately. The fresh walk on 725 is running. At 1366, 390 and 320 checked the live visits, a direct link, a change inside the bend and return to the earlier camera, cut, phase and experiment time. Reviewed the stomach and both magnified views in the expanded and regular layouts. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Hold the live meal while visiting the mouth or outlet · [PR 727](https://github.com/vulbsti/BioSim/pull/727)
+
+Give the three visits from a live meal a direct way back to the two live windows. Carry their origin through a shared link. Keep the contraction with the visitor inside the bend and restore the live body’s own moment when leaving. Fit the whole stomach between the two magnified views on short screens and arrange them diagonally on taller ones.
 
 ### 28 December · Carry the visible meal with the wall in the abdomen · [PR 726](https://github.com/vulbsti/BioSim/pull/726)
 
