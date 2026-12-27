@@ -25131,7 +25131,16 @@ async function traceMaterialsAcrossScales(
     await go.waitFor();
     await heading("Lung to thigh and back");
     await click("Back to oxygen");
+    // The return opens the paired live lung and thigh sections.
+    const scene = p.locator("canvas[data-extent=oxygen][data-camera]");
+    await scene.waitFor();
+    await p.getByRole("button", { name: "Enter air sac", exact: true }).waitFor();
+    await p.getByRole("button", { name: "Enter muscle fibre", exact: true }).waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await click("All controls");
     await heading("How much oxygen reaches muscle?");
+    await scene.waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
   {
     await p.goto(url + "?case=run&dose=60&t=48&organ=vessels&view=oxygen-loop~oxygen-map&phase=.4&still=1");

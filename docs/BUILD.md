@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Watch the gel move over the same cells](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&still=1&narrow=40&phase=.34&view=bronchiole~activity!FJ2458~dust-33&angle=film-33&full=1) · [PR 724](https://github.com/vulbsti/BioSim/pull/724). Choose **Cilia**, then tap the trapped dust. The view stays put. **Ride this fleck** moves with it. Switch back to **Side view** and compare the stroke with the cilia stopped.
+**Current work.** [See the body working](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1) · [PR 725](https://github.com/vulbsti/BioSim/pull/725). **One circuit** opens the oxygen journey. **Back to exercise** restores the same leg selection. Entering it from Explore in this experiment returns to both oxygen windows.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Check the oxygen circuit return in the live experiment and then review the whole-body scenes once their tissue windows are running. Start at the front door and follow what happens without a saved link.
+**Next visible work.** Follow the meal from the live home screen. Compare the movement at the stomach outlet with the first intestinal bend and the contents visible in the whole abdomen. Fix any break in orientation or timing.
 
-**Verification so far.** The 722 suite passed 548 Body and 15 Pulse checks. The last portion of its browser walk is running separately. 28 targeted checks passed including flight through the folded tube, grain picking, the fixed wall and the stroke. At 1366, 390 and 320 picked a grain twice, switched perspective and checked the images after stopping and rewinding. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** 548 Body and 15 Pulse checks passed on 722. Its remaining browser scenarios, no-WebGL fallback, Pulse and both oxygen sizes passed separately. A fresh full walk started on 725. The oxygen return scenario passed at 1366, 390 and 320, including switching between live and full controls at the held minute. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Verify the visible return from the oxygen circuit · [PR 725](https://github.com/vulbsti/BioSim/pull/725)
+
+Follow a leg vein into the oxygen circuit and back, then open the same circuit from Explore. Check the two working tissue controls on return and the full question after All controls. Hold exercise time through both transitions.
 
 ### 28 December · Look across the airway wall at the stroke that moves mucus · [PR 724](https://github.com/vulbsti/BioSim/pull/724)
 
