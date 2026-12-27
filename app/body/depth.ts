@@ -115,6 +115,7 @@ import { biliaryStudy } from "./biliaryStudy";
 import { fatStudy } from "./lipids";
 import { iliacStudy, iliacAddress, type IliacView } from "./iliacStudy";
 import { circuitStudy } from "./circuitStudy";
+import { gasCellStudy } from "./carbonCellStudy";
 import { carbonStudy } from "./carbonStudy";
 import { heldCircuit } from "./circuitStops";
 import { capacityStudy } from "./capacityStudy";
@@ -211,6 +212,7 @@ export type StudyKind =
   | "adipose"
   | "lymph"
   | "iliac"
+  | "gas-cell"
   | "oxygen-loop"
   | "capacity"
   | "hemoglobin"
@@ -315,6 +317,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   synthase: "Human ATP synthase · 8H9S",
   mitochondrion: "Muscle cell · slow illustration",
   iliac: "Pelvis · illustrated vessel lining",
+  "gas-cell": "Red cell · molecular view",
   "oxygen-loop": "Lung to thigh · illustrated timing",
   capacity: "Hemoglobin · relative amounts",
   hemoglobin: "Red cell · molecular scale",
@@ -485,6 +488,7 @@ export type Study = {
   sample?: BloodSample;
   tripAt?: number;
   carbonLoop?: boolean;
+  gasToAir?: boolean;
   equalBlood?: Frame;
   loadedSites?: number;
   referenceReadings?: boolean;
@@ -727,6 +731,7 @@ export function coronaryAddress(
   );
 }
 export function targetAddress(d: Study, target: string) {
+  if (d.kind === "gas-cell") return variant(d, d.gasToAir ? "lung" : "", d.target === target ? "" : target);
   if (d.filterTrack) return variant(d, d.filterTrack, d.target === target ? "" : target);
   if (d.iliac) return iliacAddress(d.parent, d.iliac, d.target === target ? "" : target);
   if (d.kind === "sinusoids" && d.lobularCell && d.lumen) {
@@ -858,6 +863,8 @@ export function studyFor(
 ): Study | null {
   const { name, parent, target, sample, encoded } = unpackStudy(view);
   if (focus === "vessels" && id === "run" && name === "iliac") return iliacStudy(parent, target, sample);
+  if (focus === "vessels" && id === "run" && name === "gas-cell")
+    return gasCellStudy(parent, target, sample === "lung");
   if (focus === "vessels" && id === "run" && name === "oxygen-loop")
     return heldCircuit(parent) ? carbonStudy(parent, target) : circuitStudy(parent, target);
   if (focus === "vessels" && id === "run" && name === "capacity")

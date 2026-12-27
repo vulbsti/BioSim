@@ -27267,4 +27267,57 @@ async function inspectTransfersAndMovement(
       assert.equal(await p.getByLabel("Scrub one heartbeat").inputValue(), "720");
     }
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=vessels&view=oxygen-loop~oxygen-loop!exercise!!held-540000&phase=.071&still=1",
+    );
+    await ready();
+    const trip = p.getByLabel("Carbon dioxide return", { exact: true });
+    const cell = p.getByLabel("Red cell exchange", { exact: true });
+    const cut = p.getByLabel("Cut red cell membrane and proteins", { exact: true });
+    const cv = p.locator('canvas[data-tissue="gas-cell"][data-camera]');
+    await trip.fill("13");
+    await click("Inside red cell");
+    await cv.waitFor();
+    await p.waitForTimeout(460);
+    assert.equal(await cell.inputValue(), "32");
+    assert.equal(await cut.inputValue(), "100");
+    const a = await cv.getAttribute("data-camera");
+    const bb = (await cv.boundingBox())!;
+    const scale = Math.min(bb.width / 20.35, bb.height / 15.7);
+    const x = bb.x + bb.width / 2 - 5.6 * scale,
+      y = bb.y + bb.height / 2 + 3.27 * scale;
+    if (await p.evaluate(() => navigator.maxTouchPoints > 0)) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.locator('canvas[data-target="enzyme"]').waitFor();
+    await click("At lung");
+    await p.getByRole("button", { name: "At lung", exact: true, pressed: true }).waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), a);
+    assert.equal(await cv.getAttribute("data-target"), "enzyme");
+    await cell.fill("67");
+    await cut.fill("83");
+    await click("Link to this view");
+    const share = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(share);
+    await ready();
+    await cv.waitFor();
+    assert.equal(await cell.inputValue(), "67");
+    assert.equal(await cut.inputValue(), "83");
+    assert.equal(await cv.getAttribute("data-target"), "enzyme");
+    await click("Back to CO₂ trip");
+    await trip.waitFor();
+    assert.equal(await trip.inputValue(), "13");
+    await trip.fill("88");
+    await click("Inside red cell");
+    await p.getByRole("button", { name: "At lung", exact: true, pressed: true }).waitFor();
+    assert.equal(await cell.inputValue(), "68");
+    await click("Back to CO₂ trip");
+    await trip.waitFor();
+    assert.equal(await trip.inputValue(), "88");
+    await click("Back to oxygen trip");
+    const oxygen = p.getByLabel("One oxygen circuit");
+    await oxygen.waitFor();
+    assert.equal(await oxygen.inputValue(), "54");
+  }
 }

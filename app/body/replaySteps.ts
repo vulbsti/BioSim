@@ -2,6 +2,7 @@ import { fibreSteps } from "./colonStudy";
 import { neckSteps } from "./gallbladderStudy";
 import { bileSteps } from "./lobuleStudy";
 import { iliacSteps } from "./iliacStudy";
+import { shiftSteps } from "./carbonCellStudy";
 import { carbonSteps } from "./carbonStudy";
 import { course } from "./circuitStudy";
 import { lipaseMoments } from "./lipids";
@@ -74,6 +75,7 @@ export type Moment = { start: number; at: number; name: string; what: string };
 export function stepsOf(d: Study): Moment[] {
   if (d.fuelStep) return fibreSteps;
   if (d.iliac) return iliacSteps(d.iliac);
+  if (d.kind === "gas-cell") return shiftSteps(d.gasToAir);
   if (d.kind === "oxygen-loop") return d.carbonLoop ? carbonSteps : course;
   if (d.kind === "cone-signal") return coneMoments(d);
   if (d.lipaseSite) return lipaseMoments;

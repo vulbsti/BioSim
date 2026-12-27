@@ -325,6 +325,15 @@ The gallbladder profiles adapt BodyParts3D FJ2817 under the license above. [The 
 
 The lumen path in [bileRoute.ts](../app/body/bileRoute.ts) adapts transverse centres from BodyParts3D FJ3080 and FJ3079. The visible shell uses the atlas ducts and the same gallbladder as the wider view. The fluid surface, highlighted portion, light intensity and route timing are illustrative. The last few millimetres share the reconstructed opening used by the duodenum and pancreatic route.
 
+## Gas exchange in a red blood cell
+
+[Red cell exchange](../app/body/redCellShift.ts) uses [wwPDB data under CC0](https://www.rcsb.org/pages/usage-policy). [carbon.py](../scripts/molecules/carbon.py) checks the coordinate files, builds a smoothed enzyme surface and aligns the two transporter traces at their common interface.
+
+- Human carbonic anhydrase II, [PDB 3D92](https://www.rcsb.org/structure/3D92). The zinc and nearby bound CO₂ locate the [substrate pocket](https://doi.org/10.1074/jbc.M805353200).
+- Human band 3 (AE1), [PDB 8T45](https://www.rcsb.org/structure/8T45) and [8T47](https://www.rcsb.org/structure/8T47). The [study of these structures](https://pmc.ncbi.nlm.nih.gov/articles/PMC11338459/) describes inward and outward bicarbonate states. The coordinate file labels the carbon-containing ligand CO3. We use its carbon position as a reference. The hydrogen, ion paths and interpolated movement are illustrative.
+
+The hemoglobin surface reuses 2DN1 credited separately. The proteins are arranged for comparison. Their relative locations and contacts in the cell are illustrative.
+
 ## Bile salt pump
 
 The [BSEP illustration](../app/body/bsep.ts) uses [wwPDB coordinate data under CC0](https://www.rcsb.org/pages/usage-policy). [bsep.py](../scripts/molecules/bsep.py) extracts the two resolved traces, the bound bile salt and the ATP and ADP references.

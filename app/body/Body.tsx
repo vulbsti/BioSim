@@ -1509,6 +1509,24 @@ export default function Body() {
     study(stop.view);
   }
   function navigateStudy(next: string, contactAt?: number) {
+    if (depth?.carbonLoop && next.startsWith("gas-cell~")) {
+      clip?.pause();
+      run(false);
+      animate(false);
+      const cell = studyFor("vessels", next, id);
+      const clock = clockFor(replays, cell, false);
+      clock?.seek(contactAt ?? cell?.replay?.start ?? 0);
+      pick(cell?.gasToAir ? "clearance" : "muscleCarbon");
+      study(next);
+      return;
+    }
+    if (depth?.kind === "gas-cell" && next.startsWith("gas-cell~")) {
+      const cell = studyFor("vessels", next, id);
+      if (cell?.gasToAir !== depth.gasToAir) {
+        clip?.pause();
+        pick(cell?.gasToAir ? "clearance" : "muscleCarbon");
+      }
+    }
     if (depth?.fuelStep && next === depth.parent) clip?.pause();
     if (depth?.kind === "flora" && !depth.fuelStep && next.endsWith("~~product"))
       passage.seek(passage.minute);

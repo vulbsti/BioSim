@@ -15895,3 +15895,66 @@ test("carbon return changes form in the cell and visits the corresponding anatom
   assert.ok(lens.group.getObjectsByProperty("name", "oxygen").some((o) => o.parent!.visible));
   lens.dispose();
 });
+
+import { shiftPose, shiftScene } from "../../app/body/redCellShift";
+import { exchangeSeat } from "../../app/body/carbonCellStudy";
+import carbonFold from "../../app/body/carbonFold.json" with { type: "json" };
+
+test("the red cell returns each molecular carrier through the same pocket in the opposite direction", () => {
+  const xyz = (x: number[]) => new T.Vector3(...x).multiplyScalar(0.01);
+  const z = xyz(carbonFold.enzyme.zinc),
+    co2 = xyz(carbonFold.enzyme.carbon);
+  assert.ok(z.distanceTo(co2) < 0.4);
+  assert.equal(carbonFold.enzyme.surface.f.length, 9000);
+  const site = xyz(carbonFold.exchange[1].site).add(new T.Vector3(0.74, 1.63, 0));
+  assert.ok(shiftPose(0.68).carbon.distanceTo(site) < 0.9);
+  assert.ok(shiftPose(0.661).carbon.distanceTo(site) < 1e-6);
+  assert.ok(shiftPose(0.826).chloride.distanceTo(site) < 1e-6);
+  assert.ok(shiftPose(0.305).carbon.distanceTo(co2.add(new T.Vector3(-4.21, -3.45, 0))) < 1e-6);
+  for (let i = 0; i <= 100; i++) {
+    const a = shiftPose(i / 100),
+      b = shiftPose((100 - i) / 100, true);
+    for (const k of ["carbon", "proton", "water", "chloride"] as const)
+      assert.ok(a[k].distanceTo(b[k]) < 1e-6);
+    assert.ok(Math.abs(a.form - b.form) < 1e-6 && Math.abs(a.open - b.open) < 1e-6);
+  }
+  assert.equal(shiftPose(0.29).open, 0);
+  assert.equal(shiftPose(0.74).open, 1);
+  assert.equal(shiftPose(1).open, 0);
+  assert.ok(shiftPose(1).chloride.y < 0 && shiftPose(1).carbon.y > 5);
+});
+test("the red cell pick respects the pocket cut and retains the held circulation on both sides", () => {
+  const original = studyFor("vessels", "oxygen-loop~exercise~vein", "run")!;
+  const co2 = studyFor("vessels", address("oxygen-loop", holdCircuit(original, 0.54), "right"), "run")!;
+  const parent = holdCircuit(co2, 0.88);
+  const a = studyFor("vessels", address("gas-cell", parent), "run")!;
+  const b = studyFor("vessels", variant(a, "lung", "exchanger"), "run")!;
+  const c = studyFor("vessels", targetAddress(b, "enzyme"), "run")!;
+  assert.ok(c.gasToAir && c.target === "enzyme");
+  assert.equal(c.parent, parent);
+  assert.equal(heldCircuit(c.parent)!.at, 0.88);
+  assert.equal(stepsOf(c).length, 5);
+  assert.match(stepsOf(c)[3].name, /CO₂/);
+  assert.ok(!exchangeSeat(0.13).lung && exchangeSeat(0.13).at > 0.31);
+  assert.ok(exchangeSeat(0.88).lung && exchangeSeat(0.88).at > 0.66);
+  const f = timeline("run", 60)[48],
+    s = shiftScene();
+  const pick = (t: number, x: number, y: number, cut = 1) => {
+    s.update(f, 0, 0, "", cut, t, false, a);
+    s.group.updateMatrixWorld(true);
+    return s.pick!(new T.Raycaster(new T.Vector3(x, y, 18), new T.Vector3(0, 0, -1)));
+  };
+  assert.equal(pick(0.32, -4.21, -3.45), "carbon");
+  assert.equal(pick(0.066, -6.66, 1.63, 0), "lipids");
+  const q = shiftPose(0.075).carbon;
+  assert.equal(pick(0.075, q.x, q.y), "carbon");
+  assert.equal(pick(0.335, 5.52, 5.95), "chloride");
+  assert.equal(pick(0.91, -4.21, -3.45, 0), "enzyme");
+  const exchange = s.group.getObjectsByProperty("name", "exchanger") as T.Mesh[];
+  assert.equal(exchange.length, 6);
+  for (const t of [0.33, 0.74, 0.91, 0.74, 0.33]) {
+    s.update(f, 0, 0, "exchanger", 1, t, false, a);
+    assert.ok(exchange.every((m) => m.morphTargetInfluences![0] === shiftPose(t).open));
+  }
+  s.dispose();
+});
