@@ -15274,3 +15274,13 @@ body:has(.whereAtlas[open]) {
     min-height: 0;
   }
 }
+
+.whole .rateKey .bilePair b {
+  color: #d9e6a6;
+}
+.whole .rateKey .bilePair b[aria-current="true"] {
+  color: var(--coral, #ff947a);
+}
+.whole .rateKey .bilePair b[aria-current="false"]::before {
+  background: transparent;
+}

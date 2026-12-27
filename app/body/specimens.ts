@@ -96,6 +96,7 @@ import { activationScene } from "./trypsinActivation";
 import { proteaseScene } from "./trypsin";
 import { mixingScene } from "./duodenum";
 import { juicePathScene } from "./pancreaticJourney";
+import { pouchScene } from "./bilePouch";
 import { biliaryScene } from "./biliary";
 import { lymphScene } from "./lymph";
 import { adiposeScene } from "./adipose";
@@ -220,6 +221,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes, side?: "left" | 
   "colon-path": largeIntestine,
   bend: bendScene,
   "juice-path": juicePathScene,
+  "bile-pouch": pouchScene,
   biliary: biliaryScene,
   mixing: mixingScene,
   principal: principalScene,

@@ -313,6 +313,10 @@ The [glucose storage illustration](../app/body/storeSugar.ts) uses the sugar, UD
 
 Each ribbon represents a separate protein. The view scales the proteins down around an enlarged sugar. Motion, positions relative to each other, the ATP marker and group transfers are schematic. Hidden atoms, ions, charges and water are omitted. The coordinate sources do not track one sugar through a cell.
 
+## Gallbladder section
+
+The gallbladder profiles adapt BodyParts3D FJ2817 under the license above. [The sampling script](../scripts/gallbladder.py) intersects the surface with 29 transverse planes. The origin is near the neck at (−28.4, 1167.45, 35.4) mm. The long axis follows (−26, −30, 32), with the view oriented using (0.3, 0.5, 1). The local x axis points back toward the neck. Sixteen radii per profile are interpolated along the sac. The short cystic duct uses seven adapted landmarks from FJ3080. Thickness, closed tip, muscle, vessels, lining, bile and deformation are constructed illustrations.
+
 ## Bile salt pump
 
 The [BSEP illustration](../app/body/bsep.ts) uses [wwPDB coordinate data under CC0](https://www.rcsb.org/pages/usage-policy). [bsep.py](../scripts/molecules/bsep.py) extracts the two resolved traces, the bound bile salt and the ATP and ADP references.

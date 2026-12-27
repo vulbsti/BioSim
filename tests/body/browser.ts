@@ -26409,4 +26409,57 @@ async function inspectTransfersAndMovement(
     await click("Back to channel");
     await p.locator("canvas[data-tissue=sinusoids][data-target=canal-2]").waitFor();
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&still=1&organ=liver&view=biliary~sinusoids!portal-glucose!canal-2!trace&full=1",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas");
+    await click("Gallbladder");
+    await p.locator("canvas[data-tissue=biliary][data-target=reservoir]").waitFor();
+    await click("Open gallbladder");
+    const cut = p.getByLabel("Open the gallbladder"),
+      time = p.getByLabel("Experiment time");
+    await p.locator("canvas[data-tissue=bile-pouch]").waitFor();
+    await click("Start meal");
+    await cut.fill("0");
+    await p.waitForTimeout(440);
+    const wall = await cv.screenshot(),
+      camera = await cv.getAttribute("data-camera");
+    const direct = async () => {
+      const b = (await cv.boundingBox())!;
+      const x = b.x + b.width / 2,
+        y = b.y + b.height / 2;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+    };
+    await direct();
+    await p.locator("canvas[data-target=wall]").waitFor();
+    await click("Muscle wall");
+    await cut.fill("76");
+    await p.waitForTimeout(397);
+    assert.ok(!wall.equals(await cv.screenshot()));
+    await direct();
+    await p.locator("canvas[data-target=bile]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    await click("Stored bile");
+    const readings = p.getByRole("group", { name: "Stored bile and release per minute" });
+    assert.match(await readings.innerText(), /100%/);
+    await click("Peak release");
+    assert.equal(await time.inputValue(), "40");
+    assert.match(await readings.innerText(), /1\.46%\/min/);
+    assert.match(await readings.innerText(), /82%/);
+    await click("2 hours");
+    assert.equal(await time.inputValue(), "240");
+    assert.match(await readings.innerText(), /22%/);
+    await click("Cystic duct");
+    await p.locator("canvas[data-target=cystic]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    await click("Back to ducts");
+    await p.locator("canvas[data-tissue=biliary][data-target=reservoir]").waitFor();
+    assert.equal(await time.inputValue(), "240");
+    await click("Back to lobule");
+    await p.locator("canvas[data-tissue=sinusoids][data-target=canal-2]").waitFor();
+  }
 }
