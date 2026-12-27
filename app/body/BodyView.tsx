@@ -10898,7 +10898,9 @@ export function BodyView(props: Props) {
                                   : depth.parent.startsWith("lung-loop")
                                     ? airway
                                       ? "Air + blood"
-                                      : "Lungs"
+                                      : depth.kind === "air-sac"
+                                        ? "Circulation"
+                                        : "Lungs"
                                     : branchMap
                                       ? "Arch"
                                       : depth.kind === "aorta"

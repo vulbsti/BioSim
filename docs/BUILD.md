@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Watch blood move into the pulmonary branches](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers~~rv&beat=.279&cut=45&still=1&full=1) · [PR 720](https://github.com/vulbsti/BioSim/pull/720). Compare [the arch](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers~~lv&beat=.279&cut=28&still=1&full=1) at the same beat. Drag the heartbeat toward filling and follow the blood beyond each closing valve. **Ejection** takes the cut back to the valve.
+**Current work.** [Follow a pulmonary artery](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&full=1&still=1&beat=.23&cut=100&view=lung-loop~activity~FJ2896&angle=lung-arteries&pose=0,0,1,0,0,0&phase=0) · [PR 721](https://github.com/vulbsti/BioSim/pull/721). Choose **Fit branch**, then **Air sac**. Use **‹ Circulation** to return to that artery. In [the insulin comparison](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&compare=sensitivity&live=1&trace=action&still=1&phase=.89), enter the muscle and return. Try **All controls** and revisit the crossing.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Recheck the return from muscle to the live insulin view, including the comparison, clock and path after sharing. Continue from an unlinked body view and inspect one lung branch from the outside.
+**Next visible work.** Review the named bronchus, smaller passage and air pockets as one journey. Check the wall and the moving air at the transition. Keep intentional changes of scale clear without suggesting that the illustrated fine structures are measured anatomy.
 
-**Verification so far.** The full 710 run passed 539 Body and 15 Pulse checks. The long browser run stopped looking for the old panel control on a live insulin return. Its remaining scenarios are running separately on 719. 48 focused checks passed. Reviewed both outlets as the wall opens and compared the pulmonary samples in section and inside. At 1366, 390 and 320 tested flow, closure, reversal, links and return for the close views. Refreshed four previews. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 710 run passed 539 Body and 15 Pulse checks. After the two outdated labels, the remaining browser scenarios are running separately on 720. On 1366, 390 and 320 followed both return paths, re-entered muscle at the held crossing, checked the visible circulation return and reopened the fitted vein. The local clock, selected target and linked pose are checked separately. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Keep the lung and muscle returns clear · [PR 721](https://github.com/vulbsti/BioSim/pull/721)
+
+Show Circulation on the air-sac return when the viewer came through a pulmonary vessel. Check the actual live-mode All controls path and preserve the held sugar crossing after returning and expanding the panels. Check the fitted pulmonary vein after the shared page reaches its final portrait layout.
 
 ### 28 December · Carry living blood beyond the outlet valves · [PR 720](https://github.com/vulbsti/BioSim/pull/720)
 

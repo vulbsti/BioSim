@@ -22202,8 +22202,22 @@ async function inspectTransfersAndMovement(
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
     await click("Previous view");
     await outside.waitFor();
-    await click("Restore panels");
+    // The link was created in the live body. Leave it by the same
+    // control as a fresh visit, preserving the paused comparison.
+    await p.locator(".whole.watchHome").waitFor();
+    await click("All controls");
     await p.locator(".bodyScene:not(.maximized)").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+    assert.equal(
+      await p.getByRole("button", { name: "Trace insulin action", exact: true }).getAttribute("aria-pressed"),
+      "true",
+    );
+    assert.match(await tissue.innerText(), /2\.35× response/);
+    await click("Enter glucose uptake");
+    await p.locator("canvas[data-tissue=uptake]").waitFor();
+    assert.equal(await dial.inputValue(), "89");
+    await click("Previous view");
+    await p.locator(".bodyScene:not(.maximized) canvas[data-extent=insulin]").waitFor();
     await click("Digestion");
     await p.locator(".bodyScene:not(.maximized)").waitFor();
   }
@@ -22707,7 +22721,12 @@ async function inspectTransfersAndMovement(
     await p.waitForTimeout(450);
     const fitted = await camera();
     await click("Air sac");
-    await title("Inside an air sac");
+    await p.locator('canvas[data-tissue="air-sac"]').waitFor();
+    await title("Air sac");
+    const exit = p.getByRole("button", { name: "Back to circulation", exact: true });
+    assert.match(await exit.innerText(), /Circulation/);
+    const bounds = (await exit.boundingBox())!;
+    assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= p.viewportSize()!.width);
     await click("Back to circulation");
     await title("Inferior lingular artery");
     await p.locator('canvas[data-extent="lung-arteries"]').waitFor();
@@ -22736,6 +22755,9 @@ async function inspectTransfersAndMovement(
     await ready();
     await title("Inferior lingular vein");
     assert.equal(await menu.inputValue(), "FJ2934");
+    // The live strip changes height as the expanded scene mounts on
+    // portrait screens. Verify the fitted pose after that layout.
+    await p.locator('canvas[data-extent="lung-veins"][data-camera="' + returning + '"]').waitFor();
     assert.equal(await camera(), returning);
     await menu.selectOption("FJ2939");
     await click("Inlets");
