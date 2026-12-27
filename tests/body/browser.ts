@@ -25965,4 +25965,52 @@ async function inspectTransfersAndMovement(
     assert.equal(await glass.getAttribute("data-flow"), "Air out");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&still=1&organ=heart&beat=.715&full=1");
+    await ready();
+    const wall = p.getByLabel("Open the heart wall"),
+      cv = p.locator(".bodyScene canvas[data-camera]"),
+      beat = p.getByLabel("Scrub one heartbeat");
+    await wall.waitFor();
+    await cv.waitFor();
+    await p.waitForTimeout(320);
+    const initial = (await cv.boundingBox())!,
+      bar = await wall.boundingBox(),
+      pose = await cv.getAttribute("data-camera");
+    if (p.viewportSize()!.width >= 1191)
+      assert.ok(initial.height >= p.viewportSize()!.height - 275, JSON.stringify(initial));
+    await wall.fill("93");
+    await p.getByLabel("Inspect a heart structure").waitFor();
+    const rooms = p.getByRole("group", { name: "Blood in the chambers" });
+    await rooms.waitFor();
+    await p.waitForTimeout(420);
+    assert.deepEqual(await cv.boundingBox(), initial);
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.deepEqual(await wall.boundingBox(), bar);
+    await click("Four chambers");
+    await rooms.waitFor();
+    assert.equal(await beat.inputValue(), "715");
+    assert.notEqual(await cv.getAttribute("data-camera"), pose);
+    for (const el of await rooms.locator("button").all()) {
+      assert.ok(
+        await el.evaluate((e) => {
+          const r = e.getBoundingClientRect();
+          return (
+            r.left >= 0 &&
+            r.right <= innerWidth &&
+            e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+          );
+        }),
+        await el.innerText(),
+      );
+    }
+    await rooms.locator('[data-room="lv"] button').click();
+    await p.locator(".roomMenu").getByRole("button", { name: "Enter", exact: true }).click();
+    await p.getByLabel("Heart viewpoint").waitFor();
+    assert.equal(await p.getByLabel("Heart viewpoint").inputValue(), "in-lv-mitral");
+    assert.equal(await beat.inputValue(), "715");
+    await click("Back to section");
+    await rooms.waitFor();
+    assert.equal(await wall.inputValue(), "93");
+  }
 }
