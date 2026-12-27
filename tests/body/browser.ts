@@ -28964,4 +28964,50 @@ async function traceMaterialsAcrossScales(
     await sample.waitFor({ state: "detached" });
     await p.locator("[data-loupe=liver]").waitFor();
   }
+  {
+    await p.goto(url + "?case=meal&food=mixed&dose=75&t=120&watch=insulin&still=1&signalAt=148&full=1");
+    await ready();
+    const rail = p.getByLabel("Follow insulin through blood");
+    const bar = p.getByLabel("Insulin in liver blood", { exact: true });
+    const cv = p.locator(".bodyScene canvas");
+    await p.locator('canvas[data-signal-at="0.148"][data-camera]').waitFor();
+    const pose = await cv.getAttribute("data-camera");
+    const blood = p.locator("[data-loupe=liver] .glass");
+    const frame = async (n: number) => {
+      await rail.fill(String(n));
+      await p.locator('canvas[data-signal-at="' + n / 1000 + '"]').waitFor();
+      return blood.screenshot();
+    };
+    const before = await frame(98);
+    assert.ok(!before.equals(await frame(154)), "Flow follows the route at a held meal minute");
+    assert.ok(before.equals(await frame(98)), "Returning to the same inflow reproduces both streams");
+    await frame(106);
+    await click("Enter liver inflow");
+    await bar.waitFor();
+    assert.equal(await bar.inputValue(), "24");
+    const portal = p.locator("[data-tract=portal]"),
+      artery = p.locator("[data-tract=artery]");
+    await portal.waitFor();
+    assert.match(await portal.innerText(), /8\.32×/);
+    assert.match(await artery.innerText(), /2\.90×/);
+    const eye = await cv.getAttribute("data-camera");
+    await artery.click();
+    await p.locator('canvas[data-target="artery"]').waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), eye);
+    assert.equal(await bar.inputValue(), "24");
+    await bar.fill("89");
+    await click("Full lobule");
+    await p.locator("button", { hasText: "At the edge" }).first().waitFor();
+    assert.equal(await bar.inputValue(), "89");
+    await click("Insulin uptake");
+    await p.getByLabel("Scrub insulin capture").waitFor();
+    await click("Back to lobule");
+    await bar.waitFor();
+    assert.equal(await bar.inputValue(), "89");
+    await click("Back to insulin route");
+    await rail.waitFor();
+    assert.equal(await rail.inputValue(), "106");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+  }
 }

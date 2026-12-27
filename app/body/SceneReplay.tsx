@@ -60,11 +60,16 @@ export class SceneClock {
   };
   tick = () => (this.run ? 1 : -1) * (Math.round(this.at * 1000) + 1);
 }
-export function clockFor(cache: Map<StudyKind | "bile-path", SceneClock>, d: Study | null, auto: boolean) {
+export function clockFor(
+  cache: Map<StudyKind | "bile-path" | "insulin-inflow", SceneClock>,
+  d: Study | null,
+  auto: boolean,
+) {
   if (!d?.replay) return;
   // One replay can be viewed at two scales or from adjacent sites.
-  const key =
-    d.kind === "bsep"
+  const key = d.insulinInflow
+    ? "insulin-inflow"
+    : d.kind === "bsep"
       ? "canaliculus"
       : d.canal !== undefined
         ? "bile-path"

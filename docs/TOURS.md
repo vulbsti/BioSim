@@ -533,6 +533,8 @@ Start in **Explore → Muscle** and choose [Follow glucose into muscle](http://l
 
 [Watch one release from two distances](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=120&watch=insulin&still=1&signalAt=36&full=1). Move the route slider to **Fusion**. Check the edge of the cell at left and the membrane at right. Enter **One granule** to slow this down, then return to the route. Check the meal minute.
 
+[Compare the two supplies of liver blood](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=120&watch=insulin&still=1&signalAt=106&full=1). Select the caption below Liver. Look for two openings with different readings. Choose **Artery** and scrub through the mixture. Select **Full lobule** to watch the streams converge. **Insulin uptake** opens the scene at a liver cell. **Explore lobule** lets you ride a red cell or see bile move in the opposite direction.
+
 From the first screen, try **Meal → Insulin response → Play route**. The smaller slider follows the signal. Pause at the thigh and use the caption under the circle to enter. In the expanded view, **← Insulin** beside the anatomy selector returns to the same stop. The local back button leads to the surrounding tissue.
 
 - [What leaves after the sugar joins?](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=120&watch=insulin&still=1&signalFrom=945&organ=muscle&view=branch-tip~reserve!inside~partner&phase=.81&angle=glycogen-end&pose=.0138989,-.1191337,.9927809,0,0,0) · The green carrier is selected late in the addition. Choose **Back to insulin route** to see the earlier instant when the two are still together. The saved link carries both times.

@@ -18,11 +18,16 @@ export const signalStops = [
   },
   {
     at: 76,
-    inside: { label: "Liver inflow", organ: "liver", view: "sinusoids~body~portal", metric: "portalInsulin" },
+    inside: {
+      label: "Liver inflow",
+      organ: "liver",
+      view: "sinusoids~body~portal~inflow",
+      metric: "portalInsulin",
+    },
     metric: "portalInsulin",
     organ: "liver",
     title: "Portal vein to liver",
-    note: "Small veins drain toward the portal vein. Follow the light as it branches inside the liver. Blood from an artery joins it there.",
+    note: "Look between the red cells in the liver window. Teal marks insulin in plasma. Blood from the portal vein meets blood from a smaller artery here.",
   },
   {
     at: 201,
@@ -223,11 +228,13 @@ export function useSignalReplay(
         place(
           clock.current +
             seconds *
-              (stage?.metric === "release"
-                ? 13
-                : stage?.metric === "action" || stage?.metric === "mealMuscle"
-                  ? 16
-                  : 41),
+              (stage?.metric === "portalInsulin"
+                ? 22
+                : stage?.metric === "release"
+                  ? 13
+                  : stage?.metric === "action" || stage?.metric === "mealMuscle"
+                    ? 16
+                    : 41),
         );
         if (clock.current >= 1000) play(false);
       }

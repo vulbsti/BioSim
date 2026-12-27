@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 27 December 2026
 
-**Current work.** [One release from two distances](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=120&watch=insulin&still=1&signalAt=36&full=1) · [PR 692](https://github.com/vulbsti/BioSim/pull/692). Play the beginning of the insulin route. Watch the granule fuse and its contents reach the capillary. Enter either window, change the local moment, then return to the body.
+**Current work.** [Insulin reaching the liver](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=120&watch=insulin&still=1&signalAt=106&full=1) · [PR 693](https://github.com/vulbsti/BioSim/pull/693). Enter through Liver. Compare Portal with Artery, scrub the plasma flow and look at the full lobule. Inspect the uptake mechanism and return to the same moment.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make the next stop legible. Show the arriving insulin in the plasma between blood cells in the liver. Keep the signal distinct from incoming arterial blood, sugars and amino acids, and tie the replay to movement on the route.
+**Next visible work.** Keep the liver in view at the third insulin stop. Follow the receptor through binding and uptake while keeping a fixed view for orientation. Check how the body route itself connects the organs.
 
-**Verification so far.** The full 690 suite passed 531 Body and 15 Pulse checks. For 692, 16 related checks passed. The release and return passed on production at widths 1366, 390 and 320. Rechecked all nine insulin stops on desktop. The longer browser walk is running on the 685 checkpoint. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 690 suite passed 531 Body and 15 Pulse checks. For 693, 14 related checks passed. Production replay, rewind, selection, switching scale and two returns passed at widths 1366, 390 and 320. The longer browser walk is running on the 685 checkpoint. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Two supplies of liver blood · [PR 693](https://github.com/vulbsti/BioSim/pull/693)
+
+The route carries the signal from a pancreatic islet into a moving liver section. Teal follows the fluid, with separate inputs for portal vein and artery. Both remain visible during selection. The enlarged section keeps its own playhead and links to a receptor or a wider exploration of the lobule. The brighter front illustrates direction.
 
 ### 27 December · A cell and its releasing granule · [PR 692](https://github.com/vulbsti/BioSim/pull/692)
 

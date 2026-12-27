@@ -112,10 +112,10 @@ function plates(s: Section, paths: Flow[], signal: Signal) {
     totalEmissiveRadiance+=vec3(.23,.097,.023)*g;
     roughnessFactor-=.13*g;
     if(insulinPulse.x>0.&&contactSide.y>0.){
-      float t=fract(insulinPulse.w*.46-contactSide.x*.060);
-      float band=1.-smoothstep(.08,.32,abs(t-.39-.26*(1.-posLocal.x)));
-      float take=smoothstep(.08,.81,posLocal.x)*contactSide.y*insulinPulse.z;
-      float halo=take*(.22+.87*band);
+      float behind=insulinPulse.w-contactSide.x-2.5-2.*(1.-posLocal.x);
+          float band=1.-smoothstep(1.2,7.8,abs(behind));
+          float take=smoothstep(.08,.81,posLocal.x)*contactSide.y*insulinPulse.z;
+          float halo=take*(.12+1.15*band);
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.07,.6,.42),min(1.,halo));
       totalEmissiveRadiance+=vec3(.018,.64,.47)*halo;
     }
@@ -226,19 +226,12 @@ function perfusion(s: Section, paths: Flow[], signal: Signal, levels: T.Vector3,
         #include <roughnessmap_fragment>
         float span=surfaceUV.x;
           diffuseColor.rgb+=arteryAt*vec3(.261,.027,.012);
-          if(insulinPulse.x>0.){
-            float u=fract(insulinPulse.w*.46-span*.060);
-            float crest=smoothstep(.01,.18,u)*(1.-smoothstep(.18,.53,u));
-            float fraction=smoothstep(6.,46.,span);
-            float concentration=mix(insulinPulse.x,insulinPulse.y,fraction);
-            float teal=(1.-arteryAt)*concentration*(.43+crest);
-            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.012,.28,.27),min(1.,teal));
-            totalEmissiveRadiance+=vec3(.018,.92,.76)*teal;
-          }
-          // The model gives two inlet samples and the mixed outlet.
-          // The change along a channel and travel time are illustrative.
+          // Model samples at both inlets and the outlet. In the insulin
+          // study blood also has a flow-weighted level after mixing.
           float source=mix(incoming.x,incoming.y,arteryAt);
-          float amount=mix(source,incoming.z,smoothstep(6.,43.,span));
+          bool hormone=insulinPulse.x>0.;
+          float inlet=hormone?mix(source,insulinPulse.x,smoothstep(5.,18.,span)):source;
+          float amount=mix(inlet,incoming.z,smoothstep(hormone?14.:6.,43.,span));
           float bank=smoothstep(.38,.95,surfaceUV.y);
           float wall=smoothstep(.67,1.04,surfaceUV.y);
           float edge=exp(-27.*pow(abs(surfaceUV.y-1.032),2.));
@@ -249,6 +242,13 @@ function perfusion(s: Section, paths: Flow[], signal: Signal, levels: T.Vector3,
             float phase=.306*travel+.65*sin(.14*posLocal.x+.08*posLocal.y)+.82*wake-.71*bank;
             float crest=.5+.5*cos(phase);
             float stream=amount*(.093+.84*crest*crest*crest)*(.35+1.1*wake+.17*pores)*(1.-.61*bank);
+            if(hormone){
+              // A moving front makes the direction legible without
+              // treating dissolved insulin as a second set of cells.
+              float dist=span-insulinPulse.w+1.8*bank-2.*(wake-.5);
+              float front=1.-smoothstep(.85,6.,abs(dist));
+              stream=stream*.62+amount*(.12+front*1.39)*(.67+.55*wake)*(1.-.77*bank);
+            }
             diffuseColor.rgb=mix(diffuseColor.rgb,nutrient*.38,min(.52,stream*.57));
             totalEmissiveRadiance+=nutrient*stream*.64;
             roughnessFactor-=.09*stream;
@@ -463,6 +463,11 @@ export function liverLobule(): InteriorScene {
   const flow = perfusion(s, paths, signal, levels, dye);
   let stream: ReturnType<typeof insideSinusoid> | undefined;
   const section = s.group.children.slice();
+  const vessels = new Set(
+    section
+      .filter((o) => o instanceof T.Mesh && ["blood", "artery", "central", "portal"].includes(o.name))
+      .map((o) => (o as T.Mesh<T.BufferGeometry, T.Material>).material),
+  );
   let riding = false;
   let time = 0,
     epoch: number | undefined;
@@ -508,7 +513,10 @@ export function liverLobule(): InteriorScene {
         stream.group.visible = false;
         for (const item of section) item.visible = true;
       }
-      if (track === undefined && !study?.replay) {
+      if (study?.insulinInflow) {
+        epoch = undefined;
+        time = (_elapsed ?? 0) * study.replay!.span;
+      } else if (track === undefined && !study?.replay) {
         epoch = undefined;
         time += dt;
       } else {
@@ -519,29 +527,30 @@ export function liverLobule(): InteriorScene {
       riding = !!study?.ridingLobule && track !== undefined;
       colour(sat(f.mealLiver / 15));
       const hormone = target === "hormone" || study?.parent === "body";
-      if (hormone)
-        signal.value.set(
-          sat(f.liverIn / 12),
-          sat(f.liverInsulin / 12),
-          sat((f.removedInsulin * f.liverIn) / 520),
-          time,
-        );
-      else signal.value.set(0, 0, 0, 0);
-      const amino = target === "portal-amino" || study?.portalCargo === "amino";
-      const sample = f.mealBlood[amino ? "aminoAcids" : "glucose"];
-      // Highlight dissolved material in the fluid between red cells.
-      // The two substances have different display ranges.
-      const scale = amino ? 20 : 80;
-      const emphasis = hormone ? 0 : !study || study.portalCargo ? 1 : 0.22;
-      const tint = (n: number) => emphasis * Math.sqrt(n / (n + scale));
-      levels.set(tint(sample.portal), tint(sample.arterial), tint(sample.liver));
-      if (amino) dye.setRGB(1.5, 0.33, 0.31);
-      else dye.setRGB(1.38, 0.66, 0.064);
+      if (hormone) {
+        const tint = (x: number) => sat(x / 11);
+        levels.set(tint(f.portalInsulin), tint(f.insulin), tint(f.liverInsulin));
+        dye.setRGB(0, 1.07, 0.88);
+        const front = study?.insulinInflow
+          ? (_elapsed ?? 0) * 50
+          : ((((7.14 * time + 6) % 62) + 62) % 62) - 6;
+        signal.value.set(tint(f.liverIn), 0, sat((f.removedInsulin * f.liverIn) / 520), front);
+      } else {
+        signal.value.set(0, 0, 0, 0);
+        const amino = target === "portal-amino" || study?.portalCargo === "amino";
+        const sample = f.mealBlood[amino ? "aminoAcids" : "glucose"];
+        const scale = amino ? 20 : 80;
+        const emphasis = !study || study.portalCargo ? 1 : 0.22;
+        const tint = (n: number) => emphasis * Math.sqrt(n / (n + scale));
+        levels.set(tint(sample.portal), tint(sample.arterial), tint(sample.liver));
+        if (amino) dye.setRGB(1.5, 0.33, 0.31);
+        else dye.setRGB(1.38, 0.66, 0.064);
+      }
       flow.draw(time, track, _elapsed, riding);
       walls(time, levels, dye, riding ? flow.follow : undefined);
       drainage.draw(
         time,
-        study?.replay ? (_elapsed ?? 0) : (((time / 9 + 0.32) % 1) + 1) % 1,
+        study?.canal !== undefined && study.replay ? (_elapsed ?? 0) : (((time / 9 + 0.32) % 1) + 1) % 1,
         study?.canal,
         riding,
       );
@@ -553,7 +562,11 @@ export function liverLobule(): InteriorScene {
             : target === "hormone" || target === "portal-amino"
               ? ""
               : target,
-        study?.canal !== undefined ? drainage.paint : undefined,
+        study?.canal !== undefined
+          ? drainage.paint
+          : study?.insulinInflow && ["portal", "artery", "blood", "central"].includes(target)
+            ? vessels
+            : undefined,
       );
       if (!riding && study?.lobularCell) {
         const inlet = study.lobularCell.arterial ? "artery" : "portal";

@@ -1,5 +1,6 @@
 import type { Camera } from "three";
 import { targetAddress, type Study } from "./depth";
+import { display, type Frame } from "./model";
 import { openings } from "./lobularPaths";
 
 export function tractNumber(zone: string) {
@@ -10,13 +11,22 @@ const labels = [
   ["portal", "Portal blood in", "#ffbc9a", 0.5],
   ["artery", "Arterial blood in", "#ff877a", 0.82],
 ] as const;
-export function TractLabels({ depth, study }: { depth: Study; study: (s: string) => void }) {
+export function TractLabels({
+  depth,
+  study,
+  frame,
+}: {
+  depth: Study;
+  study: (s: string) => void;
+  frame: Frame;
+}) {
   return (
     <>
       {labels.map(([id, l, color]) => (
         <button
           key={id}
           data-tract={id}
+          aria-label={l}
           className="axisSource"
           style={{ color }}
           onClick={() => study(targetAddress(depth, id))}
@@ -24,7 +34,14 @@ export function TractLabels({ depth, study }: { depth: Study; study: (s: string)
           hidden
         >
           <i />
-          {l}
+          {depth.insulinInflow && id !== "bile" ? (
+            <>
+              {id === "portal" ? "Portal" : "Artery"}
+              <span>{display(frame, id === "portal" ? "portalInsulin" : "insulin")}×</span>
+            </>
+          ) : (
+            l
+          )}
         </button>
       ))}
     </>

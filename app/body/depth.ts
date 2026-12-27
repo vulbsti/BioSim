@@ -436,6 +436,7 @@ export type Study = {
   cellPair?: boolean;
   isletNetwork?: boolean;
   isletBurst?: boolean;
+  insulinInflow?: boolean;
   portalCargo?: LiverPass["kind"];
   liverPass?: LiverPass;
   lipaseSite?: number;
@@ -745,6 +746,7 @@ export function targetAddress(d: Study, target: string) {
   if (d.liverSugar)
     return variant(d, "entered" + Math.round(d.liverSugar * 100), d.target === target ? "" : target);
   if (d.kind === "gas-cell") return variant(d, d.gasToAir ? "lung" : "", d.target === target ? "" : target);
+  if (d.insulinInflow) return variant(d, "inflow", d.target === target ? "" : target);
   if (d.filterTrack) return variant(d, d.filterTrack, d.target === target ? "" : target);
   if (d.iliac) return iliacAddress(d.parent, d.iliac, d.target === target ? "" : target);
   if (d.kind === "sinusoids" && d.lobularCell && d.lumen) {
