@@ -11654,7 +11654,7 @@ test("Every insulin stop opens its own functional tissue, including both venous 
   assert.deepEqual(
     studies.map((s) => [s.kind, s.target]),
     [
-      ["islet", ""],
+      ["islet", "beta-5"],
       ["sinusoids", "portal"],
       ["insulin-capture", ""],
       ["chambers", "rv"],
@@ -16793,5 +16793,41 @@ test("The islet keeps the same selected beta cell in both views and separates re
   assert.deepEqual(sample(chosen, 0), { moving: wide.moving, releaseMarks: 0 });
   assert.deepEqual(sample(narrow, f.release), close);
   assert.deepEqual(sample(chosen, f.release), wide);
+  scene.dispose();
+});
+
+test("The two insulin release windows show the same event before, at and past the vessel wall", async () => {
+  const { insulinWindows } = await import("../../app/body/mealWindows");
+  const { signalStops, signalProgress } = await import("../../app/body/InsulinJourney");
+  const f = timeline("meal", 75, false, null, "mixed")[120];
+  const [left, right] = insulinWindows(undefined, undefined, "release", f);
+  assert.equal(left.kind, "islet");
+  assert.equal(right.kind, "beta-release");
+  assert.deepEqual(left.point, right.point);
+  assert.notEqual(
+    insulinWindows(undefined, undefined, "release", { ...f, release: 0 })[1].kind,
+    "beta-release",
+  );
+  const study = studyFor("pancreas", signalStops[0].inside.view, "meal")!;
+  assert.ok(study.isletBurst);
+  const scene = isletScene();
+  const sample = (at: number) => {
+    scene.update(f, 0, 0, study.target, 1, signalProgress(0, at), false, study);
+    let sacs = 0,
+      tagged = 0;
+    scene.group.traverseVisible((m) => {
+      if (!(m instanceof T.InstancedMesh)) return;
+      if (m.name === "granules" && !m.userData.cell) sacs += m.count;
+      if (m.name === "insulin") tagged += m.count;
+    });
+    return { sacs, tagged };
+  };
+  assert.deepEqual(sample(7), { sacs: 1, tagged: 0 });
+  const opening = sample(36);
+  assert.ok(opening.sacs && opening.tagged);
+  const out = sample(57);
+  assert.equal(out.sacs, 0);
+  assert.ok(out.tagged > opening.tagged);
+  assert.deepEqual(sample(7), { sacs: 1, tagged: 0 });
   scene.dispose();
 });

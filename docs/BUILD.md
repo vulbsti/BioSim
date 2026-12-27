@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Pancreatic islet](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&full=1&organ=pancreas&view=islet~~~network&phase=.36) · [PR 691](https://github.com/vulbsti/BioSim/pull/691). Inspect Blood and Pericytes. Choose a beta cell by the middle vessel. One channel preserves the cell in the close section. Whole islet restores the wider bed. One release follows a granule at the vessel-facing edge.
+**Current work.** [One release from two distances](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=120&watch=insulin&still=1&signalAt=36&full=1) · [PR 692](https://github.com/vulbsti/BioSim/pull/692). Play the beginning of the insulin route. Watch the granule fuse and its contents reach the capillary. Enter either window, change the local moment, then return to the body.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Show insulin coming from one releasing sac into blood at the start of the body route. Keep the enlarged event synchronized with the highlighted cell. Make the release and its return work at any held replay position. Moving the local playhead must leave the meal minute alone.
+**Next visible work.** Make the next stop legible. Show the arriving insulin in the plasma between blood cells in the liver. Keep the signal distinct from incoming arterial blood, sugars and amino acids, and tie the replay to movement on the route.
 
-**Verification so far.** The full 690 suite passed 531 Body and 15 Pulse checks. For 691, 15 related checks passed. Tested a cell tap at three widths, both section scales, release and return, a saved link and a sensitivity change. Rechecked the earlier cell taps using the fitted portrait scale. The longer browser walk is running on the 685 checkpoint. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 690 suite passed 531 Body and 15 Pulse checks. For 692, 16 related checks passed. The release and return passed on production at widths 1366, 390 and 320. Rechecked all nine insulin stops on desktop. The longer browser walk is running on the 685 checkpoint. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · A cell and its releasing granule · [PR 692](https://github.com/vulbsti/BioSim/pull/692)
+
+The insulin route holds on beta cell 5 for about six seconds. Calcium, fusion and release into the adjacent vessel share one replay across both magnifications. Enter from either window at that instant. Moving the local playhead survives a trip back to the cell. Returning to the route restores the original position.
 
 ### 27 December · A branching bed around an insulin release · [PR 691](https://github.com/vulbsti/BioSim/pull/691)
 

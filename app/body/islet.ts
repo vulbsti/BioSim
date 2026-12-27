@@ -1,4 +1,5 @@
 import * as T from "three";
+import { betaEvent, packetPoint, source, floor, windowY } from "./betaPacket";
 import { diorama, tissue, noise, smooth, sin, cos, sat, min, type InteriorScene } from "./tissue";
 import { scatter, fringe, spot, smallBall, channel } from "./cells";
 import type { Frame } from "./model";
@@ -44,6 +45,11 @@ export function isletScene(): InteriorScene {
   for (const paints of byCell.values()) {
     for (const item of [ring, granule, secreted, halo]) paints.add(item.mesh.material as T.Material);
   }
+  const context = new Set<T.Material>(byCell.get("beta-5"));
+  for (const part of group.children) {
+    if (part instanceof T.Mesh && part.name === "blood") context.add(part.material);
+  }
+  let single = false;
   let at = 0,
     prev: Frame | undefined,
     lastSite = "";
@@ -64,19 +70,23 @@ export function isletScene(): InteriorScene {
       focus("");
     }
     const one = byCell.get(target);
-    focus(target, target === "beta" ? allBetas : one);
+    const burst = !!study?.isletBurst;
+    if (single !== burst) focus("");
+    focus(target, burst ? context : target === "beta" ? allBetas : one);
     const bloodTime = phase ?? (at + dt / 9.2) % 1;
-    if (at === bloodTime && prev === f && target === lastSite && wide === network) return;
+    if (at === bloodTime && prev === f && target === lastSite && wide === network && single === burst) return;
+    single = burst;
     if (wide !== network) for (const edge of sectionEdges) edge.visible = !network;
     wide = network;
     bed?.(wide, bloodTime, target);
     at = bloodTime;
     prev = f;
     lastSite = target;
-    flow(bloodTime);
+    const flowAt = burst ? 0.21 * bloodTime : bloodTime;
+    flow(flowAt);
     const n = Math.round(20 + 95 * sat((f.glucose - 69) / 117));
     for (let i = 0; i < n; i++) {
-      const u = (noise(i + 4.4) + bloodTime) % 1,
+      const u = (noise(i + 4.4) + flowAt) % 1,
         p = isletVessel(u);
       const r = (0.47 + 0.26 * noise(i + 4)) * sat(90 * min(u, 1 - u));
       sugars.put(p.x, p.y + 7 * sin(24 * u + 61 * i), p.z + 2.7 + 0.65 * sin(78 * i), r);
@@ -85,7 +95,32 @@ export function isletScene(): InteriorScene {
       paint.emissive.setHex(id === target ? 0xf6975c : 0xe84b42);
       paint.emissiveIntensity = id === target ? 0.145 : 0.008;
     }
-    const count = releaseCount(f.release);
+    // In the paired route both magnifications follow one release. Map
+    // the enlarged gap and capillary lining onto the cell contact.
+    // The ordinary islet continues to show the secretion rate instead.
+    if (burst && f.release > 0) {
+      const c = betas.find((c) => c.id === target)!;
+      const x = betaDock(c, 0),
+        edge = isletPoint(x, c.side, 0);
+      const event = betaEvent(bloodTime);
+      const radius = 1.85 * Math.cbrt(event.stored);
+      if (radius > 0.03)
+        granule.put(x, edge.y + c.side * (1.9 + 3.1 * (1 - event.dock)), edge.z + 1.26, radius);
+      if (event.radius > 0.01) {
+        ring.put(x, edge.y, edge.z + 1.28, event.radius * 1.42, event.radius * 0.66, event.radius);
+        halo.put(x, edge.y, edge.z + 1.05, 4.6 * event.radius, 2.54 * event.radius, 2.3);
+      }
+      for (let i = 0; i < 25; i++) {
+        const p = packetPoint(bloodTime, i / 24, i * 2.39996 + 0.64 * sin(6.4 * bloodTime));
+        if (p.scale <= 0.01) continue;
+        const xx = x + (p.x - source) * 1.76;
+        const atPore = isletPoint(xx, c.side, 0);
+        const offset =
+          p.y >= windowY ? (1.67 * (p.y - floor)) / (floor - windowY) : -1.67 + 2.3 * (p.y - windowY);
+        secreted.put(xx, atPore.y + c.side * offset, atPore.z + 0.8 + p.z * 0.42, 0.57 * p.scale);
+      }
+    }
+    const count = burst ? 0 : releaseCount(f.release);
     for (let j = 0; j < count; j++) {
       const c = betas[(j * 7) % betas.length];
       if (one && c.id !== target) continue;

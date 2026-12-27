@@ -28908,4 +28908,60 @@ async function traceMaterialsAcrossScales(
     await bed.waitFor();
     assert.equal(await picker.inputValue(), "beta-5");
   }
+  {
+    await p.goto(url + "?case=meal&food=mixed&dose=75&t=120&watch=insulin&still=1&signalAt=36&full=1");
+    await ready();
+    const rail = p.getByLabel("Follow insulin through blood"),
+      bar = p.getByLabel("One insulin release", { exact: true });
+    const sample = p.locator("[data-packet-step]"),
+      cv = p.locator(".bodyScene canvas[data-signal-at]");
+    await sample.filter({ hasText: /^Release$/ }).waitFor();
+    const pose = await cv.getAttribute("data-camera");
+    for (const [t, label] of [
+      [8, "Approach"],
+      [17, "Calcium"],
+      [23, "Fusion"],
+      [64, "To the liver"],
+      [48, "Into blood"],
+    ] as const) {
+      await rail.fill(String(t));
+      await p.waitForFunction(
+        (label) => document.querySelector("[data-packet-step]")?.textContent === label,
+        label,
+      );
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+    }
+    await click("Select one granule");
+    await p.locator("canvas[data-preview=pancreas]").waitFor();
+    await click("Back to insulin route");
+    await cv.waitFor();
+    assert.equal(await rail.inputValue(), "48");
+    await click("Enter one insulin release");
+    await bar.waitFor();
+    assert.equal(await bar.inputValue(), "63");
+    await bar.fill("81");
+    await click("Back to islet");
+    await p.locator("canvas[data-tissue=islet][data-target=beta-5]").waitFor();
+    await click("One release");
+    await bar.waitFor();
+    assert.equal(await bar.inputValue(), "81");
+    await click("Back to insulin route");
+    await sample.waitFor();
+    assert.equal(await rail.inputValue(), "48");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await rail.fill("38");
+    await p.locator('canvas[data-signal-at="0.038"]').waitFor();
+    await click("Enter islet release");
+    await p.locator("canvas[data-tissue=islet][data-target=beta-5]").waitFor();
+    await click("One release");
+    await bar.waitFor();
+    assert.equal(await bar.inputValue(), "50");
+    await click("Back to insulin route");
+    await sample.waitFor();
+    assert.equal(await rail.inputValue(), "38");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+    await rail.fill("87");
+    await sample.waitFor({ state: "detached" });
+    await p.locator("[data-loupe=liver]").waitFor();
+  }
 }
