@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Follow glucose into muscle](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&organ=muscle&view=uptake~reserve!inside~ring-6&still=1&phase=.88&angle=track-ring-6&pose=0,0,1,0,0,0&full=1) · [PR 593](https://github.com/vulbsti/BioSim/pull/593). In Explore, search for glucose. From this tracked site choose **Compare** and **Result**, then enter either membrane. Return to **Usual** for the storage replay.
+**Current work.** [Where juice meets the meal](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=stomach&view=cutaway~cutaway~pit-7~inside&angle=gastric-cavity&pose=0,0,1,0,0,0&phase=.576491&still=1&cut=95&full=1) · [PR 594](https://github.com/vulbsti/BioSim/pull/594). Move from **Fold** to **In meal**. Watch the film spread from the moving waterline. Switch to **All pits** to see neighboring streams.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review where people start in the four experiments. Check whether a first visit shows a route through the body, whether the central organs and their attachments read clearly, and where an actual selection loses the action. Prioritize a visible improvement to a shared journey over adding another isolated example.
+**Next visible work.** On a narrow screen a chosen stream can lie outside the current view. Add a deliberate way to travel beside that same stream and come back. Preserve the camera on selection alone. Then review whether a first-time visitor can see food changing during a squeeze.
 
 **Verification so far.** The browser suite pinned to PR 554 passed in sections with updated heart ride and double-window readiness checks from PRs 558 and 563. This included readings without WebGL, Pulse and the oxygen route at 1366 and 390 pixels. The run pinned to PR 562 caught a gastric inset obscuring a previous target and an overlap between wet skin and the sweat gland, repaired and rechecked in PRs 565 and 568. The full browser run pinned to PR 569 passed. A later full run used PR 577 with the updated gastric target in PR 578. Body, Pulse and both oxygen widths passed. The run pinned to 574 exposed overlapping lung controls, reproduced and fixed in PR 577. The full run pinned to PR 581 also passed. Body passed 482 checks and Pulse passed 15 at PR 590. At PR 462, anatomy passed 40 and physiology 18. At PR 593 the preview generator produced 223 images, including 175 Explore examples. See the implementation history for later targeted tests. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Watch a rivulet move the meal · [PR 594](https://github.com/vulbsti/BioSim/pull/594)
+
+The rendered film supplies its two ends, bend and strength to the meal surface. Pigment spreads around the arriving film and highlights move over the crest. When isolating the juice or oil, the lining still hides the edge of the liquid. The pale tracer and ripples are illustrative. They do not measure acidity or change digestive rates.
+
+Compared the inlet, folds, over-pool and cutaway views across wave phases, including isolation and a return to the same instant. Checked wet endpoints against rendered triangles, delayed onset and fading, inactive trails for an empty stomach or water, and in-place selection at 1366, 360 and 320 pixels. The first timing assertion used a point where the film had already spread halfway, so the test now samples its early edge.
 
 ### 27 December · Find the sugar route without a shared link · [PR 593](https://github.com/vulbsti/BioSim/pull/593)
 

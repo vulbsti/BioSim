@@ -12362,6 +12362,70 @@ test("Pick all ten visible pit mouths on the stomach and keep the same release i
     s.dispose();
   }
 });
+
+test("The meal receives a trail only after juice reaches its actual surface", () => {
+  const s = stomachScene(),
+    meal = timeline("meal", 75, false, null, "mixed");
+  const inside = studyFor("stomach", "cutaway~cutaway~juice~inside", "meal", true)!;
+  const top = s.group.children.find(
+    (o) => o instanceof T.Mesh && o.material.customProgramCacheKey() === "gastric-liquid",
+  ) as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>;
+  const stream = s.group.children.find((o) => o.userData.stream === 1) as T.Mesh;
+  const m = top.material;
+  const shader = {
+    uniforms: {} as Record<string, T.IUniform>,
+    vertexShader: T.ShaderLib.standard.vertexShader,
+    fragmentShader: T.ShaderLib.standard.fragmentShader,
+  };
+  m.onBeforeCompile(shader as Parameters<typeof m.onBeforeCompile>[0], {} as T.WebGLRenderer);
+  const tracks = shader.uniforms.wash.value as T.Vector4[];
+  const step = (t: number, target = "pit-1", frame = meal[48], dive = true) => {
+    s.update(
+      frame,
+      0,
+      0,
+      target,
+      dive ? 0.95 : 1,
+      contractionAt(1, t) * squeezeSeconds,
+      false,
+      dive ? inside : undefined,
+    );
+    return tracks[0].toArray();
+  };
+  try {
+    const none = [0, 0, 0, 0];
+    assert.deepEqual(step(0.6), none);
+    assert.ok(top.material.depthWrite);
+    const early = step(0.66);
+    const path = step(0.83);
+    const extent = ([x, z, u, v]: number[]) => Math.hypot(u - x, v - z);
+    assert.ok(extent(early) > 1 && extent(path) > extent(early) * 2);
+    const a = stream.geometry.getAttribute("position"),
+      flow = stream.geometry.getAttribute("flow"),
+      uv = stream.geometry.getAttribute("uv");
+    const points: number[] = [];
+    for (let i = 0; i < a.count; i++) {
+      if (flow.getX(i) >= 0 && Math.abs(uv.getY(i) - 0.5) < 1e-6) points.push(i);
+    }
+    const at = (k: number) => [a.getX(k), a.getZ(k)];
+    assert.deepEqual(path, [...at(points[0]), ...at(points.at(-1)!)]);
+    assert.deepEqual(tracks[1].toArray().slice(0, 2), at(points[Math.floor(points.length / 2)]));
+    assert.equal(tracks[1].w, 1);
+    assert.ok(tracks.slice(2).every((q) => q.toArray().every((n) => n === 0)));
+    assert.deepEqual(step(0.83, ""), path);
+    assert.deepEqual(step(0.83, "pit-2"), none);
+    assert.notDeepEqual(step(0.83, "pit-1", meal[120]), path);
+    assert.notDeepEqual(step(0.83, "pit-1", meal[48], false), path);
+    assert.ok(!top.material.depthWrite);
+    assert.deepEqual(step(0.83, "pit-1", timeline("drink", 600)[5]), none);
+    assert.deepEqual(step(0.83, "pit-1", timeline("run", 60)[5]), none);
+    assert.deepEqual(step(0.83), path);
+    step(0.99);
+    assert.ok(tracks[1].w < 0.05);
+  } finally {
+    s.dispose();
+  }
+});
 test("A cutaway secretion starts on its pit and spreads along the current meal surface", () => {
   const s = stomachScene(),
     meal = timeline("meal", 75, false, null, "mixed");

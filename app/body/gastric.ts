@@ -2,7 +2,7 @@ import { returningAt, morsel, rollCoarse, rollFlake, flakeAcross } from "./outle
 import { portionDistance } from "./outletPortion";
 import { squeezeSeconds, pulseSpan, gatePulse } from "./gastricTiming";
 import { gastricLining, liningCoordinates } from "./gastricLining";
-import { cutPit } from "./gastricPits";
+import { cutPit, cutSites } from "./gastricPits";
 import { gastricFilm } from "./gastricFilm";
 import { poolLevel, cavity, onPool, mealSurface, underFolds, surfaceSurge } from "./stomachCavity";
 import { biteId, receiving, atArrival, incomingWater, arrivalWave } from "./receiving";
@@ -200,7 +200,7 @@ export function stomachScene(): InteriorScene {
     add(["entry", "muscle", "gate", "duodenum"][i], new T.Mesh(surface, serosa(map)));
     return surface;
   });
-  add("lining", new T.Mesh(lumen.g, mucosa));
+  const lining = add("lining", new T.Mesh(lumen.g, mucosa));
   for (const g of [...side, ...lips]) add("muscle", new T.Mesh(g.g, border));
 
   const flange = sheet(14, 224);
@@ -316,7 +316,8 @@ export function stomachScene(): InteriorScene {
   };
   lightWater.depthWrite = false;
   const front = add("meal", new T.Mesh(liquid.g, syrup));
-  const top = add("meal", new T.Mesh(meniscus.g, topCoat()));
+  const tracks = cutSites.flatMap(() => [new T.Vector4(), new T.Vector4()]);
+  const top = add("meal", new T.Mesh(meniscus.g, topCoat(tracks)));
   // Keep a section of the moving food surface behind the enlarged fragments.
   top.layers.enable(1);
   front.layers.enable(1);
@@ -363,7 +364,7 @@ export function stomachScene(): InteriorScene {
   const waterStream = add("meal", new T.Mesh(spout.g, lightWater));
   foodStream.userData.outlet = waterStream.userData.outlet = true;
   front.userData.poolFace = waterFront.userData.poolFace = true;
-  const film = gastricFilm(base, lumen);
+  const film = gastricFilm(base, lumen, tracks);
   const scratch = v3();
   let seconds = 0,
     phase = 0;
@@ -792,6 +793,15 @@ export function stomachScene(): InteriorScene {
     carve(inside ? pi / 2 : ((1 - opening) * pi) / 2);
     move(load, phase);
     const surface = pool(load, arrival, inside);
+    // The liquid extends beneath the folds to seal its edges. Keep
+    // those occlusions when isolating streams or floating oil. Otherwise
+    // the translucent sheet can draw straight through the wall.
+    const pit = cutPit(target);
+    const overPool = inside && !!(pit || target === "juice" || target === "meal-oil");
+    lining.renderOrder = overPool ? -3 : 0;
+    top.renderOrder = overPool ? -2 : 0;
+    mucosa.depthWrite = overPool || !mucosa.transparent;
+    top.material.depthWrite = overPool || !top.material.transparent;
     if (inside && target === "meal-oil") {
       // Keep a waterline to read the motion of the droplets against.
       top.material.opacity = 0.86;
@@ -800,11 +810,11 @@ export function stomachScene(): InteriorScene {
     }
     if (target === "meal") oilFilm.paint.opacity = 1;
     stream(load, !inside && arrival === undefined && f.time > 0);
-    const pit = cutPit(target);
     if (pit || target === "juice") {
       // The pool has to stay visible where the stream meets it, especially
       // through the inlet where there is no cut face to mark the waterline.
-      syrup.opacity = top.material.opacity = inside ? 0.72 : 0.34;
+      syrup.opacity = inside ? 0.72 : 0.34;
+      top.material.opacity = inside ? 0.89 : 0.63;
       lightWater.opacity = inside ? 0.44 : 0.24;
       mucosa.opacity = pit ? (inside ? 0.74 : 0.43) : inside ? 0.53 : 0.17;
     }
