@@ -3376,7 +3376,10 @@
 .compareInsulin .liveTissue[data-loupe="muscle"] {
   color: #ffca7e;
 }
-.liveTissue > i {
+.branchLens > i {
+  pointer-events: none;
+}
+:is(.liveTissue, .branchLens) > i {
   position: absolute;
   top: 50%;
   left: 50%;
@@ -3385,7 +3388,7 @@
   transform-origin: left;
   opacity: 0.9;
 }
-.liveTissue > i:after {
+:is(.liveTissue, .branchLens) > i:after {
   content: "";
   position: absolute;
   right: -3px;
@@ -15285,6 +15288,25 @@ body:has(.whereAtlas[open]) {
 }
 .whole .bodyScene .branchLens[data-flow="Air in"] small {
   color: #7feaff;
+}
+.whole .bodyScene .branchLens[data-local] em {
+  position: absolute;
+  top: calc(100% + 30px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: clamp(105px, 115%, 237px);
+  color: #e0f0f5;
+  font-style: normal;
+  text-align: center;
+  line-height: 1.28;
+  font-size: clamp(11px, 1.04vw, 15px);
+  text-shadow:
+    0 1px 4px #091321,
+    0 0 6px #091321;
+  pointer-events: none;
+}
+.whole .bodyScene .branchLens[data-tight] em {
+  display: none;
 }
 .whole .bodyScene .branchLens[data-flow="Air out"] small {
   color: #ffc182;
