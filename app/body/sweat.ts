@@ -1,5 +1,6 @@
 import { display, type Frame } from "./model";
 import type { Study, Site } from "./depth";
+import { chosenSkin } from "./skinSite";
 import { sat } from "./tissue";
 export function glandState(f: Frame) {
   return {
@@ -61,12 +62,14 @@ const parts: Site[] = [
 ];
 export function sweatStudy(parent: string, target: string): Study {
   const site = parts.find((s) => s.id === target);
+  const skinBead = chosenSkin(parent)?.bead;
   return {
     kind: "sweat",
+    skinBead,
     sites: parts,
     parent,
     target: site?.id ?? "",
-    title: site?.name ?? "Sweat gland",
+    title: site?.name ?? (skinBead !== undefined ? "At the sweat pore" : "Sweat gland"),
     scope: "Whole skin and body",
     back: parent.startsWith("sweat-duct")
       ? "Back to duct"
@@ -76,9 +79,11 @@ export function sweatStudy(parent: string, target: string): Study {
     opening: "Open the skin",
     note:
       site?.note ??
-      (parent.startsWith("sweat-duct")
-        ? "Sweat beads at the pore. This view returns to whole-skin rates. The forearm patch does not set these values."
-        : "Follow the blue highlight from the coil up the duct. A new bead spreads at the pore as earlier sweat drains. The mist illustrates invisible vapor."),
+      (skinBead !== undefined
+        ? "Follow the bead at this example pore. Scrub back to its first appearance, or open Full gland to trace the fluid from the coil. The cooling rate covers all the skin."
+        : parent.startsWith("sweat-duct")
+          ? "Sweat beads at the pore. This view returns to whole-skin rates. The forearm patch does not set these values."
+          : "Follow the blue highlight from the coil up the duct. A new bead spreads at the pore as earlier sweat drains. The mist illustrates invisible vapor."),
     metrics:
       target === "salt"
         ? ["saltSweat", "saltUrine", "sodiumLoss", "cooling"]

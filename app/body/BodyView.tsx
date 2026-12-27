@@ -327,7 +327,7 @@ import { ParotidChoice } from "./ParotidRecord";
 import { bloodInput } from "../simulation/prepared";
 import { links, showPump, muscleShare } from "./explanation";
 import { SkinControls } from "./SkinControls";
-import { beadAge, beadStage, evaporates, skinClock } from "./skinSurface";
+import { beadAge, beadCount, beadStage, evaporates, skinClock } from "./skinSurface";
 import { chosenSkin, pickSkin, skinName, studyBead } from "./skinSite";
 import { transfers } from "./transfers";
 import { absorptionField } from "./absorbed";
@@ -1941,9 +1941,11 @@ export function BodyView(props: Props) {
     mark?.zone === "nerve-tip" || mark?.zone === "granule-pore" ? mark.zone : "adrenal-cell",
   );
   const poreArrival = depth?.kind === "sweat" && depth?.parent.startsWith("sweat-duct");
+  const [beadPore, magnifyBead] = useState(mark?.zone !== "sweat-gland");
+  const watchedPore = depth?.kind === "sweat" && depth.skinBead !== undefined;
   const [originalPore, magnifyOriginal] = useState(!poreArrival && mark?.zone === "sweat-pore");
   const [sentPore, magnifySent] = useState(poreArrival ? mark?.zone !== "sweat-gland" : true);
-  const atPore = poreArrival ? sentPore : originalPore;
+  const atPore = watchedPore ? beadPore : poreArrival ? sentPore : originalPore;
   const filmAt = useRef(
     depth?.kind === "sweat" || (!depth && props.id === "heat" && (props.watchingHome || mark?.expanded))
       ? (mark?.moment ?? 0.42)
@@ -1976,7 +1978,7 @@ export function BodyView(props: Props) {
   }
   const surfaceTime = useRef<HTMLInputElement>(null);
   const glandTime = useRef<HTMLInputElement>(null);
-  const magnifySkin = poreArrival ? magnifySent : magnifyOriginal;
+  const magnifySkin = watchedPore ? magnifyBead : poreArrival ? magnifySent : magnifyOriginal;
   const [adrView, lookAdr] = useState(
     mark?.zone === "medulla" || mark?.zone === "adrenal-edge" ? mark.zone : "gland",
   );
@@ -3251,6 +3253,7 @@ export function BodyView(props: Props) {
     seeLining(false);
     setInsideJunction(false);
     seeCellSpot("adrenal-cell");
+    magnifyBead(true);
     magnifyOriginal(false);
     magnifySent(true);
     lookCoil(false);
@@ -4629,8 +4632,8 @@ export function BodyView(props: Props) {
         camera.near = 0.057;
       } else if (mode === "sweat") {
         if (live.current.zone === "sweat-pore") {
-          size = Math.max(30, 43 / camera.aspect);
-          center.set(-8, 27.5, 2);
+          size = Math.max(21.5, 28.5 / camera.aspect);
+          center.set(-7.5, 25.3, 2);
         } else {
           size = Math.max(149, 217 / camera.aspect);
           center.set(0, 0, 0);
@@ -8078,7 +8081,9 @@ export function BodyView(props: Props) {
         showFiltrate(nephronBar.current, lastFiltrate, loop);
       }
       if (wet) {
-        if (moving) filmAt.current = wrap(filmAt.current + dt / wettingSeconds);
+        const i = depth?.skinBead;
+        if (moving) filmAt.current = wrap(filmAt.current + dt / (i !== undefined ? 6 : wettingSeconds));
+        if (i !== undefined) skinAt.current = skinClock(i, filmAt.current);
         lastFilm = filmAt.current;
         const delivery = glandTravel(lastFilm);
         const where = glandLabel(delivery);
@@ -8086,7 +8091,12 @@ export function BodyView(props: Props) {
         fieldProgress(input, delivery, where);
         const step = input?.nextElementSibling ?? input?.previousElementSibling;
         if (step && step.textContent !== where) step.textContent = where;
-        const label = wettingLabel(lastFilm);
+        const label =
+          i === undefined
+            ? wettingLabel(lastFilm)
+            : i >= beadCount(f.sweat)
+              ? "Bead absent"
+              : beadStage(lastFilm, evaporates(i, f.efficiency));
         fieldProgress(surfaceTime.current, lastFilm, label);
         const stage = surfaceTime.current?.nextElementSibling;
         if (stage && stage.textContent !== label) stage.textContent = label;
@@ -18616,11 +18626,14 @@ export function BodyView(props: Props) {
             {deeper && (
               <button
                 className="depthEntry"
-                onClick={() =>
-                  stomachSurface
-                    ? enterWall("", openings.cutaway || 100)
-                    : study(address(deeper[0], view, isLandmark(organ) ? glandTarget(view) : ""))
-                }
+                onClick={() => {
+                  if (stomachSurface) return enterWall("", openings.cutaway || 100);
+                  if (deeper[0] === "sweat" && skinDetail?.bead !== undefined) {
+                    filmAt.current = beadAge(skinDetail.bead, skinAt.current);
+                    magnifyBead(true);
+                  }
+                  study(address(deeper[0], view, isLandmark(organ) ? glandTarget(view) : ""));
+                }}
               >
                 {deeper[1]}
               </button>
@@ -19244,7 +19257,7 @@ export function BodyView(props: Props) {
       )}
       {depth?.kind === "sweat" && (
         <label className="wetPatch" key={atPore ? "pore" : "gland"}>
-          <span>{atPore ? "Wetting" : "Follow sweat"}</span>
+          <span>{atPore ? (watchedPore ? "One bead" : "Wetting") : "Follow sweat"}</span>
           <input
             type="range"
             min={0}
@@ -19259,7 +19272,13 @@ export function BodyView(props: Props) {
               props.freeze();
             }}
           />
-          <span>{atPore ? wettingLabel(filmAt.current) : glandLabel(glandTravel(filmAt.current))}</span>
+          <span>
+            {atPore
+              ? depth.skinBead !== undefined
+                ? beadStage(filmAt.current, evaporates(depth.skinBead, props.frame.efficiency))
+                : wettingLabel(filmAt.current)
+              : glandLabel(glandTravel(filmAt.current))}
+          </span>
         </label>
       )}
       {fillingPair && depth.branch && (

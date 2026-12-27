@@ -487,6 +487,7 @@ export type Study = {
   earLeft?: boolean;
   refill?: import("../simulation/remodel").Refill;
   leak?: boolean;
+  skinBead?: number;
   patch?: import("./sweatPatch").PatchId;
   duplex?: import("../simulation/duplex").ValveView;
   patrol?: import("../simulation/patrol").Patrol;
