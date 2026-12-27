@@ -10,7 +10,12 @@ export const fourChamberNormal = new T.Vector3(0.259, 0.905, 0.338).normalize();
 // Keep the valve depths. At the closed end, clear the last of the arch
 // (~61.5 mm) with a small margin so the first drag cuts actual tissue.
 export const cutAt = (wall: number) =>
-  -23 + wall * (0.67 + (0.48 * wall) / 100) - 0.0081 * Math.max(0, wall - 40) ** 2;
+  // Reach the inlet openings behind the front of the valve rings.
+  // Leave the two shallower outflow views unchanged.
+  -23 -
+  10.6 * (1 - T.MathUtils.smoothstep(wall, 0, 23)) +
+  wall * (0.67 + (0.48 * wall) / 100) -
+  0.0081 * Math.max(0, wall - 40) ** 2;
 // The inflow valves and the two outflow valves lie at different depths.
 export function viewForValve(k: Valve) {
   return k === "aortic" ? 23 : k === "pulmonary" ? 38 : 7;
@@ -119,9 +124,10 @@ export function cutSurface(uniforms: Record<string, T.IUniform>) {
     stencilFail: T.ReplaceStencilOp,
     stencilZFail: T.ReplaceStencilOp,
     vertexShader: `
+       uniform vec3 planeNormal;uniform float plane;
        varying vec3 pos,eye,N;
        void main(){
-          pos=(modelMatrix*vec4(position,1.)).xyz;
+          pos=position+planeNormal*plane;
           vec4 mv=modelViewMatrix*vec4(position,1.);
           eye=-mv.xyz;
           N=normalMatrix*normal;
@@ -157,7 +163,9 @@ export function cutSurface(uniforms: Record<string, T.IUniform>) {
   });
   const face = new T.Mesh(new T.PlaneGeometry(265, 265), section);
   face.renderOrder = -10;
-  face.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), fourChamberNormal);
+  face.geometry.applyQuaternion(
+    new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), fourChamberNormal),
+  );
   group.add(face);
   function include(g: T.BufferGeometry) {
     for (const m of [behind, ahead]) {

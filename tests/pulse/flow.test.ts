@@ -75,6 +75,10 @@ test("each visible current follows its own forward pressure interval at rest and
         const state = valveFlow(cycle, key, (i + 0.5) / cycle.samples);
         if (cycle.open[key][i]) {
           assert.ok(state && state.gradient > 0 && state.aperture > 0 && state.aperture <= 1);
+          const a = cycle.passed[key];
+          const fraction = (a[i] + a[i + 1]) / (2 * a[cycle.samples]);
+          assert.ok(Math.abs(state.travel - fraction) < 1e-6);
+          assert.ok(state.flux > 0);
         } else {
           closed = true;
           assert.equal(state, null);

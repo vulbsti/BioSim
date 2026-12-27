@@ -195,7 +195,10 @@ ${pickGLSL}
  varying float contact;
  varying vec3 E,N,P;
  void main(){
- if(focus!=keyId && (acrossCut(local)>0. || (keyId==8. && plane< -16.)))discard;
+ // Picking an inlet leaves its open section in place. The outflow
+ // valves can be exposed from a deeper section by selecting them.
+ bool inlet=keyId==${partId("mitral")}.||keyId==${partId("tricuspid")}.;
+ if((inlet||focus!=keyId) && (acrossCut(local)>0. || (keyId==8. && plane< -16.)))discard;
  float part=closeView>.5?(contact<0.?4.:blade):keyId;
  if(closeView<.5&&contact<0.)part=linkWeight.x>linkWeight.y?muscles.x:muscles.y;
       // A tap on a cord still traces it to its muscle. Inside a chamber,
