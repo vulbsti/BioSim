@@ -579,7 +579,17 @@ export default function Body() {
   }, [focus, pull.site, pullSite, view]);
   const [preview, previewAt] = useState(initialStage < 0 && !!initialFocus && params.get("scope") === "body");
   const [pin, pinSection] = useState(() => params.get("sampleAt") ?? "");
-  const [entered, rememberEntry] = useState<Region | null>(null);
+  // A replay launched from the balance strip starts with no organ selected.
+  // Preserve that return point through the outlet and deeper views.
+  const [entered, rememberEntry] = useState<Region | "body" | null>(
+    initialFocus &&
+      !preview &&
+      initialStage < 0 &&
+      params.get("live") === "1" &&
+      params.get("back") === "body"
+      ? "body"
+      : null,
+  );
   const localBrowser = useRef<BrowseHere>(null);
   const enterInside = useRef<InsideView>(null);
   const position = onPath(markedPath, focus, view, watch);
@@ -607,7 +617,7 @@ export default function Body() {
     wholeMetric: Metric | null;
     focus: Region;
     preview: boolean;
-    entered: Region | null;
+    entered: Region | "body" | null;
     view: string;
   }>();
   const enteredPatch = useRef("");
@@ -1000,7 +1010,11 @@ export default function Body() {
     (wholeMetric && Object.hasOwn(readings, wholeMetric) ? "&trace=" + wholeMetric : "") +
     (focus ? "&organ=" + focus : "") +
     (preview ? "&scope=body" : "") +
-    (watchHome || (liveStage && watch) ? "&live=1" : "") +
+    (watchHome || (liveStage && watch)
+      ? "&live=1"
+      : liveStage && entered === "body"
+        ? "&live=1&back=body"
+        : "") +
     (selectedSection
       ? "&sampleAt=" + selectedSection.key
       : sample?.pin
@@ -1482,6 +1496,7 @@ export default function Body() {
     run(false);
     expand(false);
     if (!focus || preview) choose("stomach");
+    if (parent === "body" && watchHome && !focus) rememberEntry("body");
     replay.start(parent.startsWith("chew"));
     study(address("swallow", parent));
   }
@@ -1946,6 +1961,7 @@ export default function Body() {
       run(false);
       if (depth?.kind !== "salivary") expand(false);
       if (!focus || preview) choose("stomach");
+      if (next === "chew~body" && watchHome && !focus) rememberEntry("body");
     }
     if (!hearing && next.split("~")[0] === "ear") {
       run(false);
@@ -3270,7 +3286,7 @@ export default function Body() {
     choose(null);
   }
   function returnToBody() {
-    if (!entered || !focus) return returnToBodyOnOverview();
+    if (!entered || entered === "body" || !focus) return returnToBodyOnOverview();
     if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
     inspect(entered, true);
     pinSection(pin);
@@ -5055,6 +5071,7 @@ export default function Body() {
           seeEmptying={() => {
             run(false);
             choose("stomach");
+            if (watchHome && !focus) rememberEntry("body");
             study("activity");
           }}
           swallow={swallowing ? replay : undefined}

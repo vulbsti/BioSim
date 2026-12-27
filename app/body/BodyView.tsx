@@ -256,6 +256,7 @@ import {
   waterWindows,
   oxygenWindows,
   emptyingWindows,
+  transferLayout,
 } from "./mealWindows";
 import {
   InsulinControls,
@@ -3907,8 +3908,8 @@ export function BodyView(props: Props) {
         camera.near = 0.12;
       }
       if (live.current.zone === "emptying") {
-        center.set(17, 1151, 29);
-        size = Math.max(401, 557 / camera.aspect);
+        center.set(26, 1151, 32);
+        size = transferLayout(canvas.clientWidth, canvas.clientHeight).height;
       }
       if (live.current.zone === "breath") {
         center.set(0, 1270, 0);
@@ -10827,6 +10828,13 @@ export function BodyView(props: Props) {
             }
           >
             {!depth.bladderView &&
+              !(
+                maximized &&
+                props.returnToBody &&
+                props.visits.here.entered === "body" &&
+                depth.parent === "body" &&
+                (depth.kind === "swallow" || depth.kind === "chew")
+              ) &&
               (props.stage < 0 || (depth.kind !== "fibres" && depth.kind !== "air-sac")) &&
               (heldCircuit(depth.parent) ? (
                 <button
