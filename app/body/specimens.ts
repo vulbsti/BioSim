@@ -7,6 +7,7 @@ import { headSupply } from "./headSupply";
 import { coronaryDelivery } from "./coronaryDelivery";
 import { coronarySection } from "./coronarySection";
 import { aorticArch } from "./aorta";
+import { oxygenCircuit } from "./oxygenCircuit";
 import { cavalReturn } from "./cavalReturn";
 import { cardiacSection } from "./chamberSection";
 import { fingertipScene } from "./fingertip";
@@ -166,6 +167,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes, side?: "left" | 
   "vein-mouths": () => fromAtrium(),
   "caval-mouths": () => fromAtrium(true),
   "lung-outlet": pulmonaryOutlet,
+  "oxygen-loop": oxygenCircuit,
   "caval-return": cavalReturn,
   chambers: cardiacSection,
   adrenal: (m, side) => adrenalScene(m, side === "right"),
@@ -307,6 +309,7 @@ const anatomical = new Set<StudyKind>([
   "coronary-slice",
   "head-supply",
   "lung-loop",
+  "oxygen-loop",
   "caval-return",
   "chambers",
   "adrenal",

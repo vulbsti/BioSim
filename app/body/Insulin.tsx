@@ -354,17 +354,24 @@ export function OxygenControls({
   trace,
   metric,
   open,
+  loop,
 }: {
   frame: Frame;
   metric: Metric;
   trace: (m: Metric) => void;
+  loop: () => void;
   open: () => void;
 }) {
   return (
     <div className="liveReadings">
-      <button className="inspectBladder" onClick={open}>
-        See blood route <ArrowUpRight size={13} />
-      </button>
+      <div className="oxygenTrips">
+        <button className="inspectBladder" onClick={loop}>
+          One circuit <ArrowUpRight size={13} />
+        </button>
+        <button className="inspectBladder" onClick={open}>
+          See blood route <ArrowUpRight size={13} />
+        </button>
+      </div>
       <div className="comparisonChain" role="group" aria-label="Oxygen delivery">
         {oxygenTrace.map(([key, label, unit, title]) => (
           <button

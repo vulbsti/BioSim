@@ -577,37 +577,39 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         const cx = Math.round(
             heart
               ? heart.cx
-              : work
-                ? Math.min(w - Math.max(side * 0.5 + 4, 54), w * 0.84)
-                : compactRail
-                  ? inset
-                  : inStomach && w > 740
-                    ? w - Math.max(side * 0.5 + 16, w * 0.14)
-                    : opposite
-                      ? spot.fromArray(item.point).project(camera).x < 0
-                        ? w - inset
-                        : inset
-                      : leg
-                        ? Math.max(w * 0.814, w * 0.5 + side * 0.67)
-                        : together
-                          ? i
-                            ? w - together.left
-                            : together.left
-                          : bite
-                            ? inset
-                            : section
-                              ? Math.min(w - side / 2 - 6, w * 0.68 + side * 0.33)
-                              : item.below
-                                ? w * 0.5 + (items.length < 2 ? 0 : (i ? 1 : -1) * side * 0.75)
-                                : w / 2 +
-                                  (i ? 1 : -1) *
-                                    (swallow
-                                      ? Math.min(w * 0.32, w * 0.17 + side * 0.65)
-                                      : blood
-                                        ? w * 0.305
-                                        : emptying
-                                          ? Math.min(w * 0.303, side * 0.56 + w * 0.147)
-                                          : Math.min(w * 0.322, side * 0.65 + w * 0.152)),
+              : item.key === "carrier"
+                ? Math.min(w - Math.max(side * 0.5 + (window.innerWidth > 960 ? 40 : 6), 58), w * 0.796)
+                : work
+                  ? Math.min(w - Math.max(side * 0.5 + 4, 54), w * 0.84)
+                  : compactRail
+                    ? inset
+                    : inStomach && w > 740
+                      ? w - Math.max(side * 0.5 + 16, w * 0.14)
+                      : opposite
+                        ? spot.fromArray(item.point).project(camera).x < 0
+                          ? w - inset
+                          : inset
+                        : leg
+                          ? Math.max(w * 0.814, w * 0.5 + side * 0.67)
+                          : together
+                            ? i
+                              ? w - together.left
+                              : together.left
+                            : bite
+                              ? inset
+                              : section
+                                ? Math.min(w - side / 2 - 6, w * 0.68 + side * 0.33)
+                                : item.below
+                                  ? w * 0.5 + (items.length < 2 ? 0 : (i ? 1 : -1) * side * 0.75)
+                                  : w / 2 +
+                                    (i ? 1 : -1) *
+                                      (swallow
+                                        ? Math.min(w * 0.32, w * 0.17 + side * 0.65)
+                                        : blood
+                                          ? w * 0.305
+                                          : emptying
+                                            ? Math.min(w * 0.303, side * 0.56 + w * 0.147)
+                                            : Math.min(w * 0.322, side * 0.65 + w * 0.152)),
           ),
           cy = Math.round(
             heart

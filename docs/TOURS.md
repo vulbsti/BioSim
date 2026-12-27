@@ -481,6 +481,10 @@ At minute 60, compare the [pancreatic islet](http://localhost:3016/body/?case=me
 
 ## Lungs and oxygen
 
+[One red cell’s trip](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=oxygen-loop~oxygen-map&phase=.09&still=1) connects the left lung, both sides of the heart and the working thigh. From **Exercise** choose **Oxygen transfer → One circuit**. Press Play. Watch the blue pairs reach the blood sample in the lung and leave it at the muscle. The vessel colors distinguish the two directions of transport. The close-up shows red blood on the return as well.
+
+Select **Veins** to isolate the way back without moving the camera or changing the time. Tap **Veins** again to release it. Drag the trip to 36% and then 72%. The [same exercise with less hemoglobin](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=oxygen-loop~oxygen-map&phase=.36&still=1&compare=hemoglobin) changes the amount in a litre. **Back to oxygen** restores the two windows side by side. The trip uses the selected exercise time throughout.
+
 [Select a lobe](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&still=1&phase=.36). The lobe stays in place. **Enter branch** takes the place of **Follow air**. Use **Clear** to return to the nose route. On a [branch with a paired artery](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&still=1&phase=.36&view=activity~FJ2441~wall&cut=85&angle=surface&pose=0,0,1,0,0,0), **Blood supply** leads to its companion. **Pleura** is available on the unselected surface.
 
 [Start with all three organs](http://localhost:3016/body/?case=run&dose=60&t=48&live=1). Watch the air sac, beating heart and muscle fibres while the whole figure moves. Select the round heart to keep it in context, or choose **Ride a cell** to travel from the returning blood into the left ventricle. **Step off → Back to section → Back to exercise** returns to the same effort and time. Short screens keep the shortcut even when the third illustration cannot fit.

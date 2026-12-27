@@ -14597,3 +14597,73 @@ body:has(.whereAtlas[open]) {
     margin-right: 1px;
   }
 }
+
+.oxygenTrips {
+  display: flex;
+  gap: 6px;
+}
+.liveTissue.circuitGlass {
+  color: #87e4fd;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px #94eafe88,
+    0 7px 21px #03091693;
+}
+.liveTissue.circuitGlass span {
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.1px;
+  padding: 2px 6px;
+  background: #0a151ee0;
+  border-radius: 6px;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 6px #081421;
+}
+.circuitPanel {
+  font-size: 13px;
+  line-height: 1.4;
+}
+.circuitBar {
+  display: flex;
+  gap: 8px;
+  background: #0c1f2a;
+  border: 1px solid #254154;
+  border-radius: 10px;
+  padding: 10px 12px;
+  justify-content: space-between;
+  align-items: center;
+}
+.circuitBar strong {
+  display: flex;
+  flex-direction: column;
+  color: #99dbed;
+}
+.circuitBar span {
+  display: flex;
+  flex-direction: column;
+  color: #adbfcb;
+  text-align: center;
+  font-size: 12px;
+}
+.circuitBar b {
+  font-size: 17px;
+  color: #e8f7ff;
+  font-variant-numeric: tabular-nums;
+}
+.circuitBar span:nth-child(3) b {
+  color: #84defa;
+}
+.circuitPanel p {
+  margin: 8px 0 2px;
+  color: #cadde3;
+}
+@media (max-width: 710px) {
+  .liveTissue.circuitGlass span {
+    font-size: 11px;
+  }
+}

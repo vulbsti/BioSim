@@ -55,8 +55,10 @@ export function passageText(value: string, f: Frame) {
 export const deliveryIntro =
   "Follow red arteries to the thighs and blue veins back to the heart. Compare oxygen per litre before and after all skeletal muscles. Tap a vessel, a muscle or a sample.";
 
-function thighs(assets: Map<string, T.BufferGeometry>) {
-  const parts = muscles.filter((id) => assets.has(id)).map((id) => refine(assets.get(id)!, 1));
+export function thighs(assets: Map<string, T.BufferGeometry>, leftOnly = false) {
+  const parts = muscles
+    .filter((id) => (!leftOnly || id.endsWith("M")) && assets.has(id))
+    .map((id) => refine(assets.get(id)!, 1));
   if (!parts.length) return;
   const g = mergeGeometries(parts);
   for (const p of parts) p.dispose();

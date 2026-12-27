@@ -58,6 +58,7 @@ import { pocketId } from "./airwayStudy";
 import { useSmallAirway, UnitCompare } from "./Airway";
 import { useEar, EarCompare, EarStatus, EarPlayer, HairPanel } from "./Sound";
 import { enterCone } from "./coneSignalStudy";
+import { CircuitPanel } from "./CircuitPanel";
 import { ConeStatus, FocusCompare, FocusStatus, LensPlayer, useLens } from "./FocusPanel";
 import { usePupils, PupilPlayer, PupilStatus, PupilCompare } from "./PupilPlayer";
 import { setLight } from "./visualStudy";
@@ -1429,6 +1430,23 @@ export default function Body() {
     study(facial.view);
   }
   function navigateStudy(next: string, contactAt?: number) {
+    if (id === "run" && next.startsWith("oxygen-loop") && !focus) {
+      run(false);
+      choose("vessels");
+      study(next);
+      pick("content");
+      clockFor(replays, studyFor("vessels", next, id), false)?.replay();
+      return;
+    }
+    if (depth?.kind === "oxygen-loop" && (next === "oxygen-map" || next === "exercise")) {
+      clip?.pause();
+      choose(null);
+      setWatch(next === "oxygen-map");
+      const before = next === "oxygen-map" ? "content" : "muscleFlow";
+      saveMetric(before);
+      pick(before);
+      return;
+    }
     if (focus === "lungs" && preview && next.startsWith("pleura~")) {
       enteredPatch.current = view;
       previewAt(false);
@@ -4144,6 +4162,7 @@ export default function Body() {
               seek={seek}
             />
           )}
+          {clip && depth?.kind === "oxygen-loop" && <CircuitPanel f={frame} clock={clip} />}
           {clip && depth?.kind === "cone-signal" && <ConeStatus d={depth} clock={clip} />}
           {clip && depth?.patch && <SweatPatchReading mode={depth.patch} />}
           {clip && depth?.duplex && <DuplexTrace mode={depth.duplex} clock={clip} />}
