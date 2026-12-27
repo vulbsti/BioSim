@@ -72,6 +72,8 @@ export const insideViews = [
   "juice-ride",
   "villus-glucose",
   "kidney-loop",
+  "kidneys-water-crossing",
+  "pituitary-adh-release",
   "renal-glucose",
   "vessels-iliac",
   "brain-fundus",

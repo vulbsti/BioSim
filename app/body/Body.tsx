@@ -45,6 +45,7 @@ import { SweatPatchReading } from "./SweatPatchReading";
 import { DuplexTrace } from "./DuplexTrace";
 import { clockFor, ReplaySteps, ReplayPlayer, type SceneClock } from "./SceneReplay";
 import { setWaterPath } from "./water";
+import { endingView } from "./adhGranule";
 import {
   flowView,
   traceRegion,
@@ -2979,6 +2980,26 @@ export default function Body() {
   // An example can include a fictional finding. A local visit keeps the
   // observations and selected anatomy already under inspection.
   function visitAddress(d: Destination) {
+    if (d.preset === "pituitary-release") {
+      if (depth?.kind === "adh-release") return view;
+      const chosen =
+        depth?.kind === "pituitary" && depth.targetGroup === "axon" ? view : "pituitary~~neuron-3";
+      return endingView(chosen, frame);
+    }
+    if (d.preset === "water-uptake") {
+      if (depth?.kind === "water-crossing") return view;
+      if (depth?.kind === "collecting")
+        return address(
+          "water-crossing",
+          depth.targetGroup === "gate" ? view : address("collecting", depth.parent, "aqp2-20"),
+        );
+      if (depth?.kind === "pore" && depth.parent.startsWith("water-crossing~")) return depth.parent;
+    }
+    if (d.preset === "renal-adh") {
+      if ((depth?.kind === "adh-release" && !depth.blocked) || depth?.kind === "collecting")
+        return address("v2", view);
+      if (depth?.kind === "v2") return view;
+    }
     if (d.preset === "living-bend" && id !== "meal") return "tunnel~passage";
     if (d.preset === "villus-glucose") return referenceView(d)!;
     if (d.preset === "cheek-opening") return sameBite(depth, referenceView(d)!);
@@ -3135,7 +3156,9 @@ export default function Body() {
     if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
     const preserveBones = focus === "bones" && (d.preset === "elbow" || d.preset === "palm");
     choose(preserveBones ? "bones" : d.region);
-    if (here) {
+    // An inspection reached directly from a response has no intermediate
+    // body selection. A related view inherits that same way back.
+    if (here && (!watch || preview || entered)) {
       rememberEntry(entered ?? focus);
       if (preview) enteredPatch.current = bodySelection;
     }

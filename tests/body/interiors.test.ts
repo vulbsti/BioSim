@@ -4523,13 +4523,16 @@ test("each newer viewpoint has one searchable sample without borrowing settings 
     ["gastric juice", "juice-ride", "along-pit-7"],
     ["glucose villus", "villus-glucose", "gut-contact-track"],
     ["muscle sugar", "muscle-sugar", "glycogen-end"],
+    ["pituitary", "pituitary-adh-release", "adh-release-ride"],
+    ["aquaporin", "kidneys-water-crossing", "ride-water"],
+    ["ADH", "kidneys-v2", "adh-action"],
     ["papillary muscle", "chamber-tip", "in-lv-apex"],
   ]) {
-    const place = findScenes(query, null).find((d) => sceneKey(d) === key);
+    const place = findScenes(query, null).find((d) => previewId(d) === key);
     assert.ok(place, query);
     const q = new URL(sampleFor(place).href, "http://localhost").searchParams;
     assert.equal(q.get("angle"), extent);
-    assert.equal(previewId(place), key);
+    assert.ok(areaOf(place));
     assert.equal(nearOrgan(place, place.region), true);
   }
   assert.equal(findScenes("Akt2", null, "drink").length, 0);

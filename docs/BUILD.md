@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Follow water across a cell](http://localhost:3016/body/?case=drink&dose=750&t=12&organ=kidneys&view=water-crossing~collecting!nephron%2521%2521gate!aqp2-20&live=1&still=1&watch=adh&phase=.417&angle=ride-water) · [PR 708](https://github.com/vulbsti/BioSim/pull/708). The latest [meal storage check](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=180&still=1&trace=fatCirculating) · [PR 709](https://github.com/vulbsti/BioSim/pull/709) · covers switching nutrients at the same minute.
+**Current work.** [Explore this duct](http://localhost:3016/body/?case=drink&dose=750&t=12&organ=kidneys&view=collecting~nephron!!gate~aqp2-20&live=1&still=1&watch=adh&angle=across) · [PR 710](https://github.com/vulbsti/BioSim/pull/710). Open **Explore → This experiment** to travel with water at the selected site. Use **Step inside** for a standalone example from the pituitary or kidney.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make hormone release and the water crossing easy to find in Explore. Verify that a local visit keeps the selected neuron or channel and experiment time. Recheck the broader experience at the whole-body scale.
+**Next visible work.** Clear the digestive tract on narrow screens. Check whether a new visitor can see where the meal is moving, pick the active tissue and understand the next step from the whole body.
 
-**Verification so far.** The full 705 suite passed 537 Body and 15 Pulse checks. The 696 browser walk predates the liver return fix. Its last group, WebGL fallback, Pulse and oxygen journeys passed separately on 698. The corrected storage transition passed at desktop width on the current build. The rest of the 696 browser journey is running from the next scenario on 707. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 705 suite passed 537 Body and 15 Pulse checks. The 696 browser walk predates the liver return fix. Its last group, WebGL fallback, Pulse and oxygen journeys passed separately on 698. All 17 focused Explore checks passed. At 1366, 390 and 320 CSS pixels the selected site and time survived both routes, including the return to ADH. The 707 replay exposed a transient mismatch between canvas and label positions, addressed here. A fresh full run is due on this revision. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Find the water journeys in Explore and keep the response on return · [PR 710](https://github.com/vulbsti/BioSim/pull/710)
+
+Add illustrated entry points for secretion, V2 and uptake. A related visit carries the selected nerve ending or duct site into the local view and keeps the way back to the response. On an experiment change, fade the canvas without scaling it away from its labels and touch targets.
 
 ### 28 December · Check both storage readings after switching nutrients · [PR 709](https://github.com/vulbsti/BioSim/pull/709)
 

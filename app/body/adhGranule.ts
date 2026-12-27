@@ -1,7 +1,14 @@
 import type { Site, Study } from "./depth";
 import type { Moment } from "./replaySteps";
-import { display } from "./model";
-import { waterNeuron } from "./vasopressin";
+import { display, type Frame } from "./model";
+import { firing, signalState, waterNeuron } from "./vasopressin";
+import { address } from "./studyAddress";
+
+export function endingView(parent: string, frame: Frame) {
+  const id = waterNeuron(parent.split("~")[2] ?? "");
+  const quiet = id && !firing(id, signalState(frame).activity);
+  return address("adh-release", parent) + (quiet ? "~~held" : "");
+}
 
 const sites: Site[] = [
   {
