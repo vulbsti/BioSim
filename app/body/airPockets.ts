@@ -453,6 +453,19 @@ export function sleeve(d: Section, parent: T.Group, reduced = false, overview = 
     return n;
   };
 }
+function outlet(side: number) {
+  const group = new T.Group();
+  const radius = side === 1 ? 0.464 : 0.412;
+  group.scale.set(0.455, side * radius, radius);
+  group.rotation.set(0.048 * side, side === 1 ? -0.19 : 0.135, side === 1 ? 0.182 : -0.142);
+  group.position.set(
+    ductLength + (side === 1 ? 0.82 : 1.017),
+    side === 1 ? 0.752 : -0.837,
+    side === 1 ? 0.142 : -0.103,
+  );
+  group.updateMatrix();
+  return group;
+}
 // Faint bands move along the lumen and turn into the mouths during
 // filling. Their course reverses when the local volume starts to fall.
 // They only encode flow direction in a schematic group of alveoli.
@@ -474,6 +487,13 @@ export function airCue(d: Section, parent: T.Group, variant = 0) {
       if(single>.5){
        float wave=pow(.5+.5*cos(10.4*(uv.x-turn)),2.);
        alpha*=pow(edge,3.35)*(.068+.48*wave);
+      }else{
+        // A wave moves along the same curve in both directions. Its
+  // phase follows local filling and fades out when flow stops.
+  float moving=.5+.5*cos(6.2831853*(uv.x-turn*1.15+uv.y));
+  float envelope=pow(max(0.,sin(uv.x*3.14159265)),.68);
+  float brightness=uv.y>1.?1.32*pow(edge,.74):pow(edge,1.43)*(.52+.48*uv.x);
+  alpha=brightness*envelope*(.153+.955*pow(moving,2.3));
       }
       gl_Position=projectionMatrix*p;
     }`,
@@ -483,30 +503,68 @@ export function airCue(d: Section, parent: T.Group, variant = 0) {
       #include <colorspace_fragment>
     }`,
   });
-  const pieces = channels.map((tile, i) => {
-    const form = sheet(26, 8);
+  function band(form: ReturnType<typeof sheet>, offset: number) {
+    const uv = form.g.getAttribute("uv");
+    for (let k = 0; k < uv.count; k++) uv.setY(k, offset);
     const mesh = d.add("stream", new T.Mesh(form.g, mat), parent);
     mesh.renderOrder = 3;
-    return { tile, mesh, form, i };
-  });
+    // Air is a viewing aid. A tap should reach the wall beneath it.
+    mesh.raycast = () => {};
+    return mesh;
+  }
   const pt = new T.Vector3();
-  return (fill: number, flow: number, cut: number, target: string, selected = 0) => {
+  const pieces = channels.map((tile, i) => {
+    const form = sheet(32, 12);
+    const mesh = band(form, noise(2.87 * i + 0.77));
+    return { tile, mesh, form, i, narrow: undefined as boolean | undefined };
+  });
+  // Carry the directional cue around the ridge into both openings.
+  // Sample the same two frames used to place the continuing tissue.
+  const exits = [-1, 1].map((side) => {
+    const form = sheet(46, 12);
+    const frame = outlet(side);
+    const path = new T.CatmullRomCurve3([
+      new T.Vector3(ductLength - 2.1, 0.088 * side, -0.185 * side),
+      new T.Vector3(ductLength - 0.38, 0.277 * side - 0.074, -0.22 * side),
+      new T.Vector3(ductLength, 0.455 * side - 0.074, -0.08 * side),
+      frame.position.clone(),
+      new T.Vector3(2.54, 0, 0.05).applyMatrix4(frame.matrix),
+    ]);
+    for (let k = 0; k <= form.rows; k++) {
+      const t = k / form.rows;
+      path.getPointAt(t, pt);
+      const r = 0.093 * Math.pow(sin(pi * t), 0.74);
+      for (let j = 0; j <= form.columns; j++) {
+        const a = (tau * j) / form.columns;
+        form.points.setXYZ(k * (form.columns + 1) + j, pt.x, pt.y + r * sin(a), pt.z + r * cos(a));
+      }
+    }
+    form.finish();
+    const mesh = band(form, side === 1 ? 1.16 : 1.09);
+    mesh.userData.continuation = true;
+    return mesh;
+  });
+  return (fill: number, flow: number, cut: number, target: string, selected = 0, lumen = false) => {
     const speed = Math.sqrt(smooth(0.008, 1.95, Math.abs(flow)));
     paint.set(flow >= 0 ? 0x90efff : 0xffbc5a);
     mat.uniforms.single.value = +!!selected;
     mat.uniforms.turn.value = fill;
-    mat.uniforms.strength.value = speed * (selected || target === "stream" ? 0.98 : target ? 0.055 : 0.7);
-    for (const { tile, form, mesh, i } of pieces) {
+    mat.uniforms.strength.value =
+      speed * (selected ? 0.98 : target === "stream" ? 0.97 : target ? 0.042 : 0.83);
+    for (const mesh of exits) mesh.visible = lumen && !selected && speed > 0.005;
+    for (const piece of pieces) {
+      const { tile, form, mesh, i } = piece;
       mesh.visible =
         speed > 0.005 &&
         (selected ? tile.seed === selected : i % 2 === 0 && i < Math.ceil((1 - 0.5 * cut) * channels.length));
       if (!mesh.visible) continue;
       mesh.userData.seed = selected;
+      if (piece.narrow === !!selected) continue;
+      piece.narrow = !!selected;
       const [x, y] = tile.site;
-      const jolt = (fill * 1.48 + noise(2.87 * i + 0.77)) % 1;
       for (let k = 0; k <= form.rows; k++) {
         const t = k / form.rows,
-          u = selected ? t : jolt + (t - 0.5) * 0.31 * (flow > 0 ? 1 : -1);
+          u = t;
         const s = smooth(0.02, 0.96, u),
           h = 0.22 + 0.4 * noise(i * 6.42);
         const v = x - Math.min(x * 0.95, selected ? 0.78 : 1.56 + noise(i + 2.98)) * (1 - s) ** 1.32;
@@ -514,7 +572,7 @@ export function airCue(d: Section, parent: T.Group, variant = 0) {
         const radius = h + (1.396 - h) * s * s;
         const width = selected
           ? (0.104 + 0.294 * t * t) * Math.pow(sin(pi * t), 0.43)
-          : 0.072 * fade * sin(pi * t) * (0.22 + 0.78 * t) * (target === "stream" ? 1.33 : 1);
+          : 0.103 * fade * Math.pow(sin(pi * t), 0.58) * (0.67 + 0.4 * t);
         for (let j = 0; j <= form.columns; j++) {
           const a = (tau * j) / form.columns;
           project(
@@ -531,45 +589,69 @@ export function airCue(d: Section, parent: T.Group, variant = 0) {
     }
   };
 }
+// The two sides share a curved ridge. Let the medial faces turn
+// around it before extending forward into the two smaller ducts.
+function crest(a: number, p: T.Vector3, q: T.Vector3) {
+  project(rows, rings / 2, 1, p).lerp(project(rows, 0, 1, q), 0.5 + 0.5 * cos(a));
+  const ridge = sin(a) ** 2;
+  p.y += ridge * (0.092 * sin(3 * a + 0.6) + 0.054 * cos(5 * a + 1.1) + 0.017 * sin(9 * a));
+  p.x += ridge * (0.085 + 0.042 * sin(4 * a + 1.2) + 0.018 * sin(11 * a));
+}
+function junction(group: T.Group, side: number) {
+  const g = sheet(46, 144),
+    p = new T.Vector3(),
+    q = new T.Vector3(),
+    dest = new T.Vector3();
+  const tangent = new T.Vector3(0.68, 0, 0).applyQuaternion(group.quaternion);
+  group.updateMatrix();
+  for (let j = 0; j <= g.columns; j++) {
+    const a = (tau * j) / g.columns,
+      medial = a > pi ? sin(a) ** 2 : 0;
+    if (a > pi) crest(a, p, q);
+    else project(rows, (side * a * rings) / tau, 1, p);
+    dest.set(0, sin(a), -cos(a)).applyMatrix4(group.matrix);
+    const lip = 0.482 + 0.086 * cos(5 * a + side) + 0.031 * sin(11 * a);
+    const angle = 8 * a + 0.47 * sin(4 * a) + 0.81 * side;
+    for (let i = 0; i <= g.rows; i++) {
+      const k = i * (g.columns + 1) + j,
+        u = i / g.rows,
+        w = smooth(0, 1, u);
+      const start = u * (1 - u) ** 2,
+        end = u * u * (1 - u);
+      q.copy(p).lerp(dest, w).addScaledVector(tangent, -end);
+      q.x += 0.885 * start * (1 - Math.sqrt(medial));
+      q.y += side * 0.57 * start * medial;
+      // Small bays and raised rims continue the pattern of openings
+      // through the turn. Their relief disappears at both shared edges.
+      const r = Math.hypot(1.22 * sin(0.5 * angle), 3.24 * (u - lip));
+      const rim = Math.exp(-((r - 0.8) ** 2) / 0.031);
+      const bay = 1 - smooth(0.21, 0.81, r);
+      const curve = sin(pi * u) ** 2 * (0.105 * bay - 0.049 * rim + 0.019 * sin(10 * a + 7 * u));
+      q.y += side * curve * sin(a);
+      q.z -= curve * cos(a);
+      g.points.setXYZ(k, q.x, q.y, q.z);
+      const light = 0.76 - 0.338 * w + 0.064 * cos(11 * a + 4 * u) - 0.22 * bay + 0.15 * rim;
+      g.color.setXYZ(k, light, light * (0.39 + 0.138 * rim), light * (0.294 + 0.11 * rim));
+    }
+  }
+  g.finish();
+  return g.g;
+}
 // In the axial view the lumen continues past the section into two
-// daughter ducts. Join their lining to the final ring of the first duct.
+// smaller ducts. Join their lining to the final ring of the first duct.
 export function branches(d: Section, parent: T.Group) {
   const p = new T.Vector3(),
-    q = new T.Vector3(),
     children: T.Mesh[] = [];
   for (const side of [-1, 1]) {
-    const g = sheet(28, 120);
-    const group = new T.Group();
+    const group = outlet(side);
     parent.add(group);
-    group.scale.set(0.45, side * 0.45, 0.45);
-    group.position.set(ductLength + 0.92, side * 0.81, -0.02);
-    sleeve(d, group, true, false)(0);
+    sleeve(d, group, true, false, side === 1 ? 87 : 126)(0);
     for (const child of group.children) {
       const obj = child as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>;
-      obj.material.color.setScalar(0.31);
+      obj.material.color.setScalar(0.368);
       children.push(obj);
     }
-    for (let i = 0; i <= g.rows; i++) {
-      const u = i / g.rows,
-        w = smooth(0, 1, u);
-      for (let j = 0; j <= g.columns; j++) {
-        const a = (tau * j) / g.columns;
-        project(rows, (side * a * rings) / tau, 1, p);
-        if (a > pi) {
-          project(rows, rings / 2, 1, p).lerp(project(rows, 0, 1, q), 0.5 + 0.5 * cos(a));
-          p.x += 0.085 * sin(a) ** 2;
-        }
-        const k = i * (g.columns + 1) + j;
-        const b = 0.88 - 0.56 * w + 0.083 * cos(11 * a + 4 * u) - 0.24 * sin(u * pi);
-        p.x += (group.position.x - p.x) * u;
-        p.y += (group.position.y + side * 0.45 * sin(a) - p.y) * w;
-        p.z += (group.position.z - 0.45 * cos(a) - p.z) * w;
-        g.points.setXYZ(k, p.x, p.y, p.z);
-        g.color.setXYZ(k, b, 0.31 * b, 0.214 * b);
-      }
-    }
-    g.finish();
-    children.push(d.add("rims", new T.Mesh(g.g, tissue(0xffffff, "mucosa", 0.46, 14, 0.006)), parent));
+    children.push(d.add("rims", new T.Mesh(junction(group, side), vascular(true)), parent));
     const cap = sheet(8, 60);
     for (let i = 0; i <= 8; i++)
       for (let j = 0; j <= 60; j++) {

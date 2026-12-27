@@ -5073,8 +5073,20 @@ test("The 48 mouths tile the duct across the seam. A section exposes a far pocke
     );
     assert.equal(continuation.length, 2);
     assert.ok(continuation.every((c) => c.visible));
+    const [a, b] = continuation.map((c) => (c as T.Mesh).geometry.getAttribute("position"));
+    // The inner halves of the two inlet rims share a curved ridge.
+    const points = [];
+    for (let j = 73; j < 144; j++) {
+      const v = new T.Vector3().fromBufferAttribute(a, j);
+      assert.ok(v.distanceTo(new T.Vector3().fromBufferAttribute(b, j)) < 1e-6);
+      points.push(v.y);
+    }
+    assert.ok(Math.max(...points) - Math.min(...points) > 0.08);
+    const exits = mouths.parent!.children.filter((c) => c.userData.continuation);
+    assert.equal(exits.filter((c) => c.visible).length, 2);
     seek(0.42, 1);
     assert.ok(continuation.every((c) => !c.visible));
+    assert.ok(exits.every((c) => !c.visible));
   } finally {
     d.dispose();
   }
@@ -6521,10 +6533,7 @@ test("Each rim opens on the actual picked geometry with a reversible route into 
         d.update(f, 0, 0, "", 1, 0, false, { ...m, pocket: i, branch }, c);
         d.group.updateMatrixWorld(true);
         assert.equal(Math.sign(rims.parent!.scale.y), arm === "lower" ? -1 : 1);
-        // Hit the original wall first, without any selection or air cues.
-        d.group.traverse((o) => {
-          if (o.name === "stream") o.visible = false;
-        });
+        // Live air cues must let a tap reach the underlying wall.
         assert.equal(d.pick(ray), target);
         d.update(f, 0.03, 0, target, 1, 0, false, { ...m, pocket: i, branch }, c);
         const here: T.Mesh[] = [];

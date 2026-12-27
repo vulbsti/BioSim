@@ -82,7 +82,7 @@ export function alveolarScene(arm: "upper" | "lower" = "upper"): InteriorScene {
       }
       divide?.(!!study?.lumen);
       d.focus(selected ? "selected-pocket" : target);
-      air(local.fill, local.flow, cut, target, selected);
+      air(local.fill, local.flow, cut, target, selected, !!study?.lumen);
     },
   };
 }
