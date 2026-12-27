@@ -121,7 +121,7 @@ export function intestineScene(tunnel = false): InteriorScene {
     add("contents", new T.Mesh(g.g, g === shown ? current.meal : meal), body),
   );
   const cell = new T.SphereGeometry(1, 12, 9);
-  const contents = intestinalContents(base, body, surface, front);
+  const contents = intestinalContents(base, body, surface, front, current.disturb);
   // A chain of collecting vessels under the lining. A thin cut edge exposes
   // where the absorbed material goes instead of drawing a path over the organ.
   const blood = tissue(0x9a2634, "vessel", 0.36);
@@ -455,8 +455,8 @@ export function intestineScene(tunnel = false): InteriorScene {
     bloodVessels(time);
     fluid(state, time, open);
     if (tunnel) passage(study?.tunnelDistance, state.visible ? study?.waterlineEye : undefined);
-    contents(f, state, time);
     current.start(time);
+    contents(f, state, time);
     lining.update(f, state, time, open);
     activeIndex = material ? (site ?? (state.visible ? lining.nearestWash() : undefined)) : undefined;
     if (material) index = activeIndex;

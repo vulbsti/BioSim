@@ -27,6 +27,7 @@ export function intestinalContents(
   body: T.Group,
   surface: ReturnType<typeof sheet>,
   front: Float32Array,
+  disturb: (u: number, v: number, r: number, stretch: number, span: number) => void,
 ) {
   const crumb = scatter(scene, "contents", flake(1), tissue(0xf3c16c, "morsel", 0.39, 3), 390);
   const fibre = scatter(scene, "contents", flake(3.4), tissue(0xde7855, "morsel", 0.44, 4), 200);
@@ -74,6 +75,13 @@ export function intestinalContents(
         const w = (exposed ? radius : 0) * (0.33 + 0.67 * noise(a + 274)) * smooth(0, 0.055, min(u, 1 - u));
         const food = set === crumb || set === fibre;
         const stretch = food ? 1.4 + 0.29 * cos(22 * u + a) + 0.28 * sin(time * 2.4 + a) : 1;
+        if (w > 0.065) {
+          const width = 3 * surface.columns;
+          const start = row * stride + 2;
+          const span =
+            (p[start + width] - p[start]) * (1 - x) + (p[start + stride + width] - p[start + stride]) * x;
+          disturb(u, v, w, stretch, span);
+        }
         set.put(
           px,
           py - 0.13 * w,

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Stand beside the moving meal](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&still=1&phase=.22&organ=gut&view=tunnel&mixAt=1.35&full=1&live=1&back=body&waterline=1) · [PR 737](https://github.com/vulbsti/BioSim/pull/737). Try Waterline, Near–Far and Current separately. Follow uptake from a wet villus and come back to that wave.
+**Current work.** [Watch the meal push past a fold](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&still=1&phase=.22&organ=gut&view=tunnel&mixAt=1.35&full=1&live=1&back=body&waterline=1) · [PR 738](https://github.com/vulbsti/BioSim/pull/738). Play Current and look behind individual fragments. Choose Uptake to identify the separate crossing sites on the wall.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Give passing food, droplets and bubbles a visible effect on the surface where they touch. Check how to get from the whole body into this experience without a saved link.
+**Next visible work.** Review the first body screen as a new visitor. Make it easier to see what moves between the source and destination and to find the relevant living interior without a saved link.
 
-**Verification so far.** The 729 suite passed 550 Body and 15 Pulse checks. Fixed the right-heart signal found in the 725 walk, corrected the 730 stomach caption test and revisited the 733 kidney stop. The remaining walk is running on 734. Checked 40 combinations of contents, current and distance against the 3D surface. All 24 focused checks passed. Viewed a sequence over one contraction. Tested height, travel, share, wet crossing and dry controls at 1366, 390 and 320. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 729 suite passed 550 Body and 15 Pulse checks. Fixed the right-heart signal found in the 725 walk, corrected the 730 stomach caption test and revisited the 733 kidney stop. The remaining walk is running on 734. Compared the same current before and after the change at the surface, along the bend and with water. Tested repeat seeking and uptake at 1366 and 390. The focused checks include a ripple crossing a real transfer mark. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Give fragments and bubbles wakes on the moving intestinal surface · [PR 738](https://github.com/vulbsti/BioSim/pull/738)
+
+Depress and brighten the moving surface where a piece rests. Let two short ripples trail it as it drifts. Keep those highlights and the edge of a villus out of the map used to select absorption. The wakes are an illustration.
 
 ### 28 December · Lower the view to the surface of the moving meal · [PR 737](https://github.com/vulbsti/BioSim/pull/737)
 

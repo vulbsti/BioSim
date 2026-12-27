@@ -12737,7 +12737,10 @@ test("A wet streak can be selected where it reaches the lining, without a trail 
     painted.start(0);
     painted.touch(head, 1);
     assert.equal(painted.at(head), false, "A wet rim alone is not an uptake site");
+    painted.disturb(tail.x, tail.y, 0.64, 1.67, 34);
+    assert.equal(painted.at(tail), false, "Ripples trailing food must not offer uptake");
     painted.stroke(1, tail, head, 0.95);
+    painted.disturb(head.x, head.y, 0.48, 1, 34);
     assert.ok(painted.at(head));
     assert.ok(painted.at(head.clone().lerp(tail, 0.5)));
     assert.equal(painted.at(new T.Vector2(0.33, 0.001)), false);
