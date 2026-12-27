@@ -1520,6 +1520,22 @@ export default function Body() {
     study(stop.view);
   }
   function navigateStudy(next: string, contactAt?: number) {
+    if (depth?.kind === "adh-release" && next.startsWith("v2~")) {
+      pauseClocks();
+      const cell = studyFor("kidneys", next, id);
+      if (cell?.replay) clockFor(replays, cell, false)?.seek(cell.replay.start);
+      select("kidneys");
+      pick("adh");
+      study(next);
+      return;
+    }
+    if (depth?.kind === "v2" && next.startsWith("adh-release~")) {
+      pauseClocks();
+      select("pituitary");
+      pick(siteTrace(studyFor("pituitary", next, id)) ?? "adh");
+      study(next);
+      return;
+    }
     if (depth?.isletBurst && next.startsWith("beta-release~") && contactAt !== undefined) {
       run(false);
       animate(false);
@@ -1976,6 +1992,7 @@ export default function Body() {
         "remodel",
         "chromaffin",
         "brush",
+        "adh-release",
         "v2",
         "pore",
         "pan-amylase",
@@ -2557,6 +2574,7 @@ export default function Body() {
       return;
     }
     if (depth?.kind === "v2") {
+      clip?.pause();
       study(address("pore", view));
       return;
     }

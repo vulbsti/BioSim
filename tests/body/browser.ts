@@ -29388,4 +29388,49 @@ async function traceMaterialsAcrossScales(
     await click("One ending");
     await p.getByRole("button", { name: "Send pulse", exact: true }).waitFor();
   }
+  {
+    await p.goto(
+      url +
+        "?case=heat&dose=38&t=96&watch=adh&organ=pituitary&view=adh-release~pituitary!!neuron-3&live=1&still=1&phase=.815&angle=adh-release-ride",
+    );
+    const ending = p.locator("canvas[data-tissue=adh-release][data-extent=adh-release-ride]");
+    await ending.waitFor();
+    await p.waitForTimeout(390);
+    const original = await ending.getAttribute("data-camera");
+    await click("Follow ADH");
+    const cv = p.locator("canvas[data-tissue=v2][data-extent=adh-action]");
+    await cv.waitFor();
+    const phase = p.getByLabel("Channel delivery");
+    assert.ok(Number(await phase.inputValue()) < 10);
+    await phase.fill("19");
+    await p.waitForTimeout(390);
+    const pocket = await cv.getAttribute("data-camera");
+    await click("V2 receptor");
+    await p.locator("canvas[data-target=receptor]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pocket);
+    await click("V2 receptor");
+    await phase.fill("93");
+    await p.waitForTimeout(390);
+    const wall = await cv.getAttribute("data-camera");
+    assert.notEqual(wall, pocket);
+    await click("No binding");
+    await p.locator("canvas[data-v2=off]").waitFor();
+    await p.waitForTimeout(320);
+    assert.equal(await cv.getAttribute("data-camera"), wall);
+    assert.equal(await phase.inputValue(), "93");
+    await click("Restore binding");
+    await click("Inside AQP2");
+    await p.locator("canvas[data-tissue=pore]").waitFor();
+    await click("Back to delivery");
+    await cv.waitFor();
+    assert.equal(await phase.inputValue(), "93");
+    await click("Back to nerve ending");
+    await ending.waitFor();
+    await p.waitForTimeout(390);
+    assert.equal(await ending.getAttribute("data-camera"), original);
+    assert.equal(await p.getByLabel("ADH release at one ending").inputValue(), "82");
+    await click("Back to pituitary");
+    await p.locator("canvas[data-tissue=pituitary][data-target=neuron-3]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "96");
+  }
 }
