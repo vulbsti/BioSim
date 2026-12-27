@@ -131,6 +131,19 @@ def liver():
     yield 9, shell(ids, 1.25, 15, 47000)
 
 
+def check_turns(records, triangles):
+    # Check the actual rounded coordinates, including the two sides of
+    # the shared ring. A folded interior can otherwise pass a bounds test.
+    points = [r[:3] for r in records]
+    faces = [t for t in triangles if records[t[0]][3] in (15, 16)]
+    tree = BVHTree.FromPolygons(points, faces, all_triangles=True)
+    for i, j in tree.overlap(tree):
+        if i >= j:
+            continue
+        if {points[k] for k in faces[i]}.isdisjoint(points[k] for k in faces[j]):
+            raise ValueError(f"Bowel wall crosses itself at faces {i} and {j}")
+
+
 def build(name, groups):
     coords, normals, kinds, triangles = [], [], [], []
     for kind, obj in groups:
@@ -144,6 +157,9 @@ def build(name, groups):
         triangles.extend(tuple(base + i for i in t.vertices) for t in m.loop_triangles)
     print(name, len(coords), len(triangles), flush=True)
     bvh = BVHTree.FromPolygons(coords, triangles, all_triangles=True)
+    # A faded colon should not leave an opaque stripe across the coils.
+    if name == "gut":
+        loops = BVHTree.FromPolygons(coords, [t for t in triangles if kinds[t[0]] in (15, 16)], all_triangles=True)
     if name == "heart":
         tree = BVHTree.FromPolygons(coords, [t for t in triangles if kinds[t[0]] in (3, 4, 5)], all_triangles=True)
     # Short cosine-weighted rays estimate the contact shadows in folds.
@@ -156,8 +172,9 @@ def build(name, groups):
         offset = p + .12 * n
         orientation = n.to_track_quat("Z", "Y")
         shadow = 0
+        caster = loops if kind in (15, 16) else bvh
         for direction in rays:
-            hit = bvh.ray_cast(offset, orientation @ direction, 13)[3]
+            hit = caster.ray_cast(offset, orientation @ direction, 13)[3]
             if hit is not None:
                 shadow += 1 - hit / 13
         fat = 0
@@ -167,6 +184,8 @@ def build(name, groups):
                 fat = (1 - distance / 10)**1.7
         records.append((round(50*p.x), round(50*(p.y-1200)), round(50*p.z),
                         kind, round(255*shadow/len(rays)), round(255*fat)))
+    if name == "gut":
+        check_turns(records, triangles)
     # First-use vertex order, delta-coded coordinates and triangle indices.
     # Keep the stream small enough to ship only a browser-ready derivative.
     order = {}
@@ -216,12 +235,101 @@ def pancreas():
     yield 13, shell([1895], .67, 5, 35000)
 
 
+def small_bowel():
+    """Keep adjacent turns in contact without fusing their cavities.
+
+    The guide follows the ordered BodyParts3D sections. A ring normal
+    transported along it avoids twists. Flatten the side facing another
+    turn, leaving the free side full. Both tissues use the same ring at
+    their join, with a closed end for independent selection.
+    """
+    import numpy as np
+
+    first, second = json.loads(Path("app/body/bowelGuide.json").read_text())
+    mid = (len(first)-1)*3
+    route = np.array(first + second[1:])
+    # Catmull-Rom between the same guide points used by the wave.
+    u = np.arange(3)[None, :, None]/3
+    p = np.pad(route, ((1, 1), (0, 0)), mode="edge")[:, None, :]
+    a, b, c, d = p[:-3], p[1:-2], p[2:-1], p[3:]
+    points = b + .5*u*((c-a) + u*((2*a-5*b+4*c-d) + u*(-a+3*b-3*c+d)))
+    axis = np.vstack((points.reshape(-1, 3), route[-1]))
+
+    def unit(v):
+        return v/np.linalg.norm(v, axis=-1, keepdims=True)
+
+    for _ in range(4):
+        axis[1:-1] = .5*axis[1:-1] + .25*(axis[:-2]+axis[2:])
+    tangent = unit(np.gradient(axis, axis=0))
+    side = np.empty_like(tangent)
+    normal = np.array([0., 0., 1.])
+    for i, t in enumerate(tangent):
+        normal = unit(normal - np.dot(normal, t)*t)
+        side[i] = normal
+    count = 34
+    angle = 2*math.pi*np.arange(count)/count
+    radial = (np.cos(angle)[:, None]*side[:, None] +
+              np.sin(angle)[:, None]*np.cross(tangent, side)[:, None])
+    s = np.r_[0., np.cumsum(np.linalg.norm(np.diff(axis, axis=0), axis=1))]
+    t = angle[None, :]
+    x = s[:, None]
+    # Subtle longitudinal and circumferential variation. These diameters
+    # and the flattened contacts are illustrative display dimensions.
+    r = (13.75 - 1.82*x/s[-1] + .84*np.sin(.112*x) + .37*np.cos(.236*x)
+         + .86*np.cos(2*t+.061*x) + .37*np.sin(3*t-.031*x) + .22*np.sin(.57*x+.7*np.sin(t)))
+    # Keep the free faces registered to the silhouette of the source.
+    # The joined envelope is a reference only. It can span two turns.
+    source = [*range(2606, 2629), *(i for i in range(2574, 2606) if i != 2599)]
+    hull = shell(source, .98, 9, 65000).data
+    hull.calc_loop_triangles()
+    outline = BVHTree.FromPolygons([v.co for v in hull.vertices],
+                                  [t.vertices[:] for t in hull.loop_triangles], all_triangles=True)
+    permitted = np.empty_like(r)
+    for i, center in enumerate(axis):
+        for j, ray in enumerate(radial[i]):
+            hit = outline.ray_cast(Vector(center), Vector(ray), 17)[3]
+            if hit is not None:
+                r[i, j] = .42*r[i, j] + .58*max(8., hit)
+        delta = axis - center
+        along = np.abs(s - s[i])
+        d2 = np.sum(delta*delta, axis=1)
+        near = (along > .1) & (d2 < 32**2)
+        gap = 1.58*np.clip((along[near]-10)/16, 0., 1.)
+        # Limit each ray to its own side of the bisector, with a small
+        # clearance across a turn and none between consecutive rings.
+        extent = d2[near] - np.sqrt(d2[near])*gap
+        limit = extent[:, None]/np.maximum(.001, 2*delta[near] @ radial[i].T)
+        margin = .82 + .16*np.clip((along[near]-3.)/14., 0., 1.)
+        permitted[i] = (limit*margin[:, None]).min(axis=0)
+    r = np.minimum(r, permitted)
+    for _ in range(4):
+        r[1:-1] = .5*r[1:-1] + .25*(r[:-2]+r[2:])
+        r = .6*r + .2*(np.roll(r, 1, axis=1)+np.roll(r, -1, axis=1))
+        r = np.minimum(r, permitted)
+    rings = axis[:, None]+radial*r[:, :, None]
+    for kind, start, end in ((15, 0, mid), (16, mid, len(axis)-1)):
+        vertices = rings[start:end+1].reshape(-1, 3).tolist()
+        cap = len(vertices)
+        vertices.extend([axis[start].tolist(), axis[end].tolist()])
+        faces = []
+        for i in range(end-start):
+            for j in range(count):
+                a = i*count+j
+                b = i*count+(j+1)%count
+                faces.append((a, b, b+count, a+count))
+        offset = cap-count
+        for j in range(count):
+            k = (j+1)%count
+            faces.extend([(cap, k, j), (cap+1, offset+j, offset+k)])
+        mesh = bpy.data.meshes.new("Coil")
+        mesh.from_pydata(vertices, [], faces)
+        mesh.update()
+        yield kind, bpy.data.objects.new("Coil", mesh)
+
+
 def gut():
-    # Join adjacent source pieces within each section, but preserve the
-    # boundaries needed to explore the sections separately.
     yield 14, shell([2573], .92, 8, 6800)
-    yield 15, shell(range(2606, 2629), .98, 9, 30100)
-    yield 16, shell([i for i in range(2574, 2606) if i != 2599], .98, 9, 35000)
+    yield from small_bowel()
     yield 17, shell([2565, 2566, 2567, 2571, 2572, 2599], 1.07, 9, 39500)
 
 

@@ -61,8 +61,8 @@ export function extendedBend(rows: number, pad: number) {
   const outlet = new CubicBezierCurve3(
     finish.p,
     finish.p.clone().addScaledVector(finish.along, 10),
-    new Vector3(...jejunum[2]),
-    new Vector3(...jejunum[3]),
+    new Vector3(...jejunum[7]),
+    new Vector3(...jejunum[12]),
   );
   return Array.from({ length: rows + 2 * pad + 1 }, (_, i) => {
     const u = (i - pad) / rows;

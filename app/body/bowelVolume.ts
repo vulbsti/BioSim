@@ -15,7 +15,7 @@ export function bowelVolume(g: T.BufferGeometry) {
     pitch: s,
     origin: [ox, oy, oz],
   } = gutGrid;
-  const wall = wallGrid(g, gutGrid, 2, 16);
+  const wall = wallGrid(g, gutGrid, 2, [14, 16]);
   const data = new Uint8Array(4 * wall.length);
   const near = new Float32Array(wall.length).fill(Infinity);
   const along = new Float32Array(wall.length);

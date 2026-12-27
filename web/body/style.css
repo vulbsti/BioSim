@@ -10449,7 +10449,7 @@
 
 /* Keep the heart canvas still when Pulse changes to Open arch or To lungs. */
 @media (max-width: 400px) {
-  .whole .outerInspection.fittedRows .lenses:has(> :nth-child(5)) > :is(button, a) {
+  .whole .outerInspection.fittedRows .lenses:has(> :nth-child(5):last-child) > :is(button, a) {
     padding-inline: clamp(3px, 10vw - 29px, 9px);
     white-space: nowrap;
   }

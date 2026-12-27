@@ -4494,6 +4494,25 @@ test("the assembled body retains every selectable range, group and connection", 
       if (Math.abs(Math.hypot(data[j + 1] - 128, data[j + 2] - 128) - 127) > 1) assert.fail("broken wave");
     }
     assert.ok(inner > 100000);
+    // Trace between the fitted turns, including both joins. The last
+    // sample is on the cap where the ileum meets the large intestine.
+    const [x0, y0, z0] = gutGrid.origin;
+    for (const [section, row] of gutStations().entries()) {
+      if (section === 0) continue; // This guide also includes the stomach.
+      for (let i = 1; i < row.length; i++) {
+        for (let step = 0; step < 5; step++) {
+          if (section === 2 && i === row.length - 1 && step > 0) break;
+          const p = row[i - 1].p.clone().lerp(row[i].p, step / 5);
+          const x = Math.floor((p.x - x0) / gutGrid.pitch);
+          const y = Math.floor((p.y - y0) / gutGrid.pitch);
+          const z = Math.floor((p.z - z0) / gutGrid.pitch);
+          assert.ok(
+            data[4 * (x + w * y + slice * z)] >= 215,
+            `Closed passage in section ${section} at ${i}.${step}`,
+          );
+        }
+      }
+    }
     paint(
       body,
       "gut",
@@ -4597,7 +4616,8 @@ test("A distant open boundary or branching edge stays in place after subdivision
   }
 });
 
-import { bowelCoordinates } from "../../app/body/gutWaves";
+import { bowelCoordinates, gutStations } from "../../app/body/gutWaves";
+import { gutGrid } from "../../app/body/bowelVolume";
 import { crossSection, pylorusAt } from "../../app/body/inlet";
 import { pulseSpan, stomachScene } from "../../app/body/gastric";
 
