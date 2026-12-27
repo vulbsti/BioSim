@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Follow bile from the liver cells](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&organ=liver&view=sinusoids~portal-glucose~canal-2~trace&full=1&angle=portal-tract&pose=.074,-.16,.984,0,0,0&phase=.38) · [PR 620](https://github.com/vulbsti/BioSim/pull/620). Scrub a local release, the spread along adjacent cell faces and collection in the shared ductule. **Next channel** keeps the same instant. **Full lobule** locates that outlet among six. **Secretions** continues to the larger ducts.
+**Current work.** [Between liver cells](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&still=1&organ=liver&view=canaliculus~sinusoids!portal-glucose!canal-2!trace&full=1&phase=.06) · [PR 621](https://github.com/vulbsti/BioSim/pull/621). Tap a surface or **Follow salt** to travel from the cell into an enclosed groove. **Hold pump** leaves this salt behind while neighbouring sites still release. **Channel** restores the chosen branch and its own clock.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Enter the space between liver cells from a highlighted branch. Show what encloses the groove, how bile salt crosses the membrane and what changes when one pump cannot export.
+**Next visible work.** Open the membrane pump from the same replay. Show which shape changes are based on structural observations and where the release is an illustration. Then reconnect the small channel, ducts and meal in the duodenum.
 
 **Verification so far.** The browser suite pinned to PR 554 passed in sections with updated heart ride and double-window readiness checks from PRs 558 and 563. This included readings without WebGL, Pulse and the oxygen route at 1366 and 390 pixels. The run pinned to PR 562 caught a gastric inset obscuring a previous target and an overlap between wet skin and the sweat gland, repaired and rechecked in PRs 565 and 568. The full browser run pinned to PR 569 passed. A later full run used PR 577 with the updated gastric target in PR 578. Body, Pulse and both oxygen widths passed. The run pinned to 574 exposed overlapping lung controls, reproduced and fixed in PR 577. The full runs pinned to PRs 581 and 588 also passed. Body passed 491 checks at PR 609 and Pulse passed 15 at PR 600. Later runs caught older navigation and muscle-label expectations. Checked the actual controls and updated the affected walkthroughs in PRs 614–615. The PR 593 browser run flagged an older insulin explanation. The individual interaction passed with the updated assertion at PR 600. At PR 462, anatomy passed 40 and physiology 18. At PR 593 the preview generator produced 223 images, including 175 Explore examples. See the implementation history for later targeted tests. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Two cells share one passage · [PR 621](https://github.com/vulbsti/BioSim/pull/621)
+
+Seven selectable structures occupy the same section at three magnifications. Changed the lens after observing an obscured salt at the end of the ride on phones and desktop. Rechecked the crossing, a held pump and a direct tap without camera movement at 1366, 390 and 320 pixels. The parent branch retains its selection, time and portal view. This is an illustrated displacement and a local switch. It does not predict a patient’s secretion.
 
 ### 27 December · Separate the fine bile network from the incoming blood · [PR 620](https://github.com/vulbsti/BioSim/pull/620)
 
