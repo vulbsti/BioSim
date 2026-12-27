@@ -64,7 +64,8 @@ import { validZone, prepareNerves, frameNerves, nervesReady } from "./nerveGeome
 import { prepareTouch, touchReady } from "./touchPath";
 import { nephronSegments, ductRows, aqp2Sites, surfaceLabel, waterSite } from "./water";
 import { cellX as ductCellX } from "./ductWall";
-import { firing, signalState, waterNeuron, waterNeurons } from "./vasopressin";
+import { firing, signalState, waterNeurons } from "./vasopressin";
+import { endingView } from "./adhGranule";
 import { signalFrame } from "./adhStudy";
 import { prepareKidneys, renalReady, renalIllustration } from "./kidneyAtlas";
 import { prepareRidges, ridgesReady } from "../pulse/trabeculae";
@@ -2040,6 +2041,9 @@ export function BodyView(props: Props) {
           seeLining(false);
           followContact(viewpoint === "villus-glucose");
         }
+        if (viewpoint === "adh-release") rideRelease(true);
+        if (viewpoint === "water-crossing") setRideDrop(true);
+        if (viewpoint === "v2") seeVas("adh-action");
         if (viewpoint === "muscle-sugar") travelWithUnit(false);
         if (viewpoint === "glucose-crossing") {
           const ring = sampleAtSite(destination.split("~")[2] ?? "");
@@ -7342,13 +7346,7 @@ export function BodyView(props: Props) {
         if (showPair || lungHost.current || branchLens.current || live.current.ringSection) {
           for (const effect of canvas.getAnimations()) effect.cancel();
         } else if (reframe && was !== undefined && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-          canvas.animate(
-            [
-              { opacity: 0.18, transform: "scale(.94)" },
-              { opacity: 1, transform: "scale(1)" },
-            ],
-            { duration: 370, easing: "ease-out" },
-          );
+          canvas.animate([{ opacity: 0.18 }, { opacity: 1 }], { duration: 370, easing: "ease-out" });
         }
         if (mode && specimenSide && details.get(mode)?.group.userData.side !== specimenSide) {
           const previous = details.get(mode);
@@ -15176,9 +15174,7 @@ export function BodyView(props: Props) {
                   <button
                     className="depthBack"
                     onClick={() => {
-                      const id = waterNeuron(depth.target);
-                      const quiet = id && !firing(id, signalState(props.frame).activity);
-                      study(address("adh-release", props.view) + (quiet ? "~~held" : ""));
+                      study(endingView(props.view, props.frame));
                     }}
                   >
                     One ending

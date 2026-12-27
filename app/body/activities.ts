@@ -223,6 +223,9 @@ const examples = {
   ride: ["Inside the colon · 12 h", meal + "&t=120&later=720&angle=in-colon&cut=23&pose=0,0,1,0,0,0&still=1"],
   recover: ["Glucose · 1 h", meal + "&t=120&angle=brush-crossing&pose=0,.04495,.999,0,0,0&phase=.31&still=1"],
   colon: ["Transit · 26 h", meal + "&t=120&later=1560"],
+  "pituitary-release": ["Heat · 24 min", "case=heat&dose=38&t=96&phase=.473&angle=adh-release-ride&still=1"],
+  "water-uptake": ["Water · 6 min", "case=drink&dose=750&t=12&phase=.306&angle=ride-water&still=1"],
+  "renal-adh": ["Heat · 24 min", "case=heat&dose=38&t=96&phase=.189&angle=adh-action&still=1"],
   dilution: ["Water · 12 min", "case=drink&dose=600&t=24"],
   drink: ["Water · 1 h", water],
   heat: ["36°C · 48 min", "case=heat&dose=36&t=192"],
@@ -1459,6 +1462,24 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Water & heat",
+    title: "See ADH leave a nerve ending",
+    region: "pituitary",
+    view: "adh-release~pituitary!!neuron-3",
+    preset: "pituitary-release",
+    words:
+      "posterior pituitary hormone release vasopressin ADH neuron axon calcium granule capillary blood water balance",
+  },
+  {
+    subject: "Water & heat",
+    title: "Trace water at a duct cell",
+    region: "kidneys",
+    view: "water-crossing~collecting!nephron%21%21gate!aqp2-20",
+    preset: "water-uptake",
+    words:
+      "water recovery kidney renal duct channel site AQP2 storage AQP3 AQP4 aquaporin blood urine reabsorption osmosis",
+  },
+  {
+    subject: "Water & heat",
     title: "Follow a wave of urine",
     region: "kidneys",
     view: "ureter~kidney!!ureter",
@@ -1515,7 +1536,7 @@ export const destinations: Destination[] = [
     title: "How ADH adds water channels",
     region: "kidneys",
     view: "v2~collecting!nephron!gate",
-    preset: "heat",
+    preset: "renal-adh",
     words: "aquaporin AQP2 recruitment receptor vasopressin V2R ADH trafficking vesicle fusion surfaces",
   },
   {

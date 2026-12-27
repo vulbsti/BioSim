@@ -29537,4 +29537,43 @@ async function traceMaterialsAcrossScales(
     await duct.waitFor();
     assert.equal(await time.inputValue(), "144");
   }
+  {
+    const card = (key: string) =>
+      p
+        .locator(".destination:visible")
+        .filter({ has: p.locator('[data-scene="' + key + '"]') })
+        .first();
+    await p.goto(
+      url +
+        "?case=drink&dose=750&t=144&organ=kidneys&view=collecting~nephron!!gate~aqp2-17&live=1&still=1&watch=adh&angle=across",
+    );
+    await p.locator("canvas[data-target=aqp2-17]").waitFor();
+    await click("Explore Kidneys activities");
+    await card("kidneys-water-crossing").click();
+    await p.locator("canvas[data-extent=ride-water]").waitFor();
+    assert.equal(await p.locator("h1").first().textContent(), "Water at site 17");
+    await click("Back to duct");
+    await p.locator("canvas[data-target=aqp2-17]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "144");
+    await click("Back to ADH response");
+    await p.getByRole("button", { name: "Enter collecting duct", exact: true }).waitFor();
+    await p.goto(
+      url +
+        "?case=heat&dose=38&t=96&watch=adh&organ=pituitary&view=pituitary~~neuron-4&live=1&still=1&angle=lobe&pose=-.23,.05,1,0,0,0",
+    );
+    await p.locator("canvas[data-target=neuron-4]").waitFor();
+    await click("Explore Pituitary gland activities");
+    await card("pituitary-adh-release").click();
+    await p.locator("canvas[data-extent=adh-release-ride]").waitFor();
+    await click("Send pulse");
+    await click("Back to pituitary");
+    await p.locator("canvas[data-target=neuron-4]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "96");
+    await click("Explore Pituitary gland activities");
+    await card("kidneys-v2").click();
+    await p.locator("canvas[data-extent=adh-action]").waitFor();
+    await click("Back to ADH response");
+    await p.getByRole("button", { name: "Enter pituitary", exact: true }).waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "96");
+  }
 }
