@@ -29,6 +29,46 @@ export function gutStations() {
   }
   return rows;
 }
+// The loft in scripts/surfaces/build.py emits a strip of 34 quads
+// between successive contours. The last strip contains alternating
+// triangles of the two caps. A turn touching the same point in space
+// still has its own set of indices. Leave other atlas meshes unmarked.
+export function ringRange(section: string) {
+  const points = section === "jejunum" ? jejunum : section === "ileum" ? ileum : undefined;
+  if (!points) return;
+  const start = section === "jejunum" ? 1 : 1001;
+  return { start, end: start + (points.length - 1) * 3 };
+}
+function traceContours(g: T.BufferGeometry, out: Float32Array) {
+  const faces = g.getIndex()?.array;
+  if (!faces) return;
+  const kind = g.getAttribute("kind");
+  const strip = 34 * 6;
+  for (const [label, section] of [
+    [15, "jejunum"],
+    [16, "ileum"],
+  ] as const) {
+    const { start, end } = ringRange(section)!;
+    let lo = -1,
+      hi = 0;
+    for (let i = 0; i < faces.length; i += 3) {
+      if (kind.getX(faces[i]) !== label) continue;
+      if (lo < 0) lo = i;
+      hi = i + 3;
+    }
+    if (lo < 0 || hi - lo !== (end - start + 1) * strip) continue;
+    // Each strip overwrites its first contour, shared with the previous
+    // strip. The end cap sets the last contour and both center points.
+    for (let i = lo; i < hi - strip; i++) out[4 * faces[i] + 3] = start + Math.floor((i - lo) / strip);
+    for (let i = hi - strip; i < hi; i += 6) {
+      for (let j = 0; j < 3; j++) {
+        out[4 * faces[i + j] + 3] = start;
+        out[4 * faces[i + j + 3] + 3] = end;
+      }
+    }
+  }
+}
+
 // Fit once. Represent phase as a point on a circle so smoothing an
 // accidental contact between loops can't draw a succession of flashes
 // across a single triangle. Ambiguous positions have weaker movement.
@@ -36,7 +76,8 @@ export function bowelCoordinates(g: T.BufferGeometry) {
   const p = g.getAttribute("position"),
     region = g.getAttribute("kind"),
     n = p.count;
-  const out = new Float32Array(n * 3);
+  const out = new Float32Array(n * 4);
+  traceContours(g, out);
   const rows = gutStations().map((group) =>
     group.map(({ p, distance: d }) => {
       const theta = (d * 2 * Math.PI) / pulseSpan;
@@ -75,20 +116,22 @@ export function bowelCoordinates(g: T.BufferGeometry) {
       s += weight * row.s;
     }
     if (sum) {
-      out[3 * i] = a / sum;
-      out[3 * i + 1] = b / sum;
-      out[3 * i + 2] = s / sum;
+      out[4 * i] = a / sum;
+      out[4 * i + 1] = b / sum;
+      out[4 * i + 2] = s / sum;
     }
   }
-  return new T.BufferAttribute(out, 3);
+  return new T.BufferAttribute(out, 4);
 }
 
 export const gutVertex = `
 #ifdef BOWEL
-attribute vec3 bowelArc;
+attribute vec4 bowelArc;
+varying float contour;
 uniform vec4 transfer;
 varying vec3 motility;
 void alongGut(inout vec3 p,vec3 n){
+ contour=bowelArc.w;
  motility=vec3(0.);
  if(abs(transfer.x)!=2.||kind>16.5)return;
  float weight=min(1.,length(bowelArc.xy));

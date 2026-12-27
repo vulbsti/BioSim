@@ -27643,4 +27643,74 @@ async function inspectTransfersAndMovement(
     await source.waitFor();
     assert.equal(await wave.inputValue(), "76");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=48&organ=gut&still=1&phase=.43&angle=close&pose=.3047,.0143,.9523,0,0,0&view=surface~jejunum~activity&cut=91&full=1",
+    );
+    const cv = p.locator(".bodyScene canvas"),
+      card = p.locator(".bendRead"),
+      current = card.locator("svg.bendShape path").last(),
+      mix = p.getByLabel("Scrub intestinal mixing");
+    await ready();
+    await mix.waitFor();
+    await p.waitForTimeout(510);
+    const cam = () => cv.getAttribute("data-camera"),
+      pose = await cam(),
+      box = (await cv.boundingBox())!;
+    const size = Math.min(box.width / 1.31, box.height);
+    const touch = async (dx: number, dy: number) => {
+      const x = box.x + box.width / 2 + size * dx,
+        y = box.y + box.height / 2 + size * dy;
+      if ((p.viewportSize()?.width ?? 1366) < 711) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+      await card.waitFor();
+      await p.waitForTimeout(340);
+      assert.equal(await cam(), pose);
+      return Number(await cv.getAttribute("data-ring"));
+    };
+    const first = await touch(0.1, 0.096),
+      second = await touch(0.233, -0.093);
+    assert.ok(first > 0 && second > 0 && second !== first);
+    const start = await current.getAttribute("d");
+    await mix.fill("74");
+    await p.waitForTimeout(330);
+    const later = await current.getAttribute("d");
+    assert.ok(later && later !== start);
+    const time = p.getByLabel("Experiment time");
+    await time.fill("0");
+    await ready();
+    await card.getByText("At rest", { exact: true }).waitFor();
+    await time.fill("48");
+    await ready();
+    await p.waitForTimeout(380);
+    assert.equal(await current.getAttribute("d"), later);
+    await click("See uptake");
+    await p.locator("canvas[data-target=uptake][data-tissue=passage]").waitFor();
+    await click("Back to intestine");
+    await card.waitFor();
+    await p.waitForTimeout(630);
+    assert.equal(await cam(), pose);
+    assert.equal(await current.getAttribute("d"), later);
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(link).searchParams.get("ring"), String(second));
+    await p.goto(link);
+    await ready();
+    await card.waitFor();
+    await p.waitForTimeout(460);
+    assert.equal(await cam(), pose);
+    assert.equal(await current.getAttribute("d"), later);
+    await click("Clear muscle ring");
+    const choose = p.getByRole("button", { name: "Inspect a muscle ring", exact: true });
+    await choose.focus();
+    await p.keyboard.press("Enter");
+    await card.waitFor();
+    await p.waitForTimeout(310);
+    assert.equal(await cv.getAttribute("data-ring"), "200");
+    assert.equal(await cam(), pose);
+    await click("Show all turns");
+    assert.equal(await card.count(), 0);
+    assert.deepEqual(await cv.boundingBox(), box);
+  }
 }

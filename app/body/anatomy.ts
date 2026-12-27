@@ -931,7 +931,17 @@ if(vesselNow.x>0.&&abs(mainSupply)>.5){
    if(kind>16.5){
      float over=1.-smoothstep(62.,106.,abs(P.x-12.));
      alpha=(1.-.79*bowelCut*over)*(showKidneys?.22:1.);
-   }else c=alongCoil(P,normalize(v*mat3(viewMatrix)),c,edge,alpha);
+   }else{
+     float gap=abs(contour-ringAt);
+     float outer=ringAt>0.?smoothstep(10.,16.,gap):0.;
+     if(outer<1.)c=alongCoil(P,normalize(v*mat3(viewMatrix)),c,edge,alpha);
+     if(ringAt>0.){
+       float band=1.-smoothstep(.42,1.35,abs(gap-10.5));
+       c=mix(c,vec3(.37,.91,.79)*(.73+.44*edge),.79*band);
+       c=mix(c,vec3(.27,.49,.62)*(.34+.62*length(c)),outer);
+       alpha*=1.-.83*outer;
+     }
+   }
  }else c=paintTransfer(c,P,edge,kind,alpha,n);
  #else
  c=paintTransfer(c,P,edge,kind,alpha,n);
@@ -1522,6 +1532,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
           ? {
               bowelMap: { value: null },
               bowelCut: { value: -1 },
+              ringAt: { value: 0 },
               showKidneys: { value: false },
               pocket: { value: new T.Vector4() },
             }

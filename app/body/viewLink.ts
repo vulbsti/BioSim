@@ -15,6 +15,7 @@ export function readView(params: URLSearchParams) {
   const bloodAt = bounded(params, "bloodAt", 1);
   const filterAt = bounded(params, "filterAt", 1);
   const moment = bounded(params, "phase", 1);
+  const ring = bounded(params, "ring", 1999);
   const waveAt = bounded(params, "waveAt", 1),
     across = bounded(params, "across", 1),
     junctionAt = bounded(params, "junctionAt", 1);
@@ -38,6 +39,7 @@ export function readView(params: URLSearchParams) {
     ...(jetAt !== undefined ? { jetAt } : {}),
     ...(bloodAt !== undefined ? { bloodAt } : {}),
     ...(filterAt !== undefined ? { filterAt } : {}),
+    ...(ring && Number.isInteger(ring) ? { ring } : {}),
     ...(waveAt !== undefined ? { waveAt } : {}),
     ...(junctionAt !== undefined ? { junctionAt } : {}),
     ...(across !== undefined ? { across } : {}),
@@ -82,6 +84,7 @@ export function viewLink(url: string, mark: ViewMark) {
   for (const name of [
     "airAt",
     "fibreAt",
+    "ring",
     "waveAt",
     "across",
     "junctionAt",
