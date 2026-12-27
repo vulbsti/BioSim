@@ -31,6 +31,11 @@ const routes = [true, false].map(
 );
 export const perBeat = 48;
 export const branchSamples = 3 * perBeat;
+// Rotate with travel, even while the inlet is closed. The same cell
+// changes sample slots when the cardiac clock wraps through zero.
+export function streamSpin(branch: number, index: number, p: T.Vector3) {
+  return 131 * branch + (index % perBeat) + 0.03 * p.x + 0.086 * p.y - 0.056 * p.z;
+}
 export function pulmonaryCells() {
   const tangent = v3(),
     side = v3(),
@@ -57,11 +62,15 @@ export function pulmonaryCells() {
     const a = noise(n + 6) * Math.PI * 2 + t * 0.56;
     // Both daughter streams share the moving throat. Past the root
     // their calibre and downstream displacement remain independent.
-    const closing = (1 - aperture) * (1 - smooth(0.06, 0.16, Math.abs(t - 1 / 6)));
+    // Only narrow the jet at the moving cusps. Cells beyond the lip
+    // keep their lanes when the next beat is still filling the ventricle.
+    const d = t - 1 / 6;
+    const clear = d < 0 ? smooth(0.016, 0.111, -d) : smooth(0.038, 0.069, d);
+    const closing = (1 - aperture) * (1 - clear);
     point.addScaledVector(seam, closing);
     const spread = (1.2 + noise(n + 1) * 6.25) * (1 - closing);
     point.addScaledVector(side, spread * Math.cos(a)).addScaledVector(up, spread * Math.sin(a));
-    const fade = aperture + (1 - aperture) * smooth(0.026, 0.08, Math.abs(t - 1 / 6));
+    const fade = aperture + (1 - aperture) * smooth(0.18, 1, clear);
     return (0.44 + 0.425 * noise(n + 8)) * smooth(0, 0.1, t) * (1 - smooth(0.85, 1, t)) * fade;
   };
 }

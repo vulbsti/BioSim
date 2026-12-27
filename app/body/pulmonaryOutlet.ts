@@ -9,7 +9,7 @@ import { trunkFrame } from "./trunkView";
 import { valveOrigin, valveNormal, outletHinge } from "../pulse/valveSeat";
 import { swing } from "../pulse/valveTiming";
 import { lungFlowAt } from "./pulmonaryFlow";
-import { branchSamples, perBeat, pulmonaryCells } from "./pulmonaryCells";
+import { branchSamples, streamSpin, pulmonaryCells } from "./pulmonaryCells";
 export { trunkFraction } from "./pulmonaryCells";
 
 const regions = ["trunk", "rightA", "leftA", "rv"];
@@ -97,7 +97,7 @@ function column(d: Section, body: T.Group) {
       for (let i = 0; i < branchSamples; i++) {
         const r = sample(flow, aperture, k, i, point) * smooth(5, 13, point.distanceTo(eye));
         if (r <= 0.03) continue;
-        const spin = 131 * k + (i % perBeat) + flow.valve.progress;
+        const spin = streamSpin(k, i, point);
         cloud.put(point.x, point.y, point.z, r, r, r, spin * 4, spin * 0.89, spin * 0.41);
       }
       cloud.end();
