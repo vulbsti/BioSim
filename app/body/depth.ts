@@ -434,6 +434,7 @@ export type Study = {
   crossingPart?: CrossingPart;
   hepatocyte?: string;
   cellPair?: boolean;
+  isletNetwork?: boolean;
   portalCargo?: LiverPass["kind"];
   liverPass?: LiverPass;
   lipaseSite?: number;
@@ -763,6 +764,7 @@ export function targetAddress(d: Study, target: string) {
   if (d.fuelStep) return variant(d, "product", d.target === target ? "" : target);
   if (d.waterStep) return variant(d, "cross", d.target === target ? "" : target);
   if (d.followFat) return variant(d, "follow", d.target === target ? "" : target);
+  if (d.isletNetwork) return variant(d, "network", d.target === target ? "" : target);
   if (d.oilPair || d.cellPair) return variant(d, "pair", d.target === target ? "" : target);
   if (d.submerged) return variant(d, d.followCrust ? "crust" : "below", d.target === target ? "" : target);
   if (d.kind === "smell-contact") return variant(d, d.held ? "held" : "", d.target === target ? "" : target);
@@ -1321,7 +1323,7 @@ export function studyFor(
     (focus === "liver" && name === "lobule") ||
     (focus === "pancreas" && name === "islet")
   ) {
-    const site = metabolicStudy(name, id, parent, target);
+    const site = metabolicStudy(name, id, parent, target, name === "islet" && sample === "network");
     if (site.hepatocyte && id === "meal" && sample === "pair") site.cellPair = true;
     return site;
   }
