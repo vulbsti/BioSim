@@ -2259,7 +2259,9 @@ export function paint(
     m.depthTest = !(exercising && !preview && (k === "vessels" || k === "veins"));
     u.workload.value = exercising && !selection ? f.muscleFlow : 0;
     if (!obj.visible && !selectedSurface) continue;
-    if (k === "pancreaticPouch") {
+    // Both pieces show FJ2817. Contract the body and isolated views
+    // around the same fixed neck used when looking past the pancreas.
+    if (k === "pancreaticPouch" || k === "gallbladder") {
       const scale = sacScale(f.bileStore);
       obj.scale.setScalar(scale);
       obj.position.set(-29, 1168, 37).multiplyScalar(1 - scale);

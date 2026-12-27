@@ -26643,4 +26643,71 @@ async function inspectTransfersAndMovement(
     assert.equal(query.get("t"), "75");
     assert.equal(query.get("food"), "mixed");
   }
+  {
+    await p.goto(url + "?case=meal&food=mixed&dose=75&t=48&still=1&live=1");
+    await ready();
+    const cv = p.locator(".bodyScene canvas"),
+      clock = p.getByLabel("Experiment time"),
+      picker = p.getByLabel("Change anatomy");
+    const label = p.getByRole("group", { name: "Stored bile and release per minute" });
+    const pose = () => cv.getAttribute("data-camera");
+    await picker.selectOption("gallbladder");
+    await label.waitFor();
+    await p.waitForTimeout(470);
+    const body = await pose();
+    await p.getByRole("button", { name: /^Peak release ·/ }).click();
+    assert.equal(await clock.inputValue(), "40");
+    assert.match((await clock.getAttribute("aria-valuetext"))!, /82%.*1.46/);
+    assert.equal(await pose(), body);
+    await click("Enter gallbladder");
+    await ready();
+    await p.getByRole("button", { name: /^Start ·/ }).click();
+    assert.match(await label.innerText(), /100%/);
+    await p.waitForTimeout(476);
+    const large = await cv.screenshot(),
+      outside = await pose();
+    await p.getByRole("button", { name: /^2 h ·/ }).click();
+    assert.match(await label.innerText(), /22%/);
+    await p.waitForTimeout(395);
+    assert.equal(await pose(), outside);
+    assert.ok(!large.equals(await cv.screenshot()));
+    await p.getByRole("button", { name: /^Peak release ·/ }).click();
+    await click("Open gallbladder");
+    await p.getByLabel("Open the gallbladder").fill("62");
+    await click("Inside bile");
+    await p.getByLabel("Through the neck").fill("88");
+    await click("Follow bile");
+    await p.getByLabel("Bile journey").fill("79");
+    await click("With bile");
+    await p.locator("canvas[data-extent=with-bile]").waitFor();
+    await click("At opening");
+    const opening = p.locator("canvas[data-extent=face-ducts][data-target=bile]");
+    await opening.waitFor();
+    await click("Split fat");
+    await click("Follow drop");
+    await p.locator("canvas[data-extent=with-fat]").waitFor();
+    const drop = p.getByLabel("Scrub fat digestion");
+    await drop.fill("89");
+    await click("At lining");
+    await p.locator("canvas[data-extent=with-nutrient]").waitFor();
+    await click("Back to drop");
+    await p.locator("canvas[data-extent=with-fat]").waitFor();
+    assert.equal(await drop.inputValue(), "89");
+    await click("Back to opening");
+    await opening.waitFor();
+    await click("Back to bile");
+    await p.locator("canvas[data-extent=with-bile]").waitFor();
+    assert.equal(await p.getByLabel("Bile journey").inputValue(), "79");
+    await click("Back inside gallbladder");
+    assert.equal(await p.getByLabel("Through the neck").inputValue(), "88");
+    await click("Back to pouch");
+    assert.equal(await p.getByLabel("Open the gallbladder").inputValue(), "62");
+    await click("Back to gallbladder");
+    await click("Back to body");
+    await ready();
+    await p.getByRole("button", { name: "Enter gallbladder" }).waitFor();
+    assert.equal(await clock.inputValue(), "40");
+    await p.waitForTimeout(418);
+    assert.equal(await pose(), body);
+  }
 }

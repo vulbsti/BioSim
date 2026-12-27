@@ -2581,6 +2581,38 @@ test("the assembled body retains every selectable range, group and connection", 
     assert.equal(findLocations("thyroid")[0], "thyroid");
     assert.equal(findLocations("melatonin")[0], "pineal");
     for (const k of locationsList) assert.ok(outline[k].startsWith("M"), k);
+    const gland = body.get("gallbladder")!,
+      byPancreas = body.get("pancreaticPouch")!;
+    const neck = new T.Vector3(-29, 1168, 37);
+    for (const reserve of [100, 82, 22, 100]) {
+      const sample = { ...f, bileStore: reserve };
+      paint(body, "pancreas", sample, f, 0, 0, -1, "meal", false, "Activity");
+      const size = byPancreas.scale.x;
+      assert.ok(Math.abs(size ** 3 - (0.18 + (0.82 * reserve) / 100)) < 1e-7);
+      for (const preview of [true, false]) {
+        paint(
+          body,
+          preview ? null : "gallbladder",
+          sample,
+          f,
+          0,
+          0,
+          -1,
+          "meal",
+          false,
+          "Surface",
+          75,
+          null,
+          null,
+          0,
+          false,
+          preview ? "gallbladder" : null,
+        );
+        assert.ok(gland.visible);
+        assert.deepEqual(gland.scale.toArray(), [size, size, size]);
+        assert.ok(neck.clone().multiply(gland.scale).add(gland.position).distanceTo(neck) < 1e-8);
+      }
+    }
     const bile = studyFor("gallbladder", "biliary~~reservoir", "meal", true);
     assert.equal(bile?.target, "reservoir");
     assert.equal(bile?.back, "Back to gallbladder");

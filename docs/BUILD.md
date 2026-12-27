@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Explore](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=75&still=1) · [PR 627](https://github.com/vulbsti/BioSim/pull/627). Find **gallbladder** or **bile channel**. **This experiment** keeps the food and clock, including a return to the selected channel or position in the pouch.
+**Current work.** [Gallbladder in the body](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&still=1&live=1&organ=gallbladder&scope=body) · [PR 628](https://github.com/vulbsti/BioSim/pull/628). Compare **Start**, **Peak release** and **2 h**, enter the organ, then follow the duct to food and a fat droplet to the intestinal lining.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow a mixed meal from the whole body into the gallbladder, out to the intestinal opening and into a single fat droplet, then retrace it. Check what the graph actually measures at each scale and what changes on a narrow phone.
+**Next visible work.** Review how easy it is to inspect the filtering surface of a kidney and follow what gets through it. Also check gastric and colonic microbes against the same standard of visible material change.
 
 **Verification so far.** The browser walkthrough at PR 618 reached the new muscle name controls and stopped on an old button label. PR 625 checks for the biceps label, toggling the live windows back on, the other three paired experiments and camera continuity. The focused rerun passed. The browser suite pinned to PR 554 passed in sections with updated heart ride and double-window readiness checks from PRs 558 and 563. This included readings without WebGL, Pulse and the oxygen route at 1366 and 390 pixels. The run pinned to PR 562 caught a gastric inset obscuring a previous target and an overlap between wet skin and the sweat gland, repaired and rechecked in PRs 565 and 568. The full browser run pinned to PR 569 passed. A later full run used PR 577 with the updated gastric target in PR 578. Body, Pulse and both oxygen widths passed. The run pinned to 574 exposed overlapping lung controls, reproduced and fixed in PR 577. The full runs pinned to PRs 581 and 588 also passed. Body passed 496 checks and Pulse passed 15 at PR 621. Later runs caught older navigation and muscle-label expectations. Checked the actual controls and updated the affected walkthroughs in PRs 614–615. The PR 593 browser run flagged an older insulin explanation. The individual interaction passed with the updated assertion at PR 600. At PR 462, anatomy passed 40 and physiology 18. At PR 627 the preview generator produced 230 images, including 182 Explore examples. The remainder of the PR 618 walkthrough, resumed with the corrected names on PR 623, passed including Pulse and both oxygen widths. See the implementation history for later targeted tests. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Gallbladder contraction from outside · [PR 628](https://github.com/vulbsti/BioSim/pull/628)
+
+The FJ2817 copy used in the body and on the organ page now scales around its neck like the copy near the pancreas. The gallbladder graph shows its own store and outflow, including the fastest release in mixed meals. At 20 min, the 75 g mixed example still has 82% of its store. At 2 h it has 22%. This visual deformation uses the existing illustrated volume relation. It does not estimate a patient's organ size. On desktop and phone the round trip to the lining preserved meal time, neck position, duct phase, selected outlet, droplet phase, cut depth and body view.
 
 ### 27 December · Explore the source and route of bile · [PR 627](https://github.com/vulbsti/BioSim/pull/627)
 

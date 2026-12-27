@@ -17,6 +17,26 @@ export function experimentMoments(data: Series, metric: Metric): ExperimentMomen
     if (best === 0 || best === end || display(frames[best], key) === display(frames[0], key)) return -1;
     return best;
   }
+  if (id === "meal" && (metric === "bileRelease" || metric === "bileStore")) {
+    const peak = highest("bileRelease");
+    if (peak < 0) return [];
+    add(
+      0,
+      "Start",
+      "The model starts with a full store. Compare the size of the pouch with its shape later in this meal.",
+    );
+    add(
+      peak,
+      "Peak release",
+      `Bile leaves fastest now. The gallbladder still has ${display(frames[peak], "bileStore")}% of its starting store.`,
+    );
+    add(
+      end,
+      "2 h",
+      `The gallbladder has ${display(frames[end], "bileStore")}% of its starting store left. Compare its size with the start of the meal.`,
+    );
+    return result;
+  }
   // Preserve the before/during/after comparison in the walking trial.
   if (id === "meal" && trial !== "walk" && ["glucose", "stomachProtein", "stomachFat"].includes(metric)) {
     const carb = metric === "glucose",

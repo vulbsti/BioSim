@@ -414,6 +414,8 @@ In the [mixed meal](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=1
 
 ## Pancreas and liver
 
+[Start on the body](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&still=1&live=1&organ=gallbladder&scope=body). The gallbladder under the liver stays highlighted. Choose **Enter**. Compare **Start**, **Peak release** and **2 h** below the graph. Watch the round end draw in while the neck stays at the duct. The dot by **Out** identifies the plotted release rate. Choose **Open gallbladder → Inside bile → Follow bile → At opening → Split fat → Follow drop → At lining**. Retrace the route or choose **Body** to return to the selection.
+
 In **Explore**, type **gallbladder**. Choose **Open the gallbladder** for a section or **Step inside** for the folds and fluid. In a mixed meal, use **This experiment** to keep the current time while moving between the pouch, the path to food and the pancreatic duct. Search **bile channel** to start in the liver. Try **Next channel**, **Between cells**, then **Pump structure** to inspect the source of bile salts.
 
 [Where does stored bile go?](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&still=1&organ=gallbladder&view=bile-route~biliary!!bile&full=1&phase=.218) Select **With bile**. At the junction, change the meal from **Start** to **Peak**. The bright band from the gallbladder appears where the short duct meets the larger one. Scrub to the last step and choose **At opening**. Find the yellow-green and mint fluids on the intestinal side. **Split fat** takes you to their effect on food. Choose **Bile** to return to your position on the route.

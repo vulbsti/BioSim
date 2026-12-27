@@ -377,10 +377,16 @@ function Plot({
                 " mg/dL including " +
                 display(data.frames[i], "taggedPortal") +
                 " mg/dL from this meal"
-              : (waterRates
-                  ? "Into blood " + display(data.frames[i], "waterUptake") + " mL/min · Urine "
-                  : "") +
-                (i < offset ? "no preceding interval" : display(data.frames[i], k) + " " + readings[k][1]))
+              : k === "bileRelease" || k === "bileStore"
+                ? "Stored bile " +
+                  display(data.frames[i], "bileStore") +
+                  "% · Release " +
+                  display(data.frames[i], "bileRelease") +
+                  "% of starting store per minute"
+                : (waterRates
+                    ? "Into blood " + display(data.frames[i], "waterUptake") + " mL/min · Urine "
+                    : "") +
+                  (i < offset ? "no preceding interval" : display(data.frames[i], k) + " " + readings[k][1]))
           }
           min={0}
           max={steps}
@@ -1351,7 +1357,9 @@ export default function Body() {
     id === "meal" && preview && focus && !view && !watch && !step && !inPlace
       ? bloodInspection(data.frames[i], wholeMetric, focus)
       : undefined;
+  const pouchSurface = focus === "gallbladder" && id === "meal" && !depth && !step;
   const keys: Metric[] =
+    (pouchSurface ? ["bileRelease", "bileStore"] : undefined) ??
     delivery?.readings ??
     transfer?.readings ??
     bowel?.metrics ??
@@ -2777,7 +2785,7 @@ export default function Body() {
     selectedSection?.metric ?? (sample?.study.target ? siteTrace(sample.study) : undefined);
   const k = sampleReading
       ? sampleReading
-      : delivery && metric === wholeMetric
+      : (delivery || pouchSurface) && metric === wholeMetric
         ? keys[0]
         : metric &&
             ((recordShown && metric === "glucose") ||
@@ -2798,7 +2806,8 @@ export default function Body() {
     desc = readings[k];
   const waterRates = !step && !focus && !watch && id === "drink" && k === "urine";
   const bilePair =
-    (depth?.kind === "bile-pouch" || depth?.kind === "biliary") && (k === "bileStore" || k === "bileRelease");
+    (pouchSurface || depth?.kind === "bile-pouch" || depth?.kind === "biliary") &&
+    (k === "bileStore" || k === "bileRelease");
   const portalPair = id === "meal" && (k === "portal" || k === "taggedPortal");
   const pumpSplit = !step && !focus && !oxygenOverview && showPump(data, k);
   const samplesShown = recordShown && k === "glucose" && !pending;
@@ -2819,7 +2828,7 @@ export default function Body() {
           name: at === 0 ? "Start" : (experiments[data.id].minutes * at) / steps + " min",
           note: "",
         }))
-      : !focus && !watch && !step && !pending
+      : (pouchSurface || (!focus && !watch && !step)) && !pending
         ? experimentMoments(data, k)
         : [];
   const momentNote = !insideBeat && !play ? moments.find((m) => m.at === i)?.note : undefined;
@@ -3364,7 +3373,7 @@ export default function Body() {
     inPlace?.scope ??
     currentPart?.site?.scope ??
     (skinSite ? "Whole skin and body" : undefined) ??
-    (landmarkView ? "Entire experiment" : undefined) ??
+    (pouchSurface ? "Gallbladder" : landmarkView ? "Entire experiment" : undefined) ??
     (focus === "muscle"
       ? "All skeletal muscles"
       : focus === "lungs"
