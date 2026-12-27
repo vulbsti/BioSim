@@ -27134,4 +27134,48 @@ async function inspectTransfersAndMovement(
     await p.getByRole("button", { name: "Follow air", exact: true }).first().waitFor();
     await tap(0.058, 0.521, "left-eye");
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=vessels&view=oxygen-loop~exercise~vein&phase=.54&still=1&compare=hemoglobin",
+    );
+    await ready();
+    const rail = p.getByLabel("One oxygen circuit");
+    const glass = p.getByRole("button", { name: "Enter at red cell" });
+    await glass.waitFor();
+    const before = await p.locator(".circuitBar b").nth(1).innerText();
+    assert.equal(before, "83");
+    await click("Inside blood");
+    await p.locator('canvas[data-tissue="capacity"]').waitFor();
+    const samples = p.locator(".sampleBar");
+    await samples.first().waitFor();
+    assert.equal(await samples.first().locator("b").innerText(), "141 mL/L");
+    assert.equal(await samples.last().locator("b").innerText(), before + " mL/L");
+    assert.equal(await p.getByRole("button", { name: "After tissues", exact: true }).count(), 0);
+    await click("Select this run");
+    await click("Open protein");
+    await p.locator('canvas[data-tissue="hemoglobin"]').waitFor();
+    await click("O₂");
+    await p.locator(".scaleCell").filter({ hasText: "Thigh · 54% of trip · 83 mL/L" }).first().waitFor();
+    await click("Link to this view");
+    const share = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(share);
+    await ready();
+    await p.locator(".scaleCell").filter({ hasText: "Thigh · 54% of trip · 83 mL/L" }).first().waitFor();
+    await click("Back to samples");
+    await samples.last().waitFor();
+    assert.equal(await samples.last().getAttribute("aria-pressed"), "true");
+    await click("Ferritin alone");
+    await ready();
+    await samples.last().filter({ hasText: "141 mL/L" }).waitFor();
+    await click("With hemoglobin");
+    await ready();
+    await samples.last().filter({ hasText: "83 mL/L" }).waitFor();
+    await click("Back to oxygen trip");
+    await glass.waitFor();
+    await heading("Veins");
+    assert.equal(await rail.inputValue(), "54");
+    assert.equal(await p.locator(".circuitBar b").nth(1).innerText(), before);
+    assert.equal(new URL(p.url()).searchParams.get("t"), "48");
+  }
 }

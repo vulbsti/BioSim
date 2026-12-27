@@ -15759,3 +15759,51 @@ test("The oxygen lens opens only the wall at the exchanging end and keeps the re
   }
   lens.dispose();
 });
+
+import { holdCircuit } from "../../app/body/circuitStops";
+import { oxygenPressure, oxygenFraction } from "../../app/simulation/transport";
+test("the oxygen circuit opens equal volumes and one protein at the same stop", () => {
+  const data: Series = {
+    frames: timeline("run", 60, false, "hemoglobin"),
+    reference: timeline("run", 60),
+    resting: [],
+    trial: "hemoglobin",
+    dose: 60,
+    id: "run",
+  };
+  const i = 48;
+  const trip = studyFor("vessels", "oxygen-loop~exercise~left", "run")!;
+  for (const at of [0, 0.061, 0.237, 0.37, 0.54, 0.718, 0.865, 1]) {
+    const handle = holdCircuit(trip, at);
+    for (const lane of ["reference", "current"] as const) {
+      const f = lane === "reference" ? data.reference[i] : data.frames[i];
+      const local = runSample(f, at);
+      const view = address("capacity", handle, lane + "-4");
+      const d = studyFor("vessels", view, "run")!;
+      setBloodExample(d, data, i);
+      assert.equal(d.tripAt, at);
+      assert.deepEqual(heldCircuit(d.parent), { at, view: "oxygen-loop~exercise~left" });
+      assert.deepEqual(d.metrics, ["hemoglobin", "capacity"]);
+      const field = globinField(f, d.sample, d.tripAt);
+      assert.equal(field.content, local.content);
+      assert.equal(field.count, lane === "reference" ? 10 : 7);
+      assert.equal(d.referenceReadings, lane === "reference");
+      if (at === 0.061 || at === 0.54) {
+        assert.ok(local.filled > 0 && local.filled < 1);
+        const expected = 100 * oxygenFraction(oxygenPressure(local.content / 1000, f.hemoglobin / 15));
+        assert.ok(Math.abs(field.saturation - expected) < 1e-6);
+      } else
+        assert.equal(
+          field.saturation,
+          at === 0.718 ? f.muscleSaturation : at === 0.237 || at === 0.37 ? f.saturation : f.venousSaturation,
+        );
+      const protein = studyFor("vessels", address("hemoglobin", view, "oxygen"), "run")!;
+      setBloodExample(protein, data, i);
+      assert.equal(protein.loadedSites, field.amounts[4]);
+      assert.equal(protein.referenceReadings, d.referenceReadings);
+      assert.equal(protein.tripAt, at);
+      assert.equal(protein.parent, view);
+      assert.ok(!protein.note.includes("Switch"));
+    }
+  }
+});

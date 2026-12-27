@@ -50,10 +50,12 @@ export function BloodScale({
   current,
   other,
   sample,
+  tripAt,
 }: {
   current: Frame;
   other: Frame;
   sample?: BloodSample;
+  tripAt?: number;
 }) {
   const maximum = Math.max(current.capacity, other.capacity);
   return (
@@ -66,9 +68,9 @@ export function BloodScale({
             style={{ width: (100 * f.capacity) / maximum + "%" }}
             title={f.capacity.toFixed(0) + " mL/L capacity"}
           >
-            <i style={{ width: bloodSaturation(f, sample) + "%" }} />
+            <i style={{ width: bloodSaturation(f, sample, tripAt) + "%" }} />
           </i>
-          <b>{bloodSaturation(f, sample).toFixed(1)}%</b>
+          <b>{bloodSaturation(f, sample, tripAt).toFixed(1)}%</b>
         </div>
       ))}
     </div>

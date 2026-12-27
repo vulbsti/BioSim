@@ -345,7 +345,7 @@ import { legBlood, stationKey, checkpoints } from "./trails";
 import { lungProgress } from "./circuitStudy";
 import { circuitBeat } from "./circuitPath";
 import { iliacAddress } from "./iliacStudy";
-import { heldCircuit, type CircuitStop } from "./circuitStops";
+import { heldCircuit, holdCircuit, type CircuitStop } from "./circuitStops";
 import { BileGuide } from "./BileGuide";
 import { CircuitGlass } from "./CircuitPanel";
 import { circuitCell } from "./circuitCell";
@@ -11499,6 +11499,20 @@ export function BodyView(props: Props) {
                 {atCoil ? "Whole coil" : "Across one cell"}
               </button>
             )}
+            {depth.kind === "oxygen-loop" && props.clip && (
+              <button
+                className="depthBack primaryVisit"
+                onClick={() => {
+                  const clip = props.clip;
+                  if (!clip) return;
+                  clip.pause();
+                  props.freeze();
+                  study(address("capacity", holdCircuit(depth, clip.current)));
+                }}
+              >
+                Inside blood
+              </button>
+            )}
             {depth.kind === "filter-wall" && (
               <>
                 <button
@@ -13941,6 +13955,8 @@ export function BodyView(props: Props) {
                 trial={String(props.series.trial)}
                 compare={props.changeBlood}
               />
+            ) : depth.kind === "hemoglobin" && depth.tripAt !== undefined ? (
+              <span className="scaleCell">{depth.scope}</span>
             ) : depth.kind === "hemoglobin" ? (
               <div className="responseChoice heatChoice" role="group" aria-label="Blood sample">
                 {[false, true].map((back) => (

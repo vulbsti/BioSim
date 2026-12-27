@@ -27,14 +27,18 @@ export function stopName(id: string, part?: number) {
 
 // Embed the frozen route position separately from the local beat, breath
 // or cell transit. A bookmark inside a structure must work in a new tab.
+export function holdCircuit(d: Study, at: number) {
+  return (
+    address("oxygen-loop", d.parent, d.target) + (d.target ? "~" : "~~") + "held-" + Math.round(1e6 * at)
+  );
+}
 export function visitStop(d: Study, at: number, selected: boolean) {
   const here = circuitAt(at);
   const stage = (selected && course.find((p) => p.id === d.target)) || here.stage;
   const t = here.id === stage.id ? at : stage.at;
   const key = stage.id as keyof typeof stops;
   const [organ, kind, target, metric] = stops[key];
-  const parent =
-    address("oxygen-loop", d.parent, d.target) + (d.target ? "~" : "~~") + "held-" + Math.round(1e6 * at);
+  const parent = holdCircuit(d, at);
   const part = circuitAt(t).part;
   if (atPelvis(key, part)) {
     const vein = key === "vein";

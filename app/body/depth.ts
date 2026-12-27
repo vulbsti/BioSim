@@ -481,6 +481,7 @@ export type Study = {
   glycogen?: { split: boolean; muscle: boolean };
   replay?: { name: string; start: number; span: number; label: (t: number) => string; moment?: number };
   sample?: BloodSample;
+  tripAt?: number;
   equalBlood?: Frame;
   loadedSites?: number;
   referenceReadings?: boolean;

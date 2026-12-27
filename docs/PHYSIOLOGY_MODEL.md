@@ -61,6 +61,8 @@ At the right heart, the lens changes from a muscle outflow sample to the modelâ€
 
 The [renderer](../app/body/iliac.ts) shows the streams dividing in the arterial view and converging in the venous view. Modeled muscle blood flow changes the display pace in both. The camera looks toward the feet in either case. Cell count, scale, travel speed, rotation, pressure wave and wall motion are illustrative. There is no local fluid or pressure solver. The two sides do not have separate laboratory measurements.
 
+**Inside blood** holds the position, experiment time and selection on the circuit. At that position [each run](../app/body/bloodStudy.ts) uses its own arterial, muscle outlet or mixed venous readings. During an exchange, the local content is illustrated. The model inverts its existing oxygen content curve at that runâ€™s hemoglobin concentration and uses the resulting oxygen pressure to estimate the fraction of occupied sites. The equal volumes and the enlarged protein use that same fraction, with integer rounding only for drawing the sites. This view cannot infer how one particular cell would load or unload. The main timeline still represents the experiment.
+
 The blue pairs in this lens encode oxygen per litre. At the endpoints their nominal area scales with the oxygen left in blood and the oxygen released. A small remainder retains a smaller symbol. Positions, shapes, exchange interpolation and the 24-second trip are illustrative. The red cell changes shade with relative filling. The numeric value includes dissolved oxygen as well as hemoglobin-bound oxygen.
 
 ### Local coronary example

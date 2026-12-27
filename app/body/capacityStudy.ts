@@ -1,7 +1,9 @@
 import type { Study, Site } from "./depth";
 import type { Frame, Series } from "./model";
-import { display } from "./model";
-import { bloodSaturation, type BloodSample } from "./bloodStudy";
+import { heldCircuit } from "./circuitStops";
+import { circuitAt } from "./circuitStudy";
+import { unpackStudy } from "./studyAddress";
+import { sampleOxygen, type BloodSample } from "./bloodStudy";
 import { bloodInput } from "../simulation/prepared";
 import { referenceHemoglobin } from "../simulation/transport";
 
@@ -16,13 +18,13 @@ export function cluster(target: string): Cluster | undefined {
 // At the supported baselines 15 and 10.5 g/dL that gives 10 and 7 models.
 // Spread vacancies across proteins. The result is an illustration of
 // the fraction of occupied sites, not a distribution of binding states.
-export function globinField(f: Frame, sample: BloodSample = "arterial") {
+export function globinField(f: Frame, sample: BloodSample = "arterial", tripAt?: number) {
   const count = Math.max(0, Math.min(10, Math.round((f.hemoglobin * 10) / referenceHemoglobin)));
-  const saturation = bloodSaturation(f, sample);
+  const { saturation, content } = sampleOxygen(f, sample, tripAt);
   const total = 4 * count,
     occupied = Math.round((total * saturation) / 100);
   const amounts = Array.from({ length: count }, (_, i) => Math.floor((occupied + i) / count));
-  return { count, total, occupied, saturation, amounts };
+  return { count, total, occupied, saturation, content, amounts };
 }
 export function capacityStudy(parent: string, target: string, returned: boolean): Study {
   const sample = returned ? "venous" : "arterial";
@@ -87,11 +89,42 @@ export function setBloodExample(d: Study, data: Series, index: number) {
   const current = data.frames[index],
     reference = data.reference[index];
   const sample = d.sample ?? "arterial";
+  const viaCells = d.kind === "hemoglobin" && d.parent.startsWith("capacity~");
+  const origin = viaCells ? unpackStudy(d.parent).parent : d.parent;
+  const at = data.id === "run" && (viaCells || d.kind === "capacity") ? heldCircuit(origin)?.at : undefined;
+  if (at !== undefined) {
+    d.tripAt = at;
+    const { id } = circuitAt(at);
+    const station = (
+      {
+        lung: "Lung",
+        left: "Left heart",
+        artery: "Arteries",
+        muscle: "Thigh",
+        vein: "From thigh",
+        right: "Right heart",
+        pulmonary: "To lung",
+      } as Record<string, string>
+    )[id];
+    d.scope = station + " · " + Math.round(at * 100) + "% of trip";
+    // No time-series trace for an intermediate point in this local replay.
+    d.metrics = ["hemoglobin", "capacity"];
+    d.sites = d.sites.map((s) =>
+      s.id === "oxygen"
+        ? {
+            ...s,
+            trace: "capacity",
+            note: "The blue pairs show oxygen on hemoglobin here. Each pair occupies one site. Their number is rounded.",
+          }
+        : s,
+    );
+    if (d.target === "oxygen") d.note = d.sites.find((s) => s.id === "oxygen")!.note;
+  }
   if (d.kind === "capacity") {
     d.equalBlood = reference;
     let picked = cluster(d.target);
     const line = picked?.lane === "reference" ? reference : current;
-    const field = globinField(line, sample);
+    const field = globinField(line, sample, at);
     if (picked?.protein !== undefined) {
       const value = field.amounts[picked.protein];
       if (value === undefined) {
@@ -115,7 +148,12 @@ export function setBloodExample(d: Study, data: Series, index: number) {
         "These equal volumes show this experiment and its comparison. Both use the usual concentration. Choose With hemoglobin to compare a lower result at the same effort.";
     d.referenceReadings = picked?.lane === "reference";
     const tag = d.referenceReadings ? "Reference" : "This run";
-    const m = sample === "arterial" ? "content" : "venousContent";
+    if (at !== undefined) {
+      d.back = "Back to oxygen trip";
+      if (!d.target && data.trial === "hemoglobin")
+        d.note =
+          "At this stop the lower sample has fewer oxygen carriers. Compare the total oxygen in equal volumes with the percentage of sites filled. Choose a protein to inspect its four sites.";
+    }
     d.reading = () =>
       tag +
       " · " +
@@ -123,14 +161,15 @@ export function setBloodExample(d: Study, data: Series, index: number) {
       " of " +
       field.total +
       " sites shown filled. " +
-      display(line, m) +
+      field.content.toFixed(0) +
       " mL/L includes dissolved oxygen.";
-  } else if (d.kind === "hemoglobin" && d.parent.startsWith("capacity~")) {
-    const choice = cluster(d.parent.split("~")[2] ?? "");
+  } else if (viaCells) {
+    const choice = cluster(unpackStudy(d.parent).target);
     const ref = choice?.lane === "reference";
     const f = ref ? reference : current;
-    const shape = globinField(f, sample);
+    const shape = globinField(f, sample, at);
     const n = shape.amounts[choice?.protein ?? shape.count - 1] ?? shape.amounts[0];
+    if (at !== undefined) d.scope += " · " + (ref ? "Ref " : "") + shape.content.toFixed(0) + " mL/L";
     d.loadedSites = n;
     d.referenceReadings = ref;
     d.back = "Back to samples";
