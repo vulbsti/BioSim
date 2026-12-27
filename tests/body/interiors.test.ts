@@ -16002,3 +16002,53 @@ for (const k of ["pulmonary", "aortic"] as const)
     g.dispose();
     m.dispose();
   });
+
+import { pulmonaryCells, branchSamples, perBeat, streamSpin } from "../../app/body/pulmonaryCells";
+
+test("After pulmonary closure the column clears the seal and continues down both branches across the beat boundary", () => {
+  const sample = pulmonaryCells(),
+    p = new T.Vector3(),
+    q = new T.Vector3();
+  const axis = valveNormal("pulmonary"),
+    origin = valveOrigin("pulmonary");
+  for (const heartRate of [72, 138, 170]) {
+    const c = heartCycle({ heartRate, strokeVolume: 90, map: 101, sympathetic: 0.62 });
+    for (const t of [0.54, 0.72, 0.89]) {
+      const f = lungFlowAt(c, t),
+        g = lungFlowAt(c, t + 0.01);
+      assert.equal(f.valve.flux, 0);
+      assert.ok(g.lungs.progress > f.lungs.progress);
+      let count = 0,
+        widest = 0;
+      for (let branch = 0; branch < 2; branch++)
+        for (let i = 0; i < branchSamples; i++) {
+          const a = sample(f, 0, branch, i, p);
+          if (a < 0.24) continue;
+          const z = q.copy(p).sub(origin).dot(axis),
+            r = q.addScaledVector(axis, -z).length();
+          if (z <= 0 || z >= 9 || r >= 10) continue;
+          assert.ok(z - a > 4, "no visible pile-up over the seal");
+          widest = Math.max(widest, r);
+          sample(g, 0, branch, i, q);
+          assert.ok(q.distanceTo(p) > 0.005);
+          count++;
+        }
+      assert.ok(count >= 3 && widest > 4);
+    }
+    const end = lungFlowAt(c, 1 - 1e-9),
+      start = lungFlowAt(c, 0);
+    for (let b = 0; b < 2; b++) {
+      let continued = 0;
+      for (let i = 0; i < branchSamples - perBeat; i++) {
+        const a = sample(end, swing(c, "pulmonary", 1 - 1e-9), b, i, p);
+        if (a <= 0.1) continue;
+        const next = sample(start, swing(c, "pulmonary", 0), b, i + perBeat, q);
+        assert.ok(Math.abs(next - a) < 1e-5);
+        assert.ok(p.distanceTo(q) < 1e-4);
+        assert.ok(Math.abs(streamSpin(b, i, p) - streamSpin(b, i + perBeat, q)) < 1e-5);
+        continued++;
+      }
+      assert.ok(continued > perBeat / 2);
+    }
+  }
+});

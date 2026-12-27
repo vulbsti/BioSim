@@ -18,7 +18,7 @@ import { followHeartCell } from "./ventricularPassage";
 import { transport } from "./beat";
 import { disc } from "./cells";
 import { noise } from "./tissue";
-import { pulmonaryCells, branchSamples, perBeat } from "./pulmonaryCells";
+import { pulmonaryCells, branchSamples, streamSpin } from "./pulmonaryCells";
 import { lungFlowAt } from "./pulmonaryFlow";
 
 // A sample of enlarged cells at each opening. The integrated volume advances
@@ -220,7 +220,7 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
         for (let i = 0; i < count; i++) {
           const branch = Math.floor(i / branchSamples);
           const r = turns(flow, opening, branch, i % branchSamples, scratch.position);
-          const spin = 131 * branch + (i % perBeat) + progress;
+          const spin = streamSpin(branch, i, scratch.position);
           scratch.rotation.set(spin * 4, spin * 0.89, spin * 0.41);
           scratch.scale.set(r, r * 0.84, r);
           scratch.updateMatrix();

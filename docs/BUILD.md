@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Above the aortic valve](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=aorta~chambers!!!in-lv-aortic&beat=.72&still=1&angle=aortic-root&full=1) · [PR 647](https://github.com/vulbsti/BioSim/pull/647). Watch the free edges move out into the three pockets. The frame of the valve stays on the expanding arterial lining when you cross to the other side.
+**Current work.** [Just above the pulmonary valve](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=lung-outlet~chambers!!!in-rv-pulmonary&beat=.72&still=1&angle=pulmonary-root&full=1) · [PR 648](https://github.com/vulbsti/BioSim/pull/648). Choose Relax. See the seal close, then face the fork in the artery. The cells on the lung side keep moving while the valve flow is zero.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** During relaxation keep the pulmonary stream moving toward the lungs without bunching red cells against the seal. Check the crossing from both sides and follow the same beat through the split.
+**Next visible work.** Review the first minute on a phone. Check what someone learns from a single tap on a body region or a visible branch before they decide to travel.
 
 **Verification so far.** Body 515 and Pulse 15 passed at PR 642. The browser walkthrough on the pinned PR 629 build, with the gallbladder count correction from PR 630, passed the body scenarios, no-WebGL fallback, Pulse and both oxygen widths. At PR 636 the preview generator produced 233 images including 185 Explore examples. Subsequent changes have targeted checks in the history below. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Flow after the pulmonary valve closes · [PR 648](https://github.com/vulbsti/BioSim/pull/648)
+
+The previous opening factor pulled the whole column onto the centerline at closure. Narrow the stream at the moving lips only, keep lanes beyond them and turn each cell according to its travel. The ventricular and pulmonary views use the same sample. Reviewed reverse and forward frames, checked for sheet contact over 100 phases of one illustrative beat and ran ten focused cases. The test follows motion downstream while the valve is shut and verifies position, size and orientation through the beat boundary at three rates. The two visual columns remain representative samples. They do not measure relative delivery to each lung.
 
 ### 27 December · One aortic root from both directions · [PR 647](https://github.com/vulbsti/BioSim/pull/647)
 
