@@ -59,6 +59,7 @@ import { sternumScene } from "./sternum";
 import { ferroportinScene } from "./ferroportin";
 import { macrophageScene } from "./macrophage";
 import { filtrationScene } from "./filtration";
+import { adhReleaseScene } from "./adhRelease";
 import { pituitaryScene } from "./pituitary";
 import { adrenalScene } from "./adrenal";
 import { spleenScene } from "./spleen";
@@ -163,6 +164,7 @@ export const specimens: Record<
   "pleural-film": wetPleura,
   alveoli: (_, side) => alveolarScene(side === "lower" ? "lower" : "upper"),
   pituitary: pituitaryScene,
+  "adh-release": adhReleaseScene,
   balance: balanceScene,
   otolith: otolithScene,
   canals: canalScene,

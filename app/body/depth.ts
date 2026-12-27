@@ -86,6 +86,7 @@ import { clearanceStudy } from "./clearanceStudy";
 import { slitStudy } from "./slitStudy";
 import { vasopressinStudy } from "./adhStudy";
 import { poreStudy } from "./poreStudy";
+import { adhGranuleStudy } from "./adhGranule";
 import { pituitaryStudy } from "./vasopressin";
 import { fingerStudy } from "./fingerStudy";
 import { axonStudy } from "./axonStudy";
@@ -140,6 +141,7 @@ import type { Region } from "./organs";
 
 export type StudyKind =
   | "pituitary"
+  | "adh-release"
   | "rhythm"
   | "aorta"
   | "coronary-bed"
@@ -352,6 +354,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   clearance: "Red pulp · separate example",
   slit: "Red pulp · one crossing",
   pituitary: "Brain & pituitary · enlarged fibres",
+  "adh-release": "Posterior pituitary · one nerve ending",
   rhythm: "Heart · illustrated activation",
   ampulla: "Vestibular hair cell · enlarged",
   otolith: "Inner ear · sensory patch",
@@ -831,6 +834,7 @@ export function targetAddress(d: Study, target: string) {
     d.kind === "canaliculus" ||
     d.kind === "trypsin-start" ||
     d.kind === "beta-release" ||
+    d.kind === "adh-release" ||
     d.kind === "acinus" ||
     d.kind === "sweat-coil" ||
     d.kind === "ureter"
@@ -1040,6 +1044,8 @@ export function studyFor(
   }
   if (focus === "heart" && name === "rhythm")
     return { ...rhythmStudy(parent, target), held: sample === "held" };
+  if (focus === "pituitary" && name === "adh-release")
+    return adhGranuleStudy(parent, target, sample === "held");
   if (focus === "pituitary" && name === "pituitary") return pituitaryStudy(parent, target);
   if (focus === "spleen" && name === "iron-export") return exportStudy(parent, target, sample === "blocked");
   if (focus === "spleen" && name === "clearance") return clearanceStudy(parent, target);

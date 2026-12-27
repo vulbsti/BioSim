@@ -29345,4 +29345,47 @@ async function traceMaterialsAcrossScales(
     assert.equal(await cv.getAttribute("data-camera"), close);
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "96");
   }
+  {
+    await p.goto(
+      url +
+        "?case=heat&dose=38&t=96&watch=adh&organ=pituitary&view=pituitary~~neuron-3&live=1&still=1&angle=lobe&pose=-.23,.05,1,0,0,0",
+    );
+    const lobe = p.locator("canvas[data-tissue=pituitary][data-extent=lobe][data-target=neuron-3]");
+    await lobe.waitFor();
+    await p.waitForTimeout(500);
+    const origin = await lobe.getAttribute("data-camera");
+    await click("One ending");
+    const step = p.getByLabel("ADH release at one ending", { exact: true });
+    const cv = p.locator("canvas[data-tissue=adh-release]");
+    await cv.waitFor();
+    await step.fill("61");
+    await p.waitForTimeout(400);
+    const full = await cv.getAttribute("data-camera");
+    await click("Fusion pore");
+    await p.locator("canvas[data-target=pore]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), full);
+    await click("No pulse");
+    await p.getByRole("button", { name: "Send pulse", exact: true }).waitFor();
+    assert.equal(await step.inputValue(), "61");
+    assert.equal(await cv.getAttribute("data-camera"), full);
+    await click("Send pulse");
+    await click("Fusion pore");
+    await click("Ride along");
+    await p.locator("canvas[data-extent=adh-release-ride]").waitFor();
+    await p.waitForTimeout(420);
+    const pore = await cv.getAttribute("data-camera");
+    assert.notEqual(pore, full);
+    await step.fill("82");
+    await p.waitForTimeout(400);
+    assert.notEqual(await cv.getAttribute("data-camera"), pore);
+    await click("Back to pituitary");
+    await lobe.waitFor();
+    await p.waitForTimeout(410);
+    assert.equal(await lobe.getAttribute("data-camera"), origin);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "96");
+    await p.getByLabel("Inspect water signal neuron").selectOption("neuron-4");
+    await p.locator("canvas[data-target=neuron-4]").waitFor();
+    await click("One ending");
+    await p.getByRole("button", { name: "Send pulse", exact: true }).waitFor();
+  }
 }

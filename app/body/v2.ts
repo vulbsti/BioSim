@@ -22,6 +22,24 @@ const x0 = -19,
   zoom = 1.95;
 const up = v3(0, 1, 0);
 
+export function vasopressinShape() {
+  const atoms = data.peptide.map(([element, x, y, z]) => ({
+    element,
+    p: v3(+x, +y, +z).multiplyScalar(0.01),
+  }));
+  const shapes: T.BufferGeometry[] = [];
+  for (const [i, { element, p }] of atoms.entries()) {
+    shapes.push(sphereAt(p, element === "S" ? 0.159 : 0.122));
+    for (const { p: q, element: b } of atoms.slice(0, i)) {
+      if (
+        p.distanceTo(q) < (element === "S" && b === "S" ? 0.218 : element === "S" || b === "S" ? 0.194 : 0.17)
+      )
+        shapes.push(strut(p, q, 0.058));
+    }
+  }
+  return combined(shapes);
+}
+
 function bloodSide(s: Section) {
   // A cross section through the basolateral lipids with a receptor pocket.
   const heads = scatter(s, "membrane", new T.IcosahedronGeometry(1, 1), spot(0xd77876, 0.08), 3500);
@@ -56,21 +74,7 @@ function bloodSide(s: Section) {
   const receptor = base("receptor", data.receptor, 0x149a83);
   receptor.material.clippingPlanes = [clip];
   const relay = base("relay", data.alpha, 0xcb623d);
-  const atoms = data.peptide.map(([element, x, y, z]) => ({
-    element,
-    p: v3(+x, +y, +z).multiplyScalar(0.01),
-  }));
-  const shapes: T.BufferGeometry[] = [];
-  for (const [i, { element, p }] of atoms.entries()) {
-    shapes.push(sphereAt(p, element === "S" ? 0.159 : 0.122));
-    for (const { p: q, element: b } of atoms.slice(0, i)) {
-      if (
-        p.distanceTo(q) < (element === "S" && b === "S" ? 0.218 : element === "S" || b === "S" ? 0.194 : 0.17)
-      )
-        shapes.push(strut(p, q, 0.058));
-    }
-  }
-  const peptide = s.add("adh", new T.Mesh(combined(shapes), spot(0xffb729, 0.68)));
+  const peptide = s.add("adh", new T.Mesh(vasopressinShape(), spot(0xffb729, 0.68)));
   peptide.scale.setScalar(zoom);
   return {
     receptor,
