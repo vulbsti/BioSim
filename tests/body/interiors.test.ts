@@ -15644,3 +15644,51 @@ test("Search separates bile production, storage, and food-triggered discharge", 
     if (key === "bile-channel") assert.equal(studyFor("liver", d.view, "meal", true)?.canal, 2);
   }
 });
+
+test("Following the mucus pair preserves the incoming pulse and changes the gel from below", () => {
+  const path = "gastric-fluid~antrum!cutaway!juice";
+  const wide = studyFor("stomach", path, "meal", true)!;
+  const gel = studyFor("stomach", variant({ ...wide, parent: path }, "gel", ""), "meal", true)!;
+  const low = studyFor("stomach", variant(gel, "gel-low", "lining"), "meal", true)!;
+  assert.equal(variant(gel, "gel", ""), "gastric-fluid~gastric-fluid!antrum%21cutaway%21juice~~gel");
+  assert.ok(gel.byGel && !gel.blocked && low.byGel && low.blocked);
+  assert.equal(gel.parent, path);
+  assert.equal(studyFor("stomach", targetAddress(low, "near"), "meal", true)?.blocked, true);
+  assert.equal(studyFor("stomach", targetAddress(gel, "blood"), "meal", true)?.target, "blood");
+  assert.equal(studyFor("stomach", targetAddress(gel, "crumb"), "drink", false)?.target, "");
+  const scene = juiceScene(),
+    f = timeline("meal", 75, false, null, "mixed")[48];
+  const cut = scene.group.getObjectByName("lining")!.parent!.parent!;
+  const gelFace = cut.children.find((o) => o.name === "gel") as T.Mesh;
+  const stream = scene.group.children.filter(
+    (m): m is T.Mesh<T.BufferGeometry, T.ShaderMaterial> =>
+      m instanceof T.Mesh && m.name === "juice" && m.material instanceof T.ShaderMaterial,
+  );
+  assert.equal(stream.length, 3);
+  const draw = (t: number, d: typeof gel) => {
+    scene.update(f, 1, 0, d.target, 0, t, false, d);
+    assert.ok(gelFace.visible);
+    assert.ok(
+      scene.follow!.distanceTo(
+        nearAt(t)
+          .add(scene.group.position)
+          .add(new T.Vector3(0, -13.4, 0)),
+      ) < 1e-6,
+    );
+    assert.ok(stream.every((m) => m.visible === (t > 0.045 && t < 0.77)));
+    return Array.from(gelFace.geometry.getAttribute("color").array);
+  };
+  draw(0.019, gel);
+  const mid = draw(0.44, gel);
+  const incoming = () => stream.map((m) => Array.from(m.geometry.getAttribute("position").array));
+  const first = incoming();
+  draw(0.54, gel);
+  assert.notDeepEqual(incoming(), first);
+  assert.notDeepEqual(draw(0.44, low), mid);
+  assert.deepEqual(incoming(), first);
+  assert.notDeepEqual(draw(0.98, low), draw(0.98, gel));
+  assert.equal(bufferReading(barrierAt(0.98, true), 1), "Acid present");
+  assert.equal(bufferReading(barrierAt(0.98, false), 1), "Buffered");
+  assert.deepEqual(draw(0.44, gel), mid);
+  scene.dispose();
+});

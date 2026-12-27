@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Inside the lining cell](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=120&organ=gut&view=flora~flora!colon~~product&later=720&still=1&full=1&phase=.976) · [PR 634](https://github.com/vulbsti/BioSim/pull/634). Tap a folded mitochondrion or the nucleus. Rewind the cut. **Food edge** and **See cell** travel between the two ends at the same sample hour.
+**Current work.** [Follow acid above the stomach lining](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=gastric-fluid~gastric-fluid!antrum%2521cutaway%2521juice~~gel&phase=.44&still=1&full=1) · [PR 635](https://github.com/vulbsti/BioSim/pull/635). Follow the pair beside the circulating juice. In the last step choose **Less bicarbonate** and compare the cell surface. **Probe mucus** opens a section of this example at the same instant.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Bring the stomach’s moving juice, microbes in the liquid and the protective mucus into one legible view. Keep the acid illustration separate from claims about species, infection or individual stomach acidity.
+**Next visible work.** Make the new journeys through moving juice, fermentation and the kidney filter discoverable from the body. Check their first frames, entry from a current experiment and return. Reassess the whole body with and without a selection.
 
 **Verification so far.** The browser walkthrough at PR 618 reached the new muscle name controls and stopped on an old button label. PR 625 checks for the biceps label, toggling the live windows back on, the other three paired experiments and camera continuity. The focused rerun passed. The browser suite pinned to PR 554 passed in sections with updated heart ride and double-window readiness checks from PRs 558 and 563. This included readings without WebGL, Pulse and the oxygen route at 1366 and 390 pixels. The run pinned to PR 562 caught a gastric inset obscuring a previous target and an overlap between wet skin and the sweat gland, repaired and rechecked in PRs 565 and 568. The full browser run pinned to PR 569 passed. A later full run used PR 577 with the updated gastric target in PR 578. Body, Pulse and both oxygen widths passed. The run pinned to 574 exposed overlapping lung controls, reproduced and fixed in PR 577. The full runs pinned to PRs 581 and 588 also passed. Body passed 503 checks and Pulse passed 15 at PR 631. Later runs caught older navigation and muscle-label expectations. Checked the actual controls and updated the affected walkthroughs in PRs 614–615. The PR 593 browser run flagged an older insulin explanation. The individual interaction passed with the updated assertion at PR 600. At PR 462, anatomy passed 40 and physiology 18. At PR 627 the preview generator produced 230 images, including 182 Explore examples. The remainder of the PR 618 walkthrough, resumed with the corrected names on PR 623, passed including Pulse and both oxygen widths. See the implementation history for later targeted tests. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · See the current and the protected surface at once · [PR 635](https://github.com/vulbsti/BioSim/pull/635)
+
+Added **Follow acid** to the moving stomach sample. The incoming amber wash and the soluble acid entering the cut now share one source envelope. The microbial pair stays in the frame while the boundary below it moves. Switch the supply from the cells in place or take the local probe into the same challenge. Microbes illustrate passenger motion. The gel calculation has no measured pH, species behavior or tissue injury outcome. Replayed both directions and checked four direct picks, fixed selection, the local probe and return to the original cut at 1366, 390 and 320 pixels.
 
 ### 27 December · See into the cell that receives the product · [PR 634](https://github.com/vulbsti/BioSim/pull/634)
 

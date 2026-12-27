@@ -26993,4 +26993,66 @@ async function inspectTransfersAndMovement(
     await click("Back to microbes");
     assert.equal(await p.getByLabel("Time after meal").inputValue(), "720");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=gastric-fluid~antrum!cutaway!juice&phase=.39&angle=surface&pose=0,.166,.986,0,0,0&still=1&full=1",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas"),
+      bar = p.getByLabel("Scrub the current"),
+      cut = p.getByLabel("Open the mucus layer");
+    await cut.fill("100");
+    await bar.fill("44");
+    await p.waitForTimeout(380);
+    const home = await cv.getAttribute("data-camera");
+    await click("Follow acid");
+    const near = p.locator("canvas[data-extent=beside-gel]");
+    await near.waitFor();
+    await p.waitForTimeout(530);
+    assert.equal(await bar.inputValue(), "44");
+    const pose = await cv.getAttribute("data-camera"),
+      box = (await cv.boundingBox())!,
+      k = Math.min(box.width / 46, box.height / 42.7);
+    const pick = async (x: number, y: number, key: string) => {
+      const a = box.x + box.width / 2 + x * k,
+        b = box.y + box.height / 2 - y * k;
+      if (p.viewportSize()!.width <= 710) await p.touchscreen.tap(a, b);
+      else await p.mouse.click(a, b);
+      await p.locator("canvas[data-target=" + key + "]").waitFor();
+      await p.waitForTimeout(360);
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+    };
+    await pick(-2.5, 13.45, "near");
+    await pick(8, 9, "juice");
+    await pick(4.7, -4.2, "gel");
+    await pick(0, -12, "lining");
+    await bar.fill("98");
+    await p.locator(".bufferReadout[data-reading=Buffered]").waitFor();
+    await p.waitForTimeout(470);
+    const atEnd = await cv.getAttribute("data-camera");
+    assert.notEqual(atEnd, pose);
+    await click("Less bicarbonate");
+    await p.locator('.bufferReadout[data-reading="Acid present"]').waitFor();
+    await p.waitForTimeout(360);
+    assert.equal(await cv.getAttribute("data-camera"), atEnd);
+    assert.equal(await cv.getAttribute("data-target"), "lining");
+    assert.equal(await bar.inputValue(), "98");
+    await click("Probe mucus");
+    const probe = p.getByLabel("Surface acid challenge");
+    await probe.waitFor();
+    assert.equal(await probe.inputValue(), "98");
+    await click("Back to juice");
+    await near.waitFor();
+    await p.waitForTimeout(540);
+    assert.equal(await cv.getAttribute("data-camera"), atEnd);
+    await click("Restore buffer");
+    await p.locator(".bufferReadout[data-reading=Buffered]").waitFor();
+    await click("Whole sample");
+    await cut.waitFor();
+    await p.waitForTimeout(520);
+    assert.equal(await bar.inputValue(), "98");
+    assert.equal(await cut.inputValue(), "100");
+    assert.equal(await cv.getAttribute("data-camera"), home);
+  }
 }
