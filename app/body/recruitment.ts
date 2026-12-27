@@ -53,8 +53,8 @@ export function sampleStage(f: Frame, phase: number, target: string) {
   if (!state.sugar) return "No sample";
   if (s.index >= state.recruited) return "Stays outside";
   const progress = sugarTravel(s.index, phase);
-  if (progress < 0.2) return "Outside";
-  if (progress < 0.7) return "Crossing";
+  if (progress < 0.175) return "Outside";
+  if (progress < 0.82) return "Crossing";
   return "Inside cell";
 }
 export function deliveryStage(phase: number, active: boolean) {

@@ -12,7 +12,8 @@ import {
   recruitment,
   membraneProfile,
 } from "./recruitment";
-import { glucose, protein, strands } from "./muscleProteins";
+import { glucose, strands } from "./muscleProteins";
+import { carrierRibbon, carrierStep, turnCarrier, passRing } from "./glutCycle";
 
 export function uptakeScene(): InteriorScene {
   const scene = diorama(),
@@ -21,8 +22,11 @@ export function uptakeScene(): InteriorScene {
     bind = strands(scene),
     relay = insulinRelay(scene),
     edge = muscleCortex(scene);
-  const q = protein("glut");
-  const paint = spot(0xad79ff, 0.34);
+  const q = carrierRibbon();
+  const paint = spot(0xffffff);
+  paint.vertexColors = true;
+  paint.emissive.setHex(0x541cb2);
+  paint.emissiveIntensity = 0.41;
   paint.side = T.DoubleSide;
   const sugar = new T.MeshStandardMaterial({
     color: 0xffffff,
@@ -50,13 +54,14 @@ export function uptakeScene(): InteriorScene {
     const m = add("carrier", new T.Mesh(q, spot(0x726fbb, 0.14)));
     m.material.side = T.DoubleSide;
     m.position.set(x, 0, -0.04);
-    m.rotation.y = 0.1 * x;
+    m.rotation.y = x === -18 ? -Math.PI / 2 : 0.1 * x;
     return m;
   });
   const basal = add("glucose", new T.Mesh(ring, sugar));
   basal.position.set(-18, 9, 0);
   const centers = [
     ...cargo.map(({ id, molecule }) => ({ id, molecule, r: 1.28 })),
+    ...cargo.map(({ id, channel }) => ({ id, molecule: channel, r: 1.32 })),
     ...relay.proteins.map((molecule) => ({
       id: molecule.name,
       molecule,
@@ -95,7 +100,9 @@ export function uptakeScene(): InteriorScene {
       bind(state.signal, state.response, state.active);
       relay.update(m, phase, state.active);
       // Basal traffic remains possible even with no meal response.
-      basal.position.y = 9 - 18 * smooth(0.1, 0.64, phase);
+      const base = carrierStep(smooth(0.1, 0.64, phase));
+      turnCarrier(baseline[1], base, 1);
+      passRing(basal, base, 9, -9);
       basal.rotation.z = phase * 4;
       for (const item of baseline) item.material.emissiveIntensity = 0.1 + 0.1 * cos(phase * 6);
       const selected = cargo.find((c) => c.id === target);
@@ -104,18 +111,23 @@ export function uptakeScene(): InteriorScene {
         // The same sample is present in both runs. A missing carrier
         // leaves its ring in the extracellular fluid throughout this pass.
         molecule.visible = state.sugar;
+        molecule.renderOrder = 0;
+        molecule.material.depthTest = true;
         if (channel.visible) {
           place(m.cap(t), angle, 0, channel.position, direction);
           channel.quaternion.setFromUnitVectors(y, direction);
-          channel.rotateY(i * 0.93);
+          // Face the cleft toward the viewing plane of this section.
+          channel.rotateY(((i % 2 ? -1 : 1) * Math.PI) / 2 + 0.075 * cos(i));
         }
-        const time = channel.visible ? sugarTravel(i, phase) : 0;
+        const ready = state.sugar && channel.visible;
+        const time = sugarTravel(i, phase);
+        const step = carrierStep(ready ? time : 0);
+        turnCarrier(channel, step, ready ? smooth(0.705, 0.802, phase) : 0);
         const approach = 1 - smooth(0.28, 0.81, phase);
-        molecule.position.set(
-          x + 3 * cos(phase * 7 + i) * approach,
-          8 + approach * (4 + 3 * sin(i * 32 + phase * 2)) - time * (18 + 2 * cos(i)),
-          z,
-        );
+        molecule.position.set(x + 3 * cos(phase * 7 + i) * approach, 0, z);
+        passRing(molecule, step, 8 + approach * (4 + 3 * sin(i * 32 + phase * 2)), -10 - 2 * cos(i));
+        if (!ready && state.sugar)
+          molecule.position.y -= 3.85 * smooth(0.005, 0.34, time) * (1 - smooth(0.69, 1, time));
         molecule.rotation.set(0.5 * sin(i + phase * 5), 0.58 * cos(i * 3 + phase * 4), i + phase * 4.8);
       }
       const version = state.advance + Number(state.opened) + state.spread + 4 * state.recruited;
@@ -130,10 +142,13 @@ export function uptakeScene(): InteriorScene {
       }
       focus(target, target === "signal" ? relay.paint : selected?.materials);
       if (selected) {
-        // Fade the recorded protein shape to reveal the illustrative
-        // transfer. This is a cutaway, not a molecular dynamics trajectory.
+        // Keep the selected ring visible within the two moving bundles.
         const { channel, molecule } = selected;
-        const opacity = molecule.visible ? 0.22 + 0.78 * smooth(1, 5, Math.abs(molecule.position.y)) : 1;
+        const opacity = molecule.visible ? 0.64 + 0.36 * smooth(1, 4.5, Math.abs(molecule.position.y)) : 1;
+        const reveal = channel.visible && opacity < 1;
+        molecule.renderOrder = reveal ? 4 : 0;
+        molecule.material.transparent = reveal;
+        molecule.material.depthTest = !reveal;
         channel.material.opacity = opacity;
         if (channel.material.transparent !== opacity < 1) {
           channel.material.transparent = opacity < 1;
