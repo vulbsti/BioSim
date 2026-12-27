@@ -419,8 +419,15 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         el.hidden = true;
         return;
       }
-      const x = Math.round(Math.max(4, (w - size) * 0.028));
       const y = Math.round(Math.min(27, h * 0.048));
+      const inspector = el.parentElement?.querySelector<HTMLElement>(":scope > .spot");
+      const margin =
+        inspector &&
+        inspector.offsetTop + inspector.offsetHeight > canvas.offsetTop + y &&
+        inspector.offsetWidth < w * 0.4
+          ? inspector.offsetLeft + inspector.offsetWidth + 16 - canvas.offsetLeft
+          : 0;
+      const x = Math.round(Math.max(4, (w - size) * 0.028, margin));
       el.hidden = false;
       const frame = [canvas.offsetLeft + x, canvas.offsetTop + y, size].join();
       if (el.dataset.rect !== frame) {

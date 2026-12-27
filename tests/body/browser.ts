@@ -25698,4 +25698,64 @@ async function inspectTransfersAndMovement(
     assert.equal(await stage.inputValue(), "50");
     assert.equal(await p.getByLabel("Open the macrophage").inputValue(), "29");
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=muscle&scope=body&live=1&still=1&phase=.4&pose=.10,.015,.995,0,0,0&angle=surface",
+    );
+    await ready();
+    const guide = p.getByRole("group", { name: "Muscles on the body" }),
+      biceps = guide.locator("[data-muscle=FJ1478M]"),
+      calf = guide.locator("[data-muscle=FJ1394M]"),
+      cv = p.locator(".bodyScene canvas");
+    await biceps.waitFor();
+    assert.equal(await guide.locator("button:visible").count(), 8);
+    assert.equal(await p.locator(".bodyScene .tag:visible").count(), 0);
+    const before = await cv.getAttribute("data-camera"),
+      start = await cv.boundingBox();
+    await biceps.click();
+    await p.locator('canvas[data-part=FJ1478M][data-stride="0.4"]').waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), before);
+    assert.deepEqual(await cv.boundingBox(), start);
+    const glass = p.locator(".muscleLens[data-rect]");
+    await glass.waitFor();
+    const inset = (await glass.boundingBox())!;
+    const spot = (await p.locator(".spot").boundingBox())!;
+    assert.ok(
+      spot.x + spot.width <= inset.x || spot.y + spot.height <= inset.y,
+      JSON.stringify({ inset, spot }),
+    );
+    await click("Show all");
+    await biceps.waitFor();
+    await click("Turn body around");
+    await calf.waitFor();
+    const back = await cv.getAttribute("data-camera");
+    assert.notEqual(back, before);
+    const end = async () =>
+      calf.locator("i").evaluate((el) => {
+        const r = el.getBoundingClientRect(),
+          style = getComputedStyle(el);
+        const transform = new DOMMatrixReadOnly(style.transform);
+        return { x: transform.a > 0 ? r.right : r.left, y: transform.b > 0 ? r.bottom : r.top };
+      });
+    const a = await end();
+    await p.mouse.click(a.x, a.y);
+    await p.locator("canvas[data-part=FJ1394M]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), back);
+    await p.getByLabel("Move through one stride").fill("8");
+    await click("Show all");
+    await calf.waitFor();
+    const b = await end();
+    assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 2);
+    await click("Turn body around");
+    await biceps.waitFor();
+    if (await p.getByRole("button", { name: "Show live fibres" }).isVisible()) {
+      await click("Show live fibres");
+      await p.locator(".liveTissue").first().waitFor();
+      assert.equal(await guide.count(), 0);
+      await click("Show muscle names");
+      await biceps.waitFor();
+    }
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }
