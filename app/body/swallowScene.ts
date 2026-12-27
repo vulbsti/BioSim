@@ -5,6 +5,7 @@ import { refine } from "../pulse/refine";
 import type { BodyMeshes } from "./anatomy";
 import { liquidSip, waterSurface, wetProfile } from "./swallowWater";
 import { carryBite } from "./carryBite";
+import { foldsAt, swallowLining } from "./swallowLining";
 import { swallowAt } from "./swallow";
 import { swallowingChest } from "./swallowChest";
 import { passageEye } from "./insideBend";
@@ -331,10 +332,11 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
       const mesh = add(name, new T.Mesh(surface.g, m), root);
       return { ...surface, mesh };
     };
-    const inside = make(tissue(0xcf6d61, "mucosa", 0.35, 2.1));
+    const { lining, frame } = swallowLining(a, b);
+    const inside = make(lining);
     const outside = make(tissue(name === "inlet" ? 0xb85446 : 0x99413c, "muscle", 0.39, 1.4));
     const edges = [make(tissue(0xf6baa2, "edge", 0.39, 2), 5), make(tissue(0xf6baa2, "edge", 0.39, 2), 5)];
-    return { rings, inside, outside, edges };
+    return { rings, inside, outside, edges, frame };
   });
   const lights = group.children.filter((m): m is T.Light => m instanceof T.Light);
   const normal = lights.map((m) => m.intensity);
@@ -504,7 +506,8 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
     }
     const closed = opening < 0.005;
     const cut = opening * 1.58;
-    for (const { rings, inside, outside, edges } of layers) {
+    for (const { rings, inside, outside, edges, frame } of layers) {
+      frame.z = cut;
       for (let i = 0; i < rings.length; i++) {
         const { s: u, center, across, out } = rings[i];
         const squeeze = bump((u - s + length + 11) / 13),
@@ -522,12 +525,7 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
           inner +
           (4.59 + 1.87 * squeeze + 2.43 * lower + 0.38 * lower * cos(u * 1.14)) * (1 - rise) +
           (coatRadius - mouthRadius) * rise;
-        const pleat = (a: number) =>
-          (0.24 + 0.35 * (1 - around)) *
-          (1 - rise) *
-          (0.71 * cos(8 * a + 0.36 * sin(0.16 * u) + 0.48 * sin(3 * a - 0.098 * u)) +
-            0.19 * cos(5 * a - 0.084 * u) +
-            0.1 * sin(14 * a + 0.31 * u));
+        const pleat = foldsAt(u, inner, rise);
         const insert = (surface: typeof inside, j: number, a: number, r: number, light: number) => {
           const k = i * (surface.columns + 1) + j;
           loc
@@ -541,7 +539,7 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
         for (let j = 0; j <= inside.columns; j++) {
           const a = cut + ((2 * pi - 2 * cut) * j) / inside.columns;
           const ridge = pleat(a);
-          insert(inside, j, a, inner + ridge, 0.92 + 0.32 * ridge);
+          insert(inside, j, a, inner + ridge, 0.94 + 0.24 * ridge);
           insert(
             outside,
             j,
