@@ -6717,6 +6717,17 @@ try {
       else await p.mouse.click(u, v);
       await p.locator('canvas[data-target="' + key + '"]').waitFor();
       assert.equal(await cv.getAttribute("data-camera"), still);
+      if (p.viewportSize()!.width <= 550) {
+        const label = await p.locator('.sites button[aria-pressed="true"]').boundingBox();
+        assert.ok(
+          label && label.x >= 0 && label.x + label.width <= p.viewportSize()!.width,
+          "Reveal the selected site",
+        );
+        assert.ok(
+          b.y >= 0 && b.y + b.height <= p.viewportSize()!.height,
+          "Keep the current above the scrubber",
+        );
+      }
     };
     await tap(-0.061, 0.39, "passing");
     await tap(-0.116, 0.73, "near");

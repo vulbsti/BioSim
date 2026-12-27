@@ -156,7 +156,7 @@ export function juiceScene(): InteriorScene {
       const show = smooth(0, 1, opening),
         edge = 18 + 147 * (1 - opening) ** 3;
       s.group.position.set(0, show * 24, -show * 9);
-      fluid.draw(t, state.fill, edge);
+      fluid.draw(t, state, edge, nearAt(t));
       incoming(t, opening, byGel);
       lining(t, edge, opening > 0, low, byGel);
       const drifter = cells(t),

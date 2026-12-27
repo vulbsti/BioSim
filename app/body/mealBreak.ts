@@ -85,8 +85,8 @@ function tornPiece(side: number) {
   };
   return { shape: new T.Mesh(shell.g, skin), midpoint };
 }
-function chipMesh() {
-  const g = new T.IcosahedronGeometry(1, 2),
+function chipMesh(detail = 2) {
+  const g = new T.IcosahedronGeometry(1, detail),
     p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i),
@@ -99,11 +99,80 @@ function chipMesh() {
   return g;
 }
 
+// Show the rest of the meal behind the magnified example. Their paths
+// stay in this slice of liquid as the visitor exposes the wall below it.
+// Finer pieces travel with the current. Near the gel the drift is slower.
+function suspendedFood(s: Section) {
+  const fleck = tissue(0xe1ac62, "morsel", 0.39, 2.86, 0.046);
+  const compile = fleck.onBeforeCompile;
+  fleck.customProgramCacheKey = () => "juice-suspension";
+  fleck.onBeforeCompile = (shader, renderer) => {
+    compile.call(fleck, shader, renderer);
+    shader.vertexShader =
+      "varying vec3 carried;\n" +
+      shader.vertexShader.replace(
+        "#include <project_vertex>",
+        "carried=(instanceMatrix*vec4(transformed,1.)).xyz;\n#include <project_vertex>",
+      );
+    shader.fragmentShader =
+      "varying vec3 carried;\n" +
+      shader.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        `
+      float behind=smoothstep(14.,75.,-carried.z);
+      vec3 veil=vec3(.18,.064,.019)*(.78+.31*tissueField(.17*carried));
+      outgoingLight=mix(outgoingLight,veil,.09+.77*behind);
+      #include <opaque_fragment>`,
+      );
+  };
+  const grains = s.add("crumb", new T.InstancedMesh(chipMesh(1), fleck, 732));
+  grains.userData.suspended = true;
+  const m = new T.Object3D();
+  const starts = Array.from({ length: grains.count }, (_, i) => {
+    const k = Math.floor(i / 4);
+    const level = noise(k + 3.414) ** 1.41;
+    const depth = 0.85 * noise(k + 8.78) + 0.15 * noise(i + 31);
+    const z = -14.2 - 47.8 * depth;
+    const x = 204 * (noise(k + 14.45) - 0.62) + 13 * (noise(i + 1.06) - 0.5);
+    const spread = noise(i + 14.77);
+    const r = 0.14 + 0.39 * spread + 1.93 * spread ** 8 * (i % 4 === 0 ? 1.1 : 0.72);
+    const shade = (0.31 + 0.59 * noise(i + 7.08)) * (1 - 0.53 * depth);
+    grains.setColorAt(
+      i,
+      new T.Color(shade, (0.62 + 0.62 * noise(i + 21)) * shade, (0.39 + 0.59 * noise(i + 54)) * shade),
+    );
+    return { x, z, level, r };
+  });
+  return (state: ReturnType<typeof gastricState>, t: number) => {
+    grains.count =
+      state.water || !state.amountVisible ? 0 : Math.round(grains.instanceMatrix.count * state.fill);
+    grains.visible = grains.count > 0;
+    if (!grains.visible) return;
+    const size = 1.13 - 0.54 * state.broken;
+    for (let i = 0; i < grains.count; i++) {
+      const { x, z, level, r } = starts[i];
+      const flow = t * (16 + 52 * smooth(0.03, 0.58, level));
+      const u = x * 0.094 + z * 0.038 + 6 * t;
+      const px = x + flow + 2.1 * sin(u + 0.16 * z);
+      const pz = z + 1.9 * cos(i + 5 * t);
+      const py = gelLevel(px, pz, t) + 6.2 + level * 68 + 2.04 * sin(u) + 2.54 * (noise(i + 3.2) - 0.5);
+      m.position.set(px, py, pz);
+      m.rotation.set(0.97 * i + 2.48 * t, i + 5.5 * t, u * 0.53 + 0.51 * i);
+      m.scale.set(1.17 + 0.67 * noise(i + 3), 0.52 + 0.33 * cos(i * 3), 0.78).multiplyScalar(size * r);
+      m.updateMatrix();
+      grains.setMatrixAt(i, m.matrix);
+    }
+    grains.instanceMatrix.needsUpdate = true;
+    grains.boundingSphere = null;
+  };
+}
+
 export function fragment(s: Section) {
   const crumbs = s.add(
     "crumb",
     new T.InstancedMesh(chipMesh(), tissue(0xeeb76c, "morsel", 0.29, 1.86, 0.054), 84),
   );
+  const flakes = suspendedFood(s);
   const core = tornPiece(-1),
     flake = tornPiece(1);
   s.add("crumb", core.shape);
@@ -122,6 +191,7 @@ export function fragment(s: Section) {
   });
   const delta = v3();
   return (state: ReturnType<typeof gastricState>, t: number) => {
+    flakes(state, t);
     const show = !state.water && state.amountVisible;
     crumbs.visible = core.shape.visible = flake.shape.visible = show;
     if (!show) return;
