@@ -2,7 +2,7 @@
 
 What happens to a bite of food after you swallow? In BioSim you can watch the stomach squeeze, open its wall, look down the passage and follow the meal through the intestinal lining. Then change the conditions and see where that same meal ends up.
 
-[Explore the body](http://localhost:3016/body/) · [Guided tours](docs/TOURS.md) · [Experience principles](docs/VISION.md) · [Build plan and coverage](docs/BUILD.md)
+[Explore the body](http://localhost:3016/body/) · [Guided tours](docs/TOURS.md) · [Experience principles](docs/VISION.md) · [Build plan](docs/BUILD.md) · [System coverage](docs/COVERAGE.md)
 
 ## Run locally
 
@@ -48,7 +48,7 @@ An observation carries only the detail it supports. For example, choose **Inputs
 
 ## Work on BioSim
 
-Begin with the [build checkpoint](docs/BUILD.md) and [design principles](docs/VISION.md). The [implementation record](docs/IMPLEMENTATION.md) preserves earlier decisions, tests, references and limits.
+Begin with the [build checkpoint](docs/BUILD.md) and [design principles](docs/VISION.md). The [system inventory](docs/COVERAGE.md) links each area to a working investigation. Earlier implementation notes cover [PRs 400–677](docs/IMPLEMENTATION-400-677.md) and [work through PR 399](docs/IMPLEMENTATION.md).
 
 ### Images for Explore
 
