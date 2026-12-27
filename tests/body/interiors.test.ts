@@ -4237,7 +4237,10 @@ test("A lobule conducts blood centrally and bile into peripheral ducts. The open
     assert.deepEqual(changed, [portal, new T.Color(0), centre]);
     assert.ok(samples(series[0], route).every((c) => c.r === 0));
   }
-  assert.ok(samples(meal, "body").every((c) => c.r === 0));
+  const teal = samples(meal, "body");
+  assert.ok(teal.every((c) => c.r === 0 && c.g > c.b && c.b > 0));
+  const arteryOff = samples({ ...meal, insulin: 0 }, "body");
+  assert.deepEqual(arteryOff, [teal[0], new T.Color(0), teal[2]]);
   s.dispose();
 });
 import { acinusScene } from "../../app/body/acinus";
@@ -16830,4 +16833,31 @@ test("The two insulin release windows show the same event before, at and past th
   assert.ok(out.tagged > opening.tagged);
   assert.deepEqual(sample(7), { sacs: 1, tagged: 0 });
   scene.dispose();
+});
+
+test("The insulin inflow follows both vessels, rewinds, and stays separate from a red cell ride", async () => {
+  const { signalStops } = await import("../../app/body/InsulinJourney");
+  const f = timeline("meal", 75, false, null, "mixed")[120];
+  const inlet = studyFor("liver", signalStops[1].inside.view, "meal")!;
+  const a = studyFor("liver", targetAddress(inlet, "artery"), "meal")!;
+  const cache = new Map<StudyKind, SceneClock>();
+  const c = clockFor(cache, inlet, false)!;
+  c.seek(0.64);
+  assert.equal(clockFor(cache, a, false), c);
+  assert.equal(stepsOf(a)[stepAt(stepsOf(a), c.current)].name, "Between cells");
+  assert.notEqual(clockFor(cache, studyFor("liver", "sinusoids~body~cell-0", "meal"), false), c);
+  assert.ok(!studyFor("liver", "sinusoids~liver-cut~portal~inflow", "meal")?.insulinInflow);
+  const s = liverLobule();
+  const red = s.group.children.find(
+    (o) => o instanceof T.InstancedMesh && o.name === "blood",
+  ) as T.InstancedMesh;
+  const at = (t: number) => {
+    s.update(f, 0.022, 0, a.target, 1, t, false, a);
+    return red.instanceMatrix.array.slice(0, 16 * 12);
+  };
+  const seen = at(0.26);
+  assert.notDeepEqual(seen, at(0.61));
+  assert.deepEqual(seen, at(0.26));
+  assert.ok((red.material as T.Material).opacity > 0.5);
+  s.dispose();
 });

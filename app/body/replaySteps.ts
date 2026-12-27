@@ -1,6 +1,6 @@
 import { fibreSteps } from "./colonStudy";
 import { neckSteps } from "./gallbladderStudy";
-import { bileSteps } from "./lobuleStudy";
+import { bileSteps, inflowSteps } from "./lobuleStudy";
 import { iliacSteps } from "./iliacStudy";
 import { shiftSteps } from "./carbonCellStudy";
 import { carbonSteps } from "./carbonStudy";
@@ -83,6 +83,7 @@ export function stepsOf(d: Study): Moment[] {
   if (d.kind === "bile-pouch" && d.lumen) return neckSteps;
   if (d.kind === "canaliculus") return exportSteps(d.blocked);
   if (d.canal !== undefined) return bileSteps;
+  if (d.insulinInflow) return inflowSteps;
   if (d.lobularCell) return d.lobularCell.steps;
   if (d.kind === "sinusoid-wall") return d.liverPass ? passageSteps(d.liverPass) : sinusoidSteps;
   if (d.kind === "insulin-capture") return captureMoments;

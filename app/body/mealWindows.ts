@@ -135,7 +135,7 @@ export const liverWindows = [
 // liver view opens. Keep the pancreas on the left at its usual scale.
 export const portalWindows = [
   windows[0],
-  { ...liverWindows[0], offset: [40.5, -1.57, 0], scale: 34.8 },
+  { ...liverWindows[0], offset: [44.85, -1.93, 0], scale: 28.7 },
 ] as const;
 const veins = {
   key: "liver",
@@ -211,6 +211,10 @@ const additionWindows = [
     posed: true,
   },
 ] as const;
+const inflowWindows = [
+  { ...portalWindows[0], posed: true },
+  { ...portalWindows[1], posed: true },
+] as const;
 const captureWindows = [
   { ...liverWindows[0], kind: "insulin-capture", scale: 96, offset: [12, -21, 0], posed: true },
   windows[1],
@@ -225,6 +229,7 @@ export function insulinWindows(
   if (stop === "release" && frame && frame.release > 0) return releaseWindows;
   if (stop === "action") return uptakeWindows;
   if (stop === "mealMuscle" && frame && addingMealSugar(frame)) return additionWindows;
+  if (stop === "portalInsulin") return inflowWindows;
   if (stop === "liverInsulin") return captureWindows;
   return liver === "in" ? portalWindows : liver === "out" ? liverWindows : windows;
 }

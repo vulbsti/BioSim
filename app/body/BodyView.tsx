@@ -3256,6 +3256,11 @@ export function BodyView(props: Props) {
       if (depth?.kind === "islet") isletAt.current = phase;
       if (depth?.kind === "beta-release") props.clip?.seek(phase);
     }
+    if (depth?.insulinInflow) {
+      setSector(0);
+      seeTract(true);
+      props.clip?.seek(phase);
+    }
     if (route.stage.metric === "liverInsulin" && depth?.kind === "insulin-capture") props.clip?.seek(phase);
   }, [props.focus]);
   const [admittedSugar, setAdmittedSugar] = useState("");
@@ -6716,6 +6721,8 @@ export function BodyView(props: Props) {
     canvas.addEventListener("webglcontextlost", fail, { signal: ctl.signal });
     const packetSteps = betaSteps(false);
     const releaseCell = studyFor("pancreas", signalStops[0].inside.view, "meal")!;
+    const inletCell = studyFor("pancreas", "islet~~~network", "meal")!;
+    const inletStudy = studyFor("liver", signalStops[1].inside.view, "meal")!;
     let shown = -1;
     let releasePrograms: (() => void) | undefined;
     // Prepare one live lens between frames. Keep its still clickable
@@ -9717,7 +9724,11 @@ export function BodyView(props: Props) {
             details.set(kind, q);
           }
 
-          if (
+          if (routeClock?.stage.metric === "portalInsulin" && (kind === "sinusoids" || kind === "islet")) {
+            const u = signalProgress(routeClock.index, routeClock.clock.current);
+            if (kind === "sinusoids") q.update(f, 0, breath, "", 1, u, false, inletStudy);
+            else q.update(f, 0, breath, "", 1, u, false, inletCell);
+          } else if (
             routeClock &&
             (kind === "uptake" ||
               kind === "branch-tip" ||
@@ -10281,6 +10292,7 @@ export function BodyView(props: Props) {
                 (immersed
                   ? !cellAtWork &&
                     !!depth?.target &&
+                    !depth.insulinInflow &&
                     window.matchMedia(
                       depth.kind === "tunnel" && (atContact || (onTip && !depth.tipCell && !depth.tipFlow))
                         ? "(min-width: 900px) and (min-height:560px)"
@@ -10672,7 +10684,7 @@ export function BodyView(props: Props) {
                 >
                   ‹ Section
                 </button>
-              ) : (
+              ) : depth.insulinInflow && props.returnSignal ? null : (
                 <button
                   aria-label={fromFace(depth.parent) ? "Back to face" : depth.back}
                   className="depthBack"
@@ -12522,28 +12534,47 @@ export function BodyView(props: Props) {
                   >
                     {atTract ? "Full lobule" : "At the edge"}
                   </button>
-                  <button
-                    className="depthBack"
-                    onClick={() => {
-                      seeLobuleCell(false);
-                      study(
-                        address(depth.kind, depth.parent, depth.target === "artery" ? "cell-1" : "cell-0"),
-                        0.069,
-                      );
-                    }}
-                  >
-                    One red cell
-                  </button>
-                  <button
-                    className="depthBack"
-                    onClick={() =>
-                      study(
-                        variant(depth, "trace", "canal-" + (depth.canal ?? 4 * (atTract ? sector : 0) + 2)),
-                      )
-                    }
-                  >
-                    Trace bile
-                  </button>
+                  {depth.insulinInflow ? (
+                    <button
+                      className="depthBack"
+                      onClick={() => study(address("sinusoids", depth.parent, depth.target))}
+                    >
+                      Explore lobule
+                    </button>
+                  ) : (
+                    <>
+                      <button
+                        className="depthBack"
+                        onClick={() => {
+                          seeLobuleCell(false);
+                          study(
+                            address(
+                              depth.kind,
+                              depth.parent,
+                              depth.target === "artery" ? "cell-1" : "cell-0",
+                            ),
+                            0.069,
+                          );
+                        }}
+                      >
+                        One red cell
+                      </button>
+                      <button
+                        className="depthBack"
+                        onClick={() =>
+                          study(
+                            variant(
+                              depth,
+                              "trace",
+                              "canal-" + (depth.canal ?? 4 * (atTract ? sector : 0) + 2),
+                            ),
+                          )
+                        }
+                      >
+                        Trace bile
+                      </button>
+                    </>
+                  )}
                 </>
               ))}
             {coilStudy && (
@@ -12772,19 +12803,22 @@ export function BodyView(props: Props) {
                 </button>
               </>
             )}
-            {depth.kind === "sinusoids" && depth.canal === undefined && props.id === "meal" && (
-              <button
-                className="depthBack"
-                data-tracer={depth.portalCargo}
-                onClick={() => study(address("sinusoid-wall", props.view))}
-              >
-                {depth.portalCargo === "glucose"
-                  ? "Track glucose"
-                  : depth.portalCargo === "amino"
-                    ? "Track amino acid"
-                    : "Blood channel"}
-              </button>
-            )}
+            {depth.kind === "sinusoids" &&
+              depth.canal === undefined &&
+              !depth.insulinInflow &&
+              props.id === "meal" && (
+                <button
+                  className="depthBack"
+                  data-tracer={depth.portalCargo}
+                  onClick={() => study(address("sinusoid-wall", props.view))}
+                >
+                  {depth.portalCargo === "glucose"
+                    ? "Track glucose"
+                    : depth.portalCargo === "amino"
+                      ? "Track amino acid"
+                      : "Blood channel"}
+                </button>
+              )}
             {depth.canal !== undefined && depth.replay ? (
               <button className="depthBack" onClick={() => study(address("biliary", props.view, "hepatic"))}>
                 Secretions
@@ -15557,7 +15591,8 @@ export function BodyView(props: Props) {
                   onClick={() => seeLobuleCell(true)}
                 />
               )
-            : depth.kind === "sinusoids" && atTract && <TractLabels depth={depth} study={study} />}
+            : depth.kind === "sinusoids" &&
+              atTract && <TractLabels depth={depth} study={study} frame={props.frame} />}
           {depth.kind === "knee" && !!depth.knee?.cuff && (!depth.target || depth.target === "cuff") && (
             <CuffMeasure pose={depth.knee} />
           )}

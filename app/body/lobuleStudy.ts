@@ -15,6 +15,35 @@ export function lobuleCargo(parent: string): Study["portalCargo"] {
   if (source.parent === "sugar-body") return "glucose";
 }
 
+// The bright front is a visual guide through continuously flowing
+// blood. A shared phase drives the lobule in the route and close up.
+export const inflowSteps: Moment[] = [
+  {
+    start: 0,
+    at: 0.06,
+    name: "Portal blood",
+    what: "The large vein brings insulin from the pancreas. Look for teal in the liquid around the red cells.",
+  },
+  {
+    start: 0.14,
+    at: 0.23,
+    name: "Two inlets",
+    what: "Follow the narrower red artery. Its blood already carries some insulin. More blood arrives through the larger portal vein.",
+  },
+  {
+    start: 0.33,
+    at: 0.48,
+    name: "Between cells",
+    what: "The two streams mix in narrow channels. Watch the sides of nearby liver cells light up as they take in some of the insulin.",
+  },
+  {
+    start: 0.74,
+    at: 0.92,
+    name: "Central vein",
+    what: "At the centre of the full lobule, blood carries the remaining insulin into a vein that drains toward the heart.",
+  },
+];
+
 export const bileSteps: Moment[] = [
   {
     start: 0,
@@ -213,6 +242,7 @@ export function lobularStudy(parent: string, target: string, id: Case, sample?: 
   for (const s of sites) if (s.id === "bile") delete s.trace;
   const site = sites.find((s) => s.id === (canal !== undefined ? "bile" : target));
   const cell = cellRoute(target);
+  const inflow = signal && sample === "inflow" && !cell && canal === undefined;
   const inside =
     !!cell && (sample === "inside" || sample === "side" || sample === "red" || sample === "lining");
   const parts: Site[] = [
@@ -240,6 +270,7 @@ export function lobularStudy(parent: string, target: string, id: Case, sample?: 
     kind: "sinusoids",
     parent,
     portalCargo: inlet,
+    insulinInflow: inflow || undefined,
     back:
       inlet && !parent.startsWith("liver-cut")
         ? "Back to absorption"
@@ -254,8 +285,14 @@ export function lobularStudy(parent: string, target: string, id: Case, sample?: 
     target: cell || canal !== undefined ? target : (site?.id ?? ""),
     targetGroup: inside ? (selected?.id ?? "") : cell ? "blood" : canal !== undefined ? "bile" : undefined,
     lobularCell: cell,
-    replay:
-      canal !== undefined && sample === "trace"
+    replay: inflow
+      ? {
+          name: "Insulin in liver blood",
+          start: 0.15,
+          span: 7,
+          label: (t) => inflowSteps.findLast((s) => s.start <= t)!.name,
+        }
+      : canal !== undefined && sample === "trace"
         ? {
             name: "Bile salt spread",
             start: 0.32,

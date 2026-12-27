@@ -520,7 +520,7 @@ export default function Body() {
           ) ?? launchMetric),
     );
   const [replays] = useState(() => {
-    const cache = new Map<StudyKind | "bile-path", SceneClock>();
+    const cache = new Map<StudyKind | "bile-path" | "insulin-inflow", SceneClock>();
     if (markedView?.moment !== undefined) {
       const scene = studyFor(
         initialFocus,
