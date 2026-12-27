@@ -3608,7 +3608,11 @@ export function BodyView(props: Props) {
                   : 1.36
                 : focus === "liver"
                   ? 1.16
-                  : 1.34);
+                  : focus === "heart" && zone === "surface"
+                    ? canvas.clientWidth >= 1100
+                      ? 1.18
+                      : 1.24
+                    : 1.34);
         if (zone === "ventricles") {
           center.set(-0.65, 1615, -25);
           size = Math.max(124, 139 / camera.aspect);
@@ -3938,8 +3942,8 @@ export function BodyView(props: Props) {
         orbit.minPolarAngle = 0.022;
         orbit.maxPolarAngle = Math.PI - 0.022;
       } else if (mode === "chambers") {
-        size = Math.max(173, 154 / camera.aspect);
-        center.set(-3, -10, -3);
+        size = Math.max(154, 150 / camera.aspect);
+        center.set(4, -16, 5);
         camera.near = 0.16;
       } else if (mode === "rhythm") {
         if (live.current.zone === "sa-node") {
@@ -5513,8 +5517,8 @@ export function BodyView(props: Props) {
     };
     faceSection.current = () => {
       if (live.current.depth?.kind !== "chambers" || !live.current.openOnSurface) return;
-      orbit.target.copy(heartOrigin).add(new T.Vector3(-3, -10, -3));
-      const framed = Math.max(160, 153 / camera.aspect) / (2 * Math.tan((camera.fov * Math.PI) / 360));
+      orbit.target.copy(heartOrigin).add(new T.Vector3(4, -16, 5));
+      const framed = Math.max(154, 150 / camera.aspect) / (2 * Math.tan((camera.fov * Math.PI) / 360));
       camera.position.set(0.37, 0.88, 0.39).setLength(framed).add(orbit.target);
       orbit.update();
       dirty = true;
@@ -9525,6 +9529,7 @@ export function BodyView(props: Props) {
             ? " bandLinks"
             : "") +
         (organ || depth ? " study" : "") +
+        (wallKind === "chambers" || (depth?.kind === "chambers" && !heartVisit) ? " heartStudy" : "") +
         (wallKind ? " dissection" + (wallKind === "chambers" ? " heartWall fittedRows" : "") : "") +
         (emptying ? " emptying" : stomachSurface ? " cavity" : "") +
         (gastricPanel

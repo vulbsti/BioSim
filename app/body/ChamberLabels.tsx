@@ -54,7 +54,7 @@ export function alignChambers(
   const reference = (h * 161) / size;
   const margin = Math.max(0.5 * w - 0.373 * reference, Math.min(84, 0.5 * w - 0.318 * reference));
   // A portrait screen has room for the labels above and below the cast.
-  const corners = margin < 85 && h >= 238 && reference <= w * 1.11 && (size * w) / h < 194;
+  const corners = margin < 85 && h >= 238 && reference <= w * 1.2 && (size * w) / h < 194;
   const edge = corners ? Math.min(w * 0.32, 121) : margin;
   const inset = corners ? w * 0.13 : edge + 6;
   const fromSurface = offset && face < 0.92 && face > 0.49 && opening >= 82 && -eye.dot(anterior) > 0.958;
