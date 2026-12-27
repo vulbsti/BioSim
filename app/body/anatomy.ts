@@ -151,6 +151,7 @@ varying float mainSupply;
 varying vec3 detail;
 #endif
 uniform float beat,breath,fill,meal,travel,workload;
+uniform bool showPortrait;
 uniform bool underRibs;
 uniform vec3 deform;
 uniform vec4 stomachWave;
@@ -274,7 +275,7 @@ mainSupply=coronaryPath;
  // The atlas platysma crosses the front of the skin by several mm
  // on both sides. Give only this cutaway a soft collar of clearance.
  // Keep the skin reference, head and other entry points unchanged.
- if(workload>0.){
+ if(showPortrait){
    float neck=smoothstep(1398.,1427.,p.y)*(1.-smoothstep(1482.,1516.,p.y));
    neck*=smoothstep(-10.,15.,p.z)*(1.-smoothstep(45.,75.,abs(p.x)));
    p.x*=1.+.056*neck;
@@ -347,6 +348,7 @@ uniform vec3 base;
 varying float facial;
 #endif
 uniform float ghost,signal,beat,shell,context,workload,nearby,walkSignal;
+uniform bool showPortrait;
 #ifdef PULL
  uniform vec4 landmark;
  uniform float chosen;
@@ -443,7 +445,7 @@ void main(){
  }
  #endif
  #ifdef EPIDERMIS
- if(workload>0.&&context>=0.){
+if(showPortrait && context>=0.){
   // A muted, continuous contour keeps the limbs and head readable.
   // The torso stays transparent over the working heart and lung.
   float area=max(1.-smoothstep(801.,1020.,P.y),smoothstep(133.,202.,abs(P.x)));
@@ -477,6 +479,8 @@ void main(){
     }
     shade*=1.-.54*ao;
   float alpha=mix(.054,.04,area)+.22*edgeLight;
+ // Resting limbs have no bright exercise layer beneath the skin.
+ if(workload<=0.)alpha+=.047+.123*area;
   gl_FragColor=vec4(shade+vec3(.10,.15,.17)*edgeLight,mix(alpha,.988+.012*edgeLight,head));
   return;
  }
@@ -801,7 +805,7 @@ if(vesselNow.x>0.&&abs(mainSupply)>.5){
  float shadow=0.;
  #ifdef FACIAL
  ${faceShade}
- if(workload>0.&&context==0.){
+ if(showPortrait && context==0.){
       if(type<=2){
         // Soften the upper iris under the rim of the moving lid.
         float r=abs(P.x+.65)-30.4;
@@ -1589,6 +1593,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
         context: { value: 0 },
         vesselNow: { value: new T.Vector4() },
         workload: { value: 0 },
+        showPortrait: { value: false },
         legFocus: { value: 0 },
         drained: { value: 0 },
         atOutlet: { value: false },
@@ -1698,6 +1703,9 @@ export function paint(
   const drinking = overview && id === "drink" && !waterResponse && drinkIntake(signalMetric);
   const exercising =
     id === "run" && !focus && stage < 0 && !detail && !oxygenResponse && (!preview || preview === "muscle");
+  // Keep the face in the full-body routes independent of the
+  // exercise-specific perfusion of working muscles.
+  const portrait = (exercising || insulinView) && !focus && !preview && !selection;
   const around: readonly string[] | undefined =
     !focus && preview && stage < 0 && !close && !oxygenResponse && !waterResponse && !supply && !insulinView
       ? isLandmark(preview)
@@ -1980,7 +1988,17 @@ export function paint(
       } else if (k === "liver") {
         ghost = 1;
         shell = 0.69;
-      } else if (k === "skin") ghost = 0.54;
+      } else if (k === "skin") {
+        ghost = portrait ? 1 : 0.54;
+        if (portrait) {
+          shell = 1;
+          obj.renderOrder = 5;
+        }
+      } else if (!preview && (k === "ureters" || k === "esophagus" || k === "airway")) {
+        ghost = 1;
+        shell = 0.15;
+        obj.renderOrder = 1;
+      }
     }
     if (breathing) {
       if (k === "airway") obj.visible = false;
@@ -2337,6 +2355,7 @@ export function paint(
     }
     m.depthTest = !(exercising && !preview && (k === "vessels" || k === "veins"));
     u.workload.value = exercising && !selection ? f.muscleFlow : 0;
+    u.showPortrait.value = portrait && (k === "skin" || k === "face");
     if (!obj.visible && !selectedSurface) continue;
     // Both pieces show FJ2817. Contract the body and isolated views
     // around the same fixed neck used when looking past the pancreas.
@@ -2484,7 +2503,7 @@ export function paint(
       (stored && k === "muscle") ||
       arriving ||
       (renalWall(k) && shell === 1 && !dim) ||
-      (k === "skin" && (u.skinHeat.value.x >= 0 || (exercising && !preview))) ||
+      (k === "skin" && (u.skinHeat.value.x >= 0 || portrait)) ||
       (exercising && !selection && (k === "muscle" || k === "lungs" || !!m.defines.SURFACE));
     m.blending = ghost && shell < 0 && !dim ? T.AdditiveBlending : T.NormalBlending;
     u.ghost.value = ghost;

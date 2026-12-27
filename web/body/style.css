@@ -3533,6 +3533,19 @@
   background: #123337ab;
   font-size: 12px;
 }
+.whole .camera > button.torsoFit {
+  color: #e6eff3;
+  border-color: #97acb459;
+  background: #142330df;
+}
+@media (max-width: 389px) {
+  .whole .camera:has(.torsoFit) > button.openSignal {
+    padding-inline: 6px;
+  }
+  .whole .camera:has(.torsoFit) > button.openSignal svg {
+    display: none;
+  }
+}
 .whole .camera > button.openSignal:hover {
   background: #1b514c;
 }

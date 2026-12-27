@@ -3678,7 +3678,18 @@ test("the assembled body retains every selectable range, group and connection", 
         part,
       );
     }
-    for (const part of ["FJ3545", "FJ3646", "FJ3655", "FJ1853", "FJ3641"]) direction("veins", part, 1, -1);
+    for (const part of ["FJ3545", "FJ3646", "FJ3655", "FJ1853"]) {
+      direction("veins", part, 1, -1);
+      assert.ok(wall("veins", part).every((s) => s[4] > 0.076));
+    }
+    // The pancreatic head supplies a short shared channel and part
+    // of the superior mesenteric vein. The intestinal end stays dim.
+    const trunk = wall("veins", "FJ3647");
+    assert.ok(trunk.some((s) => s[3] === 1));
+    assert.ok(trunk.some((s) => s[0] < -120));
+    assert.ok(trunk.filter((s) => s[0] < -120).every((s) => s[3] === 0));
+    assert.ok(wall("veins", "FJ3597").some((s) => s[3] === 1));
+    direction("veins", "FJ3641", 0, -1);
     direction("veins", "FJ1893", 1, 1);
     direction("veins", "FJ2415", 6, -1);
     net.draw(f, 0, 0, 3, "all", "liverInsulin");
@@ -4390,6 +4401,10 @@ test("the assembled body retains every selectable range, group and connection", 
   assert.equal(effect("veins").y, stimulated.venousInsulin / 4.7);
   assert.equal(effect("muscle").y, stimulated.mealMuscle / 14);
   assert.equal(effect("muscle").z, (stimulated.action - 1) / 2.65);
+  assert.equal(body.get("skin")!.material.uniforms.showPortrait.value, true);
+  assert.equal(body.get("face")!.material.uniforms.showPortrait.value, true);
+  assert.equal(body.get("muscle")!.material.uniforms.workload.value, 0);
+  assert.ok(body.get("ureters")!.material.uniforms.shell.value < 0.25);
   const activeLeg = body.get("muscle")!.material;
   const activeArtery = body.get("vessels")!.material;
   paint(body, null, { ...rest, muscleFlow: 7.68 }, rest, 0, 0, -1, "run", false);

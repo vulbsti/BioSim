@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 27 December 2026
 
-**Current work.** [One occupied receptor](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=120&watch=insulin&still=1&signalAt=241&full=1) · [PR 694](https://github.com/vulbsti/BioSim/pull/694). Compare the fixed membrane with a view following the receptor. Watch the vesicle close, turn to the coat and select the cytoplasm. Check the return through both magnifications.
+**Current work.** [From the pancreatic head to the liver](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=120&watch=insulin&still=1&signalAt=134&full=1) · [PR 695](https://github.com/vulbsti/BioSim/pull/695). Switch from Full to Torso. Select the liver in place, enter its inflow and check that the closer view returns.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow the named pancreatic veins into the portal trunk without illuminating tributaries below the last junction. Then keep the direct gastric pit match first when searching inside views and rerun the long browser check.
+**Next visible work.** Keep the direct gastric pit title first when searching Step inside. Rerun the long browser walk. Check the figure and surrounding anatomy when selecting organs in the four experiments.
 
-**Verification so far.** The full 690 suite passed 531 Body and 15 Pulse checks. For 694, nine related checks passed. Tested both entries, the coat, selection and return on production at widths 1366, 390 and 320. The 685 browser walk stopped at a search expecting one gastric pit result. Two relevant scenes are present. The remaining scenarios are running separately on 693. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 690 suite passed 531 Body and 15 Pulse checks. For 695, the assembled body and three production widths passed. The 685 browser walk stopped at a search expecting one gastric pit result. Two relevant scenes are present. The remaining scenarios are running separately on 693. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Follow the veins at the pancreatic head · [PR 695](https://github.com/vulbsti/BioSim/pull/695)
+
+Derive the lit stretches from the tributaries at the pancreatic head. The joined route ends in the portal trunk. The mesenteric vein below those junctions and the splenic branches stay out of this example. The trail starts after the illustrated cell releases its contents. Restore the face and limb contour in the insulin overview and give the route a reversible torso framing. Selection stays in place.
+
+The 25 assembled-body checks passed, including the surface ranges. At 1366, 390 and 320 px, confirmed the route, torso framing, liver selection and entry, restored cameras and both clocks. A regional illustration cannot specify the distribution of one secretion across individual veins.
 
 ### 27 December · Stay with the receptor · [PR 694](https://github.com/vulbsti/BioSim/pull/694)
 
