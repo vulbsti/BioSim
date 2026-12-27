@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Open the gallbladder](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&still=1&organ=gallbladder&view=bile-pouch~biliary!!reservoir&full=1&cut=76) · [PR 623](https://github.com/vulbsti/BioSim/pull/623). Cut through the coat and the bile to see the lining. Compare **Start meal**, **Peak release** and **2 hours**. Watch the wall contract while the outlet stays attached.
+**Current work.** [Inside bile](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&still=1&organ=gallbladder&view=bile-pouch~bile-pouch!biliary%2521%2521reservoir&full=1&cut=76&phase=.215) · [PR 624](https://github.com/vulbsti/BioSim/pull/624). Watch the arrow in the section and move through the folds to the cystic duct. At the last step look into the larger duct. Return to **Pouch** with the original selection, meal and opening.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow stored bile through the neck and cystic duct, then on to the shared outlet where secretion meets food. Keep the meal time and a way back to the same cut.
+**Next visible work.** Continue from the gallbladder to the shared duct and show what happens when the two secretions mix with food. Then review how easily someone arriving at the whole body can find and follow the trip.
 
 **Verification so far.** The browser suite pinned to PR 554 passed in sections with updated heart ride and double-window readiness checks from PRs 558 and 563. This included readings without WebGL, Pulse and the oxygen route at 1366 and 390 pixels. The run pinned to PR 562 caught a gastric inset obscuring a previous target and an overlap between wet skin and the sweat gland, repaired and rechecked in PRs 565 and 568. The full browser run pinned to PR 569 passed. A later full run used PR 577 with the updated gastric target in PR 578. Body, Pulse and both oxygen widths passed. The run pinned to 574 exposed overlapping lung controls, reproduced and fixed in PR 577. The full runs pinned to PRs 581 and 588 also passed. Body passed 496 checks and Pulse passed 15 at PR 621. Later runs caught older navigation and muscle-label expectations. Checked the actual controls and updated the affected walkthroughs in PRs 614–615. The PR 593 browser run flagged an older insulin explanation. The individual interaction passed with the updated assertion at PR 600. At PR 462, anatomy passed 40 and physiology 18. At PR 593 the preview generator produced 223 images, including 175 Explore examples. See the implementation history for later targeted tests. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Look along the folded neck · [PR 624](https://github.com/vulbsti/BioSim/pull/624)
+
+**Inside bile** closes the same cutaway around the observer. Six steps and three jumps in the small section lead along the lining and into an opening in the side of the larger duct. The camera moves with the meal paused. The body, section, ducts and guide share the scale of the sac. At three meal times, centre rays hit the folds, neck, cystic duct and shared duct in order. Checked those taps in the browser, the original cut and camera on return, and control access at 1366, 390 and 320 pixels. Fold shapes, optical haze and travel speed are illustrations.
 
 ### 27 December · A gallbladder that contracts around its contents · [PR 623](https://github.com/vulbsti/BioSim/pull/623)
 

@@ -1,3 +1,4 @@
+import { neckSteps } from "./gallbladderStudy";
 import { bileSteps } from "./lobuleStudy";
 import { iliacSteps } from "./iliacStudy";
 import { course } from "./circuitStudy";
@@ -74,6 +75,7 @@ export function stepsOf(d: Study): Moment[] {
   if (d.kind === "cone-signal") return coneMoments(d);
   if (d.lipaseSite) return lipaseMoments;
   if (d.kind === "bsep") return pumpSteps(d.blocked);
+  if (d.kind === "bile-pouch" && d.lumen) return neckSteps;
   if (d.kind === "canaliculus") return exportSteps(d.blocked);
   if (d.canal !== undefined) return bileSteps;
   if (d.lobularCell) return d.lobularCell.steps;

@@ -15284,3 +15284,71 @@ body:has(.whereAtlas[open]) {
 .whole .rateKey .bilePair b[aria-current="false"]::before {
   background: transparent;
 }
+
+.bodyScene .bileGuide {
+  position: absolute;
+  z-index: 4;
+  width: clamp(158px, 15vw, 223px);
+  left: clamp(10px, 1.8vw, 34px);
+  top: 50%;
+  transform: translateY(-50%);
+  background: rgba(9, 20, 27, 0.9);
+  border: 1px solid #36505b;
+  border-radius: 16px;
+  padding: 6px;
+}
+.bileGuide svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 100px;
+}
+.bileGuide div {
+  display: flex;
+  margin: 2px 0 0;
+}
+.bodyScene .bileGuide button {
+  flex: 1;
+  min-width: 0;
+  padding: 0 1px;
+  height: 31px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: #d3e0e1;
+  font-size: 12px;
+}
+.bodyScene .bileGuide button[aria-current="location"] {
+  background: #265559;
+  color: #a4fff1;
+}
+.bodyScene .bileGuide button:is(:hover, :focus-visible) {
+  background: #36616b;
+  color: white;
+}
+@media (max-width: 1119px) {
+  .bodyScene .bileGuide {
+    left: 20px;
+    top: auto;
+    bottom: calc(var(--bile-floor, 116px) + 6px);
+    transform: none;
+    width: 151px;
+    padding: 2px;
+    border-radius: 12px;
+  }
+  .bodyScene .bileGuide svg {
+    max-height: 60px;
+  }
+}
+@media (max-height: 650px), (max-width: 359px) {
+  .bodyScene .bileGuide {
+    width: 135px;
+  }
+  .bodyScene .bileGuide svg {
+    max-height: 47px;
+  }
+  .bodyScene .bileGuide button {
+    height: 26px;
+    font-size: 11px;
+  }
+}

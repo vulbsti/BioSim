@@ -1,3 +1,4 @@
+import { sacScale } from "./gallbladderProfile";
 import { attachChestMotion, ribIndex, layerNumber } from "./chestWall";
 import { expressionParts } from "./expressionAtlas";
 import { bladderJoin, setTransit, tubeVertex, ureterSurface, urinaryTube } from "./urinaryTransit";
@@ -2259,7 +2260,7 @@ export function paint(
     u.workload.value = exercising && !selection ? f.muscleFlow : 0;
     if (!obj.visible && !selectedSurface) continue;
     if (k === "pancreaticPouch") {
-      const scale = Math.cbrt(0.18 + (0.82 * f.bileStore) / 100);
+      const scale = sacScale(f.bileStore);
       obj.scale.setScalar(scale);
       obj.position.set(-29, 1168, 37).multiplyScalar(1 - scale);
     }
