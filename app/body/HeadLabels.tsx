@@ -6,7 +6,7 @@ const marks = [
   ["brain", "Brain supply", -39, 1628, 29],
   ["heart", "Left heart", 40, 1292, 33],
 ] as const;
-type Label = [string, string, number, number, number, number?];
+type Label = [string, string, number, number, number, number?, { side: number; row: number }?];
 type Pointers = ReadonlyArray<Readonly<Label>>;
 type Props = { selected: string; choose: (id: string) => void };
 export function HeadLabels(props: Props) {
@@ -50,7 +50,7 @@ export function alignHead(
   panel.style.width = w + "px";
   panel.style.height = h + "px";
   const rows: [number, number][] = [];
-  for (const [id, , a, b, c, offset] of keys) {
+  for (const [id, , a, b, c, offset, dock] of keys) {
     const node = panel.querySelector<HTMLElement>('[data-destination="' + id + '"]');
     if (!node) continue;
     const focus = panel.dataset.branch ?? "";
@@ -68,20 +68,30 @@ export function alignHead(
     node.hidden = mark.z > 1 || mark.z < 0 || x < 4 || x > w - 4 || y < 1 || y > h - 1;
     if (node.hidden) continue;
     const label = node.querySelector("button")!,
-      side = x < w / 2 ? -1 : 1;
+      side = dock?.side ?? (x < w / 2 ? -1 : 1);
     const i = w < 510 ? 3 : w * 0.067;
     const left = side < 0 ? i : w - i - label.offsetWidth;
     const base = Math.max(
       17,
       Math.min(
         h - 17,
-        y + (offset !== undefined ? offset * h : id === "heart" ? h * 0.09 : id === "brain" ? 0 : -h * 0.135),
+        dock
+          ? h * dock.row
+          : y +
+              (offset !== undefined
+                ? offset * h
+                : id === "heart"
+                  ? h * 0.09
+                  : id === "brain"
+                    ? 0
+                    : -h * 0.135),
       ),
     );
     const tx = left + (side < 0 ? label.offsetWidth : 0);
     if (
-      rows.some(([q, r]) => Math.abs(q - tx) < 80 && Math.abs(r - base) < 34) ||
-      (Math.abs(x - tx) < 12 && Math.abs(base - y) < 18)
+      !dock &&
+      (rows.some(([q, r]) => Math.abs(q - tx) < 80 && Math.abs(r - base) < 34) ||
+        (Math.abs(x - tx) < 12 && Math.abs(base - y) < 18))
     ) {
       node.hidden = true;
       continue;

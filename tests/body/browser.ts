@@ -27369,4 +27369,53 @@ async function inspectTransfersAndMovement(
     await p.waitForTimeout(420);
     assert.equal(await cv.getAttribute("data-camera"), rest);
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=heart&view=lung-outlet~chambers!!!in-rv-pulmonary&beat=.72&still=1&angle=pulmonary-root&full=1",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-extent=pulmonary-root][data-camera]");
+    const labels = p.getByRole("group", { name: "Three pulmonary cusps" });
+    const bar = p.getByLabel("Approach the pulmonary valve");
+    const beat = p.getByLabel("Scrub one heartbeat");
+    await cv.waitFor();
+    const seats = () =>
+      labels.locator("button").evaluateAll((buttons) =>
+        buttons.map((b) => {
+          const r = b.getBoundingClientRect();
+          return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === b ? [r.x, r.y] : null;
+        }),
+      );
+    await p.waitForTimeout(360);
+    const initial = await seats();
+    assert.equal(initial.filter(Boolean).length, 3);
+    const pose = await cv.getAttribute("data-camera");
+    for (const value of ["0", "500", "1000"]) {
+      await bar.fill(value);
+      const dot = labels.locator("[data-destination=FJ2427] circle");
+      await beat.fill("720");
+      await p.waitForTimeout(180);
+      assert.deepEqual(await seats(), initial);
+      const y = await dot.getAttribute("cy");
+      await beat.fill("310");
+      await p.waitForTimeout(180);
+      assert.deepEqual(await seats(), initial);
+      assert.notEqual(await dot.getAttribute("cy"), y);
+    }
+    for (const [name, id] of [
+      ["Right anterior", "FJ2434"],
+      ["Left anterior", "FJ2417"],
+      ["Posterior", "FJ2427"],
+    ]) {
+      await labels.getByRole("button", { name, exact: true }).click();
+      await p.locator('canvas[data-extent=pulmonary-root][data-target="' + id + '"]').waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      assert.equal(await beat.inputValue(), "310");
+      assert.equal(await bar.inputValue(), "1000");
+    }
+    await click("Ventricle");
+    await p.locator("canvas[data-extent=in-rv-pulmonary][data-target=FJ2427]").waitFor();
+    assert.equal(await beat.inputValue(), "310");
+  }
 }

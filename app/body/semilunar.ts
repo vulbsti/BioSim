@@ -1,6 +1,6 @@
 import * as T from "three";
 import type { Section } from "./cells";
-import { valveLeaflet, leafletGroup, leafletIds } from "../pulse/valveSeat";
+import { valveLeaflet, leafletGroup, leafletIds, bladeNumber } from "../pulse/valveSeat";
 import { tissue } from "./tissue";
 
 export function semilunar(d: Section, key: "aortic" | "pulmonary", parent = d.group) {
@@ -41,7 +41,11 @@ export function semilunar(d: Section, key: "aortic" | "pulmonary", parent = d.gr
       paint.vertexColors = true;
       paint.emissive.setHex(0x3b160b);
       g.setAttribute("color", color);
-      g.userData.label = Math.floor((rim.count / width - 1) * 0.75) * width + Math.floor(width / 2);
+      // Anchors on the moving belly remain visible even from the
+      // near end of the pulmonary slider, when the tips face the wall.
+      const fraction = key === "pulmonary" ? [0.38, 0.58, 0.4][bladeNumber(key, k) - 1] : 0.5;
+      const row = (rim.count / width - 1) * (key === "pulmonary" ? 0.625 : 0.75);
+      g.userData.label = Math.round(row) * width + Math.round((width - 1) * fraction);
       const cusp = d.add(k, new T.Mesh(g, paint), parent);
       const normal = color.array.slice();
       let markedNow = false;

@@ -18,7 +18,8 @@ export function trunkMarks(root: boolean, room?: Object3D) {
       point.x,
       point.y,
       point.z,
-      root ? (i === 1 ? -0.044 : i === 0 ? 0.04 : -0.06) : -0.107,
+      root ? undefined : -0.107,
+      root ? { side: i === 0 ? -1 : 1, row: [0.59, 0.63, 0.22][i] } : undefined,
     ] as const;
   });
 }
