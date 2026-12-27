@@ -1515,6 +1515,63 @@ test("Matrix, actin and stored meal glucose stay on their own side during a deli
 import { chamber, diameterFraction, regionAt } from "../../app/simulation/smallAirway";
 import { bronchioleScene, lumen } from "../../app/body/bronchiole";
 import { sweep, upstream, fleck, filmTravel, filmHeight } from "../../app/body/clearance";
+import { brush, segments as hairLinks, tangents } from "../../app/body/ciliaryStroke";
+test("Airway cilia flex below the film on return without shortening or slipping along the cell", () => {
+  const angles = new Float32Array(hairLinks);
+  function pose(t: number) {
+    tangents(t, angles);
+    let x = 0,
+      y = 0;
+    for (const a of angles) {
+      x += Math.sin(a) / hairLinks;
+      y += Math.cos(a) / hairLinks;
+    }
+    return { x, y };
+  }
+  assert.ok(pose(0).x > 0.45 && pose(0.37).x < -0.48);
+  assert.ok(pose(0.18).y > 0.94 && pose(0.685).y < 0.61);
+  assert.deepEqual(pose(0.19), pose(1.19));
+  const scene = diorama(),
+    tuft = brush(scene, (u, a, r, out) => out.set(u * 111, a * 20, -r));
+  const mesh = scene.group.getObjectByName("cilia") as T.InstancedMesh;
+  function measure(t: number) {
+    tuft.move(t, Math.PI * 0.536, () => 20, true);
+    assert.ok(mesh.count > hairLinks * 300);
+    const values = [] as { start: T.Vector3; tip: T.Vector3; length: number }[];
+    for (let k = 0; k < mesh.count; k += 443 * hairLinks) {
+      const m = new T.Matrix4();
+      let length = 0,
+        base = new T.Vector3(),
+        tip = new T.Vector3();
+      for (let j = 0; j < hairLinks; j++) {
+        mesh.getMatrixAt(k + j, m);
+        const mid = new T.Vector3().setFromMatrixPosition(m);
+        const y = new T.Vector3().setFromMatrixColumn(m, 1);
+        const radius = new T.Vector3().setFromMatrixColumn(m, 0).length();
+        y.setLength(y.length() - 0.85 * radius);
+        const start = mid.clone().addScaledVector(y, -0.5);
+        if (j) assert.ok(start.distanceTo(tip) < 0.00002);
+        else base = start;
+        tip = mid.addScaledVector(y, 0.5);
+        length += y.length();
+      }
+      values.push({ start: base, tip, length });
+    }
+    return values;
+  }
+  try {
+    const a = measure(0.24),
+      b = measure(0.34);
+    assert.ok(a.length === b.length);
+    assert.ok(a.some((p, i) => p.tip.distanceTo(b[i].tip) > 0.8));
+    for (let i = 0; i < a.length; i++) {
+      assert.ok(a[i].start.distanceTo(b[i].start) < 0.00002);
+      assert.ok(Math.abs(a[i].length - b[i].length) < 0.00002);
+    }
+  } finally {
+    scene.dispose();
+  }
+});
 test("One trapped fleck follows mucus toward the throat through both halves of a breath. Stopping cilia leaves the branch breathing", () => {
   const f = timeline("run", 60)[48],
     path = "bronchiole~activity!FJ2458~dust-33",
