@@ -1,7 +1,9 @@
 import * as T from "three";
 import type { BodyMeshes } from "./anatomy";
 import { diorama, tissue, v3, noise, smooth, sheet, pi, type InteriorScene } from "./tissue";
-import { disc, scatter, type Section } from "./cells";
+import { scatter, type Section } from "./cells";
+import { enlargedCells, vesselCells } from "./bloodSpace";
+import type { OxygenSides } from "../pulse/chamberContents";
 import { seatAorta } from "./heartJoints";
 import { chamberCasts } from "./pump";
 import { moveCast } from "../pulse/chambers";
@@ -46,7 +48,8 @@ function stream(d: Section) {
   };
   const slice = d.add("blood", new T.Mesh(field.g, paint));
   const locs = Array.from({ length: rows + 1 }, (_, i) => station((archLength * i) / rows));
-  const discs = scatter(d, "blood", disc(12), tissue(0xf03830, "vessel", 0.28, 1.52, 0.09), 380);
+  const cells = vesselCells();
+  const discs = scatter(d, "blood", enlargedCells(), cells.paint, 380);
   const branches = ports.map((p) => {
     const section = daughter(p);
     const { frames } = section;
@@ -63,7 +66,13 @@ function stream(d: Section) {
     return { p, ...section, panel, opened, feeder };
   });
   const fade = (a: number) => smooth(0, 0.035, a) * smooth(1, 0.965, a);
-  return ({ valve, beds, stretch, aperture }: Outflow, eye?: T.Vector3, root?: string) => {
+  return (
+    { valve, beds, stretch, aperture }: Outflow,
+    gases: OxygenSides,
+    eye?: T.Vector3,
+    root?: string,
+  ) => {
+    cells.stain(gases, "left");
     slice.visible = !eye;
     sweep.value.set(valve.progress, beds.progress);
     if (!eye)
@@ -217,7 +226,7 @@ export function aorticArch(body?: BodyMeshes): InteriorScene {
       glow.visible = !!study?.aboveCusps;
       heartSupply(c, phase, flow.stretch);
       wall(eye ? 0 : opening, flow.stretch);
-      blood(flow, eye, study?.aboveCusps);
+      blood(flow, f, eye, study?.aboveCusps);
       lookBack = study?.aboveCusps === "aortic-root";
       leaf(flow.aperture, target);
       // Keep the blood cast for the exterior and its hit area. From

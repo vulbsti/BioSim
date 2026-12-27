@@ -82,7 +82,7 @@ export function arteryWalls(d: Section) {
               const light =
                 name === "left-main" || name === "right-coronary"
                   ? 0.13 + 1.08 * Math.exp(-i * 0.7)
-                  : 0.54 + 0.62 * Math.exp(-i * 0.27);
+                  : 0.6 + 0.98 * Math.exp(-i * 0.27) + 0.37 * Math.exp(-((i - 2) ** 2) / 5);
               g.color.setXYZ(k, light, light * 0.89, light);
             }
             if (layer === "edge") {
@@ -169,7 +169,18 @@ export function arterialPanels(panel: WallPanel) {
     }
   }
   for (const p of ports) {
-    const { frames, f, mouth } = daughter(p);
+    const { frames, f, mouth, curve } = daughter(p);
+    // Spend more rows on the turn over each lip. Keep the mouth
+    // and outer end in their original frames, including under cut.
+    const neck = frames.map((old, i) => {
+      if (!i || i >= 14) return old;
+      const u = old.u * (1 - 0.94 * (1 - i / 14) ** 2),
+        c = curve.getPointAt(u);
+      const v = curve.getTangentAt(u),
+        front = old.front.clone();
+      front.addScaledVector(v, -front.dot(v)).normalize();
+      return { u, c, front, along: v.cross(front).normalize() };
+    });
     const ring = Array.from({ length: steps * 2 + 1 }, (_, i) => {
       const angle = (pi * i) / steps,
         u = -Math.cos(angle);
@@ -181,7 +192,7 @@ export function arterialPanels(panel: WallPanel) {
     for (const sign of [-1, 1]) {
       function branch(i: number, j: number, opening: number, dilation: number, w: number) {
         const r = ring[(j + (sign === 1 ? steps / 2 : steps + steps / 2)) % (steps * 2)],
-          t = frames[i];
+          t = neck[i];
         const angle = pi / 2 + (sign === 1 ? 0 : pi) + (pi * j) / steps;
         const cut = opening * 1.36 * smooth(0, 0.28, t.u);
         const a = angle + cut * (sign === 1 ? 1 - j / steps : -j / steps);
@@ -192,6 +203,18 @@ export function arterialPanels(panel: WallPanel) {
           .addScaledVector(t.front, Math.sin(a) * wide)
           .addScaledVector(t.along, -Math.cos(a) * wide);
         q.addScaledVector(f.out, f.spread * dilation * (1 - smooth(0, 0.74, t.u)));
+        // Round the transition from the common opening into each
+        // branch. The axial lift begins slowly as the wall turns.
+        if (i > 0 && i < 14) {
+          const along = t.c.distanceTo(mouth);
+          const width =
+            (p.r < 4 ? 0.41 : 0.57) * (1 + 0.19 * Math.sin(3 * angle + 0.7) + 0.06 * Math.cos(7 * angle));
+          const inset = width * (1 - Math.exp(-along / 0.24)) * (1 - smooth(0.71, 3.62, along));
+          const direction = mouth.clone().sub(base);
+          direction.addScaledVector(f.out, -direction.dot(f.out)).normalize();
+          base.addScaledVector(direction, inset * (1 - 0.62 * w));
+          base.addScaledVector(f.out, -along * 0.88 * Math.exp(-along / 0.44));
+        }
         return base
           .add(t.c)
           .sub(mouth)

@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Try the arch](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=aorta~chambers!!!cell-lv-at-437500&beat=.4375&angle=in-aorta&cut=100&phase=.448&full=1&still=1) or [the split to the lungs](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=lung-outlet~chambers!!!cell-rv-at-441667&beat=.441667&angle=lung-split&phase=.5&full=1&still=1) · [PR 671](https://github.com/vulbsti/BioSim/pull/671). Test the travel slider and a local beat. Choose ‹ Cell and Continue inside.
+**Current work.** [Watch the arch as the valve closes](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=aorta~chambers!!!cell-lv-at-437500&beat=.4375&angle=in-aorta&cut=100&phase=.448&full=1&still=1) · [PR 672](https://github.com/vulbsti/BioSim/pull/672). Check the continued movement of blood into the three branches. Use ‹ Cell and Continue inside to compare the colour and shape on either side of the transition.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Compare the red cells on both sides of the transition into the arch. Then walk the insulin experiment from the body and determine whether the source, destination and response can be seen without knowing the names of the views.
+**Next visible work.** Start the insulin experiment without a deep link. Look for the source, the change in the target tissue and its consequence. Recheck whether a new visitor can get from one to the next while keeping the same time and meal.
 
 **Verification so far.** Body 525 and Pulse 15 passed at PR 665. The PR 655 walkthrough stopped on the stomach size jump fixed in PR 665. A fresh walkthrough is running on the pinned PR 665 release. The browser walkthrough on the pinned PR 629 build, with the gallbladder count correction from PR 630, passed the body scenarios, no-WebGL fallback, Pulse and both oxygen widths. At PR 636 the preview generator produced 233 images including 185 Explore examples. Subsequent changes have targeted checks in the history below. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · One cell profile and oxygen cue across both heart outlets · [PR 672](https://github.com/vulbsti/BioSim/pull/672)
+
+The aortic and pulmonary streams share the profile of the cell seen on the ride. Smooth edges replace the rough vessel texture on the aortic cells. The two arterial views read the same saturation inputs as their respective chambers. The arch lining turns into each branch at the shared opening. Twenty-one checks include varying oxygen content separately from saturation, matching the two lung branches and keeping the three joins closed with the wall cut and expanded. Geometry and colour are illustrative.
 
 ### 27 December · Continue inside after the heart · [PR 671](https://github.com/vulbsti/BioSim/pull/671)
 
