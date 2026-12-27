@@ -24,7 +24,7 @@ export const areas = [
   area(
     "Stomach",
     ["stomach"],
-    "cutaway cavity acid-release submerged filling antrum gastric-fluid reflux reflux-wall gland parietal acid-gate barrier pepsin",
+    "cutaway cavity acid-release submerged filling antrum gastric-fluid mucus-pulse reflux reflux-wall gland parietal acid-gate barrier pepsin",
     "gastric",
   ),
   area(
@@ -33,7 +33,12 @@ export const areas = [
     "passage bend tunnel proteolysis trypsin-start pan-amylase villus brush pept1 fat-uptake",
     "gut bowel",
   ),
-  area("Colon", ["gut"], "colon-path ride colon colon-wall crossing flora", "gut large intestine bowel"),
+  area(
+    "Colon",
+    ["gut"],
+    "colon-path ride colon colon-wall crossing flora fibre-fuel",
+    "gut large intestine bowel",
+  ),
   area("Pancreas", ["pancreas"], "pancreas-cut islet beta-release acinus juice-path", "pancreatic"),
   area(
     "Gallbladder & ducts",
@@ -83,7 +88,7 @@ export const areas = [
   area(
     "Kidneys",
     ["kidneys"],
-    "kidney nephron kidney-loop glomerulus filter-wall proximal distal collecting v2 pore ureter",
+    "kidney nephron kidney-loop glomerulus filter-wall renal-glucose proximal distal collecting v2 pore ureter",
     "renal water",
   ),
   area("Bladder", ["bladder"], "reservoir bladder-floor voiding", "urinary"),

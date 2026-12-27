@@ -2904,6 +2904,21 @@ export default function Body() {
           ? address("pleura", root)
           : address("pleural-film", address("pleura", root, "film"));
     }
+    if (depth?.kind === "gastric-fluid" && d.view.startsWith("gastric-fluid~")) {
+      if (d.preset === "mucus-pulse")
+        return depth.byGel ? view : variant({ ...depth, parent: view }, "gel", "");
+      return depth.byGel ? depth.parent : view;
+    }
+    if (depth?.kind === "flora" && d.view.startsWith("flora~")) {
+      if (d.preset === "fibre-fuel")
+        return depth.fuelStep ? view : variant({ ...depth, parent: view }, "product", "");
+      return depth.fuelStep ? depth.parent : view;
+    }
+    if (depth?.kind === "filter-wall" && d.view.startsWith("filter-wall~")) {
+      if (d.preset === "renal-glucose")
+        return depth.filterTrack === "glucose" ? view : variant(depth, "glucose", "");
+      return depth.filterTrack ? variant(depth, "", depth.target) : view;
+    }
     if (focus === "gallbladder" && depth?.kind === "bile-pouch") {
       if (d.preset === "inside-bile") return depth.lumen ? view : address("bile-pouch", view);
       if (d.preset === "bileStore") return depth.lumen ? depth.parent : view;
@@ -3221,10 +3236,11 @@ export default function Body() {
                           ? "ride"
                           : (depth?.kind ?? view.split("~")[0]);
   const siteName = swallowing ? swallowLocation(replay.zone, replay.phase) : viewedAt(activeView);
+  const fermenting = later && passage.f.breakdown > 0;
   const activityCount =
     focus && stage < 0
       ? destinations.filter(
-          (d) => nearOrgan(d, focus, activeView) && available(d, id, mixed, trial === "lipase"),
+          (d) => nearOrgan(d, focus, activeView) && available(d, id, mixed, trial === "lipase", fermenting),
         ).length
       : 0;
   // Uptake on a selected fold names the route. During the crossing the
@@ -3966,6 +3982,7 @@ export default function Body() {
             activeView={activeView}
             viewpoint={() => enterInside.current?.viewpoint()}
             comparingLipase={trial === "lipase"}
+            fermenting={fermenting}
             mixed={mixed}
             ref={localBrowser}
             id={id}

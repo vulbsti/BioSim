@@ -19,6 +19,12 @@ const run = "case=run&dose=60&t=48";
 const meal = "case=meal&dose=75&food=mixed";
 const water = "case=drink&dose=600&t=120";
 const examples = {
+  "mucus-pulse": ["Acid over the mucus", meal + "&t=48&phase=.44&still=1"],
+  "fibre-fuel": ["Fibre · 12 h", meal + "&t=120&later=720&phase=.117&still=1"],
+  "renal-glucose": [
+    "At a filter slit",
+    water + "&phase=.47&angle=renal-glucose&pose=.043,.066,.997,0,0,0&still=1",
+  ],
   bileStore: ["Mixed meal · 24 min", meal + "&t=48&cut=76&still=1"],
   "inside-bile": ["Inside the bile store", meal + "&t=48&cut=76&still=1&phase=.215"],
   bileRoute: ["Mixed meal · 24 min", meal + "&t=48&still=1&phase=.27"],
@@ -341,6 +347,15 @@ export const destinations: Destination[] = [
     preset: "submerged",
     words:
       "pale flake food stomach pool mixing coarse piece sorting gastric churning liquid pylorus ring return",
+  },
+  {
+    subject: "Digestion",
+    title: "Follow acid to the stomach lining",
+    region: "stomach",
+    view: "gastric-fluid~gastric-fluid!antrum%21cutaway%21juice~~gel",
+    preset: "mucus-pulse",
+    words: "bicarbonate mucus acid gastric juice layer buffering surface protection cells buffer",
+    viewpoint: true,
   },
   {
     subject: "Digestion",
@@ -1239,6 +1254,16 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Digestion",
+    title: "From fibre to fuel",
+    region: "gut",
+    view: "flora~flora!colon~~product",
+    preset: "fibre-fuel",
+    words:
+      "butyrate fermentation microbiome intestinal bacteria large intestine plant fiber mitochondria energy colonocyte microbial fuel gut",
+    viewpoint: true,
+  },
+  {
+    subject: "Digestion",
     title: "Meet the gut microbes",
     region: "gut",
     view: "flora~colon",
@@ -1443,6 +1468,15 @@ export const destinations: Destination[] = [
     preset: "recover",
     words:
       "filtration reabsorption recovery nephron brush border proximal tubule first coil sugar SGLT2 sodium pump carrier GLUT2",
+  },
+  {
+    subject: "Water & heat",
+    title: "Follow glucose through the kidney filter",
+    region: "kidneys",
+    view: "filter-wall~nephron!kidney!filter~~glucose",
+    preset: "renal-glucose",
+    words: "albumin glucose sugar renal filtration pore capillary filter slit protein filtrate glomerulus",
+    viewpoint: true,
   },
   {
     subject: "Water & heat",
@@ -1833,7 +1867,14 @@ export function localTitle(d: Destination, id: Case) {
   if (d.preset === "cavity" && id === "drink") return "Look across the water in the stomach";
   return d.title;
 }
-export function available(d: Destination, id: Case, mixed = false, comparingLipase = false) {
+export function available(
+  d: Destination,
+  id: Case,
+  mixed = false,
+  comparingLipase = false,
+  fermenting = false,
+) {
+  if (d.preset === "fibre-fuel") return id === "meal" && fermenting;
   if (d.preset === "acid-release") return id === "meal";
   if (d.preset === "juicePath" || d.preset === "bileRoute") return id === "meal" && mixed;
   if (d.preset === "drops") return id === "meal" && mixed && comparingLipase;
@@ -1892,13 +1933,14 @@ export function findScenes(
   current?: Case,
   mixed = false,
   comparingLipase = false,
+  fermenting = false,
 ) {
   const q = query.trim().toLowerCase();
   const found = destinations.filter(
     (d) =>
       (!category || d.subject === category) &&
       matches(d, q) &&
-      (!current || available(d, current, mixed, comparingLipase)),
+      (!current || available(d, current, mixed, comparingLipase, fermenting)),
   );
   // Typing "red cell" should open that cell before other scenes that mention it.
   const score = (d: Destination) =>

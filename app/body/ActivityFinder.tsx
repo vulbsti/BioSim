@@ -18,6 +18,7 @@ export function Explore({
   activeView,
   viewpoint,
   comparingLipase,
+  fermenting,
   mixed,
   id,
   clock,
@@ -31,6 +32,7 @@ export function Explore({
   activeView?: string;
   viewpoint: () => string | undefined;
   comparingLipase: boolean;
+  fermenting: boolean;
   mixed: boolean;
   id: Case;
   clock: string;
@@ -95,7 +97,9 @@ export function Explore({
   }, [q, category, local, mapping, place, inside]);
   const scoped = place === "near" && !!selected;
   const found =
-    !shown || mapping ? [] : findScenes(q, category, local ? id : undefined, mixed, comparingLipase);
+    !shown || mapping
+      ? []
+      : findScenes(q, category, local ? id : undefined, mixed, comparingLipase, fermenting);
   const withinArea = scoped
     ? found.filter((d) => nearOrgan(d, selected, activeView))
     : place

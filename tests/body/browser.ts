@@ -4128,6 +4128,7 @@ try {
           "acid-release",
           "cheek-opening",
           "cutaway",
+          "mucus-pulse",
           "stomach-acid-gate",
           "stomach-antrum",
           "stomach-barrier",
@@ -27054,5 +27055,60 @@ async function inspectTransfersAndMovement(
     assert.equal(await bar.inputValue(), "98");
     assert.equal(await cut.inputValue(), "100");
     assert.equal(await cv.getAttribute("data-camera"), home);
+  }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=gastric-fluid~antrum!cutaway!juice&phase=.39&angle=surface&pose=0,.166,.986,0,0,0&still=1",
+    );
+    await ready();
+    const options = p.locator(".explorer .destination");
+    const local = async () =>
+      p.locator("button[aria-label^='Explore '][aria-label$=' activities']:visible").first().click();
+    const spot = (id: string) => options.filter({ has: p.locator('[data-scene="' + id + '"]') });
+    await p.getByLabel("Scrub the current").fill("54");
+    await local();
+    await spot("mucus-pulse").locator("img").waitFor();
+    await spot("mucus-pulse").click();
+    await p.locator("canvas[data-extent=beside-gel]").waitFor();
+    assert.equal(await p.getByLabel("Scrub the current").inputValue(), "54");
+    await local();
+    assert.equal(await spot("mucus-pulse").getAttribute("aria-current"), "location");
+    await spot("stomach-gastric-fluid").click();
+    await p.getByLabel("Open the mucus layer").waitFor();
+    assert.equal(await p.getByLabel("Scrub the current").inputValue(), "54");
+    await click("Explore");
+    const q = p.getByLabel("Search activities");
+    await q.fill("albumin");
+    await click("This experiment");
+    await spot("renal-glucose").click();
+    await p.locator("canvas[data-extent=renal-glucose]").waitFor();
+    await click("Follow albumin");
+    await p.locator("canvas[data-extent=renal-albumin]").waitFor();
+    await p.getByLabel("Scrub filtration").fill("45");
+    await local();
+    await spot("renal-glucose").click();
+    await p.locator("canvas[data-extent=renal-glucose]").waitFor();
+    assert.equal(await p.getByLabel("Scrub filtration").inputValue(), "45");
+    await click("Explore");
+    await q.fill("butyrate");
+    await spot("fibre-fuel").click();
+    await p.locator("canvas[data-extent=with-butyrate]").waitFor();
+    await click("Back to microbes");
+    const clock = p.getByLabel("Time after meal");
+    assert.equal(await clock.inputValue(), "720");
+    await clock.fill("625");
+    await local();
+    await spot("fibre-fuel").click();
+    await p.locator("canvas[data-extent=with-butyrate]").waitFor();
+    await click("Back to microbes");
+    await clock.waitFor();
+    assert.equal(await clock.inputValue(), "625");
+    await click("Remove fibre");
+    await p.getByRole("button", { name: "Add fibre", exact: true }).first().waitFor();
+    await local();
+    await spot("gut-flora").waitFor();
+    assert.equal(await spot("fibre-fuel").count(), 0);
+    await click("Close explorer");
   }
 }
