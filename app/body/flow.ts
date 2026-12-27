@@ -10,6 +10,15 @@ import { legSegments, lungSide, type LegTrace } from "./legTrace";
 import { bloodSection } from "./mealBlood";
 import { insulinSection, insulinStep, signalStation } from "./insulinRoute";
 
+// Fade two atlas walls where the heart sits in front of them in the
+// overview. The dedicated blood routes expose their entire length.
+function atHeart(id: string, y: number) {
+  if (id === "FJ1931")
+    return T.MathUtils.smoothstep(y, 1211, 1244) * (1 - T.MathUtils.smoothstep(y, 1355, 1382));
+  if (id === "FJ3441") return T.MathUtils.smoothstep(y, 1225, 1265);
+  return 0;
+}
+
 export const regionsOfFlow = {
   all: "All vessels",
   lungs: "Lungs",
@@ -99,7 +108,7 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
       index = g.index!;
     const part = new Int32Array(points.count).fill(-1);
     const channel = new T.BufferAttribute(new Float32Array(4 * points.count), 4);
-    const traffic = new T.BufferAttribute(new Float32Array(3 * points.count), 3).setUsage(T.DynamicDrawUsage);
+    const traffic = new T.BufferAttribute(new Float32Array(4 * points.count), 4).setUsage(T.DynamicDrawUsage);
     const p = new T.Vector3();
     for (const { id, start, count } of detailsFor(g)) {
       const route = paths.get(id);
@@ -111,6 +120,7 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
         part[v] = segment;
         // Static atlas caliber controls legibility only at whole-body scale.
         traffic.setZ(v, graph.segments[segment].radiusMm);
+        traffic.setW(v, atHeart(id, p.y));
         const c = graph.segments[segment].circuit;
         mapped[segment] = 1;
         channel.setXYZW(
@@ -177,7 +187,10 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
               base + (paired ? (chest ? 0.42 : 1.24 + (direction === 2 ? 0.79 : 0)) : chest ? 0.69 : 2.7);
             const distance = Math.sqrt(ray.distanceSqToSegment(start, end, along));
             const gap = (distance - radius) / Math.max(1, along.distanceTo(ray.origin));
-            if (gap < best) {
+            // Check the same rest height as the shader for a pick through
+            // the heart, and leave the back available when turned around.
+            const y = from.y + dir.y * ((span * (i - 0.5)) / n);
+            if (gap < best && !(paired && (atHeart(id, y) > 0.5 || (ray.direction.z > 0.05 && y > 855)))) {
               best = gap;
               hit = id;
             }

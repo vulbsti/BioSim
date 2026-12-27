@@ -32,6 +32,7 @@ import { branchFamily, exteriorList, lobeView, partEntry } from "../../app/body/
 import { transfers } from "../../app/body/transfers";
 import { landmarksOnSkin, chosenSkin, skinName, showSkin, pickSkin } from "../../app/body/skinSite";
 import { musclePull } from "../../app/body/MusclePull";
+import { exposedInExercise } from "../../app/body/perfusion";
 import { exercisePose } from "../../app/body/exercisePose";
 import { walkingScene } from "../../app/body/walkingAnatomy";
 import { functionOf } from "../../app/body/inspect";
@@ -1227,6 +1228,26 @@ test("the assembled body retains every selectable range, group and connection", 
       return { key, i, mesh, rest, position };
     });
     const muscles = body.get("muscle")!;
+    const uv = muscles.geometry.getAttribute("uv");
+    const mask = (id: string) => {
+      const detail = detailsFor(muscles.geometry).find((d) => d.id === id)!;
+      const values = new Set<boolean>();
+      for (let j = detail.start; j < detail.start + detail.count; j++) {
+        const i = muscles.geometry.index!.getX(j);
+        values.add(exposedInExercise(new T.Vector2(uv.getX(i), uv.getY(i))));
+      }
+      return values;
+    };
+    for (const suffix of ["", "M"]) {
+      assert.deepEqual(
+        mask("FJ1464" + suffix),
+        new Set([false, true]),
+        "See through the medial chest, keep the sides",
+      );
+      assert.deepEqual(mask("FJ1520" + suffix), new Set([true]), "Keep the back of the trapezius");
+      assert.deepEqual(mask("FJ1452" + suffix), new Set([false, true]), "Keep the oblique over the flank");
+      assert.deepEqual(mask("FJ1433" + suffix), new Set([true]), "Keep the thigh");
+    }
     const hips = detailsFor(muscles.geometry).filter((part) => /tensor fasciae latae/i.test(part.name));
     assert.equal(hips.length, 2);
     let traveled = 0;
@@ -3415,11 +3436,15 @@ test("the assembled body retains every selectable range, group and connection", 
         { start, count } = detailsFor(g).find((p) => p.id === id)!;
       const channel = g.getAttribute("channel"),
         traffic = g.getAttribute("traffic");
-      assert.equal(traffic.itemSize, 3);
+      assert.equal(traffic.itemSize, 4);
       const values = [];
       for (let i = start; i < start + count; i++) {
         const v = g.index!.getX(i);
         if (traffic.getX(v) > 0) {
+          const y = g.getAttribute("position").getY(v);
+          if (id === "FJ1931" && y > 1245 && y < 1352) assert.equal(traffic.getW(v), 1);
+          if (id === "FJ3441" && y < 1220) assert.equal(traffic.getW(v), 0);
+          if (id === "FJ3413") assert.equal(traffic.getW(v), 0);
           assert.ok(
             traffic.getZ(v) > 0 && Number.isFinite(traffic.getZ(v)),
             "A mapped route retains the atlas radius after a flow update",
@@ -3520,6 +3545,7 @@ test("the assembled body retains every selectable range, group and connection", 
       assert.equal(circulation.w, 0);
       for (const [key, id, rich, artery] of [
         ["vessels", "FJ3413", 1, 1],
+        ["vessels", "FJ1931", 1, 1],
         ["veins", "FJ2933", 1, 0],
         ["vessels", "FJ2966", 0, 1],
         ["veins", "FJ3441", 0, 0],
@@ -4286,7 +4312,10 @@ test("the assembled body retains every selectable range, group and connection", 
   assert.equal(body.get("heart")!.material.depthWrite, true);
   const exerciseSkin = body.get("skin")!.material;
   assert.ok(exerciseSkin.depthTest && exerciseSkin.depthWrite);
-  assert.equal(body.get("face")!.material.depthWrite, false);
+  assert.ok(
+    body.get("face")!.material.depthWrite && body.get("face")!.material.depthTest,
+    "The lids occlude the eyes",
+  );
   assert.ok(body.get("skin")!.renderOrder > body.get("veins")!.renderOrder);
   assert.equal(activeArtery.depthTest, false);
   paint(body, null, { ...rest, muscleFlow: 0.96 }, stimulated, 0, 0, -1, "run", false);
