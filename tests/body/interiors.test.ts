@@ -15388,3 +15388,38 @@ test("the gallbladder trip looks into the shared duct from the same meal and ret
     s.dispose();
   }
 });
+
+import { bilePosition, bileDistance, storedRoute } from "../../app/body/bileRoute";
+import { bilePathScene } from "../../app/body/pancreaticJourney";
+
+test("stored bile crosses the cystic junction and reaches the exact illustrated intestinal outlet", () => {
+  const from = address("bile-pouch", address("bile-pouch", "biliary~~reservoir", "neck"), "cystic");
+  const view = address("bile-route", from);
+  const d = studyFor("gallbladder", view, "meal", true)!;
+  const selected = studyFor("gallbladder", targetAddress(d, "sample"), "meal", true)!;
+  assert.equal(selected.parent, from);
+  assert.equal(siteTrace(selected), "bileRelease");
+  assert.match(stepsOf({ ...d, bileQuiet: true })[0].what, /No bile/);
+  assert.match(stepsOf(d)[0].what, /bright yellow/);
+  assert.equal(studyFor("gallbladder", view, "meal", false), null);
+  const s = bilePathScene(),
+    model = timeline("meal", 75, false, null, "mixed");
+  try {
+    assert.ok(bilePosition(0.218).distanceTo(new T.Vector3(...storedRoute[6])) < 0.03);
+    assert.ok(bilePosition(1).distanceTo(new T.Vector3(...ductEnds.bile.at(-1)!)) < 1e-5);
+    assert.ok(bilePosition(1).distanceTo(ductOpening.origin) < 0.24);
+    for (let i = 1; i <= 100; i++) assert.ok(bileDistance(i / 100) > bileDistance((i - 1) / 100));
+    for (const t of [0.069, 0.218, 0.38, 0.625, 0.85, 0.991, 0.38]) {
+      for (const f of [model[0], model[40], model[240]]) {
+        s.update(f, 0, 0, "", 1, t, false, { ...d, lumen: true });
+        s.group.updateMatrixWorld(true);
+        const point = bilePosition(t);
+        assert.ok(point.distanceTo(s.follow!) < 0.001);
+        const ray = new T.Raycaster(point.clone().add(new T.Vector3(0, 0, 10)), new T.Vector3(0, 0, -1));
+        assert.equal(s.pick(ray), "sample");
+      }
+    }
+  } finally {
+    s.dispose();
+  }
+});

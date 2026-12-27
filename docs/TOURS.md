@@ -414,6 +414,8 @@ In the [mixed meal](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=1
 
 ## Pancreas and liver
 
+[Where does stored bile go?](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&still=1&organ=gallbladder&view=bile-route~biliary!!bile&full=1&phase=.218) Select **With bile**. At the junction, change the meal from **Start** to **Peak**. The bright band from the gallbladder appears where the short duct meets the larger one. Scrub to the last step and choose **At opening**. Find the yellow-green and mint fluids on the intestinal side. **Split fat** takes you to their effect on food. Choose **Bile** to return to your position on the route.
+
 [Look along the folded neck](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&still=1&organ=gallbladder&view=bile-pouch~bile-pouch!biliary%2521%2521reservoir&full=1&cut=76&phase=.215) Drag in the picture to look around. Press play or slide **Through the neck**. The arrow in the small cutaway follows your position. Choose **Duct** in the cutaway to travel there, or tap the tissue to hold your position and identify it. In the last step, look through the side opening into the larger bile duct. **Pouch** at the top restores the section and the same meal time.
 
 [When does the gallbladder squeeze?](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&still=1&organ=gallbladder&view=bile-pouch~biliary!!reservoir&full=1&cut=76) Choose **Start meal** and drag **Open the gallbladder** from closed to fully open. Tap a fold and tap its name again to clear it. Compare **Peak release** with **2 hours**. The fastest release happens while most of the store is still there. Trace the narrow neck into the **Cystic duct**, then choose **Back to ducts** to see where the pouch sits.

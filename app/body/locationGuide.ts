@@ -112,6 +112,8 @@ const local: Partial<Record<StudyKind, Site>> = {
   "lipase-cut": "bend",
   "lymph-valve": "leftVeins",
   "juice-path": "pancreaticDuct",
+  "bile-pouch": "gallbladder",
+  "bile-route": "gallbladder",
   "trypsin-start": "bend",
   proteolysis: "bend",
   "pan-amylase": "bend",

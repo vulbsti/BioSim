@@ -109,3 +109,128 @@ export function juicePathStudy(parent: string, target: string): Study {
     },
   };
 }
+
+export const bileSteps: Moment[] = [
+  {
+    start: 0,
+    at: 0.069,
+    name: "At the neck",
+    what: "A bright yellow band marks bile leaving the pouch. Compare the start of the meal with peak release.",
+  },
+  {
+    start: 0.163,
+    at: 0.218,
+    name: "At the junction",
+    what: "Bile from the pouch joins the larger stream coming down from the liver.",
+  },
+  {
+    start: 0.304,
+    at: 0.418,
+    name: "Past the bowel",
+    what: "The common bile duct descends behind the first part of the intestine. Drag to see the passage from the side.",
+  },
+  {
+    start: 0.527,
+    at: 0.629,
+    name: "Past the pancreas",
+    what: "The bile duct passes close to the head of the pancreas. The green and mint passages carry different fluids.",
+  },
+  {
+    start: 0.72,
+    at: 0.827,
+    name: "Side by side",
+    what: "The pale pancreatic duct curves toward the same outlet. Digestive enzymes travel in that juice.",
+  },
+  {
+    start: 0.924,
+    at: 0.989,
+    name: "Through the wall",
+    what: "Both reach the mound on the gut lining. The final join is reconstructed. Choose At opening to watch the two fluids enter food.",
+  },
+];
+export function storedSteps(quiet = false): Moment[] {
+  if (!quiet) return bileSteps;
+  const resting = [
+    "The pouch is full. No bile is leaving it now. Change meal time to peak release to see the bright band.",
+    "The liver can still supply bile directly to the intestine. The neck is quiet at this time.",
+    "The route passes behind the first part of the intestine. No bright band is moving from storage.",
+    "The bile duct descends past the pancreas. The mint duct is a separate route for pancreatic juice.",
+    "Both ducts turn toward the same part of the gut. Scrubbing changes your position along this route.",
+    "This is the outlet. Move the meal to peak release to see stored bile reach the intestine.",
+  ];
+  return bileSteps.map((s, i) => ({ ...s, what: resting[i] }));
+}
+const storageSites: Site[] = [
+  {
+    id: "sample",
+    name: "Bile inside",
+    color: "#fafc79",
+    trace: "bileRelease",
+    note: "The filled passage holds bile. When bile leaves storage, a bright band follows the route. The liver can also supply bile directly.",
+  },
+  {
+    id: "reservoir",
+    name: "Gallbladder",
+    color: "#a6c754",
+    trace: "bileStore",
+    note: "Some of the bile made by the liver is held here between meals. The pouch shrinks as its contents leave.",
+  },
+  {
+    id: "cystic",
+    name: "Cystic duct",
+    color: "#b8ce50",
+    trace: "bileRelease",
+    note: "The short duct links the gallbladder to the rest of the biliary tree. During release, bile travels away from the pouch.",
+  },
+  {
+    id: "bile",
+    name: "Bile duct",
+    color: "#d3d867",
+    note: "Above the junction this is the common hepatic duct. Below it the common bile duct carries bile toward the intestine.",
+  },
+  {
+    id: "juice",
+    name: "Pancreatic duct",
+    color: "#83e0c8",
+    note: "The pale ducts collect digestive juice from the pancreas. Their main branch carries it toward the intestinal opening beside the bile.",
+  },
+  {
+    id: "hepatic",
+    name: "Liver branches",
+    color: "#b7bf56",
+    note: "Smaller ducts in the liver feed the common hepatic duct. The junction with the cystic duct is just below them.",
+  },
+  ...sites.filter((x) => x.id === "gland" || x.id === "gut"),
+];
+export function bilePathStudy(parent: string, target: string): Study {
+  const chosen = storageSites.find((s) => s.id === target);
+  const home = parent.startsWith("bile-pouch") || parent.startsWith("biliary") ? parent : "biliary~~bile";
+  return {
+    kind: "bile-route",
+    parent: home,
+    back: home.startsWith("bile-pouch~bile-pouch")
+      ? "Back inside gallbladder"
+      : home.startsWith("bile-pouch")
+        ? "Back to pouch"
+        : "Back to ducts",
+    sites: storageSites,
+    target: chosen?.id ?? "",
+    title: chosen?.name ?? "Where does stored bile go?",
+    scope: "Illustrated duct route",
+    note:
+      chosen?.note ??
+      "Follow one stretch of bile from the neck, through the larger duct and into the intestine. With bile moves the camera alongside it.",
+    metrics: ["bileRelease", "bileStore", "lipaseSupply", "fatUptake"],
+    reading: (f) =>
+      (f.bileRelease > 0.005
+        ? display(f, "bileRelease") + "% of the starting store is leaving per minute. "
+        : "No bile is leaving storage now. ") +
+      "The route is shown at one meal time. Travel speed and colours are illustrative.",
+    replay: {
+      name: "Bile journey",
+      start: 0.069,
+      span: 19,
+      label: (t) => bileSteps.filter((s) => s.start <= t).at(-1)!.name,
+    },
+  };
+}
