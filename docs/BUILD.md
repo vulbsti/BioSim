@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Insulin reaching the liver](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=120&watch=insulin&still=1&signalAt=106&full=1) · [PR 693](https://github.com/vulbsti/BioSim/pull/693). Enter through Liver. Compare Portal with Artery, scrub the plasma flow and look at the full lobule. Inspect the uptake mechanism and return to the same moment.
+**Current work.** [One occupied receptor](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=120&watch=insulin&still=1&signalAt=241&full=1) · [PR 694](https://github.com/vulbsti/BioSim/pull/694). Compare the fixed membrane with a view following the receptor. Watch the vesicle close, turn to the coat and select the cytoplasm. Check the return through both magnifications.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Keep the liver in view at the third insulin stop. Follow the receptor through binding and uptake while keeping a fixed view for orientation. Check how the body route itself connects the organs.
+**Next visible work.** Follow the named pancreatic veins into the portal trunk without illuminating tributaries below the last junction. Then keep the direct gastric pit match first when searching inside views and rerun the long browser check.
 
-**Verification so far.** The full 690 suite passed 531 Body and 15 Pulse checks. For 693, 14 related checks passed. Production replay, rewind, selection, switching scale and two returns passed at widths 1366, 390 and 320. The longer browser walk is running on the 685 checkpoint. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 690 suite passed 531 Body and 15 Pulse checks. For 694, nine related checks passed. Tested both entries, the coat, selection and return on production at widths 1366, 390 and 320. The 685 browser walk stopped at a search expecting one gastric pit result. Two relevant scenes are present. The remaining scenarios are running separately on 693. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Stay with the receptor · [PR 694](https://github.com/vulbsti/BioSim/pull/694)
+
+At liver uptake, one window keeps the cell surface in view and the other follows a receptor from binding through uncoating. Both enter the same cutaway at that moment. Inspect the cytoplasm and turn the section to see the coat. The surrounding molecular shapes illustrate crowding. Refreshed the activity preview.
 
 ### 27 December · Two supplies of liver blood · [PR 693](https://github.com/vulbsti/BioSim/pull/693)
 

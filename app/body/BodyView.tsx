@@ -128,6 +128,7 @@ import { liverCellNumber, liverCells } from "./liverSites";
 import { cargoAt } from "./sinusoidCargo";
 import { hepaticWindow } from "./liverPlates";
 import { betaNames, betaNumber } from "./isletSites";
+import { captureMoments } from "./insulinCaptureStudy";
 import { betaSteps } from "./betaReleaseStudy";
 import { RhythmControl, showRhythm } from "./RhythmControl";
 import { pumpPhase, atEvent } from "./rhythm";
@@ -9738,6 +9739,11 @@ export function BodyView(props: Props) {
             const u = signalProgress(routeClock.index, routeClock.clock.current);
             if (kind === "islet") q.update(f, 0, breath, releaseCell.target, 1, u, false, releaseCell);
             else q.update(f, 0, breath, "", 1, kind === "uptake" ? u * deliverySeconds : u);
+            if (kind === "insulin-capture") {
+              const label = board.querySelector("[data-capture-step]");
+              const step = captureMoments.findLast((s) => s.start <= u)!.name;
+              if (label && label.textContent !== step) label.textContent = step;
+            }
             if (kind === "beta-release") {
               const label = board.querySelector("[data-packet-step]");
               const at = packetSteps.findLast((step) => step.start <= u)!.name;
@@ -19355,6 +19361,10 @@ export function BodyView(props: Props) {
                 </TissueComparison>
               ) : (
                 <ResponseWindows
+                  capture={(follow) => {
+                    seeCapture(follow ? "follow-receptor" : "whole-bud");
+                    props.watch!.open("liver");
+                  }}
                   reference={
                     props.series.trial === "sensitivity" ||
                     (oxygenResponse && props.series.trial === "hemoglobin")

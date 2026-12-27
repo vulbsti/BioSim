@@ -7455,6 +7455,14 @@ test("Receptor enters with its lipids, preserving the fluid face and shedding it
       }
     });
   }
+  const cytosol = s.group.children.find(
+    (o) => o.name === "cytoplasm" && o instanceof T.InstancedMesh,
+  ) as T.InstancedMesh;
+  const nearby = cytosol.instanceMatrix.array.slice();
+  s.update(a[120], 0, 0, "cytoplasm", 1, 0.45);
+  assert.notDeepEqual(nearby, cytosol.instanceMatrix.array);
+  s.update(a[120], 0, 0, "", 1, 1);
+  assert.deepEqual(nearby, cytosol.instanceMatrix.array);
   const loaded = outside();
   s.update(a[0], 0, 0, "receptor", 0, 1);
   assert.ok(outside() < loaded);
@@ -11674,7 +11682,12 @@ test("The uptake windows follow local event time and storage has a separate scen
   const { insulinWindows } = await import("../../app/body/mealWindows");
   const { signalIndex, signalProgress } = await import("../../app/body/InsulinJourney");
   assert.equal(insulinWindows(undefined, undefined, "action")[1].kind, "uptake");
-  assert.equal(insulinWindows("out", undefined, "liverInsulin")[0].kind, "insulin-capture");
+  const [surface, receptor] = insulinWindows("out", undefined, "liverInsulin");
+  assert.equal(surface.kind, "insulin-capture");
+  assert.equal(receptor.kind, surface.kind);
+  assert.deepEqual(surface.point, receptor.point);
+  assert.ok("follow" in receptor && receptor.follow);
+  assert.ok(receptor.scale < surface.scale);
   assert.equal(insulinWindows(undefined, undefined, "mealMuscle")[1].kind, "reserve");
   const meal = timeline("meal", 75, false, null, "mixed");
   const stores = (f: (typeof meal)[number]) => insulinWindows(undefined, undefined, "mealMuscle", f);
