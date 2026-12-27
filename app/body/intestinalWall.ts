@@ -512,7 +512,7 @@ export function intestinalWall(
     if (material) opening = 1;
     selected.material.userData.exchange.value = Number(!!material);
     if (material) selected.material.userData.cutCell.value.copy(entryCell().pose).invert();
-    sleeve!.cut(close ? opening : 0);
+    sleeve!.cut(close ? opening : 0, !!material);
     selected.material.transparent = true;
     selected.material.depthWrite = close;
     selected.material.opacity = close ? 1 : 0.91;
@@ -527,8 +527,8 @@ export function intestinalWall(
     selected.material.emissiveIntensity = close ? 1 : 2.45;
     pile.material.opacity = close ? 0.265 : 0.18;
     pile.material.depthWrite = !close;
-    const route = anchored ? (material === "fat" ? "lymph" : "blood") : flow;
-    core.move(m, f, material ? 3.2 * phase : time, route, !!cell, anchored);
+    const route = material ? (material === "fat" ? "lymph" : "blood") : flow;
+    core.move(m, f, material ? 3.2 * phase : time, route, !!cell, !!material);
     if (close) {
       layer ??= surfaceCells(scene, body);
       layer.draw(m, opening, cell, !!material);

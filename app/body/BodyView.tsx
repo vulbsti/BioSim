@@ -8269,6 +8269,20 @@ export function BodyView(props: Props) {
           canvas.dataset.camera = [...camera.position, ...orbit.target].map((v) => v.toFixed(3)).join(",");
         }
       }
+      let lensZoom = 1;
+      if (mode === "tunnel" && zone.startsWith("gut-contact-track") && replay) {
+        const t = replay.current;
+        // A cell is much thinner than a villus. Narrow the field while
+        // the tracer crosses its two faces. Orbit and pan stay independent.
+        const entering = T.MathUtils.smoothstep(t, 0.074, 0.258);
+        const leaving = T.MathUtils.smoothstep(t, 0.405, 0.679);
+        const gain = depth?.transfer === "fat" ? 1.92 : depth?.transfer === "water" ? 3.1 : 4.2;
+        lensZoom = 1 + gain * entering - (gain - 0.87) * leaving;
+      }
+      if (camera.zoom !== lensZoom) {
+        camera.zoom = lensZoom;
+        camera.updateProjectionMatrix();
+      }
       if (!showPair && (!mode || (live.current.openOnSurface && mode !== "chambers")))
         paint(
           meshes,

@@ -41,15 +41,17 @@ export function villusSleeve() {
   const wall = 58,
     edge = 16,
     grid = sheet(79, 2 * (wall + edge));
-  let old = -1;
-  function cut(amount: number) {
-    if (amount === old) return;
+  let old = -1,
+    oldDrain = false;
+  function cut(amount: number, drain = false) {
+    if (amount === old && drain === oldDrain) return;
     old = amount;
+    oldDrain = drain;
     const c = new T.Color();
     for (let i = 0; i <= grid.rows; i++) {
       const { x: r, y } = contour.getPointAt(i / grid.rows);
       const t = smooth(-0.11, 0.125, y);
-      const slit = 1.73 * amount * smooth(-0.02, 0.205, y);
+      const slit = 1.73 * amount * (drain ? 1 : smooth(-0.02, 0.205, y));
       const flesh = smooth(-0.1, 0.64, y);
       for (let j = 0; j <= grid.columns; j++) {
         const k = i * (grid.columns + 1) + j;
@@ -65,7 +67,10 @@ export function villusSleeve() {
         const sweep = j <= wall ? j / wall : back ? 1 - (j - wall - edge) / wall : j <= wall + edge ? 1 : 0;
         const a = slit + (2 * pi - 2 * slit) * sweep;
         const lane = sin(pi * v);
-        const width = r * (1 - 0.16 * v) + 0.008 * t * cos(9 * a + 8 * y) * sin(18 * y - 3 * a);
+        // In section the basal face must cover the whole depth of a
+        // column, including on the compressed back of the projection.
+        const layer = drain ? Math.min(r * 0.39, 0.099 + 0.042 * cos(a) ** 2) : r * 0.16;
+        const width = r - layer * v + 0.008 * t * cos(9 * a + 8 * y) * sin(18 * y - 3 * a);
         const point = inVillus(width * sin(a), y - 0.051 * v * smooth(0.03, 1, y), width * cos(a));
         if (lip) {
           // Staggered rows of cells at the exposed face.
@@ -78,8 +83,10 @@ export function villusSleeve() {
             0.395 - 0.12 * seam - 0.16 * nucleus,
           );
           point.z += lane * (0.012 - 0.01 * seam);
-        } else if (back) c.setRGB(0.62, 0.32, 0.33);
-        else c.setRGB(0.51 + 0.51 * flesh, 0.34 + 0.64 * flesh, 0.28 + 0.58 * flesh);
+        } else if (back) {
+          const mottling = 0.68 + 0.1 * cos(3 * a + 7 * y) + 0.08 * sin(9 * a + 17 * y);
+          c.setRGB(0.71, 0.32, 0.34).multiplyScalar(drain ? mottling : 0.88);
+        } else c.setRGB(0.51 + 0.51 * flesh, 0.34 + 0.64 * flesh, 0.28 + 0.58 * flesh);
         c.multiplyScalar(0.77 + 0.23 * t);
         grid.points.setXYZ(k, point.x, point.y, point.z);
         grid.color.setXYZ(k, c.r, c.g, c.b);
@@ -297,21 +304,26 @@ export function villusCore(scene: Section, body: T.Group) {
       line(new T.CatmullRomCurve3([first, pivot, last]), 0.012, cap, 10);
     }
   }
-  const disc = new T.SphereGeometry(1, 12, 9);
+  // Keep the biconcave disc in its own frame as the villus leans.
+  // Same normalized Evans and Fung profile as the splenic view.
+  const disc = new T.SphereGeometry(1, 20, 16).rotateX(pi / 2);
   const points = disc.getAttribute("position");
   for (let i = 0; i < points.count; i++) {
     const z = points.getZ(i);
-    points.setZ(i, z * (1.43 - 1.05 * z * z));
+    const q = 1 - z * z;
+    points.setZ(i, (z * (0.81 + q * (7.83 - 4.39 * q))) / 7.82);
   }
   disc.computeVertexNormals();
-  const cells = scatter(scene, "selectedVillus", disc, spot(0xff3928, 0.32), 96);
+  const red = scene.add("selectedVillus", new T.InstancedMesh(disc, spot(0xed3623, 0.16), 96));
+  red.renderOrder = 3;
+  red.userData.form = "erythrocyte";
   const droplets = scatter(scene, "selectedVillus", new T.SphereGeometry(1, 10, 8), spot(0xfff2c4, 0.42), 19);
-  for (const set of [cells, droplets]) {
-    set.mesh.raycast = () => {};
-    core.add(set.mesh);
+  for (const mesh of [red, droplets.mesh]) {
+    mesh.raycast = () => {};
+    core.add(mesh);
   }
   const at = v3();
-  const materials = [artery, cap, vein, milk, cells.mesh.material, droplets.mesh.material] as T.Material[];
+  const materials = [artery, cap, vein, milk, red.material, droplets.mesh.material] as T.Material[];
   const opacity = materials.map((m) => m.opacity);
   const conduits = core.children.filter(
     (m): m is T.Mesh => m instanceof T.Mesh && !(m instanceof T.InstancedMesh),
@@ -329,11 +341,24 @@ export function villusCore(scene: Section, body: T.Group) {
     if (front.userData.lining) return front.userData.lining as "epithelium" | "goblet";
     return front.material === milk ? "lymph" : "blood";
   }
+  const stamp = new T.Object3D(),
+    up = v3(0, 1, 0),
+    tangent = v3(),
+    basis = new T.Matrix4();
+  let count = 0,
+    unit = 1;
   const run = (path: T.CatmullRomCurve3, n: number, t: number, r: number) => {
     for (let i = 0; i < n; i++) {
       const u = (t + (i + 0.44 * noise(i + 2)) / n) % 1;
       path.getPointAt(u, at);
-      cells.put(at.x, at.y, at.z, r, r * 0.64, r * 0.69, u * 5 + i, u * 8 + 3 * i, u * 6 - i);
+      path.getTangentAt(u, tangent).transformDirection(core.matrix);
+      stamp.quaternion.setFromUnitVectors(up, tangent);
+      stamp.rotateY(0.75 * sin(11 * u + 3 * i));
+      stamp.rotateX(0.25 + 0.47 * cos(8 * u + i));
+      stamp.scale.setScalar(unit * r);
+      stamp.updateMatrix();
+      stamp.matrix.premultiply(basis).setPosition(at);
+      red.setMatrixAt(count++, stamp.matrix);
     }
   };
   function move(
@@ -348,9 +373,9 @@ export function villusCore(scene: Section, body: T.Group) {
       const dim =
         surfaceFocus ||
         (!!flow && (flow === "lymph") !== (paint === milk || paint === droplets.mesh.material));
-      const moving = paint === cells.mesh.material || paint === droplets.mesh.material;
+      const moving = paint === red.material || paint === droplets.mesh.material;
       const fade = dim || tracing;
-      paint.opacity = opacity[i] * (dim ? 0.115 : moving && tracing ? 0.39 : 1);
+      paint.opacity = opacity[i] * (dim ? 0.115 : moving && tracing ? 0.73 : 1);
       if (moving && paint.transparent !== fade) {
         paint.transparent = fade;
         paint.depthWrite = !fade;
@@ -360,10 +385,15 @@ export function villusCore(scene: Section, body: T.Group) {
     core.visible = true;
     core.matrix.copy(m);
     core.matrixWorldNeedsUpdate = true;
+    count = 0;
+    unit = Math.min(tangent.setFromMatrixColumn(m, 0).length(), tangent.setFromMatrixColumn(m, 2).length());
+    basis.copy(m).invert().setPosition(0, 0, 0);
     run(supply, 11, time * 0.62, 0.046);
     for (const [i, b] of branches.entries()) run(b, 7, time * (0.28 + 0.06 * noise(i)) + 0.13 * i, 0.023);
     run(drain, 12, time * 0.59, 0.055);
-    cells.end();
+    red.count = count;
+    red.instanceMatrix.needsUpdate = true;
+    red.boundingSphere = null;
     const n = f.fatUptake > 0 ? Math.ceil(15 * Math.sqrt(sat(f.fatUptake / 0.32))) : 0;
     for (let i = 0; i < n; i++) {
       const u = (time * 0.28 + (i + 0.36 * noise(i)) / n) % 1;

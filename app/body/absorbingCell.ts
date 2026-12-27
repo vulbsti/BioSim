@@ -1,8 +1,32 @@
 import * as T from "three";
-import { column } from "./villusWall";
-import type { Section } from "./cells";
-import { v3, noise, sin, cos, pi, smooth, tissue } from "./tissue";
+
 import type { Crossing } from "./absorptionStudy";
+import type { Section } from "./cells";
+import { v3, noise, sin, cos, pi, smooth, tissue, sheet } from "./tissue";
+
+// Finer geometry only for the one open column. Preserve the original
+// brush and basal centres so that entry and exit still meet the cell.
+function sectionedColumn() {
+  const s = sheet(44, 44);
+  for (let i = 0; i <= s.rows; i++) {
+    const u = i / s.rows,
+      y = 2 * u - 1;
+    const taper = (0.775 + 0.21 * smooth(0.04, 0.58, u)) * Math.pow(Math.max(0, sin(pi * u)), 0.155);
+    for (let j = 0; j <= s.columns; j++) {
+      const a = (j * 2 * pi) / s.columns,
+        k = i * (s.columns + 1) + j;
+      const seam = 0.025 * cos(9 * a + 3 * y) + 0.017 * cos(20 * a - 3 * y + 2 * sin(y * 7));
+      const w = taper * (1 + seam + 0.087 * sin(3 * a - y * 1.58) + 0.029 * cos(7 * y + a * 3));
+      const x = w * cos(a),
+        z = w * sin(a);
+      s.points.setXYZ(k, x, y + 0.016 * sin(4 * a + 1.1) * taper, z);
+      const tone = 0.86 + 0.08 * y + 0.04 * sin(7 * a) + 0.12 * cos(65 * y) * smooth(0.59, 1, y);
+      s.color.setXYZ(k, tone, tone * (0.73 + 0.2 * u), tone * 0.69);
+    }
+  }
+  s.finish();
+  return s.g;
+}
 
 // The ordinary column changes to a transparent section in the same pose.
 // The brush and nucleus stay fixed while the tracer travels through it.
@@ -16,27 +40,44 @@ export function exchangeLens(scene: Section, parent: T.Group, cell: T.Matrix4) {
     mesh.raycast = () => {};
     return mesh;
   }
-  const paint = tissue(0xffae78, "mucosa", 0.23, 0.35, 0.008);
+  const paint = tissue(0xfca683, "mucosa", 0.275, 6.4, 0.022);
+  const compile = paint.onBeforeCompile;
+  paint.customProgramCacheKey = () => "absorptive-cell";
+  paint.onBeforeCompile = (shader, renderer) => {
+    compile.call(paint, shader, renderer);
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <roughnessmap_fragment>",
+      `
+      float surfaceCap=smoothstep(.72,.97,posLocal.y);
+      float band=1.-smoothstep(.014,.066,abs(posLocal.y-.81));
+      float edge=pow(1.-abs(dot(normalize(vViewPosition),normalize(vNormal))),2.);
+      diffuseColor.rgb*=.83+.16*medium+.18*pores+.19*surfaceCap-.34*band;
+      diffuseColor.a = min(.86,.25+.17*medium+.44*edge+.19*band);
+      bumpHeight+=.16*speck+.45*band;
+      #include <roughnessmap_fragment>
+    `,
+    );
+  };
   paint.transparent = true;
   paint.opacity = 0.38;
   paint.depthWrite = false;
   paint.emissive.setHex(0xc86b37);
-  const membrane = add(new T.Mesh(column(), paint));
+  const membrane = add(new T.Mesh(sectionedColumn(), paint));
   membrane.renderOrder = 4;
   const highlight = tissue(0xffdaa8, "vessel", 0.24, 1.4, 0.02);
   highlight.emissive.setHex(0xffb769);
-  const hair = new T.CapsuleGeometry(0.045, 0.27, 3, 6);
-  const fringe = add(new T.InstancedMesh(hair, highlight, 80));
+  const hair = new T.CapsuleGeometry(0.034, 0.29, 3, 7);
+  const fringe = add(new T.InstancedMesh(hair, highlight, 170));
   const pose = new T.Object3D();
   let n = 0;
-  for (let i = -4; i <= 4; i++) {
-    for (let j = -4; j <= 4; j++) {
-      if (i * i + j * j > 18 || i * i + j * j < 2) continue;
+  for (let i = -7; i <= 7; i++) {
+    for (let j = -7; j <= 7; j++) {
+      if (i * i + j * j > 48 || i * i + j * j < 2) continue;
       const id = i * 46 + j;
       pose.position.set(
-        0.21 * i + 0.037 * sin(id),
-        1.077 + noise(id) * 0.055,
-        0.21 * j + 0.029 * cos(id * 0.5),
+        0.121 * i + 0.029 * sin(id),
+        1.042 + noise(id) * 0.055 - (0.07 * (i * i + j * j)) / 48,
+        0.121 * j + 0.022 * cos(id * 0.5),
       );
       pose.rotation.set(0.21 * sin(id * 2), 0.14, 0.18 * cos(id * 0.79));
       pose.scale.set(1, 0.75 + 0.42 * noise(id + 21), 1);
@@ -47,8 +88,21 @@ export function exchangeLens(scene: Section, parent: T.Group, cell: T.Matrix4) {
   fringe.count = n;
   const dark = tissue(0xb85661, "vessel", 0.39, 2, 0.023);
   const nucleus = add(new T.Mesh(new T.SphereGeometry(1, 20, 14), dark));
-  nucleus.position.set(-0.26, -0.47, 0.48);
-  nucleus.scale.set(0.41, 0.27, 0.315);
+  nucleus.position.set(-0.27, -0.47, 0.32);
+  nucleus.scale.set(0.33, 0.27, 0.402);
+  const specks = add(
+    new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), tissue(0xe98464, "mucosa", 0.31, 3, 0.01), 148),
+  );
+  for (let i = 0; i < specks.count; i++) {
+    const a = i * 2.4,
+      r = 0.34 + noise(i + 23.4) * 0.28;
+    pose.position.set(cos(a) * r, 1.53 * noise(i + 6.31) - 0.71, sin(a) * r);
+    pose.rotation.set(0, a, 0);
+    const k = 0.014 + 0.034 * noise(i + 4.6);
+    pose.scale.set(k, 0.87 * k, 1.33 * k);
+    pose.updateMatrix();
+    specks.setMatrixAt(i, pose.matrix);
+  }
   const envelope = tissue(0xffbb96, "vessel", 0.33, 2, 0.05);
   envelope.emissive.setHex(0xff9258);
   const rim = add(new T.InstancedMesh(new T.SphereGeometry(1, 10, 8), envelope, 56));
@@ -69,7 +123,7 @@ export function exchangeLens(scene: Section, parent: T.Group, cell: T.Matrix4) {
     const exit = smooth(0.373, 0.457, t) * smooth(0.545, 0.48, t);
     const color = k === "water" ? 0x51c8ed : k === "fat" ? 0xffebaa : k === "amino" ? 0xff7c53 : 0xffc754;
     paint.emissive.setHex(color);
-    paint.emissiveIntensity = 0.07 + 0.68 * smooth(0.15, 0.249, t) * smooth(0.536, 0.43, t);
+    paint.emissiveIntensity = 0.04 + 0.29 * smooth(0.15, 0.249, t) * smooth(0.536, 0.43, t);
     highlight.emissive.setHex(color);
     highlight.emissiveIntensity = 0.12 + 0.78 * intake;
     envelope.emissive.setHex(color);
