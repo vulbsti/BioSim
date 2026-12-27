@@ -14,6 +14,7 @@ export function portalTracts(s: Section, paths: Flow[]) {
     tissue(0x742e31, "vessel", 0.43, 1.8),
     6,
   );
+  const pools: { material: T.MeshStandardMaterial; index: number }[] = [];
   const drains: { role: (typeof roles)[number]; p: T.Vector3; r: number }[] = [];
   for (const role of roles) {
     const central = role === "central",
@@ -42,13 +43,15 @@ export function portalTracts(s: Section, paths: Flow[]) {
       tissue(duct ? 0xf1bb79 : artery ? 0xe85746 : central ? 0xbf808d : 0xcb8592, "vessel", 0.44, 2.5, 0.023),
       192,
     );
-    const lake = scatter(
-      s,
-      role,
-      new T.SphereGeometry(1, 22, 16),
-      tissue(duct ? 0x8d9f1e : artery ? 0x8f1012 : central ? 0x2e0a19 : 0x421122, "fluid", 0.68, 2, 0.028),
-      6,
+    const plasma = tissue(
+      duct ? 0x8d9f1e : artery ? 0x8f1012 : central ? 0x2e0a19 : 0x421122,
+      "fluid",
+      0.68,
+      2,
+      0.028,
     );
+    if (!duct) pools.push({ material: plasma, index: central ? 2 : artery ? 1 : 0 });
+    const lake = scatter(s, role, new T.SphereGeometry(1, 22, 16), plasma, 6);
     for (let j = 0; j < (central ? 1 : 6); j++) {
       const p = role === "central" ? v3() : openings(j)[role];
       if (role === "portal") {
@@ -136,7 +139,10 @@ export function portalTracts(s: Section, paths: Flow[]) {
       120,
     ),
   }));
-  return (clock: number, tracked?: T.Vector3) => {
+  return (clock: number, levels: T.Vector3, dye: T.Color, tracked?: T.Vector3) => {
+    for (const { material, index } of pools) {
+      material.emissive.copy(dye).multiplyScalar(levels.getComponent(index) * 0.256);
+    }
     for (const { role, batch } of reds) {
       const out = role === "central";
       for (const { role: id, p, r } of drains)

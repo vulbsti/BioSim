@@ -297,9 +297,9 @@ export function lobularStudy(parent: string, target: string, id: Case, sample?: 
               (inlet
                 ? "Follow " +
                   (amino ? "coral" : "gold") +
-                  " from the edges into the liver. This marks " +
+                  " between the red cells toward the centre. The colour marks " +
                   solute +
-                  " from the meal. Green bile travels out toward the edges."
+                  " from this meal. Green bile travels the other way."
                 : signal
                   ? "Follow the teal signal inward. It fades as liver cells take up insulin. Select a blood channel, a cell or the central vein to inspect that step."
                   : "Red blood cells travel toward the central vein. Green bile travels the other way. Zoom to the edge to see two blood vessels beside a bile duct.")),
@@ -322,15 +322,21 @@ export function lobularStudy(parent: string, target: string, id: Case, sample?: 
       canal !== undefined
         ? "The glow traces a release of bile salts. Its timing and brightness are illustrative. The gallbladder holds a separate store further along."
         : inlet
-          ? "Portal blood brings " +
-            display(f, incoming) +
-            " mg/dL of " +
-            solute +
-            " from this meal. Arterial blood adds a second supply at " +
-            display(f, artery) +
-            " mg/dL. The mixture leaving the liver carries " +
-            display(f, outgoing) +
-            " mg/dL."
+          ? f[incoming] === 0 && f[outgoing] === 0 && f[artery] === 0
+            ? "All three blood samples show " +
+              display(f, incoming) +
+              " mg/dL of " +
+              solute +
+              " from this meal. Advance the meal clock to see the colour arrive."
+            : "Portal blood brings " +
+              display(f, incoming) +
+              " mg/dL of " +
+              solute +
+              " from this meal. Arterial blood adds a second supply at " +
+              display(f, artery) +
+              " mg/dL. The mixture leaving the liver carries " +
+              display(f, outgoing) +
+              " mg/dL. Colour follows the three samples. Its spread inside the lobule is illustrative."
           : signal
             ? insulinReading(f, m)
             : (meal

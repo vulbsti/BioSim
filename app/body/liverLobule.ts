@@ -197,15 +197,14 @@ function plates(s: Section, paths: Flow[], signal: Signal) {
 }
 
 // Local relief and contact shadows remain in the same coordinates as the cut.
-function perfusion(s: Section, paths: Flow[], signal: Signal) {
+function perfusion(s: Section, paths: Flow[], signal: Signal, levels: T.Vector3, dye: T.Color) {
   // Keep the exact cut surface under the chosen cell. Each patch belongs
   // to the nearest channel and can stay lit while its neighbours fade.
   const cut = cutChannels(paths);
   const surfaces = new Set<T.Object3D>();
   const shadow = { value: new T.Vector4() };
   const mask = new T.BufferAttribute(new Float32Array(cut.owners.length), 1);
-  const currentTime = { value: 0 },
-    meal = { value: new T.Vector3() };
+  const currentTime = { value: 0 };
   for (const id of ["artery", "blood"] as const) {
     const red = id === "artery";
     const lumen = tissue(0x69102a, "fluid", 0.37, 2.75, 0.016);
@@ -216,10 +215,11 @@ function perfusion(s: Section, paths: Flow[], signal: Signal) {
       prep.call(lumen, shader, gl);
       shader.uniforms.seconds = currentTime;
       shader.uniforms.shadowAt = shadow;
-      shader.uniforms.incoming = meal;
+      shader.uniforms.incoming = { value: levels };
+      shader.uniforms.nutrient = { value: dye };
       shader.uniforms.insulinPulse = signal;
       shader.fragmentShader =
-        "uniform float seconds;uniform vec3 incoming;uniform vec4 insulinPulse;\n" +
+        "uniform float seconds;uniform vec3 incoming,nutrient;uniform vec4 insulinPulse;\n" +
         shader.fragmentShader.replace(
           "#include <roughnessmap_fragment>",
           `
@@ -235,18 +235,26 @@ function perfusion(s: Section, paths: Flow[], signal: Signal) {
             diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.012,.28,.27),min(1.,teal));
             totalEmissiveRadiance+=vec3(.018,.92,.76)*teal;
           }
-          float k=.5+.5*cos(.46*span-3.5*seconds);
-          // Portal and hepatic samples bound the illustration. The
-              // model has no concentration samples inside one lobule.
-              float amount=mix(incoming.x,incoming.y,smoothstep(5.,39.,span));
-              vec3 nutrient=mix(vec3(.96,.47,.039),vec3(1.,.24,.18),incoming.z);
-              float glint=(1.-arteryAt)*amount*(.092+.81*k*k*k);
-              diffuseColor.rgb+=nutrient*.23*glint;
-              totalEmissiveRadiance+=nutrient*.205*glint;
-              float wall=smoothstep(.67,1.04,surfaceUV.y);
-              float edge=exp(-27.*pow(abs(surfaceUV.y-1.032),2.));
-              diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.47,.135,.172)*(.39+.66*edge),wall);
-              totalEmissiveRadiance*=1.-.93*wall;
+          // The model gives two inlet samples and the mixed outlet.
+          // The change along a channel and travel time are illustrative.
+          float source=mix(incoming.x,incoming.y,arteryAt);
+          float amount=mix(source,incoming.z,smoothstep(6.,43.,span));
+          float bank=smoothstep(.38,.95,surfaceUV.y);
+          float wall=smoothstep(.67,1.04,surfaceUV.y);
+          float edge=exp(-27.*pow(abs(surfaceUV.y-1.032),2.));
+          if(amount>0.){
+            // More of the underlying red is visible near the walls.
+            float travel=span-7.25*seconds;
+            float wake=tissueField(vec3(.22*travel,.43*posLocal.x,.52*posLocal.y));
+            float phase=.306*travel+.65*sin(.14*posLocal.x+.08*posLocal.y)+.82*wake-.71*bank;
+            float crest=.5+.5*cos(phase);
+            float stream=amount*(.093+.84*crest*crest*crest)*(.35+1.1*wake+.17*pores)*(1.-.61*bank);
+            diffuseColor.rgb=mix(diffuseColor.rgb,nutrient*.38,min(.52,stream*.57));
+            totalEmissiveRadiance+=nutrient*stream*.64;
+            roughnessFactor-=.09*stream;
+          }
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.47,.135,.172)*(.39+.66*edge),wall);
+          totalEmissiveRadiance*=1.-.93*wall;
         `,
         );
       shader.vertexShader =
@@ -346,15 +354,7 @@ function perfusion(s: Section, paths: Flow[], signal: Signal) {
   }
   const before = v3(),
     after = v3();
-  function draw(
-    secs: number,
-    load: number,
-    leaving: number,
-    amino: boolean,
-    which?: number,
-    phase = 0,
-    riding = false,
-  ) {
+  function draw(secs: number, which?: number, phase = 0, riding = false) {
     const active = which !== undefined ? tracks[which] : undefined;
     if (current !== which) {
       current = which;
@@ -383,7 +383,6 @@ function perfusion(s: Section, paths: Flow[], signal: Signal) {
     }
     let venous = 0,
       arterial = 0;
-    meal.value.set(load, leaving, +amino);
     currentTime.value = secs;
     let index = 0;
     function put(step: Flow, i: number, n: number, u: number, r: number) {
@@ -459,7 +458,9 @@ export function liverLobule(): InteriorScene {
   const signal = { value: new T.Vector4() };
   const colour = plates(s, paths, signal);
   const drainage = bileNetwork(s, paths);
-  const flow = perfusion(s, paths, signal);
+  const levels = new T.Vector3(),
+    dye = new T.Color();
+  const flow = perfusion(s, paths, signal, levels, dye);
   let stream: ReturnType<typeof insideSinusoid> | undefined;
   const section = s.group.children.slice();
   let riding = false;
@@ -528,9 +529,16 @@ export function liverLobule(): InteriorScene {
       else signal.value.set(0, 0, 0, 0);
       const amino = target === "portal-amino" || study?.portalCargo === "amino";
       const sample = f.mealBlood[amino ? "aminoAcids" : "glucose"];
-      const tint = (n: number) => (hormone ? 0 : Math.sqrt(sat(n / (amino ? 69 : 130))));
-      flow.draw(time, tint(sample.portal), tint(sample.liver), amino, track, _elapsed, riding);
-      walls(time, riding ? flow.follow : undefined);
+      // Highlight dissolved material in the fluid between red cells.
+      // The two substances have different display ranges.
+      const scale = amino ? 20 : 80;
+      const emphasis = hormone ? 0 : !study || study.portalCargo ? 1 : 0.22;
+      const tint = (n: number) => emphasis * Math.sqrt(n / (n + scale));
+      levels.set(tint(sample.portal), tint(sample.arterial), tint(sample.liver));
+      if (amino) dye.setRGB(1.5, 0.33, 0.31);
+      else dye.setRGB(1.38, 0.66, 0.064);
+      flow.draw(time, track, _elapsed, riding);
+      walls(time, levels, dye, riding ? flow.follow : undefined);
       drainage.draw(
         time,
         study?.replay ? (_elapsed ?? 0) : (((time / 9 + 0.32) % 1) + 1) % 1,
