@@ -13348,7 +13348,8 @@ try {
           const controls = [...el.querySelectorAll<HTMLElement>(":scope > button")];
           const rects = controls.map((c) => c.getBoundingClientRect());
           return (
-            rects.length === 3 &&
+            controls.map((c) => c.getAttribute("aria-label")).join("|") ===
+              "BioSim|Explore|Paths|Body inputs" &&
             rects.every(
               (r, i) =>
                 r.width > 22 &&
@@ -26032,5 +26033,61 @@ async function inspectTransfersAndMovement(
     await click("Back to section");
     await rooms.waitFor();
     assert.equal(await wall.inputValue(), "93");
+  }
+  {
+    for (const [id, zone, side] of [
+      ["la", "in-la-mitral", "left"],
+      ["ra", "in-ra-tricuspid", "right"],
+    ] as const) {
+      await p.goto(
+        url +
+          "?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.31&still=1&angle=" +
+          zone +
+          "&cut=93&full=1",
+      );
+      const cv = p.locator('canvas[data-extent="' + zone + '"][data-camera]'),
+        menu = p.getByLabel("Inspect a heart structure");
+      await ready();
+      await cv.waitFor();
+      await p.waitForTimeout(350);
+      const pose = await cv.getAttribute("data-camera"),
+        bb = (await cv.boundingBox())!;
+      const balance = p.getByLabel("Blood flow into and out of the " + side + " atrium");
+      if (id === "la" && bb.width > 1100)
+        await cv.click({ position: { x: bb.width / 2 + bb.height * 0.282, y: bb.height * 0.633 } });
+      else if (id === "ra" && bb.width === 390 && bb.height === 752)
+        await p.touchscreen.tap(bb.x + 73, bb.y + 519);
+      else await click("Inspect blood in the atrium");
+      await balance.waitFor();
+      const dial = p.locator(".chamberDial"),
+        bar = p.getByLabel("Scrub one heartbeat");
+      const rates = async () => (await balance.locator("b").allTextContents()).map(Number);
+      await dial.locator("strong").filter({ hasText: "Filling" }).waitFor();
+      const [inlet, outlet] = await rates();
+      assert.ok(inlet > 0 && outlet === 0);
+      assert.equal(await menu.inputValue(), id + "-blood");
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      assert.equal(await bar.inputValue(), "310");
+      assert.equal(await dial.locator(".beatTrace").getAttribute("data-reading"), "volume-" + id);
+      await bar.fill("775");
+      await dial.locator("strong").filter({ hasText: "Emptying" }).waitFor();
+      const [incoming, leaving] = await rates();
+      assert.ok(leaving > incoming);
+      await click("Ride a cell");
+      await click("Pause ride");
+      await click("At turn");
+      await dial
+        .locator(".cellPlace")
+        .filter({ hasText: side === "right" ? "Right ventricle" : "Left ventricle" })
+        .waitFor();
+      await click("Step off");
+      await balance.waitFor();
+      await cv.waitFor();
+      assert.equal(await menu.inputValue(), id + "-blood");
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      await click("Back to section");
+      await p.locator(".chamberLabels").waitFor();
+      assert.equal(await menu.inputValue(), id);
+    }
   }
 }

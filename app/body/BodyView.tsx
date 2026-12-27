@@ -924,7 +924,8 @@ export function BodyView(props: Props) {
   const beforeCell = useRef("");
   const heartVisit = depth?.kind === "chambers" ? heartSeat(whereInHeart) : undefined;
   const riding = heartVisit && rideRoom(heartVisit.zone);
-  const enterCell = !riding && heartVisit && depth && bloodRoom(depth.target);
+  const sampleRoom = !riding && heartVisit && depth && bloodRoom(depth.target);
+  const enterCell = sampleRoom && (sampleRoom[0] === "l" ? "lv" : "rv");
   const facing =
     heartVisit && !riding && depth
       ? isHead(depth.target)
@@ -996,6 +997,12 @@ export function BodyView(props: Props) {
     }
     if (riding) {
       const prior = heartSeat(beforeCell.current);
+      if (prior && prior.from[0] === riding[0] && prior.from.endsWith("a")) {
+        setHeartTime(beatPhase.current);
+        goInHeart(prior.zone);
+        study(variant(depth, depth.surfaceWall ? "wall" : "", prior.from + "-blood"));
+        return;
+      }
       turnInHeart(prior && prior.from === riding ? prior.zone : seatFor(riding).zone);
       return;
     }
@@ -15269,6 +15276,11 @@ export function BodyView(props: Props) {
                 initialPhase={beatPhase.current}
                 ride={riding}
                 fan={heartVisit?.fan}
+                atrium={
+                  heartVisit && (heartVisit.from === "la" || heartVisit.from === "ra")
+                    ? heartVisit.from
+                    : undefined
+                }
                 ventricle={
                   heartVisit && (heartVisit.from === "lv" || heartVisit.from === "rv")
                     ? heartVisit.from
