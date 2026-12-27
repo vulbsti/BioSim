@@ -526,7 +526,7 @@ export function liverLobule(): InteriorScene {
           time,
         );
       else signal.value.set(0, 0, 0, 0);
-      const amino = target === "portal-amino" || study?.parent === "portal-amino";
+      const amino = target === "portal-amino" || study?.portalCargo === "amino";
       const sample = f.mealBlood[amino ? "aminoAcids" : "glucose"];
       const tint = (n: number) => (hormone ? 0 : Math.sqrt(sat(n / (amino ? 69 : 130))));
       flow.draw(time, tint(sample.portal), tint(sample.liver), amino, track, _elapsed, riding);

@@ -31,7 +31,7 @@ import { glycogenStudy } from "./glycogenStudy";
 import { betaStudy } from "./betaReleaseStudy";
 import { acinusStudy } from "./acinusStudy";
 import { pancreasStudy } from "./pancreasStudy";
-import { lobularStudy } from "./lobuleStudy";
+import { lobularStudy, lobuleCargo } from "./lobuleStudy";
 import { hepaticStudy } from "./hepaticStudy";
 import { glomerulusStudy } from "./glomerulusStudy";
 import { proximalStudy } from "./proximalStudy";
@@ -432,6 +432,7 @@ export type Study = {
   followFat?: boolean;
   transfer?: Crossing;
   crossingPart?: CrossingPart;
+  portalCargo?: LiverPass["kind"];
   liverPass?: LiverPass;
   lipaseSite?: number;
   ridingLobule?: boolean;
@@ -897,14 +898,8 @@ export function studyFor(
   if (focus === "liver" && id === "meal" && name === "insulin-capture") return captureStudy(parent, target);
   if (focus === "liver" && id === "meal" && name === "sinusoid-wall") {
     const origin = unpackStudy(parent);
-    if (
-      origin.name === "sinusoids" &&
-      (origin.parent === "portal-glucose" || origin.parent === "portal-amino")
-    )
-      return crossingStudy(parent, target, {
-        kind: origin.parent === "portal-amino" ? "amino" : "glucose",
-        direction: 1,
-      });
+    const kind = origin.name === "sinusoids" && lobuleCargo(origin.parent);
+    if (kind) return crossingStudy(parent, target, { kind, direction: 1 });
     return sinusoidStudy(parent, target);
   }
   if (focus === "liver" && name === "bsep") {

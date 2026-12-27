@@ -2165,9 +2165,9 @@ export default function Body() {
       return { label: "Trace bile", view: variant(depth, "trace", depth.target) };
     if (depth?.canal !== undefined)
       return { label: "Follow the bile", view: address("biliary", view, "hepatic") };
-    if (depth?.kind === "sinusoids" && depth.parent.startsWith("portal-") && depth.target !== "bile")
+    if (depth?.kind === "sinusoids" && depth.portalCargo && depth.target !== "bile")
       return {
-        label: depth.parent === "portal-amino" ? "Track amino acid" : "Track glucose",
+        label: depth.portalCargo === "amino" ? "Track amino acid" : "Track glucose",
         view: address("sinusoid-wall", view),
       };
     if (depth?.liverPass)
@@ -2183,7 +2183,7 @@ export default function Body() {
       depth?.kind === "sinusoids" &&
       id === "meal" &&
       depth.target !== "bile" &&
-      (depth.parent === "body" || (depth.target === "tissue" && depth.parent !== "portal-glucose"))
+      (depth.parent === "body" || depth.target === "tissue")
     )
       return { label: "See insulin uptake", view: address("insulin-capture", view) };
     if (depth?.kind === "sinusoids")

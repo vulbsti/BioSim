@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Inspect the nucleus](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~tunnel!!villus-5680!wet-0~villus-5680~glucose-nucleus&angle=gut-contact-track&pose=-.108,.121,.986,0,0,0&phase=.35&still=1&full=1) · [PR 682](https://github.com/vulbsti/BioSim/pull/682). Go to the portal vein, open the liver branches and return. The same part remains selected. Change nutrient and come back to that projection with the previous selection cleared.
+**Current work.** [Follow glucose from a left portal branch](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=taggedPortal&organ=liver&view=sinusoid-wall~sinusoids!liver-cut%2521sugar-body%2521FJ1893&cut=100&phase=.84&still=1&angle=with-solute&pose=.035,.0856,.9957,0,0,0&full=1) · [PR 683](https://github.com/vulbsti/BioSim/pull/683). Going through the atlas section now carries glucose or amino acids into a representative lobule. Follow the material through the vessel lining. Check where the two examples end.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Carry the meal into the lobule. Open liver branches from glucose or protein, then choose One lobule. Check the route from the receiving blood channel into the liver cell, the way back to the original branch, and an interval with no uptake.
+**Next visible work.** Make nutrient delivery visible in the channels of the lobule as well as the close-up. At minute 24 the [glucose](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=taggedPortal&organ=liver&view=sinusoids~liver-cut!sugar-body!FJ1893&still=1&full=1) and [protein](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=proteinPortal&organ=liver&view=sinusoids~liver-cut!protein-body!FJ1893&still=1&full=1) frames are too similar to each other and to minute zero. Keep the arterial input, portal input and central outflow separate. Then follow the effect on storage and muscle.
 
 **Verification so far.** PR 682 keeps the action under the same finger during the first atlas load. The full walk on 674 stopped at the return from an air sac. Five repeats agreed on the camera and showed a one-level change in one colour channel of the first capture only. Four trips passed with the same consecutive-frame check as gastric fluid, still requiring exact equality on return. A fresh walk started on 682. PR 681 passed 27 related checks. PR 677 passed 527 Body and 15 Pulse tests. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Keep the selected nutrient through a named liver branch · [PR 683](https://github.com/vulbsti/BioSim/pull/683)
+
+Open liver branches → One lobule now carries the same tracer, samples and crossing as the small live window. The portal and arterial readings stay separate. The inlet remains visible in context until selected. A glucose example can pass through GLUT2. Amino acids stop in the tissue fluid. Tested a named branch and a storage visit back to the original projection, both nutrients and no arrival. The 42 related checks passed. Split a growing browser function to stay within the TypeScript checker’s stack.
 
 ### 27 December · Return to the same spot in the lining · [PR 682](https://github.com/vulbsti/BioSim/pull/682)
 

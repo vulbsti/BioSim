@@ -13380,6 +13380,29 @@ test("Absorption keeps the villus in place and reads the same nutrient at each l
     assert.equal(inlet.kind, "sinusoids");
     const s = studyFor("liver", "sinusoids~" + route, "meal", true)!;
     assert.equal(s.back, "Back to absorption");
+    const section = address("liver-cut", portion === "Protein" ? "protein-body" : "sugar-body", "FJ1893");
+    const branch = studyFor("liver", section, "meal", true)!;
+    const path = address("sinusoids", section, "portal");
+    const lobule = studyFor("liver", path, "meal", true)!;
+    const wall = studyFor("liver", address("sinusoid-wall", path), "meal", true)!;
+    assert.equal(lobule.portalCargo, portion === "Protein" ? "amino" : "glucose");
+    assert.equal(branch.portalCargo, lobule.portalCargo);
+    assert.equal(lobule.back, "Back to section");
+    assert.equal(lobule.parent, section);
+    assert.equal(lobule.target, "portal");
+    assert.deepEqual(lobule.metrics, s.metrics);
+    assert.equal(lobule.reading(frames[48]), s.reading(frames[48]));
+    assert.equal(wall.liverPass?.kind, lobule.portalCargo);
+    assert.equal(wall.parent, path);
+    assert.equal(
+      studyFor(
+        "liver",
+        address("sinusoid-wall", address("sinusoids", "liver-cut~inside~portal")),
+        "meal",
+        true,
+      )?.liverPass,
+      undefined,
+    );
     for (const [part, key] of [
       ["portal", metric],
       ["central", output],
