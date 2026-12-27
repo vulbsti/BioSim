@@ -27488,4 +27488,49 @@ async function inspectTransfersAndMovement(
     await p.locator('canvas[data-part="surface~BP3D3-FMA7383"]').waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(
+      url + "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway&phase=.68&still=1&cut=100&full=1",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-tissue=cutaway][data-camera]");
+    await cv.waitFor();
+    await p.waitForTimeout(424);
+    const pose = await cv.getAttribute("data-camera");
+    const cycle = p.getByLabel("Scrub stomach contraction");
+    const wall = p.getByLabel("Open stomach wall", { exact: true });
+    const clock = p.getByLabel("Experiment time");
+    const lens = p.locator("[data-loupe=pylorus]");
+    await click("Outlet");
+    await lens.waitFor();
+    const choose = async (key: string, t: number) => {
+      const pick = lens.locator("[data-fragment=" + key + "]");
+      if (p.viewportSize()!.width < 711) await pick.tap();
+      else await pick.click();
+      await p.locator("canvas[data-target=" + key + "]").waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      assert.equal(await clock.inputValue(), "48");
+      assert.equal(await cycle.inputValue(), String(t));
+      assert.equal(await pick.getAttribute("aria-pressed"), "true");
+    };
+    for (const t of [68, 92, 55]) {
+      await cycle.fill(String(t));
+      await p.waitForTimeout(364);
+      await choose("coarse", t);
+      await choose("flake", t);
+    }
+    await wall.fill("12");
+    await lens.waitFor({ state: "hidden" });
+    await wall.fill("100");
+    await lens.waitFor();
+    await click("Watch sorting");
+    await p.locator("canvas[data-extent=pylorus][data-target=flake]").waitFor();
+    assert.equal(await cycle.inputValue(), "55");
+    await click("Back to cutaway");
+    await lens.waitFor();
+    await p.waitForTimeout(374);
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await clock.fill("0");
+    await lens.waitFor({ state: "hidden" });
+  }
 }

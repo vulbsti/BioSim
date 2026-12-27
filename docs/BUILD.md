@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Watch food roll back](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway&phase=.68&still=1&cut=100&full=1) · [PR 650](https://github.com/vulbsti/BioSim/pull/650). Drag one contraction from Open to Close. A small amount passes the ring. Much of the pool turns back towards the body of the stomach. Watch food split takes you underneath.
+**Current work.** [Pick a moving fragment](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~~gate&phase=.68&still=1&cut=100&full=1) · [PR 651](https://github.com/vulbsti/BioSim/pull/651). Choose the brown crust or pale flake in the magnified outlet. Try Approach, Through and Return. Watch sorting follows that selection into the first bend.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Magnify the stomach outlet when someone selects it in the organ. Make both moving fragments large enough to tell apart at phone size, hold the camera and phase on selection and let someone follow the smaller piece downstream.
+**Next visible work.** On short phones the contraction control meets the main clock. Fit the open stomach and the two controls in portrait and landscape, including a return visit with history buttons.
 
 **Verification so far.** Body 519 and Pulse 15 passed at PR 648. The browser walkthrough on the pinned PR 629 build, with the gallbladder count correction from PR 630, passed the body scenarios, no-WebGL fallback, Pulse and both oxygen widths. At PR 636 the preview generator produced 233 images including 185 Explore examples. Subsequent changes have targeted checks in the history below. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · A pickable view of the two pieces at the ring · [PR 651](https://github.com/vulbsti/BioSim/pull/651)
+
+On a phone the moving pieces at the outlet were only a few pixels wide. The selected outlet now shows a second camera on those exact meshes. Both pieces stay visible in the magnifier while nearby material fades on the organ. Tap, keyboard and Track a bite share the same selection. At zero time and with water the example is absent. The wall hides the magnifier as it closes. A fast reopen while paused could skip drawing the new window. Added a redraw check and verified twelve consecutive reopenings. Checked both projections across 101 phases at four meal settings. Twenty-six focused checks passed. The interaction ran at 1366, 390 and 320 pixels including a return from the bend. At 320 by 560 the clocks still need separate space.
 
 ### 27 December · A visible return current through the meal · [PR 650](https://github.com/vulbsti/BioSim/pull/650)
 

@@ -13665,6 +13665,35 @@ body:has(.whereAtlas[open]) {
 .liveTissue.sampleGlass {
   color: #fbb464;
 }
+.sampleGlass[data-loupe="pylorus"] {
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  box-shadow: 0 4px 19px #03071175;
+}
+.sampleGlass[data-loupe="pylorus"] .insideGlass {
+  pointer-events: none;
+}
+.sampleGlass [data-fragment] {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: clamp(27px, 22%, 50px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  padding: 0;
+  pointer-events: auto;
+  background: transparent;
+  border: 1px solid #ffeda069;
+  box-shadow: 0 0 7px #0a070b7d;
+}
+.sampleGlass [data-fragment="flake"] {
+  width: clamp(26px, 15%, 33px);
+}
+.sampleGlass [data-fragment]:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  border-color: #fff4ce;
+  box-shadow:
+    0 0 0 1px #221409ad,
+    0 0 10px #ffaf3eaa;
+}
 .liveTissue.sampleGlass:not([data-rect]) {
   display: none;
 }

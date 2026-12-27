@@ -217,7 +217,7 @@ test("Lacteal distinguishes new uptake from the amount in transit and clears on 
   }
   tissue.dispose();
 });
-import { gastricMotion, gastricState, stomachScene, biteMoments } from "../../app/body/gastric";
+import { gastricMotion, gastricState, stomachScene, biteMoments, outletWindow } from "../../app/body/gastric";
 import { gastricVista } from "../../app/body/antrum";
 test("The moving meal surface carries inspectable oil only with fat present", () => {
   const scene = stomachScene(),
@@ -8370,6 +8370,7 @@ test("The returning piece and crossing flake can be selected on the moving stoma
   for (const f of [frames[0], timeline("drink", 600)[15]]) {
     draw(f, 0.68);
     for (const id of ids) assert.ok(!piece(id).visible);
+    assert.equal(outletWindow(cut.group, "gate"), undefined);
   }
   const marks: number[][] = [];
   for (const t of [0.39, 0.68, 0.92]) {
@@ -8392,7 +8393,22 @@ test("The returning piece and crossing flake can be selected on the moving stoma
       draw(frames[48], t, id);
       assert.ok(m.getWorldPosition(new T.Vector3()).distanceTo(p) < 0.001);
       assert.equal(m.material.opacity, 1);
-      assert.ok(piece(ids.find((k) => k !== id)!).material.opacity < 0.3);
+      const other = piece(ids.find((k) => k !== id)!).material;
+      assert.ok(other.opacity < 0.3);
+      const props = () => [other.opacity, other.transparent, other.depthWrite];
+      const dim = props();
+      const win = outletWindow(cut.group, id)!;
+      assert.deepEqual(win.point, p.toArray());
+      win.context(() => assert.deepEqual(props(), [1, false, true]));
+      assert.deepEqual(props(), dim);
+      assert.throws(
+        () =>
+          win.context(() => {
+            throw Error("interrupted");
+          }),
+        /interrupted/,
+      );
+      assert.deepEqual(props(), dim);
     }
   }
   assert.ok(marks[1][0] < marks[0][0] && marks[2][0] > marks[1][0], "the large piece turns back");
