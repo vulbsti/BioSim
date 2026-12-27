@@ -3934,6 +3934,39 @@ test("the assembled body retains every selectable range, group and connection", 
             T.ShaderMaterial
           >[];
           assert.equal(context.length, 2);
+          const index = scene.branches!;
+          assert.ok(index.size > 900);
+          assert.ok(!index.has("FJ2063"), "a sampled wall must not also be a side branch");
+          const thigh = index.get("FJ2143")!,
+            adrenal = index.get("FJ3480")!;
+          assert.deepEqual(
+            thigh.from.map((p) => p.id),
+            ["FJ3567"],
+          );
+          assert.deepEqual(thigh.to, [], "a reverse contact is not proof of a reverse artery");
+          assert.deepEqual(
+            adrenal.to.map((p) => p.id),
+            ["FJ3478"],
+          );
+          assert.equal(index.get("FJ2927")!.rich, true);
+          assert.equal(index.get("FJ2927")!.vein, true);
+          assert.ok(
+            [...index.values()].every((p) =>
+              p.touches.every((w) => index.get(w.id)!.touches.some((n) => n.id === p.id)),
+            ),
+          );
+          scene.update(f, 0, 0, "", 1, 0.45, false, { ...study, pulse: a });
+          const eye = new T.Vector3(-295.9, 1240.643, 1734.547);
+          const ray = new T.Raycaster(eye, new T.Vector3(-43.254, 739.48, 38.32).sub(eye).normalize());
+          assert.equal(scene.pick(ray), thigh.id);
+          scene.update(f, 0, 0, thigh.id, 1, 0.45, false, { ...study, pulse: a });
+          const selected = context.filter((m) => m.material.uniforms.chosen.value > 0);
+          assert.equal(selected.length, 1);
+          assert.equal(
+            detailsFor(selected[0].geometry)[selected[0].material.uniforms.chosen.value - 1].id,
+            thigh.id,
+          );
+          assert.ok(scene.follow!.distanceTo(path.point(0.45)) < 0.001);
           for (const id of ["vessels", "veins"] as const) {
             const source = body.get(id)!.geometry;
             const mesh = context.find((m) => m.geometry.attributes.position === source.attributes.position)!;

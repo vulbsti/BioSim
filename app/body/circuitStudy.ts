@@ -1,3 +1,4 @@
+import { branchKey } from "./circuitNetwork";
 import type { Study, Site } from "./depth";
 import type { Frame } from "./model";
 import { bloodLoad } from "./micro";
@@ -133,7 +134,7 @@ export function circuitStudy(parent: string, target: string): Study {
   return {
     kind: "oxygen-loop",
     parent: from,
-    target: site?.id ?? "",
+    target: site?.id ?? (branchKey(target) ? target : ""),
     sites: circuitSites,
     metrics: ["delivery", "content", "muscleUse"],
     title: site?.name ?? "Lung to thigh and back",

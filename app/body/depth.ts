@@ -430,6 +430,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
 };
 export type Site = { id: string; name: string; note: string; color?: string; trace?: Metric };
 export type Study = {
+  branches?: import("./circuitNetwork").CircuitAtlas;
   iliac?: IliacView;
   // A wall opened at the exterior's exact position keeps that camera and its neighbours.
   surfaceWall?: boolean;

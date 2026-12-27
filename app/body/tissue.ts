@@ -6,6 +6,7 @@ export type InteriorScene = {
   group: T.Group;
   // Optional world point for explicit travel with a moving subject.
   follow?: T.Vector3;
+  branches?: import("./circuitNetwork").CircuitAtlas;
   connect?: (paths: import("../physical/vessel-flow").VesselGraph) => void;
   update: (
     frame: Frame,

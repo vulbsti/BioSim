@@ -63,6 +63,7 @@ import { pocketId } from "./airwayStudy";
 import { useSmallAirway, UnitCompare } from "./Airway";
 import { useEar, EarCompare, EarStatus, EarPlayer, HairPanel } from "./Sound";
 import { enterCone } from "./coneSignalStudy";
+import { showCircuitBranch, branchKey, type CircuitAtlas } from "./circuitNetwork";
 import { visitStop, heldCircuit, stopName } from "./circuitStops";
 import { CircuitPanel } from "./CircuitPanel";
 import { ConeStatus, FocusCompare, FocusStatus, LensPlayer, useLens } from "./FocusPanel";
@@ -568,6 +569,7 @@ export default function Body() {
   const markedPath = stage < 0 ? readPath(config.id, config.recipe === "mixed", pathTag) : undefined;
   const [experiment, restart] = useState(0);
   const [part, setPart] = useState<Detail | null>(null);
+  const [branches, onBranches] = useState<CircuitAtlas>();
   const [pull, setPull] = useState({ muscle: view, site: markedView?.pull ?? "" });
   const pullSite = pull.muscle === view ? pull.site : "";
   useEffect(() => {
@@ -1179,6 +1181,7 @@ export default function Body() {
                 (requestedDepth?.cellPair && trial !== "sensitivity")
               ? studyFor(focus, variant(requestedDepth, "", requestedDepth.target), id, mixed)
               : requestedDepth;
+  if (depth?.kind === "oxygen-loop") showCircuitBranch(depth, branches);
   if (depth?.kind === "bile-route") depth.bileQuiet = data.frames[i].bileRelease <= 0.005;
   if (depth?.oilPair && !depth.target && data.frames[i].gutFat <= 0.05)
     depth.note =
@@ -2295,7 +2298,8 @@ export default function Body() {
   const applyOutflow = !!(depth?.outflow?.volume && !emptyAt && i > 0 && !pending);
   function follow() {
     if (depth?.kind === "oxygen-loop") {
-      inspectCircuit(true);
+      if (branchKey(depth.target)) study(address("oxygen-loop", depth.parent));
+      else inspectCircuit(true);
       return;
     }
     if (depth && (heldCircuit(depth.parent) || (depth.iliac && depth.parent === "leg"))) {
@@ -3624,9 +3628,11 @@ export default function Body() {
         : undefined;
   const locateAction =
     depth?.kind === "oxygen-loop"
-      ? depth.target
-        ? "Enter " + stopName(depth.target)
-        : "Inspect this step"
+      ? branchKey(depth.target)
+        ? "Clear branch"
+        : depth.target
+          ? "Enter " + stopName(depth.target)
+          : "Inspect this step"
       : depth?.iliac && depth.parent === "leg"
         ? "Back to blood route"
         : depth && heldCircuit(depth.parent)
@@ -5276,6 +5282,7 @@ export default function Body() {
           pullSite={attached?.id ?? ""}
           choosePull={(id) => setPull({ muscle: view, site: pullSite === id ? "" : id })}
           onPart={setPart}
+          onBranches={onBranches}
           select={choose}
         />
         <div
