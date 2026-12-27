@@ -6504,6 +6504,8 @@ try {
     await p.waitForTimeout(400);
     const start = await angle(),
       key = await canvas.getAttribute("data-target");
+    // The separate enlarged example has its own scale and travel controls.
+    await click("One villus");
     await click("Follow uptake");
     await heading("Glucose into blood");
     await phase.waitFor();
@@ -25008,5 +25010,49 @@ async function inspectTransfersAndMovement(
     await p.locator('canvas[data-extent="iliac-to-left"]').waitFor();
     await click("Back to oxygen trip");
     assert.equal(await p.getByLabel("One oxygen circuit").inputValue(), "40");
+  }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=48&organ=gut&view=tunnel&angle=gut-lining&pose=.718,.573,.395,0,0,0&still=1&full=1",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-extent=gut-lining]"),
+      card = p.locator(".villusPick");
+    await click("Hide controls");
+    const b = (await cv.boundingBox())!,
+      pose = await cv.getAttribute("data-camera");
+    const x = b.x + b.width * 0.5,
+      y = b.y + 0.3 * b.height;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await card.waitFor();
+    await cv.and(p.locator("[data-villus-dock=below]")).waitFor();
+    const key = await cv.getAttribute("data-target");
+    assert.match(key!, /^villus-\d+$/);
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    const note = (await card.boundingBox())!;
+    assert.ok(note.y > y + b.height * 0.07 && note.y + note.height <= b.y + b.height);
+    assert.match(await card.innerText(), /lymph/);
+    await click("Follow uptake");
+    const site = p.locator('canvas[data-target="' + key + '"]');
+    await site.and(p.locator("[data-extent=gut-contact-wall]")).waitFor();
+    await p.getByLabel("Follow at the lining").selectOption("fat");
+    await site.and(p.locator("[data-crossing=fat]")).waitFor();
+    await click("Back to selected villus");
+    await card.waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await cv.getAttribute("data-target"), key);
+    await click("Inside this villus");
+    await site.and(p.locator("[data-extent=gut-tip-wall]")).waitFor();
+    if (p.viewportSize()!.width < 741) assert.equal(await p.locator(".spotInfo[open]").count(), 0);
+    await click("Back to lining");
+    await card.waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await cv.getAttribute("data-target"), key);
+    await click("Clear villus selection");
+    await cv.and(p.locator("[data-target='']")).waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
 }

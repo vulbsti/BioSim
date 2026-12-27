@@ -810,7 +810,7 @@ export function BodyView(props: Props) {
         bendCrossing(depth, key, elapsedPart(gastricTime.current)),
         depth.atTip ? tipPhase.current : firstContact,
       );
-    } else if (onTip && !depth.transfer) {
+    } else if (depth.kind === "tunnel" && depth.targetGroup === "villi" && !depth.transfer) {
       followContact(false);
       study(address("tunnel", props.view, villusPart(depth.target).key) + "~" + key, firstContact);
     } else if (depth.kind === "tunnel" || depth.kind === "bend")
@@ -2936,6 +2936,8 @@ export function BodyView(props: Props) {
       !!heartVisit ||
       withinBend(zone));
   const immersed = maximized && surrounds;
+  const selectedInPassage =
+    immersed && depth?.kind === "tunnel" && depth.targetGroup === "villi" && !onTip && !atContact;
   const Opening = immersed && (inColon || submerged || inAirway) ? "div" : "label";
   useEffect(() => {
     hideTools(false);
@@ -8246,6 +8248,27 @@ export function BodyView(props: Props) {
           oldDrop,
         );
       } else if (!showPair) renderer.render(scene, camera);
+      if (
+        mode === "tunnel" &&
+        depth?.targetGroup === "villi" &&
+        (zone === "gut-lining" || zone === "gut-passage")
+      ) {
+        // Keep the actions opposite the moving site, including after an orbit.
+        // The middle band holds its side while a contraction passes.
+        const p = anchor.copy(details.get(mode)!.follow!).project(camera);
+        const dock =
+          Math.abs(p.y) < 0.12 && canvas.dataset.villusDock
+            ? canvas.dataset.villusDock
+            : p.y >= 0
+              ? "below"
+              : "above";
+        if (canvas.dataset.villusDock !== dock) canvas.dataset.villusDock = dock;
+        if (canvas.dataset.villusSide !== (p.x < 0 ? "right" : "left"))
+          canvas.dataset.villusSide = p.x < 0 ? "right" : "left";
+      } else if (canvas.dataset.villusDock) {
+        delete canvas.dataset.villusDock;
+        delete canvas.dataset.villusSide;
+      }
       if (releasePrograms && meshes.size) {
         releasePrograms();
         releasePrograms = undefined;
@@ -9380,6 +9403,30 @@ export function BodyView(props: Props) {
       ref={root}
       data-state={state}
     >
+      {selectedInPassage && state === "ready" && (
+        <section className="villusPick" aria-label="Selected villus">
+          <strong>{depth.title}</strong>
+          <button
+            className="clearVillus"
+            type="button"
+            aria-label="Clear villus selection"
+            onClick={() => study(targetAddress(depth, "villi"))}
+          >
+            ×
+          </button>
+          <p>{depth.note}</p>
+          <div>
+            <button type="button" className="enterPicked" onClick={() => lookInTip(true)}>
+              Inside this villus <ChevronRight size={15} aria-hidden />
+            </button>
+            {tipNutrients.length > 0 && (
+              <button type="button" onClick={() => followNutrient(tipNutrients[0])}>
+                Follow uptake
+              </button>
+            )}
+          </div>
+        </section>
+      )}
       {maximized && state === "ready" && (
         <div className="spot">
           {props.stage < 0 && (
@@ -9418,12 +9465,14 @@ export function BodyView(props: Props) {
                   ? !cellAtWork &&
                     !!depth?.target &&
                     window.matchMedia(
-                      submerged ||
-                        downTube ||
-                        airDuct ||
-                        (withinBend(zone) && (depth?.target === "flake" || besideLeaf))
-                        ? "(min-width:741px)"
-                        : "(min-width:741px), (min-height:740px)",
+                      depth.kind === "tunnel" && (atContact || (onTip && !depth.tipCell && !depth.tipFlow))
+                        ? "(min-width: 900px) and (min-height:560px)"
+                        : submerged ||
+                            downTube ||
+                            airDuct ||
+                            (withinBend(zone) && (depth?.target === "flake" || besideLeaf))
+                          ? "(min-width:741px)"
+                          : "(min-width:741px), (min-height:740px)",
                     ).matches
                   : !!tissueRoom && window.matchMedia("(min-width:1120px) and (min-height:740px)").matches)
               }

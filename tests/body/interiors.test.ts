@@ -5504,11 +5504,17 @@ test("A ray selects one rooted villus and its detail stays with the contracting 
   assert.ok(selected.visible);
   const at = mat(selected);
   assert.deepEqual(at, mat(pile, i));
+  // The overlay follows the selected projection, without using the
+  // centre of the passage or changing the camera to frame the site.
+  const dockPoint = () =>
+    new T.Vector3(0.03, 0.6, 0).applyMatrix4(mat(pile, i)).applyMatrix4(pile.matrixWorld);
+  assert.ok(dockPoint().distanceTo(v.follow!) < 1e-5);
   assert.equal(v.pick(ray), id);
   assert.ok((pile.material as T.Material).opacity < 0.2);
   v.update(f, 0.34, 0, id, 1);
   assert.notDeepEqual(mat(selected), at);
   assert.deepEqual(mat(selected), mat(pile, i));
+  assert.ok(dockPoint().distanceTo(v.follow!) < 1e-5);
   v.update(f, 0, 0, "", 1);
   assert.equal(selected.visible, false);
   assert.equal((pile.material as T.Material).opacity, 1);
@@ -14487,6 +14493,14 @@ test("The wet edge uses the current liquid triangles and clears on an empty gut"
     let across = 0;
     for (let n = 0; n < placement.count; n++) if (placement.getX(n) * placement.getZ(n) < 0) across++;
     assert.ok(across > 5);
+    const edge = (s.group.getObjectByName("selectedVillus") as T.InstancedMesh).geometry.getAttribute(
+      "immersion",
+    );
+    const index = Array.from({ length: placement.count }, (_, i) => i).find(
+      (n) => placement.getX(n) * placement.getZ(n) < 0,
+    )!;
+    s.update(food, 0, 0, "villus-" + index, 1);
+    for (let j = 0; j < 3; j++) assert.equal(edge.array[j], placement.array[3 * index + j]);
     return data.slice();
   };
   try {

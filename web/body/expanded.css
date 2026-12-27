@@ -3450,3 +3450,126 @@
     0 0 0 3.5px currentColor,
     0 0 12px 3px currentColor;
 }
+
+/* In the passage the chosen villus stays where it was tapped. Keep a
+   single explanation with its two actions on the other side of the view. */
+.whole:has(.immersed) > main > .bodyScene.study.depthStudy.maximized.immersed:has(> .villusPick) {
+  & > :is(.spot, .sites, .depthTop, .opening) {
+    display: none;
+  }
+  & > .villusPick {
+    position: absolute;
+    z-index: 5;
+    inset: var(--gap, 12px) auto auto var(--gap, 12px);
+    width: min(341px, calc(100% - 2 * var(--gap, 12px)));
+    padding: 14px 16px;
+    border: 1px solid #d8f1ed47;
+    border-radius: 19px;
+    color: #f7faff;
+    background: #0c1825ef;
+    box-shadow: 0 8px 36px #060a1540;
+    text-align: left;
+    & strong {
+      font-size: 15px;
+      letter-spacing: -0.015em;
+    }
+    & p {
+      font-size: 14px;
+      color: #d6e4eb;
+      line-height: 1.4;
+      margin: 6px 0 13px;
+    }
+    & button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      color: inherit;
+      background: none;
+      border-radius: 24px;
+      min-height: 36px;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 0 12px;
+      border: 1px solid #a4c5d365;
+    }
+    & button:hover {
+      border-color: #b0eade;
+    }
+    & .clearVillus {
+      position: absolute;
+      right: 6px;
+      top: 3px;
+      font-size: 23px;
+      font-weight: 400;
+      border: none;
+      width: 38px;
+      color: #d3e0eb;
+    }
+    & .enterPicked {
+      background: #9ceade;
+      color: #09272d;
+      border: 0;
+    }
+    & div {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+  }
+  &:has(canvas[data-villus-dock="below"]) > .villusPick {
+    top: auto;
+    bottom: var(--gap, 12px);
+  }
+  @media (max-width: 1100px) {
+    &:has(canvas[data-villus-dock="below"]) > .villusPick {
+      bottom: 58px;
+    }
+  }
+  @media (max-height: 559px) {
+    & > .villusPick,
+    &:has(canvas[data-villus-dock="below"]) > .villusPick {
+      position: fixed;
+      /* In short landscape layouts the header stays above the viewer. */
+      inset: 80px auto auto 7px;
+      @media (max-width: 740px) {
+        top: 104px;
+      }
+      max-width: min(320px, 46vw);
+      max-height: max(110px, calc(100svh - 186px));
+      overflow-y: auto;
+      padding: 9px 12px;
+      & p {
+        font-size: 12px;
+        line-height: 1.35;
+        margin: 4px 0 8px;
+      }
+      & button:not(.clearVillus) {
+        font-size: 12px;
+        padding: 0 9px;
+      }
+    }
+    &:has(canvas[data-villus-side="right"]) > .villusPick {
+      left: auto;
+      right: 7px;
+    }
+  }
+  @media (max-width: 740px) and (min-height: 560px) {
+    & > .villusPick {
+      padding: 12px;
+      width: min(365px, calc(100% - 18px));
+      left: 50%;
+      transform: translateX(-50%);
+      top: 9px;
+      & p {
+        font-size: 13px;
+        line-height: 1.32;
+        margin: 5px 0 9px;
+      }
+      & button:not(.clearVillus) {
+        padding: 0 9px;
+        font-size: 12px;
+      }
+    }
+  }
+}
