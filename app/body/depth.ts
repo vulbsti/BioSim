@@ -514,6 +514,7 @@ export type Study = {
   submerged?: boolean;
   followCrust?: boolean;
   waterStep?: boolean;
+  fuelStep?: boolean;
   followBite?: number;
   archPosition?: number;
   aboveCusps?: string;
@@ -738,6 +739,7 @@ export function targetAddress(d: Study, target: string) {
       d.elbow.turn !== undefined ? "turn" : d.elbow.zoom ? "joint" : "",
       target === d.target ? "" : target,
     );
+  if (d.fuelStep) return variant(d, "product", d.target === target ? "" : target);
   if (d.waterStep) return variant(d, "cross", d.target === target ? "" : target);
   if (d.followFat) return variant(d, "follow", d.target === target ? "" : target);
   if (d.oilPair) return variant(d, "pair", d.target === target ? "" : target);
@@ -1089,7 +1091,8 @@ export function studyFor(
     return proteinCuts(mixed, parent, target);
   if (focus === "gut" && id === "meal" && name === "colon-wall")
     return colonWallStudy(parent, target, sample === "cross" && parent.startsWith("colon-wall~"));
-  if (focus === "gut" && id === "meal" && name === "flora") return floraStudy(parent, target);
+  if (focus === "gut" && id === "meal" && name === "flora")
+    return floraStudy(parent, target, sample === "product" && parent.startsWith("flora~"));
   if (focus === "gut" && id === "meal" && name === "colon-path")
     return colonPathStudy(parent, target, sample === "inside");
   if (focus === "gut" && id === "meal" && name === "colon") return colonStudy(parent, target);

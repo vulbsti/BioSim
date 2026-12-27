@@ -1,3 +1,4 @@
+import type { Moment } from "./replaySteps";
 import type { Study, Site } from "./depth";
 import type { ColonState } from "../simulation/colon";
 const sites: Site[] = [
@@ -148,6 +149,12 @@ export function atSample(d: Study, f: ColonState) {
     return;
   }
   if (d.kind === "flora") {
+    if (d.fuelStep && !f.breakdown) {
+      d.fuelStep = false;
+      d.replay = undefined;
+      if (!d.target) d.title = "How fibre feeds the lining";
+    }
+    d.reading = () => sampleReading(d, f);
     if (["fibre", "fuel", ""].includes(d.target)) {
       if (!f.withFibre)
         d.note =
@@ -243,22 +250,73 @@ const patch: Site[] = [
     note: "Colonocytes absorb salts, water and microbial products. The glow shows where the illustrated butyrate enters these cells.",
   },
 ];
-export function floraStudy(parent: string, target: string): Study {
+export const fibreSteps: Moment[] = [
+  {
+    start: 0,
+    at: 0.117,
+    name: "At the torn edge",
+    what: "Plant walls contain long sugar chains. Some of that fibre reaches the colon. The amber rings mark part of one long chain.",
+  },
+  {
+    start: 0.158,
+    at: 0.205,
+    name: "A smaller piece",
+    what: "Microbial enzymes break the chains into smaller sugars. Watch two rings break away and enter the green microbe.",
+  },
+  {
+    start: 0.265,
+    at: 0.339,
+    name: "Fermentation",
+    what: "Microbes use the sugars for energy. The warm tint marks a series of invisible reactions. Several microbes can share this work.",
+  },
+  {
+    start: 0.386,
+    at: 0.472,
+    name: "Butyrate leaves",
+    what: "The gold chain is a new molecule. Its four gold carbons and two orange oxygens mark butyrate, one possible product. Hydrogens are hidden.",
+  },
+  {
+    start: 0.549,
+    at: 0.686,
+    name: "Through mucus",
+    what: "The small molecule moves through the wet mucus. The much larger microbial cells stay on the far side in this example.",
+  },
+  {
+    start: 0.808,
+    at: 0.911,
+    name: "Fuel for the lining",
+    what: "Butyrate enters a cell lining the colon. This cell can use it as fuel. The glow marks uptake. The meal clock has stayed still.",
+  },
+];
+export function floraStudy(parent: string, target: string, fuelStep = false): Study {
   const site = patch.find((s) => s.id === target);
   return {
     kind: "flora",
+    fuelStep,
+    replay: fuelStep
+      ? {
+          name: "Follow fibre to fuel",
+          span: 16,
+          start: 0.119,
+          label: (t) => fibreSteps.findLast((s) => s.start <= t)!.name,
+        }
+      : undefined,
     parent: parent || "colon",
     target: site?.id ?? "",
     sites: patch,
-    back: parent.startsWith("colon-wall")
-      ? "Water uptake"
-      : parent.startsWith("colon-path~") && parent.endsWith("~inside")
-        ? "Inside colon"
-        : "Colon",
-    title: site?.name ?? "How fibre feeds the lining",
+    back: parent.startsWith("flora~")
+      ? "Back to microbes"
+      : parent.startsWith("colon-wall")
+        ? "Water uptake"
+        : parent.startsWith("colon-path~") && parent.endsWith("~inside")
+          ? "Inside colon"
+          : "Colon",
+    title: site?.name ?? (fuelStep ? "From fibre to fuel" : "How fibre feeds the lining"),
     note:
       site?.note ??
-      "Watch the microbes on a torn piece of plant tissue. Short chains of butyrate cross the pale mucus layer to reach the cells below. Switch fibre off to see which activity depends on it.",
+      (fuelStep
+        ? "Follow one example from a plant wall to a cell in the colon. The drawing enlarges the molecules and cells separately."
+        : "Watch the microbes on a torn piece of plant tissue. Short chains of butyrate cross the pale mucus layer to reach the cells below. Switch fibre off to see which activity depends on it."),
     scope: "Colon · magnified",
     metrics: ["gut"],
     reading: () => "",

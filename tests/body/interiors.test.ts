@@ -731,6 +731,62 @@ test("the torn plant piece keeps its wisps on their edges and changes with the c
     section.dispose();
   }
 });
+test("a product formed beside a torn wall reaches one lining cell while the sample hour holds", () => {
+  const s = floraScene(),
+    frames = timeline("meal", 75),
+    pulses = arrivals(frames);
+  const path = "flora~flora!colon!fibre~~product";
+  const d = studyFor("gut", path, "meal")!;
+  const selected = studyFor("gut", targetAddress(d, "fuel"), "meal")!;
+  assert.equal(selected.fuelStep, true);
+  assert.equal(selected.parent, "flora~colon~fibre");
+  assert.equal(selected.replay?.label(0.92), "Fuel for the lining");
+  const f = colonAt(pulses, 12, false, true);
+  atSample(d, f);
+  atSample(selected, f);
+  const product = s.group.children.find((o) => o.name === "fuel" && !(o instanceof T.InstancedMesh))!;
+  const sugars = s.group.getObjectByName("wall sugars")!;
+  const update = (q: number, scene = d) => {
+    s.update(frames[120], 0, 0, scene.target, 1, q, false, scene);
+    return s.follow!.clone();
+  };
+  const shown = () => sugars.children.filter((m) => m.visible).length;
+  try {
+    const start = update(0.1),
+      whole = shown();
+    assert.ok(whole > 9 && !product.visible);
+    update(0.207);
+    assert.equal(shown(), whole - 1);
+    update(0.35);
+    assert.ok(shown() < whole && !product.visible);
+    const release = update(0.48);
+    assert.ok(product.visible && product.position.distanceTo(release) < 1e-8);
+    const wet = update(0.65, selected);
+    assert.ok(wet.y < release.y);
+    assert.ok(wet.distanceTo(product.position) < 1e-8);
+    const absorbed = update(0.915);
+    assert.ok(absorbed.y < -23 && absorbed.y < wet.y);
+    update(1);
+    assert.equal(product.visible, false);
+    assert.ok(start.equals(update(0.1)));
+    assert.equal(shown(), whole);
+    assert.equal(f.hour, 12);
+    for (const [h, fibre] of [
+      [12, false],
+      [4, true],
+      [26, true],
+    ] as const) {
+      const missing = studyFor("gut", path, "meal")!;
+      atSample(missing, colonAt(pulses, h, false, fibre));
+      assert.ok(!missing.fuelStep && !missing.replay);
+      update(0.68, missing);
+      assert.equal(shown(), 0);
+      assert.ok(!product.visible);
+    }
+  } finally {
+    s.dispose();
+  }
+});
 test("The mucus patch keeps microbes and secretory cells when the tagged substrate is absent", () => {
   const frames = timeline("meal", 75),
     pulses = arrivals(frames),

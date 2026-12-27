@@ -1285,6 +1285,7 @@ export default function Body() {
       "The selected material is not crossing at this time. Move the experiment to a minute with uptake to follow it.";
   }
   if (depth?.kind === "capacity" || depth?.kind === "hemoglobin") setBloodExample(depth, data, i);
+  if (later && depth) atSample(depth, passage.f);
   const clip = clockFor(replays, depth, moving);
   // A bookmarked release can be the first view in this tab. Preserve
   // the source day for the return to the eight-week experiment.
@@ -1331,7 +1332,7 @@ export default function Body() {
       depth.note = "There is no extra torque from a weight. Add the cuff to compare at the same angle.";
     }
   }
-  if (later && depth) atSample(depth, passage.f);
+
   const blood = bloodInput(data.trial);
   const localArtery = depth?.kind === "coronary-slice" || depth?.kind === "coronary-bed";
   const coronary = localArtery || (arteryInput(data.trial) && (!focus || focus === "heart"));
@@ -1508,6 +1509,9 @@ export default function Body() {
     study(stop.view);
   }
   function navigateStudy(next: string, contactAt?: number) {
+    if (depth?.fuelStep && next === depth.parent) clip?.pause();
+    if (depth?.kind === "flora" && !depth.fuelStep && next.endsWith("~~product"))
+      passage.seek(passage.minute);
     if (depth?.kind === "filter-wall" && next.startsWith("proximal~")) {
       clip?.pause();
       run(false);
@@ -2667,6 +2671,8 @@ export default function Body() {
       // still moves one level at a time and retains the later clock.
       let next = depth.parent;
       while (
+        next.startsWith("colon-wall~") ||
+        next.startsWith("flora~") ||
         next.startsWith("colon~") ||
         next.startsWith("colon-path~") ||
         next === "colon" ||
