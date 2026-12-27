@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Watch one branch breathe](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=activity~FJ2458&phase=.669&still=1&full=1) · [PR 666](https://github.com/vulbsti/BioSim/pull/666). Select another fine branch. The lung stays in place. A linked magnification identifies its destination and shows the direction of air. The circle opens the selected passage.
+**Current work.** [Look around the bend](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=air-entry~activity!FJ2458~~to-FJ2458&angle=air-inside&cut=95&phase=.265&still=1&full=1) · [PR 667](https://github.com/vulbsti/BioSim/pull/667). Follow the last turn and switch between the posterior branch and the right middle lobe. The camera stays within the same reference passage.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Inspect the twenty endpoints inside the bronchial cast. Some look like blind walls. Aim along the existing anatomy where possible. Make the change to the smaller educational airway explicit, then check the air sac and connection to the heart.
+**Next visible work.** Carry the upper or lower daughter of the small airway into the matching duct. Check the pocket at its rim, the blood in the wall and a return to the fork. Make the educational change of scale visible and revisit the rough ends of the ducts. Then follow blood to the heart.
 
 **Verification so far.** Body 525 and Pulse 15 passed at PR 665. The PR 655 walkthrough stopped on the stomach size jump fixed in PR 665. A fresh walkthrough is running on the pinned PR 665 release. The browser walkthrough on the pinned PR 629 build, with the gallbladder count correction from PR 630, passed the body scenarios, no-WebGL fallback, Pulse and both oxygen widths. At PR 636 the preview generator produced 233 images including 185 Explore examples. Subsequent changes have targeted checks in the history below. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Aim along the final opening in the same bronchial cast · [PR 667](https://github.com/vulbsti/BioSim/pull/667)
+
+Compared 95 and 100 percent travel in all twenty trees. Several views pointed across a bend and resembled a plug. On the right posterior example the last view hit the wall only 8 model mm away. Nearby rays could see more than 20. Guide the final turn to look into those openings. Wet reflections and fine relief now follow the lining, with less light around distant bends. All 25 assembled anatomy checks passed, including a forward ray into the selected tree at each of the final six stations. This checks the view, not the length of a person's bronchi.
 
 ### 27 December · Show the work of an airway without moving the lung · [PR 666](https://github.com/vulbsti/BioSim/pull/666)
 

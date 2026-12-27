@@ -31,22 +31,52 @@ export const splitStops = (id: string) => data?.stops[id.slice(2)];
 const fork = alongAirway(1);
 const initialBack = fork.eye.clone().sub(fork.aim).normalize();
 const frames = new Map<string, ReturnType<typeof follow>>();
+// Camera targets in the same atlas coordinates as the cast. The last
+// station of a route can face a wall where the lumen bends. Aim into
+// an open continuation without moving the camera out of the selected
+// tree. The targets sit on rays through the far opening, chosen by
+// comparing nearby sightlines at 95% and 100% travel. They only
+// direct the view. Straight passages need no turn.
+const onward: Record<string, number[]> = {
+  FJ2454: [-44.69, 1412, -1.99],
+  FJ2453: [-86.16, 1370.39, -8.7],
+  FJ2458: [-67.38, 1380.2, -50.46],
+  FJ2442: [95.52, 1266.03, -7.25],
+  FJ2535: [105.14, 1267.45, 12.02],
+  FJ2451: [-55.99, 1286.6, 40.51],
+  FJ2456: [-14.14, 1296.08, -5.89],
+  FJ2452: [-84.69, 1282.3, -30.38],
+  FJ2455: [-79.22, 1258.09, -35.09],
+  FJ2444: [54.67, 1399.68, -8.33],
+  FJ2447: [73.71, 1396.6, -40.89],
+  FJ2443: [58.86, 1340.63, 37.22],
+  FJ2476: [105.27, 1306.71, 21.29],
+  FJ2441: [86.3, 1307.13, 9.11],
+  FJ2448: [45.08, 1362.44, -63.28],
+  FJ2445: [102.85, 1245.08, -31.54],
+};
 function follow(id: string) {
   const stations = data!.paths[id.slice(2)];
   const path = stations.map((row) => v3().fromArray(row));
   path[0].copy(fork.eye);
   const curve = new T.CatmullRomCurve3(path);
   const length = curve.getLength();
+  const ahead = onward[id] ? v3().fromArray(onward[id]) : null;
   // Transport a horizontal direction along the route. A world-up rule
   // rolls abruptly as the apical and basal branches turn vertically.
   const backAt = (u: number) => {
     const v = u * length;
-    return curve
+    const back = curve
       .getPointAt(Math.max(0, (v - 3) / length))
       .sub(curve.getPointAt(Math.min(1, (v + 5) / length)))
       .normalize()
       .lerp(initialBack, 1 - smooth(0, 7, v))
       .normalize();
+    if (ahead && length - v < 18) {
+      const toward = curve.getPointAt(u).sub(ahead).normalize();
+      back.lerp(toward, 1 - smooth(5, 18, length - v)).normalize();
+    }
+    return back;
   };
   const normals = [v3(1, 0, 0).projectOnPlane(backAt(0)).normalize()];
   const count = 144;
@@ -187,7 +217,7 @@ export function bronchialCast(s: Section, root: T.Group, windpipe: ReturnType<ty
     corridor.needsUpdate = true;
   }
   const tracing = { value: 0 };
-  const paint = tissue(0xf5a095, "mucosa", 0.265, 2.25, 0.065);
+  const paint = tissue(0xf49d96, "mucosa", 0.235, 3.55, 0.047);
   const flow = { value: new T.Vector4() };
   const base = paint.onBeforeCompile;
   paint.customProgramCacheKey = () => "bronchial-cast";
@@ -206,17 +236,34 @@ export function bronchialCast(s: Section, root: T.Group, windpipe: ReturnType<ty
       );
     shader.fragmentShader =
       "varying vec3 pathHere; uniform vec4 bronchialFlow; uniform float tracing;\n" +
-      shader.fragmentShader.replace(
-        "#include <roughnessmap_fragment>",
-        `
+      shader.fragmentShader
+        .replace(
+          "#include <roughnessmap_fragment>",
+          `
       #include <roughnessmap_fragment>
-      float wave=pathHere.x*.44+80.*.147-22.*bronchialFlow.x+.51*medium;
-      float band=pow(.5+.5*cos(wave),13.)*bronchialFlow.z*smoothstep(0.,5.,pathHere.x);
-      vec3 direction=mix(vec3(.035,.95,1.),vec3(1.,.62,.115),bronchialFlow.y);
-      float rim=sin(1.21*pathHere.x+medium);
-      bumpHeight+=.33*rim;
-      diffuseColor.rgb*=.86+.14*rim;
-      float route=smoothstep(.1,.92,pathHere.z);
+      // Carry the relief along the wall's travel field, including at a turn.
+// Short samples keep it local at the ridge between two passages.
+vec3 dx=dFdx(posLocal),dy=dFdy(posLocal);
+vec3 across=dx*dFdy(pathHere.x)-dy*dFdx(pathHere.x);
+vec3 axis=cross(across,cross(dx,dy));
+axis/=max(1.e-13,length(axis));
+vec3 site=posLocal*1.22+.14*medium;
+float relief=.33*tissueField(site)+.23*(tissueField(site+.48*axis)+tissueField(site-.48*axis))
++.105*(tissueField(site+.86*axis)+tissueField(site-.86*axis));
+float groove=1.-smoothstep(.04,.28,abs(relief-.67));
+float crease=smoothstep(.12,.68,relief);
+float rim=sin(1.21*pathHere.x+medium);
+float moisture=smoothstep(.38,.7,.34*marbling+.48*pores+.18*speck);
+float wetLine=pow(max(0.,1.-abs(relief-.545)*7.2),4.)*moisture;
+roughnessFactor=clamp(roughnessFactor+.07*crease-.14*moisture,.1,.39);
+bumpHeight+=.22*rim+.86*groove+.29*wetLine;
+diffuseColor.rgb*=(.89+.085*rim-.14*groove+.17*crease);
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.33,.043,.038),.32*vein);
+diffuseColor.rgb+=wetLine*vec3(.21,.135,.095);
+float wave=pathHere.x*.44+80.*.147-22.*bronchialFlow.x+.34*medium+.51*relief;
+float band=pow(.5+.5*cos(wave),14.)*bronchialFlow.z*smoothstep(0.,5.,pathHere.x)*(.68+.28*groove+.16*medium);
+vec3 direction=mix(vec3(.046,.90,1.),vec3(1.,.605,.1),bronchialFlow.y);
+float route=smoothstep(.1,.92,pathHere.z);
           diffuseColor.rgb=mix(diffuseColor.rgb,direction,band*mix(.51,.17+.57*route,tracing));
           if(tracing>.5 && bronchialFlow.w==0.){
             // The selected ring stays visible at the turn of the breath.
@@ -230,7 +277,18 @@ export function bronchialCast(s: Section, root: T.Group, windpipe: ReturnType<ty
         diffuseColor.rgb+=vec3(.09,.046,.022)*chosen;
       }
     `,
-      );
+        )
+        .replace(
+          "#include <opaque_fragment>",
+          `
+      // The far side of a small bend receives less of the viewing light.
+      // Attenuate specular reflections as well as the diffuse lining.
+      float reach=smoothstep(28.,76.,pathHere.x)*tracing;
+      float deep=smoothstep(6.,19.,length(vViewPosition))*reach;
+      outgoingLight*=mix(vec3(1.),vec3(.14,.079,.088),deep);
+      #include <opaque_fragment>
+      `,
+        );
   };
 
   const wall = s.add("bronchial lumen", new T.Mesh(geometry, paint), root);
