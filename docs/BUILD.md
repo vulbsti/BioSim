@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Examine the cell surface](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=barrier~gastric-fluid!antrum%2521cutaway%2521juice~secretion&phase=.56&angle=surface&pose=0,.166,.986,0,0,0&still=1&cut=56&full=1) · [PR 718](https://github.com/vulbsti/BioSim/pull/718). Pale clusters feed wisps into the gel. Move the probe to **Cells**, pause at **At the wall** and choose **Less bicarbonate**. [Water](http://localhost:3016/body/?case=drink&dose=750&t=12&organ=stomach&view=barrier~gastric-fluid!antrum%2521cutaway%2521juice&phase=.56&angle=surface&pose=0,.166,.986,0,0,0&still=1&cut=56&full=1) clears the flakes while keeping the same local challenge.
+**Current work.** [Follow blood through the four-chamber cut](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers~~lv&beat=.775&cut=93&still=1&full=1) · [PR 719](https://github.com/vulbsti/BioSim/pull/719). From **Left ventricle**, choose **Filling** or **Ejection**. The corresponding opening has a live label. Tap it, then drag the heartbeat through closure. Repeat on the right. The label stays with the ring and the camera stays put.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review heart chambers from the four-chamber section through a working valve. Show the current entering and turning in both ventricles and make it easier to find the tissue responsible. Preserve the distinction between a beat and a change in experiment time.
+**Next visible work.** Follow the two outlets from the section into the chamber. Check where the blood appears to stop and keep the current readable against moving tissue when looking along it.
 
-**Verification so far.** The full 710 run passed 539 Body and 15 Pulse checks. The 710 browser walk is still running. 32 focused checks passed. Compared food, water, the near layer, secretion and the reduced supply. At 1366, 390 and 320 picked tissue, compared the probe in both layouts and returned to the held event. Verified the expanded comparison keeps its depth, phase and camera. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 710 run passed 539 Body and 15 Pulse checks. The 710 browser walk is still running. 39 focused checks passed. On 1366, 390 and 320 selected all four valve labels, checked their bounds, dragged the beat to closure, checked the selection, camera and cut, then closed the wall. Reviewed the sections and refreshed four gallery images. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Connect both ventricles to their working valves in the section · [PR 719](https://github.com/vulbsti/BioSim/pull/719)
+
+Use the actual seat of each valve for the current on the cut face. Keep flow visible through a selected chamber. Show blood turning in both atria even when the inlet shuts. Identify the working opening in the current cut and keep it selectable as the beat moves.
 
 ### 28 December · Separate the three things happening at the stomach lining · [PR 718](https://github.com/vulbsti/BioSim/pull/718)
 

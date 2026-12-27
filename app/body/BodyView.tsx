@@ -18942,7 +18942,11 @@ export function BodyView(props: Props) {
         />
       )}
       {depth?.kind === "chambers" && !heartVisit && (
-        <ChamberLabels selected={depth.target} choose={(id) => study(targetAddress(depth, id))} />
+        <ChamberLabels
+          opening={opening}
+          selected={depth.target}
+          choose={(id) => study(targetAddress(depth, id))}
+        />
       )}
       {depth?.kind === "capacity" && (
         <CapacityLabels

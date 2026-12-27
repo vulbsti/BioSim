@@ -78,6 +78,8 @@ export function bloodStreams(shared: Record<string, T.IUniform>) {
   const group = new T.Group();
   const streams = VALVES.map((k) => {
     const geometry = currentEnvelope(k);
+    const [from, to] = across[k];
+    const linked = new T.Vector2(partId(from), to === "lv" || to === "rv" ? partId(to) : -1);
     const material = new T.ShaderMaterial({
       uniforms: {
         ...shared,
@@ -86,6 +88,7 @@ export function bloodStreams(shared: Record<string, T.IUniform>) {
         elapsed: { value: 0 },
         aperture: { value: 0 },
         gradient: { value: 0 },
+        linked: { value: linked },
       },
       side: T.DoubleSide,
       transparent: true,
@@ -118,7 +121,7 @@ export function bloodStreams(shared: Record<string, T.IUniform>) {
    ${pickGLSL}
    uniform float keyId;
    uniform float elapsed,aperture,left,gradient,roomKey;
-   uniform vec2 oxygenShade,tracerKeys;
+   uniform vec2 oxygenShade,tracerKeys,linked;
    varying vec2 st;
    varying vec3 local,eye,N;
    void main(){
@@ -147,7 +150,9 @@ export function bloodStreams(shared: Record<string, T.IUniform>) {
       alpha=clamp(alpha*1.3,0.,1.);
     }
     if(roomKey>0.)alpha*=.76*smoothstep(4.,18.,length(eye));
-     alpha*=emphasis(keyId)*(.45+.42*abs(dot(normalize(eye),normalize(N))));
+     // Keep a selected chamber connected through its open valve.
+     float connected=max(emphasis(keyId),max(emphasis(linked.x),emphasis(linked.y)));
+     alpha*=connected*(.58+.37*abs(dot(normalize(eye),normalize(N))));
  gl_FragColor=vec4(c,alpha);
    }`,
     });
