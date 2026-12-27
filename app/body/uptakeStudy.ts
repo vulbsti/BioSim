@@ -43,7 +43,7 @@ const sites: Site[] = [
     name: "GLUT4",
     trace: "action",
     color: "#bf91ff",
-    note: "Each purple protein carries glucose across the membrane by changing shape. Here you see one recorded shape. Switch sensitivity to compare how many carriers arrive.",
+    note: "The purple carrier opens to the fluid outside the cell, closes around glucose, then opens inward. The moving ribbon illustrates these steps. Change sensitivity to compare how many carriers arrive.",
   },
   {
     id: "glucose",
@@ -109,7 +109,7 @@ export function uptakeStudy(parent: string, target: string): Study {
     target: sample?.id ?? site?.id ?? "",
     title: sample?.name ?? site?.name ?? "How does sugar get in?",
     note: sample
-      ? "Drag Delivery to see whether this ring enters the cell. A purple GLUT4 carrier can move glucose across by changing shape. Its recorded shape fades to reveal the passage. These ten examples illustrate access, not a measured fraction."
+      ? "Scrub Delivery. The two purple halves of GLUT4 close around the gold ring before opening toward the cell. With no carrier here, the ring stays outside. Movement and size are illustrative."
       : (site?.note ??
         "Insulin binds on the left. Inside, a signal lets a small sac rise and add purple transporters to the surface. Watch the gold glucose rings cross."),
     scope: "Blood and all skeletal muscles",

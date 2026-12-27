@@ -1174,6 +1174,57 @@ test("One ring honors the chosen site and only proposes differences supported by
   assert.equal(pairedRing(ordinary, { ...weak, taggedArterial: 0 }), undefined);
   assert.equal(pairedRing({ ...ordinary, muscleChange: 0 }, weak), undefined);
 });
+import { carrierStep } from "../../app/body/glutCycle";
+test("The pocket closes on glucose before the carrier exposes it to the cell", () => {
+  for (let j = 0; j <= 100; j++) {
+    const s = carrierStep(j / 100);
+    assert.equal(s.outside * s.inside, 0);
+    assert.ok(Math.abs(s.outside + s.shut + s.inside - 1) < 1e-7);
+    if (s.caught < 0.999) assert.equal(s.inside, 0);
+    if (s.released > 0.02) assert.equal(s.outside, 0);
+  }
+  const s = uptakeScene(),
+    meal = timeline("meal", 75)[120];
+  const part = (name: string) =>
+    s.group.children.find((o) => o.name === name && o.userData.sample === "ring-6") as T.Mesh;
+  const channel = part("carrier"),
+    sugar = part("glucose");
+  const read = (t: number) => {
+    s.update(meal, 0, 0, "ring-6", 1, t * deliverySeconds);
+    // Check the actual ribbon at two pairs of opposing helix turns.
+    // Each backbone sample spans three rows with eight vertices per row.
+    const center = (i: number) => {
+      const p = new T.Vector3();
+      for (let j = 0; j < 7; j++) p.add(channel.getVertexPosition(i * 24 + j, new T.Vector3()));
+      return p.multiplyScalar(1 / 7);
+    };
+    return {
+      outer: center(28).distanceTo(center(296)),
+      inner: center(130).distanceTo(center(383)),
+      y: sugar.position.y,
+    };
+  };
+  try {
+    const out = read(0.81),
+      bound = read(0.86),
+      shut = read(0.88),
+      inward = read(0.9),
+      free = read(1);
+    assert.ok(out.y > 6 && free.y < -6);
+    assert.ok(
+      Math.abs(shut.y) < 0.25 && Math.abs(bound.y - shut.y) < 0.01 && Math.abs(inward.y - shut.y) < 0.01,
+    );
+    assert.ok(out.outer > shut.outer + 0.6 && shut.outer > inward.outer + 0.4);
+    assert.ok(inward.inner > shut.inner + 0.4 && shut.inner > out.inner + 0.12);
+    assert.deepEqual(read(0.88), shut);
+    assert.deepEqual(read(0.81), out);
+    s.update(meal, 0, 0, "", 1, deliverySeconds * 0.82);
+    assert.equal(sugar.material instanceof T.Material && sugar.material.depthTest, true);
+    assert.equal(sugar.renderOrder, 0);
+  } finally {
+    s.dispose();
+  }
+});
 test("Changing sensitivity keeps the same sample outside a site without GLUT4", () => {
   const ordinary = timeline("meal", 75)[120],
     weak = timeline("meal", 75, false, "sensitivity")[120];

@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Open this villus](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=gut&view=tunnel~~villus-5676&angle=gut-lining&pose=.718,.573,.395,0,0,0&still=1&full=1) · [PR 588](https://github.com/vulbsti/BioSim/pull/588). Switch from the intact lining to the vessel cut and the local film. The same lighting follows the glucose or fat example. Graphics changes reduce the delay on the first opening.
+**Current work.** [Inside GLUT4](http://localhost:3016/body/?case=meal&dose=75&t=120&watch=insulin&organ=muscle&view=uptake~reserve!inside~ring-6&still=1&full=1&angle=ring-6&phase=.88&pose=0,0,.455,0,0,0) · [PR 589](https://github.com/vulbsti/BioSim/pull/589). Scrub **Delivery** from 83% to 93%. Watch the carrier receive a sugar ring, close around it and open into the muscle. Choose **Half sensitivity** and repeat at the same position.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** In [the insulin comparison](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&pair=1&trace=action&full=1&still=1&phase=.89&compare=sensitivity) the two responses are legible in numbers but the action is very small. At one matched site a glucose ring appears to pass through a static purple protein. Make the crossing and the missing carrier easy to see and inspect without losing the comparison, site or meal time.
+**Next visible work.** Make this motion easy to see without knowing the zoom or the precise slider interval. The matched membrane slots in [Compare both](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&pair=1&compare=sensitivity&still=1&trace=action&phase=.88&pose=0,.015,1,0,0,0&angle=insulin&match=uptake.ring-6&site=ring-6) are still small and use most of the scrubber for delivery of the carrier. Give the crossing an explicit close comparison while keeping normal taps in place.
 
 **Verification so far.** The browser suite pinned to PR 554 passed in sections with updated heart ride and double-window readiness checks from PRs 558 and 563. This included readings without WebGL, Pulse and the oxygen route at 1366 and 390 pixels. The run pinned to PR 562 caught a gastric inset obscuring a previous target and an overlap between wet skin and the sweat gland, repaired and rechecked in PRs 565 and 568. The full browser run pinned to PR 569 passed. The run pinned to 574 exposed overlapping lung controls, reproduced and fixed in PR 577. Body passed 470 checks and Pulse passed 15 at PR 581. At PR 462, anatomy passed 40 and physiology 18. At PR 580 the preview generator produced 220 images, including 172 Explore examples. See the implementation history for later targeted tests. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · GLUT4 moves around one pocket · [PR 589](https://github.com/vulbsti/BioSim/pull/589)
+
+Each recruited carrier can move between an outward, closed and inward pose. The enlarged glucose ring waits while access changes. At an unmatched site the ring approaches and stays outside. The same example appears in the cell view, the comparison and the illustrated muscle stop. The [source and limits](PHYSIOLOGY_MODEL.md) distinguish the single resolved GLUT4 backbone from the teaching motion. Checked the two openings on the rendered geometry, a tap through the cleft, both sensitivities, the held meal and the shared position. The carrier count and glucose model are unchanged.
 
 ### 27 December · Less waiting on the first villus selection and replay · [PR 588](https://github.com/vulbsti/BioSim/pull/588)
 
