@@ -15,7 +15,7 @@ import { swing, across } from "../pulse/valveTiming";
 import { archCell, archFraction, archLength, station } from "./archPath";
 import { outletBlood } from "./outletBlood";
 import { outflowAt } from "./arterialCycle";
-import { followHeartCell } from "./ventricularPassage";
+import { followHeartCell, heartCellAt, traceSide } from "./ventricularPassage";
 import { transport } from "./beat";
 import { disc } from "./cells";
 import { closeDisc } from "./bloodSpace";
@@ -99,7 +99,9 @@ function cellPaint(shared: Record<string, T.IUniform>, k: Valve | Ventricle) {
     void main(){
       // In section the cells move in the same clipped volume as the
       // leaflets. Leave the selectable tissue behind them accessible.
-      if(sectionCells>.5 && (picking>.5||acrossCut(local)>0.)) discard;
+      #ifndef LEAD_CELL
+        if(sectionCells>.5 && (picking>.5||acrossCut(local)>0.)) discard;
+        #endif
       #ifdef ATRIUM
       if(picking>.5&&onRide>.5)discard;
       #endif
@@ -311,6 +313,8 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
       cutHeight = 0,
     ) {
       sectionCells.value = +(inSection && !room);
+      const trace = sectionCells.value ? traceSide(focus) : undefined;
+      if (trace) focus = trace;
       const height = sectionCells.value ? cutHeight : 100;
       pool.visible = current.visible = returning.visible = false;
       if (sectionCells.value) {
@@ -339,11 +343,14 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
       }
       const showWall = focus === "aorta-lining" || focus === "trunk-lining";
       tracked.visible =
-        inside && !!ride && (!focus || showWall || focus === room || focus === room + "-cell");
+        !!trace || (inside && !!ride && (!focus || showWall || focus === room || focus === room + "-cell"));
       lead.uniforms.guide.value = showWall ? 0.285 : 1;
-      tracked.renderOrder = showWall ? 4 : 0;
-      lead.transparent = showWall;
+      // A traced disc is shown through the translucent tissue even when
+      // the held cutting plane would hide this point on its route.
+      tracked.renderOrder = trace ? 100 : showWall ? 4 : 0;
+      lead.transparent = showWall || !!trace;
       lead.depthWrite = !showWall;
+      lead.depthTest = !trace;
       ahead.visible = sectionCells.value
         ? height > -6 && (!focus || focus === "lv" || focus === "aortic" || focus === "lv-blood")
         : tracked.visible && !showWall && room === "lv" && focus !== "lv-cell";
@@ -359,10 +366,13 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
         sample.uniforms.left.value = 1;
         alongArch(ahead, c, t, scratch, height);
       }
-      if (inside && ride) {
-        const s = followHeartCell(ride, nearCell.value, c, room, t);
-        lead.uniforms.left.value = +(room === "lv");
-        lead.uniforms.keyId.value = chamberPartId(`${room}-cell`);
+      const side = trace ?? (inside && ride ? room : undefined);
+      if (side) {
+        const s = ride
+          ? followHeartCell(ride, nearCell.value, c, side, t)
+          : heartCellAt(nearCell.value, c, side, t).s;
+        lead.uniforms.left.value = +(side === "lv");
+        lead.uniforms.keyId.value = chamberPartId(`${side}-cell`);
         scratch.position.copy(nearCell.value);
         // Keep the dimple visible at the default angle as the cell tilts.
         scratch.rotation.set(
@@ -370,13 +380,15 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
           0.61 * Math.sin(0.13 * s),
           0.84 * Math.sin(0.136 * s) + 0.23,
         );
-        scratch.quaternion.premultiply(ride.quaternion.clone().invert());
+        if (ride) scratch.quaternion.premultiply(ride.quaternion.clone().invert());
+        else scratch.rotation.x += 1.07;
         // A subtle reversible flex follows the same two flow pulses as
         // the ride. Keep the cell centre and volume fixed.
-        const delivery = transport(c, room === "lv" ? "aortic" : "pulmonary", t).flux;
-        const filling = transport(c, room === "lv" ? "mitral" : "tricuspid", t).flux;
+        const delivery = transport(c, side === "lv" ? "aortic" : "pulmonary", t).flux;
+        const filling = transport(c, side === "lv" ? "mitral" : "tricuspid", t).flux;
         const flex = 1 + 0.093 * smooth(delivery + filling, 0, 800);
         scratch.scale.set(0.98 * flex, 0.86, 0.94 / flex);
+        if (trace) scratch.scale.multiplyScalar(2.27);
         scratch.updateMatrix();
         tracked.setMatrixAt(0, scratch.matrix);
         tracked.instanceMatrix.needsUpdate = true;

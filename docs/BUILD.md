@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Watch the two inlets](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.775&cut=93&still=1&full=1) · [PR 744](https://github.com/vulbsti/BioSim/pull/744). Compare the upper chambers with the lower pair as you switch between Filling and Ejection. Tap the cords, a flap or the blood space beside it.
+**Current work.** [Meet the cell at the inlet](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers~~lv-cell&beat=.700619&cut=93&still=1&full=1) or [on the way to the lungs](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers~~rv-cell&beat=.261836&cut=93&still=1&full=1) · [PR 745](https://github.com/vulbsti/BioSim/pull/745). Press Ride inside to move with it, Section to return. End trace and select a chamber on the other side to try the other route.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Let someone see one cell cross a particular valve from the cutaway and enter beside that same cell without losing the moment.
+**Next visible work.** Revisit Heat at skin scale. Keep its sense of motion. Compare evaporation and runoff at the same spot on the body, then follow a bead back to the gland.
 
-**Verification so far.** The 743 build passed 554 Body and 15 Pulse checks. A browser walk from the start is running on a separate copy of that build. Compared the four chambers, paired outlets, entry and internal views. Tried the whole slider and sampled nine cut and beat combinations. Checked chamber and valve actions, tapped a ridge, a papillary muscle and the adjacent walls and returned through Pulse with the held cut at 1366, 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 743 build passed 554 Body and 15 Pulse checks. A browser walk from the start is running on a separate copy of that build. Compared the coordinates of the disc between section and ride for 61 instants per side at 72, 138 and 182 beats per minute. Checked the inlet, ventricle, outlet, artery, fixed action, return, saved view and close ride at 1366, 390 and 320 pixels. Wait for the expanded scene before comparing its camera. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Enter beside the cell marked in the heart section · [PR 745](https://github.com/vulbsti/BioSim/pull/745)
+
+Use the actual opening, cumulative transport, chamber turn and arterial lining of the close ride in the cutaway. Mark a single enlarged disc. Keep the movement and its destination visible through the held cut. Place the action beside the model so it can be tapped while the cell moves. This is one illustrative route through the flow.
 
 ### 28 December · Read simultaneous changes in four chambers · [PR 744](https://github.com/vulbsti/BioSim/pull/744)
 

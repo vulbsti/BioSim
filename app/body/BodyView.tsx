@@ -168,7 +168,7 @@ import { pullLabel, repeatSeconds } from "./contraction";
 import { isHead, heads } from "../pulse/supports";
 import { leafletGroup } from "../pulse/valveParts";
 import { chamberSpread, inSight, heldRide, heartSeat, seatFor, viewsInHeart } from "./heartVisit";
-import { rideClock, rideRoom, heartRideSeconds } from "./ventricularPassage";
+import { rideClock, rideRoom, heartRideSeconds, traceSide } from "./ventricularPassage";
 import { bloodRoom } from "./ventricularBlood";
 import { sectionAt, chamberIn, valveIn, insideHeart, localHeartReading, heartOrigin } from "./chamberSection";
 import { CoronaryExample } from "./CoronaryExample";
@@ -176,7 +176,7 @@ import { CoronaryLabels, alignSupply } from "./CoronaryLabels";
 import { connectSupply, forkView, supplySelected, type BranchMark } from "./coronarySurface";
 import { coronaryMotion } from "./coronaryTiming";
 import { ArchLabels, alignArch } from "./ArchLabels";
-import { ChamberLabels, alignChambers } from "./ChamberLabels";
+import { ChamberLabels, alignChambers, HeartCellLabel } from "./ChamberLabels";
 import { inTrunk } from "./trunkView";
 import { OutletLabels, trunkMarks } from "./OutletLabels";
 import { atrialPeak } from "./atrialMuscle";
@@ -999,6 +999,32 @@ export function BodyView(props: Props) {
   const beforeCell = useRef("");
   const heartVisit = depth?.kind === "chambers" ? heartSeat(whereInHeart) : undefined;
   const riding = heartVisit && rideRoom(heartVisit.zone);
+  const canTrace = depth?.kind === "chambers" && !heartVisit && !depth.surfaceWall;
+  const tracing = canTrace ? traceSide(depth.target) : undefined;
+  const passageSide = riding ?? tracing;
+  function traceCell() {
+    if (!depth) return;
+    const c = beatCycle.current;
+    if (!c) return;
+    if (tracing) {
+      setHeartTime(beatPhase.current);
+      study(variant(depth, "", tracing));
+      return;
+    }
+    const side = chamberIn(depth.target)[0] === "r" ? "rv" : "lv";
+    // The route starts at the atrium. Selecting a structure alone
+    // never moves the beat or the camera.
+    beatPhase.current = rideClock(c, side).phase(0);
+    study(variant(depth, "", side + "-cell"));
+    if (!props.moving && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) props.toggleMotion();
+  }
+  function rideTracedCell() {
+    if (!tracing || !depth) return;
+    setHeartTime(beatPhase.current);
+    beforeCell.current = "section";
+    goInHeart("cell-" + tracing);
+    study(variant(depth, "", ""));
+  }
   const sampleRoom = !riding && heartVisit && depth && bloodRoom(depth.target);
   const enterCell = sampleRoom && (sampleRoom[0] === "l" ? "lv" : "rv");
   const facing =
@@ -1317,8 +1343,8 @@ export function BodyView(props: Props) {
   function inspectValve(fill: boolean) {
     const c = beatCycle.current;
     if (!c || !cardiac || !depth) return;
-    if (riding) {
-      setHeartTime(rideClock(c, riding).phase(fill ? 0.14 : 0.8));
+    if (passageSide) {
+      setHeartTime(rideClock(c, passageSide).phase(fill ? 0.14 : 0.8));
       return;
     }
     const part = sectionAt(c, heartVisit?.from ?? chamberIn(depth.target), fill);
@@ -3281,7 +3307,7 @@ export function BodyView(props: Props) {
   const selectedInSection = depth?.kind === "passage" && depth.targetGroup === "villi";
   const selectedInPassage =
     immersed && depth?.kind === "tunnel" && depth.targetGroup === "villi" && !onTip && !atContact;
-  const Opening = immersed && (inColon || submerged || inAirway) ? "div" : "label";
+  const Opening = canTrace || (immersed && (inColon || submerged || inAirway)) ? "div" : "label";
   useEffect(() => {
     hideTools(false);
   }, [immersed, props.view]);
@@ -8311,7 +8337,10 @@ export function BodyView(props: Props) {
       if (!usesHeartbeat(mode) && canvas.dataset.wallOpening) delete canvas.dataset.wallOpening;
       if (usesHeartbeat(mode)) {
         oldCycle = beatCycle.current;
-        const side = mode === "chambers" ? rideRoom(zone) : undefined;
+        const side =
+          mode === "chambers"
+            ? (rideRoom(zone) ?? (zone === "four-chambers" ? traceSide(target) : undefined))
+            : undefined;
         if (moving && side && oldCycle) {
           const clock = rideClock(oldCycle, side);
           const was = clock.at(beatPhase.current).x;
@@ -11002,6 +11031,16 @@ export function BodyView(props: Props) {
                   className="depthBack"
                   aria-label="Back to section"
                   onClick={() => {
+                    if (
+                      riding &&
+                      !depth.surfaceWall &&
+                      (beforeCell.current === "section" || !beforeCell.current)
+                    ) {
+                      setHeartTime(beatPhase.current);
+                      goInHeart("");
+                      study(variant(depth, "", riding + "-cell"));
+                      return;
+                    }
                     goInHeart("");
                     const parent =
                       leafletGroup(depth.target) ?? bloodRoom(depth.target) ?? arteryRoom(depth.target);
@@ -16740,7 +16779,11 @@ export function BodyView(props: Props) {
             depth.kind !== "cutaway" &&
             !(depth.kind === "thyroid-axis" && axisAngle === "head-neck") &&
             !(depth.esophagus && !atFolds && insideJunction) && (
-              <Opening className={nasal || atSac || airDuct ? "opening pinching" : "opening"}>
+              <Opening
+                className={
+                  canTrace ? "opening traceBeat" : nasal || atSac || airDuct ? "opening pinching" : "opening"
+                }
+              >
                 <span>
                   {depth.kind === "cones"
                     ? "Face"
@@ -16851,6 +16894,11 @@ export function BodyView(props: Props) {
                                                           ? "Veins"
                                                           : "Open"}
                 </span>
+                {canTrace && (
+                  <button type="button" className="cordAction" aria-pressed={!!tracing} onClick={traceCell}>
+                    {tracing ? "End trace" : "Trace cell"}
+                  </button>
+                )}
                 {immersed && (submerged || inColon || inAirway) && (
                   <PassageTravel
                     read={() => opening}
@@ -16979,7 +17027,8 @@ export function BodyView(props: Props) {
             {depth.kind === "oxygen-loop" && branchKey(depth.target) ? null : cardiac && !onSection ? (
               <ChamberControls
                 initialPhase={beatPhase.current}
-                ride={riding}
+                ride={passageSide}
+                tracing={!!tracing}
                 onward={riding ? followIntoArtery : undefined}
                 fan={heartVisit?.fan}
                 atrium={
@@ -17010,47 +17059,49 @@ export function BodyView(props: Props) {
                 playing={props.moving}
                 toggle={props.moving ? props.freeze : props.toggleMotion}
                 entryName={
-                  heartVisit
-                    ? riding
-                      ? "Step off"
-                      : enterCell
-                        ? "Ride a cell"
-                        : heartVisit.fan
-                          ? "Prior view"
-                          : heartVisit.to
-                            ? "Other side"
-                            : "To valve"
-                    : outlet
-                      ? valveView
-                        ? "Ventricle"
-                        : "Air sac"
-                      : returning
-                        ? "Inlets"
-                        : systemic
-                          ? "Tricuspid"
-                          : inlets
-                            ? "Mitral"
-                            : lungLoop
-                              ? depth.airPair?.air
-                                ? "Enter branch"
-                                : depth.target === "trunk"
-                                  ? "At split"
-                                  : fromLung
-                                    ? "To heart"
-                                    : loopRoom
-                                      ? "Enter"
-                                      : "Air sac"
-                              : branchMap
-                                ? depth.target === "leftArm" || depth.target === "rightArm"
-                                  ? "Origin"
-                                  : "Brain"
-                                : insideArch
-                                  ? supplying
-                                    ? "Trace"
-                                    : "Branches"
-                                  : arch && onCoronary
-                                    ? "Origins"
-                                    : "Enter"
+                  tracing
+                    ? "Ride"
+                    : heartVisit
+                      ? riding
+                        ? "Step off"
+                        : enterCell
+                          ? "Ride a cell"
+                          : heartVisit.fan
+                            ? "Prior view"
+                            : heartVisit.to
+                              ? "Other side"
+                              : "To valve"
+                      : outlet
+                        ? valveView
+                          ? "Ventricle"
+                          : "Air sac"
+                        : returning
+                          ? "Inlets"
+                          : systemic
+                            ? "Tricuspid"
+                            : inlets
+                              ? "Mitral"
+                              : lungLoop
+                                ? depth.airPair?.air
+                                  ? "Enter branch"
+                                  : depth.target === "trunk"
+                                    ? "At split"
+                                    : fromLung
+                                      ? "To heart"
+                                      : loopRoom
+                                        ? "Enter"
+                                        : "Air sac"
+                                : branchMap
+                                  ? depth.target === "leftArm" || depth.target === "rightArm"
+                                    ? "Origin"
+                                    : "Brain"
+                                  : insideArch
+                                    ? supplying
+                                      ? "Trace"
+                                      : "Branches"
+                                    : arch && onCoronary
+                                      ? "Origins"
+                                      : "Enter"
                 }
                 depth={
                   systemic
@@ -17095,101 +17146,103 @@ export function BodyView(props: Props) {
                 }
                 change={study}
                 seek={
-                  riding
+                  passageSide
                     ? (x) => {
                         const c = beatCycle.current;
-                        if (c) setHeartTime(rideClock(c, riding).phase(x));
+                        if (c) setHeartTime(rideClock(c, passageSide).phase(x));
                       }
                     : setHeartTime
                 }
                 enter={
-                  heartVisit
-                    ? compareValve
-                    : outlet
-                      ? () => {
-                          if (valveView) {
-                            if (previousSide) {
-                              restoreChamber();
-                              return;
-                            }
-                            goInHeart("in-rv-pulmonary");
-                            study(
-                              address(
-                                "chambers",
-                                props.view,
-                                leafletGroup(depth.target) === "pulmonary" ? depth.target : "rv",
-                              ),
-                            );
-                          } else study(address("air-sac", props.view));
-                        }
-                      : returning
-                        ? enterRightAtrium
-                        : systemic
-                          ? () => {
-                              goInHeart("in-ra-tricuspid");
-                              study(address("chambers", props.view, "ra"));
-                            }
-                          : inlets
-                            ? () => {
-                                goInHeart("in-la-mitral");
-                                study(address("chambers", props.view, "la"));
+                  tracing
+                    ? rideTracedCell
+                    : heartVisit
+                      ? compareValve
+                      : outlet
+                        ? () => {
+                            if (valveView) {
+                              if (previousSide) {
+                                restoreChamber();
+                                return;
                               }
-                            : lungLoop
+                              goInHeart("in-rv-pulmonary");
+                              study(
+                                address(
+                                  "chambers",
+                                  props.view,
+                                  leafletGroup(depth.target) === "pulmonary" ? depth.target : "rv",
+                                ),
+                              );
+                            } else study(address("air-sac", props.view));
+                          }
+                        : returning
+                          ? enterRightAtrium
+                          : systemic
+                            ? () => {
+                                goInHeart("in-ra-tricuspid");
+                                study(address("chambers", props.view, "ra"));
+                              }
+                            : inlets
                               ? () => {
-                                  if (depth.airPair?.air) {
-                                    const { picked, id } = depth.airPair;
-                                    takeAirway(
-                                      id,
-                                      picked === id
-                                        ? segmentEntry
-                                        : picked === "FJ2541"
-                                          ? 0
-                                          : (splitStops(id)?.[0] ?? 0),
-                                    );
-                                    return;
-                                  }
-                                  if (depth.target === "trunk") {
-                                    faceValve(false);
-                                    travelTrunk(0.5);
-                                    study(address("lung-outlet", props.view));
-                                    return;
-                                  }
-                                  if (fromLung && depth.targetGroup) {
-                                    enterInlets();
-                                    return;
-                                  }
-                                  if (!loopRoom) {
-                                    study(address("air-sac", props.view));
-                                    return;
-                                  }
-                                  const section = depth.parent.startsWith("chambers~")
-                                    ? depth.parent.split("~")[1]
-                                    : "";
-                                  goInHeart(depth.target === "rv" ? "in-rv-pulmonary" : "in-la-mitral");
-                                  study("chambers~" + section + "~" + (fromLung ? "la" : depth.target));
+                                  goInHeart("in-la-mitral");
+                                  study(address("chambers", props.view, "la"));
                                 }
-                              : branchMap
-                                ? () =>
-                                    study(
-                                      depth.target === "leftArm" || depth.target === "rightArm"
-                                        ? address(
-                                            "head-supply",
-                                            depth.parent,
-                                            depth.target === "leftArm" ? "arm" : "trunk",
-                                          )
-                                        : toBrainArtery(depth.target),
-                                    )
-                                : insideArch
-                                  ? supplying
-                                    ? () => study(address("head-supply", props.view, depth.target))
-                                    : () => moveInArch(enterAt(""))
-                                  : arch && !atBulb && !atOrigins
-                                    ? onCoronary
-                                      ? showSupply
-                                      : enterArch
-                                    : !arch && !heartVisit
-                                      ? () => goInHeart(seatFor(depth.target).zone)
-                                      : undefined
+                              : lungLoop
+                                ? () => {
+                                    if (depth.airPair?.air) {
+                                      const { picked, id } = depth.airPair;
+                                      takeAirway(
+                                        id,
+                                        picked === id
+                                          ? segmentEntry
+                                          : picked === "FJ2541"
+                                            ? 0
+                                            : (splitStops(id)?.[0] ?? 0),
+                                      );
+                                      return;
+                                    }
+                                    if (depth.target === "trunk") {
+                                      faceValve(false);
+                                      travelTrunk(0.5);
+                                      study(address("lung-outlet", props.view));
+                                      return;
+                                    }
+                                    if (fromLung && depth.targetGroup) {
+                                      enterInlets();
+                                      return;
+                                    }
+                                    if (!loopRoom) {
+                                      study(address("air-sac", props.view));
+                                      return;
+                                    }
+                                    const section = depth.parent.startsWith("chambers~")
+                                      ? depth.parent.split("~")[1]
+                                      : "";
+                                    goInHeart(depth.target === "rv" ? "in-rv-pulmonary" : "in-la-mitral");
+                                    study("chambers~" + section + "~" + (fromLung ? "la" : depth.target));
+                                  }
+                                : branchMap
+                                  ? () =>
+                                      study(
+                                        depth.target === "leftArm" || depth.target === "rightArm"
+                                          ? address(
+                                              "head-supply",
+                                              depth.parent,
+                                              depth.target === "leftArm" ? "arm" : "trunk",
+                                            )
+                                          : toBrainArtery(depth.target),
+                                      )
+                                  : insideArch
+                                    ? supplying
+                                      ? () => study(address("head-supply", props.view, depth.target))
+                                      : () => moveInArch(enterAt(""))
+                                    : arch && !atBulb && !atOrigins
+                                      ? onCoronary
+                                        ? showSupply
+                                        : enterArch
+                                      : !arch && !heartVisit
+                                        ? () => goInHeart(seatFor(depth.target).zone)
+                                        : undefined
                 }
               />
             ) : depth.pace ? (
@@ -19246,12 +19299,17 @@ export function BodyView(props: Props) {
           choose={(id) => study(targetAddress(depth, id))}
         />
       )}
-      {depth?.kind === "chambers" && !heartVisit && (
-        <ChamberLabels
-          opening={opening}
-          selected={depth.target}
-          choose={(id) => study(targetAddress(depth, id))}
-        />
+      {tracing ? (
+        <HeartCellLabel side={tracing} enter={rideTracedCell} />
+      ) : (
+        depth?.kind === "chambers" &&
+        !heartVisit && (
+          <ChamberLabels
+            opening={opening}
+            selected={depth.target}
+            choose={(id) => study(targetAddress(depth, id))}
+          />
+        )
       )}
       {depth?.kind === "capacity" && (
         <CapacityLabels

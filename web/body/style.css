@@ -15942,3 +15942,91 @@ body:has(.whereAtlas[open]) {
     display: none;
   }
 }
+
+.whole .opening.traceBeat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.whole .opening.traceBeat input[type="range"] {
+  min-width: 0;
+  flex: 1 1 200px;
+}
+.whole .opening.traceBeat button {
+  background: #163336;
+  color: #a2e8df;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid #417c77;
+  border-radius: 17px;
+  padding: 7px 11px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.whole .opening.traceBeat button:is(:hover, [aria-pressed="true"]) {
+  color: #06292a;
+  background: #96e5db;
+}
+.whole .heartCellPin {
+  position: absolute;
+  pointer-events: none;
+  z-index: 3;
+}
+.whole .heartCellPin svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+}
+.whole .heartCellPin line {
+  stroke: #f4d9b594;
+}
+.whole .heartCellPin circle {
+  stroke: #ffe8ba;
+  stroke-width: 1.25px;
+  filter: drop-shadow(0 0 4px #fb5026);
+}
+.whole .heartCellPin button {
+  position: absolute;
+  pointer-events: auto;
+  display: grid;
+  gap: 3px;
+  transform: translateY(-50%);
+  padding: 7px 1px;
+  border-radius: 12px;
+  background: #13252ef7;
+  border: 1px solid #efab88;
+  color: #ffddc6;
+  font: inherit;
+  font-weight: 600;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.whole .heartCellPin[data-short="true"] button {
+  font-size: 11px;
+  padding: 4px 0;
+}
+.whole .heartCellPin b {
+  color: #90e8da;
+  font-size: 11px;
+}
+.whole .heartCellPin button:hover {
+  background: #293940;
+  border-color: #ffd7bd;
+}
+@media (max-width: 410px) {
+  .whole .opening.traceBeat {
+    gap: 5px;
+  }
+  .whole .opening.traceBeat button {
+    font-size: 11px;
+    padding: 7px 8px;
+  }
+  .whole .chamberDial[data-tracing] .roomMenu select {
+    max-width: 118px;
+  }
+}

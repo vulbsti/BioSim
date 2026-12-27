@@ -2,7 +2,7 @@ import type { PerspectiveCamera } from "three";
 import { Vector3 } from "three";
 import { CHAMBERS, atPhase, type Chamber, type HeartCycle, type Valve, VALVES } from "../simulation/heart";
 import { valveOrigin } from "../pulse/valveSeat";
-import { inMovingHeart } from "./ventricularPassage";
+import { inMovingHeart, heartCellAt } from "./ventricularPassage";
 import { chamberCenters, cutAt, fourChamberNormal, viewForValve } from "../pulse/section";
 import { stroke } from "../pulse/model";
 import { pumpSteps } from "./beat";
@@ -23,6 +23,21 @@ export function sectionValve(selected: string, opening: number) {
   if (chamber[1] === "a") return;
   const outlet = chamber === "lv" ? "aortic" : "pulmonary";
   return match(outlet) ? outlet : undefined;
+}
+
+export function HeartCellLabel({ side, enter }: { side: "lv" | "rv"; enter: () => void }) {
+  return (
+    <div className="heartCellPin" data-side={side} hidden>
+      <svg aria-hidden="true">
+        <line />
+        <circle />
+      </svg>
+      <button type="button" onClick={enter} aria-label="Ride beside the marked cell">
+        <span />
+        <b>Ride inside ›</b>
+      </button>
+    </div>
+  );
 }
 
 export function ChamberLabels({
@@ -154,6 +169,55 @@ export function alignChambers(
   opening: number,
   offset?: Vector3,
 ) {
+  const pin = board.querySelector<HTMLElement>(".heartCellPin");
+  if (pin) {
+    const side = pin.dataset.side === "rv" ? "rv" : "lv";
+    const { location } = heartCellAt(anchor, cycle, side, t);
+    inMovingHeart(anchor, cycle, t);
+    if (offset) anchor.add(offset);
+    anchor.project(camera);
+    const x = (1 + anchor.x) * 0.5 * canvas.clientWidth,
+      y = (1 - anchor.y) * 0.5 * canvas.clientHeight;
+    pin.hidden = Math.abs(anchor.z) > 1 || Math.abs(anchor.x) > 1 || Math.abs(anchor.y) > 1;
+    if (pin.hidden) return;
+    const text = pin.querySelector("span")!;
+    if (text.textContent !== location) text.textContent = location;
+    // The disc moves, but the action stays still under the visitor's
+    // pointer. Pin to a free corner on taller screens.
+    const w = canvas.clientWidth,
+      h = canvas.clientHeight;
+    pin.style.left = canvas.offsetLeft + "px";
+    pin.style.top = canvas.offsetTop + "px";
+    pin.style.width = w + "px";
+    pin.style.height = h + "px";
+    const wide = w > h * 0.82 + 268;
+    const short = h < 290;
+    const edge = wide ? side === "rv" : side === "lv";
+    const button = pin.querySelector("button")!,
+      ring = pin.querySelector("circle")!,
+      line = pin.querySelector("line")!;
+    const width = short ? 106 : 129;
+    const pad = wide ? Math.max(4, w * 0.5 - h * 0.42 - width) : 4;
+    const left = edge ? pad : w - pad - width;
+    const cy = wide ? h * 0.4 : short ? 26 : 33;
+    pin.dataset.short = String(short);
+    button.style.top = cy + "px";
+    button.style.left = left + "px";
+    button.style.width = width + "px";
+    const bx = left + (wide ? (edge ? width : 0) : width * 0.5),
+      by = cy;
+    const dist = Math.hypot(bx - x, by - y);
+    const radius = Math.max(11, Math.min(21, h * 0.037));
+    const f = radius / Math.max(dist, radius);
+    ring.setAttribute("cx", String(x));
+    ring.setAttribute("cy", String(y));
+    ring.setAttribute("r", String(radius));
+    line.setAttribute("x1", String(bx));
+    line.setAttribute("y1", String(by));
+    line.setAttribute("x2", String(x + (bx - x) * f));
+    line.setAttribute("y2", String(y + (by - y) * f));
+    return;
+  }
   const panel = board.querySelector<HTMLElement>(".chamberLabels");
   if (!panel) return;
   const w = canvas.clientWidth,
