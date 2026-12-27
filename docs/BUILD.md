@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Watch a portion leave](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&live=1&still=1&phase=.7&trace=mealDigest) · [PR 712](https://github.com/vulbsti/BioSim/pull/712). Change the slider below the stomach. Tap the C-shaped first bend on the body and **Open bend**. Its contraction matches the moment you chose.
+**Current work.** [Compare the same meal at 1, 12 and 24 minutes](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=2&still=1&organ=stomach&view=cutaway&cut=100&phase=.68) · [PR 713](https://github.com/vulbsti/BioSim/pull/713). The center of the mixture flows back as the ring closes. Hold a bite and move experiment time to see the pieces soften and lose contact.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review whether the food looks like a changing meal at both distances. Improve texture, motion and the visible breakup of material through the stomach. Keep gastric juice, contraction and mechanical breakup distinguishable.
+**Next visible work.** On a 320 × 560 phone, bringing the bite clock into view can scroll the stomach off screen. Fit the two controls with the organ, then return to the near-empty outlet and deep inspection.
 
-**Verification so far.** The full 710 run passed 539 Body and 15 Pulse checks. The 710 browser walk is still running. Six focused checks on the passage and its timing passed. At 1366, 390 and 320 CSS pixels the open and closed views differed. The outer tap, entry at 95%, return at 70%, held camera, meal minute and initial no-delivery cue passed. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 710 run passed 539 Body and 15 Pulse checks. The 710 browser walk is still running. Reviewed the cut, inlet and outlet at five times. Thirty existing targeted checks passed. The current and suspended food checks also passed together after excluding grains in the separate outlet from the sample. Rewind and enter passed at widths 1366 and 390. The 320 × 560 view still scrolls. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · See a meal come apart and move in the liquid · [PR 713](https://github.com/vulbsti/BioSim/pull/713)
+
+Preserve broad faces on the separating pieces. Seat suspended crumbs and oil in the moving section. The pulp follows the forward push and returning flow. As the meal ages, contrast and fragment size fall. Keep the nutrient pools, timeline and drink behavior. Update six Explore images.
 
 ### 28 December · Watch the same outlet and first bend before and after selection · [PR 712](https://github.com/vulbsti/BioSim/pull/712)
 

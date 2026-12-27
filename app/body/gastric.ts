@@ -400,6 +400,7 @@ export function stomachScene(): InteriorScene {
     "meal",
     new T.InstancedMesh(crumbGeometry, tissue(0xffb191, "morsel", 0.42, 7), 112),
   );
+  crumbs.userData.suspended = flecksOfProtein.userData.suspended = true;
   const foam = add("meal", new T.InstancedMesh(sphere, tissue(0xffdc9d, "fluid", 0.18), 104));
   const ripples = add("meal", new T.InstancedMesh(sphere, tissue(0xb1e8e5, "fluid", 0.18), 72));
   const tmp = new T.Object3D();
@@ -572,6 +573,24 @@ export function stomachScene(): InteriorScene {
     nearest = v3(),
     segment = new T.Line3(startEdge, endEdge),
     interp = v3();
+  // The larger pieces and the small suspended fragments ride the same
+  // moving cut face. Sample between rows to avoid snapping during a squeeze.
+  function sampleSection(across: number, along: number, out: T.Vector3) {
+    const u = across * liquid.columns,
+      v = along * liquid.rows;
+    const j = min(liquid.columns - 1, Math.floor(u)),
+      i = min(liquid.rows - 1, Math.floor(v));
+    const m = u - j,
+      n = v - i,
+      step = liquid.columns + 1;
+    out.setScalar(0);
+    for (let a = 0; a < 2; a++)
+      for (let b = 0; b < 2; b++)
+        out.addScaledVector(
+          interp.fromBufferAttribute(liquid.points, (i + a) * step + j + b),
+          (a ? n : 1 - n) * (b ? m : 1 - m),
+        );
+  }
   const surfaceFood = mealSurface(meniscus);
   const oilFilm = surfaceOil(base, surfaceFood);
   const bites = boluses(
@@ -579,20 +598,7 @@ export function stomachScene(): InteriorScene {
     false,
     (bite, iGroup, out) => {
       if (surfaceFood.floats(iGroup)) return surfaceFood.seat(bite, iGroup, out);
-      const u = (0.48 + 0.34 * bite.u) * liquid.columns,
-        v = (0.104 + 0.784 * sat(1 - bite.z / 125)) * liquid.rows;
-      const j = Math.floor(u),
-        i = Math.floor(v),
-        m = u - j,
-        n = v - i,
-        step = liquid.columns + 1;
-      out.setScalar(0);
-      for (let a = 0; a < 2; a++)
-        for (let b = 0; b < 2; b++)
-          out.addScaledVector(
-            interp.fromBufferAttribute(liquid.points, (i + a) * step + j + b),
-            (a ? n : 1 - n) * (b ? m : 1 - m),
-          );
+      sampleSection(0.48 + 0.34 * bite.u, 0.104 + 0.784 * sat(1 - bite.z / 125), out);
       // Radius against both moving edges of the inner section, including
       // the wave at the narrow end. A rounded chip still has finite width.
       let margin = Infinity;
@@ -619,7 +625,7 @@ export function stomachScene(): InteriorScene {
   const moveThrough = cavity(base),
     float = onPool(base, meniscus);
   function pool(load: ReturnType<typeof gastricState>, arrival?: number, inside = false) {
-    const { water, particles, amountVisible, fill, mix } = load;
+    const { water, particles, amountVisible, fill } = load;
     const batch = arrival === undefined ? null : receiving(arrival);
     sip.visible = !!(batch && water && batch.through > 0 && batch.through < 0.98);
     if (sip.visible && batch) intake.move(batch.through, poolLevel(fill));
@@ -682,19 +688,25 @@ export function stomachScene(): InteriorScene {
       for (let i = 0; i <= liquid.rows; i++) {
         const v = i / liquid.rows,
           index = start + (finish - start) * v;
+        const lateral = current.across(j / cross, v, true);
+        const along = current.along(v, lateral, true);
         const front =
           depth *
-          (0.09 +
-            0.095 * sin(pi * v) +
-            0.026 * sin(5 * v + 14 * c + phase * 4 * pi) +
-            0.019 * sin(24 * v - 11 * c + phase * pi * 2));
+          (water
+            ? 0.09 +
+              0.095 * sin(pi * v) +
+              0.026 * sin(5 * v + 14 * c + phase * 4 * pi) +
+              0.019 * sin(24 * v - 11 * c + phase * pi * 2)
+            : 0.122 +
+              0.05 * sin(pi * v) +
+              0.012 * sin(13 * along + 5 * sin(11 * lateral + 3 * along)) +
+              0.006 * sin(36 * along + 21 * lateral + 2 * sin(7 * lateral - 6 * along)));
         if (i === liquid.rows) faceDepth[j] = front;
         position(index, c, front, scratch);
         const k = i * (cross + 1) + j;
         const dy = disturbance && v < 0.28 ? (1 - smooth(0, 0.28, v)) * disturbance(scratch.x, scratch.z) : 0;
         liquid.points.setXYZ(k, scratch.x, scratch.y + dy, scratch.z);
-        const lateral = current.across(j / cross, v, true);
-        pigment.setXY(k, current.along(v, lateral, true), lateral);
+        pigment.setXY(k, along, lateral);
         const ambient = 0.68 + 0.31 * sin((pi * j) / cross);
         liquid.color.setXYZ(k, ambient, ambient, ambient);
       }
@@ -769,17 +781,30 @@ export function stomachScene(): InteriorScene {
       const c = coordinate(u);
       const space = sqrt(max(0, 1 - c * c));
       const size =
-        (small ? 0.25 + 0.72 * noise(j + 117) : (0.27 + 1.26 * noise(80 + j)) * (1.33 - 0.51 * mix)) *
+        (water
+          ? 0.25 + 0.72 * noise(j + 117)
+          : small
+            ? (0.13 + 0.67 * noise(j + 117) ** 2) * (1 - 0.42 * load.broken)
+            : (0.33 + 2.06 * noise(80 + j) ** 2) * (1.51 - 0.79 * load.broken ** 2)) *
         sat((b - a) / 14) *
         (0.53 + 0.54 * fill);
       if (size < 0.04) continue;
-      position(a + (b - a) * v, c, space * (0.162 + 0.045 * sin(11 * c + cycle)), tmp.position);
-      tmp.position.z += size * 0.21;
+      if (water) {
+        position(a + (b - a) * v, c, space * (0.162 + 0.045 * sin(11 * c + cycle)), tmp.position);
+        tmp.position.z += size * 0.21;
+      } else {
+        sampleSection(u, v, tmp.position);
+        tmp.position.z += size * (0.24 - 0.57 * noise(j + 82));
+      }
       tmp.rotation.set(cycle, 2 * pi * noise(j + 134) + sin(cycle), cos(cycle));
-      tmp.scale.set(size, size * (small ? 1 : 0.55 + 0.51 * noise(j)), size * (small ? 1 : 1.24));
+      tmp.scale.set(
+        size,
+        size * (small ? 1 : 0.29 + 0.47 * noise(j)),
+        size * (small ? 1 : 1.21 + 0.53 * noise(j + 141)),
+      );
       tmp.updateMatrix();
       if (small && load.fat > 0 && noise(j + 831) < sat((load.fat / load.amount) * 2.6)) {
-        tmp.scale.set(size * 2.45, size * 1.52, size * 1.76);
+        tmp.scale.set(size * 2.63, size * 1.09, size * 1.67);
         tmp.updateMatrix();
         oils.setMatrixAt(oil++, tmp.matrix);
       } else if (small) flecks.setMatrixAt(bubble++, tmp.matrix);
