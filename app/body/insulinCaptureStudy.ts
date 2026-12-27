@@ -77,6 +77,12 @@ export function captureStudy(parent: string, target: string): Study {
       color: "#a2b2de",
       note: "Look at the cut edge. Two rows of round heads face water. Their tails face each other. The cell surface seals behind the departing sac.",
     },
+    {
+      id: "cytoplasm",
+      name: "Cytoplasm",
+      color: "#b197bb",
+      note: "In the cutaway, look below the cell surface. Proteins and larger complexes share the space around the new sac. The red receptor’s tails face this side. Bound insulin stays on the other side of the membrane.",
+    },
   ];
   const site = sites.find((x) => x.id === target);
   return {

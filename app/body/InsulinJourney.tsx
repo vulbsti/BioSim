@@ -40,7 +40,7 @@ export const signalStops = [
     metric: "liverInsulin",
     organ: "liver",
     title: "The liver takes some up",
-    note: "The surface folds around the red receptor and carries bound insulin into a liver cell. The reading is the insulin level in blood leaving the liver.",
+    note: "Watch teal insulin bind to the red receptor. The wider view shows the surface closing around it. The other view stays with the receptor as it travels into the liver cell. The reading is for blood leaving the liver.",
   },
   {
     at: 301,
@@ -232,7 +232,9 @@ export function useSignalReplay(
                 ? 22
                 : stage?.metric === "release"
                   ? 13
-                  : stage?.metric === "action" || stage?.metric === "mealMuscle"
+                  : stage?.metric === "liverInsulin" ||
+                      stage?.metric === "action" ||
+                      stage?.metric === "mealMuscle"
                     ? 16
                     : 41),
         );

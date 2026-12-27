@@ -29,12 +29,14 @@ export function ResponseWindows({
   reference,
   preview,
   inspect,
+  capture,
   watch,
 }: {
   frame: Frame;
   reference?: Frame;
   preview: Region | null;
   inspect: (r: Region) => void;
+  capture: (follow: boolean) => void;
   watch: WatchResponse;
 }) {
   const water = watch.signal === "adh";
@@ -52,7 +54,8 @@ export function ResponseWindows({
   return (
     <>
       {items.map(({ key: id, name, kind }, i) => {
-        const key = id === "packet" ? "pancreas" : id === "addition" ? "muscle" : id;
+        const key =
+          id === "packet" ? "pancreas" : id === "addition" ? "muscle" : id === "receptor" ? "liver" : id;
         return (
           <div
             key={id}
@@ -79,26 +82,30 @@ export function ResponseWindows({
                       : "Enter pituitary"
                     : kind === "caval-return" || kind === "chambers" || kind === "lung-loop"
                       ? "Enter " + name.toLowerCase()
-                      : kind === "beta-release"
-                        ? "Enter one insulin release"
-                        : kind === "branch-tip"
-                          ? "Enter one glycogen branch"
-                          : watch.replay?.active && watch.replay.stage.organ === key
-                            ? "Enter " + watch.replay.stage.inside.label.toLowerCase()
-                            : kind === "uptake"
-                              ? "Enter glucose uptake"
-                              : key === "muscle"
-                                ? "Enter muscle storage"
-                                : key === "liver"
-                                  ? "Enter liver lobule"
-                                  : "Enter pancreatic islet"
+                      : id === "receptor"
+                        ? "Follow liver receptor"
+                        : kind === "beta-release"
+                          ? "Enter one insulin release"
+                          : kind === "branch-tip"
+                            ? "Enter one glycogen branch"
+                            : watch.replay?.active && watch.replay.stage.organ === key
+                              ? "Enter " + watch.replay.stage.inside.label.toLowerCase()
+                              : kind === "uptake"
+                                ? "Enter glucose uptake"
+                                : key === "muscle"
+                                  ? "Enter muscle storage"
+                                  : key === "liver"
+                                    ? "Enter liver lobule"
+                                    : "Enter pancreatic islet"
               }
               onClick={
-                kind === "beta-release"
-                  ? watch.releasePacket
-                  : kind === "branch-tip"
-                    ? watch.addSugar
-                    : () => watch.open(key, undefined, kind === "uptake")
+                kind === "insulin-capture"
+                  ? () => capture(id === "receptor")
+                  : kind === "beta-release"
+                    ? watch.releasePacket
+                    : kind === "branch-tip"
+                      ? watch.addSugar
+                      : () => watch.open(key, undefined, kind === "uptake")
               }
             >
               <span>
@@ -106,10 +113,13 @@ export function ResponseWindows({
                 <ArrowUpRight size={13} />
               </span>
               <b
+                data-capture-step={id === "receptor" ? "" : undefined}
                 data-packet-step={kind === "beta-release" ? "" : undefined}
                 data-sugar-join={kind === "branch-tip" ? "" : undefined}
               >
-                {kind === "beta-release" ? (
+                {id === "receptor" ? (
+                  "Binding"
+                ) : kind === "beta-release" ? (
                   "One sac"
                 ) : kind === "islet" && watch.replay?.stage.metric === "release" ? (
                   "By the vessel"

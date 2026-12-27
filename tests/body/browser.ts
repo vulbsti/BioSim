@@ -29010,4 +29010,56 @@ async function traceMaterialsAcrossScales(
     assert.equal(await cv.getAttribute("data-camera"), pose);
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
   }
+  {
+    await p.goto(url + "?case=meal&food=mixed&dose=75&t=120&watch=insulin&still=1&signalAt=241&full=1");
+    await ready();
+    const path = p.getByLabel("Follow insulin through blood");
+    const label = p.locator("[data-capture-step]");
+    await label.filter({ hasText: "Fold in" }).waitFor();
+    const eye = await p.locator("canvas[data-signal-at]").getAttribute("data-camera");
+    const move = async (n: number, labelText: string) => {
+      await path.fill(String(n));
+      await p.waitForFunction(
+        (s) => document.querySelector("[data-capture-step]")?.textContent === s,
+        labelText,
+      );
+    };
+    await move(219, "Bind");
+    const view = p.locator("[data-loupe=receptor] .glass");
+    const before = await view.screenshot();
+    await move(273, "Pinch off");
+    assert.ok(!before.equals(await view.screenshot()));
+    await click("Select one receptor");
+    await p.locator("canvas[data-preview=liver]").waitFor();
+    await click("Back to insulin route");
+    await label.waitFor();
+    await click("Follow liver receptor");
+    const bar = p.getByLabel("Scrub insulin capture");
+    await p.locator("canvas[data-extent=follow-receptor]").waitFor();
+    assert.equal(await bar.inputValue(), "72");
+    await bar.fill("39");
+    await click("Full membrane");
+    await p.locator("canvas[data-extent=whole-bud]").waitFor();
+    await click("See coat");
+    await p.locator("canvas[data-extent=outer-coat]").waitFor();
+    await click("Cutaway");
+    await p.locator("canvas[data-extent=whole-bud]").waitFor();
+    const camera = await p.locator(".bodyScene canvas").getAttribute("data-camera");
+    await click("Cytoplasm");
+    const inside = p.locator("canvas[data-target=cytoplasm]");
+    await inside.waitFor();
+    assert.equal(await inside.getAttribute("data-camera"), camera);
+    assert.equal(await bar.inputValue(), "39");
+    await click("Back to insulin route");
+    await label.waitFor();
+    assert.equal(await path.inputValue(), "273");
+    await move(212, "Approach");
+    await click("Enter liver uptake");
+    await p.locator("canvas[data-extent=whole-bud]").waitFor();
+    assert.equal(await bar.inputValue(), "11");
+    await click("Back to insulin route");
+    await p.locator('canvas[data-signal-at="0.212"]').waitFor();
+    assert.equal(await p.locator("canvas[data-signal-at]").getAttribute("data-camera"), eye);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+  }
 }

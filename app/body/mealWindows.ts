@@ -216,8 +216,24 @@ const inflowWindows = [
   { ...portalWindows[1], posed: true },
 ] as const;
 const captureWindows = [
-  { ...liverWindows[0], kind: "insulin-capture", scale: 96, offset: [12, -21, 0], posed: true },
-  windows[1],
+  {
+    ...liverWindows[0],
+    kind: "insulin-capture",
+    name: "Liver cell",
+    scale: 94,
+    offset: [12, -18, 0],
+    posed: true,
+  },
+  {
+    ...liverWindows[0],
+    kind: "insulin-capture",
+    key: "receptor",
+    region: "liver",
+    name: "One receptor",
+    scale: 36,
+    follow: true,
+    posed: true,
+  },
 ] as const;
 export function insulinWindows(
   liver?: "in" | "out",
@@ -710,7 +726,13 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       diameter = section ? side : 0;
       const res = Math.round(
         side *
-          (section || release || outlet || pump || heart || items[0]?.key === "lobule"
+          (section ||
+          release ||
+          outlet ||
+          pump ||
+          heart ||
+          items[0]?.kind === "insulin-capture" ||
+          items[0]?.key === "lobule"
             ? Math.max(1.8, renderer.getPixelRatio())
             : renderer.getPixelRatio()),
       );
