@@ -26896,4 +26896,63 @@ async function inspectTransfersAndMovement(
     await read.filter({ hasText: midway }).waitFor();
     assert.equal(await cv.getAttribute("data-camera"), pose);
   }
+  {
+    await p.goto(
+      url + "?case=meal&food=mixed&dose=75&t=120&organ=gut&view=flora~colon&later=720&still=1&full=1",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-tissue=flora]"),
+      seek = p.getByLabel("Follow fibre to fuel");
+    const later = p.getByLabel("Time after meal");
+    const pose = async () => {
+      await p.waitForTimeout(495);
+      return await cv.getAttribute("data-camera");
+    };
+    await cv.waitFor();
+    const wide = await pose();
+    await click("Fibre");
+    await click("Follow fuel");
+    await p.locator("canvas[data-extent=with-butyrate]").waitFor();
+    await seek.fill("11");
+    const start = await pose();
+    assert.notEqual(start, wide);
+    await seek.fill("65");
+    const step = p.locator(".stepCaption .currentStep");
+    await step.filter({ hasText: "Through mucus" }).waitFor();
+    const passage = await pose();
+    assert.notEqual(passage, start);
+    const b = (await cv.boundingBox())!,
+      x = b.x + b.width / 2,
+      y = b.y + b.height / 2;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.locator("canvas[data-target=fuel]").waitFor();
+    assert.equal(await pose(), passage);
+    await seek.fill("93");
+    await step.filter({ hasText: "Fuel for the lining" }).waitFor();
+    assert.notEqual(await pose(), passage);
+    await seek.fill("65");
+    assert.equal(await pose(), passage);
+    await click("Link to this view");
+    const href = await p.getByLabel("View link", { exact: true }).inputValue();
+    const info = new URL(href);
+    assert.equal(info.searchParams.get("phase"), "0.65");
+    assert.equal(info.searchParams.get("later"), "720");
+    await p.goto(href);
+    await ready();
+    await p.locator("canvas[data-extent=with-butyrate][data-target=fuel]").waitFor();
+    assert.equal(await seek.inputValue(), "65");
+    await click("Back to microbes");
+    await p.locator("canvas[data-tissue=flora][data-target=fibre]").waitFor();
+    assert.equal(await later.inputValue(), "720");
+    assert.equal(await pose(), wide);
+    await later.fill("240");
+    await p.getByRole("button", { name: "Go to 6h", exact: true }).first().waitFor();
+    assert.equal(await p.getByRole("button", { name: "Follow fuel" }).count(), 0);
+    info.searchParams.set("fibre", "0");
+    await p.goto(info.href);
+    await ready();
+    await p.getByRole("button", { name: "Add fibre", exact: true }).waitFor();
+    assert.equal(await seek.count(), 0);
+  }
 }

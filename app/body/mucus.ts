@@ -1,4 +1,5 @@
 import * as T from "three";
+import { fermentation, fibreSite } from "./fermentation";
 import { plantRemnant } from "./plantRemnant";
 import {
   diorama,
@@ -40,6 +41,44 @@ function rug(x: number, z: number) {
   return height(x, z) + 2.3 * bump((e - 14) / 4) - 36 * (1 - smooth(6, 13, e));
 }
 
+// Tall absorptive cells share a nearly flat brush border. At the cut,
+// retain a rounded base beneath the nucleus and shallow folds along
+// the sides, so opening a cell will keep the same surface landmark.
+function columnProfile() {
+  const rings = [
+    [0.0001, -2.34],
+    [0.51, -2.31],
+    [0.87, -2.17],
+    [0.97, -1.99],
+    [0.98, -1.72],
+    [1, -1.3],
+    [1.01, -0.9],
+    [1, -0.46],
+    [0.968, -0.02],
+    [0.98, 0.48],
+    [0.98, 0.93],
+    [1, 1.4],
+    [1, 1.87],
+    [0.992, 2.04],
+    [0.885, 2.16],
+    [0.68, 2.21],
+    [0.26, 2.24],
+    [0.001, 2.26],
+  ];
+  const h = sheet(rings.length - 1, 22);
+  for (const [i, [r, y]] of rings.entries())
+    for (let j = 0; j <= h.columns; j++) {
+      const k = i * (h.columns + 1) + j,
+        a = (j * 2 * pi) / h.columns;
+      const radius = r * (1 + 0.025 * cos(6 * a + 0.53 * y) + 0.024 * sin(9 * a + 0.46 * sin(y * 1.65)));
+      const c = 0.83 + 0.1 * cos(a * 6 + 0.44 * y) + 0.05 * sin(14 * a + 0.46 * y);
+      h.points.setXYZ(k, radius * cos(a) + 0.035 * sin(y * 2.13), y, 0.97 * radius * sin(a));
+      h.color.setXYZ(k, c, 0.96 * c, 0.89 * c);
+    }
+  h.finish();
+  return h.g;
+}
+
 function epithelium(d: ReturnType<typeof diorama>) {
   const surface = sheet(184, 96);
   for (let i = 0, k = 0; i <= surface.rows; i++)
@@ -60,25 +99,29 @@ function epithelium(d: ReturnType<typeof diorama>) {
     tissue(0xcb7665, "vessel", 0.33, 2),
     990,
   );
+  const foreground = scatter(d, "cells", columnProfile(), tissue(0xcf7665, "mucosa", 0.39, 2.51, 0.053), 130);
   const nuclei = scatter(d, "cells", smallBall(), spot(0x8e485c, 0.04), 990);
   const goblet = scatter(
     d,
     "goblet",
-    new T.SphereGeometry(1, 18, 12),
+    new T.SphereGeometry(1, 22, 17),
     tissue(0x9cc1b4, "vessel", 0.32, 2),
     240,
   );
   const necks = scatter(d, "goblet", smallBall(), spot(0x7da5a4, 0.01), 240);
   const packets = scatter(d, "goblet", smallBall(), spot(0xcaf1d7, 0.1), 3400);
-  const brush = scatter(
+  const brush = scatter(d, "cells", new T.SphereGeometry(1, 7, 6), tissue(0xe09885, "vessel", 0.32, 2), 6700);
+  const rear = scatter(
     d,
     "cells",
     new T.IcosahedronGeometry(1, 0),
     tissue(0xe09885, "vessel", 0.32, 2),
-    14000,
+    10300,
   );
+  const receiver = v3();
   const sources: T.Vector3[] = [],
     tint = new T.Color();
+  let front = 0;
   let nc = 0,
     np = 0;
   for (let i = -18; i <= 18; i++)
@@ -107,25 +150,28 @@ function epithelium(d: ReturnType<typeof diorama>) {
           );
         }
       } else {
-        column.mesh.setColorAt(nc++, tint.setRGB(shade, shade, shade));
-        column.put(x, y - 11.6, z, r, 5.15, r, 0.04 * sin(i + j));
+        if (i === -2 && j === 4) receiver.set(x, y - 6.62, z + r - 0.1);
+        const model = j >= 2 ? foreground : column;
+        model.mesh.setColorAt(j >= 2 ? front++ : nc++, tint.setRGB(shade, shade, shade));
+        model.put(x, y - 11.6, z, r, 5.15, r, 0.031 * sin(i + j));
         nuclei.put(x, y - 15, z + 3.26, 1.99, 3.28, 1.38, 0.21 * sin(k));
-        for (let n = 0; n < 17; n++) {
+        const tips = j >= 2 ? 56 : 17;
+        for (let n = 0; n < tips; n++) {
           const phi = 2.4 * n,
-            rr = Math.sqrt(n / 17) * 3.73;
-          brush.put(
+            rr = Math.sqrt(n / tips) * 3.73;
+          (j >= 2 ? brush : rear).put(
             x + rr * cos(phi),
-            y + 0.5 - rr * rr * 0.16,
+            j >= 2 ? y + 0.43 - rr * rr * 0.046 : y + 0.5 - rr * rr * 0.16,
             z + rr * sin(phi),
-            0.48,
-            0.87 + 0.42 * noise(n + k),
-            0.47,
+            j >= 2 ? 0.32 : 0.48,
+            (j >= 2 ? 0.72 : 0.87) + 0.42 * noise(n + k),
+            j >= 2 ? 0.32 : 0.47,
             0.03,
           );
         }
       }
     }
-  for (const parts of [column, nuclei, goblet, necks, packets, brush]) parts.end();
+  for (const parts of [column, foreground, nuclei, goblet, necks, packets, brush, rear]) parts.end();
   const crypt = scatter(
     d,
     "crypt",
@@ -160,7 +206,7 @@ function epithelium(d: ReturnType<typeof diorama>) {
   base.finish();
   d.add("cells", new T.Mesh(base.g, tissue(0xb26053, "muscle", 0.54, 1.1)));
 
-  return sources;
+  return { sources, receiver };
 }
 
 function mucus(d: ReturnType<typeof diorama>, sources: T.Vector3[]) {
@@ -276,7 +322,8 @@ function community(d: ReturnType<typeof diorama>, morsel: ReturnType<typeof plan
         b = 2 * pi * noise(i + 543);
       // A few enlarged cells ride the torn edges. The rest are further
       // back in the contents, including when the substrate is absent.
-      const ride = i < 26 ? smooth(0.025, 0.196 + 0.42 * noise(79 + i), fraction) : 0;
+      const ride =
+        i < 25 && i !== fibreSite && i !== 3 ? smooth(0.025, 0.196 + 0.42 * noise(79 + i), fraction) : 0;
       const edge = ride ? morsel.onEdge(i) : null;
       const x =
         (noise(i + 773) * 254 - 127 + 4.2 * sin(t * 0.46 + a)) * (1 - ride) +
@@ -322,7 +369,8 @@ function community(d: ReturnType<typeof diorama>, morsel: ReturnType<typeof plan
 
 export function floraScene(): InteriorScene {
   const d = diorama();
-  const sources = epithelium(d);
+  const { sources, receiver } = epithelium(d);
+  const route = fermentation(d, receiver);
   const coat = mucus(d, sources),
     fibre = plantRemnant(d),
     microbes = community(d, fibre);
@@ -358,14 +406,19 @@ export function floraScene(): InteriorScene {
   background.renderOrder = -5;
   return {
     ...d,
+    follow: route.follow,
     update(_f, _dt, _breath, target, _opening, t = 0, _, study) {
       const f = study?.colon;
       if (!f) return;
       const fraction = Math.sqrt(f.fibre / 8);
+      const local = !!study?.fuelStep && !!f.breakdown;
+      const phase = local ? t : (0.47 + t * 0.117) % 1;
+      if (local) t = 0.52 + phase * 5.46;
       coat(t);
       fibre.draw(t, fraction);
       microbes(t, fraction);
-      for (let i = 0; i < 14 * sat(f.breakdown * 1.72); i++) {
+      route.draw(t, fibre.onEdge(fibreSite), phase, fraction, local, target);
+      for (let i = 0; !local && i < 14 * sat(f.breakdown * 1.72); i++) {
         const u = (noise(39 + i) + t * 0.18) % 1;
         const point = fibre.onEdge(i);
         const x0 = point.x;
@@ -384,7 +437,12 @@ export function floraScene(): InteriorScene {
       tips.end();
       acids.end();
       activity.end();
-      d.focus((target === "fuel" || target === "fibre") && !fraction ? "" : target);
+      const outside =
+        local &&
+        ((target === "fuel" && (phase < 0.383 || phase > 0.977)) ||
+          (target === "fibre" && phase > 0.52) ||
+          (target === "flora" && phase > 0.57));
+      d.focus(outside || ((target === "fuel" || target === "fibre") && !fraction) ? "" : target);
     },
   };
 }
