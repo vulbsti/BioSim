@@ -559,6 +559,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         : 0;
       const bite = items[0]?.key === "bite";
       const outlet = items[0]?.key === "pylorus";
+      const release = items[0]?.key === "release";
       const storage =
         items[0]?.key === "liver-store" || items[0]?.kind === "adipose" || items[0]?.kind === "muscle-amino";
       lens.layers.set(bite ? 1 : 0);
@@ -576,26 +577,33 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
                   ? together.side
                   : atPits
                     ? Math.min(w * 0.29, h * 0.34, 170)
-                    : outlet
-                      ? Math.min(w * 0.38, Math.max(88, h * 0.445), 246)
-                      : bite || opposite
-                        ? Math.min(w * 0.31, h * 0.496, 218, rail ? Math.max(70, floor - ceiling) : Infinity)
-                        : section
-                          ? Math.min(w * 0.36, h * 0.58, 320)
-                          : items[0]?.below
-                            ? Math.min(w * 0.347, h * 0.418, 242)
-                            : swallow
-                              ? Math.min(w * 0.267, h * 0.374, 246)
-                              : blood
-                                ? Math.min(w * 0.226, h * 0.317, 184)
-                                : storage
-                                  ? Math.min(w * 0.283, h * 0.39, 252)
-                                  : Math.min(w * 0.295, h * 0.432, 268),
+                    : release
+                      ? Math.min(w * 0.27, Math.max(60, h * 0.33), 192)
+                      : outlet
+                        ? Math.min(w * 0.38, Math.max(88, h * 0.445), 246)
+                        : bite || opposite
+                          ? Math.min(
+                              w * 0.31,
+                              h * 0.496,
+                              218,
+                              rail ? Math.max(70, floor - ceiling) : Infinity,
+                            )
+                          : section
+                            ? Math.min(w * 0.36, h * 0.58, 320)
+                            : items[0]?.below
+                              ? Math.min(w * 0.347, h * 0.418, 242)
+                              : swallow
+                                ? Math.min(w * 0.267, h * 0.374, 246)
+                                : blood
+                                  ? Math.min(w * 0.226, h * 0.317, 184)
+                                  : storage
+                                    ? Math.min(w * 0.283, h * 0.39, 252)
+                                    : Math.min(w * 0.295, h * 0.432, 268),
       );
       diameter = section ? side : 0;
       const res = Math.round(
         side *
-          (section || outlet || pump || heart || items[0]?.key === "lobule"
+          (section || release || outlet || pump || heart || items[0]?.key === "lobule"
             ? Math.max(1.8, renderer.getPixelRatio())
             : renderer.getPixelRatio()),
       );
@@ -614,77 +622,85 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         const cx = Math.round(
             heart
               ? heart.cx
-              : item.key === "carrier"
-                ? Math.min(w - Math.max(side * 0.5 + (window.innerWidth > 960 ? 40 : 6), 58), w * 0.796)
-                : work
-                  ? Math.min(w - Math.max(side * 0.5 + 4, 54), w * 0.84)
-                  : compactRail
-                    ? inset
-                    : inStomach && w > 740
-                      ? w - Math.max(side * 0.5 + 16, w * 0.14)
-                      : opposite
-                        ? spot.fromArray(item.point).project(camera).x < 0
-                          ? w - inset
-                          : inset
-                        : leg
-                          ? Math.max(w * 0.814, w * 0.5 + side * 0.67)
-                          : together
-                            ? i
-                              ? w - together.left
-                              : together.left
-                            : bite || outlet
-                              ? inset
-                              : section
-                                ? Math.min(w - side / 2 - 6, w * 0.68 + side * 0.33)
-                                : item.below
-                                  ? w * 0.5 + (items.length < 2 ? 0 : (i ? 1 : -1) * side * 0.75)
-                                  : w / 2 +
-                                    (i ? 1 : -1) *
-                                      (swallow
-                                        ? Math.min(w * 0.32, w * 0.17 + side * 0.65)
-                                        : blood
-                                          ? w * 0.305
-                                          : emptying
-                                            ? Math.min(w * 0.303, side * 0.56 + w * 0.147)
-                                            : Math.min(w * 0.322, side * 0.65 + w * 0.152)),
+              : release
+                ? h < 215 && i
+                  ? w - inset
+                  : Math.max(side * 0.5 + 6, w * 0.16)
+                : item.key === "carrier"
+                  ? Math.min(w - Math.max(side * 0.5 + (window.innerWidth > 960 ? 40 : 6), 58), w * 0.796)
+                  : work
+                    ? Math.min(w - Math.max(side * 0.5 + 4, 54), w * 0.84)
+                    : compactRail
+                      ? inset
+                      : inStomach && w > 740
+                        ? w - Math.max(side * 0.5 + 16, w * 0.14)
+                        : opposite
+                          ? spot.fromArray(item.point).project(camera).x < 0
+                            ? w - inset
+                            : inset
+                          : leg
+                            ? Math.max(w * 0.814, w * 0.5 + side * 0.67)
+                            : together
+                              ? i
+                                ? w - together.left
+                                : together.left
+                              : bite || outlet
+                                ? inset
+                                : section
+                                  ? Math.min(w - side / 2 - 6, w * 0.68 + side * 0.33)
+                                  : item.below
+                                    ? w * 0.5 + (items.length < 2 ? 0 : (i ? 1 : -1) * side * 0.75)
+                                    : w / 2 +
+                                      (i ? 1 : -1) *
+                                        (swallow
+                                          ? Math.min(w * 0.32, w * 0.17 + side * 0.65)
+                                          : blood
+                                            ? w * 0.305
+                                            : emptying
+                                              ? Math.min(w * 0.303, side * 0.56 + w * 0.147)
+                                              : Math.min(w * 0.322, side * 0.65 + w * 0.152)),
           ),
           cy = Math.round(
             heart
               ? heart.cy
-              : work
-                ? Math.max(side * 0.5 + 4, Math.min(h * 0.425, h - side * 0.5 - footer))
-                : leg
-                  ? Math.min(
-                      h * (pump && w > 740 ? 0.457 : 0.559),
-                      h - side * 0.5 - (h < 312 && !pump ? 80 : 102),
-                    )
-                  : together
-                    ? i
-                      ? together.second
-                      : together.first
-                    : storage
+              : release
+                ? i && h >= 215
+                  ? h - side * 0.5 - Math.max(16, h * 0.042)
+                  : side * 0.5 + Math.max(6, h * 0.065)
+                : work
+                  ? Math.max(side * 0.5 + 4, Math.min(h * 0.425, h - side * 0.5 - footer))
+                  : leg
+                    ? Math.min(
+                        h * (pump && w > 740 ? 0.457 : 0.559),
+                        h - side * 0.5 - (h < 312 && !pump ? 80 : 102),
+                      )
+                    : together
                       ? i
-                        ? Math.min(h * 0.572, h - (w > 400 ? 112 : 88) - side * 0.5)
-                        : h * 0.265
-                      : inStomach
-                        ? rail
-                          ? Math.min(floor - side / 2, (ceiling + floor) / 2)
-                          : Math.max(side / 2 + 92, h * 0.418)
-                        : atPits
-                          ? h * 0.615
-                          : bite || outlet || opposite
-                            ? side * 0.5 + Math.max(5, h * 0.055)
-                            : section
-                              ? h * 0.384
-                              : item.below
-                                ? h * 0.63
-                                : swallow
-                                  ? h * (i ? 0.64 : 0.305)
-                                  : blood
-                                    ? h * (i ? 0.566 : 0.38)
-                                    : i
-                                      ? Math.min(h * 0.573, h - 60 - side * 0.5)
-                                      : h * 0.306,
+                        ? together.second
+                        : together.first
+                      : storage
+                        ? i
+                          ? Math.min(h * 0.572, h - (w > 400 ? 112 : 88) - side * 0.5)
+                          : h * 0.265
+                        : inStomach
+                          ? rail
+                            ? Math.min(floor - side / 2, (ceiling + floor) / 2)
+                            : Math.max(side / 2 + 92, h * 0.418)
+                          : atPits
+                            ? h * 0.615
+                            : bite || outlet || opposite
+                              ? side * 0.5 + Math.max(5, h * 0.055)
+                              : section
+                                ? h * 0.384
+                                : item.below
+                                  ? h * 0.63
+                                  : swallow
+                                    ? h * (i ? 0.64 : 0.305)
+                                    : blood
+                                      ? h * (i ? 0.566 : 0.38)
+                                      : i
+                                        ? Math.min(h * 0.573, h - 60 - side * 0.5)
+                                        : h * 0.306,
           );
         const x = Math.round(cx - side / 2),
           y = Math.round(cy - side / 2);

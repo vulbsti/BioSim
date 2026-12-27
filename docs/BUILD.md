@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Watch juice leave the wall](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=stomach&view=cutaway~cutaway!cutaway!pit-7!inside~pit-7~along-7&angle=along-pit-7&pose=0,0,1,0,0,0&phase=.780491&still=1&cut=95&full=1) · [PR 653](https://github.com/vulbsti/BioSim/pull/653). Seek through the first tenth of a release. A dome forms over the opening and stretches down the fold. Follow it into the meal.
+**Current work.** [Open the wall and the current](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~~juice&phase=.108&still=1&cut=100&full=1) · [PR 654](https://github.com/vulbsti/BioSim/pull/654). See Pit 1 tracks a release from the opening to the meal. Select it for the gland. Follow juice moves inside. The separate microbe view opens a sample in the contents.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Give someone looking at the whole stomach a way to see and select a single release directly. Distinguish the pit from the separate microbe moving in the contents.
+**Next visible work.** Investigate the gold patches and missing boundaries in the intestinal coils. Compare the same empty section, food and water at several phases. Keep the earlier atlas registration and aggregate readings.
 
 **Verification so far.** Body 519 and Pulse 15 passed at PR 648. The browser walkthrough on the pinned PR 629 build, with the gallbladder count correction from PR 630, passed the body scenarios, no-WebGL fallback, Pulse and both oxygen widths. At PR 636 the preview generator produced 233 images including 185 Explore examples. Subsequent changes have targeted checks in the history below. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · The source of juice beside a separate microbe sample · [PR 654](https://github.com/vulbsti/BioSim/pull/654)
+
+Gastric juice used to enlarge a microbe with little indication of the source of the juice. The first close view now holds its pointer on a real opening and follows the tip of the film down the lining to its swirl on the meal. The other window samples the contents on a separate local clock. Picking the opening freezes this instant and reveals the gland without moving the whole organ. The phase survives travel and return. A projection check at 400 positions across four settings found no intervening wall. Twenty-six focused tests passed, along with the browser route at widths 320, 390 and 1366.
 
 ### 27 December · Secretion starts at a moving opening · [PR 653](https://github.com/vulbsti/BioSim/pull/653)
 

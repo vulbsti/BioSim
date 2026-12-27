@@ -27584,4 +27584,50 @@ async function inspectTransfersAndMovement(
     assert.equal(await p.getByLabel("Scrub stomach contraction").inputValue(), "68");
     await p.setViewportSize(size);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~~juice&phase=.108&still=1&cut=100&full=1",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-tissue=cutaway][data-camera]"),
+      source = p.getByRole("button", { name: "Inspect juice from Pit 1" }),
+      sample = p.getByRole("button", { name: "Open the magnified current" });
+    const wave = p.getByLabel("Scrub stomach contraction"),
+      release = p.getByLabel("Scrub gastric secretion");
+    await source.waitFor();
+    await sample.waitFor();
+    await p.waitForTimeout(415);
+    const frame = await cv.getAttribute("data-camera");
+    const at = async (t: number) => {
+      await wave.fill(String(t));
+      await p.waitForTimeout(409);
+      return source.screenshot();
+    };
+    const lip = await at(8),
+      fold = await at(42),
+      surface = await at(78);
+    assert.ok(!lip.equals(fold) && !surface.equals(fold));
+    assert.ok(fold.equals(await at(42)));
+    await source.click();
+    await p.locator("canvas[data-target=pit-1]").waitFor();
+    await p.getByRole("button", { name: "Open the gland beneath Pit 1" }).waitFor();
+    assert.equal(await release.inputValue(), "42");
+    assert.equal(await cv.getAttribute("data-camera"), frame);
+    await click("Follow juice");
+    await p.locator("canvas[data-extent=along-pit-1]").waitFor();
+    assert.equal(await release.inputValue(), "42");
+    await click("Juice reaches the meal");
+    await click("Back to cutaway");
+    await cv.waitFor();
+    await p.getByLabel("Trace a gastric pit").selectOption("juice");
+    await source.waitFor();
+    assert.equal(await wave.inputValue(), "76");
+    await sample.click();
+    await p.getByLabel("Scrub the current").waitFor();
+    await click("Drifting microbe");
+    await click("Back to cutaway");
+    await source.waitFor();
+    assert.equal(await wave.inputValue(), "76");
+  }
 }

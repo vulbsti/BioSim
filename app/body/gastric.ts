@@ -372,6 +372,7 @@ export function stomachScene(): InteriorScene {
   const top = add("meal", new T.Mesh(meniscus.g, topCoat(tracks)));
   // Keep a section of the moving food surface behind the enlarged fragments.
   top.layers.enable(1);
+  top.userData.mealSurface = true;
   front.layers.enable(1);
   const waterFront = add("meal", new T.Mesh(liquid.g, lightWater));
   const intake = incomingWater();
