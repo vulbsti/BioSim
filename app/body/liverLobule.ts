@@ -1,5 +1,5 @@
 import * as T from "three";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { bileNetwork } from "./bileNetwork";
 import { scatter, disc, type Section } from "./cells";
 import { diorama, tissue, sat, noise, v3, sin, cos, pi, sheet, type InteriorScene } from "./tissue";
 import { bed, openings, lobularPaths, centralRadius, bloodTrails, bloodAt, type Flow } from "./lobularPaths";
@@ -204,35 +204,17 @@ function perfusion(s: Section, paths: Flow[], signal: Signal) {
   const surfaces = new Set<T.Object3D>();
   const shadow = { value: new T.Vector4() };
   const mask = new T.BufferAttribute(new Float32Array(cut.owners.length), 1);
-  let bileDuct: T.Mesh;
-  const bileTime = { value: 0 },
+  const currentTime = { value: 0 },
     meal = { value: new T.Vector3() };
-  for (const id of ["artery", "blood", "bile"] as const) {
-    const bile = id === "bile",
-      red = id === "artery";
-    function canaliculi() {
-      const gs = paths
-        .filter((q) => q.role === "bile")
-        .map(({ curve, width }) => {
-          const len = curve.getLength();
-          const g = new T.TubeGeometry(curve, Math.max(8, Math.ceil(len * 2.65)), width * 0.62, 12);
-          g.translate(0, 0, 0.08);
-          const uv = g.getAttribute("uv"),
-            pos = g.getAttribute("position");
-          for (let i = 0; i < uv.count; i++) uv.setX(i, Math.hypot(pos.getX(i), pos.getY(i)));
-          return g;
-        });
-      const g = mergeGeometries(gs);
-      gs.forEach((u) => u.dispose());
-      return g;
-    }
-    const lumen = tissue(bile ? 0x819630 : 0x69102a, "fluid", 0.37, 2.75, 0.016);
-    lumen.vertexColors = !bile;
+  for (const id of ["artery", "blood"] as const) {
+    const red = id === "artery";
+    const lumen = tissue(0x69102a, "fluid", 0.37, 2.75, 0.016);
+    lumen.vertexColors = true;
     const prep = lumen.onBeforeCompile;
     lumen.customProgramCacheKey = () => "lobular-flow-" + id;
     lumen.onBeforeCompile = (shader, gl) => {
       prep.call(lumen, shader, gl);
-      shader.uniforms.seconds = bileTime;
+      shader.uniforms.seconds = currentTime;
       shader.uniforms.shadowAt = shadow;
       shader.uniforms.incoming = meal;
       shader.uniforms.insulinPulse = signal;
@@ -243,14 +225,6 @@ function perfusion(s: Section, paths: Flow[], signal: Signal) {
           `
         #include <roughnessmap_fragment>
         float span=surfaceUV.x;
-        ${
-          bile
-            ? `
-          float k=pow(.5+.5*cos(.726*span-seconds*4.7),4.);
-          diffuseColor.rgb+=vec3(.16,.33,.019)*k;
-          totalEmissiveRadiance+=vec3(.09,.22,.005)*(.22+.78*k);
-        `
-            : `
           diffuseColor.rgb+=arteryAt*vec3(.261,.027,.012);
           if(insulinPulse.x>0.){
             float u=fract(insulinPulse.w*.46-span*.060);
@@ -273,21 +247,19 @@ function perfusion(s: Section, paths: Flow[], signal: Signal) {
               float edge=exp(-27.*pow(abs(surfaceUV.y-1.032),2.));
               diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.47,.135,.172)*(.39+.66*edge),wall);
               totalEmissiveRadiance*=1.-.93*wall;
-        `
-        }`,
+        `,
         );
-      if (!bile) {
-        shader.vertexShader =
-          "attribute float arterialMix; varying float arteryAt; attribute float alongCell; varying float onRoute;\n" +
-          shader.vertexShader.replace(
-            "#include <begin_vertex>",
-            "#include <begin_vertex>\n onRoute=alongCell; arteryAt=arterialMix;",
-          );
-        shader.fragmentShader =
-          "uniform vec4 shadowAt; varying float arteryAt; varying float onRoute;\n" +
-          shader.fragmentShader.replace(
-            "#include <opaque_fragment>",
-            `
+      shader.vertexShader =
+        "attribute float arterialMix; varying float arteryAt; attribute float alongCell; varying float onRoute;\n" +
+        shader.vertexShader.replace(
+          "#include <begin_vertex>",
+          "#include <begin_vertex>\n onRoute=alongCell; arteryAt=arterialMix;",
+        );
+      shader.fragmentShader =
+        "uniform vec4 shadowAt; varying float arteryAt; varying float onRoute;\n" +
+        shader.fragmentShader.replace(
+          "#include <opaque_fragment>",
+          `
           diffuseColor.a = mix(diffuseColor.a,1.,smoothstep(.01,.92,onRoute));
           outgoingLight+=vec3(.046,.004,.002)*onRoute;
           if(shadowAt.w>0.){
@@ -302,16 +274,12 @@ function perfusion(s: Section, paths: Flow[], signal: Signal) {
           }
           #include <opaque_fragment>
         `,
-          );
-      }
+        );
     };
-    const g = bile ? canaliculi() : red ? cut.arterial : cut.geometry;
+    const g = red ? cut.arterial : cut.geometry;
     const mesh = s.add(id, new T.Mesh(g, lumen));
-    if (bile) bileDuct = mesh;
-    else {
-      g.setAttribute("alongCell", mask);
-      surfaces.add(mesh);
-    }
+    g.setAttribute("alongCell", mask);
+    surfaces.add(mesh);
   }
   const tracks = bloodTrails(paths).map((path, n) => ({
     ...path,
@@ -395,7 +363,6 @@ function perfusion(s: Section, paths: Flow[], signal: Signal) {
       mask.needsUpdate = true;
     }
     cell.visible = !!active;
-    bileDuct.visible = !riding;
     shadow.value.w = +riding;
     if (active) {
       const step = bloodAt(active, phase, cell.position);
@@ -417,7 +384,7 @@ function perfusion(s: Section, paths: Flow[], signal: Signal) {
     let venous = 0,
       arterial = 0;
     meal.value.set(load, leaving, +amino);
-    bileTime.value = secs;
+    currentTime.value = secs;
     let index = 0;
     function put(step: Flow, i: number, n: number, u: number, r: number) {
       if (r <= 0) return;
@@ -491,6 +458,7 @@ export function liverLobule(): InteriorScene {
   );
   const signal = { value: new T.Vector4() };
   const colour = plates(s, paths, signal);
+  const drainage = bileNetwork(s, paths);
   const flow = perfusion(s, paths, signal);
   let stream: ReturnType<typeof insideSinusoid> | undefined;
   const section = s.group.children.slice();
@@ -521,7 +489,7 @@ export function liverLobule(): InteriorScene {
         }
       }
       const hit = riding ? undefined : s.firstHit(ray);
-      return hit ? (flow.contact(hit) ?? hit.object.name) : undefined;
+      return hit ? (drainage.contact(hit) ?? flow.contact(hit) ?? hit.object.name) : undefined;
     },
     update(f, dt, _breath, target, _opening, _elapsed, _late, study) {
       const track = study?.lobularCell?.index;
@@ -539,7 +507,7 @@ export function liverLobule(): InteriorScene {
         stream.group.visible = false;
         for (const item of section) item.visible = true;
       }
-      if (track === undefined) {
+      if (track === undefined && !study?.replay) {
         epoch = undefined;
         time += dt;
       } else {
@@ -563,6 +531,12 @@ export function liverLobule(): InteriorScene {
       const tint = (n: number) => (hormone ? 0 : Math.sqrt(sat(n / (amino ? 69 : 130))));
       flow.draw(time, tint(sample.portal), tint(sample.liver), amino, track, _elapsed, riding);
       walls(time, riding ? flow.follow : undefined);
+      drainage.draw(
+        time,
+        study?.replay ? (_elapsed ?? 0) : (((time / 9 + 0.32) % 1) + 1) % 1,
+        study?.canal,
+        riding,
+      );
       s.focus(
         riding
           ? ""
@@ -571,6 +545,7 @@ export function liverLobule(): InteriorScene {
             : target === "hormone" || target === "portal-amino"
               ? ""
               : target,
+        study?.canal !== undefined ? drainage.paint : undefined,
       );
       if (!riding && study?.lobularCell) {
         const inlet = study.lobularCell.arterial ? "artery" : "portal";

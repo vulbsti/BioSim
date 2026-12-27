@@ -23,6 +23,9 @@ export type Flow = {
   role: "portal" | "artery" | "bile";
   width: number;
   source?: number;
+  // Each lobular sector has four collecting channels and one larger shared outlet.
+  canal?: number;
+  feederAt?: number;
 };
 
 // Lay out a continuous bed with both divisions and confluences.
@@ -182,10 +185,11 @@ export function lobularPaths() {
       p.z = bed(p.x, p.y);
       return p;
     }
-    function route(points: T.Vector3[], role: Flow["role"], width: number) {
+    function collect(points: T.Vector3[], width: number, canal?: number, feederAt?: number) {
       const curve = new T.CatmullRomCurve3(points);
-      paths.push({ curve, role, width });
+      paths.push({ curve, role: "bile", width, source: i, canal, feederAt });
     }
+    const root = tractAt(i, 44.8, 4.35, 1.54);
     // Bile starts between hepatocytes. The fine channels join a small
     // ductule at the outer edge, separated in depth from the sinusoids.
     for (let m = 0; m < 4; m++) {
@@ -200,18 +204,15 @@ export function lobularPaths() {
         return p;
       });
       const last = branch.at(-1)!;
-      const root = tractAt(i, 46, 4.35, 1.3);
-      const end = o.bile.clone();
-      end.z = -1.42;
-      route(
+      const canal = i * 4 + m;
+      collect(
         [
           ...branch,
           tractAt(i, 41, last.clone().applyAxisAngle(axis, -tractAngle(i)).y * 0.79 + 1.8, 1.52),
           root,
-          end,
         ],
-        "bile",
-        0.185,
+        0.162,
+        canal,
       );
       for (let n = 1; n <= 5; n += 2) {
         const sprig = arc(
@@ -220,9 +221,20 @@ export function lobularPaths() {
           51 + n,
         );
         sprig.z += 1.39;
-        route([sprig, branch[n]], "bile", 0.125);
+        collect([sprig, branch[n]], 0.108, canal, n);
       }
     }
+    // One continuous ductule feeds the cut opening, shared by all four channels.
+    collect(
+      [
+        root,
+        tractAt(i, 46.53, 4.71, 1.59),
+        tractAt(i, 48.82, 5.15, 1.42),
+        tractAt(i, 50.62, 5.16, 0.73),
+        o.bile.clone().setZ(-1.62),
+      ],
+      0.49,
+    );
   }
   return paths;
 }

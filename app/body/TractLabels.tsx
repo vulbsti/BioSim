@@ -2,7 +2,9 @@ import type { Camera } from "three";
 import { targetAddress, type Study } from "./depth";
 import { openings } from "./lobularPaths";
 
-const tract = openings(0);
+export function tractNumber(zone: string) {
+  return /^portal-tract-[1-5]$/.test(zone) ? Number(zone.at(-1)) : 0;
+}
 const labels = [
   ["bile", "Bile out", "#deef74", 0.18],
   ["portal", "Portal blood in", "#ffbc9a", 0.5],
@@ -18,7 +20,7 @@ export function TractLabels({ depth, study }: { depth: Study; study: (s: string)
           className="axisSource"
           style={{ color }}
           onClick={() => study(targetAddress(depth, id))}
-          aria-pressed={id === depth.target}
+          aria-pressed={id === (depth.targetGroup ?? depth.target)}
           hidden
         >
           <i />
@@ -28,12 +30,18 @@ export function TractLabels({ depth, study }: { depth: Study; study: (s: string)
     </>
   );
 }
-export function trackTract(board: HTMLElement, canvas: HTMLCanvasElement, camera: Camera) {
+export function trackTract(board: HTMLElement, canvas: HTMLCanvasElement, camera: Camera, sector = 0) {
+  const tract = openings(sector);
   const w = canvas.clientWidth,
     h = canvas.clientHeight;
-  for (const tag of board.querySelectorAll<HTMLElement>("[data-tract]")) {
-    const [id, , , row] = labels.find((l) => l[0] === tag.dataset.tract)!;
-    const p = tract[id].clone().project(camera);
+  const tags = board.querySelectorAll<HTMLElement>("[data-tract]");
+  if (!tags.length) return;
+  // Keep the three leaders in projected order, including at the far edge.
+  const points = labels.map(([id]) => tract[id].clone().project(camera));
+  const rows = points.slice().sort((a, b) => b.y - a.y);
+  for (const tag of tags) {
+    const p = points[labels.findIndex(([id]) => id === tag.dataset.tract)];
+    const row = labels[rows.indexOf(p)][3];
     tag.hidden =
       Math.abs(p.x) > 0.96 ||
       Math.abs(p.y) > 0.95 ||

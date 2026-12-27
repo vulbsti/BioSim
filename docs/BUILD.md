@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Two sources of portal glucose](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&live=1&trace=mealCirculating&organ=liver&scope=body&sampleAt=lobule) · [PR 619](https://github.com/vulbsti/BioSim/pull/619). At 24 minutes the liver receives blood with 189.9 mg/dL glucose, including 73.6 from this mixed meal. Select **Total peak** then **Meal peak**. Time carries into the lobule.
+**Current work.** [Follow bile from the liver cells](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&organ=liver&view=sinusoids~portal-glucose~canal-2~trace&full=1&angle=portal-tract&pose=.074,-.16,.984,0,0,0&phase=.38) · [PR 620](https://github.com/vulbsti/BioSim/pull/620). Scrub a local release, the spread along adjacent cell faces and collection in the shared ductule. **Next channel** keeps the same instant. **Full lobule** locates that outlet among six. **Secretions** continues to the larger ducts.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow a bile salt out of a liver cell. Show why the fine passages between cells drain separately from blood, then reconnect the example to the duct leading toward the gut.
+**Next visible work.** Enter the space between liver cells from a highlighted branch. Show what encloses the groove, how bile salt crosses the membrane and what changes when one pump cannot export.
 
 **Verification so far.** The browser suite pinned to PR 554 passed in sections with updated heart ride and double-window readiness checks from PRs 558 and 563. This included readings without WebGL, Pulse and the oxygen route at 1366 and 390 pixels. The run pinned to PR 562 caught a gastric inset obscuring a previous target and an overlap between wet skin and the sweat gland, repaired and rechecked in PRs 565 and 568. The full browser run pinned to PR 569 passed. A later full run used PR 577 with the updated gastric target in PR 578. Body, Pulse and both oxygen widths passed. The run pinned to 574 exposed overlapping lung controls, reproduced and fixed in PR 577. The full runs pinned to PRs 581 and 588 also passed. Body passed 491 checks at PR 609 and Pulse passed 15 at PR 600. Later runs caught older navigation and muscle-label expectations. Checked the actual controls and updated the affected walkthroughs in PRs 614–615. The PR 593 browser run flagged an older insulin explanation. The individual interaction passed with the updated assertion at PR 600. At PR 462, anatomy passed 40 and physiology 18. At PR 593 the preview generator produced 223 images, including 175 Explore examples. See the implementation history for later targeted tests. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Separate the fine bile network from the incoming blood · [PR 620](https://github.com/vulbsti/BioSim/pull/620)
+
+The green wave over the lobule looked like a second set of blood vessels. The selected channel now exposes the two sides of a cell plate, a branching groove, the larger lined ductule and its open junction. A tap keeps the meal clock and camera fixed. **Trace bile** starts a separate four-step example. Each of the 24 routes has three connected side branches. Verified all joins and direct picks, phone and desktop taps, the local and red-cell clocks, and the return from the ducts. The spread illustrates a mechanism. No local rates or individual anatomy are inferred.
 
 ### 27 December · Separate total glucose from the meal’s contribution in portal blood · [PR 619](https://github.com/vulbsti/BioSim/pull/619)
 

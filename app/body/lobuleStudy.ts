@@ -3,6 +3,33 @@ import type { Site, Study } from "./depth";
 import { bloodTrails, lobularPaths } from "./lobularPaths";
 import type { Moment } from "./replaySteps";
 
+export const bileSteps: Moment[] = [
+  {
+    start: 0,
+    at: 0.08,
+    name: "Release",
+    what: "Two liver cells share a narrow groove. The bright patch marks bile salts entering it.",
+  },
+  {
+    start: 0.19,
+    at: 0.38,
+    name: "Spread",
+    what: "The patch widens in both directions and reaches a smaller side branch. The red cells stay in separate channels.",
+  },
+  {
+    start: 0.48,
+    at: 0.62,
+    name: "Collect",
+    what: "The fine grooves meet a small channel lined by its own cells. Look for the wider green opening.",
+  },
+  {
+    start: 0.74,
+    at: 0.91,
+    name: "Into the duct",
+    what: "Bile drains into the duct at the edge. Blood enters beside it, through the two red openings.",
+  },
+];
+
 export type LobularCell = {
   index: number;
   other: number;
@@ -169,7 +196,10 @@ export function lobularStudy(parent: string, target: string, id: Case, sample?: 
     };
     for (const s of sites) [s.trace, s.note] = notes[s.id];
   }
-  const site = sites.find((s) => s.id === target);
+  const canal = /^canal-(?:[0-9]|1[0-9]|2[0-3])$/.test(target) ? Number(target.slice(6)) : undefined;
+  // Blood measurements in this view do not measure the release of bile.
+  for (const s of sites) if (s.id === "bile") delete s.trace;
+  const site = sites.find((s) => s.id === (canal !== undefined ? "bile" : target));
   const cell = cellRoute(target);
   const inside =
     !!cell && (sample === "inside" || sample === "side" || sample === "red" || sample === "lining");
@@ -206,41 +236,67 @@ export function lobularStudy(parent: string, target: string, id: Case, sample?: 
           : "Back to liver",
     lumen: inside || undefined,
     sites: inside ? parts : sites,
-    target: cell ? target : (site?.id ?? ""),
-    targetGroup: inside ? (selected?.id ?? "") : cell ? "blood" : undefined,
+    canal,
+    target: cell || canal !== undefined ? target : (site?.id ?? ""),
+    targetGroup: inside ? (selected?.id ?? "") : cell ? "blood" : canal !== undefined ? "bile" : undefined,
     lobularCell: cell,
-    replay: cell
-      ? {
-          name: "Red cell passage",
-          start: 0.065,
-          span: 10,
-          label: (t) => cell.steps.findLast((s) => s.start <= t)!.name,
-        }
-      : undefined,
-    title: inside
-      ? (selected?.name ?? "Inside a liver vessel")
-      : cell
-        ? cell.arterial
-          ? "From the artery"
-          : "From the portal vein"
-        : (site?.name ??
-          (inlet ? "From gut to liver" : signal ? "Where does insulin go?" : "Two directions in one lobule")),
-    note: inside
-      ? (selected?.note ??
-        "Ride behind the bright red cell. Drag to look around. Choose Side stream to stop where another vessel joins, or select the lining to see how small molecules get through.")
-      : cell
-        ? "Follow one red cell to the central vein. The lit channel shows one possible route through the branches. Timing is illustrative."
-        : (site?.note ??
-          (inlet
-            ? "Follow " +
-              (amino ? "coral" : "gold") +
-              " from the edges into the liver. This marks " +
-              solute +
-              " from the meal. Green bile travels out toward the edges."
-            : signal
-              ? "Follow the teal signal inward. It fades as liver cells take up insulin. Select a blood channel, a cell or the central vein to inspect that step."
-              : "Red blood cells travel toward the central vein. Green bile travels the other way. Zoom to the edge to see two blood vessels beside a bile duct.")),
-    scope: inlet ? "From this meal · whole liver" : signal ? "Whole liver · insulin" : "Whole liver",
+    replay:
+      canal !== undefined && sample === "trace"
+        ? {
+            name: "Bile salt spread",
+            start: 0.32,
+            span: 9,
+            label: (t) => bileSteps.findLast((s) => s.start <= t)!.name,
+          }
+        : cell
+          ? {
+              name: "Red cell passage",
+              start: 0.065,
+              span: 10,
+              label: (t) => cell.steps.findLast((s) => s.start <= t)!.name,
+            }
+          : undefined,
+    title:
+      canal !== undefined
+        ? "Bile channel"
+        : inside
+          ? (selected?.name ?? "Inside a liver vessel")
+          : cell
+            ? cell.arterial
+              ? "From the artery"
+              : "From the portal vein"
+            : (site?.name ??
+              (inlet
+                ? "From gut to liver"
+                : signal
+                  ? "Where does insulin go?"
+                  : "Two directions in one lobule")),
+    note:
+      canal !== undefined
+        ? "A fine space between liver cells collects bile. This channel leads to a small duct near the incoming blood vessels. Choose Trace bile to follow a release."
+        : inside
+          ? (selected?.note ??
+            "Ride behind the bright red cell. Drag to look around. Choose Side stream to stop where another vessel joins, or select the lining to see how small molecules get through.")
+          : cell
+            ? "Follow one red cell to the central vein. The lit channel shows one possible route through the branches. Timing is illustrative."
+            : (site?.note ??
+              (inlet
+                ? "Follow " +
+                  (amino ? "coral" : "gold") +
+                  " from the edges into the liver. This marks " +
+                  solute +
+                  " from the meal. Green bile travels out toward the edges."
+                : signal
+                  ? "Follow the teal signal inward. It fades as liver cells take up insulin. Select a blood channel, a cell or the central vein to inspect that step."
+                  : "Red blood cells travel toward the central vein. Green bile travels the other way. Zoom to the edge to see two blood vessels beside a bile duct.")),
+    scope:
+      canal !== undefined
+        ? "One illustrated route"
+        : inlet
+          ? "From this meal · whole liver"
+          : signal
+            ? "Whole liver · insulin"
+            : "Whole liver",
     metrics: inlet
       ? [incoming, artery, outgoing, tissue]
       : signal
@@ -249,23 +305,25 @@ export function lobularStudy(parent: string, target: string, id: Case, sample?: 
           ? ["portal", "mealLiver", "stored"]
           : ["portal", "glucose", "stored"],
     reading: (f, m) =>
-      inlet
-        ? "Portal blood brings " +
-          display(f, incoming) +
-          " mg/dL of " +
-          solute +
-          " from this meal. Arterial blood adds a second supply at " +
-          display(f, artery) +
-          " mg/dL. The mixture leaving the liver carries " +
-          display(f, outgoing) +
-          " mg/dL."
-        : signal
-          ? insulinReading(f, m)
-          : (meal
-              ? display(f, "mealLiver") +
-                " g from this meal is stored across the liver. Gold in the blood marks incoming sugar. "
-              : "No meal is arriving. ") +
-            "Sizes, colours and speeds are exaggerated. Bile here is made by the liver. Its flow is separate from gallbladder emptying.",
+      canal !== undefined
+        ? "The glow traces a release of bile salts. Its timing and brightness are illustrative. The gallbladder holds a separate store further along."
+        : inlet
+          ? "Portal blood brings " +
+            display(f, incoming) +
+            " mg/dL of " +
+            solute +
+            " from this meal. Arterial blood adds a second supply at " +
+            display(f, artery) +
+            " mg/dL. The mixture leaving the liver carries " +
+            display(f, outgoing) +
+            " mg/dL."
+          : signal
+            ? insulinReading(f, m)
+            : (meal
+                ? display(f, "mealLiver") +
+                  " g from this meal is stored across the liver. Gold in the blood marks incoming sugar. "
+                : "No meal is arriving. ") +
+              "Sizes, colours and speeds are exaggerated. Bile here is made by the liver. Its flow is separate from gallbladder emptying.",
   };
 }
 function insulinReading(f: import("./model").Frame, m?: Metric) {

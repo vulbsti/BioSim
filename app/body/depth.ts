@@ -421,6 +421,7 @@ export type Study = {
   ridingLobule?: boolean;
   ridingGlucose?: string;
   storeRing?: string;
+  canal?: number;
   lobularCell?: import("./lobuleStudy").LobularCell;
   // Position of a held duodenal pulse while a second clock plays one crossing.
   portionPhase?: number;
