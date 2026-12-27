@@ -85,12 +85,24 @@ export function fatParcel(room: Section, holder: T.Group, part: string, selectab
   const offset = v3(),
     upright = new T.Quaternion();
   active.visible = false;
-  return (t: number | undefined, p: T.Vector3, release: T.Vector3, r: number, releaseRadius: number) => {
+  return (
+    t: number | undefined,
+    p: T.Vector3,
+    release: T.Vector3,
+    r: number,
+    releaseRadius: number,
+    faded = false,
+  ) => {
     if (t === undefined || r < 0.0001) {
       active.visible = false;
       return;
     }
     active.visible = true;
+    if (!selectable) {
+      const alpha = faded ? 0.22 : 1;
+      backbone.material.opacity = jacket.material.opacity = alpha;
+      for (const chain of chains) chain.material.opacity = alpha;
+    }
     // Express the enlarged symbols in the same local plane at either tip.
     // The body orbits independently and the cell keeps its native transform.
     active.getWorldQuaternion(upright).invert();
@@ -108,7 +120,7 @@ export function fatParcel(room: Section, holder: T.Group, part: string, selectab
       salts.rotation.set(-0.22 + drift, -0.25 * sin(t * 22), 0.32 + t * 3);
       salts.quaternion.premultiply(upright);
       salts.scale.setScalar((t < 0.165 ? r : releaseRadius) * (1 + 0.25 * drift));
-      ribbons.material.opacity = (1 - smooth(0.219, 0.29, t)) * (selectable ? backbone.material.opacity : 1);
+      ribbons.material.opacity = (1 - smooth(0.219, 0.29, t)) * backbone.material.opacity;
     }
     cargo.visible = pack < 1;
     cargo.scale.setScalar(r * (0.95 + 0.12 * free) * (1 - 0.76 * pack * pack));
@@ -130,7 +142,7 @@ export function fatParcel(room: Section, holder: T.Group, part: string, selectab
     if (packet.visible) {
       packet.position.copy(p);
       packet.scale.setScalar(1.17 * r * pack);
-      core.material.opacity = (0.74 + 0.24 * pack) * (selectable ? jacket.material.opacity : 1);
+      core.material.opacity = (0.74 + 0.24 * pack) * jacket.material.opacity;
       jacket.rotation.set(-0.32, 6 * t, 0.37);
     }
   };

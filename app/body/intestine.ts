@@ -362,6 +362,7 @@ export function intestineScene(tunnel = false): InteriorScene {
         study?.tipCell,
         site !== undefined,
         wash !== undefined,
+        material ? study?.crossingPart : undefined,
       );
       return;
     }
@@ -401,6 +402,7 @@ export function intestineScene(tunnel = false): InteriorScene {
       study?.tipCell,
       site !== undefined,
       wash !== undefined,
+      material ? study?.crossingPart : undefined,
     );
   }
   if (tunnel) {

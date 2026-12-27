@@ -9,6 +9,7 @@ import { CalciumNow } from "./CalciumTrace";
 import { ThyroidNow } from "./ThyroidTrace";
 import { useSyncExternalStore } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw } from "lucide-react";
+import { crossingParts, crossingCaption, type CrossingPart } from "./absorptionStudy";
 import { filterSteps } from "./filterStudy";
 import type { Study, StudyKind } from "./depth";
 import { stepsOf, stepAt } from "./replaySteps";
@@ -156,7 +157,9 @@ export function ReplayPlayer({ d, clock }: Clip) {
     index = stepAt(event, clock.current);
   const previous = event[index - 1],
     next = event[index + 1];
-  const label = d.replay!.label(clock.current);
+  const atLining = d.transfer && (d.kind === "tunnel" || d.kind === "bend");
+  const selected = atLining ? d.crossingPart : undefined;
+  const label = selected ? crossingParts[selected] : d.replay!.label(clock.current);
   const position = clock.current * 100;
   return (
     <footer className="scenePlayer" aria-label="Local replay">
@@ -235,11 +238,22 @@ export function ReplayPlayer({ d, clock }: Clip) {
           never move the rail or resize the camera. */}
       <div className="stepCaption" aria-live={clock.playing ? "off" : "polite"} aria-atomic="true">
         {d.kind === "filter-wall" && filterCaptions}
+        {atLining &&
+          (Object.keys(crossingParts) as CrossingPart[]).map((part) => (
+            <div
+              key={part}
+              className={part === selected ? "currentStep" : undefined}
+              aria-hidden={part !== selected}
+            >
+              <strong>{crossingParts[part]}</strong>
+              <p>{crossingCaption(part, d.transfer!, clock.current)}</p>
+            </div>
+          ))}
         {event.map((moment, i) => (
           <div
             key={moment.start}
-            className={i === index ? "currentStep" : undefined}
-            aria-hidden={i !== index}
+            className={!selected && i === index ? "currentStep" : undefined}
+            aria-hidden={!!selected || i !== index}
           >
             <strong>{moment.name}</strong>
             <p>{moment.what}</p>

@@ -3,7 +3,7 @@ import { columnFrame } from "./absorbingCell";
 import { nearbyVilli, surfaceCells, entryCell } from "./villusPatch";
 import type { intestinalCurrent } from "./intestinalCurrent";
 import { washContact, tipContact, closestWash, liquidPoint, visibleWash, portalPoint } from "./villusContact";
-import type { Crossing } from "./absorptionStudy";
+import type { Crossing, CrossingPart } from "./absorptionStudy";
 import { inVillus, villusCore, villusSleeve, nearbyTissue } from "./selectedVillus";
 import { passageGrid, type TipCell } from "./villusSite";
 import * as T from "three";
@@ -485,6 +485,7 @@ export function intestinalWall(
     cell?: TipCell,
     anchored = false,
     atPool = false,
+    part?: CrossingPart,
   ) {
     if (!selected || !core) return;
     contact!.active.visible = false;
@@ -529,11 +530,12 @@ export function intestinalWall(
     } else edge.setXYZ(0, 3, 3, 3);
     edge.needsUpdate = true;
     selected.material.depthTest = close;
-    selected.material.emissiveIntensity = close ? 1 : 2.45;
+    selected.material.emissiveIntensity = part ? 0.18 : close ? 1 : 2.45;
+    selected.material.color.setHex(part ? 0x995c55 : 0xf7a489);
     pile.material.opacity = close ? 0.265 : 0.18;
     pile.material.depthWrite = !close;
     const route = material ? (material === "fat" ? "lymph" : "blood") : flow;
-    core.move(m, f, material ? 3.2 * phase : time, route, !!cell, !!material);
+    core.move(m, f, material ? 3.2 * phase : time, route, !!cell, !!material, part);
     if (close) {
       layer ??= surfaceCells(scene, body);
       layer.draw(m, opening, cell, !!material);
@@ -554,9 +556,9 @@ export function intestinalWall(
         .multiplyScalar(-mag);
     }
     // Place the enlarged products after orienting this particular fold.
-    if (anchored) film!.draw(m, material, phase, follow);
+    if (anchored) film!.draw(m, material, phase, follow, part);
     else if (material) {
-      contact!.draw(m, material, phase);
+      contact!.draw(m, material, phase, part);
       if (close && contact?.active.visible) body.localToWorld(follow.copy(contact.active.userData.position));
     }
     selected.setMatrixAt(0, m);
@@ -574,7 +576,9 @@ export function intestinalWall(
       visibleWash(surface, contour, pile, wall, liquid, camera),
     pick: (ray: T.Raycaster) =>
       core && selected
-        ? core.pick(ray, selected, layer?.shell.visible ? layer.meshes : undefined)
+        ? (contact?.pick(ray) ??
+          film?.pick(ray) ??
+          core.pick(ray, selected, layer?.shell.visible ? layer.meshes : undefined))
         : undefined,
   };
 }

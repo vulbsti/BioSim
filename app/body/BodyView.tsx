@@ -33,6 +33,9 @@ import {
   tipCrossings,
   firstContact,
   crossingSeconds,
+  crossingParts,
+  crossingPart,
+  liningChoices,
   uptakeKinds,
   mealCrossing,
   inTransit,
@@ -287,6 +290,7 @@ import {
   pumpStructure,
   chewAddress,
   bendCrossing,
+  inspectCrossing,
   toggleTaste,
   toggleAroma,
   coronaryAddress,
@@ -6062,15 +6066,17 @@ export function BodyView(props: Props) {
           return path(tissueName(d, target), address("bend", d.parent, inspectTip(d.target, target)));
         }
         if ((d.kind === "tunnel" || d.kind === "bend") && d.transfer) {
-          const options = opportunities(live.current.frame);
-          const k =
-            target === "lymph" ? "fat" : target === "blood" ? options.find((x) => x !== "fat") : undefined;
-          if (k && options.includes(k) && k !== d.transfer)
-            return path(
-              target === "lymph" ? "Lymph" : "Blood",
-              d.kind === "bend" ? bendCrossing(d, k) : variant(d, k, d.target),
+          // Inspection holds the material, the contact and both clocks.
+          // Only the nutrient switch changes which route is illustrated.
+          const part = crossingPart(target);
+          if (!part && !d.crossingPart) return;
+          return choice(part ? crossingParts[part] : "Clear inspection", () => {
+            live.current.clip?.pause();
+            live.current.study(
+              inspectCrossing(d, part === d.crossingPart ? undefined : part),
+              live.current.clip?.current,
             );
-          return;
+          });
         }
         if (
           (d.kind === "tunnel" && zone.startsWith("gut-tip-")) ||
@@ -7482,6 +7488,7 @@ export function BodyView(props: Props) {
         (swallow?.frame ?? -1) === oldMouthful &&
         (swallow?.late ?? false) === oldDelay &&
         (depth?.transfer ?? "") === (canvas.dataset.crossing ?? "") &&
+        (depth?.crossingPart ?? "") === (canvas.dataset.crossingPart ?? "") &&
         (depth?.motion ?? "") === (canvas.dataset.motionCue ?? "") &&
         (depth?.outflow?.mode ?? "") === (canvas.dataset.outletMode ?? "") &&
         (depth?.refill ?? "") === (canvas.dataset.refill ?? "") &&
@@ -7532,6 +7539,7 @@ export function BodyView(props: Props) {
       oldBlocked = !!depth?.blocked;
       canvas.dataset.cleavage = mode === "thyrocyte" ? (oldBlocked ? "held" : "active") : "";
       canvas.dataset.crossing = depth?.transfer ?? "";
+      canvas.dataset.crossingPart = depth?.crossingPart ?? "";
       canvas.dataset.motionCue = depth?.motion ?? "";
       canvas.dataset.outletMode = depth?.outflow?.mode ?? "";
       canvas.dataset.refill = depth?.refill ?? "";
@@ -8306,7 +8314,15 @@ export function BodyView(props: Props) {
         // the tracer crosses its two faces. Orbit and pan stay independent.
         const entering = T.MathUtils.smoothstep(t, 0.074, 0.258);
         const leaving = T.MathUtils.smoothstep(t, 0.405, 0.679);
-        const gain = depth?.transfer === "fat" ? 1.92 : depth?.transfer === "water" ? 3.1 : 4.2;
+        // Leave both ends of the column in frame half way across it.
+        // A wide camera already starts closer than a tall one.
+        const wide = T.MathUtils.smoothstep(camera.aspect, 0.57, 1.12);
+        const gain =
+          depth?.transfer === "fat"
+            ? 1.92
+            : depth?.transfer === "water"
+              ? 3.1 - 0.65 * wide
+              : 4.2 - 1.68 * wide;
         lensZoom = 1 + gain * entering - (gain - 0.87) * leaving;
       }
       if (camera.zoom !== lensZoom) {
@@ -10749,7 +10765,11 @@ export function BodyView(props: Props) {
                                                                                           : depth.kind ===
                                                                                               "reserve"
                                                                                             ? "Muscles"
-                                                                                            : depth.back}
+                                                                                            : atContact
+                                                                                              ? depth.atTip
+                                                                                                ? "Villus"
+                                                                                                : "Folds"
+                                                                                              : depth.back}
                 </button>
               ))}
             {depth.kind === "pleura" && (
@@ -16485,6 +16505,22 @@ export function BodyView(props: Props) {
                 <button aria-pressed={carry} onClick={() => followContact(!carry)}>
                   {carry ? (bendTip ? "Whole villus" : "See whole fold") : "Travel with it"}
                 </button>
+                <select
+                  className="crossingPick"
+                  aria-label="Inspect at the lining"
+                  value={depth.crossingPart ?? ""}
+                  onChange={(e) => {
+                    passed?.pause();
+                    study(inspectCrossing(depth, crossingPart(e.currentTarget.value)), passed?.current);
+                  }}
+                >
+                  <option value="">{depth.crossingPart ? "Clear" : "Inspect"}</option>
+                  {Object.entries(liningChoices).map(([id, name]) => (
+                    <option key={id} value={id}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
                 <span className="crossingExit">{onwardRoute}</span>
               </>
             ) : wallVillus ? (

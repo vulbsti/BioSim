@@ -1,4 +1,5 @@
 import * as T from "three";
+import type { CrossingPart } from "./absorptionStudy";
 import { type Section, scatter, spot } from "./cells";
 import { type Frame } from "./model";
 import { v3, sin, cos, pi, sat, noise, sheet, smooth } from "./tissue";
@@ -368,9 +369,11 @@ export function villusCore(scene: Section, body: T.Group) {
     flow?: "blood" | "lymph",
     surfaceFocus = false,
     tracing = false,
+    part?: CrossingPart,
   ) {
     // Keep the pale lymph channel distinct against the warm back
     // wall as it fills the frame while following a particle.
+    if (part === "blood" || part === "lymph") flow = part;
     const inLymph = tracing && flow === "lymph";
     milk.color.setHex(inLymph ? 0x38e4c1 : 0x72dbb5);
     milk.emissiveIntensity = inLymph ? 0.295 : 0.085;
@@ -382,6 +385,7 @@ export function villusCore(scene: Section, body: T.Group) {
       const fade = dim || tracing;
       paint.opacity =
         (inLymph && paint === milk ? 0.68 : opacity[i]) * (dim ? 0.115 : moving && tracing ? 0.73 : 1);
+      if (part && part !== flow) paint.opacity *= 0.31;
       if (moving && paint.transparent !== fade) {
         paint.transparent = fade;
         paint.depthWrite = !fade;

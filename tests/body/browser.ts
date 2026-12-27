@@ -28324,4 +28324,51 @@ async function inspectTransfersAndMovement(
     await cv.waitFor({ state: "hidden" });
     assert.equal(await phase.inputValue(), "73");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~tunnel!!villus-5680!wet-0~villus-5680~glucose&angle=gut-contact-track&pose=-.108,.121,.986,0,0,0&phase=.35&still=1&full=1",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-extent=gut-contact-track][data-target=villus-5680]");
+    const phase = p.getByLabel("Scrub contact"),
+      choice = p.getByLabel("Inspect at the lining");
+    await cv.waitFor();
+    await p.waitForTimeout(590);
+    const b = (await cv.boundingBox())!,
+      camera = await cv.getAttribute("data-camera");
+    const hit = async (dx: number, dy: number, part: string) => {
+      const scale = b.width > b.height ? b.height / 500 : b.width / 390;
+      await cv.click({ position: { x: b.width / 2 + dx * scale, y: b.height / 2 + dy * scale } });
+      await cv.and(p.locator('[data-crossing-part="' + part + '"]')).waitFor();
+      assert.equal(await choice.inputValue(), part);
+      assert.equal(await phase.inputValue(), "35");
+      assert.equal(await cv.getAttribute("data-camera"), camera);
+      assert.deepEqual(await cv.boundingBox(), b);
+    };
+    await hit(0, 43, "nucleus");
+    assert.match(await p.locator(".stepCaption .currentStep").innerText(), /DNA/);
+    await hit(-82, -171, "brush");
+    await hit(-51, -83, "cell");
+    await hit(0, 0, "cargo");
+    await hit(0, 0, "");
+    await hit(35, 97, "base");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.match(new URL(link).searchParams.get("view")!, /glucose-base$/);
+    await p.goto(link);
+    await ready();
+    await cv.and(p.locator("[data-crossing-part=base]")).waitFor();
+    assert.equal(await phase.inputValue(), "35");
+    assert.equal(await choice.inputValue(), "base");
+    await p.getByLabel("Follow at the lining").selectOption("fat");
+    await cv.and(p.locator('[data-crossing=fat][data-crossing-part=""]')).waitFor();
+    await phase.fill("73");
+    await choice.selectOption("lymph");
+    await cv.and(p.locator("[data-crossing-part=lymph]")).waitFor();
+    assert.match(await p.locator(".stepCaption .currentStep").innerText(), /fat package/);
+    assert.equal(await phase.inputValue(), "73");
+    await click("Back to selected villus");
+    await p.locator("[data-contact-pin]").waitFor();
+  }
 }

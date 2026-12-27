@@ -15524,3 +15524,33 @@ body:has(.whereAtlas[open]) {
     font-size: 11px;
   }
 }
+
+.whole .bodyScene .sites .crossingPick {
+  width: 91px;
+  flex: none;
+  font: inherit;
+  font-size: 12px;
+  color: #dbf9f4;
+  background-color: #10232ff5;
+  border: 1px solid #58998f;
+  border-radius: 30px;
+  padding: 6px 4px 6px 10px;
+  cursor: pointer;
+}
+.whole .bodyScene .sites:has(.crossingPick) {
+  gap: 5px;
+}
+.whole .bodyScene .sites:has(.crossingPick) button {
+  white-space: nowrap;
+}
+@media (max-width: 420px) {
+  .whole .bodyScene .sites:has(.crossingPick) button {
+    padding-inline: 7px;
+    font-size: 11px;
+  }
+  .whole .bodyScene .sites .crossingPick {
+    width: 78px;
+    font-size: 11px;
+    padding-left: 7px;
+  }
+}

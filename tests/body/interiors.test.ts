@@ -16472,3 +16472,37 @@ test("The column stays round and holds both faces on a leaning wet villus during
     gut.dispose();
   }
 });
+
+import { inspectCrossing } from "../../app/body/depth";
+test("A paused lining inspection keeps the original projection, crossing, and return path", () => {
+  const leaf = studyFor(
+    "gut",
+    address("bend", "antrum~cutaway", "leaf-26947-blood") + "~open",
+    "meal",
+    true,
+  )!;
+  for (const view of [
+    bendCrossing(leaf, "fat", 0.9923),
+    "tunnel~tunnel!!villus-5680!wet-0~villus-5680~glucose",
+    "tunnel~tunnel!passage~uptake~water",
+  ]) {
+    const experiment = view.endsWith("water") ? "drink" : "meal";
+    const read = (v: string) => studyFor("gut", v, experiment, true)!;
+    const original = read(view);
+    assert.ok(original.transfer);
+    for (const part of ["cell", "nucleus", "brush", "base", "blood", "lymph", "cargo"] as const) {
+      const chosen = read(inspectCrossing(original, part));
+      assert.equal(chosen.crossingPart, part);
+      assert.equal(chosen.transfer, original.transfer);
+      assert.equal(chosen.parent, original.parent);
+      assert.equal(chosen.washAt, original.washAt);
+      assert.equal(chosen.portionPhase, original.portionPhase);
+      assert.equal(inspectCrossing(chosen), view);
+    }
+    assert.equal(read(view + "-typo").transfer, undefined);
+    assert.equal(
+      studyFor("gut", view + "-base", experiment === "drink" ? "meal" : "drink", true)?.crossingPart,
+      undefined,
+    );
+  }
+});
