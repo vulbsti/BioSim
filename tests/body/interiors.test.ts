@@ -9879,6 +9879,49 @@ test("A coronary section keeps its labelled station and all cells within the fit
   }
 });
 import { sectionProfile, reach } from "../../app/body/coronaryProfile";
+test("The coronary cap and lipid-rich material meet along the same tapered edge after every cut", () => {
+  const graph = JSON.parse(readCoronaryGraph("public/models/vessel-graph.json", "utf8"));
+  const s = coronarySection(),
+    f = timeline("run", 60)[48];
+  const d = studyFor("heart", "coronary-slice~surface!lad~~narrow", "run")!;
+  s.connect!(graph);
+  const boundary = (key: string, w: number) => {
+    const meshes = s.group.children.filter(
+      (o): o is T.Mesh => o instanceof T.Mesh && o.visible && o.name === key,
+    );
+    const full = meshes.find((o) => {
+      const p = o.geometry.getAttribute("coat");
+      return p.getW(0) === w && p.getW(p.count - 1) === w;
+    });
+    assert.ok(full);
+    return full.geometry as T.BufferGeometry;
+  };
+  let first: Float32Array | undefined;
+  try {
+    for (const cut of [0.96, 0.18, 0.55, 0, 0.96]) {
+      s.update(f, 0, 0, "cap", cut, 0.64, false, d);
+      const a = boundary("cap", 1),
+        b = boundary("plaque", 0);
+      const positions = a.getAttribute("position").array as Float32Array;
+      assert.deepEqual(positions, b.getAttribute("position").array);
+      assert.equal(a.drawRange.count, b.drawRange.count);
+      assert.ok(a.drawRange.count > 100 && a.drawRange.count < a.index!.count);
+      const fixed = a.getAttribute("coat");
+      let tapered = 0;
+      for (let i = 0; i < fixed.count; i++) {
+        const x = a.getAttribute("uv").getY(i);
+        const col = 0.49 * Math.PI * cut + 2 * Math.PI * (1 - 0.49 * cut) * x;
+        if (Math.abs(fixed.getY(i) + Math.sin(col)) > 0.00001) tapered++;
+      }
+      assert.ok(tapered > 10);
+      if (!first) first = positions.slice();
+      else if (cut === 0.96) assert.deepEqual(positions, first);
+    }
+  } finally {
+    s.dispose();
+  }
+});
+
 test("Only a local what-if narrows the selected bend and creates a pickable eccentric plaque", () => {
   const graph = JSON.parse(readCoronaryGraph("public/models/vessel-graph.json", "utf8"));
   const s = coronarySection(),
