@@ -15036,3 +15036,68 @@ body:has(.whereAtlas[open]) {
 .muscleGuide[data-size="small"] button small {
   display: none;
 }
+
+.whole .spot .muscleTitle :is(.shortMuscle, .longMuscle) {
+  margin: 0 4px 0 0;
+  color: inherit;
+  white-space: normal;
+}
+.whole .spot .muscleTitle .shortMuscle {
+  display: none;
+}
+.whole .spot .spotInfo > summary.muscleTitle {
+  line-height: 1.12;
+}
+.whole .spot .whatMuscleDoes {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: #f9dcbe;
+  margin-top: 2px;
+}
+.whole .spot details[open] .whatMuscleDoes {
+  display: none;
+}
+.whole .partPick .turnMuscles {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  color: #93decd;
+  padding: 0;
+}
+.whole .partPick .turnMuscles:hover {
+  background: #22404a;
+}
+@media (max-width: 1120px), (max-height: 595px) {
+  .whole .spot .muscleTitle .longMuscle {
+    display: none;
+  }
+  .whole .spot .muscleTitle .shortMuscle {
+    display: inline;
+  }
+  .whole .spot .spotInfo > summary.muscleTitle {
+    padding-block: 0;
+    line-height: 1.12;
+    overflow: visible;
+  }
+  .whole .spot .spotInfo .whatMuscleDoes {
+    font-size: clamp(9px, 2.75vw, 11.5px);
+    margin-top: 2px;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 380px) {
+  .whole .spot:has(.muscleTitle) select {
+    max-width: 29%;
+  }
+  .whole .spot:has(.muscleTitle) {
+    gap: 4px;
+  }
+  .whole .spot .muscleTitle .shortMuscle {
+    font-size: 11px;
+  }
+}

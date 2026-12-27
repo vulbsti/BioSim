@@ -24,6 +24,12 @@ const back: Landmark[] = [
   ["FJ1394M", "Calf", "Lifts heel", 0.773],
 ];
 const guides = [...front, ...back];
+// These shortcut IDs occur in paired left and right meshes in this atlas.
+export function muscleCue(part: Detail | null | undefined) {
+  if (part?.key !== "muscle") return;
+  const item = guides.find(([id]) => id.replace(/M$/, "") === part.id.replace(/M$/, ""));
+  return item ? { name: item[1], action: item[2] } : undefined;
+}
 
 export function MuscleGuide({
   host,
