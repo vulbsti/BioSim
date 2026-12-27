@@ -14807,10 +14807,22 @@ async function inspectSharedControls(
       const rect = (await cv.boundingBox())!;
       return p.screenshot({ clip: { ...rect, x: rect.x + 0.078 * rect.width, width: rect.width * 0.844 } });
     };
+    // A compositor frame can still be settling after the camera has
+    // stopped. Require identical consecutive captures before comparing.
+    const steadyFrame = async () => {
+      let current = await organFrame();
+      for (let attempt = 0; attempt < 6; attempt++) {
+        await p.waitForTimeout(95);
+        const next = await organFrame();
+        if (next.equals(current)) return next;
+        current = next;
+      }
+      throw new Error("Paused gastric fluid kept changing");
+    };
     const view = async (phase: number) => {
       await wave.fill(String(phase));
       await p.waitForTimeout(580);
-      return organFrame();
+      return steadyFrame();
     };
     const eye = await cv.getAttribute("data-camera"),
       before = await view(11);
@@ -14827,7 +14839,7 @@ async function inspectSharedControls(
     await p.waitForTimeout(620);
     assert.equal(await cv.getAttribute("data-camera"), eye);
     assert.equal(await wave.inputValue(), "11");
-    assert.ok(before.equals(await organFrame()), "The same liquid and streaks return after travel");
+    assert.ok(before.equals(await steadyFrame()), "The same liquid and streaks return after travel");
   }
   {
     await p.goto(url + "?case=meal&food=mixed&dose=75&t=90&still=1");
