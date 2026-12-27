@@ -985,7 +985,9 @@ export default function Body() {
     "&t=" +
     i +
     (watch ? (id === "run" ? "&watch=oxygen" : id === "meal" ? "&watch=insulin" : "&watch=adh") : "") +
-    (!focus && signalReplay.active ? "&signalAt=" + Math.floor(signalReplay.clock.current) : "") +
+    (signalReplay.active
+      ? (focus ? "&signalFrom=" : "&signalAt=") + Math.floor(signalReplay.clock.current)
+      : "") +
     (pairMode ? "&pair=1" : "") +
     (pairSite ? "&site=" + pairSite : "") +
     (tissueMatch ? "&match=" + encodeURIComponent(tissueMatch.key) : "") +

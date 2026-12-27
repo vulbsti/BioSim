@@ -3008,15 +3008,6 @@ export function BodyView(props: Props) {
   }, [selection, inside, inspectingMuscle]);
   // Keep cuts, context and chosen viewpoints through cross-organ jumps.
   // Starting an experiment again clears both the fittings and the controls.
-  // Only carry the section over on direct entry from this route.
-  // Further cuts then belong to the visitor.
-  const lastSignalValve = useRef(props.watch?.replay?.chest);
-  useEffect(() => {
-    const previous = lastSignalValve.current;
-    lastSignalValve.current = props.watch?.replay?.chest;
-    if (previous && depth?.kind === "chambers" && depth.target === signalPart(previous, "heart"))
-      setOpenings((old) => ({ ...old, chambers: 100 - viewForValve(previous) }));
-  }, [props.watch?.replay?.chest, depth?.kind, depth?.target]);
   const formerExperiment = useRef(props.experiment);
   useEffect(() => {
     if (formerExperiment.current === props.experiment) return;
@@ -3207,10 +3198,17 @@ export function BodyView(props: Props) {
   const sugarLens = sugarRide ?? sampleAtSite(sampleZoom);
   const ringViews = sugarLens && sugarLens !== selectedSugar ? [sugarLens, selectedSugar] : [selectedSugar];
   // The surface and cell replays are independent after entry. Re-seed
-  // only at the boundary, never on a part selection or a local seek.
+  // only on direct entry. Opening a shared close-up must not replace
+  // the visitor's saved local time or heart cut with the parent stop.
+  const priorSignalFocus = useRef(props.focus);
   useLayoutEffect(() => {
+    const entered = !priorSignalFocus.current && !!props.focus;
+    priorSignalFocus.current = props.focus;
     const route = props.watch?.replay;
-    if (!route || !props.focus) return;
+    if (!route || !entered) return;
+    const valve = route.chest;
+    if (valve && depth?.kind === "chambers" && depth.target === signalPart(valve, "heart"))
+      setOpenings((old) => ({ ...old, chambers: 100 - viewForValve(valve) }));
     const phase = signalProgress(route.index, route.clock.current);
     if (route.stage.metric === "mealMuscle" && depth?.kind === "branch-tip") props.clip?.seek(phase);
     if (route.stage.metric === "action" && delivery) deliveryAt.current = phase;
