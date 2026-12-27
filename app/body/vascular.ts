@@ -35,11 +35,31 @@ export function stations(graph: VesselGraph) {
   }
   return paths;
 }
+// Bucket neighbouring links along this vessel, preserving the atlas
+// order at a fork. The previous projection is a point on the same
+// path and gives an upper bound for the next vertex's search.
+const blockSize = 12;
+export function wallIndex(route: Link[]) {
+  const size = blockSize;
+  if (route.length <= size * 2) return;
+  const boxes: T.Box3[] = [];
+  const tip = new T.Vector3();
+  for (let j = 0; j < route.length; j += size) {
+    const box = new T.Box3();
+    for (let k = j; k < Math.min(j + size, route.length); k++) {
+      const { from, dir, span } = route[k];
+      box.expandByPoint(from);
+      box.expandByPoint(tip.copy(from).addScaledVector(dir, span));
+    }
+    boxes.push(box.expandByScalar(1e-6));
+  }
+  return { boxes, size, last: route[0].from.clone() };
+}
 // Project a real wall vertex onto its own part's centerline. Atlas
 // branches can be very close to each other, so never use a neighboring
 // vessel to decide which way the color on this one should move.
-export function locate(p: T.Vector3, route: Link[]) {
-  let near = Infinity,
+export function locate(p: T.Vector3, route: Link[], index?: ReturnType<typeof wallIndex>) {
+  let near = index ? p.distanceToSquared(index.last) + 1e-6 : Infinity,
     segment = -1,
     best = 0;
   // This projection runs for every mapped wall vertex on first display.
@@ -47,20 +67,32 @@ export function locate(p: T.Vector3, route: Link[]) {
   const x = p.x,
     y = p.y,
     z = p.z;
-  for (let j = 0; j < route.length; j++) {
-    const { from, dir, span, base, sign, segment: id } = route[j];
-    const dx = x - from.x,
-      dy = y - from.y,
-      dz = z - from.z;
-    const t = Math.min(span, Math.max(0, dx * dir.x + dy * dir.y + dz * dir.z));
-    const rx = dx - dir.x * t,
-      ry = dy - dir.y * t,
-      rz = dz - dir.z * t;
-    const d = rx * rx + ry * ry + rz * rz;
-    if (d < near) {
-      near = d;
-      segment = id;
-      best = (base + t) * sign;
+  const size = index?.size ?? route.length;
+  for (let b = 0, start = 0; start < route.length; b++, start += size) {
+    if (index) {
+      const { min, max } = index.boxes[b];
+      const u = Math.max(0, min.x - x, x - max.x),
+        v = Math.max(0, min.y - y, y - max.y),
+        w = Math.max(0, min.z - z, z - max.z);
+      if (u * u + v * v + w * w > near) continue;
+    }
+    const end = Math.min(route.length, start + size);
+    for (let j = start; j < end; j++) {
+      const { from, dir, span, base, sign, segment: id } = route[j];
+      const dx = x - from.x,
+        dy = y - from.y,
+        dz = z - from.z;
+      const t = Math.min(span, Math.max(0, dx * dir.x + dy * dir.y + dz * dir.z));
+      const rx = dx - dir.x * t,
+        ry = dy - dir.y * t,
+        rz = dz - dir.z * t;
+      const d = rx * rx + ry * ry + rz * rz;
+      if (d < near) {
+        near = d;
+        segment = id;
+        best = (base + t) * sign;
+        index?.last.copy(from).addScaledVector(dir, t);
+      }
     }
   }
   return { mm: best, segment };

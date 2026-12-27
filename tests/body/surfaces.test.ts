@@ -78,7 +78,7 @@ import { connectSupply, forkView } from "../../app/body/coronarySurface";
 import { heartHit, heartNetwork, onHeart, pumpLink } from "../../app/body/heartSurface";
 import { valveOrigin, valveNormal } from "../../app/pulse/valveSeat";
 import { heartReturn, thoraxIds } from "../../app/body/pump";
-import { stations, alongRoute } from "../../app/body/vascular";
+import { stations, alongRoute, locate, wallIndex } from "../../app/body/vascular";
 import { heartCycle } from "../../app/simulation/heart";
 import type { VesselGraph } from "../../app/physical/vessel-flow";
 import { inWall, ribIndex, chestMotion } from "../../app/body/chestWall";
@@ -3260,6 +3260,33 @@ test("the assembled body retains every selectable range, group and connection", 
       connections.dispose();
     }
     const paths = stations(graph);
+    // Skipping distant links must preserve the segment and distance of every mapped wall vertex.
+    {
+      const p = new T.Vector3();
+      let compared = 0;
+      for (const key of ["vessels", "veins"] as const) {
+        const g = body.get(key)!.geometry,
+          points = g.getAttribute("position");
+        const checked = new Uint8Array(points.count);
+        for (const { id, start, count } of detailsFor(g)) {
+          const route = paths.get(id);
+          if (!route?.length) continue;
+          const index = wallIndex(route);
+          for (let j = start; j < start + count; j++) {
+            const v = g.index!.getX(j);
+            if (checked[v]) continue;
+            checked[v] = 1;
+            p.fromBufferAttribute(points, v);
+            const slow = locate(p, route),
+              quick = locate(p, route, index);
+            assert.equal(quick.segment, slow.segment, id);
+            assert.equal(quick.mm, slow.mm, id);
+            compared++;
+          }
+        }
+      }
+      assert.ok(compared > 380000);
+    }
     {
       const pancreas = pancreasSection(body),
         f = snapshot(createBody());

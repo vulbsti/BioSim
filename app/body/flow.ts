@@ -2,7 +2,7 @@ import * as T from "three";
 import { createVesselFlow, type VesselGraph } from "../physical/vessel-flow";
 import type { Frame, Metric } from "./model";
 import type { BodyMeshes } from "./anatomy";
-import { stations, locate } from "./vascular";
+import { stations, locate, wallIndex } from "./vascular";
 import { detailsFor } from "./explore";
 import type { routeBeat } from "./beat";
 import { pulmonaryBranch } from "./pulmonaryBranches";
@@ -113,10 +113,11 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
     for (const { id, start, count } of detailsFor(g)) {
       const route = paths.get(id);
       if (!route?.length) continue;
+      const bounds = wallIndex(route);
       for (let j = start; j < start + count; j++) {
         const v = index.getX(j);
         if (part[v] !== -1) continue;
-        const { segment, mm } = locate(p.fromBufferAttribute(points, v), route);
+        const { segment, mm } = locate(p.fromBufferAttribute(points, v), route, bounds);
         part[v] = segment;
         // Static atlas caliber controls legibility only at whole-body scale.
         traffic.setZ(v, graph.segments[segment].radiusMm);
