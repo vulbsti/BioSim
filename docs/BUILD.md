@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Inspect the released carrier and return](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=120&watch=insulin&still=1&signalFrom=945&organ=muscle&view=branch-tip~reserve!inside~partner&phase=.81&angle=glycogen-end&pose=.0138989,-.1191337,.9927809,0,0,0) · [PR 674](https://github.com/vulbsti/BioSim/pull/674). Reopen the link, use **Back to insulin route** and enter **One branch** again. The saved local replay was ahead of its route stop.
+**Current work.** [Return from the stomach folds](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~~juice&cut=100&still=1&phase=.11&angle=surface&pose=0,0,1,0,0,0) · [PR 675](https://github.com/vulbsti/BioSim/pull/675). Try **Through inlet → By folds → Back to cutaway**. The camera, contraction and streaks should return together.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Stabilize the exact paused gastric fluid check and restart the full walkthrough. Then check how many of the newest interiors can be found from the first screen, without our example links.
+**Next visible work.** In the expanded meal view, open a detail from Play route and make the way back visible while the main panels stay hidden. Then make the newest close-ups easy to find from Explore.
 
-**Verification so far.** Body 525 and Pulse 15 passed at PR 665. The PR 655 walkthrough stopped on the stomach size jump fixed in PR 665. The pinned PR 665 walkthrough stopped at an exact image comparison after travelling through the stomach. One of four reproductions differed by one blue level at one background pixel, then matched exactly. Track the rerun separately. The browser walkthrough on the pinned PR 629 build, with the gallbladder count correction from PR 630, passed the body scenarios, no-WebGL fallback, Pulse and both oxygen widths. At PR 636 the preview generator produced 233 images including 185 Explore examples. Subsequent changes have targeted checks in the history below. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Body 525 and Pulse 15 passed at PR 665. The PR 655 walkthrough stopped on the stomach size jump fixed in PR 665. The pinned PR 665 walkthrough stopped at an exact image comparison after travelling through the stomach. One of four reproductions differed by one blue level at one background pixel, then matched exactly. The full rerun is on the pinned PR 674 viewer with the PR 675 stability check. The browser walkthrough on the pinned PR 629 build, with the gallbladder count correction from PR 630, passed the body scenarios, no-WebGL fallback, Pulse and both oxygen widths. At PR 636 the preview generator produced 233 images including 185 Explore examples. Subsequent changes have targeted checks in the history below. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Verify the same gastric contents after travelling · [PR 675](https://github.com/vulbsti/BioSim/pull/675)
+
+After the pinned PR 665 walkthrough stopped, compared the actual returning frames. In three runs they matched immediately. One capture differed in one blue channel at one pixel outside the organ and then matched exactly. Compare two successive, identical paused images before checking the return. This still requires exact equality, a stable camera, the same wave position and visible differences during contraction. Five repeated runs passed on the review host. No change to the simulation.
 
 ### 27 December · Bring the insulin route along when sharing a detail · [PR 674](https://github.com/vulbsti/BioSim/pull/674)
 
