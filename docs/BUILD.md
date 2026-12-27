@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Return from the stomach folds](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~~juice&cut=100&still=1&phase=.11&angle=surface&pose=0,0,1,0,0,0) · [PR 675](https://github.com/vulbsti/BioSim/pull/675). Try **Through inlet → By folds → Back to cutaway**. The camera, contraction and streaks should return together.
+**Current work.** [Inspect one transfer in full screen](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=120&watch=insulin&still=1&signalFrom=945&organ=muscle&view=branch-tip~reserve!inside~partner&phase=.81&angle=glycogen-end&pose=.0138989,-.1191337,.9927809,0,0,0&full=1) · [PR 676](https://github.com/vulbsti/BioSim/pull/676). **← Insulin** returns to the signal. **Storage** goes out one level. The same route opens from the first screen via **Meal → Insulin response → Play route**.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** In the expanded meal view, open a detail from Play route and make the way back visible while the main panels stay hidden. Then make the newest close-ups easy to find from Explore.
+**Next visible work.** Update Explore with close-ups of gastric juice, a meal against a villus, glucose crossing the lining and muscle storage. Check the difference between a demonstration and This experiment, including a time with no recent meal.
 
 **Verification so far.** Body 525 and Pulse 15 passed at PR 665. The PR 655 walkthrough stopped on the stomach size jump fixed in PR 665. The pinned PR 665 walkthrough stopped at an exact image comparison after travelling through the stomach. One of four reproductions differed by one blue level at one background pixel, then matched exactly. The full rerun is on the pinned PR 674 viewer with the PR 675 stability check. The browser walkthrough on the pinned PR 629 build, with the gallbladder count correction from PR 630, passed the body scenarios, no-WebGL fallback, Pulse and both oxygen widths. At PR 636 the preview generator produced 233 images including 185 Explore examples. Subsequent changes have targeted checks in the history below. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Return to the insulin signal with panels hidden · [PR 676](https://github.com/vulbsti/BioSim/pull/676)
+
+Entering through the first screen gave a different experience from the panel links. In the full-screen study the route control was inside a hidden panel. Put a direct return beside the anatomy name. Keep the information symbol visible on short titles and long ones, and leave the surrounding tissue reachable. The landscape replay keeps two small controls beside the image.
+
+Started from the initial experiment and travelled through Meal, Insulin response and Play route to a glycogen branch, a transporter and the left heart. Checked return to the held minute and stop on desktop and at two phone widths. Reopened the selected carrier and its explanation in landscape.
 
 ### 27 December · Verify the same gastric contents after travelling · [PR 675](https://github.com/vulbsti/BioSim/pull/675)
 

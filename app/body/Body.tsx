@@ -4720,7 +4720,7 @@ export default function Body() {
             study(kind);
           }}
           signalReplay={hormoneOverview && !pairMode ? signalReplay : undefined}
-          returnSignal={preview && signalReplay.active ? returnToBodyOnOverview : undefined}
+          returnSignal={focus && signalReplay.active ? returnToBodyOnOverview : undefined}
           locate={locate}
           related={
             focus && !preview && activityCount

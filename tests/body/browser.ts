@@ -28173,4 +28173,65 @@ async function inspectTransfersAndMovement(
       assert.equal(new URL(p.url()).searchParams.get("compare"), "sensitivity");
     }
   }
+  {
+    await p.goto(url);
+    await ready();
+    await click("Meal");
+    await ready();
+    await click("Insulin response");
+    await ready();
+    await click("Play insulin route");
+    const rail = p.getByLabel("Follow insulin through blood"),
+      back = p.getByRole("button", { name: "Back to insulin route", exact: true });
+    await rail.waitFor();
+    const minute = await p.getByLabel("Experiment time").inputValue();
+    for (const [n, name, local] of [
+      [951, "Enter one glycogen branch", "One glycogen link"],
+      [836, "Enter glucose uptake", "Scrub transporter delivery"],
+      [718, "Enter left heart", "Scrub one heartbeat"],
+    ] as const) {
+      await rail.fill(String(n));
+      const current = p.locator('.maximized canvas[data-signal-at="' + n / 1000 + '"]');
+      await current.waitFor();
+      await click(name);
+      await ready();
+      await p.getByLabel(local, { exact: true }).waitFor();
+      await back.waitFor();
+      const box = await back.boundingBox();
+      assert.ok(box && box.x > 0 && box.x + box.width <= p.viewportSize()!.width && box.y >= 0);
+      const info = p.locator(".spotInfo summary");
+      const glyph = await info.locator("span").last().boundingBox(),
+        title = await info.boundingBox();
+      assert.ok(
+        glyph &&
+          title &&
+          glyph.x + glyph.width <= title.x + title.width + 1 &&
+          (glyph.x + glyph.width < box.x || glyph.y + glyph.height < box.y),
+      );
+      await info.click();
+      await p.locator(".spotInfo section").waitFor();
+      await info.click();
+      await back.click();
+      await current.waitFor();
+      assert.equal(await rail.inputValue(), String(n));
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), minute);
+    }
+  }
+  {
+    const prior = p.viewportSize()!;
+    await p.setViewportSize({ width: 844, height: 390 });
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=120&watch=insulin&still=1&signalFrom=945&organ=muscle&view=branch-tip~reserve!inside~partner&phase=.81&angle=glycogen-end&pose=.0138989,-.1191337,.9927809,0,0,0&full=1",
+    );
+    await ready();
+    const home = p.getByRole("button", { name: "Back to insulin route", exact: true });
+    await home.waitFor();
+    await p.locator(".spotInfo summary").click();
+    await p.locator(".spotInfo section").waitFor();
+    await p.locator(".spotInfo summary").click();
+    await home.click();
+    assert.equal(await p.getByLabel("Follow insulin through blood").inputValue(), "945");
+    await p.setViewportSize(prior);
+  }
 }
