@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Look down a branch while inhaling](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=air-entry~activity!FJ2458~~to-FJ2458&angle=air-inside&cut=43&phase=0.22&still=1&full=1) · [PR 722](https://github.com/vulbsti/BioSim/pull/722). Scrub to **End inhale**. The blue streaks stop. Drag farther to see the breath reverse in amber. Tap a neighbouring wall without changing your viewpoint. **Branch** looks along the destination.
+**Current work.** [Ride dust fleck 33](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&still=1&narrow=40&phase=.34&view=bronchiole~activity!FJ2458~dust-33&angle=dust-33&full=1) · [PR 723](https://github.com/vulbsti/BioSim/pull/723). Watch the cell boundaries move past. **Back to lining** fixes the camera to the wall. Stop the cilia and reverse the breath. The lining and dust now stay fixed in the replay.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Give the cilia in the smaller airway a real bending stroke. Check the root, the tip at the mucus film and a trapped particle on both halves of a breath. Hold the cilia still and compare the crossing air.
+**Next visible work.** Show the same patch in profile to make contact between the tips, film and dust visible. Keep the selected fleck, breath and comparison when switching perspective.
 
-**Verification so far.** The full 710 run passed 539 Body and 15 Pulse checks. The browser walk through 720 is split across builds after two outdated controls corrected in 721. 25 assembled-body checks passed including all 20 named paths with flow reversed, at rest and under direct taps. At 1366, 390 and 320 travelled the segment, switched branches, picked the wall, opened the smaller passage and returned. Reviewed the same split during inhalation, exhalation and the pause. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 722 check is running. The long browser walk continued on 722 after finding a hidden heading in a live oxygen return. Verify the visible return before relying on it. 12 focused checks passed including fixed roots, length, moving film and stop behaviour. At 1366, 390 and 320 tapped a real grain, rode it, stopped and restarted the cilia, reversed the air and rewound to the same image. Refreshed three gallery pictures. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Anchor bending cilia to the cells below the mucus film · [PR 723](https://github.com/vulbsti/BioSim/pull/723)
+
+Match the ciliated patches to the epithelial cell centres. Use six joined sections per hair to keep its length through a tall effective stroke and low return. Shape and shade a closer view of the selected grain. Keep the same moving film, direction and independent control over the beat.
 
 ### 28 December · Make the direction of the breath visible inside a named bronchus · [PR 722](https://github.com/vulbsti/BioSim/pull/722)
 
