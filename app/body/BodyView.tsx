@@ -3837,15 +3837,7 @@ export function BodyView(props: Props) {
         center.set(0, 1270, 0);
         size = Math.max(446, 330 / camera.aspect);
       }
-      if (live.current.zone === "adh") {
-        center.set(0, 1230, 2);
-        size = Math.max(1085, 882 / camera.aspect);
-      }
-      if (live.current.zone === "oxygen") {
-        center.set(0, 992, 2);
-        size = Math.max(1044, 1088 / camera.aspect);
-      }
-      if (live.current.zone === "insulin") {
+      if (live.current.zone === "insulin" || live.current.zone === "oxygen" || live.current.zone === "adh") {
         // Fit the figure between the header and the replay controls.
         const stacked = canvas.clientWidth <= 740 || camera.aspect < 0.9;
         center.set(0, stacked ? 868 : 714, 2);
@@ -5815,11 +5807,17 @@ export function BodyView(props: Props) {
       // moves the centre from the full figure to the torso and back.
       const close = orbit.getDistance() < distance * 0.78;
       const sight = camera.position.sub(orbit.target);
+      // Leave both named endpoints in the closer frame. Oxygen travels
+      // between lung and thigh, ADH between the pituitary and kidney.
+      const oxygen = live.current.zone === "oxygen";
+      const water = live.current.zone === "adh";
       if (close) orbit.target.copy(center);
-      else orbit.target.set(0, 1120, 2);
-      const range = close
-        ? distance
-        : Math.max(748, 590 / camera.aspect) / (2 * Math.tan((camera.fov * Math.PI) / 360));
+      else orbit.target.set(0, oxygen ? 1071 : water ? 1214 : 1120, 2);
+      const size = Math.max(
+        oxygen ? 1332 : water ? 1152 : 748,
+        (oxygen || water ? 780 : 590) / camera.aspect,
+      );
+      const range = close ? distance : size / (2 * Math.tan((camera.fov * Math.PI) / 360));
       sight.setLength(range).add(orbit.target);
       orbit.update();
     };
@@ -5837,7 +5835,11 @@ export function BodyView(props: Props) {
     };
     orbit.addEventListener("change", () => {
       dirty = true;
-      if (live.current.zone === "insulin" && distance > 0) showTorso(orbit.getDistance() < distance * 0.78);
+      if (
+        (live.current.zone === "insulin" || live.current.zone === "oxygen" || live.current.zone === "adh") &&
+        distance > 0
+      )
+        showTorso(orbit.getDistance() < distance * 0.78);
       if (approach.current && distance > 0) {
         approachValue.current = Math.max(0, Math.min(100, (1 - orbit.getDistance() / distance) / 0.0075));
         approach.current.value = String(Math.round(approachValue.current));
@@ -20062,16 +20064,24 @@ export function BodyView(props: Props) {
             <>
               {slimContext ? (
                 nextTissue
-              ) : props.signalReplay ? (
+              ) : props.signalReplay || zone === "oxygen" || zone === "adh" ? (
                 <>
-                  <RouteToggle replay={props.signalReplay} />
-                  {zone === "insulin" && !props.preview && (
+                  {props.signalReplay && <RouteToggle replay={props.signalReplay} />}
+                  {!props.preview && (
                     <button
                       className="openSignal torsoFit"
-                      aria-label={nearTorso ? "Show full figure" : "Zoom to torso"}
+                      aria-label={
+                        nearTorso
+                          ? "Show full figure"
+                          : zone === "insulin"
+                            ? "Zoom to torso"
+                            : zone === "oxygen"
+                              ? "Frame lung and thigh"
+                              : "Frame pituitary and kidneys"
+                      }
                       onClick={() => frameTorso.current()}
                     >
-                      {nearTorso ? "Full" : "Torso"}
+                      {nearTorso ? "Full" : zone === "insulin" ? "Torso" : "Fit route"}
                     </button>
                   )}
                 </>

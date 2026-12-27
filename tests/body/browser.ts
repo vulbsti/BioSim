@@ -29200,4 +29200,37 @@ async function traceMaterialsAcrossScales(
     await p.locator(".bodyScene:not(.maximized) canvas[data-extent=insulin]").waitFor();
     assert.equal(await experiments.isVisible(), false);
   }
+  {
+    for (const oxygen of [true, false]) {
+      const extent = oxygen ? "oxygen" : "adh";
+      await p.goto(
+        url +
+          "?case=" +
+          (oxygen ? "run&dose=60&watch=oxygen" : "drink&dose=450&watch=adh") +
+          "&t=48&live=1&still=1",
+      );
+      await ready();
+      const cv = p.locator("canvas[data-extent=" + extent + "][data-camera]");
+      await cv.waitFor();
+      const full = await cv.getAttribute("data-camera");
+      await click(oxygen ? "Frame lung and thigh" : "Frame pituitary and kidneys");
+      const restore = p.getByRole("button", { name: "Show full figure", exact: true });
+      await restore.waitFor();
+      const close = await cv.getAttribute("data-camera");
+      assert.notEqual(close, full);
+      await click(oxygen ? "Select working muscle" : "Select pituitary");
+      await p.locator("canvas[data-preview=" + (oxygen ? "muscle" : "pituitary") + "]").waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), close);
+      await click(oxygen ? "Enter muscle fibre" : "Enter pituitary");
+      await click(oxygen ? "Back to oxygen transfer" : "Back to ADH response");
+      await restore.waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), close);
+      await restore.click();
+      await p.waitForFunction(
+        (first) => document.querySelector(".bodyScene canvas")?.getAttribute("data-camera") === first,
+        full,
+      );
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    }
+  }
 }

@@ -348,7 +348,7 @@ uniform vec3 base;
 varying float facial;
 #endif
 uniform float ghost,signal,beat,shell,context,workload,nearby,walkSignal;
-uniform bool showPortrait, quietPortrait;
+uniform bool showPortrait, quietPortrait, showPituitary;
 #ifdef PULL
  uniform vec4 landmark;
  uniform float chosen;
@@ -486,7 +486,14 @@ if(showPortrait && context>=0.){
    shade=mix(shade,vec3(.093,.17,.235)+vec3(.29,.36,.408)*dot(shade,vec3(.26,.59,.15)),.83);
    alpha*=.61+.21*area;
  }
-  gl_FragColor=vec4(shade+vec3(.10,.15,.17)*edgeLight,mix(alpha,.988+.012*edgeLight,head));
+  float cover=mix(alpha,.988+.012*edgeLight,head);
+  if(showPituitary) {
+    // Fade above the orbits while retaining the lids, cheeks and jaw.
+    // The pituitary lies behind the bridge of the nose.
+    float crown=smoothstep(1572.,1610.,P.y-.56*abs(P.x));
+    cover=mix(cover,.086+.24*edgeLight,crown);
+  }
+  gl_FragColor=vec4(shade+vec3(.10,.15,.17)*edgeLight,cover);
   return;
  }
  if(skinHeat.x>=0.){
@@ -1603,6 +1610,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
         workload: { value: 0 },
         showPortrait: { value: false },
         quietPortrait: { value: false },
+        showPituitary: { value: false },
         legFocus: { value: 0 },
         drained: { value: 0 },
         atOutlet: { value: false },
@@ -1733,12 +1741,11 @@ export function paint(
     !focus &&
     !close &&
     stage < 0 &&
-    !waterResponse &&
-    !oxygenResponse &&
     !supply &&
     (preview
-      ? torsoPreview
-      : !selection && (exercising || insulinView || (overview && !detail && !consumed)));
+      ? torsoPreview || (oxygenResponse && preview === "muscle") || (waterResponse && preview === "pituitary")
+      : !selection &&
+        (exercising || insulinView || waterResponse || oxygenResponse || (overview && !detail && !consumed)));
   const around: readonly string[] | undefined =
     !focus && preview && stage < 0 && !close && !oxygenResponse && !waterResponse && !supply && !insulinView
       ? isLandmark(preview)
@@ -2038,7 +2045,7 @@ export function paint(
         shell = -1;
         if (k === "diaphragm" && !isolate) {
           ghost = 1;
-          shell = 0.61;
+          shell = oxygenResponse ? 0.29 : 0.61;
           obj.renderOrder = 1;
         }
       }
@@ -2150,6 +2157,21 @@ export function paint(
       dim = true;
     }
     u.nearby.value = 0;
+    // A faint abdominal layer keeps the blood route and the two
+    // kidneys in context without obscuring vessels behind the bowel.
+    if (
+      !focus &&
+      !close &&
+      !supply &&
+      (waterResponse || oxygenResponse) &&
+      r !== preview &&
+      (k === "liver" || k === "stomach" || k === "gut" || (oxygenResponse && k === "kidneys"))
+    ) {
+      obj.visible = true;
+      dim = true;
+      u.nearby.value = (preview ? 0.42 : 1) * (k === "gut" ? 0.14 : k === "stomach" ? 0.26 : 0.34);
+      obj.renderOrder = -2;
+    }
     if (around) {
       const portal = detail && (k === "portal" || k === "mesenteric");
       if (around.includes(k) || portal) {
@@ -2382,6 +2404,7 @@ export function paint(
     u.workload.value = exercising && !selection ? f.muscleFlow : 0;
     u.showPortrait.value = portrait && (k === "skin" || k === "face");
     u.quietPortrait.value = u.showPortrait.value && !!preview;
+    u.showPituitary.value = u.showPortrait.value && waterResponse;
     if (u.showPortrait.value) {
       // Open eyelids need opaque eyes behind them. Draw the translucent
       // skin last, over the organ layers but behind the selected detail.
