@@ -1455,6 +1455,26 @@ export default function Body() {
     study(stop.view);
   }
   function navigateStudy(next: string, contactAt?: number) {
+    if (depth?.kind !== "foam-cell" && next.startsWith("foam-cell~")) {
+      if (!focus) choose("heart");
+      const close = studyFor("heart", next, id);
+      if (!close) return;
+      run(false);
+      animate(false);
+      expand(false);
+      clockFor(replays, close, false)?.seek(close.replay!.start);
+      study(next);
+      if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
+      return;
+    }
+    if (depth?.kind === "foam-cell" && next === depth.parent) {
+      clip?.pause();
+      if (next.startsWith("artery-pair")) {
+        returnToBodyOnOverview();
+        pick("branchSupply");
+        return;
+      }
+    }
     if (depth?.kind === "uptake" && next.startsWith("store-glucose~")) {
       const story = studyFor("muscle", next, id);
       if (!data || !story?.storeRing || !reachesStorage(data.frames[i], story.storeRing)) return;
@@ -4373,7 +4393,7 @@ export default function Body() {
               {i <= 120 ? "Jump to recovery" : "Jump to exercise"}
             </button>
           )}
-          {focus === "heart" && (
+          {focus === "heart" && depth?.kind !== "foam-cell" && (
             <a className="into" href={pulse}>
               Inspect this heartbeat <ChevronRight size={15} />
             </a>
@@ -4972,6 +4992,11 @@ export default function Body() {
             </button>
           ) : effectAction ? (
             effectAction
+          ) : depth?.kind === "foam-cell" ? (
+            <button className="launch" onClick={() => navigateStudy(depth.parent)}>
+              {depth.back}
+              <ChevronRight size={14} />
+            </button>
           ) : coronary ? (
             <a className="launch" href={pulse + "#artery"}>
               {localArtery ? "Vary narrowing" : "Open artery"} <ChevronRight size={14} />

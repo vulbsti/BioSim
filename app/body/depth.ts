@@ -24,6 +24,7 @@ import { ovarianStudy } from "./ovarianStudy";
 import { pelvisStudy } from "./pelvisStudy";
 import { muscleAminoStudy } from "./muscleAminoStudy";
 import { ribosomeStudy } from "./ribosomeStudy";
+import { foamStudy } from "./foamStudy";
 import { storageStudy } from "./storageStudy";
 import { glycogenStudy } from "./glycogenStudy";
 import { betaStudy } from "./betaReleaseStudy";
@@ -253,6 +254,7 @@ export type StudyKind =
   | "islet"
   | "ribosome"
   | "muscle-amino"
+  | "foam-cell"
   | "store-glucose"
   | "branch-tip"
   | "beta-release"
@@ -370,6 +372,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   acinus: "Pancreas · one acinus",
   ribosome: "Muscle · one ribosome",
   "muscle-amino": "Muscle · one fibre",
+  "foam-cell": "Artery wall · one cell",
   "store-glucose": "Muscle · storing glucose",
   "branch-tip": "Glycogen · one enlarged end",
   "beta-release": "Islet · one enlarged granule",
@@ -958,6 +961,7 @@ export function studyFor(
     )!;
     return deliveryStudy(section, coronaryAddress(section), target);
   }
+  if (focus === "heart" && name === "foam-cell") return foamStudy(parent, target);
   if (focus === "heart" && name === "coronary-slice") {
     const { narrow, inside } = sectionView(sample);
     return coronaryStudy(parent, target, narrow, inside);

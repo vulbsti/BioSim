@@ -25607,4 +25607,49 @@ async function inspectTransfersAndMovement(
     assert.deepEqual(await face.boundingBox(), pose);
     assert.equal(await clock.inputValue(), "48");
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&compare=scan&live=1&still=1&trace=branchSupply");
+    await ready();
+    const site = p.locator('canvas[data-tissue="foam-cell"]'),
+      progress = p.getByLabel("Follow LDL in the wall");
+    await click("Cap");
+    await click("Inside plaque");
+    await site.waitFor();
+    assert.equal(await progress.inputValue(), "6");
+    await click("Vesicle");
+    await click("Show vesicle");
+    assert.equal(await progress.inputValue(), "50");
+    await click("Vesicle");
+    await p.locator('canvas[data-tissue="foam-cell"][data-target=""]').waitFor();
+    const camera = (await site.getAttribute("data-camera"))!,
+      box = (await site.boundingBox())!;
+    const scale = box.height / (Number(camera.split(",")[2]) * 0.48);
+    await site.click({ position: { x: box.width * 0.5 + 1.12 * scale, y: box.height * 0.5 + 0.48 * scale } });
+    await heading("Nucleus");
+    assert.equal(await site.getAttribute("data-camera"), camera);
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await heading("Nucleus");
+    await site.waitFor();
+    assert.equal(await progress.inputValue(), "50");
+    await p.getByLabel("Open the macrophage").fill("0");
+    await p.locator(".depthTop").getByRole("button", { name: "Back to comparison" }).click();
+    await p.locator('canvas[data-highlight="cap"]').waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=heart&view=coronary-slice~surface!lad~plaque~narrow&beat=.64&still=1&cut=90",
+    );
+    await ready();
+    await click("Inside plaque");
+    await site.waitFor();
+    await click("Next replay step");
+    assert.equal(await progress.inputValue(), "23");
+    await p.locator(".depthTop").getByRole("button", { name: "Back to branch" }).click();
+    await heading("Plaque");
+    await p.locator('canvas[data-tissue="coronary-slice"][data-target="plaque"]').waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }

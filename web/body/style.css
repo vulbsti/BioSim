@@ -14949,3 +14949,13 @@ body:has(.whereAtlas[open]) {
   color: #b4cadc;
   border-color: #577586;
 }
+
+@media (min-width: 961px) {
+  .whole .bodyScene.study.foamSection.fittedRows:not(.maximized) > .sites {
+    max-width: calc(100% - 64px);
+    gap: 4px;
+  }
+  .whole .bodyScene.study.foamSection.fittedRows:not(.maximized) > .sites button {
+    padding-inline: 5px;
+  }
+}

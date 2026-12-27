@@ -14,6 +14,7 @@ export function ArteryComparisonPanel({
   look,
   clock,
   toggleCells,
+  inspectWall,
   pick,
   choose,
 }: {
@@ -25,6 +26,7 @@ export function ArteryComparisonPanel({
   look: (at: number | undefined) => void;
   clock?: PairClock;
   toggleCells: (active: boolean) => void;
+  inspectWall: () => void;
   pick: (event: MouseEvent<HTMLButtonElement>) => void;
   choose: (key: PairPart) => void;
 }) {
@@ -185,11 +187,18 @@ export function ArteryComparisonPanel({
           </div>
         )}
         <p aria-live="polite">
-          {!muscle && pair.finding && !inside && (
-            <button className="traceCells" onClick={() => look(18)}>
-              Compare inside
-            </button>
-          )}
+          {!muscle &&
+            pair.finding &&
+            !inside &&
+            (part === "cap" || part === "plaque" ? (
+              <button className="traceCells" onClick={inspectWall}>
+                Inside plaque
+              </button>
+            ) : (
+              <button className="traceCells" onClick={() => look(18)}>
+                Compare inside
+              </button>
+            ))}
           {inside && part && !isBedPart(part) ? (
             <>
               <strong>{captions[part][1]}</strong> · {hint}

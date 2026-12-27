@@ -1,3 +1,4 @@
+import { foamAt, foamScene } from "../../app/body/foamCell";
 import { flowRate, indicator, parotidSamples } from "../../app/simulation/parotid";
 import { parotidAt, salivaryScene } from "../../app/body/saliva";
 import { wetPleura, pleuralSection, pleuralMotion } from "../../app/body/pleura";
@@ -14982,5 +14983,47 @@ test("The same folds open around a bite, narrow behind it and return when the wa
     assert.deepEqual(section(123), open);
   } finally {
     view.dispose();
+  }
+});
+
+test("Foam cell uptake wraps before transport, releases before storage and rewinds", () => {
+  const frame = timeline("run", 60)[48];
+  const sector = address("coronary-slice", "surface~lad", "plaque") + "~narrow";
+  const pore = studyFor("heart", address("foam-cell", sector, "sac"), "run")!;
+  assert.equal(pore.parent, sector);
+  assert.equal(pore.kind, "foam-cell");
+  assert.equal(pore.back, "Back to branch");
+  assert.equal(pore.replay?.moment, 0.5);
+  const contact = foamAt(0.36),
+    bubble = foamAt(0.5),
+    digested = foamAt(0.75);
+  assert.ok(contact.indent > 0.8 && contact.seal === 0);
+  assert.equal(bubble.seal, 1);
+  assert.ok(bubble.transport > 0 && bubble.intact === 1);
+  assert.equal(digested.intact, 0);
+  assert.equal(digested.storage, 0);
+  assert.equal(foamAt(1).storage, 1);
+  const scene = foamScene();
+  const pick = (x: number, y: number) =>
+    scene.pick(new T.Raycaster(new T.Vector3(x, y, 3), new T.Vector3(0, 0, -1)));
+  const at = (t: number, cut = 1) => {
+    scene.update(frame, 0, 0, "", cut, t);
+    scene.group.updateMatrixWorld(true);
+  };
+  try {
+    at(0.06);
+    assert.equal(pick(-1.39, 0.22), "ldl");
+    assert.equal(pick(1.21, -0.23), "nucleus");
+    assert.equal(pick(0.168, -0.044), "lysosome");
+    at(0.5);
+    assert.equal(pick(bubble.x, bubble.y), "sac");
+    at(0.5, 0);
+    assert.equal(pick(bubble.x, bubble.y), "macrophage");
+    at(0.945);
+    assert.equal(pick(0.16, 0.42), "stores");
+    at(0.06);
+    assert.equal(pick(-1.39, 0.22), "ldl");
+  } finally {
+    scene.dispose();
   }
 });
