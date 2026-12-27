@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Watch the flake separate](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=antrum~cutaway~~crust&phase=.29&still=1&angle=meal-current&pose=0,0,1,0,0,0&cut=72&full=1) · [PR 716](https://github.com/vulbsti/BioSim/pull/716). Choose **Replay split** and follow the paler part. The crust turns back. **Ride flake** carries the smaller part into the bend. Expanded **Contents** keeps its protein bar on short phones.
+**Current work.** [Inside the current](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=gastric-fluid~antrum!cutaway!juice&phase=.39&angle=surface&pose=0,.166,.986,0,0,0&still=1&cut=0&full=1) · [PR 717](https://github.com/vulbsti/BioSim/pull/717). Compare [water in the same view](http://localhost:3016/body/?case=drink&dose=750&t=12&organ=stomach&view=gastric-fluid~antrum!cutaway!juice&phase=.39&angle=surface&pose=0,.166,.986,0,0,0&still=1&cut=0&full=1). Open the wall without rewinding the sample. Pick either microbe, the food or the near gel. On short phones the site row follows the selected part.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Compare the same meal from the outlet and in the moving juice. Make it possible to recognize the surrounding contents and see the different currents near and away from the lining. Check a drink and a depleted stomach.
+**Next visible work.** Take the same meal or drink into the mucus probe. The probe still draws identical fragments in water. Show the packed tops of the surface cells and distinguish release of mucus from changes in bicarbonate.
 
-**Verification so far.** The full 710 run passed 539 Body and 15 Pulse checks. The 710 browser walk is still running. 24 focused checks passed. Reviewed the tear at six instants and regenerated seven previews. Replayed the tear and followed the flake into the bend at 1366, 390 and 320. The expanded note fit at all three widths at both 0 and 12 minutes. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 710 run passed 539 Body and 15 Pulse checks. The 710 browser walk is still running. 30 focused checks passed. Compared a fresh meal, torn piece, drink, cut and near view. Picked the two microbes, food and gel, rode with the upper cell and returned to the held contraction on widths 1366, 390 and 320. Checked the probe and empty food menu on a drink. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Stay with the contents at the lining · [PR 717](https://github.com/vulbsti/BioSim/pull/717)
+
+Curve the gel into the distant fold, scatter the light through the contents and move groups of flakes past the gel. Feeding a drink or an empty stomach removes suspended food. Hold their paths while cutting the wall. On a short phone keep the replay below the scene and scroll the selected part into the strip without moving the page.
 
 ### 28 December · Follow a flake from a turning piece of food · [PR 716](https://github.com/vulbsti/BioSim/pull/716)
 

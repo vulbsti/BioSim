@@ -6076,6 +6076,44 @@ test("A moving gastric sample separates suspended material, surface motion and a
   }
   scene.dispose();
 });
+test("The suspended meal follows the current, clears with the stomach and stays out of a drink", () => {
+  const scene = juiceScene();
+  const meal = timeline("meal", 75, false, null, "mixed");
+  const pieces = scene.group.children.find((o) => o.userData.suspended) as T.InstancedMesh;
+  const draw = (t: number, frame = meal[48], cut = 0) => {
+    scene.update(frame, 0, 0, "", cut, t);
+    const sample: T.Vector3[] = [];
+    const matrix = new T.Matrix4();
+    for (let k = 0; k < pieces.count; k++) {
+      pieces.getMatrixAt(k, matrix);
+      const point = new T.Vector3().setFromMatrixPosition(matrix);
+      assert.ok(point.y > gelLevel(point.x, point.z, t) + 1.45);
+      sample.push(point);
+    }
+    return sample;
+  };
+  const a = draw(0),
+    b = draw(1);
+  assert.ok(a.length > 0);
+  const dx = a.map((p, i) => b[i].x - p.x);
+  const meanAt = (low: number, high: number) => {
+    const changes = dx.filter((_, i) => {
+      const p = a[i],
+        h = p.y - gelLevel(p.x, p.z, 0);
+      return h > low && h < high;
+    });
+    return changes.reduce((sum, v) => sum + v, 0) / changes.length;
+  };
+  assert.ok(meanAt(52, 86) > 2 * meanAt(0, 15));
+  assert.deepEqual(draw(0, meal[48], 1), a);
+  assert.ok(draw(0, meal[240]).length < a.length);
+  for (const f of [timeline("drink", 750)[12], timeline("run", 60)[48]]) {
+    assert.equal(draw(0.39, f).length, 0);
+    assert.equal(pieces.visible, false);
+  }
+  assert.deepEqual(draw(1), b);
+  scene.dispose();
+});
 test("The torn faces share an edge and the camera travels with the smaller piece", () => {
   const scene = juiceScene(),
     f = timeline("meal", 75, false, null, "mixed")[48];

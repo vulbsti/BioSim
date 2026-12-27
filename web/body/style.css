@@ -15797,3 +15797,31 @@ body:has(.whereAtlas[open]) {
     }
   }
 }
+
+/* Keep the current and its transport controls on the same small screen.
+  The site strip can pan sideways, like the system switcher. */
+@media (max-width: 550px) and (max-height: 740px) {
+  .whole.localScene:not(:has(.maximized)):has([data-juice-sites]) .quick {
+    order: 0;
+  }
+  .whole.localScene .bodyScene.study.fittedRows.depthStudy:has([data-juice-sites]) {
+    & > .sites {
+      width: 100%;
+      flex-wrap: nowrap;
+      justify-content: safe center;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scrollbar-width: thin;
+      padding: 4px 0;
+      min-height: 42px;
+      & button {
+        flex: none;
+        white-space: nowrap;
+      }
+    }
+    &:not(.maximized) {
+      height: clamp(357px, 100svh - 205px, 535px);
+      grid-template-rows: auto minmax(162px, 1fr) auto auto auto;
+    }
+  }
+}

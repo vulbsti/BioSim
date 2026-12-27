@@ -2270,6 +2270,18 @@ export function BodyView(props: Props) {
   const [seat, boardCell] = useState(rideId(mark?.zone ?? ""));
   const redCell = atSac ? cellId(depth.target) : 0;
   const cellBar = useRef<HTMLDivElement>(null);
+  const juiceSites = useRef<HTMLDivElement>(null);
+  const alongMucus = depth?.kind === "gastric-fluid" || depth?.kind === "barrier";
+  useLayoutEffect(() => {
+    const row = juiceSites.current;
+    if (!row || row.scrollWidth <= row.clientWidth) return;
+    const selected = row.querySelector<HTMLButtonElement>('button[aria-pressed="true"]');
+    if (!selected) return;
+    // Move only the strip. Scrolling the page here would move the selected tissue.
+    const x = selected.offsetLeft;
+    if (x < row.scrollLeft || x + selected.offsetWidth > row.scrollLeft + row.clientWidth)
+      row.scrollLeft = x + (selected.offsetWidth - row.clientWidth) / 2;
+  }, [depth?.kind, depth?.target]);
   const gasBar = useRef<HTMLDivElement>(null);
   const [gasLens, seeGas] = useState(mark?.zone === "cross-wall" || mark?.zone === "cross-sac");
   const localSac = atSac && !!depth.branch && !wallClose && !seat && !gasLens;
@@ -16653,6 +16665,8 @@ export function BodyView(props: Props) {
             }
             role="group"
             aria-label="Inspect the tissue"
+            ref={alongMucus ? juiceSites : undefined}
+            data-juice-sites={alongMucus || undefined}
           >
             {depth.hepatocyte && (
               <select
