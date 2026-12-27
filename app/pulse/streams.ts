@@ -13,8 +13,10 @@ export function valveRoute(k: Valve) {
   if (k === "pulmonary") {
     const path = pulmonaryPath();
     return (point: T.Vector3, u: number, x: number, y: number, opening: number) => {
-      // Stay within the common trunk. At u=1/2 both columns pass the valve.
-      path(point, u / 3, 0, opening, x * 6.35, y * 6.35);
+      // Start in the turning blood inside the ventricle. Fade the extra
+      // length out by the seat. Keep the shared trunk beyond the valve.
+      const t = u / 3 - Math.max(0, 1 - 2 * u) ** 2 / 6;
+      path(point, t, 0, opening, x * 6.35, y * 6.35);
       return point;
     };
   }
@@ -155,8 +157,10 @@ export function bloodStreams(shared: Record<string, T.IUniform>) {
     // molecules or local concentrations are inferred from the light.
     if(tracerKeys.x==keyId){
       float glow=smoothstep(.28,.78,.6*eddy+.4*ribbon);
-      c=mix(c,vec3(.17,.85,.8)+vec3(.52,.17,.12)*wave,.56+.43*glow);
-      alpha=clamp(alpha*1.3,0.,1.);
+      // Use the moving ridges of this jet as the signal. Keep the
+      // translucent gaps between them so the valve remains visible.
+      c=mix(c,vec3(.095,.92,.81)+vec3(.36,.14,.18)*wave,.68+.31*glow);
+      alpha=clamp(alpha*(1.28+.84*glow),0.,1.);
     }
     if(roomKey>0.){
       // A softly moving core, with broken streaks of light travelling

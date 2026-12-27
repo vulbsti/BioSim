@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Take a meal into the small intestine](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&still=1&phase=.22&live=1) · [PR 731](https://github.com/vulbsti/BioSim/pull/731). Select Fat, then Inside gut, Find a wet villus, Follow uptake. Return to the body. Try the same steps with Protein.
+**Current work.** [Watch insulin reach the pulmonary valve](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&signalAt=427&still=1) · [PR 732](https://github.com/vulbsti/BioSim/pull/732). Move the route back to filling, then forward into ejection. Enter the right heart to look at the same opening and the same beat.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Reconnect the visible signal from the right ventricle into the pulmonary valve. Then make the moving intestinal mixture itself easier to investigate from the new entry.
+**Next visible work.** Hold the same intestinal wave, liquid and fragments in cutaway and inside. Visit a villus and come back to the same event. Take a closer look at the material passing the lining.
 
-**Verification so far.** The full 729 suite passed 550 Body and 15 Pulse checks. The browser walk on 725 stopped at the insulin signal in the right heart during ejection. The remaining scenarios are running on 730. Checked the fat and water route, pause at a wet point, nutrient choice, absence of uptake at the start and return to the same camera, cut and minute at 1366, 390 and 320. Checked glucose and amino acids at 1366 and 320. Measured the action strip at thirteen widths for a meal and a drink. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 729 suite passed 550 Body and 15 Pulse checks. The 725 walk stopped at the right heart. Its remaining scenarios started on 730. Fixed the missed signal at ejection. The original image and chamber re-entry checks now pass at 1366, 390 and 320. Forty focused checks passed including the new overlap test between the ventricular bend and the approach to the valve. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Join the current in the right ventricle to the pulmonary valve · [PR 732](https://github.com/vulbsti/BioSim/pull/732)
+
+Begin the moving blood at the same turn as the ventricular cells. Follow the fitted valve axis, then carry on into the existing arterial fork. Put the insulin cue on the moving ridges of that current. It represents a route through blood, not a measurement of local insulin.
 
 ### 28 December · Connect the live meal to a working intestinal fold · [PR 731](https://github.com/vulbsti/BioSim/pull/731)
 

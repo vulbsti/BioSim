@@ -9317,7 +9317,7 @@ test("The enlarged cells clear the offset seams of partly opened valve leaflets"
   }
   blood.dispose();
 });
-import { volumeStop } from "../../app/body/ventricularBlood";
+import { volumeStop, turns as ventricularTurns } from "../../app/body/ventricularBlood";
 test("The ventricular tip keeps blood after ejection and follows the chosen side and time", () => {
   const blood = valveBlood({});
   const sample = blood.group.getObjectByName("Blood near the ventricular tip") as T.InstancedMesh;
@@ -16219,6 +16219,17 @@ test("The pulmonary bend and aortic arch stay connected to their valves at a sha
     draw(43, phase, "lv");
     assert.ok(centers(rise).length > 0 && centers(rise).every((p) => p.z > -37));
     const throat = valveRoute("pulmonary");
+    // The current arriving at the valve must overlap the actual turn
+    // of the ventricular cells. The branch-only path starts too far up.
+    const turnSamples = ventricularTurns.rv.arc.getPoints(240).slice(120);
+    for (let n = 0; n <= 30; n++) {
+      const point = throat(new T.Vector3(), n / 100, 0, 0, 1);
+      assert.ok(
+        turnSamples.some((s) => s.distanceTo(point) < 4),
+        "turn to jet at " + n,
+      );
+      assert.ok(point.distanceTo(throat(new T.Vector3(), n / 100, 1, 0, 1)) > 6);
+    }
     assert.ok(throat(new T.Vector3(), 0.5, 0, 0, 1).distanceTo(valveOrigin("pulmonary")) < 1e-5);
     assert.ok(throat(new T.Vector3(), 1, 0, 0, 1).distanceTo(new T.Vector3(9, 18, 13)) < 1e-5);
   } finally {

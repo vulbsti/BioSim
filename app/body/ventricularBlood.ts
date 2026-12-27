@@ -1,5 +1,6 @@
 import * as T from "three";
 import { valveOrigin, valveNormal } from "../pulse/valveSeat";
+import { pulmonaryTurn } from "../pulse/pulmonaryPath";
 import { atPhase, type HeartCycle, type Valve } from "../simulation/heart";
 import { transport } from "./beat";
 import { noise } from "./tissue";
@@ -119,7 +120,7 @@ export const turns = {
     seat("tricuspid", 11),
     new V(-6.6, -43.1, 24.3),
     new V(-2, -43, 32),
-    new V(2, -35, 32),
+    pulmonaryTurn(),
     new V(2, -25, 25),
     new V(0.1, -20, 22),
     seat("pulmonary", -12),
