@@ -518,6 +518,7 @@ export type Study = {
   atPylorus?: boolean;
   wallSeat?: number;
   tunnelDistance?: number;
+  mixAt?: number;
   washAt?: number;
   washPosition?: number[];
   atTip?: boolean;

@@ -23,6 +23,9 @@ import {
 } from "./tissue";
 import type { Frame } from "./model";
 
+// Seconds between consecutive squeeze crests at one fixed fold. The
+// contents keep moving through the end of this interval.
+export const mixSpan = 0.5 / 0.112;
 export function intestinalState(f: Frame) {
   const water = f.water + f.intestinalWater + f.absorbed > 0;
   const food = foodLoad(f);
@@ -102,6 +105,7 @@ export function intestineScene(tunnel = false): InteriorScene {
   drink.transparent = !tunnel;
   drink.opacity = tunnel ? 1 : 0.7;
   drink.depthWrite = tunnel;
+  surface.g.name = "Intestinal free surface";
   const current = intestinalCurrent();
   current.water.transparent = drink.transparent;
   current.water.depthWrite = drink.depthWrite;
@@ -124,10 +128,8 @@ export function intestineScene(tunnel = false): InteriorScene {
   const streaks = add("blood", new T.InstancedMesh(cell, tissue(0xf2794f, "vessel", 0.24), 34), body);
   const obj = new T.Object3D();
   const heightAt = (u: number) => 5 * cos(6.12 * u) + 8 * sin(5.7 * u) - 2;
-  const bendAt = (u: number) =>
-    7 * cos(6.3 * u) -
-    1 -
-    (tunnel ? 46 * smooth(0.38, 0.66, u) - 54 * smooth(0.69, 1, u) : 35 * smooth(0.38, 0.8, u));
+  // A fragment stays on the same bend when we switch viewpoints.
+  const bendAt = (u: number) => 7 * cos(6.3 * u) - 1 - 46 * smooth(0.38, 0.66, u) + 54 * smooth(0.69, 1, u);
   const origin = new T.Vector3();
   function passage(distance?: number) {
     if (distance === undefined) {
@@ -344,11 +346,12 @@ export function intestineScene(tunnel = false): InteriorScene {
       }
     // Hold the illustrated wave during a slow crossing. A return to the
     // wider field restores the same contractions, even after scrubbing.
-    if (study?.washAt !== undefined && (wash !== study.washAt || material)) mixingTime = study.washAt;
+    if (study?.mixAt !== undefined) mixingTime = study.mixAt;
+    else if (study?.washAt !== undefined && (wash !== study.washAt || material)) mixingTime = study.washAt;
     else if (!material) mixingTime += dt;
     wash = study?.washAt;
     const site = material && study?.atTip ? index : undefined;
-    const time = material && site === undefined ? 0 : mixingTime;
+    const time = material && site === undefined && study?.mixAt === undefined ? 0 : mixingTime;
     if (time === heldTime && held === !!material && heldSite === site && prev === f && opening === oldOpen) {
       lining.select(
         material ? activeIndex : index,
@@ -373,7 +376,7 @@ export function intestineScene(tunnel = false): InteriorScene {
     oldOpen = opening;
     const state = intestinalState(f);
     for (const s of contour) {
-      s.wave = bump(sin(2 * pi * (s.u - time * 0.112)) / 0.41);
+      s.wave = bump(sin(2 * pi * (s.u - (0.5 * time) / mixSpan)) / 0.41);
       s.r =
         33.8 +
         1.22 * cos(s.u * 28) +

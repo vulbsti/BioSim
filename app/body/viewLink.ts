@@ -16,6 +16,7 @@ export function readView(params: URLSearchParams) {
   const filterAt = bounded(params, "filterAt", 1);
   const moment = bounded(params, "phase", 1);
   const ring = bounded(params, "ring", 1999);
+  const mixAt = bounded(params, "mixAt", 1e7);
   const waveAt = bounded(params, "waveAt", 1),
     across = bounded(params, "across", 1),
     junctionAt = bounded(params, "junctionAt", 1);
@@ -41,6 +42,7 @@ export function readView(params: URLSearchParams) {
     ...(filterAt !== undefined ? { filterAt } : {}),
     ...(ring && Number.isInteger(ring) ? { ring } : {}),
     ...(waveAt !== undefined ? { waveAt } : {}),
+    ...(mixAt !== undefined ? { mixAt } : {}),
     ...(junctionAt !== undefined ? { junctionAt } : {}),
     ...(across !== undefined ? { across } : {}),
     ...(airAt !== undefined ? { airAt } : {}),
@@ -86,6 +88,7 @@ export function viewLink(url: string, mark: ViewMark) {
     "fibreAt",
     "ring",
     "waveAt",
+    "mixAt",
     "across",
     "junctionAt",
     "filterAt",

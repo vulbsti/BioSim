@@ -30155,4 +30155,61 @@ async function traceMaterialsAcrossScales(
       }
     }
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=48&still=1&phase=.22&organ=gut&view=tunnel&mixAt=1.35&full=1&live=1&back=body",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas[data-extent=gut-passage]");
+    const clock = p.getByLabel("Experiment time"),
+      mix = p.getByLabel("Scrub intestinal current");
+    await cv.waitFor();
+    await p.waitForTimeout(350);
+    assert.equal(await mix.inputValue(), "30");
+    const eye = await cv.getAttribute("data-camera");
+    await mix.fill("23");
+    await p.waitForTimeout(400);
+    const before = await cv.screenshot();
+    await mix.fill("69");
+    await p.waitForTimeout(400);
+    assert.ok(!before.equals(await cv.screenshot()));
+    assert.equal(await cv.getAttribute("data-camera"), eye);
+    assert.equal(await clock.inputValue(), "48");
+    await click("Cutaway");
+    await p.locator("canvas[data-tissue=passage]").waitFor();
+    await mix.waitFor();
+    assert.equal(await mix.inputValue(), "69");
+    await mix.fill("100");
+    await click("Step inside");
+    await cv.waitFor();
+    assert.equal(await mix.inputValue(), "100");
+    await click("Play intestinal current");
+    await p.waitForFunction(
+      () =>
+        Number(document.querySelector<HTMLInputElement>('[aria-label="Scrub intestinal current"]')?.value) <
+        70,
+    );
+    await click("Pause intestinal current");
+    assert.equal(await clock.inputValue(), "48");
+    await mix.fill("31");
+    await p.waitForTimeout(460);
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    const at = Number(new URL(link).searchParams.get("mixAt"));
+    assert.ok(Math.abs(at - 1.31 * (0.5 / 0.112)) < 0.001);
+    await p.goto(link);
+    await ready();
+    await cv.waitFor();
+    await p.waitForTimeout(400);
+    assert.equal(await mix.inputValue(), "31");
+    await click("Find a wet villus");
+    await p.locator("[data-contact-pin]").waitFor();
+    await click("Follow uptake");
+    await p.getByLabel("Scrub contact").fill("51");
+    await click("Back to selected villus");
+    await p.locator("[data-contact-pin]").waitFor();
+    assert.equal(await mix.inputValue(), "31");
+    assert.equal(await clock.inputValue(), "48");
+  }
 }
