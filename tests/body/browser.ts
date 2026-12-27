@@ -14807,22 +14807,11 @@ async function inspectSharedControls(
       const rect = (await cv.boundingBox())!;
       return p.screenshot({ clip: { ...rect, x: rect.x + 0.078 * rect.width, width: rect.width * 0.844 } });
     };
-    // A compositor frame can still be settling after the camera has
-    // stopped. Require identical consecutive captures before comparing.
-    const steadyFrame = async () => {
-      let current = await organFrame();
-      for (let attempt = 0; attempt < 6; attempt++) {
-        await p.waitForTimeout(95);
-        const next = await organFrame();
-        if (next.equals(current)) return next;
-        current = next;
-      }
-      throw new Error("Paused gastric fluid kept changing");
-    };
+    const settledFluid = () => steadyFrame(p, organFrame);
     const view = async (phase: number) => {
       await wave.fill(String(phase));
       await p.waitForTimeout(580);
-      return steadyFrame();
+      return settledFluid();
     };
     const eye = await cv.getAttribute("data-camera"),
       before = await view(11);
@@ -14839,7 +14828,7 @@ async function inspectSharedControls(
     await p.waitForTimeout(620);
     assert.equal(await cv.getAttribute("data-camera"), eye);
     assert.equal(await wave.inputValue(), "11");
-    assert.ok(before.equals(await steadyFrame()), "The same liquid and streaks return after travel");
+    assert.ok(before.equals(await settledFluid()), "The same liquid and streaks return after travel");
   }
   {
     await p.goto(url + "?case=meal&food=mixed&dose=75&t=90&still=1");
@@ -16368,6 +16357,19 @@ async function inspectSharedControls(
   }
 }
 
+// A compositor frame can still be settling after the camera has
+// stopped. Require identical consecutive captures before comparing.
+async function steadyFrame(p: import("@playwright/test").Page, capture: () => Promise<Buffer>) {
+  let current = await capture();
+  for (let attempt = 0; attempt < 6; attempt++) {
+    await p.waitForTimeout(95);
+    const next = await capture();
+    if (next.equals(current)) return next;
+    current = next;
+  }
+  throw new Error("Paused scene kept changing");
+}
+
 async function followThroughTissues(
   p: import("@playwright/test").Page,
   click: (name: string) => Promise<void>,
@@ -17637,7 +17639,7 @@ async function followThroughTissues(
       await slider.fill(n);
       await p.locator('.airwayFlow[data-phase="' + Number(n) / 100 + '"]').waitFor();
       await p.waitForTimeout(250);
-      return cv.screenshot();
+      return steadyFrame(p, () => cv.screenshot());
     };
     const past = await seek("15");
     const pos = await cv.getAttribute("data-camera");
@@ -17654,7 +17656,11 @@ async function followThroughTissues(
     await cv.waitFor();
     await p.waitForTimeout(650);
     assert.equal(await slider.inputValue(), "45");
-    assert.ok(frame.equals(await cv.screenshot()), "air pocket, turn and moving blood survive the trip");
+    assert.equal(await cv.getAttribute("data-camera"), pos);
+    assert.ok(
+      frame.equals(await steadyFrame(p, () => cv.screenshot())),
+      "air pocket, turn and moving blood survive the trip",
+    );
   }
   {
     await p.goto(
@@ -28395,5 +28401,55 @@ async function inspectTransfersAndMovement(
     await click("Whole villus");
     await cv.waitFor({ state: "hidden" });
     assert.equal(await phase.inputValue(), "73");
+  }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~tunnel!!villus-5680!wet-0~villus-5680~glucose-nucleus&angle=gut-contact-track&pose=-.108,.121,.986,0,0,0&phase=.35&still=1&full=1",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-extent=gut-contact-track][data-target=villus-5680]");
+    const crossing = p.getByLabel("Follow at the lining"),
+      phase = p.getByLabel("Scrub contact"),
+      part = p.getByLabel("Inspect at the lining");
+    await cv.waitFor();
+    await p.waitForTimeout(590);
+    const pose = await cv.getAttribute("data-camera");
+    await click("To portal vein");
+    const enter = p.getByRole("button", { name: "Open liver branches", exact: true });
+    await enter.waitFor();
+    assert.ok(await enter.evaluate((el) => el.parentElement?.classList.contains("spot")));
+    await enter.click();
+    await p.locator("canvas[data-tissue=liver-cut]").waitFor();
+    await click("Back to route");
+    await click("Back to uptake");
+    await cv.and(p.locator("[data-crossing-part=nucleus]")).waitFor();
+    assert.equal(await part.inputValue(), "nucleus");
+    assert.equal(await phase.inputValue(), "35");
+    await p.waitForTimeout(430);
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("To portal vein");
+    for (const [title, kind] of [
+      ["Protein", "amino"],
+      ["Fat", "fat"],
+    ]) {
+      await click(title);
+      await click("See uptake");
+      await cv.and(p.locator('[data-crossing="' + kind + '"]')).waitFor();
+      assert.equal(await phase.inputValue(), "35");
+      assert.equal(await crossing.inputValue(), kind);
+      assert.equal(await part.inputValue(), "");
+      await part.selectOption("cargo");
+      await phase.fill("74");
+      await click(kind === "fat" ? "To lymph" : "To portal vein");
+      await click("Back to uptake");
+      await cv.and(p.locator("[data-crossing-part=cargo]")).waitFor();
+      assert.equal(await phase.inputValue(), "74");
+      await phase.fill("35");
+      if (kind !== "fat") await click("To portal vein");
+    }
+    await click("Back to selected villus");
+    await p.locator("[data-contact-pin]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
 }

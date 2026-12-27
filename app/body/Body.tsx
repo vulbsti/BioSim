@@ -1101,16 +1101,17 @@ export default function Body() {
             expand(false);
             select("gut");
             rememberEntry(null);
-            const dest = fromCrossing?.transfer
-              ? fromCrossing.kind === "bend"
-                ? bendCrossing(fromCrossing, material)
-                : variant(
-                    fromCrossing,
-                    material,
-                    fromCrossing.transfer === material ? fromCrossing.target : "",
-                  )
-              : address("villus", view) + "~~" + material;
-            study(dest);
+            // An unchanged route returns to the exact inspection. A
+            // different material can share the site, but its symbol
+            // and receiving vessel may have changed.
+            if (fromCrossing?.transfer === material) study(lastCrossing);
+            else if (fromCrossing?.transfer) {
+              if (fromCrossing.kind === "bend") study(bendCrossing(fromCrossing, material));
+              else
+                study(
+                  variant(fromCrossing, material, fromCrossing.kind === "tunnel" ? fromCrossing.target : ""),
+                );
+            } else study(address("villus", view) + "~~" + material);
             pick(
               id === "drink"
                 ? "waterUptake"
