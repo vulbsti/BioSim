@@ -15692,3 +15692,20 @@ test("Following the mucus pair preserves the incoming pulse and changes the gel 
   assert.deepEqual(draw(0.44, gel), mid);
   scene.dispose();
 });
+
+test("Explore opens three journeys without introducing fermentation into the wrong sample", () => {
+  const acid = findScenes("bicarbonate", null, "drink").find((d) => d.preset === "mucus-pulse")!;
+  const filter = findScenes("albumin", null, "run").find((d) => d.preset === "renal-glucose")!;
+  const fuel = findScenes("butyrate", null).find((d) => d.preset === "fibre-fuel")!;
+  assert.ok(studyFor("stomach", acid.view, "drink")?.byGel);
+  assert.equal(studyFor("kidneys", filter.view, "run")?.filterTrack, "glucose");
+  assert.ok(studyFor("gut", fuel.view, "meal")?.fuelStep);
+  assert.ok(!available(fuel, "meal", true, false, false));
+  assert.ok(!available(fuel, "drink", false, false, true));
+  assert.ok(findScenes("fuel", null, "meal", true, false, true).includes(fuel));
+  for (const d of [acid, filter, fuel]) {
+    assert.ok(nearOrgan(d, d.region));
+    assert.ok(firstLook.includes(previewId(d)));
+    assert.equal(new URL(sampleFor(d).href, "http://localhost").searchParams.get("view"), d.view);
+  }
+});

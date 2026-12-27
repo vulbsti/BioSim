@@ -1936,6 +1936,9 @@ export function BodyView(props: Props) {
       return "cutaway";
     },
     viewpoint() {
+      if (depth?.byGel) return "mucus-pulse";
+      if (depth?.fuelStep) return "fibre-fuel";
+      if (depth?.filterTrack === "glucose") return "renal-glucose";
       if (depth?.kind === "bile-pouch" && depth.lumen) return "inside-bile";
       if (depth?.kind === "sinusoids" && depth.canal !== undefined && depth.replay) return "bile-channel";
       if (depth?.kind === "sinusoids" && depth.lumen) return "sinusoid-current";
