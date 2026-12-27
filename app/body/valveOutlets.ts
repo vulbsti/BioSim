@@ -3,7 +3,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import type { Chamber, HeartCycle } from "../simulation/heart";
 import { motion, lighting } from "../surfaces/light";
 import { valveNormal, valveOrigin } from "../pulse/valveSeat";
-import { sectionMotion, partId, pickGLSL } from "../pulse/section";
+import { sectionMotion, partId, chamberPartId, pickGLSL } from "../pulse/section";
 import { arterialPanels } from "./arteryWalls";
 import { pulmonaryLining } from "./pulmonaryOutlet";
 import { outflowAt } from "./arterialCycle";
@@ -49,6 +49,7 @@ function build(k: Outlet, shared: Record<string, T.IUniform>) {
     uniforms: {
       ...shared,
       keyId: { value: partId(k) },
+      liningId: { value: partId(k) },
       axis: { value: valveNormal(k) },
       origin: { value: valveOrigin(k) },
       stretch: { value: 0 },
@@ -73,36 +74,48 @@ function build(k: Outlet, shared: Record<string, T.IUniform>) {
     ${pickGLSL}
     varying vec3 P,N,E;
     uniform vec3 axis,origin;
-    uniform float keyId;
+    uniform float keyId,liningId;
     void main(){
       float h=dot(P-origin,axis);
       float lower=${k === "pulmonary" ? "-15.2" : "-11.8"};
       if(h<lower)discard;
-      if(picking>.5){gl_FragColor=idColor(keyId);return;}
+      // At the hinge, a tap still identifies the valve. Beyond
+      // its root the lining belongs to the artery.
+      float selected=h>5.?liningId:keyId;
+      if(picking>.5){gl_FragColor=idColor(selected);return;}
       vec3 v=normalize(E),n=normalize(N);
       if(dot(n,v)<0.)n=-n;
-      float u=abs(dot(n,v)),d=length(E);
+      float d=length(E);
       float base=field(P*.31),fine=field(P*2.3+.92*base);
       float thread=field(vec3(P.x*.73,P.y*.227,P.z*.74)+fine*.27);
       float ridge=smoothstep(.67,.87,thread);
+      // Grazing light catches the shallow grain of the moving lining.
+      float height=.066*base+.053*thread+.028*fine+.014*ridge;
+      vec3 dx=dFdx(-E),dy=dFdy(-E),a=cross(dy,n),b=cross(n,dx);
+      float det=dot(dx,a);
+      n=normalize(n-sign(det)*(a*dFdx(height)+b*dFdy(height))/max(abs(det),.000002));
+      float u=clamp(dot(n,v),0.,1.);
       float lip=1.-smoothstep(.8,3.1,abs(h)+.44*fine);
-      vec3 c=mix(vec3(.43,.051,.071),vec3(.895,.328,.227),
+      vec3 c=mix(vec3(.37,.036,.047),vec3(.862,.294,.226),
        .49*base+.22*fine+.36*thread);
       c=mix(c,vec3(.97,.55,.38),lip*.6);
       c*=.57+.56*u+.11*ridge;
-      c+=vec3(1.,.82,.67)*pow(u,8.)*(.22+.18*ridge)*(.7+.61*fine);
+      c+=vec3(1.,.82,.67)*pow(u,11.)*(.145+.18*ridge)*(.7+.61*fine);
       c+=vec3(.97,.35,.2)*pow(1.-u,3.)*.13;
       vec3 softKey=normalize(vec3(-.25,.37,.82));
       float sparkle=pow(max(0.,dot(n,normalize(v+softKey))),26.);
       c*=.54+.42*max(0.,dot(n,softKey))+.11*base;
       c+=vec3(.94,.67,.5)*sparkle*(.22+.18*fine);
-      float reach=distance(P,origin);
-      c=mix(c,vec3(.088,.008,.017),.89*smoothstep(11.,44.,reach));
-      c=mix(c,vec3(.135,.015,.025),.57*smoothstep(47.,103.,d));
+      // As the eye leaves the heart a nearby wall is still close.
+      // Absorb light along the line of sight through the blood.
+      float depth=max(0.,d-8.);
+      vec3 haze=${k === "aortic" ? "vec3(.184,.015,.021)" : "vec3(.133,.011,.027)"};
+      c=mix(haze,c,exp(-depth*vec3(.022,.033,.031)));
+      c=mix(c,vec3(.106,.007,.016),.68*smoothstep(38.,79.,d));
       float blend=smoothstep(lower,-3.2,h);
       c=mix(vec3(.208,.036,.043),c,.53+.47*blend);
       float overlap=smoothstep(lower,${k === "pulmonary" ? "-11.2" : "-3.2"},h);
-      gl_FragColor=vec4(c,emphasis(keyId)*overlap);
+      gl_FragColor=vec4(c,emphasis(selected)*overlap);
     }`,
   });
   const mesh = new T.Mesh(g, m);
@@ -115,7 +128,7 @@ export function valveOutlets(shared: Record<string, T.IUniform>) {
   const roots = new Map<Outlet, ReturnType<typeof build>>();
   return {
     group,
-    update(c: HeartCycle, t: number, room: Chamber | undefined, focus: string) {
+    update(c: HeartCycle, t: number, room: Chamber | undefined, focus: string, inspect = false) {
       group.visible = !!room;
       if (!room) return;
       const k = room[0] === "l" ? "aortic" : "pulmonary";
@@ -129,7 +142,9 @@ export function valveOutlets(shared: Record<string, T.IUniform>) {
       const paint = m.material;
       paint.uniforms.stretch.value =
         k === "aortic" ? outflowAt(c, t).stretch : smooth(7, 48, lungFlowAt(c, t).pressure);
-      paint.depthWrite = !focus || focus === k || focus === room;
+      const wall = k === "aortic" ? "aorta-lining" : "trunk-lining";
+      paint.uniforms.liningId.value = inspect && room.endsWith("v") ? chamberPartId(wall) : partId(k);
+      paint.depthWrite = !focus || focus === k || focus === room || focus === wall;
     },
     dispose() {
       for (const mesh of roots.values()) {

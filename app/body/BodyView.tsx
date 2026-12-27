@@ -195,7 +195,7 @@ import { choice, pointAtBody, type PointChoice } from "./pointing";
 import type { VesselGraph } from "../physical/vessel-flow";
 import { Narrow, BreathStrip, BoreTravel, AirwaySection } from "./Airway";
 import { regionAt } from "../simulation/smallAirway";
-import { viewForValve } from "../pulse/section";
+import { viewForValve, arteryRoom } from "../pulse/section";
 import { lungSection, lungPlane, lungView, lobeBeforeCut } from "./lungSection";
 import { BreathRange, BreathControls, breathingView, updateBreath, LungsInPlace } from "./Breath";
 import { RegionalSurface, areaOf, regionFrames, type Area } from "./RegionalSurface";
@@ -16263,7 +16263,9 @@ export function BodyView(props: Props) {
                               ? {
                                   ...depth,
                                   sites: depth.sites.filter(
-                                    (s) => (!leafletGroup(s.id) && !bloodRoom(s.id)) || s.id === depth.target,
+                                    (s) =>
+                                      (!leafletGroup(s.id) && !bloodRoom(s.id) && !arteryRoom(s.id)) ||
+                                      s.id === depth.target,
                                   ),
                                 }
                               : depth

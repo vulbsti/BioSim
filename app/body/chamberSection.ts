@@ -7,7 +7,7 @@ import type { BodyMeshes } from "./anatomy";
 import type { Study, Site } from "./depth";
 import type { InteriorScene } from "./tissue";
 import { atPhase, CHAMBERS, VALVES, type Chamber, type HeartCycle, type Valve } from "../simulation/heart";
-import { chamberParts, viewForValve, partId } from "../pulse/section";
+import { chamberParts, viewForValve, partId, arteryRoom } from "../pulse/section";
 import { valveFor } from "../pulse/chambers";
 import { leafletGroup, valveParts } from "../pulse/valveParts";
 import { sectionFromBody } from "../pulse/anatomy";
@@ -45,6 +45,18 @@ const sites: Site[] = [
           : pumpSteps[id].text,
     color: id[0] === "r" ? "#8fcbff" : "#ff9889",
   })),
+  {
+    id: "aorta-lining",
+    name: "Aortic wall",
+    color: "#ff9889",
+    note: "The aorta stretches as the left ventricle pushes blood into it. Its elastic wall recoils and keeps blood moving toward the body after the valve shuts.",
+  },
+  {
+    id: "trunk-lining",
+    name: "Pulmonary trunk wall",
+    color: "#ff778e",
+    note: "This artery receives blood from the right ventricle. Its wall expands as pressure rises. Blood continues toward both lungs between ejections.",
+  },
   {
     id: "la-blood",
     name: "Blood in the left atrium",
@@ -119,7 +131,8 @@ const sites: Site[] = [
 export function chamberStudy(parent: string, target: string): Study {
   const part = sites.find((s) => s.id === target);
   const valve = leafletGroup(target);
-  const room = bloodRoom(target) ?? CHAMBERS.find((k) => k === target),
+  const artery = arteryRoom(target);
+  const room = artery ?? bloodRoom(target) ?? CHAMBERS.find((k) => k === target),
     left = room?.startsWith("l");
   return {
     kind: "chambers",
@@ -136,11 +149,15 @@ export function chamberStudy(parent: string, target: string): Study {
         ? heads[target].room === "rv"
           ? "Right ventricle · tricuspid"
           : "Left ventricle · mitral"
-        : room
+        : artery
           ? left
-            ? "Blood going to the body"
-            : "Blood returning from the body"
-          : "Whole heart",
+            ? "Aorta · blood to the body"
+            : "Pulmonary trunk · blood to the lungs"
+          : room
+            ? left
+              ? "Blood going to the body"
+              : "Blood returning from the body"
+            : "Whole heart",
     metrics: room
       ? [left ? "content" : "venousContent", left ? "saturation" : "venousSaturation", "hemoglobin"]
       : ["heartRate", "output", "strokeVolume"],
@@ -161,20 +178,24 @@ export function chamberStudy(parent: string, target: string): Study {
       : isHead(target)
         ? () =>
             "The bright ends show where this bundle attaches. The graph shows atrial minus ventricular pressure across the valve. Cord tension is not measured."
-        : room
-          ? (f) =>
-              "The shade follows oxygen saturation. This blood carries " +
-              Math.round(left ? f.content : f.venousContent) +
-              " mL of oxygen per litre. The beat slider tracks blood volume in the chamber."
-          : () =>
-              "The red cells are enlarged. Try Filling, then Ejection. Tap a flap to check the pressure across it. Blood inside the chambers is translucent.",
+        : artery
+          ? () =>
+              "The expanding lining is an illustration. Follow the pressure reading as the cell enters this artery."
+          : room
+            ? (f) =>
+                "The shade follows oxygen saturation. This blood carries " +
+                Math.round(left ? f.content : f.venousContent) +
+                " mL of oxygen per litre. The beat slider tracks blood volume in the chamber."
+            : () =>
+                "The red cells are enlarged. Try Filling, then Ejection. Tap a flap to check the pressure across it. Blood inside the chambers is translucent.",
   };
 }
 export const valveIn = (key: string) => leafletGroup(key) ?? VALVES.find((v) => v === key);
 export const chamberIn = (key: string): Chamber =>
   isHead(key)
     ? heads[key].room
-    : (bloodRoom(key) ??
+    : (arteryRoom(key) ??
+      bloodRoom(key) ??
       CHAMBERS.find((h) => h === key) ??
       (valveIn(key) === "tricuspid" || valveIn(key) === "pulmonary" ? "rv" : "lv"));
 export function sectionAt(cycle: HeartCycle, side: Chamber, fill: boolean) {
@@ -279,7 +300,7 @@ export function cardiacSection(body?: BodyMeshes): InteriorScene {
         info.withHeartCell ? group : undefined,
         info.kind === "chambers" && !signal && !info.inRoom && opening > 0,
       );
-      linings.update(info.pulse, phase, room, target);
+      linings.update(info.pulse, phase, room, target, info.kind === "chambers");
       model.update(
         {
           met: 1,
@@ -287,7 +308,8 @@ export function cardiacSection(body?: BodyMeshes): InteriorScene {
           inRoom: info.inRoom,
           outlet: info.kind === "aorta" ? "aortic" : undefined,
           externalRoot: !!info.aboveCusps,
-          linedOutlet: room === "rv" ? "pulmonary" : undefined,
+          linedOutlet:
+            room === "rv" ? "pulmonary" : room === "lv" && info.withHeartCell ? "aortic" : undefined,
         },
         info.pulse,
         phase,

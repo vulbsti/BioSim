@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Follow air around the fork](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=alveoli~bronchiole!activity%2521FJ2458!lower&narrow=40&cut=100&phase=.35&still=1&angle=down-duct&pose=0,0,1,0,0,0&full=1&ductAt=29&airwayAt=95) · [PR 669](https://github.com/vulbsti/BioSim/pull/669). Drag toward Fork. Follow air into both passages, reverse the breath and tap the tissue through a band.
+**Current work.** [Stop beyond the aortic valve](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.305467&still=1&angle=cell-lv&cut=93&full=1) · [PR 670](https://github.com/vulbsti/BioSim/pull/670). Select the inner wall to the left of the cell. Its pressure and position stay fixed. Drag back through the valve. Try the route toward the lungs.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow blood into a beating chamber. Check the quality of the walls, the continuity of moving blood and what is possible to inspect at phone size. Then revisit the link to muscle and the meal.
+**Next visible work.** Can you stay inside the vessel when the ride ends? Check whether continuing to the aorta or lungs keeps the beat and gives a clear way back to the same cell. Then revisit the links to muscle and the meal.
 
 **Verification so far.** Body 525 and Pulse 15 passed at PR 665. The PR 655 walkthrough stopped on the stomach size jump fixed in PR 665. A fresh walkthrough is running on the pinned PR 665 release. The browser walkthrough on the pinned PR 629 build, with the gallbladder count correction from PR 630, passed the body scenarios, no-WebGL fallback, Pulse and both oxygen widths. At PR 636 the preview generator produced 233 images including 185 Explore examples. Subsequent changes have targeted checks in the history below. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · The view beyond the valves · [PR 670](https://github.com/vulbsti/BioSim/pull/670)
+
+Light follows the observer into both vessels. The aortic lining replaces the overlapping chamber surface on the ride. The artery walls have their own taps and explanations beyond the hinges. The enlarged cell flexes at constant volume and remains faintly visible when the wall is selected. Fifteen focused checks passed. Both routes retained pressure and position through wall selection and a reopened link on phone and desktop. Cell flex and blood transparency are illustrative.
 
 ### 27 December · A continuous view through the air duct · [PR 669](https://github.com/vulbsti/BioSim/pull/669)
 

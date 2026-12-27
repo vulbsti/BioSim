@@ -420,7 +420,7 @@ export function ChamberControls({
             </span>
           )}
           <span>
-            {valve[0].toUpperCase() + valve.slice(1)} <b>—</b> mL/s
+            {valve[0].toUpperCase() + valve.slice(1)} <b key={valve}>—</b> mL/s
           </span>
         </div>
       )}

@@ -49,7 +49,11 @@ function cellPaint(shared: Record<string, T.IUniform>, k: Valve | Ventricle) {
     varying float edge;
     void main() {
       vec3 centre=instanceMatrix[3].xyz;
-      vec3 n=mat3(instanceMatrix)*normal;
+      mat3 shape=mat3(instanceMatrix);
+      // The instances tilt and flex. Correct the normal for the
+      // non-uniform axes before reflecting light from either face.
+      vec3 lengths=vec3(dot(shape[0],shape[0]),dot(shape[1],shape[1]),dot(shape[2],shape[2]));
+      vec3 n=shape*(normal/max(lengths,vec3(.000001)));
       vec3 delta=mat3(instanceMatrix)*position;
       deform(centre,n,squeeze,atrium);
       vec4 eye=modelViewMatrix*vec4(centre,1.);
@@ -79,6 +83,9 @@ function cellPaint(shared: Record<string, T.IUniform>, k: Valve | Ventricle) {
     ${cutGLSL}
     varying vec3 local;
     uniform float sectionCells,onRide;
+    #ifdef LEAD_CELL
+    uniform float guide;
+    #endif
     ${throughBlood}
     uniform float keyId,left;
     varying vec3 E,N;
@@ -118,13 +125,23 @@ function cellPaint(shared: Record<string, T.IUniform>, k: Valve | Ventricle) {
         c=c*(.66+.36*front)+edgeLight*((.19+.14*front)*soft+.22*glint+.16*grazing);
       }
       #ifdef LEAD_CELL
-      float wrap=pow(1.-abs(dot(n,v)),.7);
-      float rim=smoothstep(.85,1.,edge);
-      c=mix(vec3(.26,.024,.028),c,.84);
-      c+=vec3(.23,.077,.017)*wrap+.36*vec3(.91,.5,.19)*rim;
-      c+=vec3(1.,.92,.78)*pow(glint,3.)*.36;
+      float wrap=pow(max(0.,1.-abs(dot(n,v))),.85);
+      // The thinner middle transmits more light. The folded rim
+      // catches a broad, warm reflection and a narrow cool one.
+      float thin=1.-smoothstep(.08,.68,edge);
+      float fold=smoothstep(.68,1.,edge);
+      float reflection=pow(max(0.,dot(n,normalize(v+vec3(.48,.61,-.41)))),43.);
+      float scatter=.36+.64*max(0.,dot(n,normalize(vec3(-.54,-.35,.71))));
+      c=c*vec3(.80,.84,.91)+vec3(.039,.007,.012);
+      c+=vec3(.187,.035,.013)*thin*scatter+vec3(.169,.054,.024)*wrap;
+      c+=vec3(.401,.243,.101)*fold*(.47+.53*glint);
+      c+=vec3(1.,.96,.87)*pow(glint,3.)*.43+vec3(.68,.53,.67)*reflection*.43;
       #endif
+      #ifdef LEAD_CELL
+      gl_FragColor=vec4(c,guide);
+      #else
       gl_FragColor=vec4(c,1.);
+      #endif
     }`,
     side: T.DoubleSide,
   });
@@ -266,6 +283,7 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
   atrial.instanceMatrix.setUsage(T.DynamicDrawUsage);
   const lead = cellPaint(shared, "lv");
   lead.defines.LEAD_CELL = 1;
+  lead.uniforms.guide = { value: 1 };
   const ahead = new T.InstancedMesh(cells, sample, 62 * 4);
   ahead.name = "Flow into the arch";
   ahead.frustumCulled = false;
@@ -309,8 +327,14 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
         atrialPaint.uniforms.keyId.value = chamberPartId(`${id}-blood`);
         atrialCurrent(atrial, c, id, t, scratch);
       }
-      tracked.visible = inside && !!ride && (!focus || focus === room || focus === room + "-cell");
-      ahead.visible = tracked.visible && room === "lv" && focus !== "lv-cell";
+      const showWall = focus === "aorta-lining" || focus === "trunk-lining";
+      tracked.visible =
+        inside && !!ride && (!focus || showWall || focus === room || focus === room + "-cell");
+      lead.uniforms.guide.value = showWall ? 0.285 : 1;
+      tracked.renderOrder = showWall ? 4 : 0;
+      lead.transparent = showWall;
+      lead.depthWrite = !showWall;
+      ahead.visible = tracked.visible && !showWall && room === "lv" && focus !== "lv-cell";
       if (ahead.visible) alongArch(ahead, c, t, scratch);
       if (inside && ride) {
         const s = followHeartCell(ride, nearCell.value, c, room, t);
@@ -324,7 +348,12 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
           0.84 * Math.sin(0.136 * s) + 0.23,
         );
         scratch.quaternion.premultiply(ride.quaternion.clone().invert());
-        scratch.scale.set(0.98, 0.86, 0.94);
+        // A subtle reversible flex follows the same two flow pulses as
+        // the ride. Keep the cell centre and volume fixed.
+        const delivery = transport(c, room === "lv" ? "aortic" : "pulmonary", t).flux;
+        const filling = transport(c, room === "lv" ? "mitral" : "tricuspid", t).flux;
+        const flex = 1 + 0.093 * smooth(delivery + filling, 0, 800);
+        scratch.scale.set(0.98 * flex, 0.86, 0.94 / flex);
         scratch.updateMatrix();
         tracked.setMatrixAt(0, scratch.matrix);
         tracked.instanceMatrix.needsUpdate = true;
