@@ -9023,6 +9023,26 @@
   border-radius: 23px;
   padding: 8px 13px;
 }
+.lungWindow .lungPhase > small {
+  color: #cbdae4;
+  display: block;
+  line-height: 1;
+  font-size: 11px;
+  text-align: center;
+  margin-bottom: 5px;
+}
+@media (max-height: 645px) {
+  .lungWindow .lungPhase > small {
+    margin: -2px auto 1px;
+    font-size: 10px;
+  }
+  .whole .lungWindow .lungPhase {
+    padding-block: 5px;
+  }
+  .whole .lungWindow .lungPhase label {
+    row-gap: 1px;
+  }
+}
 .lungPhase[data-direction="out"] {
   color: #ffc77c;
 }

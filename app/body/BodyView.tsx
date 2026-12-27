@@ -1,5 +1,5 @@
 import { dischargePeak } from "./gallbladderStudy";
-import { LungGuide, lungGuide, branchCue } from "./LungGuide";
+import { LungGuide, lungGuide, branchCue, lobeWindow } from "./LungGuide";
 import { MuscleGuide, muscleGuide, muscleCue } from "./MuscleGuide";
 import { enzymeSite, lipaseTarget } from "./lipids";
 import { lymphValveStudy } from "./lymphValveStudy";
@@ -1426,6 +1426,8 @@ export function BodyView(props: Props) {
     !inspectingMuscle && !!selection && (savedClose.current || closeId === selection.id || sameLoop);
   const partPicker = layer || isolated === "bronchi";
   const actionCue = !props.pullSite && !close ? muscleCue(selection) : undefined;
+  const familyCue =
+    lungWindow && !depth && !close && branchId.startsWith("tree-") ? branchCue(branchId) : undefined;
   const regionCue = !depth && !close && (airwayWindow || breathing) ? branchCue(branchId) : undefined;
   const spaceOverview = useMemo(
     () => (cast && !selection ? fluidOverview(surfaces, view) : null),
@@ -3562,6 +3564,7 @@ export function BodyView(props: Props) {
     let pull: ReturnType<typeof musclePull>;
     let activePull = "";
     let enlarged: T.Mesh<T.BufferGeometry, T.ShaderMaterial> | undefined;
+    let lobar: ReturnType<typeof lobeWindow>;
     const pose = () => ({
       position: camera.position.clone().sub(center).divideScalar(distance),
       target: orbit.target.clone().sub(center).divideScalar(distance),
@@ -6969,6 +6972,8 @@ export function BodyView(props: Props) {
         ) {
           pull?.dispose();
           pull = selection?.key === "muscle" && !mode ? musclePull(scene, meshes, selection.id) : undefined;
+          lobar?.dispose();
+          lobar = undefined;
           if (enlarged) {
             scene.remove(enlarged);
             enlarged.geometry.dispose();
@@ -7040,6 +7045,11 @@ export function BodyView(props: Props) {
               material.transparent = true;
             }
             scene.add(enlarged);
+            const family = branchLens.current?.dataset.lobe;
+            if (family) {
+              lobar = lobeWindow(meshes, family);
+              if (lobar) scene.add(lobar.group);
+            }
             // The center of a curved branch's bounding box can be empty space.
             // Place the small-target cue on the nearest actual vertex.
             const middle = selection.bounds.getCenter(new T.Vector3());
@@ -8627,6 +8637,15 @@ export function BodyView(props: Props) {
         if (stepping) canvas.dataset.stride = String(strideAt.current);
         else if (canvas.dataset.stride) delete canvas.dataset.stride;
       }
+      if (lobar && enlarged) {
+        lobar.group.visible = !!branchLens.current && enlarged.visible;
+        if (lobar.group.visible) {
+          // Keep both views in the selected lobe's frame during a stride.
+          enlarged.updateMatrixWorld();
+          lobar.update(enlarged.matrixWorld, breath * Math.min(2, f.tidal / 500), breath, cycle.flow);
+          enlarged.visible = false;
+        }
+      }
       if (pull && enlarged) {
         pull.draw(activePull, walker?.project);
         const m = enlarged.material;
@@ -9483,14 +9502,15 @@ export function BodyView(props: Props) {
           );
         }
       }
-      if (branchLens.current && enlarged && selection?.key === "bronchi" && !mode) {
+      if (branchLens.current && enlarged && selection && (lobar || selection.key === "bronchi") && !mode) {
         const strength = breath * Math.min(2, f.tidal / 500);
         const direction = Math.abs(cycle.flow) < 0.001 ? "Still" : cycle.flow > 0 ? "Air in" : "Air out";
         if (branchLens.current.dataset.flow !== direction) {
           branchLens.current.dataset.flow = direction;
           branchLens.current.querySelector("small")!.textContent = direction;
         }
-        lensBounds.copy(selection.bounds);
+
+        lensBounds.copy(lobar?.bounds ?? selection.bounds);
         respiratoryPose(lensBounds.min, strength);
         respiratoryPose(lensBounds.max, strength);
         // Outside the chest frame the breathing point also rides
@@ -9500,9 +9520,9 @@ export function BodyView(props: Props) {
         loupes.part(
           camera,
           branchLens.current,
-          enlarged,
+          lobar?.group ?? enlarged,
           lensBounds,
-          lensBounds.getSize(lensSpan).length(),
+          lensBounds.getSize(lensSpan).length() * (lobar ? 0.695 : 0.79),
           true,
         );
       }
@@ -9681,6 +9701,7 @@ export function BodyView(props: Props) {
       orbit.dispose();
       walker?.dispose();
       pull?.dispose();
+      lobar?.dispose();
       enlarged?.geometry.dispose();
       enlarged?.material.dispose();
       pump?.dispose();
@@ -17662,6 +17683,26 @@ export function BodyView(props: Props) {
             choose={(id) => study(airwayWindow ? breathingView(id) : id)}
           />
         )}
+      {familyCue && state === "ready" && (
+        <button
+          ref={branchLens}
+          type="button"
+          className="branchLens"
+          data-lobe={branchId}
+          data-surface={!airwayWindow || undefined}
+          aria-label={
+            (airwayWindow ? "Enter " : "Show ") +
+            familyCue.name.toLowerCase() +
+            (airwayWindow ? " airways" : " branches in place")
+          }
+          onClick={() => (airwayWindow ? props.enter() : study(breathingView(branchId)))}
+        >
+          <small aria-hidden="true" />
+          <span>
+            {airwayWindow ? "Enter airways" : familyCue.region} <ChevronRight size={13} aria-hidden />
+          </span>
+        </button>
+      )}
       {airwayWindow &&
         !depth &&
         regionCue &&

@@ -160,6 +160,7 @@ export function LungsInPlace({
         </button>
       </div>
       <div ref={panel} className="lungPhase">
+        <small>Both lungs</small>
         <BreathRange onInput={onInput} />
       </div>
     </div>

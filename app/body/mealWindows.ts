@@ -413,23 +413,31 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
     part(
       camera: T.PerspectiveCamera,
       el: HTMLButtonElement,
-      part: T.Mesh,
+      part: T.Object3D,
       bounds: T.Box3,
       span: number,
       airway = false,
     ) {
       const w = canvas.clientWidth,
         h = canvas.clientHeight;
+      const family = !!el.dataset.lobe;
+      const surface = !!el.dataset.surface;
+      // A surface label occupies both banks. Keep the window below
+      // the lower label and above the breath controls. In the chest
+      // frame inspect the opened lobe directly on the body.
+      const base = surface ? 0.288 * h + Math.max(w < 645 || h < 370 ? 40 : 54, 0.117 * h) + 46 : 12;
       const size = Math.round(
-        airway ? Math.min(276, w * 0.317, h * 0.36) : Math.min(175, w * 0.275, h * 0.322),
+        airway ? Math.min(276, w * 0.317, h * 0.36, h - base - 127) : Math.min(175, w * 0.275, h * 0.322),
       );
-      if (size < 57) {
+      if (size < 57 || (family && canvas.dataset.extent === "chest")) {
         el.hidden = true;
         return;
       }
       const opposite = airway && bounds.getCenter(spot).project(camera).x <= 0;
       const y = Math.round(
-        airway ? Math.max(8, Math.min(h - size - 93, h * 0.53 - size * 0.5)) : Math.min(27, h * 0.048),
+        airway
+          ? Math.max(base, Math.min(h - size - 127, h * (surface ? 0.62 : 0.51) - size * 0.5))
+          : Math.min(27, h * 0.048),
       );
       const inspector = el.parentElement?.querySelector<HTMLElement>(":scope > .spot");
       const margin =

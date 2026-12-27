@@ -2,7 +2,8 @@ import * as T from "three";
 import type { RefObject } from "react";
 import { branchFamily } from "./surfaceParts";
 import { branches, lobes } from "./bronchialRoutes";
-import { detailsFor, groupBranches, type Detail } from "./explore";
+import type { BodyMeshes } from "./anatomy";
+import { closeUp, detailsFor, groupBranches, type Detail } from "./explore";
 import { respiratoryPose } from "./breathing";
 
 type Landmark = { id: string; title: string; side: number; level: number; hint: string };
@@ -40,6 +41,70 @@ const groups: Landmark[] = outer.map(({ id, ...item }) => ({
   ...item,
   id: id.startsWith("surface~BP") ? "tree-" + id.slice(-4) : "FJ2541",
 }));
+// A selected lobe and its magnified view share one drawing. Keep the
+// far lung surface behind the branches and outline the near surface.
+// The ordinary surface and branch ray tests stay in atlas space.
+export function lobeWindow(meshes: BodyMeshes, key: string) {
+  const lung = meshes.get("lungs"),
+    airway = meshes.get("bronchi");
+  if (!lung || !airway) return;
+  const shell = detailsFor(lung.geometry).find((p) => p.id === "surface~BP3D3-FMA" + key.slice(5));
+  const tree = branchFamily(groupBranches(detailsFor(airway.geometry)), key);
+  if (!shell || !tree) return;
+  const group = new T.Group();
+  group.matrixAutoUpdate = false;
+  const tissue = closeUp(lung.geometry, shell, false);
+  const lumen = closeUp(airway.geometry, tree, false);
+  function material(source: T.ShaderMaterial) {
+    const m = source.clone();
+    delete m.defines.CIRCULATION;
+    m.blending = T.NormalBlending;
+    m.transparent = false;
+    m.depthTest = m.depthWrite = true;
+    m.uniforms.context.value = 0.06;
+    m.uniforms.shell.value = -1;
+    for (const param of ["signal", "workload", "ghost"]) m.uniforms[param].value = 0;
+    return m;
+  }
+  const lining = material(lung.material),
+    edge = material(lung.material),
+    stream = material(airway.material);
+  lining.side = T.BackSide;
+  lining.uniforms.lungCut.value = 200;
+  lining.uniforms.shell.value = 0.35;
+  lining.transparent = true;
+  lining.depthWrite = false;
+  edge.side = T.FrontSide;
+  edge.uniforms.lungCut.value = -240;
+  edge.transparent = true;
+  edge.depthWrite = false;
+  const back = new T.Mesh(tissue, lining),
+    front = new T.Mesh(tissue, edge),
+    branches = new T.Mesh(lumen, stream);
+  front.renderOrder = 2;
+  back.renderOrder = 1;
+  for (const m of [back, branches, front]) m.frustumCulled = false;
+  group.add(back, branches, front);
+  return {
+    group,
+    bounds: shell.bounds,
+    update(matrix: T.Matrix4, strength: number, breath: number, flow: number) {
+      group.matrix.copy(matrix);
+      group.matrixWorldNeedsUpdate = true;
+      for (const m of [stream, edge, lining]) {
+        m.uniforms.breath.value = strength;
+        m.uniforms.air.value.set(2, breath, flow);
+      }
+    },
+    dispose() {
+      group.removeFromParent();
+      tissue.dispose();
+      lumen.dispose();
+      for (const m of [stream, edge, lining]) m.dispose();
+    },
+  };
+}
+
 function segments(family: string) {
   return branches
     .filter((b) => b.group === family)
