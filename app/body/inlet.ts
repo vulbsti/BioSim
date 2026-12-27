@@ -26,6 +26,17 @@ export function entryAt(f: Frame, elapsed: number, continued = false) {
   return { load, motion, water, received, contents, fed, amount, bile, enzymes, elapsed, continued };
 }
 export type Inlet = ReturnType<typeof entryAt>;
+// These words belong to the local replay at the stomach window.
+// The experiment may be holding an instant with no outflow.
+export function outletAction(a: Inlet) {
+  if (!a.load.amountVisible) return "Nearly empty";
+  if (!a.fed || !a.amount) return a.water ? "No outflow" : "Mixing";
+  const u = a.motion.phase;
+  if (u < 0.46) return "Squeezing";
+  if (u < 0.56) return "Opening";
+  if (u < 0.8) return "Into intestine";
+  return u < 0.91 ? "Closing" : "Outlet shut";
+}
 // Follow one pulse away from the gate. There is local mixing between
 // pulses. This motion carries no clock or estimate of regional transit.
 export function passing(r: Ring, a: Inlet) {

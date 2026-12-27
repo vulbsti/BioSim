@@ -565,6 +565,11 @@ if(transfer.x==6.&&transfer.w>0.){
   return;
 }
 #endif
+#ifdef BOWEL
+// The modeled passage replaces the atlas duodenum in both the
+// open digestive overview and its translucent neighbours.
+if(atOutlet&&detail.x<14.5)discard;
+#endif
 if(context<0.){
   float l=clamp(dot(n, normalize(vec3(.25,.55,.85))),0.,1.);
  #ifdef BONE
@@ -579,9 +584,6 @@ if(context<0.){
    gl_FragColor=vec4(skull*ambient,strength*fade*(.52+.21*edge+.18*l));return;
  }
  #endif
-  #ifdef BOWEL
-  if(atOutlet&&detail.x<14.5)discard;
-#endif
   if(nearby>0.){
    // Preserve the organ's own color and curved surface through focus.
    float shade=.6+.53*l;

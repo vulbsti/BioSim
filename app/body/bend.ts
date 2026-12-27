@@ -6,6 +6,7 @@ import { movingBend, besideVillus } from "./insideBend";
 import { mucosalLeaves, duodenalPapilla } from "./duodenalLining";
 import { extendedBend, followingAllowed, portionRing, portionSeconds } from "./outletPortion";
 import { squeezeSeconds } from "./gastric";
+import { jejunum } from "./gutWaves";
 import { refine } from "../pulse/refine";
 import { diorama, sheet, tissue, v3, noise, bump, smooth, pi, sin, cos, type InteriorScene } from "./tissue";
 import { conduit, current } from "./ducts";
@@ -213,6 +214,24 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
   const scene = diorama(),
     { add } = scene;
   const rows = extendedBend(innerRows, pad);
+  if (atBodyScale) {
+    // The guide points coincide but their end planes meet at 45°.
+    // Turn the last few frames into the first jejunal contour. Allow
+    // slight overlap so a contracting rim cannot open a visible gap.
+    const tangent = v3(...jejunum[1])
+      .sub(v3(...jejunum[0]))
+      .normalize();
+    const end = rows[innerRows].s;
+    for (const r of rows) {
+      const match = smooth(end - 20, end, r.s);
+      if (!match) continue;
+      r.along.lerp(tangent, match).normalize();
+      r.side.set(0, 0, 1).cross(r.along).normalize();
+      r.front.crossVectors(r.along, r.side);
+      r.p.addScaledVector(tangent, 2.8 * match);
+      r.radius += (13.6 - r.radius) * match;
+    }
+  }
   const last = innerRows + pad;
   const end = rows[last].s;
   const around = atBodyScale ? 24 : bendGrid.across,

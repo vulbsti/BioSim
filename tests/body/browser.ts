@@ -29597,4 +29597,56 @@ async function traceMaterialsAcrossScales(
     await p.getByRole("button", { name: "Enter pituitary", exact: true }).waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "96");
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=48&live=1&still=1");
+    await ready();
+    const cv = p.locator(".bodyScene[data-state=ready] canvas[data-camera]"),
+      clock = p.getByLabel("Experiment time"),
+      wave = p.getByLabel("Contraction in the stomach window");
+    await wave.waitFor();
+    await p.getByLabel("Absorption in the villus window").waitFor();
+    const camera = await cv.getAttribute("data-camera");
+    const b = (await cv.boundingBox())!;
+    const x = b.x + b.width * 0.5 - 0.1 * b.height,
+      y = b.y + 0.412 * b.height;
+    const step = async (n: number, action: string) => {
+      await wave.fill(String(n));
+      await p
+        .locator('.fieldGlass[data-loupe=mix] .fieldScrub input[aria-valuetext="' + action + '"]')
+        .waitFor();
+      await p.waitForTimeout(310);
+      return p.screenshot({
+        clip: {
+          x: x - 0.019 * b.height,
+          y: y - 0.073 * b.height,
+          width: 0.106 * b.height,
+          height: 0.128 * b.height,
+        },
+      });
+    };
+    const before = await step(26, "Squeezing"),
+      passing = await step(70, "Into intestine");
+    assert.ok(!passing.equals(before));
+    assert.ok(!passing.equals(await step(95, "Outlet shut")));
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.locator("canvas[data-preview=gut]").waitFor();
+    assert.equal(await p.getByLabel("Bowel sections").inputValue(), "surface~duodenum~activity");
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    await click("Open bend");
+    await p.locator("canvas[data-tissue=bend]").waitFor();
+    const inside = p.getByLabel("Scrub stomach contraction");
+    assert.equal(await inside.inputValue(), "95");
+    await inside.fill("70");
+    await click("Back to body");
+    await p.locator("canvas[data-preview=gut]").waitFor();
+    await click("Clear");
+    await wave.waitFor();
+    await p.locator('.fieldGlass[data-loupe=mix] input[aria-valuetext="Into intestine"]').waitFor();
+    assert.equal(await wave.inputValue(), "70");
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    assert.equal(await clock.inputValue(), "48");
+    await clock.fill("0");
+    await p.locator('.fieldGlass[data-loupe=mix] input[aria-valuetext="Mixing"]').waitFor();
+  }
 }
