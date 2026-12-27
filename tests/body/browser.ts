@@ -30514,4 +30514,61 @@ async function traceMaterialsAcrossScales(
     await click("Back to exercise");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=vessels&view=oxygen-loop~exercise~FJ2143&live=1&back=body&still=1&phase=.45",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas[data-tissue=oxygen-loop][data-camera]"),
+      rail = p.getByLabel("One oxygen circuit");
+    const camera = () => cv.getAttribute("data-camera");
+    await cv.waitFor();
+    await p.locator(".branchBrief").waitFor();
+    await p.waitForTimeout(390);
+    const initial = await camera(),
+      wide = await cv.boundingBox();
+    await click("Frame vessel");
+    await p.locator("canvas[data-extent=vessel-FJ2143]").waitFor();
+    await p.waitForTimeout(520);
+    const leg = await camera(),
+      box = await cv.boundingBox();
+    assert.notEqual(leg, initial);
+    assert.equal(await p.locator(".circuitGlass").count(), 0);
+    await click("From Right external iliac artery");
+    await p.locator(".branchBrief[data-wall=FJ3567]").waitFor();
+    await p.waitForTimeout(410);
+    assert.equal(await camera(), leg);
+    assert.deepEqual(await cv.boundingBox(), box);
+    await click("Frame vessel");
+    await p.locator("canvas[data-extent=vessel-FJ3567]").waitFor();
+    await p.waitForTimeout(500);
+    const iliac = await camera();
+    assert.notEqual(iliac, leg);
+    await click("Whole trip");
+    await p.locator(".circuitGlass").waitFor();
+    await p.waitForTimeout(480);
+    assert.equal(await camera(), initial);
+    assert.deepEqual(await cv.boundingBox(), wide);
+    assert.equal(await rail.inputValue(), "45");
+    await click("Frame vessel");
+    await p.locator("canvas[data-extent=vessel-FJ3567]").waitFor();
+    await p.waitForTimeout(470);
+    assert.equal(await camera(), iliac);
+    await click("Link to this view");
+    const href = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(href).searchParams.get("angle"), "vessel-FJ3567");
+    await p.goto(href);
+    await ready();
+    await p.locator("canvas[data-extent=vessel-FJ3567][data-target=FJ3567]").waitFor();
+    assert.equal(await rail.inputValue(), "45");
+    assert.match((await p.locator(".stepCaption .currentStep").textContent()) ?? "", /main route/);
+    await rail.fill("54");
+    await p.locator(".circuitGlass").filter({ hasText: "Muscle" }).waitFor();
+    assert.equal(await cv.getAttribute("data-target"), "FJ3567");
+    await click("Clear branch");
+    assert.equal(await rail.inputValue(), "54");
+    await click("Back to exercise");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }

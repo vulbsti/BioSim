@@ -168,6 +168,7 @@ export function ReplayPlayer({ d, clock, continueSugar }: Clip & { continueSugar
     next = event[index + 1];
   const atLining = d.transfer && (d.kind === "tunnel" || d.kind === "bend");
   const selected = atLining ? d.crossingPart : undefined;
+  const sideBranch = d.kind === "oxygen-loop" && d.branches?.has(d.target);
   const label = selected ? crossingParts[selected] : d.replay!.label(clock.current);
   const position = clock.current * 100;
   return (
@@ -187,7 +188,7 @@ export function ReplayPlayer({ d, clock, continueSugar }: Clip & { continueSugar
       <div className="localTrack">
         <div>
           <span>
-            Step {index + 1} of {event.length}
+            {sideBranch ? "Trip" : "Step"} {index + 1} of {event.length}
           </span>
           <strong title={label} data-repeated={event[index].name === label}>
             {label}
@@ -258,11 +259,17 @@ export function ReplayPlayer({ d, clock, continueSugar }: Clip & { continueSugar
               <p>{crossingCaption(part, d.transfer!, clock.current)}</p>
             </div>
           ))}
+        {d.kind === "oxygen-loop" && (
+          <div className={sideBranch ? "currentStep" : undefined} aria-hidden={!sideBranch}>
+            <strong>Sample on the trip</strong>
+            <p>The sample follows the main route. The selected branch is shown separately.</p>
+          </div>
+        )}
         {event.map((moment, i) => (
           <div
             key={moment.start}
-            className={!selected && i === index ? "currentStep" : undefined}
-            aria-hidden={!!selected || i !== index}
+            className={!sideBranch && !selected && i === index ? "currentStep" : undefined}
+            aria-hidden={!!sideBranch || !!selected || i !== index}
           >
             <strong>{moment.name}</strong>
             {continueSugar && i === event.length - 1 ? (
