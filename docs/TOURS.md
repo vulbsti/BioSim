@@ -414,6 +414,8 @@ In the [mixed meal](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=1
 
 ## Pancreas and liver
 
+[When does the gallbladder squeeze?](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&still=1&organ=gallbladder&view=bile-pouch~biliary!!reservoir&full=1&cut=76) Choose **Start meal** and drag **Open the gallbladder** from closed to fully open. Tap a fold and tap its name again to clear it. Compare **Peak release** with **2 hours**. The fastest release happens while most of the store is still there. Trace the narrow neck into the **Cystic duct**, then choose **Back to ducts** to see where the pouch sits.
+
 [What pushes salt into bile?](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&still=1&organ=liver&view=bsep&full=1&phase=.246) The gold molecule sits between turquoise ribbons. Move the lower slider to **After release** and look at the blue lobes on the left. **Hold pump** returns them to their separated positions. **Groove** shows the result between the cells. Try the same instant with **Allow pump**. The cut slider exposes the pocket independently of time.
 
 [Where does bile start?](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&still=1&organ=liver&view=canaliculus~sinusoids!portal-glucose!canal-2!trace&full=1&phase=.06) Pick a cell, one of the green seams or the fingers along the inside. Choose **Follow salt** and play. Near the end, try **Hold pump**. The highlighted salt stays inside while neighbouring sites still release into the channel. **Allow pump** restores the same instant of the working example. **Both cells** shows where the salt went. **Channel** takes you back to the highlighted branch.

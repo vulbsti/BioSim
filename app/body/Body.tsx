@@ -2095,6 +2095,11 @@ export default function Body() {
     if (depth?.kind === "acinus")
       return { label: "Follow to ducts", view: address("biliary", view, "juice") };
     if (depth?.kind === "pancreas-cut" || depth?.kind === "liver-cut") return fromSection(depth, view);
+    if (depth?.kind === "bile-pouch")
+      return {
+        label: "See duct route",
+        view: depth.parent === "surface" ? address("biliary", "", "reservoir") : depth.parent,
+      };
     if (depth?.kind === "bsep") return { label: depth.back, view: depth.parent };
     if (depth?.kind === "canaliculus")
       return { label: "Inside the pump", view: pumpStructure(view, depth.blocked) };
@@ -2773,6 +2778,8 @@ export default function Body() {
     reduced = usual ? ref : frame,
     desc = readings[k];
   const waterRates = !step && !focus && !watch && id === "drink" && k === "urine";
+  const bilePair =
+    (depth?.kind === "bile-pouch" || depth?.kind === "biliary") && (k === "bileStore" || k === "bileRelease");
   const portalPair = id === "meal" && (k === "portal" || k === "taggedPortal");
   const pumpSplit = !step && !focus && !oxygenOverview && showPump(data, k);
   const samplesShown = recordShown && k === "glucose" && !pending;
@@ -4862,6 +4869,10 @@ export default function Body() {
             animate(false);
           }}
           digestion={{
+            showStore(n, release) {
+              seek(n);
+              pick(release ? "bileRelease" : "bileStore");
+            },
             mixed,
             half: depth?.kind === "proteolysis" ? trial === "protease" : trial === "lipase",
             pending,
@@ -5571,10 +5582,24 @@ export default function Body() {
           />
           <div
             className={
-              "readout" + (samplesShown ? " withSamples" : waterRates || portalPair ? " rateKey" : "")
+              "readout" +
+              (samplesShown ? " withSamples" : waterRates || portalPair || bilePair ? " rateKey" : "")
             }
           >
-            {portalPair ? (
+            {bilePair ? (
+              <div
+                className="rateLegend bilePair"
+                role="group"
+                aria-label="Stored bile and release per minute"
+              >
+                <b aria-current={k === "bileStore"}>
+                  Stored <strong>{display(frame, "bileStore")}%</strong>
+                </b>
+                <b aria-current={k === "bileRelease"}>
+                  Out <strong>{display(frame, "bileRelease")}%/min</strong>
+                </b>
+              </div>
+            ) : portalPair ? (
               <div
                 className="rateLegend portalPair"
                 role="group"

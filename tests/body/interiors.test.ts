@@ -1,3 +1,5 @@
+import { pouchScene } from "../../app/body/bilePouch";
+import { dischargePeak } from "../../app/body/gallbladderStudy";
 import { pumpAt as bsepAt, bsepScene } from "../../app/body/bsep";
 import { pumpStructure } from "../../app/body/depth";
 import { crossingAt as saltCrossingAt, grooveScene } from "../../app/body/bileGroove";
@@ -15292,6 +15294,58 @@ test("the bile salt pump uses both reference poses and one clock across magnific
     assert.equal(pick(5.18, 0), "salt");
     assert.deepEqual(show(0.678, 1, true), bound);
     assert.equal(pick(0, 0), "salt");
+  } finally {
+    s.dispose();
+  }
+});
+
+test("the gallbladder contracts against a fixed cystic duct and the exposed tissue remains selectable", () => {
+  const model = timeline("meal", 75, false, null, "mixed");
+  const peak = dischargePeak(model);
+  assert.equal(peak, 40);
+  assert.ok(model[peak].bileStore > 80 && model.at(-1)!.bileStore < 23);
+  assert.ok(model.at(-1)!.bileRelease < model[peak].bileRelease);
+  const path = address("biliary", "sinusoids~body~canal-2~trace", "reservoir");
+  for (const region of ["liver", "gut", "pancreas", "gallbladder"] as const) {
+    const d = studyFor(region, address("bile-pouch", path), "meal", true)!;
+    const selected = studyFor(region, targetAddress(d, "cystic"), "meal", true)!;
+    assert.equal(selected.parent, path);
+    assert.equal(siteTrace(selected), "bileRelease");
+  }
+  const s = pouchScene();
+  const show = (i: number, cut: number) => {
+    s.update(model[i], 0, 0, "", cut);
+    s.group.updateMatrixWorld(true);
+  };
+  const pick = (x: number, y: number) =>
+    s.pick(new T.Raycaster(new T.Vector3(x, y, 70), new T.Vector3(0, 0, -1)));
+  const surface = (id: string) => s.group.getObjectByName(id) as T.Mesh;
+  function row(mesh: T.Mesh, first: boolean, j: number) {
+    const uv = mesh.geometry.getAttribute("uv");
+    let index = 0;
+    while (uv.getX(index) < 0.999) index++;
+    const k = j * (index + 1) + (first ? 0 : index);
+    return mesh.localToWorld(mesh.getVertexPosition(k, new T.Vector3()));
+  }
+  try {
+    show(0, 0);
+    assert.equal(pick(0, 0), "wall");
+    const duct = surface("cystic"),
+      neck = surface("neck"),
+      tip = row(duct, true, 3);
+    for (const t of [0, peak, 240]) {
+      show(t, 0.76);
+      assert.equal(pick(0, 0), "bile");
+      assert.equal(pick(28, 9), "neck");
+      assert.equal(pick(32, 5), "cystic");
+      assert.ok(row(duct, true, 3).distanceTo(tip) < 0.0001);
+      for (let j = 0; j < 240; j += 13)
+        assert.ok(row(duct, false, j).distanceTo(row(neck, true, j)) < 0.0001);
+    }
+    show(peak, 0.76);
+    assert.equal(pick(0, -4), "folds");
+    show(peak, 0);
+    assert.equal(pick(0, 0), "wall");
   } finally {
     s.dispose();
   }

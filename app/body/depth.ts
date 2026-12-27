@@ -110,6 +110,7 @@ import { kneeStudy } from "./movement";
 import { colonWallStudy, colonStudy, floraStudy, colonPathStudy } from "./colonStudy";
 import { mixingStudy } from "./mixingStudy";
 import { juicePathStudy } from "./pancreaticJourneyStudy";
+import { pouchStudy } from "./gallbladderStudy";
 import { biliaryStudy } from "./biliaryStudy";
 import { fatStudy } from "./lipids";
 import { iliacStudy, iliacAddress, type IliacView } from "./iliacStudy";
@@ -202,6 +203,7 @@ export type StudyKind =
   | "proteolysis"
   | "mixing"
   | "juice-path"
+  | "bile-pouch"
   | "biliary"
   | "adipose"
   | "lymph"
@@ -300,6 +302,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   proteolysis: "Duodenum · enlarged chain",
   mixing: "Duodenum · magnified cycle",
   "juice-path": "Pancreas · main duct",
+  "bile-pouch": "Gallbladder · storage",
   biliary: "Digestive ducts · illustrated join",
   adipose: "Fat tissue · representative",
   lymph: "Illustrated duct · atlas veins",
@@ -1098,9 +1101,11 @@ export function studyFor(
     );
   if (
     (focus === "gut" || focus === "pancreas" || focus === "liver" || focus === "gallbladder") &&
-    name === "biliary"
+    (name === "biliary" || name === "bile-pouch")
   )
-    return biliaryStudy(focus, mixed, parent, target);
+    return name === "bile-pouch"
+      ? pouchStudy(parent, target, mixed)
+      : biliaryStudy(focus, mixed, parent, target);
   if ((focus === "gut" || focus === "vessels") && name === "lymph-valve" && id === "meal" && mixed)
     return lymphValveStudy(parent, target);
   if ((focus === "gut" || focus === "vessels") && (name === "lymph" || name === "adipose"))
