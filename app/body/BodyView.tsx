@@ -2042,6 +2042,15 @@ export function BodyView(props: Props) {
   const pairAir = useRef<HTMLInputElement>(null),
     pairUse = useRef<HTMLInputElement>(null);
   const legBar = useRef<HTMLInputElement>(null);
+  // Measure position toward the legs. Reverse the clock when comparing
+  // the returning vessel without losing the place in the junction.
+  const pelvicProgress = useRef(
+    mark?.legPass !== undefined && legWall(mark.leg, mark.legWall)?.pelvis
+      ? mark.leg === "return"
+        ? 1 - mark.legPass
+        : mark.legPass
+      : 0.39,
+  );
   const isletAt = useRef(resumePhase("islet", 0.36));
   const airDuct = depth?.kind === "alveoli";
   const heatRoute = depth?.kind === "heat-path";
@@ -6446,9 +6455,13 @@ export function BodyView(props: Props) {
       const legDetail = live.current.tissueAtLeg;
       if (legDetail) {
         const current =
-          legDetail.kind === "fibres"
-            ? localPassage(passage.current)
-            : calfMoment(strideAt.current, legDetail.left);
+          legDetail.kind === "iliac"
+            ? legDetail.vein
+              ? 1 - pelvicProgress.current
+              : pelvicProgress.current
+            : legDetail.kind === "fibres"
+              ? localPassage(passage.current)
+              : calfMoment(strideAt.current, legDetail.left);
         if (
           legBar.current?.dataset.at !== String(current) ||
           !board.querySelector("[data-loupe=leg-tissue][data-rect]")
@@ -8777,13 +8790,29 @@ export function BodyView(props: Props) {
           scene.add(specimen.group);
           details.set(kind, specimen);
         }
-        if (!pump && moving) passage.current = wrap(passage.current + dt / passageSeconds(f.muscleFlow));
-        const t = pump ? calfMoment(strideAt.current, left) : localPassage(passage.current);
-        specimen.update(f, 0, breath, "", 1, t);
+        const fork = legDetail.kind === "iliac" ? legDetail : null;
+        if (fork && moving)
+          pelvicProgress.current = wrap(
+            pelvicProgress.current + (fork.vein ? -dt : dt) / fork.study.replay!.span,
+          );
+        if (!pump && !fork && moving)
+          passage.current = wrap(passage.current + dt / passageSeconds(f.muscleFlow));
+        const t = fork
+          ? fork.vein
+            ? 1 - pelvicProgress.current
+            : pelvicProgress.current
+          : pump
+            ? calfMoment(strideAt.current, left)
+            : localPassage(passage.current);
+        specimen.update(f, 0, breath, "", 1, t, false, fork?.study);
         if (legBar.current) {
           legBar.current.value = String(Math.round(100 * t));
           legBar.current.dataset.at = String(t);
-          const label = pump ? calfPhase(4, t, true).title : passageLabel(t);
+          const label = fork
+            ? fork.study.replay!.label(t)
+            : pump
+              ? calfPhase(4, t, true).title
+              : passageLabel(t);
           legBar.current.style.setProperty("--at", legBar.current.value + "%");
           if (legBar.current.getAttribute("aria-valuetext") !== label) {
             legBar.current.setAttribute("aria-valuetext", label);
@@ -8804,8 +8833,13 @@ export function BodyView(props: Props) {
               kind,
               point,
               posed: true,
-              scale: pump ? sinusWindow[0].scale : 6.96,
-              offset: pump ? undefined : [0, 0.29, 0],
+              scale: fork
+                ? 2 * passageEye.radius * Math.tan((passageEye.fov * Math.PI) / 360)
+                : pump
+                  ? sinusWindow[0].scale
+                  : 6.96,
+              offset: pump || fork ? undefined : [0, 0.29, 0],
+              fov: fork ? passageEye.fov : undefined,
             },
           ],
           () => specimen!,
@@ -9732,7 +9766,7 @@ export function BodyView(props: Props) {
                     ? "Blood map"
                     : depth.kind === "chambers" && depth.parent === "exercise"
                       ? "Exercise"
-                      : depth.kind === "chambers" && depth.parent === "leg"
+                      : (depth.kind === "chambers" || depth.iliac) && depth.parent === "leg"
                         ? "Blood route"
                         : fromFace(depth.parent)
                           ? "Face"
@@ -17385,15 +17419,21 @@ export function BodyView(props: Props) {
       {tissueAtLeg && state === "ready" && (
         <LegTissue
           pump={tissueAtLeg.kind === "calf-section"}
+          junction={tissueAtLeg.kind === "iliac" ? legTrace : undefined}
           bar={legBar}
           seek={(t) => {
             live.current.moving = false;
             props.freeze();
-            if (tissueAtLeg.kind === "calf-section") strideAt.current = calfMoment(t, tissueAtLeg.left);
+            if (tissueAtLeg.kind === "iliac") pelvicProgress.current = tissueAtLeg.vein ? 1 - t : t;
+            else if (tissueAtLeg.kind === "calf-section") strideAt.current = calfMoment(t, tissueAtLeg.left);
             else passage.current = t;
           }}
           open={() => {
             props.freeze();
+            if (tissueAtLeg.kind === "iliac") {
+              study(tissueAtLeg.view, tissueAtLeg.vein ? 1 - pelvicProgress.current : pelvicProgress.current);
+              return;
+            }
             if (tissueAtLeg.kind === "calf-section")
               stepAt.current = calfMoment(strideAt.current, tissueAtLeg.left);
             else {
@@ -18173,7 +18213,14 @@ export function BodyView(props: Props) {
                   leg: depth?.parent === "leg" ? traceLeg : legTrace,
                   pull: props.pullSite || undefined,
                   legWall: depth?.parent === "leg" ? chosenLegWall : legSite || undefined,
-                  legPass: tissueAtLeg?.kind === "fibres" ? localPassage(passage.current) : undefined,
+                  legPass:
+                    legWall(traceLeg, chosenLegWall)?.pelvis && (legTrace || depth?.parent === "leg")
+                      ? traceLeg === "return"
+                        ? 1 - pelvicProgress.current
+                        : pelvicProgress.current
+                      : tissueAtLeg?.kind === "fibres"
+                        ? localPassage(passage.current)
+                        : undefined,
                   isolateRoom: isolateRoom && (tracedRoom || depth?.parent === "leg") ? true : undefined,
                   frozen:
                     !!together ||

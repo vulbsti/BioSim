@@ -622,8 +622,8 @@ if(context<0.){
      float ridge=pow(wave,1.45);
      vec3 tone=hot*(.52+.53*d+.16*edge)+.16*glint;
      tone=mix(tone,flash,through*(.58*ridge+.32*line))+.13*light*amount;
-     float emphasis=transit.w<0. ? mix(ejection>=0.?.64:.22,1.,chosen) : 1.;
-     tone+=flash*chosen*(.13+.16*edge);
+     float emphasis=transit.w<0. ? mix(ejection>=0.?.32:.22,1.,chosen) : 1.;
+     tone+=flash*chosen*(.31+.22*edge);
      float lung=abs(circulation.y-circulation.z);
        float opacity=mix(1.,.37+.56*smoothstep(.7,3.2,caliber),lung);
        gl_FragColor=vec4(tone,(.89+.11*wave)*emphasis*opacity);

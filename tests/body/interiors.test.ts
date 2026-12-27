@@ -14382,3 +14382,52 @@ test("Iliac red cells move in opposite directions on supply and return and respo
     scene.dispose();
   }
 });
+
+test("The full figure opens the matching pelvic branch for either circulation direction", async () => {
+  const { legWall, legSample, routeChamber } = await import("../../app/body/legTrace");
+  const graph: import("../../app/physical/vessel-flow").VesselGraph = JSON.parse(
+    readCoronaryGraph("public/models/vessel-graph.json", "utf8"),
+  );
+  for (const [supply, back, side] of [
+    ["FJ1932", "FJ3659", ""],
+    ["FJ3565", "FJ3566", "right"],
+    ["FJ3464", "FJ3465", "left"],
+  ] as const) {
+    for (const vein of [false, true]) {
+      const trace = vein ? "return" : "supply",
+        id = vein ? back : supply;
+      assert.equal(legWall(trace, id)?.other, vein ? supply : back);
+      assert.equal(routeChamber(trace, id), undefined);
+      const sample = legSample(trace, id, true);
+      assert.ok(sample?.kind === "iliac");
+      assert.deepEqual(sample.study.iliac, { vein, side: side || "left" });
+      assert.deepEqual(studyFor("vessels", sample.view, "run")!.iliac, sample.study.iliac);
+      assert.equal(sample.study.parent, "leg");
+      let distance = Infinity;
+      for (const wall of graph.segments)
+        if (wall.part === id) {
+          const p = wall.points;
+          for (let j = 3; j < p.length; j += 3) {
+            const from = new T.Vector3().fromArray(p, j - 3).multiplyScalar(0.1),
+              to = new T.Vector3().fromArray(p, j).multiplyScalar(0.1);
+            const a = new T.Vector3().fromArray(sample.point);
+            const nearest = new T.Line3(from, to).closestPointToPoint(a, true, new T.Vector3());
+            distance = Math.min(distance, a.distanceTo(nearest));
+          }
+        }
+      assert.ok(distance < 1, id + " misses its own wall by " + distance);
+    }
+  }
+});
+
+test("Step inside finds the pelvic junctions on exercise with a working trip back", () => {
+  const d = findScenes("common iliac", null, "run").find((s) => s.preset === "iliac")!;
+  assert.ok(d);
+  assert.ok(insideViews.includes(previewId(d)));
+  assert.equal(areaOf(d)?.name, "Blood vessels");
+  for (const id of ["meal", "drink", "heat"] as const) assert.equal(available(d, id), false);
+  const link = new URL(sampleFor(d).href, "http://localhost");
+  const specimen = studyFor(d.region, link.searchParams.get("view")!, "run")!;
+  assert.deepEqual(specimen.iliac, { vein: false, side: "left" });
+  assert.equal(heldCircuit(specimen.parent)?.at, 0.4);
+});
