@@ -21,35 +21,65 @@ export function traceProtein(runs: typeof chains.free, weight: number, small = f
   return joined;
 }
 
-export function bilayer(s: Section, cut?: T.Plane) {
-  const heads = scatter(s, "lipids", new T.IcosahedronGeometry(1, 2), spot(0xc77762, 0.06), 1400);
-  const inner = scatter(s, "lipids", new T.IcosahedronGeometry(1, 1), spot(0x93506a, 0.06), 2800);
-  const tails = scatter(s, "lipids", new T.CylinderGeometry(1, 0.86, 1, 7), spot(0xa8655b, 0.07), 2800);
+export function bilayer(
+  s: Section,
+  cut?: T.Plane,
+  pore?: { radiusX: number; radiusZ: number; x: number; columns: number },
+) {
+  const half = pore?.columns ?? 15;
+  const capacity = Math.max(1400, (half * 2 + 1) * 19 * 2);
+  const heads = scatter(s, "lipids", new T.IcosahedronGeometry(1, 2), spot(0xc77762, 0.06), capacity);
+  const inner = scatter(s, "lipids", new T.IcosahedronGeometry(1, 1), spot(0x93506a, 0.06), capacity * 2);
+  const tails = scatter(
+    s,
+    "lipids",
+    new T.CylinderGeometry(1, 0.86, 1, 7),
+    spot(0xa8655b, 0.07),
+    capacity * 2,
+  );
+  const tint = new T.Color();
+  let filled = 0;
   for (const side of [-1, 1])
-    for (let i = -15; i <= 15; i++)
+    for (let i = -half; i <= half; i++)
       for (let j = -9; j <= (cut ? 9 : 5); j++) {
         const n = (side + 1) * 850 + i * 41 + j;
         const x = i * 0.53 + 0.11 * (noise(n) - 0.5),
           z = j * 0.53 + 0.13 * (noise(n + 0.2) - 0.5);
-        if (x * x + z * z < (cut ? 13.92 : 8.46) || (!cut && z > 0.28 && Math.abs(x) < 3.45 + 0.68 * z))
+        if (
+          pore
+            ? ((x - pore.x) / pore.radiusX) ** 2 + (z / pore.radiusZ) ** 2 < 1
+            : x * x + z * z < (cut ? 13.92 : 8.46) || (!cut && z > 0.28 && Math.abs(x) < 3.45 + 0.68 * z)
+        )
           continue;
-        const height = 0.16 * sin(x * 0.88) + 0.065 * cos(z * 2.22) + 0.042 * cos(x * 2.54 + z);
+        const height =
+          (pore ? 0.38 * sin(x * 0.47 + 0.069 * z) + 0.05 * z + 0.002 * x * x : 0) +
+          0.16 * sin(x * 0.88) +
+          0.065 * cos(z * 2.22) +
+          0.042 * cos(x * 2.54 + z);
         const y = height + side * (1.84 + 0.11 * noise(12 + n));
         const radius = 0.239 + 0.045 * noise(n + 0.48);
         heads.put(x, y, z, radius, radius * 0.96, radius);
-        const length = Math.abs(y - height) - 0.51;
+        const length = Math.abs(y - height) - (pore ? 0.372 : 0.51);
+        if (pore) {
+          const light = (0.7 + 0.45 * noise(n + 0.44)) * (0.96 + 0.19 * cos(1.25 * x + z));
+          tint.set(0xffedde).multiplyScalar(light);
+          heads.mesh.setColorAt(filled, tint);
+          tails.mesh.setColorAt(2 * filled, tint);
+          tails.mesh.setColorAt(2 * filled + 1, tint);
+          filled++;
+        }
         for (const d of [-1, 1]) {
           const a = x + 0.109 * d;
           inner.put(a, y - 0.314 * side, z, 0.135, 0.19, 0.145);
           tails.put(
             a,
-            height + side * (length / 2 + 0.058),
+            height + side * (length / 2 + (pore ? -0.034 : 0.058)),
             z,
-            0.085,
+            pore ? 0.106 : 0.085,
             length,
-            0.085,
-            0.084 * d * (noise(n + 15) - 0.5),
-            0.091 * (noise(n + 24) - 0.5),
+            pore ? 0.099 : 0.085,
+            (pore ? 0.15 : 0.084) * d * (noise(n + 15) - 0.5) + (pore ? 0.085 * cos(2 * x + z) * side : 0),
+            (pore ? 0.22 : 0.091) * (noise(n + 24) - 0.5),
           );
         }
       }
@@ -57,7 +87,12 @@ export function bilayer(s: Section, cut?: T.Plane) {
   inner.end();
   tails.end();
   const surfaces = [heads.mesh, inner.mesh, tails.mesh];
-  if (cut) for (const mesh of surfaces) (mesh.material as T.MeshStandardMaterial).clippingPlanes = [cut];
+  if (cut)
+    for (const mesh of surfaces) {
+      const m = mesh.material as T.MeshStandardMaterial;
+      m.clippingPlanes = [cut];
+      if (pore) m.side = T.DoubleSide;
+    }
   return surfaces;
 }
 

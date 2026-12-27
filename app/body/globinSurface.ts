@@ -5,22 +5,25 @@ import reduced from "./hemoglobinSurface.json" with { type: "json" };
 // One smoothed, decimated surface per chain. Coordinates in tenths of Å.
 export const chainColors = [0xe95748, 0x8975d4, 0xff9356, 0xaa88eb];
 export function globinGeometry(index: number, center: T.Vector3) {
-  const { p, f } = reduced[index % 2];
+  return proteinSurface(reduced[index % 2], chainColors[index], center, index >= 2);
+}
+
+export function proteinSurface(
+  { p, f }: { p: number[]; f: number[] },
+  colorCode: number,
+  center = new T.Vector3(),
+  twin = false,
+) {
   const g = new T.BufferGeometry();
   const xyz = new T.BufferAttribute(new Float32Array((p.length * 3) / 4), 3);
   const color = new T.BufferAttribute(new Float32Array((p.length * 3) / 4), 3);
-  const hue = new T.Color(chainColors[index]);
+  const hue = new T.Color(colorCode);
   for (let i = 0, k = 0; i < p.length; i += 4, k++) {
     const x = p[i] / 10,
       y = p[i + 1] / 10,
       z = p[i + 2] / 10;
     const shade = (p[i + 3] * 0.01) ** 2.05;
-    xyz.setXYZ(
-      k,
-      (index < 2 ? x : y) - center.x,
-      (index < 2 ? y : x) - center.y,
-      (index < 2 ? z : -z) - center.z,
-    );
+    xyz.setXYZ(k, (!twin ? x : y) - center.x, (!twin ? y : x) - center.y, (!twin ? z : -z) - center.z);
     color.setXYZ(k, hue.r * shade, hue.g * shade, hue.b * shade);
   }
   // Lightly relax long simplification edges without shrinking the lobes.

@@ -347,6 +347,7 @@ import { circuitBeat } from "./circuitPath";
 import { iliacAddress } from "./iliacStudy";
 import { heldCircuit, holdCircuit, type CircuitStop } from "./circuitStops";
 import { BileGuide } from "./BileGuide";
+import { exchangeSeat } from "./carbonCellStudy";
 import { CircuitGlass, CarbonRates } from "./CircuitPanel";
 import { circuitCell } from "./circuitCell";
 import { bloodSample, bloodWindows } from "./bloodSample";
@@ -4385,6 +4386,10 @@ export function BodyView(props: Props) {
         size = near ? Math.max(76, 92 / camera.aspect) : Math.max(265, 307 / camera.aspect);
         center.set(0, near ? 48 : 5, 0);
         camera.near = 0.18;
+      } else if (mode === "gas-cell") {
+        size = Math.max(15.7, 20.35 / camera.aspect);
+        center.set(0, -0.42, 0);
+        camera.near = 0.045;
       } else if (mode === "bsep") {
         const near = live.current.zone === "salt-pocket";
         size = near ? Math.max(7, 11.94 / camera.aspect) : Math.max(12.86, 19.16 / camera.aspect);
@@ -5351,6 +5356,7 @@ export function BodyView(props: Props) {
       else if (mode === "insulin-capture" && live.current.zone === "outer-coat")
         camera.position.set(-0.19, -0.41, -1).setLength(distance).add(center);
       else if (mode === "bile-pouch") camera.position.set(0, 0.055, 1).setLength(distance).add(center);
+      else if (mode === "gas-cell") camera.position.set(0.035, 0.07, 1).setLength(distance).add(center);
       else if (mode === "bsep") camera.position.set(-0.072, 0.084, 1).setLength(distance).add(center);
       else if (mode === "canaliculus")
         camera.position
@@ -8574,6 +8580,7 @@ export function BodyView(props: Props) {
         mode === "pituitary" ||
         mode === "marrow" ||
         mode === "splenic" ||
+        mode === "gas-cell" ||
         mode === "bsep" ||
         mode === "iron-export";
       canvas.dataset.paired = String(showPair);
@@ -10228,7 +10235,7 @@ export function BodyView(props: Props) {
               (heldCircuit(depth.parent) ? (
                 <button
                   className="depthBack"
-                  aria-label="Back to oxygen trip"
+                  aria-label={depth.kind === "gas-cell" ? "Back to CO₂ trip" : "Back to oxygen trip"}
                   onClick={() => study(depth.parent)}
                 >
                   ‹ Trip
@@ -11507,6 +11514,36 @@ export function BodyView(props: Props) {
               <button className="depthBack" onClick={() => seeCoil(!atCoil)}>
                 {atCoil ? "Whole coil" : "Across one cell"}
               </button>
+            )}
+            {depth.carbonLoop && props.clip && (
+              <button
+                className="depthBack primaryVisit"
+                onClick={() => {
+                  const clip = props.clip;
+                  if (!clip) return;
+                  clip.pause();
+                  const { at, lung } = exchangeSeat(clip.current);
+                  study(address("gas-cell", holdCircuit(depth, clip.current)) + (lung ? "~~lung" : ""), at);
+                }}
+              >
+                Inside red cell
+              </button>
+            )}
+            {depth.kind === "gas-cell" && (
+              <div className="responseChoice heatChoice" role="group" aria-label="Exchange site">
+                {[false, true].map((air) => (
+                  <button
+                    key={String(air)}
+                    aria-pressed={air === depth.gasToAir}
+                    onClick={() => {
+                      props.clip?.pause();
+                      study(variant(depth, air ? "lung" : "", depth.target));
+                    }}
+                  >
+                    {air ? "At lung" : "At muscle"}
+                  </button>
+                ))}
+              </div>
             )}
             {depth.carbonLoop && (
               <div className="responseChoice heatChoice" role="group" aria-label="Exercise time">
@@ -14884,6 +14921,8 @@ export function BodyView(props: Props) {
                   "Female · HRA"
                 ) : conduction ? (
                   "Illustrated conduction"
+                ) : depth.kind === "gas-cell" ? (
+                  "Plasma above · red cell below"
                 ) : depth.opening ? (
                   atFolds ? (
                     "Spread lining"
@@ -15678,17 +15717,19 @@ export function BodyView(props: Props) {
                                       ? "Nose"
                                       : nasal || depth.kind === "flavor" || depth.kind === "bend"
                                         ? "Wall"
-                                        : depth.kind === "capacity"
-                                          ? "Cells"
-                                          : depth.kind === "hemoglobin"
-                                            ? "Surface"
-                                            : depth.kind === "pelvis"
-                                              ? "Surroundings"
-                                              : depth.kind === "barrier" || depth.kind === "gastric-fluid"
-                                                ? "Juice"
-                                                : returning || branchMap || lungLoop
-                                                  ? "Tissue"
-                                                  : "Closed"}
+                                        : depth.kind === "gas-cell"
+                                          ? "Intact"
+                                          : depth.kind === "capacity"
+                                            ? "Cells"
+                                            : depth.kind === "hemoglobin"
+                                              ? "Surface"
+                                              : depth.kind === "pelvis"
+                                                ? "Surroundings"
+                                                : depth.kind === "barrier" || depth.kind === "gastric-fluid"
+                                                  ? "Juice"
+                                                  : returning || branchMap || lungLoop
+                                                    ? "Tissue"
+                                                    : "Closed"}
                 </span>
                 <input
                   type="range"
@@ -15743,23 +15784,25 @@ export function BodyView(props: Props) {
                                       ? "Fork"
                                       : nasal || depth.kind === "flavor" || depth.kind === "bend"
                                         ? "Section"
-                                        : depth.kind === "capacity"
-                                          ? "Proteins"
-                                          : depth.kind === "hemoglobin"
-                                            ? "Ribbons"
-                                            : depth.kind === "pelvis"
-                                              ? "Organs"
-                                              : depth.kind === "gastric-fluid"
-                                                ? "Wall"
-                                                : depth.kind === "barrier"
-                                                  ? "Cells"
-                                                  : lungLoop
-                                                    ? "Vessels"
-                                                    : branchMap
-                                                      ? "Arteries"
-                                                      : returning
-                                                        ? "Veins"
-                                                        : "Open"}
+                                        : depth.kind === "gas-cell"
+                                          ? "Pocket"
+                                          : depth.kind === "capacity"
+                                            ? "Proteins"
+                                            : depth.kind === "hemoglobin"
+                                              ? "Ribbons"
+                                              : depth.kind === "pelvis"
+                                                ? "Organs"
+                                                : depth.kind === "gastric-fluid"
+                                                  ? "Wall"
+                                                  : depth.kind === "barrier"
+                                                    ? "Cells"
+                                                    : lungLoop
+                                                      ? "Vessels"
+                                                      : branchMap
+                                                        ? "Arteries"
+                                                        : returning
+                                                          ? "Veins"
+                                                          : "Open"}
                 </span>
                 {immersed && (submerged || inColon || inAirway) && (
                   <PassageTravel
