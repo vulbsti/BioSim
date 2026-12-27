@@ -14961,13 +14961,13 @@ body:has(.whereAtlas[open]) {
 }
 
 /* Muscle names follow their source vertices, including during the stride. */
-.muscleGuide {
+:is(.muscleGuide, .lungGuide) {
   position: absolute;
   inset: 0;
   z-index: 2;
   pointer-events: none;
 }
-.muscleGuide button:not([hidden]) {
+:is(.muscleGuide, .lungGuide) button:not([hidden]) {
   position: absolute;
   pointer-events: auto;
   transform: translateY(-50%);
@@ -14984,18 +14984,18 @@ body:has(.whereAtlas[open]) {
   border-radius: 9px;
   text-shadow: 0 1px 4px #04131e;
 }
-.muscleGuide button[data-side="left"] {
+:is(.muscleGuide, .lungGuide) button[data-side="left"] {
   transform: translate(-100%, -50%);
   align-items: flex-end;
 }
-.muscleGuide button strong {
+:is(.muscleGuide, .lungGuide) button strong {
   font-weight: 610;
 }
-.muscleGuide button small {
+:is(.muscleGuide, .lungGuide) button small {
   font-size: 12px;
   color: #b1c8d7;
 }
-.muscleGuide button i {
+:is(.muscleGuide, .lungGuide) button i {
   pointer-events: none;
   position: absolute;
   top: 50%;
@@ -15004,10 +15004,10 @@ body:has(.whereAtlas[open]) {
   transform-origin: left;
   background: linear-gradient(90deg, #e5b78b6b, #ffd3b0);
 }
-.muscleGuide button[data-side="left"] i {
+:is(.muscleGuide, .lungGuide) button[data-side="left"] i {
   left: 100%;
 }
-.muscleGuide button i:after {
+:is(.muscleGuide, .lungGuide) button i:after {
   content: "";
   position: absolute;
   right: -3px;
@@ -15020,20 +15020,20 @@ body:has(.whereAtlas[open]) {
     0 0 0 4px #ff9a5552,
     0 0 9px #f77c5f;
 }
-.muscleGuide button:is(:hover, :focus-visible) {
+:is(.muscleGuide, .lungGuide) button:is(:hover, :focus-visible) {
   background: #1b323c;
   color: #a1f3df;
 }
-.muscleGuide button:is(:hover, :focus-visible) i,
-.muscleGuide button:is(:hover, :focus-visible) i:after {
+:is(.muscleGuide, .lungGuide) button:is(:hover, :focus-visible) i,
+:is(.muscleGuide, .lungGuide) button:is(:hover, :focus-visible) i:after {
   background: #91efdb;
 }
-.muscleGuide[data-size="small"] button:not([hidden]) {
+:is(.muscleGuide, .lungGuide)[data-size="small"] button:not([hidden]) {
   padding: 5px;
   min-height: 34px;
   font-size: 12px;
 }
-.muscleGuide[data-size="small"] button small {
+:is(.muscleGuide, .lungGuide)[data-size="small"] button small {
   display: none;
 }
 
@@ -15100,4 +15100,22 @@ body:has(.whereAtlas[open]) {
   .whole .spot .muscleTitle .shortMuscle {
     font-size: 11px;
   }
+}
+
+.lungGuide button[aria-pressed="true"] {
+  background: #573629ce;
+  outline: 1px solid #ffcbb47a;
+}
+.lungGuide:has([aria-pressed="true"]) button[aria-pressed="false"]:not(:hover, :focus-visible) {
+  opacity: 0.59;
+}
+.lungGuide[data-size="small"] button:not([hidden]) strong {
+  width: min-content;
+  text-align: left;
+  line-height: 1.1;
+  min-width: 55px;
+  white-space: normal;
+}
+.lungGuide[data-size="small"] button[data-side="left"] strong {
+  text-align: right;
 }
