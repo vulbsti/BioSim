@@ -11,8 +11,14 @@ vec3 acrossWater(vec3 q,vec3 eye,float line,float time,float depth){
  const int steps=40;
  #endif
  float a=.11*q.x-.083*q.z+.063*q.y+time;
+ #ifdef STOMACH
+ // This surface replays a single contraction from the same instant.
+ float b=.17*q.z-.038*q.x+.057*q.y-2.*time;
+ float ripple=.52*sin(a)+.38*cos(b)+.1*sin(3.*a-b);
+ #else
  float b=.17*q.z-.038*q.x+.057*q.y-1.73*time;
  float ripple=.52*sin(a)+.38*cos(b)+.1*sin(2.7*a-b);
+ #endif
  float surface=1.-smoothstep(.0,band,abs(line));
  // The cut face looks straight through. On the liquid surface look
  // down into the pool, with a shallow wobble from the travelling crest.
@@ -38,7 +44,11 @@ vec3 acrossWater(vec3 q,vec3 eye,float line,float time,float depth){
  #endif
  float column=1.-exp(-hi/(falloff*1.65));
  float folded=dot(wall,vec3(.67,.24,.09));
+ #ifdef STOMACH
+ float focus=.5+.5*sin(2.*a+1.42*cos(b)+ripple);
+ #else
  float focus=.5+.5*sin(2.4*a+1.42*cos(b)+ripple);
+ #endif
  float gleam=pow(focus,8.);
  float rim=1.-smoothstep(0.,.21*band,abs(line));
  vec3 water=mix(vec3(.052,.394,.533),vec3(.02,.175,.314),column);

@@ -20,17 +20,20 @@ export function mealCurrent(approach: number, rebound: number, fill: number) {
   const wet = smooth(0.13, 0.75, fill);
   const push = wet * (approach - 0.42);
   const kick = wet * rebound;
+  const drive = 0.95 * push + 0.47 * kick;
+  const jet = -1.51 * kick;
+  const turn = 0.21 * push + 0.46 * kick;
   // Stretch [0,1] with its endpoints fixed. The reciprocal stretch
   // recovers the same material coordinate for the surface pigment.
   function along(x: number, across: number, inverse = false) {
     const middle = Math.exp(-(((across - 0.48) / 0.21) ** 2));
-    const distance = 0.95 * push + kick * (0.47 - 1.51 * middle);
+    const distance = drive + jet * middle;
     const ratio = Math.exp(inverse ? distance : -distance);
     return x / (x + ratio * (1 - x));
   }
   function across(u: number, x: number, inverse = false) {
-    const curl = (0.21 * push + 0.46 * kick) * Math.sin(2 * Math.PI * x);
+    const curl = turn * Math.sin(2 * Math.PI * x);
     return u / (u + (1 - u) * Math.exp(inverse ? curl : -curl));
   }
-  return { along, across };
+  return { along, across, drive, jet, turn };
 }

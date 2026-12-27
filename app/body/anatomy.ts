@@ -13,7 +13,10 @@ import { bowelVolume } from "./bowelVolume";
 import { bowelInterior } from "./bowelInterior";
 import { intestinalState } from "./intestine";
 import { gastricVolume } from "./stomachVolume";
-import { mealInterior } from "./mealInterior";
+import { returningAt } from "./outletFragments";
+import { mealCurrent } from "./gastricTiming";
+import { mouthfuls } from "./bolus";
+import { mealInterior, mealSeats } from "./mealInterior";
 import { drinkIntake, mealLocation } from "./balance";
 import { mappedBed, mealFuel, used } from "./mealUse";
 import { glandEntries } from "./glandSurface";
@@ -1575,6 +1578,9 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
           ? {
               gastricMap: { value: gastricVolume(g) },
               mealView: { value: new T.Vector4() },
+              mealCurrent: { value: new T.Vector4() },
+              mouthful: { value: Array.from({ length: mouthfuls }, () => new T.Vector4()) },
+              biteTurn: { value: Array.from({ length: mouthfuls }, () => new T.Vector4()) },
               mealCut: { value: 1 },
             }
           : {}),
@@ -2580,14 +2586,22 @@ export function paint(
       if (u.transfer.value.x === 7 || focus === "kidneys" || focus === "bladder")
         setTransit(u.transfer.value, f.urine, travel);
     }
-    if (k === "stomach") u.mealCut.value = tract || preview === "stomach" ? reveal / 100 : 1;
-    if (k === "stomach")
+    if (k === "stomach") {
+      u.mealCut.value = tract || preview === "stomach" ? reveal / 100 : 1;
+      // Use the same push, return jet and cross flow as the open stomach.
+      const { approach, rebound } = returningAt(pump.phase);
+      const { drive, jet, turn } = mealCurrent(approach, rebound, reservoir.water ? 0 : reservoir.fill);
+      u.mealCurrent.value.set(drive, jet, turn, 2 * Math.PI * pump.phase);
+      if (reservoir.amountVisible && !reservoir.water && u.mealCut.value > 0)
+        mealSeats(u.mouthful.value, reservoir, pump.phase, u.biteTurn.value);
+      else for (const bite of u.mouthful.value) bite.w = 0;
       u.mealView.value.set(
         +reservoir.amountVisible,
         reservoir.broken,
         +(reservoir.protein > 0 || reservoir.fat > 0),
         emptying === "body" ? 2 : +(emptying !== undefined),
       );
+    }
     if (r === "stomach") u.stomachWave.value.set(pump.wave, pump.strength, pump.gate, reservoir.fill);
     if (k === "gut") {
       u.atOutlet.value = emptying === "body";
