@@ -6,7 +6,15 @@ import { noise } from "./tissue";
 
 export type Ventricle = "lv" | "rv";
 export const bloodRoom = (key: string) =>
-  key === "lv-blood" || key === "lv-cell" ? "lv" : key === "rv-blood" || key === "rv-cell" ? "rv" : undefined;
+  key === "lv-blood" || key === "lv-cell"
+    ? "lv"
+    : key === "rv-blood" || key === "rv-cell"
+      ? "rv"
+      : key === "la-blood"
+        ? "la"
+        : key === "ra-blood"
+          ? "ra"
+          : undefined;
 
 // Read the two endpoints from this ventricle. The left and right
 // minima need not be simultaneous. Neither valve has to be open.

@@ -15114,6 +15114,10 @@ test("Upstream blood turns as the valve stays shut, on both approaches and on th
         return sample.instanceMatrix.array.slice();
       }
       const hold = read(0.24);
+      assert.equal(chamberParts[(sample.material as T.ShaderMaterial).uniforms.keyId.value], side + "-blood");
+      assert.equal(beatTrace(c, "chambers", side + "-blood").id, "volume-" + side);
+      scene.update(c, 0.24, side, side + "-blood");
+      assert.ok(sample.visible);
       assert.equal(scene.group.getObjectByName("Passing " + k)?.visible, false);
       assert.notDeepEqual(read(0.28), hold);
       assert.deepEqual(read(1), read(0));

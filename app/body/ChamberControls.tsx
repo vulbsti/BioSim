@@ -61,11 +61,14 @@ export function updateChamberControl(
   }
   const held = label.querySelector<HTMLElement>(".insideVolume");
   if (held) {
-    const side = held.dataset.side === "rv" ? "rv" : "lv";
+    const side =
+      held.dataset.side === "la" || held.dataset.side === "ra" || held.dataset.side === "rv"
+        ? held.dataset.side
+        : "lv";
     const volume = String(Math.round(atPhase(cycle.volume[side], phase)));
     const num = held.querySelector("em")!;
     if (num.textContent !== volume) num.textContent = volume;
-    passing += " · " + volume + " mL in the ventricle";
+    passing += " · " + volume + (side.endsWith("a") ? " mL in the atrium" : " mL in the ventricle");
   }
   const stops = label.querySelector<HTMLElement>(".ventricleStops");
   if (stops) {
@@ -99,12 +102,18 @@ export function updateChamberControl(
     const a = Math.round(inflow.flux),
       b = Math.round(outflow.flux),
       amount = Math.round(volume) + " mL";
-    const stage = inflow.flux > outflow.flux ? "Filling" : "Emptying";
+    const stage =
+      Math.abs(inflow.flux - outflow.flux) < 0.1
+        ? "Holding"
+        : inflow.flux > outflow.flux
+          ? "Filling"
+          : "Emptying";
     const status = stage + " · " + amount + " · In " + a + " mL/s · Out " + b + " mL/s";
     if (slider.getAttribute("aria-valuetext") !== status) {
       label.dataset.stage = stage;
       label.querySelector("strong")!.textContent = stage;
       label.querySelector("output")!.textContent = amount;
+      label.querySelector("small")!.textContent = "Atrial volume";
       slider.setAttribute("aria-valuetext", status);
       const numbers = flow.querySelectorAll("b");
       numbers[0].textContent = String(a);
@@ -274,6 +283,7 @@ export function ChamberControls({
   valve,
   ride,
   ventricle,
+  atrium,
   tip,
   initialPhase,
   fan,
@@ -291,19 +301,23 @@ export function ChamberControls({
   valve?: Valve;
   ride?: Ventricle;
   ventricle?: Ventricle;
+  atrium?: "la" | "ra";
   tip?: Ventricle;
   initialPhase: number;
   fan?: Head;
   showEnds?: () => void;
 }) {
   const sample = bloodRoom(depth.target);
-  const showBlood = ventricle && (!depth.target || depth.target === ventricle || sample === ventricle);
+  const room = ventricle ?? atrium;
+  const showBlood = room && (!depth.target || depth.target === room || sample === room);
+  const balance = atrium && sample === atrium;
+  const right = depth.kind === "caval-mouths" || atrium === "ra";
   return (
     <div
       className="chamberDial"
       data-ride={ride ? "cell-" + ride : undefined}
       data-beat-mode={depth.kind}
-      data-valve={valve}
+      data-valve={balance ? undefined : valve}
       data-supply={depth.kind === "head-supply" ? true : undefined}
       ref={panel}
     >
@@ -351,19 +365,19 @@ export function ChamberControls({
           </button>
         </div>
       )}
-      {valve && (
+      {valve && !balance && (
         <div className="flowRates atriumRates valveRates">
           {showBlood ? (
             <>
               <button
                 type="button"
                 className="cordAction insideVolume"
-                data-side={ventricle}
-                aria-label="Inspect blood in the ventricle"
+                data-side={room}
+                aria-label={atrium ? "Inspect blood in the atrium" : "Inspect blood in the ventricle"}
                 aria-pressed={!!sample}
                 title="Inspect the blood still inside. Red cells are enlarged."
                 onClick={() =>
-                  change(variant(depth, depth.surfaceWall ? "wall" : "", sample ? "" : ventricle + "-blood"))
+                  change(variant(depth, depth.surfaceWall ? "wall" : "", sample ? "" : room + "-blood"))
                 }
               >
                 Blood · <em>—</em> mL{sample ? " ×" : ""}
@@ -410,19 +424,18 @@ export function ChamberControls({
           </span>
         </div>
       )}
-      {(depth.kind === "vein-mouths" || depth.kind === "caval-mouths") && (
+      {(balance || depth.kind === "vein-mouths" || depth.kind === "caval-mouths") && (
         <div
-          className="flowRates lungRates atriumRates"
-          data-right={depth.kind === "caval-mouths" ? true : undefined}
-          aria-label={
-            "Blood flow into and out of the " + (depth.kind === "caval-mouths" ? "right" : "left") + " atrium"
-          }
+          role="group"
+          className={balance ? "flowRates valveRates atriumRates" : "flowRates lungRates atriumRates"}
+          data-right={right ? true : undefined}
+          aria-label={"Blood flow into and out of the " + (right ? "right" : "left") + " atrium"}
         >
           <span>
-            <i>In</i> <b>—</b> mL/s
+            <i>{balance ? (right ? "From body" : "From lungs") : "In"}</i> <b>—</b> mL/s
           </span>
           <span>
-            <i>Out</i> <b>—</b> mL/s
+            <i>{balance ? (right ? "Tricuspid" : "Mitral") : "Out"}</i> <b>—</b> mL/s
           </span>
         </div>
       )}

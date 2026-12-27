@@ -301,6 +301,10 @@ ${throughBlood}
  float alpha=emphasis(part);
  if(closeView<.5){
    if(focus==keyId)alpha=1.;
+   // Keep the barrier to outflow visible while the atrial sample
+   // is selected. The ventricular supports can fade behind it.
+   if(contact>=0. && ((focus==${chamberPartId("la-blood")}. && keyId==${partId("mitral")}.)
+      || (focus==${chamberPartId("ra-blood")}. && keyId==${partId("tricuspid")}.) ))alpha=.78;
         // The other edges need to remain visible as they meet.
         if(contact>=0. && focus>=groupStart && focus<groupStart+groupCount)
           alpha=max(alpha,mix(.46,.29,amount));

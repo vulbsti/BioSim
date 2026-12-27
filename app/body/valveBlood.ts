@@ -298,15 +298,15 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
         if (returning.visible) ventricularCurrent(returning, c, "rv", t, scratch);
       }
       const inside = room === "lv" || room === "rv";
-      const bloodId = inside ? chamberPartId(`${room}-blood`) : undefined;
-      if (inside && focus === room + "-blood") focus = "";
+      const bloodId = room ? chamberPartId(`${room}-blood`) : undefined;
+      if (room && focus === room + "-blood") focus = "";
       onRide.value = +(inside && !!ride);
       atrial.visible =
         !!room && (!!onRide.value || room === "la" || room === "ra") && (!focus || focus === room);
       if (atrial.visible) {
         const id = room?.startsWith("l") ? "la" : "ra";
         atrialPaint.uniforms.left.value = +(id === "la");
-        atrialPaint.uniforms.keyId.value = partId(id);
+        atrialPaint.uniforms.keyId.value = chamberPartId(`${id}-blood`);
         atrialCurrent(atrial, c, id, t, scratch);
       }
       tracked.visible = inside && !!ride && (!focus || focus === room || focus === room + "-cell");

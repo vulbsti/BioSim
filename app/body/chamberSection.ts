@@ -46,6 +46,18 @@ const sites: Site[] = [
     color: id[0] === "r" ? "#8fcbff" : "#ff9889",
   })),
   {
+    id: "la-blood",
+    name: "Blood in the left atrium",
+    color: "#ff9889",
+    note: "While the mitral valve is closed, blood arriving from the lungs collects here. When more leaves than arrives, the atrium empties.",
+  },
+  {
+    id: "ra-blood",
+    name: "Blood in the right atrium",
+    color: "#ff778e",
+    note: "Blood returning from the body can fill this chamber while the tricuspid valve is closed. Watch the volume fall as more goes out than comes in.",
+  },
+  {
     id: "lv-blood",
     name: "Blood in the left ventricle",
     color: "#ff9889",
