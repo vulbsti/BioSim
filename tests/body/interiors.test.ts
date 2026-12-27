@@ -14661,6 +14661,28 @@ test("Stepping off the red cell removes the rider and leaves the original chambe
       assert.ok(leader.visible && flow.visible);
       assert.equal(arch.visible, side === "lv");
       if (arch.visible) assert.ok(arch.count > 0 && arch.count <= arch.instanceMatrix.count);
+      const pose = new T.Matrix4(),
+        clock = rideClock(c, side);
+      const sample = (at: number) => {
+        b.update(c, clock.phase(at), side, "", false, group);
+        leader.getMatrixAt(0, pose);
+        // Elongation trades width for length and is reversible.
+        assert.ok(Math.abs(pose.determinant() - 0.98 * 0.86 * 0.94) < 1e-5);
+        return new T.Vector3().setFromMatrixScale(pose).x;
+      };
+      const length = sample(0.16);
+      const lengths = Array.from({ length: 21 }, (_, i) => sample(i / 20));
+      assert.ok(Math.max(...lengths) - Math.min(...lengths) > 0.04);
+      assert.equal(sample(0.16), length);
+      const wall = side === "lv" ? "aorta-lining" : "trunk-lining";
+      assert.equal(chamberIn(wall), side);
+      assert.equal(valveIn(wall), undefined);
+      for (const view of viewsInHeart) assert.equal(inSight(view, wall), view.from === side);
+      b.update(c, clock.phase(0.9), side, wall, false, group);
+      assert.ok(leader.visible && !arch.visible && !flow.visible);
+      assert.ok(leader.material.uniforms.guide.value > 0 && leader.material.uniforms.guide.value < 0.5);
+      b.update(c, clock.phase(0.9), side, "", false, group);
+      assert.equal(leader.material.uniforms.guide.value, 1);
       b.update(c, 0.24, side, "");
       assert.ok(!leader.visible && flow.visible && !arch.visible);
     }

@@ -23278,8 +23278,12 @@ async function inspectTransfersAndMovement(
       b = (await view.boundingBox())!;
     assert.equal(await rate.innerText(), "0");
     // At half a beat the cusp is closed. Touch a moving blood cell in front of it.
-    const x = b.width / 2 - b.height * 0.025,
-      y = b.height * 0.408;
+    // The portrait view keeps the inlet clear of the controls.
+    // Aim at the same disc just above the cusp in both framings.
+    const scale = Math.min(b.width, b.height);
+    const lift = b.width < b.height && b.width <= 740 && b.height >= 460 ? Math.min(85, b.height * 0.103) : 0;
+    const x = b.width / 2 - scale * 0.025,
+      y = b.height / 2 - lift - scale * 0.092;
     if (p.viewportSize()!.width < 711) await p.touchscreen.tap(b.x + x, b.y + y);
     else await view.click({ position: { x, y } });
     await p.locator('canvas[data-target="lv-blood"]').waitFor();
@@ -23295,6 +23299,8 @@ async function inspectTransfersAndMovement(
     assert.ok(Number(await rate.innerText()) > 0);
     await seat.selectOption("in-lv-mitral");
     await p.locator('.chamberDial[data-valve="mitral"]').waitFor();
+    await p.locator('canvas[data-extent="in-lv-mitral"][data-beat="0.236"]').waitFor();
+    await p.waitForFunction(() => document.querySelector(".valveRates b")?.textContent !== "—");
     assert.equal(await rate.innerText(), "0");
     assert.equal(await sample.inputValue(), "lv-blood");
     await click("Link to this view");
@@ -27962,5 +27968,50 @@ async function inspectTransfersAndMovement(
     }
     assert.ok(!pictures[0].equals(pictures[1]), "the two outlets have distinct pockets");
     assert.ok(pictures[0].equals(pictures[2]), "returning to the lower outlet restores its own view");
+  }
+  {
+    for (const [side, id, name] of [
+      ["lv", "aorta-lining", "Aortic wall"],
+      ["rv", "trunk-lining", "Pulmonary trunk wall"],
+    ]) {
+      await p.goto(
+        url +
+          "?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.59&still=1&angle=cell-" +
+          side +
+          "&cut=93&full=1",
+      );
+      await ready();
+      const bar = p.getByLabel("Scrub one red cell passage"),
+        cv = p.locator("canvas[data-extent]"),
+        menu = p.getByLabel("Inspect a heart structure");
+      await bar.fill("900");
+      const reading = p.locator(".chamberDial output");
+      await p.locator(".chamberDial small").filter({ hasText: "Pressure" }).waitFor();
+      await p.waitForTimeout(310);
+      const pose = await cv.getAttribute("data-camera"),
+        pressure = await reading.innerText();
+      assert.match(pressure, /mmHg/);
+      const box = (await cv.boundingBox())!;
+      const x = box.width * 0.5 - Math.min(0.31 * box.width, 0.16 * box.height),
+        y = box.height * 0.585;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(box.x + x, box.y + y);
+      else await cv.click({ position: { x, y } });
+      await p.waitForTimeout(520);
+      assert.equal(await menu.inputValue(), id);
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      assert.equal(await reading.innerText(), pressure);
+      await p.locator(".spotInfo summary").filter({ hasText: name }).waitFor();
+      await click("Link to this view");
+      const jump = await p.locator(".viewUrl input").inputValue();
+      await p.goto(jump);
+      await ready();
+      await p.locator('canvas[data-target="' + id + '"]').waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      assert.equal(await reading.innerText(), pressure);
+      assert.equal(await bar.inputValue(), "900");
+      await click("Step off");
+      await p.getByLabel("Scrub one heartbeat").waitFor();
+      assert.notEqual(await menu.inputValue(), id);
+    }
   }
 }

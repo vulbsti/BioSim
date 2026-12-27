@@ -189,7 +189,12 @@ void main(){
  if(linedOutlet>.5){
    vec3 delta=pos-seatCenter;
    float z=dot(delta,seatNormal);
-   if(z> -10.95 && z<20. && length(delta-z*seatNormal)<18.9)discard;
+   // The ventricular shell reaches past the valve, inside the
+       // ascending aorta. Let its continuous lining bound that space.
+       float r=length(delta-z*seatNormal);
+       if(linedOutlet>1.5){
+          if(z> -8.&&z<43.&&r<15.+.14*max(z-17.,0.))discard;
+       }else if(z> -10.95&&z<20.&&r<18.9)discard;
  }
  #ifdef SURFACE
  if(section>.5&&acrossCut(local)+retreat>0.)discard;
@@ -623,7 +628,7 @@ function prepareHeart(surface: T.BufferGeometry | null) {
       // The arch's intact sleeve ends 13 mm behind its valve. Stop
       // the adjacent ventricular surface just inside that lining.
       uniforms.outletDepth.value = model.outlet ? (model.externalRoot ? 12.5 : 5) : 0;
-      uniforms.linedOutlet.value = +!!model.linedOutlet;
+      uniforms.linedOutlet.value = model.linedOutlet === "aortic" ? 2 : +!!model.linedOutlet;
       const seat = lens ?? model.outlet ?? model.linedOutlet;
       if (seat) {
         uniforms.seatCenter.value.copy(valveOrigin(seat));

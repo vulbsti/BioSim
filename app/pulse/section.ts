@@ -39,7 +39,11 @@ export const chamberParts = [
   "rv-cell",
   "la-blood",
   "ra-blood",
+  "aorta-lining",
+  "trunk-lining",
 ] as const;
+export const arteryRoom = (key: string) =>
+  key === "aorta-lining" ? "lv" : key === "trunk-lining" ? "rv" : undefined;
 export type ChamberPart = (typeof chamberParts)[number];
 export const chamberPartId = (id: ChamberPart) => chamberParts.indexOf(id);
 export const pickGLSL = `

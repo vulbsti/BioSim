@@ -1,5 +1,6 @@
 import { isHead, heads, type Head } from "../pulse/supports";
 import { leafletGroup } from "../pulse/valveParts";
+import { arteryRoom } from "../pulse/section";
 import { chaseDistance } from "./ventricularPassage";
 import { Vector3 } from "three";
 import { valveNormal, valveOrigin } from "../pulse/valveSeat";
@@ -108,6 +109,7 @@ export const seatFor = (target: string) =>
 // Only offer selections in this blood space. A different valve or
 // chamber remains one explicit viewpoint change away.
 export function inSight(visit: (typeof viewsInHeart)[number], id: string) {
+  if (arteryRoom(id)) return visit.from === arteryRoom(id);
   if (id === visit.from + "-cell") return visit.zone === "cell-" + visit.from;
   if (!id || id === visit.from || id === visit.from + "-blood" || id === "wall" || id === "supports")
     return true;
