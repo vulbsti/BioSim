@@ -14891,3 +14891,41 @@ test("The wet edge uses the current liquid triangles and clears on an empty gut"
   }
   assert.ok(disposed);
 });
+
+test("The same folds open around a bite, narrow behind it and return when the wave passes", () => {
+  const view = swallowScene();
+  const rec = timeline("meal", 75, false, null, "mixed")[48];
+  try {
+    const wall = view.group
+      .getObjectsByProperty("name", "tube")
+      .filter(
+        (m): m is T.Mesh => m instanceof T.Mesh && m.material.customProgramCacheKey() === "swallow-lining",
+      )
+      .sort((a, b) => b.geometry.attributes.position.count - a.geometry.attributes.position.count)[0];
+    const { uv, position } = wall.geometry.attributes;
+    let width = 1;
+    while (uv.getY(width) < 1) width++;
+    const center = Math.round((position.count / (width + 1) - 1) * 0.5) * (width + 1);
+    const at = (index: number) => new T.Vector3().fromBufferAttribute(position, center + index);
+    const section = (tick: number) => {
+      view.update(rec, 0, 0, "", 0, tick / 30);
+      assert.ok(at(0).distanceTo(at(width)) < 0.001);
+      const across = Array.from({ length: width / 2 }, (_, i) => at(i).distanceTo(at(i + width / 2)));
+      return {
+        opening: across.reduce((a, b) => a + b) / across.length,
+        variation: Math.max(...across) - Math.min(...across),
+      };
+    };
+    const rest = section(77),
+      open = section(123),
+      close = section(141);
+    assert.ok(open.opening > rest.opening * 3);
+    assert.ok(open.variation < 0.4 * rest.variation);
+    assert.ok(close.opening < rest.opening);
+    const later = section(192);
+    assert.ok(Math.abs(later.opening - rest.opening) < 0.01);
+    assert.deepEqual(section(123), open);
+  } finally {
+    view.dispose();
+  }
+});
