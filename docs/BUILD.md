@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Follow the lower branch](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=bronchiole~activity!FJ2458~lower&narrow=40&angle=bore&phase=.35&cut=95&still=1&full=1) · [PR 668](https://github.com/vulbsti/BioSim/pull/668). Choose Duct and pocket 17. At the rim, inspect blood and enlarge a cell. Return to the fork and try the upper route.
+**Current work.** [Follow air around the fork](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=alveoli~bronchiole!activity%2521FJ2458!lower&narrow=40&cut=100&phase=.35&still=1&angle=down-duct&pose=0,0,1,0,0,0&full=1&ductAt=29&airwayAt=95) · [PR 669](https://github.com/vulbsti/BioSim/pull/669). Drag toward Fork. Follow air into both passages, reverse the breath and tap the tissue through a band.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Improve the straight divider in the alveolar duct and the hard blue shapes used for air. Check the appearance during flow and at the turn of the breath. Follow with the blood side of the exchange and the beating heart.
+**Next visible work.** Follow blood into a beating chamber. Check the quality of the walls, the continuity of moving blood and what is possible to inspect at phone size. Then revisit the link to muscle and the meal.
 
 **Verification so far.** Body 525 and Pulse 15 passed at PR 665. The PR 655 walkthrough stopped on the stomach size jump fixed in PR 665. A fresh walkthrough is running on the pinned PR 665 release. The browser walkthrough on the pinned PR 629 build, with the gallbladder count correction from PR 630, passed the body scenarios, no-WebGL fallback, Pulse and both oxygen widths. At PR 636 the preview generator produced 233 images including 185 Explore examples. Subsequent changes have targeted checks in the history below. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · A continuous view through the air duct · [PR 669](https://github.com/vulbsti/BioSim/pull/669)
+
+The two downstream openings share a curved ridge with raised edges and shallow bays. Translucent bands follow the local breath and turn through the junction. They fade at rest and allow selection of the underlying tissue. Twelve focused checks cover the seam, the section view and taps at each of the 96 pocket entrances. The bands illustrate direction. They cannot measure a flow split.
 
 ### 27 December · Keep the selected small airway through the duct and pocket · [PR 668](https://github.com/vulbsti/BioSim/pull/668)
 
