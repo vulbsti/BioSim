@@ -3893,3 +3893,88 @@
     line-height: 1.15;
   }
 }
+
+/* The wall slider and zoom controls share a row on short meal and water
+   views. Keep the two measured samples at the sides of the abdomen. */
+@media (max-width: 500px) {
+  .whole:is([data-experiment="meal"], [data-experiment="drink"]) {
+    &.watchHome:has(.bodyScene.maximized) {
+      min-height: 0;
+    }
+    & .bodyScene.maximized:has(.fieldGlass) .fieldGlass .fieldCaption {
+      width: clamp(102px, 29vw, 122px);
+      grid-template-columns: minmax(0, 1fr);
+      min-width: 0;
+      left: min(0px, calc(var(--lens-side) * 0.5 - 41px));
+      & > button {
+        gap: 0;
+        padding-inline: 4px 1px;
+        & span {
+          font-size: 0;
+        }
+        & svg {
+          display: block;
+          width: 11px;
+        }
+      }
+      & > div {
+        padding-inline: 2px;
+      }
+      & .fieldScrub.holdInlet {
+        gap: 2px;
+      }
+      & .sameTime {
+        margin-inline: 0;
+      }
+      & .sameTime > span {
+        gap: 1px;
+      }
+    }
+    & .bodyScene.maximized:has(.fieldGlass) .fieldGlass + .fieldGlass .fieldCaption {
+      left: auto;
+      right: min(0px, calc(var(--lens-side) * 0.5 - 41px));
+    }
+  }
+}
+@media (max-width: 474px) and (max-height: 704px) {
+  .whole.watchHome:is([data-experiment="meal"], [data-experiment="drink"])
+    .bodyScene.maximized.mealStage.accounting:has(.digestivePeek) {
+    & > .digestivePeek {
+      left: 0;
+      bottom: 79px;
+      transform: none;
+      width: calc(100% - 133px);
+      gap: 3px;
+      padding: 0 5px;
+      & button {
+        padding-inline: 4px;
+        white-space: nowrap;
+      }
+      & input {
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+    }
+    & > .camera {
+      bottom: 81px;
+      left: auto;
+      right: 0;
+      transform: none;
+      width: 126px;
+      justify-content: space-between;
+      gap: 1px;
+      & button {
+        width: 29px;
+      }
+    }
+    & > .fieldGlass .fieldCaption {
+      padding-bottom: 1px;
+      & .fieldScrub {
+        padding-block: 0;
+      }
+      & .fieldScrub input {
+        height: 22px;
+      }
+    }
+  }
+}
