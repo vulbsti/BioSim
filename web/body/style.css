@@ -14173,7 +14173,7 @@ body:has(.whereAtlas[open]) {
 }
 
 /* A second view of the selected muscle, rendered inside the existing canvas. */
-.whole .bodyScene .muscleLens {
+.whole .bodyScene :is(.muscleLens, .branchLens) {
   position: absolute;
   z-index: 3;
   border-radius: 50%;
@@ -14183,13 +14183,13 @@ body:has(.whereAtlas[open]) {
   box-shadow: 0 3px 14px #0003;
   color: #caf6ed;
 }
-.whole .bodyScene .muscleLens:not([data-rect]) {
+.whole .bodyScene :is(.muscleLens, .branchLens):not([data-rect]) {
   visibility: hidden;
 }
-.whole .bodyScene .muscleLens:is(:hover, :focus-visible) {
+.whole .bodyScene :is(.muscleLens, .branchLens):is(:hover, :focus-visible) {
   border-color: #85e2cd;
 }
-.muscleLens span {
+:is(.muscleLens, .branchLens) span {
   position: absolute;
   top: calc(100% - 3px);
   left: 50%;
@@ -15137,7 +15137,9 @@ body:has(.whereAtlas[open]) {
     0 0 7px #40bae9;
 }
 
-.whole .spot .spotInfo > summary.branchTitle {
+.whole .bodyScene .spot .spotInfo > summary.branchTitle {
+  display: block;
+  text-align: center;
   padding-block: 0;
   line-height: 1.12;
   overflow: visible;
@@ -15170,4 +15172,36 @@ body:has(.whereAtlas[open]) {
   .whole .spot:has(.branchTitle) {
     gap: 3px;
   }
+}
+
+.whole .bodyScene .branchLens span {
+  font-size: clamp(11px, 1.1vw, 15px);
+  border-color: #9af2e3aa;
+  background: #103439;
+  padding: 6px 9px;
+  white-space: nowrap;
+}
+.whole .bodyScene .branchLens:is(:hover, :focus-visible) span {
+  color: #0b272f;
+  background: #92eedb;
+}
+
+.whole .bodyScene .branchLens small {
+  position: absolute;
+  left: 50%;
+  top: 1px;
+  transform: translate(-50%, -75%);
+  font-size: clamp(11px, 1vw, 14px);
+  color: #e3f2ff;
+  font-weight: 600;
+  background: #0f202e;
+  padding: 3px 9px;
+  white-space: nowrap;
+  border-radius: 12px;
+}
+.whole .bodyScene .branchLens[data-flow="Air in"] small {
+  color: #7feaff;
+}
+.whole .bodyScene .branchLens[data-flow="Air out"] small {
+  color: #ffc182;
 }

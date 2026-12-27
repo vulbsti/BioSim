@@ -792,6 +792,23 @@ if(vesselNow.x>0.&&abs(mainSupply)>.5){
   float crest=pow(.5+.5*cos(along),3.);
   float fringe=pow(.5+.5*cos(2.*along+.56),8.);
   vec3 fresh=air.z>0.?vec3(.13,.78,1.):vec3(1.,.68,.28);
+  if(air.x>1.5){
+   // A selected bronchus uses the same phase band as the tree.
+   // Keep contrast around the cylinder even at peak flow.
+   float grain=field(.86*P+.8*field(.23*P));
+   float patches=field(.37*P+.5*grain);
+   float rim=smoothstep(.28,.76,patches+.1*grain);
+   vec3 rind=mix(vec3(.74,.36,.32),vec3(.95,.78,.62),rim);
+   float light=clamp(.53+.49*dot(n,normalize(vec3(-.41,.68,.55))),.24,1.);
+   vec3 gloss=normalize(normalize(vec3(-.41,.68,.55))+v);
+   float reflection=pow(max(0.,dot(gloss,n)),23.);
+   float wave=(.14+.84*crest+.12*fringe)*sqrt(speed);
+   vec3 wash=mix(rind,fresh,.72*wave);
+   vec3 detailColor=wash*(light+.18*edge)*(.88+.2*grain)+
+     .39*reflection*vec3(.9,.82,.69)+fresh*(.35*wave+.05*edge);
+   gl_FragColor=vec4(detailColor,1.);
+   return;
+  }
   c=mix(c,c*vec3(.56,.77,.92)+vec3(.09,.09,.05),.75);
   c=mix(c,fresh*(.48+.62*length(c)),.38*sqrt(speed));
   c+=fresh*(crest*.75+.13*fringe)*(.065+speed*.8)*(1.-.42*edge);
