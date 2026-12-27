@@ -30212,4 +30212,64 @@ async function traceMaterialsAcrossScales(
     assert.equal(await mix.inputValue(), "31");
     assert.equal(await clock.inputValue(), "48");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=48&still=1&phase=.22&organ=gut&view=passage&mixAt=1.35&cut=86&full=1",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas"),
+      pin = p.locator("[data-villus-pin]");
+    const wall = p.getByLabel("Open intestinal wall");
+    const site = () => cv.getAttribute("data-target"),
+      lens = () => cv.getAttribute("data-camera");
+    await wall.waitFor();
+    await p.waitForTimeout(490);
+    const eye = await lens(),
+      box = (await cv.boundingBox())!;
+    await click("Villi");
+    await pin.waitFor();
+    await p.waitForTimeout(380);
+    assert.deepEqual(await cv.boundingBox(), box);
+    assert.equal(await lens(), eye);
+    assert.match((await site())!, /^villus-\d+$/);
+    if (p.viewportSize()!.width >= 1100) {
+      await click("Villi");
+      await pin.waitFor({ state: "detached" });
+      await p.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.42);
+      await pin.waitFor();
+      await p.waitForTimeout(260);
+      const at = (await pin.boundingBox())!;
+      assert.ok(
+        Math.hypot(
+          at.x + at.width / 2 - box.x - box.width * 0.5,
+          at.y + at.height / 2 - box.y - box.height * 0.42,
+        ) < 18,
+      );
+    }
+    const index = await site(),
+      location = await pin.boundingBox();
+    assert.equal(await lens(), eye);
+    await click("Inside this villus");
+    await p.getByLabel("Open selected villus").fill("73");
+    assert.equal(await site(), index);
+    await click("Follow uptake");
+    await p.getByLabel("Scrub contact").fill("61");
+    assert.equal(await site(), index);
+    await click("Back to selected villus");
+    await p.getByLabel("Open selected villus").waitFor();
+    assert.equal(await p.getByLabel("Open selected villus").inputValue(), "73");
+    await click("Back to cutaway");
+    await pin.waitFor();
+    await p.waitForTimeout(400);
+    assert.equal(await wall.inputValue(), "86");
+    assert.equal(await site(), index);
+    assert.equal(await lens(), eye);
+    assert.deepEqual(await cv.boundingBox(), box);
+    assert.deepEqual(await pin.boundingBox(), location);
+    assert.equal(await p.getByLabel("Scrub intestinal current").inputValue(), "30");
+    await click("Villi");
+    await pin.waitFor({ state: "detached" });
+    assert.equal(await lens(), eye);
+  }
 }

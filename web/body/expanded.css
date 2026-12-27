@@ -101,6 +101,7 @@
               .liveTissue[data-loupe="gland"],
               .liveTissue[data-loupe="gastric-fluid"],
               .lobularMarker,
+              [data-villus-pin],
               .supplyMarks
             )
           )

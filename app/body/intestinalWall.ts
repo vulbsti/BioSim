@@ -181,12 +181,14 @@ export function intestinalWall(
     body,
   );
   const level = wetSurface(surface, pile.material);
-  const sleeve = inside ? villusSleeve() : undefined;
-  const selected = inside
-    ? scene.add("selectedVillus", new T.InstancedMesh(sleeve!.geometry, wallMaterial(true, true), 1), body)
-    : undefined;
+  const sleeve = villusSleeve();
+  const selected = scene.add(
+    "selectedVillus",
+    new T.InstancedMesh(sleeve.geometry, wallMaterial(true, true), 1),
+    body,
+  );
   const core = inside ? villusCore(scene, body) : undefined;
-  if (selected) {
+  {
     selected.material.emissive.setHex(0x642413);
     // Same wet boundary as the surrounding field. The opened view
     // has a separate film for replaying a crossing at this site.
@@ -472,6 +474,32 @@ export function intestinalWall(
   if (inside) body.add(tracer);
   const contact = core ? washContact(scene, body, surface, contour, core.paths, tracer) : undefined;
   const film = core ? tipContact(scene, body, core.paths, tracer) : undefined;
+  function showSite(
+    index: number,
+    close: boolean,
+    atEdge: boolean,
+    material?: Crossing,
+    part?: CrossingPart,
+  ) {
+    // Paint the opened shell behind the translucent vessels. Its depth
+    // still hides material on the far side of intact tissue.
+    selected.renderOrder = material ? 0 : 3;
+    selected.material.transparent = true;
+    selected.material.depthWrite = close;
+    selected.material.opacity = close ? 1 : 0.91;
+    const edge = selected.geometry.getAttribute("immersion");
+    if (!close) {
+      if (atEdge) follow.copy(scratch);
+      else body.localToWorld(follow.set(0.03, 0.6, 0).applyMatrix4(m));
+      edge.setXYZ(0, immersion.getX(index), immersion.getY(index), immersion.getZ(index));
+    } else edge.setXYZ(0, 3, 3, 3);
+    edge.needsUpdate = true;
+    selected.material.depthTest = close;
+    selected.material.emissiveIntensity = part ? 0.18 : close ? 1 : 2.45;
+    selected.material.color.setHex(part ? 0x995c55 : 0xf7a489);
+    pile.material.opacity = close ? 0.265 : 0.18;
+    pile.material.depthWrite = !close;
+  }
   function select(
     index: number | undefined,
     f: Frame,
@@ -486,7 +514,18 @@ export function intestinalWall(
     atPool = false,
     part?: CrossingPart,
   ) {
-    if (!selected || !core) return;
+    if (!core) {
+      scene.group.userData.siteVisible = selected.visible = false;
+      if (index === undefined) return;
+      pile.getMatrixAt(index, m);
+      // A projection on the removed side has no point to mark. It
+      // comes back with the wall on the return stroke of the slider.
+      if (m.elements[15] === 0 || Math.hypot(m.elements[4], m.elements[5], m.elements[6]) < 1e-7) return;
+      scene.group.userData.siteVisible = selected.visible = true;
+      showSite(index, false, false);
+      mount(index);
+      return;
+    }
     contact!.active.visible = false;
     if (layer) layer.shell.visible = false;
     next!(close ? index : undefined);
@@ -514,25 +553,8 @@ export function intestinalWall(
     selected.material.userData.exchange.value = Number(!!material);
     if (material)
       columnFrame(selected.material.userData.cutCell.value, m, entryCell().pose).invert().multiply(m);
-    sleeve!.cut(close ? opening : 0, !!material);
-    // Paint the opened shell behind the translucent vessels. Its depth
-    // still hides material on the far side of intact tissue.
-    selected.renderOrder = material ? 0 : 3;
-    selected.material.transparent = true;
-    selected.material.depthWrite = close;
-    selected.material.opacity = close ? 1 : 0.91;
-    const edge = selected.geometry.getAttribute("immersion");
-    if (!close) {
-      if (atEdge) follow.copy(scratch);
-      else body.localToWorld(follow.set(0.03, 0.6, 0).applyMatrix4(m));
-      edge.setXYZ(0, immersion.getX(index), immersion.getY(index), immersion.getZ(index));
-    } else edge.setXYZ(0, 3, 3, 3);
-    edge.needsUpdate = true;
-    selected.material.depthTest = close;
-    selected.material.emissiveIntensity = part ? 0.18 : close ? 1 : 2.45;
-    selected.material.color.setHex(part ? 0x995c55 : 0xf7a489);
-    pile.material.opacity = close ? 0.265 : 0.18;
-    pile.material.depthWrite = !close;
+    sleeve.cut(close ? opening : 0, !!material);
+    showSite(index, close, atEdge, material, part);
     const route = material ? (material === "fat" ? "lymph" : "blood") : flow;
     core.move(m, f, material ? 3.2 * phase : time, route, !!cell, !!material, part);
     if (close) {
@@ -560,6 +582,9 @@ export function intestinalWall(
       contact!.draw(m, material, phase, part);
       if (close && contact?.active.visible) body.localToWorld(follow.copy(contact.active.userData.position));
     }
+    mount(index);
+  }
+  function mount(index: number) {
     selected.setMatrixAt(0, m);
     selected.instanceMatrix.needsUpdate = true;
     selected.boundingSphere = null;
@@ -574,7 +599,7 @@ export function intestinalWall(
     visibleWash: (wall: T.Mesh, liquid: T.Mesh, camera: T.PerspectiveCamera) =>
       visibleWash(surface, contour, pile, wall, liquid, camera),
     pick: (ray: T.Raycaster) =>
-      core && selected
+      core
         ? (contact?.pick(ray) ??
           film?.pick(ray) ??
           core.pick(ray, selected, layer?.shell.visible ? layer.meshes : undefined))

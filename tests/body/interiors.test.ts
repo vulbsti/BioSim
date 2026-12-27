@@ -6093,7 +6093,11 @@ test("A ray selects one rooted villus and its detail stays with the contracting 
   assert.equal(d.target, id);
   assert.equal(d.targetGroup, "villi");
   assert.equal(targetAddress(d, "villi"), address("tunnel", "duodenum"));
-  assert.equal(studyFor("gut", address("passage", "duodenum", id), "meal")!.target, "");
+  const section = studyFor("gut", address("passage", "duodenum", id), "meal")!;
+  assert.equal(section.target, id);
+  assert.equal(section.targetGroup, "villi");
+  assert.equal(targetAddress(section, "villi"), address("passage", "duodenum"));
+  assert.equal(studyFor("gut", address("passage", "duodenum", id + "-blood"), "meal")!.target, "");
   v.update(f, 0, 0, id, 1);
   assert.ok(selected.visible);
   const at = mat(selected);
@@ -17588,5 +17592,41 @@ test("A held intestinal current preserves folding, fluid height and travelling f
       space.dispose();
       passage.dispose();
     }
+  }
+});
+
+test("A villus keeps its index, pose and wet boundary from the section to the inner field", () => {
+  const frame = timeline("meal", 75, false, null, "mixed")[48];
+  const section = intestineScene(),
+    inside = intestineScene(true);
+  try {
+    const read = (scene: typeof section, key: string, opening: number, mixAt: number) => {
+      const d = studyFor("gut", address(scene === inside ? "tunnel" : "passage", "", key), "meal", true)!;
+      scene.update(frame, 0.027, 0, d.target, opening, 0, false, { ...d, mixAt });
+      const s = scene.group.getObjectByName("selectedVillus") as T.InstancedMesh;
+      if (!s.visible) return;
+      const site = wallIndex(key);
+      assert.ok(site !== undefined);
+      assert.equal(s.userData.site, site);
+      const pile = scene.group.getObjectByName("villi") as T.InstancedMesh;
+      const matrix = new T.Matrix4(),
+        same = new T.Matrix4();
+      s.getMatrixAt(0, matrix);
+      pile.getMatrixAt(site, same);
+      assert.deepEqual(matrix, same);
+      return { matrix, level: s.geometry.attributes.immersion.array.slice() };
+    };
+    for (const time of [0.2, 1.35, 8.4]) {
+      const key = "villus-7827";
+      const root = read(inside, key, 1, time);
+      assert.ok(root);
+      assert.deepEqual(read(section, key, 1, time), root);
+      assert.deepEqual(read(section, key, 0.44, time), root);
+      assert.equal(read(section, "villus-7800", 1, time), undefined);
+      assert.deepEqual(read(section, "villus-7800", 0, time), read(inside, "villus-7800", 1, time));
+    }
+  } finally {
+    section.dispose();
+    inside.dispose();
   }
 });

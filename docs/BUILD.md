@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Open a bend](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&still=1&phase=.22&organ=gut&view=passage&mixAt=1.35&cut=100&full=1) · [PR 734](https://github.com/vulbsti/BioSim/pull/734). Hold the Current. Close the wall slowly, then open it again over the same meal. Step inside to see the folds at eye level.
+**Current work.** [Choose a villus](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&still=1&phase=.22&organ=gut&view=passage&mixAt=1.35&cut=86&full=1) · [PR 735](https://github.com/vulbsti/BioSim/pull/735). Tap the exposed lining above the liquid, or choose Villi. Open Inside this villus. Follow uptake, then return to the marked projection in the cutaway.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Choose a single villus in section and enter the same projection. Return to the original cut and the original wave.
+**Next visible work.** Check the kidney replay label against its visible position. Then get close to the moving intestinal liquid and look downstream along the folds.
 
-**Verification so far.** The full 729 suite passed 550 Body and 15 Pulse checks. The signal failure in the 725 walk passed on 732. The rest on 730 stopped at an outdated stomach caption. A continuation on 733 checks the current wording. Compared the exposed fold, villus, liquid and particle positions against the uncut scene for food and water. All 22 related checks passed. Viewed four openings. Checked the cutaway, clock, share and wet crossing on desktop and at 390 and 320. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 729 suite passed 550 Body and 15 Pulse checks. The 725 walk exposed a signal gap fixed on 732. Updated the stale stomach caption check from 730. The continuation on 733 stopped when the kidney replay still read Up the loop after seeking to the duct. All 23 focused checks passed. Compared villus transforms and wet boundaries. Checked direct taps, keyboard entry via Villi, marker position and both return steps. Camera, canvas, cut and current held at 1366, 390 and 320. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Choose an individual villus in the open intestine · [PR 735](https://github.com/vulbsti/BioSim/pull/735)
+
+Pick the villus under the pointer, or choose a visible one with Villi. Fade the other structures in place. Open the same structure at cell scale, follow an illustrative crossing through a film and return to the same cut and wave.
 
 ### 28 December · Open the intestinal wall without shifting the folds or the meal · [PR 734](https://github.com/vulbsti/BioSim/pull/734)
 

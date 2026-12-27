@@ -346,8 +346,7 @@ export function intestineScene(tunnel = false): InteriorScene {
       current.at(hit.uv)
     )
       return "uptake";
-    if (tunnel && hit?.object.name === "villi" && hit.instanceId !== undefined)
-      return "villus-" + hit.instanceId;
+    if (hit?.object.name === "villi" && hit.instanceId !== undefined) return "villus-" + hit.instanceId;
     return hit?.object.name;
   }
   function update(
@@ -363,7 +362,7 @@ export function intestineScene(tunnel = false): InteriorScene {
     if (tunnel) passage(study?.tunnelDistance);
     const material = tunnel && study?.transfer && inTransit(f, study.transfer) ? study.transfer : undefined;
     close = !!study?.atTip || !!material;
-    let index = tunnel ? wallIndex(villusPart(target).key) : undefined;
+    let index = wallIndex(villusPart(target).key);
     focus(material || index !== undefined ? "selectedVillus" : target);
     lining.explain(target === "uptake" && !close);
     if (target === "uptake" && !close)
