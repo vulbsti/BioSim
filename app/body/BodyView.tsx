@@ -227,7 +227,7 @@ import {
 } from "./recruitment";
 import { turnMode } from "../simulation/headTurn";
 import { Gaze, NervePair } from "./Gaze";
-import { followSwallow, swallowWindows } from "./swallowScene";
+import { followSwallow, swallowWindows, wallPoint } from "./swallowScene";
 import { swallowPart, swallowLocation } from "./swallow";
 import { calfPhase } from "./calf";
 import { sinusWindow } from "./calfSection";
@@ -1547,9 +1547,14 @@ export function BodyView(props: Props) {
       study(address("swallow", depth.parent));
     props.swallow?.lookAt(zone);
   };
-  const [swallowCut, setSwallowCut] = useState(
-    depth?.kind === "swallow" && !props.swallow?.filling ? (mark?.cut ?? 86) : 86,
+  const [routeCut, setRouteCut] = useState(
+    depth?.kind === "swallow" && !props.swallow?.filling && !props.swallow?.wall
+      ? (mark?.cut ?? 86)
+      : (props.swallow?.routeCut ?? 86),
   );
+  const [wallCut, setWallCut] = useState(props.swallow?.wall ? (mark?.cut ?? 97) : 97);
+  const swallowCut = props.swallow?.wall ? wallCut : routeCut;
+  const setSwallowCut = props.swallow?.wall ? setWallCut : setRouteCut;
   const swallowing = depth?.kind === "swallow";
   const replayReady = props.swallow?.setReady;
   const [neck, setNeck] = useState(mark?.zone === "junction");
@@ -3722,6 +3727,9 @@ export function BodyView(props: Props) {
         if (view === "under-folds" || view === "with-bite") {
           center.set(0, 0, 0);
           size = 2 * passageEye.radius * Math.tan((passageEye.fov * Math.PI) / 360);
+        } else if (view === "at-wall" && live.current.swallow) {
+          center.copy(wallPoint(live.current.swallow.level ?? 130));
+          size = Math.max(54, 39 / camera.aspect);
         } else if (view === "follow" && live.current.swallow) {
           center.copy(
             followSwallow(
@@ -5293,6 +5301,8 @@ export function BodyView(props: Props) {
         camera.position.set(-0.51, 0.078, 1).setLength(distance).add(center);
       } else if (mode === "swallow" && live.current.zone === "throat") {
         camera.position.set(0.72, 0.162, 1).setLength(distance).add(center);
+      } else if (mode === "swallow" && live.current.zone === "at-wall") {
+        camera.position.set(-0.16, 0.1, 1).setLength(distance).add(center);
       } else if (mode === "swallow" && live.current.zone === "follow") {
         // This oblique view spans the open throat and the gastric section.
         camera.position.set(-0.21, 0.127, 1).setLength(distance).add(center);
@@ -5679,6 +5689,21 @@ export function BodyView(props: Props) {
                     (e.clientY - b.top) / b.height,
                   )
                 : section?.pick(ray);
+        if (d.kind === "swallow" && target?.startsWith("tube:")) {
+          const at = Number(target.slice(5));
+          return choice("Wall", () => {
+            const replay = live.current.swallow;
+            if (!replay) return;
+            replay.seek(replay.frame);
+            if (d.target === "tube" && replay.level === at) {
+              replay.anchorAt(undefined);
+              study(address(d.kind, d.parent));
+            } else {
+              replay.anchorAt(at);
+              study(address(d.kind, d.parent, "tube"));
+            }
+          });
+        }
         if (d.airPair && (target === "FJ2541" || target === "FJ2450" || target === "FJ2539")) {
           return path(
             target === "FJ2541" ? "Windpipe" : "Main bronchus",
@@ -6866,10 +6891,12 @@ export function BodyView(props: Props) {
         was = focus;
       }
       // Preserve the viewer's pan, zoom and angle as the focus travels.
-      if (zone === "follow" && swallow) {
-        const shift = followSwallow(swallow.phase.place, live.current.id === "drink", swallow.phase.open).sub(
-          center,
-        );
+      if ((zone === "follow" || zone === "at-wall") && swallow) {
+        const shift = (
+          zone === "at-wall"
+            ? wallPoint(swallow.level ?? 130)
+            : followSwallow(swallow.phase.place, live.current.id === "drink", swallow.phase.open)
+        ).sub(center);
         center.add(shift);
         orbit.target.add(shift);
         camera.position.add(shift);
@@ -7739,7 +7766,15 @@ export function BodyView(props: Props) {
                                       : undefined,
                               }
                             : mode === "swallow" && depth
-                              ? { ...depth, lumen: zone === "under-folds", swallowView: zone }
+                              ? {
+                                  ...depth,
+                                  lumen: zone === "under-folds",
+                                  swallowView: zone,
+                                  wallLevel:
+                                    zone === "at-wall" || depth.target === "tube"
+                                      ? live.current.swallow?.level
+                                      : undefined,
+                                }
                               : mode === "antrum" && depth && zone.startsWith("at-bite-")
                                 ? { ...depth, followBite: biteId(zone.slice(3)) }
                                 : mode === "chew" && depth
@@ -12586,7 +12621,40 @@ export function BodyView(props: Props) {
               )
             ) : swallowing ? (
               <div className="responseChoice swallowZoom" role="group" aria-label="Swallow viewpoint">
-                {zoomAt === "filling" ? (
+                {props.swallow?.wall ? (
+                  <>
+                    <button
+                      className="replayThroat"
+                      onClick={() => {
+                        const replay = props.swallow!;
+                        replay.seek(replay.frame);
+                        replay.lookAt(replay.wallFrom);
+                        study(address("swallow", depth.parent, "tube"));
+                      }}
+                    >
+                      ‹ Back to swallow
+                    </button>
+                    {(
+                      [
+                        [57, "Upper"],
+                        [130, "Middle"],
+                        [202, "Lower"],
+                      ] as const
+                    ).map(([u, label]) => (
+                      <button
+                        key={u}
+                        aria-pressed={props.swallow?.level === u}
+                        onClick={() => {
+                          const replay = props.swallow!;
+                          replay.seek(replay.frame);
+                          replay.anchorAt(u);
+                        }}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </>
+                ) : zoomAt === "filling" ? (
                   <>
                     <button onClick={() => lookAt(props.swallow?.previous ?? "route")}>‹ One swallow</button>
                     <button onClick={() => props.swallow?.seeInside(!receivingView)}>
@@ -14971,6 +15039,29 @@ export function BodyView(props: Props) {
             {depth.kind === "ovarian" && depth.target === "egg" && (
               <button onClick={() => passed?.seek(0.5)}>Find egg</button>
             )}
+            {swallowing &&
+              props.swallow &&
+              !props.swallow.wall &&
+              !props.swallow.filling &&
+              (depth.target === "tube" ||
+                (!depth.target &&
+                  (zoomAt === "with-bite" || zoomAt === "follow") &&
+                  props.swallow.phase.place >= 14 &&
+                  props.swallow.phase.place <= 246)) && (
+                <button
+                  className="fromBelow"
+                  onClick={() => {
+                    const replay = props.swallow!;
+                    replay.anchorAt(
+                      depth.target === "tube" ? (replay.level ?? replay.beside) : replay.beside,
+                    );
+                    replay.lookAt("at-wall");
+                    study(address("swallow", depth.parent));
+                  }}
+                >
+                  Watch here
+                </button>
+              )}
             {swallowing && zone === "throat" && (
               <button className="fromBelow" onClick={() => lookAt("under-folds")}>
                 Look up from airway
@@ -15642,7 +15733,13 @@ export function BodyView(props: Props) {
                         (depth.kind === "liver-cut" && namedBranch(depth.target)?.[1] === s.id)
                       }
                       onClick={() => {
-                        if (swallowing && props.swallow?.playing) props.swallow.seek(props.swallow.frame);
+                        if (swallowing && props.swallow) {
+                          if (props.swallow.playing) props.swallow.seek(props.swallow.frame);
+                          if (!props.swallow.wall)
+                            props.swallow.anchorAt(
+                              s.id === "tube" && depth.target !== "tube" ? props.swallow.beside : undefined,
+                            );
+                        }
                         if (
                           (depth.kind === "bend" && s.id === "villi") ||
                           depth.followFat ||
@@ -18297,6 +18394,7 @@ export function BodyView(props: Props) {
                 const local = new URLSearchParams(props.bookmark.current?.());
                 const pose = local.get("orbit")!.split(",").map(Number);
                 const url = new URL("/body/?" + props.share.query, location.origin);
+                if (swallowing && props.swallow?.wall) url.searchParams.set("swallowCut", String(routeCut));
                 if (
                   runningLabels ||
                   tracedRoom ||

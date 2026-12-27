@@ -493,6 +493,7 @@ export type Study = {
   airwayView?: NasalStop;
   bronchus?: string;
   swallowView?: string;
+  wallLevel?: number;
   arrival?: number;
   submerged?: boolean;
   followCrust?: boolean;

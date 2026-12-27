@@ -168,6 +168,7 @@ export function voiceBox(
     opening: number,
     inside = false,
     breathing?: { fill: number; flow: number; gentleClosure?: number; tunnel?: boolean },
+    hideTrachea = false,
   ) {
     air.set(breathing?.fill ?? 0, breathing?.flow ?? 0, breathing?.tunnel ? 1 : 0);
     const rise = 8.42 * f,
@@ -201,6 +202,7 @@ export function voiceBox(
       lastClose = foldAt;
     }
     const tunnel = !!breathing?.tunnel;
+    for (const [i, part] of cuts.entries()) part.visible = !hideTrachea && (i < 2 || opening > 0);
     if (lastOpen === opening && lastLift === f && lastSeal === closed && tunnel === wasTunnel) return;
     wasTunnel = tunnel;
     lastSeal = closed;
@@ -210,7 +212,6 @@ export function voiceBox(
     for (let k = 0; k < parts.length; k++) {
       const g = parts[k],
         end = k >= 2;
-      cuts[k].visible = !end || cut > 0;
       for (let i = 0; i <= g.rows; i++) {
         const h = tunnel ? 1394 + (89.8 * i) / g.rows : 1361 + (128 * i) / g.rows;
         const top = smooth(1464, 1482, h),

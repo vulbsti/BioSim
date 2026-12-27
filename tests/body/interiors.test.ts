@@ -309,8 +309,23 @@ test("The gastric gland returns through the same internal and wall selections", 
   assert.equal(bonds.count, 0);
   g.dispose();
 });
-import { swallowAt } from "../../app/body/swallow";
+import { swallowAt, wallPhase, wallMoments } from "../../app/body/swallow";
 import { bolusEye, swallowScene } from "../../app/body/swallowScene";
+test("The same wall section opens, takes a bite or sip, contracts and relaxes", () => {
+  for (const drink of [false, true])
+    for (const late of [false, true]) {
+      for (let site = 14; site <= 246; site++) {
+        const { before, passing, squeeze, after } = wallMoments(site, drink, late);
+        assert.ok(0 <= before && before < passing && passing < squeeze && squeeze < after && after <= 330);
+        assert.deepEqual(
+          [before, passing, squeeze, after].map((f) => wallPhase(swallowAt(f / 30, late), site, drink)),
+          ["Ahead of swallow", drink ? "Sip passing" : "Bite passing", "Squeezing", "At rest"],
+        );
+      }
+      assert.equal(wallMoments(246, drink, true).passing - wallMoments(246, drink, false).passing, 60);
+      assert.deepEqual(wallMoments(130, drink, true), wallMoments(130, drink, false));
+    }
+});
 test("A delayed inlet affects one swallow without changing its origin or its destination", () => {
   const cut = address("cutaway", "esophagus", "entry");
   const route = address("swallow", cut, "inlet");
@@ -14898,10 +14913,7 @@ test("The same folds open around a bite, narrow behind it and return when the wa
   try {
     const wall = view.group
       .getObjectsByProperty("name", "tube")
-      .filter(
-        (m): m is T.Mesh => m instanceof T.Mesh && m.material.customProgramCacheKey() === "swallow-lining",
-      )
-      .sort((a, b) => b.geometry.attributes.position.count - a.geometry.attributes.position.count)[0];
+      .find((m): m is T.Mesh => m instanceof T.Mesh && m.userData.wallSpan && m.userData.lining)!;
     const { uv, position } = wall.geometry.attributes;
     let width = 1;
     while (uv.getY(width) < 1) width++;

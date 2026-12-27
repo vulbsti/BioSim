@@ -902,7 +902,7 @@ export default function Body() {
     /^(?:air-sac~|hemoglobin~air-sac!)(bronchiole|alveoli)/.test(view);
   const breathDot = useRef<SVGCircleElement>(null);
   const branch = useSmallAirway(inTube || fromTube, params, data?.frames[i]?.breaths ?? 12);
-  const replay = useSwallow(swallowing, params, moving);
+  const replay = useSwallow(swallowing, params, moving, id === "drink");
   // Only a new visit or a link from this view starts with the two
   // live sections. Keep them on screen for selection. Travel to a
   // close-up gives the space to its section and exposes a Body return.
@@ -1186,6 +1186,12 @@ export default function Body() {
       id === "drink"
         ? "Jump to Air ring. For an instant the sip lines the upper gate. The opening at its centre is swallowed air. Watch the water gather again as the wall contracts."
         : "You are travelling behind the mouthful. Turn to look back at the narrowing wall. At Entry, compare the timing of the lower gate.";
+  }
+  if (depth?.kind === "swallow" && replay.wall && !depth.target) {
+    depth.title = "How does the wall move?";
+    depth.note =
+      "Keep your eye on the amber line. See the folds flatten as the passage widens, then watch the muscle narrow the space behind the " +
+      (id === "meal" ? "bite." : "sip.");
   }
   if (depth?.kind === "swallow" && replay.zone === "chest" && !depth.target) {
     depth.title = "Why does breathing pause?";

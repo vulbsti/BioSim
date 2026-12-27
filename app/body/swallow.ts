@@ -1,3 +1,4 @@
+import { smooth } from "./tissue";
 import type { Study, Site } from "./depth";
 import { inhaleShare, inspiration } from "../simulation/smallAirway";
 
@@ -70,9 +71,57 @@ export function swallowAt(second: number, late = false) {
   };
 }
 
+// Give the waiting material room upstream. A long sip otherwise
+// reaches across the still closed sphincter before its centre moves.
+export function swallowSpan(place: number, drink: boolean, openness: number) {
+  const blocked = (1 - openness) * smooth(195, 242, place) * (1 - smooth(246, 268, place));
+  const center = place < 0 ? place * 0.86 : place - (drink ? 10 : 7.5) * blocked;
+  const length = (drink ? 24 : 17.25) * (0.65 + 0.35 * smooth(-82, -40, center)) * (1 - 0.29 * blocked);
+  const width = (drink ? 6.04 : 7.74) / Math.sqrt(1 - 0.29 * blocked);
+  return { center, length, width };
+}
+
+// On the central sheet a tap gives a distance from the upper gate.
+// Find the corresponding moments on this swallow, including when
+// the lower gate opens late. The muscle wave trails the back edge.
+export function wallMoments(level: number, drink: boolean, late: boolean) {
+  const crossing = (offset: (length: number) => number) => {
+    let lo = 0,
+      hi = lastSwallowFrame;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      const q = swallowAt(mid / 30, late);
+      const { center, length } = swallowSpan(q.place, drink, q.open);
+      if (center + offset(length) < level) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  };
+  const before = crossing((length) => length + 24);
+  const passing = crossing(() => 0);
+  const squeeze = crossing((length) => -length - 11);
+  const after = crossing((length) => -length - 34);
+  return { before, passing, squeeze, after };
+}
+export function sectionName(level: number) {
+  return level < 92 ? "Upper esophagus" : level < 168 ? "Mid esophagus" : "Lower esophagus";
+}
+
+export function wallPhase(phase: ReturnType<typeof swallowAt>, level: number, drink: boolean) {
+  const { center, length } = swallowSpan(phase.place, drink, phase.open);
+  const past = center - level;
+  if (past < -length - 10) return "Ahead of swallow";
+  if (past < -length * 0.65) return "Opening";
+  if (past < length * 0.75) return drink ? "Sip passing" : "Bite passing";
+  if (past < length + 3) return "Drawing in";
+  if (past < length + 22) return "Squeezing";
+  return past < length + 32 ? "Relaxing" : "At rest";
+}
+
 // A fixed view names the scene. In Follow, the location travels
 // with the mouthful even if the opening is delayed.
 export function swallowLocation(view: string, phase: ReturnType<typeof swallowAt>) {
+  if (view === "at-wall") return "Esophagus";
   if (view === "filling") return "Stomach";
   if (view === "entrance") return "Stomach inlet";
   if (view === "oral") return "Mouth";
@@ -83,6 +132,7 @@ export function swallowLocation(view: string, phase: ReturnType<typeof swallowAt
 }
 
 export function swallowPart(view: string, key: string, place?: number) {
+  if (view === "at-wall") return key === "tube" || key === "bolus";
   if (view === "with-bite") {
     if (place === undefined) return ["bolus", "tongue", "tube", "upper", "inlet", "folds"].includes(key);
     if (key === "bolus" || key === "tube") return true;

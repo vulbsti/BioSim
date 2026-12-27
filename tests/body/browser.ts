@@ -13908,7 +13908,10 @@ async function inspectSharedControls(
     // in the upper sample. The lower sample has no carrier here.
     await tap(cells.first(), 0.501, 0.694);
     await verify("uptake.ring-7");
-    assert.match(await p.locator(".intro").innerText(), /fewer carriers/);
+    assert.match(
+      await p.locator(".intro").innerText(),
+      /at half sensitivity this site gets no carrier[.] The same ring stays outside/i,
+    );
     assert.deepEqual(await cells.first().boundingBox(), frame);
     await tap(cells.last(), 0.501, 0.694);
     await verify("uptake.vesicle");
@@ -25447,5 +25450,77 @@ async function inspectTransfersAndMovement(
     await p.getByRole("button", { name: "Play replay" }).waitFor();
     assert.equal(await dial.inputValue(), "39");
     assert.equal(await p.locator(".stepCaption [aria-hidden=false]").count(), 1);
+  }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=48&organ=stomach&view=swallow~body&swallow=148&angle=with-bite&pose=0,0,1,0,0,0&cut=87&still=1",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-tissue=swallow]"),
+      stamp = p.getByLabel("Swallow time"),
+      camera = () => cv.getAttribute("data-camera"),
+      label = p.locator(".swallowPlayer .readout b");
+    await cv.waitFor();
+    await p.waitForTimeout(410);
+    const inner = await camera();
+    const r = (await cv.boundingBox())!;
+    const x = r.width * 0.5,
+      y = r.height * 0.14;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(r.x + x, r.y + y);
+    else await cv.click({ position: { x, y } });
+    await p.locator("canvas[data-extent=with-bite][data-target=tube]").waitFor();
+    assert.equal(await camera(), inner);
+    assert.equal(await stamp.inputValue(), "148");
+    await click("Watch here");
+    await p.locator("canvas[data-extent=at-wall]").waitFor();
+    await p.waitForTimeout(420);
+    const held = await camera();
+    assert.notEqual(held, inner);
+    assert.equal(await stamp.inputValue(), "148");
+    let last = -1;
+    for (const [name, phase] of [
+      ["before", "Ahead of swallow"],
+      ["passing", "Bite passing"],
+      ["squeeze", "Squeezing"],
+      ["after", "At rest"],
+    ]) {
+      await click("Jump to " + name);
+      await label.filter({ hasText: phase }).waitFor();
+      const now = Number(await stamp.inputValue());
+      assert.ok(now > last);
+      if (name === "before") assert.equal(String(now), await stamp.getAttribute("min"));
+      assert.equal(await camera(), held);
+      last = now;
+    }
+    assert.equal(await stamp.getAttribute("max"), String(last));
+    await click("Slow replay");
+    await p.getByRole("button", { name: "Pause here", exact: true }).waitFor();
+    await p.getByRole("button", { name: "Slow replay", exact: true }).waitFor();
+    assert.equal(await stamp.inputValue(), String(last));
+    assert.equal(await camera(), held);
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    const at = Number(new URL(link).searchParams.get("wallAt"));
+    assert.ok(at > 150 && at < 164);
+    assert.equal(new URL(link).searchParams.get("wallFrom"), "with-bite");
+    await p.goto(link);
+    await ready();
+    await p.locator("canvas[data-extent=at-wall]").waitFor();
+    await p.waitForTimeout(405);
+    assert.equal(await camera(), held);
+    assert.equal(await stamp.inputValue(), String(last));
+    await click("Upper");
+    await click("Jump to passing");
+    const upper = Number(await stamp.inputValue());
+    await click("Lower");
+    await click("Jump to passing");
+    const lower = Number(await stamp.inputValue());
+    assert.ok(upper < 100 && lower > 160);
+    await click("‹ Back to swallow");
+    await p.locator("canvas[data-extent=with-bite][data-target=tube]").waitFor();
+    assert.equal(await stamp.inputValue(), String(lower));
+    await click("Outside");
+    assert.equal(await p.getByLabel("Open the esophagus").inputValue(), "87");
   }
 }
