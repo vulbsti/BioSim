@@ -109,7 +109,7 @@ export function uptakeStudy(parent: string, target: string): Study {
     target: sample?.id ?? site?.id ?? "",
     title: sample?.name ?? site?.name ?? "How does sugar get in?",
     note: sample
-      ? "Choose Track ring to follow the gold glucose. Purple GLUT4 closes around it, then opens into the muscle. With no carrier here, glucose stays outside. The motion is illustrative."
+      ? "Purple GLUT4 closes around the gold ring and opens into muscle. Use Track ring to follow the crossing. After entry, choose Store glucose. The motion is illustrative."
       : (site?.note ??
         "Insulin binds on the left. Inside, a signal lets a small sac rise and add purple transporters to the surface. Watch the gold glucose rings cross."),
     scope: "Blood and all skeletal muscles",
@@ -121,7 +121,7 @@ export function uptakeStudy(parent: string, target: string): Study {
         if (!state.sugar)
           return "The extra rings appear when meal glucose reaches muscle and its glycogen store is growing. Background transport continues.";
         return sample.index < state.recruited
-          ? "A transporter arrives here. Follow this ring through the surface near the end of Delivery."
+          ? "A carrier arrives here. Play through the crossing to see where the gold ring goes."
           : "No extra transporter arrives at this spot. The ring stays outside for this pass.";
       }
       if (!state.active)

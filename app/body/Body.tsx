@@ -614,11 +614,10 @@ export default function Body() {
     run(false);
     animate(false);
     choose("muscle");
-    study(
-      tissueMatch?.kind === "uptake"
-        ? address("uptake", "reserve~inside", tissueMatch.id)
-        : "uptake~reserve!inside",
-    );
+    const part = tissueMatch?.kind === "uptake" ? tissueMatch.id : pairSite;
+    const next = address("uptake", "reserve~inside", part);
+    study(next);
+    if (pairSite && sampleAtSite(part)) enterInside.current?.prepare(next, false, "glucose-crossing");
     pick("action");
   }
   function enter() {
@@ -4777,6 +4776,19 @@ export default function Body() {
                   both: pairMode && !focus && data.trial === "sensitivity",
                   match: tissueMatch,
                   site: pairSite,
+                  compareRing(site) {
+                    if (!sampleAtSite(site)) return;
+                    run(false);
+                    animate(false);
+                    choose(null);
+                    setWatch(true);
+                    setPaired(true);
+                    setPairLens(site);
+                    selectPair("uptake." + site);
+                    pick("action");
+                    saveMetric("action");
+                    if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
+                  },
                   magnify(site) {
                     run(false);
                     animate(false);

@@ -303,6 +303,16 @@ The adapted curves, directory, two conversion scripts and derived nerve illustra
 
 The Z-Anatomy credits and [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) license above apply to the adapted facial atlas, the conversion, its viewer code and derived illustrations. The script `scripts/surfaces/face_muscles.py` runs on the same December 2026 archive with Blender 4.4. It reads 24 muscle surfaces, one parotid gland and its duct on each side. It applies the wall modifiers on the gland, verifies the two sides mirror one another and packs one copy of the vertices and triangles into `app/body/expressionAtlas.json`. The viewer reconstructs the other side, refines contours, orients normals and adds illustrative colour and fibres. Placement is a shared scale and translation into the BodyParts3D reference pose. Neither the fit nor the illustrative tissue texture describes an individual.
 
+## A sugar enters muscle storage
+
+The [glucose storage illustration](../app/body/storeSugar.ts) uses the sugar, UDP and human synthase references in the branch section below. [storage.py](../scripts/molecules/storage.py) projects resolved chain A backbone traces for the other three human enzymes. The [PDB archive distributes structure data under CC0](https://www.rcsb.org/pages/usage-policy).
+
+- Rabeh and colleagues, [2NZT](https://www.rcsb.org/structure/2NZT), human hexokinase II.
+- Backe and colleagues, [6SNQ](https://www.rcsb.org/structure/6SNQ), human phosphoglucomutase 1 isoform 2.
+- Fuehring and colleagues, [4R7P](https://www.rcsb.org/structure/4R7P), human UDP-glucose pyrophosphorylase isoform 1.
+
+Each ribbon represents a separate protein. The view scales the proteins down around an enlarged sugar. Motion, positions relative to each other, the ATP marker and group transfers are schematic. Hidden atoms, ions, charges and water are omitted. The coordinate sources do not track one sugar through a cell.
+
 ## One glycogen branch
 
 The [branch illustration](../app/body/branchTip.ts) uses data from the [PDB archive under CC0](https://www.rcsb.org/pages/usage-policy). [glycogen.py](../scripts/molecules/glycogen.py) projects resolved backbone traces to a local frame while retaining breaks. It also extracts a UDP-glucose pose. See [glycogenFold.json](../app/body/glycogenFold.json).

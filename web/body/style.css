@@ -14842,9 +14842,14 @@ body:has(.whereAtlas[open]) {
     }
   }
 }
-@media (max-width: 346px) {
+@media (max-width: 399px) {
   .whole .bodyScene.study.cellular.sugarRide {
     --ride-top: 80px;
+    & .depthTop .responseChoice {
+      margin-inline: 8%;
+      white-space: nowrap;
+      flex: none;
+    }
     &:not(.maximized) {
       min-height: 433px;
     }
