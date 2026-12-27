@@ -13867,6 +13867,47 @@ body:has(.whereAtlas[open]) {
   padding: 3px 9px;
   border: 1px solid #ffd57f54;
 }
+.whole .balance .sum .compareStores {
+  padding: 1px;
+  background: #0a141ecd;
+}
+.whole .balance .sum .compareStores button {
+  color: #bfd3dc;
+  padding: 4px 9px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.whole .balance .sum .compareStores button[aria-pressed="true"] {
+  color: #102520;
+  background: #a0e8d8;
+}
+.whole .balance .shares[data-food] button[aria-pressed="false"] {
+  box-shadow: inset 0 0 0 1px #98c3c52b;
+  background: #1a2f3d50;
+}
+.whole .balance .shares[data-food] button:hover {
+  background-color: #34635d6b;
+}
+.liveTissue.storeGlass .insideGlass small {
+  display: block;
+  font-size: 11px;
+  color: #c0d1dd;
+  font-weight: 500;
+}
+@media (max-width: 460px), (min-width: 711px) and (max-width: 860px) {
+  .whole .balance .sum .compareStores button {
+    padding: 5px 6px;
+    font-size: 11px;
+  }
+}
+@media (max-width: 362px) {
+  .whole .balance:has(.compareStores) .sum .portions button {
+    padding-inline: 3px;
+  }
+  .whole .mealSwitch:has(.mealStores) button {
+    padding-inline: 5px;
+  }
+}
 .liveTissue.storeGlass .insideGlass b {
   font-size: 12px;
 }

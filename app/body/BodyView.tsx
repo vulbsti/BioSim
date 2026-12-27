@@ -804,6 +804,10 @@ export function BodyView(props: Props) {
       ? mealLocation(props.metric)
       : undefined;
   const samplesHere = mealSamples(selectedPlace);
+  const storageFor = (p: Portion) =>
+    p === "Carbs" ? "mealStored" : p === "Protein" ? "proteinStored" : "fatStored";
+  const atStores =
+    selectedPlace === "glycogen" || selectedPlace === "proteinStore" || selectedPlace === "fatStore";
   const fuel = selectedPlace === "used" ? mealFuel(props.metric) : undefined;
   const routePin = mealRoute(props.id === "drink" ? "Water" : portion, props.territory);
   const markers: Partial<Record<Region, Metric>> = bloodInput(props.series.trial)
@@ -10212,7 +10216,9 @@ export function BodyView(props: Props) {
                 else props.locate(next);
               }}
             >
-              <option value="">{offerPair && !props.preview ? "Pick a part" : "Whole body"}</option>
+              <option value="">
+                {offerPair && !props.preview ? "Pick a part" : atStores ? "Body" : "Whole body"}
+              </option>
               {actualPlace && (
                 <option value="location" disabled>
                   {actualPlace}
@@ -18972,6 +18978,9 @@ export function BodyView(props: Props) {
                     ? "—"
                     : display(props.frame, metric) + " " + readings[metric][1]}
                 </b>
+                {selectedPlace === "glycogen" && props.series.trial === "sensitivity" && (
+                  <small>Usual {display(props.reference, metric)} g</small>
+                )}
               </span>
             </button>
           </div>
@@ -19012,13 +19021,40 @@ export function BodyView(props: Props) {
                   <button
                     onClick={() => {
                       showAll(null);
+                      if (atStores)
+                        props.trace(
+                          portion === "Carbs"
+                            ? "glucose"
+                            : portion === "Protein"
+                              ? "stomachProtein"
+                              : "stomachFat",
+                        );
                       props.watch?.switch(false);
                     }}
-                    aria-pressed={detail && !fitDuct}
+                    aria-pressed={detail && !fitDuct && !atStores}
                   >
                     {props.id === "drink" ? "Zoom to organs" : "Digestion"}
                   </button>
                 )}
+                {props.id === "meal" &&
+                  !monitoring &&
+                  !props.preview &&
+                  !props.routeActive &&
+                  !trip.active &&
+                  destination !== "lymph" &&
+                  !fitDuct && (
+                    <button
+                      type="button"
+                      className="mealStores"
+                      aria-pressed={atStores && detail}
+                      onClick={() => {
+                        showAll(null);
+                        props.trace(storageFor(portion));
+                      }}
+                    >
+                      Storage
+                    </button>
+                  )}
                 {(props.routeActive || destination === "lymph" || fitDuct) && portion === "Fat" && (
                   <button aria-pressed={fitDuct} onClick={() => showAll("duct")}>
                     Fit duct
@@ -19604,7 +19640,15 @@ export function BodyView(props: Props) {
                   <button
                     key={n}
                     onClick={() =>
-                      props.trace(n === "Carbs" ? "glucose" : n === "Fat" ? "stomachFat" : "stomachProtein")
+                      props.trace(
+                        atStores
+                          ? storageFor(n)
+                          : n === "Carbs"
+                            ? "glucose"
+                            : n === "Fat"
+                              ? "stomachFat"
+                              : "stomachProtein",
+                      )
                     }
                     aria-pressed={portion === n}
                   >
@@ -19647,7 +19691,31 @@ export function BodyView(props: Props) {
                 {props.bladderAction.title}
               </button>
             )}
-            {state === "ready" && routeChoice ? (
+            {state === "ready" && selectedPlace === "glycogen" && sensitivity ? (
+              <div
+                className="responseChoice compareStores"
+                role="group"
+                aria-label="Insulin sensitivity"
+                aria-busy={sensitivity.pending}
+              >
+                {[false, true].map((half) => (
+                  <button
+                    key={String(half)}
+                    type="button"
+                    aria-pressed={sensitivity.half === half}
+                    title={
+                      half ? "Model half the usual insulin sensitivity" : "Use the usual insulin sensitivity"
+                    }
+                    disabled={sensitivity.pending}
+                    onClick={() => {
+                      if (sensitivity.half !== half) sensitivity.change(half);
+                    }}
+                  >
+                    {half ? "Half sensitivity" : "Usual"}
+                  </button>
+                ))}
+              </div>
+            ) : state === "ready" && routeChoice ? (
               <button
                 className="toBlood"
                 type="button"
@@ -19702,7 +19770,7 @@ export function BodyView(props: Props) {
               />
             ))}
           </div>
-          <div className="shares">
+          <div className="shares" data-food={props.id === "meal" && !props.focus ? true : undefined}>
             {props.shares.map(([key, name, color]) => (
               <button
                 key={key}
