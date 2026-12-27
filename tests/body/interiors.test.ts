@@ -16436,3 +16436,39 @@ test("Pigment and fine food share a reversible forward push and a returning cent
     scene.dispose();
   }
 });
+
+test("The column stays round and holds both faces on a leaning wet villus during entry and repackaging", () => {
+  const gut = intestineScene(true);
+  const frame = timeline("meal", 75, false, null, "mixed")[48];
+  const network = villusNetwork();
+  const villus = gut.group.getObjectByName("villus-core")!;
+  const x = new T.Vector3(),
+    y = new T.Vector3(),
+    z = new T.Vector3();
+  try {
+    for (const path of ["tunnel~tunnel!!villus-5680!wet-0~villus-5680~", "tunnel~tunnel!passage~uptake~"]) {
+      for (const kind of ["glucose", "fat"] as const) {
+        const d = studyFor("gut", path + kind, "meal", true)!;
+        for (const [t, h] of [
+          [0.21, 1],
+          [0.33, 0],
+          [0.45, -1],
+          [0.73, NaN],
+        ]) {
+          gut.update(frame, 0, 0, d.target, 1, t, false, d);
+          gut.group.updateMatrixWorld(true);
+          const cell = gut.group.getObjectByName("absorbing-cell")!;
+          cell.matrixWorld.extractBasis(x, y, z);
+          assert.ok(y.length() > 2 * x.length() && Math.abs(x.length() - z.length()) < 1e-7);
+          assert.ok(Math.abs(x.dot(y)) + Math.abs(y.dot(z)) + Math.abs(z.dot(x)) < 1e-7);
+          const target = onward(network, kind, t).applyMatrix4(villus.matrixWorld);
+          assert.ok(gut.follow!.distanceTo(target) < 1e-6);
+          if (Number.isFinite(h))
+            assert.ok(cell.localToWorld(new T.Vector3(0, h, 0)).distanceTo(target) < 1e-6);
+        }
+      }
+    }
+  } finally {
+    gut.dispose();
+  }
+});

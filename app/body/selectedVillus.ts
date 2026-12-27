@@ -369,13 +369,19 @@ export function villusCore(scene: Section, body: T.Group) {
     surfaceFocus = false,
     tracing = false,
   ) {
+    // Keep the pale lymph channel distinct against the warm back
+    // wall as it fills the frame while following a particle.
+    const inLymph = tracing && flow === "lymph";
+    milk.color.setHex(inLymph ? 0x38e4c1 : 0x72dbb5);
+    milk.emissiveIntensity = inLymph ? 0.295 : 0.085;
     materials.forEach((paint, i) => {
       const dim =
         surfaceFocus ||
         (!!flow && (flow === "lymph") !== (paint === milk || paint === droplets.mesh.material));
       const moving = paint === red.material || paint === droplets.mesh.material;
       const fade = dim || tracing;
-      paint.opacity = opacity[i] * (dim ? 0.115 : moving && tracing ? 0.73 : 1);
+      paint.opacity =
+        (inLymph && paint === milk ? 0.68 : opacity[i]) * (dim ? 0.115 : moving && tracing ? 0.73 : 1);
       if (moving && paint.transparent !== fade) {
         paint.transparent = fade;
         paint.depthWrite = !fade;

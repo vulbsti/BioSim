@@ -28271,4 +28271,57 @@ async function inspectTransfersAndMovement(
       if (key === "villus-glucose") assert.doesNotMatch(here.get("view")!, /wet-/);
     }
   }
+  {
+    // The same cut must expose both destinations. An opaque layer of
+    // lining used to cover the lacteal even when the path was correct.
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~tunnel!!villus-5680!wet-0~villus-5680~glucose&angle=gut-contact-track&pose=-.108,.121,.986,0,0,0&phase=.35&still=1&full=1",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-extent=gut-contact-track][data-target=villus-5680]");
+    const phase = p.getByLabel("Scrub contact");
+    await cv.waitFor();
+    const frame = async (t: number) => {
+      await phase.fill(String(t));
+      await p.waitForTimeout(320);
+      return p.evaluate(
+        async (src) => {
+          const image = new Image();
+          image.src = "data:image/png;base64," + src;
+          await image.decode();
+          const c = document.createElement("canvas");
+          c.width = c.height = 152;
+          const ctx = c.getContext("2d")!,
+            s = Math.min(image.width, image.height, 216);
+          ctx.drawImage(image, (image.width - s) / 2, (image.height - s) / 2, s, s, 0, 0, 152, 152);
+          const a = ctx.getImageData(0, 0, 152, 152).data;
+          let yellow = 0,
+            green = 0,
+            red = 0;
+          for (let i = 0; i < a.length; i += 4) {
+            const r = a[i],
+              g = a[i + 1],
+              b = a[i + 2];
+            if (r > 225 && g > 160 && g - b > 58) yellow++;
+            if (g > 98 && g >= r + 5 && b > r - 25) green++;
+            if (r > 132 && r > 2.55 * g && b > g * 0.83) red++;
+          }
+          return { yellow, green, red };
+        },
+        (await cv.screenshot()).toString("base64"),
+      );
+    };
+    for (const t of [21, 33, 45, 73, 95]) {
+      const counts = await frame(t);
+      assert.ok(counts.yellow > 27, JSON.stringify({ t, counts }));
+      if (t === 73) assert.ok(counts.red > 2200, JSON.stringify(counts));
+    }
+    await p.getByLabel("Follow at the lining").selectOption("fat");
+    const lymph = await frame(73);
+    assert.ok(lymph.yellow > 68 && lymph.green > lymph.yellow && lymph.green > 470, JSON.stringify(lymph));
+    await click("See whole fold");
+    await cv.waitFor({ state: "hidden" });
+    assert.equal(await phase.inputValue(), "73");
+  }
 }

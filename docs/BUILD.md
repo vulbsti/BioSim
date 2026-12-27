@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Watch one sugar cross the lining](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~tunnel!!villus-5680!wet-0~villus-5680~glucose&angle=gut-contact-track&pose=-.108,.121,.986,0,0,0&phase=.35&still=1&full=1) · viewer [PR 677](https://github.com/vulbsti/BioSim/pull/677), plan [PR 678](https://github.com/vulbsti/BioSim/pull/678). The new example works from Explore and the expanded return to insulin is available. Check the actual cell and blood handoff next.
+**Current work.** [Glucose across one cell](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~tunnel!!villus-5680!wet-0~villus-5680~glucose&angle=gut-contact-track&pose=-.108,.121,.986,0,0,0&phase=.35&still=1&full=1) and [fat entering lymph](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~tunnel!!villus-5680!wet-0~villus-5680~fat&angle=gut-contact-track&pose=-.108,.121,.986,0,0,0&phase=.73&still=1&full=1) · [PR 679](https://github.com/vulbsti/BioSim/pull/679). The folded lining no longer obscures the cell or its two destinations. Tapping the visible cell during travel still gives no explanation.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Can someone tell when the ring is outside a cell, passing through it and inside a vessel? Hold the brush, middle and exit moments on a phone. Check from the side and compare the same passage with the full fold. Fix the least legible transition first. Preserve the distinct fat route, the selected villus, local replay and original minute.
+**Next visible work.** Let a visitor tap the brush border, the cell body, its nucleus and the tissue side of the cell. Pause on the same view and say what the selected part contributes to this crossing. Check the same tap on a phone. Avoid another layer of controls over the event.
 
-**Verification so far.** PR 677 passed the new browser cases at desktop and phone widths, plus 22 related tests. The full Body and Pulse suites are running on that revision. The longer walk is pinned to the PR 674 viewer with the PR 675 gastric return check. Keep it distinct from later focused reviews. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** PR 679 passed 22 related checks. Reviewed the brush, crossing, exit and both vessel routes on desktop and at phone sizes, including the selected projection and an automatic contact. The browser check samples visible colour in the held frames. PR 677 passed 527 Body and 15 Pulse tests. The longer walk is pinned to the PR 674 viewer with the PR 675 gastric return check. Keep it distinct from later focused reviews. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · One cell between liquid and two vessels · [PR 679](https://github.com/vulbsti/BioSim/pull/679)
+
+A leaning fold stretched the cell sideways. Liquid hid the brush, a neighbouring cell crossed the opening, and the back wall painted over the lymph vessel. The section now keeps both contact points fixed, rounds the column and opens through the layers that obstructed it. Fat fragments gather into a smaller package that fits the lymph channel. Blood and lymph remain visible when the camera pulls back. The card images use this same section. The cut, vessel colours and changes of scale are teaching aids.
 
 ### 27 December · A short restart page, with the inventory and evidence still reachable · [PR 678](https://github.com/vulbsti/BioSim/pull/678)
 
