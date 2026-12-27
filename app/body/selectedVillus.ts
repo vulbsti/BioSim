@@ -96,6 +96,7 @@ export function villusSleeve() {
 // Otherwise dozens of translucent folds accumulate in front of the lens.
 export function nearbyTissue(body: T.Group, anchor: T.Vector3) {
   const enabled = { value: 0 };
+  const edge = { value: new T.Vector4() };
   const seen = new Set<T.Material>();
   for (const mesh of body.children) {
     if (!(mesh instanceof T.Mesh) || mesh.name === "selectedVillus") continue;
@@ -108,12 +109,14 @@ export function nearbyTissue(body: T.Group, anchor: T.Vector3) {
       neighbor = mesh.name === "nearby-villi";
     // Shade both sides of these translucent background surfaces together.
     mat.forceSinglePass = true;
-    const treatment = ground || neighbor || mesh.name === "villi" ? mesh.name : "wall";
+    const treatment =
+      ground || neighbor || mesh.name === "villi" || mesh.name === "contents" ? mesh.name : "wall";
     mat.customProgramCacheKey = () => tag + "-near-tip-" + treatment;
     mat.onBeforeCompile = function (shader, renderer) {
       start.call(this, shader, renderer);
       shader.uniforms.atTip = enabled;
       shader.uniforms.selectedFold = { value: anchor };
+      shader.uniforms.wetEdgeSite = edge;
       shader.vertexShader =
         "varying vec3 nearPoint;\n" +
         shader.vertexShader.replace(
@@ -124,7 +127,7 @@ export function nearbyTissue(body: T.Group, anchor: T.Vector3) {
       `,
         );
       shader.fragmentShader =
-        "varying vec3 nearPoint;uniform float atTip;uniform vec3 selectedFold;\n" +
+        "varying vec3 nearPoint;uniform float atTip;uniform vec3 selectedFold; uniform vec4 wetEdgeSite;\n" +
         shader.fragmentShader.replace(
           "#include <color_fragment>",
           `
@@ -140,6 +143,18 @@ export function nearbyTissue(body: T.Group, anchor: T.Vector3) {
           float foldNear=1.-smoothstep(.23*extent,extent,length(root-nearPoint));
           diffuseColor.a*=.27+front*front*.73;
           diffuseColor.a+=foldNear*.34;
+          ${
+            mesh.name === "contents"
+              ? `
+          if(wetEdgeSite.w>.5){
+            float local=length(nearPoint-mat3(viewMatrix)*wetEdgeSite.xyz);
+            float rim=1.-smoothstep(.97,3.1,local);
+            diffuseColor.a = max(diffuseColor.a,.22+.73*(1.-smoothstep(5.,19.,local)));
+            diffuseColor.rgb+=vec3(1.45,1.18,.82)*rim;
+          }
+          `
+              : ""
+          }
           ${
             mesh.name === "villi"
               ? `
@@ -181,8 +196,10 @@ export function nearbyTissue(body: T.Group, anchor: T.Vector3) {
         );
     };
   }
-  return (mode: -1 | 0 | 1) => {
+  return (mode: -1 | 0 | 1, site?: T.Vector3) => {
     enabled.value = mode;
+    if (site) edge.value.set(site.x, site.y, site.z, 1);
+    else edge.value.w = 0;
     // Alpha is one in the intact wall. Use the same program when its
     // opacity changes. Leave normal depth writes on for the intact wall.
     for (const mat of seen) mat.transparent = true;

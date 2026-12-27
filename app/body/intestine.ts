@@ -91,7 +91,7 @@ export function intestineScene(tunnel = false): InteriorScene {
   const warm = tissue(0xe48c77, "mucosa", 0.36, 1.68, 0.118),
     serosa = tissue(0xc85d50, "muscle", 0.45);
   const edge = tissue(0xfeb18d, "edge", 0.43);
-  add("folds", new T.Mesh(inner.g, warm), body);
+  const folds = add("folds", new T.Mesh(inner.g, warm), body);
   add("wall", new T.Mesh(outer.g, serosa), body);
   for (const g of [...rims, ...ends]) add("wall", new T.Mesh(g.g, edge), body);
   const mush = sheet(rows, 32),
@@ -303,7 +303,9 @@ export function intestineScene(tunnel = false): InteriorScene {
     heldSite: number | undefined,
     activeIndex: number | undefined,
     prev: Frame | undefined,
-    oldOpen = -1;
+    oldOpen = -1,
+    wash: number | undefined,
+    heldTime = -1;
   let close = false;
   function pick(ray: T.Raycaster) {
     if (close) return lining.pick(ray);
@@ -342,10 +344,12 @@ export function intestineScene(tunnel = false): InteriorScene {
       }
     // Hold the illustrated wave during a slow crossing. A return to the
     // wider field restores the same contractions, even after scrubbing.
-    if (!material) mixingTime += dt;
+    if (study?.washAt !== undefined && (wash !== study.washAt || material)) mixingTime = study.washAt;
+    else if (!material) mixingTime += dt;
+    wash = study?.washAt;
     const site = material && study?.atTip ? index : undefined;
     const time = material && site === undefined ? 0 : mixingTime;
-    if ((!dt || material) && held === !!material && heldSite === site && prev === f && opening === oldOpen) {
+    if (time === heldTime && held === !!material && heldSite === site && prev === f && opening === oldOpen) {
       lining.select(
         material ? activeIndex : index,
         f,
@@ -357,9 +361,11 @@ export function intestineScene(tunnel = false): InteriorScene {
         _elapsed,
         study?.tipCell,
         site !== undefined,
+        wash !== undefined,
       );
       return;
     }
+    heldTime = time;
     held = !!material;
     heldSite = site;
     prev = f;
@@ -394,6 +400,7 @@ export function intestineScene(tunnel = false): InteriorScene {
       _elapsed,
       study?.tipCell,
       site !== undefined,
+      wash !== undefined,
     );
   }
   if (tunnel) {
@@ -417,6 +424,12 @@ export function intestineScene(tunnel = false): InteriorScene {
     dispose() {
       current.dispose();
       dispose();
+    },
+    wetSite(camera) {
+      if (!tunnel || close || !prev || !intestinalState(prev).visible) return;
+      const pool = waterMeshes[1].visible ? waterMeshes[1] : mealMeshes[1];
+      const i = lining.visibleWash(folds, pool, camera);
+      if (i !== undefined) return { key: "villus-" + i, seconds: mixingTime };
     },
     follow: lining.follow,
   };

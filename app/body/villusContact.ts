@@ -49,6 +49,52 @@ export function liquidPoint(
 }
 export const portalPoint = () => v3(0, 1, 0).applyMatrix4(entryCell().pose);
 
+// Test the chosen cell and the current surface, before the local view
+// moves the fold. Search on demand so wall inspection has no per-frame cost.
+export function visibleWash(
+  surface: Sheet,
+  rows: IntestinalRow[],
+  pile: T.InstancedMesh,
+  wall: T.Mesh,
+  liquid: T.Mesh,
+  camera: T.PerspectiveCamera,
+) {
+  const m = new T.Matrix4(),
+    p = v3(),
+    touch = v3(),
+    dest = portalPoint();
+  const candidates: { i: number; score: number; x: number; y: number; distance: number }[] = [];
+  const project = new T.Matrix4()
+    .multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    .multiply(pile.matrixWorld);
+  const eye = camera.position.clone().applyMatrix4(pile.matrixWorld.clone().invert());
+  for (let i = 0; i < pile.count; i++) {
+    pile.getMatrixAt(i, m);
+    p.copy(dest).applyMatrix4(m);
+    if (!liquidPoint(surface, rows, p.x, p.z, undefined, touch)) continue;
+    const gap = touch.y - p.y;
+    if (Math.abs(gap) > 0.32) continue;
+    const distance = p.distanceTo(eye);
+    p.applyMatrix4(project);
+    if (Math.abs(p.x) > 0.83 || p.y > 0.45 || p.y < -0.65 || p.z >= 1 || p.z < 0) continue;
+    const score =
+      0.019 * distance + Math.abs(p.y + 0.4) * 1.3 + Math.abs(p.x) * 0.38 + 1.3 * Math.abs(gap) + gap * 0.75;
+    candidates.push({ i, x: p.x, y: p.y, score, distance });
+  }
+  // Intervening crests and other villi can hide a wet site. Allow
+  // for the thickness of the film and the selected cell itself.
+  const aim = new T.Raycaster(),
+    at = new T.Vector2();
+  for (const c of candidates.sort((a, b) => a.score - b.score).slice(0, 60)) {
+    aim.setFromCamera(at.set(c.x, c.y), camera);
+    const hit = aim.intersectObject(liquid, false)[0];
+    if (hit && hit.distance < c.distance - 1.55) continue;
+    const first = aim.intersectObjects([pile, wall], false)[0];
+    if (first && first.instanceId !== c.i && first.distance < c.distance - 0.8) continue;
+    return c.i;
+  }
+}
+
 export function closestWash(surface: Sheet, rows: IntestinalRow[], pile: T.InstancedMesh) {
   const root = new T.Matrix4(),
     touch = v3(),
@@ -208,7 +254,6 @@ export function washContact(
   const molecule = glucoseShapes(0.42);
   const sugar = add(new T.Mesh(molecule.skeleton, trace(0xffc347, 0.47)));
   const oxygen = add(new T.Mesh(molecule.oxygen, trace(0xfa6746, 0.35)));
-  oxygen.renderOrder = 6;
   const clusters = scatter(scene, "selectedVillus", new T.SphereGeometry(1, 14, 9), trace(0xffffff, 0.28), 8);
   const paint = clusters.mesh.material as T.MeshStandardMaterial;
   active.add(clusters.mesh);
@@ -262,14 +307,16 @@ export function washContact(
           z = ((isolated ? Math.min(0.72, v) : v) - 0.475) * (isolated ? 9.6 : 5.73) * width;
         const wave = stream(x, z);
         const n = i * (film.columns + 1) + j;
-        const bank = Math.abs(z) * smooth(0.59, 0.97, u);
+        // The section rounds into the cell. Keep the film continuous
+        // across the last crest on the way to the brush border.
+        const bank = (isolated ? Math.abs(z) : Math.sqrt(0.77 + z * z) - 0.88) * smooth(0.59, 0.97, u);
         sample.x -= (0.46 + 0.15 * cos(3 * z + 3 * t) + 0.08 * wave) * bank;
         sample.y -= 1.2 * (1 - smooth(0, 0.28, v));
-        sample.y -= (isolated ? 6.74 : 1.29) * depth;
+        sample.y -= (isolated ? 6.74 : 2.95) * depth;
         sample.x -=
           depth *
             (0.16 +
-              (isolated ? 0.083 : 0.231) * cos(5 * z - 4 * t + depth) +
+              (isolated ? 0.083 : 0.14) * cos(5 * z - 4 * t + depth) +
               (isolated ? 0.031 : 0.092) * wave) +
           0.65 * depth * depth;
         sample.z += 0.09 * depth * sin(13 * z + wave);
@@ -324,7 +371,9 @@ export function washContact(
       (0.91 - 0.44 * smooth(0.235, 0.42, t)) *
       (1 - 0.695 * wall) *
       fade *
-      (surface ? 1 : (k === "glucose" ? 2.18 : fat ? 1.58 : 1.72) * (1 + 0.4 * wall));
+      (surface
+        ? 1 + (k === "glucose" ? 0.88 : 0.32) * (1 - smooth(0.075, 0.21, t))
+        : (k === "glucose" ? 2.18 : fat ? 1.58 : 1.72) * (1 + 0.4 * wall));
     light.color.setHex(water ? 0x6de7ff : 0xffdd78);
     light.position.copy(cursor);
     if (tracer && tracer.parent !== body) light.position.applyMatrix4(body.matrix);

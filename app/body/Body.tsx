@@ -1276,6 +1276,9 @@ export default function Body() {
     depth.note =
       "No uptake at this time. Slide toward Surface to close the lining, or choose a later moment to watch a crossing.";
   }
+  if (depth?.washAt !== undefined && !depth.transfer && !opportunities(data.frames[i]).length) {
+    depth.note = "No uptake at this time. Move the clock forward to watch the pool reach the lining.";
+  }
   if (depth?.transfer && !inTransit(data.frames[i], depth.transfer)) {
     depth.transfer = undefined;
     depth.replay = undefined;
