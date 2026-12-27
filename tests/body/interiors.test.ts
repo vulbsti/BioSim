@@ -15159,3 +15159,50 @@ test("The ride follows the volume, valve rate and pressure at the cell's current
     }
   }
 });
+
+test("Bile spreads from the cell plate into the matching duct without borrowing a red-cell route", async () => {
+  const { bileDistances } = await import("../../app/body/bileNetwork");
+  const paths = lobularPaths(),
+    parts = bileDistances(paths);
+  const scene = liverLobule(),
+    f = timeline("meal", 75, false, null, "mixed")[48];
+  const camera = new T.Vector3(0.074, -0.16, 0.984).normalize();
+  const outlets = parts.filter(({ p }) => p.canal === undefined);
+  const mains = parts.filter(({ p }) => p.canal !== undefined && p.feederAt === undefined);
+  assert.equal(outlets.length, 6);
+  assert.equal(mains.length, 24);
+  for (const { p, distance } of mains) {
+    const id = p.canal!;
+    const common = outlets[Math.floor(id / 4)].p;
+    assert.equal(p.curve.points.at(-1), common.curve.points[0]);
+    assert.equal(common.curve.points.at(-1)!.x, openings(Math.floor(id / 4)).bile.x);
+    assert.ok(distance(0) < 0 && Math.abs(distance(1) - 1) < 1e-6);
+    const feeders = parts.filter(({ p: q }) => q.canal === id && q.feederAt !== undefined);
+    assert.equal(feeders.length, 3);
+    const knots = p.curve.getLengths((p.curve.points.length - 1) * 32);
+    for (const { p: q, distance: side } of feeders) {
+      assert.equal(q.curve.points.at(-1), p.curve.points[q.feederAt!]);
+      const t = knots[q.feederAt! * 32] / knots.at(-1)!;
+      assert.ok(Math.abs(side(1) - distance(t)) < 1e-6);
+      assert.ok(side(0) < side(1));
+    }
+    scene.update(f, 0, 0, "", 1);
+    scene.group.updateMatrixWorld(true);
+    const ray = new T.Raycaster(p.curve.getPointAt(0.8).addScaledVector(camera, 25), camera.clone().negate());
+    const target = scene.pick(ray);
+    assert.equal(target, "canal-" + id);
+    const view = address("sinusoids", "portal-glucose", target);
+    const select = studyFor("liver", view, "meal", true)!;
+    assert.equal(select.canal, id);
+    assert.equal(select.replay, undefined);
+    const trace = studyFor("liver", view + "~trace", "meal", true)!;
+    assert.equal(trace.targetGroup, "bile");
+    assert.equal(trace.lobularCell, undefined);
+    assert.equal(trace.replay?.label(0.38), "Spread");
+    scene.update(f, 0, 0, trace.target, 1, 0.38, false, trace);
+  }
+  const bad = studyFor("liver", "sinusoids~liver-cut~canal-24~trace", "meal")!;
+  assert.equal(bad.canal, undefined);
+  assert.equal(bad.replay, undefined);
+  scene.dispose();
+});

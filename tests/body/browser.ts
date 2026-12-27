@@ -26259,4 +26259,57 @@ async function inspectTransfersAndMovement(
       await p.setViewportSize(original);
     }
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&still=1&organ=liver&view=sinusoids~portal-glucose&full=1&angle=portal-tract&pose=.074,-.16,.984,0,0,0",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-tissue=sinusoids]"),
+      phase = p.getByLabel("Bile salt spread");
+    await p.locator("[data-tract=bile]").waitFor();
+    await p.waitForTimeout(390);
+    const here = await cv.getAttribute("data-camera"),
+      b = (await cv.boundingBox())!;
+    // The visible curve on the upper side of the portal vein, between
+    // the feeding side branches and the cell-lined outlet.
+    const size = Math.min(b.width / 33, b.height / 40);
+    const x = b.x + 0.5 * b.width - 6.35 * size,
+      y = b.y + 0.5 * b.height - 5.45 * size;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.locator("canvas[data-target=canal-2]").waitFor();
+    await p.locator(".spotInfo summary").filter({ hasText: "Bile channel" }).waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), here);
+    assert.equal(await phase.count(), 0);
+    await click("Trace bile");
+    await phase.fill("8");
+    const initial = await cv.screenshot();
+    const edge = await cv.getAttribute("data-camera");
+    assert.equal(await phase.getAttribute("aria-valuetext"), "Release");
+    await phase.fill("91");
+    assert.equal(await phase.getAttribute("aria-valuetext"), "Into the duct");
+    assert.ok(!initial.equals(await cv.screenshot()));
+    await click("Next channel");
+    await p.locator("canvas[data-target=canal-3]").waitFor();
+    assert.equal(await phase.inputValue(), "91");
+    assert.equal(await cv.getAttribute("data-camera"), edge);
+    await click("Secretions");
+    await p.locator("canvas[data-tissue=biliary][data-target=hepatic]").waitFor();
+    await click("Back to lobule");
+    await p.locator("canvas[data-target=canal-3]").waitFor();
+    assert.equal(await phase.inputValue(), "91");
+    await click("All channels");
+    await click("One red cell");
+    await p.getByLabel("Red cell passage").fill("47");
+    await click("All channels");
+    await click("Trace bile");
+    assert.equal(await phase.inputValue(), "91");
+    await click("Full lobule");
+    await click("See outlet");
+    await p.locator("[data-tract=bile]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), edge);
+    await click("All channels");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }

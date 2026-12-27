@@ -1,3 +1,4 @@
+import { bileSteps } from "./lobuleStudy";
 import { iliacSteps } from "./iliacStudy";
 import { course } from "./circuitStudy";
 import { lipaseMoments } from "./lipids";
@@ -71,6 +72,7 @@ export function stepsOf(d: Study): Moment[] {
   if (d.kind === "oxygen-loop") return course;
   if (d.kind === "cone-signal") return coneMoments(d);
   if (d.lipaseSite) return lipaseMoments;
+  if (d.canal !== undefined) return bileSteps;
   if (d.lobularCell) return d.lobularCell.steps;
   if (d.kind === "sinusoid-wall") return d.liverPass ? passageSteps(d.liverPass) : sinusoidSteps;
   if (d.kind === "insulin-capture") return captureMoments;

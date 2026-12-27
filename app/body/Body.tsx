@@ -511,7 +511,7 @@ export default function Body() {
           ) ?? launchMetric),
     );
   const [replays] = useState(() => {
-    const cache = new Map<StudyKind, SceneClock>();
+    const cache = new Map<StudyKind | "bile-path", SceneClock>();
     if (markedView?.moment !== undefined) {
       const scene = studyFor(
         initialFocus,
@@ -2083,6 +2083,10 @@ export default function Body() {
     if (depth?.kind === "acinus")
       return { label: "Follow to ducts", view: address("biliary", view, "juice") };
     if (depth?.kind === "pancreas-cut" || depth?.kind === "liver-cut") return fromSection(depth, view);
+    if (depth?.canal !== undefined && !depth.replay)
+      return { label: "Trace bile", view: variant(depth, "trace", depth.target) };
+    if (depth?.canal !== undefined)
+      return { label: "Follow the bile", view: address("biliary", view, "hepatic") };
     if (depth?.kind === "sinusoids" && depth.parent.startsWith("portal-") && depth.target !== "bile")
       return {
         label: depth.parent === "portal-amino" ? "Track amino acid" : "Track glucose",

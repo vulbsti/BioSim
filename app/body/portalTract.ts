@@ -56,22 +56,20 @@ export function portalTracts(s: Section, paths: Flow[]) {
         bank.put(conn.x, conn.y, conn.z, 7.8, 11.92, 2.28, Math.atan2(conn.y, conn.x));
       }
       // Open the cut edge where each channel passes through. Keep the
-      // far side of the inlet and the distinct bile duct lining intact.
-      const joins = duct
-        ? []
-        : paths
-            .filter((f) =>
-              central
-                ? f.role === "portal" && f.curve.points.at(-1)!.length() < centralRadius + 4.1
-                : f.source === j && f.role === role,
-            )
-            .flatMap((f) => f.curve.getSpacedPoints(17).map((q) => ({ q, width: f.width })));
+      // far side of the inlet intact and open one notch into the bile duct.
+      const joins = paths
+        .filter((f) =>
+          central
+            ? f.role === "portal" && f.curve.points.at(-1)!.length() < centralRadius + 4.1
+            : f.source === j && f.role === role && f.canal === undefined,
+        )
+        .flatMap((f) => f.curve.getSpacedPoints(17).map((q) => ({ q, width: f.width })));
       function dip(x: number, y: number) {
         let depth = 0;
         for (const { q, width } of joins) {
-          const d = Math.hypot(x - q.x, y - q.y) / width;
+          const d = Math.hypot(x - q.x, y - q.y) / (duct ? width * 1.6 : width);
           if (d > 1.92) continue;
-          depth = Math.max(depth, (2.15 - q.z) * smooth(1.92, 1.09, d));
+          depth = Math.max(depth, (duct ? 1.44 : 2.15 - q.z) * smooth(1.92, 1.09, d));
         }
         return depth;
       }
@@ -117,6 +115,11 @@ export function portalTracts(s: Section, paths: Flow[]) {
         nuclei.put(n.x, n.y, n.z, duct ? 0.32 : 0.13, duct ? 0.36 : l * 0.42, duct ? 0.25 : 0.13, a);
       }
       if (!duct) drains.push({ role, p, r });
+    }
+    if (duct) {
+      // Preserve the cut face when viewing a highlighted duct through translucent tissue.
+      lining.mesh.renderOrder = 3;
+      nuclei.mesh.renderOrder = 4;
     }
     lake.end();
     lining.end();

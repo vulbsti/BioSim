@@ -58,21 +58,23 @@ export class SceneClock {
   };
   tick = () => (this.run ? 1 : -1) * (Math.round(this.at * 1000) + 1);
 }
-export function clockFor(cache: Map<StudyKind, SceneClock>, d: Study | null, auto: boolean) {
+export function clockFor(cache: Map<StudyKind | "bile-path", SceneClock>, d: Study | null, auto: boolean) {
   if (!d?.replay) return;
   // Follow the same bite from the gland into the mouth.
   const key =
-    d.kind === "salivary"
-      ? "chew"
-      : d.evening
-        ? "night"
-        : d.turn
-          ? "balance"
-          : d.thyroid
-            ? "thyroid"
-            : d.calcium
-              ? "parathyroid"
-              : d.kind;
+    d.canal !== undefined
+      ? "bile-path"
+      : d.kind === "salivary"
+        ? "chew"
+        : d.evening
+          ? "night"
+          : d.turn
+            ? "balance"
+            : d.thyroid
+              ? "thyroid"
+              : d.calcium
+                ? "parathyroid"
+                : d.kind;
   const cached = cache.get(key);
   if (cached) return cached;
   const clock = new SceneClock(d.replay, auto);
