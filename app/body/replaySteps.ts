@@ -30,7 +30,7 @@ import { ovarianSteps } from "./ovarianStudy";
 import { sweatDuctSteps } from "./sweatDuctStudy";
 import { coilSteps } from "./sweatCoilStudy";
 import { ribosomeSteps } from "./ribosomeStudy";
-import { exportSteps } from "./grooveStudy";
+import { exportSteps, pumpSteps } from "./grooveStudy";
 import { foamSteps } from "./foamStudy";
 import { storageSteps } from "./storageStudy";
 import { glycogenSteps } from "./glycogenStudy";
@@ -73,6 +73,7 @@ export function stepsOf(d: Study): Moment[] {
   if (d.kind === "oxygen-loop") return course;
   if (d.kind === "cone-signal") return coneMoments(d);
   if (d.lipaseSite) return lipaseMoments;
+  if (d.kind === "bsep") return pumpSteps(d.blocked);
   if (d.kind === "canaliculus") return exportSteps(d.blocked);
   if (d.canal !== undefined) return bileSteps;
   if (d.lobularCell) return d.lobularCell.steps;

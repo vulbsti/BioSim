@@ -26363,4 +26363,50 @@ async function inspectTransfersAndMovement(
     assert.equal(await cv.getAttribute("data-target"), "canal-2");
     assert.equal(await duct.inputValue(), "38");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=48&still=1&organ=liver&view=canaliculus~sinusoids!portal-glucose!canal-2!trace&full=1&phase=.46",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas"),
+      pump = p.getByLabel("Pump motion"),
+      salt = p.getByLabel("One bile salt crossing");
+    await salt.fill("24");
+    await click("At the pump");
+    await click("Bile salt pump");
+    await p.locator("canvas[data-target=pump]").waitFor();
+    const before = await cv.getAttribute("data-camera");
+    await click("Pump structure");
+    await p.locator("canvas[data-tissue=bsep]").waitFor();
+    assert.equal(await pump.inputValue(), "24");
+    const lens = await cv.getAttribute("data-camera");
+    const still = await cv.screenshot();
+    await p.getByLabel("Open the pump").fill("0");
+    await p.waitForTimeout(312);
+    assert.ok(!still.equals(await cv.screenshot()));
+    await p.getByLabel("Open the pump").fill("100");
+    await click("Salt pocket");
+    await p.locator("canvas[data-target=tunnel]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), lens);
+    await click("Salt pocket");
+    await pump.fill("68");
+    assert.equal(await pump.getAttribute("aria-valuetext"), "After release");
+    await click("Hold pump");
+    await click("View pocket");
+    await click("Taurocholate");
+    await p.locator("canvas[data-target=salt]").waitFor();
+    assert.equal(await pump.getAttribute("aria-valuetext"), "No release");
+    await click("Back to groove");
+    await p.locator("canvas[data-tissue=canaliculus][data-target=pump]").waitFor();
+    assert.equal(await salt.inputValue(), "68");
+    assert.equal(await cv.getAttribute("data-camera"), before);
+    await click("Pump structure");
+    await click("Allow pump");
+    await click("Back to groove");
+    await p.locator("canvas[data-tissue=canaliculus][data-target=pump]").waitFor();
+    assert.equal(await salt.getAttribute("aria-valuetext"), "In the bile");
+    await click("Back to channel");
+    await p.locator("canvas[data-tissue=sinusoids][data-target=canal-2]").waitFor();
+  }
 }

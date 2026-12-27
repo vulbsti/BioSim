@@ -1,4 +1,5 @@
 import * as T from "three";
+import { bsepFold, pumpAt } from "./bsep";
 import { scatter, smallBall, spot, type Section } from "./cells";
 import { diorama, tissue, sheet, v3, pi, cos, sin, smooth, noise, type InteriorScene } from "./tissue";
 
@@ -150,6 +151,9 @@ function brush(d: Section) {
       g.color.setXYZ(k, 0.29 + 0.74 * t, 0.32 + 0.69 * t, 0.19 + 0.75 * t);
     }
   g.finish();
+  // Keep the bounding sphere used by instanced picking close to the
+  // actual finger, including when its length greatly exceeds its width.
+  g.g.scale(0.138, 1, 0.138);
   const hairs = d.add("brush", new T.InstancedMesh(g.g, tissue(0xe8af73, "edge", 0.34, 0.54, 0.006), 1350));
   const o = new T.Object3D();
   let n = 0;
@@ -166,7 +170,7 @@ function brush(d: Section) {
       const tip = face(side, a + 0.154 * (noise(u + 4) - 0.5), z, -length);
       tip.z += 0.15 * (noise(u + 5) - 0.28);
       o.position.copy(p);
-      o.scale.set(r, p.distanceTo(tip), r);
+      o.scale.set(r / 0.138, p.distanceTo(tip), r / 0.138);
       o.quaternion.setFromUnitVectors(v3(0, 1), tip.sub(p).normalize());
       o.rotateY(2 * pi * noise(u + 6));
       o.updateMatrix();
@@ -178,8 +182,7 @@ function brush(d: Section) {
 }
 
 export function crossingAt(t: number, held = false) {
-  const dock = smooth(0.025, 0.23, t);
-  const release = held ? 0 : smooth(0.343, 0.587, t);
+  const { dock, release, close } = pumpAt(t, held);
   const travel = held ? 0 : smooth(0.56, 0.946, t);
   const swing = held ? 0 : smooth(0.275, 0.475, t) * (1 - smooth(0.524, 0.74, t));
   const position = v3(
@@ -187,29 +190,13 @@ export function crossingAt(t: number, held = false) {
     0.027 * sin(9 * dock) + 0.121 * sin(1.64 * release) + 0.117 * sin(7 * travel) - 0.267 * travel,
     0.218 - 0.084 * dock + 0.035 * swing - 0.115 * release - 1.293 * travel,
   );
-  return { position, dock, release, travel, swing };
+  return { position, dock, release, travel, close };
 }
 
-// The channel-scale inset uses an enlarged symbol at the cut edge.
-// A small gap between the lobes lets the salt remain visible.
+// A small version of the same fold at the cut edge. The salt keeps
+// an enlarged gold ring symbol so its displacement remains visible.
 function exporter(d: Section) {
-  const halves = [-1, 1].map((side) => {
-    const group = new T.Group();
-    group.position.set(-1.26, 0, 0.062);
-    d.group.add(group);
-    const m = spot(side === 1 ? 0x35aac4 : 0x21999a, 0.23);
-    for (let j = 0; j < 6; j++) {
-      const piece = d.add("pump", new T.Mesh(new T.SphereGeometry(1, 16, 10), m), group);
-      piece.position.set(0.018 * sin(j * 7), side * (0.066 + j * 0.016), -0.08 + j * 0.032);
-      piece.scale.set(0.132 + 0.02 * sin(j * 2), 0.042, 0.039);
-      piece.rotation.y = 0.11 * cos(j * 2);
-      piece.rotation.z = side * 0.16 * sin(j * 2);
-    }
-    const foot = d.add("pump", new T.Mesh(new T.SphereGeometry(1, 24, 12), m), group);
-    foot.scale.set(0.091, 0.07, 0.096);
-    foot.position.set(-0.171, 0.109 * side, -0.021);
-    return { side, group };
-  });
+  const pump = bsepFold(d);
   const salt = new T.Group();
   d.group.add(salt);
   const gold = spot(0xffb010, 0.68);
@@ -230,9 +217,7 @@ function exporter(d: Section) {
   light.position.set(0, 0, 0.14);
   salt.add(light);
   return (q: ReturnType<typeof crossingAt>) => {
-    for (const { side, group } of halves) {
-      group.rotation.z = side * (-0.346 + 0.78 * q.swing);
-    }
+    pump(q.close);
     salt.position.copy(q.position);
     salt.rotation.set(
       0.384 * sin(q.dock * 7),
