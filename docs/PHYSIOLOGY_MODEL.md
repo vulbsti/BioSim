@@ -443,6 +443,12 @@ Nine hormones, the ones a person's measurements can speak to and that drive some
 
 Each hormone's level is relative: 1 is resting arterial blood. Every blood compartment carries its own level, so the portal vein holds about four times the arterial insulin at rest, as in people, because the liver removes about half on first pass. Glands' resting release is solved once per new body so that arterial blood starts at its steady level. Local gut signals (gastrin, secretin, CCK), sympathetic nerves (noradrenaline), renin and angiotensin, and ANP act through their drivers directly rather than as tracked hormones.
 
+### Where ADH enters blood
+
+Vasopressin (ADH) is made in hypothalamic neurons. Electrical activity can trigger secretion of stored hormone at axon endings in the posterior pituitary. Hormone reaches the extracellular space and then blood through a capillary lining with small openings. See [Endotext on the pituitary](https://www.ncbi.nlm.nih.gov/books/NBK425703/) and [this review of magnocellular secretion](https://pmc.ncbi.nlm.nih.gov/articles/PMC3852704/).
+
+In the pituitary section, the surfaces of the brain and gland come from the atlas. The 18 neurons, six capillary branches and venous channel are illustrative. The current gland-wide secretion estimate controls how many paths light up. Each additional path is a visual step, with all paths active at 2.4 times resting release. A pulse stops at the ending. A second movement shows the hormone reaching the branch, then the vein. The replay is slowed and repeats independently of the experiment clock. The solver tracks circulating hormone separately. The drawn pulses add no mass, and their timing, counts and individual firing patterns are not measured.
+
 ## Personal baseline
 
 `createBody(params)` takes a `PersonalBaseline`, parameters relative to a typical adult: insulin sensitivity, beta-cell response, metabolic rate, kidney clearance, oxygen carrying, resting heart rate (bpm) and autonomic tone (-1 vagal to +1 sympathetic). All default to typical. These are model parameters. The current experiments use synthetic values. See the [experience principles](VISION.md) for how future observations may inform a simulation.

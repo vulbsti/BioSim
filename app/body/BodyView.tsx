@@ -63,6 +63,7 @@ import { NerveTools, NerveSelect } from "./NerveTools";
 import { validZone, prepareNerves, frameNerves, nervesReady } from "./nerveGeometry";
 import { prepareTouch, touchReady } from "./touchPath";
 import { nephronSegments } from "./water";
+import { firing, signalState, waterNeurons } from "./vasopressin";
 import { prepareKidneys, renalReady, renalIllustration } from "./kidneyAtlas";
 import { prepareRidges, ridgesReady } from "../pulse/trabeculae";
 import { prepareGlomerulus, glomerulusReady } from "./glomerulus";
@@ -17159,6 +17160,25 @@ export function BodyView(props: Props) {
                       {airSpaces.map(({ name }, i) => (
                         <option key={name} value={"space-" + (i + 1)}>
                           {i + 1} · {name}
+                        </option>
+                      ))}
+                    </select>
+                  ) : depth.kind === "pituitary" &&
+                    s.id === "axon" &&
+                    (depth.target === "axon" || depth.targetGroup === "axon") ? (
+                    <select
+                      key={s.id}
+                      className="airPocketPicker"
+                      aria-label="Inspect water signal neuron"
+                      value={depth.target}
+                      onChange={(e) => study(address("pituitary", depth.parent, e.target.value))}
+                    >
+                      <option value="">Clear</option>
+                      <option value="axon">All axons</option>
+                      {Array.from({ length: waterNeurons }, (_, i) => (
+                        <option key={i} value={"neuron-" + (i + 1)}>
+                          Neuron {i + 1} ·{" "}
+                          {firing(i + 1, signalState(props.frame).activity) ? "Active" : "Quiet"}
                         </option>
                       ))}
                     </select>

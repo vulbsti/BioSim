@@ -4,7 +4,7 @@ import { refine } from "../pulse/refine";
 import { diorama, tissue, v3, type InteriorScene } from "./tissue";
 import { contour, incision, section } from "./incision";
 import { neurohypophysis } from "./neurohypophysis";
-import { signalState } from "./vasopressin";
+import { signalState, waterNeuron } from "./vasopressin";
 
 // Sagittal view, 0.2 mm to the left of the atlas origin. Front is on
 // screen left. FJ1760 was divided medially at X ≈ -0.65 mm, so this
@@ -49,7 +49,7 @@ export function pituitaryCut(scene: ReturnType<typeof diorama>, meshes: BodyMesh
     plane,
     exposed,
     open,
-    pick(ray: T.Raycaster) {
+    pick(ray: T.Raycaster, identify?: (hit: T.Intersection) => string | undefined) {
       const hit = ray
         .intersectObjects([...shells, ...edges, other, ...exposed], false)
         .find(({ object, point }) => {
@@ -59,7 +59,7 @@ export function pituitaryCut(scene: ReturnType<typeof diorama>, meshes: BodyMesh
           if (edges.includes(object as T.Mesh)) return point.z >= 0;
           return point.x <= plane.constant;
         });
-      return hit?.object.name;
+      return hit && (identify?.(hit) ?? hit.object.name);
     },
   };
 }
@@ -71,13 +71,15 @@ export function pituitaryScene(meshes?: BodyMeshes): InteriorScene {
   let time = 0;
   return {
     group: scene.group,
-    pick,
+    pick: (ray) => pick(ray, model.identify),
     update(f, dt, _breath, target, opening) {
       for (const slide of open) slide(opening);
       const state = signalState(f);
-      time = (time + dt * (0.14 + 0.79 * Math.sqrt(state.release))) % 100;
-      model.update(time, state);
-      scene.focus(target);
+      // Changes in release alter recruitment, not the illustrated
+      // speed of blood or electrical conduction.
+      time = (time + dt / 5.4) % 100;
+      const active = model.update(time, state, waterNeuron(target));
+      scene.focus(target, active);
     },
     dispose: scene.dispose,
   };

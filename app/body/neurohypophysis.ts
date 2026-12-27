@@ -2,7 +2,7 @@ import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { scatter, smallBall, spot, type Section } from "./cells";
 import { v3, noise, tissue, sin, cos, pi } from "./tissue";
-import type { signalState } from "./vasopressin";
+import { firing, waterNeurons, type signalState } from "./vasopressin";
 
 export function contains(loop: T.Vector2[], x: number, y: number) {
   let yes = false;
@@ -63,9 +63,8 @@ export function neurohypophysis(scene: Section, brain: T.Vector2[], gland: T.Vec
     if (contains(brain, x, y)) neural.put(x, y, 0.012, d, d * 0.81, d * 0.45, x + y * 0.41);
   }
   for (const s of [cells, pale, posterior, neural]) s.end();
-  const axons: T.BufferGeometry[] = [],
-    processes: T.BufferGeometry[] = [],
-    branches: T.BufferGeometry[] = [];
+  const branches: T.BufferGeometry[] = [],
+    supply: T.BufferGeometry[] = [];
   const asCurve = (p: number[][]) =>
     new T.CatmullRomCurve3(
       p.map(([x, y, z]) => v3(x, y, z)),
@@ -81,7 +80,7 @@ export function neurohypophysis(scene: Section, brain: T.Vector2[], gland: T.Vec
   // A winding return vein and irregular side channels reach each group
   // of endings. Adjacent channels share short connecting branches.
   const out = pipe(
-    branches,
+    supply,
     [
       [0.04, -7.35, 0.136],
       [0.31, -8.45, 0.16],
@@ -96,7 +95,7 @@ export function neurohypophysis(scene: Section, brain: T.Vector2[], gland: T.Vec
     47,
   );
   const inlet = pipe(
-    branches,
+    supply,
     [
       [-2.37, -6.72, 0.15],
       [-2.66, -8.54, 0.19],
@@ -119,7 +118,7 @@ export function neurohypophysis(scene: Section, brain: T.Vector2[], gland: T.Vec
       path.push(point.toArray());
     }
     path.push(q.toArray());
-    const v = pipe(branches, path, 0.065 + 0.028 * noise(i + 0.13), 32);
+    const v = pipe(supply, path, 0.065 + 0.028 * noise(i + 0.13), 32);
     if (i)
       for (let j = 0; j < 3; j++) {
         const start = v.getPointAt(0.07 + j * 0.305 + noise(i + j) * 0.2),
@@ -155,23 +154,33 @@ export function neurohypophysis(scene: Section, brain: T.Vector2[], gland: T.Vec
   }
   for (let i = 0; i < 7; i++)
     branch(v3(-2.72, -6.63 - i * 0.948, 0.151), pi + 0.63 * cos(i * 3), 4, i + 0.663);
-  const soma = deposits("axon", 0xeea963, 24),
-    core = deposits("axon", 0x52313c, 24);
-  const terminalMat = clip(spot(0x66dbb4, 0.24)),
-    endings = scatter(scene, "terminal", smallBall(), terminalMat, 80);
-  parts.push(endings.mesh);
+  // Keep one continuous pick target from the dendrites to the end
+  // of each cable. Each ending also belongs to the back-lobe layer.
   const cables: T.CatmullRomCurve3[] = [];
-  for (let i = 0; i < 18; i++) {
+  const fibres: T.MeshStandardMaterial[] = [];
+  const terminals: T.MeshStandardMaterial[] = [];
+  const mouths: number[] = [];
+  const bulb = (x: number, y: number, z: number, rx: number, ry: number, rz: number, turn: number) => {
+    const g = new T.SphereGeometry(1, 16, 11);
+    return g.scale(rx, ry, rz).rotateZ(turn).translate(x, y, z);
+  };
+  for (let i = 0; i < waterNeurons; i++) {
+    const processes: T.BufferGeometry[] = [],
+      endings: T.BufferGeometry[] = [];
     const high = i < 10;
-    const a = (i + 0.5) / 18,
+    const a = (i + 0.5) / waterNeurons,
       seed = noise(i * 4.71 + 0.2);
     const x = high ? -3.29 + seed * 4.99 : -6.55 + seed * 3.05;
     const y = high ? 5.5 + noise(i * 6.2) * 3.42 : 1.66 + noise(i * 0.37) * 1.94;
     const andZ = 0.19 + noise(i * 0.33) * 0.17;
-    const end = vessels[i % 6].getPointAt(0.06 + 0.31 * Math.floor(i / 6) + 0.21 * noise(i + 0.13));
+    const mouth = 0.06 + 0.31 * Math.floor(i / 6) + 0.21 * noise(i + 0.13);
+    mouths.push(mouth);
+    const end = vessels[i % vessels.length].getPointAt(mouth);
     const start = v3(x, y, andZ);
-    soma.put(x, y, andZ, 0.37, 0.48, 0.185, 0.31 * cos(i));
-    core.put(x + 0.047, y + 0.09, andZ + 0.154, 0.175, 0.19, 0.076);
+    processes.push(
+      bulb(x, y, andZ, 0.37, 0.48, 0.185, 0.31 * cos(i)),
+      bulb(x + 0.047, y + 0.09, andZ + 0.154, 0.175, 0.19, 0.076, 0),
+    );
     for (let j = 0; j < 5; j++) {
       const phi = -0.1 + (j * pi) / 4 + i * 0.77,
         length = 1.05 + 1.43 * noise(i * 0.46 + j * 0.65 + 0.25);
@@ -195,7 +204,7 @@ export function neurohypophysis(scene: Section, brain: T.Vector2[], gland: T.Vec
     const z = 0.22 + 0.16 * seed;
     cables.push(
       pipe(
-        axons,
+        processes,
         [
           start.toArray(),
           [x * 0.56, high ? 4.32 : 2.23, z],
@@ -215,65 +224,153 @@ export function neurohypophysis(scene: Section, brain: T.Vector2[], gland: T.Vec
     );
     for (let j = -1; j <= 1; j++) {
       const wide = j === 0 ? 0.117 + 0.079 * seed : 0.066 + 0.035 * seed;
-      endings.put(
-        end.x + j * 0.142,
-        end.y + 0.115 + 0.091 * sin(i * 2 + j),
-        0.335,
-        wide * 1.15,
-        wide * 0.81,
-        wide * 0.8,
-        i,
+      endings.push(
+        bulb(
+          end.x + j * 0.142,
+          end.y + 0.115 + 0.091 * sin(i * 2 + j),
+          0.335,
+          wide * 1.15,
+          wide * 0.81,
+          wide * 0.8,
+          i,
+        ),
       );
     }
+    const wire = clip(tissue(0xffffff, "vessel", 0.41, 12, 0.03));
+    const cellSize = processes[0].getAttribute("position").count;
+    const field = bundle(processes);
+    const p = field.getAttribute("position");
+    const color = new T.BufferAttribute(new Float32Array(p.count * 3), 3);
+    const stain = new T.Color();
+    for (let j = 0; j < p.count; j++) {
+      stain.set(j < cellSize ? 0xeea963 : j < cellSize * 2 ? 0x52313c : 0xe7ac52);
+      color.setXYZ(j, stain.r, stain.g, stain.b);
+    }
+    wire.vertexColors = true;
+    const tip = clip(spot(0x66dbb4, 0.24));
+    const fibre = scene.add("axon", new T.Mesh(field.setAttribute("color", color), wire));
+    const ending = scene.add("terminal", new T.Mesh(bundle(endings), tip));
+    fibre.userData.neuron = ending.userData.neuron = i + 1;
+    parts.push(fibre, ending);
+    fibres.push(wire);
+    terminals.push(tip);
   }
-  soma.end();
-  core.end();
-  endings.end();
-  const nerve = clip(tissue(0xe7ac52, "vessel", 0.41, 12, 0.03));
   const vascular = clip(tissue(0x9e2937, "vessel", 0.3, 8, 0.064));
-  parts.push(
-    scene.add("axon", new T.Mesh(bundle(axons), nerve)),
-    scene.add("axon", new T.Mesh(bundle(processes), clip(tissue(0xe0ad79, "vessel", 0.38, 8)))),
-    scene.add("blood", new T.Mesh(bundle(branches), vascular)),
-  );
+  parts.push(scene.add("blood", new T.Mesh(bundle(branches), vascular)));
+  // Preserve the capillary receiving secretion and both ends of its
+  // circulation when the rest of the section fades.
+  const [drain, feed, ...arcs] = supply.map((g) => {
+    const lining = clip(tissue(0xb13338, "vessel", 0.31, 8, 0.056));
+    parts.push(scene.add("blood", new T.Mesh(g, lining)));
+    return lining;
+  });
   const activity = clip(spot(0xffe3a2, 0.89)),
     pulse = scatter(scene, "axon", smallBall(), activity, 1512);
   const fusion = scatter(scene, "terminal", smallBall(), clip(spot(0xaaffec, 0.57)), 54);
   const streaming = scatter(scene, "blood", smallBall(), clip(spot(0xf95347, 0.12)), 58);
-  parts.push(pulse.mesh, fusion.mesh, streaming.mesh);
-  const o = v3();
+  const hormone = scatter(scene, "blood", smallBall(), clip(spot(0x4de6d0, 0.8)), waterNeurons * 6);
+  parts.push(pulse.mesh, fusion.mesh, streaming.mesh, hormone.mesh);
+  const pulseOwner: number[] = [],
+    tipOwner: number[] = [],
+    hormoneOwner: number[] = [];
+  const included = fibres.map(
+    (m, i) =>
+      new Set<T.Material>([
+        m,
+        terminals[i],
+        activity,
+        drain,
+        feed,
+        arcs[i % arcs.length],
+        fusion.mesh.material as T.Material,
+        hormone.mesh.material as T.Material,
+        streaming.mesh.material as T.Material,
+      ]),
+  );
+  const o = v3(),
+    spotOnWall = v3();
+  const highTerminal = new T.Color(0x2bedc6),
+    highBlood = new T.Color(0xef5342);
   return {
     parts,
-    update(t: number, state: ReturnType<typeof signalState>) {
+    identify(hit: T.Intersection) {
+      const { object, instanceId } = hit;
+      let id = object.userData.neuron;
+      if (instanceId !== undefined) {
+        if (object === pulse.mesh) id = pulseOwner[instanceId];
+        if (object === fusion.mesh) id = tipOwner[instanceId];
+        if (object === hormone.mesh) id = hormoneOwner[instanceId];
+      }
+      return id ? "neuron-" + id : undefined;
+    },
+    update(t: number, state: ReturnType<typeof signalState>, selected: number) {
       const strength = Math.sqrt(state.activity);
-      terminalMat.color.set(0x96544b).lerp(new T.Color(0x2bedc6), strength);
-      terminalMat.emissiveIntensity = 0.008 + 0.39 * strength;
-      nerve.emissive.set(0xb46413).multiplyScalar(0.038 + state.activity * 0.6);
-      vascular.color.set(0x862133).lerp(new T.Color(0xef5342), state.color);
+      vascular.color.set(0x862133).lerp(highBlood, state.color);
+      for (const wall of [drain, feed, ...arcs]) wall.color.copy(vascular.color);
+      pulseOwner.length = tipOwner.length = hormoneOwner.length = 0;
       for (const [i, c] of cables.entries()) {
+        const id = i + 1;
+        const tip = terminals[i],
+          active = firing(id, state.activity);
+        tip.color.set(0x96544b).lerp(highTerminal, active ? 0.73 + 0.27 * strength : 0.16 * strength);
+        tip.emissiveIntensity = active ? 0.18 + 0.3 * strength : 0.008;
+        fibres[i].emissive
+          .set(0xb46413)
+          .multiplyScalar((selected === id ? 0.27 : 0.038) + state.activity * 0.53);
         const at = (t + i * 0.167 + noise(i + 19) * 0.13) % 1;
-        if ((((i * 11) % 18) + 0.5) / 18 > state.activity) continue;
+        if (!active || (selected && id !== selected)) continue;
         for (let j = 0; j < 28; j++) {
           const u = at * 1.18 - j * 0.0045;
           if (u < 0 || u > 1) continue;
           c.getPointAt(u, o);
+          pulseOwner.push(id);
           pulse.put(o.x, o.y, o.z, 0.055 + 0.049 * (1 - j / 28));
         }
         if (at > 0.827) {
           c.getPointAt(1, o);
           const size = 0.152 + 0.065 * sin(((at - 0.827) * pi) / 0.173);
+          tipOwner.push(id);
           fusion.put(o.x, o.y - 0.05, o.z, size, size * 0.9, size * 0.88);
+        }
+        // The spike ends at the nerve. A separate burst moves from
+        // storage into the local branch and then joins the return vein.
+        const age = (at + 1 - 0.852) % 1;
+        if (age > 0.68) continue;
+        const branch = vessels[i % vessels.length];
+        const join = 0.018 + (i % vessels.length) * 0.135;
+        const toJunction = (1 - mouths[i]) * branch.getLength();
+        const downstream = (1 - join) * out.getLength();
+        c.getPointAt(1, o);
+        for (let j = 0; j < 6; j++) {
+          const u = (age - j * 0.019) / 0.57;
+          if (u <= 0 || u >= 1) continue;
+          const travel = ((u - 0.22) / 0.78) * (toJunction + downstream);
+          if (travel < toJunction)
+            branch.getPointAt(mouths[i] + Math.max(0, travel) / branch.getLength(), spotOnWall);
+          else out.getPointAt(Math.min(1, join + (travel - toJunction) / out.getLength()), spotOnWall);
+          spotOnWall.z += 0.101;
+          if (travel < 0) spotOnWall.lerp(o, 1 - u / 0.22);
+          const radius = 0.05 * Math.min(1, u * 24, (1 - u) * 12);
+          hormoneOwner.push(id);
+          hormone.put(spotOnWall.x, spotOnWall.y + 0.028 * sin(j * 4 + u * 16), spotOnWall.z, radius);
         }
       }
       for (const [i, c] of vessels.entries()) {
+        if (selected && i !== (selected - 1) % vessels.length) continue;
         for (let j = 0; j < 7; j++) {
           c.getPointAt((t * 0.92 + j / 7 + i * 0.16) % 1, o);
           streaming.put(o.x, o.y, o.z + 0.064, 0.099, 0.047, 0.038, 0.17 * sin(j));
         }
       }
+      for (let j = 0; j < 12; j++) {
+        out.getPointAt((t * 0.34 + j / 12) % 1, o);
+        streaming.put(o.x, o.y, o.z + 0.097, 0.067, 0.116, 0.043, 0.26 * sin(j));
+      }
       pulse.end();
       fusion.end();
       streaming.end();
+      hormone.end();
+      return included[selected - 1];
     },
   };
 }
