@@ -119,7 +119,7 @@ import { bodyBend } from "./bend";
 import { currentSpan, stomachSample, wetSample } from "./juiceStudy";
 import { currentWindow } from "./juiceLife";
 import { gastricState, outletWindow, squeezeSeconds } from "./gastric";
-import { mixSpan } from "./intestine";
+import { intestinalState, mixSpan } from "./intestine";
 import { sampleLens, isolatedCoil } from "./foodProtein";
 import { pitOnFold, cutShare, portionNumber, splitAt, samples as proteinSamples } from "./glandStudy";
 import { glandWindow, pitWindow, releaseWindow } from "./glandJuice";
@@ -1868,6 +1868,7 @@ export function BodyView(props: Props) {
   const sourceAtWall =
     depth?.kind === "tunnel" &&
     (depth.target === "contents" || depth.target === "uptake" || (maximized && !depth.target));
+  const [waterline, lowerEye] = useState(!!mark?.waterline);
   const [atLining, seeLining] = useState(
     mark?.zone === "gut-lining" ||
       mark?.zone === "gut-tip-wall" ||
@@ -1890,6 +1891,9 @@ export function BodyView(props: Props) {
   const passagePanel = depth?.kind === "passage" || (depth?.kind === "tunnel" && !atContact);
   const [carry, followContact] = useState(!!mark?.zone?.startsWith("gut-contact-track"));
   const onTip = depth?.kind === "tunnel" && depth.targetGroup === "villi" && tipLens;
+  const abovePool =
+    depth?.kind === "tunnel" && !atLining && !onTip && !atContact && intestinalState(props.frame).visible;
+  const lowered = abovePool && waterline;
   const tipOptions = onTip || bendTip || wallVillus ? tipCrossings(props.frame, depth) : nutrients;
   // A click on a vessel specifies its own route. Otherwise continue with
   // the material chosen at the body, even when several routes are active at the same time.
@@ -3443,6 +3447,7 @@ export function BodyView(props: Props) {
       isolated,
       selection,
       zone,
+      lowered,
       archAt,
       veinAt,
       trunkAt,
@@ -3506,6 +3511,7 @@ export function BodyView(props: Props) {
     isolated,
     selection,
     zone,
+    lowered,
     archAt,
     veinAt,
     trunkAt,
@@ -7006,6 +7012,7 @@ export function BodyView(props: Props) {
       lastFiltrate = -1,
       lastWave = -1,
       lastMix = -1,
+      lastLowered = false,
       previousLanding = "",
       previousEdgeSite = "",
       oldMouthful = -1,
@@ -7729,6 +7736,7 @@ export function BodyView(props: Props) {
         canvas.dataset.ring === String(live.current.ring ?? "") &&
         lastWave === gastricTime.current &&
         lastMix === mixAt.current &&
+        lastLowered === live.current.lowered &&
         (mode !== "sarcomere" || contraction.current === oldDrop) &&
         (mode !== "fibres" || passage.current === oldDrop) &&
         (!depth?.pace ||
@@ -7992,6 +8000,7 @@ export function BodyView(props: Props) {
       if (mode === "heat-path") heatRead(heatBar.current, oldNerve);
       lastWave = gastricTime.current;
       lastMix = mixAt.current;
+      lastLowered = live.current.lowered;
       if (mixBar.current) {
         const part = (lastMix / mixSpan) % 1;
         fieldProgress(mixBar.current, part, Math.round(part * 100) + "% from one contraction to the next");
@@ -8488,6 +8497,7 @@ export function BodyView(props: Props) {
                                     ? {
                                         ...depth,
                                         mixAt: lastMix,
+                                        waterlineEye: lastLowered ? camera.position : undefined,
                                         tunnelDistance:
                                           zone === "gut-passage" ? orbit.getDistance() : undefined,
                                         atTip: depth.atTip || zone.startsWith("gut-tip-"),
@@ -17765,6 +17775,16 @@ export function BodyView(props: Props) {
               mixAt.current = (index + Math.min(0.99999, Number(e.currentTarget.value) / 100)) * mixSpan;
             }}
           />
+          {abovePool && (
+            <button
+              type="button"
+              className="wavePlay waterline"
+              aria-pressed={waterline}
+              onClick={() => lowerEye(!waterline)}
+            >
+              Waterline
+            </button>
+          )}
         </div>
       )}
       {state === "ready" && onPortion(zone) && !bendTip && (
@@ -20729,6 +20749,7 @@ export function BodyView(props: Props) {
                   pose,
                   zone,
                   csf: cast && close,
+                  waterline: waterline && depth?.kind === "tunnel",
                   normalCSF: cast && normalPulse,
                   cut: brainPanel
                     ? brainAt

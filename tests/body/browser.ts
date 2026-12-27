@@ -30296,4 +30296,70 @@ async function traceMaterialsAcrossScales(
     await pin.waitFor({ state: "detached" });
     assert.equal(await lens(), eye);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=48&still=1&phase=.22&organ=gut&view=tunnel&mixAt=1.35&full=1&live=1&back=body&waterline=1",
+    );
+    await ready();
+    const low = p.getByRole("button", { name: "Waterline", exact: true });
+    const travel = p.getByLabel("Travel inside intestine"),
+      mix = p.getByLabel("Scrub intestinal current");
+    const cv = p.locator(".bodyScene canvas[data-extent=gut-passage]");
+    await cv.waitFor();
+    await low.waitFor();
+    await p.waitForTimeout(420);
+    assert.equal(await low.getAttribute("aria-pressed"), "true");
+    await travel.fill("47");
+    await p.waitForTimeout(480);
+    // The navigation and the keyboard focus ring overlay this canvas.
+    const box = (await cv.boundingBox())!;
+    const surface = () =>
+      p.screenshot({
+        clip: {
+          x: box.x + box.width * 0.25,
+          y: box.y + box.height * 0.34,
+          width: box.width * 0.5,
+          height: box.height * 0.22,
+        },
+      });
+    const first = await surface();
+    await low.click();
+    await p.waitForTimeout(480);
+    assert.equal(await low.getAttribute("aria-pressed"), "false");
+    assert.equal(await travel.inputValue(), "47");
+    assert.equal(await mix.inputValue(), "30");
+    assert.ok(!first.equals(await surface()));
+    await low.click();
+    await p.waitForTimeout(480);
+    assert.ok(first.equals(await surface()));
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(link).searchParams.get("waterline"), "1");
+    await p.goto(link);
+    await ready();
+    await cv.waitFor();
+    await p.waitForTimeout(390);
+    assert.equal(await low.getAttribute("aria-pressed"), "true");
+    assert.equal(await travel.inputValue(), "47");
+    await click("Find a wet villus");
+    await p.locator("[data-contact-pin]").waitFor();
+    const key = await cv.getAttribute("data-target");
+    await click("Follow uptake");
+    await p.getByLabel("Scrub contact").fill("39");
+    await click("Back to selected villus");
+    await p.locator("[data-contact-pin]").waitFor();
+    assert.equal(await cv.getAttribute("data-target"), key);
+    assert.equal(await low.getAttribute("aria-pressed"), "true");
+    assert.equal(await travel.inputValue(), "47");
+    assert.equal(await mix.inputValue(), "30");
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=0&still=1&phase=.22&organ=gut&view=tunnel&mixAt=1.35&full=1&live=1&back=body&waterline=1",
+    );
+    await ready();
+    await cv.waitFor();
+    await mix.waitFor();
+    assert.equal(await low.count(), 0);
+  }
 }

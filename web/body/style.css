@@ -6969,6 +6969,10 @@
   background: linear-gradient(90deg, #9a5e50 0%, #bf8963 var(--at, 0%), #516779 var(--at, 0%)) center / 100%
     5px no-repeat;
 }
+.whole .passageCycle .waterline[aria-pressed="true"] {
+  background: var(--green);
+  color: #0b2430;
+}
 .gastricCycle .wavePlay {
   gap: 6px;
   color: var(--pale);
