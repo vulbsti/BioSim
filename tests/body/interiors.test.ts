@@ -8764,6 +8764,7 @@ import {
   pitNumber,
   pitSites,
   releaseAt as pitReleaseAt,
+  nextRelease,
   contractionAt,
 } from "../../app/body/gastricPits";
 test("Every pit retains its own highlighted film, contact and phase on the same squeeze", () => {
@@ -12363,6 +12364,80 @@ test("Pick all ten visible pit mouths on the stomach and keep the same release i
   }
 });
 
+test("The juice ride keeps the rendered bead in view from each pit through the fold and onto the meal", () => {
+  const scene = stomachScene(),
+    meal = timeline("meal", 75, false, null, "mixed"),
+    drink = timeline("drink", 600)[14];
+  const wall = scene.group.children.find((o) => o.name === "lining") as T.Mesh;
+  const phone = new T.PerspectiveCamera(passageEye.fov, 320 / 700, 0.024, 500);
+  phone.position.z = passageEye.radius;
+  phone.updateMatrixWorld();
+  const ray = new T.Raycaster();
+  try {
+    for (let pit = 1; pit <= cutSites.length; pit++) {
+      const key = "pit-" + pit;
+      const old = "cutaway~cutaway~" + key + "~inside";
+      const from = studyFor("stomach", old, "meal", true)!;
+      const entry = variant({ ...from, parent: old }, "along-" + pit, key);
+      const ride = studyFor("stomach", entry, "meal", true)!;
+      assert.equal(ride.followPit, pit);
+      assert.equal(ride.parent, old);
+      assert.equal(ride.back, "Back inside");
+      const adjacent = studyFor("stomach", targetAddress(ride, "lining"), "meal", true)!;
+      assert.equal(adjacent.followPit, pit);
+      const stream = scene.group.children.find((o) => o.userData.stream === pit) as T.Mesh;
+      const points = stream.geometry.getAttribute("position");
+      const place = (part: number, frame = meal[48], detail = ride) => {
+        scene.update(
+          frame,
+          0,
+          0,
+          detail.target,
+          0.95,
+          contractionAt(pit, part) * squeezeSeconds,
+          false,
+          detail,
+        );
+        scene.group.updateMatrixWorld(true);
+        return scene.group.matrix.clone();
+      };
+      for (const [phase, frame] of [
+        [0.12, meal[48]],
+        [0.42, meal[48]],
+        [0.62, meal[0]],
+        [0.62, meal[48]],
+        [0.62, meal[230]],
+        [0.62, drink],
+        [0.82, meal[48]],
+      ] as const) {
+        place(phase, frame);
+        const vertex = points.count - 7;
+        const tip = new T.Vector3().fromBufferAttribute(points, vertex).applyMatrix4(stream.matrixWorld);
+        const projected = tip.clone().project(phone);
+        assert.ok(
+          Math.abs(projected.x) < 0.92 && Math.abs(projected.y) < 0.58,
+          "outside phone at " + key + " / " + phase,
+        );
+        ray.set(phone.position, tip.clone().sub(phone.position).normalize());
+        ray.far = phone.position.distanceTo(tip) - 0.15;
+        wall.geometry.computeBoundingSphere();
+        assert.equal(ray.intersectObject(wall, false).length, 0, "behind a fold at " + key + " / " + phase);
+      }
+      const held = place(0.79);
+      assert.deepEqual(place(0.79, meal[48], adjacent), held);
+      assert.notDeepEqual(place(0.79, meal[48], from), held);
+      assert.deepEqual(place(0.79), held);
+      const last = nextRelease(pit, contractionAt(pit, 0.879), 0.04);
+      assert.equal(last.hold, true);
+      assert.ok(Math.abs(pitReleaseAt(pit, last.phase) - 0.88) < 1e-6);
+      const first = nextRelease(pit, last.phase, 0.02);
+      assert.ok(!first.hold && pitReleaseAt(pit, first.phase) < 0.05);
+    }
+    assert.equal(studyFor("stomach", "cutaway~~~along-11", "meal", true)?.followPit, undefined);
+  } finally {
+    scene.dispose();
+  }
+});
 test("The meal receives a trail only after juice reaches its actual surface", () => {
   const s = stomachScene(),
     meal = timeline("meal", 75, false, null, "mixed");

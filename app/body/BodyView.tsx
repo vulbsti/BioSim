@@ -109,7 +109,7 @@ import { gastricState, squeezeSeconds } from "./gastric";
 import { sampleLens, isolatedCoil } from "./foodProtein";
 import { pitOnFold, cutShare, portionNumber, splitAt, samples as proteinSamples } from "./glandStudy";
 import { glandWindow, pitWindow } from "./glandJuice";
-import { cutPit, cutSites, pitNumber, pitSites } from "./gastricPits";
+import { cutPit, cutSites, nextRelease, pitNumber, pitSites } from "./gastricPits";
 import { parathyroids } from "./calciumStudy";
 import { ThyroidSites } from "./ThyroidSites";
 import { InspectionHistory, type Visits } from "./InspectionHistory";
@@ -1716,7 +1716,8 @@ export function BodyView(props: Props) {
   }, [depth?.kind]);
   const atPits = !submerged && !withBite && depth?.kind === "antrum" && pitView;
   const pit = wallPit(depth) || depth?.gastricPit || 0;
-  const underPit = pit ? gastricState(props.frame) : undefined;
+  const travelPit = depth?.followPit ?? 0;
+  const underPit = pit || travelPit ? gastricState(props.frame) : undefined;
   const [wetLanding, offerLanding] = useState("");
   const nearestVillus = useRef<() => string | undefined>(() => undefined);
   const [atLining, seeLining] = useState(
@@ -2413,7 +2414,9 @@ export function BodyView(props: Props) {
                                     : inColon
                                       ? "in-colon"
                                       : inStomach
-                                        ? "gastric-cavity"
+                                        ? travelPit
+                                          ? "along-pit-" + travelPit
+                                          : "gastric-cavity"
                                         : submerged
                                           ? "meal-current"
                                           : withBite
@@ -3326,7 +3329,7 @@ export function BodyView(props: Props) {
   const waitingForBeat = loadingModel === "ready" && (cardiac || conduction || !!tracedRoom || !!lungRoute);
   const state = waitingForBeat ? cycleState : loadingModel;
   const stomachLocator =
-    inStomach && !depth?.target && state === "ready" ? (
+    inStomach && !travelPit && !depth?.target && state === "ready" ? (
       <StomachLocator load={gastricState(props.frame)} position={opening} move={cut} />
     ) : null;
   // Use the final experiment bar and window positions from the first
@@ -3642,6 +3645,7 @@ export function BodyView(props: Props) {
         live.current.zone === "in-colon" ||
         live.current.zone === "meal-current" ||
         live.current.zone === "gastric-cavity" ||
+        live.current.zone.startsWith("along-pit-") ||
         live.current.zone === "inside-filling" ||
         live.current.zone === "air-inside" ||
         downAirway ||
@@ -6440,7 +6444,7 @@ export function BodyView(props: Props) {
             ? "cutaway"
             : depth?.kind;
       const showWall = !board.classList.contains("sceneOnly");
-      const openingAt = showWall ? wallPit(depth) : 0;
+      const openingAt = showWall && !depth?.followPit ? wallPit(depth) : 0;
       const sampleSite = showWall && wetSample(depth);
       const wetSite = sampleSite && gastricState(f).amountVisible ? sampleSite : "";
       const wallDetail = openingAt ? "gland" : wetSite ? "gastric-fluid" : "";
@@ -7205,6 +7209,13 @@ export function BodyView(props: Props) {
           if (gastricTime.current >= portionSeconds) gastricTime.current = 0;
           gastricTime.current = Math.min(portionSeconds, gastricTime.current + dt);
           if (gastricTime.current >= portionSeconds) {
+            live.current.moving = false;
+            live.current.freeze();
+          }
+        } else if (depth?.followPit) {
+          const next = nextRelease(depth.followPit, gastricTime.current / squeezeSeconds, dt);
+          gastricTime.current = next.phase * squeezeSeconds;
+          if (next.hold) {
             live.current.moving = false;
             live.current.freeze();
           }
@@ -13312,7 +13323,25 @@ export function BodyView(props: Props) {
                     Fat in gut
                   </button>
                 )}
-                {depth.kind === "cutaway" && (inStomach || depth.target !== "entry") && (
+                {!!cutPit(depth.target) && pit !== travelPit && (
+                  <button
+                    className="depthBack primaryVisit"
+                    onClick={() => {
+                      props.freeze();
+                      live.current.moving = false;
+                      study(
+                        variant(
+                          { ...depth, kind: "cutaway", parent: travelPit ? depth.parent : props.view },
+                          "along-" + pit,
+                          depth.target,
+                        ),
+                      );
+                    }}
+                  >
+                    Follow juice
+                  </button>
+                )}
+                {depth.kind === "cutaway" && !travelPit && (inStomach || depth.target !== "entry") && (
                   <button
                     className={
                       !canSplit && !inStomach && !liquidSample && !towardIntestine && !cutPiece
@@ -13328,16 +13357,20 @@ export function BodyView(props: Props) {
                         : "Outlet view"}
                   </button>
                 )}
-                {(inStomach || depth.kind === "antrum") && props.id === "meal" && !atPits && !withBite && (
-                  <button
-                    className="depthBack"
-                    onClick={() =>
-                      study(variant({ ...depth, kind: "antrum", parent: props.view }, "below", ""))
-                    }
-                  >
-                    Under surface
-                  </button>
-                )}
+                {!travelPit &&
+                  (inStomach || depth.kind === "antrum") &&
+                  props.id === "meal" &&
+                  !atPits &&
+                  !withBite && (
+                    <button
+                      className="depthBack"
+                      onClick={() =>
+                        study(variant({ ...depth, kind: "antrum", parent: props.view }, "below", ""))
+                      }
+                    >
+                      Under surface
+                    </button>
+                  )}
                 {depth.kind === "cutaway" &&
                 !inStomach &&
                 props.digestion.mixed &&
@@ -15429,7 +15462,7 @@ export function BodyView(props: Props) {
                         }
                         study(
                           inStomach
-                            ? variant(depth, "inside", target)
+                            ? variant(depth, travelPit ? "along-" + travelPit : "inside", target)
                             : address("cutaway", depth.parent, target),
                         );
                       }}
@@ -15671,7 +15704,7 @@ export function BodyView(props: Props) {
                     if (event.target.value === "coarse" || event.target.value === "flake") props.freeze();
                     study(
                       inStomach
-                        ? variant(depth, "inside", event.target.value)
+                        ? variant(depth, travelPit ? "along-" + travelPit : "inside", event.target.value)
                         : address(depth.kind, depth.parent, event.target.value),
                     );
                   }}
@@ -15743,7 +15776,8 @@ export function BodyView(props: Props) {
             (cutPiece && atMealOutlet) || (zone === "pylorus" && props.id === "meal" && canFollowPortion)
           }
           initialSeconds={gastricTime.current}
-          pit={pit}
+          following={!!travelPit}
+          pit={travelPit || pit}
           into={underPit?.amountVisible ? (underPit.water ? "water" : "meal") : undefined}
           bar={gastricBar}
           playing={props.moving}
@@ -16013,7 +16047,7 @@ export function BodyView(props: Props) {
         </div>
       )}
       {!immersed && stomachLocator}
-      {state === "ready" && (stomachSurface || depth?.kind === "cutaway") && (
+      {state === "ready" && !travelPit && (stomachSurface || depth?.kind === "cutaway") && (
         <div className={"opening stomachTravel" + (inStomach ? " travelling" : "")}>
           {immersed && stomachLocator}
           {inStomach && immersed && <PassageTravel read={() => opening} move={cut} view={props.view} />}
@@ -17069,7 +17103,7 @@ export function BodyView(props: Props) {
           </button>
         </div>
       )}
-      {wallPit(depth) > 0 && state === "ready" && (
+      {!travelPit && wallPit(depth) > 0 && state === "ready" && (
         <div className="liveTissue sampleGlass" data-loupe="gland">
           <i aria-hidden="true" />
           <button
