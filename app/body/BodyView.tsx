@@ -333,6 +333,9 @@ import {
 import { needsAtlas, specimens } from "./specimens";
 import { releasePigment, type InteriorScene } from "./tissue";
 import { legBlood, stationKey, checkpoints } from "./trails";
+import { lungProgress } from "./circuitStudy";
+import { circuitBeat } from "./circuitPath";
+import { heldCircuit, type CircuitStop } from "./circuitStops";
 import { CircuitGlass } from "./CircuitPanel";
 import { circuitCell } from "./circuitCell";
 import { bloodSample, bloodWindows } from "./bloodSample";
@@ -401,6 +404,7 @@ const highlights: Record<Case, Partial<Record<Region, Metric>>> = {
   heat: { heart: "heartRate", skin: "sweat", kidneys: "urine" },
 };
 export type InsideView = {
+  visitCircuit: (stop: CircuitStop) => void;
   pauseRoute: () => void;
   fromPreview: () => string;
   viewpoint: () => string | undefined;
@@ -471,6 +475,7 @@ type Props = {
   follow: () => void;
   pulse: string;
   view: string;
+  inspectCircuit: () => void;
   study: (mode: string, contactAt?: number) => void;
   experiment: number;
   visits: Visits;
@@ -1818,6 +1823,52 @@ export function BodyView(props: Props) {
   // Enter through Explore without replacing the active clock or replay.
   // A dry bend still opens as a section, with no invented portion.
   useImperativeHandle(props.enterInside, () => ({
+    visitCircuit({ key, t, part }) {
+      const pulse = beatCycle.current;
+      if (pulse) beatPhase.current = circuitBeat(pulse, t);
+      if (key === "lung") {
+        seeWall(true);
+        seeGas(false);
+        boardCell(1);
+        airPhase.current = passagePhase(1, lungProgress(part));
+        setOpenings((prev) => ({ ...prev, "air-sac": 100 }));
+      } else if (key === "muscle") {
+        passage.current = phaseAtCell(1, 0.38 + 0.29 * part);
+        behindCell(0);
+        setTravelCell(true);
+        seeFibre(true);
+        setOpenings((prev) => ({ ...prev, fibres: 100 }));
+      } else if (key === "left" || key === "right") {
+        const fromAtrium = part < 0.29,
+          towardExit = part > 0.6;
+        const angle =
+          key === "left"
+            ? fromAtrium
+              ? "in-la-mitral"
+              : towardExit
+                ? "in-lv-aortic"
+                : "in-lv-mitral"
+            : fromAtrium
+              ? "in-ra-tricuspid"
+              : towardExit
+                ? "in-rv-pulmonary"
+                : "in-rv-tricuspid";
+        beforeCord.current = beforeCell.current = "";
+        goInHeart(angle);
+        setOpenings((prev) => ({ ...prev, chambers: 93 }));
+      } else if (key === "artery") {
+        showOrigins("");
+        showBulb(false);
+        travelArch(Math.min(0.75, 0.17 + part * 1.2));
+        setOpenings((prev) => ({ ...prev, aorta: 100 }));
+      } else if (key === "vein") {
+        seeAtrialWall(false);
+        approachVein(1);
+      } else {
+        faceValve(false);
+        travelTrunk(0.5);
+      }
+    },
     pauseRoute: () => trip.pause(),
     // Enter at the opening the visitor was looking through. Edits in
     // the close section stay local when they return to the body.
@@ -9611,7 +9662,15 @@ export function BodyView(props: Props) {
           >
             {!depth.bladderView &&
               (props.stage < 0 || (depth.kind !== "fibres" && depth.kind !== "air-sac")) &&
-              (insideArch ? (
+              (heldCircuit(depth.parent) ? (
+                <button
+                  className="depthBack"
+                  aria-label="Back to oxygen trip"
+                  onClick={() => study(depth.parent)}
+                >
+                  ‹ Trip
+                </button>
+              ) : insideArch ? (
                 <button className="depthBack" aria-label="Back to arch" onClick={() => travelArch(undefined)}>
                   ‹ Arch
                 </button>
@@ -16230,7 +16289,7 @@ export function BodyView(props: Props) {
         </>
       )}
       {depth?.kind === "oxygen-loop" && state === "ready" && props.clip && (
-        <CircuitGlass clock={props.clip} f={props.frame} />
+        <CircuitGlass clock={props.clip} f={props.frame} enter={props.inspectCircuit} />
       )}
       {carrying && state === "ready" && (
         <Samples

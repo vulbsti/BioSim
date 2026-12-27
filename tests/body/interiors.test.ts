@@ -14200,7 +14200,7 @@ test("One oxygen circuit uses contacting walls, closes the loop and crosses each
     }
   }
 });
-test("One oxygen circuit reversibly loads the same sample and responds to oxygen capacity", () => {
+test("One oxygen circuit reversibly tracks regional and mixed samples and responds to oxygen capacity", () => {
   const normal = timeline("run", 60)[48],
     low = timeline("run", 60, false, "hemoglobin")[48];
   const cell = circuitCell();
@@ -14210,7 +14210,9 @@ test("One oxygen circuit reversibly loads the same sample and responds to oxygen
   }
   for (const f of [normal, low]) {
     const loaded = runSample(f, 0.37);
-    assert.equal(loaded.content, f.muscleInlet);
+    assert.equal(loaded.content, f.content);
+    assert.equal(runSample(f, 0.81).content, f.venousContent);
+    assert.equal(runSample(f, 0).content, f.venousContent);
     assert.equal(runSample(f, 0.72).content, f.muscleOutlet);
     assert.equal(runSample(f, 0).content, runSample(f, 1).content);
     assert.ok(runSample(f, 0.5).content > runSample(f, 0.56).content);
@@ -14231,4 +14233,41 @@ test("One oxygen circuit reversibly loads the same sample and responds to oxygen
       assert.ok(Math.abs((area * 201) / 4 - runSample(f, t).content) < 1e-6);
     }
   cell.dispose();
+});
+
+import { heldCircuit, visitStop } from "../../app/body/circuitStops";
+import { lungProgress } from "../../app/body/circuitStudy";
+import { passagePhase as phaseInLung } from "../../app/body/oxygenCarrier";
+test("Oxygen trip restores the chosen wall and clock from all seven interiors", () => {
+  const trip = studyFor("vessels", "oxygen-loop~oxygen-map~vein", "run")!;
+  const actual = visitStop(trip, 0.086313, true);
+  assert.equal(actual.kind, "caval-mouths");
+  assert.notEqual(actual.t, 0.086313);
+  assert.equal(heldCircuit(studyFor(actual.organ, actual.view, "run")!.parent)!.at, 0.086313);
+  for (const s of oxygenCourse) {
+    const p = visitStop(trip, s.at, false);
+    const d = studyFor(p.organ, p.view, "run")!;
+    assert.equal(d.kind, p.kind);
+    assert.equal(p.key, s.id);
+    assert.deepEqual(heldCircuit(d.parent), { at: s.at, view: "oxygen-loop~oxygen-map~vein" });
+    assert.equal(studyFor(p.organ, targetAddress(d, d.sites[0].id), "run")!.parent, d.parent);
+  }
+  assert.equal(heldCircuit("oxygen-loop~oxygen-map~~held-1000001"), undefined);
+  assert.equal(heldCircuit("oxygen-loop~oxygen-map~~held-NaN"), undefined);
+});
+test("Oxygen trip matches the magnified air sac and switches to mixed blood in the right heart", () => {
+  for (const sample of [null, "hemoglobin"] as const) {
+    const run = timeline("run", 60, false, sample);
+    for (const j of [0, 8, 48, 122, 200]) {
+      const f = run[j];
+      for (const t of [0, 0.04, 0.07, 0.09, 0.14]) {
+        const data = runSample(f, t);
+        assert.equal(data.content, oxygenLoad(f, false, phaseInLung(1, lungProgress(data.part))).content);
+      }
+      assert.equal(runSample(f, 0.36).content, f.content);
+      assert.equal(runSample(f, 0.75).content, f.muscleOutlet);
+      assert.equal(runSample(f, 0.82).content, f.venousContent);
+      assert.equal(runSample(f, 0.96).content, f.venousContent);
+    }
+  }
 });

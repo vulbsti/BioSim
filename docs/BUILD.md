@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 27 December 2026
 
-**Current work.** [One oxygen circuit](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=oxygen-loop~oxygen-map&phase=.09&still=1) · [PR 581](https://github.com/vulbsti/BioSim/pull/581). Start at **Exercise → Oxygen transfer → One circuit**. Drag the replay, select a chamber group or a vessel in place, and compare the oxygen reaching muscle with the amount carried back.
+**Current work.** [Walk from lung to working muscle](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=oxygen-loop~oxygen-map&phase=.55&still=1) · [PR 582](https://github.com/vulbsti/BioSim/pull/582). Open the circle to look into the step, or choose another structure and use **Enter**. **Trip** returns to the original selection and time. At the right heart the lens now uses mixed venous blood.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Let a visitor leave the moving circle to inspect the working structure at this point. Open a lung exchange, a valve, a route wall or muscle release. Return to the same exercise instant, camera and trip phase. Test what happens on the small screen and with less hemoglobin. Then let a visitor travel from inside a vessel and find the route through Explore.
+**Next visible work.** Put the circuit within easy reach from the opening exercise view and Explore. Keep the paired local samples legible, preserve the exercise, and give the moving cell a way back to the full figure. Then work on what a visitor sees between exchanges inside the blood vessels and assess the other body routes against this one.
 
-**Verification so far.** The browser suite pinned to PR 554 passed in sections with updated heart ride and double-window readiness checks from PRs 558 and 563. This included readings without WebGL, Pulse and the oxygen route at 1366 and 390 pixels. The run pinned to PR 562 caught a gastric inset obscuring a previous target and an overlap between wet skin and the sweat gland, repaired and rechecked in PRs 565 and 568. The full browser run pinned to PR 569 passed. The run pinned to 574 exposed overlapping lung controls, reproduced and fixed in PR 577. Body passed 465 checks and Pulse passed 15 at PR 578. At PR 462, anatomy passed 40 and physiology 18. At PR 580 the preview generator produced 220 images, including 172 Explore examples. See the implementation history for later targeted tests. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The browser suite pinned to PR 554 passed in sections with updated heart ride and double-window readiness checks from PRs 558 and 563. This included readings without WebGL, Pulse and the oxygen route at 1366 and 390 pixels. The run pinned to PR 562 caught a gastric inset obscuring a previous target and an overlap between wet skin and the sweat gland, repaired and rechecked in PRs 565 and 568. The full browser run pinned to PR 569 passed. The run pinned to 574 exposed overlapping lung controls, reproduced and fixed in PR 577. Body passed 470 checks and Pulse passed 15 at PR 581. At PR 462, anatomy passed 40 and physiology 18. At PR 580 the preview generator produced 220 images, including 172 Explore examples. See the implementation history for later targeted tests. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Stop in the lung, valves, artery, working muscle or venous inlet · [PR 582](https://github.com/vulbsti/BioSim/pull/582)
+
+The circle opens a local view for all seven steps. A selected structure can be entered separately while the red cell is elsewhere. The parent address holds the outer phase independently from the local beat or tissue time. A return within this visit also restores the camera. The lens now changes to a whole-body return sample in the right heart. The lung and circle share a content calculation. The muscle entry looks across the vessel wall so the transfer toward a mitochondrion is visible.
+
+Reviewed the inner views on desktop and phone layouts. Checked all seven stops, local oxygen agreement, selected muscle at an unrelated phase, shared link and return on 1366 and 360 pixel screens. Rechecked junctions, sample change and valve timing. The local examples represent the structure or a named portion of the route. Going inside along the long artery and vein opens the aortic arch or the venous inlet. No recorded cell is being tracked.
 
 ### 27 December · Connect the lung and working thigh through both sides of the heart · [PR 581](https://github.com/vulbsti/BioSim/pull/581)
 

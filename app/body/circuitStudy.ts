@@ -1,5 +1,7 @@
 import type { Study, Site } from "./depth";
 import type { Frame } from "./model";
+import { bloodLoad } from "./micro";
+import { passagePhase } from "./oxygenCarrier";
 import type { Moment } from "./replaySteps";
 
 // One display clock for the location, cell, exchange and text. These are
@@ -45,7 +47,7 @@ export const course = [
     at: 0.867,
     id: "right",
     name: "Right heart",
-    what: "Blood crosses the tricuspid valve. The right ventricle sends it through the pulmonary valve toward the lungs.",
+    what: "The lens now samples blood returning from all organs. See it cross the tricuspid valve and leave through the pulmonary valve.",
   },
   {
     start: 0.93,
@@ -63,19 +65,22 @@ export function circuitAt(t: number) {
   const part = (time - stage.start) / ((course[index + 1]?.start ?? 1) - stage.start);
   return { index, id: stage.id, stage, part };
 }
-const mix = (a: number, b: number, t: number) => a + (b - a) * t;
-export function runSample(f: Pick<Frame, "muscleInlet" | "muscleOutlet" | "capacity">, t: number) {
+// The enlarged trip follows a path through successive blood samples.
+// At the right heart the sample switches to the mixed venous pool,
+// exactly as it does in the air-sac and pulmonary trunk views.
+export function lungProgress(part: number) {
+  return Math.min(1, Math.max(0, part / 0.82));
+}
+export function runSample(f: Frame, t: number) {
   const at = circuitAt(t);
-  const transition = at.id === "muscle" || at.id === "lung";
-  const u = Math.max(0, Math.min(1, (at.part - 0.13) / 0.72));
-  const load = u * u * (3 - 2 * u);
-  const filled = transition
-    ? at.id === "lung"
-      ? load
-      : 1 - load
-    : Number(at.id === "left" || at.id === "artery");
-  const content = mix(f.muscleOutlet, f.muscleInlet, filled);
-  return { ...at, filled, content, tint: Math.min(1, Math.max(0, content / f.capacity)) };
+  const lung = at.id === "lung";
+  const mixed = at.id === "right" || at.id === "pulmonary" || lung;
+  const before = at.id === "left" || at.id === "artery";
+  const low = mixed ? f.venousContent : f.muscleOutlet;
+  const u = lung ? passagePhase(1, lungProgress(at.part)) : at.id === "muscle" ? at.part : before ? 0 : 1;
+  const content = lung || at.id === "muscle" ? bloodLoad(f, !lung, u).content : before ? f.content : low;
+  const filled = f.content === low ? 1 : Math.max(0, Math.min(1, (content - low) / (f.content - low)));
+  return { ...at, mixed, low, filled, content, tint: Math.min(1, Math.max(0, content / f.capacity)) };
 }
 
 export const circuitSites: Site[] = [
@@ -107,7 +112,7 @@ export const circuitSites: Site[] = [
     id: "vein",
     name: "Veins",
     color: "#6fc6fa",
-    note: "Blood from the thigh joins the iliac veins and returns through the inferior vena cava. Other tissues also return blood here. The circle keeps the thigh sample for comparison.",
+    note: "Blood from the thigh joins the iliac veins and returns through the inferior vena cava. Other tissues also return blood here. At the right atrium the lens switches from the thigh sample to the mixed return.",
   },
   {
     id: "right",
@@ -131,15 +136,15 @@ export function circuitStudy(parent: string, target: string): Study {
     target: site?.id ?? "",
     sites: circuitSites,
     metrics: ["delivery", "content", "muscleUse"],
-    title: site?.name ?? "One red cell’s trip",
+    title: site?.name ?? "Lung to thigh and back",
     scope: "Exercise · lung to thigh and back",
     back:
       from === "exercise" ? "Back to exercise" : from === "oxygen-map" ? "Back to oxygen" : "Back to route",
     note:
       site?.note ??
-      "Play the trip or drag the line below. Watch the blue oxygen pairs load in the lung and leave at the thigh. Tap a part to keep it in view.",
+      "Watch the blue oxygen pairs load in the lung and leave at the thigh. Tap a part to isolate it. Open the circle to look inside at this step.",
     reading: () =>
-      "Follow one example from the left lung to the left thigh. The close-up enlarges a blood sample. Travel time and short crossings are illustrated.",
+      "The circle shows oxygen per litre. At the right heart the sample includes blood from other organs. Timing and small vessels are illustrated.",
     replay: {
       name: "One oxygen circuit",
       start: 0.08,

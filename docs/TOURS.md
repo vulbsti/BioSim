@@ -481,9 +481,13 @@ At minute 60, compare the [pancreatic islet](http://localhost:3016/body/?case=me
 
 ## Lungs and oxygen
 
-[One red cell’s trip](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=oxygen-loop~oxygen-map&phase=.09&still=1) connects the left lung, both sides of the heart and the working thigh. From **Exercise** choose **Oxygen transfer → One circuit**. Press Play. Watch the blue pairs reach the blood sample in the lung and leave it at the muscle. The vessel colors distinguish the two directions of transport. The close-up shows red blood on the return as well.
+[Lung to thigh and back](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=oxygen-loop~oxygen-map&phase=.09&still=1) connects the left lung, both sides of the heart and the working thigh. From **Exercise** choose **Oxygen transfer → One circuit**. Press Play. Watch the blue pairs reach the blood sample in the lung and leave it at the muscle. The vessel colors distinguish the two directions of transport. The close-up shows red blood on the return as well.
 
 Select **Veins** to isolate the way back without moving the camera or changing the time. Tap **Veins** again to release it. Drag the trip to 36% and then 72%. The [same exercise with less hemoglobin](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=oxygen-loop~oxygen-map&phase=.36&still=1&compare=hemoglobin) changes the amount in a litre. **Back to oxygen** restores the two windows side by side. The trip uses the selected exercise time throughout.
+
+**Open the circle** at 9% to follow a red cell in the air sac. Check the oxygen number before you move the passage slider. Use **Trip** to return. At 28% the circle opens inside the left ventricle. [Open it at 55%](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=oxygen-loop~oxygen-map&phase=.55&still=1) to look across the vessel wall toward a mitochondrion. At 73% the circle still shows the muscle's return sample. By 87% you are seeing the return from all organs. The difference comes from mixing.
+
+You can also pause, select any structure on the outer route and use **Enter**. The local view opens at the selected structure even when the blood sample is elsewhere. A link saved inside preserves the way back to the same selection and trip position.
 
 [Select a lobe](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&still=1&phase=.36). The lobe stays in place. **Enter branch** takes the place of **Follow air**. Use **Clear** to return to the nose route. On a [branch with a paired artery](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&still=1&phase=.36&view=activity~FJ2441~wall&cut=85&angle=surface&pose=0,0,1,0,0,0), **Blood supply** leads to its companion. **Pleura** is available on the unselected surface.
 

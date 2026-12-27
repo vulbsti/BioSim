@@ -14667,3 +14667,27 @@ body:has(.whereAtlas[open]) {
     font-size: 11px;
   }
 }
+
+.liveTissue.circuitGlass button.glass {
+  pointer-events: auto;
+  background: transparent;
+  z-index: 1;
+}
+.liveTissue.circuitGlass strong {
+  display: block;
+  text-transform: capitalize;
+  color: #ffda9d;
+  font-size: 12px;
+}
+.liveTissue.circuitGlass span {
+  top: calc(100% + 3px);
+  text-align: center;
+}
+.liveTissue.circuitGlass button:is(:hover, :focus-visible) strong {
+  color: white;
+}
+@media (max-width: 710px) {
+  .liveTissue.circuitGlass strong {
+    font-size: 11px;
+  }
+}
