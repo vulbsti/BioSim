@@ -4,6 +4,25 @@ import type { Crossing } from "./absorptionStudy";
 import type { Section } from "./cells";
 import { v3, noise, sin, cos, pi, smooth, tissue, sheet } from "./tissue";
 
+// The wall transform can shear neighbouring cells as the fold curves.
+// Keep the two contacts fixed but take a circular section perpendicular
+// to the brush-to-base axis. Use the same frame to cut the wall.
+const across = v3(),
+  axis = v3(),
+  side = v3();
+export function columnFrame(out: T.Matrix4, villus: T.Matrix4, cell: T.Matrix4) {
+  out.multiplyMatrices(villus, cell);
+  out.extractBasis(across, axis, side);
+  const height = axis.length(),
+    radius = height * 0.395;
+  side.crossVectors(across, axis).setLength(radius);
+  across.crossVectors(axis, side).setLength(radius);
+  const a = out.elements;
+  across.toArray(a, 0);
+  side.toArray(a, 8);
+  return out;
+}
+
 // Finer geometry only for the one open column. Preserve the original
 // brush and basal centres so that entry and exit still meet the cell.
 function sectionedColumn() {
@@ -52,7 +71,10 @@ export function exchangeLens(scene: Section, parent: T.Group, cell: T.Matrix4) {
       float band=1.-smoothstep(.014,.066,abs(posLocal.y-.81));
       float edge=pow(1.-abs(dot(normalize(vViewPosition),normalize(vNormal))),2.);
       diffuseColor.rgb*=.83+.16*medium+.18*pores+.19*surfaceCap-.34*band;
-      diffuseColor.a = min(.86,.25+.17*medium+.44*edge+.19*band);
+      float front=smoothstep(-.09,.34,posLocal.x);
+      float rim=1.-smoothstep(.02,.18,abs(posLocal.x-.065));
+      diffuseColor.a = min(.89,.46+.15*medium+.39*edge+.12*band+.35*rim)*(1.-.88*front);
+      diffuseColor.rgb*=1.+.33*rim;
       bumpHeight+=.16*speck+.45*band;
       #include <roughnessmap_fragment>
     `,
@@ -65,18 +87,24 @@ export function exchangeLens(scene: Section, parent: T.Group, cell: T.Matrix4) {
   const membrane = add(new T.Mesh(sectionedColumn(), paint));
   membrane.renderOrder = 4;
   const highlight = tissue(0xffdaa8, "vessel", 0.24, 1.4, 0.02);
+  // A moving camera sometimes looks along the brush, sometimes
+  // across it. Keep both lips translucent like the open membrane.
+  highlight.transparent = true;
+  highlight.depthWrite = false;
+  highlight.opacity = 0.94;
   highlight.emissive.setHex(0xffb769);
-  const hair = new T.CapsuleGeometry(0.034, 0.29, 3, 7);
+  const hair = new T.CapsuleGeometry(0.03, 0.182, 3, 7);
   const fringe = add(new T.InstancedMesh(hair, highlight, 170));
+  fringe.renderOrder = 4;
   const pose = new T.Object3D();
   let n = 0;
   for (let i = -7; i <= 7; i++) {
     for (let j = -7; j <= 7; j++) {
-      if (i * i + j * j > 48 || i * i + j * j < 2) continue;
+      if (i * i + j * j > 48 || i * i + j * j < 5 || (i >= -1 && Math.abs(j) < 4)) continue;
       const id = i * 46 + j;
       pose.position.set(
         0.121 * i + 0.029 * sin(id),
-        1.042 + noise(id) * 0.055 - (0.07 * (i * i + j * j)) / 48,
+        1.018 + noise(id) * 0.055 - (0.07 * (i * i + j * j)) / 48,
         0.121 * j + 0.022 * cos(id * 0.5),
       );
       pose.rotation.set(0.21 * sin(id * 2), 0.14, 0.18 * cos(id * 0.79));
@@ -88,36 +116,45 @@ export function exchangeLens(scene: Section, parent: T.Group, cell: T.Matrix4) {
   fringe.count = n;
   const dark = tissue(0xb85661, "vessel", 0.39, 2, 0.023);
   const nucleus = add(new T.Mesh(new T.SphereGeometry(1, 20, 14), dark));
-  nucleus.position.set(-0.27, -0.47, 0.32);
-  nucleus.scale.set(0.33, 0.27, 0.402);
+  nucleus.position.set(-0.32, -0.43, 0.285);
+  nucleus.scale.set(0.415, 0.219, 0.386);
   const specks = add(
-    new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), tissue(0xe98464, "mucosa", 0.31, 3, 0.01), 148),
+    new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), tissue(0xe98464, "vessel", 0.31, 3, 0.01), 148),
   );
   for (let i = 0; i < specks.count; i++) {
     const a = i * 2.4,
-      r = 0.34 + noise(i + 23.4) * 0.28;
-    pose.position.set(cos(a) * r, 1.53 * noise(i + 6.31) - 0.71, sin(a) * r);
+      r = 0.38 + noise(i + 23.4) * 0.31;
+    pose.position.set(-Math.abs(cos(a)) * r, 1.52 * noise(i + 6.31) - 0.71, sin(a) * r);
     pose.rotation.set(0, a, 0);
-    const k = 0.014 + 0.034 * noise(i + 4.6);
+    const k = 0.008 + 0.026 * noise(i + 4.6);
     pose.scale.set(k, 0.87 * k, 1.33 * k);
     pose.updateMatrix();
     specks.setMatrixAt(i, pose.matrix);
   }
   const envelope = tissue(0xffbb96, "vessel", 0.33, 2, 0.05);
+  envelope.transparent = true;
+  envelope.depthWrite = false;
+  envelope.opacity = 0.88;
   envelope.emissive.setHex(0xff9258);
   const rim = add(new T.InstancedMesh(new T.SphereGeometry(1, 10, 8), envelope, 56));
+  rim.renderOrder = 4;
+  let edges = 0;
   for (let i = 0; i < 56; i++) {
     const a = (2 * pi * (i % 28)) / 28;
-    pose.position
-      .copy(v3(0.8 * cos(a), i < 28 ? 0.929 : -0.91, 0.79 * sin(a)))
-      .multiplyScalar(i < 28 ? 1 : 0.815);
-    pose.scale.set(0.102, 0.034, 0.102);
+    if (cos(a) > 0.22) continue;
+    pose.position.set(
+      (i < 28 ? 0.8 : 0.65) * cos(a),
+      i < 28 ? 0.929 : -0.91,
+      (i < 28 ? 0.79 : 0.64) * sin(a),
+    );
+    pose.scale.set(0.072, 0.023, 0.102);
     pose.rotation.set(0, a, 0);
     pose.updateMatrix();
-    rim.setMatrixAt(i, pose.matrix);
+    rim.setMatrixAt(edges++, pose.matrix);
   }
+  rim.count = edges;
   return (m: T.Matrix4, t: number, k: Crossing) => {
-    group.matrix.multiplyMatrices(m, cell);
+    columnFrame(group.matrix, m, cell);
     group.matrixWorldNeedsUpdate = true;
     const intake = smooth(0.136, 0.217, t) * smooth(0.323, 0.25, t);
     const exit = smooth(0.373, 0.457, t) * smooth(0.545, 0.48, t);
@@ -125,8 +162,8 @@ export function exchangeLens(scene: Section, parent: T.Group, cell: T.Matrix4) {
     paint.emissive.setHex(color);
     paint.emissiveIntensity = 0.04 + 0.29 * smooth(0.15, 0.249, t) * smooth(0.536, 0.43, t);
     highlight.emissive.setHex(color);
-    highlight.emissiveIntensity = 0.12 + 0.78 * intake;
+    highlight.emissiveIntensity = 0.095 + 0.38 * intake;
     envelope.emissive.setHex(color);
-    envelope.emissiveIntensity = 0.12 + 0.8 * exit;
+    envelope.emissiveIntensity = 0.12 + 0.47 * exit;
   };
 }

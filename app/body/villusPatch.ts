@@ -1,6 +1,7 @@
 import * as T from "three";
 import { sheet, pi, cos, sin, smooth, noise, tissue } from "./tissue";
 import { column } from "./villusWall";
+import { columnFrame } from "./absorbingCell";
 import type { Section } from "./cells";
 import { villusSurface } from "./selectedVillus";
 import { passageGrid, type TipCell } from "./villusSite";
@@ -86,7 +87,7 @@ function base(scene: Section, shell: T.Group) {
         `
       // Extend the cut through the near lip of the fold so the drain
         // can be followed as it descends below the root.
-        float outlet=length(vec2((posLocal.x-.04)*2.6,(posLocal.z-.23)*1.58));
+        float outlet=length(vec2((posLocal.x-.064)*2.2,(posLocal.z-.34)*1.06));
         diffuseColor.a*=(1.-smoothstep(.34,.99,surfaceUV.x))*mix(1.,smoothstep(1.12,1.34,outlet),showDrain);
         if(diffuseColor.a<.09)discard;
       #include <roughnessmap_fragment>
@@ -171,8 +172,34 @@ export function surfaceCells(s: Section, body: T.Group) {
   shell.name = "epithelial layer";
   body.add(shell);
   const section = base(s, shell);
+  const cut = { value: new T.Matrix4() };
   const make = (g: T.BufferGeometry, m: T.MeshStandardMaterial, limit: number, id: string) => {
     const part = s.add("selectedVillus", new T.InstancedMesh(g, m, limit), shell);
+    // The wall is curved. Trim any neighbour crossing the open column
+    // in the same space as its shell, including nuclei and brush tips.
+    const previous = m.onBeforeCompile;
+    m.customProgramCacheKey = () => "lining-edge";
+    m.onBeforeCompile = (shader, renderer) => {
+      previous.call(m, shader, renderer);
+      shader.uniforms.cutColumn = cut;
+      shader.uniforms.showColumn = section;
+      shader.vertexShader =
+        "uniform mat4 cutColumn; varying vec3 inColumn;\n" +
+        shader.vertexShader.replace(
+          "#include <begin_vertex>",
+          `
+        #include <begin_vertex>
+        inColumn=(cutColumn*instanceMatrix*vec4(position,1.)).xyz;`,
+        );
+      shader.fragmentShader =
+        "uniform float showColumn; varying vec3 inColumn;\n" +
+        shader.fragmentShader.replace(
+          "#include <roughnessmap_fragment>",
+          `
+        if(showColumn>.5 && inColumn.x>-.89 && abs(inColumn.y)<1.28 && abs(inColumn.z)<.93+.085*inColumn.y+.42*max(0.,inColumn.x))discard;
+        #include <roughnessmap_fragment>`,
+        );
+    };
     part.userData.lining = id;
     part.raycast = () => {};
     return part;
@@ -297,7 +324,10 @@ export function surfaceCells(s: Section, body: T.Group) {
         part.material.emissiveIntensity = cell === "goblet" ? 0.59 : 0.19;
         part.material.color.setScalar(cell && !active ? 0.49 : 1).multiply(tints[i]);
       }
-      if (exchange) border ??= brush();
+      if (exchange) {
+        border ??= brush();
+        columnFrame(cut.value, m, entryCell().pose).invert().multiply(m);
+      }
       section.value = Number(exchange);
       if (border) border.visible = exchange;
       shell.visible = true;

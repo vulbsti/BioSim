@@ -1,4 +1,5 @@
 import { foldSurface, rootMap, wetSurface, clearanceShader } from "./intervillus";
+import { columnFrame } from "./absorbingCell";
 import { nearbyVilli, surfaceCells, entryCell } from "./villusPatch";
 import type { intestinalCurrent } from "./intestinalCurrent";
 import { washContact, tipContact, closestWash, liquidPoint, visibleWash, portalPoint } from "./villusContact";
@@ -119,7 +120,7 @@ export function wallMaterial(detail = false, liquidEdge = false) {
                 if(opacity<.96 && (surfaceVillus.y<-.04 || surfaceUV.y>.392)) discard;
        if(exchange>.5){
          vec3 cellSpace=(cutCell*vec4(surfaceVillus,1.)).xyz;
-         if(cellSpace.x>-.55 && abs(cellSpace.y)<1.05 && abs(cellSpace.z)<.956) discard;
+         if(cellSpace.x>-.92 && abs(cellSpace.y)<1.07 && abs(cellSpace.z)<.93+.085*cellSpace.y+.42*max(0.,cellSpace.x)) discard;
        }
        vec3 locus=surfaceVillus*vec3(27.,43.,32.);
        float band=tissueField(locus+pores*.54);
@@ -511,8 +512,12 @@ export function intestinalWall(
     if (index === undefined) return;
     if (material) opening = 1;
     selected.material.userData.exchange.value = Number(!!material);
-    if (material) selected.material.userData.cutCell.value.copy(entryCell().pose).invert();
+    if (material)
+      columnFrame(selected.material.userData.cutCell.value, m, entryCell().pose).invert().multiply(m);
     sleeve!.cut(close ? opening : 0, !!material);
+    // Paint the opened shell behind the translucent vessels. Its depth
+    // still hides material on the far side of intact tissue.
+    selected.renderOrder = material ? 0 : 3;
     selected.material.transparent = true;
     selected.material.depthWrite = close;
     selected.material.opacity = close ? 1 : 0.91;

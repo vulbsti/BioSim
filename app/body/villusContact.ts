@@ -5,7 +5,7 @@ import { scatter, spot, type Section } from "./cells";
 import type { Crossing } from "./absorptionStudy";
 import { glucoseShapes } from "./starch";
 import { entryCell } from "./villusPatch";
-import { exchangeLens } from "./absorbingCell";
+import { columnFrame, exchangeLens } from "./absorbingCell";
 import { type villusNetwork } from "./selectedVillus";
 import type { IntestinalRow } from "./intestine";
 
@@ -212,23 +212,29 @@ export function washContact(
   amber.forceSinglePass = true;
   amber.opacity = isolated ? 0.87 : 0.84;
   amber.depthWrite = false;
+  const brushSpace = { value: new T.Matrix4() };
   const finish = amber.onBeforeCompile;
   amber.customProgramCacheKey = () => "local-meniscus";
   amber.onBeforeCompile = function (shader, r) {
     finish.call(this, shader, r);
-    shader.fragmentShader = shader.fragmentShader.replace(
-      "#include <roughnessmap_fragment>",
-      `
+    shader.uniforms.brushSpace = brushSpace;
+    shader.fragmentShader =
+      "uniform mat4 brushSpace;\n" +
+      shader.fragmentShader.replace(
+        "#include <roughnessmap_fragment>",
+        `
       float x=surfaceUV.x;float v=surfaceUV.y;
       float ends=smoothstep(.025,.31,v)*(1.-smoothstep(.7,.99,v));
       float bank=1.-smoothstep(.65+.135*ends,.95+.05*ends,x);
       float wet=ends*smoothstep(.03,.34,x)*bank;
-      diffuseColor.a*=wet;
+      vec3 local=(brushSpace*vec4(posLocal,1.)).xyz;
+      float window=length(vec2((local.y-.46)/1.55,local.z/(1.53+.94*max(local.x,0.))));
+      diffuseColor.a*=wet*mix(1.,smoothstep(.82,1.58,window),smoothstep(-.85,.19,local.x));
       diffuseColor.rgb*=.71+.21*medium+.22*pores+.158*speck;
       #include <roughnessmap_fragment>
       roughnessFactor*=.87;
     `,
-    );
+      );
   };
   const liquid = add(new T.Mesh(film.g, amber));
   liquid.renderOrder = 1;
@@ -359,6 +365,7 @@ export function washContact(
     } else cursor.copy(onward(paths, k, t)).applyMatrix4(m);
     close ??= exchangeLens(scene, active, entryCell().pose);
     close(m, t, k);
+    columnFrame(brushSpace.value, m, entryCell().pose).invert();
     active.userData.material = k;
     active.userData.position = cursor;
 
@@ -399,7 +406,10 @@ export function washContact(
     const lipidRadius = (u: number) => {
       const wall = smooth(0.105, 0.213, u) * smooth(0.571, 0.434, u);
       const radius = (0.14 - 0.051 * smooth(0.16, 0.45, u)) * (1 - 0.376 * wall);
-      return radius * packetScale * (1 - 0.17 * smooth(0.52, 0.685, u));
+      // As the lens closes in, the products should fit the section
+      // and the new particle should fit the lumen of the lacteal.
+      const scale = 1 - 0.72 * smooth(0.09, 0.218, u) + 0.095 * smooth(0.44, 0.69, u);
+      return radius * packetScale * scale;
     };
     packet(fat ? t : undefined, cursor, release, lipidRadius(t) * fade, lipidRadius(0.165));
     paint.color.setHex(k === "amino" ? 0xff8761 : water ? 0x62ddfb : 0xffeeaf);
