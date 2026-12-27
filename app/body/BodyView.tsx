@@ -3238,6 +3238,8 @@ export function BodyView(props: Props) {
       (outlet && !valveView) ||
       withinBend(zone));
   const immersed = maximized && surrounds;
+  const fromSection = depth?.kind === "tunnel" && depth.parent.startsWith("passage~");
+  const selectedInSection = depth?.kind === "passage" && depth.targetGroup === "villi";
   const selectedInPassage =
     immersed && depth?.kind === "tunnel" && depth.targetGroup === "villi" && !onTip && !atContact;
   const Opening = immersed && (inColon || submerged || inAirway) ? "div" : "label";
@@ -5990,13 +5992,24 @@ export function BodyView(props: Props) {
     };
     nearestVillus.current = () => {
       const bend = live.current.depth?.kind === "bend";
-      const scene = details.get(bend ? "bend" : "tunnel");
+      const scene = details.get(
+        bend ? "bend" : live.current.depth?.kind === "passage" ? "passage" : "tunnel",
+      );
       if (!scene) return;
       const touching = scene.atLiquid?.(camera);
       if (touching) return touching;
       // Keyboard entry should reach tissue in the current field of view,
       // even when the centre of the passage looks straight into the meal.
       for (const [x, y] of [
+        ...(live.current.depth?.kind === "passage"
+          ? [
+              [0, 0.13],
+              [-0.14, 0.16],
+              [0.16, 0.08],
+              [-0.24, 0.21],
+              [0.3, 0.05],
+            ]
+          : []),
         // In a forward view the nearest leaves lie at the sides.
         ...(bend
           ? [
@@ -6327,6 +6340,7 @@ export function BodyView(props: Props) {
                 !!cutPit(target ?? ""))) ||
             (d.kind === "adipose" && target && lipaseTarget(target)) ||
             (d.kind === "bend" && target?.startsWith("leaf-")) ||
+            (d.kind === "passage" && target?.startsWith("villus-")) ||
             (d.kind === "fibres" && carrierId(target ?? ""))
           ) {
             live.current.moving = false;
@@ -9140,9 +9154,8 @@ export function BodyView(props: Props) {
         );
       } else if (!showPair) renderer.render(scene, camera);
       if (
-        mode === "tunnel" &&
         depth?.targetGroup === "villi" &&
-        (zone === "gut-lining" || zone === "gut-passage")
+        (mode === "passage" || (mode === "tunnel" && (zone === "gut-lining" || zone === "gut-passage")))
       ) {
         // Keep the actions opposite the moving site, including after an orbit.
         // The middle band holds its side while a contraction passes.
@@ -9150,7 +9163,9 @@ export function BodyView(props: Props) {
         if (contactPin.current) {
           const pin = contactPin.current;
           pin.hidden =
-            !details.get(mode)!.group.userData.visibleContact ||
+            (mode === "passage"
+              ? !details.get(mode)!.group.userData.siteVisible
+              : !details.get(mode)!.group.userData.visibleContact) ||
             Math.max(Math.abs(p.x), Math.abs(p.y), Math.abs(p.z)) > 1;
           pin.style.left = canvas.offsetLeft + ((p.x + 1) * canvas.clientWidth) / 2 + "px";
           pin.style.top = canvas.offsetTop + ((1 - p.y) * canvas.clientHeight) / 2 + "px";
@@ -10421,6 +10436,9 @@ export function BodyView(props: Props) {
     >
       {depth?.kind === "tunnel" && depth.washAt !== undefined && !onTip && !atContact && (
         <div ref={contactPin} className="locator glandPin" aria-hidden="true" data-contact-pin="" hidden />
+      )}
+      {selectedInSection && (
+        <div ref={contactPin} className="locator glandPin" aria-hidden="true" data-villus-pin="" hidden />
       )}
       {selectedInPassage && state === "ready" && (
         <section className="villusPick" aria-label="Selected villus">
@@ -15145,20 +15163,22 @@ export function BodyView(props: Props) {
                     First bend
                   </button>
                 )}
-                <button
-                  className="depthBack"
-                  onClick={() =>
-                    study(
-                      address(
-                        depth.kind === "passage" ? "tunnel" : "passage",
-                        depth.parent,
-                        depth.targetGroup ?? depth.target,
-                      ),
-                    )
-                  }
-                >
-                  {depth.kind === "passage" ? "Step inside" : "Cutaway"}
-                </button>
+                {!fromSection && (
+                  <button
+                    className="depthBack"
+                    onClick={() =>
+                      study(
+                        address(
+                          depth.kind === "passage" ? "tunnel" : "passage",
+                          depth.parent,
+                          depth.targetGroup ?? depth.target,
+                        ),
+                      )
+                    }
+                  >
+                    {depth.kind === "passage" ? "Step inside" : "Cutaway"}
+                  </button>
+                )}
                 {depth.kind === "tunnel" && !onTip && tipNutrients.length > 0 && (
                   <button
                     className="depthBack membraneEntry"
@@ -15185,18 +15205,20 @@ export function BodyView(props: Props) {
                           : "Where food crosses"}
                   </button>
                 )}
-                {depth.kind === "tunnel" && depth.targetGroup === "villi" && (
-                  <button
-                    className="depthBack"
-                    onClick={() => {
-                      if (onTip && (depth.tipFlow || depth.tipCell))
-                        study(address("tunnel", depth.parent, villusPart(depth.target).key));
-                      lookInTip(!tipLens);
-                    }}
-                  >
-                    {onTip ? (atLining ? "Back to lining" : "Back to folds") : "Inside this villus"}
-                  </button>
-                )}
+                {depth.kind === "tunnel" &&
+                  depth.targetGroup === "villi" &&
+                  !(onTip && fromSection && !depth.tipCell && !depth.tipFlow) && (
+                    <button
+                      className="depthBack"
+                      onClick={() => {
+                        if (onTip && (depth.tipFlow || depth.tipCell))
+                          study(address("tunnel", depth.parent, villusPart(depth.target).key));
+                        lookInTip(!tipLens);
+                      }}
+                    >
+                      {onTip ? (atLining ? "Back to lining" : "Back to folds") : "Inside this villus"}
+                    </button>
+                  )}
                 {depth.kind === "tunnel" && !onTip && (
                   <button className="depthBack" onClick={() => seeLining((v) => !v)}>
                     {atLining ? "Along folds" : "At the lining"}
@@ -15212,12 +15234,24 @@ export function BodyView(props: Props) {
                       Follow uptake
                     </button>
                   )}
-                <button
-                  className="depthBack"
-                  onClick={() => study(address("villus", props.view, depth.tipCell))}
-                >
-                  {depth.tipCell ? "See cells" : "One villus"}
-                </button>
+                {selectedInSection ? (
+                  <button
+                    className="depthBack membraneEntry"
+                    onClick={() => {
+                      lookInTip(true);
+                      study(address("tunnel", props.view, depth.target));
+                    }}
+                  >
+                    Inside this villus
+                  </button>
+                ) : fromSection && onTip && !depth.tipCell ? null : (
+                  <button
+                    className="depthBack"
+                    onClick={() => study(address("villus", props.view, depth.tipCell))}
+                  >
+                    {depth.tipCell ? "See cells" : "One villus"}
+                  </button>
+                )}
               </>
             ) : heatRoute ? (
               <>
@@ -17587,7 +17621,7 @@ export function BodyView(props: Props) {
                             );
                         }
                         if (
-                          (depth.kind === "bend" && s.id === "villi") ||
+                          ((depth.kind === "bend" || depth.kind === "passage") && s.id === "villi") ||
                           depth.followFat ||
                           (inStomach && s.id === "meal-oil")
                         ) {
@@ -17595,7 +17629,7 @@ export function BodyView(props: Props) {
                           props.freeze();
                         }
                         const find =
-                          (depth.kind === "tunnel" || depth.kind === "bend") &&
+                          (depth.kind === "tunnel" || depth.kind === "passage" || depth.kind === "bend") &&
                           s.id === "villi" &&
                           !depth.targetGroup &&
                           s.id !== depth.target;

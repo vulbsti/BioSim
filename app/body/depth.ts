@@ -794,6 +794,7 @@ export function targetAddress(d: Study, target: string) {
   if (
     (d.kind === "capacity" ||
       d.kind === "tunnel" ||
+      d.kind === "passage" ||
       d.kind === "bend" ||
       d.kind === "bronchiole" ||
       d.kind === "alveoli" ||
@@ -1790,7 +1791,7 @@ function gutStudy(
     },
   );
   const part = villusPart(target);
-  const single = inside && wallIndex(part.key) !== undefined;
+  const single = (inside || (kind === "passage" && target === part.key)) && wallIndex(part.key) !== undefined;
   const detail = single ? describeVillus(part, water, mixed) : undefined;
   const flow = single ? part.flow : undefined;
   const cell = single ? part.cell : undefined;
@@ -1818,7 +1819,7 @@ function gutStudy(
             ? "Slide the cut closed to see the lining. Open it to follow what enters the vessels. Select Brush border to look closer."
             : inside
               ? "Tap a projection on the wall to inspect it. Short streaks at the liquid surface mark uptake. Pick one or choose Uptake to see enlarged examples."
-              : "The contents travel along the passage. Watch the lining take some up into blood, then enter the passage or inspect one villus.")),
+              : "Open the wall. Tap a projection above the moving liquid, or choose Villi. See what gets through its lining.")),
     back:
       villus && (parent === "absorption-route" || parent.startsWith("absorption-route~"))
         ? "Back to branches"
@@ -1832,9 +1833,11 @@ function gutStudy(
                 : parent.startsWith("tunnel")
                   ? "Back inside"
                   : "Back to passage"
-            : parent.startsWith("bend")
-              ? "Back to bend"
-              : "Back to intestine",
+            : inside && parent.startsWith("passage~")
+              ? "Back to cutaway"
+              : parent.startsWith("bend")
+                ? "Back to bend"
+                : "Back to intestine",
     opening: villus ? "Open villus" : kind === "passage" ? "Open intestinal wall" : undefined,
     metrics:
       (flow === "lymph" || (villus && site?.id === "lymph")) && id === "meal"
