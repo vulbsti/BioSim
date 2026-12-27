@@ -15709,3 +15709,53 @@ test("Explore opens three journeys without introducing fermentation into the wro
     assert.equal(new URL(sampleFor(d).href, "http://localhost").searchParams.get("view"), d.view);
   }
 });
+
+test("The oxygen lens opens only the wall at the exchanging end and keeps the red cell in blood", () => {
+  const lens = circuitCell();
+  const cell = lens.group.getObjectByName("cell") as T.Mesh;
+  const air = lens.group.getObjectByName("air wall")!,
+    muscle = lens.group.getObjectByName("working fibre")!;
+  const stream = lens.group.getObjectByName("stream") as T.InstancedMesh;
+  const cargo = [...new Set(lens.group.getObjectsByProperty("name", "oxygen").map((m) => m.parent!))];
+  const frame = timeline("run", 60)[48];
+  const pose = (t: number) => {
+    lens.update(frame, 0, 0, "", 1, t);
+    return [
+      cell.matrix.toArray(),
+      cargo.filter((p) => p.visible).map((p) => p.position.toArray()),
+      stream.visible ? Array.from(stream.instanceMatrix.array) : [],
+    ];
+  };
+  const blood = pose(0.36);
+  assert.ok(!air.visible && !muscle.visible && stream.visible);
+  pose(0.73);
+  assert.ok(!air.visible && !muscle.visible && stream.visible);
+  assert.deepEqual(pose(0.36), blood);
+  for (const [from, to, side] of [
+    [0.02, 0.105, 1],
+    [0.497, 0.588, -1],
+  ]) {
+    const first = pose(from);
+    let arrived = false,
+      through = false;
+    for (let i = 0; i <= 36; i++) {
+      const t = from + ((to - from) * i) / 36;
+      pose(t);
+      assert.equal(air.visible, side === 1);
+      assert.equal(muscle.visible, side === -1);
+      assert.equal(stream.visible, false);
+      const wall = side === 1 ? air : muscle;
+      const edge = wall.position.y * side;
+      assert.ok(side * cell.position.y + 0.48 * Math.max(cell.scale.x, cell.scale.z) < edge);
+      for (const pair of cargo) {
+        if (!pair.visible) continue;
+        const y = side * pair.position.y;
+        if (y > edge + 0.215) arrived = true;
+        if (y > edge + 0.01 && y < edge + 0.115) through = true;
+      }
+    }
+    assert.ok(arrived && through);
+    assert.deepEqual(pose(from), first);
+  }
+  lens.dispose();
+});

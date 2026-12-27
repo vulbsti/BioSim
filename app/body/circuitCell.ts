@@ -1,15 +1,18 @@
 import * as T from "three";
 import { diorama, tissue, v3, sin, cos, pi, smooth, noise, type InteriorScene } from "./tissue";
 import { cellGeometry, oxygenSites, oxygenPerPair } from "./micro";
+import { exchangeTissue, exchangeWindow } from "./circuitExchange";
 import { runSample } from "./circuitStudy";
 
 // A close camera travels with an illustrative red cell. Counts refer to
 // equal volumes of blood, not to molecules on a single membrane.
 export function circuitCell(): InteriorScene {
   const d = diorama();
+  const air = exchangeTissue(d, true),
+    muscle = exchangeTissue(d, false);
   const profile = cellGeometry(),
     seat = oxygenSites(profile);
-  const face = tissue(0xcc2010, "vessel", 0.37, 2.1, 0.035);
+  const face = tissue(0xcc2010, "vessel", 0.39, 9.3, 0.008);
   const cell = d.add("cell", new T.Mesh(profile, face));
   const arterial = new T.Color(0xcb2615),
     spent = new T.Color(0x540125);
@@ -23,7 +26,7 @@ export function circuitCell(): InteriorScene {
   lumen.rotation.z = pi / 2;
   lumen.material.side = T.BackSide;
   const oval = new T.SphereGeometry(1, 36, 20);
-  const endothelium = tissue(0xab3448, "vessel", 0.4, 1.42, 0.055);
+  const endothelium = tissue(0xab3448, "vessel", 0.4, 11.7, 0.009);
   const lining = Array.from({ length: 44 }, (_, i) => {
     const m = d.add("wall", new T.Mesh(oval, endothelium));
     const a = pi * (0.049 + 0.091 * (i % 11));
@@ -50,6 +53,55 @@ export function circuitCell(): InteriorScene {
     d.group.add(o);
     return o;
   });
+  // As a sample leaves a capillary the vessel wall recedes.
+  // Now the surroundings are other red cells passing through
+  // a much wider lumen. The density of this field is illustrative.
+  const behind = tissue(0x922317, "vessel", 0.46, 8.3, 0.006);
+  const company = d.add("stream", new T.InstancedMesh(profile, behind, 26));
+  const drift = new T.Object3D();
+  const origins = lining.map((m) => m.position.clone());
+  function surround(t: number, id: string, part: number) {
+    const heart = id === "left" || id === "right";
+    const passage = heart ? smooth(0, 0.23, part) * (1 - smooth(0.81, 1, part)) : 0;
+    const open =
+      smooth(0.115, 0.189, t) * (1 - smooth(0.404, 0.475, t)) +
+      smooth(0.603, 0.679, t) * (1 - smooth(0.937, 1, t));
+    const width = 1 + open * (2.8 + passage * 1.25);
+    lumen.scale.set(width, 1, width);
+    for (const [j, m] of lining.entries()) {
+      m.position.copy(origins[j]).multiplyScalar(width);
+      m.scale.x = 0.68 / width;
+      m.visible = width < 2;
+      m.position.x = ((Math.floor(j / 11) - t * 12 + noise(j % 11) * 2 + 16) % 4) - 2;
+    }
+    company.visible = open > 0.012;
+    behind.color.copy(face.color).multiplyScalar(0.56);
+    if (!company.visible) return;
+    for (let i = 0; i < company.count; i++) {
+      const row = Math.floor(i / 5),
+        k = i % 5;
+      const lane = noise(49 + row);
+      const spin = 2 * pi * t;
+      const w = sin(7.1 * row + spin * 2);
+      // Stagger two rows and a further stream in depth. They pass
+      // behind the tracked cell and part as the chamber opens.
+      const delta = 1.1 * k + 0.88 * lane - (row % 2 ? 11 : 16.5) * t;
+      drift.position.set(
+        ((delta + 22) % 5.5) - 2.75 + passage * 0.15 * w,
+        -0.65 + 0.59 * (row % 3) + 0.1 * cos(i + 2 * spin) + 0.25 * w * passage,
+        -0.91 - 0.93 * Math.floor(row / 3) - 0.13 * noise(i * 3.13) + 0.084 * cos(spin + i),
+      );
+      drift.rotation.set(
+        0.56 + 0.52 * cos(i + spin) + passage * 0.3 * w,
+        0.21 * i + 0.24 * spin,
+        0.42 * i + 0.39 * w,
+      );
+      drift.scale.setScalar(0.78 + 0.09 * noise(i));
+      drift.updateMatrix();
+      company.setMatrixAt(i, drift.matrix);
+    }
+    company.instanceMatrix.needsUpdate = true;
+  }
   const spot = v3();
   return {
     ...d,
@@ -59,23 +111,29 @@ export function circuitCell(): InteriorScene {
         release = id === "muscle";
       const exchange = load || release;
       const angle = 2 * pi * t;
-      const bend = exchange ? sin(part * pi) ** 2 : 0;
+      const bend = exchangeWindow(id, part);
+      const side = load ? 1 : release ? -1 : 0;
+      air(part, load ? bend : 0);
+      muscle(part, release ? bend : 0);
       face.color.copy(spent).lerp(arterial, tint);
       endothelium.color.set(0x942336).lerp(new T.Color(load ? 0xe68d80 : 0xb34926), bend);
-      for (const [j, m] of lining.entries()) {
-        m.position.x = ((Math.floor(j / 11) + t * 12 + noise(j % 11) * 2) % 4) - 2;
-      }
+      surround(t, id, part);
       for (const [i, m] of others.entries()) {
         m.position.set(
           (i ? 1 : -1) * (0.91 + 0.09 * sin(4 * angle + i)),
-          0.07 * cos(angle * 3 + i),
+          0.07 * (1 - 0.9 * bend) * cos(angle * 3 + i) - side * bend * 0.241,
           -0.165 - 0.21 * sin(angle * 2 + i),
         );
+        m.scale.setScalar(1 - 0.313 * bend);
         m.rotation.set(0.67 * sin(angle * 2 + i), 0.32, 0.74 + 0.38 * cos(i + angle * 3));
       }
-      cell.position.set(0.026 * cos(angle * 5), 0.044 * sin(angle * 3), 0.046 * cos(angle * 4));
+      cell.position.set(
+        0.026 * cos(angle * 5),
+        0.044 * (1 - 0.76 * bend) * sin(angle * 3) - side * bend * 0.216,
+        0.046 * cos(angle * 4),
+      );
       cell.rotation.set(1.05 + 0.296 * sin(angle * 3), angle * 2, 0.21 * cos(angle * 2));
-      cell.scale.set(1 - 0.09 * bend, 1 + 0.15 * bend, 1 + 0.04 * bend);
+      cell.scale.set(1 - 0.296 * bend, 1 - 0.15 * bend, 1 - 0.334 * bend);
       cell.updateMatrix();
       // A positive remainder can be less than half a symbol. Preserve
       // it with a smaller symbol. The area of each group scales with
@@ -96,8 +154,17 @@ export function circuitCell(): InteriorScene {
         seat(cell, j, spot).applyMatrix4(cell.matrix);
         pair.position.copy(spot);
         pair.position.z += 0.025;
-        pair.position.y += (release ? -1.16 : 1.16) * gap;
-        pair.position.x += 0.24 * sin(2 * angle + j) * sin(gap * pi);
+        if (exchange && gap > 0) {
+          // Cross the exposed face of the section, staying visible
+          // beyond the cell. In muscle, finish in the striped tissue.
+          pair.position.lerp(
+            spot.set((j % 2 ? 0.25 : -0.16) + 0.078 * sin(j + 1.4), side * (release ? 0.584 : 0.653), 0.453),
+            gap,
+          );
+          pair.position.z += 0.206 * sin(pi * gap);
+          pair.position.x += 0.077 * sin(2 * angle + j) * sin(gap * pi);
+          pair.scale.multiplyScalar(1 - smooth(0.83, 1, gap));
+        }
         pair.rotation.set(0.22 * sin(angle + j), 0.27 * cos(angle + 2 * j), angle * 2 + 0.7 * j + 4 * gap);
       }
       d.focus(target);
