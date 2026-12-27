@@ -9,6 +9,7 @@ import { CalciumNow } from "./CalciumTrace";
 import { ThyroidNow } from "./ThyroidTrace";
 import { useSyncExternalStore } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw } from "lucide-react";
+import { filterSteps } from "./filterStudy";
 import type { Study, StudyKind } from "./depth";
 import { stepsOf, stepAt } from "./replaySteps";
 
@@ -139,6 +140,16 @@ export function StorageEnzyme({ clock }: { clock: SceneClock }) {
           : "Glycogen synthase";
   });
 }
+// The filter can narrate the same instant from either side of the
+// membrane. Reserve the same caption space before a visitor taps a solute.
+const filterCaptions = ["", "albumin", "glucose"].flatMap((id) =>
+  filterSteps(id).map((moment) => (
+    <div aria-hidden="true" key={id + "-" + moment.start}>
+      <strong>{moment.name}</strong>
+      <p>{moment.what}</p>
+    </div>
+  )),
+);
 export function ReplayPlayer({ d, clock }: Clip) {
   useSyncExternalStore(clock.watch, clock.tick);
   const event = stepsOf(d),
@@ -223,6 +234,7 @@ export function ReplayPlayer({ d, clock }: Clip) {
       {/* Share a grid cell so changes of line count during playback
           never move the rail or resize the camera. */}
       <div className="stepCaption" aria-live={clock.playing ? "off" : "polite"} aria-atomic="true">
+        {d.kind === "filter-wall" && filterCaptions}
         {event.map((moment, i) => (
           <div
             key={moment.start}

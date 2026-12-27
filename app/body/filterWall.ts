@@ -1,4 +1,5 @@
 import * as T from "three";
+import { constituents } from "./filtrationCargo";
 import { diorama, noise, v3, tissue, smooth, sheet, pi, sin, cos, type InteriorScene } from "./tissue";
 import { along, arc, glomerularLining, origin } from "./glomerularLining";
 import { disc, scatter, type Section } from "./cells";
@@ -104,7 +105,7 @@ function water(scene: Section) {
           .normalize();
         return { pos, side, front: side.clone().cross(tangent) };
       });
-      return { core, marker, shade, geom, path, lag: core ? 0 : noise(4350 + i) };
+      return { core, marker, shade, geom, path, lag: core || x === -4 ? 0 : noise(4350 + i) };
     },
   );
   let oldPhase = -1,
@@ -169,7 +170,8 @@ export function filterScene(): InteriorScene {
   const scene = diorama(),
     { clip: blade, open } = glomerularLining(scene);
   const cells = redCells(scene),
-    cross = water(scene);
+    cross = water(scene),
+    cargo = constituents(scene, atPore);
   const lamp = new T.PointLight(0xffc0ad, 340, 71, 1.8);
   lamp.position.set(-12, 9, 18);
   for (const c of scene.group.children) if (c instanceof T.Light) c.intensity *= 0.73;
@@ -177,20 +179,30 @@ export function filterScene(): InteriorScene {
   const parts = scene.group.children.filter(
     (c): c is T.Mesh<T.BufferGeometry, T.MeshStandardMaterial> => c instanceof T.Mesh,
   );
+  const ring = parts.find((o) => o.name === "glucose")!;
   return {
     ...scene,
     pick(ray) {
+      const first = ray
+        .intersectObjects(
+          parts.filter((m) => m.visible && !m.userData.medium),
+          false,
+        )
+        .find(
+          ({ object, point }) =>
+            !(object as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>).material.clippingPlanes ||
+            blade.distanceToPoint(point) >= 0,
+        );
+      // A tap in the open centre of the glucose ring should select it
+      // through the translucent current. Keep a closed wall opaque to taps.
+      if (ring.visible) {
+        const p = ring.getWorldPosition(v3());
+        const along = p.clone().sub(ray.ray.origin).dot(ray.ray.direction);
+        if (ray.ray.distanceSqToPoint(p) < 0.78 ** 2 && (!first || first.distance > along - 0.95))
+          return "glucose";
+      }
       return (
-        ray
-          .intersectObjects(
-            parts.filter((m) => m.visible && !m.userData.medium),
-            false,
-          )
-          .find(
-            ({ object, point }) =>
-              !(object as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>).material.clippingPlanes ||
-              blade.distanceToPoint(point) >= 0,
-          )?.object.name ??
+        first?.object.name ??
         ray.intersectObjects(
           parts.filter((m) => m.visible && m.userData.medium),
           false,
@@ -211,6 +223,7 @@ export function filterScene(): InteriorScene {
             );
       cells(t);
       cross(t, f.gfr);
+      cargo(t, f.filteredGlucose, target);
     },
   };
 }

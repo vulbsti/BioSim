@@ -109,6 +109,10 @@ This is a reference assembly with whole-body surface and selected organs, includ
 
 Meshes were generated from those coordinates with `scripts/molecules/build.py` in Blender and are original MIT geometry. LH and inhibin B have no deposited structure and are shown as human chorionic gonadotropin (PDB 1HCN) and activin A (PDB 2ARV), labelled as stand-ins. Blood cells and ions are generated from published dimensions (red cell profile: Evans and Fung, Microvascular Research 1972; ionic radii: Shannon, Acta Crystallographica A 1976; platelet and neutrophil sizes as cited in the ledger). Resting concentrations and cell counts used to draw true numbers are compiled, with every source and conversion, in `assets/molecules/blood-reference.json`; most come from the ABIM Laboratory Test Reference Ranges (January 2026).
 
+### Albumin beside the kidney filter
+
+[Human serum albumin 1AO6](https://www.rcsb.org/structure/1AO6) from the wwPDB is the source of the surface packaged above. [The extraction script](../scripts/molecules/albumin.py) reuses the 2,528 triangles and stores coordinates to 0.01 nm in [the small display file](../app/body/albuminShell.json). The viewer smooths the surface and enlarges the teaching example independently of the glucose ring, cells and pores. The animation is illustrative.
+
 ### Hemoglobin in the Body viewer
 
 Park et al., [oxygenated human hemoglobin 2DN1](https://doi.org/10.2210/pdb2dn1/pdb) from the wwPDB, CC0. [The trace extraction](../scripts/molecules/hemoglobin.py) keeps the two resolved alpha-carbon chains, hemes and bound O₂ coordinates. [The surface extraction](../scripts/molecules/hemoglobin_surface.py) smooths the resolved protein heavy atoms, reduces each chain to 3,000 triangles and adds illustrative shadows. The viewer reproduces the assembly transform in the entry. This surface is a rendering aid. It does not represent measured electron density. The missing initial residues stay unresolved.

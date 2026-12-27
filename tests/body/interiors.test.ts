@@ -6108,6 +6108,49 @@ test("water passes through the filter while moving red cells clear each other an
     s.dispose();
   }
 });
+test("the filter keeps the albumin surface inside and carries a pickable glucose to the tubule entrance", () => {
+  const s = filterScene();
+  const model = timeline("drink", 600)[120];
+  const protein = s.group.children.find((o) => o.name === "albumin") as T.Mesh;
+  const ring = s.group.children.find((o) => o.name === "glucose") as T.Mesh;
+  const points = protein.geometry.getAttribute("position");
+  const wall = (v: T.Vector3) => Math.hypot(v.y - capillaryCenter(v.x), v.z) - renalLumen(v.x);
+  const v = new T.Vector3();
+  try {
+    assert.ok(points.count > 1000);
+    let x = -Infinity;
+    for (let i = 0; i <= 60; i++) {
+      s.update(model, 0, 0, "", 1, i / 60);
+      s.group.updateMatrixWorld();
+      for (let j = 0; j < points.count; j += 3)
+        assert.ok(wall(v.fromBufferAttribute(points, j).applyMatrix4(protein.matrixWorld)) < 0);
+      assert.ok(protein.position.x > x);
+      x = protein.position.x;
+      assert.ok(ring.position.distanceTo(atPore(i / 60, -4)) < 1e-6);
+      if (i === 0) assert.ok(wall(ring.position) < 0);
+      if (i === 60) assert.ok(wall(ring.position) > 8);
+    }
+    const ray = () =>
+      new T.Raycaster(new T.Vector3(ring.position.x, ring.position.y, 100), new T.Vector3(0, 0, -1));
+    s.update(model, 0, 0, "", 1, 0.31);
+    s.group.updateMatrixWorld();
+    assert.equal(s.pick(ray()), "glucose");
+    s.update(model, 0, 0, "", 0, 0.31);
+    assert.notEqual(s.pick(ray()), "glucose");
+    const filter = studyFor("kidneys", "filter-wall~nephron!kidney!filter~glucose", "drink")!;
+    const first = studyFor(
+      "kidneys",
+      address("proximal", address(filter.kind, filter.parent, filter.target)),
+      "drink",
+    )!;
+    assert.equal(first.parent, "filter-wall~nephron!kidney!filter~glucose");
+    assert.equal(first.back, "Back to filter wall");
+    assert.equal(siteTrace(filter), "filteredGlucose");
+    assert.ok(filter.reading(model).includes("mg/min"));
+  } finally {
+    s.dispose();
+  }
+});
 test("the cut travels along the tubule, and the loop can transfer focus without resetting the cut", async () => {
   await prepareGlomerulus();
   const view = nephronScene(),
