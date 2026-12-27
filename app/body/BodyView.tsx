@@ -10433,10 +10433,16 @@ export function BodyView(props: Props) {
           {props.returnSignal && !props.preview && !props.returnToBody && (
             <button
               className="toBody signalHome"
-              aria-label="Back to insulin route"
+              aria-label={
+                oxygenResponse
+                  ? "Back to oxygen transfer"
+                  : waterResponse
+                    ? "Back to ADH response"
+                    : "Back to insulin route"
+              }
               onClick={props.returnSignal}
             >
-              <ArrowLeft size={14} /> Insulin
+              <ArrowLeft size={14} /> {oxygenResponse ? "Oxygen" : waterResponse ? "ADH" : "Insulin"}
             </button>
           )}
           {props.returnToBody && (

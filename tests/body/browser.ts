@@ -29142,4 +29142,62 @@ async function traceMaterialsAcrossScales(
     assert.equal(await bar.count(), 0);
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "0");
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&live=1&still=1");
+    await ready();
+    const experiments = p.getByRole("group", { name: "Live experiments", exact: true });
+    const choose = async (name: string) => {
+      await experiments.getByRole("button", { name, exact: true }).click();
+      await ready();
+    };
+    const checkOverview = async (extent: string) => {
+      const body = p.locator(".watchHome .maximized canvas[data-extent=" + extent + "][data-camera]");
+      await body.waitFor();
+      assert.ok(await experiments.isVisible());
+      return body.getAttribute("data-camera");
+    };
+    const clock = p.getByLabel("Experiment time");
+    await click("Oxygen transfer");
+    const pose = await checkOverview("oxygen");
+    await click("Enter air sac");
+    const back = p.getByRole("button", { name: "Back to oxygen transfer", exact: true });
+    await back.waitFor();
+    assert.equal(await experiments.isVisible(), false);
+    await back.click();
+    assert.equal(await checkOverview("oxygen"), pose);
+    assert.equal(await clock.inputValue(), "48");
+    await choose("Water");
+    await click("ADH response");
+    const water = await checkOverview("adh");
+    await click("Enter collecting duct");
+    await p.locator("canvas[data-tissue=collecting]").waitFor();
+    await click("Back to ADH response");
+    assert.equal(await checkOverview("adh"), water);
+    await click("Link to this view");
+    const shared = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(shared).searchParams.get("live"), "1");
+    await p.goto(shared);
+    await ready();
+    await checkOverview("adh");
+    await choose("Heat");
+    await click("ADH response");
+    await checkOverview("adh");
+    await choose("Meal");
+    await click("Insulin response");
+    await checkOverview("insulin");
+    const sky = p.locator(".camera:has(.torsoFit)");
+    await sky.waitFor();
+    assert.ok(
+      await sky.evaluate((el) => {
+        const frame = el.closest(".bodyScene")!.getBoundingClientRect();
+        return Array.from(el.querySelectorAll("button")).every((x) => {
+          const r = x.getBoundingClientRect();
+          return !r.width || (r.left >= frame.left - 1 && r.right <= frame.right + 1);
+        });
+      }),
+    );
+    await click("All controls");
+    await p.locator(".bodyScene:not(.maximized) canvas[data-extent=insulin]").waitFor();
+    assert.equal(await experiments.isVisible(), false);
+  }
 }

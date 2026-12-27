@@ -3003,10 +3003,25 @@
     margin: 0 3px 0 0;
     padding: 0;
   }
+  .whole .compareInsulin .camera:has(.torsoFit) .viewHistory button:disabled {
+    display: none;
+  }
   .whole .compareInsulin .camera:has(.openSignal) button:not(.openSignal) {
     width: 29px;
     min-width: 29px;
     padding-inline: 4px;
+  }
+}
+
+@media (max-width: 354px) {
+  .whole .compareInsulin .camera:has(.torsoFit):has(.viewHistory) {
+    gap: 0;
+    & .viewHistory {
+      margin: 0;
+    }
+    & > button.openSignal {
+      padding-inline: 4px;
+    }
   }
 }
 

@@ -955,11 +955,10 @@ export default function Body() {
   const breathDot = useRef<SVGCircleElement>(null);
   const branch = useSmallAirway(inTube || fromTube, params, data?.frames[i]?.breaths ?? 12);
   const replay = useSwallow(swallowing, params, moving, id === "drink");
-  // Only a new visit or a link from this view starts with the two
-  // live sections. Keep them on screen for selection. Travel to a
-  // close-up gives the space to its section and exposes a Body return.
-  const watchHome =
-    showHome && layout !== "small" && !maximized && !step && !position && !watch && (!focus || preview);
+  // Keep the experiment switcher across selections and responses.
+  // Entering tissue gives that space to the scene, with a way back.
+  const liveStage = showHome && layout !== "small" && !maximized && !step && !position;
+  const watchHome = liveStage && (!focus || preview);
   const onOverview =
     (maximized || watchHome) && windows && layout !== "small" && !step && !view && preview && focus && !watch;
   const selectedSection =
@@ -999,7 +998,7 @@ export default function Body() {
     (wholeMetric && Object.hasOwn(readings, wholeMetric) ? "&trace=" + wholeMetric : "") +
     (focus ? "&organ=" + focus : "") +
     (preview ? "&scope=body" : "") +
-    (watchHome ? "&live=1" : "") +
+    (watchHome || (liveStage && watch) ? "&live=1" : "") +
     (selectedSection
       ? "&sampleAt=" + selectedSection.key
       : sample?.pin
@@ -3906,8 +3905,7 @@ export default function Body() {
       );
     } else if (!clip) window.scrollTo(0, 0);
   }
-  const visitingFromHome =
-    showHome && layout !== "small" && !step && !position && !!entered && !!focus && !preview;
+  const visitingFromHome = liveStage && (entered || watch) && !!focus && !preview;
   const bodyInputs = (
     <Inputs
       probe={{
@@ -4667,6 +4665,7 @@ export default function Body() {
           followFinding={
             selectedExample &&
             watchHome &&
+            !watch &&
             !focus &&
             !recordShown &&
             !position &&
@@ -4680,9 +4679,7 @@ export default function Body() {
               : undefined
           }
           maximized={maximized || watchHome || visitingFromHome}
-          maximize={
-            watchHome || visitingFromHome || (showHome && watch && maximized) ? revealControls : maximize
-          }
+          maximize={watchHome || visitingFromHome ? revealControls : maximize}
           windows={windows}
           showWindows={showWindows}
           changeCondition={
@@ -4764,7 +4761,9 @@ export default function Body() {
             study(kind);
           }}
           signalReplay={hormoneOverview && !pairMode ? signalReplay : undefined}
-          returnSignal={focus && signalReplay.active ? returnToBodyOnOverview : undefined}
+          returnSignal={
+            focus && (signalReplay.active || (watch && visitingFromHome)) ? returnToBodyOnOverview : undefined
+          }
           locate={locate}
           related={
             focus && !preview && activityCount
@@ -4833,9 +4832,6 @@ export default function Body() {
                   signal: id === "run" ? "oxygen" : id === "meal" ? "insulin" : "adh",
                   switch(show: boolean) {
                     if (!show && !watch && id === "meal") return;
-                    // The live meal fills the stage. Keep that space through the
-                    // insulin journey and give the launch bar back on return.
-                    if (id === "meal" && showHome && (watchHome || watch)) maximize(show);
                     if (!show) setPaired(false);
                     if (preview) choose(null);
                     setWatch(show);

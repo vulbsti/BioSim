@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 27 December 2026
 
-**Current work.** [GLUT2 at the liver cell](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=taggedPortal&organ=liver&view=sinusoid-wall~sinusoids!liver-cut%2521sugar-body%2521FJ1893&cut=100&phase=.96&still=1&angle=with-solute&pose=.035,.0856,.9957,0,0,0&full=1) · [PR 698](https://github.com/vulbsti/BioSim/pull/698). Select **GLUT2 → Storage → Back to channel**. The marker stays on the same carrier at 96%. Changing to minute zero removes the crossing without taking away the return.
+**Current work.** [Exercise → Oxygen transfer](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&watch=oxygen&still=1) · [PR 699](https://github.com/vulbsti/BioSim/pull/699). Open the air sac, come back via Oxygen and switch to Water. Try the collecting duct and the ADH return, then choose All controls.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Keep the live header through Oxygen transfer, ADH response and Insulin response. Check direct return from a tissue, saved links and small phones. Then improve the cutoffs around the head in the oxygen and ADH views.
+**Next visible work.** Show the entire figure through oxygen and ADH, with explicit closer views and a clear pituitary landmark. Bring the two hemoglobin examples and their blood samples into the live exercise comparison.
 
-**Verification so far.** The full 696 suite passed 535 Body and 15 Pulse checks. On 698 the targeted browser checks passed at widths 1366, 390 and 320. The full walk pinned to 696 predates the liver return fix. Its last group is running separately on 698. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 696 suite passed 535 Body and 15 Pulse checks. Its browser walk predates the liver fix. The last group, WebGL fallback, Pulse and oxygen journeys passed separately on 698. The targeted checks on 699 passed at widths 1366, 390 and 320. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Keep the experiment row through the response · [PR 699](https://github.com/vulbsti/BioSim/pull/699)
+
+Opening oxygen or water regulation used to reveal both side panels. Insulin hid the experiment row. Keep the live layout until tissue entry, preserve it on saved links and offer a direct route back from the air sac, collecting duct and other tissues. On the smallest insulin screen leave room for the history controls. All controls still exposes the full readings and advanced inputs.
+
+Tested the four experiments, saved ADH link, tissue returns and three insulin stops on three production widths. Reviewed the air sac and collecting duct on a 320 × 560 screen.
 
 ### 27 December · Distinguish a new crossing from the way back · [PR 698](https://github.com/vulbsti/BioSim/pull/698)
 
