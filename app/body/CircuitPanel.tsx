@@ -43,13 +43,13 @@ export function CircuitPanel({ clock, f }: { clock: SceneClock; f: Frame }) {
 
 export function CircuitGlass({ clock, f, enter }: { clock: SceneClock; f: Frame; enter: () => void }) {
   useSyncExternalStore(clock.watch, clock.tick);
-  const { content, id } = runSample(f, clock.current);
+  const { content, id, part } = runSample(f, clock.current);
   return (
     <div className="liveTissue sampleGlass circuitGlass" data-loupe="carrier">
       <i />
       <button className="glass" aria-label="Enter at red cell" onClick={enter}>
         <span>
-          O₂ · {Math.round(content)} mL/L <strong>{stopName(id)} ↗</strong>
+          O₂ · {Math.round(content)} mL/L <strong>{stopName(id, part)} ↗</strong>
         </span>
       </button>
     </div>

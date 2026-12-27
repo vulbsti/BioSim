@@ -14241,7 +14241,7 @@ import { passagePhase as phaseInLung } from "../../app/body/oxygenCarrier";
 test("Oxygen trip restores the chosen wall and clock from all seven interiors", () => {
   const trip = studyFor("vessels", "oxygen-loop~oxygen-map~vein", "run")!;
   const actual = visitStop(trip, 0.086313, true);
-  assert.equal(actual.kind, "caval-mouths");
+  assert.equal(actual.kind, "iliac");
   assert.notEqual(actual.t, 0.086313);
   assert.equal(heldCircuit(studyFor(actual.organ, actual.view, "run")!.parent)!.at, 0.086313);
   for (const s of oxygenCourse) {
@@ -14284,4 +14284,101 @@ test("The oxygen circuit belongs to blood vessels and reuses exercise only", () 
   assert.equal(link.searchParams.get("case"), "run");
   assert.equal(link.searchParams.get("organ"), "vessels");
   assert.equal(studyFor("vessels", link.searchParams.get("view")!, "run")?.parent, "oxygen-map");
+});
+
+import { iliacPaths } from "../../app/body/iliacPath";
+import { iliacScene } from "../../app/body/iliac";
+import { iliacAddress } from "../../app/body/iliacStudy";
+test("Iliac junctions preserve camera and cell clearance through both sides", () => {
+  const graph: import("../../app/physical/vessel-flow").VesselGraph = JSON.parse(
+    readCoronaryGraph("public/models/vessel-graph.json", "utf8"),
+  );
+  for (const returning of [false, true]) {
+    const paths = iliacPaths(returning);
+    const parent = graph.segments[returning ? 1011 : 3320];
+    assert.deepEqual(
+      parent.points.slice(-3).map((n) => n / 10),
+      returning ? [-10.5, 1028.5, 15.4] : [4, 1027, 21.9],
+    );
+    assert.ok(Math.abs(paths.walls[0].at(-1)!.r - parent.radiusMm) < 0.01);
+    for (const side of ["left", "right"] as const) {
+      const route = paths[side],
+        end = route.seat(returning ? 0 : 1).eye;
+      assert.ok((side === "left" ? end.x : -end.x) > 5);
+      let prev = route.seat(0);
+      for (let n = 0; n <= 300; n++) {
+        const s = n / 300,
+          pose = route.seat(s),
+          section = route.section(s);
+        assert.ok(paths.lumen(section.center) - section.width > 1.42);
+        assert.ok(paths.lumen(pose.eye) > 3);
+        assert.ok(prev.aim.angleTo(pose.aim) < 0.033);
+        assert.ok((pose.eye.y - prev.eye.y) * (returning ? 1 : -1) >= -1e-6);
+        assert.ok(
+          pose.eye
+            .clone()
+            .applyMatrix4(pose.frame)
+            .distanceTo(new T.Vector3(0, 0, 0.23)) < 1e-6,
+        );
+        prev = pose;
+      }
+    }
+  }
+});
+test("Iliac choices and in-place selection survive nested addresses", () => {
+  const trip = studyFor("vessels", "oxygen-loop~exercise~artery", "run")!;
+  assert.equal(visitStop(trip, 0.37, false).kind, "aorta");
+  assert.equal(visitStop(trip, 0.76, false).kind, "caval-mouths");
+  for (const at of [0.4, 0.72]) {
+    const visit = visitStop(trip, at, false);
+    assert.equal(visit.kind, "iliac");
+    const opening = studyFor(visit.organ, visit.view, "run")!;
+    assert.deepEqual(opening.iliac, { vein: at > 0.5, side: "left" });
+    const side = studyFor("vessels", iliacAddress(opening.parent, { vein: at > 0.5, side: "right" }), "run")!;
+    for (const site of side.sites) {
+      const chosen = studyFor("vessels", targetAddress(side, site.id), "run")!;
+      assert.equal(chosen.target, site.id);
+      assert.deepEqual(chosen.iliac, side.iliac);
+      assert.deepEqual(heldCircuit(chosen.parent), { at, view: "oxygen-loop~exercise~artery" });
+    }
+  }
+});
+test("Iliac red cells move in opposite directions on supply and return and respond to exercise", () => {
+  const scene = iliacScene(),
+    frame = timeline("run", 60)[48];
+  try {
+    for (const vein of [false, true]) {
+      const d = studyFor(
+        "vessels",
+        iliacAddress("oxygen-loop~exercise~~held-400000", { vein, side: "left" }),
+        "run",
+      )!;
+      function centers(t: number, flow: number) {
+        scene.update({ ...frame, muscleFlow: flow }, 0, 0, "", 1, t, false, d);
+        const world = scene.group.children.find((o) => o.visible && o.getObjectByName("blood"))!;
+        const cells = world.getObjectByName("blood") as T.InstancedMesh;
+        const m = new T.Matrix4();
+        return Array.from({ length: cells.count }, (_, i) => {
+          cells.getMatrixAt(i, m);
+          return new T.Vector3().setFromMatrixPosition(m);
+        });
+      }
+      const p = centers(0, 1);
+      const a = centers(0.01, 1),
+        b = centers(0.01, 12);
+      const upward = vein ? 1 : -1;
+      let n = 0;
+      for (let i = 0; i < p.length; i++) {
+        if (p[i].y < 12 || p[i].y > 43) continue;
+        const slow = upward * (a[i].y - p[i].y),
+          fast = upward * (b[i].y - p[i].y);
+        assert.ok(fast > slow && slow > 0);
+        n++;
+      }
+      assert.ok(n > 22);
+      assert.deepEqual(centers(0.01, 1), a);
+    }
+  } finally {
+    scene.dispose();
+  }
 });

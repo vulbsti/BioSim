@@ -118,6 +118,7 @@ const local: Partial<Record<StudyKind, Site>> = {
   mixing: "bend",
   bend: "bend",
   biliary: "gallbladder",
+  iliac: "arteries",
   "oxygen-loop": "arteries",
   capacity: "arteries",
   hemoglobin: "arteries",
