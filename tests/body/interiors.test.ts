@@ -16652,6 +16652,50 @@ test("After pulmonary closure the column clears the seal and continues down both
 import { mealCurrent } from "../../app/body/gastricTiming";
 import { returningAt } from "../../app/body/outletFragments";
 
+test("Suspended food stays in the moving cut face as the stomach squeezes and empties", () => {
+  const meal = timeline("meal", 75, false, null, "mixed");
+  const scene = stomachScene();
+  const solids = scene.group.children.filter((m) => m.userData.suspended) as T.InstancedMesh[];
+  const matrix = new T.Matrix4(),
+    point = new T.Vector3(),
+    size = new T.Vector3();
+  const ray = new T.Raycaster(new T.Vector3(), new T.Vector3(0, 0, -1));
+  const sample = (frame: (typeof meal)[number], phase: number) => {
+    scene.update(frame, 0, 0, "", 1, phase * squeezeSeconds);
+    const face = scene.group.children.find((m) => m.visible && m.userData.poolFace) as T.Mesh;
+    const surface = new T.Mesh(face.geometry, new T.MeshBasicMaterial({ side: T.DoubleSide }));
+    let count = 0;
+    const near: number[] = [];
+    for (const pieces of solids) {
+      if (!pieces.visible) continue;
+      count += pieces.count;
+      for (let j = 0; j < pieces.count; j += 5) {
+        pieces.getMatrixAt(j, matrix);
+        point.setFromMatrixPosition(matrix);
+        size.setFromMatrixScale(matrix);
+        ray.ray.origin.set(point.x, point.y, 120);
+        const distance = Math.min(...ray.intersectObject(surface).map((hit) => point.distanceTo(hit.point)));
+        assert.ok(distance < 0.58 * size.x + 0.09, `fragment offset ${distance}, radius ${size.x}`);
+        near.push(...point.toArray());
+      }
+    }
+    surface.material.dispose();
+    assert.equal(count, gastricState(frame).particles);
+    return near;
+  };
+  try {
+    const first = sample(meal[2], 0.18);
+    assert.ok(first.length > 30);
+    const mid = sample(meal[48], 0.67);
+    assert.notDeepEqual(sample(meal[48], 0.87), mid);
+    assert.ok(sample(meal[200], 0.68).length < mid.length);
+    assert.deepEqual(sample(timeline("drink", 600)[0], 0.65), []);
+    assert.deepEqual(sample(meal[2], 0.18), first);
+  } finally {
+    scene.dispose();
+  }
+});
+
 test("Pigment and fine food share a reversible forward push and a returning center current inside the pool", () => {
   const scene = stomachScene(),
     f = timeline("meal", 75, false, null, "mixed")[48];

@@ -67,7 +67,7 @@ Eight front and seven rear selections on the body and in Parts, action cues for 
 
 **What to check next**
 
-Keep the local buffer example distinct from whole-meal pH. Separate mechanical mixing, secretion, chemical change and release.
+Check that a nearly empty outlet keeps the fluid below the wall. Keep the local buffer example distinct from whole-meal pH. Separate mechanical mixing, secretion, chemical change and release.
 
 **How inputs should carry through**
 

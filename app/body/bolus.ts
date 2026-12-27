@@ -251,7 +251,9 @@ export function boluses(
         // return current near the outlet without letting large bits escape.
         const tilt = 0.29 + 1.67 * split;
         const chip = load.protein > 0 && noise(seed + 401) < (0.68 * load.protein) / load.amount;
-        const shrink = size * (1.23 - split * (0.64 + 0.19 * noise(seed + 76)));
+        // Mouthful scale already falls with the remaining load. Preserve
+        // broad fracture faces as they come apart, then lose the softer edges.
+        const shrink = size * (1.23 - split * (0.1 + 0.28 * noise(seed + 76)));
         const looseness = 0.61 + 0.13 * noise(seed + 63) + split * (0.85 + 0.56 * noise(seed * 3));
         axis.copy(p).multiplyScalar(looseness).applyQuaternion(drag);
         axis.x += 0.21 * split * sin(2 * spin + seed);
@@ -287,7 +289,9 @@ export function boluses(
         m.setMatrixAt(count, motion.matrix);
         if (selected === rank + 1 && loose)
           loose.release(b, i, j, load.broken, size, m.geometry, motion.matrix);
-        color.copy(chip ? inclusion : dry[(j + i) % dry.length]).lerp(hydrated, load.broken * 0.7);
+        color
+          .copy(chip ? inclusion : dry[(j + i) % dry.length])
+          .lerp(hydrated, load.broken * (chip ? 0.37 : 0.54));
         m.setColorAt(count, color.multiplyScalar((inside ? 0.89 : 1.08) * (0.86 + 0.2 * noise(seed + 51))));
       }
       slots.push(rank + 1);
@@ -379,17 +383,34 @@ export function mixingPool(inside: boolean) {
        bumpHeight=.25*medium+.29*pores+.14*speck+1.04*swirl+.52*oil;
 ${
   !inside && !surface
-    ? `// Marbled streaks of mixed meal travel with the visible fragments.
-vec2 trail=vec2(8.4*along,13.4*side);
-float bend=tissueField(vec3(trail*.46,.32));
-float smear=tissueField(vec3(trail+vec2(.82,1.13)*bend,.71));
-float grain=tissueField(vec3(2.38*trail+smear,.337));
-float streak=smoothstep(.34,.74,.64*smear+.36*grain);
-float tail=smoothstep(.57,.81,streak+.15*swirl);
-vec3 broth=mix(vec3(.18,.035,.011),vec3(.88,.47,.116),streak);
-vec3 cream=vec3(.99,.74,.36)*smoothstep(.63,.91,grain+.17*smear);
-diffuseColor.rgb=mix(diffuseColor.rgb,broth+.55*tail*cream,.66);
-bumpHeight=.41*bumpHeight+.76*streak+.31*grain;
+    ? `// Stretch the visible pulp with the return current on the cut face.
+       // The same texture coordinates move backward around the edges and
+       // forward in the middle. Let the larger soft islands break up first.
+       vec2 trail=vec2(14.7*along,6.2*side);
+       float bend=tissueField(vec3(trail*.48,.32));
+       float swirlBack=tissueField(vec3(trail*.56,4.27));
+       vec3 torn=vec3(trail+vec2(bend,swirlBack)*1.64,1.274);
+       float grain=tissueField(3.84*torn);
+       float grit=tissueField(8.51*torn);
+       float tornEdge=tissueField(torn+.57*grain-.18*grit);
+       float pulp=.64*tornEdge+.25*grain+.11*grit;
+       float mixed=smoothstep(.16,1.,mixture.y);
+       float wet=smoothstep(.29,.87,pulp+.23*swirl);
+       float shreds=smoothstep(.59,.78,grain*.6+grit*.4+.075*tornEdge);
+       float husk=smoothstep(.59,.76,bend+.16*grain)*mixture.z;
+       float edge=.565+.044*mixed+.15*smoothstep(.81,1.1,along);
+       float pad=smoothstep(edge-.05,edge,pulp);
+       float lump=smoothstep(edge,edge+.041,pulp);
+       float shade=(1.-.79*mixed)*(pad-lump);
+       float soft=(1.-.97*mixed*mixed*mixed)*lump;
+       vec3 broth=mix(vec3(.155,.048,.016),vec3(.98,.444,.125),wet*(.41+.59*wet));
+       broth=mix(broth,vec3(.59,.234,.074)*(.46+.83*wet),.64*mixed*mixed);
+       vec3 bread=mix(vec3(1.,.734,.38),vec3(.66,.103,.018),husk);
+       vec3 crumb=bread*(.36+1.16*grain+.3*grit);
+       vec3 liquid=mix(broth*(1.-.44*shade),crumb,soft);
+       vec3 flecks=vec3(.56,.37,.196)*(1.-.64*mixed)*shreds;
+       diffuseColor.rgb=(.69+.31*sin(3.14159*surfaceUV.y))*(liquid+flecks+.19*oil*vec3(1.,.61,.09));
+       bumpHeight=.18*medium+.36*grit+.22*wet+.56*swirl+.27*shreds+1.17*soft+.28*pad-.55*shade;
 `
     : ""
 }
