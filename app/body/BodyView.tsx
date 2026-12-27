@@ -3527,6 +3527,9 @@ export function BodyView(props: Props) {
   // Use the final experiment bar and window positions from the first
   // frame. Keep the normal readings view for the no-WebGL fallback.
   const openingHome = props.watchingHome && state === "loading";
+  // Coming from the lining can trigger the first full atlas download.
+  // Keep the route action in its final place throughout that transition.
+  const openingRoute = props.routeActive && state === "loading";
   useEffect(() => {
     if (state !== "ready" || started >= 3) return;
     if (sectionsShown === 3 || !together) {
@@ -9994,7 +9997,7 @@ export function BodyView(props: Props) {
             ? " fittedRows"
             : "") +
         (organ === "skin" && !depth && lens !== "Inside" ? " skinField" : "") +
-        (maximized && (state === "ready" || openingHome) ? " maximized" : "") +
+        (maximized && (state === "ready" || openingHome || openingRoute) ? " maximized" : "") +
         (immersed ? " immersed" + (quietRoom ? " sceneOnly" : "") : "") +
         (depth?.patrol || depth?.kind === "collector" ? " nodeControls" : "") +
         (depth?.pace ? " walking" : "") +
@@ -10155,7 +10158,7 @@ export function BodyView(props: Props) {
           </div>
         </section>
       )}
-      {maximized && state === "ready" && (
+      {maximized && (state === "ready" || openingRoute) && (
         <div className="spot">
           {props.stage < 0 && (
             <select

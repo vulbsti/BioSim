@@ -82,7 +82,7 @@ Meal type, amount, time, emptying and supported secretion state → changing con
 
 ## Small intestine
 
-**[What passes through the wall and where does it go?](TOURS.md#intestines-and-digestion)** Choose a wet villus. Follow glucose through one cell into blood. Follow fat from the same lining into lymph. Recheck at a minute with no uptake.
+**[What passes through the wall and where does it go?](TOURS.md#intestines-and-digestion)** Choose a wet villus. Follow glucose through one cell into blood. Follow fat from the same lining into lymph. Return through the portal route and check the same selected part. Change nutrient and check the same projection. Recheck at a minute with no uptake.
 
 **What to check next**
 
