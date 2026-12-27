@@ -313,6 +313,15 @@ The [glucose storage illustration](../app/body/storeSugar.ts) uses the sugar, UD
 
 Each ribbon represents a separate protein. The view scales the proteins down around an enlarged sugar. Motion, positions relative to each other, the ATP marker and group transfers are schematic. Hidden atoms, ions, charges and water are omitted. The coordinate sources do not track one sugar through a cell.
 
+## Bile salt pump
+
+The [BSEP illustration](../app/body/bsep.ts) uses [wwPDB coordinate data under CC0](https://www.rcsb.org/pages/usage-policy). [bsep.py](../scripts/molecules/bsep.py) extracts the two resolved traces, the bound bile salt and the ATP and ADP references.
+
+- Wang et al., [PDB 7E1A](https://www.rcsb.org/structure/7E1A), chain U with taurocholate. See [the study of substrate binding](https://doi.org/10.1038/s41422-021-00611-9).
+- Liu et al., [PDB 8PMJ](https://www.rcsb.org/structure/8PMJ), chain A with the pump trapped using vanadate. See [the study of extrusion](https://doi.org/10.1038/s41467-023-43109-1).
+
+The ribbons join only contiguous backbone positions resolved in both entries. For display, the membrane regions are aligned rigidly and helix widths follow the second entry. The two blue lobes mark approximate nucleotide-binding regions. The second fold shows ATP and ADP with the trapping reagent and metal ions omitted. The membrane, release, transition, scale of the highlighted symbol between cells and contact with neighbouring structures are illustrations.
+
 ## One glycogen branch
 
 The [branch illustration](../app/body/branchTip.ts) uses data from the [PDB archive under CC0](https://www.rcsb.org/pages/usage-policy). [glycogen.py](../scripts/molecules/glycogen.py) projects resolved backbone traces to a local frame while retaining breaks. It also extracts a UDP-glucose pose. See [glycogenFold.json](../app/body/glycogenFold.json).

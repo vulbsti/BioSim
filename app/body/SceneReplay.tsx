@@ -60,21 +60,23 @@ export class SceneClock {
 }
 export function clockFor(cache: Map<StudyKind | "bile-path", SceneClock>, d: Study | null, auto: boolean) {
   if (!d?.replay) return;
-  // Follow the same bite from the gland into the mouth.
+  // One replay can be viewed at two scales or from adjacent sites.
   const key =
-    d.canal !== undefined
-      ? "bile-path"
-      : d.kind === "salivary"
-        ? "chew"
-        : d.evening
-          ? "night"
-          : d.turn
-            ? "balance"
-            : d.thyroid
-              ? "thyroid"
-              : d.calcium
-                ? "parathyroid"
-                : d.kind;
+    d.kind === "bsep"
+      ? "canaliculus"
+      : d.canal !== undefined
+        ? "bile-path"
+        : d.kind === "salivary"
+          ? "chew"
+          : d.evening
+            ? "night"
+            : d.turn
+              ? "balance"
+              : d.thyroid
+                ? "thyroid"
+                : d.calcium
+                  ? "parathyroid"
+                  : d.kind;
   const cached = cache.get(key);
   if (cached) return cached;
   const clock = new SceneClock(d.replay, auto);

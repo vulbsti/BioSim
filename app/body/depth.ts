@@ -24,7 +24,7 @@ import { ovarianStudy } from "./ovarianStudy";
 import { pelvisStudy } from "./pelvisStudy";
 import { muscleAminoStudy } from "./muscleAminoStudy";
 import { ribosomeStudy } from "./ribosomeStudy";
-import { grooveStudy } from "./grooveStudy";
+import { grooveStudy, bsepStudy } from "./grooveStudy";
 import { foamStudy } from "./foamStudy";
 import { storageStudy } from "./storageStudy";
 import { glycogenStudy } from "./glycogenStudy";
@@ -255,6 +255,7 @@ export type StudyKind =
   | "islet"
   | "ribosome"
   | "muscle-amino"
+  | "bsep"
   | "canaliculus"
   | "foam-cell"
   | "store-glucose"
@@ -374,6 +375,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   acinus: "Pancreas · one acinus",
   ribosome: "Muscle · one ribosome",
   "muscle-amino": "Muscle · one fibre",
+  bsep: "Liver · bile salt pump",
   canaliculus: "Liver · between two cells",
   "foam-cell": "Artery wall · one cell",
   "store-glucose": "Muscle · storing glucose",
@@ -555,6 +557,9 @@ export function entry(focus: Region | null): [StudyKind, string] | undefined {
 }
 // Keep parent selection in the address. Picks and controls open the same view.
 
+export function pumpStructure(view: string, held = false) {
+  return address("bsep", view) + (held ? "~~held" : "");
+}
 export function chewAddress(
   d: Study,
   where: "opening" | "cheek" | "" = d.papilla ? "opening" : d.cheek ? "cheek" : "",
@@ -786,6 +791,7 @@ export function targetAddress(d: Study, target: string) {
   if (d.kind === "flavor") return variant(d, d.blocked ? "pinched" : "", d.target === target ? "" : target);
   if (d.glycogen) return variant(d, d.glycogen.split ? "split" : "", d.target === target ? "" : target);
   if (
+    d.kind === "bsep" ||
     d.kind === "canaliculus" ||
     d.kind === "trypsin-start" ||
     d.kind === "beta-release" ||
@@ -867,6 +873,12 @@ export function studyFor(
         direction: 1,
       });
     return sinusoidStudy(parent, target);
+  }
+  if (focus === "liver" && name === "bsep") {
+    const from = unpackStudy(parent),
+      held = sample === "held";
+    const origin = grooveStudy(from.name === "canaliculus" ? from.parent : "", from.target, held);
+    return bsepStudy(variant(origin, held ? "held" : "", origin.target), target, held);
   }
   if (focus === "liver" && name === "canaliculus") return grooveStudy(parent, target, sample === "held");
   if (focus === "liver" && name === "sinusoids") return lobularStudy(parent, target, id, sample);

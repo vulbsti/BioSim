@@ -105,6 +105,7 @@ import { swallowScene } from "./swallowScene";
 import { intestineScene } from "./intestine";
 import { muscleAminoScene } from "./muscleAmino";
 import { ribosomeScene } from "./ribosome";
+import { bsepScene } from "./bsep";
 import { grooveScene } from "./bileGroove";
 import { foamScene } from "./foamCell";
 import { storeSugarScene } from "./storeSugar";
@@ -266,6 +267,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes, side?: "left" | 
   ribosome: ribosomeScene,
   "muscle-amino": muscleAminoScene,
   canaliculus: grooveScene,
+  bsep: bsepScene,
   "foam-cell": foamScene,
   "store-glucose": storeSugarScene,
   "branch-tip": branchTipScene,

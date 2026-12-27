@@ -1,3 +1,5 @@
+import { pumpAt as bsepAt, bsepScene } from "../../app/body/bsep";
+import { pumpStructure } from "../../app/body/depth";
 import { crossingAt as saltCrossingAt, grooveScene } from "../../app/body/bileGroove";
 import { foamAt, foamScene } from "../../app/body/foamCell";
 import { flowRate, indicator, parotidSamples } from "../../app/simulation/parotid";
@@ -15242,6 +15244,54 @@ test("one bile salt leaves a shared liver surface and stays in a held pump", () 
     assert.deepEqual(s.follow, trapped);
     s.update(f, 0, 0, "", 1, 0.94, false, d);
     assert.deepEqual(s.follow, end);
+  } finally {
+    s.dispose();
+  }
+});
+
+test("the bile salt pump uses both reference poses and one clock across magnifications", () => {
+  const d = studyFor("liver", "canaliculus~sinusoids!body!canal-15!trace~pump", "meal")!;
+  const inside = studyFor("liver", pumpStructure(address(d.kind, d.parent, d.target)), "meal")!;
+  const stop = studyFor("liver", variant(inside, "held", "lobes"), "meal")!;
+  const pickSalt = studyFor("liver", targetAddress(stop, "salt"), "meal")!;
+  const back = studyFor("liver", pickSalt.parent, "meal")!;
+  const cache = new Map<StudyKind, SceneClock>();
+  const clip = clockFor(cache, d, false)!;
+  clip.seek(0.678);
+  assert.equal(back.blocked, true);
+  assert.equal(back.parent, d.parent);
+  assert.equal(back.target, "pump");
+  assert.equal(clockFor(cache, inside, false), clip);
+  assert.equal(clockFor(cache, back, false)?.current, 0.678);
+  assert.equal(stop.replay!.label(0.678), "No release");
+  const f = timeline("meal", 75, false, null, "mixed")[48];
+  const s = bsepScene(),
+    pick = (x: number, y: number) =>
+      s.pick(new T.Raycaster(new T.Vector3(x, y, 11), new T.Vector3(0, 0, -1)));
+  const show = (t: number, cut: number, held = false) => {
+    s.update(f, 0, 0, "", cut, t, false, held ? stop : inside);
+    s.group.updateMatrixWorld(true);
+    const q = bsepAt(t, held);
+    const traces = s.group.getObjectsByProperty("name", "tunnel") as T.Mesh[];
+    assert.equal(traces.length, 5);
+    for (const run of traces) assert.equal(run.morphTargetInfluences![0], q.close);
+    assert.equal(q.close, saltCrossingAt(t, held).close);
+    return q;
+  };
+  try {
+    show(0.246, 0);
+    assert.equal(pick(0, 0), "lipids");
+    const bound = show(0.246, 1);
+    assert.equal(bound.close, 0);
+    assert.equal(bound.offset.length(), 0);
+    assert.equal(pick(0, 0), "salt");
+    assert.equal(pick(-7, 1.67), "lobes");
+    assert.equal(pick(-0.93, 1.53), "tunnel");
+    assert.equal(show(0.678, 1).close, 1);
+    assert.equal(pick(0, 0), "tunnel");
+    assert.equal(pick(5.18, 0), "salt");
+    assert.deepEqual(show(0.678, 1, true), bound);
+    assert.equal(pick(0, 0), "salt");
   } finally {
     s.dispose();
   }

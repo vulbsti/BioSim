@@ -114,3 +114,89 @@ export function grooveStudy(parent: string, target: string, blocked: boolean): S
     },
   };
 }
+
+export function pumpSteps(held = false): Moment[] {
+  const moments = exportSteps(held);
+  const story = [
+    [
+      "From the cell",
+      "Find the gold salt approaching from the left. The salmon lipids mark the cell boundary.",
+    ],
+    ["Salt bound", "The pocket faces the cell. A human structure shows the salt held here."],
+    held
+      ? ["Pump held", "The two lobes stay apart and the gold salt remains in the pocket."]
+      : [
+          "Shape change",
+          "ATP brings the two lobes together. The salt moves out toward bile. This motion is illustrated.",
+        ],
+    held
+      ? ["No release", "Allow the pump to work and watch the lobes close together at this same instant."]
+      : [
+          "After release",
+          "A second structure shows a closed pocket. ATP and ADP sit between the two blue lobes.",
+        ],
+    held
+      ? [
+          "Salt retained",
+          "One held pump leaves this salt in place. Other pumps are still working along the same channel.",
+        ]
+      : [
+          "In the bile",
+          "The salt has entered bile. After releasing its products the pump can return to collect another salt.",
+        ],
+  ];
+  return moments.map((step, i) => ({ ...step, name: story[i][0], what: story[i][1] }));
+}
+const pumpSites: Site[] = [
+  {
+    id: "salt",
+    name: "Taurocholate",
+    color: "#ffce33",
+    note: "The gold molecule is the same bile salt you can follow between the two cells. The bound pose comes from a human protein structure.",
+  },
+  {
+    id: "tunnel",
+    name: "Salt pocket",
+    color: "#62dacf",
+    note: "Helices cross the membrane. They change shape, enclosing the salt and then exposing it to the bile side.",
+  },
+  {
+    id: "lobes",
+    name: "ATP sites",
+    color: "#749dfb",
+    note: "Two parts of the same pump meet around ATP on the cell side. One site splits ATP. The other tends to hold it.",
+  },
+  {
+    id: "lipids",
+    name: "Cell membrane",
+    color: "#e0927c",
+    note: "Two layers of lipids separate the cell on the left from bile on the right. The pump spans both layers.",
+  },
+];
+export function bsepStudy(parent: string, target: string, blocked: boolean): Study {
+  const part = pumpSites.find((p) => p.id === target);
+  const steps = pumpSteps(blocked);
+  return {
+    kind: "bsep",
+    parent,
+    target: part?.id ?? "",
+    sites: pumpSites,
+    blocked,
+    title: part?.name ?? "What pushes salt into bile?",
+    scope: "Bile salt pump · 7E1A and 8PMJ",
+    note:
+      part?.note ??
+      "BSEP uses energy from ATP to push a bile salt out of the cell. Open the pump or turn the view to see its pocket.",
+    metrics: ["portal", "stored"],
+    opening: "Open the pump",
+    back: "Back to groove",
+    reading: () =>
+      "Human structures show a bound salt and a trapped, closed state. The transition and the route out are illustrations. The replay ends before the pump resets.",
+    replay: {
+      name: "Pump motion",
+      start: 0.246,
+      span: 14,
+      label: (t) => steps.filter((s) => s.start <= t).at(-1)!.name,
+    },
+  };
+}

@@ -173,6 +173,7 @@ import {
   turnAddress,
   releaseAddress,
   variant,
+  pumpStructure,
   chewAddress,
   bendCrossing,
   type StudyKind,
@@ -1504,7 +1505,11 @@ export default function Body() {
       const channel = studyFor("liver", next, id);
       if (channel?.replay) clockFor(replays, channel, false)?.seek(channel.replay.start);
     }
-    if (depth?.kind === "canaliculus" && next === depth.parent) clip?.pause();
+    if (
+      (depth?.kind === "canaliculus" && (next === depth.parent || next.startsWith("bsep~"))) ||
+      (depth?.kind === "bsep" && next === depth.parent)
+    )
+      clip?.pause();
     if (depth?.kind !== "foam-cell" && next.startsWith("foam-cell~")) {
       if (!focus) choose("heart");
       const close = studyFor("heart", next, id);
@@ -2090,7 +2095,9 @@ export default function Body() {
     if (depth?.kind === "acinus")
       return { label: "Follow to ducts", view: address("biliary", view, "juice") };
     if (depth?.kind === "pancreas-cut" || depth?.kind === "liver-cut") return fromSection(depth, view);
-    if (depth?.kind === "canaliculus") return { label: depth.back, view: depth.parent };
+    if (depth?.kind === "bsep") return { label: depth.back, view: depth.parent };
+    if (depth?.kind === "canaliculus")
+      return { label: "Inside the pump", view: pumpStructure(view, depth.blocked) };
     if (depth?.canal !== undefined && !depth.replay)
       return { label: "Trace bile", view: variant(depth, "trace", depth.target) };
     if (depth?.canal !== undefined)
