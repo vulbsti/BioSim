@@ -1149,6 +1149,7 @@ export default function Body() {
             : requestedDepth?.oilPair && trial !== "lipase"
               ? studyFor(focus, variant(requestedDepth, "", requestedDepth.target), id, mixed)
               : requestedDepth;
+  if (depth?.kind === "bile-route") depth.bileQuiet = data.frames[i].bileRelease <= 0.005;
   if (depth?.oilPair && !depth.target && data.frames[i].gutFat <= 0.05)
     depth.note =
       "Move the meal clock to a time when fat is arriving in the intestine to see how lipase changes the drop.";
@@ -1499,6 +1500,7 @@ export default function Body() {
     study(stop.view);
   }
   function navigateStudy(next: string, contactAt?: number) {
+    if (depth?.kind === "bile-route") clip?.pause();
     if (depth?.kind === "bile-pouch") {
       if (depth.lumen) clip?.pause();
       else if (next.startsWith("bile-pouch~bile-pouch!")) {
@@ -1873,6 +1875,7 @@ export default function Body() {
         "acid-gate",
         "pepsin",
         "juice-path",
+        "bile-route",
         "trypsin-start",
         "ribosome",
         "lipase-cut",
@@ -2007,7 +2010,10 @@ export default function Body() {
         enterInside.current?.prepare(next, true);
     }
     if (depth?.kind === "bend" && next.startsWith("surface~pancreaticBend")) select("pancreas");
-    if (depth?.kind === "bend" && (next.startsWith("biliary") || next.startsWith("juice-path"))) {
+    if (
+      depth?.kind === "bend" &&
+      (next.startsWith("biliary") || next.startsWith("juice-path") || next.startsWith("bile-route"))
+    ) {
       const start = (["pancreas", "liver", "gallbladder"] as const).find((k) => next.endsWith("~" + k));
       if (start) {
         select(start);
@@ -2434,9 +2440,13 @@ export default function Body() {
       pick("proteinUptake");
       return;
     }
-    if (depth?.kind === "juice-path") {
+    if (depth?.kind === "juice-path" || depth?.kind === "bile-route") {
       clip?.pause();
-      const destination = address("bend", view + (focus !== "gut" ? "~" + focus : ""), "pancreas");
+      const destination = address(
+        "bend",
+        view + (focus !== "gut" ? "~" + focus : ""),
+        depth.kind === "bile-route" ? "bile" : "pancreas",
+      );
       enterInside.current?.prepare(destination);
       navigateStudy(destination);
       expand(false);
@@ -3417,7 +3427,7 @@ export default function Body() {
         ? "Back to blood route"
         : depth && heldCircuit(depth.parent)
           ? "Back to trip"
-          : depth?.kind === "juice-path"
+          : depth?.kind === "juice-path" || depth?.kind === "bile-route"
             ? "At opening"
             : depth?.kind === "trypsin-start"
               ? depth.blocked

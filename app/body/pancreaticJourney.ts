@@ -1,7 +1,8 @@
 import * as T from "three";
 import { refine } from "../pulse/refine";
 import { ductWalls, juiceSignal } from "./pancreaticDuct";
-import { outerPaint } from "./biliary";
+import { outerPaint, ductState } from "./biliary";
+import { bileCurrent, bileDistance, fromPouch } from "./bileRoute";
 import { duodenalPapilla } from "./duodenalLining";
 import { ductOpening, ductEnds, taperToOpening } from "./inletGeometry";
 import { conduit, type Point } from "./ducts";
@@ -120,7 +121,9 @@ function core() {
   return { paint, g, front, supply };
 }
 
-export function juicePathScene(meshes?: BodyMeshes): InteriorScene {
+export const juicePathScene = (meshes?: BodyMeshes) => journey(meshes, false);
+export const bilePathScene = (meshes?: BodyMeshes) => journey(meshes, true);
+function journey(meshes: BodyMeshes | undefined, stored: boolean): InteriorScene {
   const stage = diorama(),
     { add, group } = stage,
     follow = v3();
@@ -142,6 +145,30 @@ export function juicePathScene(meshes?: BodyMeshes): InteriorScene {
   skin("gut", meshes?.structures.get("FJ2573"), 0xed8d69, 0.56);
   // The two atlas volumes overlap at the lower end of FJ3079.
   // Look through the bile duct there while following the fluid.
+  let sac: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial> | undefined,
+    neck: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial> | undefined;
+  if (stored) {
+    const pouch = meshes?.structures.get("FJ2817"),
+      stalk = meshes?.structures.get("FJ3080");
+    if (pouch) {
+      const pigment = tissue(0x8aaf43, "vessel", 0.265, 0.83, 0.13);
+      pigment.transparent = true;
+      pigment.depthWrite = false;
+      pigment.side = T.FrontSide;
+      sac = add("reservoir", new T.Mesh(refine(pouch, 2), pigment));
+      sac.position.set(-29, 1168, 37);
+      sac.geometry.translate(29, -1168, -37);
+      coverings.push(sac);
+    }
+    if (stalk) {
+      const lining = tissue(0xbcc95c, "vessel", 0.28, 0.72, 0.052);
+      lining.transparent = true;
+      lining.depthWrite = false;
+      lining.side = T.FrontSide;
+      neck = add("cystic", new T.Mesh(refine(stalk, 1), lining));
+      walls.push(neck);
+    }
+  }
   const bile = meshes?.structures.get("FJ3079");
   const bilePaint = tissue(0xa9b636, "vessel", 0.36, 1.1, 0.11);
   bilePaint.transparent = true;
@@ -172,12 +199,26 @@ export function juicePathScene(meshes?: BodyMeshes): InteriorScene {
     mat.depthWrite = false;
     mat.opacity = name === "accessory" ? 0.82 : 0.36;
     mat.side = T.FrontSide;
-    const duct = add(name, new T.Mesh(g, mat));
+    const duct = add(stored ? "juice" : name, new T.Mesh(g, mat));
     duct.renderOrder = 2;
     walls.push(duct);
   }
   if (pancreatic) for (const [name, g] of ductWalls(pancreatic, true)) sheath(name, g);
   sheath("juice", conduit(ductEnds.juice, taperToOpening(0.97), 32));
+  const branches: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>[] = [];
+  if (stored) {
+    skin("hepatic", meshes?.get("liver")?.geometry, 0x9f5142, 0.12);
+    for (const [id, g] of meshes?.structures ?? []) {
+      if (!/^FJ(307[12]|308[89]|3090|3096|310[34589]|3110|3123)$/.test(id)) continue;
+      const mat = tissue(0xacc759, "vessel", 0.333, 0.81, 0.038);
+      mat.transparent = true;
+      mat.depthWrite = false;
+      mat.side = T.FrontSide;
+      const branch = add("hepatic", new T.Mesh(g.clone(), mat));
+      walls.push(branch);
+      branches.push(branch);
+    }
+  }
   const papilla = duodenalPapilla();
   papilla.position.copy(ductOpening.origin);
   papilla.quaternion.copy(ductOpening.rotation);
@@ -187,7 +228,7 @@ export function juicePathScene(meshes?: BodyMeshes): InteriorScene {
   papilla.material.side = T.FrontSide;
   papilla.renderOrder = 1;
   walls.push(add("gut", papilla));
-  const sample = core(),
+  const sample = stored ? bileCurrent() : core(),
     fluid = add("sample", new T.Mesh(sample.g, sample.paint));
   return {
     group,
@@ -201,33 +242,63 @@ export function juicePathScene(meshes?: BodyMeshes): InteriorScene {
       if (
         hit &&
         (!tube ||
-          tube.object.name === "juice" ||
+          (stored
+            ? tube.object.name === "cystic" || tube.object.name === "bile"
+            : tube.object.name === "juice") ||
           (tube.object.name === "gut" && papilla.material.opacity < 0.55) ||
-          (tube.object.name === "bile" && seeThrough.value && tube.point.y < 1106) ||
+          (seeThrough.value && tube.point.y < 1106 && tube.object.name === (stored ? "juice" : "bile")) ||
           tube.distance >= hit.distance)
       )
         return "sample";
       return tube?.object.name ?? face?.object.name;
     },
     update(f, _dt, _breath, target, _opening, t = 0, _delayed, study) {
-      const at = fluidDistance(sat(t));
+      const at = stored ? bileDistance(t) : fluidDistance(sat(t));
       sample.front.value = at;
-      sample.supply.value = juiceSignal(f);
-      line.getPointAt(at, follow);
+      sample.supply.value = stored ? ductState(f).bile : juiceSignal(f);
+      (stored ? fromPouch : line).getPointAt(at, follow);
       stage.focus(target);
       papilla.material.opacity = target ? (target === "gut" ? 0.96 : 0.064) : study?.lumen ? 0.32 : 0.16;
-      seeThrough.value = target === "bile" ? 0 : 1;
+      seeThrough.value = stored || target === "bile" ? 0 : 1;
       bilePaint.opacity = target ? (target === "bile" ? 0.95 : 0.075) : study?.lumen ? 0.48 : 0.71;
+      if (stored) {
+        for (const branch of branches)
+          branch.material.opacity = target
+            ? target === "hepatic"
+              ? 0.87
+              : 0.053
+            : study?.lumen
+              ? 0.31
+              : 0.48;
+        if (!target) bilePaint.opacity = study?.lumen ? 0.32 : 0.49;
+        if (neck)
+          neck.material.opacity = target ? (target === "cystic" ? 0.83 : 0.075) : study?.lumen ? 0.27 : 0.39;
+        if (sac) sac.scale.setScalar(ductState(f).pouch);
+      }
       for (const mesh of coverings) {
+        if (stored && mesh.name === "hepatic") {
+          mesh.material.opacity = target
+            ? target === "hepatic"
+              ? 0.24
+              : 0.023
+            : study?.lumen
+              ? 0.039
+              : 0.118;
+          continue;
+        }
         mesh.material.opacity = target
           ? target === mesh.name
             ? 0.92
             : 0.047
           : study?.lumen
-            ? 0.09
-            : mesh.name === "gland"
-              ? 0.28
-              : 0.42;
+            ? mesh === sac
+              ? 0.27
+              : 0.09
+            : mesh === sac
+              ? 0.58
+              : mesh.name === "gland"
+                ? 0.28
+                : 0.42;
       }
     },
   };

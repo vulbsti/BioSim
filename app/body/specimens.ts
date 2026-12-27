@@ -95,7 +95,7 @@ import { lymphValveScene } from "./lymphValve";
 import { activationScene } from "./trypsinActivation";
 import { proteaseScene } from "./trypsin";
 import { mixingScene } from "./duodenum";
-import { juicePathScene } from "./pancreaticJourney";
+import { juicePathScene, bilePathScene } from "./pancreaticJourney";
 import { pouchScene } from "./bilePouch";
 import { biliaryScene } from "./biliary";
 import { lymphScene } from "./lymph";
@@ -221,6 +221,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes, side?: "left" | 
   "colon-path": largeIntestine,
   bend: bendScene,
   "juice-path": juicePathScene,
+  "bile-route": bilePathScene,
   "bile-pouch": pouchScene,
   biliary: biliaryScene,
   mixing: mixingScene,
@@ -340,6 +341,7 @@ const anatomical = new Set<StudyKind>([
   "pancreas-cut",
   "liver-cut",
   "juice-path",
+  "bile-route",
   "biliary",
   "pituitary",
   "stride",

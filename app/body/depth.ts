@@ -109,7 +109,7 @@ import { elbowStudy, turnStudy } from "./elbowStudy";
 import { kneeStudy } from "./movement";
 import { colonWallStudy, colonStudy, floraStudy, colonPathStudy } from "./colonStudy";
 import { mixingStudy } from "./mixingStudy";
-import { juicePathStudy } from "./pancreaticJourneyStudy";
+import { juicePathStudy, bilePathStudy } from "./pancreaticJourneyStudy";
 import { pouchStudy } from "./gallbladderStudy";
 import { biliaryStudy } from "./biliaryStudy";
 import { fatStudy } from "./lipids";
@@ -203,6 +203,7 @@ export type StudyKind =
   | "proteolysis"
   | "mixing"
   | "juice-path"
+  | "bile-route"
   | "bile-pouch"
   | "biliary"
   | "adipose"
@@ -302,6 +303,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   proteolysis: "Duodenum · enlarged chain",
   mixing: "Duodenum · magnified cycle",
   "juice-path": "Pancreas · main duct",
+  "bile-route": "Gallbladder · to intestine",
   "bile-pouch": "Gallbladder · storage",
   biliary: "Digestive ducts · illustrated join",
   adipose: "Fat tissue · representative",
@@ -430,6 +432,7 @@ export type Study = {
   ridingGlucose?: string;
   storeRing?: string;
   canal?: number;
+  bileQuiet?: boolean;
   lobularCell?: import("./lobuleStudy").LobularCell;
   // Position of a held duodenal pulse while a second clock plays one crossing.
   portionPhase?: number;
@@ -1075,9 +1078,9 @@ export function studyFor(
     (focus === "pancreas" || focus === "gut" || focus === "liver" || focus === "gallbladder") &&
     id === "meal" &&
     mixed &&
-    name === "juice-path"
+    (name === "juice-path" || name === "bile-route")
   )
-    return juicePathStudy(parent, target);
+    return name === "bile-route" ? bilePathStudy(parent, target) : juicePathStudy(parent, target);
   if ((focus === "gut" || focus === "pancreas") && id === "meal" && mixed && name === "trypsin-start")
     return activationStudy(parent, target, sample === "held");
   if ((focus === "gut" || focus === "pancreas") && id === "meal" && name === "proteolysis")

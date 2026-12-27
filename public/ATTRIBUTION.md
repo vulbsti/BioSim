@@ -317,6 +317,10 @@ Each ribbon represents a separate protein. The view scales the proteins down aro
 
 The gallbladder profiles adapt BodyParts3D FJ2817 under the license above. [The sampling script](../scripts/gallbladder.py) intersects the surface with 29 transverse planes. The origin is near the neck at (−28.4, 1167.45, 35.4) mm. The long axis follows (−26, −30, 32), with the view oriented using (0.3, 0.5, 1). The local x axis points back toward the neck. Sixteen radii per profile are interpolated along the sac. The short cystic duct uses seven adapted landmarks from FJ3080. Thickness, closed tip, muscle, vessels, lining, bile and deformation are constructed illustrations. The inside view adapts transverse centres of FJ3079 for the larger duct. The opening, turn and interrupted folds are illustrative. The position guide projects the sac profile and spreads the two ducts apart for visibility.
 
+## Stored bile on the way to the intestine
+
+The lumen path in [bileRoute.ts](../app/body/bileRoute.ts) adapts transverse centres from BodyParts3D FJ3080 and FJ3079. The visible shell uses the atlas ducts and the same gallbladder as the wider view. The fluid surface, highlighted portion, light intensity and route timing are illustrative. The last few millimetres share the reconstructed opening used by the duodenum and pancreatic route.
+
 ## Bile salt pump
 
 The [BSEP illustration](../app/body/bsep.ts) uses [wwPDB coordinate data under CC0](https://www.rcsb.org/pages/usage-policy). [bsep.py](../scripts/molecules/bsep.py) extracts the two resolved traces, the bound bile salt and the ATP and ADP references.

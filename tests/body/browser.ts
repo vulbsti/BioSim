@@ -26532,4 +26532,72 @@ async function inspectTransfersAndMovement(
     assert.equal(await cv.getAttribute("data-camera"), before);
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=48&still=1&organ=gallbladder&view=bile-pouch~bile-pouch!biliary%2521%2521reservoir&full=1&cut=76&phase=.215",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas"),
+      neck = p.getByLabel("Through the neck");
+    await neck.fill("94");
+    await click("Follow bile");
+    await p.locator("canvas[data-extent=bile-route]").waitFor();
+    const where = p.getByLabel("Bile journey"),
+      time = p.getByLabel("Meal time for bile");
+    assert.equal(await time.inputValue(), "48");
+    await where.fill("22");
+    await click("With bile");
+    await p.locator("canvas[data-extent=with-bile]").waitFor();
+    await p.waitForTimeout(356);
+    const pose = () => cv.getAttribute("data-camera");
+    const branch = await pose();
+    await time.selectOption("0");
+    await ready();
+    await p.locator(".stepCaption .currentStep").filter({ hasText: "quiet" }).waitFor();
+    await p.waitForTimeout(372);
+    const still = await cv.screenshot();
+    await time.selectOption("40");
+    await ready();
+    await p.locator(".stepCaption .currentStep").filter({ hasText: "joins" }).waitFor();
+    await p.waitForTimeout(437);
+    assert.equal(await pose(), branch);
+    assert.ok(!still.equals(await cv.screenshot()));
+    assert.equal(await where.inputValue(), "22");
+    await where.fill("38");
+    await p.waitForTimeout(391);
+    const here = await pose();
+    assert.notEqual(here, branch);
+    const box = (await cv.boundingBox())!;
+    const x = box.x + box.width / 2,
+      y = box.y + box.height / 2;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.locator("canvas[data-target=sample]").waitFor();
+    assert.equal(await pose(), here);
+    await click("Bile inside");
+    await where.fill("98");
+    await p.waitForTimeout(441);
+    const end = await pose();
+    assert.notEqual(end, here);
+    await click("At opening");
+    await p.locator("canvas[data-tissue=bend][data-target=bile][data-extent=face-ducts]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "40");
+    await click("Back to bile");
+    await p.locator("canvas[data-extent=with-bile]").waitFor();
+    await p.waitForTimeout(383);
+    assert.equal(await where.inputValue(), "98");
+    assert.equal(await pose(), end);
+    await click("Back inside gallbladder");
+    await p.locator("canvas[data-extent=through-neck]").waitFor();
+    assert.equal(await neck.inputValue(), "94");
+    await click("Back to pouch");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "40");
+    await click("Back to ducts");
+    await click("Bile duct");
+    await click("Follow bile");
+    await p.locator("canvas[data-tissue=bile-route]").waitFor();
+    await click("Back to ducts");
+    await p.locator("canvas[data-tissue=biliary][data-target=bile]").waitFor();
+  }
 }
