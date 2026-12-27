@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Meal](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&live=1&still=1) and [Water](http://localhost:3016/body/?case=drink&dose=600&t=120&live=1&still=1) · [PR 617](https://github.com/vulbsti/BioSim/pull/617). The shorter views keep the wall slider beside the camera controls and leave both readings clear of the middle of the abdomen.
+**Current work.** [Four chambers](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&cut=93&beat=.775&still=1) · [PR 618](https://github.com/vulbsti/BioSim/pull/618). Both inlet valves, the ventricular walls and the posterior papillary muscle can be picked directly at filling. The exercise changes the opening from 93 to 77 at ejection.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Check the new heart opening and the position of the valve leaflets against direct taps. Follow the mixed meal from the abdomen into the liver. Check what is recognisable before choosing a route.
+**Next visible work.** Follow the meal into the liver. Distinguish the glucose contributed by this meal from total portal glucose in the overview and on entry. Check whether the inward blood flow and outward bile are readable at lobule scale.
 
 **Verification so far.** The browser suite pinned to PR 554 passed in sections with updated heart ride and double-window readiness checks from PRs 558 and 563. This included readings without WebGL, Pulse and the oxygen route at 1366 and 390 pixels. The run pinned to PR 562 caught a gastric inset obscuring a previous target and an overlap between wet skin and the sweat gland, repaired and rechecked in PRs 565 and 568. The full browser run pinned to PR 569 passed. A later full run used PR 577 with the updated gastric target in PR 578. Body, Pulse and both oxygen widths passed. The run pinned to 574 exposed overlapping lung controls, reproduced and fixed in PR 577. The full runs pinned to PRs 581 and 588 also passed. Body passed 491 checks at PR 609 and Pulse passed 15 at PR 600. Later runs caught older navigation and muscle-label expectations. Checked the actual controls and updated the affected walkthroughs in PRs 614–615. The PR 593 browser run flagged an older insulin explanation. The individual interaction passed with the updated assertion at PR 600. At PR 462, anatomy passed 40 and physiology 18. At PR 593 the preview generator produced 223 images, including 175 Explore examples. See the implementation history for later targeted tests. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Check heart selection with the current wall opening · [PR 618](https://github.com/vulbsti/BioSim/pull/618)
+
+The older walkthrough aimed below the mitral leaflet after the deeper dissection. Verified direct taps at 320, 390 and 1366 pixels on both valves, both ventricles, a papillary muscle and the left atrium. The camera stays put. Also checked the return from the valve close-up, pulmonary circulation and the routes through the chest.
 
 ### 27 December · Keep the abdominal close-ups and the clock visible together · [PR 617](https://github.com/vulbsti/BioSim/pull/617)
 

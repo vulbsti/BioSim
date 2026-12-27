@@ -6199,6 +6199,7 @@ try {
     await click("Filling");
     await p.locator('canvas[data-extent="four-chambers"][data-beat="0.775"]').waitFor();
     await p.waitForTimeout(230);
+    assert.equal(await open.inputValue(), "93");
     const camera = await cv.getAttribute("data-camera");
     async function heartHit(dx: number, dy: number, id: string) {
       const b = (await cv.boundingBox())!,
@@ -6210,18 +6211,20 @@ try {
       assert.equal(await cv.getAttribute("data-camera"), camera);
       assert.equal(await menu.inputValue(), id);
     }
-    await heartHit(0.089, 0.518, "mitral");
+    await heartHit(0.085, 0.47, "mitral");
     await heading("Mitral valve");
     assert.equal(await dial.getAttribute("data-stage"), "Open");
     await heartHit(0.08, 0.67, "lv");
     await heading("Left ventricle");
     const filled = parseFloat(await dial.locator("output").innerText());
-    // The arch now fits in the frame. The right valve's pale cords
-    // are a separate target beside the leaflet.
-    await heartHit(-0.151, 0.525, "tricuspid");
-    await heartHit(-0.12, 0.64, "rv");
+    // Aim at the exposed leaflets and chamber walls. The right
+    // ventricle's papillary muscles are independently selectable.
+    await heartHit(-0.128, 0.462, "tricuspid");
+    await heartHit(-0.17, 0.65, "rv");
+    await heartHit(-0.111, 0.71, "tricuspid-back");
+    await heading("Posterior papillary muscle");
     await heartHit(0.1, 0.36, "la");
-    await heartHit(0.066, 0.518, "mitral");
+    await heartHit(0.09, 0.485, "mitral");
     await click("Ejection");
     await p.locator('.chamberDial[data-stage="Closed"]').waitFor();
     assert.equal(await open.inputValue(), "77");
