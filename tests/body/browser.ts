@@ -26462,4 +26462,68 @@ async function inspectTransfersAndMovement(
     await click("Back to lobule");
     await p.locator("canvas[data-tissue=sinusoids][data-target=canal-2]").waitFor();
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=48&still=1&organ=gallbladder&view=bile-pouch~biliary!!reservoir&full=1&cut=76",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas"),
+      cut = p.getByLabel("Open the gallbladder"),
+      slider = p.getByLabel("Through the neck");
+    const guide = p.getByRole("group", { name: "Position in gallbladder" });
+    await cut.fill("34");
+    await click("Neck");
+    await p.locator("canvas[data-target=neck]").waitFor();
+    const before = await cv.getAttribute("data-camera");
+    await click("Inside bile");
+    await p.locator("canvas[data-extent=through-neck]").waitFor();
+    await guide.waitFor();
+    await p.waitForTimeout(371);
+    const pos = await cv.getAttribute("data-camera");
+    for (const button of await p.locator(".bileGuide button, .sites button:visible").all()) {
+      assert.ok(
+        await button.evaluate((b) => {
+          const r = b.getBoundingClientRect();
+          return b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+        }),
+        "overlap at " + (await button.innerText()),
+      );
+    }
+    const direct = async (at: string) => {
+      const b = (await cv.boundingBox())!;
+      const x = b.x + b.width * 0.5,
+        y = b.y + b.height * 0.5;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+      await p.locator("canvas[data-target=" + at + "]").waitFor();
+    };
+    await slider.fill("10");
+    await p.waitForTimeout(262);
+    await direct("folds");
+    await click("Lining folds");
+    const pouch = await cv.screenshot();
+    await click("Travel to neck");
+    assert.equal(await slider.inputValue(), "54");
+    await p.waitForTimeout(292);
+    await direct("neck");
+    assert.equal(await cv.getAttribute("data-camera"), pos);
+    await click("Neck");
+    await click("Travel to duct");
+    await slider.fill("77");
+    await p.waitForTimeout(322);
+    await direct("cystic");
+    await click("Cystic duct");
+    await click("Next replay step");
+    assert.equal(await slider.getAttribute("aria-valuetext"), "At the junction");
+    await p.waitForTimeout(312);
+    assert.ok(!pouch.equals(await cv.screenshot()));
+    await direct("common");
+    await click("Back to pouch");
+    await p.locator("canvas[data-target=neck]").waitFor();
+    await p.waitForTimeout(304);
+    assert.equal(await cut.inputValue(), "34");
+    assert.equal(await cv.getAttribute("data-camera"), before);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }

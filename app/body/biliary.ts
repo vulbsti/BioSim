@@ -1,3 +1,4 @@
+import { sacScale } from "./gallbladderProfile";
 import { pancreaticDuct, juiceSignal } from "./pancreaticDuct";
 import * as T from "three";
 import { refine } from "../pulse/refine";
@@ -13,7 +14,7 @@ import { bend, ductEnds, taperToOpening } from "./inlet";
 export function ductState(f: Frame) {
   const amount = f.gut + f.gutFat + f.gutProtein;
   return {
-    pouch: Math.cbrt(0.18 + (0.82 * f.bileStore) / 100),
+    pouch: sacScale(f.bileStore),
     bile: sat(f.bileRelease / 1.45),
     supply: juiceSignal(f),
     food: sat(amount / 13),

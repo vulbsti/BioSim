@@ -15350,3 +15350,41 @@ test("the gallbladder contracts against a fixed cystic duct and the exposed tiss
     s.dispose();
   }
 });
+
+test("the gallbladder trip looks into the shared duct from the same meal and returns to the chosen fold", () => {
+  const path = address(
+    "bile-pouch",
+    address("biliary", "sinusoids~body~canal-2~trace", "reservoir"),
+    "folds",
+  );
+  const d = studyFor("liver", address("bile-pouch", path), "meal", true)!;
+  assert.equal(d.parent, path);
+  assert.equal(stepsOf(d).length, 6);
+  const selected = studyFor("liver", targetAddress(d, "common"), "meal", true)!;
+  assert.equal(selected.parent, path);
+  assert.equal(selected.lumen, true);
+  assert.equal(studyFor("liver", selected.parent, "meal", true)?.target, "folds");
+  const camera = new T.Raycaster(new T.Vector3(0, 0, passageEye.radius), new T.Vector3(0, 0, -1));
+  const s = pouchScene(),
+    model = timeline("meal", 75, false, null, "mixed");
+  try {
+    for (const i of [0, 48, 240]) {
+      const show = (t: number) => {
+        s.update(model[i], 0, 0, "", 0.76, t, false, d);
+        s.group.updateMatrixWorld(true);
+        return s.pick(camera);
+      };
+      assert.equal(show(0.1), "folds");
+      assert.equal(show(0.54), "neck");
+      assert.equal(show(0.77), "cystic");
+      assert.equal(show(1), "common");
+      assert.equal(show(0.1), "folds");
+      s.update(model[i], 0, 0, "", 0);
+      s.group.updateMatrixWorld(true);
+      assert.equal(s.pick(new T.Raycaster(new T.Vector3(0, 0, 55), new T.Vector3(0, 0, -1))), "wall");
+      assert.equal(s.group.getObjectByName("common")!.visible, false);
+    }
+  } finally {
+    s.dispose();
+  }
+});

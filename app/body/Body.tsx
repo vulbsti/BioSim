@@ -1499,6 +1499,14 @@ export default function Body() {
     study(stop.view);
   }
   function navigateStudy(next: string, contactAt?: number) {
+    if (depth?.kind === "bile-pouch") {
+      if (depth.lumen) clip?.pause();
+      else if (next.startsWith("bile-pouch~bile-pouch!")) {
+        run(false);
+        const through = studyFor(focus, next, id, mixed);
+        if (through?.replay) clockFor(replays, through, false)?.seek(through.replay.start);
+      }
+    }
     if (depth?.kind === "sinusoids" && next.startsWith("canaliculus~")) {
       clip?.pause();
       run(false);
@@ -2095,6 +2103,7 @@ export default function Body() {
     if (depth?.kind === "acinus")
       return { label: "Follow to ducts", view: address("biliary", view, "juice") };
     if (depth?.kind === "pancreas-cut" || depth?.kind === "liver-cut") return fromSection(depth, view);
+    if (depth?.kind === "bile-pouch" && depth.lumen) return { label: depth.back, view: depth.parent };
     if (depth?.kind === "bile-pouch")
       return {
         label: "See duct route",
