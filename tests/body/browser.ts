@@ -29279,4 +29279,40 @@ async function traceMaterialsAcrossScales(
     await compare("15", 193, 78);
     assert.equal(await blood.count(), 0);
   }
+  {
+    for (const muscle of [true, false]) {
+      const initial = muscle
+        ? "case=run&dose=60&t=48&organ=muscle&view=fibres~leg~carrier-1&angle=fibre-wall&pose=.0583,.1384,.9887,0,0,0&cut=100&still=1&phase=.46&full=1&leg=supply&legWall=FJ2143&stride=.08&windows=off"
+        : "case=run&dose=60&t=48&organ=lungs&view=air-sac~activity~red-1&pose=0,0,1,0,0,0&angle=gas-wall&cut=100&phase=0.5&still=1&full=1";
+      await p.goto(url + "?" + initial);
+      await ready();
+      const scene = p.locator(muscle ? "canvas[data-target=carrier-1]" : "canvas[data-target=red-1]");
+      await scene.waitFor();
+      const card = p.locator("details.spotInfo");
+      const open = async () => {
+        if (!(await card.evaluate((el) => el.hasAttribute("open")))) await card.locator("summary").click();
+        await card.locator(".tissueOxygen").waitFor();
+      };
+      await open();
+      const read = async () => card.locator(".bloodPass b").allTextContents();
+      const initialLoads = muscle ? ["193", "78"] : ["100", "193"];
+      assert.deepEqual(await read(), initialLoads);
+      const phase = p.getByLabel(muscle ? "Slide red cell along the muscle" : "Air sac breath phase");
+      await p.waitForTimeout(480);
+      const pose = await scene.getAttribute("data-camera"),
+        held = await phase.inputValue();
+      for (const key of ["10.5", "Ferritin only"]) {
+        await card.getByRole("button", { name: key, exact: true }).click();
+        await ready();
+        if (p.viewportSize()!.width < 1120) assert.equal(await card.getAttribute("open"), null);
+        await open();
+        const inputs = key === "10.5" ? (muscle ? ["134", "20"] : ["42", "134"]) : initialLoads;
+        assert.deepEqual(await read(), inputs);
+        await p.waitForTimeout(300);
+        assert.equal(await phase.inputValue(), held);
+        assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+        assert.equal(await scene.getAttribute("data-camera"), pose);
+      }
+    }
+  }
 }

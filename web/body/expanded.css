@@ -126,7 +126,7 @@
       & > * {
         pointer-events: auto;
       }
-      &:has(.bloodChoice) {
+      &:has(> .bloodChoice) {
         flex-direction: row;
         align-items: center;
         width: auto;
@@ -4356,7 +4356,7 @@
   }
 }
 @media (max-width: 1119px), (max-height: 599px) {
-  .whole .bodyScene .spot:has(.bloodChoice) {
+  .whole .bodyScene .spot:has(> .bloodChoice) {
     gap: 6px;
     top: -44px;
   }
@@ -4386,4 +4386,80 @@
   .oxygenTrips:has(button:nth-child(3)) svg {
     display: none;
   }
+}
+
+.whole .bodyScene .spot > .spotInfo > summary.oxygenTitle {
+  line-height: 1.13;
+  display: grid;
+  gap: 2px;
+  text-align: left;
+  position: relative;
+  padding-right: 18px;
+  & > span {
+    position: absolute;
+    top: 3px;
+    right: 0;
+    margin: 0;
+  }
+  & b {
+    display: block;
+    color: var(--green);
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  & small {
+    font-size: clamp(10px, 2.65vw, 12px);
+    white-space: nowrap;
+    color: #ffdda2;
+    font-variant-numeric: tabular-nums;
+  }
+}
+.whole .spot > .spotInfo .tissueOxygen {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  background: #0c1a27;
+  padding: 8px 3px;
+  border-radius: 11px;
+  margin: 7px -6px 10px;
+  & .bloodChoice {
+    display: grid;
+    gap: 4px;
+    font-size: 12px;
+  }
+  & .bloodChoice > span {
+    text-align: center;
+  }
+  & .bloodChoice > span > span {
+    display: inline;
+  }
+  & .bloodChoice button {
+    padding: 6px 7px;
+  }
+  & .bloodPass {
+    text-align: center;
+    color: #c1d7e2;
+    font-size: 12px;
+  }
+  & .bloodPass b {
+    color: #97eedf;
+    font-size: 14px;
+    margin: 0 3px;
+  }
+}
+@media (max-width: 1119px), (max-height: 599px) {
+  .whole .bodyScene .spot > .spotInfo:has(.oxygenTitle) section {
+    max-height: calc(100svh - 159px);
+    overflow: auto;
+  }
+}
+
+.whole .bodyScene .spot > .spotInfo[open] > summary.oxygenTitle small {
+  display: none;
+}
+.whole .bodyScene .spot > .spotInfo[open] > summary.oxygenTitle {
+  min-height: 28px;
+  align-items: center;
 }

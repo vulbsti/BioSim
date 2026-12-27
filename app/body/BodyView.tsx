@@ -260,6 +260,8 @@ import {
   ResponseWindows,
   WaterControls,
   HemoglobinChoice,
+  TissueOxygen,
+  HemoglobinTag,
   OxygenControls,
   type WatchResponse,
 } from "./Insulin";
@@ -1688,6 +1690,8 @@ export function BodyView(props: Props) {
   // geometry locally. Request the atlas when the visitor returns to the body.
   const requiresAtlas = !branch && !paired && !stomachSurface && needsAtlas(depth?.kind);
   const oxygenResponse = props.watch?.signal === "oxygen";
+  const exchange = maximized && (depth?.kind === "air-sac" || depth?.kind === "fibres") && props.watch?.blood;
+  const muscleExchange = depth?.kind === "fibres";
   const waterResponse = props.watch?.signal === "adh";
   const [sampleZoom, setSampleZoom] = useState(
     depth?.storeRing
@@ -10338,9 +10342,22 @@ export function BodyView(props: Props) {
             >
               <summary
                 aria-label={"About " + props.selectionInfo.title}
-                className={actionCue ? "muscleTitle" : regionCue ? "branchTitle" : undefined}
+                className={
+                  exchange ? "oxygenTitle" : actionCue ? "muscleTitle" : regionCue ? "branchTitle" : undefined
+                }
               >
-                {regionCue ? (
+                {exchange ? (
+                  <>
+                    <b>
+                      {depth?.target
+                        ? props.selectionInfo.title
+                        : muscleExchange
+                          ? "Muscle fibre"
+                          : "Air sac"}
+                    </b>
+                    <HemoglobinTag choice={exchange} />
+                  </>
+                ) : regionCue ? (
                   <b>{regionCue.name}</b>
                 ) : actionCue ? (
                   <>
@@ -10356,11 +10373,12 @@ export function BodyView(props: Props) {
                   props.selectionInfo.title
                 )}
                 <span aria-hidden="true">ⓘ</span>
-                {actionCue && <small className="whatMuscleDoes">{actionCue.action}</small>}
+                {!exchange && actionCue && <small className="whatMuscleDoes">{actionCue.action}</small>}
                 {regionCue && <small>{regionCue.region}</small>}
               </summary>
               <section>
                 <strong>{props.selectionInfo.title}</strong>
+                {exchange && <TissueOxygen choice={exchange} frame={props.frame} muscle={muscleExchange} />}
                 <p>
                   {wallVillus && !depth.tipFlow
                     ? "Drag toward Vessels to see blood and lymph under the lining. A bright rim shows where the passing liquid touches this villus. Open it to inspect individual cells."

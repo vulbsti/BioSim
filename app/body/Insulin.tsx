@@ -405,8 +405,43 @@ export function oxygenExplanation(f: Frame, ref?: Frame) {
   );
 }
 const lowerHemoglobin = samples.hemoglobin.rows.find((r) => r.key === "hemoglobin")!.value;
+export function HemoglobinTag({ choice }: { choice: BloodChoice }) {
+  if (choice.example === "ferritin") return <small>Assume Hb {referenceHemoglobin}</small>;
+  return <small>Hb {choice.example === "hemoglobin" ? lowerHemoglobin : referenceHemoglobin} g/dL ▾</small>;
+}
+export function TissueOxygen({
+  choice,
+  frame,
+  muscle,
+}: {
+  choice: BloodChoice;
+  frame: Frame;
+  muscle: boolean;
+}) {
+  const incoming = display(frame, muscle ? "content" : "venousContent");
+  const outgoing = display(frame, muscle ? "muscleOutlet" : "content");
+  return (
+    <div className="tissueOxygen">
+      <HemoglobinChoice choice={choice} />
+      <div className="bloodPass" aria-live="polite">
+        <span>O₂ in blood · mL/L</span>
+        <div>
+          In <b>{incoming}</b> → Out <b>{outgoing}</b>
+        </div>
+      </div>
+    </div>
+  );
+}
 export function HemoglobinChoice({ choice }: { choice: BloodChoice }) {
-  const { example, change, pending } = choice;
+  const { example, pending } = choice;
+  const change = (button: HTMLButtonElement, example: BloodExample) => {
+    choice.change(example);
+    const panel = button.closest("details");
+    if (panel && window.matchMedia("(max-width:1119px), (max-height:599px)").matches) {
+      panel.open = false;
+      panel.querySelector("summary")?.focus({ preventScroll: true });
+    }
+  };
   return (
     <div className="bloodChoice" role="group" aria-label="Hemoglobin in g/dL" aria-busy={pending}>
       <span aria-live="polite">
@@ -421,17 +456,25 @@ export function HemoglobinChoice({ choice }: { choice: BloodChoice }) {
         )}
       </span>
       <div>
-        <button aria-pressed={example === null} onClick={() => change(null)} disabled={pending}>
+        <button
+          aria-pressed={example === null}
+          onClick={(e) => change(e.currentTarget, null)}
+          disabled={pending}
+        >
           {referenceHemoglobin}
         </button>
         <button
           aria-pressed={example === "hemoglobin"}
-          onClick={() => change("hemoglobin")}
+          onClick={(e) => change(e.currentTarget, "hemoglobin")}
           disabled={pending}
         >
           {lowerHemoglobin}
         </button>
-        <button aria-pressed={example === "ferritin"} onClick={() => change("ferritin")} disabled={pending}>
+        <button
+          aria-pressed={example === "ferritin"}
+          onClick={(e) => change(e.currentTarget, "ferritin")}
+          disabled={pending}
+        >
           Ferritin only
         </button>
       </div>

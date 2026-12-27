@@ -4820,10 +4820,21 @@ export default function Body() {
               ? {
                   active: watch && (!focus || preview),
                   blood:
-                    oxygenOverview &&
+                    (oxygenOverview ||
+                      (id === "run" &&
+                        !preview &&
+                        (depth?.kind === "air-sac" || depth?.kind === "fibres"))) &&
                     !position &&
                     (trial === null || trial === "hemoglobin" || trial === "ferritin")
-                      ? { pending, example: trial, change: compare, inspect: compareBlood }
+                      ? {
+                          pending,
+                          example: trial,
+                          change(next) {
+                            if (depth) animate(false);
+                            compare(next);
+                          },
+                          inspect: compareBlood,
+                        }
                       : undefined,
                   replay: signalReplay.active ? signalReplay : undefined,
                   effect: showingEffect,

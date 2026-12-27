@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Inspect a passing red cell](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=fibres~leg~carrier-1&angle=fibre-wall&pose=.0583,.1384,.9887,0,0,0&cut=100&still=1&phase=.46&full=1&leg=supply&legWall=FJ2143&stride=.08&windows=off) · [PR 702](https://github.com/vulbsti/BioSim/pull/702). Look at the blue and gold pairs before release and after 54% of a passage. Try Ride inside and Step outside. Try tapping a bound pair in the air sac.
+**Current work.** [One red cell in the lung](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=air-sac~activity~red-1&pose=0,0,1,0,0,0&angle=gas-wall&cut=100&phase=0.5&still=1&full=1) · [PR 703](https://github.com/vulbsti/BioSim/pull/703). Look under the cell name, choose 10.5 g/dL and try Ferritin only. Compare the arriving and departing blood at the same point in this cell’s passage.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Change the hemoglobin example while holding a cell inside the lung or muscle. Show what enters and leaves the local blood supply alongside that view.
+**Next visible work.** Follow a water signal from one hypothalamic cell through the stalk to a working ending. Expose its release into blood and follow the effects on the kidney at the same minute.
 
-**Verification so far.** The full 696 suite passed 535 Body and 15 Pulse checks. Its browser walk predates the liver return fix. The last group, WebGL fallback, Pulse and oxygen journeys passed separately on 698. On 702, 27 tissue checks and both cell journeys passed on desktop and a 390-pixel phone viewport. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 696 suite passed 535 Body and 15 Pulse checks. Its browser walk predates the liver return fix. The last group, WebGL fallback, Pulse and oxygen journeys passed separately on 698. On 703 the lung and muscle comparisons passed at widths 1366, 390 and 320, including a held carrier and the missing input. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Change an input from inside the tissue · [PR 703](https://github.com/vulbsti/BioSim/pull/703)
+
+Add the same hemoglobin choice to the enlarged lung and muscle sections. Keep the selected cell, local passage, experiment minute and camera while the input changes. Read both ends of the blood supply together. On narrow screens the choice closes the panel so the tissue is visible again.
 
 ### 27 December · Keep oxygen visible on the turning cell · [PR 702](https://github.com/vulbsti/BioSim/pull/702)
 
