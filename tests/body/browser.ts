@@ -13816,7 +13816,7 @@ async function inspectSharedControls(
     await room.locator(".sites").getByRole("button", { name: "Contents", exact: true }).click();
     await p.locator("canvas[data-target=meal]").waitFor();
     await note.waitFor();
-    assert.match(await note.innerText(), /Large pieces/);
+    assert.match(await note.innerText(), /Small flakes pass[.] Larger pieces turn back[.]/);
     assert.equal(await shot(), before);
     await click("Hide controls");
     await p.keyboard.press("Escape");

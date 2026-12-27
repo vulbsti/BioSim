@@ -174,7 +174,7 @@ export function intestinalWall(
   current: ReturnType<typeof intestinalCurrent>,
   fold: T.MeshStandardMaterial,
 ) {
-  const { across, along } = inside ? passageGrid : { across: 60, along: 125 };
+  const { across, along } = passageGrid;
   const pile = scene.add(
     "villi",
     new T.InstancedMesh(projections(), wallMaterial(false, true), across * along),
@@ -299,14 +299,14 @@ export function intestinalWall(
       phase: noise(i + 113.3),
       select: noise(i + 3.27),
       kind: noise(i * 3 + 23),
-      sa: 0,
-      ca: 0,
+      sa: sin(-pi / 2 + 2 * pi * a),
+      ca: cos(-pi / 2 + 2 * pi * a),
     };
   });
   const chart = rootMap(sites, along, across, inside);
   foldSurface(fold, chart);
   let hasLiquid = false;
-  let lastAngle = -1;
+  const hidden = new T.Matrix4().makeScale(0, 0, 0);
   const points = inner.points.array,
     stride = (inner.columns + 1) * 3;
   const update = (f: Frame, state: ReturnType<typeof intestinalState>, time: number, open: number) => {
@@ -318,12 +318,12 @@ export function intestinalWall(
     immersion.array.fill(3);
     hasLiquid = state.visible;
     if (state.visible) level();
+    const cut = (pi / 2 - open) / (2 * pi);
     for (let i = 0; i < sites.length; i++) {
       const site = sites[i];
-      if (lastAngle !== open) {
-        const a = -open + (pi + 2 * open) * site.a;
-        site.sa = sin(a);
-        site.ca = cos(a);
+      if (site.a < cut || site.a > 1 - cut) {
+        pile.setMatrixAt(i, hidden);
+        continue;
       }
       const { l, q, r, ca, sa, width, depth } = site;
       const b = 3 * site.base,
@@ -447,7 +447,6 @@ export function intestinalWall(
     pile.instanceColor!.needsUpdate = true;
     immersion.needsUpdate = true;
     pile.boundingSphere = null;
-    lastAngle = open;
     for (const set of markers) set.end();
     explain(showing);
   };

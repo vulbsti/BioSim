@@ -22,7 +22,12 @@ function flake(seed: number) {
   return g;
 }
 
-export function intestinalContents(scene: Section, body: T.Group, surface: ReturnType<typeof sheet>) {
+export function intestinalContents(
+  scene: Section,
+  body: T.Group,
+  surface: ReturnType<typeof sheet>,
+  front: Float32Array,
+) {
   const crumb = scatter(scene, "contents", flake(1), tissue(0xf3c16c, "morsel", 0.39, 3), 390);
   const fibre = scatter(scene, "contents", flake(3.4), tissue(0xde7855, "morsel", 0.44, 4), 200);
   const sphere = new T.SphereGeometry(1, 9, 6);
@@ -63,7 +68,10 @@ export function intestinalContents(scene: Section, body: T.Group, surface: Retur
         const px = p[b] * l + p[d] * q + p[c] * r;
         const py = p[b + 1] * l + p[d + 1] * q + p[c + 1] * r;
         const pz = p[b + 2] * l + p[d + 2] * q + p[c + 2] * r;
-        const w = radius * (0.33 + 0.67 * noise(a + 274)) * smooth(0, 0.055, min(u, 1 - u));
+        // Cut away the same side of the meal as the wall. Leave every
+        // surviving instance on its original triangle, including its spin.
+        const exposed = pz <= front[row] + x * (front[row + 1] - front[row]);
+        const w = (exposed ? radius : 0) * (0.33 + 0.67 * noise(a + 274)) * smooth(0, 0.055, min(u, 1 - u));
         const food = set === crumb || set === fibre;
         const stretch = food ? 1.4 + 0.29 * cos(22 * u + a) + 0.28 * sin(time * 2.4 + a) : 1;
         set.put(

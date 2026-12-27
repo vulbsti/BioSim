@@ -1,5 +1,4 @@
-// Stable indices on the representative continuous passage. The cutaway
-// has its own smaller sample, so only the full passage addresses a site.
+// The same index identifies one projection in cutaway and from inside.
 export const passageGrid = { across: 108, along: 154 };
 export type TipCell = "epithelium" | "goblet";
 export function villusPart(site: string) {

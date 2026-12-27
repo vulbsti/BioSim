@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Hold one contraction inside the intestine](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&still=1&phase=.22&organ=gut&view=tunnel&mixAt=1.35&full=1&live=1&back=body) · [PR 733](https://github.com/vulbsti/BioSim/pull/733). Move Current, then try Cutaway and Step inside. Find a wet villus and follow its uptake. Come back to see where the liquid sits against that fold.
+**Current work.** [Open a bend](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&still=1&phase=.22&organ=gut&view=passage&mixAt=1.35&cut=100&full=1) · [PR 734](https://github.com/vulbsti/BioSim/pull/734). Hold the Current. Close the wall slowly, then open it again over the same meal. Step inside to see the folds at eye level.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Stop the cut itself moving the food and stretching the lining. Let someone choose a single villus in section and visit the same projection inside.
+**Next visible work.** Choose a single villus in section and enter the same projection. Return to the original cut and the original wave.
 
-**Verification so far.** The full 729 suite passed 550 Body and 15 Pulse checks. The signal failure in the 725 walk passed on 732. The rest on 730 stopped at an outdated stomach caption. A continuation on 733 checks the current wording. Compared the entire fold and surface geometry and the transforms of moving flakes or bubbles at the same held instant before opening the wall. All 22 focused checks passed. Tested play, seeking, both views, share, a wet spot, uptake and return at 1366, 390 and 320. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 729 suite passed 550 Body and 15 Pulse checks. The signal failure in the 725 walk passed on 732. The rest on 730 stopped at an outdated stomach caption. A continuation on 733 checks the current wording. Compared the exposed fold, villus, liquid and particle positions against the uncut scene for food and water. All 22 related checks passed. Viewed four openings. Checked the cutaway, clock, share and wet crossing on desktop and at 390 and 320. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Open the intestinal wall without shifting the folds or the meal · [PR 734](https://github.com/vulbsti/BioSim/pull/734)
+
+Reveal a fixed circumference and the same set of villi in both views. Slice the moving liquid at its actual height. Hide fragments beyond the section without displacing those on the visible side. Update the walk to check the current stomach caption.
 
 ### 28 December · Share the moving intestinal wave between passage and cutaway · [PR 733](https://github.com/vulbsti/BioSim/pull/733)
 
