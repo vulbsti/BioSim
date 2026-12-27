@@ -1692,6 +1692,12 @@
     padding-inline: 9px;
   }
 }
+.whole .maximized .fieldCaption .fieldScrub > .filterPlace {
+  /* Keep the thumb under the pointer when a short label becomes a longer one. */
+  width: 98px;
+  flex: none;
+  text-align: right;
+}
 .whole .maximized .fieldCaption .fieldScrub {
   display: flex;
   align-items: center;
