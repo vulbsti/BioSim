@@ -4,15 +4,18 @@ const v3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 const smooth = (a: number, b: number, x: number) => T.MathUtils.smoothstep(x, a, b);
 
 // The ventricular eye and the arterial eye see the same two columns.
-// The first sixth comes from the ventricular outlet. The next two sixths
+// Zero is the ventricular outlet. The preceding sixth is the approach
+// from the turn inside the ventricle. The next three sixths
 // climb into the trunk and take the turn toward the branch point.
 const origin = valveOrigin("pulmonary"),
   normal = valveNormal("pulmonary"),
   seam = seamOffset("pulmonary");
+export const pulmonaryTurn = () => v3(2, -35, 32);
 const routes = [true, false].map(
   (right) =>
     new T.CatmullRomCurve3([
-      v3(1, -13, 24),
+      pulmonaryTurn(),
+      origin.clone().addScaledVector(normal, -18),
       origin.clone(),
       v3(9, 18, 13),
       v3(9, 25, 2),
@@ -31,12 +34,14 @@ export function pulmonaryPath() {
     axis = v3(1, 0, 0);
   return (point: T.Vector3, t: number, branch: number, aperture: number, x: number, y: number) => {
     const path = routes[branch];
-    if (t < 0 || t >= 1) {
-      point.copy(path.points[t <= 0 ? 0 : 6]);
+    if (t < -1 / 6 || t >= 1) {
+      point.copy(path.points[t <= 0 ? 0 : 7]);
       return 0;
     }
-    path.getPoint(t, point);
-    path.getTangent(t, tangent);
+    // The original stations, valve and bifurcation stay fixed in flow time.
+    const u = (1 + 6 * t) / 7;
+    path.getPoint(u, point);
+    path.getTangent(u, tangent);
     const bend = smooth(0.018, 0.145, Math.abs(t - 1 / 6));
     tangent.lerp(normal, 1 - bend).normalize();
     side.crossVectors(tangent, axis).normalize();
