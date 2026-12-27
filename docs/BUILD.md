@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 27 December 2026
 
-**Current work.** [The same liver cell at two sensitivities](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&compare=sensitivity&organ=liver&view=lobule~lobule!!hepatocyte-4~~pair&still=1&full=1) · [PR 686](https://github.com/vulbsti/BioSim/pull/686). Tap either nucleus. Choose New stores, rewind to zero and move through the meal. The two labels refer to the whole liver. Amber deposits remain in place and pale synthesis trails move toward clusters.
+**Current work.** [From a pore to a glycogen branch](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=taggedPortal&organ=liver&view=sinusoid-wall~sinusoids!liver-cut%2521sugar-body%2521FJ1893&cut=100&phase=.84&still=1&angle=with-solute&pose=.035,.0856,.9957,0,0,0&full=1) · [PR 687](https://github.com/vulbsti/BioSim/pull/687). Finish the crossing. Choose Store this sugar. Follow the ring through the two phosphates to the new link. See stores opens a representative cell at the same meal time. Trace the steps back to the same crossing.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Stay with one glucose ring from the blood channel into storage. Distinguish exchange from synthesis, including when blood receives glucose or the liver is still drawing on older reserves. Compare the response in a muscle, then revisit the route from the full body.
+**Next visible work.** Start at the live body, choose Meal and find the places where one sugar can go without a saved link. Make it possible to see the liver and a responding muscle at the same instant. Make the causal route as easy to find as the organ views.
 
-**Verification so far.** 15 relevant checks passed for 686. PR 682 passed 530 Body and 15 Pulse checks. The longer browser walk repeated after updating the stomach activity list in 685. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** 36 related checks passed for 687. The new trip worked at 320, 390 and 1366 pixels wide, including the return, saved moment and two earlier meal times. Rechecked muscle storage at phone and desktop sizes. The longer browser walk is running on the 685 checkpoint. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Follow one glucose ring into storage · [PR 687](https://github.com/vulbsti/BioSim/pull/687)
+
+Continue the selected inward glucose crossing through seven preparation and storage steps. Reuse the common chemistry with a resolved glucokinase reference and a predicted liver synthase, leave out uncertain regions and show the first fork on small screens. A link at zero or net export takes the visitor back to the channel. No allocation of a particular sugar to an individual cell is implied.
 
 ### 27 December · Matched liver cells · [PR 686](https://github.com/vulbsti/BioSim/pull/686)
 

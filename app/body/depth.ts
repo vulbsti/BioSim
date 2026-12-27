@@ -26,7 +26,7 @@ import { muscleAminoStudy } from "./muscleAminoStudy";
 import { ribosomeStudy } from "./ribosomeStudy";
 import { grooveStudy, bsepStudy } from "./grooveStudy";
 import { foamStudy } from "./foamStudy";
-import { storageStudy } from "./storageStudy";
+import { liverStorageStudy, storageStudy } from "./storageStudy";
 import { glycogenStudy } from "./glycogenStudy";
 import { betaStudy } from "./betaReleaseStudy";
 import { acinusStudy } from "./acinusStudy";
@@ -388,7 +388,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   bsep: "Liver · bile salt pump",
   canaliculus: "Liver · between two cells",
   "foam-cell": "Artery wall · one cell",
-  "store-glucose": "Muscle · storing glucose",
+  "store-glucose": "Storing glucose",
   "branch-tip": "Glycogen · one enlarged end",
   "beta-release": "Islet · one enlarged granule",
   aorta: "Aorta · one beat",
@@ -440,6 +440,7 @@ export type Study = {
   ridingLobule?: boolean;
   ridingGlucose?: string;
   storeRing?: string;
+  liverSugar?: number;
   canal?: number;
   bileQuiet?: boolean;
   filterTrack?: "glucose" | "albumin";
@@ -739,6 +740,8 @@ export function coronaryAddress(
   );
 }
 export function targetAddress(d: Study, target: string) {
+  if (d.liverSugar)
+    return variant(d, "entered" + Math.round(d.liverSugar * 100), d.target === target ? "" : target);
   if (d.kind === "gas-cell") return variant(d, d.gasToAir ? "lung" : "", d.target === target ? "" : target);
   if (d.filterTrack) return variant(d, d.filterTrack, d.target === target ? "" : target);
   if (d.iliac) return iliacAddress(d.parent, d.iliac, d.target === target ? "" : target);
@@ -898,6 +901,15 @@ export function studyFor(
   if (focus === "bladder" && name === "pelvis")
     return pelvisStudy(parent.split("~")[0] === "reservoir" ? parent : "", target);
   if (focus === "liver" && id === "meal" && name === "insulin-capture") return captureStudy(parent, target);
+  if (focus === "liver" && id === "meal" && name === "store-glucose") {
+    const crossing = unpackStudy(parent),
+      origin = unpackStudy(crossing.parent);
+    return crossing.name === "sinusoid-wall" &&
+      origin.name === "sinusoids" &&
+      lobuleCargo(origin.parent) === "glucose"
+      ? liverStorageStudy(parent, target, sample)
+      : null;
+  }
   if (focus === "liver" && id === "meal" && name === "sinusoid-wall") {
     const origin = unpackStudy(parent);
     const kind = origin.name === "sinusoids" && lobuleCargo(origin.parent);

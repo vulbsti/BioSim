@@ -1696,9 +1696,11 @@ export function BodyView(props: Props) {
     mark?.zone === "v2-pocket" || mark?.zone === "fusion" ? mark.zone : "two-sides",
   );
   const [sinusoidAngle, seeWindow] = useState(
-    mark?.zone === "sieve-plate" || mark?.zone === "with-insulin" || mark?.zone === "with-solute"
-      ? mark.zone
-      : "blood-channel",
+    depth?.liverSugar
+      ? "with-solute"
+      : mark?.zone === "sieve-plate" || mark?.zone === "with-insulin" || mark?.zone === "with-solute"
+        ? mark.zone
+        : "blood-channel",
   );
   const cargoKey = depth?.liverPass ? "cargo" : "insulin";
   const hepaticLabel = !depth?.liverPass
@@ -15355,8 +15357,8 @@ export function BodyView(props: Props) {
                   ) : (
                     "Blue pairs · oxygen"
                   )
-                ) : depth.storeRing && props.clip ? (
-                  <StorageEnzyme clock={props.clip} />
+                ) : (depth.storeRing || depth.liverSugar) && props.clip ? (
+                  <StorageEnzyme clock={props.clip} liver={!!depth.liverSugar} />
                 ) : (
                   "Enlarged · representative"
                 )}

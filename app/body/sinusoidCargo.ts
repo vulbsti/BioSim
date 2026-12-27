@@ -63,7 +63,7 @@ export function passageSteps({ kind, direction }: LiverPass): Moment[] {
         start: 0.91,
         at: 0.98,
         name: "Inside a cell",
-        what: "Some glucose can be stored as glycogen. Follow Storage to see the reserve grow or shrink.",
+        what: "Glucose is now inside the liver cell. It can be used or stored.",
       },
     );
   if (direction >= 0) return way;

@@ -1,6 +1,7 @@
 import * as T from "three";
 import folds from "./glucoseFolds.json" with { type: "json" };
 import data from "./glycogenFold.json" with { type: "json" };
+import liver from "./liverStorageFolds.json" with { type: "json" };
 import { referenceFold } from "./branchTip";
 import { unit, ligand, attachedO, glycogenFragment } from "./sugarChain";
 import { combined, strut, sphereAt } from "./starch";
@@ -122,12 +123,19 @@ export function storeSugarScene(): InteriorScene {
 
   const proteins = (
     [
-      [folds.hexokinase, 0x35658a, 0, 0.246],
+      [folds.hexokinase, 0x35658a, 0, 0.246, "muscle"],
+      [liver.glucokinase, 0x35658a, 0, 0.246, "liver"],
       [folds.mutase, 0x685590, 0.246, 0.498],
       [folds.uridyl, 0x336c65, 0.498, 0.715],
-      [data.synthase, 0x254c6c, 0.715, 1],
+      [data.synthase, 0x254c6c, 0.715, 1, "muscle"],
+      [liver.synthase, 0x256c69, 0.715, 1, "liver"],
     ] as const
-  ).map(([fold, color, start, end]) => ({ m: add("enzyme", referenceFold(fold, color, 0.042)), start, end }));
+  ).map(([fold, color, start, end, organ]) => ({
+    m: add("enzyme", referenceFold(fold, color, 0.042)),
+    start,
+    end,
+    organ,
+  }));
   const { PI } = Math;
   return {
     group,
@@ -136,9 +144,14 @@ export function storeSugarScene(): InteriorScene {
       const id = scene.pick(ray);
       return id === "branch" ? "glycogen" : id;
     },
-    update(_f, _dt, _breath, target, _cut, t = 0.035) {
+    update(_f, _dt, _breath, target, _cut, t = 0.035, _late, d) {
       const { six, one, carried, longer } = storageEvent(t);
       const meet = smooth(0.675, 0.825, t);
+      // Leave space for the first fork to the right as the chain comes
+      // in. The transform is common to the approaching chain, travelling
+      // sugar, enzyme and link. Inspecting a part cannot change it.
+      group.scale.setScalar(1 - 0.292 * meet);
+      group.position.set(-0.297 * meet, -0.091 * meet, 0);
       const leave = smooth(0.865, 0.991, t);
       frame.rotation.set(
         -0.51 + 0.4 * (1 - meet) * sin(t * 11),
@@ -148,7 +161,11 @@ export function storeSugarScene(): InteriorScene {
       frame.position.set(-0.055 * (1 - meet), 0.085 * sin(t * 19) * (1 - meet), 0);
       // The reference ribbons move past the traveller. There is no
       // assertion about the relative position of these enzymes in a cell.
-      for (const { m, start, end } of proteins) {
+      for (const { m, start, end, organ } of proteins) {
+        if (organ && organ !== (d?.liverSugar ? "liver" : "muscle")) {
+          m.visible = false;
+          continue;
+        }
         const entry = start ? 1 - smooth(start - 0.06, start + 0.05, t) : 0;
         const exit = end === 1 ? 0 : smooth(end - 0.05, end + 0.06, t);
         m.visible = entry < 1 && exit < 1;

@@ -36,7 +36,7 @@ import { coilSteps } from "./sweatCoilStudy";
 import { ribosomeSteps } from "./ribosomeStudy";
 import { exportSteps, pumpSteps } from "./grooveStudy";
 import { foamSteps } from "./foamStudy";
-import { storageSteps } from "./storageStudy";
+import { liverStorageSteps, storageSteps } from "./storageStudy";
 import { glycogenSteps } from "./glycogenStudy";
 import { betaSteps } from "./betaReleaseStudy";
 import { acinusSteps } from "./acinusStudy";
@@ -135,6 +135,7 @@ export function stepsOf(d: Study): Moment[] {
   if (d.kind === "sweat-coil") return coilSteps(!!d.blocked);
   if (d.kind === "ribosome") return ribosomeSteps;
   if (d.kind === "foam-cell") return foamSteps;
+  if (d.liverSugar) return liverStorageSteps;
   if (d.storeRing) return storageSteps;
   if (d.glycogen) return glycogenSteps(d.glycogen.split);
   if (d.kind === "beta-release") return betaSteps(!!d.blocked);

@@ -1,5 +1,6 @@
 import * as T from "three";
 import data from "./glycogenFold.json" with { type: "json" };
+import liver from "./liverStorageFolds.json" with { type: "json" };
 import { combined } from "./starch";
 import { ribbon } from "./hemoglobin";
 import { smooth, v3, sin, diorama, type InteriorScene } from "./tissue";
@@ -62,6 +63,7 @@ export function branchTipScene(): InteriorScene {
   // The enlarged glycogen end and moving substrates sit in front, so
   // that the arrival and departure can be seen through the full cycle.
   const synthase = scene.add("enzyme", referenceFold(data.synthase, 0x397b84, 0.079));
+  const liverSynthase = scene.add("enzyme", referenceFold(liver.synthase, 0x26817b, 0.072));
   const phosphorylase = scene.add("enzyme", referenceFold(data.phosphorylase, 0x645587, 0.072));
   const follow = v3();
   return {
@@ -71,14 +73,15 @@ export function branchTipScene(): InteriorScene {
     follow,
     update(_f, _dt, _breath, target, _cut, t = 0.52, _delay, d) {
       const split = !!d?.glycogen?.split;
-      const enzyme = split ? phosphorylase : synthase;
-      synthase.visible = !split;
+      const enzyme = split ? phosphorylase : d?.glycogen?.muscle ? synthase : liverSynthase;
+      synthase.visible = enzyme === synthase;
+      liverSynthase.visible = enzyme === liverSynthase;
       phosphorylase.visible = split;
       const approach = smooth(0.07, 0.39, t) * (1 - smooth(0.66, 0.96, t));
       enzyme.position.set(
         -0.37 + 0.22 * approach,
         -0.15 + 0.07 * approach,
-        -(split ? 3.31 : 2.45) - 0.49 * (1 - approach),
+        -(split ? 3.31 : enzyme === liverSynthase ? 3.85 : 2.45) - 0.49 * (1 - approach),
       );
       enzyme.rotation.set(0.073 * approach, -0.12 * (1 - approach), 0.06 * approach);
       const a = branchEvent(t, split);

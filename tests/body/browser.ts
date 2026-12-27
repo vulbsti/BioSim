@@ -28667,4 +28667,54 @@ async function traceMaterialsAcrossScales(
     await ready();
     await p.locator("canvas[data-extent=hepatocyte-4][data-target=glycogen]").waitFor();
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&trace=taggedPortal&organ=liver&view=sinusoid-wall~sinusoids!liver-cut%2521sugar-body%2521FJ1893&cut=100&phase=.84&still=1&angle=with-solute&pose=.035,.0856,.9957,0,0,0&full=1",
+    );
+    await ready();
+    const cross = p.getByLabel("Scrub nutrient crossing"),
+      sugar = p.getByLabel("Store glucose in the liver");
+    const next = p.getByRole("button", { name: "Store this sugar", exact: true });
+    assert.equal(await next.isVisible(), false);
+    await cross.fill("98");
+    await next.click();
+    await sugar.waitFor();
+    await sugar.fill("19");
+    await p.getByText("Glucokinase", { exact: true }).first().waitFor();
+    await sugar.fill("36");
+    await click("At carbon 1");
+    await p.locator("canvas[data-tissue=store-glucose][data-target=p1]").waitFor();
+    assert.equal(await sugar.inputValue(), "36");
+    await sugar.fill("96");
+    await p.getByText("Liver synthase · predicted", { exact: true }).first().waitFor();
+    await click("See stores");
+    await p.locator("canvas[data-extent=hepatocyte-4][data-target=glycogen]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await click("Back to storage");
+    await click("Back to sugar");
+    await sugar.waitFor();
+    assert.equal(await sugar.inputValue(), "96");
+    await click("Back to channel");
+    await cross.waitFor();
+    assert.equal(await cross.inputValue(), "98");
+    const link =
+      "?case=meal&dose=75&food=mixed&t=48&trace=taggedPortal&organ=liver&view=store-glucose~sinusoid-wall!sinusoids%2521liver-cut%252521sugar-body%252521FJ1893~~entered98&phase=.36&still=1&full=1";
+    await p.goto(url + link);
+    await ready();
+    await sugar.waitFor();
+    assert.equal(await sugar.inputValue(), "36");
+    await click("Back to channel");
+    await cross.waitFor();
+    assert.equal(await cross.inputValue(), "98");
+    for (const at of [8, 0]) {
+      await p.goto(url + link.replace("t=48&", "t=" + at + "&"));
+      await ready();
+      await p.locator("canvas[data-tissue=sinusoid-wall]").waitFor();
+      assert.equal(await sugar.count(), 0);
+      if (at) await cross.fill("98");
+      else assert.equal(await cross.count(), 0);
+      assert.equal(await next.isVisible(), false);
+    }
+  }
 }

@@ -122,7 +122,10 @@ export function glycogenStudy(muscle: boolean, parent: string, target: string, s
       name: enzyme,
       note: split
         ? "Glycogen phosphorylase helps free glucose units from the ends. The ribbon shows a subunit of the human liver enzyme."
-        : "Glycogen synthase adds prepared sugar to an existing end. The ribbon shows a subunit of human muscle synthase. The liver has a related form.",
+        : "Glycogen synthase adds prepared sugar to an existing end. " +
+          (muscle
+            ? "The ribbon shows a subunit of human muscle synthase."
+            : "The ribbon shows the predicted shape of liver glycogen synthase (GYS2)."),
     },
   ];
   const site = sites.find((s) => s.id === target);
@@ -158,7 +161,7 @@ export function glycogenStudy(muscle: boolean, parent: string, target: string, s
             ? "This direction is idle in this interval. "
             : "No elapsed interval. ") +
         "One enlarged example. " +
-        (split ? "Liver" : "Muscle") +
+        (split ? "Liver" : muscle ? "Muscle" : "Predicted liver") +
         " enzyme shown."
       );
     },
