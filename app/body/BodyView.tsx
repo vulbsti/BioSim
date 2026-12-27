@@ -2194,6 +2194,7 @@ export function BodyView(props: Props) {
   const [rideLobule, seeLobuleCell] = useState(mark?.zone === "lobule-ride");
   const [sector, setSector] = useState(() => tractNumber(mark?.zone ?? ""));
   const [atTract, seeTract] = useState(mark?.zone?.startsWith("portal-tract") ?? false);
+  const [byCarbon, rideExchange] = useState(mark?.zone === "with-carbon");
   const [nearBsep, seeBsep] = useState(mark?.zone === "salt-pocket");
   const [grooveView, seeGroove] = useState(
     mark?.zone === "follow-salt" || mark?.zone === "canal-wall" ? mark.zone : "canal-section",
@@ -2665,86 +2666,90 @@ export function BodyView(props: Props) {
   const zone =
     depth?.kind === "bile-pouch" && depth.lumen
       ? "through-neck"
-      : depth?.kind === "bsep"
-        ? nearBsep
-          ? "salt-pocket"
-          : "bsep-fold"
-        : depth?.kind === "canaliculus"
-          ? grooveView
-          : depth?.kind === "foam-cell"
-            ? rideLDL
-              ? "ldl-pocket"
-              : "artery-wall"
-            : depth?.kind === "cone-signal"
-              ? coneLook
-              : depth?.kind === "pleural-film"
-                ? "along-pleura"
-                : depth?.kind === "pleura"
-                  ? "pleural-section"
-                  : cast && !close
-                    ? "ventricles"
-                    : lungWall
-                      ? "surface"
-                      : depth?.elbow
-                        ? (depth.elbow.left ? "left-arm" : "right-arm") +
-                          (depth.elbow.turn !== undefined ? "-turn" : depth.elbow.zoom ? "-joint" : "")
-                        : depth?.kind === "ribosome"
-                          ? withUnit
-                            ? "amino-ride"
-                            : "ribosome"
-                          : depth?.waterStep
-                            ? "one-crossing"
-                            : fitMeal
-                              ? "meal-route"
-                              : fitDuct
-                                ? "duct-route"
-                                : depth?.followFat
-                                  ? "with-fat"
-                                  : oilPair
-                                    ? "paired-drops"
-                                    : depth?.kind === "taste-path"
-                                      ? atEar
-                                        ? "taste-ear"
-                                        : "taste-path"
-                                      : depth?.kind === "smell-contact"
-                                        ? "smell-contact"
-                                        : depth?.kind === "smell-relay"
-                                          ? "smell-relay"
-                                          : depth?.kind === "smell-bulb"
-                                            ? closeBulb
-                                              ? "bulb-detail"
-                                              : "smell-bulb"
-                                            : branch
-                                              ? atBed
-                                                ? cellClock
-                                                  ? "cell-pair"
-                                                  : "muscle-pair"
-                                                : lumenAt !== undefined
-                                                  ? "lumen-pair"
-                                                  : "artery-pair"
-                                              : nasal
-                                                ? "air-" + depth.airwayView
-                                                : depth?.kind === "salivary"
-                                                  ? "in-parotid"
-                                                  : depth?.papilla
-                                                    ? "at-papilla"
-                                                    : depth?.kind === "chew" && depth.cheek
-                                                      ? "cheek"
-                                                      : depth?.kind === "chew" && aboveJaw
-                                                        ? "above-jaw"
-                                                        : heartVisit
-                                                          ? heartVisit.zone
-                                                          : fillingPair
-                                                            ? "paired-filling"
-                                                            : atSac && gasLens && !seat
-                                                              ? wallClose
-                                                                ? "cross-wall"
-                                                                : "cross-sac"
-                                                              : atSac && seat
-                                                                ? "aboard-" +
-                                                                  (wallClose ? "wall-" : "sac-") +
-                                                                  seat
-                                                                : viewpoint;
+      : depth?.kind === "gas-cell"
+        ? byCarbon
+          ? "with-carbon"
+          : "gas-cell"
+        : depth?.kind === "bsep"
+          ? nearBsep
+            ? "salt-pocket"
+            : "bsep-fold"
+          : depth?.kind === "canaliculus"
+            ? grooveView
+            : depth?.kind === "foam-cell"
+              ? rideLDL
+                ? "ldl-pocket"
+                : "artery-wall"
+              : depth?.kind === "cone-signal"
+                ? coneLook
+                : depth?.kind === "pleural-film"
+                  ? "along-pleura"
+                  : depth?.kind === "pleura"
+                    ? "pleural-section"
+                    : cast && !close
+                      ? "ventricles"
+                      : lungWall
+                        ? "surface"
+                        : depth?.elbow
+                          ? (depth.elbow.left ? "left-arm" : "right-arm") +
+                            (depth.elbow.turn !== undefined ? "-turn" : depth.elbow.zoom ? "-joint" : "")
+                          : depth?.kind === "ribosome"
+                            ? withUnit
+                              ? "amino-ride"
+                              : "ribosome"
+                            : depth?.waterStep
+                              ? "one-crossing"
+                              : fitMeal
+                                ? "meal-route"
+                                : fitDuct
+                                  ? "duct-route"
+                                  : depth?.followFat
+                                    ? "with-fat"
+                                    : oilPair
+                                      ? "paired-drops"
+                                      : depth?.kind === "taste-path"
+                                        ? atEar
+                                          ? "taste-ear"
+                                          : "taste-path"
+                                        : depth?.kind === "smell-contact"
+                                          ? "smell-contact"
+                                          : depth?.kind === "smell-relay"
+                                            ? "smell-relay"
+                                            : depth?.kind === "smell-bulb"
+                                              ? closeBulb
+                                                ? "bulb-detail"
+                                                : "smell-bulb"
+                                              : branch
+                                                ? atBed
+                                                  ? cellClock
+                                                    ? "cell-pair"
+                                                    : "muscle-pair"
+                                                  : lumenAt !== undefined
+                                                    ? "lumen-pair"
+                                                    : "artery-pair"
+                                                : nasal
+                                                  ? "air-" + depth.airwayView
+                                                  : depth?.kind === "salivary"
+                                                    ? "in-parotid"
+                                                    : depth?.papilla
+                                                      ? "at-papilla"
+                                                      : depth?.kind === "chew" && depth.cheek
+                                                        ? "cheek"
+                                                        : depth?.kind === "chew" && aboveJaw
+                                                          ? "above-jaw"
+                                                          : heartVisit
+                                                            ? heartVisit.zone
+                                                            : fillingPair
+                                                              ? "paired-filling"
+                                                              : atSac && gasLens && !seat
+                                                                ? wallClose
+                                                                  ? "cross-wall"
+                                                                  : "cross-sac"
+                                                                : atSac && seat
+                                                                  ? "aboard-" +
+                                                                    (wallClose ? "wall-" : "sac-") +
+                                                                    seat
+                                                                  : viewpoint;
   const inStep = heldStride && props.focus === "muscle" && !depth;
   const treadmill =
     props.id === "run" &&
@@ -4387,8 +4392,10 @@ export function BodyView(props: Props) {
         center.set(0, near ? 48 : 5, 0);
         camera.near = 0.18;
       } else if (mode === "gas-cell") {
-        size = Math.max(15.7, 20.35 / camera.aspect);
-        center.set(0, -0.42, 0);
+        const close = live.current.zone === "with-carbon";
+        size = close ? Math.max(5.54, 7.76 / camera.aspect) : Math.max(15.7, 20.35 / camera.aspect);
+        if (close) center.copy(details.get(mode)?.follow ?? new T.Vector3());
+        else center.set(0, -0.42, 0);
         camera.near = 0.045;
       } else if (mode === "bsep") {
         const near = live.current.zone === "salt-pocket";
@@ -7960,6 +7967,7 @@ export function BodyView(props: Props) {
               ? 0
               : crossingLens ||
                   zone === "amino-ride" ||
+                  zone === "with-carbon" ||
                   zone === "ldl-pocket" ||
                   zone === "sieve-plate" ||
                   zone === "with-insulin" ||
@@ -8127,6 +8135,7 @@ export function BodyView(props: Props) {
           zone === "with-solute" ||
           zone === "insulin-release-ride" ||
           zone === "amino-ride" ||
+          zone === "with-carbon" ||
           zone === "ldl-pocket" ||
           zone === "follow-salt" ||
           zone === "glycogen-unit" ||
@@ -11530,20 +11539,29 @@ export function BodyView(props: Props) {
               </button>
             )}
             {depth.kind === "gas-cell" && (
-              <div className="responseChoice heatChoice" role="group" aria-label="Exchange site">
-                {[false, true].map((air) => (
-                  <button
-                    key={String(air)}
-                    aria-pressed={air === depth.gasToAir}
-                    onClick={() => {
-                      props.clip?.pause();
-                      study(variant(depth, air ? "lung" : "", depth.target));
-                    }}
-                  >
-                    {air ? "At lung" : "At muscle"}
-                  </button>
-                ))}
-              </div>
+              <>
+                <button
+                  className="depthBack primaryVisit"
+                  aria-pressed={byCarbon}
+                  onClick={() => rideExchange(!byCarbon)}
+                >
+                  {byCarbon ? "Step back" : "Follow exchange"}
+                </button>
+                <div className="responseChoice heatChoice" role="group" aria-label="Exchange site">
+                  {[false, true].map((air) => (
+                    <button
+                      key={String(air)}
+                      aria-pressed={air === depth.gasToAir}
+                      onClick={() => {
+                        props.clip?.pause();
+                        study(variant(depth, air ? "lung" : "", depth.target));
+                      }}
+                    >
+                      {air ? "At lung" : "At muscle"}
+                    </button>
+                  ))}
+                </div>
+              </>
             )}
             {depth.carbonLoop && (
               <div className="responseChoice heatChoice" role="group" aria-label="Exercise time">
@@ -14907,6 +14925,7 @@ export function BodyView(props: Props) {
               depth.kind === "taste-bud" ||
               depth.kind === "flavor" ||
               nasal ||
+              depth.kind === "gas-cell" ||
               depth.kind === "thyrocyte" ? null : (
               <span>
                 {depth.pace ? (
@@ -14921,8 +14940,6 @@ export function BodyView(props: Props) {
                   "Female · HRA"
                 ) : conduction ? (
                   "Illustrated conduction"
-                ) : depth.kind === "gas-cell" ? (
-                  "Plasma above · red cell below"
                 ) : depth.opening ? (
                   atFolds ? (
                     "Spread lining"
@@ -15676,6 +15693,7 @@ export function BodyView(props: Props) {
             !wallKind &&
             depth.kind !== "gland" &&
             zone !== "amino-ride" &&
+            zone !== "with-carbon" &&
             zone !== "ldl-pocket" &&
             !bendTip &&
             !insideArch &&

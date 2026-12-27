@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Inside a red blood cell](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=gas-cell&phase=.323&cut=100&still=1) · [PR 642](https://github.com/vulbsti/BioSim/pull/642). Scrub from CO₂ and water to bicarbonate, then through AE1 into plasma. Switch to **At lung** to reverse the reaction. **Trip** returns to the same point in the larger circuit.
+**Current work.** [Ride the red cell exchange](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=gas-cell&phase=.318&cut=100&still=1&angle=with-carbon&pose=.035,.07,.997,0,0,0&full=1) · [PR 643](https://github.com/vulbsti/BioSim/pull/643). Move through the enzyme and AE1. Watch the camera hand over from carbon to chloride in the plasma. **At lung** runs the opposite way. **Step back** restores the earlier cut.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Add deliberate travel with the reacting molecule and hand over to chloride when it takes the return route. Keep a stationary view for picking and restore each bookmark. Then review the valve roots and cusps from within the ventricles.
+**Next visible work.** From both ventricles inspect the thin cusps and where they join the artery. Compare every hinge with the inner wall through ejection and filling. Check the view from the artery too. Preserve the same pressure and blood clocks.
 
 **Verification so far.** Body 510 and Pulse 15 passed at PR 639. The browser walkthrough on the pinned PR 629 build, with the gallbladder count correction from PR 630, passed the body scenarios, no-WebGL fallback, Pulse and both oxygen widths. At PR 636 the preview generator produced 233 images including 185 Explore examples. Subsequent changes have targeted checks in the history below. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Follow the exchange, then step back · [PR 643](https://github.com/vulbsti/BioSim/pull/643)
+
+Deliberate travel uses the displayed molecular positions. Keep the chamber cut separate from the moving view and return to the same phase. Checked reverse travel, selection, link reload and restoration of a 23% section at 1366, 390 and 320 pixels. The PR 641 walkthrough stopped at a stale Explore count. Confirmed the added stomach mucus journey from PR 636, checked its name and reran the area, selection and pump controls.
 
 ### 27 December · Watch the reaction at either end of the CO₂ trip · [PR 642](https://github.com/vulbsti/BioSim/pull/642)
 

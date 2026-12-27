@@ -58,12 +58,18 @@ const toPlasma = [
   ["Out to plasma", "AE1 turns its binding region outward, releasing bicarbonate into plasma."],
   [
     "Chloride comes in",
-    "In exchange, chloride comes into the cell. Bicarbonate can travel in plasma toward the lung.",
+    "Now follow the green chloride ion into the cell. Bicarbonate can travel in plasma toward the lung.",
   ],
 ];
 const toAir = [
-  ["Chloride goes out", "In the lung the exchange runs in reverse. A chloride ion moves out to plasma."],
-  ["Back into the cell", "AE1 carries bicarbonate from plasma into the red cell."],
+  [
+    "Chloride goes out",
+    "Start with the green chloride ion. In the lung it travels from inside the red cell out to plasma.",
+  ],
+  [
+    "Back into the cell",
+    "Switch to the amber carbon. AE1 carries bicarbonate from plasma into the red cell.",
+  ],
   [
     "Reach the enzyme",
     "Bicarbonate moves toward carbonic anhydrase. Hemoglobin can release a buffered hydrogen ion.",
