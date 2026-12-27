@@ -4454,8 +4454,42 @@ test("the assembled body retains every selectable range, group and connection", 
     expectHead(belowNeck, belowNeck);
     assert.ok(body.get(organ)!.visible);
   }
+  for (const id of ["run", "drink", "heat"] as const) {
+    const water = id !== "run";
+    const corners = water ? (["pituitary", "kidneys"] as const) : (["lungs", "muscle"] as const);
+    for (const region of [null, ...corners]) {
+      paint(
+        body,
+        null,
+        loaded,
+        rest,
+        0,
+        0,
+        -1,
+        id,
+        false,
+        "Activity",
+        75,
+        null,
+        null,
+        0,
+        false,
+        region,
+        false,
+        undefined,
+        undefined,
+        false,
+        water,
+        !water,
+      );
+      expectHead(true, !!region);
+      assert.equal(exerciseSkin.uniforms.showPituitary.value, water);
+      for (const k of corners) assert.ok(body.get(k)!.visible);
+    }
+  }
   paint(body, null, loaded, rest, 0, 0, -1, "heat", false);
   expectHead(false);
+  assert.equal(exerciseSkin.uniforms.showPituitary.value, false);
   paint(body, "liver", loaded, rest, 0, 0, -1, "meal", false, "Surface");
   assert.equal(body.get("liver")!.material.uniforms.transfer.value.y, 0);
   assert.equal(portal.visible, true, "the portal trunk stays visible below the liver");

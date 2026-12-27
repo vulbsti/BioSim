@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Exercise → Oxygen transfer](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&watch=oxygen&still=1) · [PR 699](https://github.com/vulbsti/BioSim/pull/699). Open the air sac, come back via Oxygen and switch to Water. Try the collecting duct and the ADH return, then choose All controls.
+**Current work.** [ADH regulation](http://localhost:3016/body/?case=drink&dose=600&t=24&watch=adh&live=1&still=1) · [PR 700](https://github.com/vulbsti/BioSim/pull/700). Try Fit route, open the pituitary and return to ADH. Switch to Exercise and try the same trip through a muscle fibre. Full restores the head to toe view.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Show the entire figure through oxygen and ADH, with explicit closer views and a clear pituitary landmark. Bring the two hemoglobin examples and their blood samples into the live exercise comparison.
+**Next visible work.** Bring the two hemoglobin examples, the missing result and their blood samples into the live oxygen comparison. Look closely at what the change does inside a working tissue.
 
-**Verification so far.** The full 696 suite passed 535 Body and 15 Pulse checks. Its browser walk predates the liver fix. The last group, WebGL fallback, Pulse and oxygen journeys passed separately on 698. The targeted checks on 699 passed at widths 1366, 390 and 320. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 696 suite passed 535 Body and 15 Pulse checks. Its browser walk predates the liver return fix. The last group, WebGL fallback, Pulse and oxygen journeys passed separately on 698. On 700 both framing and tissue returns passed at widths 1366, 390 and 320. The assembled body passed 25 checks. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Frame the whole response · [PR 700](https://github.com/vulbsti/BioSim/pull/700)
+
+Start both oxygen transfer and ADH with the entire body visible. Keep the skin, eyes, trunk organs and breathing context. Fade over the pituitary and soften the lower edge behind the readings. Fit route brings both relevant organs closer, holds the framing through a visit and lets Full restore the figure.
 
 ### 27 December · Keep the experiment row through the response · [PR 699](https://github.com/vulbsti/BioSim/pull/699)
 

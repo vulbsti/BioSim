@@ -2981,6 +2981,15 @@
   }
 }
 
+/* Keep a closer route from running through the readings at its foot. */
+@media (min-width: 961px) {
+  .whole
+    .bodyScene.maximized.mealStage.compareInsulin
+    > canvas:is([data-extent="oxygen"], [data-extent="adh"]) {
+    mask-image: linear-gradient(black calc(100% - 92px), #0002 calc(100% - 25px), transparent);
+  }
+}
+
 /* The history arrows appear after the first selection. Keep the five
    insulin stops clear of that extra width on the expanded stage. */
 @media (min-width: 961px) {
