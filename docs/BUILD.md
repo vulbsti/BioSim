@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Compare the same meal at 1, 12 and 24 minutes](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=2&still=1&organ=stomach&view=cutaway&cut=100&phase=.68) · [PR 713](https://github.com/vulbsti/BioSim/pull/713). The center of the mixture flows back as the ring closes. Hold a bite and move experiment time to see the pieces soften and lose contact.
+**Current work.** [Hold a bite while moving both clocks](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~~bite-3&cut=100&still=1&phase=.62&angle=surface&pose=0,0,1,0,0,0) · [PR 714](https://github.com/vulbsti/BioSim/pull/714). On a short phone move from 24 minutes to 1 minute and back. The stomach stays visible and the slider keeps its position.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** On a 320 × 560 phone, bringing the bite clock into view can scroll the stomach off screen. Fit the two controls with the organ, then return to the near-empty outlet and deep inspection.
+**Next visible work.** Shape the lower stomach and its contact with the meal. Separate the approaching squeeze from the smoother ring around the opening. Review a partially emptied meal above and below the surface.
 
-**Verification so far.** The full 710 run passed 539 Body and 15 Pulse checks. The 710 browser walk is still running. Reviewed the cut, inlet and outlet at five times. Thirty existing targeted checks passed. The current and suspended food checks also passed together after excluding grains in the separate outlet from the sample. Rewind and enter passed at widths 1366 and 390. The 320 × 560 view still scrolls. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 710 run passed 539 Body and 15 Pulse checks. The 710 browser walk is still running. At widths 320, 360, 414, 521, 768 and 1366, compared the wall, squeeze, selection and camera before and after a change of target. Checked the phone clock and readout. At 320 × 560 the carbohydrate path stayed in view through bite selection and rewind. Rewind and entry passed on desktop and both phone sizes. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Keep meal time in reach beside a selected bite · [PR 714](https://github.com/vulbsti/BioSim/pull/714)
+
+On short phones the squeeze and meal clocks stay together above the description. Body layers remain available just below the note. If the user is already following a path, its stops stay at the top. Give the clock the same space before and after selecting a bite.
 
 ### 28 December · See a meal come apart and move in the liquid · [PR 713](https://github.com/vulbsti/BioSim/pull/713)
 

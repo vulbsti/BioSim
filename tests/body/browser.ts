@@ -14746,8 +14746,21 @@ async function inspectSharedControls(
       await p.evaluate(() => window.scrollTo(0, 0));
       await p.waitForTimeout(435);
       const camera = await cv.getAttribute("data-camera");
-      const layout = async () => Promise.all([cv, cut, wave].map((element) => element.boundingBox()));
+      const time = p.getByLabel("Experiment time");
+      const layout = async () =>
+        Promise.all(
+          (dims.width < 711 ? [cv, cut, wave, time] : [cv, cut, wave]).map((element) =>
+            element.boundingBox(),
+          ),
+        );
       const before = await layout();
+      if (dims.width < 711) {
+        const slider = before[3]!;
+        assert.ok(
+          slider.y >= before[2]!.y + before[2]!.height && slider.y + slider.height <= dims.height,
+          "Meal time stays in reach at " + dims.width,
+        );
+      }
       for (const id of ["bite-3", "meal", "juice", "lining"]) {
         if (id === "bite-3" || id === "meal") await hand.selectOption(id);
         else await click(id === "juice" ? "Gastric juice" : "Folds");
@@ -29648,5 +29661,33 @@ async function traceMaterialsAcrossScales(
     assert.equal(await clock.inputValue(), "48");
     await clock.fill("0");
     await p.locator('.fieldGlass[data-loupe=mix] input[aria-valuetext="Mixing"]').waitFor();
+  }
+  {
+    const original = p.viewportSize()!;
+    await p.setViewportSize({ width: 320, height: 560 });
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway&phase=.68&still=1&angle=surface&pose=0,0,1,0,0,0&path=Carbs.3",
+    );
+    await ready();
+    const clock = p.getByLabel("Experiment time"),
+      canvas = p.locator("canvas[data-tissue=cutaway]"),
+      track = p.getByLabel("Track a bite");
+    await canvas.waitFor();
+    await p.waitForTimeout(450);
+    const frame = async () =>
+      Promise.all([canvas, clock, p.locator("header nav.pathBar")].map((el) => el.boundingBox()));
+    const initial = await frame(),
+      [view, time, bar] = initial;
+    assert.ok(
+      view && time && bar && bar.y >= 0 && bar.y + bar.height < view.y && time.y + time.height <= 560,
+    );
+    await track.selectOption("bite-3");
+    await p.locator("canvas[data-target=bite-3]").waitFor();
+    await clock.fill("2");
+    await p.waitForTimeout(520);
+    assert.deepEqual(await frame(), initial);
+    assert.equal(await p.evaluate(() => window.scrollY), 0);
+    await p.setViewportSize(original);
   }
 }

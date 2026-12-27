@@ -10688,7 +10688,7 @@
   }
 }
 @media (max-width: 344px) {
-  .whole:has(.bodyMoments) .transport {
+  .whole:has(.bodyMoments, .gastricPanel:not(.maximized)) .transport {
     width: 96px;
   }
   .whole .timeline .bodyMoments button {
@@ -13773,14 +13773,56 @@ body:has(.whereAtlas[open]) {
   }
 }
 
-/* A short phone can show the explanation above the main clock. Keep
-   both the viewer and its own playback controls ahead of this copy. */
+/* On short phones reserve the top of the page for the cut, the squeeze
+   and meal time. A changing explanation must not push the clock away.
+   Keep a guided path above the scene when one is in progress. */
 @media (max-width: 710px) and (max-height: 731px) {
-  .whole:not(:has(.maximized)) .bodyScene.study.gastricPanel:not(.maximized) {
-    order: -2;
-  }
-  .whole:not(:has(.maximized)) .intro.selectedNote > .mealCaption {
-    order: -1;
+  .whole:not(.localScene):has(.bodyScene.study.gastricPanel:not(.maximized)) {
+    & .bodyScene.study.gastricPanel {
+      order: -2;
+    }
+    & footer {
+      order: -2;
+      padding-top: 4px;
+    }
+    & .intro.selectedNote > .mealCaption {
+      order: -1;
+    }
+    & header:has(.pathBar) {
+      height: 86px;
+      padding-top: 4px;
+      & > .pathBar {
+        bottom: 0;
+      }
+    }
+    &:has(.pathBar) .bodyScene.study.gastricPanel {
+      margin-top: 0;
+    }
+    & header:has(nav[aria-label="Body layers"]) {
+      display: contents;
+      & > .home,
+      & > .tools {
+        position: absolute;
+        inset: 6px auto auto var(--edge);
+        height: 34px;
+      }
+      & > .tools {
+        left: auto;
+        right: var(--edge);
+      }
+      & > nav {
+        order: 0;
+        position: relative;
+        inset: auto;
+        align-self: center;
+        transform: none;
+        width: calc(100% - 2 * var(--edge));
+        margin-block: 6px;
+      }
+    }
+    &:has(header nav[aria-label="Body layers"]) .bodyScene.study.gastricPanel {
+      margin-top: 44px;
+    }
   }
 }
 @media (min-width: 711px) and (max-width: 960px) and (min-height: 521px) {
