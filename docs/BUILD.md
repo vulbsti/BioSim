@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Watch the meal push past a fold](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&still=1&phase=.22&organ=gut&view=tunnel&mixAt=1.35&full=1&live=1&back=body&waterline=1) · [PR 738](https://github.com/vulbsti/BioSim/pull/738). Play Current and look behind individual fragments. Choose Uptake to identify the separate crossing sites on the wall.
+**Current work.** [Follow an oxygen sample](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=oxygen-loop~exercise&live=1&back=body&still=1&phase=.54) · [PR 739](https://github.com/vulbsti/BioSim/pull/739). Choose To thigh to inspect the artery. Enter through the red cell to see where the blood sample is now. Return to the same position in both cases.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review the first body screen as a new visitor. Make it easier to see what moves between the source and destination and to find the relevant living interior without a saved link.
+**Next visible work.** Make the difference in oxygen before and after muscle visible on the opening exercise screen. Review which structures the moving circuit leaves out.
 
-**Verification so far.** The 729 suite passed 550 Body and 15 Pulse checks. Fixed the right-heart signal found in the 725 walk, corrected the 730 stomach caption test and revisited the 733 kidney stop. The remaining walk is running on 734. Compared the same current before and after the change at the surface, along the bend and with water. Tested repeat seeking and uptake at 1366 and 390. The focused checks include a ripple crossing a real transfer mark. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 738 suite passed 553 Body and 15 Pulse checks. Repaired the right-heart signal from the 725 walk, the old stomach caption from 730 and the kidney replay from 733. The remaining browser walk is running on 734. Tested selection and both entrances at the same moment, return, link reload, the mixed sample and return to exercise at 1366, 390 and 320. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Stay on the large stage for the oxygen circuit and visits inside it · [PR 739](https://github.com/vulbsti/BioSim/pull/739)
+
+Keep the exercise screen open wide through One circuit, selecting a vessel and entering a tissue. The selected structure and the moving sample have separate entrances. Compare the oxygen in a litre of blood entering muscle, at the cursor and leaving muscle. Identify mixed blood at the right side of the heart.
 
 ### 28 December · Give fragments and bubbles wakes on the moving intestinal surface · [PR 738](https://github.com/vulbsti/BioSim/pull/738)
 

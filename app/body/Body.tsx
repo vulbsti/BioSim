@@ -1679,6 +1679,7 @@ export default function Body() {
       animate(false);
       expand(false);
       choose("vessels");
+      if (entered === "body") rememberEntry("body");
       study(trip.view);
       pick(studyFor("vessels", trip.view, id)?.carbonLoop ? "clearance" : "content");
       clockFor(replays, studyFor("vessels", trip.view, id), false)?.seek(trip.at);
@@ -1687,6 +1688,7 @@ export default function Body() {
     if (id === "run" && next.startsWith("oxygen-loop") && !focus) {
       run(false);
       choose("vessels");
+      if (watchHome && next === "oxygen-loop~exercise") rememberEntry("body");
       study(next);
       pick("content");
       const circuit = clockFor(replays, studyFor("vessels", next, id), false);
@@ -4593,7 +4595,7 @@ export default function Body() {
               seek={seek}
             />
           )}
-          {clip && depth?.kind === "oxygen-loop" && (
+          {clip && depth?.kind === "oxygen-loop" && !maximized && !visitingFromHome && (
             <CircuitPanel f={frame} clock={clip} carbon={depth.carbonLoop} />
           )}
           {clip && depth?.kind === "cone-signal" && <ConeStatus d={depth} clock={clip} />}

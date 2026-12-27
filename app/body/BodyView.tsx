@@ -365,10 +365,10 @@ import { legBlood, stationKey, checkpoints } from "./trails";
 import { lungProgress } from "./circuitStudy";
 import { circuitBeat } from "./circuitPath";
 import { iliacAddress } from "./iliacStudy";
-import { heldCircuit, holdCircuit, type CircuitStop } from "./circuitStops";
+import { heldCircuit, holdCircuit, stopName, type CircuitStop } from "./circuitStops";
 import { BileGuide } from "./BileGuide";
 import { exchangeSeat } from "./carbonCellStudy";
-import { CircuitGlass, CarbonRates } from "./CircuitPanel";
+import { CircuitGlass, CircuitPanel, CarbonRates } from "./CircuitPanel";
 import { circuitCell } from "./circuitCell";
 import { bloodSample, bloodWindows } from "./bloodSample";
 import { Samples } from "./Delivery";
@@ -10673,7 +10673,7 @@ export function BodyView(props: Props) {
               <ArrowLeft size={14} /> {oxygenResponse ? "Oxygen" : waterResponse ? "ADH" : "Insulin"}
             </button>
           )}
-          {props.returnToBody && (
+          {props.returnToBody && !(depth?.kind === "oxygen-loop" && depth.parent === "exercise") && (
             <button className="toBody" aria-label="Back to body" onClick={props.returnToBody}>
               <ArrowLeft size={14} /> Body
             </button>
@@ -12278,6 +12278,11 @@ export function BodyView(props: Props) {
                   </button>
                 ))}
               </div>
+            )}
+            {maximized && depth.kind === "oxygen-loop" && (
+              <button type="button" className="depthBack circuitEntry" onClick={props.follow}>
+                {depth.target ? "Enter " + stopName(depth.target) : "Inspect this step"}
+              </button>
             )}
             {depth.kind === "oxygen-loop" && !depth.carbonLoop && props.clip && (
               <>
@@ -18662,12 +18667,19 @@ export function BodyView(props: Props) {
         <BileGuide clock={props.clip} reserve={props.frame.bileStore} />
       )}
       {depth?.kind === "oxygen-loop" && state === "ready" && props.clip && (
-        <CircuitGlass
-          clock={props.clip}
-          f={props.frame}
-          enter={props.inspectCircuit}
-          carbon={depth.carbonLoop}
-        />
+        <>
+          {maximized && (
+            <div className="circuitReading">
+              <CircuitPanel clock={props.clip} f={props.frame} carbon={depth.carbonLoop} compare />
+            </div>
+          )}
+          <CircuitGlass
+            clock={props.clip}
+            f={props.frame}
+            enter={props.inspectCircuit}
+            carbon={depth.carbonLoop}
+          />
+        </>
       )}
       {carrying && state === "ready" && (
         <Samples
