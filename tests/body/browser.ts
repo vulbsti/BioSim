@@ -27713,4 +27713,36 @@ async function inspectTransfersAndMovement(
     assert.equal(await card.count(), 0);
     assert.deepEqual(await cv.boundingBox(), box);
   }
+  {
+    await p.goto(url);
+    await ready();
+    const cv = p.locator(".bodyScene.maximized canvas[data-together=air][data-camera]");
+    await cv.waitFor();
+    await click("Explore");
+    const search = p.getByLabel("Search activities");
+    await search.fill("lung");
+    await search.press("Escape");
+    await p.locator("dialog.explorer").waitFor({ state: "hidden" });
+    await p.getByRole("button", { name: "Ride a cell", exact: true }).waitFor({ timeout: 30000 });
+    assert.ok(await cv.isVisible());
+    assert.equal(await p.locator(".sampleStill").count(), 0);
+    assert.equal(await p.locator(".bodyScene .fieldGlass[data-rect]").count(), 2);
+    await click("Meal");
+    await ready();
+    await p.locator("canvas[data-together=mix]").waitFor();
+    const wall = p.getByLabel("Open stomach and intestine together");
+    await wall.fill("0");
+    await p.waitForTimeout(420);
+    assert.equal(await wall.inputValue(), "0");
+    await wall.fill("100");
+    await p.waitForTimeout(400);
+    await click("Enter · Stomach");
+    await p.locator("canvas[data-tissue=cutaway]").waitFor();
+    await click("Back to body");
+    await p.locator("canvas[data-together=mix]").waitFor();
+    await p.locator("canvas[data-preview=stomach]").waitFor();
+    assert.equal(await p.getByLabel("Open stomach in place").inputValue(), "100");
+    await click("Clear");
+    assert.equal(await wall.inputValue(), "100");
+  }
 }

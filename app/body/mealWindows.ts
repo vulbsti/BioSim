@@ -380,6 +380,31 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
   const center = new T.Vector2();
   let diameter = 0;
   return {
+    prepare(group: T.Group) {
+      const visible = group.visible,
+        before = renderer.getRenderTarget();
+      const programs = renderer.info.programs ?? [],
+        prior = programs.length;
+      try {
+        group.visible = true;
+        renderer.setRenderTarget(target);
+        renderer.compile(group, lens);
+      } finally {
+        renderer.setRenderTarget(before);
+        group.visible = visible;
+      }
+      const gl = renderer.getContext(),
+        ext = gl.getExtension("KHR_parallel_shader_compile");
+      const work = programs.slice(prior);
+      // Query the links together before new draw calls are in the
+      // queue. Reading one after each first draw can stall on that draw.
+      return () => {
+        if (!ext || gl.isContextLost()) return true;
+        if (!work.every((q) => gl.getProgramParameter(q.program, ext.COMPLETION_STATUS_KHR))) return false;
+        for (const q of work) q.getUniforms();
+        return true;
+      };
+    },
     hitSection(x: number, y: number, ray: T.Raycaster) {
       if (!diameter) return false;
       const point = new T.Vector2(x - center.x, center.y - y).multiplyScalar(2 / diameter);

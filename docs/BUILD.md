@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 27 December 2026
 
-**Current work.** [First view](http://localhost:3016/body/) · [PR 659](https://github.com/vulbsti/BioSim/pull/659). Profiling the exercise view found a long pause when the first moving sections appear. The vessel mapping step is now shorter.
+**Current work.** [Exercise](http://localhost:3016/body/) · [PR 660](https://github.com/vulbsti/BioSim/pull/660). Open Explore as the live windows appear. Press Escape in search to keep the same view.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Check the first tap while loading the exercise view and when the heart window starts moving. Time to a usable body, response while starting, and frame rate after loading are distinct. Return to the visitor's route into an organ after this.
+**Next visible work.** Check where a tap lands in Digestion as blood vessels and loops overlap. Keep the main vein and its highlighted branches available. Check the path from selecting a loop to seeing its wall work.
 
 **Verification so far.** Body 522 and Pulse 15 passed at PR 656. The browser walkthrough on the pinned PR 629 build, with the gallbladder count correction from PR 630, passed the body scenarios, no-WebGL fallback, Pulse and both oxygen widths. At PR 636 the preview generator produced 233 images including 185 Explore examples. Subsequent changes have targeted checks in the history below. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Keep the first exercise view usable during startup · [PR 660](https://github.com/vulbsti/BioSim/pull/660)
+
+Skip the digestive cavity programs in Exercise and Heat. Prepare each moving window between frames and gather the first shader queries before drawing. In two fresh profiles on an integrated GPU the body reported ready in 6.2 and 6.8 seconds. The last window still took around 15 seconds to appear. In the first version Escape in search could also dismiss the entire view. After the fix the two tissue sections and pumping heart remained available. Checked switching experiments, opening both digestive walls and returning through the stomach, with keyboard input at 1366 and 390 pixels. Device timing varies.
 
 ### 27 December · Spend less of the first frame assigning vascular flow · [PR 659](https://github.com/vulbsti/BioSim/pull/659)
 
