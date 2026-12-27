@@ -14137,6 +14137,46 @@ async function inspectSharedControls(
     await p.waitForTimeout(420);
     const eye = await riding.getAttribute("data-camera");
     assert.notEqual(eye, before);
+    await click("Side view");
+    const section = p.locator("canvas[data-extent=film-33][data-camera]");
+    await section.and(p.locator("[data-target=dust-33]")).waitFor();
+    const fixed = await section.getAttribute("data-camera");
+    assert.notEqual(fixed, eye);
+    assert.equal(await phase.inputValue(), "34");
+    // Keep the pointer off the overlaid controls when comparing the pixels.
+    await p.mouse.move(1, 1);
+    await p.waitForTimeout(340);
+    const image = await section.screenshot();
+    await phase.fill("72");
+    await p.locator(".airwayFlow[data-flow=out]").waitFor();
+    await p.waitForTimeout(270);
+    assert.ok(!image.equals(await section.screenshot()), "the dust travels over the fixed wall");
+    assert.equal(await section.getAttribute("data-camera"), fixed);
+    await click("Stop cilia");
+    await p.getByRole("button", { name: "Restart cilia" }).waitFor();
+    await p.waitForTimeout(370);
+    const held = await section.screenshot();
+    await phase.fill("34");
+    await p.locator(".airwayFlow[data-flow=in]").waitFor();
+    await p.waitForTimeout(270);
+    assert.ok(held.equals(await section.screenshot()), "the gel and tips stay still");
+    await click("Restart cilia");
+    await p.mouse.move(1, 1);
+    await p.waitForTimeout(305);
+    assert.ok(image.equals(await section.screenshot()), "same fleck and same roots");
+    await click("Cilia");
+    await section.and(p.locator("[data-target=cilia]")).waitFor();
+    const box = (await section.boundingBox())!;
+    const gx = box.x + 0.617 * box.width,
+      gy = box.y + box.height * 0.5 - 0.116 * box.width;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(gx, gy);
+    else await p.mouse.click(gx, gy);
+    await section.and(p.locator("[data-target=dust-33]")).waitFor();
+    assert.equal(await section.getAttribute("data-camera"), fixed);
+    await click("Ride this fleck");
+    await riding.waitFor();
+    assert.equal(await riding.getAttribute("data-camera"), eye);
+
     await click("Stop cilia");
     await p.getByRole("button", { name: "Restart cilia" }).waitFor();
     await p.waitForTimeout(370);

@@ -1637,6 +1637,59 @@ test("One trapped fleck follows mucus toward the throat through both halves of a
   scene.dispose();
 });
 import { breathAt } from "../../app/body/breathing";
+
+import { filmFleck } from "../../app/body/airwayStudy";
+test("The film section opens at the same fleck and holds the wall during both phases of the breath", () => {
+  const f = timeline("run", 60)[48],
+    scene = bronchioleScene();
+  const branch = chamber(f.breaths, 40),
+    d = studyFor("lungs", "bronchiole~activity!FJ2458~dust-33", "run")!;
+  assert.equal(filmFleck("film-33"), 33);
+  for (const zone of ["film-0", "film-85", "dust-33", "film-033"]) assert.equal(filmFleck(zone), 0);
+  try {
+    const area = (phase: number, id = 33, blocked = false) => {
+      scene.update(
+        f,
+        0,
+        0,
+        "dust-" + id,
+        1,
+        0,
+        false,
+        { ...d, branch, filmAt: id, blocked },
+        breathAt(f, phase),
+      );
+      scene.group.updateMatrixWorld();
+      const section = scene.group.getObjectByName("film section")!;
+      const brush = section.getObjectByName("cilia") as T.InstancedMesh;
+      assert.ok(brush.count > 0 && brush.count <= brush.instanceMatrix.count);
+      const dust = section.getObjectByName("mucus") as T.InstancedMesh;
+      const m = new T.Matrix4();
+      dust.getMatrixAt(id - 1, m);
+      const p = new T.Vector3().setFromMatrixPosition(m).applyMatrix4(dust.matrixWorld);
+      const tip = new T.Matrix4();
+      brush.getMatrixAt(hairLinks - 1, tip);
+      return { p, frame: dust.matrixWorld.toArray(), stroke: tip.toArray() };
+    };
+    for (const id of [28, 30, 33, 36, 42, 49, 55]) {
+      const a = area(0.16, id),
+        b = area(0.74, id);
+      assert.ok(Math.abs(a.p.x - b.p.x - 18.5 * (filmTravel(0.74) - filmTravel(0.16))) < 0.00001);
+      assert.deepEqual(a.frame, b.frame);
+      assert.notDeepEqual(a.stroke, b.stroke);
+    }
+    const { p } = area(0.34);
+    const ray = new T.Raycaster(p.clone().add(new T.Vector3(0, 0, 16)), new T.Vector3(0, 0, -1));
+    assert.equal(scene.pick(ray), "dust-33");
+    assert.deepEqual(area(0.08, 33, true), area(0.89, 33, true));
+    scene.update(f, 0, 0, d.target, 1, 0, false, { ...d, branch, ridingDust: 33 }, breathAt(f, 0.34));
+    assert.equal(scene.group.getObjectByName("film section")!.visible, false);
+    assert.equal(scene.group.getObjectByName("sacs")!.parent!.visible, true);
+  } finally {
+    scene.dispose();
+  }
+});
+
 test("A local restriction delays filling while the open example follows the same breath", () => {
   const f = timeline("run", 60)[48];
   const open = chamber(f.breaths, 0),

@@ -14330,8 +14330,17 @@ body:has(.whereAtlas[open]) {
     top: 49px;
   }
   .whole .bodyScene .dustStudy button {
-    padding: 6px 10px;
+    padding: 6px 7px;
     font-size: 11px;
+  }
+}
+
+@media (max-width: 710px) {
+  .whole .study.airwayPatch:not(.maximized) canvas[data-extent^="film-"] {
+    top: 82px;
+  }
+  .whole .study.airwayPatch:not(.maximized):has(canvas[data-extent^="film-"]) .pinching small {
+    bottom: calc(100% + 48px);
   }
 }
 

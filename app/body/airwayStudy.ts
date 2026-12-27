@@ -18,7 +18,7 @@ const parts: Site[] = [
     id: "mucus",
     name: "Mucus",
     color: "#bde2cb",
-    note: "A thin film traps dust. Choose Lining view, tap a fleck and travel with it. The film keeps moving toward the throat when air reverses.",
+    note: "The green mucus traps dust. Below it, the hairs move through a watery layer. In Side view the film moves left toward the throat, even when air reverses.",
   },
   {
     id: "cilia",
@@ -45,6 +45,8 @@ export const fleckId = (value: string) => {
   return m && +m[1] <= 84 ? +m[1] : 0;
 };
 
+export const filmFleck = (zone: string) => (zone.startsWith("film-") ? fleckId("dust-" + zone.slice(5)) : 0);
+
 export function airwayStudy(parent: string, target: string, stopped = false): Study {
   const grain = fleckId(target);
   const arm = target === "upper" || target === "lower";
@@ -66,7 +68,7 @@ export function airwayStudy(parent: string, target: string, stopped = false): St
       stopped && (grain || (!s && !arm) || s?.id === "mucus" || s?.id === "cilia")
         ? "What if the cilia did not beat? The air still reverses. The dust stays at its starting place because the film has lost its drive. This example leaves out coughing and other ways mucus moves."
         : grain
-          ? "This fleck is caught in mucus. Ride with it and watch the cells pass underneath. Cilia push it toward the throat even while you breathe in. Stop the cilia to compare the same breath."
+          ? "This fleck is caught in mucus. Ride with it or choose Side view to watch cilia push the film left toward the throat, even while you breathe in. Stop the cilia to compare the same breath."
           : arm
             ? "Choose Duct to follow the selected opening to its air pockets. Both branches share one breath. The illustration skips several smaller forks."
             : (s?.note ??
