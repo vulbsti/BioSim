@@ -1,10 +1,28 @@
 import type { Site, Study } from "./depth";
 import type { Frame } from "./model";
 
+import { runSample } from "./circuitStudy";
+import { oxygenFraction, oxygenPressure, referenceHemoglobin } from "../simulation/transport";
+
 export type BloodSample = "arterial" | "venous" | "muscle";
 
-export function bloodSaturation(f: Frame, sample: BloodSample = "arterial") {
-  return sample === "arterial" ? f.saturation : sample === "muscle" ? f.muscleSaturation : f.venousSaturation;
+// Keep the recorded endpoints. Inside an exchange use the same dissociation
+// curve as the frame, applied to the illustrated local content in mL/L.
+export function sampleOxygen(f: Frame, sample: BloodSample = "arterial", tripAt?: number) {
+  if (tripAt !== undefined) {
+    const { content, mixed, filled } = runSample(f, tripAt);
+    if (filled !== 0 && filled !== 1) {
+      const pressure = oxygenPressure(content / 1000, f.hemoglobin / referenceHemoglobin);
+      return { content, saturation: 100 * oxygenFraction(pressure) };
+    }
+    sample = filled === 1 ? "arterial" : mixed ? "venous" : "muscle";
+  }
+  if (sample === "muscle") return { content: f.muscleOutlet, saturation: f.muscleSaturation };
+  if (sample === "venous") return { content: f.venousContent, saturation: f.venousSaturation };
+  return { content: f.content, saturation: f.saturation };
+}
+export function bloodSaturation(f: Frame, sample: BloodSample = "arterial", tripAt?: number) {
+  return sampleOxygen(f, sample, tripAt).saturation;
 }
 // One illustrative tetramer. Keep the continuous population value in the
 // readings and chart, even when two fractions round to the same four sites.

@@ -5465,7 +5465,7 @@ export default function Body() {
                   )}
                   {saltDetail && <SodiumBalance f={frame} />}
                   {blood && (depth?.sample || k === "saturation" || k === "content" || k === "bound") && (
-                    <BloodScale current={frame} other={ref} sample={depth?.sample} />
+                    <BloodScale current={frame} other={ref} sample={depth?.sample} tripAt={depth?.tripAt} />
                   )}
                   <p>
                     {pending

@@ -132,7 +132,7 @@ export function capacityScene(): InteriorScene {
       const picked = cluster(target);
       for (const { lane, proteins, cell } of lanes) {
         const frame = lane === "reference" && d?.equalBlood ? d.equalBlood : f;
-        const field = globinField(frame, d?.sample);
+        const field = globinField(frame, d?.sample, d?.tripAt);
         cell.update(row(lane), t, open, field.saturation, !picked || picked.lane === lane);
         proteins.forEach(({ update }, i) => update(t, dt, target, field.amounts[i], open));
       }

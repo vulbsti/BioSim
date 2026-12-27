@@ -2,7 +2,7 @@ import type * as T from "three";
 import { v3 } from "./tissue";
 import { markerY } from "./bloodCapacity";
 import { globinField, cluster, type Lane } from "./capacityStudy";
-import { display, type Frame } from "./model";
+import { type Frame } from "./model";
 import { sampleAddress, targetAddress, type Study } from "./depth";
 
 export function CapacityLabels({
@@ -16,9 +16,8 @@ export function CapacityLabels({
   frame: Frame;
   change: (next: string) => void;
 }) {
-  const arterial = study.sample === "arterial";
   const row = (lane: Lane, line: Frame) => {
-    const info = globinField(line, study.sample);
+    const info = globinField(line, study.sample, study.tripAt);
     const picked = cluster(study.target);
     const on = picked?.lane === lane;
     return (
@@ -35,7 +34,7 @@ export function CapacityLabels({
           <span>{line.hemoglobin.toFixed(1)} g/dL</span>
         </strong>
         <span>{info.saturation.toFixed(1)}% full</span>
-        <b>{display(line, arterial ? "content" : "venousContent")} mL/L</b>
+        <b>{info.content.toFixed(0)} mL/L</b>
       </button>
     );
   };
@@ -86,14 +85,16 @@ export function CapacityControl({
   const back = d.sample === "venous";
   return (
     <>
-      <div className="responseChoice heatChoice" role="group" aria-label="Blood sample">
-        <button aria-pressed={!back} onClick={() => change(sampleAddress(d, false))}>
-          From lungs
-        </button>
-        <button aria-pressed={back} onClick={() => change(sampleAddress(d, true))}>
-          After tissues
-        </button>
-      </div>
+      {d.tripAt === undefined && (
+        <div className="responseChoice heatChoice" role="group" aria-label="Blood sample">
+          <button aria-pressed={!back} onClick={() => change(sampleAddress(d, false))}>
+            From lungs
+          </button>
+          <button aria-pressed={back} onClick={() => change(sampleAddress(d, true))}>
+            After tissues
+          </button>
+        </div>
+      )}
       <button className="depthBack" onClick={() => compare(trial !== "hemoglobin")}>
         {trial === "hemoglobin" ? "Ferritin alone" : "With hemoglobin"}
       </button>
@@ -106,7 +107,9 @@ export function CapacityControl({
           Open protein
         </button>
       )}
-      <span className="scaleCell">Enlarged symbols per equal blood volume</span>
+      <span className="scaleCell">
+        {d.tripAt !== undefined ? d.scope + " · equal volumes" : "Enlarged symbols per equal blood volume"}
+      </span>
     </>
   );
 }
