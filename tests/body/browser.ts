@@ -24694,7 +24694,7 @@ async function inspectTransfersAndMovement(
     await ready();
     await click("Oxygen transfer");
     await click("One circuit");
-    await heading("One red cell’s trip");
+    await heading("Lung to thigh and back");
     const cv = p.locator('canvas[data-tissue="oxygen-loop"][data-camera]');
     await cv.waitFor();
     const rail = p.getByLabel("One oxygen circuit");
@@ -24728,7 +24728,7 @@ async function inspectTransfersAndMovement(
     await heading("To thigh");
     assert.equal(await rail.inputValue(), "36");
     await p.locator(".bodyScene").getByRole("button", { name: "To thigh", exact: true }).click();
-    await heading("One red cell’s trip");
+    await heading("Lung to thigh and back");
     await rail.fill("72");
     await lens.filter({ hasText: "78 mL/L" }).waitFor();
     await click("Back to oxygen");
@@ -24742,5 +24742,63 @@ async function inspectTransfersAndMovement(
     await cv.waitFor();
     await lens.filter({ hasText: "134 mL/L" }).waitFor();
     assert.equal(await rail.inputValue(), "35");
+  }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=vessels&view=oxygen-loop~oxygen-map&phase=.09&still=1");
+    await ready();
+    const cv = p.locator('canvas[data-tissue="oxygen-loop"][data-camera]');
+    const lens = p.getByRole("button", { name: "Enter at red cell", exact: true });
+    const rail = p.getByLabel("One oxygen circuit");
+    await cv.waitFor();
+    await lens.waitFor();
+    await p.waitForFunction(() => document.querySelector<HTMLElement>(".circuitGlass")!.offsetWidth > 30);
+    const before = await cv.getAttribute("data-camera");
+    const here = p.locator(".circuitBar b").nth(1);
+    for (const [phase, angle] of [
+      [9, "aboard-wall-1"],
+      [19, "in-la-mitral"],
+      [28, "in-lv-aortic"],
+      [37, "in-aorta"],
+      [55, "along-wall"],
+      [73, "ra-inlets"],
+      [87, "in-rv-tricuspid"],
+      [91, "in-rv-pulmonary"],
+      [96, "lung-split"],
+    ] as const) {
+      await rail.fill(String(phase));
+      if (phase === 73) assert.equal(await here.innerText(), "78");
+      if (phase === 87) assert.equal(await here.innerText(), "100");
+      const held = await here.innerText();
+      await lens.click();
+      await p.locator('canvas[data-extent="' + angle + '"]').waitFor();
+      if (phase === 9) await p.locator('.cellLoad[data-content="' + held + '"]').waitFor();
+      if (phase === 73)
+        assert.equal(
+          await p.getByRole("button", { name: "Below", exact: true }).getAttribute("aria-pressed"),
+          "true",
+        );
+      await click("Back to oxygen trip");
+      await cv.waitFor();
+      await lens.waitFor();
+      assert.equal(await rail.inputValue(), String(phase));
+      assert.equal(await cv.getAttribute("data-camera"), before);
+      assert.equal(await here.innerText(), held);
+    }
+    await p.locator(".bodyScene").getByRole("button", { name: "Muscle", exact: true }).click();
+    await heading("Muscle");
+    assert.equal(await rail.inputValue(), "96");
+    await click("Enter muscle");
+    await p.locator('canvas[data-extent="along-wall"]').waitFor();
+    await click("Link to this view");
+    const share = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.match(new URL(share).searchParams.get("view")!, /oxygen-loop!oxygen-map!muscle!held-960000/);
+    await p.goto(share);
+    await ready();
+    await p.locator('canvas[data-extent="along-wall"]').waitFor();
+    await click("Back to oxygen trip");
+    await cv.waitFor();
+    await heading("Muscle");
+    assert.equal(await rail.inputValue(), "96");
+    assert.equal(new URL(p.url()).searchParams.get("t"), "48");
   }
 }

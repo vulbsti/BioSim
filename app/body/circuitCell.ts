@@ -54,7 +54,7 @@ export function circuitCell(): InteriorScene {
   return {
     ...d,
     update(f, _, __, target, ___, t = 0) {
-      const { filled, id, part, tint } = runSample(f, t);
+      const { low, filled, id, part, tint } = runSample(f, t);
       const load = id === "lung",
         release = id === "muscle";
       const exchange = load || release;
@@ -80,15 +80,15 @@ export function circuitCell(): InteriorScene {
       // A positive remainder can be less than half a symbol. Preserve
       // it with a smaller symbol. The area of each group scales with
       // its share of the original sample even when counts round.
-      const retained = f.muscleOutlet / oxygenPerPair;
-      const lost = Math.max(0, f.muscleInlet / oxygenPerPair - retained);
+      const retained = low / oxygenPerPair;
+      const lost = Math.max(0, f.content / oxygenPerPair - retained);
       const kept = retained > 0 ? Math.max(1, Math.round(retained)) : 0;
       const given = lost > 0 ? Math.max(1, Math.round(lost)) : 0;
       const full = kept + given;
       for (const [j, pair] of pairs.entries()) {
         const moving = j >= kept;
         const depart = 0.05 + (0.36 * (j - kept)) / Math.max(1, full - kept - 1);
-        const u = exchange ? smooth(depart, depart + 0.55, part) : filled;
+        const u = exchange ? smooth(depart, depart + 0.55, release ? 1 - filled : filled) : filled;
         const gap = moving ? (release ? u : 1 - u) : 0;
         pair.visible = j < full && gap < 0.997;
         if (!pair.visible) continue;
