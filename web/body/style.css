@@ -1960,6 +1960,33 @@
   color: var(--green);
   font-weight: 650;
 }
+.whole .balance .sum .gutEntry {
+  gap: 3px;
+  white-space: nowrap;
+}
+.balance .sum:has(.gutEntry) {
+  container: meal-steps / inline-size;
+}
+@container meal-steps (max-width: 383px) {
+  .balance .sum .replayBite,
+  .balance .sum .portions button {
+    font-size: 11px;
+    padding-inline: 2px;
+  }
+}
+@container meal-steps (max-width: 345px) {
+  .balance .sum .portionMass {
+    display: none;
+  }
+}
+@container meal-steps (max-width: 314px) {
+  .balance .sum .gutEntry span:first-child {
+    display: none;
+  }
+  .balance .sum .gutEntry span:last-child {
+    text-transform: capitalize;
+  }
+}
 .swallowStatus {
   display: grid;
   gap: 6px;

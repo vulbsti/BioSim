@@ -30108,4 +30108,51 @@ async function traceMaterialsAcrossScales(
       assert.equal(await p.getByLabel("Travel inside stomach").inputValue(), "95");
     }
   }
+  {
+    for (const [link, choice, crossing] of [
+      ["case=meal&food=mixed&dose=75&t=48&still=1&phase=.22&live=1", "Fat", "fat"],
+      ["case=drink&dose=750&t=48&still=1&live=1&trace=intestinalWater", "", "water"],
+    ]) {
+      await p.goto(url + "?" + link);
+      await ready();
+      const bar = p.locator(".balance .sum");
+      const entry = bar.getByRole("button", { name: "Inside gut", exact: true });
+      await entry.waitFor();
+      if (choice) await click(choice);
+      const cv = p.locator(".bodyScene.maximized canvas[data-camera]");
+      const ex = p.getByLabel("Experiment time"),
+        wall = p.getByLabel("Open stomach and intestine together");
+      if (choice) await wall.fill("64");
+      await p.waitForTimeout(490);
+      const eye = await cv.getAttribute("data-camera");
+      assert.ok(await bar.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+      await entry.click();
+      const passage = cv.and(p.locator("[data-extent=gut-passage]"));
+      await passage.waitFor();
+      await p.waitForTimeout(490);
+      assert.equal(await ex.inputValue(), "48");
+      const original = await cv.getAttribute("data-camera");
+      await click("Find a wet villus");
+      await p.locator("[data-contact-pin]").waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), original);
+      const site = await cv.getAttribute("data-target");
+      assert.match(site!, /^villus-\d+$/);
+      await click("Follow uptake");
+      await p.locator('canvas[data-crossing="' + crossing + '"][data-target="' + site + '"]').waitFor();
+      await click("Back to body");
+      await entry.waitFor();
+      await p.waitForTimeout(370);
+      assert.equal(await cv.getAttribute("data-camera"), eye);
+      assert.equal(await ex.inputValue(), "48");
+      if (choice) {
+        assert.equal(await wall.inputValue(), "64");
+        await bar.getByRole("button", { name: "Fat · 18 g", pressed: true }).waitFor();
+        await ex.fill("0");
+        await entry.click();
+        await passage.waitFor();
+        assert.equal(await p.getByRole("button", { name: "Find a wet villus" }).count(), 0);
+        assert.equal(await p.getByRole("button", { name: "Where food crosses" }).count(), 0);
+      }
+    }
+  }
 }

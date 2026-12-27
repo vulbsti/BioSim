@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Look over the filling stomach](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=stomach&view=swallow~chew!body&swallow=330&filling=165&fillFrom=follow&angle=filling&pose=0,.04,.9992,0,0,0&cut=77&still=1&live=1&back=body) · [PR 730](https://github.com/vulbsti/BioSim/pull/730). Watch inside, tilt toward the pool and choose Full meal. Start digestion at 0:00. Follow a bite, try Travel, then return to the cutaway.
+**Current work.** [Take a meal into the small intestine](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&still=1&phase=.22&live=1) · [PR 731](https://github.com/vulbsti/BioSim/pull/731). Select Fat, then Inside gut, Find a wet villus, Follow uptake. Return to the body. Try the same steps with Protein.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Open the small intestine from the live meal. Find a wet villus in the field and follow the chosen nutrient. Recheck the visibility of the insulin signal leaving the right heart.
+**Next visible work.** Reconnect the visible signal from the right ventricle into the pulmonary valve. Then make the moving intestinal mixture itself easier to investigate from the new entry.
 
-**Verification so far.** The full 729 suite passed 550 Body and 15 Pulse checks. The browser walk on 725 stopped at the insulin signal in the right heart during ejection. The remaining scenarios are running on 730. Compared the geometry of twelve portions, liquid surface and camera across the handoff at four tilts for a mixed meal and for water. Checked tilt, selection, saved view, travel and return at 1366, 390 and 320. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 729 suite passed 550 Body and 15 Pulse checks. The browser walk on 725 stopped at the insulin signal in the right heart during ejection. The remaining scenarios are running on 730. Checked the fat and water route, pause at a wet point, nutrient choice, absence of uptake at the start and return to the same camera, cut and minute at 1366, 390 and 320. Checked glucose and amino acids at 1366 and 320. Measured the action strip at thirteen widths for a meal and a drink. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Connect the live meal to a working intestinal fold · [PR 731](https://github.com/vulbsti/BioSim/pull/731)
+
+Offer Inside gut beside Emptying for meals and drinks. Keep the body clock, selected nutrient and outside view for return. Find a wet villus in the full passage before isolating the contents. Continue from that projection with the chosen material, preserving the difference between blood and lymph. An explicit vessel choice still takes priority. Hide the crossing shortcut when there is no uptake.
 
 ### 28 December · Keep the view over the pool through the start of digestion · [PR 730](https://github.com/vulbsti/BioSim/pull/730)
 
