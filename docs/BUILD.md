@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Compare oxygen at the legs](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1) · [PR 740](https://github.com/vulbsti/BioSim/pull/740). Compare the two bars below One circuit. Choose either arrow to trace a wall and move the exercise clock into recovery.
+**Current work.** [See the route in its vascular bed](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=oxygen-loop~exercise&live=1&back=body&still=1&phase=.39) · [PR 741](https://github.com/vulbsti/BioSim/pull/741). Trace the bright artery past the ribs and through the pelvis. Select To thigh to fade the surrounding vessels in place.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Restore the missing anatomy around the moving oxygen sample. Make the branches around the lung, pelvis and heart visible while keeping the main trip readable.
+**Next visible work.** Identify a side branch in place by tapping its wall or finding it by name. Follow the named contacts that the atlas records and return to the sample.
 
-**Verification so far.** The 738 suite passed 553 Body and 15 Pulse checks. Repaired the right-heart signal from the 725 walk, the old stomach caption from 730 and the kidney replay from 733. The remaining browser walk is running on 734. Compared exercise with recovery, changed the direction without moving the body, and checked the paired readings at 1366, 390 and 320. Measured the clearance from the breath slider on 1120 and 1280 screens. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 738 suite passed 553 Body and 15 Pulse checks. Repaired the right-heart signal from the 725 walk, the old stomach caption from 730 and the kidney replay from 733. The remaining browser walk is running on 734. Compared the same six positions before and after restoring the tree. Checked the branch index, the four flow samples and the response to selecting a wall on the assembled atlas in isolation. Replayed the round trip at 1366 and 390. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Keep neighboring vessels visible around the oxygen and carbon dioxide trips · [PR 741](https://github.com/vulbsti/BioSim/pull/741)
+
+Render the surrounding atlas walls once in their original positions. Keep the sampled walls separate, reveal the heart surface and gate the moving light by the relevant inflow or ejection close to each chamber. The faint tree provides context. The route timing and moving highlights are illustrative.
 
 ### 28 December · Show the oxygen drop in the working muscle on the first exercise screen · [PR 740](https://github.com/vulbsti/BioSim/pull/740)
 

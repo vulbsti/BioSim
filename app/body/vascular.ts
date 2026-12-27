@@ -168,6 +168,11 @@ export function perfusion(g: T.BufferGeometry, warm: boolean, length = 52, trace
  varying float s;
  varying vec3 pos,eye,n;
  uniform float warm,sweep,speed,oxygen,wave,accent,alpha,upper,lower,retreat,course;
+ #ifdef CIRCUIT_FLOW
+ uniform vec2 nearHeart;
+ uniform vec3 cursor;
+ uniform float inPassage;
+ #endif
  void main(){
   if(pos.y<lower||pos.y>upper)discard;
   vec3 v=normalize(eye),N=normalize(n);
@@ -186,7 +191,17 @@ export function perfusion(g: T.BufferGeometry, warm: boolean, length = 52, trace
   lit=mix(vec3(.92,.25,.435),vec3(1.,.64,.315),warm);
   #endif
   vec3 c=pigment*(.52+.66*d+.019*gr)+lit*(.18*edge+.048*d*d+.038);
-  c+=lit*(.052+.39*pow(ribbon,4.)+.18*fine)*speed*(.52+.48*oxygen);
+  float stream=(.052+.39*pow(ribbon,4.)+.18*fine)*speed;
+  #ifdef CIRCUIT_FLOW
+  // In the great vessels, the moving ridge waits for outflow or return.
+  // Blend the light fields rather than interpolating two wrapping clocks.
+  float crest=.5+.5*cos(6.2832*(s/wave-nearHeart.x)+.17*gr);
+  float root=(.08+.83*pow(crest,4.))*nearHeart.y;
+  stream=mix(root,stream,smoothstep(29.,152.,abs(s)));
+  float front=1.-smoothstep(6.,46.,distance(pos,cursor));
+  c+=inPassage*(.13*lit+vec3(1.,.82,.5)*front*(.63+.47*d));
+  #endif
+  c+=lit*stream*(.52+.48*oxygen);
   c+=lit*accent*(.074+.32*edge)+vec3(.85,.96,1.)*glint*.2;
   #ifdef TRACE_COURSE
   // One pass along the mapped tree per beat, independent of local velocity.
