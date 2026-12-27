@@ -4065,8 +4065,8 @@ export function BodyView(props: Props) {
           center.set(-3.8, 1490, 1.65);
           size = Math.max(75, 90 / camera.aspect);
         } else if (view === "oral") {
-          center.set(-24, 1510, 12);
-          size = Math.max(154, 190 / camera.aspect);
+          center.set(-25, 1524, 17);
+          size = Math.max(130, 151 / camera.aspect);
         } else if (view === "entrance") {
           center.set(-15, 1201, 55);
           size = Math.max(202, 225 / camera.aspect);
@@ -14272,7 +14272,7 @@ export function BodyView(props: Props) {
                       <button className="replayThroat" onClick={props.swallow.replayThroat}>
                         {props.swallow.brief && props.swallow.playing ? "Pause" : "Slow replay"}
                       </button>
-                    ) : ["route", "follow", "with-bite"].includes(zoomAt) ? (
+                    ) : ["route", "follow", "oral", "with-bite"].includes(zoomAt) ? (
                       <button
                         className="replayThroat"
                         onClick={() => lookAt(zoomAt === "with-bite" ? biteReturn.current : "with-bite")}

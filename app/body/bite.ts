@@ -105,17 +105,24 @@ function grainOnPiece(g: T.BufferGeometry, i: number) {
   g.setAttribute("grainSpace", grain);
   g.setAttribute("fleck", fleck);
 }
-export function gatheredFood(wetting?: { value: T.Vector4 }) {
+export function gatheredFood(wetting?: { value: T.Vector4 }, carried = false) {
   const finish = crumbFinish();
   const crumb = finish.paint;
   // Keep pores on the same piece as its vertices move from teeth to
   // tongue to stomach. Sampling atlas coordinates makes the grain slide.
   const bake = crumb.onBeforeCompile;
-  crumb.customProgramCacheKey = () => (wetting ? "chewed-film" : "gathered-food");
+  crumb.customProgramCacheKey = () =>
+    wetting ? "chewed-film" : carried ? "swallowed-fragments" : "gathered-food";
   crumb.onBeforeCompile = function (sh, r) {
     bake.call(this, sh, r);
     sh.vertexShader =
       "attribute vec3 grainSpace;\n" + sh.vertexShader.replace("posLocal=position;", "posLocal=grainSpace;");
+    // Retain the same crust colour through the cut from teeth to throat.
+    if (wetting || carried)
+      sh.fragmentShader = sh.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        "outgoingLight*=vec3(.69,.55,.43);\n#include <opaque_fragment>",
+      );
     if (wetting) {
       sh.uniforms.washAt = wetting;
       sh.vertexShader =
@@ -126,8 +133,7 @@ export function gatheredFood(wetting?: { value: T.Vector4 }) {
         sh.fragmentShader.replace(
           "#include <opaque_fragment>",
           `
-        outgoingLight*=vec3(.69,.55,.43);
-          float washDistance=length(wetVertex-washAt.xyz)+.35*(medium-.5)+.24*(pores-.4);
+        float washDistance=length(wetVertex-washAt.xyz)+.35*(medium-.5)+.24*(pores-.4);
         float cover=1.-smoothstep(washAt.w-.45,washAt.w+.14,washDistance);
         float border=1.-smoothstep(0.,.33,abs(washDistance-washAt.w));
         vec3 wetN=normalize(mix(normal,normalize(vNormal)*faceDirection,.85));
@@ -169,7 +175,7 @@ export function bite(
   label = "bite",
   wetting?: { value: T.Vector4 },
 ) {
-  const { paint: crumb, age } = gatheredFood(wetting);
+  const { paint: crumb, age } = gatheredFood(wetting, label === "bolus");
   const light = new T.Color(0xffe6b8),
     wet = new T.Color(0xffdfac);
   const solids = portions().map(({ g, p }, i) => {

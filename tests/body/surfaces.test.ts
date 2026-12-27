@@ -2218,6 +2218,36 @@ test("the assembled body retains every selectable range, group and connection", 
       }
     };
     handoff();
+    const palate = view.group
+      .getObjectsByProperty("name", "palate")
+      .find((m) => m.userData.reference === "oral-roof") as T.Mesh;
+    // Measure the drawn surfaces along a line just inside the cut.
+    const mouthPaint = new T.MeshBasicMaterial({ side: T.DoubleSide });
+    const roof = new T.Mesh(palate.geometry, mouthPaint);
+    const dorsum = new T.Mesh((view.group.getObjectByName("tongue") as T.Mesh).geometry, mouthPaint);
+    const height = (m: T.Mesh, z: number) =>
+      new T.Raycaster(new T.Vector3(-0.4, 1576, z), new T.Vector3(0, -1, 0)).intersectObject(m, false)[0]!
+        .point.y;
+    for (const f of [bite, water]) {
+      const spacing = (frame: number) => {
+        view.update(f, 0, 0, "", 0.87, frame / 30);
+        const gap = (z: number) => height(roof, z) - height(dorsum, z);
+        return { front: gap(60), back: gap(35), ridge: height(roof, 60), soft: height(roof, 10) };
+      };
+      const open = spacing(0),
+        front = spacing(18),
+        rear = spacing(34),
+        released = spacing(60);
+      assert.ok(open.front > 12 && open.back > 12);
+      assert.ok(front.front >= 0 && front.front < 1 && front.back > 8);
+      assert.ok(rear.front >= 0 && rear.front < 1 && rear.back >= 0 && rear.back < 1);
+      assert.equal(open.ridge, rear.ridge);
+      assert.ok(rear.soft > open.soft + 5);
+      assert.ok(released.back > 12 && released.front > 12);
+      assert.deepEqual(spacing(18), front);
+    }
+    mouthPaint.dispose();
+    handoff();
     view.update(bite, 0, 0, "bolus", 1, 3.5);
     for (const mesh of carried) {
       assert.ok(mesh.visible);

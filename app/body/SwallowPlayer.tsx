@@ -10,6 +10,7 @@ import {
   sectionName,
 } from "./swallow";
 
+const oralEnd = 60;
 export function useSwallow(active: boolean, params: URLSearchParams, motion: boolean, drink: boolean) {
   const number = Number(params.get("swallow"));
   const views = ["throat", "oral", "entrance", "follow", "under-folds", "chest", "with-bite", "at-wall"];
@@ -44,6 +45,9 @@ export function useSwallow(active: boolean, params: URLSearchParams, motion: boo
   });
   const filling = zone === "filling";
   const fixed = zone === "at-wall";
+  // Looking back at the mouth preserves the experiment instant.
+  // Use the short rail at the beginning or when replaying the push.
+  const oral = zone === "oral" && frame <= oralEnd;
   const level = anchor ?? 130;
   const steps = useMemo(
     () => (fixed ? wallMoments(level, drink, late) : undefined),
@@ -111,8 +115,8 @@ export function useSwallow(active: boolean, params: URLSearchParams, motion: boo
   }, [active]);
   useEffect(() => {
     if (!playing || !active || !ready) return;
-    const fps = brief ? (fixed ? 10 : 15) : filling ? 22 : 30,
-      last = steps?.after ?? (brief ? 84 : end);
+    const fps = oral ? 12 : brief ? (fixed ? 10 : 15) : filling ? 22 : 30,
+      last = steps?.after ?? (oral ? oralEnd : brief ? 84 : end);
     const start = performance.now() - (frame * 1000) / fps;
     let req = requestAnimationFrame(tick);
     function tick(t: number) {
@@ -124,10 +128,10 @@ export function useSwallow(active: boolean, params: URLSearchParams, motion: boo
       } else req = requestAnimationFrame(tick);
     }
     return () => cancelAnimationFrame(req);
-  }, [active, playing, ready, brief, filling, steps]);
+  }, [active, playing, ready, brief, filling, steps, oral]);
   function toggle() {
     if (steps && frame >= steps.after) setFrame(steps.before);
-    else if (frame === end) setFrame(0);
+    else if (frame === end || (oral && frame === oralEnd)) setFrame(0);
     play(!playing);
   }
   const phase = swallowAt((filling ? end : frame) / 30, late);
@@ -166,6 +170,12 @@ export function useSwallow(active: boolean, params: URLSearchParams, motion: boo
     playing,
     brief,
     replayThroat,
+    oral,
+    replayPress() {
+      setFrame(0);
+      slow(false);
+      play(true);
+    },
     seek,
     start,
     late,
@@ -190,7 +200,8 @@ type Replay = ReturnType<typeof useSwallow>;
 export function SwallowPlayer({ s, water, collect }: { s: Replay; water: boolean; collect: () => void }) {
   const ride = water && s.zone === "with-bite";
   const byGate = ride && s.frame >= 36 && s.frame <= 84;
-  const atEnd = s.frame >= (s.wall?.after ?? end);
+  const last = s.wall?.after ?? (s.oral ? oralEnd : end);
+  const atEnd = s.frame >= last;
   const PlayIcon = s.playing ? Pause : atEnd ? RotateCcw : Play;
   if (s.filling) {
     const item = water ? "sip" : "bite",
@@ -239,6 +250,7 @@ export function SwallowPlayer({ s, water, collect }: { s: Replay; water: boolean
     <footer
       className="swallowPlayer"
       data-wall={s.wall ? true : undefined}
+      data-mouth={s.oral || undefined}
       data-breathing={s.zone === "chest" || s.zone === "route" ? s.phase.breathing.label : undefined}
     >
       <div className="transport">
@@ -248,7 +260,15 @@ export function SwallowPlayer({ s, water, collect }: { s: Replay; water: boolean
         <div>
           <b>{(s.frame / 30).toFixed(1)} s</b>
           <small>
-            {s.brief ? (s.wall ? "Slow replay" : "Half speed") : s.wall ? "At wall" : "One swallow"}
+            {s.oral
+              ? "Slow replay"
+              : s.brief
+                ? s.wall
+                  ? "Slow replay"
+                  : "Half speed"
+                : s.wall
+                  ? "At wall"
+                  : "One swallow"}
           </small>
         </div>
       </div>
@@ -256,7 +276,7 @@ export function SwallowPlayer({ s, water, collect }: { s: Replay; water: boolean
         <input
           type="range"
           min={s.wall?.first ?? 0}
-          max={s.wall?.last ?? end}
+          max={s.wall?.last ?? last}
           aria-label="Swallow time"
           value={s.frame}
           aria-valuetext={(s.frame / 30).toFixed(1) + " seconds · " + (s.wall?.label ?? s.phase.phase)}
@@ -270,17 +290,24 @@ export function SwallowPlayer({ s, water, collect }: { s: Replay; water: boolean
                 ["Squeeze", s.wall.squeeze],
                 ["After", s.wall.after],
               ] as const)
-            : ([
-                ["Mouth", 12],
-                ride ? (["Air ring", 58] as const) : (["Throat", 42] as const),
-                ["Wave", 131],
-                ["Entry", 249],
-                ["Arrival", 330],
-              ] as const)
+            : s.oral
+              ? ([
+                  ["Rest", 0],
+                  ["Front", 16],
+                  ["Back", 31],
+                  ["Release", oralEnd],
+                ] as const)
+              : ([
+                  ["Mouth", 12],
+                  ride ? (["Air ring", 58] as const) : (["Throat", 42] as const),
+                  ["Wave", 131],
+                  ["Entry", 249],
+                  ["Arrival", 330],
+                ] as const)
           ).map(([title, i]) => (
             <button
               key={title}
-              aria-current={s.wall && s.frame === i ? "step" : undefined}
+              aria-current={(s.wall || s.oral) && s.frame === i ? "step" : undefined}
               aria-label={"Jump to " + title.toLowerCase()}
               onClick={() => s.seek(i)}
             >
@@ -302,6 +329,21 @@ export function SwallowPlayer({ s, water, collect }: { s: Replay; water: boolean
             <strong>{s.wall.section}</strong>
             <button className="lagToggle" onClick={s.playing ? s.toggle : s.wall.replay}>
               {s.playing ? "Pause here" : "Slow replay"}
+            </button>
+          </>
+        ) : s.zone === "oral" ? (
+          <>
+            <strong>
+              {!s.oral || s.frame >= 49
+                ? "Released"
+                : s.frame < 12
+                  ? "On tongue"
+                  : s.frame < 26
+                    ? "Front lifts"
+                    : "Back lifts"}
+            </strong>
+            <button className="lagToggle" onClick={s.playing ? s.toggle : s.replayPress}>
+              {s.playing ? "Pause" : "Replay push"}
             </button>
           </>
         ) : byGate ? (

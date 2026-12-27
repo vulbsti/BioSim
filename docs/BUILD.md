@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [The working cheek](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=stomach&view=chew~body&phase=.09&live=1&back=body&still=1) · [PR 728](https://github.com/vulbsti/BioSim/pull/728). Select Cheek lining and Show step. Switch to Jaw muscles to see the buccinator at the same instant, then back to the teeth. Drag through the transfer to the tongue and select the food.
+**Current work.** [Watch the mouth press a bite backward](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=stomach&view=swallow~chew!body&swallow=16&angle=oral&cut=87&still=1&live=1&back=body) · [PR 729](https://github.com/vulbsti/BioSim/pull/729). Try Front, Back and Release, then Replay push. Select the palate, then the tongue. From Front take Ride inside and return to the same moment.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Carry the gums and food appearance into a swallow. Show the tongue meeting the palate behind the bite. Preserve the inside view from filling into digestion.
+**Next visible work.** Keep the same seat over the pool, tilt and selected bite from filling to digestion. Preserve the outside cut and camera for the way back.
 
-**Verification so far.** 548 Body and 15 Pulse checks passed on 722. The last group of 722 browser scenarios, no-WebGL fallback, Pulse and the oxygen journeys passed separately. The fresh walk on 725 is running. The assembled body passed with the new checks for filled sections, repeatable motion, the duct and access to the food. All 81 sample rays reached the bite at phase 0.83. At 1366, 390 and 320 checked camera and canvas stability, the cheek and muscle, the saliva opening, the view from above and swallowing. Refreshed the mouth previews. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 722 suite passed 548 Body and 15 Pulse checks. The browser walk on 725 and the new full suite on 729 are running. Measured the front and back gaps in the animated mesh for both a bite and a sip. The travelling camera stayed clear of the tongue at 61 instants each. The assembled check passed on the new palate before the final flare at the upper throat. Checked the slower replay, inside ride, return to chewing and transfer to the stomach at 1366, 390 and 320. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · See the tongue press behind the mouthful · [PR 729](https://github.com/vulbsti/BioSim/pull/729)
+
+Carry tooth and gum surfaces and the appearance of the bite from chewing into the swallow. Show the ridged hard palate and the moving soft part separately from the tongue. Close the visible gap from front to back behind the passing mouthful. Join the upper throat to the mouth. Add a slower two-second rail at Mouth, preserve the instant during changes of view and allow a ride from this view.
 
 ### 28 December · Tie the cheek to the jaw and keep the bite within reach · [PR 728](https://github.com/vulbsti/BioSim/pull/728)
 
