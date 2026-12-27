@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Catch the squeeze](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=gut&still=1&phase=.73&angle=close&pose=.3047,.0143,.9523,0,0,0&view=surface~jejunum~activity&cut=91&full=1&ring=200) · [PR 658](https://github.com/vulbsti/BioSim/pull/658). Tap an open loop and drag Mixing. Watch both the wall and the liquid level change in this section. Try See uptake and return.
+**Current work.** [First view](http://localhost:3016/body/) · [PR 659](https://github.com/vulbsti/BioSim/pull/659). Profiling the exercise view found a long pause when the first moving sections appear. The vessel mapping step is now shorter.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review what happens before someone enters an organ. Follow the first choices from the whole body and check what a visitor can see, select and understand without a saved link. Prioritize the most consequential break in that experience.
+**Next visible work.** Check the first tap while loading the exercise view and when the heart window starts moving. Time to a usable body, response while starting, and frame rate after loading are distinct. Return to the visitor's route into an organ after this.
 
 **Verification so far.** Body 522 and Pulse 15 passed at PR 656. The browser walkthrough on the pinned PR 629 build, with the gallbladder count correction from PR 630, passed the body scenarios, no-WebGL fallback, Pulse and both oxygen widths. At PR 636 the preview generator produced 233 images including 185 Explore examples. Subsequent changes have targeted checks in the history below. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Spend less of the first frame assigning vascular flow · [PR 659](https://github.com/vulbsti/BioSim/pull/659)
+
+Use a nearby point on the same vessel to rule out distant stretches during the initial projection. Compare the winning segment and signed distance with an exhaustive search on all 386,657 mapped wall vertices. On one test system this step took about 170–200 ms in isolation, down from 560–600 ms. Graphics initialization still blocked interactions. A fresh exercise view took about eight to ten seconds to report ready and sometimes several more seconds to respond while preparing the three sections. The same test later ran at about 34–37 frames per second.
 
 ### 27 December · Stay with one intestinal contraction · [PR 658](https://github.com/vulbsti/BioSim/pull/658)
 
