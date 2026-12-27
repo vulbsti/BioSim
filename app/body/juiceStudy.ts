@@ -56,6 +56,44 @@ const foodSteps: Moment[] = [
     what: "The smaller piece turns in the current. Both parts are still in the stomach. Follow the meal clock to see how much leaves.",
   },
 ];
+export function gelSteps(low: boolean): Moment[] {
+  return [
+    {
+      start: 0,
+      at: 0.023,
+      name: "Before the pulse",
+      what: "Follow the pair carried near the wet surface. Turquoise marks bicarbonate in the mucus below them. Surface cells supply it.",
+    },
+    {
+      start: 0.05,
+      at: 0.168,
+      name: "Acid washes over",
+      what: "Amber marks an incoming pulse of acid. The current carries the pair above the gel. The color shows where the acid goes.",
+    },
+    {
+      start: 0.26,
+      at: 0.49,
+      name: "Inside the gel",
+      what: "Acid spreads down. Bicarbonate spreads up. The pale band marks the zone where the two react.",
+    },
+    {
+      start: 0.67,
+      at: 0.787,
+      name: "The pulse ends",
+      what: low
+        ? "The amber pulse is ending. With less buffer from the cells the neutralization zone moves closer to the wall."
+        : "The incoming tint fades. Bicarbonate supplied below keeps a turquoise layer against the cells.",
+    },
+    {
+      start: 0.92,
+      at: 0.973,
+      name: "At the cells",
+      what: low
+        ? "In this illustration acid reaches the cell surface. Choose Restore buffer and compare the same instant."
+        : "Buffer remains at the cells. Choose Less bicarbonate to see how the same incoming pulse behaves.",
+    },
+  ];
+}
 export const sampleSteps = (target: string) =>
   target === "flake" || target === "crumb" ? foodSteps : juiceSteps;
 // A surface selection remains in place until the visitor explicitly
@@ -73,13 +111,17 @@ export function stomachSample(target: string, meal: boolean) {
   if (target === "lining") return { name: "Acid in mucus", focus: "", opening: 100 };
   if (target === "meal" && meal) return { name: "Watch food tear", focus: "flake", opening: 0 };
 }
-export function juiceStudy(id: Case, parent: string, target: string): Study {
+export function juiceStudy(id: Case, parent: string, target: string, sample?: string): Study {
+  const byGel = parent.startsWith("gastric-fluid~") && (sample === "gel" || sample === "gel-low"),
+    blocked = byGel && sample === "gel-low";
   const sites: Site[] = [
     {
       id: "passing",
       name: "Drifting microbe",
       color: "#74dac9",
-      note: "This enlarged bacterial cell turns as the surrounding fluid carries it along. Choose Follow drifter to follow the same cell.",
+      note: byGel
+        ? "This enlarged example tumbles as juice flows over the wall. Return to Whole sample to follow it."
+        : "This enlarged bacterial cell turns as the surrounding fluid carries it along. Choose Follow drifter to follow the same cell.",
     },
     {
       id: "near",
@@ -91,13 +133,17 @@ export function juiceStudy(id: Case, parent: string, target: string): Study {
       id: "gel",
       name: "Mucus",
       color: "#e68a89",
-      note: "Mucus holds bicarbonate near the cells. Slide toward Wall. Amber shows acid and turquoise shows bicarbonate. The pale band is where they react.",
+      note: byGel
+        ? "This gel holds bicarbonate near the cells. The pale band moves as acid above meets the buffer rising from below. Choose Probe mucus to sample any depth."
+        : "Mucus holds bicarbonate near the cells. Slide toward Wall. Amber shows acid and turquoise shows bicarbonate. The pale band is where they react.",
     },
     {
       id: "juice",
       name: "Gastric juice",
       color: "#ffbb68",
-      note: "Stomach contractions move liquid and suspended material. The fine streaks show the current. Acid itself has no visible color.",
+      note: byGel
+        ? "Amber marks incoming acid in the moving juice. The tint illustrates the flow. You cannot read pH from this color."
+        : "Stomach contractions move liquid and suspended material. The fine streaks show the current. Acid itself has no visible color.",
     },
   ];
   if (id === "meal")
@@ -112,7 +158,9 @@ export function juiceStudy(id: Case, parent: string, target: string): Study {
         id: "flake",
         name: "Loose edge",
         color: "#f8e0a7",
-        note: "Rewind and watch the pale torn face fit back into the larger piece. Choose Follow edge to travel with it. This replay moves one example inside the stomach.",
+        note: byGel
+          ? "The softer edge tears as the current pulls on it. Return to Whole sample to follow it."
+          : "Rewind and watch the pale torn face fit back into the larger piece. Choose Follow edge to travel with it. This replay moves one example inside the stomach.",
       },
     );
   sites.push(
@@ -129,48 +177,57 @@ export function juiceStudy(id: Case, parent: string, target: string): Study {
       note: "Blood passes below the surface cells. It supplies oxygen and nutrients. The red cells stay on this side of the lining.",
     },
   );
-  const chosen = sites.find((s) => s.id === target);
+  const shown = byGel
+    ? sites.filter((s) => s.id === target || !["passing", "crumb", "flake", "blood"].includes(s.id))
+    : sites;
+  const chosen = shown.find((s) => s.id === target);
+  const phases = byGel ? gelSteps(blocked) : sampleSteps(target);
   return {
     kind: "gastric-fluid",
+    byGel,
+    blocked,
     parent: parent || "antrum~cutaway~juice",
     target: chosen?.id ?? "",
-    sites,
+    sites: shown,
     opening: "Open the mucus layer",
-    back: parent.startsWith("barrier")
-      ? "Back to mucus"
-      : trackedPit(parent.split("~")[3])
-        ? "Back to stream"
-        : parent.startsWith("cutaway")
-          ? "Back to cutaway"
-          : "Back inside",
-    title: chosen?.name ?? "Carried in gastric juice",
+    back: byGel
+      ? "Whole sample"
+      : parent.startsWith("barrier")
+        ? "Back to mucus"
+        : trackedPit(parent.split("~")[3])
+          ? "Back to stream"
+          : parent.startsWith("cutaway")
+            ? "Back to cutaway"
+            : "Back inside",
+    title: chosen?.name ?? (byGel ? "Acid at the gel" : "Carried in gastric juice"),
     note:
       chosen?.note ??
-      "Look for a drifting microbe and a pair near the mucus. The cell higher in the liquid turns with the current. Tap either, or travel with the first.",
+      (byGel
+        ? "The same pulse arrives from above. Compare the turquoise supply from the cells below the mucus. The pair shows the movement of fluid near the gel."
+        : "Look for a drifting microbe and a pair near the mucus. The cell higher in the liquid turns with the current. Tap either, or travel with the first."),
     scope: "Stomach · illustrated sample",
     metrics: [],
     reading: (f) =>
-      id === "meal" && (target === "crumb" || target === "flake")
-        ? f.stomachProtein > 0.025
-          ? display(f, "stomachPeptides") +
-            " g of the " +
-            display(f, "stomachProtein") +
-            " g of protein still in the stomach is in shorter chains. Rewinding a tear leaves that amount unchanged."
-          : display(f, "stomach") + " g of carbohydrate remains. This replay does not empty the stomach."
-        : (id === "meal"
-            ? display(f, "stomach") + " g of carbohydrate remains in the stomach. "
-            : id === "drink"
-              ? display(f, "water") + " mL of this drink remains. "
-              : "") + "Microbes are examples. No species, counts or infection are inferred.",
+      byGel
+        ? (blocked ? "12% of the example bicarbonate supply. " : "Usual example supply. ") +
+          "This is a local illustration. It cannot show infection, tissue damage or measured acidity."
+        : id === "meal" && (target === "crumb" || target === "flake")
+          ? f.stomachProtein > 0.025
+            ? display(f, "stomachPeptides") +
+              " g of the " +
+              display(f, "stomachProtein") +
+              " g of protein still in the stomach is in shorter chains. Rewinding a tear leaves that amount unchanged."
+            : display(f, "stomach") + " g of carbohydrate remains. This replay does not empty the stomach."
+          : (id === "meal"
+              ? display(f, "stomach") + " g of carbohydrate remains in the stomach. "
+              : id === "drink"
+                ? display(f, "water") + " mL of this drink remains. "
+                : "") + "Microbes are examples. No species, counts or infection are inferred.",
     replay: {
       name: "Scrub the current",
       span: currentSpan,
       start: 0.39,
-      label: (t) =>
-        sampleSteps(target).reduce(
-          (s, step) => (t >= step.start ? step.name : s),
-          sampleSteps(target)[0].name,
-        ),
+      label: (t) => phases.reduce((s, step) => (t >= step.start ? step.name : s), phases[0].name),
     },
   };
 }

@@ -16,6 +16,8 @@ function advance(x: Float64Array, d: number) {
     last = next;
   }
 }
+// Envelope shared by the incoming color cue and the source term.
+export const acidPulse = (t: number) => clamp((t - 0.045) * 12) * clamp((0.77 - t) * 13);
 function response(low: boolean) {
   const series = [];
   const acid = new Float64Array(bins),
@@ -27,7 +29,7 @@ function response(low: boolean) {
   for (let s = 0; s <= count; s++) {
     const t = s / count;
     if (s > 0) {
-      const top = 0.019 * clamp((t - 0.045) * 12) * clamp((0.77 - t) * 13);
+      const top = 0.019 * acidPulse(t);
       const bottom = 0.012 * (low ? 0.12 : 1);
       acid[0] += top;
       base[bins - 1] += bottom;

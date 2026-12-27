@@ -41,10 +41,10 @@ export function exposedLining(s: Section) {
   base.finish();
   s.add("lining", new T.Mesh(base.g, tissue(0xd17d79, "edge", 0.48, 2.7, 0.22)), slice);
   const front = sheet(bins - 1, 168);
-  s.add("gel", new T.Mesh(front.g, tissue(0xffffff, "edge", 0.22, 2.23, 0.061)), slice);
+  const boundary = s.add("gel", new T.Mesh(front.g, tissue(0xffffff, "edge", 0.22, 2.23, 0.061)), slice);
 
   let visible = true;
-  return (t: number, edge: number, show: boolean) => {
+  return (t: number, edge: number, show: boolean, limited = false, byGel = false) => {
     if (visible !== show) {
       visible = show;
       // Section.pick tests individual meshes even if an ancestor is hidden.
@@ -53,11 +53,13 @@ export function exposedLining(s: Section) {
       });
     }
     if (!show) return;
+    // Keep the comparison legible behind a selected passenger or cell.
+    if (boundary.material.transparent) boundary.material.opacity = byGel ? 0.59 : 0.135;
     slice.position.z = edge;
-    surface(t, false);
+    surface(t, limited);
     colorBufferSection(
       front,
-      barrierAt(t),
+      barrierAt(t, limited),
       radius,
       (x, d) => (gelLevel(x, edge, t) + 1.42) * (1 - d) + (seat + scale * top(x)) * d,
     );

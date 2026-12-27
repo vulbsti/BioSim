@@ -1,4 +1,5 @@
 import * as T from "three";
+import { incomingJuice } from "./acidCurrent";
 import { fragment } from "./mealBreak";
 import { exposedLining } from "./juiceWall";
 import { juiceFlow, gelLevel } from "./juiceFlow";
@@ -49,8 +50,8 @@ function shell(rod: boolean) {
       form.points.setXYZ(
         k,
         dx * (rod ? 8.2 : 2.78),
-        d * cos(a) + 0.55 * cos(3.14 * dx),
-        d * sin(a) + 0.29 * sin(5 * dx),
+        d * cos(a) + (rod ? 0.55 : 0.15) * cos(3.14 * dx),
+        d * sin(a) + (rod ? 0.29 : 0.086) * sin(5 * dx),
       );
       const c = 0.88 + 0.12 * cos(3 * a + 1.3 * dx) + 0.041 * cos(u * 35);
       form.color.setXYZ(k, c, 0.91 * c, 0.74 * c);
@@ -67,6 +68,29 @@ function passengers(s: Section) {
   const rod = s.add("passing", new T.Mesh(shell(true), paint));
   const pair = shell(false);
   const linked = [s.add("near", new T.Mesh(pair, pale)), s.add("near", new T.Mesh(pair, pale))];
+  const sheath = tissue(0xc8fff2, "fluid", 0.24, 1.86, 0.033);
+  sheath.transparent = true;
+  sheath.depthWrite = false;
+  sheath.opacity = 0.18;
+  const layer = tissue(0x698867, "vessel", 0.34, 3.48, 0.062);
+  const granule = new T.SphereGeometry(1, 6, 5);
+  for (const [j, cell] of linked.entries()) {
+    const coat = s.add("near", new T.Mesh(pair, sheath), cell);
+    coat.scale.set(1.026, 1.096, 1.113);
+    coat.raycast = () => {};
+    const flecks = s.add("near", new T.InstancedMesh(granule, layer, 372), cell);
+    const dot = new T.Object3D();
+    for (let i = 0; i < flecks.count; i++) {
+      const k = 481 * j + i;
+      const a = noise(k + 137) * 2 * pi,
+        x = 2 * noise(k + 412.54) - 1,
+        r = 2.48 * Math.sqrt(1 - x * x);
+      dot.position.set(2.78 * x, r * cos(a) + 0.15 * cos(pi * x), r * sin(a) + 0.086 * sin(5 * x));
+      dot.scale.setScalar(0.056 + noise(k + 119) * 0.064);
+      dot.updateMatrix();
+      flecks.setMatrixAt(i, dot.matrix);
+    }
+  }
   const film = tissue(0x64b8ca, "fluid", 0.24, 2.1, 0.018);
   film.transparent = true;
   film.depthWrite = false;
@@ -109,6 +133,7 @@ export function juiceScene(): InteriorScene {
   const fluid = juiceFlow(s),
     cells = passengers(s),
     food = fragment(s);
+  const incoming = incomingJuice(s);
   const follow = v3(),
     lining = exposedLining(s);
   const key = new T.PointLight(0xffc78d, 2100, 164, 1.84);
@@ -122,17 +147,25 @@ export function juiceScene(): InteriorScene {
   return {
     ...s,
     follow,
-    update(f, dt, breath, target, opening, t = 0.39) {
+    update(f, dt, breath, target, opening, t = 0.39, _, study) {
+      const low = !!study?.blocked,
+        byGel = !!study?.byGel;
+      if (byGel) opening = 1;
       const state = gastricState(f);
       s.focus(target);
       const show = smooth(0, 1, opening),
         edge = 18 + 147 * (1 - opening) ** 3;
       s.group.position.set(0, show * 24, -show * 9);
       fluid.draw(t, state.fill, edge);
-      lining(t, edge, opening > 0);
+      incoming(t, opening, byGel);
+      lining(t, edge, opening > 0, low, byGel);
       const drifter = cells(t),
         piece = food(state, t);
-      follow.copy(s.group.userData.zone === "with-flake" && piece ? piece : drifter).add(s.group.position);
+      if (byGel) {
+        follow.copy(nearAt(t)).add(s.group.position);
+        follow.y -= 13.4;
+      } else
+        follow.copy(s.group.userData.zone === "with-flake" && piece ? piece : drifter).add(s.group.position);
     },
     dispose() {
       fluid.dispose();

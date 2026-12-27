@@ -514,6 +514,7 @@ export type Study = {
   submerged?: boolean;
   followCrust?: boolean;
   waterStep?: boolean;
+  byGel?: boolean;
   fuelStep?: boolean;
   followBite?: number;
   archPosition?: number;
@@ -810,6 +811,7 @@ export function targetAddress(d: Study, target: string) {
     d.kind === "ureter"
   )
     return variant(d, d.blocked ? "held" : "", d.target === target ? "" : target);
+  if (d.byGel) return variant(d, d.blocked ? "gel-low" : "gel", d.target === target ? "" : target);
   if (d.kind === "barrier") return variant(d, d.blocked ? "low" : "", d.target === target ? "" : target);
   if (d.kind === "parietal" || d.kind === "principal" || d.kind === "pept1" || d.kind === "chromaffin")
     return variant(d, d.blocked ? "locked" : "", d.target === target ? "" : target);
@@ -1179,7 +1181,7 @@ export function studyFor(
   )
     return lipaseStudy(parent, target);
   if (focus === "stomach" && name === "gland") return glandStudy(id, mixed, parent, target);
-  if (focus === "stomach" && name === "gastric-fluid") return juiceStudy(id, parent, target);
+  if (focus === "stomach" && name === "gastric-fluid") return juiceStudy(id, parent, target, sample);
   if (focus === "stomach" && name === "antrum") {
     const cut = gastricStudy(id, parent, target, mixed);
     if ((sample === "below" || sample === "crust") && id === "meal")
