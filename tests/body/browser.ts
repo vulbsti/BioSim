@@ -27745,4 +27745,35 @@ async function inspectTransfersAndMovement(
     await click("Clear");
     assert.equal(await wall.inputValue(), "100");
   }
+  {
+    await p.goto(url + "?case=meal&food=mixed&dose=75&t=48&live=1&still=1&phase=.43");
+    const cv = p.locator(".bodyScene canvas[data-camera]");
+    await ready();
+    await p.locator("canvas[data-together=mix]").waitFor();
+    await p.waitForTimeout(620);
+    const box = (await cv.boundingBox())!,
+      pose = await cv.getAttribute("data-camera");
+    const x = box.x + box.width * 0.5 - 0.03 * box.height,
+      y = box.y + 0.63 * box.height;
+    // A collecting branch runs behind this open loop on desktop.
+    // Selecting twice should find the tissue, then its named section.
+    const tap = async () => {
+      if ((p.viewportSize()?.width ?? 1366) < 711) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+    };
+    await tap();
+    await p.locator("canvas[data-preview=gut]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await tap();
+    const ileum = p.locator('canvas[data-preview=gut][data-part="surface~ileum~activity"]');
+    await ileum.waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Step inside");
+    await p.locator("canvas[data-tissue=tunnel]").waitFor();
+    await click("Back to body");
+    await ileum.waitFor();
+    await p.waitForTimeout(620);
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }

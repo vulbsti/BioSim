@@ -176,14 +176,40 @@ export function absorptionField(body: BodyMeshes) {
     group,
     connect,
     update,
-    pick(ray: T.Raycaster): false | true | Territory {
+    pick(ray: T.Raycaster, front = Infinity, tolerance = 0): false | true | Territory {
       if (!group.visible) return false;
       const fat = lymph?.group.visible;
       if (!fat && portal?.visible && ray.intersectObject(portal, false)[0]) return true;
       const network = fat ? lymph!.group.children.filter((o) => o.name === "intestinal") : branches;
-      const hit = ray.intersectObjects(network, false)[0]?.object;
-      if (hit instanceof T.Mesh) return hit.geometry.userData.territory;
-      return !!(fat && lymph!.pick(ray));
+      const hit = ray.intersectObjects(network, false)[0];
+      if (hit?.object instanceof T.Mesh) {
+        // The small collecting branches are drawn through the wall for
+        // context. Only a highlighted route should take a tap through
+        // the organ in front. The main trunk stays a direct target.
+        if (!lumen.uniforms.emphasis.value && hit.distance > front) return false;
+        return hit.object.geometry.userData.territory;
+      }
+      if (fat && lymph!.pick(ray)) return true;
+      if (!tolerance || !lumen.uniforms.emphasis.value) return false;
+      // Most collecting vessels are only a pixel wide. In a selected
+      // route a near miss can land on a gap between adjacent branches.
+      // Compare the projected distances after checking for direct hits.
+      let best = tolerance * tolerance,
+        near: Territory | false = false;
+      const point = new T.Vector3();
+      for (const wall of network) {
+        if (!(wall instanceof T.Mesh) || !wall.visible) continue;
+        const positions = wall.geometry.getAttribute("position");
+        for (let i = 0; i < positions.count; i++) {
+          point.fromBufferAttribute(positions, i).applyMatrix4(wall.matrixWorld);
+          const distance = ray.ray.distanceSqToPoint(point) / point.distanceToSquared(ray.ray.origin);
+          if (distance < best) {
+            near = wall.geometry.userData.territory;
+            best = distance;
+          }
+        }
+      }
+      return near;
     },
     dispose() {
       portal?.geometry.dispose();

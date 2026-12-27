@@ -6366,18 +6366,6 @@ export function BodyView(props: Props) {
         return;
       }
       if (focus && lens !== "Inside" && !isLayer(focus) && zone !== "breath") return;
-      const collecting = !focus && mealField?.pick(ray);
-      if (collecting) {
-        return choice(
-          mealRoute(
-            live.current.id === "drink" ? "Water" : live.current.nutrient,
-            collecting === true ? undefined : collecting,
-          ).pin,
-          () => {
-            live.current.inspectRoute(collecting === true ? undefined : collecting);
-          },
-        );
-      }
       const working = !focus && live.current.id === "run" && stage < 0 && zone !== "oxygen";
       const reserve =
         !focus &&
@@ -6506,6 +6494,21 @@ export function BodyView(props: Props) {
         through ??
         (isolated === "bronchi" ? hits.find((h) => h.object.name === "bronchi") : undefined) ??
         hits[0];
+      const aim = live.current.routeActive ? (e.pointerType === "touch" ? 7 : 3) : 0;
+      const collecting =
+        !focus &&
+        mealField?.pick(ray, hit?.distance, (2 * aim * Math.tan((camera.fov * Math.PI) / 360)) / b.height);
+      if (collecting) {
+        return choice(
+          mealRoute(
+            live.current.id === "drink" ? "Water" : live.current.nutrient,
+            collecting === true ? undefined : collecting,
+          ).pin,
+          () => {
+            live.current.inspectRoute(collecting === true ? undefined : collecting);
+          },
+        );
+      }
       if (
         !focus &&
         live.current.id === "heat" &&
