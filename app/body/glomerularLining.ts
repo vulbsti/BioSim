@@ -14,7 +14,26 @@ export const along = (x: number, a: number, depth: number) => {
 
 // A perforated cylinder. The square boundaries are shared in space
 // while the 4 inner rings form the curved lip of each aperture.
-function windows() {
+function windows(scene: Section, clip: T.Plane) {
+  // Fine strands on the blood-facing side of each rim stand for
+  // the glycocalyx. Vary the height and allow some to arch over a pore.
+  const veil = tissue(0xf7b793, "vessel", 0.46, 2);
+  veil.clippingPlanes = [clip];
+  const brush = scene.add(
+    "lining",
+    new T.InstancedMesh(new T.CylinderGeometry(0.019, 0.046, 1, 4, 1, true), veil, 21 * 22 * 36),
+  );
+  const up = v3(0, 1, 0),
+    stem = new T.Object3D();
+  let filaments = 0;
+  function filament(base: T.Vector3, tip: T.Vector3, diameter: number) {
+    const delta = tip.clone().sub(base);
+    stem.position.copy(base).lerp(tip, 0.5);
+    stem.scale.set(diameter, delta.length(), diameter);
+    stem.quaternion.setFromUnitVectors(up, delta.normalize());
+    stem.updateMatrix();
+    brush.setMatrixAt(filaments++, stem.matrix);
+  }
   const pos: number[] = [],
     idx: number[] = [],
     sides = 24;
@@ -43,6 +62,27 @@ function windows() {
         r = 0.325 + 0.179 * noise(u);
       jitterX = j ? 1.11 * (noise(659 + u) - 0.5) : 0;
       jitterA = j ? 0.091 * (noise(374 + u) - 0.5) : 0;
+      for (let h = 0; h < 24; h++) {
+        const n = u * 41 + h,
+          theta = (2 * pi * (h + noise(n))) / 24;
+        const rho = r + 0.139 + 0.15 * noise(n + 1289);
+        const sx = x + jitterX + 2 * rho * cos(theta),
+          sa = a + jitterA + arc * 0.5 * rho * sin(theta);
+        const height = 0.19 + 0.53 * noise(3700 + n);
+        const root = along(sx, sa, 0.032);
+        const tip = along(
+          sx + 0.09 + 0.23 * (noise(900 + n) - 0.5) - 0.27 * cos(theta),
+          sa - 0.013 * sin(theta),
+          -height,
+        );
+        filament(root, tip, 0.62 + 0.47 * noise(n + 156));
+        if (h % 2 === 1)
+          filament(
+            root.clone().lerp(tip, 0.51),
+            along(sx - 0.14 * cos(theta), sa + 0.012 * sin(theta + 1), -height * 1.06),
+            0.6,
+          );
+      }
       ring(x, a, 1, 0, true);
       ring(x, a, r + 0.135, 0);
       ring(x, a, r, 0.2);
@@ -56,6 +96,8 @@ function windows() {
           idx.push(p, q, p + sides, q, q + sides, p + sides);
         }
     }
+  brush.count = filaments;
+  brush.computeBoundingSphere();
   const g = new T.BufferGeometry();
   g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
   g.setIndex(idx);
@@ -74,7 +116,7 @@ function fibre(points: T.Vector3[], width: number, segments = 14, edges = 6) {
 function coating(scene: Section, clip: T.Plane) {
   const lining = tissue(0xb55a51, "vessel", 0.42, 0.87);
   lining.clippingPlanes = [clip];
-  scene.add("lining", new T.Mesh(windows(), lining));
+  scene.add("lining", new T.Mesh(windows(scene, clip), lining));
   const coats: T.BufferGeometry[] = [];
   const ridges: T.BufferGeometry[] = [];
   for (let row = 0; row < 22; row++) {

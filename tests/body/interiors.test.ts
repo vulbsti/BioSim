@@ -6053,7 +6053,8 @@ test("water passes through the filter while moving red cells clear each other an
   const normal = timeline("drink", 600)[120],
     less = timeline("drink", 600, false, "filtration")[120];
   const blood = s.group.children.find((o) => o.name === "blood") as T.InstancedMesh;
-  const thread = s.group.children.filter((o) => o.name === "water")[5] as T.Mesh;
+  const thread = s.group.children.find((o) => o.userData.pore === 0) as T.Mesh;
+  const cup = s.group.children.find((c) => c.name === "capsule" && !(c instanceof T.InstancedMesh)) as T.Mesh;
   const sample = (t: number) => atPore(t);
   const offset = (v: T.Vector3) => Math.hypot(v.y - capillaryCenter(v.x), v.z) - renalLumen(v.x);
   try {
@@ -6085,11 +6086,20 @@ test("water passes through the filter while moving red cells clear each other an
     s.group.updateMatrixWorld();
     const hit = () => s.pick(new T.Raycaster(new T.Vector3(0, -11, 100), new T.Vector3(0, 0, -1)));
     assert.equal(hit(), "water");
+    const wall = new T.Raycaster(new T.Vector3(1, -15, -4), new T.Vector3(0, -1, 0));
+    assert.equal(s.pick(wall), "capsule");
+    const center = sample(0.87);
+    const base = new T.Raycaster(center, new T.Vector3(0, -1, 0)).intersectObject(cup, false);
+    assert.ok(base.length > 0 && base[0].distance > 1);
+    const shape = cup.geometry.getAttribute("position").array.slice();
     const a = thread.geometry.getAttribute("position").array.slice(),
       cells = blood.instanceMatrix.array.slice();
     s.update(less, 0, 0, "", 1, 0.44);
     assert.deepEqual(blood.instanceMatrix.array, cells);
     assert.notDeepEqual(thread.geometry.getAttribute("position").array, a);
+    assert.deepEqual(cup.geometry.getAttribute("position").array, shape);
+    s.update({ ...normal, gfr: 0 }, 0, 0, "", 1, 0.44);
+    assert.ok(!thread.visible && cup.visible);
     s.update(normal, 0, 0, "", 0, 0.44);
     assert.equal(hit(), "feet");
     s.update(normal, 0, 0, "", 1, 0.44);

@@ -26710,4 +26710,45 @@ async function inspectTransfersAndMovement(
     await p.waitForTimeout(418);
     assert.equal(await pose(), body);
   }
+  {
+    await p.goto(
+      url +
+        "?case=drink&dose=600&t=120&organ=kidneys&view=filter-wall~nephron!kidney!filter&angle=renal-slit&pose=.043,.066,.997,0,0,0&phase=.46&still=1&full=1",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-extent=renal-slit]"),
+      bar = p.getByLabel("Scrub filtration");
+    await cv.waitFor();
+    await p.waitForTimeout(415);
+    const here = await cv.getAttribute("data-camera");
+    const b = (await cv.boundingBox())!;
+    const touch = p.viewportSize()!.width < 711;
+    const tap = async (x: number, y: number, id: string) => {
+      const a = b.x + x * b.width,
+        c = b.y + y * b.height;
+      if (touch) await p.touchscreen.tap(a, c);
+      else await p.mouse.click(a, c);
+      await p.locator("canvas[data-target=" + id + "]").waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), here);
+    };
+    await bar.fill("64");
+    await tap(0.44, Math.min(0.9, 0.5 + (0.3 * b.width) / b.height), "capsule");
+    await click("Cup lining");
+    await tap(0.44, 0.53, "feet");
+    await click("Feet");
+    await tap(0.5, 0.5, "water");
+    await click("Filtrate");
+    const cross = await cv.screenshot();
+    await bar.fill("89");
+    await p.waitForTimeout(283);
+    assert.ok(!cross.equals(await cv.screenshot()));
+    await click("Cup lining");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await p.locator("canvas[data-extent=renal-slit][data-target=capsule]").waitFor();
+    assert.equal(await bar.inputValue(), "89");
+    assert.equal(await cv.getAttribute("data-camera"), here);
+  }
 }
