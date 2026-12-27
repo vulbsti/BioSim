@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Open the wall and the current](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~~juice&phase=.108&still=1&cut=100&full=1) · [PR 654](https://github.com/vulbsti/BioSim/pull/654). See Pit 1 tracks a release from the opening to the meal. Select it for the gland. Follow juice moves inside. The separate microbe view opens a sample in the contents.
+**Current work.** [Select a forehead during a stride](http://localhost:3016/body/?case=run&dose=60&t=48&still=1&angle=surface&full=1&windows=off&pose=0,0,1,0,0,0) · [PR 655](https://github.com/vulbsti/BioSim/pull/655). Select a front thigh and tap the forehead again. The pose and the camera should hold both times.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Investigate the gold patches and missing boundaries in the intestinal coils. Compare the same empty section, food and water at several phases. Keep the earlier atlas registration and aggregate readings.
+**Next visible work.** Separate adjacent turns in the intestine and compare the empty cut, a meal and a drink in the same view. Retain the route through the atlas and check the small vessels.
 
 **Verification so far.** Body 519 and Pulse 15 passed at PR 648. The browser walkthrough on the pinned PR 629 build, with the gallbladder count correction from PR 630, passed the body scenarios, no-WebGL fallback, Pulse and both oxygen widths. At PR 636 the preview generator produced 233 images including 185 Explore examples. Subsequent changes have targeted checks in the history below. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Let a first tap reach the forehead muscle during exercise · [PR 655](https://github.com/vulbsti/BioSim/pull/655)
+
+The extended browser pass on PR 643 caught a regression after the exposed face moved above the hidden muscles. The first forehead tap went to the entire face. Use the contact with frontalis within 12 display mm of the skin. Both sides responded separately. Side and rear checks still reached the head beneath. The same tap before and after selecting the thigh kept the pose on desktop and phone. The nose and eye picks also passed.
 
 ### 27 December · The source of juice beside a separate microbe sample · [PR 654](https://github.com/vulbsti/BioSim/pull/654)
 

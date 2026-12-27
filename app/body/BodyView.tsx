@@ -6379,6 +6379,7 @@ export function BodyView(props: Props) {
           !(key in interior)
         );
       });
+      const contacts = focus === "lungs" ? [] : ray.intersectObjects(candidates);
       const hits =
         focus === "lungs"
           ? respiratoryHits(
@@ -6386,8 +6387,7 @@ export function BodyView(props: Props) {
               candidates,
               ((e.pointerType === "touch" ? 8 : 3) * 2 * Math.tan((camera.fov * Math.PI) / 360)) / b.height,
             )
-          : ray
-              .intersectObjects(candidates)
+          : contacts
               .filter((h) => {
                 if (!headSkin) return true;
                 // Use the bind coordinates. The skin and the overlying
@@ -6483,6 +6483,15 @@ export function BodyView(props: Props) {
       if (!hit) return;
       const key = hit.object.name as Piece;
       if (headSkin && key === "skin") {
+        // The outer coat hides expression muscles. At the forehead the
+        // same muscle should respond before and after selecting a limb.
+        // A ray from the back can also cross it, far beyond the first skin.
+        const brow = contacts.find(
+          (h) => h.object.name === "muscle" && Math.abs(h.distance - hit.distance) < 12,
+        );
+        const muscle = brow && picked((brow.object as T.Mesh).geometry, brow.faceIndex ?? -1);
+        if (muscle?.id.endsWith("-frontalis"))
+          return choice(title(muscle), () => live.current.musclePreview(muscle.id));
         const p = headSkin.worldToLocal(hit.point.clone());
         if (p.y > 1622 || (p.z < -25 && p.y > 1550))
           return choice("Brain", () => live.current.inspect("brain"));

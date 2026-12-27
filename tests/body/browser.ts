@@ -15433,7 +15433,7 @@ async function inspectSharedControls(
     const camera = await cv.getAttribute("data-camera");
     for (const [dx, dy, label] of [
       [0, 0.097, "frontalis"],
-      [-0.053, 0.594, "Right rectus femoris"],
+      [-0.053, 0.594, p.viewportSize()!.width < 711 ? "Front thigh" : "Right rectus femoris"],
       [0, 0.097, "frontalis"],
     ] as const) {
       const x = box.x + 0.5 * box.width + dx * box.height,
@@ -15444,6 +15444,7 @@ async function inspectSharedControls(
       assert.equal(await cv.getAttribute("data-camera"), camera);
       assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
       if (dx) await p.locator("canvas[data-part=FJ1433][data-preview=muscle]").waitFor();
+      else await p.locator('canvas[data-part$="-frontalis"][data-preview=muscle]').waitFor();
     }
   }
   {
