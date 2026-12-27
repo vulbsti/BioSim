@@ -111,7 +111,7 @@ export function iliacStudy(parent: string, target: string, sample?: string): Stu
     sites,
     parent: parent || "oxygen-loop~exercise~~held-" + (vein ? "716000" : "400000"),
     target: chosen?.id ?? "",
-    back: "Back to trip",
+    back: parent === "leg" ? "Back to blood route" : "Back to trip",
     title: chosen?.name ?? title,
     scope: "Pelvis · reconstructed lining",
     note:

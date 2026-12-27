@@ -1,3 +1,4 @@
+import { iliacStudy, iliacAddress } from "./iliacStudy";
 import { namedVessels, pulmonaryBranch } from "./pulmonaryBranches";
 import type { VesselGraph } from "../physical/vessel-flow";
 
@@ -41,6 +42,7 @@ type Wall = {
   side: "left" | "right" | "";
   other?: string;
   lung?: string;
+  pelvis?: boolean;
 };
 export const lungEnd = { supply: "FJ2925", return: "FJ2966" } as const;
 export const pulmonaryWalls: Record<LegTrace, Wall[]> = { supply: [], return: [] };
@@ -68,8 +70,8 @@ export function pulmonaryWall(trace: LegTrace, id: string) {
   return piece ? pulmonaryWalls[trace].find((w) => w.id === piece) : undefined;
 }
 export const legWalls: Record<LegTrace, Wall[]> = { supply: [], return: [] };
-function trunk(direction: LegTrace, id: string, name: string, note: string) {
-  legWalls[direction].push({ id, name, note, side: "" });
+function trunk(direction: LegTrace, id: string, name: string, note: string, other?: string) {
+  legWalls[direction].push({ id, name, note, side: "", ...(other ? { other, pelvis: true } : {}) });
 }
 trunk("supply", "FJ3413", "Ascending aorta", "Blood leaves the left ventricle here with each beat.");
 trunk("supply", "FJ3411", "Aortic arch", "The aorta curves over the heart. Follow the bend into the chest.");
@@ -84,6 +86,7 @@ trunk(
   "FJ1932",
   "Abdominal aorta",
   "Here the aorta divides. Each branch serves one side of the pelvis and leg.",
+  "FJ3659",
 );
 trunk(
   "return",
@@ -96,12 +99,34 @@ trunk(
   "FJ3659",
   "Inferior vena cava · lower",
   "The two common iliac veins merge here, returning blood toward the heart.",
+  "FJ1932",
 );
-function pair(name: string, arteries: [string, string], veins: [string, string], out: string, back: string) {
+function pair(
+  name: string,
+  arteries: [string, string],
+  veins: [string, string],
+  out: string,
+  back: string,
+  pelvis = false,
+) {
   for (const [i, side] of (["right", "left"] as const).entries()) {
     const label = (i ? "Left " : "Right ") + name;
-    legWalls.supply.push({ id: arteries[i], name: label + " artery", note: out, side, other: veins[i] });
-    legWalls.return.push({ id: veins[i], name: label + " vein", note: back, side, other: arteries[i] });
+    legWalls.supply.push({
+      id: arteries[i],
+      name: label + " artery",
+      note: out,
+      side,
+      other: veins[i],
+      pelvis,
+    });
+    legWalls.return.push({
+      id: veins[i],
+      name: label + " vein",
+      note: back,
+      side,
+      other: arteries[i],
+      pelvis,
+    });
   }
 }
 pair(
@@ -110,6 +135,7 @@ pair(
   ["FJ3566", "FJ3465"],
   "This branch of the aorta carries blood toward the pelvis and leg.",
   "Pelvic blood joins blood from the leg before the two sides meet.",
+  true,
 );
 pair(
   "external iliac",
@@ -157,18 +183,37 @@ export function legWall(direction?: LegTrace, id?: string) {
 export const heartEnd = { supply: "FJ3413", return: "FJ3441" } as const;
 export function routeChamber(trace?: LegTrace, site?: string) {
   const wall = legWall(trace, site);
-  return wall && !wall.side && !wall.lung
+  return wall && !wall.side && !wall.lung && !wall.pelvis
     ? trace === "supply"
       ? ("lv" as const)
       : ("ra" as const)
     : undefined;
 }
 
-// The link ends at representative muscle, not on the large vessel.
+// Past the pelvic junction the link ends at representative muscle.
 // A gastrocnemius sinus drains toward the popliteal vein. The two named
 // tibial veins have an exchange sample instead of that particular sinus.
 export function legSample(trace: LegTrace | undefined, site: string, walking: boolean) {
   const selected = legWall(trace, site);
+  if (selected?.pelvis) {
+    const side = selected.side || "left",
+      vein = trace === "return";
+    const view = iliacAddress("leg", { side, vein });
+    const study = iliacStudy("leg", "", (vein ? "from-" : "to-") + side);
+    // Anchor the glass to the selected branch a few mm beyond the junction.
+    const point = !selected.side
+      ? vein
+        ? [-10, 1038, 17]
+        : [5, 1037, 23]
+      : vein
+        ? side === "left"
+          ? [-3, 1020.5, 9.5]
+          : [-14.8, 1020.5, 12.3]
+        : side === "left"
+          ? [13.8, 1019, 16.2]
+          : [-7, 1019, 22.2];
+    return { left: side === "left", kind: "iliac" as const, point, view, study, vein };
+  }
   if (!selected?.side) return;
   const left = selected.side === "left",
     sign = left ? 1 : -1;

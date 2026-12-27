@@ -75,28 +75,42 @@ export function LegInspection({
 
 export function LegTissue({
   pump,
+  junction,
   open,
   bar,
   seek,
 }: {
   pump: boolean;
+  junction?: LegTrace;
   open: () => void;
   bar: React.RefObject<HTMLInputElement | null>;
   seek: (phase: number) => void;
 }) {
-  const label = pump ? "Calf pump" : "O₂ exchange";
+  const label = junction
+    ? junction === "supply"
+      ? "Artery split"
+      : "Vein join"
+    : pump
+      ? "Calf pump"
+      : "O₂ exchange";
   return (
-    <div className="liveTissue legGlass" data-loupe="leg-tissue">
+    <div className="liveTissue legGlass" data-loupe="leg-tissue" data-junction={junction}>
       <i aria-hidden />
       <button className="glass" type="button" onClick={open} aria-label={"Enter · " + label} />
       <div>
         <button type="button" onClick={open} aria-label={"Open " + label}>
           {label} <span aria-hidden>›</span>
-          <small>{pump ? "Example vein" : "Example fibre"}</small>
+          <small>{junction ? "Inside pelvis" : pump ? "Example vein" : "Example fibre"}</small>
         </button>
         <input
           type="range"
-          aria-label={pump ? "Step through calf compression" : "Follow oxygen into a muscle"}
+          aria-label={
+            junction
+              ? "Move through the junction"
+              : pump
+                ? "Step through calf compression"
+                : "Follow oxygen into a muscle"
+          }
           min={0}
           step={1}
           max={100}

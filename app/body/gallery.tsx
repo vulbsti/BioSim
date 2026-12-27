@@ -63,6 +63,7 @@ export const insideViews = [
   "lungs-air-entry",
   "gut-tunnel",
   "kidney-loop",
+  "vessels-iliac",
   "brain-fundus",
   "cheek-opening",
   "lungs-pleural-film",

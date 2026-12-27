@@ -98,6 +98,7 @@ const examples = {
   entry: ["Travel · one inhale", run + "&angle=air-inside&cut=61&phase=.2&pose=0,0,1,0,0,0&still=1"],
   airway: ["Narrower by 40%", run + "&narrow=40"],
   exercise: ["Exercise · 8 min", run],
+  iliac: ["Inside the pelvis · 8 min", run + "&phase=.39&still=1"],
   steady: ["Steady release · 8 min", run + "&compare=adrenaline"],
   blood: ["Lower Hb · 8 min", run + "&compare=hemoglobin"],
   artery: ["Scan · 8 min", run + "&compare=scan"],
@@ -499,6 +500,15 @@ export const destinations: Destination[] = [
     preset: "exercise",
     words:
       "oxygen trip circulation red blood cell pulmonary lung heart valve venous mixing femoral artery muscle exercise return",
+  },
+  {
+    subject: "Blood",
+    title: "Where the aorta splits and the veins meet",
+    region: "vessels",
+    view: "iliac~oxygen-loop!oxygen-map!!held-400000~~to-left",
+    preset: "iliac",
+    words:
+      "inside abdominal artery arteries common iliac branch pelvis legs split inferior vena cava vein join red blood cells",
   },
   {
     subject: "Blood",
@@ -1751,6 +1761,7 @@ export function available(d: Destination, id: Case, mixed = false, comparingLipa
     )
   )
     return id === "meal";
+  if (d.preset === "iliac") return id === "run";
   if (d.view.startsWith("oxygen-loop~") || d.view.startsWith("capacity~")) return id === "run";
   if (d.view.startsWith("duplex~") || d.view.startsWith("stride~") || d.view.startsWith("calf-section"))
     return id === "run";

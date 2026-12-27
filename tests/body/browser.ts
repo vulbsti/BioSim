@@ -24919,4 +24919,94 @@ async function inspectTransfersAndMovement(
     await trip.waitFor();
     assert.equal(await rail.inputValue(), "72");
   }
+  {
+    await p.goto(
+      url + "?case=run&dose=60&t=48&angle=surface&pose=0,0,1,0,0,0&live=1&still=1&leg=supply&legWall=FJ3565",
+    );
+    await ready();
+    const external = p.locator("canvas[data-leg-trace][data-camera]");
+    const pick = p.getByLabel("Inspect a leg vessel");
+    const pass = p.getByLabel("Move through the junction"),
+      travel = p.getByLabel("Travel through the pelvis");
+    const leg = async (id: string, at: number) => {
+      await p.locator('canvas[data-leg-wall="' + id + '"]').waitFor();
+      await p.waitForFunction(
+        (value) =>
+          document.querySelector<HTMLInputElement>('input[aria-label="Move through the junction"]')?.value ===
+          String(value),
+        at,
+      );
+      assert.equal(await pick.inputValue(), id);
+      const el = p.locator(".legGlass button.glass");
+      await el.waitFor();
+      assert.ok(
+        await el.evaluate((b) => {
+          const r = b.getBoundingClientRect();
+          return r.width > 42 && b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+        }),
+      );
+    };
+    await leg("FJ3565", 39);
+    const camera = await external.getAttribute("data-camera"),
+      stride = await external.getAttribute("data-stride");
+    for (const [id, pair] of [
+      ["FJ1932", "FJ3659"],
+      ["FJ3464", "FJ3465"],
+      ["FJ3565", "FJ3566"],
+    ]) {
+      await pick.selectOption(id);
+      await leg(id, 39);
+      await click("To heart");
+      await leg(pair, 61);
+      assert.equal(await external.getAttribute("data-camera"), camera);
+      await click("To legs");
+      await leg(id, 39);
+    }
+    await pass.fill("71");
+    await click("To heart");
+    await leg("FJ3566", 29);
+    await click("Enter · Vein join");
+    await p.locator('canvas[data-extent="iliac-from-right"]').waitFor();
+    assert.equal(await travel.inputValue(), "29");
+    await travel.fill("94");
+    await click("Back to blood route");
+    await leg("FJ3566", 29);
+    assert.equal(await external.getAttribute("data-camera"), camera);
+    assert.equal(await external.getAttribute("data-stride"), stride);
+    await click("To legs");
+    await leg("FJ3565", 71);
+    await click("Open Artery split");
+    await p.locator('canvas[data-extent="iliac-to-right"]').waitFor();
+    assert.equal(await travel.inputValue(), "71");
+    await travel.fill("89");
+    await click("Link to this view");
+    const share = await p.getByLabel("View link", { exact: true }).inputValue();
+    const q = new URL(share).searchParams;
+    assert.equal(q.get("legWall"), "FJ3565");
+    assert.equal(q.get("legPass"), "0.71");
+    await p.goto(share);
+    await ready();
+    await p.locator('canvas[data-extent="iliac-to-right"]').waitFor();
+    assert.equal(await travel.inputValue(), "89");
+    await click("Back to blood route");
+    await leg("FJ3565", 71);
+    await pick.selectOption("FJ2143");
+    await p.getByLabel("Follow oxygen into a muscle").waitFor();
+    await click("To heart");
+    await p.getByLabel("Step through calf compression").waitFor();
+  }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&live=1&still=1");
+    await ready();
+    await click("Explore");
+    await click("Step inside");
+    await p.getByLabel("Search activities").fill("iliac");
+    const card = p.locator('dialog.explorer .destination:has([data-scene="vessels-iliac"])');
+    await card.waitFor();
+    await click("This experiment");
+    await card.click();
+    await p.locator('canvas[data-extent="iliac-to-left"]').waitFor();
+    await click("Back to oxygen trip");
+    assert.equal(await p.getByLabel("One oxygen circuit").inputValue(), "40");
+  }
 }

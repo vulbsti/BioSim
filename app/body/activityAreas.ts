@@ -62,7 +62,7 @@ export const areas = [
   area(
     "Blood vessels",
     ["vessels"],
-    "inside vessels-activity #artery/60/cross oxygen-loop delivery",
+    "inside vessels-activity #artery/60/cross oxygen-loop iliac delivery",
     "artery vein circulation",
   ),
   area("Red cells", [], "hemoglobin capacity island heme", "red blood cell iron haemoglobin hemoglobin"),
