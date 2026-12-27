@@ -360,6 +360,7 @@ import {
   useMemo,
   useImperativeHandle,
   type Ref,
+  useSyncExternalStore,
 } from "react";
 import * as T from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -626,7 +627,13 @@ function fieldProgress(input: HTMLInputElement | null, t: number, label: string)
   }
 }
 
+const noSceneChange = () => () => {};
 export function BodyView(props: Props) {
+  const colonClock = props.depth?.fuelStep ? props.clip : undefined;
+  const atColonocyte = useSyncExternalStore(
+    colonClock?.watch ?? noSceneChange,
+    () => (colonClock?.current ?? 0) > 0.812,
+  );
   const mark = props.share.mark;
   const { maximized, maximize } = props;
   const sectionLayout = useStageLayout();
@@ -8491,6 +8498,7 @@ export function BodyView(props: Props) {
         mode === "swallow" ||
         mode === "sinusoid-wall" ||
         mode === "filter-wall" ||
+        mode === "flora" ||
         mode === "kidney" ||
         mode === "voiding" ||
         zone === "adh" ||
@@ -13082,10 +13090,21 @@ export function BodyView(props: Props) {
               depth.kind === "flora" ? (
                 <>
                   {depth.fuelStep ? (
-                    <span className="waterStage">
-                      {Math.floor(props.colon.minute / 60)}h{" "}
-                      {String(props.colon.minute % 60).padStart(2, "0")}m · held
-                    </span>
+                    <>
+                      <button
+                        className="depthBack"
+                        onClick={() => {
+                          props.clip?.seek(atColonocyte ? 0.117 : 0.976);
+                          if (depth.target) study(targetAddress(depth, depth.target));
+                        }}
+                      >
+                        {atColonocyte ? "Food edge" : "See cell"}
+                      </button>
+                      <span className="waterStage">
+                        {Math.floor(props.colon.minute / 60)}h{" "}
+                        {String(props.colon.minute % 60).padStart(2, "0")}m · held
+                      </span>
+                    </>
                   ) : (
                     <>
                       {props.colon.f.breakdown > 0 && (
@@ -16074,6 +16093,14 @@ export function BodyView(props: Props) {
               </>
             ) : (
               depth.sites
+                .filter(
+                  (s) =>
+                    !depth.fuelStep ||
+                    s.id === depth.target ||
+                    (atColonocyte
+                      ? !["flora", "fibre", "crypt"].includes(s.id)
+                      : !["nucleus", "mitochondria"].includes(s.id)),
+                )
                 .filter(
                   (s) =>
                     depth.kind !== "gastric-fluid" ||

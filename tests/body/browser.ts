@@ -26955,4 +26955,42 @@ async function inspectTransfersAndMovement(
     await p.getByRole("button", { name: "Add fibre", exact: true }).waitFor();
     assert.equal(await seek.count(), 0);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=120&organ=gut&view=flora~flora!colon~~product&later=720&still=1&full=1&phase=.117",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-extent=with-butyrate]"),
+      bar = p.getByLabel("Follow fibre to fuel");
+    await cv.waitFor();
+    await click("See cell");
+    const folds = p.getByRole("button", { name: "Mitochondria", exact: true });
+    await folds.waitFor();
+    await p.waitForTimeout(525);
+    const pose = await cv.getAttribute("data-camera"),
+      box = (await cv.boundingBox())!;
+    const k = Math.min(box.width / 27.3, box.height / 20.8);
+    const pick = async (x: number, y: number, key: string) => {
+      const a = box.x + box.width / 2 + x * k,
+        b = box.y + box.height / 2 - y * k;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(a, b);
+      else await p.mouse.click(a, b);
+      await p.locator("canvas[data-target=" + key + "]").waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+    };
+    await pick(0.39, 2.4, "mitochondria");
+    await pick(0, -6, "nucleus");
+    await click("Food edge");
+    await p.locator('canvas[data-target=""]').waitFor();
+    await folds.waitFor({ state: "detached" });
+    assert.equal(await bar.inputValue(), "12");
+    await click("See cell");
+    await folds.waitFor();
+    await p.waitForTimeout(435);
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await p.locator(".stepCaption .currentStep").filter({ hasText: "Inside the cell" }).waitFor();
+    await click("Back to microbes");
+    assert.equal(await p.getByLabel("Time after meal").inputValue(), "720");
+  }
 }

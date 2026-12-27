@@ -151,6 +151,8 @@ export function atSample(d: Study, f: ColonState) {
   if (d.kind === "flora") {
     if (d.fuelStep && !f.breakdown) {
       d.fuelStep = false;
+      d.sites = patch;
+      if (contents.some((c) => c.id === d.target)) d.target = "";
       d.replay = undefined;
       if (!d.target) d.title = "How fibre feeds the lining";
     }
@@ -285,25 +287,46 @@ export const fibreSteps: Moment[] = [
     start: 0.808,
     at: 0.911,
     name: "Fuel for the lining",
-    what: "Butyrate enters a cell lining the colon. This cell can use it as fuel. The glow marks uptake. The meal clock has stayed still.",
+    what: "Watch the section open. Butyrate passes through the brush border into a cell of the lining. This is one example of uptake.",
+  },
+  {
+    start: 0.942,
+    at: 0.976,
+    name: "Inside the cell",
+    what: "The folded shapes are mitochondria. They help the cell use oxygen and energy from butyrate to make ATP. Amber marks the active folds.",
+  },
+];
+const contents: Site[] = [
+  {
+    id: "mitochondria",
+    name: "Mitochondria",
+    color: "#ffb352",
+    note: "These compartments help extract energy from butyrate. Folds in the inner membrane hold machinery that helps make ATP, a usable form of energy for the cell.",
+  },
+  {
+    id: "nucleus",
+    name: "Nucleus",
+    color: "#a36a9d",
+    note: "The nucleus contains the cell’s DNA. The darker spot is a nucleolus, where parts of the cell’s protein-making machinery are assembled.",
   },
 ];
 export function floraStudy(parent: string, target: string, fuelStep = false): Study {
-  const site = patch.find((s) => s.id === target);
+  const sites = fuelStep ? [...patch, ...contents] : patch;
+  const site = sites.find((s) => s.id === target);
   return {
     kind: "flora",
     fuelStep,
     replay: fuelStep
       ? {
           name: "Follow fibre to fuel",
-          span: 16,
+          span: 19,
           start: 0.119,
           label: (t) => fibreSteps.findLast((s) => s.start <= t)!.name,
         }
       : undefined,
     parent: parent || "colon",
     target: site?.id ?? "",
-    sites: patch,
+    sites,
     back: parent.startsWith("flora~")
       ? "Back to microbes"
       : parent.startsWith("colon-wall")
