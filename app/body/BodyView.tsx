@@ -335,6 +335,7 @@ import { releasePigment, type InteriorScene } from "./tissue";
 import { legBlood, stationKey, checkpoints } from "./trails";
 import { lungProgress } from "./circuitStudy";
 import { circuitBeat } from "./circuitPath";
+import { iliacAddress } from "./iliacStudy";
 import { heldCircuit, type CircuitStop } from "./circuitStops";
 import { CircuitGlass } from "./CircuitPanel";
 import { circuitCell } from "./circuitCell";
@@ -2353,8 +2354,9 @@ export function BodyView(props: Props) {
   const [budView, placeBud] = useState(
     mark?.zone === "taste-pore" || mark?.zone === "taste-fiber" ? mark.zone : "taste-bud",
   );
-  const viewpoint =
-    depth?.kind === "tears"
+  const viewpoint = depth?.iliac
+    ? "iliac-" + (depth.iliac.vein ? "from-" : "to-") + depth.iliac.side
+    : depth?.kind === "tears"
       ? tearView
       : depth?.kind === "axon"
         ? axonView
@@ -3595,6 +3597,7 @@ export function BodyView(props: Props) {
           : (rootLook(live.current.zone) ?? (live.current.zone === "aortic-root" ? rootEye : undefined));
       const inBend = mode === "bend" && withinBend(live.current.zone);
       const inTube =
+        mode === "iliac" ||
         mode === "pleural-film" ||
         !!muscleSeat(live.current.zone) ||
         !!bladderSeat(live.current.zone) ||
@@ -3791,6 +3794,7 @@ export function BodyView(props: Props) {
         }
         camera.near = 0.085;
       } else if (
+        mode === "iliac" ||
         live.current.zone === "in-aorta" ||
         atVeins(live.current.zone) ||
         inTrunk(live.current.zone)
@@ -6743,47 +6747,49 @@ export function BodyView(props: Props) {
         for (const [n, d] of details)
           d.group.visible = n === kind && (!specimenKind || !!inAtlas(specimenKind));
         scene.fog =
-          mode === "pleural-film"
-            ? new T.Fog(0x144758, 1.25, 14.3)
-            : mode === "flora"
-              ? new T.Fog(0x281319, 0, 120)
-              : inTrunk(zone)
-                ? new T.Fog(0x380814, 9, 49)
-                : atVeins(zone)
-                  ? new T.Fog(0x390710, 4, 42)
-                  : rootLook(zone) && zone !== "coronary-root"
-                    ? new T.Fog(0x200409, 8, 20)
-                    : zone === "coronary-root"
-                      ? new T.Fog(0x330917, 25, 73)
-                      : zone === "in-aorta"
-                        ? new T.Fog(0x3f0910, 7, 43)
-                        : zone === "with-bite"
-                          ? new T.Fog(0x380907, 16, 118)
-                          : muscleSeat(zone)
-                            ? new T.Fog(0x260712, 0.7, 1.8)
-                            : insideLoop(zone)
-                              ? new T.Fog(0x3a2228, 2.4, 18)
-                              : bladderSeat(zone)
-                                ? new T.Fog(0x713427, 14, 98)
-                                : zone === "air-inside"
-                                  ? new T.Fog(0x2e070b, 9, 48)
-                                  : zone === "under-folds"
-                                    ? new T.Fog(0x46100e, 10, 29)
-                                    : zone === "inside-sinusoid"
-                                      ? new T.Fog(0x390513, 1.7, 8.3)
-                                      : zone === "coronary-stream"
-                                        ? new T.Fog(0x410510, 7, 44)
-                                        : zone === "in-colon"
-                                          ? new T.Fog(0x370b0e, 12, 85)
-                                          : withinBend(zone)
-                                            ? new T.Fog(0x421417, 6, 44)
-                                            : zone === "meal-current"
-                                              ? new T.Fog(0x8d491e, 4, 56)
-                                              : mode === "antrum"
-                                                ? new T.Fog(0x391011, 48, 157)
-                                                : mode === "tunnel"
-                                                  ? new T.Fog(0x2a0d0b, 23, 162)
-                                                  : null;
+          mode === "iliac"
+            ? new T.Fog(0x320713, 4, 46)
+            : mode === "pleural-film"
+              ? new T.Fog(0x144758, 1.25, 14.3)
+              : mode === "flora"
+                ? new T.Fog(0x281319, 0, 120)
+                : inTrunk(zone)
+                  ? new T.Fog(0x380814, 9, 49)
+                  : atVeins(zone)
+                    ? new T.Fog(0x390710, 4, 42)
+                    : rootLook(zone) && zone !== "coronary-root"
+                      ? new T.Fog(0x200409, 8, 20)
+                      : zone === "coronary-root"
+                        ? new T.Fog(0x330917, 25, 73)
+                        : zone === "in-aorta"
+                          ? new T.Fog(0x3f0910, 7, 43)
+                          : zone === "with-bite"
+                            ? new T.Fog(0x380907, 16, 118)
+                            : muscleSeat(zone)
+                              ? new T.Fog(0x260712, 0.7, 1.8)
+                              : insideLoop(zone)
+                                ? new T.Fog(0x3a2228, 2.4, 18)
+                                : bladderSeat(zone)
+                                  ? new T.Fog(0x713427, 14, 98)
+                                  : zone === "air-inside"
+                                    ? new T.Fog(0x2e070b, 9, 48)
+                                    : zone === "under-folds"
+                                      ? new T.Fog(0x46100e, 10, 29)
+                                      : zone === "inside-sinusoid"
+                                        ? new T.Fog(0x390513, 1.7, 8.3)
+                                        : zone === "coronary-stream"
+                                          ? new T.Fog(0x410510, 7, 44)
+                                          : zone === "in-colon"
+                                            ? new T.Fog(0x370b0e, 12, 85)
+                                            : withinBend(zone)
+                                              ? new T.Fog(0x421417, 6, 44)
+                                              : zone === "meal-current"
+                                                ? new T.Fog(0x8d491e, 4, 56)
+                                                : mode === "antrum"
+                                                  ? new T.Fog(0x391011, 48, 157)
+                                                  : mode === "tunnel"
+                                                    ? new T.Fog(0x2a0d0b, 23, 162)
+                                                    : null;
         oldDepth = mode;
 
         oldStage = stage;
@@ -6820,6 +6826,7 @@ export function BodyView(props: Props) {
       }
       orbit.update();
       if (
+        mode === "iliac" ||
         mode === "chambers" ||
         rootLook(zone) ||
         zone === "aortic-root" ||
@@ -6841,6 +6848,7 @@ export function BodyView(props: Props) {
         zone === "with-bite"
       ) {
         const seat =
+          mode === "iliac" ||
           bladderSeat(zone) ||
           !!muscleSeat(zone) ||
           insideLoop(zone) ||
@@ -6867,21 +6875,24 @@ export function BodyView(props: Props) {
           // Vary magnification instead of pushing through a beating wall.
           const zoom = orbit.getDistance() / seat.radius;
           // Keep both main openings in reach in a portrait viewport.
-          const spread = zone.startsWith("cord-")
-            ? Math.max(1, Math.min(2, 1.15 / camera.aspect))
-            : muscleSeat(zone)
-              ? 1.5 * Math.max(1, Math.min(2.5, 0.96 / camera.aspect))
-              : zone === "bladder-floor"
-                ? Math.max(1, Math.min(2.2, 1.03 / camera.aspect))
-                : zone === "air-inside"
-                  ? Math.max(1, Math.min(2.08, 1.05 / camera.aspect))
-                  : zone === "down-duct"
-                    ? Math.max(0.92, Math.min(1.45, 0.68 / camera.aspect))
-                    : zone === "inside-sinusoid"
-                      ? Math.max(1, Math.min(1.46, 0.89 / camera.aspect))
-                      : zone === "bore"
-                        ? 0.73 * Math.max(1, Math.min(1.57, 0.74 / camera.aspect))
-                        : 1;
+          const spread =
+            mode === "iliac"
+              ? Math.max(1, Math.min(1.85, 0.88 / camera.aspect))
+              : zone.startsWith("cord-")
+                ? Math.max(1, Math.min(2, 1.15 / camera.aspect))
+                : muscleSeat(zone)
+                  ? 1.5 * Math.max(1, Math.min(2.5, 0.96 / camera.aspect))
+                  : zone === "bladder-floor"
+                    ? Math.max(1, Math.min(2.2, 1.03 / camera.aspect))
+                    : zone === "air-inside"
+                      ? Math.max(1, Math.min(2.08, 1.05 / camera.aspect))
+                      : zone === "down-duct"
+                        ? Math.max(0.92, Math.min(1.45, 0.68 / camera.aspect))
+                        : zone === "inside-sinusoid"
+                          ? Math.max(1, Math.min(1.46, 0.89 / camera.aspect))
+                          : zone === "bore"
+                            ? 0.73 * Math.max(1, Math.min(1.57, 0.74 / camera.aspect))
+                            : 1;
           const fov =
             (360 / Math.PI) * Math.atan(Math.tan((seat.fov * Math.PI) / 360) * zoom * zoom * spread);
           if (Math.abs(fov - camera.fov) > 0.001) {
@@ -13720,6 +13731,32 @@ export function BodyView(props: Props) {
                 </button>
                 <button className="depthBack" onClick={() => study(address("ureter", props.view))}>
                   Follow urine
+                </button>
+              </>
+            ) : depth.iliac ? (
+              <>
+                <div className="responseChoice" role="group" aria-label="Travel through">
+                  {(["left", "right"] as const).map((side) => (
+                    <button
+                      key={side}
+                      aria-label={"Travel " + (depth.iliac!.vein ? "from " : "to ") + side}
+                      aria-pressed={depth.iliac!.side === side}
+                      onClick={() => {
+                        if (depth.iliac!.side !== side)
+                          study(iliacAddress(depth.parent, { ...depth.iliac!, side }));
+                      }}
+                    >
+                      {side === "left" ? "Left" : "Right"}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  className="depthBack"
+                  onClick={() =>
+                    study(iliacAddress(depth.parent, { ...depth.iliac!, vein: !depth.iliac!.vein }))
+                  }
+                >
+                  {depth.iliac.vein ? "See arteries" : "See veins"}
                 </button>
               </>
             ) : cellular && sensitivity ? (

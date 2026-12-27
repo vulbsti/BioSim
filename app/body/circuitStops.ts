@@ -1,3 +1,4 @@
+import { iliacAddress } from "./iliacStudy";
 import { circuitAt, course } from "./circuitStudy";
 import type { Study } from "./depth";
 import type { Region } from "./organs";
@@ -13,7 +14,14 @@ const stops = {
   right: ["heart", "chambers", "", "output", "right heart"],
   pulmonary: ["heart", "lung-outlet", "", "venousContent", "lung artery"],
 } as const satisfies Record<string, readonly [Region, Study["kind"], string, Metric, string]>;
-export function stopName(id: string) {
+export function atPelvis(id: string, part: number) {
+  return (id === "artery" && part >= 0.49) || (id === "vein" && part <= 0.72);
+}
+export function stopName(id: string, part?: number) {
+  if (id === "artery" || id === "vein") {
+    if (part === undefined) return id === "artery" ? "arteries" : "veins";
+    if (atPelvis(id, part)) return id === "artery" ? "artery split" : "vein join";
+  }
   return Object.hasOwn(stops, id) ? stops[id as keyof typeof stops][4] : "";
 }
 
@@ -27,7 +35,20 @@ export function visitStop(d: Study, at: number, selected: boolean) {
   const [organ, kind, target, metric] = stops[key];
   const parent =
     address("oxygen-loop", d.parent, d.target) + (d.target ? "~" : "~~") + "held-" + Math.round(1e6 * at);
-  return { key, organ, kind, metric, t, part: circuitAt(t).part, view: address(kind, parent, target) };
+  const part = circuitAt(t).part;
+  if (atPelvis(key, part)) {
+    const vein = key === "vein";
+    return {
+      key,
+      organ: "vessels" as const,
+      kind: "iliac" as const,
+      metric: "muscleFlow" as const,
+      t,
+      part,
+      view: iliacAddress(parent, { vein, side: "left" }),
+    };
+  }
+  return { key, organ, kind, metric, t, part, view: address(kind, parent, target) };
 }
 export type CircuitStop = ReturnType<typeof visitStop>;
 export function heldCircuit(view: string) {

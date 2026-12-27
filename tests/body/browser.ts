@@ -24760,19 +24760,19 @@ async function inspectTransfersAndMovement(
       [28, "in-lv-aortic"],
       [37, "in-aorta"],
       [55, "along-wall"],
-      [73, "ra-inlets"],
+      [76, "ra-inlets"],
       [87, "in-rv-tricuspid"],
       [91, "in-rv-pulmonary"],
       [96, "lung-split"],
     ] as const) {
       await rail.fill(String(phase));
-      if (phase === 73) assert.equal(await here.innerText(), "78");
+      if (phase === 76) assert.equal(await here.innerText(), "78");
       if (phase === 87) assert.equal(await here.innerText(), "100");
       const held = await here.innerText();
       await lens.click();
       await p.locator('canvas[data-extent="' + angle + '"]').waitFor();
       if (phase === 9) await p.locator('.cellLoad[data-content="' + held + '"]').waitFor();
-      if (phase === 73)
+      if (phase === 76)
         assert.equal(
           await p.getByRole("button", { name: "Below", exact: true }).getAttribute("aria-pressed"),
           "true",
@@ -24847,5 +24847,76 @@ async function inspectTransfersAndMovement(
     await heading("Lung to thigh and back");
     await click("Back to oxygen");
     await heading("How much oxygen reaches muscle?");
+  }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=vessels&view=oxygen-loop~oxygen-map&phase=.4&still=1");
+    await ready();
+    const trip = p.locator('canvas[data-tissue="oxygen-loop"][data-camera]');
+    const rail = p.getByLabel("One oxygen circuit");
+    const local = p.getByLabel("Travel through the pelvis");
+    const lens = p.locator(".circuitGlass");
+    const walls = p.locator('canvas[data-tissue="iliac"][data-camera]');
+    await trip.waitFor();
+    await lens.filter({ hasText: "artery split" }).waitFor();
+    const before = await trip.getAttribute("data-camera");
+    await click("Enter at red cell");
+    await walls.waitFor();
+    await heading("Where the aorta divides");
+    assert.equal(await local.inputValue(), "39");
+    const pose = await walls.getAttribute("data-camera");
+    await walls.evaluate(async (el) => {
+      await Promise.allSettled(el.getAnimations().map((a) => a.finished));
+    });
+    const size = await walls.boundingBox();
+    assert.ok(size);
+    await walls.click({ position: { x: size.width * 0.5, y: size.height * 0.66 } });
+    await heading("Ridge");
+    assert.equal(await walls.getAttribute("data-camera"), pose);
+    assert.equal(await local.inputValue(), "39");
+    await p.locator(".bodyScene").getByRole("button", { name: "Right artery", exact: true }).click();
+    await heading("Right artery");
+    assert.equal(
+      await p.getByRole("button", { name: "Travel to left" }).getAttribute("aria-pressed"),
+      "true",
+    );
+    assert.equal(await walls.getAttribute("data-camera"), pose);
+    await click("Travel to right");
+    await p.locator('canvas[data-extent="iliac-to-right"]').waitFor();
+    await local.fill("86");
+    await click("See veins");
+    await heading("Two veins join");
+    assert.equal(await local.inputValue(), "14");
+    await p.locator('canvas[data-extent="iliac-from-right"]').waitFor();
+    await click("Right vein");
+    await heading("Right vein");
+    await click("Link to this view");
+    const share = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.match(new URL(share).searchParams.get("view")!, /held-400000~right~from-right/);
+    await p.goto(share);
+    await ready();
+    await heading("Right vein");
+    await p.locator('canvas[data-extent="iliac-from-right"]').waitFor();
+    assert.equal(await local.inputValue(), "14");
+    await click("Back to oxygen trip");
+    await trip.waitFor();
+    assert.equal(await rail.inputValue(), "40");
+    assert.equal(await trip.getAttribute("data-camera"), before);
+    await rail.fill("72");
+    await lens.filter({ hasText: "vein join" }).waitFor();
+    await click("Enter at red cell");
+    await walls.waitFor();
+    await p.locator('canvas[data-extent="iliac-from-left"]').waitFor();
+    assert.equal(await local.inputValue(), "62");
+    await click("Play replay");
+    await p.waitForFunction(
+      () =>
+        Number(
+          document.querySelector<HTMLInputElement>('input[aria-label="Travel through the pelvis"]')?.value,
+        ) > 63,
+    );
+    await click("Pause replay");
+    await click("Back to oxygen trip");
+    await trip.waitFor();
+    assert.equal(await rail.inputValue(), "72");
   }
 }

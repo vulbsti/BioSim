@@ -109,6 +109,7 @@ import { mixingStudy } from "./mixingStudy";
 import { juicePathStudy } from "./pancreaticJourneyStudy";
 import { biliaryStudy } from "./biliaryStudy";
 import { fatStudy } from "./lipids";
+import { iliacStudy, iliacAddress, type IliacView } from "./iliacStudy";
 import { circuitStudy } from "./circuitStudy";
 import { capacityStudy } from "./capacityStudy";
 import { carrierId } from "./fibreExchange";
@@ -201,6 +202,7 @@ export type StudyKind =
   | "biliary"
   | "adipose"
   | "lymph"
+  | "iliac"
   | "oxygen-loop"
   | "capacity"
   | "hemoglobin"
@@ -298,6 +300,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   crista: "Inner membrane · two proteins",
   synthase: "Human ATP synthase · 8H9S",
   mitochondrion: "Muscle cell · slow illustration",
+  iliac: "Pelvis · illustrated vessel lining",
   "oxygen-loop": "Lung to thigh · illustrated timing",
   capacity: "Hemoglobin · relative amounts",
   hemoglobin: "Red cell · molecular scale",
@@ -401,6 +404,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
 };
 export type Site = { id: string; name: string; note: string; color?: string; trace?: Metric };
 export type Study = {
+  iliac?: IliacView;
   // A wall opened at the exterior's exact position keeps that camera and its neighbours.
   surfaceWall?: boolean;
   oilPair?: boolean;
@@ -691,6 +695,7 @@ export function coronaryAddress(
   );
 }
 export function targetAddress(d: Study, target: string) {
+  if (d.iliac) return iliacAddress(d.parent, d.iliac, d.target === target ? "" : target);
   if (d.kind === "sinusoids" && d.lobularCell && d.lumen) {
     const at =
       (target === "lining" || target === "red" || target === "side") && target !== d.targetGroup
@@ -814,6 +819,7 @@ export function studyFor(
   volume = 0,
 ): Study | null {
   const { name, parent, target, sample, encoded } = unpackStudy(view);
+  if (focus === "vessels" && id === "run" && name === "iliac") return iliacStudy(parent, target, sample);
   if (focus === "vessels" && id === "run" && name === "oxygen-loop") return circuitStudy(parent, target);
   if (focus === "vessels" && id === "run" && name === "capacity")
     return capacityStudy(parent, target, sample === "return");

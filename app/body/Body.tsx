@@ -1437,12 +1437,24 @@ export default function Body() {
     run(false);
     animate(false);
     expand(false);
-    enterInside.current?.visitCircuit(stop);
+    if (stop.kind === "iliac") {
+      clockFor(replays, studyFor("vessels", stop.view, id), false)?.seek(stop.key === "vein" ? 0.62 : 0.39);
+    } else enterInside.current?.visitCircuit(stop);
     select(stop.organ);
     pick(stop.metric);
     study(stop.view);
   }
   function navigateStudy(next: string, contactAt?: number) {
+    if (depth?.iliac && clip && next.startsWith("iliac~")) {
+      const mode = studyFor("vessels", next, id)?.iliac;
+      if (mode) {
+        if (mode.vein !== depth.iliac.vein) clip.seek(1 - clip.current);
+        else if (mode.side !== depth.iliac.side) clip.seek(mode.vein ? 0.62 : 0.39);
+        else clip.pause();
+        study(next);
+        return;
+      }
+    }
     const trip = id === "run" && heldCircuit(next);
     if (trip) {
       run(false);
