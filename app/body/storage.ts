@@ -26,15 +26,14 @@ function rosette(s: ReturnType<typeof scatter>, site: GranuleSite, count: number
   const { point: p, a, r } = site;
   for (let i = 0; i < Math.ceil(count); i++) {
     const t = Math.min(1, count - i);
-    const j = i % 6,
-      k = Math.floor(i / 6);
-    const dir = a + (j * pi) / 3 + 0.13 * k;
-    const d = r * (0.24 + 0.155 * k + 0.062 * sin(3 * i));
-    const size = r * (0.24 + 0.036 * cos(17 * i + a)) * Math.cbrt(t);
+    const layer = sqrt(i / 30);
+    const dir = a + i * 2.39996 + 0.13 * sin(i + a);
+    const d = r * (i === 0 ? 0 : 0.26 + 0.61 * layer + 0.057 * sin(3 * i + a));
+    const size = r * (0.312 - 0.116 * layer + 0.033 * cos(17 * i + a)) * Math.cbrt(t);
     s.put(
       p.x + d * cos(dir),
       p.y + d * sin(dir),
-      p.z + 0.29 + r * (0.49 - 0.085 * k + 0.18 * sin(4.73 * i)),
+      p.z + 0.29 + r * (0.65 - 0.41 * layer + 0.16 * sin(4.73 * i)),
       size,
       size * 0.92,
       size * 0.94,
@@ -51,9 +50,9 @@ export function storageScene(muscle = false): InteriorScene {
   const { cells, surface, flow } = buildPlates(scene);
   const ball = new T.SphereGeometry(1, 7, 5);
   const drops = cells.map(({ c, own, sites }, i) => {
-    const tagged = scatter(scene, "glycogen", ball, spot(0xffc04b, 0.35), 7 * 30);
+    const tagged = scatter(scene, "glycogen", ball, spot(0xffaa19, 0.26), 7 * 30);
     const existing = scatter(scene, "reserve", ball, spot(0x8c6489, 0.12), 7 * 30);
-    const build = scatter(scene, "making", smallBall(), spot(0xffe78f, 0.55), 21);
+    const build = scatter(scene, "making", smallBall(), spot(0xffeda6, 0.38), 21);
     const split = scatter(scene, "breaking", smallBall(), spot(0xe3b3ef, 0.44), 21);
     const wave = scatter(scene, "action", new T.TorusGeometry(1, 0.111, 5, 14), spot(0x42beae, 0.32), 9);
     for (const s of [tagged, existing, build, split, wave]) {
@@ -129,6 +128,9 @@ export function storageScene(muscle = false): InteriorScene {
     const bloodTime = time * 0.083;
     flow(bloodTime);
     const { traced, other } = storageState(f, false);
+    // Square-root magnification keeps early deposits legible. Spread
+    // growth over fixed sites and grow the last bead smoothly at each.
+    const mealLoad = sqrt(traced);
     const weigh = f.liverFuel;
     const rate = weigh?.seconds ? 60 / weigh.seconds : 0;
     const made = (weigh?.made ?? 0) * rate,
@@ -178,9 +180,9 @@ export function storageScene(muscle = false): InteriorScene {
       if (changed) {
         for (let j = 0; j < 7; j++) {
           const offset = ((i * 9 + j * 17) % 98) / 98;
-          const units = (n: number) => Math.min(30, Math.max(0, Math.ceil(n / 98 - offset)));
-          rosette(tagged, sites[2 * j], units(traced * 56));
-          rosette(existing, sites[2 * j + 1], units(other * 14));
+          const units = (n: number) => Math.min(30, Math.max(0, n));
+          rosette(tagged, sites[2 * j], units(6.3 * (mealLoad - offset)));
+          rosette(existing, sites[2 * j + 1], units(other / 7 - offset));
         }
         tagged.end();
         existing.end();
@@ -210,7 +212,7 @@ export function storageScene(muscle = false): InteriorScene {
             const u = q - 0.08 * h;
             if (u < 0) continue;
             const t = incoming ? u : 1 - u;
-            const r = (0.87 - 0.17 * h) * smooth(0, 0.12, u) * smooth(1, 0.84, u);
+            const r = (0.61 - 0.114 * h) * smooth(0, 0.12, u) * smooth(1, 0.84, u);
             const p = hepaticPoint(
               site.x + sign * 3.32 * sin(2.24 * t) * (1 - t),
               c.side,

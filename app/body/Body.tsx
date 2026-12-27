@@ -1155,7 +1155,8 @@ export default function Body() {
                 requestedDepth.target,
                 cargoAt(requestedDepth.liverPass.kind, data.frames[i]),
               )
-            : requestedDepth?.oilPair && trial !== "lipase"
+            : (requestedDepth?.oilPair && trial !== "lipase") ||
+                (requestedDepth?.cellPair && trial !== "sensitivity")
               ? studyFor(focus, variant(requestedDepth, "", requestedDepth.target), id, mixed)
               : requestedDepth;
   if (depth?.kind === "bile-route") depth.bileQuiet = data.frames[i].bileRelease <= 0.005;
@@ -5760,7 +5761,10 @@ export default function Body() {
               </b>
             ) : (
               <>
-                <b>{readingName(k)}</b>
+                <b>
+                  {depth?.cellPair && "Half · "}
+                  {readingName(k)}
+                </b>
                 <strong>{noInterval ? "—" : display(frame, k) + " " + desc[1]}</strong>
               </>
             )}
