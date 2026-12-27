@@ -10800,6 +10800,7 @@ export function BodyView(props: Props) {
           <div
             className={
               "depthTop" +
+              (depth.kind === "chew" && !depth.papilla ? " chewingTools" : "") +
               (nasal ||
               depth.kind === "chew" ||
               depth.kind === "taste-path" ||
@@ -13614,7 +13615,17 @@ export function BodyView(props: Props) {
                 onClick={() => {
                   viewJaw(false);
                   study(
-                    chewAddress(depth, depth.cheek ? "" : "cheek", depth.target === "saliva" ? "saliva" : ""),
+                    chewAddress(
+                      depth,
+                      depth.cheek ? "" : "cheek",
+                      depth.target === "saliva"
+                        ? "saliva"
+                        : depth.target === "buccal"
+                          ? "cheek"
+                          : depth.target === "cheek"
+                            ? "buccal"
+                            : "",
+                    ),
                   );
                 }}
               >
@@ -13635,6 +13646,18 @@ export function BodyView(props: Props) {
                 }}
               >
                 Split starch
+              </button>
+            )}
+            {depth.kind === "chew" && maximized && (
+              <button
+                className="depthBack swallowBite"
+                aria-label="Swallow this bite"
+                onClick={() => {
+                  props.clip?.pause();
+                  props.startSwallow(props.view);
+                }}
+              >
+                Swallow<span> this bite</span>
               </button>
             )}
             {props.id === "meal" &&
@@ -15374,17 +15397,7 @@ export function BodyView(props: Props) {
               >
                 Gather
               </button>
-            ) : depth.kind === "chew" ? (
-              <button
-                className="depthBack"
-                onClick={() => {
-                  props.clip?.pause();
-                  props.startSwallow(props.view);
-                }}
-              >
-                Swallow this bite
-              </button>
-            ) : depth.kind === "island" ? (
+            ) : depth.kind === "chew" ? null : depth.kind === "island" ? (
               <button className="depthBack" onClick={() => study(address("heme", props.view))}>
                 Make heme
               </button>

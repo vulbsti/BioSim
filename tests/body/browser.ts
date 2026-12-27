@@ -29963,4 +29963,42 @@ async function traceMaterialsAcrossScales(
     assert.equal(await wave.inputValue(), "68");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=48&organ=stomach&view=chew~body&phase=.09&live=1&back=body&still=1",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene.maximized canvas[data-tissue=chew][data-camera]");
+    const bar = p.getByLabel("Scrub chewing");
+    await cv.waitFor();
+    await bar.fill("19");
+    await p.waitForTimeout(470);
+    const camera = await cv.getAttribute("data-camera"),
+      box = await cv.boundingBox();
+    const stationary = async (target: string, phase: string) => {
+      await p.locator("canvas[data-tissue=chew][data-target=" + target + "]").waitFor();
+      await p.waitForTimeout(290);
+      assert.equal(await cv.getAttribute("data-camera"), camera);
+      assert.deepEqual(await cv.boundingBox(), box);
+      assert.equal(await bar.inputValue(), phase);
+      assert.ok(await p.getByRole("button", { name: "Swallow this bite", exact: true }).first().isVisible());
+    };
+    await click("Food");
+    await stationary("bite", "19");
+    await click("Cheek lining");
+    await stationary("buccal", "19");
+    await click("Show step");
+    assert.equal(await bar.inputValue(), "20");
+    await click("Jaw muscles");
+    await p.locator("canvas[data-extent=cheek][data-target=cheek]").waitFor();
+    assert.equal(await bar.inputValue(), "20");
+    await click("At teeth");
+    await stationary("buccal", "20");
+    await click("Saliva");
+    await stationary("saliva", "20");
+    await click("Swallow this bite");
+    await p.locator("canvas[data-tissue=swallow]").waitFor();
+    assert.equal(await p.getByLabel("Swallow time").inputValue(), "0");
+  }
 }

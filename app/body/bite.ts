@@ -126,7 +126,8 @@ export function gatheredFood(wetting?: { value: T.Vector4 }) {
         sh.fragmentShader.replace(
           "#include <opaque_fragment>",
           `
-        float washDistance=length(wetVertex-washAt.xyz)+.35*(medium-.5)+.24*(pores-.4);
+        outgoingLight*=vec3(.69,.55,.43);
+          float washDistance=length(wetVertex-washAt.xyz)+.35*(medium-.5)+.24*(pores-.4);
         float cover=1.-smoothstep(washAt.w-.45,washAt.w+.14,washDistance);
         float border=1.-smoothstep(0.,.33,abs(washDistance-washAt.w));
         vec3 wetN=normalize(mix(normal,normalize(vNormal)*faceDirection,.85));

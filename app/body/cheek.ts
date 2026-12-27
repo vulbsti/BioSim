@@ -88,10 +88,7 @@ function attach(parent: T.Group, s: Section, g: T.BufferGeometry, site: Muscle, 
   };
   const mesh = s.add(site, new T.Mesh(g, mat), parent);
   mesh.userData.reference = ref;
-  const p = g.getAttribute("position") as T.BufferAttribute,
-    rest = p.clone();
-  const weights = new Float32Array(p.count),
-    bulge = new Float32Array(p.count);
+  const p = g.getAttribute("position") as T.BufferAttribute;
   const color = new T.BufferAttribute(new Float32Array(3 * p.count), 3),
     uv = new T.BufferAttribute(new Float32Array(2 * p.count), 2);
   for (let i = 0; i < p.count; i++) {
@@ -99,8 +96,7 @@ function attach(parent: T.Group, s: Section, g: T.BufferGeometry, site: Muscle, 
       y = p.getY(i),
       z = p.getZ(i);
     const w = jawBinding(x, y, z, site);
-    weights[i] = w.moving;
-    bulge[i] = w.bulge;
+
     uv.setXY(i, w.axis, 4 * w.moving * (1 - w.moving));
     const tendon =
       site === "fan" ? smooth(1592, 1574, y) : site === "masseter" ? 0.61 * smooth(1560, 1579, y) : 0;
@@ -108,10 +104,27 @@ function attach(parent: T.Group, s: Section, g: T.BufferGeometry, site: Muscle, 
   }
   g.setAttribute("color", color);
   g.setAttribute("uv", uv);
+  const move = moveWithJaw(g, site);
+  return (q: Chewing) => {
+    pressure.value = q.pressure;
+    move(q);
+  };
+}
+
+// Lining and muscle use the same upper attachment and lower sweep.
+export function moveWithJaw(g: T.BufferGeometry, site: Muscle) {
+  const p = g.getAttribute("position") as T.BufferAttribute,
+    rest = p.clone();
+  const weights = new Float32Array(p.count),
+    bulge = new Float32Array(p.count);
+  for (let i = 0; i < p.count; i++) {
+    const w = jawBinding(p.getX(i), p.getY(i), p.getZ(i), site);
+    weights[i] = w.moving;
+    bulge[i] = w.bulge;
+  }
   return (q: Chewing) => {
     const c = Math.cos(q.opening),
       zSin = Math.sin(q.opening);
-    pressure.value = q.pressure;
     for (let i = 0; i < p.count; i++) {
       const x = rest.getX(i),
         y = rest.getY(i),
@@ -196,7 +209,14 @@ export function jawMuscles(s: Section, group: T.Group, meshes?: BodyMeshes) {
 export function chewHit(ray: T.Raycaster, group: T.Group) {
   for (const hit of ray.intersectObject(group, true)) {
     const m = hit.object;
-    if (!(m instanceof T.Mesh) || !m.name || m.material.opacity < 0.08) continue;
+    if (
+      !(m instanceof T.Mesh) ||
+      !m.name ||
+      m.material.opacity < 0.08 ||
+      m.material.userData.receded ||
+      m.userData.passThrough
+    )
+      continue;
     let p: T.Object3D | null = m;
     while (p && p !== group && p.visible) p = p.parent;
     if (p === group) return m.name;
