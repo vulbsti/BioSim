@@ -2561,6 +2561,23 @@
 .spotInfo summary span {
   margin-left: 7px;
 }
+/* Keep the information affordance visible when the route return
+   shortens the space available for a long anatomy name. */
+.whole .spot:has(> .signalHome) .spotInfo summary {
+  position: relative;
+  padding-right: 18px;
+}
+.whole .spot:has(> .signalHome) .spotInfo summary > span {
+  position: absolute;
+  right: 0;
+  top: 0;
+  margin-left: 0;
+}
+@media (max-width: 710px) {
+  .whole .spot:has(> .signalHome) select {
+    max-width: 31%;
+  }
+}
 .spotInfo section {
   position: absolute;
   inset: 36px auto auto 50%;
@@ -6539,6 +6556,30 @@
   }
   .whole.localScene .bodyScene.study.depthStudy.maximized .spot {
     display: none;
+  }
+  .whole.localScene .bodyScene.study.depthStudy.maximized .spot:has(> .signalHome) {
+    display: flex;
+    grid-area: 1 / 1;
+    position: relative;
+    top: 0;
+    align-self: start;
+    justify-content: flex-start;
+    gap: 10px;
+    pointer-events: none;
+  }
+  .whole.localScene .bodyScene.study.depthStudy.maximized .spot:has(> .signalHome) select {
+    display: none;
+  }
+  .whole.localScene .bodyScene.study.depthStudy.maximized .spot:has(> .signalHome) .spotInfo {
+    pointer-events: auto;
+    color: var(--green);
+    background: #101b25eb;
+    border-radius: 16px;
+    padding: 0 10px;
+  }
+  .whole.localScene .bodyScene.study.depthStudy.maximized .spot > .signalHome {
+    order: -1;
+    pointer-events: auto;
   }
   .whole.localScene .bodyScene.study.depthStudy.maximized > canvas {
     grid-area: 1/1/3/2;
