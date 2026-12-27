@@ -58,6 +58,17 @@ void deform(inout vec3 p,inout vec3 n,float squeeze,float atrium){
  contract(p,n,squeeze,atrium);
 }
 `;
+// The close-up keeps the blood optically thin for inspection.
+// Let the colour of that chamber fill the distance between surfaces.
+export const throughBlood = `
+uniform vec2 oxygenShade;
+vec3 inBlood(vec3 c,vec3 eye,float room){
+  float dye=room<4.5?oxygenShade.y:oxygenShade.x;
+  float path=max(0.,length(eye)-4.);
+  vec3 haze=mix(vec3(.168,.012,.044),vec3(.265,.027,.021),dye);
+  return mix(haze,c,exp(-path*vec3(.012,.023,.020)));
+}
+`;
 export const cutGLSL = `
 uniform float plane;
 uniform vec3 planeNormal;

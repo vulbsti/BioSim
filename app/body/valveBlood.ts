@@ -1,6 +1,7 @@
 import * as T from "three";
 import { VALVES, type Chamber, type HeartCycle, type Valve } from "../simulation/heart";
 import { motion } from "../surfaces/light";
+import { atrialCurrent, atrialCount } from "./atrialBlood";
 import { valveRoute } from "../pulse/streams";
 import {
   retainedBlood,
@@ -9,7 +10,7 @@ import {
   currentCapacity,
   type Ventricle,
 } from "./ventricularBlood";
-import { chamberPartId, partId, cutGLSL, pickGLSL, sectionMotion } from "../pulse/section";
+import { chamberPartId, partId, cutGLSL, pickGLSL, sectionMotion, throughBlood } from "../pulse/section";
 import { swing, across } from "../pulse/valveTiming";
 import { archCell, archFraction, archLength, station } from "./archPath";
 import { outflowAt } from "./arterialCycle";
@@ -77,8 +78,8 @@ function cellPaint(shared: Record<string, T.IUniform>, k: Valve | Ventricle) {
     ${pickGLSL}
     ${cutGLSL}
     varying vec3 local;
-    uniform float sectionCells;
-    uniform vec2 oxygenShade;
+    uniform float sectionCells,onRide;
+    ${throughBlood}
     uniform float keyId,left;
     varying vec3 E,N;
     varying float edge;
@@ -86,6 +87,9 @@ function cellPaint(shared: Record<string, T.IUniform>, k: Valve | Ventricle) {
       // In section the cells move in the same clipped volume as the
       // leaflets. Leave the selectable tissue behind them accessible.
       if(sectionCells>.5 && (picking>.5||acrossCut(local)>0.)) discard;
+      #ifdef ATRIUM
+      if(picking>.5&&onRide>.5)discard;
+      #endif
       if(picking>.5){gl_FragColor=idColor(keyId);return;}
       vec3 n=normalize(N),v=normalize(E),sun=normalize(vec3(-.42,.67,.72));
       // The lathe profile is drawn from pole to pole. Face the normal
@@ -104,6 +108,10 @@ function cellPaint(shared: Record<string, T.IUniform>, k: Valve | Ventricle) {
       #else
       c=mix(c,vec3(.23,.017,.027),.66*(1.-sectionCells)*smoothstep(20.,65.,length(E)));
       #endif
+      #ifdef ATRIUM
+      c=mix(c,vec3(.24,.016,.027),.16+.42*smoothstep(9.,28.,length(E)));
+      #endif
+      if(sectionCells<.5)c=inBlood(c,E,mix(5.,3.,left));
       if(sectionCells>.5) {
         float front=1.-smoothstep(5.,27.,-acrossCut(local));
         vec3 edgeLight=mix(vec3(.96,.39,.475),vec3(1.,.64,.39),oxygen);
@@ -250,6 +258,12 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
   returning.name = "Right ventricular current in section";
   returning.frustumCulled = false;
   returning.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  const atrialPaint = cellPaint(shared, "mitral");
+  atrialPaint.defines.ATRIUM = 1;
+  const atrial = new T.InstancedMesh(cells, atrialPaint, atrialCount);
+  atrial.name = "Atrial current";
+  atrial.frustumCulled = false;
+  atrial.instanceMatrix.setUsage(T.DynamicDrawUsage);
   const lead = cellPaint(shared, "lv");
   lead.defines.LEAD_CELL = 1;
   const ahead = new T.InstancedMesh(cells, sample, 62 * 4);
@@ -260,7 +274,7 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
   tracked.name = "One passing cell";
   tracked.frustumCulled = false;
   tracked.instanceMatrix.setUsage(T.DynamicDrawUsage);
-  group.add(pool, current, returning, tracked, ahead);
+  group.add(pool, current, returning, atrial, tracked, ahead);
   return {
     group,
     update(
@@ -287,6 +301,14 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
       const bloodId = inside ? chamberPartId(`${room}-blood`) : undefined;
       if (inside && focus === room + "-blood") focus = "";
       onRide.value = +(inside && !!ride);
+      atrial.visible =
+        !!room && (!!onRide.value || room === "la" || room === "ra") && (!focus || focus === room);
+      if (atrial.visible) {
+        const id = room?.startsWith("l") ? "la" : "ra";
+        atrialPaint.uniforms.left.value = +(id === "la");
+        atrialPaint.uniforms.keyId.value = partId(id);
+        atrialCurrent(atrial, c, id, t, scratch);
+      }
       tracked.visible = inside && !!ride && (!focus || focus === room || focus === room + "-cell");
       ahead.visible = tracked.visible && room === "lv" && focus !== "lv-cell";
       if (ahead.visible) alongArch(ahead, c, t, scratch);
@@ -327,6 +349,8 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
       tracked.dispose();
       tracked.geometry.dispose();
       lead.dispose();
+      atrialPaint.dispose();
+      atrial.dispose();
       returnPaint.dispose();
       returning.dispose();
       current.dispose();

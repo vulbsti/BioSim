@@ -232,6 +232,9 @@ function support(
   function cord(a: T.Vector3, b: T.Vector3, radius: number, bow: number, terminal: boolean, side: number) {
     const across = a.clone().add(b).setZ(0).normalize();
     const mid = a.clone().lerp(b, 0.48).addScaledVector(across, bow);
+    // Approach the insertion from the ventricular face. An open
+    // circular end on a sloping sheet would pierce its atrial side.
+    if (terminal && !open) mid.z += k === "mitral" ? 3.64 : 2.45;
     const path = new T.QuadraticBezierCurve3(a, mid, b);
     const steps = 16,
       sides = 12;
@@ -249,7 +252,8 @@ function support(
       // insertion. Match the same ring vertices through the full beat.
       const width =
         radius *
-        (1.05 - 0.34 * t + (terminal ? 0.45 : 0.72) * (1 - t) ** 4 + (terminal ? 0.83 : 0.21) * t ** 5);
+        (1.05 - 0.34 * t + (terminal ? 0.45 : 0.72) * (1 - t) ** 4 + (terminal ? 0.83 : 0.21) * t ** 5) *
+        (terminal ? 1 - T.MathUtils.smoothstep(t, 0.79, 1) : 1);
       for (let j = 0; j < sides; j++) {
         const q = (j * 2 * pi) / sides;
         const v = p

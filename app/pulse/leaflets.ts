@@ -2,7 +2,7 @@ import * as T from "three";
 import { isLeaflet, valveParts } from "./valveParts";
 import { VALVES, type Valve, type HeartCycle } from "../simulation/heart";
 import { motion, lighting } from "../surfaces/light";
-import { cutGLSL, sectionMotion, partId, chamberPartId, pickGLSL } from "./section";
+import { throughBlood, cutGLSL, sectionMotion, partId, chamberPartId, pickGLSL } from "./section";
 import { valveLeaflet, valveSeat, leafletGroup, bladeNumber, currentSection } from "./valveSeat";
 import { attachmentPair } from "./supports";
 import { valveFlow } from "./streams";
@@ -10,7 +10,7 @@ import { swing } from "./valveTiming";
 
 export function leaflets(
   grain: T.Texture,
-  shared: { focus: T.IUniform; picking: T.IUniform; roomKey: T.IUniform },
+  shared: { focus: T.IUniform; picking: T.IUniform; roomKey: T.IUniform; oxygenShade: T.IUniform },
 ) {
   const group = new T.Group();
   const sets = new Map(VALVES.map((k) => [k, new T.Group()] as const));
@@ -18,6 +18,7 @@ export function leaflets(
   const pose = {
     closeView: { value: 0 },
     roomKey: shared.roomKey,
+    oxygenShade: shared.oxygenShade,
     squeeze: { value: 0 },
     atrium: { value: 0 },
     plane: { value: 200 },
@@ -184,6 +185,7 @@ ${sectionMotion}
       fragmentShader: `
 ${cutGLSL}
 ${pickGLSL}
+${throughBlood}
  uniform float keyId;
  varying vec3 local;
  uniform sampler2D grain;
@@ -265,6 +267,37 @@ ${pickGLSL}
    c=mix(c,film,.69);
    c*=1.-.42*smoothstep(.965,1.,t);
  }
+ // The folded band that seals against the next flap is thicker
+ // than the clear middle. Anchor both grain and highlights to the
+ // same sheet coordinates as the cord insertions.
+ if(inlet&&contact>=0.&&(roomKey>0.||closeView>.5)){
+   float u=along,t=contact;
+   float curve=.044*sin(6.28*u+variation*8.)+.013*sin(22.*u+3.*t);
+   float arc=t+curve+.017*sin(7.*t-8.*u);
+   float cloud=texture2D(grain,vec2(.061*u,.023*arc)).r;
+   float layer=texture2D(grain,vec2(u*.074,arc*.145+.006*cloud)).r;
+   float thread=texture2D(grain,vec2(u*.176,arc*.69+.004*layer)).r;
+   float crossBand=texture2D(grain,vec2(.96*u+.019*arc,.093*t+.016*layer)).r;
+   float base=1.-smoothstep(.035,.37,t+.09*(cloud-.5));
+   float margin=smoothstep(.64,.92,t+.116*(layer-.5));
+   float seam=smoothstep(.92,1.,t);
+   float pucker=sin(53.*u+3.*layer+4.*arc)*(.24+.76*margin);
+   float lift=.086*cloud+.031*layer+.009*thread+.004*crossBand+.032*pucker+.056*support;
+   vec3 dx=dFdx(-E),dy=dFdy(-E),a=cross(dy,n),b=cross(n,dx);
+   float det=dot(dx,a);
+   vec3 wet=normalize(n-sign(det)*(a*dFdx(lift)+b*dFdy(lift))/max(abs(det),.00001));
+   float lambert=.45+.50*max(0.,dot(wet,light))+.15*abs(dot(wet,v));
+   float gloss=pow(max(0.,dot(wet,normalize(v+light))),84.);
+   float side=pow(max(0.,dot(wet,normalize(v+vec3(.65,.26,.38)))),36.);
+   float clear=.31*cloud+.27*layer+.20*thread+.15*crossBand+.07*soft;
+   vec3 membrane=mix(vec3(.58,.24,.17),vec3(1.,.839,.736),.105+.92*clear);
+   membrane=mix(membrane,vec3(.957,.704,.565)*(.79+.26*layer),.47*margin+.18*support);
+   membrane=mix(membrane,vec3(.44,.108,.081)*(.79+.4*cloud),base*.94);
+   membrane*=lambert*(1.-.49*seam);
+   membrane+=vec3(.97,.80,.70)*(.36*gloss+.18*side+.24*edge+.08*support);
+   c=mix(c,membrane,.87);
+ }
+ if(roomKey>0.)c=inBlood(c,.72*E,roomKey);
  float alpha=emphasis(part);
  if(closeView<.5){
    if(focus==keyId)alpha=1.;
