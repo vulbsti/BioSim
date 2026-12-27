@@ -25652,4 +25652,50 @@ async function inspectTransfersAndMovement(
     await p.locator('canvas[data-tissue="coronary-slice"][data-target="plaque"]').waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&compare=scan&trace=branchSupply&organ=heart&view=foam-cell~artery-pair!plaque&phase=.36&still=1&pose=0,0,1,0,0,0&cut=100",
+    );
+    await ready();
+    const section = p.locator('canvas[data-tissue="foam-cell"]');
+    const camera = async () => section.getAttribute("data-camera");
+    const stage = p.getByLabel("Follow LDL in the wall");
+    await section.waitFor();
+    await p.getByLabel("Open the macrophage").fill("29");
+    await click("Nucleus");
+    await click("Follow LDL");
+    await p.locator('canvas[data-extent="ldl-pocket"][data-target=""]').waitFor();
+    const atPocket = await camera(),
+      inspectCargo = async () => {
+        const b = (await section.boundingBox())!;
+        await section.click({ position: { x: b.width * 0.47, y: b.height * 0.5 } });
+      };
+    await inspectCargo();
+    await heading("LDL");
+    assert.equal(await camera(), atPocket);
+    await click("LDL");
+    await click("Next replay step");
+    await p.waitForFunction(
+      (before) =>
+        document.querySelector('canvas[data-extent="ldl-pocket"]')?.getAttribute("data-camera") !== before,
+      atPocket,
+    );
+    assert.equal(await stage.inputValue(), "50");
+    await inspectCargo();
+    await heading("Vesicle");
+    const sealed = await camera();
+    await click("Link to this view");
+    const href = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(href).searchParams.get("angle"), "ldl-pocket");
+    await p.goto(href);
+    await ready();
+    await heading("Vesicle");
+    await section.waitFor();
+    assert.equal(await camera(), sealed);
+    await click("Whole wall");
+    await p.locator('canvas[data-extent="artery-wall"][data-target="sac"]').waitFor();
+    assert.equal(await stage.inputValue(), "50");
+    assert.equal(await p.getByLabel("Open the macrophage").inputValue(), "29");
+  }
 }

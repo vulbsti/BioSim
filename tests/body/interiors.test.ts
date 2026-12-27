@@ -15015,6 +15015,25 @@ test("Foam cell uptake wraps before transport, releases before storage and rewin
     assert.equal(pick(-1.39, 0.22), "ldl");
     assert.equal(pick(1.21, -0.23), "nucleus");
     assert.equal(pick(0.168, -0.044), "lysosome");
+    // The pocket must enclose the cargo before the two membranes part.
+    // The outermost point of the enlarged particle is 0.141 from its center.
+    const shell = scene.group
+      .getObjectsByProperty("name", "macrophage")
+      .filter((x): x is T.Mesh => x instanceof T.Mesh && x.geometry.hasAttribute("color"));
+    assert.equal(shell.length, 2);
+    const vertex = new T.Vector3();
+    for (const t of [0.25, 0.31, 0.36, 0.4, 0.412, 0.417, 0.418, 0.419, 0.425, 0.45]) {
+      const { x, y, z } = foamAt(t),
+        center = new T.Vector3(x, y, z);
+      at(t);
+      for (const m of shell) {
+        const pos = m.geometry.attributes.position;
+        let distance = Infinity;
+        for (let j = 0; j < pos.count; j++)
+          distance = Math.min(distance, vertex.fromBufferAttribute(pos, j).distanceToSquared(center));
+        assert.ok(distance > 0.145 ** 2, "The pocket overlaps its cargo at " + t);
+      }
+    }
     at(0.5);
     assert.equal(pick(bubble.x, bubble.y), "sac");
     at(0.5, 0);
