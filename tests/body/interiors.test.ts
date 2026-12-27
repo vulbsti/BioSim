@@ -17528,8 +17528,8 @@ test("A held intestinal current preserves folding, fluid height and travelling f
       const section = studyFor("gut", "passage", id, true)!;
       const now = 5.848,
         material = id === "meal" ? "glucose" : "water";
-      const sample = (scene: typeof space, d: typeof view, mixAt: number) => {
-        scene.update(frame, 0.23, 0, d.target, 0, 0.12, false, { ...d, mixAt });
+      const sample = (scene: typeof space, d: typeof view, mixAt: number, opening = 0) => {
+        scene.update(frame, 0.23, 0, d.target, opening, 0.12, false, { ...d, mixAt });
         const wall = scene.group.getObjectByName("folds") as T.Mesh;
         const part = wall.parent!.children.find(
           (m) => m.userData.form === (id === "meal" ? "crumb" : "bubbles"),
@@ -17544,12 +17544,37 @@ test("A held intestinal current preserves folding, fluid height and travelling f
         ) as T.Mesh;
         assert.ok(part.count > 0);
         return {
+          villi: (wall.parent!.getObjectByName("villi") as T.InstancedMesh).instanceMatrix.array.slice(),
           food: part.instanceMatrix.array.slice(0, 16 * part.count),
           wall: wall.geometry.attributes.position.array.slice(),
           fluid: sheet.geometry.attributes.position.array.slice(),
         };
       };
       const a = sample(space, view, now);
+      assert.deepEqual(sample(passage, section, now), a);
+      // The cut should uncover this very meal, not pour it into a narrower tube.
+      const open = sample(passage, section, now, 1);
+      for (let row = 0; row < 209; row++) {
+        const k = row * 27 * 3;
+        assert.deepEqual(open.fluid.slice(k, k + 14 * 3), a.fluid.slice(k, k + 14 * 3));
+        const stride = a.wall.length / 209 / 3;
+        const j = (row * stride + Math.ceil(stride * 0.26)) * 3;
+        const end = (row * stride + Math.floor(stride * 0.74)) * 3;
+        assert.deepEqual(open.wall.slice(j, end), a.wall.slice(j, end));
+      }
+      for (let row = 0; row < 154; row++) {
+        const k = row * 108 * 16;
+        assert.deepEqual(open.villi.slice(k + 32 * 16, k + 76 * 16), a.villi.slice(k + 32 * 16, k + 76 * 16));
+        assert.equal(open.villi[k], 0);
+        assert.equal(open.villi[k + 107 * 16 + 5], 0);
+      }
+      let kept = 0;
+      for (let i = 0; i < a.food.length; i += 16) {
+        if (Math.hypot(open.food[i], open.food[i + 1], open.food[i + 2]) === 0) continue;
+        assert.deepEqual(open.food.slice(i, i + 16), a.food.slice(i, i + 16));
+        kept++;
+      }
+      assert.ok(kept > 0 && kept < a.food.length / 16);
       assert.deepEqual(sample(passage, section, now), a);
       const b = sample(space, view, now + 0.34);
       assert.notDeepEqual(a.food, b.food);

@@ -99,25 +99,28 @@ export function intestineScene(tunnel = false): InteriorScene {
   for (const g of [...rims, ...ends]) add("wall", new T.Mesh(g.g, edge), body);
   const mush = sheet(rows, 32),
     surface = sheet(rows, 26),
+    shown = tunnel ? surface : sheet(rows, surface.columns),
+    shownUV = shown.g.getAttribute("uv"),
+    front = new Float32Array(rows + 1),
     section = sheet(rows, 12);
   const meal = tissue(0xc38a3b, "chyme", 0.28, 1.86, 0.086),
     drink = tissue(0x469db6, "fluid", 0.15);
   drink.transparent = !tunnel;
   drink.opacity = tunnel ? 1 : 0.7;
   drink.depthWrite = tunnel;
-  surface.g.name = "Intestinal free surface";
+  shown.g.name = "Intestinal free surface";
   const current = intestinalCurrent();
   current.water.transparent = drink.transparent;
   current.water.depthWrite = drink.depthWrite;
   current.water.opacity = drink.opacity;
-  const waterMeshes = [mush, surface, section].map((g) =>
-    add("contents", new T.Mesh(g.g, g === surface ? current.water : drink), body),
+  const waterMeshes = [mush, shown, section].map((g) =>
+    add("contents", new T.Mesh(g.g, g === shown ? current.water : drink), body),
   );
-  const mealMeshes = [mush, surface, section].map((g) =>
-    add("contents", new T.Mesh(g.g, g === surface ? current.meal : meal), body),
+  const mealMeshes = [mush, shown, section].map((g) =>
+    add("contents", new T.Mesh(g.g, g === shown ? current.meal : meal), body),
   );
   const cell = new T.SphereGeometry(1, 12, 9);
-  const contents = intestinalContents(base, body, surface);
+  const contents = intestinalContents(base, body, surface, front);
   // A chain of collecting vessels under the lining. A thin cut edge exposes
   // where the absorbed material goes instead of drawing a path over the organ.
   const blood = tissue(0x9a2634, "vessel", 0.36);
@@ -183,7 +186,10 @@ export function intestineScene(tunnel = false): InteriorScene {
   const elevations = new Float32Array((rows + 1) * (cols + 1));
   const colors = [0xec947b, 0x9d4140, 0xf8c59a, 0xffad86, 0xe87458].map((x) => new T.Color(x));
   function perimeter(open: number) {
-    const angle = (j: number, total: number) => -open + ((pi + 2 * open) * j) / total;
+    // Keep the surviving samples fixed on the circumference. Collapse
+    // removed triangles against the edge of the cut instead of spreading
+    // all the folds and their attached villi around a shorter arc.
+    const angle = (j: number, total: number) => max(-open, min(pi + open, -pi / 2 + (2 * pi * j) / total));
     const changed = previousAngle !== open;
     const mask = (a: number, s: Row) => s.r - 3.15 - ridge(s.u, a);
     const rimPoint = (g: typeof inner, s: Row, k: number, a: number, q: number) => {
@@ -264,6 +270,8 @@ export function intestineScene(tunnel = false): InteriorScene {
       const cut = min(open, start);
       const near = s.z + r * sin(cut),
         far = s.z - r * sin(start);
+      const width = 2 * (s.z - far);
+      front[s.i] = near;
       for (let j = 0; j <= mush.columns; j++) {
         const a = -start + ((start + cut) * j) / mush.columns;
         mush.points.setXYZ(s.i * (mush.columns + 1) + j, s.x, s.y - r * cos(a), s.z + r * sin(a));
@@ -283,22 +291,41 @@ export function intestineScene(tunnel = false): InteriorScene {
             (cross +
               0.48 * sin(71 * s.u + 8 * u - 5 * time + curl) +
               0.35 * cos(109 * s.u + 11 * u - 6 * time));
-        surface.points.setXYZ(s.i * (surface.columns + 1) + j, s.x, y, far + u * (near - far));
+        surface.points.setXYZ(s.i * (surface.columns + 1) + j, s.x, y, far + u * width);
+      }
+      let top = h;
+      if (shown !== surface) {
+        // Interpolate the cut on the moving free surface. Preserve UVs so
+        // a wake and the flake on it stay together when the wall opens.
+        const count = surface.columns;
+        const first = s.i * (count + 1);
+        const limit = cut === start ? 1 : (near - far) / width;
+        const cell = min(count - 1, Math.floor(limit * count));
+        const y = surface.points.getY(first + cell);
+        top = y + (limit * count - cell) * (surface.points.getY(first + cell + 1) - y);
+        for (let j = 0; j <= count; j++) {
+          const k = first + j,
+            v = j / count;
+          if (v <= limit) shown.points.copyAt(k, surface.points, k);
+          else shown.points.setXYZ(k, s.x, top, near);
+          shownUV.setY(k, min(v, limit));
+        }
       }
       for (let j = 0; j <= section.columns; j++) {
         const u = j / section.columns;
-        const dy = h - (s.y - r * cos(cut));
+        const dy = top - (s.y - r * cos(cut));
         const k = s.i * (section.columns + 1) + j;
         section.points.setXYZ(
           k,
           s.x,
-          h - dy * u,
-          near + sin(pi * u) * (0.56 + 0.43 * cos(66 * s.u - 5 * time)),
+          top - dy * u,
+          near + smooth(0, 2, dy) * sin(pi * u) * (0.56 + 0.43 * cos(66 * s.u - 5 * time)),
         );
         section.color.setXYZ(k, 1 - 0.28 * u, 1 - 0.39 * u, 1 - 0.4 * u);
       }
     }
-    for (const g of [mush, surface, section]) g.finish();
+    if (shown !== surface) shownUV.needsUpdate = true;
+    for (const g of [mush, shown, section]) g.finish();
   }
   let mixingTime = 0,
     held = false,
@@ -427,6 +454,7 @@ export function intestineScene(tunnel = false): InteriorScene {
     update,
     pick,
     dispose() {
+      if (shown !== surface) surface.g.dispose();
       current.dispose();
       dispose();
     },
