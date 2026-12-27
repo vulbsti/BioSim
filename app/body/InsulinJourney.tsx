@@ -132,12 +132,14 @@ export function signalBeat(c: HeartCycle, index: number, position: number) {
   return ((span.start + span.count * (0.14 + 0.82 * u)) % c.samples) / c.samples;
 }
 export function signalBookmark(params: URLSearchParams) {
-  const raw = params.get("signalAt");
+  // A close-up keeps its own phase, beat and cut. Its parent position
+  // only applies when the visitor returns to the body.
+  const raw = params.get(params.has("organ") ? "signalFrom" : "signalAt");
   if (
     params.get("case") !== "meal" ||
     params.get("watch") !== "insulin" ||
     params.get("pair") === "1" ||
-    params.has("organ") ||
+    (params.has("signalFrom") && (!params.get("organ") || params.has("signalAt"))) ||
     !raw ||
     !/^\d{1,4}$/.test(raw) ||
     Number(raw) > 1000

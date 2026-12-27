@@ -28122,4 +28122,43 @@ async function inspectTransfersAndMovement(
     await p.locator('[data-loupe="muscle"]').waitFor();
     assert.equal(await rail.inputValue(), "999");
   }
+  {
+    await p.goto(
+      url + "?case=meal&food=mixed&dose=75&t=120&watch=insulin&still=1&signalAt=945&compare=sensitivity",
+    );
+    await ready();
+    const rail = p.getByLabel("Follow insulin through blood");
+    for (const [at, open, slider, value] of [
+      [945, "Enter one glycogen branch", "One glycogen link", "81"],
+      [869, "Glucose uptake", "Scrub transporter delivery", "87"],
+      [237, "Liver uptake", "Scrub insulin capture", "64"],
+      [720, "Left ventricle", "Open the heart wall", "49"],
+    ] as const) {
+      await rail.fill(String(at));
+      await p.locator('canvas[data-signal-at="' + at / 1000 + '"]').waitFor();
+      await click(open);
+      await ready();
+      const local = p.getByLabel(slider, { exact: true });
+      await local.fill(value);
+      if (at === 945) await click("UDP");
+      if (at === 720) await p.getByLabel("Scrub one heartbeat").fill("367");
+      await p.waitForTimeout(340);
+      await click("Link to this view");
+      const href = await p.getByLabel("View link", { exact: true }).inputValue();
+      const q = new URL(href).searchParams;
+      assert.equal(q.get("signalFrom"), String(at));
+      assert.equal(q.has("signalAt"), false);
+      await p.goto(href);
+      await ready();
+      await local.waitFor();
+      if (at === 945) await p.locator('canvas[data-target="partner"]').waitFor();
+      if (at === 720) assert.equal(await p.getByLabel("Scrub one heartbeat").inputValue(), "367");
+      assert.equal(await local.inputValue(), value);
+      await click("Back to insulin route");
+      await p.locator('canvas[data-signal-at="' + at / 1000 + '"]').waitFor();
+      assert.equal(await rail.inputValue(), String(at));
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+      assert.equal(new URL(p.url()).searchParams.get("compare"), "sensitivity");
+    }
+  }
 }

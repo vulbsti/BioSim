@@ -9912,6 +9912,12 @@ test("the insulin replay uses the independent blood pools and bounds its bookmar
   const position = (suffix: string) =>
     signalBookmark(new URLSearchParams("case=meal&watch=insulin&signalAt=" + suffix));
   assert.equal(position("0"), 0);
+  const nested = (suffix: string) =>
+    signalBookmark(new URLSearchParams("case=meal&watch=insulin&organ=muscle&signalFrom=" + suffix));
+  assert.equal(nested("946&phase=.81"), 946);
+  for (const invalid of ["-1", "990.5", "1001", "840&signalAt=345", "240&pair=1"])
+    assert.equal(nested(invalid), undefined);
+  assert.equal(position("740&signalFrom=930"), undefined);
   assert.equal(position("1000"), 1000);
   for (const invalid of ["1001", "x", "-1", "35.5", "9&pair=1", "50&organ=heart"])
     assert.equal(position(invalid), undefined);
