@@ -2,6 +2,7 @@ import * as T from "three";
 import { isHead, heads, headKeys } from "../pulse/supports";
 import { valveOutlets } from "./valveOutlets";
 import { bloodRoom } from "./ventricularBlood";
+import { traceSide, rideClock } from "./ventricularPassage";
 import { valveBlood } from "./valveBlood";
 import type { BodyMeshes } from "./anatomy";
 import type { Study, Site } from "./depth";
@@ -172,22 +173,25 @@ export function chamberStudy(parent: string, target: string): Study {
               ? "Back to flow"
               : "Back to heart",
     opening: "Open the heart wall",
-    reading: valve
+    reading: traceSide(target)
       ? () =>
-          "Gold marks the moving edge. Teal marks where the flap attaches. Compare Filling and Ejection. The pressure and flow readings apply to the whole valve."
-      : isHead(target)
+          "The enlarged cell can be seen through the wall. Its route illustrates one passage. Drag the curve to hold it at a valve. Blood flow through that valve controls its progress."
+      : valve
         ? () =>
-            "The bright ends show where this bundle attaches. The graph shows atrial minus ventricular pressure across the valve. Cord tension is not measured."
-        : artery
+            "Gold marks the moving edge. Teal marks where the flap attaches. Compare Filling and Ejection. The pressure and flow readings apply to the whole valve."
+        : isHead(target)
           ? () =>
-              "The expanding lining is an illustration. Follow the pressure reading as the cell enters this artery."
-          : room
-            ? (f) =>
-                "The shade follows oxygen saturation. This blood carries " +
-                Math.round(left ? f.content : f.venousContent) +
-                " mL of oxygen per litre. The beat slider tracks blood volume in the chamber."
-            : () =>
-                "The red cells are enlarged. Try Filling, then Ejection. Tap a flap to check the pressure across it. Blood inside the chambers is translucent.",
+              "The bright ends show where this bundle attaches. The graph shows atrial minus ventricular pressure across the valve. Cord tension is not measured."
+          : artery
+            ? () =>
+                "The expanding lining is an illustration. Follow the pressure reading as the cell enters this artery."
+            : room
+              ? (f) =>
+                  "The shade follows oxygen saturation. This blood carries " +
+                  Math.round(left ? f.content : f.venousContent) +
+                  " mL of oxygen per litre. The beat slider tracks blood volume in the chamber."
+              : () =>
+                  "The red cells are enlarged. Try Filling, then Ejection. Tap a flap to check the pressure across it. Blood inside the chambers is translucent.",
   };
 }
 export const valveIn = (key: string) => leafletGroup(key) ?? VALVES.find((v) => v === key);
@@ -283,10 +287,16 @@ export function cardiacSection(body?: BodyMeshes): InteriorScene {
       const sample = Math.floor(phase * info.pulse.samples) % info.pulse.samples;
       const valve = signal ? valveFor(side).find((k) => info.pulse!.open[k][sample]) : undefined;
       model.bloodMotion.tracerKeys.value.set(valve ? partId(valve) : 0, signal ? partId(side) : 0);
+      const trace = !inside && info.kind === "chambers" && !signal ? traceSide(target) : undefined;
+      const journey = trace ? rideClock(info.pulse, trace).at(phase) : undefined;
+      // Show the receiving space and its moving valve while the cell
+      // crosses them. The arteries have their own lining beyond this cut.
+      const active =
+        journey && journey.site !== "aorta" && journey.site !== "pulmonaryArtery" ? journey.site : target;
       const focus =
         target === info.inRoom && !info.ventricularTip
           ? null
-          : (chamberParts.find((part) => part === target) ?? null);
+          : (chamberParts.find((part) => part === active) ?? null);
       // The reverse view uses the same wall and sinus geometry.
       // Coronary inspection supplies its own wall around these cusps.
       const room =
@@ -299,10 +309,10 @@ export function cardiacSection(body?: BodyMeshes): InteriorScene {
         leafletGroup(target) ?? target,
         info.ventricularTip,
         info.withHeartCell ? group : undefined,
-        info.kind === "chambers" && !signal && !info.inRoom && opening > 0,
+        info.kind === "chambers" && !signal && !info.inRoom && (opening > 0 || !!trace),
         cutAt(wall),
       );
-      linings.update(info.pulse, phase, room, target, info.kind === "chambers");
+      linings.update(info.pulse, phase, room ?? trace, target, info.kind === "chambers", journey?.x);
       model.update(
         {
           met: 1,

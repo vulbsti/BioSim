@@ -30578,4 +30578,103 @@ async function traceMaterialsAcrossScales(
     await click("Back to exercise");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    for (const [side, entry, bend, exit, artery] of [
+      ["lv", "Mitral valve", "Left ventricle", "Aortic valve", "Aorta"],
+      ["rv", "Tricuspid valve", "Right ventricle", "Pulmonary valve", "Pulmonary trunk"],
+    ] as const) {
+      await p.goto(
+        url +
+          "?case=run&dose=60&t=48&organ=heart&view=chambers~~" +
+          side +
+          "&beat=.775&cut=93&still=1&full=1",
+      );
+      await ready();
+      const cv = p.locator(".bodyScene[data-state=ready] canvas[data-camera]"),
+        pin = p.locator(".heartCellPin button"),
+        at = pin.locator("span"),
+        scrub = p.getByLabel("Scrub one red cell passage"),
+        wall = p.getByLabel("Open the heart wall"),
+        pose = () => cv.getAttribute("data-camera"),
+        clock = () => cv.getAttribute("data-beat");
+      await cv.waitFor();
+      await p.locator(".bodyScene.maximized .chamberLabels").waitFor();
+      await p.waitForFunction(() => {
+        const canvas = document.querySelector(".bodyScene.maximized canvas") as HTMLCanvasElement;
+        const labels = document.querySelector(".chamberLabels") as HTMLElement;
+        return (
+          !!canvas &&
+          !!labels &&
+          labels.clientHeight === canvas.clientHeight &&
+          canvas.clientHeight >= innerHeight - 336
+        );
+      });
+      await p.waitForTimeout(400);
+      const camera = await pose(),
+        box = await cv.boundingBox();
+      await click("Trace cell");
+      await p.getByRole("button", { name: "Pause trace", exact: true }).waitFor();
+      await scrub.fill("150");
+      await at.filter({ hasText: entry }).waitFor();
+      await p.waitForTimeout(230);
+      assert.equal(await pose(), camera);
+      assert.deepEqual(await cv.boundingBox(), box);
+      const button = await pin.boundingBox();
+      for (const [t, stage] of [
+        [0, side === "lv" ? "Left atrium" : "Right atrium"],
+        [150, entry],
+        [515, bend],
+        [829, exit],
+        [1000, artery],
+      ] as const) {
+        await scrub.fill(String(t));
+        await at.filter({ hasText: stage }).waitFor();
+        assert.equal(await scrub.inputValue(), String(t));
+        assert.equal(await pose(), camera);
+        assert.deepEqual(await pin.boundingBox(), button);
+        assert.equal(await wall.inputValue(), "93");
+        assert.ok(
+          await pin.evaluate((el) => {
+            const r = el.getBoundingClientRect();
+            return (
+              r.x >= 0 &&
+              r.y >= 0 &&
+              r.right <= innerWidth &&
+              el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+            );
+          }),
+        );
+      }
+      await scrub.fill(side === "lv" ? "150" : "829");
+      const selected = side === "lv" ? entry : exit;
+      await at.filter({ hasText: selected }).waitFor();
+      await p.waitForTimeout(200);
+      const before = await clock(),
+        rate = await p.locator(".chamberDial output").textContent();
+      assert.match(rate!, /mL\/s/);
+      if (p.viewportSize()!.width < 711) await pin.tap();
+      else await pin.click();
+      await p.locator('canvas[data-extent="cell-' + side + '"]').waitFor();
+      await p.locator(".cellPlace").filter({ hasText: selected }).waitFor();
+      assert.equal(await clock(), before);
+      assert.equal(await p.locator(".chamberDial output").textContent(), rate);
+      await click("Back to section");
+      await at.filter({ hasText: selected }).waitFor();
+      await p.waitForTimeout(300);
+      assert.equal(await clock(), before);
+      assert.equal(await pose(), camera);
+      if (side === "rv") {
+        await click("Link to this view");
+        const link = await p.locator(".viewUrl input").inputValue();
+        await p.goto(link);
+        await at.filter({ hasText: selected }).waitFor();
+        assert.equal(await scrub.inputValue(), "829");
+      }
+      await click("End trace");
+      await p.locator('canvas[data-extent="four-chambers"][data-target="' + side + '"]').waitFor();
+      await p.getByLabel("Scrub one heartbeat").waitFor();
+      assert.ok(Math.abs(Number(before) - Number(await clock())) < 1e-5);
+      assert.equal(await pin.count(), 0);
+    }
+  }
 }

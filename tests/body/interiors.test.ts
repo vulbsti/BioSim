@@ -17686,3 +17686,42 @@ test("At the intestinal waterline the eye clears the moving surface while the me
     passage.dispose();
   }
 });
+
+test("The section and the close ride keep the same red cell in the moving heart", () => {
+  const currents = valveBlood({}),
+    frame = new T.Group(),
+    transform = new T.Matrix4(),
+    here = new T.Vector3(),
+    there = new T.Vector3();
+  const disc = currents.group.getObjectByName("One passing cell") as T.InstancedMesh<
+    T.BufferGeometry,
+    T.ShaderMaterial
+  >;
+  try {
+    for (const heartRate of [72, 138, 182]) {
+      const c = heartCycle({ heartRate, strokeVolume: 80, map: 93, sympathetic: 0.56 });
+      for (const side of ["lv", "rv"] as const) {
+        const ride = rideClock(c, side);
+        const focus = side + "-cell";
+        for (let i = 0; i <= 60; i++) {
+          const phase = ride.phase(i / 60);
+          currents.update(c, phase, undefined, focus, false, undefined, true, i - 25);
+          assert.ok(currents.group.visible && disc.visible);
+          assert.equal(chamberParts[disc.material.uniforms.keyId.value], focus);
+          disc.getMatrixAt(0, transform);
+          here.setFromMatrixPosition(transform);
+          currents.update(c, phase, side, "", false, frame);
+          disc.getMatrixAt(0, transform);
+          there.setFromMatrixPosition(transform);
+          assert.ok(there.distanceTo(here) < 1e-5);
+          inMovingHeart(here, c, phase).applyQuaternion(frame.quaternion).add(frame.position);
+          assert.ok(here.length() < 1e-4);
+        }
+        currents.update(c, 0.22, undefined, side, false, undefined, true, -22);
+        assert.ok(!disc.visible);
+      }
+    }
+  } finally {
+    currents.dispose();
+  }
+});

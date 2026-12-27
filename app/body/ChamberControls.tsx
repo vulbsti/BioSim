@@ -35,8 +35,8 @@ export function updateChamberControl(
     const { x, location, site } = rideClock(cycle, ride).at(phase);
     showBeatTrace(label, cycle, phase, site);
     label.dataset.arrived = String(site === "aorta" || site === "pulmonaryArtery");
-    const place = label.querySelector(".cellPlace")!;
-    if (place.textContent !== location) place.textContent = location;
+    const place = label.querySelector(".cellPlace");
+    if (place && place.textContent !== location) place.textContent = location;
     const info = rideReading(cycle, phase, site);
     const status = location + " · " + info.label + " · " + info.stage + " · " + info.amount;
     if (slider.getAttribute("aria-valuetext") !== status) {
@@ -283,6 +283,7 @@ export function ChamberControls({
   enter,
   valve,
   ride,
+  tracing,
   onward,
   ventricle,
   atrium,
@@ -302,6 +303,7 @@ export function ChamberControls({
   entryName?: string;
   valve?: Valve;
   ride?: Ventricle;
+  tracing?: boolean;
   onward?: () => void;
   ventricle?: Ventricle;
   atrium?: "la" | "ra";
@@ -310,6 +312,17 @@ export function ChamberControls({
   fan?: Head;
   showEnds?: () => void;
 }) {
+  const playLabel = tracing
+    ? playing
+      ? "Pause trace"
+      : "Play trace"
+    : ride
+      ? playing
+        ? "Pause ride"
+        : "Play ride"
+      : playing
+        ? "Pause beat"
+        : "Play beat";
   const sample = bloodRoom(depth.target);
   const room = ventricle ?? atrium;
   const showBlood = room && (!depth.target || depth.target === room || sample === room);
@@ -319,12 +332,13 @@ export function ChamberControls({
     <div
       className="chamberDial"
       data-ride={ride ? "cell-" + ride : undefined}
+      data-tracing={tracing || undefined}
       data-beat-mode={depth.kind}
       data-valve={balance ? undefined : valve}
       data-supply={depth.kind === "head-supply" ? true : undefined}
       ref={panel}
     >
-      {ride && (
+      {ride && !tracing && (
         <div
           className="flowRates atriumRates valveRates ridePlaces"
           role="group"
@@ -512,10 +526,10 @@ export function ChamberControls({
                 ? "Pause this beat"
                 : "Replay one beat over four seconds at this experiment time"
           }
-          aria-label={ride ? (playing ? "Pause ride" : "Play ride") : playing ? "Pause beat" : "Play beat"}
+          aria-label={playLabel}
         >
           {playing ? <Pause size={12} fill="currentColor" /> : <Play size={12} fill="currentColor" />}
-          {ride ? (playing ? "Pause ride" : "Play ride") : playing ? "Pause beat" : "Play beat"}
+          {playLabel}
         </button>
         <select
           value={depth.airPair?.air ? "air" : depth.target}

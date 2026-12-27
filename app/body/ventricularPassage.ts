@@ -7,6 +7,8 @@ import { station } from "./archPath";
 import { turns, volumeStop, type Ventricle } from "./ventricularBlood";
 
 export const rideRoom = (zone: string) => (zone === "cell-lv" ? "lv" : zone === "cell-rv" ? "rv" : undefined);
+export const traceSide = (target: string) =>
+  target === "lv-cell" ? "lv" : target === "rv-cell" ? "rv" : undefined;
 export const heartRideSeconds = 10;
 export const chaseDistance = 7;
 const { clamp, lerp, smoothstep } = T.MathUtils;
@@ -160,13 +162,21 @@ const eye = new T.Vector3(),
   up = new T.Vector3(),
   frame = new T.Matrix4(),
   origin = new T.Vector3();
+// The section and the moving eye use one curve and one distance.
+// Return the uncontracted position for meshes. The shader applies the
+// wall motion. Screen anchors apply inMovingHeart before projection.
+export function heartCellAt(point: T.Vector3, c: HeartCycle, side: Ventricle, t: number) {
+  const p = paths[side],
+    sample = rideClock(c, side).at(t);
+  p.path.getPointAt(sample.s / p.length, point);
+  return sample;
+}
 // Change the scene frame, leaving the visitor's orbit in coordinates
 // relative to the cell. Seeking backwards recovers the same orientation.
 export function followHeartCell(group: T.Group, point: T.Vector3, c: HeartCycle, side: Ventricle, t: number) {
   const p = paths[side],
-    { s } = rideClock(c, side).at(t);
+    { s } = heartCellAt(point, c, side, t);
   const u = s / p.length;
-  p.path.getPointAt(u, point);
   p.path.getPointAt((s - chaseDistance) / p.length, eye);
   inMovingHeart(eye, c, t);
   const here = inMovingHeart(group.position.copy(point), c, t);

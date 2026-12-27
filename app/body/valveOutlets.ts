@@ -53,6 +53,7 @@ function build(k: Outlet, shared: Record<string, T.IUniform>) {
       axis: { value: valveNormal(k) },
       origin: { value: valveOrigin(k) },
       stretch: { value: 0 },
+      projected: { value: -1 },
     },
     side: T.DoubleSide,
     transparent: true,
@@ -74,7 +75,7 @@ function build(k: Outlet, shared: Record<string, T.IUniform>) {
     ${pickGLSL}
     varying vec3 P,N,E;
     uniform vec3 axis,origin;
-    uniform float keyId,liningId;
+    uniform float keyId,liningId,projected;
     void main(){
       float h=dot(P-origin,axis);
       float lower=${k === "pulmonary" ? "-15.2" : "-11.8"};
@@ -82,7 +83,7 @@ function build(k: Outlet, shared: Record<string, T.IUniform>) {
       // At the hinge, a tap still identifies the valve. Beyond
       // its root the lining belongs to the artery.
       float selected=h>5.?liningId:keyId;
-      if(picking>.5){gl_FragColor=idColor(selected);return;}
+      if(picking>.5){if(projected>=0.)discard;gl_FragColor=idColor(selected);return;}
       vec3 v=normalize(E),n=normalize(N);
       if(dot(n,v)<0.)n=-n;
       float d=length(E);
@@ -106,6 +107,17 @@ function build(k: Outlet, shared: Record<string, T.IUniform>) {
       float sparkle=pow(max(0.,dot(n,normalize(v+softKey))),26.);
       c*=.54+.42*max(0.,dot(n,softKey))+.11*base;
       c+=vec3(.94,.67,.5)*sparkle*(.22+.18*fine);
+      // During a section trace, reveal this same moving root beyond
+      // the cut as the cell turns toward it. Let its far end fade.
+      if(projected>=0.){
+        float reach=distance(P,origin);
+        float coat=smoothstep(lower,2.,h)*(1.-smoothstep(35.,59.,reach));
+        vec3 dye=${k === "aortic" ? "vec3(.75,.17,.097)" : "vec3(.48,.078,.16)"};
+        float edge=pow(1.-u,1.76);
+        vec3 lining=mix(c,dye,.45)+vec3(.65,.46,.32)*(.67*edge+.52*lip);
+        gl_FragColor=vec4(lining,projected*coat*(.275+.59*edge+.15*lip));
+        return;
+      }
       // As the eye leaves the heart a nearby wall is still close.
       // Absorb light along the line of sight through the blood.
       float depth=max(0.,d-8.);
@@ -128,7 +140,14 @@ export function valveOutlets(shared: Record<string, T.IUniform>) {
   const roots = new Map<Outlet, ReturnType<typeof build>>();
   return {
     group,
-    update(c: HeartCycle, t: number, room: Chamber | undefined, focus: string, inspect = false) {
+    update(
+      c: HeartCycle,
+      t: number,
+      room: Chamber | undefined,
+      focus: string,
+      inspect = false,
+      trace?: number,
+    ) {
       group.visible = !!room;
       if (!room) return;
       const k = room[0] === "l" ? "aortic" : "pulmonary";
@@ -140,6 +159,8 @@ export function valveOutlets(shared: Record<string, T.IUniform>) {
       }
       for (const mesh of group.children) mesh.visible = mesh === m;
       const paint = m.material;
+      m.renderOrder = trace === undefined ? 0 : 57;
+      paint.uniforms.projected.value = trace === undefined ? -1 : T.MathUtils.smoothstep(trace, 0.48, 0.76);
       paint.uniforms.stretch.value =
         k === "aortic" ? outflowAt(c, t).stretch : smooth(7, 48, lungFlowAt(c, t).pressure);
       const wall = k === "aortic" ? "aorta-lining" : "trunk-lining";
