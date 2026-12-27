@@ -1,7 +1,8 @@
 import * as T from "three";
 import { sin, cos, smooth, noise, tissue, pi, v3 } from "./tissue";
 import type { Section } from "./cells";
-import { morsel, morselShape, flakeAcross, rollFlake } from "./outletFragments";
+import { mealCurrent } from "./gastricTiming";
+import { morsel, morselShape, flakeAcross, returningAt, rollFlake } from "./outletFragments";
 import { portionDistance } from "./outletPortion";
 import { passageEye } from "./insideBend";
 import { mealSuspension } from "./mealSuspension";
@@ -256,14 +257,26 @@ export function underMeal(s: Section, scope: T.PointLight) {
     piece.setMatrixAt(0, point.matrix);
     show(piece, visible && size > 0.032 ? 1 : 0);
     let count = 0;
+    const { approach, rebound } = returningAt(f);
+    const current = mealCurrent(approach, rebound, l.fill);
     for (let i = 0, n = Math.round(l.particles * 3.6); i < n && visible; i++) {
       const turn = tau * (f + 0.4 * noise(i + 4)),
         sway = sin(turn + i),
         t = noise(i * 7 + 5);
-      const z = 15 + 36 * t + 5.4 * sway;
-      const u = (2 * noise(i * 11 + 36) - 1) * 0.74 + 0.14 * cos(turn + i);
+      // In this straightened passage z decreases towards the pylorus.
+      const bank = 0.5 + (noise(i * 11 + 36) - 0.5) * 0.74 + 0.05 * cos(turn + i);
+      const along = current.along((45 - 36 * t - 3.9 * sway) / 54, bank);
+      const z = 60 - 54 * along,
+        u = 2 * current.across(bank, along) - 1;
       const d = 0.47 + 0.29 * sin(i * 88) + 0.106 * cos(turn + 14 * i);
-      const height = place(z, u, d, tmp.position);
+      let height = place(z, u, d, tmp.position);
+      // A suspended fleck cannot occupy the middle of the solid piece.
+      // Divert the stream around it in the same local cross section.
+      const clearance = tmp.position.distanceTo(point.position);
+      if (size > 0 && clearance < 2.2 * size) {
+        const around = (bank < 0.5 ? -1 : 1) * smooth(2.2, 0.7, clearance / size);
+        height = place(z, T.MathUtils.clamp(u + 0.26 * around, -0.88, 0.88), d, tmp.position);
+      }
       const a =
         Math.min(0.115 + 0.58 * noise(i + 77) ** 4, 0.09 * height) *
         (0.99 - 0.25 * l.mix) *

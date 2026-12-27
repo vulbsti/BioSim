@@ -377,6 +377,23 @@ export function mixingPool(inside: boolean) {
        vec3 pale=vec3(.31,.165,.066)*froth*smoothstep(.54,.79,ribbons);
        diffuseColor.rgb=mix(sauce+pale,vec3(1.,.56,.059)*(.59+.63*swirl),.64*oil);
        bumpHeight=.25*medium+.29*pores+.14*speck+1.04*swirl+.52*oil;
+${
+  !inside && !surface
+    ? `// Marbled streaks of mixed meal travel with the visible fragments.
+vec2 trail=vec2(8.4*along,13.4*side);
+float bend=tissueField(vec3(trail*.46,.32));
+float smear=tissueField(vec3(trail+vec2(.82,1.13)*bend,.71));
+float grain=tissueField(vec3(2.38*trail+smear,.337));
+float streak=smoothstep(.34,.74,.64*smear+.36*grain);
+float tail=smoothstep(.57,.81,streak+.15*swirl);
+vec3 broth=mix(vec3(.18,.035,.011),vec3(.88,.47,.116),streak);
+vec3 cream=vec3(.99,.74,.36)*smoothstep(.63,.91,grain+.17*smear);
+diffuseColor.rgb=mix(diffuseColor.rgb,broth+.55*tail*cream,.66);
+bumpHeight=.41*bumpHeight+.76*streak+.31*grain;
+`
+    : ""
+}
+
        #include <roughnessmap_fragment>
        roughnessFactor=mix(roughnessFactor,.124,oil);
        #ifdef POOL_TOP

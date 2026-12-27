@@ -1,6 +1,6 @@
 import { returningAt, morsel, rollCoarse, rollFlake, flakeAcross } from "./outletFragments";
 import { portionDistance } from "./outletPortion";
-import { squeezeSeconds, pulseSpan, gatePulse } from "./gastricTiming";
+import { squeezeSeconds, pulseSpan, gatePulse, mealCurrent } from "./gastricTiming";
 import { gastricLining, liningCoordinates } from "./gastricLining";
 import { cutPit, cutSites } from "./gastricPits";
 import { gastricFilm } from "./gastricFilm";
@@ -171,7 +171,11 @@ export function gastricMotion(load: ReturnType<typeof gastricState>, seconds: nu
   const phase = (seconds / squeezeSeconds) % 1;
   const wave = 5.35 + 10.1 * phase;
   const gate = gatePulse(phase) * (0.27 + 0.73 * sqrt(load.out));
-  const strength = (load.amountVisible ? 0.21 : 0.043) * (load.water ? 0.42 : 0.95);
+  const strength = load.water
+    ? 0.42 * (load.amountVisible ? 0.21 : 0.043)
+    : load.amountVisible
+      ? 0.2 + 0.036 * smooth(0.2, 0.78, load.fill)
+      : 0.041;
   return { phase, wave, gate, strength };
 }
 
@@ -286,6 +290,8 @@ export function stomachScene(): InteriorScene {
   }
 
   const liquid = sheet(54, 88);
+  const pigment = liquid.g.getAttribute("uv") as T.BufferAttribute;
+  pigment.setUsage(T.DynamicDrawUsage);
   const meniscus = sheet(54, 88);
   // The sample at the wet wall and the one in the contents follow
   // the same curved liquid surface as the visible meal or drink.
@@ -586,6 +592,8 @@ export function stomachScene(): InteriorScene {
       return;
     }
     const surfaceLevel = poolLevel(fill);
+    const motion = returningAt(phase);
+    const current = mealCurrent(motion.approach, motion.rebound, water ? 0 : fill);
     const disturbance = batch ? arrivalWave(batch.through, water) : undefined;
     // For each longitudinal line find its intersection with the liquid level.
     // The front section and upper surface share that exact boundary.
@@ -636,6 +644,8 @@ export function stomachScene(): InteriorScene {
         const k = i * (cross + 1) + j;
         const dy = disturbance && v < 0.28 ? (1 - smooth(0, 0.28, v)) * disturbance(scratch.x, scratch.z) : 0;
         liquid.points.setXYZ(k, scratch.x, scratch.y + dy, scratch.z);
+        const lateral = current.across(j / cross, v, true);
+        pigment.setXY(k, current.along(v, lateral, true), lateral);
         const ambient = 0.68 + 0.31 * sin((pi * j) / cross);
         liquid.color.setXYZ(k, ambient, ambient, ambient);
       }
@@ -682,6 +692,7 @@ export function stomachScene(): InteriorScene {
         }
       }
     }
+    pigment.needsUpdate = true;
     liquid.finish();
     meniscus.finish();
     surfaceFood.sample(0.68, 0.94, wetEdge.lining);
@@ -695,13 +706,17 @@ export function stomachScene(): InteriorScene {
     for (let j = 0; j < particles + bubbles; j++) {
       const small = j >= particles;
       const cycle = phase * 2 * pi + j * 13.458;
-      const u = 0.11 + 0.78 * noise(13 + j) + 0.084 * sin(cycle + 3 * noise(j));
+      const lane = 0.11 + 0.78 * noise(13 + j) + (small ? 0.084 : 0.036) * sin(cycle + 3 * noise(j));
+      const v = small
+        ? 0.03 + 0.16 * noise(j * 21)
+        : current.along(0.14 + 0.695 * noise(j + 914) + 0.041 * cos(cycle), lane);
+      const u = small ? lane : current.across(lane, v);
       const col = u * cross,
         k = Math.floor(col),
         m = col - k;
       const a = first[k] + (first[k + 1] - first[k]) * m,
         b = last[k] + (last[k + 1] - last[k]) * m;
-      const v = small ? 0.03 + 0.16 * noise(j * 21) : 0.13 + 0.73 * noise(j + 914) + 0.103 * cos(cycle);
+
       const c = coordinate(u);
       const space = sqrt(max(0, 1 - c * c));
       const size =
