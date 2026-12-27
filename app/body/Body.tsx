@@ -3798,7 +3798,7 @@ export default function Body() {
     choose("vessels");
     study("capacity~body");
     pick("content");
-    saveMetric("content");
+    if (!watch) saveMetric("content");
     if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
   }
   const selectedExample = condition(data.trial);
@@ -4819,6 +4819,12 @@ export default function Body() {
             !step
               ? {
                   active: watch && (!focus || preview),
+                  blood:
+                    oxygenOverview &&
+                    !position &&
+                    (trial === null || trial === "hemoglobin" || trial === "ferritin")
+                      ? { pending, example: trial, change: compare, inspect: compareBlood }
+                      : undefined,
                   replay: signalReplay.active ? signalReplay : undefined,
                   effect: showingEffect,
                   liver:
