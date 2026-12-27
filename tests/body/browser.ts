@@ -23276,9 +23276,22 @@ async function inspectTransfersAndMovement(
     const seek = async (x: number, where: string) => {
       await bar.fill(String(x));
       await place.filter({ hasText: where }).waitFor();
+      const expected = where.endsWith("valve")
+        ? (["Valve flow", / mL\/s$/] as const)
+        : where.endsWith("trunk") || where === "Aorta"
+          ? (["Pressure", / mmHg$/] as const)
+          : (["Blood held", / mL$/] as const);
+      const panel = p.locator(".chamberDial");
+      assert.equal(await panel.locator("small").innerText(), expected[0]);
+      assert.match((await panel.locator("output").textContent()) ?? "", expected[1]);
       await p.waitForTimeout(230);
       assert.equal(await bar.inputValue(), String(x));
     };
+    await seek(0, "Left atrium");
+    const firstVolume = await p.locator(".chamberDial output").textContent();
+    await seek(138, "Mitral valve");
+    await seek(0, "Left atrium");
+    assert.equal(await p.locator(".chamberDial output").textContent(), firstVolume);
     await seek(138, "Mitral valve");
     const first = Number(await cv.getAttribute("data-beat"));
     await click("At turn");
@@ -23315,6 +23328,7 @@ async function inspectTransfersAndMovement(
     await menu.selectOption("cell-rv");
     await p.locator(".roomPosition > span").filter({ hasText: "To lungs" }).waitFor();
     await pause.click();
+    await seek(0, "Right atrium");
     await seek(145, "Tricuspid valve");
     await seek(500, "Right ventricle");
     await seek(800, "Pulmonary valve");

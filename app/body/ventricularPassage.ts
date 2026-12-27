@@ -39,6 +39,20 @@ function passage(side: Ventricle) {
 }
 const paths = { lv: passage("lv"), rv: passage("rv") };
 
+const places = {
+  la: "Left atrium",
+  ra: "Right atrium",
+  mitral: "Mitral valve",
+  tricuspid: "Tricuspid valve",
+  lv: "Left ventricle",
+  rv: "Right ventricle",
+  aortic: "Aortic valve",
+  pulmonary: "Pulmonary valve",
+  aorta: "Aorta",
+  pulmonaryArtery: "Pulmonary trunk",
+} as const;
+export type RideSite = keyof typeof places;
+
 // Re-index one solved beat from filling to ejection. At high heart rates
 // the inlet can still be open at phase zero. Read across that boundary
 // continuously and keep the real phase for the wall, valves and readings.
@@ -83,27 +97,21 @@ function timeline(c: HeartCycle, side: Ventricle) {
     const a = Math.min(Math.floor(i), count - 1);
     const s = lerp(distance[a], distance[a + 1], i - a);
     const x = lerp(screen[a], screen[a + 1], i - a);
-    const location =
+    const site: RideSite =
       s < p.enter - 7
         ? side === "lv"
-          ? "Left atrium"
-          : "Right atrium"
+          ? "la"
+          : "ra"
         : s < p.enter + 7
-          ? side === "lv"
-            ? "Mitral valve"
-            : "Tricuspid valve"
+          ? p.inlet
           : s < p.exit - 7
-            ? side === "lv"
-              ? "Left ventricle"
-              : "Right ventricle"
+            ? side
             : s < p.exit + 7
-              ? side === "lv"
-                ? "Aortic valve"
-                : "Pulmonary valve"
+              ? p.outlet
               : side === "lv"
-                ? "Aorta"
-                : "Pulmonary trunk";
-    return { x, s, location };
+                ? "aorta"
+                : "pulmonaryArtery";
+    return { x, s, site, location: places[site] };
   }
   return { phase, at };
 }

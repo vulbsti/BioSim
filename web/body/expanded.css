@@ -3295,6 +3295,13 @@
       & > .spot .spotInfo section {
         max-height: min(160px, 28svh);
       }
+      /* Keep the centre of the cell visible below its caption. */
+      &:has(.chamberDial[data-ride]) > .spot .spotInfo {
+        --room-for-detail: 1;
+        & section {
+          max-height: clamp(84px, calc(50svh - 199px), 145px);
+        }
+      }
     }
   }
 }
