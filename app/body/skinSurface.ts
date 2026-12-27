@@ -140,7 +140,8 @@ export function exteriorSkin(g: T.BufferGeometry) {
     }
     return Array.from({ length: 66 }, (_, i) => {
       const a = 2.39996 * i,
-        r = Math.sqrt(noise(i + 0.3347)) * 34;
+        // The example pore is at the point the visitor entered.
+        r = i ? Math.sqrt(0.018 + 0.982 * noise(i + 0.3347)) * 34 : 0;
       const point = spot.point
         .clone()
         .addScaledVector(right, r * Math.cos(a))
@@ -180,10 +181,13 @@ function wetSkin(count: number, trail = false) {
     depthWrite: false,
     uniforms: { film: { value: +trail } },
     vertexShader: `
+      attribute float emphasis;
+      varying float alpha;
       varying vec3 N,E;
       varying vec2 local;
       uniform float film;
       void main(){
+        alpha=emphasis;
         mat3 basis=mat3(instanceMatrix);
         vec3 stretch=vec3(dot(basis[0],basis[0]),dot(basis[1],basis[1]),dot(basis[2],basis[2]));
         vec3 p=position;
@@ -198,6 +202,7 @@ function wetSkin(count: number, trail = false) {
         gl_Position=projectionMatrix*eye;
       }`,
     fragmentShader: `
+      varying float alpha;
       varying vec3 N,E;
       varying vec2 local;
       uniform float film;
@@ -209,7 +214,7 @@ function wetSkin(count: number, trail = false) {
           float x=local.x;
           float gleam=exp(-18.*(x+.32)*(x+.32));
           vec3 streak=mix(vec3(.17,.115,.11),vec3(.695,.913,.967),gleam);
-          gl_FragColor=vec4(streak,(.287+.157*gleam)*(1.-smoothstep(.4,1.,abs(x))));
+          gl_FragColor=vec4(streak,alpha*(.287+.157*gleam)*(1.-smoothstep(.4,1.,abs(x))));
           return;
         }
         vec3 env=reflect(-v,n);
@@ -222,7 +227,7 @@ function wetSkin(count: number, trail = false) {
         vec3 water=tint+vec3(.39,.16,.08)*(1.-sky)+vec3(.51,.89,1.)*arc;
         water+=vec3(.62,.78,.97)*(.37*softbox+.49*rim)+vec3(1.,.99,.92)*(1.32*key+.71*slit);
         float strength=(.36+.19*sky+.45*rim+.66*arc+.47*softbox+.73*slit+.48*key);
-        gl_FragColor=vec4(water,min(.98,strength));
+        gl_FragColor=vec4(water,alpha*min(.98,strength));
       }`,
   });
   return new T.InstancedMesh(cap, paint, count);
@@ -234,6 +239,7 @@ function risingMist() {
     depthWrite: false,
     side: T.DoubleSide,
     vertexShader: `
+      attribute float emphasis;
       varying vec2 st;
       varying float intensity;
       void main(){
@@ -252,7 +258,7 @@ function risingMist() {
         float curl=sin(seed*42.+age*7.-2.*t)+.5*sin(age*16.+4.*seed);
         eye.xy+=across*((.95+age*8.4)*position.x+1.37*age*curl);
         st=vec2(uv.x*2.-1.,uv.y);
-        intensity=amount*smoothstep(.01,.39,t)*(1.-smoothstep(.62,1.,t))*smoothstep(-.28,.45,n.z);
+        intensity=emphasis*amount*smoothstep(.01,.39,t)*(1.-smoothstep(.62,1.,t))*smoothstep(-.28,.45,n.z);
         gl_Position=projectionMatrix*eye;
       }`,
     fragmentShader: `
@@ -266,6 +272,28 @@ function risingMist() {
   material.forceSinglePass = true;
   return new T.InstancedMesh(new T.PlaneGeometry(1, 1, 1, 12), material, 66);
 }
+export function beadCount(sweat: number) {
+  return Math.min(66, Math.round(sweat * 9.4));
+}
+
+// Keep each pore's phase and evaporation threshold stable between runs.
+// These are samples illustrating a fraction, never measured local outcomes.
+export function evaporates(i: number, fraction: number) {
+  return (i * 0.754877666 + 0.521) % 1 < fraction;
+}
+export function beadAge(i: number, clock: number) {
+  return (clock + i * 0.696817) % 1;
+}
+export function skinClock(i: number, age: number) {
+  // A held end of a cycle belongs to this bead, just before the next appears.
+  return (Math.min(age, 0.99999) + 1 - ((i * 0.696817) % 1)) % 1;
+}
+export function beadStage(age: number, vapor: boolean) {
+  if (age < 0.038) return "At the pore";
+  if (age < 0.38) return "Bead grows";
+  if (vapor) return age < 0.96 ? "Evaporating" : "Evaporated";
+  return age < 0.95 ? "Running down" : "Leaving patch";
+}
 export function magnifiedDrops(skin: Skin) {
   const group = new T.Group();
   const water = wetSkin(66),
@@ -277,21 +305,29 @@ export function magnifiedDrops(skin: Skin) {
       transparent: true,
       depthWrite: false,
       vertexShader: `
+      attribute float emphasis;
+      varying float alpha;
       varying vec2 st;
       void main(){
+        alpha=emphasis;
         st=uv*2.-1.;
         gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
       }`,
       fragmentShader: `
+      varying float alpha;
       varying vec2 st;
       void main(){
         float d=length(st);
-        gl_FragColor=vec4(.091,.021,.011,(.5*smoothstep(.48,.68,d)+.2)*(1.-smoothstep(.64,.93,d))*.48);
+        gl_FragColor=vec4(.091,.021,.011,alpha*(.5*smoothstep(.48,.68,d)+.2)*(1.-smoothstep(.64,.93,d))*.48);
       }`,
     }),
     66,
   );
   for (const [i, mesh] of [shade, film, water, mist].entries()) {
+    mesh.geometry.setAttribute(
+      "emphasis",
+      new T.InstancedBufferAttribute(new Float32Array(mesh.count), 1).setUsage(T.DynamicDrawUsage),
+    );
     group.add(mesh);
     mesh.frustumCulled = false;
     mesh.renderOrder = 6 + i;
@@ -307,10 +343,31 @@ export function magnifiedDrops(skin: Skin) {
     z = new T.Vector3(),
     to = new T.Vector3(),
     dir = new T.Vector3();
+  const positions = Array.from({ length: 66 }, () => new T.Vector3());
+  const radii = new Float32Array(66);
+  const marker = new T.Vector3(),
+    outward = new T.Vector3();
+  let emphasis = 1;
+  // Use the surface hit to reject beads behind the limb. Allow a little
+  // extra room around the contact line for a finger or a grazing view.
+  function pick(hit: T.Vector3, pad: number) {
+    if (!group.visible) return;
+    let found: number | undefined;
+    let best = Infinity;
+    for (let i = 0; i < water.count; i++) {
+      const d = positions[i].distanceToSquared(hit);
+      if (radii[i] > 0.14 && d < best && d < (pad + radii[i]) ** 2) {
+        found = i;
+        best = d;
+      }
+    }
+    return found;
+  }
   function put(mesh: T.InstancedMesh, w: number, h: number, rise: number, height: number) {
     matrix.makeBasis(across, up, normal);
     matrix.scale(z.set(w, h, rise));
     matrix.setPosition(z.copy(pos).addScaledVector(normal, height));
+    mesh.geometry.getAttribute("emphasis").setX(mesh.count, emphasis);
     mesh.setMatrixAt(mesh.count++, matrix);
   }
   function tangent() {
@@ -319,7 +376,13 @@ export function magnifiedDrops(skin: Skin) {
     up.normalize();
     across.crossVectors(up, normal).normalize();
   }
-  function update(center: T.Vector3 | undefined, t: number, sweat: number, evaporating: number) {
+  function update(
+    center: T.Vector3 | undefined,
+    t: number,
+    sweat: number,
+    evaporating: number,
+    selected?: number,
+  ) {
     group.visible = !!center;
     if (!center) return;
     if (!center.equals(last)) {
@@ -327,21 +390,29 @@ export function magnifiedDrops(skin: Skin) {
       last.copy(center);
     }
     water.count = shade.count = film.count = mist.count = 0;
-    const total = Math.min(spots.length, Math.round(sweat * 9.4));
+    const total = beadCount(sweat);
+    if (selected !== undefined && selected >= total) selected = undefined;
     for (let i = 0; i < total; i++) {
+      emphasis = selected === undefined || selected === i ? 1 : 0.21;
       const path = spots[i],
-        vapor = (i * 0.754877666 + 0.521) % 1 < evaporating;
-      const u = (t + i * 0.696817) % 1,
+        vapor = evaporates(i, evaporating);
+      const u = beadAge(i, t),
         phase = smooth(0.38, 0.97, u),
         p = vapor ? 0 : phase * 9;
       const index = Math.min(8, Math.floor(p));
-      const size = 0.74 + 1.29 * noise(i * 1.21 + 0.427);
+      const size = i === 0 ? 2.02 : 0.74 + 1.29 * noise(i * 1.21 + 0.427);
       const r = size * smooth(0, 0.372, u) * (vapor ? 1 - phase : smooth(1, 0.809, u));
       normal.lerpVectors(path[index].normal, path[index + 1].normal, p - index).normalize();
       pos.lerpVectors(path[index].point, path[index + 1].point, p - index);
       tangent();
       const stretch = vapor ? 1 : 1 + 0.77 * Math.sin(Math.PI * phase);
       const w = r / Math.sqrt(stretch);
+      positions[i].copy(pos);
+      radii[i] = r * stretch;
+      if (selected === i) {
+        marker.copy(pos).addScaledVector(normal, 0.48 * w);
+        outward.copy(normal);
+      }
       put(shade, 1.54 * w, 1.54 * r * stretch, 1, 0.035);
       put(water, w, r * stretch, 0.94 * w, 0.035);
       if (vapor && u > 0.338) {
@@ -363,6 +434,7 @@ export function magnifiedDrops(skin: Skin) {
           0,
           1,
         );
+        mist.geometry.getAttribute("emphasis").setX(mist.count, emphasis);
         mist.setMatrixAt(mist.count++, matrix);
       }
       if (vapor) continue;
@@ -385,7 +457,10 @@ export function magnifiedDrops(skin: Skin) {
         put(film, width, l * 0.5 + 0.071 * width, width * 0.19, 0.052);
       }
     }
-    for (const mesh of [water, shade, film, mist]) mesh.instanceMatrix.needsUpdate = true;
+    for (const mesh of [water, shade, film, mist]) {
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.geometry.getAttribute("emphasis").needsUpdate = true;
+    }
   }
-  return { group, water, mist, film, update };
+  return { group, water, mist, film, update, pick, marker, outward };
 }

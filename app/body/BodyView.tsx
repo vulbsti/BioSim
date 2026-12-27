@@ -327,7 +327,8 @@ import { ParotidChoice } from "./ParotidRecord";
 import { bloodInput } from "../simulation/prepared";
 import { links, showPump, muscleShare } from "./explanation";
 import { SkinControls } from "./SkinControls";
-import { chosenSkin, pickSkin, skinName } from "./skinSite";
+import { beadAge, beadStage, evaporates, skinClock } from "./skinSurface";
+import { chosenSkin, pickSkin, skinName, studyBead } from "./skinSite";
 import { transfers } from "./transfers";
 import { absorptionField } from "./absorbed";
 import { mealRoute, regionsOfBowel, sectionName, type Territory } from "./mealRoute";
@@ -1543,6 +1544,9 @@ export function BodyView(props: Props) {
     view.split("~")[0] === "activity" &&
     (props.id === "meal" || props.id === "drink");
   const skinDetail = organ === "skin" && !depth ? chosenSkin(view) : undefined;
+  const skinAt = useRef(skinDetail?.anchor ? (mark?.moment ?? 0) : 0);
+  const beadBar = useRef<HTMLInputElement>(null);
+  const beadMarker = useRef<HTMLSpanElement>(null);
   const lens: Lens =
     depth?.bladderView === "activity" ||
     emptying ||
@@ -3282,6 +3286,7 @@ export function BodyView(props: Props) {
     passage.current = 0.512;
     isletAt.current = 0.36;
     filmAt.current = 0.42;
+    skinAt.current = 0;
     waterAt.current = 0.21;
     setWaterView("");
     across.current = 0.34;
@@ -6581,6 +6586,18 @@ export function BodyView(props: Props) {
         const skin = meshes.get("skin");
         if (skin) {
           const p = ray.intersectObject(skin)[0]?.point;
+          const patch = chosenSkin(live.current.view);
+          if (patch?.anchor && p) {
+            const i = effects?.near.pick(p, e.pointerType === "touch" ? 2.9 : 1.4);
+            if (i !== undefined)
+              return choice("Sweat bead", () => {
+                if (patch.bead !== i) {
+                  live.current.moving = false;
+                  live.current.freeze();
+                }
+                live.current.study(studyBead(live.current.view, patch.bead === i ? undefined : i));
+              });
+          }
           return path(p ? skinName(p) : "", pickSkin(live.current.view, p));
         }
         return;
@@ -7083,6 +7100,7 @@ export function BodyView(props: Props) {
       oldDrop = -1,
       lastUse = -1,
       lastFilm = -1,
+      lastBead = -1,
       lastAcross = -1,
       lastJunction = -1,
       lastFood: Study | null = null,
@@ -7764,6 +7782,7 @@ export function BodyView(props: Props) {
         inflowSeek.current === null &&
         (!exercisingPair || lastUse === passage.current) &&
         (!wet || lastFilm === filmAt.current) &&
+        (!skin?.anchor || lastBead === skinAt.current) &&
         (!filtrate || (lastFiltrate === waterAt.current && !!nephronBar.current?.title)) &&
         lastFood === pairedUptake &&
         (!pairedUptake || lastAcross === across.current) &&
@@ -9037,6 +9056,8 @@ export function BodyView(props: Props) {
           );
         }
       }
+      if (skin?.anchor && moving) skinAt.current = wrap(skinAt.current + dt / 6);
+      lastBead = skinAt.current;
       effects?.update(
         id,
         focus,
@@ -9046,7 +9067,29 @@ export function BodyView(props: Props) {
         skin?.point,
         skin?.anchor,
         sweatMetric,
+        skinAt.current,
+        skin?.bead,
       );
+      if (skin?.bead !== undefined && effects && beadMarker.current) {
+        const near = effects.near;
+        const pin = beadMarker.current;
+        const i = skin.bead;
+        const age = beadAge(i, skinAt.current);
+        const label = beadStage(age, evaporates(i, f.efficiency));
+        const input = beadBar.current;
+        fieldProgress(input, age, label);
+        if (input?.nextElementSibling && input.nextElementSibling.textContent !== label)
+          input.nextElementSibling.textContent = label;
+        const back = anchor.subVectors(camera.position, near.marker).dot(near.outward) <= 0;
+        const point = anchor.copy(near.marker).project(camera);
+        pin.hidden =
+          !near.group.visible ||
+          i >= near.water.count ||
+          back ||
+          Math.max(Math.abs(point.x), Math.abs(point.y), Math.abs(point.z)) > 1;
+        pin.style.left = canvas.offsetLeft + ((point.x + 1) * canvas.clientWidth) / 2 + "px";
+        pin.style.top = canvas.offsetTop + ((1 - point.y) * canvas.clientHeight) / 2 + "px";
+      }
       if (effects && (atSurface || (id === "heat" && (!focus || focus === "skin"))))
         canvas.dataset.droplets = String(
           effects.near.group.visible
@@ -18310,7 +18353,24 @@ export function BodyView(props: Props) {
         </div>
       )}
       {state === "ready" && organ === "skin" && !depth && lens !== "Inside" && (
-        <SkinControls view={view} study={study} f={props.frame} />
+        <>
+          {skinDetail?.bead !== undefined && (
+            <span ref={beadMarker} className="beadMarker" aria-hidden="true" />
+          )}
+          <SkinControls
+            view={view}
+            study={study}
+            f={props.frame}
+            bar={beadBar}
+            clock={skinAt.current}
+            evaporation={props.evaporation}
+            seek={(i, age) => {
+              if (age !== undefined) skinAt.current = skinClock(i, age);
+              live.current.moving = false;
+              props.freeze();
+            }}
+          />
+        </>
       )}
       {state === "ready" && stomachSurface && (
         <div className="sites" role="group" aria-label="Inspect the stomach surface">
@@ -20835,53 +20895,55 @@ export function BodyView(props: Props) {
                   cardiac
                 )
                   url.searchParams.set("beat", String(beatPhase.current));
-                const phase = brainPanel
-                  ? fluidPhase.current
-                  : depth?.kind === "sweat" || together?.[0].kind === "sweat" || depth?.kind === "nephron"
-                    ? depth?.kind === "nephron"
-                      ? waterAt.current
-                      : filmAt.current
-                    : treadmill && !lungWindow
-                      ? strideAt.current
-                      : onTube
-                        ? ridePhase.current
-                        : inBladder
-                          ? bladderPhase.current
-                          : heatRoute
-                            ? nervePhase.current
-                            : depth?.kind === "islet"
-                              ? isletAt.current
-                              : depth?.kind === "fibres"
-                                ? cellAtWork
-                                  ? transitFraction(passage.current, cellAtWork - 1)
-                                  : localPassage(passage.current)
-                                : depth?.pace
-                                  ? stepAt.current
-                                  : onPortion(zone)
-                                    ? elapsedPart(gastricTime.current)
-                                    : gastricPanel || tractOpen || openInPlace || bowelOpen || bowelPanel
-                                      ? (gastricTime.current / squeezeSeconds) % 1
-                                      : delivery || pairedDelivery || uptakeWindow
-                                        ? deliveryAt.current
-                                        : pulling
-                                          ? contraction.current
-                                          : protein
-                                            ? peptideAt.current
-                                            : depth?.kind === "mixing"
-                                              ? dropAt.current
-                                              : nasal ||
-                                                  lungWindow ||
-                                                  lungPanel ||
-                                                  breathing ||
-                                                  airway ||
-                                                  airDuct ||
-                                                  atSac ||
-                                                  depth?.kind === "pleural-film" ||
-                                                  depth?.kind === "pleura" ||
-                                                  depth?.airPair ||
-                                                  zone === "oxygen"
-                                                ? airPhase.current
-                                                : undefined;
+                const phase = skinDetail?.anchor
+                  ? skinAt.current
+                  : brainPanel
+                    ? fluidPhase.current
+                    : depth?.kind === "sweat" || together?.[0].kind === "sweat" || depth?.kind === "nephron"
+                      ? depth?.kind === "nephron"
+                        ? waterAt.current
+                        : filmAt.current
+                      : treadmill && !lungWindow
+                        ? strideAt.current
+                        : onTube
+                          ? ridePhase.current
+                          : inBladder
+                            ? bladderPhase.current
+                            : heatRoute
+                              ? nervePhase.current
+                              : depth?.kind === "islet"
+                                ? isletAt.current
+                                : depth?.kind === "fibres"
+                                  ? cellAtWork
+                                    ? transitFraction(passage.current, cellAtWork - 1)
+                                    : localPassage(passage.current)
+                                  : depth?.pace
+                                    ? stepAt.current
+                                    : onPortion(zone)
+                                      ? elapsedPart(gastricTime.current)
+                                      : gastricPanel || tractOpen || openInPlace || bowelOpen || bowelPanel
+                                        ? (gastricTime.current / squeezeSeconds) % 1
+                                        : delivery || pairedDelivery || uptakeWindow
+                                          ? deliveryAt.current
+                                          : pulling
+                                            ? contraction.current
+                                            : protein
+                                              ? peptideAt.current
+                                              : depth?.kind === "mixing"
+                                                ? dropAt.current
+                                                : nasal ||
+                                                    lungWindow ||
+                                                    lungPanel ||
+                                                    breathing ||
+                                                    airway ||
+                                                    airDuct ||
+                                                    atSac ||
+                                                    depth?.kind === "pleural-film" ||
+                                                    depth?.kind === "pleura" ||
+                                                    depth?.airPair ||
+                                                    zone === "oxygen"
+                                                  ? airPhase.current
+                                                  : undefined;
                 if (trip.active) trip.pause();
                 if (props.signalReplay?.active) {
                   props.freeze();
@@ -20901,6 +20963,7 @@ export function BodyView(props: Props) {
                             ? archAt
                             : (props.clip?.current ?? phase);
                 if (
+                  skinDetail?.anchor ||
                   together ||
                   depth?.kind === "sweat" ||
                   depth?.kind === "nephron" ||

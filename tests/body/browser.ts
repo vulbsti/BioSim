@@ -30678,4 +30678,59 @@ async function traceMaterialsAcrossScales(
       assert.equal(await pin.count(), 0);
     }
   }
+  {
+    await p.goto(
+      url + "?case=heat&dose=36&t=192&still=1&organ=skin&view=surface~230,1013,23~230,1013,23&full=1",
+    );
+    await ready();
+    const canvas = p.locator("canvas[data-extent=skin-near]");
+    await canvas.waitFor();
+    await p.waitForTimeout(480);
+    const pose = await canvas.getAttribute("data-camera");
+    await click("Hold a bead");
+    const ring = p.locator(".beadMarker");
+    const bar = p.getByRole("slider", { name: "Life of this sweat bead" });
+    const at = async (stage: string, val: string) => {
+      await p.locator(".beadStudy b").filter({ hasText: stage }).waitFor();
+      await ring.waitFor();
+      await p.waitForTimeout(180);
+      assert.equal(await bar.inputValue(), val);
+      assert.equal(await canvas.getAttribute("data-camera"), pose);
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "192");
+      return (await ring.boundingBox())!;
+    };
+    const above = await at("Evaporating", "64");
+    const watts = p.locator(".beadStudy strong");
+    const high = parseFloat(await watts.innerText());
+    await click("25% evaporation");
+    const below = await at("Running down", "64");
+    assert.ok(below.y > above.y + 8);
+    assert.ok(parseFloat(await watts.innerText()) < high / 2);
+    await bar.fill("22");
+    const start = await at("Bead grows", "22");
+    assert.ok(Math.abs(start.y - above.y) < 3);
+    await click("All beads");
+    const x = start.x + start.width / 2,
+      y = start.y + start.height / 2;
+    if (p.viewportSize()!.width > 710) await p.mouse.click(x, y);
+    else await p.touchscreen.tap(x, y);
+    await at("Bead grows", "22");
+    await bar.fill("72");
+    const run = await at("Running down", "72");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.keyboard.press("Escape");
+    assert.equal(new URL(link).searchParams.get("phase"), "0.72");
+    assert.ok(new URL(link).searchParams.get("view")?.endsWith("~bead-0"));
+    await p.goto(link);
+    await ready();
+    const saved = await at("Running down", "72");
+    assert.ok(Math.abs(saved.y - run.y) < 2);
+    await click("75% evaporation");
+    await at("Evaporating", "72");
+    await click("Gland");
+    await p.locator("canvas[data-tissue=sweat]").waitFor();
+    await click("Back to skin");
+    await at("Evaporating", "72");
+  }
 }

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Compare evaporation](http://localhost:3016/body/?case=heat&dose=36&t=192&still=1&organ=skin&view=surface~230,1013,23~230,1013,23&full=1) and [runoff](http://localhost:3016/body/?case=heat&dose=36&t=192&still=1&organ=skin&view=surface~230,1013,23~230,1013,23&full=1&compare=runoff) · [PR 746](https://github.com/vulbsti/BioSim/pull/746). Turn the arm and watch where the water touches it. Resume motion and watch what happens where a drop has passed.
+**Current work.** [Hold one bead on the forearm](http://localhost:3016/body/?case=heat&dose=36&t=192&still=1&organ=skin&view=surface~230,1013,23~230,1013,23~bead-0&phase=.64&full=1) · [PR 747](https://github.com/vulbsti/BioSim/pull/747). Switch to 25%, then move the short slider to the left. Use All beads and tap a different one.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Let someone touch and hold one of these beads. Compare the two assumed fractions on the same patch, then reach the pore.
+**Next visible work.** Connect the selected bead to its enlarged pore and duct. Compare the same instant at the two scales, then review the inside of the colon.
 
-**Verification so far.** The 743 build passed 554 Body and 15 Pulse checks. A browser walk from the start is running on a separate copy of that build. Checked contact against the sloping reference skin, wet trail coverage, the same forearm at both settings, selecting skin from the body, close-up, returns from Patch test and Gland and a saved link at 1366, 390 and 320 pixels. The short screen needs a scroll back to the model after using Freeze motion. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 743 build passed 554 Body and 15 Pulse checks. A browser walk from the start is running on a separate copy of that build. Checked phase, picking, removing absent samples, contact and the change of course on the atlas. On desktop and two simulated phone sizes I compared cooling and screen position, tapped a growing bead, saved a link on the way down and returned from Gland. The held example at 36 °C and minute 48 switches from 157 W to 57 W for the whole skin. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Inspect the course of a bead and compare whole-skin cooling · [PR 747](https://github.com/vulbsti/BioSim/pull/747)
+
+Touch any visible example to hold it and fade neighbouring drops. The short slider replays its growth and either evaporation or runoff. The comparison keeps this pore, age, camera and experiment time. Hold a bead selects one example that changes path. Each example has a stable threshold, so some take the same path in both conditions. Show absent samples explicitly when the rate falls.
 
 ### 28 December · Show water growing and running along the skin · [PR 746](https://github.com/vulbsti/BioSim/pull/746)
 
