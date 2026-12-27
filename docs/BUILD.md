@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Just above the pulmonary valve](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=lung-outlet~chambers!!!in-rv-pulmonary&beat=.72&still=1&angle=pulmonary-root&full=1) · [PR 648](https://github.com/vulbsti/BioSim/pull/648). Choose Relax. See the seal close, then face the fork in the artery. The cells on the lung side keep moving while the valve flow is zero.
+**Current work.** [Open a lobe in place](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&scope=body&live=1&still=1&phase=.12&view=surface~BP3D3-FMA7333) · [PR 649](https://github.com/vulbsti/BioSim/pull/649). Select a lobe. Watch its branches in the surrounding tissue, choose the group and compare two neighbours before entering a passage. The number at the breath control is for both lungs.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review the first minute on a phone. Check what someone learns from a single tap on a body region or a visible branch before they decide to travel.
+**Next visible work.** Return to the meal from the main view. Inspect what the wall slider actually reveals about mixing and delivery to the intestine. Check whether the route is clear without knowing the internal view names.
 
-**Verification so far.** Body 515 and Pulse 15 passed at PR 642. The browser walkthrough on the pinned PR 629 build, with the gallbladder count correction from PR 630, passed the body scenarios, no-WebGL fallback, Pulse and both oxygen widths. At PR 636 the preview generator produced 233 images including 185 Explore examples. Subsequent changes have targeted checks in the history below. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Body 519 and Pulse 15 passed at PR 648. The browser walkthrough on the pinned PR 629 build, with the gallbladder count correction from PR 630, passed the body scenarios, no-WebGL fallback, Pulse and both oxygen widths. At PR 636 the preview generator produced 233 images including 185 Explore examples. Subsequent changes have targeted checks in the history below. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · A working lobe on the first tap · [PR 649](https://github.com/vulbsti/BioSim/pull/649)
+
+Each of the five outer lobes now opens around its own named airway trees. The selected tissue stays in the chest. A larger window on roomy screens repeats that exact drawing with the same breath, stride and orbit. Choose the branch count to switch to that group without traveling. Short screens and the chest frame use the main cutaway with **Branches**. The breath reading names both lungs, since no regional volume is supplied. Reviewed body and chest at phone, tablet and desktop sizes. Checked all five selections, the two right middle branches, the direction change and the trip back from the right upper airway. The first layout crossed labels and the breath dial. The second leaves those controls accessible.
 
 ### 27 December · Flow after the pulmonary valve closes · [PR 648](https://github.com/vulbsti/BioSim/pull/648)
 

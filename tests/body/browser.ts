@@ -27418,4 +27418,74 @@ async function inspectTransfersAndMovement(
     await p.locator("canvas[data-extent=in-rv-pulmonary][data-target=FJ2427]").waitFor();
     assert.equal(await beat.inputValue(), "310");
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=lungs&scope=body&live=1&still=1&phase=.12&view=surface~BP3D3-FMA7333",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas[data-part]"),
+      bar = p.getByLabel("Scrub one breath");
+    const lobe = p.getByLabel("Lobes & windpipe", { exact: true });
+    const lens = p.locator(".branchLens");
+    await p.locator('canvas[data-part="surface~BP3D3-FMA7333"]').waitFor();
+    const pose = await cv.getAttribute("data-camera"),
+      rect = await cv.boundingBox();
+    await p.locator(".lungPhase small", { hasText: "Both lungs" }).waitFor();
+    for (const [id, count] of [
+      ["7333", 3],
+      ["7370", 5],
+      ["7371", 5],
+      ["7337", 5],
+      ["7383", 2],
+    ] as const) {
+      const sel = "surface~BP3D3-FMA" + id;
+      await lobe.selectOption(sel);
+      await p.locator('canvas[data-part="' + sel + '"]').waitFor();
+      await p
+        .locator('.branchLens[data-lobe="tree-' + id + '"][data-flow="Air in"]')
+        .waitFor({ state: "attached" });
+      await p.waitForTimeout(130);
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      assert.deepEqual(await cv.boundingBox(), rect);
+      assert.equal(await bar.inputValue(), "12");
+      if ((rect?.height ?? 0) > 410) await lens.waitFor();
+      if (await lens.isVisible()) {
+        const more = lens.locator("span");
+        assert.ok((await more.innerText()).includes(count + " branches"));
+        assert.ok(
+          await more.evaluate((b) => {
+            const r = b.getBoundingClientRect();
+            return b.parentElement!.contains(
+              document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2),
+            );
+          }),
+        );
+      }
+      for (const label of await p.locator(".lungGuide button:visible").all()) {
+        assert.ok(
+          await label.evaluate((b) => {
+            const r = b.getBoundingClientRect();
+            return b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+          }),
+          await label.innerText(),
+        );
+      }
+    }
+    await bar.fill("78");
+    await p.locator('.branchLens[data-flow="Air out"]').waitFor({ state: "attached" });
+    if (await lens.isVisible()) await lens.click();
+    else await click("Branches");
+    await p.locator('canvas[data-part="tree-7383"]').waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await bar.inputValue(), "78");
+    assert.equal(await p.locator(".lungGuide[data-family=tree-7383] button:visible").count(), 2);
+    await p.locator(".lungGuide button[data-lung=FJ2449]").click();
+    await p.locator("canvas[data-part=FJ2449]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await bar.inputValue(), "78");
+    await click("Show lobe");
+    await p.locator('canvas[data-part="surface~BP3D3-FMA7383"]').waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }
