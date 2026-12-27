@@ -71,7 +71,11 @@ function cellPaint(shared: Record<string, T.IUniform>, k: Valve | Ventricle) {
         weight*=smoothstep(1.2,2.5,length(eye.xy)+max(0.,-eye.z-6.));
       }
       #endif
-      delta*=weight*(1.+sectionCells*.77);
+      #ifdef ATRIUM
+      delta*=weight*(1.+sectionCells*.31);
+      #else
+      delta*=weight*(1.+sectionCells*.65);
+      #endif
       local=centre+delta;
       vec4 p=eye+modelViewMatrix*vec4(delta,0.);
       E=-p.xyz;
@@ -117,7 +121,7 @@ function cellPaint(shared: Record<string, T.IUniform>, k: Valve | Ventricle) {
       c=mix(c,vec3(.23,.017,.027),.66*(1.-sectionCells)*smoothstep(20.,65.,length(E)));
       #endif
       #ifdef ATRIUM
-      c=mix(c,vec3(.24,.016,.027),.16+.42*smoothstep(9.,28.,length(E)));
+      c=mix(c,vec3(.24,.016,.027),sectionCells>.5?.32:.16+.42*smoothstep(9.,28.,length(E)));
       #endif
       if(sectionCells<.5)c=inBlood(c,E,mix(5.,3.,left));
       if(sectionCells>.5) {
@@ -257,6 +261,14 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
   atrial.name = "Atrial current";
   atrial.frustumCulled = false;
   atrial.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  // The close view needs only one atrial sample. In section both sides
+  // may be exposed at once, with independent currents and oxygen shades.
+  const rightPaint = cellPaint(shared, "tricuspid");
+  rightPaint.defines.ATRIUM = 1;
+  const rightAtrial = new T.InstancedMesh(cells, rightPaint, atrialCount);
+  rightAtrial.name = "Right atrial current in section";
+  rightAtrial.frustumCulled = false;
+  rightAtrial.instanceMatrix.setUsage(T.DynamicDrawUsage);
   const lead = cellPaint(shared, "lv");
   lead.defines.LEAD_CELL = 1;
   lead.uniforms.guide = { value: 1 };
@@ -268,7 +280,7 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
   tracked.name = "One passing cell";
   tracked.frustumCulled = false;
   tracked.instanceMatrix.setUsage(T.DynamicDrawUsage);
-  group.add(pool, current, returning, atrial, tracked, ahead);
+  group.add(pool, current, returning, atrial, rightAtrial, tracked, ahead);
   return {
     group,
     update(
@@ -295,10 +307,13 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
       const bloodId = room ? chamberPartId(`${room}-blood`) : undefined;
       if (room && focus === room + "-blood") focus = "";
       onRide.value = +(inside && !!ride);
-      atrial.visible =
-        !!room && (!!onRide.value || room === "la" || room === "ra") && (!focus || focus === room);
+      rightAtrial.visible = !!sectionCells.value && (!focus || focus === "ra" || focus === "ra-blood");
+      if (rightAtrial.visible) atrialCurrent(rightAtrial, c, "ra", t, scratch);
+      atrial.visible = sectionCells.value
+        ? !focus || focus === "la" || focus === "la-blood"
+        : !!room && (!!onRide.value || room === "la" || room === "ra") && (!focus || focus === room);
       if (atrial.visible) {
-        const id = room?.startsWith("l") ? "la" : "ra";
+        const id = sectionCells.value || room?.startsWith("l") ? "la" : "ra";
         atrialPaint.uniforms.left.value = +(id === "la");
         atrialPaint.uniforms.keyId.value = chamberPartId(`${id}-blood`);
         atrialCurrent(atrial, c, id, t, scratch);
@@ -354,6 +369,8 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
       tracked.dispose();
       tracked.geometry.dispose();
       lead.dispose();
+      rightPaint.dispose();
+      rightAtrial.dispose();
       atrialPaint.dispose();
       atrial.dispose();
       returnPaint.dispose();

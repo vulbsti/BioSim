@@ -85,15 +85,24 @@ void main(){
  float curl=field(vec3(swirl*vec2(1.13,.76),layer*.15+churn*1.39));
  // Anchored to the inflow and outflow tracts. Keep some transmitted
  // light from the valve and its cords at the base of each ventricle.
- float inlet=exp(-pow(abs(uv.x-.11*uv.y)/8.1,2.))*openIn;
- float outlet=exp(-pow(abs(uv.x+9.+.18*uv.y)/8.,2.))*openOut*ventricle;
- vec2 p=q;
- p.y+=ventricle*(outflow*27.)-fill*30.;
+ // Project each valve in the chamber's own plane. Measure from the
+ // moving section to the actual seat, including the mirrored right side.
+ vec3 seatDelta=mix(entry,exitValve,step(.001,ventricle*openOut))-centre;
+ vec2 seat=vec2(dot(seatDelta,width),dot(seatDelta,along));
+ vec2 axis=seat/max(1.,length(seat));
+ vec2 lateral=vec2(-axis.y,axis.x);
+ vec2 spot=vec2(dot(delta,width),dot(delta,along));
+ float advance=dot(spot,axis);
+ float lateralPos=dot(spot,lateral);
+ float jet=exp(-lateralPos*lateralPos/58.)*smoothstep(-13.,10.,advance);
+ float drive=jet*max(openIn,openOut*ventricle);
+ // Positive advance points toward the valve. Inflow travels away
+ // from that seat and ejection travels toward it.
+ vec2 p=vec2(lateralPos,advance+fill*30.-ventricle*outflow*27.);
  vec3 st=vec3(p*vec2(.975,.131),layer*.145)+large*1.68;
  float streak=field(st);
  float spark=field(st*2.72+.88*streak);
- float drive=clamp(inlet+outlet,0.,1.);
- float drift=mix(curl,.72*streak+.28*spark,drive);
+ float drift=mix(curl,.69*streak+.31*spark,drive);
  float tone=.39*large+.29*churn+.24*drift+.08*curl;
  float velvet=smoothstep(.23,.82,tone);
  float gloss=smoothstep(.64,.85,.56*drift+.44*churn);
@@ -110,19 +119,12 @@ void main(){
  float passage=(ventricle>.5 ? (1.-smoothstep(-6.,19.,uv.y)) : smoothstep(-14.,12.,uv.y));
  float strength=(.54+.095*drift)*(1.-.37*roots)*(1.-.68*drive*passage);
  if(tracerKeys.y==keyId){
-      // Project the valve and this chamber into the cut. The direction
-      // through the inlet is opposite to the direction toward the outlet.
-      vec3 seat=(openIn>0.?entry:exitValve)-centre;
-      vec2 axis=vec2(dot(seat,width),dot(seat,along));
-      float extent=max(1.,length(axis));
-      axis/=extent;
-      vec2 sheetPos=vec2(dot(delta,width),dot(delta,along));
-      float station=dot(sheetPos,axis);
-      float offset=length(sheetPos-axis*clamp(station,0.,extent));
-      float course=station/extent+(openIn>0.?fill:-outflow);
-      float stream=field(vec3(offset*.34,course*4.3,1.6*large)+.33*curl);
-      float strength=exp(-.0067*offset*offset)*max(openIn,openOut);
-      float transport=strength*(.58+.41*smoothstep(.22,.74,stream));
+      float extent=max(1.,length(seat));
+      float gap=length(spot-axis*clamp(advance,0.,extent));
+      float course=advance/extent+(openIn>0.?fill:-outflow);
+      float stream=field(vec3(gap*.34,course*4.3,1.6*large)+.33*curl);
+      float signal=exp(-.0067*gap*gap)*max(openIn,openOut);
+      float transport=signal*(.58+.41*smoothstep(.22,.74,stream));
       blood=mix(blood,vec3(.13,.91,.83)+vec3(.29,.12,.18)*gloss,transport);
     }
     gl_FragColor=vec4(blood,strength*emphasis(keyId));

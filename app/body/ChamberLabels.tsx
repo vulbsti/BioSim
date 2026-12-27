@@ -1,28 +1,137 @@
 import type { PerspectiveCamera } from "three";
 import { Vector3 } from "three";
-import { CHAMBERS, atPhase, type Chamber, type HeartCycle } from "../simulation/heart";
-import { chamberCenters, cutAt, fourChamberNormal } from "../pulse/section";
+import { CHAMBERS, atPhase, type Chamber, type HeartCycle, type Valve, VALVES } from "../simulation/heart";
+import { valveOrigin } from "../pulse/valveSeat";
+import { inMovingHeart } from "./ventricularPassage";
+import { chamberCenters, cutAt, fourChamberNormal, viewForValve } from "../pulse/section";
 import { stroke } from "../pulse/model";
 import { pumpSteps } from "./beat";
 
-export function ChamberLabels({ selected, choose }: { selected: string; choose: (id: Chamber) => void }) {
+// Inlet and outlet lie at different depths. Keep a named opening in
+// view while the beat advances, even just after the leaflets close.
+export function sectionValve(selected: string, opening: number) {
+  const match = (id: Valve) =>
+    opening >= 100 - viewForValve(id) - 5 &&
+    opening <= 100 - viewForValve(id) + (id === "mitral" || id === "tricuspid" ? 7 : 5);
+  const valve = VALVES.find((id) => id === selected);
+  if (valve) return match(valve) ? valve : undefined;
+  const chamber = CHAMBERS.find((id) => id === selected);
+  if (!chamber) return;
+  const inlet = chamber[0] === "l" ? "mitral" : "tricuspid";
+  if (match(inlet)) return inlet;
+  if (chamber[1] === "a") return;
+  const outlet = chamber === "lv" ? "aortic" : "pulmonary";
+  return match(outlet) ? outlet : undefined;
+}
+
+export function ChamberLabels({
+  selected,
+  opening,
+  choose,
+}: {
+  selected: string;
+  opening: number;
+  choose: (id: Chamber | Valve) => void;
+}) {
+  const valve = sectionValve(selected, opening);
   return (
-    <div className="chamberLabels" aria-label="Blood in the chambers" role="group" hidden>
-      {CHAMBERS.map((id) => (
-        <div key={id} data-room={id}>
+    <>
+      <div className="chamberLabels" aria-label="Blood in the chambers" role="group" hidden>
+        {CHAMBERS.map((id) => (
+          <div key={id} data-room={id}>
+            <svg aria-hidden="true">
+              <path />
+              <circle r="2.6" />
+            </svg>
+            <button aria-pressed={selected === id} onClick={() => choose(id)}>
+              <span>{pumpSteps[id].name}</span>
+              <strong />
+              <i aria-hidden="true" />
+            </button>
+          </div>
+        ))}
+      </div>
+      {valve && (
+        <div className="valveLabel" data-valve={valve} hidden>
           <svg aria-hidden="true">
             <path />
-            <circle r="2.6" />
+            <circle r="5" />
           </svg>
-          <button aria-pressed={selected === id} onClick={() => choose(id)}>
-            <span>{pumpSteps[id].name}</span>
-            <strong />
-            <i aria-hidden="true" />
+          <button
+            type="button"
+            aria-pressed={selected === valve}
+            aria-label={"Inspect " + valve + " valve"}
+            onClick={() => choose(valve)}
+          >
+            <span>
+              {valve[0].toUpperCase() + valve.slice(1)}
+              <span> valve</span>
+            </span>
+            <small />
           </button>
         </div>
-      ))}
-    </div>
+      )}
+    </>
   );
+}
+
+function alignValve(
+  board: HTMLElement,
+  canvas: HTMLCanvasElement,
+  camera: PerspectiveCamera,
+  cycle: HeartCycle,
+  t: number,
+  face: number,
+  margin: number,
+  size: number,
+  offset?: Vector3,
+) {
+  const panel = board.querySelector<HTMLElement>(".valveLabel");
+  if (!panel) return;
+  const id = panel.dataset.valve as Valve;
+  const point = inMovingHeart(valveOrigin(id), cycle, t);
+  if (offset) point.add(offset);
+  point.project(camera);
+  const w = canvas.clientWidth,
+    h = canvas.clientHeight;
+  const x = (1 + point.x) * w * 0.5,
+    y = (1 - point.y) * h * 0.5;
+  const right = id === "aortic" || id === "mitral";
+  const width = Math.min(133, Math.max(64, margin - 6));
+  const edge = right ? w - Math.max(width + 4, margin) : Math.max(width + 4, margin);
+  if (
+    face < 0.92 ||
+    h < 150 ||
+    size < 142 ||
+    w < 240 ||
+    Math.abs(point.y) > 0.78 ||
+    (right ? edge - x : x - edge) < 24
+  ) {
+    panel.hidden = true;
+    return;
+  }
+  panel.hidden = false;
+  panel.style.left = canvas.offsetLeft + "px";
+  panel.style.top = canvas.offsetTop + "px";
+  panel.style.width = w + "px";
+  panel.style.height = h + "px";
+  panel.dataset.small = String(width < 104);
+  const live = !!cycle.open[id][Math.floor(t * cycle.samples) % cycle.samples];
+  panel.dataset.open = String(live);
+  const button = panel.querySelector("button")!;
+  const tag = button.querySelector("small")!;
+  const text = live ? "Open" : "Closed";
+  if (tag.textContent !== text) tag.textContent = text;
+  const startY = 0.502 * h;
+  button.style.width = width + "px";
+  button.style.left = (right ? edge : edge - width) + "px";
+  button.style.top = startY + "px";
+  const end = panel.querySelector("circle")!;
+  end.setAttribute("cx", String(x));
+  end.setAttribute("cy", String(y));
+  panel
+    .querySelector("path")!
+    .setAttribute("d", `M ${edge} ${startY} H ${0.68 * edge + 0.32 * x} L ${x} ${y}`);
 }
 
 // Use the centre of each cast near the plane through the four rooms.
@@ -54,6 +163,7 @@ export function alignChambers(
   const reference = (h * 161) / size;
   const margin = Math.max(0.5 * w - 0.373 * reference, Math.min(84, 0.5 * w - 0.318 * reference));
   // A portrait screen has room for the labels above and below the cast.
+  alignValve(board, canvas, camera, cycle, t, face, margin, size, offset);
   const corners = margin < 85 && h >= 238 && reference <= w * 1.2 && (size * w) / h < 194;
   const edge = corners ? Math.min(w * 0.32, 121) : margin;
   const inset = corners ? w * 0.13 : edge + 6;
@@ -109,7 +219,19 @@ export function alignChambers(
     const node = panel.querySelector<HTMLElement>('[data-room="' + id + '"]')!;
     const button = node.querySelector("button")!;
     const startY =
-        (corners ? (vent ? 0.895 : 0.16) : fromSurface ? (vent ? 0.795 : 0.36) : vent ? 0.755 : 0.266) * h,
+        (corners
+          ? vent
+            ? h < 324
+              ? 0.84
+              : 0.895
+            : 0.16
+          : fromSurface
+            ? vent
+              ? 0.795
+              : 0.36
+            : vent
+              ? 0.755
+              : 0.266) * h,
       startX = left ? w - edge : edge;
     button.style.width = labelWidth + "px";
     button.style.left = (left ? startX : startX - labelWidth) + "px";

@@ -15825,3 +15825,63 @@ body:has(.whereAtlas[open]) {
     }
   }
 }
+
+.whole .valveLabel {
+  position: absolute;
+  pointer-events: none;
+  z-index: 2;
+  --flow: #dcc6bc;
+  &[data-open="true"] {
+    --flow: #65ddcb;
+  }
+  & svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    stroke: var(--flow);
+    fill: none;
+  }
+  & path {
+    opacity: 0.76;
+    stroke-width: 1.1;
+  }
+  & circle {
+    stroke-width: 1.6;
+  }
+  & button {
+    position: absolute;
+    transform: translateY(-50%);
+    pointer-events: auto;
+    font: inherit;
+    font-size: 13px;
+    line-height: 1.2;
+    color: #f5efed;
+    background: #10202cef;
+    border: 1px solid color-mix(in srgb, var(--flow) 45%, transparent);
+    border-radius: 12px;
+    min-height: 42px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 2px;
+    padding: 5px 0;
+  }
+  & small {
+    font-size: 12px;
+    color: var(--flow);
+  }
+  & button:hover,
+  & button[aria-pressed="true"] {
+    background: #19413f;
+    border-color: var(--flow);
+  }
+  &[data-small="true"] button {
+    font-size: 11px;
+  }
+  &[data-small="true"] button span span {
+    display: none;
+  }
+}

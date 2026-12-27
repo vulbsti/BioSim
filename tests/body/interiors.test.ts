@@ -16038,6 +16038,45 @@ test("In section each crossing uses its own valve, and blood turns on both sides
     blood.dispose();
   }
 });
+test("Each atrium shows the same upstream current in section and inside, including when both inlets shut", () => {
+  const blood = valveBlood({});
+  const c = heartCycle({ heartRate: 138, strokeVolume: 90, map: 94, sympathetic: 0.6 });
+  const stream = (name: string) =>
+    blood.group.getObjectByName(name) as T.InstancedMesh<T.BufferGeometry, T.ShaderMaterial>;
+  const left = stream("Atrial current"),
+    right = stream("Right atrial current in section");
+  const section = (phase: number, id = "") => blood.update(c, phase, undefined, id, false, undefined, true);
+  try {
+    for (const t of [0.24, 0.27, 0.48, 0.7, 0.92]) {
+      section(t);
+      assert.ok(left.visible && right.visible);
+      assert.equal(left.material.uniforms.left.value, 1);
+      assert.equal(right.material.uniforms.left.value, 0);
+      const a = left.instanceMatrix.array.slice(),
+        b = right.instanceMatrix.array.slice();
+      assert.notDeepEqual(a, b);
+      section(t, "la");
+      assert.ok(left.visible && !right.visible);
+      section(t, "ra");
+      assert.ok(right.visible && !left.visible);
+      section(t, "mitral");
+      assert.ok(!left.visible && !right.visible);
+      blood.update(c, t, "la", "");
+      assert.ok(left.visible && !right.visible);
+      assert.deepEqual(left.instanceMatrix.array, a);
+      blood.update(c, t, "ra", "");
+      assert.deepEqual(left.instanceMatrix.array, b);
+      if (t === 0.24) {
+        assert.ok(!stream("Passing mitral").visible && !stream("Passing tricuspid").visible);
+        section(0.27);
+        assert.notDeepEqual(left.instanceMatrix.array, a);
+        assert.notDeepEqual(right.instanceMatrix.array, b);
+      }
+    }
+  } finally {
+    blood.dispose();
+  }
+});
 test("Upstream blood turns as the valve stays shut, on both approaches and on the ride", () => {
   const scene = valveBlood({});
   const sample = scene.group.getObjectByName("Atrial current") as T.InstancedMesh;

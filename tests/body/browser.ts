@@ -29782,4 +29782,50 @@ async function traceMaterialsAcrossScales(
     await p.locator('[data-reading="Buffered"]').waitFor();
     assert.equal(await field.getAttribute("data-camera"), pose);
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.7&cut=93&still=1&full=1");
+    await ready();
+    const field = p.locator('.maximized canvas[data-tissue="chambers"][data-camera]');
+    await field.waitFor();
+    const menu = p.getByLabel("Inspect a heart structure"),
+      beat = p.getByLabel("Scrub one heartbeat"),
+      cut = p.getByLabel("Open the heart wall");
+    await p.waitForTimeout(405);
+    const camera = await field.getAttribute("data-camera");
+    for (const [side, phase, id] of [
+      ["lv", "Filling", "mitral"],
+      ["lv", "Ejection", "aortic"],
+      ["rv", "Filling", "tricuspid"],
+      ["rv", "Ejection", "pulmonary"],
+    ]) {
+      await menu.selectOption(side);
+      await click(phase);
+      const tag = p.locator('.valveLabel[data-valve="' + id + '"][data-open=true] button');
+      await tag.waitFor();
+      const section = await cut.inputValue(),
+        start = await beat.inputValue();
+      const b = (await field.boundingBox())!,
+        label = (await tag.boundingBox())!;
+      assert.ok(
+        label.x >= b.x - 1 &&
+          label.x + label.width <= b.x + b.width + 1 &&
+          label.y >= b.y &&
+          label.y + label.height <= b.y + b.height,
+      );
+      await tag.click();
+      await p.locator('canvas[data-target="' + id + '"]').waitFor();
+      assert.equal(await field.getAttribute("data-camera"), camera);
+      assert.equal(await cut.inputValue(), section);
+      assert.equal(await beat.inputValue(), start);
+      assert.equal(await menu.inputValue(), id);
+      await beat.fill(phase === "Filling" ? "270" : "770");
+      await p
+        .locator('.valveLabel[data-valve="' + id + '"][data-open=false] button[aria-pressed=true]')
+        .waitFor();
+      assert.equal(await field.getAttribute("data-camera"), camera);
+      assert.equal(await cut.inputValue(), section);
+    }
+    await cut.fill("12");
+    await p.locator(".valveLabel").waitFor({ state: "hidden" });
+  }
 }
