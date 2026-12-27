@@ -15087,3 +15087,47 @@ test("In section each crossing uses its own valve, and blood turns on both sides
     blood.dispose();
   }
 });
+test("Upstream blood turns as the valve stays shut, on both approaches and on the ride", () => {
+  const scene = valveBlood({});
+  const sample = scene.group.getObjectByName("Atrial current") as T.InstancedMesh;
+  const c = heartCycle({ heartRate: 138, strokeVolume: 90, map: 94, sympathetic: 0.6 });
+  const mat = new T.Matrix4(),
+    pos = new T.Vector3(),
+    size = new T.Vector3();
+  try {
+    for (const [side, seat, k] of [
+      ["la", "lv", "mitral"],
+      ["ra", "rv", "tricuspid"],
+    ] as const) {
+      const z = valveNormal(k),
+        v = valveOrigin(k);
+      function read(t: number) {
+        scene.update(c, t, side, "");
+        assert.ok(sample.visible);
+        for (let i = 0; i < sample.count; i++) {
+          sample.getMatrixAt(i, mat);
+          const d = pos.setFromMatrixPosition(mat).sub(v).dot(z);
+          const r = size.setFromMatrixScale(mat).x;
+          assert.ok(d + r < (side === "la" ? -15 : -17), "Outside the upstream volume");
+          assert.ok(pos.addScaledVector(z, -d).length() + r < (side === "la" ? 13 : 14));
+        }
+        return sample.instanceMatrix.array.slice();
+      }
+      const hold = read(0.24);
+      assert.equal(scene.group.getObjectByName("Passing " + k)?.visible, false);
+      assert.notDeepEqual(read(0.28), hold);
+      assert.deepEqual(read(1), read(0));
+      for (let i = 0; i < 32; i++) read(i / 32);
+      assert.deepEqual(read(0.24), hold);
+      scene.update(c, 0.24, seat, "", false, new T.Group());
+      assert.ok(sample.visible);
+      assert.deepEqual(sample.instanceMatrix.array, hold);
+      scene.update(c, 0.24, seat, "");
+      assert.equal(sample.visible, false);
+      scene.update(c, 0.24, side, k);
+      assert.equal(sample.visible, false);
+    }
+  } finally {
+    scene.dispose();
+  }
+});

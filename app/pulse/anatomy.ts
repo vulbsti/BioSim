@@ -6,6 +6,7 @@ import { prepareRidges, trabeculae } from "./trabeculae";
 import { chamberContents, oxygenShades, type OxygenSides } from "./chamberContents";
 import { bloodStreams } from "./streams";
 import {
+  throughBlood,
   sectionMotion,
   pickGLSL,
   partId,
@@ -95,6 +96,7 @@ varying vec3 pos,norm,eye,local;
 varying float tissue;
 ${cutGLSL}
 ${pickGLSL}
+${throughBlood}
 vec4 chamberDistances(vec3 p){
  return vec4(${(["la", "lv", "ra", "rv"] as const).map((id) => "distance(p,vec3(" + chamberCenters[id].toArray().join(",") + "))").join(",")});
  }
@@ -202,7 +204,7 @@ void main(){
  if(lensOn>.5)keyId=6.;
  if(picking>.5){gl_FragColor=idColor(keyId);return;}
  if(roomKey>0.){
-    gl_FragColor=vec4(endocardium(pos,eye,norm),emphasis(keyId));
+    gl_FragColor=vec4(inBlood(endocardium(pos,eye,norm),eye,roomKey),emphasis(keyId));
     return;
  }
  vec3 c=illuminate(pos,eye,norm,pigment(tissue),.65,baked.x,baked.y,tissue);
