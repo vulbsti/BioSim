@@ -84,6 +84,7 @@ export function alignArch(
     }
     return;
   }
+  const top = board.classList.contains("immersed") && h >= 460 ? (w <= 1279 ? 92 : 66) : 7;
   let right = -5;
   for (const { id, a } of openings) {
     const node = panel.querySelector<HTMLElement>('[data-port="' + id + '"]')!;
@@ -103,7 +104,7 @@ export function alignArch(
       mark.z < 0 ||
       x < 14 ||
       x > w - 14 ||
-      y < 57 ||
+      y < top + 43 ||
       y > h - 28 ||
       facing < 0.56;
     if (node.hidden) continue;
@@ -116,8 +117,11 @@ export function alignArch(
     right = left + width;
     button.style.left = left + "px";
     const center = left + width * 0.5;
-    const dy = Math.max(40, Math.min(h * 0.25, y - 10));
-    node.querySelector("path")!.setAttribute("d", `M ${center} 34 L ${center} ${dy} ${x} ${y}`);
+    button.style.top = top + "px";
+    const dy = Math.max(top + 34, Math.min(h * 0.34, y - 10));
+    node
+      .querySelector("path")!
+      .setAttribute("d", `M ${center} ${top + button.offsetHeight} L ${center} ${dy} ${x} ${y}`);
     const dot = node.querySelector("circle")!;
     dot.setAttribute("cx", String(x));
     dot.setAttribute("cy", String(y));

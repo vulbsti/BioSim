@@ -3225,6 +3225,21 @@
       max-width: calc(100% - var(--gap) * 2);
       min-height: 38px;
     }
+    &.insideArtery .flowRates {
+      bottom: calc(100% + 55px);
+    }
+    &.insideArtery .flowRates span {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 4px;
+      align-items: baseline;
+      white-space: nowrap;
+    }
+    @media (max-width: 740px) {
+      &.insideArtery .flowRates {
+        bottom: calc(100% + 43px);
+      }
+    }
     & .flowRates.valveRates {
       width: 100%;
       bottom: calc(100% + 10px);
@@ -3249,6 +3264,11 @@
     }
     & .sites button.cordAction:not([aria-pressed="true"]):not(:focus-visible) {
       background: #153134;
+    }
+    & .sites .ridePlaces button.cordAction.onward:not([aria-pressed="true"]):not(:focus-visible) {
+      background: #9ee9db;
+      color: #092027;
+      text-shadow: none;
     }
     @media (min-width: 741px) and (max-width: 1279px) {
       & > .camera {

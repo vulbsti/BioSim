@@ -14310,6 +14310,26 @@ body:has(.whereAtlas[open]) {
   gap: 10px;
   justify-content: flex-start;
 }
+.whole .chamberDial:not([data-arrived="true"]) .ridePlaces .onward,
+.whole .chamberDial[data-arrived="true"] .ridePlaces .cellCaption {
+  display: none;
+}
+.whole .ridePlaces .cordAction.onward {
+  border-color: #80decb;
+  background: #9ee9db;
+  color: #092027;
+  padding-inline: 9px;
+  white-space: nowrap;
+}
+@media (max-width: 365px) {
+  .whole .chamberDial[data-arrived="true"] .ridePlaces {
+    gap: 5px;
+  }
+  .whole .ridePlaces .cordAction.onward {
+    padding-inline: 6px;
+    font-size: 10px;
+  }
+}
 .whole .ridePlaces .cellPlace {
   color: #ffdbbb;
   font-weight: 650;
