@@ -4537,3 +4537,20 @@
     }
   }
 }
+
+/* Reserve the row before a selection adds Show step or the duct links.
+   Changing the target should leave the visitor's camera still. */
+@media (max-width: 610px) {
+  .whole .bodyScene.study.fittedRows > .depthTop.chewingTools {
+    min-height: 70px;
+    align-content: center;
+  }
+  .whole .bodyScene.study .depthTop .swallowBite span {
+    display: none;
+  }
+}
+@media (max-width: 430px) {
+  .whole .bodyScene.study.fittedRows > .depthTop.chewingTools .depthBack {
+    padding-inline: 4px;
+  }
+}

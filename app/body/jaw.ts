@@ -1,4 +1,5 @@
 import * as T from "three";
+import { contour } from "./incision";
 import { type BodyMeshes } from "./anatomy";
 import { refine } from "../pulse/refine";
 import { type Section } from "./cells";
@@ -25,6 +26,51 @@ const backIds = [
   1254, 1255, 1256, 1257, 1261, 1262, 1263, 1264, 1268, 1269, 1270, 1271, 1275, 1276, 1277, 1278,
 ];
 
+// Cut across both maxillae just above the roots. Clip the boundary
+// triangles to the very same plane used to fill each open ring.
+const archPlane = 1563.8;
+function sectionMaxilla(g: T.BufferGeometry) {
+  const loops = contour(g, "y", archPlane);
+  const idx = g.index!.array,
+    p = g.getAttribute("position"),
+    n = g.getAttribute("normal");
+  const positions = Array.from(p.array),
+    normals = Array.from(n.array),
+    triangles: number[] = [];
+  function crossing(a: number, b: number) {
+    const u = (archPlane - p.getY(a)) / (p.getY(b) - p.getY(a));
+    const mix = T.MathUtils.lerp;
+    const k = positions.length / 3;
+    positions.push(mix(p.getX(a), p.getX(b), u), archPlane, mix(p.getZ(a), p.getZ(b), u));
+    normals.push(mix(n.getX(a), n.getX(b), u), mix(n.getY(a), n.getY(b), u), mix(n.getZ(a), n.getZ(b), u));
+    return k;
+  }
+  const face: number[] = [];
+  for (let i = 0; i < idx.length; i += 3) {
+    face.length = 0;
+    for (let j = 0; j < 3; j++) {
+      const a = idx[i + j],
+        b = idx[i + ((j + 1) % 3)],
+        below = p.getY(a) < archPlane;
+      if (below) face.push(a);
+      if (below !== p.getY(b) < archPlane) face.push(crossing(a, b));
+    }
+    for (let j = 2; j < face.length; j++) triangles.push(face[0], face[j - 1], face[j]);
+  }
+  for (const loop of loops) {
+    const offset = positions.length / 3;
+    const faces = T.ShapeUtils.triangulateShape(loop, []);
+    for (const pt of loop) {
+      positions.push(pt.x, archPlane, pt.y);
+      normals.push(0, 1, 0);
+    }
+    for (const [a, b, c] of faces) triangles.push(offset + a, offset + c, offset + b);
+  }
+  g.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
+  g.setAttribute("normal", new T.Float32BufferAttribute(normals, 3));
+  g.setIndex(triangles);
+}
+
 function enamel(g: T.BufferGeometry, bottom: boolean) {
   const pos = g.getAttribute("position");
   const shades = new T.BufferAttribute(new Float32Array(pos.count * 3), 3);
@@ -32,7 +78,8 @@ function enamel(g: T.BufferGeometry, bottom: boolean) {
   const box = g.boundingBox!;
   for (let i = 0; i < pos.count; i++) {
     const d = bottom ? box.max.y - pos.getY(i) : pos.getY(i) - box.min.y;
-    const w = 1 - 0.32 * smooth(2.8, 10.5, d);
+    const root = smooth(2.8, 9.5, d);
+    const w = (0.956 - 0.422 * root) * (0.9 + 0.1 * smooth(-18, 22, pos.getX(i)));
     shades.setXYZ(i, w, w ** 1.39, w ** 2.4);
   }
   g.setAttribute("color", shades);
@@ -58,12 +105,12 @@ export function jaws(s: Section, group: T.Group, meshes?: BodyMeshes) {
   group.add(mandible);
   moving.position.copy(pivot).negate();
   mandible.add(moving);
-  const bones = tissue(0xc89576, "vessel", 0.45, 1.3, 0.077);
+  const bones = tissue(0xcba887, "vessel", 0.54, 1.82, 0.093);
   const enamelPaint = new T.MeshStandardMaterial({ color: 0xfff2d9, roughness: 0.263, vertexColors: true });
   const front = enamelPaint.clone();
   const gum = tissue(0xb35755, "mucosa", 0.31, 2.4, 0.036);
   gum.vertexColors = false;
-  const upperBone = tissue(0xc89576, "vessel", 0.45, 1.3, 0.077),
+  const upperBone = tissue(0xcba887, "vessel", 0.54, 1.82, 0.093),
     upperGum = tissue(0xb35755, "mucosa", 0.31, 2.4, 0.036);
   upperGum.vertexColors = false;
   const back = refSurface(),
@@ -80,15 +127,7 @@ export function jaws(s: Section, group: T.Group, meshes?: BodyMeshes) {
   for (const id of [3269, 3375]) {
     const arch = asset(id, "jaw", upperBone);
     if (!arch) continue;
-    const pos = arch.geometry.getAttribute("position");
-    // Retain the alveolar process above the upper gum.
-    const index = arch.geometry.index!.array;
-    const tris = [];
-    for (let i = 0; i < index.length; i += 3) {
-      const max = Math.max(pos.getY(index[i]), pos.getY(index[i + 1]), pos.getY(index[i + 2]));
-      if (max < 1563.8) tris.push(index[i], index[i + 1], index[i + 2]);
-    }
-    arch.geometry.setIndex(tris);
+    sectionMaxilla(arch.geometry);
   }
   asset(1252, "jaw", upperGum, false, 2);
   asset(1253, "jaw", gum, true, 2);
@@ -137,6 +176,9 @@ export function jaws(s: Section, group: T.Group, meshes?: BodyMeshes) {
         const alpha = above
           ? 0.016
           : (dim ? 0.135 : 1) * (focus === site ? 1 : 1 - 0.964 * smooth(0.745, 0.857, t));
+        // Once the upper teeth retreat to show the transfer, rays can
+        // reach the food. Merely dimming a neighbour keeps it selectable.
+        paint.userData.receded = above || (t >= 0.805 && focus !== site);
         paint.opacity = alpha;
         if (paint.transparent !== alpha < 1) {
           paint.transparent = alpha < 1;

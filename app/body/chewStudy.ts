@@ -38,6 +38,13 @@ const sites: (Site & { at: number })[] = [
     note: "The tongue helps position food between the molars, then collects the moistened pieces. In the next step it presses the bite against the roof of the mouth.",
   },
   {
+    id: "buccal",
+    name: "Cheek lining",
+    at: 0.2,
+    color: "#df8279",
+    note: "The cheek curves back onto the gums. A little opening beside the upper molars delivers saliva. As the jaw closes, the cheek and tongue help keep the bite between the teeth.",
+  },
+  {
     id: "saliva",
     name: "Saliva",
     color: "#99dffa",

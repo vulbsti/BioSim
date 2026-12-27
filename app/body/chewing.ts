@@ -1,4 +1,5 @@
 import { chewHit, jawMuscles, salivaPath } from "./cheek";
+import { oralVestibule } from "./oralVestibule";
 import { indicator } from "../simulation/parotid";
 import * as T from "three";
 import type { BodyMeshes } from "./anatomy";
@@ -96,6 +97,7 @@ function fluid(s: Section, g: T.Group, wash: { value: T.Vector4 }, meshes?: Body
 
   const start = curve.getPoint(1);
   const port = papilla(s, g, start);
+  const cheekLining = oralVestibule(s, g, start);
   const paint = tissue(0xaddbda, "fluid", 0.105, 1.68, 0.026);
   paint.transparent = true;
   paint.opacity = 0.67;
@@ -125,8 +127,9 @@ function fluid(s: Section, g: T.Group, wash: { value: T.Vector4 }, meshes?: Body
   const water = s.add("saliva", new T.Mesh(stream.g, paint), g);
   water.userData.reference = "saliva-film";
   let landing: ReturnType<typeof contactPiece> | undefined;
-  return (q: Chewing, solids: Food, inside: boolean, cheek: boolean, width: number) => {
+  return (q: Chewing, solids: Food, inside: boolean, cheek: boolean, width: number, lining: boolean) => {
     port(inside, cheek);
+    cheekLining(q, !inside && !cheek, lining);
     vessel.visible = cheek;
     if (!landing) {
       landing = contactPiece(solids);
@@ -219,10 +222,13 @@ export function chewingScene(meshes?: BodyMeshes): InteriorScene {
       const q = chewingAt(at);
       muscles(q, !!study?.cheek);
       const sample = study?.collection ?? "example";
-      const mode = (study?.papilla ? "mouth" : study?.cheek ? "cheek" : "teeth") + sample;
+      const mode =
+        (study?.papilla ? "mouth" : study?.cheek ? "cheek" : "teeth") +
+        sample +
+        (target === "buccal" ? "-lining" : "");
       if (at !== old || mode !== oldMode) {
         mouth.update(q);
-        wet(q, fragments(q), !!study?.papilla, !!study?.cheek, indicator(sample).width);
+        wet(q, fragments(q), !!study?.papilla, !!study?.cheek, indicator(sample).width, target === "buccal");
         oldMode = mode;
         old = at;
       }

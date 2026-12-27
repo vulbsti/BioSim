@@ -2419,6 +2419,21 @@ test("the assembled body retains every selectable range, group and connection", 
     const teeth = surfaces.filter((m) => m.name === "back" || m.name === "front");
     assert.equal(teeth.length, 28);
     assert.equal(fragments.length, 19);
+    for (const id of ["FJ3269", "FJ3375"]) {
+      const g = surfaces.find((m) => m.userData.reference === id)!.geometry;
+      const p = g.getAttribute("position"),
+        idx = g.index!.array;
+      let cap = 0;
+      for (let i = 0; i < idx.length; i += 3) {
+        const y = [idx[i], idx[i + 1], idx[i + 2]].map((k) => p.getY(k));
+        assert.ok(Math.max(...y) < 1563.801);
+        if (Math.min(...y) > 1563.799) cap++;
+      }
+      assert.ok(cap > 120);
+    }
+    const lining = surfaces.find((m) => m.userData.reference === "working-cheek")!;
+    const window = surfaces.find((m) => m.userData.reference === "cheek-window")!;
+    const outlet = salivaPath(body).getPoint(1);
     const lower = teeth.find((m) => m.userData.reference === "FJ1254")!;
     const upper = teeth.find((m) => m.userData.reference === "FJ1261")!;
     const measure = (phase: number) => {
@@ -2457,6 +2472,23 @@ test("the assembled body retains every selectable range, group and connection", 
     assert.ok(closed.height < 0.76 * start.height && closed.middle.y > start.middle.y + 5);
     assert.ok(start.middle.x > 19 && Math.abs(end.middle.x) < 2 && end.middle.y > 1545);
     assert.equal(start.hit, "bite");
+    assert.equal(measure(0.83).hit, "bite", "The lifted upper teeth no longer intercept the transfer");
+    assert.equal(window.visible, false);
+    const cheek = studyFor("stomach", "chew~body~buccal", "meal")!;
+    const motion: Float32Array[] = [];
+    for (const phase of [0.09, 0.2, 0.09]) {
+      scene.update(f, 0, 0, cheek.target, 1, phase, false, cheek);
+      assert.ok(window.visible && lining.visible);
+      const p = lining.geometry.getAttribute("position");
+      const a = new T.Vector3();
+      let closest = Infinity;
+      for (let i = 0; i < p.count; i++)
+        closest = Math.min(closest, a.fromBufferAttribute(p, i).distanceTo(outlet));
+      assert.ok(closest < 1.1);
+      motion.push(new Float32Array(p.array));
+    }
+    assert.deepEqual(motion[0], motion[2]);
+    assert.notDeepEqual(motion[0], motion[1]);
     assert.equal(end.hit, "bite", "The fading arch should let the user click the collected bite");
     assert.deepEqual(measure(0.06), start);
     // Cast independently onto the animated tongue rather than sampling

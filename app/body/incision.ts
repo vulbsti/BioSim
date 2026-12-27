@@ -3,19 +3,26 @@ import * as T from "three";
 // An indexed, closed surface after subdivision. Join the cuts by their
 // mesh edges, not by rounding the intersection positions. Several
 // disjoint loops are possible as the plane grazes the organ.
-export function contour(g: T.BufferGeometry, axis: "x" | "z", at: number, first = 0, count = g.index!.count) {
+export function contour(
+  g: T.BufferGeometry,
+  axis: "x" | "y" | "z",
+  at: number,
+  first = 0,
+  count = g.index!.count,
+) {
   const p = g.getAttribute("position"),
     indices = g.index!.array;
   const n = p.count,
     links = new Map<number, number[]>(),
     nodes = new Map<number, T.Vector2>();
-  const side = axis === "x" ? (i: number) => p.getX(i) - at : (i: number) => p.getZ(i) - at;
+  const side = (i: number) => (axis === "x" ? p.getX(i) : axis === "y" ? p.getY(i) : p.getZ(i)) - at;
   const x = axis === "x" ? (i: number) => p.getZ(i) : (i: number) => p.getX(i);
+  const y = axis === "y" ? (i: number) => p.getZ(i) : (i: number) => p.getY(i);
   const hit = (a: number, b: number) => {
     const key = Math.min(a, b) * n + Math.max(a, b);
     if (!nodes.has(key)) {
       const t = side(a) / (side(a) - side(b));
-      nodes.set(key, new T.Vector2(x(a) + (x(b) - x(a)) * t, p.getY(a) + (p.getY(b) - p.getY(a)) * t));
+      nodes.set(key, new T.Vector2(x(a) + (x(b) - x(a)) * t, y(a) + (y(b) - y(a)) * t));
       links.set(key, []);
     }
     return key;
