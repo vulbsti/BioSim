@@ -3242,6 +3242,23 @@ try {
       .getByText(/16.42 g of stomach protein.*4.60 g/)
       .first()
       .waitFor();
+    const shares = p.locator(".proteinReading .chainShare");
+    if (p.viewportSize()!.width < 711) {
+      await shares.waitFor();
+      const percentages = () => shares.locator("b").allInnerTexts();
+      assert.deepEqual(await percentages(), ["78%", "22%"]);
+      const compare = await frame.getAttribute("data-camera");
+      await squeeze.fill("45");
+      assert.deepEqual(await percentages(), ["78%", "22%"]);
+      await squeeze.fill("68");
+      await clock.fill("0");
+      await ready();
+      await shares.getByText("100%", { exact: true }).waitFor();
+      await clock.fill("24");
+      await ready();
+      await shares.getByText("78%", { exact: true }).waitFor();
+      assert.equal(await frame.getAttribute("data-camera"), compare);
+    }
     await click("One gland");
     await p.locator("canvas[data-tissue=gland]").waitFor();
     await click("Back inside");

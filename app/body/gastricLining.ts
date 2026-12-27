@@ -65,6 +65,15 @@ export function gastricLining(color: number, pit = false, area?: T.Vector3) {
       float hollow=1.-smoothstep(.072,.265,bays);
       float edge=1.-smoothstep(.038,.167,abs(bays-.315));
       float lacquer=smoothstep(.35,.74,fieldAt+.12*speck);
+      ${
+        area
+          ? `// Soften the coarse grain of the lining toward the antrum.
+      float antrum=smoothstep(1.,10.,posLocal.z)*(1.-smoothstep(27.,80.,posLocal.z));
+      diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.88,.95,.99)+vec3(.064,.016,.008),antrum);
+      bumpHeight*=1.-.31*antrum;
+      hollow*=1.-.36*antrum;`
+          : ""
+      }
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.31,.021,.026),.27*capillary);
       diffuseColor.rgb*=.94+.132*fieldAt+.095*edge-.25*hollow;
       diffuseColor.rgb+=vec3(.14,.071,.045)*lacquer*medium;

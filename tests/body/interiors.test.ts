@@ -3345,6 +3345,57 @@ test("A trabecular packet is removed before deposition, then hardens with a lag 
   assert.ok(["bone", "sensor"].includes(hit(0, 0)!));
   view.dispose();
 });
+test("The antral squeeze approaches the pylorus before it opens and the liquid edge follows the wall", () => {
+  const scene = gastricVista(),
+    f = timeline("meal", 75, false, null, "mixed")[48];
+  // Check the rendered tissue, independently of the pressure and gate functions.
+  function span(name: string, z: number) {
+    const p = (scene.group.getObjectByName(name) as T.Mesh).geometry.getAttribute("position");
+    let nearest = Infinity,
+      low = Infinity,
+      high = -Infinity;
+    for (let i = 0; i < p.count; i++) {
+      const d = Math.abs(p.getZ(i) - z);
+      if (d > nearest) continue;
+      if (d < nearest) {
+        nearest = d;
+        low = Infinity;
+        high = -Infinity;
+      }
+      low = Math.min(low, p.getX(i));
+      high = Math.max(high, p.getX(i));
+    }
+    assert.ok(nearest < 0.6);
+    return high - low;
+  }
+  function sample(t: number, frame = f) {
+    scene.update(frame, 0, 0, "", 1, t * squeezeSeconds);
+    const pool = scene.group.children.find(
+      (o) => o.visible && o instanceof T.Mesh && o.geometry.hasAttribute("shore"),
+    ) as T.Mesh;
+    const wet = pool.geometry.getAttribute("shore");
+    const contact = Array.from(wet.array);
+    assert.ok(contact.every(Number.isFinite) && contact.some((x) => x < 0) && contact.some((x) => x > 3));
+    return { wide: span("lining", 58), narrow: span("wall", 28), gate: span("gate", 0), contact };
+  }
+  try {
+    const rest = sample(0),
+      first = sample(0.33),
+      next = sample(0.58),
+      open = sample(0.68),
+      shut = sample(0.96);
+    assert.ok(first.wide < 0.76 * rest.wide && first.narrow > 0.95 * rest.narrow);
+    assert.ok(next.wide > 0.95 * rest.wide && next.narrow < 0.76 * rest.narrow);
+    assert.ok(open.gate > 4 * first.gate && shut.gate < open.gate / 4);
+    assert.notDeepEqual(open.contact, shut.contact);
+    assert.notDeepEqual(sample(0.68, timeline("drink", 600)[8]).contact, open.contact);
+    assert.deepEqual(sample(0.68), open);
+    assert.deepEqual(sample(1), rest);
+  } finally {
+    scene.dispose();
+  }
+});
+
 test("Stomach markings stay on the same tissue through a squeeze and across the open cut", () => {
   const food = timeline("meal", 75, false, null, "mixed")[48];
   for (const view of [stomachScene(), gastricVista()]) {

@@ -36,15 +36,22 @@ const TAU = 2 * pi;
 function section(z: number, m: Motion) {
   const distal = smooth(0, -16, z),
     body = smooth(0, 98, z);
-  const pinch = bump(z / 7.1);
+  const pinch = bump(z / 6.1);
+  const lip = bump((z - 3) / 10.6);
   const radius = 14 + 39 * body + 7 * smooth(0, 36, z) + 2.65 * distal;
-  const wave = bump((z - (14 - m.wave) * 10.9) / 9.3) * smooth(0, 15, z) * smooth(103, 61, z);
-  const r = radius * (1 - m.strength * 1.85 * wave) * (1 - (0.93 - 0.58 * m.gate) * pinch);
+  const lead = z - (14 - m.wave) * 10.9;
+  const wave =
+    bump(lead / (10.1 + 3.5 * smooth(-8, 8, lead))) *
+    smooth(3, 17, z) *
+    smooth(102, 61, z) *
+    smooth(0, 0.075, m.phase) *
+    smooth(1, 0.92, m.phase);
+  const r = radius * (1 - m.strength * 1.81 * wave) * (1 - (0.94 - 0.58 * m.gate) * pinch);
   return {
-    x: -4 * sin(z * 0.047) + 5 * body - 25 * distal,
-    y: 2.8 - 11 * body + 1.9 * sin(0.086 * z) - distal * 3,
+    x: -4 * sin(z * 0.047) + 5 * body - 25 * distal + lip * (2.56 - 0.49 * m.gate) - 0.91 * wave,
+    y: 2.8 - 11 * body + 1.9 * sin(0.086 * z) - distal * 3 - 1.68 * lip + 0.76 * wave,
     r,
-    ry: r * (0.94 + 0.08 * cos(0.1 * z)),
+    ry: r * (0.94 + 0.08 * cos(0.1 * z) - (0.45 - 0.16 * m.gate) * lip),
     wave,
     pinch,
     body,
@@ -60,14 +67,19 @@ function relief(z: number, a: number) {
   const f = (0.5 + 0.5 * low) ** 2;
   const ribs = (0.5 + 0.5 * cos(16 * k - 0.02 * z + 1.8 * sin(5 * a + 0.13 * z))) ** 3;
   const branch = (0.5 + 0.5 * sin(27 * a + 3 * sin(3 * a + z * 0.088) + 0.125 * z)) ** 4;
-  const radial = smooth(0, 26, z);
-  const lip = 1 - smooth(2, 24, Math.abs(z));
+  // The longitudinal folds in the body flatten into a smoother antrum.
+  // Leave two unequal lips around the pyloric canal. The broad moving
+  // contraction is independent of the small opening at the far end.
+  const radial = smooth(22, 83, z);
+  const lip = 1 - smooth(0, 18, Math.abs(z - 2.4));
+  const fan = 0.5 + 0.5 * cos(2 * a + 0.23 * z + 0.43 * sin(3 * a + 0.15 * z));
   return (
-    (0.18 * f + 0.067 * ribs + 0.031 * branch) * radial +
-    0.099 * lip * (0.5 + 0.5 * sin(a * 9 + 0.1 * z)) +
+    (0.166 * f + 0.057 * ribs + 0.026 * branch) * radial +
+    lip * (0.054 + 0.13 * fan ** 2 + 0.043 * cos(4 * a - 0.141 * z) + 0.069 * sin(a + 0.144 * z)) +
     0.103 * smooth(-4, -11, z) * (0.5 + 0.5 * sin(z * 1.1 + sin(4 * a + 0.4 * z))) ** 3 +
-    0.036 * sin(3 * a + 0.64 * z) * sin(a * 2 + z * 0.051) +
-    0.024 * cos(z * 0.21 + 3 * a + 0.39 * sin(6 * a))
+    0.018 * sin(3 * a + 0.31 * z) * sin(a * 2 + z * 0.051) +
+    0.034 * cos(z * 0.126 + 3 * a + 0.39 * sin(6 * a)) +
+    0.0058 * sin(13 * a + 0.47 * z + 1.2 * cos(2 * a - 0.14 * z))
   );
 }
 function wall(s: Ring, a: number, p: T.Vector3, delta = 0) {
@@ -99,10 +111,57 @@ function surface(s: Ring, u: number, load: Load, m: Motion, p: T.Vector3) {
 }
 const panels = [
   ["duodenum", -55, -7, 50, 0xe18859],
-  ["gate", -7, 12, 42, 0xe07161],
-  ["wall", 12, 43, 52, 0xe3766a],
-  ["lining", 43, 124, 94, 0xde7063],
+  ["gate", -7, 12, 42, 0xe48271],
+  ["wall", 12, 43, 52, 0xe48069],
+  ["lining", 43, 124, 94, 0xdf7566],
 ] as const;
+
+// A wet edge appears only where the surface reaches a fold. Sample the
+// same lining rendered by the scope, including a crest in shallow liquid.
+function wetContact(mat: T.MeshStandardMaterial, clear: boolean) {
+  const prepare = mat.onBeforeCompile;
+  mat.customProgramCacheKey = () => (clear ? "antral-water" : "antral-surface");
+  mat.onBeforeCompile = function (sh, r) {
+    prepare.call(mat, sh, r);
+    sh.vertexShader =
+      "attribute float shore; varying float toBank;\n" +
+      sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n toBank=shore;");
+    sh.fragmentShader =
+      "varying float toBank;\n" +
+      sh.fragmentShader
+        .replace(
+          "#include <roughnessmap_fragment>",
+          `
+      float rimWet=1.-smoothstep(.0,1.56,abs(toBank));
+      float lipWet=1.-smoothstep(.0,.57,abs(toBank-.22));
+      float splash=smoothstep(.63,.81,.58*medium+.42*speck+.17*pores);
+      vec3 glossWet=${clear ? "vec3(.41,.81,.91)" : "vec3(.94,.68,.36)"};
+      diffuseColor.rgb=mix(diffuseColor.rgb,glossWet*(.164+.418*medium),.69*rimWet);
+      diffuseColor.rgb+=vec3(.77,.64,.46)*splash*rimWet+.072*glossWet*lipWet;
+      bumpHeight+=.72*rimWet+.31*lipWet+.18*splash*rimWet;
+      #include <roughnessmap_fragment>
+      roughnessFactor=mix(roughnessFactor,.105,.8*rimWet);
+    `,
+        )
+        .replace(
+          "#include <opaque_fragment>",
+          `
+      vec3 wetEye=normalize(vViewPosition);
+      // The reflection of the warm wall sweeps over the ripples.
+      vec3 shine=reflect(-wetEye,normal);
+      float halo=pow(max(0.,dot(shine,normalize(vec3(.51,.68,-.48)))),17.);
+      float white=pow(max(0.,dot(shine,normalize(vec3(-.43,.28,-.81)))),69.);
+      float litBank=smoothstep(.56,.95,abs(shine.x)+.08*medium);
+      outgoingLight+=vec3(.51,.145,.073) * litBank * ${clear ? ".46" : ".26"} +
+        vec3(.96,.69,.55) * (halo * .176 + white * (.36+.67*medium));
+      float slant=pow(1.-clamp(dot(normal,wetEye),0.,1.),3.);
+      float sparkle=pow(max(0.,dot(reflect(-wetEye,normal),normalize(vec3(-.32,.81,-.55)))),43.);
+      outgoingLight+=vec3(.91,.81,.69)*((.13+.36*speck)*lipWet*(.088+.46*slant)+sparkle*(.42+.51*rimWet)+.066*slant);
+      #include <opaque_fragment>
+    `,
+        );
+  };
+}
 
 function gastricFilm(wash: boolean) {
   const material = tissue(0xede4c2, "fluid", 0.108, 0.64, 0.013);
@@ -322,9 +381,9 @@ export function gastricVista(): InteriorScene {
   for (const l of group.children) if (l instanceof T.Light) l.intensity *= 0.34;
   const scope = new T.PointLight(0xffe9d8, 1250, 162, 1.85);
   scope.position.set(-9, 8, 56);
-  const glow = new T.PointLight(0xffecd8, 230, 66, 1.88);
+  const glow = new T.PointLight(0xffded1, 151, 66, 1.88);
   glow.position.set(2, 7, 15);
-  const far = new T.PointLight(0xffccba, 180, 47, 1.93);
+  const far = new T.PointLight(0xffccba, 33, 47, 1.93);
   far.position.set(-11, 2, -12);
   group.add(scope, glow, far);
   const tmp = v3(),
@@ -339,6 +398,7 @@ export function gastricVista(): InteriorScene {
     const skin = add(part, new T.Mesh(geom, gastricLining(color, false, band)));
     const rest = liningCoordinates(grid);
     const offsets = new Float32Array((rows + 1) * (cols + 1) * 2);
+    const radii = new Float32Array(grid.points.count);
     let n = 0;
     for (let i = 0; i <= rows; i++) {
       const z = start + ((stop - start) * i) / rows;
@@ -348,19 +408,23 @@ export function gastricVista(): InteriorScene {
         const radius = (14 + 39 * smooth(0, 98, z) + 7 * smooth(0, 36, z)) * r;
         rest.setXYZ(n, radius * cos(a), radius * sin(a), z);
         const layer = 0.63 + 0.42 * bump((z - 19) / 45) + 0.2 * smooth(43, 97, z);
-        const d = (0.54 + 1.79 * (1 - r) + 0.17 * sin(9 * a + 0.08 * z) ** 2) * layer;
+        const d =
+          (0.626 + 1.22 * (1 - r) + 0.089 * sin(7 * a + 0.125 * z) ** 2) *
+          layer *
+          (0.64 + 0.36 * smooth(-2, 8, z));
         grid.color.setXYZ(
           n,
           d,
           d * (0.84 + 0.12 * cos(11 * a + 0.37 * z)),
           d * (0.68 + 0.19 * cos(4 * a + 0.72 * z)),
         );
+        radii[n] = r;
         offsets[2 * n] = r * cos(a);
         offsets[2 * n + 1] = r * sin(a);
         n++;
       }
     }
-    return { grid, offsets, start, stop, skin };
+    return { grid, offsets, radii, start, stop, skin };
   });
   // The far surface sits beyond the distal opening, so the viewer never
   // sees the background through the pylorus.
@@ -369,10 +433,9 @@ export function gastricVista(): InteriorScene {
   const pool = sheet(158, 95);
   const wetEdge = (group.userData.wetEdge = { lining: v3(), juice: v3() });
   const { coat: sauce, move, wake, spots } = mixingPool(true),
-    water = tissue(0x62b6c4, "fluid", 0.15, 0.54, 0.035);
+    water = tissue(0x65b9c7, "fluid", 0.132, 0.54, 0.062);
   const immersed = { value: 0 };
   const finish = sauce.onBeforeCompile;
-  sauce.customProgramCacheKey = () => "antral-surface";
   sauce.onBeforeCompile = function (sh, r) {
     finish.call(this, sh, r);
     sh.uniforms.underMeal = immersed;
@@ -391,13 +454,39 @@ export function gastricVista(): InteriorScene {
       );
   };
   water.transparent = true;
-  water.opacity = 0.78;
+  water.opacity = 0.64;
   water.depthWrite = false;
   const food = add("meal", new T.Mesh(pool.g, sauce)),
     drink = add("meal", new T.Mesh(pool.g, water));
   // In a selection the lining and the fluid are both transparent.
   // Keep the far wall behind the surface, then draw secretion on it.
   food.renderOrder = 1;
+  const shore = new T.BufferAttribute(new Float32Array(pool.points.count), 1).setUsage(T.DynamicDrawUsage);
+  pool.g.setAttribute("shore", shore);
+  wetContact(sauce, false);
+  wetContact(water, true);
+  // Use material coordinates of each panel. The folded cross-section
+  // scales in X and Y as the wave passes, keeping its angular positions.
+  const bankAt = (s: Ring) => {
+    const layer = layers.find(({ stop }) => stop >= s.z)!;
+    const { start, stop, grid, radii } = layer;
+    const row = (grid.rows * (s.z - start)) / (stop - start);
+    const i = min(grid.rows - 1, Math.floor(row)),
+      t = row - i;
+    const side = cols + 1;
+    return (x: number, y: number) => {
+      const r2 = x * x + y * y;
+      if (s.ry > 8 && r2 < 0.24) return s.ry * 0.39;
+      const angle = Math.atan2(y, x) / TAU;
+      const j = (angle < 0 ? 1 + angle : angle) * cols;
+      const k = min(cols - 1, Math.floor(j)),
+        fraction = j - k,
+        index = i * side + k;
+      const a = radii[index] + fraction * (radii[index + 1] - radii[index]);
+      const b = radii[index + side] + fraction * (radii[index + side + 1] - radii[index + side]);
+      return (a + t * (b - a) - sqrt(r2)) * s.ry;
+    };
+  };
   function shape(load: Load, m: Motion) {
     for (const { grid, offsets, start, stop } of layers) {
       let n = 0;
@@ -416,15 +505,20 @@ export function gastricVista(): InteriorScene {
     for (let i = 0; i <= pool.rows; i++) {
       const z = (load.out > 0.001 ? -38 : 16) + ((load.out > 0.001 ? 154 : 100) * i) / pool.rows;
       const s = section(z, m);
+      const bank = bankAt(s);
       for (let j = 0; j <= pool.columns; j++) {
         const u = 2.18 * (j / pool.columns - 0.5);
         surface(s, u, load, m, tmp);
+        const edge = bank((tmp.x - s.x) / s.r, (tmp.y - s.y) / s.ry);
+        shore.setX(n, edge);
+        tmp.y += min(0.35, 0.017 * s.ry) * (1 - smooth(0.06, 1.42, Math.abs(edge)));
         const shade =
           (0.54 + 0.45 * (1 - u * u)) * (0.82 + 0.22 * sin(5.1 * u + 0.18 * z - TAU * m.phase) ** 2);
         pool.points.setXYZ(n, tmp.x, tmp.y, tmp.z);
         pool.color.setXYZ(n++, shade, shade, shade);
       }
     }
+    shore.needsUpdate = true;
     pool.finish();
     const crossSection = section(73, m);
     surface(crossSection, 0.937, load, m, wetEdge.lining);

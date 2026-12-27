@@ -3964,6 +3964,12 @@ export default function Body() {
     </>
   );
   const nearMeal = depth?.kind === "cutaway" || depth?.kind === "antrum" || depth?.kind === "bend";
+  const foodProtein =
+    mixed && depth?.target === "meal" && (depth.kind === "cutaway" || depth.kind === "antrum");
+  const splitProtein =
+    foodProtein && frame.stomachProtein > 0.01
+      ? Math.round((100 * frame.intactProtein) / (frame.intactProtein + frame.stomachPeptides))
+      : null;
   const showExperiments = !focus && !step && !restore && !clip && !pathAction && !expanded;
   function toggleControls() {
     expand(!expanded);
@@ -5633,7 +5639,20 @@ export default function Body() {
                   {blood && (depth?.sample || k === "saturation" || k === "content" || k === "bound") && (
                     <BloodScale current={frame} other={ref} sample={depth?.sample} tripAt={depth?.tripAt} />
                   )}
-                  <p>
+                  <p className={foodProtein ? "proteinReading" : undefined}>
+                    {splitProtein !== null && !pending && (
+                      <span className="chainShare">
+                        <span>
+                          Long chains <b>{splitProtein}%</b>
+                        </span>
+                        <span>
+                          Shorter <b>{100 - splitProtein}%</b>
+                        </span>
+                        <i aria-hidden="true">
+                          <i style={{ width: splitProtein + "%" }} />
+                        </i>
+                      </span>
+                    )}
                     {pending
                       ? "Calculating both runs…"
                       : focus === "liver" &&
