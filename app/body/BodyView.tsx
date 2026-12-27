@@ -6514,7 +6514,9 @@ export function BodyView(props: Props) {
       // An organ preview dims the limbs but leaves them available for
       // the next pick. Keep the chest wall from intercepting the organs.
       const headSkin =
-        working && !live.current.preview && zone === "surface" ? meshes.get("face") : undefined;
+        zone === "surface" && meshes.get("face")?.material.uniforms.showPortrait.value
+          ? meshes.get("face")
+          : undefined;
       const nearHead =
         headSkin && ray.ray.distanceSqToPoint(headSkin.localToWorld(new T.Vector3(0, 1586, -12))) < 151 * 151;
       const limbsOnly = working && !!live.current.preview && live.current.preview !== "muscle";
@@ -10014,7 +10016,8 @@ export function BodyView(props: Props) {
               detail && zone !== "duct-route" ? p.set(-7, 1105, 19) : p.set(24, 1421, 16);
             else p.set(-10, 1144, 24);
           }
-          if (k === "face") p.set(-27, 1580, 65);
+          if (k === "face") p.set(-43, 1546, 45);
+          if (k === "brain" && meshes!.get("skin")?.material.uniforms.showPortrait.value) p.set(34, 1652, 24);
           if (k === "pancreas") p.set(-25, 1111, 22);
           if (k === "stomach" && detail) p.set(96, 1186, 43);
           if (k === "lungs") p.x = -70;
