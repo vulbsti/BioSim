@@ -24,9 +24,9 @@ export const edgePoint = (i: number, opening: number) => {
   const left = i < rows;
   return liningPoint(left ? i / (rows - 1) : 2 - i / (rows - 1), (left ? -1 : 1) * opening * pi * 0.5);
 };
-export function column() {
+export function column(detail = false) {
   // Rounded corners, broader cap, narrowed base and shallow nucleus bulge.
-  const form = sheet(12, 10);
+  const form = detail ? sheet(16, 18) : sheet(12, 10);
   for (let i = 0; i <= form.rows; i++) {
     const u = i / form.rows;
     const r = (0.78 + 0.22 * smooth(0.06, 0.47, u)) * (0.015 + 0.984 * Math.pow(sin(pi * u), 0.084));
@@ -34,7 +34,8 @@ export function column() {
       const a = (j / form.columns) * 2 * pi;
       const bevel = (d: number) => Math.sign(d) * Math.abs(d) ** 0.76;
       const k = i * (form.columns + 1) + j;
-      form.points.setXYZ(k, r * bevel(cos(a)), 2 * u - 1, r * bevel(sin(a)));
+      const breadth = detail ? r * (1 + 0.038 * sin(4 * a + 7 * u) + 0.025 * cos(7 * a - 4 * u)) : r;
+      form.points.setXYZ(k, breadth * bevel(cos(a)), 2 * u - 1, breadth * bevel(sin(a)));
       const w = 0.68 + 0.31 * u + 0.12 * cos(3 * a + u);
       form.color.setXYZ(k, w, w * (0.74 + 0.21 * u), 0.72 * w);
     }

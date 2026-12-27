@@ -144,7 +144,7 @@ export function bendVillus(source: ReturnType<typeof mucosalLeaves>, lining: Ret
         if (tracing) opening = 1;
         columnFrame(selected.material.userData.cutCell.value, m, entryCell().pose).invert().multiply(m);
       }
-      sleeve.cut(opening);
+      sleeve.cut(opening, tracing);
       const flow = tracing ? (material === "fat" ? "lymph" : "blood") : info.tipFlow;
       core.move(m, f, tracing ? 3.2 * phase : time, flow, !!info.tipCell, tracing, info.crossingPart);
       layer.draw(m, opening, info.tipCell, !!material);

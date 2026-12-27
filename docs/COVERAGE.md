@@ -101,7 +101,7 @@ A [magnified crossing](http://localhost:3016/body/?case=meal&dose=75&food=mixed&
 
 ## Lymph and fat
 
-**[How does fat leave the intestine?](TOURS.md#immune-system-and-lymph)** Follow a parcel from the lacteal to a vein. Inspect a storage cell. Distinguish recent meal fat from existing reserves.
+**[How does fat leave the intestine?](TOURS.md#immune-system-and-lymph)** Compare [entry in the first bend](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~bend!antrum%2521cutaway!leaf-26947!open~leaf-26947~fat-1000000-cargo&angle=gut-contact-track-bend&phase=.33&still=1&full=1) with the route along the longer passage. Follow a parcel from the lacteal to a vein. Inspect a storage cell. Distinguish recent meal fat from existing reserves.
 
 **What to check next**
 

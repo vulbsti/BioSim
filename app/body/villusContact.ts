@@ -377,7 +377,9 @@ export function washContact(
     const faded = !!part && part !== "cargo";
     amber.opacity = (isolated ? 0.87 : 0.84) * (part ? 0.43 : 1);
     sugar.material.opacity = oxygen.material.opacity = paint.opacity = faded ? 0.22 : 1;
-    columnFrame(brushSpace.value, m, entryCell().pose).invert();
+    columnFrame(brushSpace.value, m, entryCell().pose);
+    const cellHeight = sample.setFromMatrixColumn(brushSpace.value, 1).length();
+    brushSpace.value.invert();
     active.userData.material = k;
     active.userData.position = cursor;
 
@@ -414,13 +416,19 @@ export function washContact(
     // The fold is enlarged until one villus fills the view. Compensate
     // for that scale so the three products stay legible at a taller site.
     // A chosen site has a separate magnification.
-    const packetScale = surface ? 1 / body.scale.x : 1.62 + 0.35 * (1 - smooth(0.12, 0.24, t));
+    const productScale = surface ? 1 / body.scale.x : Math.min(3.71, Math.max(1.62, 13.6 * cellHeight));
     const lipidRadius = (u: number) => {
       const wall = smooth(0.105, 0.213, u) * smooth(0.571, 0.434, u);
       const radius = (0.14 - 0.051 * smooth(0.16, 0.45, u)) * (1 - 0.376 * wall);
       // As the lens closes in, the products should fit the section
       // and the new particle should fit the lumen of the lacteal.
       const scale = 1 - 0.72 * smooth(0.09, 0.218, u) + 0.095 * smooth(0.44, 0.69, u);
+      // The short broad projections in the first bend carry a much
+      // larger column relative to the projection's length. Use its local
+      // height as the pieces leave the carrier. Hold the carrier size
+      // at its own release instant, even when scrubbing backward.
+      const approach = surface ? productScale : 1.97;
+      const packetScale = approach + (productScale - approach) * smooth(0.14, 0.259, u);
       return radius * packetScale * scale;
     };
     packet(fat ? t : undefined, cursor, release, lipidRadius(t) * fade, lipidRadius(0.165), faded);

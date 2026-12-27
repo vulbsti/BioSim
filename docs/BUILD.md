@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 27 December 2026
 
-**Current work.** [Tap the brush or nucleus](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~tunnel!!villus-5680!wet-0~villus-5680~glucose-brush&angle=gut-contact-track&pose=-.108,.121,.986,0,0,0&phase=.35&still=1&full=1) · [PR 680](https://github.com/vulbsti/BioSim/pull/680). Taps and **Inspect** pause the replay with the same projection, camera, material and local time. The caption identifies the part. The selected vessel can change without switching cargo.
+**Current work.** [Watch fat change carriers](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~bend!antrum%2521cutaway!leaf-26947!open~leaf-26947~fat-1000000-cargo&angle=gut-contact-track-bend&phase=.33&still=1&full=1) · [PR 681](https://github.com/vulbsti/BioSim/pull/681). A close view in the first bend now shows the pieces separating from the carrier, crossing the cell and gathering into a new package. The view widens to show the destination.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** [Follow fat in the first bend](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~bend!antrum%2521cutaway!leaf-26947!open~leaf-26947~fat-1000000&angle=gut-contact-track-bend&phase=.33&still=1&full=1). The carrier is legible, but the separated pieces nearly disappear at the cell and the vessel looks flat. Check the side view and other projections, then pick up the longer journey toward the liver and muscle. Keep the two clocks and the way back intact.
+**Next visible work.** [Inspect the nucleus](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~tunnel!!villus-5680!wet-0~villus-5680~glucose-nucleus&angle=gut-contact-track&pose=-.108,.121,.986,0,0,0&phase=.35&still=1&full=1), choose To portal vein, Open liver branches, Back to route and Back to uptake. The return currently drops the part. Check a change of nutrient too. Then review the passage from the portal network to storage and muscle as one continuous experience.
 
-**Verification so far.** PR 680 passed 24 related checks. Exercised the actual taps, cleared the selection and reopened a link at desktop, 390 px and 320 px widths. PR 679 passed 22 related checks. Reviewed the brush, crossing, exit and both vessel routes on desktop and at phone sizes, including the selected projection and an automatic contact. The browser check samples visible colour in the held frames. PR 677 passed 527 Body and 15 Pulse tests. The longer walk is pinned to the PR 674 viewer with the PR 675 gastric return check. Keep it distinct from later focused reviews. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** PR 681 passed 27 related checks. Compared the same phases in the first bend and the long passage, including picking the carrier and clearing the packaged particle. PR 680 passed 24 related checks. Exercised the actual taps, cleared the selection and reopened a link at desktop, 390 px and 320 px widths. PR 679 passed 22 related checks. Reviewed the brush, crossing, exit and both vessel routes on desktop and at phone sizes, including the selected projection and an automatic contact. The browser check samples visible colour in the held frames. PR 677 passed 527 Body and 15 Pulse tests. The longer walk is pinned to the PR 674 viewer with the PR 675 gastric return check. Keep it distinct from later focused reviews. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 27 December · Keep the first-bend handoff legible · [PR 681](https://github.com/vulbsti/BioSim/pull/681)
+
+The first bend had a different scale from the long passage. Fat fragments shrank almost to a point at the time they should be easiest to inspect. The close lens now follows them through the cell, the pieces fit the local column, and the nearby vessel walls show curvature. Unbound particles stay round as a villus tilts. Corrected the lymph vessel envelope after a tap from beside the wall picked it instead of the adjacent blood vessel.
 
 ### 27 December · Touch the part doing the work · [PR 680](https://github.com/vulbsti/BioSim/pull/680)
 
