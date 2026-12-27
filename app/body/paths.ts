@@ -9,6 +9,8 @@ export const intervalMetric = (k: Metric) =>
   k === "fatChange" ||
   k === "proteinGain" ||
   k === "clearance" ||
+  k === "muscleCarbon" ||
+  k === "carbonMade" ||
   k === "emptying" ||
   k.endsWith("Outflow") ||
   k.endsWith("Uptake") ||

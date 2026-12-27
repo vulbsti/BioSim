@@ -115,6 +115,8 @@ import { biliaryStudy } from "./biliaryStudy";
 import { fatStudy } from "./lipids";
 import { iliacStudy, iliacAddress, type IliacView } from "./iliacStudy";
 import { circuitStudy } from "./circuitStudy";
+import { carbonStudy } from "./carbonStudy";
+import { heldCircuit } from "./circuitStops";
 import { capacityStudy } from "./capacityStudy";
 import { carrierId } from "./fibreExchange";
 import { cellId, spaceId, spaces } from "./oxygenCarrier";
@@ -482,6 +484,7 @@ export type Study = {
   replay?: { name: string; start: number; span: number; label: (t: number) => string; moment?: number };
   sample?: BloodSample;
   tripAt?: number;
+  carbonLoop?: boolean;
   equalBlood?: Frame;
   loadedSites?: number;
   referenceReadings?: boolean;
@@ -855,7 +858,8 @@ export function studyFor(
 ): Study | null {
   const { name, parent, target, sample, encoded } = unpackStudy(view);
   if (focus === "vessels" && id === "run" && name === "iliac") return iliacStudy(parent, target, sample);
-  if (focus === "vessels" && id === "run" && name === "oxygen-loop") return circuitStudy(parent, target);
+  if (focus === "vessels" && id === "run" && name === "oxygen-loop")
+    return heldCircuit(parent) ? carbonStudy(parent, target) : circuitStudy(parent, target);
   if (focus === "vessels" && id === "run" && name === "capacity")
     return capacityStudy(parent, target, sample === "return");
   if (focus === "muscle" && name === "calf-section" && id === "run") return calfStudy(parent, target, sample);
@@ -1394,7 +1398,7 @@ export function studyFor(
         name: "Mitochondria",
         color: "#ffbe6f",
         trace: "muscleUse",
-        note: "These gold structures use oxygen to help make ATP, the fuel for repeated contractions. The reading covers all skeletal muscles.",
+        note: "These gold structures help convert fuel into ATP for contraction. Muscle uses oxygen and releases carbon dioxide. The readings cover all skeletal muscles.",
       },
       {
         id: "nucleus",
@@ -1451,7 +1455,9 @@ export function studyFor(
       muscle && chosen
         ? ["content", "muscleOutlet", "extraction"]
         : muscle
-          ? ["muscleUse", "delivery", "extraction"]
+          ? target === "mitochondria"
+            ? ["muscleUse", "muscleCarbon", "delivery"]
+            : ["muscleUse", "delivery", "extraction"]
           : chosen
             ? ["venousContent", "content", "capacity"]
             : carrier

@@ -473,7 +473,10 @@ function metabolize(s: BodyState, dt: number) {
     transfer(s, "oxidative metabolism", blood.id, "carbonDioxide", producedCO2, "reaction");
     s.glucoseUsed += carb;
     s.fatUsed += lipid;
-    if (id === "muscle") s.transport.musclePassage.used += usedOxygen;
+    if (id === "muscle") {
+      s.transport.musclePassage.used += usedOxygen;
+      s.transport.musclePassage.produced += producedCO2;
+    }
     totalOxygen += usedOxygen;
     totalCO2 += producedCO2;
     s.transport.metabolism[id] = {

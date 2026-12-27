@@ -117,7 +117,7 @@ export type TransportState = {
   oxygenAbsorbed: number;
   oxygenConsumed: number;
   /** Through the combined skeletal muscle bed. Cumulative mL of blood and of oxygen. */
-  musclePassage: { blood: number; entering: number; leaving: number; used: number };
+  musclePassage: { blood: number; entering: number; leaving: number; used: number; produced: number };
   co2Produced: number;
   co2Exhaled: number;
   initialOxygen: number;

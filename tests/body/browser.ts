@@ -27178,4 +27178,66 @@ async function inspectTransfersAndMovement(
     assert.equal(await p.locator(".circuitBar b").nth(1).innerText(), before);
     assert.equal(new URL(p.url()).searchParams.get("t"), "48");
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=vessels&view=oxygen-loop~exercise&phase=.54&still=1");
+    await ready();
+    const glass = p.getByRole("button", { name: "Enter at red cell", exact: true });
+    await glass.waitFor();
+    const before = await p.locator(".bodyScene canvas").getAttribute("data-camera");
+    await click("CO₂ return");
+    const carbon = p.getByLabel("Carbon dioxide return", { exact: true });
+    await carbon.waitFor();
+    await carbon.fill("7");
+    await glass.click();
+    await p.locator('canvas[data-extent="fibre-wall"][data-target="mitochondria"]').waitFor();
+    await click("Back to oxygen trip");
+    await carbon.waitFor();
+    assert.equal(await carbon.inputValue(), "7");
+    await carbon.fill("13");
+    await glass.locator("em").filter({ hasText: "CO₂ → HCO₃⁻" }).waitFor();
+    await carbon.fill("44");
+    const rates = p.locator(".carbonRate");
+    await rates.waitFor();
+    const sizes = () =>
+      rates.locator("b").evaluateAll((elements) => elements.map((e) => e.getBoundingClientRect().width));
+    const effort = await sizes();
+    assert.ok(effort[0] > 40 && Math.abs(effort[0] - effort[1]) < 1);
+    await click("Recovery");
+    await rates.filter({ hasText: "To air 643" }).waitFor();
+    const recovery = await sizes();
+    assert.ok(recovery[0] < recovery[1] * 0.5 && recovery[1] < effort[1]);
+    assert.equal(await carbon.inputValue(), "44");
+    assert.equal(await glass.locator("em").innerText(), "HCO₃⁻");
+    await carbon.fill("60");
+    await glass.click();
+    await p.locator('canvas[data-extent="in-rv-tricuspid"]').waitFor();
+    await click("Link to this view");
+    const share = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(share);
+    await ready();
+    await p.locator('canvas[data-extent="in-rv-tricuspid"]').waitFor();
+    await click("Back to oxygen trip");
+    await carbon.waitFor();
+    assert.equal(await carbon.inputValue(), "60");
+    await rates.filter({ hasText: "To air 643" }).waitFor();
+    await carbon.fill("93");
+    await glass
+      .locator("strong")
+      .filter({ hasText: /air sac/i })
+      .waitFor();
+    assert.equal(await glass.locator("em").innerText(), "CO₂");
+    await glass.click();
+    await p.locator('canvas[data-extent="cross-wall"][data-target="carbon"]').waitFor();
+    assert.equal(await p.getByLabel("Gas crossing", { exact: true }).inputValue(), "63");
+    await click("Back to oxygen trip");
+    await carbon.waitFor();
+    assert.equal(await carbon.inputValue(), "93");
+    await click("Back to oxygen trip");
+    const oxygen = p.getByLabel("One oxygen circuit");
+    await oxygen.waitFor();
+    assert.equal(await oxygen.inputValue(), "54");
+    assert.equal(new URL(p.url()).searchParams.get("t"), "121");
+    await glass.locator("span").filter({ hasText: "O₂ ·" }).waitFor();
+    assert.equal(await p.locator(".bodyScene canvas").getAttribute("data-camera"), before);
+  }
 }

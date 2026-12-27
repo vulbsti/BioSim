@@ -1,4 +1,5 @@
 import * as T from "three";
+import { returnTime } from "./carbonStudy";
 import type { BodyMeshes } from "./anatomy";
 import type { InteriorScene } from "./tissue";
 import { chamberCasts } from "./pump";
@@ -91,6 +92,7 @@ export function oxygenCircuit(body?: BodyMeshes): InteriorScene {
     update(f, _, breath, target, __, t = 0, _delayed, study) {
       const c = study?.pulse;
       if (!c || !path) return;
+      if (study?.carbonLoop) t = returnTime(t);
       const { id } = circuitAt(t);
       const phase = circuitBeat(c, t);
       follow.copy(path.point(t));
