@@ -2909,8 +2909,11 @@ export default function Body() {
       study(address("pore", view));
       return;
     }
-    if (depth?.kind === "nephron" && (depth.target === "gate" || depth.target === "duct")) {
-      study(address("collecting", view));
+    if (
+      depth?.kind === "nephron" &&
+      (depth.target === "gate" || depth.target === "duct" || depth.targetGroup === "gate")
+    ) {
+      study(address("collecting", view, depth.targetGroup === "gate" ? depth.target : ""));
       return;
     }
     if (depth?.kind === "chromaffin") {

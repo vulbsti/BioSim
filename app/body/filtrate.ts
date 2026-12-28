@@ -63,7 +63,7 @@ export function tintLumen(m: T.MeshStandardMaterial, clock: { value: number }, d
       float behind=filtratePhase-arrival;
       float falloff=behind+.003*sin(surfaceUV.y*12.566+surfaceUV.x*23.)+.007*(medium-.45);
       float front=smoothstep(-.014,.003,falloff)*(1.-smoothstep(.008,.093,falloff));
-      front*=step(${duct ? ".77999" : ".0"},arrival)*step(.0,filtratePhase);
+      front*=${duct ? "smoothstep(.78,.801,arrival+.006*sin(surfaceUV.y*6.283))" : "step(.0,arrival)"}*step(.0,filtratePhase);
       float lightEdge=1.-smoothstep(.001,.014,abs(falloff-.004));
       vec3 hue=${duct ? "vec3(1.,.65,.15)" : "vec3(.22,.96,1.)"};
       diffuseColor.rgb=mix(diffuseColor.rgb,hue,front*.76);

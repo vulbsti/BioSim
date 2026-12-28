@@ -289,7 +289,9 @@ The oxygen circuit keeps the surrounding arterial and venous trees in place, lea
 
 **What to check next**
 
-Look through the bladder floor at the right opening. Select the stream, move the local slider until the inlet closes and touch the separated liquid. Check that the selection changes from **Right inlet** to **Urine** in the same view. The pulse should still move out as the slit closes. Try the left opening, replay backwards and reduce storage below 6 mL.
+In the unfolded nephron find the junction of the last blue coil with the gold duct. Follow the gold fluid down and watch for blue spreading out into blood. Touch a channel on the cut edge and keep the cell in view. With **20** selected, compare the surface at 24 minutes with the stored site at 45 in the 600 mL example. Open the duct and follow water at each time. Return to the same spot. The phase in one duct and the rates for both kidneys answer different questions.
+
+Look across the bladder floor at the right opening. Select the stream, move the local slider until the inlet closes and touch the separated liquid. Check that the selection changes from **Right inlet** to **Urine** in the same view. The pulse should still move out as the slit closes. Try the left opening, replay backwards and reduce storage below 6 mL.
 
 In Water choose **Kidney flow**. Compare **Usual** with **70%**. Follow the blue return, open the tubule and follow urine. Coming back should retain the new position, rate and capacity. The same drink, minute and body camera should survive the entire trip. Can a viewer tell which values are flows through both kidneys and which one is a volume in the bladder?
 

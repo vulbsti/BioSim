@@ -7245,10 +7245,15 @@ test("the cut travels along the tubule, and the loop can transfer focus without 
   const wall = (id: string) =>
     view.group.children.find((o) => o.name === id) as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>;
   const width = (id: string) => {
-    const pos = wall(id).geometry.getAttribute("position");
+    const g = wall(id).geometry;
+    const pos = g.getAttribute("position");
+    // The first radial rise marks the end of the inner arc.
+    const depth = g.getAttribute("wallDepth");
+    const lip = depth ? Array.from(depth.array).findIndex((value) => value > 0) - 1 : 26;
+    assert.ok(lip > 0);
     return new T.Vector3()
       .fromBufferAttribute(pos, 0)
-      .distanceTo(new T.Vector3().fromBufferAttribute(pos, 26));
+      .distanceTo(new T.Vector3().fromBufferAttribute(pos, lip));
   };
   const at = (x: number) => view.pick(new T.Raycaster(new T.Vector3(x, -29, 89), new T.Vector3(0, 0, -1)));
   try {
@@ -15507,7 +15512,19 @@ test("The filtered band stays in the open tube and reaches the same exchange str
       for (let j = 0; j < u.count; j++)
         if (Math.abs(t - u.getX(j)) < 0.008)
           best = Math.min(best, center.distanceTo(new T.Vector3().fromBufferAttribute(v, j)));
-      assert.ok(best < 6, segment);
+      if (segment === "duct") {
+        // Compare the followed point with the centre of the stained
+        // section. Distance to a single vertex also includes lumen radius.
+        const n = (g as T.TubeGeometry).parameters.radialSegments;
+        let i = 0;
+        for (let j = n + 1; j < u.count; j += n + 1)
+          if (Math.abs(t - u.getX(j)) < Math.abs(t - u.getX(i))) i = j;
+        const axis = new T.Vector3()
+          .fromBufferAttribute(v, i)
+          .lerp(new T.Vector3().fromBufferAttribute(v, i + n / 2), 0.5);
+        assert.ok(center.distanceTo(axis) < 0.32);
+        assert.ok(best > 4 && best < 6.6);
+      } else assert.ok(best < 6, segment);
       at(0.98);
       assert.deepEqual(at(t), center);
     }
@@ -18608,6 +18625,55 @@ test("A pituitary pulse releases ADH, while silence leaves the granule sealed an
   s.dispose();
 });
 
+test("The cut collecting duct and the enlarged cell share channel identities as the signal falls", async () => {
+  const { ductEdges, surfaceLabel } = await import("../../app/body/water");
+  await prepareGlomerulus();
+  const scene = nephronScene(),
+    series = timeline("drink", 600);
+  const active = scene.group.children.find(
+    (m) => m.name === "gate" && m instanceof T.InstancedMesh,
+  ) as T.InstancedMesh;
+  const held = scene.group.children.find((m) => m.name === "gate" && !(m instanceof T.InstancedMesh))!;
+  const pick = (v: T.Vector3) =>
+    scene.pick(new T.Raycaster(v.clone().add(new T.Vector3(0, 0, 110)), new T.Vector3(0, 0, -1)));
+  const see = (i: number, key = "") => {
+    scene.update(series[i], 0, 0, key, 1, 0.895);
+    scene.group.updateMatrixWorld(true);
+  };
+  try {
+    for (const i of [0, 48, 90, 48]) {
+      see(i);
+      const ids = ductEdges
+        .flat()
+        .filter((site) => surfaceLabel(site, series[i]) === "Surface")
+        .map((s) => s.id);
+      const hits = new Set<string | undefined>(),
+        m = new T.Matrix4();
+      for (let j = 0; j < active.count; j++) {
+        active.getMatrixAt(j, m);
+        hits.add(pick(new T.Vector3().setFromMatrixPosition(m)));
+      }
+      assert.deepEqual(hits, new Set(ids));
+    }
+    const path = "nephron~kidney~aqp2-20";
+    const here = studyFor("kidneys", path, "drink")!;
+    assert.equal(here.targetGroup, "gate");
+    assert.equal(studyFor("kidneys", "nephron~kidney~aqp2-19", "drink")!.target, "");
+    const deep = studyFor("kidneys", address("collecting", path, here.target), "drink")!;
+    assert.equal(deep.parent, path);
+    assert.equal(deep.target, here.target);
+    see(48, here.target);
+    assert.equal(pick(held.position), here.target);
+    const begin = held.position.clone();
+    see(90, here.target);
+    assert.equal(pick(held.position), here.target);
+    assert.ok(held.position.x > begin.x + 1.5);
+    see(48, here.target);
+    assert.ok(held.position.equals(begin));
+  } finally {
+    scene.dispose();
+  }
+});
 test("A collecting site keeps its host cell and follows the local surface threshold after a drink", async () => {
   const { surfaceLabel, waterSite } = await import("../../app/body/water");
   const d = studyFor("kidneys", "collecting~nephron!!gate~aqp2-20", "drink")!;

@@ -4,7 +4,7 @@ import { insideLoop, filtratePosition, filtrateSeconds } from "./filtrate";
 import { diorama, type InteriorScene } from "./tissue";
 import { type Point, conduit, current } from "./ducts";
 import type { Section } from "./cells";
-import { waterState } from "./water";
+import { edgeSite, waterState } from "./water";
 import { transport } from "./renalTubule";
 import { nephronRecovery } from "./nephronReturn";
 import { medullaryBed } from "./medullaryBed";
@@ -75,6 +75,10 @@ export function nephronScene(): InteriorScene {
   return {
     ...scene,
     follow,
+    pick(ray) {
+      const hit = scene.firstHit(ray);
+      if (hit) return returnToBlood.selected(hit) ?? hit.object.name;
+    },
     update(f, dt, _breath, target, opening, phase) {
       const state = waterState(f);
       const zone = scene.group.userData.zone;
@@ -83,24 +87,29 @@ export function nephronScene(): InteriorScene {
       if (inside) opening = 0;
       for (const field of exchange) field.visible = !inside;
       returnToBlood.joined.value = around && (!target || target === "descending");
+      const selected = edgeSite(target);
+      if (selected) duct.site.set(selected.cell + 7.5, selected.across < 2 ? 9.48 : 2.52);
+      else duct.site.set(-10, -10);
       bed(
         around || scene.group.userData.zone === "tracking" || scene.group.userData.zone === "with-filtrate",
       );
       scene.focus(
         around && !target ? "henle" : target,
-        around && !target
-          ? region
-          : target === "tubule"
-            ? all
-            : target === "descending"
-              ? returnToBlood.loopReturn
-              : target === "recovery"
-                ? returnToBlood.receiver
-                : target === "proximal"
-                  ? tuft.toCoil
-                  : target === "blood"
-                    ? tuft.vessels
-                    : undefined,
+        selected
+          ? returnToBlood.isolate
+          : around && !target
+            ? region
+            : target === "tubule"
+              ? all
+              : target === "descending"
+                ? returnToBlood.loopReturn
+                : target === "recovery"
+                  ? returnToBlood.receiver
+                  : target === "proximal"
+                    ? tuft.toCoil
+                    : target === "blood"
+                      ? tuft.vessels
+                      : undefined,
       );
       const held = phase === undefined ? undefined : phase * filtrateSeconds;
       tuft.render(f, dt, target, opening, held);
@@ -108,7 +117,7 @@ export function nephronScene(): InteriorScene {
       tubule.update(opening, state, dt, phase, inside);
       observer(zone, phase ?? 0.31);
       duct.update(opening, state, dt, phase);
-      returnToBlood.update(dt, state, f.heartRate, opening, phase);
+      returnToBlood.update(dt, state, f.heartRate, opening, phase, target);
       if (phase !== undefined) {
         const pos = filtratePosition(phase);
         (pos.duct ? duct : tubule).path.getPoint(pos.t, follow);
