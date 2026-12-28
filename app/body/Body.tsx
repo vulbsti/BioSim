@@ -92,7 +92,7 @@ import { links, phase, comparison, explain, question, insight, muscleShare, show
 import { AcidTrace } from "./AcidTrace";
 import { passageNote, lastSwallowFrame, swallowLocation } from "./swallow";
 import { describeBite, biteMoments } from "./gastric";
-import { SwallowCompare, SwallowPlayer, SwallowStatus, useSwallow } from "./SwallowPlayer";
+import { FirstMouthful, SwallowCompare, SwallowPlayer, SwallowStatus, useSwallow } from "./SwallowPlayer";
 import { Trend } from "./Trend";
 import { additions, recipeFor } from "./recipe";
 import {
@@ -5551,6 +5551,13 @@ export default function Body() {
           reflex={involuntary ? tap : undefined}
           colon={later ? passage : undefined}
           startSwallow={startSwallow}
+          firstMouthful={() => {
+            run(false);
+            inspect("stomach", true);
+            study("surface~esophagus");
+            replay.playArrival();
+          }}
+
           seeDigestion={(region) => {
             run(false);
             choose(region);
@@ -6343,6 +6350,23 @@ export default function Body() {
         />
       ) : swallowing ? (
         <SwallowPlayer s={replay} water={id === "drink"} collect={showFilling} />
+      ) : swallowSample && replay.sequence ? (
+        <footer>
+          <FirstMouthful
+            s={replay}
+            water={id === "drink"}
+            clock={frame.time}
+            finish={(fromStart) => {
+              replay.seek(replay.frame);
+              choose(null);
+              if (fromStart) {
+                seek(0);
+                run(true);
+                animate(true);
+              }
+            }}
+          />
+        </footer>
       ) : (
         <footer className={insideBeat ? "bodyDuringBeat" : undefined}>
           <div className="transport" role="group" aria-label="Experiment clock">

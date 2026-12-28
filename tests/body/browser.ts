@@ -34659,4 +34659,66 @@ async function followEventsFromBody(
     assert.match(await lab.innerText(), /Blood glucose/i);
     assert.equal(await lab.getAttribute("data-experiment"), "meal");
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&t=48&live=1&still=1&food=mixed");
+    await ready();
+    const cv = p.locator(".bodyScene canvas"),
+      seq = p.getByLabel("First swallow through filling"),
+      time = p.getByLabel("Experiment time");
+    await p.locator("canvas[data-gullet=wall][data-camera]").waitFor();
+    const pose = () => cv.getAttribute("data-camera"),
+      outside = await pose();
+    await click("First bite");
+    await seq.waitFor();
+    assert.equal(await time.count(), 0);
+    await seq.fill("74");
+    await p.locator('canvas[data-gullet="130"]').waitFor();
+    await seq.fill("209");
+    await p.locator('canvas[data-gullet="265"]').waitFor();
+    await click("Play arrivals");
+    await p.waitForFunction(
+      () =>
+        Number(
+          document.querySelector<HTMLInputElement>('input[aria-label="First swallow through filling"]')
+            ?.value,
+        ) >= 216,
+    );
+    await click("Pause arrivals");
+    await seq.fill("374");
+    await p.locator("canvas[data-gullet=fill-165][data-extent=body-passage]").waitFor();
+    const framed = await pose();
+    await click("Watch inside");
+    await p.locator("canvas[data-extent=inside-filling]").waitFor();
+    const detailed = p.getByLabel("Stomach filling", { exact: true });
+    assert.equal(await detailed.inputValue(), "165");
+    await detailed.fill("243");
+    await click("Back to body");
+    await p.locator("canvas[data-extent=body-passage][data-gullet=fill-243]").waitFor();
+    assert.equal(await seq.inputValue(), "452");
+    assert.equal(await pose(), framed);
+    await click("Link to this view");
+    const href = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.match(href, /arrival=1/);
+    await p.goto(href);
+    await ready();
+    await p.locator("canvas[data-gullet=fill-243]").waitFor();
+    assert.equal(await seq.inputValue(), "452");
+    await click("Back to 24:00");
+    await p.locator("canvas[data-gullet=wall]").waitFor();
+    assert.equal(await time.inputValue(), "48");
+    assert.equal(await pose(), outside);
+    await p.goto(url + "?case=drink&dose=600&t=48&live=1&still=1");
+    await ready();
+    await click("First sip");
+    await seq.fill("539");
+    await p.locator("canvas[data-gullet=fill-330]").waitFor();
+    await click("Replay arrivals");
+    await p.locator("canvas[data-gullet=fill-330]").waitFor({ state: "hidden" });
+    await click("Pause arrivals");
+    assert.ok(+(await seq.inputValue()) < 209);
+    await click("Play from 0:00");
+    await click("Pause timeline");
+    assert.ok(+(await time.inputValue()) < 48);
+    assert.equal(await seq.count(), 0);
+  }
 }

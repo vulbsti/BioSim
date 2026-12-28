@@ -547,6 +547,7 @@ type Props = {
   colon?: ReturnType<typeof import("./ColonPlayer").useColon>;
   swallow?: ReturnType<typeof import("./SwallowPlayer").useSwallow>;
   startSwallow: (parent: string) => void;
+  firstMouthful: () => void;
   seeDigestion: (region: "stomach" | "gut") => void;
   preview: Region | null;
   inspect: (id: Region, site?: string) => void;
@@ -3957,7 +3958,8 @@ export function BodyView(props: Props) {
   const bloodMap = inBlood;
   const total = props.shares.reduce((a, [key]) => a + props.frame[key], 0);
   const showBar =
-    onTube || (props.shares.length > 0 && (!inside || (inspectingMuscle && storedInMuscle)) && !monitoring);
+    !props.swallow?.sequence &&
+    (onTube || (props.shares.length > 0 && (!inside || (inspectingMuscle && storedInMuscle)) && !monitoring));
   const renalSplit = props.id === "drink" && renalSection;
   const lowFilter = props.series.trial === "filtration";
   const offerRates = props.waterBalance !== null;
@@ -5866,7 +5868,9 @@ export function BodyView(props: Props) {
           center.fromArray(bounds.center);
           size = Math.max(bounds.height, bounds.width / camera.aspect);
           if (live.current.survey === "passage") {
-            const bar = board.querySelector(".sampleSwallow")?.getBoundingClientRect(),
+            const bar = board
+                .querySelector(live.current.swallow?.sequence ? ".digestivePeek" : ".sampleSwallow")
+                ?.getBoundingClientRect(),
               area = canvas.getBoundingClientRect();
             if (bar && area.height) {
               const share = Math.max(0.52, Math.min(1, (bar.top - area.top - 4) / area.height));
@@ -12216,7 +12220,23 @@ export function BodyView(props: Props) {
                 : "mealPeek digestivePeek" + (bowelOpen && showSurface ? " deeperPeek" : "")
             }
           >
-            {openInPlace && props.swallow && <BodySwallow s={props.swallow} water={props.id === "drink"} />}
+            {tractOpen && props.watchingHome && !selectedPlace && !rateSplit && !monitoring && (
+              <button
+                className="firstReplay"
+                type="button"
+                onClick={() => {
+                  setMealCut(100);
+                  setFrame("passage");
+                  props.firstMouthful();
+                }}
+              >
+                <Play size={13} aria-hidden />
+                {props.id === "drink" ? "First sip" : "First bite"}
+              </button>
+            )}
+            {openInPlace && props.swallow && !props.swallow.sequence && (
+              <BodySwallow s={props.swallow} water={props.id === "drink"} />
+            )}
             <button
               type="button"
               aria-label="Show outer wall"

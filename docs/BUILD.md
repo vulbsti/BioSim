@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Switch from Exercise to Meal](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1) · [PR 846](https://github.com/vulbsti/BioSim/pull/846). Choose Meal, then Water before it finishes. Both tissue samples, the experiment clock and its readings should change together.
+**Current work.** [Follow the first mouthful](http://localhost:3016/body/?case=meal&dose=75&t=48&live=1&still=1&food=mixed) · [PR 847](https://github.com/vulbsti/BioSim/pull/847). Choose **First bite**, then scrub through the landing. Open **Watch inside**. After returning, choose **Play from 0:00** or **Back to 24:00**.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make the first mouthful or sip easy to follow from Meal or Water. The current three-step route to the filling replay is hard to discover. Keep it distinct from the minute on the experiment clock. Show where an arrival lands, what remains after mixing and how to continue from there.
+**Next visible work.** Make the receiving stomach feel wet and three-dimensional from outside. Follow fragments from the falling mouthful to a rising pool, check the last landing against digestion at zero and preserve the visible location on return.
 
-**Verification so far.** The 844 run passed 594 Body and 17 Pulse checks. The 808 browser walkthrough passed. The 842 walk is running with the revised ventricular target. At 390 and 1366 pixels held a Meal request across a Water selection and released it out of order. The Water samples, link and time held. Checked the four experiments, stomach selection, entry, return, saved view and expanded controls. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 844 run passed 594 Body and 17 Pulse checks. The 808 browser walkthrough passed. The 842 walk is running with the revised ventricular target. Played the full first bite on a rotated body and saw the angle restored. At 390, 568 and 1366 pixels checked the landing, travel inside and back, reopening at the held instant, return to minute 24 and starting the drink at zero. Rechecked both older filling routes on the served build at 390 and 1366 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Start the meal or drink with the first swallow · [PR 847](https://github.com/vulbsti/BioSim/pull/847)
+
+Meal and Water now offer a continuous replay before the experiment begins. The first swallow and filling share one landing, with a separate clock and no later nutrient readings. Move between the body and interior during the replay, return to the held minute or begin the experiment at zero. The twelve arrivals are illustrative.
 
 ### 28 December · Keep the displayed experiment together while the next one loads · [PR 846](https://github.com/vulbsti/BioSim/pull/846)
 

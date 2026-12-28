@@ -16685,6 +16685,135 @@ body:has(.whereAtlas[open]) {
   }
 }
 
+.whole .bodyScene .mealPeek .firstReplay {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+  background: #39271f;
+  color: #ffcc9e;
+  border: 1px solid #9f7359;
+  min-height: 30px;
+}
+.whole .bodyScene .mealPeek .firstReplay:is(:hover, :focus-visible) {
+  background: #ffe1b9;
+  color: #351d10;
+}
+@media (min-width: 710px) and (max-width: 1200px), (max-width: 474px) and (max-height: 704px) {
+  .whole .bodyScene .mealPeek .firstReplay {
+    position: absolute;
+    bottom: calc(100% + 5px);
+    left: 50%;
+    transform: translateX(-50%);
+  }
+}
+@media (max-width: 710px) {
+  .whole .bodyScene .mealPeek:has(.firstReplay) {
+    gap: 1px;
+  }
+  .whole .bodyScene .mealPeek:has(.firstReplay) button {
+    padding-inline: 7px;
+  }
+}
+
+.whole footer .firstMouthful {
+  grid-column: 1/-1;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 2vw, 36px);
+  width: 100%;
+  max-width: 1100px;
+  margin: auto;
+  color: #d5e7ed;
+  font-size: clamp(11px, 1.04vw, 14px);
+  font-variant-numeric: tabular-nums;
+}
+.whole .firstMouthful > div {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.whole .firstMouthful .arrivalControls {
+  flex: 1;
+  min-width: 0;
+}
+.whole .firstMouthful button {
+  color: #b7eee4;
+  border: 1px solid #42736e;
+  background: #183338;
+  border-radius: 18px;
+  padding: 7px 10px;
+  font: inherit;
+  white-space: nowrap;
+}
+.whole .firstMouthful .arrivalControls button {
+  display: grid;
+  place-items: center;
+  min-width: 36px;
+  height: 36px;
+  padding: 0;
+  color: #192129;
+  background: #ffac79;
+  border: 0;
+}
+.whole .firstMouthful output {
+  color: #ffcf99;
+  line-height: 1.26;
+  min-width: 8em;
+  text-align: center;
+}
+.whole .firstMouthful output small {
+  display: block;
+  font-size: 11px;
+  color: #c2d2d9;
+}
+.whole .firstMouthful input {
+  min-width: 20px;
+  flex: 1;
+  height: 26px;
+  accent-color: #ffac79;
+  margin-inline: 5px;
+  background: linear-gradient(90deg, #a75f50, #f4b16c) center/100% 4px no-repeat;
+}
+.whole .firstMouthful .arrivalStops button:nth-child(-n + 2) {
+  border-color: transparent;
+  background: transparent;
+}
+.whole .firstMouthful button:is(:hover, :focus-visible) {
+  color: #0d282d;
+  background: #9de7d5;
+}
+@media (max-width: 819px) {
+  .whole .firstMouthful .arrivalStops button {
+    padding: 6px 4px;
+    font-size: 11px;
+  }
+  .whole .firstMouthful > div {
+    gap: 3px;
+  }
+}
+@media (max-width: 567px), (max-width: 710px) and (min-height: 560px) {
+  .whole footer .firstMouthful {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+  .whole .firstMouthful .arrivalStops {
+    justify-content: space-between;
+  }
+  .whole .firstMouthful .arrivalControls button {
+    min-width: 32px;
+    height: 32px;
+  }
+}
+@media (max-width: 635px) and (orientation: landscape), (max-width: 354px) {
+  .whole .firstMouthful .arrivalStops button:first-child {
+    display: none;
+  }
+}
 .whole .sampleSwallow {
   display: flex;
   align-items: center;
