@@ -181,7 +181,16 @@ import {
   signalStops,
   type SignalReplay,
 } from "./InsulinJourney";
-import { filtrateSeconds, filtrateStage, loopFraction, loopPhase, insideLoop, loopView } from "./filtrate";
+import {
+  filtrateSeconds,
+  filtrateStage,
+  cupFraction,
+  cupPhase,
+  loopFraction,
+  loopPhase,
+  insideLoop,
+  loopView,
+} from "./filtrate";
 import { glandTravel, glandLabel, wettingAtTravel, wettingLabel, wettingSeconds } from "./poreFilm";
 import { viewLink, type ViewMark } from "./viewLink";
 import { ViewLinkButton } from "./ViewLinkButton";
@@ -707,10 +716,10 @@ function fieldProgress(input: HTMLInputElement | null, t: number, label: string)
   }
 }
 
-function showFiltrate(input: HTMLInputElement | null, phase: number, loop = false) {
+function showFiltrate(input: HTMLInputElement | null, phase: number, loop = false, cup = false) {
   if (!input) return;
   const label = loop && Math.abs(phase - (0.78 * 13) / 29) < 0.005 ? "At the bend" : filtrateStage(phase);
-  fieldProgress(input, loop ? loopFraction(phase) : phase, label);
+  fieldProgress(input, loop ? loopFraction(phase) : cup ? cupFraction(phase) : phase, label);
   const caption = input.parentElement?.querySelector(".filterPlace");
   if (caption && caption.textContent !== label) caption.textContent = label;
 }
@@ -2168,13 +2177,34 @@ export function BodyView(props: Props) {
       ? (mark?.moment ?? 0.42)
       : 0.42,
   );
-  const initialWater = resumePhase("nephron", mark?.filterAt ?? (loopView(mark?.zone) ? 0.31 : 0.21));
-  const waterAt = useRef(loopView(mark?.zone) ? loopPhase(loopFraction(initialWater)) : initialWater);
+  const initialWater = resumePhase(
+    "nephron",
+    mark?.filterAt ?? (loopView(mark?.zone) ? 0.31 : mark?.zone === "renal-cup" ? 0.976 : 0.21),
+  );
+  const waterAt = useRef(
+    loopView(mark?.zone)
+      ? loopPhase(loopFraction(initialWater))
+      : mark?.zone === "renal-cup"
+        ? cupPhase(cupFraction(initialWater))
+        : initialWater,
+  );
   const nephronBar = useRef<HTMLInputElement>(null);
   const [waterView, setWaterView] = useState(
-    mark?.zone === "with-filtrate" || loopView(mark?.zone) ? (mark?.zone ?? "") : "",
+    mark?.zone === "with-filtrate" || mark?.zone === "renal-cup" || loopView(mark?.zone)
+      ? (mark?.zone ?? "")
+      : "",
   );
   const atLoop = depth?.kind === "nephron" && loopView(waterView);
+  const atCup = depth?.kind === "nephron" && waterView === "renal-cup";
+  const byCup = depth?.kind === "nephron" && ["duct", "calyx", "papilla"].includes(depth.target);
+  function watchOutlet() {
+    if (!depth || depth.kind !== "nephron") return;
+    if (depth.target) study(targetAddress(depth, ""));
+    waterAt.current = cupPhase(0);
+    cut(100);
+    setWaterView("renal-cup");
+    props.localMotion.start();
+  }
   const ridingLoop = atLoop && insideLoop(waterView);
   function lookAtLoop() {
     if (!depth) return;
@@ -5160,12 +5190,20 @@ export function BodyView(props: Props) {
         camera.near = 0.014;
       } else if (mode === "nephron") {
         size =
-          live.current.zone === "with-filtrate"
-            ? Math.max(62, 81 / camera.aspect)
-            : live.current.zone === "henle"
-              ? Math.max(71, 63 / camera.aspect)
-              : Math.max(139, 221 / camera.aspect);
-        center.set(0, live.current.zone === "henle" ? -28 : 0, 0);
+          live.current.zone === "renal-cup"
+            ? Math.max(65, 61 / camera.aspect)
+            : live.current.zone === "with-filtrate"
+              ? Math.max(62, 81 / camera.aspect)
+              : live.current.zone === "henle"
+                ? Math.max(71, 63 / camera.aspect)
+                : Math.max(158, 221 / camera.aspect);
+        if (live.current.zone === "renal-cup") center.set(68, -54, 1);
+        else
+          center.set(
+            0,
+            live.current.zone === "henle" ? -28 : live.current.zone === "with-filtrate" ? 0 : -10,
+            0,
+          );
         camera.near = 0.2;
       } else if (mode === "sinusoids") {
         const near = live.current.zone.startsWith("portal-tract");
@@ -8924,7 +8962,16 @@ export function BodyView(props: Props) {
       }
       if (filtrate) {
         const loop = mode === "nephron" && loopView(zone);
-        if (moving && loop && insideLoop(zone)) {
+        const outlet = mode === "nephron" && zone === "renal-cup";
+        if (moving && outlet) {
+          const prev = cupFraction(waterAt.current);
+          const u = (prev >= 1 - 1e-8 ? 0 : prev) + dt / 7;
+          waterAt.current = cupPhase(Math.min(1, u));
+          if (u >= 1) {
+            live.current.moving = false;
+            live.current.freeze();
+          }
+        } else if (moving && loop && insideLoop(zone)) {
           // Keep the last view at the end of a ride. Starting again
           // goes back to the entry without changing the body clock.
           const last = loopFraction(waterAt.current);
@@ -8939,7 +8986,7 @@ export function BodyView(props: Props) {
             ? loopPhase(wrap(loopFraction(waterAt.current) + dt / 8))
             : wrap(waterAt.current + dt / filtrateSeconds);
         lastFiltrate = waterAt.current;
-        showFiltrate(nephronBar.current, lastFiltrate, loop);
+        showFiltrate(nephronBar.current, lastFiltrate, loop, outlet);
       }
       if (wet) {
         const i = depth?.skinBead;
@@ -17493,7 +17540,9 @@ export function BodyView(props: Props) {
                 </button>
               </>
             ) : depth.kind === "nephron" ? (
-              atLoop ? null : (
+              atCup ? (
+                <span className="henleTitle">Duct enlarged · slow replay</span>
+              ) : atLoop ? null : (
                 <>
                   {["", "filter", "blood", "recovery", "proximal"].includes(depth.target) && (
                     <>
@@ -19275,9 +19324,11 @@ export function BodyView(props: Props) {
                   (s) =>
                     depth.kind !== "nephron" ||
                     (!ridingLoop &&
-                      (atLoop
-                        ? ["blood", "recovery", "interstitium"].includes(s.id)
-                        : s.id !== "interstitium")),
+                      (atCup
+                        ? ["duct", "papilla", "calyx"].includes(s.id)
+                        : atLoop
+                          ? ["blood", "recovery", "interstitium"].includes(s.id)
+                          : !["interstitium", "papilla", "calyx"].includes(s.id))),
                 )
                 .filter(
                   (s) =>
@@ -21107,6 +21158,10 @@ export function BodyView(props: Props) {
                 ↑ Salt leaves
               </button>
             </div>
+          ) : atCup ? (
+            <div>
+              Urine from both kidneys <b>{props.frame.urine.toFixed(1)} mL/min</b>
+            </div>
           ) : (
             <div className="kidneySplit" title="Both kidneys together in mL per minute">
               {waterSteps.map((step) => (
@@ -21137,6 +21192,15 @@ export function BodyView(props: Props) {
               >
                 {ridingLoop ? "Outside" : "Inside"}
               </button>
+            ) : atCup || byCup ? (
+              <button
+                type="button"
+                className="seeLoop"
+                disabled={props.frame.urine <= 0}
+                onClick={watchOutlet}
+              >
+                {atCup ? "Replay" : "Slow exit"}
+              </button>
             ) : (
               <button className="seeLoop" type="button" aria-label="Explore the loop" onClick={lookAtLoop}>
                 Loop
@@ -21148,25 +21212,41 @@ export function BodyView(props: Props) {
               onClick={() => {
                 if (!waterView) cut(100);
                 if (atLoop && depth.target === "interstitium") study(address("nephron", depth.parent));
-                setWaterView(waterView ? "" : "with-filtrate");
+                if (atCup) {
+                  props.freeze();
+                  if (depth.target) study(targetAddress(depth, ""));
+                  setWaterView("with-filtrate");
+                } else setWaterView(waterView ? "" : "with-filtrate");
               }}
             >
-              {waterView ? "Whole unit" : "Follow"}
+              {atCup ? "Full path" : waterView ? "Whole unit" : "Follow"}
             </button>
             <input
               type="range"
               min={0}
               max={100}
-              aria-label={atLoop ? "Filtrate around the loop" : "Filtrate along the tubule"}
-              key={atLoop ? "loop" : "tubule"}
+              aria-label={
+                atCup
+                  ? "Into the small cup"
+                  : atLoop
+                    ? "Filtrate around the loop"
+                    : "Filtrate along the tubule"
+              }
+              key={atCup ? "cup" : atLoop ? "loop" : "tubule"}
               ref={nephronBar}
-              defaultValue={Math.round((atLoop ? loopFraction(waterAt.current) : waterAt.current) * 100)}
+              defaultValue={Math.round(
+                (atCup
+                  ? cupFraction(waterAt.current)
+                  : atLoop
+                    ? loopFraction(waterAt.current)
+                    : waterAt.current) * 100,
+              )}
               onInput={(e) => {
                 const u = Number(e.currentTarget.value) / 100;
-                waterAt.current = atLoop ? loopPhase(u) : u;
+                waterAt.current = atCup ? cupPhase(u) : atLoop ? loopPhase(u) : u;
                 // The thumb and its accessible value move together, including
                 // while the first frame of the close view is compiling.
-                showFiltrate(e.currentTarget, waterAt.current, atLoop);
+                showFiltrate(e.currentTarget, waterAt.current, atLoop, atCup);
                 live.current.moving = false;
                 props.freeze();
               }}

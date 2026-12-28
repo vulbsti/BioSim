@@ -191,18 +191,37 @@ export const nephronSegments: Site[] = [
     note: "The last coil adjusts the salts that remain. Choose Calcium to see how a hormone changes calcium recovery across its cells.",
   },
 ];
+const outletSites: Site[] = [
+  {
+    id: "papilla",
+    name: "Papilla",
+    trace: "urine",
+    note: "The tip of a kidney pyramid projects into a small cup. Several ducts empty here. This cut enlarges one of them so you can follow its lining to the opening.",
+  },
+  {
+    id: "calyx",
+    name: "Small cup",
+    trace: "urine",
+    note: "The minor calyx catches urine from the tip of a pyramid. The gold wash continues into a larger cup and the funnel that drains to the ureter. The terminal duct is enlarged here.",
+  },
+];
 export function nephronStudy(parent: string, target: string): Study {
-  const site = [...nephron, ...nephronSegments].find((s) => s.id === target);
+  const dest = outletSites.find((s) => s.id === target);
+  const site = dest ?? [...nephron, ...nephronSegments].find((s) => s.id === target);
   const gate = edgeSite(target);
   return {
     kind: "nephron",
     opening: "Open nephron",
-    sites: nephron,
+    sites: [...nephron, ...outletSites],
     parent: parent || "kidney",
     target: gate?.id ?? site?.id ?? "",
     targetGroup: gate ? "gate" : undefined,
     title: gate ? "AQP2 " + (gate.i + 1) : (site?.name ?? "One nephron"),
-    scope: gate ? "Duct cell " + (gate.cell + 1) + " · illustrated site" : "Both kidneys",
+    scope: dest
+      ? "Duct enlarged · both kidneys"
+      : gate
+        ? "Duct cell " + (gate.cell + 1) + " · illustrated site"
+        : "Both kidneys",
     back: parent.startsWith("adrenal")
       ? "Back to salt layer"
       : parent.split("~")[0] === "pituitary"
@@ -217,22 +236,25 @@ export function nephronStudy(parent: string, target: string): Study {
         ? ["urine", "urinarySodium", "saltResponse", "kidneySodium"]
         : ["adh", "gfr", "reclaimed", "urine"],
     reading: (f) =>
-      gate
-        ? (surfaceLabel(gate, f) === "Surface"
-            ? "At the surface. Water can cross here. "
-            : "Stored inside the cell. Water passes this site. ") +
-          display(f, "urine") +
-          " mL/min leaves both kidneys."
-        : target === "duct"
-          ? "Both kidneys filter " +
-            display(f, "filteredSodium") +
-            " mg of sodium per minute. Only " +
-            display(f, "kidneySodium") +
-            " mg/min escapes in urine. More water can dilute the sodium without a large change in the amount lost."
-          : ((100 * f.reclaimed) / f.gfr).toFixed(1) +
-            "% of filtered water returns to blood. " +
+      dest
+        ? display(f, "urine") +
+          " mL/min leaves both kidneys. The flow through this one opening is illustrative."
+        : gate
+          ? (surfaceLabel(gate, f) === "Surface"
+              ? "At the surface. Water can cross here. "
+              : "Stored inside the cell. Water passes this site. ") +
             display(f, "urine") +
-            " mL/min continues to the bladder.",
+            " mL/min leaves both kidneys."
+          : target === "duct"
+            ? "Both kidneys filter " +
+              display(f, "filteredSodium") +
+              " mg of sodium per minute. Only " +
+              display(f, "kidneySodium") +
+              " mg/min escapes in urine. More water can dilute the sodium without a large change in the amount lost."
+            : ((100 * f.reclaimed) / f.gfr).toFixed(1) +
+              "% of filtered water returns to blood. " +
+              display(f, "urine") +
+              " mL/min continues to the bladder.",
   };
 }
 const bladder: Site[] = [

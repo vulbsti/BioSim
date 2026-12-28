@@ -289,6 +289,8 @@ The oxygen circuit keeps the surrounding arterial and venous trees in place, lea
 
 **What to check next**
 
+Tap the gold stream just after it passes the tip into the small cup. Select **Slow exit**. Follow the bright crest past the last cells. Pick **Papilla** and tilt the cut from below to find smaller openings in the tip. Select **Small cup** to locate the receiving wall, then **Full path** to check the same stage against the rest of the tube. This one duct is enlarged. Both kidneys contribute to the displayed rate.
+
 In the unfolded nephron find the junction of the last blue coil with the gold duct. Follow the gold fluid down and watch for blue spreading out into blood. Touch a channel on the cut edge and keep the cell in view. With **20** selected, compare the surface at 24 minutes with the stored site at 45 in the 600 mL example. Open the duct and follow water at each time. Return to the same spot. The phase in one duct and the rates for both kidneys answer different questions.
 
 Look across the bladder floor at the right opening. Select the stream, move the local slider until the inlet closes and touch the separated liquid. Check that the selection changes from **Right inlet** to **Urine** in the same view. The pulse should still move out as the slit closes. Try the left opening, replay backwards and reduce storage below 6 mL.

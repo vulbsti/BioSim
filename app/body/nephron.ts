@@ -1,4 +1,5 @@
 import * as T from "three";
+import { renalPapilla } from "./renalPapilla";
 import { rideLoop } from "./loopRide";
 import { insideLoop, filtratePosition, filtrateSeconds } from "./filtrate";
 import { diorama, type InteriorScene } from "./tissue";
@@ -60,6 +61,7 @@ export function nephronScene(): InteriorScene {
     duct = transport(scene, true, all);
   const returnToBlood = nephronRecovery(scene, tubule.path, duct.path);
   const bed = medullaryBed(scene);
+  const cup = renalPapilla(scene, duct.path);
   const region = new Set<T.Material>(returnToBlood.loopReturn);
   for (const m of scene.group.children)
     if (
@@ -90,9 +92,7 @@ export function nephronScene(): InteriorScene {
       const selected = edgeSite(target);
       if (selected) duct.site.set(selected.cell + 7.5, selected.across < 2 ? 9.48 : 2.52);
       else duct.site.set(-10, -10);
-      bed(
-        around || scene.group.userData.zone === "tracking" || scene.group.userData.zone === "with-filtrate",
-      );
+      bed(around || zone === "tracking" || zone === "with-filtrate" || zone === "renal-cup");
       scene.focus(
         around && !target ? "henle" : target,
         selected
@@ -117,6 +117,7 @@ export function nephronScene(): InteriorScene {
       tubule.update(opening, state, dt, phase, inside);
       observer(zone, phase ?? 0.31);
       duct.update(opening, state, dt, phase);
+      cup(state, opening, phase, dt);
       returnToBlood.update(dt, state, f.heartRate, opening, phase, target);
       if (phase !== undefined) {
         const pos = filtratePosition(phase);
@@ -131,6 +132,7 @@ export function nephronScene(): InteriorScene {
           const near =
             T.MathUtils.smoothstep(phase, 0.276, 0.337) * (1 - T.MathUtils.smoothstep(phase, 0.41, 0.468));
           follow.lerp(recovery, near);
+          follow.y += 16 * T.MathUtils.smoothstep(phase, 0.96, 1);
         }
         scene.group.localToWorld(follow);
       }

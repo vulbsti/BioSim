@@ -6726,7 +6726,8 @@ export default function Body() {
             . In the unfolded nephron, slide the wall open, then select Tubule and compare the two limbs of
             the loop. Blue spreading toward the surrounding vessels illustrates water recovery. Rings on the
             gold duct show the effect of ADH on water channels. The gold stream widens as more urine leaves.
-            The rates cover both kidneys together. See{" "}
+            Choose Duct and Slow exit to see it enter a small cup. The duct is enlarged and the replay time is
+            illustrative. The rates cover both kidneys together. See{" "}
             <a href="https://pubmed.ncbi.nlm.nih.gov/34238461/" target="_blank" rel="noreferrer">
               ADH and kidney water channels
             </a>

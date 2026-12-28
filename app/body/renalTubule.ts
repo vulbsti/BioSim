@@ -1,5 +1,6 @@
 import * as T from "three";
-import { collectingWall, ductCurrent, ductCell, ductSize, ductLumen } from "./nephronDuct";
+import { mouthAt } from "./renalPapilla";
+import { collectingWall, collectingFlow, ductCell, ductSize, ductLumen } from "./nephronDuct";
 import { loopCell, loopWall, permeableTint } from "./loopWall";
 import { filtrateSeconds, tintAt, tintLumen, tintOn } from "./filtrate";
 import { pi, cos, sin, smooth, tissue, sheet, v3 } from "./tissue";
@@ -45,7 +46,7 @@ const collecting: Point[] = [
   [68, 10, 1],
   [67, -10, 1],
   [69, -33, 1],
-  [68, -55, 1],
+  [68, -79, 1],
 ];
 export const tubularSites = ["proximal", "descending", "ascending", "distal"] as const;
 type NamedSegment = (typeof tubularSites)[number] | "duct";
@@ -105,7 +106,7 @@ export function transport(scene: Section, duct: boolean, parts: Set<T.Material>)
   const sampled = path.getLengths(12 * last);
   const ring = 24;
   const pieces = duct
-    ? [{ name: "duct" as const, start: 0, end: last }]
+    ? [{ name: "duct" as const, start: 0, end: last * mouthAt }]
     : tubularSites.map((name, i) => ({ name, start: [0, 10, 13, 18][i], end: [10, 13, 18, last][i] }));
   const clock = { value: -1 },
     signal = { value: 0 },
@@ -125,14 +126,15 @@ export function transport(scene: Section, duct: boolean, parts: Set<T.Material>)
     const radial = duct ? new T.BufferAttribute(new Float32Array(g.points.count), 1) : null;
     if (radial) {
       g.g.setAttribute("wallDepth", radial);
-      tintOn(g.g, (i) => tintAt(Math.floor(i / (g.columns + 1)) / g.rows, true));
+      tintOn(g.g, (i) => tintAt((mouthAt * Math.floor(i / (g.columns + 1))) / g.rows, true));
     }
     if (layer) {
       g.g.setAttribute("layer", layer);
       tintOn(g.g, (i) => tintAt((start + (Math.floor(i / (g.columns + 1)) * (end - start)) / g.rows) / last));
     }
     scene.add(name, new T.Mesh(g.g, wall));
-    const stream = current(duct ? 0xab581e : 0x27738a, duct ? 0xffce62 : 0x92ecf2, duct ? 4 : 10, 0.23);
+    const outlet = duct ? collectingFlow(clock) : null;
+    const stream = outlet ?? current(0x27738a, 0x92ecf2, 10, 0.23);
     if (!duct) {
       parts.add(wall);
       parts.add(stream.paint);
@@ -147,9 +149,10 @@ export function transport(scene: Section, duct: boolean, parts: Set<T.Material>)
       ring,
     );
 
-    tintLumen(stream.paint, clock, duct);
-    if (!duct) permeableTint(stream.paint);
-    else ductCurrent(stream.paint);
+    if (!duct) {
+      tintLumen(stream.paint, clock, false);
+      permeableTint(stream.paint);
+    }
     const core = scene.add(name, new T.Mesh(tube, stream.paint));
     if (!duct) core.renderOrder = 1;
     const { position, normal, uv } = tube.attributes;
@@ -176,7 +179,7 @@ export function transport(scene: Section, duct: boolean, parts: Set<T.Material>)
     tintOn(tube, (i) => tintAt((start + (Math.floor(i / (ring + 1)) * (end - start)) / g.rows) / last, duct));
 
     const base = position.array.slice();
-    return { name, start, end, stream, g, base, core, centers, layer, radial, arc, rim };
+    return { name, start, end, stream, outlet, g, base, core, centers, layer, radial, arc, rim };
   });
   let previous = -1,
     prevSize = -1;
@@ -185,13 +188,15 @@ export function transport(scene: Section, duct: boolean, parts: Set<T.Material>)
     signal.value = state.recovered > 0 ? state.surface : 0;
     clock.value = phase === undefined || state.filtered <= 0 || (duct && state.leaving <= 0) ? -1 : phase;
     const side = duct ? 0.83 + 0.17 * state.outflow : 0.89 + (0.11 * state.filtered) / 120;
-    for (const { g, start, end, stream, core, base, centers, layer, radial, arc, rim } of sections) {
+    for (const { g, start, end, stream, outlet, core, base, centers, layer, radial, arc, rim } of sections) {
       core.visible = !inside;
-      (phase === undefined ? stream.update : stream.seek)(
-        phase === undefined ? dt : phase * filtrateSeconds,
-        duct ? 0.14 + 0.83 * state.outflow : 0.72,
-        duct ? 2.3 * state.outflow : (1.6 * state.filtered) / 120,
-      );
+      if (outlet) outlet.advance(dt, phase, state.outflow);
+      else
+        (phase === undefined ? stream.update : stream.seek)(
+          phase === undefined ? dt : phase * filtrateSeconds,
+          0.72,
+          (1.6 * state.filtered) / 120,
+        );
       if (previous === opening && prevSize === side) continue;
       const p = core.geometry.getAttribute("position");
       for (let i = 0; i <= g.rows; i++) {
