@@ -8281,10 +8281,12 @@ export function BodyView(props: Props) {
               material.transparent = true;
             }
             scene.add(enlarged);
-            const family = branchLens.current?.dataset.lobe;
+            const family = branchLens.current?.dataset.lobe ?? branchLens.current?.dataset.segment;
             if (family) {
               lobar = lobeWindow(meshes, family);
-              if (lobar) scene.add(lobar.group);
+              // A single branch already has a selected atlas mesh. Only the
+              // magnifier needs a separate wall around it.
+              if (lobar && !lobar.segment) scene.add(lobar.group);
             }
             // The center of a curved branch's bounding box can be empty space.
             // Place the small-target cue on the nearest actual vertex.
@@ -10241,7 +10243,7 @@ export function BodyView(props: Props) {
           // Keep both views in the selected lobe's frame during a stride.
           enlarged.updateMatrixWorld();
           lobar.update(enlarged.matrixWorld, breath * Math.min(2, f.tidal / 500), breath, cycle.flow);
-          enlarged.visible = false;
+          if (!lobar.segment) enlarged.visible = false;
         }
       }
       if (pull && enlarged) {
@@ -11302,7 +11304,11 @@ export function BodyView(props: Props) {
           branchLens.current,
           lobar?.group ?? enlarged,
           lensBounds,
-          lensBounds.getSize(lensSpan).length() * (lobar ? 0.695 : 0.79),
+          // A named study follows the centre but holds magnification.
+          // Resizing the lens every frame cancels part of the expansion.
+          lobar?.segment
+            ? lobar.bounds.getSize(lensSpan).length() * 0.96
+            : lensBounds.getSize(lensSpan).length() * (lobar ? 0.695 : 0.79),
           true,
           local ? p : undefined,
         );
@@ -20680,6 +20686,7 @@ export function BodyView(props: Props) {
             type="button"
             className="branchLens"
             data-local={organ === "lungs" || undefined}
+            data-segment={branchId}
             aria-label={
               "Enter " + regionCue.name.toLowerCase() + " branch · " + regionCue.region.toLowerCase()
             }
@@ -20690,12 +20697,8 @@ export function BodyView(props: Props) {
             }}
           >
             <small aria-hidden="true" />
-            {organ === "lungs" && (
-              <>
-                <i aria-hidden="true" />
-                <em>Air to and from {regionCue.where}</em>
-              </>
-            )}
+            {organ === "lungs" && <i aria-hidden="true" />}
+            <em>Air to and from {regionCue.where}</em>
             <span>
               Enter branch <ChevronRight size={13} aria-hidden />
             </span>

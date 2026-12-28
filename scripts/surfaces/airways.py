@@ -64,7 +64,54 @@ def terminals(key, v):
         yield key, root, unit(root - way)
 
 
+def fill_missing(group, points, tree, seeds, packed):
+    # Atlas tips can lie outside the separately fitted lobe or end too
+    # close to a fissure. Start on the distal wall that still has room,
+    # never on an isolated point projected into the lobe.
+    for name, pieces in group.items():
+        if any(key in packed for key, _ in pieces):
+            continue
+        side = np.sign(pieces[0][1][:, 0].mean())
+        origin = [42, 1346, -20] if side > 0 else [-31, 1347, -16]
+        starts = []
+        candidates = []
+        for n, vertices in pieces:
+            reach = distance(vertices - origin)
+            way = vertices[reach.argmax()]
+            for j in np.flatnonzero((reach > 25) & (tree.query(vertices)[0] < 1.95)):
+                candidates.append((reach[j], n, vertices[j], way))
+        for depth, n, p, way in sorted(candidates, key=lambda s: -s[0]):
+            if any(distance(p - x) < 15 for _, x, _ in starts):
+                continue
+            # Aim along the branch toward the portion of tissue beyond
+            # the wall. Bend inward next to the boundary of the lobe.
+            direction = unit(unit(way - p) + unit(p - origin))
+            near = points[tree.query_ball_point(p, 22)]
+            ahead = near[(near - p) @ direction > 4]
+            if len(ahead) > 18:
+                starts.append((n, p, unit(ahead.mean(0) - p)))
+            if len(starts) == 2:
+                break
+        # Restrict new growth to gaps between existing trees in the
+        # same lobe. Keep the original branches and their tips intact.
+        neighbours = []
+        for other, sources in group.items():
+            if other == name:
+                continue
+            for source, vertices in sources:
+                neighbours.append(vertices)
+                for base, chain in packed.get(source, []):
+                    nodes = np.array([item[1:4] for item in chain] + [base]) * 0.1
+                    parent = nodes[[item[0] for item in chain]]
+                    neighbours.append(np.linspace(parent, nodes[:-1], 9).reshape((-1, 3)))
+        build(
+            name, tree, seeds, {name: starts}, packed, 0.94,
+            reach=24, occupied=cKDTree(np.vstack(neighbours)),
+        )
+
+
 vessels = "--vessels" in sys.argv
+groups = defaultdict(lambda: defaultdict(list))
 roots = defaultdict(list)
 for p in atlas["parts"]:
     if not p["id"].startswith("FJ") or not p["id"][2:].isdigit():
@@ -78,7 +125,9 @@ for p in atlas["parts"]:
     if not (2441 <= n <= 2538 and n != 2450 or n == 2540):
         continue
     v, _ = mesh(p, atlas)
-    roots[lobe(p["name"].lower())].extend(terminals(n, v))
+    key = lobe(p["name"].lower())
+    groups[key][p["name"]].append((n, v))
+    roots[key].extend(terminals(n, v))
 
 
 packed = defaultdict(list)
@@ -95,4 +144,5 @@ for key in sorted(["7370", "7371", "7337", "7333", "7383"] if vessels else roots
             build(path, tree, seeds, roots, packed, 0.95)
     else:
         build(key, tree, seeds, roots, packed, 1.06)
+        fill_missing(groups[key], points, tree, seeds, packed)
 print(json.dumps(packed, separators=(",", ":"), sort_keys=True))

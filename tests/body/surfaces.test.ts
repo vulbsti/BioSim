@@ -5,7 +5,8 @@ import {
   juicePosition,
 } from "../../app/body/pancreaticJourney";
 import { ductEnds } from "../../app/body/inletGeometry";
-import { followAirway, suppliedLobe } from "../../app/body/LungGuide";
+import { followAirway, suppliedLobe, lobeWindow } from "../../app/body/LungGuide";
+import { airwayTips } from "../../app/body/arbor";
 import { prepareCast, onBranch, splitStops, bearings } from "../../app/body/bronchialCast";
 import { branches, segmentEntry } from "../../app/body/bronchialRoutes";
 import { alongAirway } from "../../app/body/insideBreath";
@@ -3614,6 +3615,53 @@ test("the assembled body retains every selectable range, group and connection", 
   assert.ok(br.visible && body.get("diaphragm")!.visible);
   assert.equal(body.get("airway")!.visible, false);
   assert.ok(br.geometry.attributes.airPath.array.every(Number.isFinite));
+  await t.test("Each named airway reaches its own patches in the moving lobe", () => {
+    const matrix = new T.Matrix4().makeRotationY(0.4);
+    const near = new T.Vector3(),
+      origin = new T.Vector3(),
+      pose = new T.Matrix4();
+    for (const branch of branches) {
+      const choice = selectedPart(options, branch.id)!;
+      const lens = lobeWindow(body, branch.id)!;
+      try {
+        assert.equal(lens.segment?.group, branch.group);
+        assert.ok(lens.bounds.equals(choice.bounds));
+        const tissue = lens.group.getObjectByName("Tissue at fitted airway tips") as T.InstancedMesh<
+          T.BufferGeometry,
+          T.ShaderMaterial
+        >;
+        assert.ok(tissue?.count, branch.id);
+        const positions = airway.getAttribute("position");
+        let n = 0;
+        for (const part of choice.pieces!)
+          for (const tip of airwayTips(part.id)) {
+            tissue.getMatrixAt(n++, pose);
+            origin.setFromMatrixPosition(pose);
+            assert.ok(origin.distanceTo(tip.end) < 0.001, part.id);
+            assert.ok(new T.Vector3(0, 0, 1).transformDirection(pose).dot(tip.direction) > 0.999);
+            let touches = false;
+            for (let i = part.start + part.count - 1; i >= part.start; i--) {
+              near.fromBufferAttribute(positions, airway.index!.getX(i));
+              if (near.distanceToSquared(origin) < 0.61) {
+                touches = true;
+                break;
+              }
+            }
+            assert.ok(touches, part.id + " terminal wall");
+          }
+        assert.equal(tissue.count, n);
+        for (const phase of [0, 0.21, 0.42, 0.71, 1]) {
+          const cycle = breathAt(f, phase);
+          const amount = cycle.full * Math.min(2, f.tidal / 500);
+          lens.update(matrix, amount, cycle.full, cycle.flow);
+          assert.equal(tissue.material.uniforms.breath.value, amount);
+          assert.ok(lens.group.matrix.equals(matrix));
+        }
+      } finally {
+        lens.dispose();
+      }
+    }
+  });
   await t.test("Each breath keeps only the upstream wall and the supplied atlas lobe in focus", async () => {
     await prepareCast();
     const lung = body.get("lungs")!.geometry;

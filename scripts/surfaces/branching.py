@@ -55,7 +55,7 @@ def inside(v, tri):
     return points, d
 
 
-def build(key, tree, seeds, roots, packed, radius, reach=51.0):
+def build(key, tree, seeds, roots, packed, radius, reach=51.0, occupied=None):
 
     def within(p):
         return tree.query(p)[0] < 2.38
@@ -97,6 +97,12 @@ def build(key, tree, seeds, roots, packed, radius, reach=51.0):
             to = pos + length * direction
             if not within(to) or not within((pos + to) / 2):
                 return
+            if occupied is not None:
+                samples = np.linspace(pos, to, 13)
+                if occupied.query(samples)[0].min() < r + 1.35:
+                    return
+                if tree.query(samples)[0].max() > 2.38:
+                    return
             idx = len(put)
             put.append([parent, *np.rint(to * 10).astype(int).tolist(), round(100 * r)])
             if level >= 4 or len(q) == 1:
