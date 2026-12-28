@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Trace a drop at the pore](http://localhost:3016/body/?case=heat&dose=38&t=48&angle=surface&pose=0,0,1,0,0,0&full=1&still=1&phase=.54) · [PR 769](https://github.com/vulbsti/BioSim/pull/769). Use Open under Skin surface. At the draining phase, tap liquid under the vapor cues, then the vapor above bare skin. Compare 75% and 25% at one held instant.
+**Current work.** [Ride down the villus in plasma](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&angle=gut-contact-track&pose=-.108,.121,.986,0,0,0&phase=.7&still=1&full=1&organ=gut&view=tunnel~tunnel!!villus-5680!wet-0~villus-5680~glucose) · [PR 770](https://github.com/vulbsti/BioSim/pull/770). Follow the gold ring between the discs and around the bend. At the end tap the ring, choose **To portal vein** and **Back to uptake**. Look for the same ring, selection and time. Switch to **Fat** and watch the separate pale lymph channel.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow the sugar ring from the brush border down the capillary into the draining vein. Smooth the sudden acceleration and the abrupt joins at the foot of the villus. Check the same relay for amino acids, water and the separate lymph channel. Then connect the result with liver and muscle response.
+**Next visible work.** Follow both glucose and amino acids through the portal route into liver branches. Check the handoff from a liver cell to the insulin response and compare what reaches muscle at the same minute. Try the journey without a saved link on a narrow screen.
 
-**Verification so far.** The 765 suite passed 562 Body and 15 Pulse checks. The full 743 browser walk passed. The walk on 760 stopped at the sweat tap fixed here. Its remaining steps are running on 767. Reproduced the desktop vapor overlap and checked the unmodified tap, a separate vapor tap and both phone widths. Checked the 75% and 25% views, camera, time and shared link on return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 765 suite passed 562 Body and 15 Pulse checks. The full 743 browser walk passed. The walk on 760 stopped at the sweat tap fixed in 769. Its remaining steps are running on 767. 19 focused checks passed. Checked the lining, red cells, turn and draining vein in desktop and phone layouts. Replayed glucose, amino acids and fat after the meal and water after a drink. Tested selecting the ring at the end and returning from the portal route at 1366, 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Stay with glucose below the cut edge of the fold · [PR 770](https://github.com/vulbsti/BioSim/pull/770)
+
+Keep the solute in the gap between moving red cells as the capillary turns into the small draining vein. Measure replay distance along both curves to remove a jump in speed. Continue the vessel and surrounding tissue beneath the fold. Let the near lip fade without cutting off the blood or lymph channels. The view widens on descent and the ring remains selectable at the end. These paths and speeds illustrate transport at one held minute.
 
 ### 28 December · Pick the liquid beneath a faint vapor cue · [PR 769](https://github.com/vulbsti/BioSim/pull/769)
 

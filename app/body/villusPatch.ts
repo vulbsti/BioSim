@@ -88,8 +88,8 @@ function base(scene: Section, shell: T.Group) {
       // Extend the cut through the near lip of the fold so the drain
         // can be followed as it descends below the root.
         float outlet=length(vec2((posLocal.x-.064)*2.2,(posLocal.z-.34)*1.06));
-        diffuseColor.a*=(1.-smoothstep(.34,.99,surfaceUV.x))*mix(1.,smoothstep(1.12,1.34,outlet),showDrain);
-        if(diffuseColor.a<.09)discard;
+        diffuseColor.a*=(1.-smoothstep(.34,.99,surfaceUV.x))*mix(1.,smoothstep(1.12,1.78,outlet),showDrain);
+        if(showDrain<.5&&diffuseColor.a<.09)discard;
       #include <roughnessmap_fragment>
     `,
       );
@@ -97,7 +97,7 @@ function base(scene: Section, shell: T.Group) {
   const base = scene.add("selectedVillus", new T.Mesh(grid.g, mat), shell);
   base.raycast = () => {};
   base.renderOrder = 1;
-  return section;
+  return { section, lip: mat };
 }
 type CoatPoint = (u: number, a: number) => T.Vector3;
 // Keep the cells anchored in wall coordinates. Each successive turn
@@ -171,7 +171,7 @@ export function surfaceCells(s: Section, body: T.Group) {
   shell.visible = false;
   shell.name = "epithelial layer";
   body.add(shell);
-  const section = base(s, shell);
+  const { section, lip } = base(s, shell);
   const cut = { value: new T.Matrix4() };
   const make = (g: T.BufferGeometry, m: T.MeshStandardMaterial, limit: number, id: string) => {
     const part = s.add("selectedVillus", new T.InstancedMesh(g, m, limit), shell);
@@ -329,6 +329,10 @@ export function surfaceCells(s: Section, body: T.Group) {
         columnFrame(cut.value, m, entryCell().pose).invert().multiply(m);
       }
       section.value = Number(exchange);
+      // The lip of the opening fades into the deeper tissue. Its
+      // translucent edge must not cut a hard hole in the draining vein.
+      lip.depthWrite = !exchange;
+      lip.roughness = exchange ? 0.59 : 0.3;
       if (border) border.visible = exchange;
       shell.visible = true;
       shell.matrix.copy(m);

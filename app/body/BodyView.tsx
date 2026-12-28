@@ -8810,7 +8810,9 @@ export function BodyView(props: Props) {
                 ? 3.1 - 0.65 * wide
                 : 4.2 - 1.68 * wide;
         const vessel = mode === "bend" ? 0.31 : 0.87;
-        lensZoom = 1 + gain * entering - (gain - vessel) * leaving;
+        const draining = T.MathUtils.smoothstep(t, 0.704, 0.94);
+        const out = mode === "bend" ? 0.87 : 1;
+        lensZoom = 1 + gain * entering - (gain - vessel) * leaving - (1 + vessel - out) * draining;
       }
       if (camera.zoom !== lensZoom) {
         camera.zoom = lensZoom;

@@ -17419,6 +17419,55 @@ test("Pigment and fine food share a reversible forward push and a returning cent
   }
 });
 
+test("The selected villus carries material around one bend with the returning blood", () => {
+  const net = villusNetwork(),
+    { blood, drain, branches } = net;
+  const left = branches[blood.index];
+  assert.ok(left.getPoint(1).distanceTo(drain.getPointAt(blood.start)) < 1e-7);
+  assert.ok(left.getTangent(1).dot(drain.getTangentAt(blood.start)) > 0.995);
+  const steps: number[] = [];
+  let prev = onward(net, "glucose", 0.685);
+  for (let i = 1; i <= 315; i++) {
+    const phase = 0.685 + 0.001 * i;
+    const p = onward(net, "glucose", phase);
+    steps.push(p.distanceTo(prev));
+    assert.ok(p.distanceTo(onward(net, "amino", phase)) < 1e-6);
+    assert.ok(p.distanceTo(onward(net, "water", phase)) < 1e-6);
+    prev = p;
+  }
+  assert.ok(Math.max(...steps) < 1.25 * Math.min(...steps), "speed stays continuous through the join");
+  assert.ok(prev.distanceTo(drain.getPoint(1)) < 1e-6);
+  assert.ok(onward(net, "fat", 1).distanceTo(net.lymph.getPointAt(0.793)) < 1e-6);
+  const gut = intestineScene(true),
+    f = timeline("meal", 75, false, null, "mixed")[120];
+  try {
+    const core = gut.group.getObjectByName("villus-core")!;
+    const red = core.children.find((m) => m.userData.form === "erythrocyte") as T.InstancedMesh;
+    const d = studyFor("gut", "tunnel~tunnel!!villus-5680!wet-0~villus-5680~glucose", "meal", true)!;
+    for (const phase of [0.685, 0.77, 0.85, 0.89, 0.92, 0.955, 1, 0.77]) {
+      gut.update(f, 0, 0, d.target, 1, phase, false, d);
+      gut.group.updateMatrixWorld(true);
+      const gap = blood.spacing / 2,
+        s = blood.distance(phase);
+      const near = onward(net, "glucose", phase).applyMatrix4(core.matrixWorld);
+      assert.ok(near.distanceTo(gut.follow!) < 1e-6);
+      for (const ds of [-gap, gap]) {
+        const p = blood.point(s + ds);
+        const m = new T.Matrix4(),
+          q = new T.Vector3();
+        let found = false;
+        for (let j = 0; j < red.count; j++) {
+          red.getMatrixAt(j, m);
+          if (q.setFromMatrixPosition(m).distanceTo(p) < 1e-5) found = true;
+        }
+        assert.ok(found, "no neighbouring cell at " + phase + " offset " + ds);
+      }
+    }
+  } finally {
+    gut.dispose();
+  }
+});
+
 test("The column stays round and holds both faces on a leaning wet villus during entry and repackaging", () => {
   const gut = intestineScene(true);
   const frame = timeline("meal", 75, false, null, "mixed")[48];

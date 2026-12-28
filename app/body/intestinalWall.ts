@@ -116,7 +116,11 @@ export function wallMaterial(detail = false, liquidEdge = false) {
         shader.fragmentShader.replace(
           "#include <roughnessmap_fragment>",
           `
-       if(surfaceVillus.y < .02 && opacity>.96)discard;
+       if(opacity>.96){
+          if(surfaceVillus.y<-.195)discard;
+          if(exchange>.5)diffuseColor.a*=smoothstep(-.195,.069,surfaceVillus.y);
+          else if(surfaceVillus.y<.02)discard;
+       }
                 if(opacity<.96 && (surfaceVillus.y<-.04 || surfaceUV.y>.392)) discard;
        if(exchange>.5){
          vec3 cellSpace=(cutCell*vec4(surfaceVillus,1.)).xyz;
@@ -481,11 +485,11 @@ export function intestinalWall(
     material?: Crossing,
     part?: CrossingPart,
   ) {
-    // Paint the opened shell behind the translucent vessels. Its depth
-    // still hides material on the far side of intact tissue.
+    // Keep depth for the intact villus. During a crossing, draw the
+    // opened shell first and let the vessels show through the cut edge.
     selected.renderOrder = material ? 0 : 3;
     selected.material.transparent = true;
-    selected.material.depthWrite = close;
+    selected.material.depthWrite = close && !material;
     selected.material.opacity = close ? 1 : 0.91;
     const edge = selected.geometry.getAttribute("immersion");
     if (!close) {
@@ -533,7 +537,7 @@ export function intestinalWall(
     // intensity after the passage adjusts the studio lighting.
     glow ??= fill.intensity;
     fill.intensity = close && index !== undefined ? glow : 0;
-    nearby!(close ? 1 : index === undefined ? 0 : -1);
+    nearby!(close ? (material ? 2 : 1) : index === undefined ? 0 : -1);
     tracer.intensity = 0;
     selected.visible = index !== undefined;
     core.core.visible = selected.visible;
@@ -556,7 +560,7 @@ export function intestinalWall(
     sleeve.cut(close ? opening : 0, !!material);
     showSite(index, close, atEdge, material, part);
     const route = material ? (material === "fat" ? "lymph" : "blood") : flow;
-    core.move(m, f, material ? 3.2 * phase : time, route, !!cell, !!material, part);
+    core.move(m, f, material ? 3.2 * phase : time, route, !!cell, !!material, part, phase);
     if (close) {
       layer ??= surfaceCells(scene, body);
       layer.draw(m, opening, cell, !!material);

@@ -127,20 +127,17 @@ export function closestWash(surface: Sheet, rows: IntestinalRow[], pile: T.Insta
 // Arrival, epithelial transit, exit and pickup use the same clock as
 // the enlarged cell view. Sizes differ deliberately between the views.
 type Network = ReturnType<typeof villusNetwork>;
-const vessel = 3;
 const nearBrush = () => v3(0, -1, 0).applyMatrix4(entryCell().pose);
 export function onward(paths: Network, k: Crossing, t: number) {
   const fat = k === "fat",
-    cap = paths.branches[vessel];
-  const entry = fat ? paths.lymph.getPointAt(0.083) : cap.getPoint(0.375);
+    { blood } = paths;
+  const entry = fat ? paths.lymph.getPointAt(0.083) : blood.point(blood.entry);
   const pickup = nearBrush();
   if (t < 0.45) return portalPoint().lerp(pickup, smooth(0.21, 0.45, t));
   if (t < 0.685) return pickup.lerp(entry, smooth(0.45, 0.685, t));
   const u = sat((t - 0.685) / 0.315);
   if (fat) return paths.lymph.getPointAt(0.083 + 0.71 * u);
-  if (u < 0.79) return cap.getPoint(0.375 + (0.625 * u) / 0.79);
-  const join = 0.68 + 0.16 * noise(vessel + 3);
-  return paths.drain.getPointAt(join + ((1 - join) * (u - 0.79)) / 0.21);
+  return blood.point(blood.distance(t));
 }
 
 export function tipContact(scene: Section, body: T.Group, paths: Network, tracer?: T.PointLight) {
@@ -383,7 +380,7 @@ export function washContact(
     active.userData.material = k;
     active.userData.position = cursor;
 
-    const fade = smooth(1, 0.948, t);
+    const fade = fat ? smooth(1, 0.948, t) : 1;
     const wall = smooth(0.105, 0.213, t) * smooth(0.571, 0.434, t);
     // An individual villus uses a smaller section. Keep the
     // material recognizable as it passes through the cut-open cell.
