@@ -23,6 +23,8 @@ These links open the [local development server](../README.md#run-locally). To fo
 
 ## How to explore
 
+[Change the experiment](http://localhost:3016/body/?case=meal&dose=75&t=48&live=1&still=1) · Start with a stomach and a villus. Choose **Water** and compare a kidney tubule with the bladder. Switch back to **Meal**, then **Water**. Once the windows are live they should stay live on return. Open **Bladder** and go **Back to body**. Check that the time still reads 24:00.
+
 [Turn the translucent body](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&live=1&still=1&trace=insulin&signalAt=143) · Choose **Torso** and turn from the hands to the shoulder. Watch how the forearm stays visible through a thin skin surface. Return to **Full** and turn past the side of the head. Scrub the signal down into the legs.
 
 [Look over the meal](http://localhost:3016/body/?case=meal&dose=75&t=48&food=mixed&organ=stomach&view=cutaway~cutaway~~inside&angle=gastric-cavity&phase=.38&pose=0,0,1,0,0,0&full=1&still=1&cut=100) · On a narrow phone, swipe along the top row for the gland or outlet and the bottom row for parts to inspect. Turn the phone sideways. Use **Hide controls** and **Show controls** to look around from the same spot. Choose **By folds**, then **Over pool**. The minute below the view stays fixed. **Back to cutaway** shows where you were.
