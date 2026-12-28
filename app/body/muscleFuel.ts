@@ -15,7 +15,7 @@ import {
 } from "./tissue";
 import { channel, scatter, smallBall, spot, type Section } from "./cells";
 import { protein } from "./muscleProteins";
-import { recruitment } from "./recruitment";
+import { recruitment, glucoseSamples, sampleAtSite } from "./recruitment";
 import { sites, granules } from "./glycogen";
 import type { Frame } from "./model";
 
@@ -160,31 +160,70 @@ const openings = [2, 1, 3, 0, 4, 3, 1, 2, 4, 0].map((index, i) => {
     side = (i < 5 ? 1 : -1) * (index % 2 ? -1 : 1);
   return { x: p.x + side * (8.9 + sin(54 * i)), p };
 });
+export function carrierSite(i: number) {
+  const { x } = openings[i];
+  return v3(x, surface(x), 8.8);
+}
 export function muscleFuelScene(): InteriorScene {
   const scene = diorama();
-  const { group, focus, pick, dispose } = scene;
+  const { group, focus, dispose } = scene;
   group.rotation.set(0.13, -0.075, 0.033);
   const blood = channel(scene, "blood", vessel, 13, 18, true);
   fibre(scene);
   const fill = granules(scene);
   const purple = spot(0xad79ff, 0.34);
   purple.side = T.DoubleSide;
-  const carriers = scatter(scene, "action", protein("glut", true), purple, openings.length);
+  const carrier = protein("glut", true);
   const sugar = new T.TorusGeometry(1, 0.37, 6, 6);
   const source = scatter(scene, "glucose", sugar, spot(0xffcb4b, 0.5), 96);
-  const entering = scatter(scene, "glucose", sugar, spot(0xffdf61, 0.72), 10);
+  // A stable identity lets a tap on the protein or its cargo select one
+  // pair without also highlighting every other copy of that protein.
+  const entries = glucoseSamples.map(({ index: i, id }) => {
+    const gate = scene.add("action", new T.Mesh(carrier, i === 0 ? purple : purple.clone()));
+    gate.position.copy(carrierSite(i));
+    gate.scale.set(1.39, 1.28, 1.39);
+    gate.rotation.set(0.07 * sin(i), i * 1.17, 0.05 * cos(i * 7), "ZYX");
+    const ring = scene.add("glucose", new T.Mesh(sugar, spot(0xffdf61, 0.72)));
+    gate.userData.sample = ring.userData.sample = id;
+    return { gate, ring, id, paints: new Set([gate.material, ring.material]) };
+  });
+  function pick(ray: T.Raycaster) {
+    const hit = scene.firstHit(ray);
+    if (!entries[0].ring.visible) return hit?.object.name;
+    const exact = entries.find((e) => hit?.object === e.gate || hit?.object === e.ring);
+    if (exact) return exact.id;
+    // The water-filled centre of a carrier is a hole. Count a ray down
+    // that pore as a hit on its rim unless nearer tissue hides the site.
+    const centre = v3();
+    let nearest = hit?.distance ?? Infinity;
+    let picked = hit?.object.name;
+    for (const entry of entries) {
+      for (const part of [entry.gate, entry.ring]) {
+        if (!part.visible || part.scale.x < 0.45) continue;
+        part.getWorldPosition(centre);
+        const distance = ray.ray.origin.distanceTo(centre);
+        const radius = part === entry.gate ? 3.15 : part.scale.x * 1.37;
+        if (distance - radius > nearest || ray.ray.distanceSqToPoint(centre) > radius * radius) continue;
+        nearest = distance - radius;
+        picked = entry.id;
+      }
+    }
+    return picked;
+  }
   let elapsed = 0,
     flow = 0,
     prev: Frame | undefined;
   function update(f: Frame, dt: number, _breath: number, target: string) {
-    focus(target);
+    const sample = sampleAtSite(target);
+    focus(target, sample ? entries[sample.index].paints : undefined);
     if (!dt && prev === f) return;
     if (prev !== f) fill(f);
     prev = f;
     elapsed += dt;
     flow += dt * (0.063 + 0.19 * sat(f.muscleFlow / 10));
     blood(flow);
-    const supply = Math.round(92 * sat(f.taggedArterial / 110));
+    // Match the supplying blood sample on the whole-body map.
+    const supply = Math.round(92 * sat(f.taggedMuscle / 110));
     for (let i = 0; i < supply; i++) {
       const u = (noise(i * 14 + 31) + flow) % 1;
       const p = vessel(u),
@@ -202,37 +241,35 @@ export function muscleFuelScene(): InteriorScene {
       );
     }
     const { recruited, sugar: cross } = recruitment(f, 1);
-    for (let i = 0; i < recruited; i++) {
+    for (let i = 0; i < entries.length; i++) {
+      const { gate, ring } = entries[i];
+      gate.visible = i < recruited;
+      ring.visible = cross;
+      if (!cross) continue;
       const { x, p } = openings[i],
         y = surface(x);
-      const t = (elapsed * 0.31 + noise(13 + 21 * i)) % 1;
+      // On the initial held frame the sixth sample has just reached the
+      // inside in the usual example. None starts in the fade between passes.
+      const t = (elapsed * 0.31 + (i === 5 ? 0.625 : 0.12 + 0.66 * noise(13 + 21 * i))) % 1;
       // Each visible glucose ring is aligned with an inserted transporter.
       // The handoff to glycogen compresses several intracellular steps.
-      carriers.put(x, y, 8.8, 1.39, 1.28, 1.39, 0.05 * cos(i * 7), 0.07 * sin(i), i * 1.17);
-      if (cross) {
-        const approach = smooth(0, 0.4, t),
-          through = smooth(0.4, 0.59, t),
-          inside = smooth(0.59, 1, t);
-        const start = vessel(x / 220 + 0.5);
-        const dx = p.x - x;
-        const dstX = p.x - 0.65 * dx;
-        const a = x - 9 * (1 - approach) + inside * (dstX - x) + 1.9 * sin(inside * 2 * pi);
-        const b = y + 4 + (start.y - 9 - y - 4) * (1 - approach) - 8 * through + inside * (p.y + 6 - y + 4);
-        const r = 1.55 * smooth(0, 0.09, t) * (1 - smooth(0.84, 1, t));
-        entering.put(
-          a,
-          b,
-          11.54 + 1.04 * sin(pi * t),
-          r,
-          r,
-          r,
-          t * 6 + i,
-          0.32 * cos(i + 13 * t),
-          0.56 * cos(i + 8 * t),
-        );
-      }
+      const approach = smooth(0, 0.4, t),
+        through = gate.visible ? smooth(0.4, 0.59, t) : 0,
+        inside = gate.visible ? smooth(0.59, 1, t) : 0;
+      const start = vessel(x / 220 + 0.5);
+      const dx = p.x - x;
+      const dstX = p.x - 0.65 * dx;
+      // With no extra carrier, this particular sample stays in the
+      // space outside the fibre and drifts away along the surface.
+      const away = gate.visible ? 0 : smooth(0.51, 1, t);
+      const a = x - 9 * (1 - approach) + inside * (dstX - x) + 1.9 * sin(inside * 2 * pi) + away * 6;
+      const b =
+        y + 4 + (start.y - 9 - y - 4) * (1 - approach) - 8 * through + inside * (p.y + 6 - y + 4) + 3 * away;
+      ring.position.set(a, b, 11.54 + 1.04 * sin(pi * t));
+      ring.scale.setScalar(1.55 * smooth(0, 0.09, t) * (1 - smooth(0.84, 1, t)));
+      ring.rotation.set(0.32 * cos(i + 13 * t), 0.56 * cos(i + 8 * t), t * 6 + i, "ZYX");
     }
-    for (const g of [carriers, source, entering]) g.end();
+    source.end();
   }
   return { group, update, pick, dispose };
 }

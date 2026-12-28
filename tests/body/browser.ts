@@ -31763,4 +31763,73 @@ async function traceMaterialsAcrossScales(
       assert.equal(await cv.getAttribute("data-food-valve"), null);
     }
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=120&trace=mealCirculating&angle=meal-route&bloodAt=.975&still=1&full=1",
+    );
+    await ready();
+    await click("Enter muscle");
+    const probe = p.getByLabel("Inspect glucose at the fibre");
+    await probe.waitFor();
+    const bar = p.getByRole("group", { name: "Meal glucose at the muscle" });
+    const time = p.getByLabel("Experiment time");
+    const cv = p.locator(".bodyScene canvas");
+    await bar.filter({ hasText: "45.5 mg/dL" }).waitFor();
+    assert.match(await bar.innerText(), /4.15 g stored/);
+    await p.waitForTimeout(720);
+    const pose = await cv.getAttribute("data-camera");
+    const point = await bar.locator("i").evaluate((e) => {
+      const a = e.getBoundingClientRect(),
+        b = e.parentElement!.getBoundingClientRect();
+      return [a.x + a.width * 0.5 < b.x + b.width * 0.5 ? a.x : a.right, a.y];
+    });
+    if (p.viewportSize()!.width < 710) await p.touchscreen.tap(point[0], point[1]);
+    else await p.mouse.click(point[0], point[1]);
+    const sixth = p.locator("canvas[data-tissue=reserve][data-target=ring-6]");
+    await sixth.waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Half sensitivity");
+    await ready();
+    await bar.filter({ hasText: "58.4 mg/dL" }).waitFor();
+    assert.match(await bar.innerText(), /Stays outside/);
+    assert.match(await bar.innerText(), /2.87 g stored/);
+    assert.equal(await probe.inputValue(), "ring-6");
+    await probe.selectOption("ring-1");
+    await bar.filter({ hasText: "GLUT4 here" }).waitFor();
+    await probe.selectOption("ring-6");
+    await sixth.waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Why outside?");
+    const membrane = p.locator("canvas[data-extent=track-ring-6][data-target=ring-6]");
+    await membrane.waitFor();
+    const move = p.getByLabel("Scrub transporter delivery");
+    await move.fill("98");
+    await p.locator('input[aria-valuetext="Stays outside"]').waitFor();
+    const store = p.getByRole("button", { name: "Store glucose", exact: true });
+    assert.ok(await store.isDisabled());
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(link).searchParams.get("bloodAt"), "0.975");
+    await p.goto(link);
+    await ready();
+    await membrane.waitFor();
+    await click("Usual");
+    await ready();
+    await p.locator('input[aria-valuetext="Inside cell"]').waitFor();
+    await store.click();
+    await p.getByLabel("Prepare glucose for storage").fill("95");
+    await click("See stores");
+    await p.locator("canvas[data-tissue=reserve][data-target=glycogen]").waitFor();
+    await click("Back to blood map");
+    const rail = p.getByLabel("Scrub nutrient route");
+    await rail.waitFor();
+    assert.equal(await rail.inputValue(), "975");
+    assert.equal(await time.inputValue(), "120");
+    await click("Enter muscle");
+    await probe.waitFor();
+    await time.fill("0");
+    await bar.filter({ hasText: "No sample" }).waitFor();
+    assert.equal(await p.getByRole("button", { name: "Follow glucose in", exact: true }).count(), 0);
+  }
 }

@@ -346,6 +346,8 @@ import { transfers } from "./transfers";
 import { absorptionField } from "./absorbed";
 import { mealRoute, regionsOfBowel, sectionName, type Territory } from "./mealRoute";
 import { deliveryPins } from "./mealBlood";
+import { unpackStudy } from "./studyAddress";
+import { FibreArrival, alignFibreSite } from "./FibreArrival";
 import { throughValve } from "../pulse/valveTiming";
 import { foodPassage, FoodJourney, FoodStop, useFoodJourney } from "./FoodJourney";
 import { amount as mealAmount, mappedBed, mealFuel, used } from "./mealUse";
@@ -3436,6 +3438,10 @@ export function BodyView(props: Props) {
   const exchangingLiver =
     depth?.kind === "lobule" && props.id === "meal" ? cargoAt("glucose", props.frame).direction : 0;
   const selectedSugar = delivery ? sampleAtSite(depth.target) : undefined;
+  const fibreSample = enteringMuscle ? sampleAtSite(depth?.target ?? "") : undefined;
+  const fibreProbe = fibreSample ?? glucoseSamples[5];
+  const atFibre =
+    !!enteringMuscle && (depth?.parent === "blood-trip" || !!fibreSample || depth?.target === "action");
   const sugarLens = sugarRide ?? sampleAtSite(sampleZoom);
   const ringViews = sugarLens && sugarLens !== selectedSugar ? [sugarLens, selectedSugar] : [selectedSugar];
   // The surface and cell replays are independent after entry. Re-seed
@@ -6478,7 +6484,7 @@ export function BodyView(props: Props) {
             study(targetAddress(d, target));
           });
         return choice(tissueName(d, target), () => {
-          if (d.kind === "nephron" && target) {
+          if ((d.kind === "reserve" && target && sampleAtSite(target)) || (d.kind === "nephron" && target)) {
             live.current.moving = false;
             live.current.freeze();
           }
@@ -9570,6 +9576,7 @@ export function BodyView(props: Props) {
           live.current.opening,
           live.current.openOnSurface ? heartOrigin : undefined,
         );
+      if (mode === "reserve") alignFibreSite(board, canvas, camera, details.get(mode)!.group);
       if (mode === "capacity") alignSamples(board, canvas, camera);
       if ((mode === "touch" || mode === "nerves" || mode === "axon") && depth)
         alignTouch(board, canvas, camera, depth, zone, oldDrop);
@@ -13391,13 +13398,17 @@ export function BodyView(props: Props) {
                 onClick={() => {
                   // Revisit this particular carrier even if a comparison
                   // changes which sites receive extra GLUT4.
-                  const ring = glucoseSamples[Math.min(5, enteringMuscle.recruited - 1)];
+                  const ring = atFibre
+                    ? fibreProbe
+                    : glucoseSamples[Math.min(5, enteringMuscle.recruited - 1)];
                   deliveryAt.current = 0.76;
                   setSampleZoom("track-" + ring.id);
                   study(address("uptake", props.view, ring.id));
                 }}
               >
-                Follow glucose in
+                {atFibre && fibreProbe.index >= enteringMuscle.recruited
+                  ? "Why outside?"
+                  : "Follow glucose in"}
               </button>
             )}
             {(depth.kind === "lobule" || depth.kind === "reserve") && (
@@ -16475,6 +16486,7 @@ export function BodyView(props: Props) {
               ) : (
                 <LobuleSamples depth={depth} study={study} frame={props.frame} />
               ))}
+          {atFibre && <FibreArrival sample={fibreProbe} depth={depth} frame={props.frame} study={study} />}
           {depth.kind === "knee" && !!depth.knee?.cuff && (!depth.target || depth.target === "cuff") && (
             <CuffMeasure pose={depth.knee} />
           )}
@@ -21409,7 +21421,13 @@ export function BodyView(props: Props) {
                 props.share.pause();
                 return viewLink(url.href, {
                   bloodAt:
-                    trip.active || depth?.parent === "blood-trip" ? trip.clock.current / 1000 : undefined,
+                    trip.active ||
+                    depth?.parent === "blood-trip" ||
+                    (depth?.kind === "uptake" && unpackStudy(depth.parent).parent === "blood-trip") ||
+                    (depth?.storeRing &&
+                      unpackStudy(unpackStudy(depth.parent).parent).parent === "blood-trip")
+                      ? trip.clock.current / 1000
+                      : undefined,
                   bloodFrom: fromLobule,
                   branchAt: airway || airDuct || atSac ? openings["branch-travel"] : undefined,
                   airwayAt:

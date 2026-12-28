@@ -1,5 +1,6 @@
 import { liverCellNumber, storedCell } from "./liverSites";
 import { mg } from "./hepaticFuel";
+import { sampleAtSite, fibreOutcome } from "./recruitment";
 import { betaNumber } from "./isletSites";
 import type { Study, Site } from "./depth";
 import { type Case, display } from "./model";
@@ -161,31 +162,34 @@ export function metabolicStudy(
   const cell = islet ? betaNumber(target) : 0;
   const hepatocyte = kind === "lobule" && !inside ? liverCellNumber(target) : 0;
   const turnover = kind === "lobule" && (target === "making" || target === "breaking");
-  const site = sites.find((s) => s.id === (cell ? "beta" : hepatocyte ? "tissue" : target));
+  const ring = muscle && meal ? sampleAtSite(target) : undefined;
+  const site = sites.find((s) => s.id === (ring ? "action" : cell ? "beta" : hepatocyte ? "tissue" : target));
   return {
     kind,
     parent,
     sites,
     hepatocyte: inside,
     isletNetwork: (islet && network) || undefined,
-    target: cell || hepatocyte || turnover ? target : (site?.id ?? ""),
-    targetGroup: cell ? "beta" : hepatocyte ? "tissue" : undefined,
-    title: inside
-      ? site || turnover
-        ? "Cell " +
-          liverCellNumber(inside) +
-          " · " +
-          (site?.name ?? (target === "making" ? "Building glycogen" : "Using glycogen"))
-        : "Inside cell " + liverCellNumber(inside)
-      : hepatocyte
-        ? "Liver cell " + hepatocyte
-        : turnover
-          ? target === "making"
-            ? "Building glycogen"
-            : "Using glycogen"
-          : cell
-            ? "Beta cell " + cell
-            : (site?.name ?? (islet ? "Pancreatic islet" : organ)),
+    target: ring || cell || hepatocyte || turnover ? target : (site?.id ?? ""),
+    targetGroup: ring ? "action" : cell ? "beta" : hepatocyte ? "tissue" : undefined,
+    title: ring
+      ? ring.name
+      : inside
+        ? site || turnover
+          ? "Cell " +
+            liverCellNumber(inside) +
+            " · " +
+            (site?.name ?? (target === "making" ? "Building glycogen" : "Using glycogen"))
+          : "Inside cell " + liverCellNumber(inside)
+        : hepatocyte
+          ? "Liver cell " + hepatocyte
+          : turnover
+            ? target === "making"
+              ? "Building glycogen"
+              : "Using glycogen"
+            : cell
+              ? "Beta cell " + cell
+              : (site?.name ?? (islet ? "Pancreatic islet" : organ)),
     back: inside
       ? "Back to storage"
       : parent === "blood-trip"
@@ -201,8 +205,9 @@ export function metabolicStudy(
                 : parent.startsWith("liver-cut") || parent.startsWith("pancreas-cut")
                   ? "Back to section"
                   : "Back to " + organ.toLowerCase(),
-    note:
-      inside && !target
+    note: ring
+      ? "This sample lines up with a single site on the muscle surface. Switch sensitivity while keeping the same site in view."
+      : inside && !target
         ? "Select a structure in this liver cell. Follow sugar from the blood channel, or compare gold glycogen from the meal with violet stores from other sources. Amounts are for the whole liver."
         : hepatocyte
           ? "This hepatocyte sits between two blood channels. Gold marks stores from the meal. Violet marks other stores. The readings cover the whole liver."
@@ -233,6 +238,7 @@ export function metabolicStudy(
           ? ["muscleStore", "glucose", "action"]
           : ["stored", "portal", "action"],
     reading: (f) => {
+      if (ring) return fibreOutcome(f, ring).note;
       if (islet)
         return (
           "Release is " +

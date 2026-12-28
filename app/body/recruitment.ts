@@ -104,8 +104,34 @@ export function recruitment(f: Frame, phase: number) {
   const opened = active && phase >= 0.47;
   const spread = opened ? smooth(0.47, 0.792, phase) : 0;
   const recruited = active ? Math.min(glucoseSamples.length, Math.max(1, Math.round(4 * excess))) : 0;
-  const sugar = active && f.taggedArterial > 0.005 && f.muscleChange > 0.0001;
+  const sugar = active && f.taggedArterial > 0.005 && f.taggedMuscle > 0.005 && f.muscleChange > 0.0001;
   return { active, signal, response, advance, opened, spread, recruited, sugar };
+}
+// The fibre map and the magnified membrane share the same ten sites.
+// A gap describes one additional carrier in the illustration, never the
+// absence of background glucose transport across the whole muscle.
+export function fibreOutcome(f: Frame, s: GlucoseSample) {
+  const state = recruitment(f, 1);
+  if (!state.sugar)
+    return {
+      present: false,
+      crossing: false,
+      label: "No sample",
+      note: "There is no extra ring to follow here at this minute. Move the meal forward to see a delivery. Background transport continues.",
+    };
+  if (s.index >= state.recruited)
+    return {
+      present: true,
+      crossing: false,
+      label: "Stays outside",
+      note: "No extra GLUT4 carrier reaches this spot. The ring stays outside during this pass. Other parts of the fibre can still take up glucose.",
+    };
+  return {
+    present: true,
+    crossing: true,
+    label: "GLUT4 here",
+    note: "An extra GLUT4 carrier reaches this spot. Watch it close around the gold ring and open into the fibre. Once the ring is inside you can follow it into storage.",
+  };
 }
 export const vesicleRadius = 13,
   neckRadius = 2.45,

@@ -577,6 +577,8 @@ Try [a meal after 90 minutes](http://localhost:3016/body/?case=meal&dose=75&t=18
 
 ## Insulin and storage
 
+[Can there be more glucose in the blood and less in the muscle?](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&trace=mealCirculating&angle=meal-route&bloodAt=.975&still=1&full=1) Choose **Enter muscle**. Tap the circled purple carrier or use the numbered glucose menu. On glucose 6 compare **Usual** with **Half sensitivity**. Check the muscle blood reading, then the amount stored across all muscles. Both count only glucose from this meal. Choose **Why outside?** and move to the end of the crossing. Switch back to **Usual**, choose **Store glucose**, then **See stores**. **Blood map** takes you back to the same point. Repeat on glucose 1 to see a spot that still takes in sugar in both examples.
+
 Start in **Explore → Muscle** and choose [Follow glucose into muscle](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&organ=muscle&view=uptake~reserve!inside~ring-6&still=1&phase=.88&angle=track-ring-6&pose=0,0,1,0,0,0&full=1). Press **Compare**, then **Result**. Open the left membrane and choose **Store glucose**. The right membrane has no carrier at this site. To try another meal from your own experiment, enter via **This experiment**. A different meal or minute can leave no new glucose here. Try minute 60 of the example.
 
 [Watch one release from two distances](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=120&watch=insulin&still=1&signalAt=36&full=1). Move the route slider to **Fusion**. Check the edge of the cell at left and the membrane at right. Enter **One granule** to slow this down, then return to the route. Check the meal minute.
