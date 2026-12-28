@@ -29,6 +29,8 @@ Track **anatomy → motion → inspection → connected response → reviewed** 
 
 **What to check next**
 
+Rotate the translucent figure in Exercise or in the insulin route. The visible side of the skin should remain continuous across the hands and limbs, including over the walking pose. Check the face from the side and select the thigh through the transparent layer.
+
 On the live overview turn a phone sideways during loading and again after choosing a tissue. The two sample controls, body and time should fit together. Check **Air sac**, **Stomach**, **Kidney tubule** and **Sweat gland**, then turn the phone upright. The selected structure should stay in the body and the clock should keep its position. Then enter a heart or stomach. On a short landscape screen check that the wall slider leaves the organ in place, that you can reach the controls to the right and that the body clock stays below. The first side-by-side views cover heart, lungs, stomach, gut, liver, kidneys, skin and muscles plus chambers, air sacs, the opened stomach, villi, nephrons and sweat glands. Deeper trips have their own layouts.
 
 On a short upright phone try **Water → Kidney tubule** and **Heat → Sweat gland**. A new line in the bottom time control used to resize the body. Check the visible edges of the canvas as well as the saved camera and time. Touch the other sample and confirm it is still reachable.

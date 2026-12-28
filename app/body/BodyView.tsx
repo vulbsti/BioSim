@@ -4202,6 +4202,7 @@ export function BodyView(props: Props) {
       wasDetail = false;
     let meshes: BodyMeshes = Object.assign(new Map<Piece, T.Mesh<T.BufferGeometry, T.ShaderMaterial>>(), {
         structures: new Map<string, T.BufferGeometry>(),
+        skinDepth: undefined,
         releaseField: () => {},
       }),
       requested = false,
