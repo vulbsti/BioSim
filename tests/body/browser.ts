@@ -33087,4 +33087,46 @@ async function followEventsFromBody(
     await p.locator("canvas[data-tissue=cochlea]").waitFor();
     assert.equal(site(), "500");
   }
+  {
+    await p.goto(url + "?case=meal&food=mixed&t=48&dose=75&live=1&still=1");
+    await ready();
+    const scene = p.locator(".bodyScene canvas[data-camera]"),
+      pick = p.getByLabel("Change anatomy", { exact: true }),
+      time = p.getByLabel("Experiment time"),
+      cue = p.locator(".offscreenOrgan");
+    await scene.waitFor();
+    await p.waitForTimeout(580);
+    const origin = await scene.getAttribute("data-camera");
+    const clipped = async (id: string) => {
+      await p.locator("canvas[data-preview=" + id + "]").waitFor();
+      await cue.waitFor({ state: "visible" });
+      assert.equal(await cue.innerText().then((t) => t.replace("↑", "").trim()), "Show " + id);
+      assert.equal(await scene.getAttribute("data-camera"), origin);
+      assert.equal(await time.inputValue(), "48");
+    };
+    await pick.selectOption("lungs");
+    await clipped("lungs");
+    await pick.selectOption("brain");
+    await clipped("brain");
+    await click("Show brain");
+    await p.locator("canvas[data-extent=body-head]").waitFor();
+    await p.waitForTimeout(540);
+    assert.notEqual(await scene.getAttribute("data-camera"), origin);
+    await click("Step back");
+    await p.waitForTimeout(540);
+    await clipped("brain");
+    await click("Select heart in place");
+    await clipped("heart");
+    await click("Show heart");
+    await p.locator("canvas[data-extent=chest]").waitFor();
+    await p.waitForTimeout(560);
+    assert.notEqual(await scene.getAttribute("data-camera"), origin);
+    await click("Step back");
+    await p.waitForTimeout(540);
+    await clipped("heart");
+    await click("Select intestine in place");
+    await p.locator("canvas[data-preview=gut]").waitFor();
+    assert.equal(await time.inputValue(), "48");
+    assert.equal(await scene.getAttribute("data-camera"), origin);
+  }
 }

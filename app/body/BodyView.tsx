@@ -4086,6 +4086,8 @@ export function BodyView(props: Props) {
     };
     const anchor = new T.Vector3(),
       kidneyAnchor = new T.Vector3();
+    const organBounds = new T.Box3(),
+      organProjection = new T.Matrix4();
     const lensBounds = new T.Box3(),
       lensSpan = new T.Vector3();
     const center = new T.Vector3(),
@@ -10951,9 +10953,27 @@ export function BodyView(props: Props) {
       // the atlas location. Only the user's button moves the camera.
       if (beyond.current && reference) {
         const cue = beyond.current;
-        p.copy(reference.geometry.boundingSphere!.center).project(camera);
-        cue.hidden = Math.max(Math.abs(p.x), Math.abs(p.y)) <= 1 && p.z <= 1;
-        if (!cue.hidden) cue.style.setProperty("--toward", Math.atan2(p.x * camera.aspect, p.y) + "rad");
+        if (!reference.geometry.boundingBox) reference.geometry.computeBoundingBox();
+        // The atlas centre can still be on screen when the upper
+        // half of the heart is cropped by the abdominal view.
+        organProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+        organBounds.copy(reference.geometry.boundingBox!).applyMatrix4(organProjection);
+        organBounds.getCenter(p);
+        const { min, max } = organBounds;
+        const xMargin = Math.min(0.12, 0.12 * (max.x - min.x)),
+          yMargin = Math.min(0.12, 0.12 * (max.y - min.y));
+        cue.hidden =
+          min.x >= -1 - xMargin &&
+          max.x <= 1 + xMargin &&
+          min.y >= -1 - yMargin &&
+          max.y <= 1 + yMargin &&
+          p.z <= 1;
+        if (!cue.hidden) {
+          const cropped = Math.abs(p.y) < 1.12;
+          const top = p.y > 0 && cropped ? Math.min(0.4, 0.5 * (1 - min.y) + 0.09) : 0.17;
+          cue.style.top = canvas.offsetTop + Math.max(40, canvas.clientHeight * top) + "px";
+          cue.style.setProperty("--toward", Math.atan2(p.x * camera.aspect, p.y) + "rad");
+        }
       }
       if (marker.current && (selection || reference) && zone !== "close") {
         if (reference && where && !selection) {

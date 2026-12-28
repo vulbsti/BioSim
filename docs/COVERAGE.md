@@ -31,7 +31,7 @@ Track **anatomy → motion → inspection → connected response → reviewed** 
 
 Check **Meal → Paths → Follow glucose to muscle** and repeat for protein after choosing Mixed. The direct entry follows the blood from the gut. The numbered stop after liver inspection starts with blood leaving the liver. Entering the heart or muscle keeps the path. Check that **Resume here** or **Previous stop** restores the same sample. The numbered carrier in muscle starts with one present at usual sensitivity. An explicit choice takes precedence.
 
-Audit missing or disconnected structures, fill high-impact gaps, preserve attachments and stable identities. Keep neighbors visible through focus.
+Choose the heart, lungs or brain while looking at digestion. Check that a partly cropped organ offers a direction. Verify **Show heart → Step back** returns to the same abdominal view and **See intestine** keeps the clock still. Directions use projected bounds, which cannot detect obstruction by another organ. Audit missing or disconnected structures, fill high-impact gaps, preserve attachments and stable identities. Keep neighbors visible through focus.
 
 **How inputs should carry through**
 

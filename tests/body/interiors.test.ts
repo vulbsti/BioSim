@@ -13480,6 +13480,22 @@ test("The same oxygen symbols stay on the turning cell", () => {
   }
 });
 import { organNow } from "../../app/body/organNow";
+test("A distant organ reports this experiment's own blood flow and leads back to digestion or filtration", () => {
+  for (const [id, dose, metric, next] of [
+    ["meal", 75, "gutFlow", "gut"],
+    ["drink", 600, "kidneyFlow", "kidneys"],
+  ] as const) {
+    const f = timeline(id, dose)[48];
+    const heart = organNow(id, "heart", f, "Carbs")!;
+    assert.ok(heart.note.includes(f[metric].toFixed(2) + " L/min"));
+    assert.equal(heart.next, next);
+    for (const organ of ["brain", "lungs"] as const) {
+      const detail = organNow(id, organ, f, "Carbs")!;
+      assert.ok(detail.cue.includes(organ === "brain" ? f.brainFlow.toFixed(2) : f.tidal.toFixed(0)));
+      assert.equal(detail.next, "heart");
+    }
+  }
+});
 test("Selecting a related organ describes the same nutrient at the same time", () => {
   const meal = timeline("meal", 75, false, null, "mixed");
   const f = meal[90];
