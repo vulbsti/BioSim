@@ -8315,7 +8315,13 @@ export function BodyView(props: Props) {
         wasDetail = detail;
         // Registered labels, lenses and paired controls share canvas coordinates.
         // Scaling the canvas alone detaches them during a transition.
-        if (showPair || lungHost.current || branchLens.current || live.current.ringSection) {
+        if (
+          showPair ||
+          lungHost.current ||
+          branchLens.current ||
+          live.current.ringSection ||
+          (live.current.watchingHome && live.current.together)
+        ) {
           for (const effect of canvas.getAnimations()) effect.cancel();
         } else if (reframe && was !== undefined && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
           canvas.animate([{ opacity: 0.18 }, { opacity: 1 }], { duration: 370, easing: "ease-out" });

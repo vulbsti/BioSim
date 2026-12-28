@@ -469,7 +469,33 @@
   border-color: #84e4d588;
   color: #84e4d5;
 }
-.whole[data-updating="true"] .timeline {
+.whole .changingExperiment {
+  position: fixed;
+  z-index: 30;
+  left: 50%;
+  top: 46%;
+  transform: translate(-50%, -50%);
+  border: 1px solid #79ddcd62;
+  border-radius: 28px;
+  padding: 9px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #c1f8ed;
+  background: #0d202df2;
+  box-shadow: 0 3px 14px #050e1660;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: experimentWait 120ms 145ms backwards;
+}
+@keyframes experimentWait {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.whole[data-updating="true"]:not([data-switching]) .timeline {
   opacity: 0.32;
 }
 @media (max-width: 1170px) {

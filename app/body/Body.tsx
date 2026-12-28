@@ -109,7 +109,7 @@ import { UrineCharts, waterRate } from "./WaterSplit";
 import { journey, parseStage, guidedStudy } from "./oxygen";
 import { metricsFor, nextStop, observation, exampleHere } from "./routes";
 import { prepareKidneys, renalReady, renalIllustration } from "./kidneyAtlas";
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useEffectEvent, useRef, useMemo } from "react";
 import {
   Activity,
   GlassWater,
@@ -833,14 +833,29 @@ export default function Body() {
   const selectedMuscle = preview && focus === "muscle" && (showingEffect || showingStores);
   const shown = pairMode && !focus ? { ...config, trial: "sensitivity" as const } : config;
   const usual = compareInsulin && shown.trial === null;
-  const requested = usual ? { ...shown, trial: "sensitivity" as const } : shown;
-  const workerTrial = requested.trial;
+  // Keep one complete experiment on screen until its replacement arrives.
+  // Otherwise the old body and volumes appear under the new chart labels.
+  const [switchTo, requestSwitch] = useState<typeof config.id>();
+  const requested = switchTo
+    ? firstView(switchTo)
+    : usual
+      ? { ...shown, trial: "sensitivity" as const }
+      : shown;
+  const { id: nextId, dose: nextDose, trial: workerTrial, recipe: nextRecipe } = requested;
   const data = useMemo(
     () => (usual && calculated ? usualSensitivity(calculated) : calculated),
     [usual, calculated],
   );
-  const latest = useRef(requested);
-  latest.current = requested;
+  const matches = (s: Series | undefined) =>
+    !!s && s.id === nextId && s.dose === nextDose && s.trial === workerTrial && s.recipe === nextRecipe;
+  const receive = useEffectEvent((result: Series) => {
+    if (!matches(result)) return;
+    if (switchTo) {
+      requestSwitch(undefined);
+      enterExperiment(switchTo);
+    }
+    load(result);
+  });
   const worker = useRef<Worker | null>(null),
     dialog = useRef<HTMLDialogElement>(null);
   const { id, dose, trial, recipe } = shown,
@@ -853,32 +868,20 @@ export default function Body() {
   useEffect(() => {
     const w = new Worker(new URL("./series.worker.ts", import.meta.url), { type: "module" });
     worker.current = w;
-    w.onmessage = (e) => {
-      if (
-        e.data.id === latest.current.id &&
-        e.data.dose === latest.current.dose &&
-        e.data.trial === latest.current.trial &&
-        e.data.recipe === latest.current.recipe
-      )
-        load(e.data);
-    };
+    w.onmessage = (e: MessageEvent<Series>) => receive(e.data);
     w.onerror = () => fail(true);
     return () => w.terminate();
   }, []);
-  const pending =
-    !calculated ||
-    calculated.id !== id ||
-    calculated.dose !== dose ||
-    calculated.trial !== workerTrial ||
-    calculated.recipe !== recipe;
+  const pending = !!switchTo || !matches(calculated);
   useEffect(() => {
     if (!pending) return;
     const timer = setTimeout(
-      () => worker.current?.postMessage({ id, dose, trial: workerTrial, recipe }),
-      source ? 90 : 0,
+      () =>
+        worker.current?.postMessage({ id: nextId, dose: nextDose, trial: workerTrial, recipe: nextRecipe }),
+      source && !switchTo ? 90 : 0,
     );
     return () => clearTimeout(timer);
-  }, [id, dose, workerTrial, recipe, pending]);
+  }, [nextId, nextDose, workerTrial, nextRecipe, pending, switchTo]);
   useEffect(() => {
     if (!play || pending) return;
     if (i === steps || studyFor(focus, view, id)?.replay) {
@@ -935,7 +938,18 @@ export default function Body() {
       }
     }
   }
+  function firstView(id: typeof config.id) {
+    return { id, dose: experiments[id].start, index: 48, trial: null, recipe: "carbs" as const };
+  }
   function startCase(id: typeof config.id) {
+    if (id !== config.id) requestSwitch(id);
+    else {
+      requestSwitch(undefined);
+      enterExperiment(id);
+    }
+  }
+  function enterExperiment(id: typeof config.id) {
+    if (watchHome) showWindows(true);
     setPaired(false);
     saveOriginal(undefined);
     if (matchMedia("(max-width:710px)").matches) window.scrollTo(0, 0);
@@ -944,7 +958,7 @@ export default function Body() {
     replays.clear();
     rememberCrossing("");
     restart((n) => n + 1);
-    set({ id, dose: experiments[id].start, index: 48, trial: null, recipe: "carbs" });
+    set(firstView(id));
     seek(48);
     choose(null);
     saveMetric(null);
@@ -4501,7 +4515,15 @@ export default function Body() {
       }
       data-experiment={id}
       data-updating={pending}
+      data-switching={switchTo}
       onClickCapture={(e) => {
+        // A new action on the current scene supersedes a slow switch.
+        if (
+          switchTo &&
+          e.target instanceof Element &&
+          !e.target.closest(".watchExperiments [role=group], .cases, .mobileExperiments")
+        )
+          requestSwitch(undefined);
         const heartSurface = focus === "heart" && !depth && (preview ? !watch : !pumping);
         if (
           (!pumping &&
@@ -4549,6 +4571,11 @@ export default function Body() {
         anchor.href = url.href;
       }}
     >
+      {switchTo && (
+        <div className="changingExperiment" role="status">
+          Preparing {experiments[switchTo].name}…
+        </div>
+      )}
       <header>
         <div className="home">
           <button className="brand" onClick={reset} title="Reset body" aria-label="BioSim">
@@ -4598,10 +4625,8 @@ export default function Body() {
                     type="button"
                     aria-pressed={id === c}
                     onClick={() => {
-                      if (id !== c) {
-                        showWindows(true);
-                        startCase(c);
-                      }
+                      if (id !== c) startCase(c);
+                      else if (switchTo) requestSwitch(undefined);
                     }}
                   >
                     <Icon size={16} aria-hidden />
