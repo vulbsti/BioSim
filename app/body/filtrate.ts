@@ -27,10 +27,18 @@ export function loopPhase(u: number) {
 export function loopFraction(phase: number) {
   return Math.max(0, Math.min(1, 4 * phase - 1));
 }
+// Magnify the last portion without changing the phase stored in a
+// shared view or the minute used to sample the two kidney rates.
+export function cupPhase(u: number) {
+  return 0.93 + 0.07 * u;
+}
+export function cupFraction(phase: number) {
+  return Math.min(1, Math.max(0, (phase - 0.93) / 0.07));
+}
 export function filtrateStage(u: number) {
   if (u < 0.014) return "Filter outlet";
   const { duct, t } = filtratePosition(u);
-  if (duct) return t > 0.89 ? "Urine exits" : "Collecting duct";
+  if (duct) return t > 0.9 ? "Into cup" : t > 0.87 ? "At the tip" : "Collecting duct";
   const k = t * 29;
   return k < 10 ? "First coil" : k < 13 ? "Down the loop" : k < 18 ? "Up the loop" : "Last coil";
 }

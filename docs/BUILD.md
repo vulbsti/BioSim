@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [What happens at channel 20?](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=kidneys&view=nephron~kidney&still=1&full=1&cut=100&phase=.895&angle=with-filtrate&pose=0,0,1,0,0,0) · [PR 854](https://github.com/vulbsti/BioSim/pull/854). Select the blue ring at the middle of the right edge on the open gold duct. Try 45:00, then open the duct and follow the water. Return to the duct and repeat at 24:00.
+**Current work.** [Where does a collecting duct empty?](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=kidneys&view=nephron~kidney&still=1&full=1&cut=100&phase=.99&angle=with-filtrate&pose=0,0,1,0,0,0) · [PR 855](https://github.com/vulbsti/BioSim/pull/855). Tap the widened stream, then **Slow exit**. Select **Papilla** and **Small cup** in turn. Tilt up from below to see the other openings. **Replay** crosses the mouth again at the same minute.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** The gold flow still stops at a flat edge when it reaches the lower end of the unfolded tube. Show the tip of a pyramid and its small collecting cup. Let a visitor select the destination, see urine arrive and continue toward the larger drainage system while keeping the model’s scale change explicit.
+**Next visible work.** Put this illustration back in the kidney. Start from a chosen pyramid or a clearly labelled example and see the handoff into the larger cup, funnel and ureter. Reuse the reference anatomy and let the visitor return to the enlarged crossing at the held time.
 
-**Verification so far.** The 849 run passed 595 Body and 17 Pulse checks. The 808 browser walk passed. The 852 walk is in progress. Checked all exposed sites at three times. The 390 and 1366 pixel walkthroughs select channel 20, hold the camera, open the stored site, restore it to the surface, enter a pore and reopen the original view. Rechecked the cut and the band against the denser duct geometry. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 854 run passed 597 Body and 17 Pulse checks. The 808 browser walk passed. The 852 walk is in progress. Checked the shared liquid edge and texture, picking rays, zero flow and rewind. The phone and desktop walks select the stream in place, scrub the enlarged scene, reopen a shared selection and rejoin the full path. Also repeated the AQP2 and filtration comparison journeys. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Watch urine leave a duct and enter the small cup · [PR 855](https://github.com/vulbsti/BioSim/pull/855)
+
+Continue the marked stream from the last ring of cells into a shaped minor calyx. Open the tip and the cup together. Either surface can be picked in place. Add a seven second replay of the crossing with a separate slider and a return at the same point in the whole path. Mark the enlargement and keep the rate attached to both kidneys.
 
 ### 28 December · Hold a water channel across the nephron, duct and cell · [PR 854](https://github.com/vulbsti/BioSim/pull/854)
 

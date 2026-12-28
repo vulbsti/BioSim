@@ -19270,3 +19270,70 @@ test("a heart sarcomere receives the signal before shortening, pumps calcium bac
     scene.dispose();
   }
 });
+
+test("The last duct ring meets the wash inside the cup and stays selectable after changing the minute", async () => {
+  const { cupFraction, cupPhase, filtrateStage } = await import("../../app/body/filtrate");
+  await prepareGlomerulus();
+  const room = nephronScene(),
+    series = timeline("drink", 600);
+  room.group.userData.zone = "renal-cup";
+  const mesh = (name: string) =>
+    room.group.children.find(
+      (m) =>
+        m.name === name &&
+        m instanceof T.Mesh &&
+        m.geometry.hasAttribute("wash") &&
+        (name !== "duct" || m.geometry instanceof T.TubeGeometry),
+    ) as T.Mesh;
+  const stream = mesh("duct"),
+    wash = mesh("calyx");
+  const pick = (x: number, y: number) =>
+    room.pick(new T.Raycaster(new T.Vector3(x, y, 112), new T.Vector3(0, 0, -1)));
+  try {
+    const radii: number[] = [];
+    for (const i of [48, 90, 48]) {
+      room.update(series[i], 0.2, 0, "", 1, cupPhase(0.73));
+      room.group.updateMatrixWorld(true);
+      assert.ok(wash.visible);
+      const edge = stream.geometry.getAttribute("position"),
+        pool = wash.geometry.getAttribute("position");
+      assert.ok([...pool.array].every(Number.isFinite));
+      const n = (stream.geometry as T.TubeGeometry).parameters.radialSegments + 1;
+      for (const field of ["position", "uv", "wash"]) {
+        const a = stream.geometry.getAttribute(field),
+          b = wash.geometry.getAttribute(field);
+        for (let j = 0; j < n; j++) {
+          const r = a.count - n + j;
+          assert.ok(Math.abs(a.getX(r) - b.getX(j)) < 0.0001, field + " x");
+          if (field !== "wash") assert.ok(Math.abs(a.getY(r) - b.getY(j)) < 0.0001, field + " y");
+          if (field === "position") assert.ok(Math.abs(a.getZ(r) - b.getZ(j)) < 0.0001, field + " z");
+        }
+      }
+      radii.push(edge.getZ(edge.count - 1));
+      assert.equal(pick(68, -25), "duct");
+      assert.equal(pick(80, -48), "papilla");
+      assert.equal(pick(68, -65), "calyx");
+      assert.equal(pick(87, -55), "calyx");
+    }
+    assert.equal(radii[0], radii[2]);
+    assert.ok(radii[1] > radii[0]);
+    const band = wash.geometry.getAttribute("wash");
+    assert.ok(Math.abs(band.getX(band.count - 1) - 1) < 1e-6);
+    for (let i = 0; i <= 100; i++) assert.ok(Math.abs(cupFraction(cupPhase(i / 100)) - i / 100) < 1e-6);
+    assert.equal(filtrateStage(cupPhase(0.5)), "At the tip");
+    assert.equal(filtrateStage(cupPhase(0.75)), "Into cup");
+    const pos = wash.geometry.getAttribute("position").array.slice();
+    room.update(series[48], 0, 0, "calyx", 1, 0.99);
+    assert.ok((wash.material as T.Material).opacity > 0.7);
+    assert.ok((stream.material as T.Material).opacity < 0.2);
+    assert.deepEqual(wash.geometry.getAttribute("position").array, pos);
+    room.update({ ...series[48], urine: 0 }, 0, 0, "", 1, 0.99);
+    assert.ok(!wash.visible);
+    room.update(series[48], 0, 0, "", 1, 0.99);
+    assert.ok(wash.visible);
+    for (const target of ["papilla", "calyx"])
+      assert.equal(studyFor("kidneys", "nephron~kidney~" + target, "drink")!.target, target);
+  } finally {
+    room.dispose();
+  }
+});

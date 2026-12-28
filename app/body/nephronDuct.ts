@@ -1,6 +1,7 @@
 import * as T from "three";
 import { pi, sin, cos, smooth, tissue } from "./tissue";
-import { tintShader } from "./filtrate";
+import { current } from "./ducts";
+import { tintShader, tintLumen, filtrateSeconds } from "./filtrate";
 
 type Scalar = { value: number };
 
@@ -73,7 +74,22 @@ export function collectingWall(clock: Scalar, signal: Scalar, site: { value: T.V
 // Crossed filaments and a narrow reflection reveal that the marked
 // fluid is moving inside a curved lumen. The bright band still comes
 // from the same replay sample as the coils on the other side of the join.
-export function ductCurrent(m: T.MeshStandardMaterial) {
+export function collectingFlow(clock: Scalar) {
+  const stream = current(0xab581e, 0xffce62, 4, 0.23);
+  tintLumen(stream.paint, clock, true);
+  ductCurrent(stream.paint);
+  return {
+    ...stream,
+    advance(dt: number, phase: number | undefined, outflow: number) {
+      (phase === undefined ? stream.update : stream.seek)(
+        phase === undefined ? dt : phase * filtrateSeconds,
+        0.14 + 0.83 * outflow,
+        2.3 * outflow,
+      );
+    },
+  };
+}
+function ductCurrent(m: T.MeshStandardMaterial) {
   const base = m.onBeforeCompile;
   m.customProgramCacheKey = () => "nephron-collecting-lumen";
   m.transparent = true;

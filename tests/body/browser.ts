@@ -35003,4 +35003,58 @@ async function followEventsFromBody(
     assert.equal(await edge.inputValue(), "aqp2-20");
     assert.equal(await cv.getAttribute("data-camera"), from);
   }
+  {
+    await p.goto(
+      url +
+        "?case=drink&dose=600&t=48&organ=kidneys&view=nephron~kidney&still=1&full=1&cut=100&phase=.99&angle=with-filtrate&pose=0,0,1,0,0,0",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-extent=with-filtrate]"),
+      minute = p.getByLabel("Experiment time"),
+      slow = p.getByLabel("Into the small cup", { exact: true }),
+      detail = p.locator("canvas[data-extent=renal-cup]");
+    await cv.waitFor();
+    await p.waitForTimeout(530);
+    const view = await cv.getAttribute("data-camera"),
+      b = (await cv.boundingBox())!,
+      x = b.x + b.width * 0.5,
+      y = b.y + b.height * 0.5 + Math.min(b.width / 81, b.height / 62) * 8;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.getByLabel("About Small cup", { exact: true }).waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), view);
+    await click("Slow exit");
+    await slow.waitFor();
+    await detail.waitFor();
+    await p.waitForFunction(
+      () =>
+        Number(document.querySelector<HTMLInputElement>('input[aria-label="Into the small cup"]')?.value) >
+        10,
+    );
+    await slow.fill("49");
+    assert.equal(await slow.getAttribute("aria-valuetext"), "At the tip");
+    assert.equal(await minute.inputValue(), "48");
+    await p.waitForTimeout(440);
+    const pose = await detail.getAttribute("data-camera");
+    await click("Papilla");
+    await p.getByLabel("About Papilla", { exact: true }).waitFor();
+    await slow.fill("70");
+    assert.equal(await slow.getAttribute("aria-valuetext"), "Into cup");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await detail.waitFor();
+    await p.getByLabel("About Papilla", { exact: true }).waitFor();
+    assert.equal(await slow.inputValue(), "70");
+    await p.waitForTimeout(440);
+    assert.equal(await detail.getAttribute("data-camera"), pose);
+    await click("Small cup");
+    await p.getByLabel("About Small cup", { exact: true }).waitFor();
+    assert.equal(await detail.getAttribute("data-camera"), pose);
+    await click("Full path");
+    await cv.waitFor();
+    assert.equal(await p.getByLabel("Filtrate along the tubule").inputValue(), "98");
+    assert.equal(await minute.inputValue(), "48");
+  }
 }
