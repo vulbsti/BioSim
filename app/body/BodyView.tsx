@@ -57,6 +57,15 @@ import { bladderSeat } from "./bladderRoom";
 import { releaseAt, traceSeconds } from "../simulation/duplex";
 import { CapacityLabels, CapacityControl, alignSamples } from "./Capacity";
 import { BloodOverview, bloodLenses } from "./BloodOverview";
+import {
+  SugarOverview,
+  sugarLenses,
+  mealSite,
+  sugarPosition,
+  musclePatch,
+  muscleSite,
+  sampleRadius,
+} from "./SugarOverview";
 import { ArteryOverview, coronaryWindows } from "./ArteryOverview";
 import { branchPanels } from "./arteryComparison";
 import { ArteryComparisonPanel } from "./ArteryComparisonPanel";
@@ -1469,12 +1478,15 @@ export function BodyView(props: Props) {
       (available.has(k) || organ === "skin" || (!available.size && organ === "stomach")),
   );
   const storeTrace = props.visits.here.wholeMetric;
+  const mealResponse = props.id === "meal" && props.series.trial === "sensitivity" && portion === "Carbs";
   const storedInMuscle =
     props.id === "meal" &&
     !props.watch?.active &&
     (storeTrace === "mealStored" || storeTrace === "proteinStored");
   const inspectingMuscle =
-    props.preview === "muscle" && (props.id === "run" || storedInMuscle) && !props.watch?.active;
+    props.preview === "muscle" &&
+    (props.id === "run" || storedInMuscle || mealResponse) &&
+    !props.watch?.active;
   const options = useMemo(
     () =>
       layer || inspectingMuscle
@@ -1861,6 +1873,10 @@ export function BodyView(props: Props) {
   const arteries = useRef<ReturnType<typeof branchPanels> | null>(null);
   const bloodOverview = useRef<ReturnType<typeof bloodLenses> | null>(null);
   const [bloodPart, selectBloodPart] = useState("");
+  const sugarOverview = useRef<ReturnType<typeof sugarLenses> | null>(null);
+  const [sugarPick, selectSugar] = useState({ part: "", site: "" });
+  const sugarAt = useRef(1);
+  const replayEntry = useRef(false);
   const branchOverview = useRef<ReturnType<typeof coronaryWindows> | null>(null);
   const [overviewPart, selectOverviewPart] = useState<PairPart | null>(null);
   const [atBed, setAtBed] = useState(mark?.zone === "muscle-pair" || mark?.zone === "cell-pair");
@@ -3339,6 +3355,19 @@ export function BodyView(props: Props) {
       ? experimentPair
       : undefined;
   const branchExample = together && livePump ? arteryExample : null;
+  const sugarSite =
+    together && mealResponse && !props.preview && !selectedPlace && !downstream && sensitivity?.compareRing
+      ? mealSite(props.reference, props.frame, sugarPick.site)
+      : undefined;
+  useEffect(() => {
+    if (!sugarSite) {
+      replayEntry.current = false;
+      if (!mealResponse || selectedPlace === "digesting") {
+        sugarAt.current = 1;
+        if (sugarPick.site) selectSugar({ part: "", site: "" });
+      }
+    }
+  }, [mealResponse, !!sugarSite, sugarPick.site, selectedPlace]);
   const bloodTrial =
     together && livePump && (props.series.trial === "hemoglobin" || props.series.trial === "ferritin")
       ? props.series.trial
@@ -3727,6 +3756,8 @@ export function BodyView(props: Props) {
       inset,
       together,
       branchExample,
+      sugarSite,
+      sugarPick,
       bloodTrial,
       returnedBlood,
       selectedBlood,
@@ -3799,6 +3830,8 @@ export function BodyView(props: Props) {
     inset,
     together,
     branchExample,
+    sugarSite,
+    sugarPick,
     bloodTrial,
     returnedBlood,
     selectedBlood,
@@ -7248,6 +7281,11 @@ export function BodyView(props: Props) {
           ? mealLocation(live.current.visits.here.wholeMetric ?? undefined)
           : undefined;
       const storing = reserve === "glycogen" || reserve === "proteinStore";
+      const muscleSample =
+        !!live.current.sugarSite ||
+        (live.current.preview === "muscle" &&
+          live.current.series.trial === "sensitivity" &&
+          zone !== "insulin");
       // An organ preview dims the limbs but leaves them available for
       // the next pick. Keep the chest wall from intercepting the organs.
       const headSkin =
@@ -7267,7 +7305,8 @@ export function BodyView(props: Props) {
             key === "muscle" ||
             (reserve === "glycogen" && (key === "liver" || (key === "pancreas" && !live.current.preview)))
           );
-        if ((working || zone === "insulin" || zone === "oxygen") && key === "muscle") return true;
+        if ((muscleSample || working || zone === "insulin" || zone === "oxygen") && key === "muscle")
+          return true;
         if (focus) return key in interior && region(key) === focus;
         if (
           live.current.id === "drink" &&
@@ -7284,6 +7323,11 @@ export function BodyView(props: Props) {
         );
       });
       const contacts = focus === "lungs" ? [] : ray.intersectObjects(candidates);
+      const physical = live.current.sugarSite
+        ? contacts.filter(
+            (h) => h.object.name !== "muscle" || h.point.distanceTo(muscleSite) < sampleRadius * 0.86,
+          )
+        : contacts;
       const hits =
         focus === "lungs"
           ? respiratoryHits(
@@ -7291,7 +7335,7 @@ export function BodyView(props: Props) {
               candidates,
               ((e.pointerType === "touch" ? 8 : 3) * 2 * Math.tan((camera.fov * Math.PI) / 360)) / b.height,
             )
-          : contacts
+          : physical
               .filter((h) => {
                 if (!headSkin) return true;
                 // Use the bind coordinates. The skin and the overlying
@@ -7450,7 +7494,7 @@ export function BodyView(props: Props) {
           return choice("Nose", () => live.current.inspect("face", "surface~face-nose"));
         return choice("Face", () => live.current.inspect("face"));
       }
-      if ((working || storing) && key === "muscle") {
+      if ((muscleSample || working || storing) && key === "muscle") {
         const part = picked((hit.object as T.Mesh).geometry, hit.faceIndex ?? -1);
         if (part) {
           return choice(title(part), () => {
@@ -7534,7 +7578,7 @@ export function BodyView(props: Props) {
         !pair ||
         i >= 3 ||
         (i === 2 && pair[0].kind !== "air-sac") ||
-        ((live.current.branchExample || live.current.bloodTrial) && i < 2)
+        ((live.current.branchExample || live.current.bloodTrial || live.current.sugarSite) && i < 2)
       )
         return;
       const k = i === 2 ? "chambers" : pair[i].kind;
@@ -7862,21 +7906,32 @@ export function BodyView(props: Props) {
       )
         dirty = true;
       const trialView = live.current.branchExample;
+      const { sugarSite: glucoseSite, sugarPick: glucosePick } = live.current;
       const { bloodTrial: bloodView, returnedBlood: returned, selectedBlood: protein } = live.current;
       const exercisingPair = !trialView && !bloodView && pair?.[0].kind === "air-sac";
       const wet = mode === "sweat" || pair?.[0].kind === "sweat";
       const filtrate = mode === "nephron" || pair?.[0].key === "filter";
       const withLymph = pair?.[0].key === "junction";
       const atNeck = withLymph && live.current.selectedSection?.key === "junction";
-      const pairMeal = pair?.[1].kind === "villus";
+      const pairMeal = !glucoseSite && pair?.[1].kind === "villus";
       const pairedUptake = pairMeal ? live.current.intakeStudy : null;
-      const sectionKey = trialView ?? bloodView ?? pair?.[0].key ?? "";
+      const sectionKey = glucoseSite ? "sensitivity" : (trialView ?? bloodView ?? pair?.[0].key ?? "");
       if (
         (canvas.dataset.together ?? "") !== sectionKey ||
+        (glucoseSite &&
+          (replayEntry.current ||
+            canvas.dataset.sugarPart !== glucosePick.part ||
+            canvas.dataset.sugarSite !== glucoseSite.id)) ||
         (pair &&
           !board.querySelector(
             "[data-loupe=" +
-              (trialView ? "supply" : bloodView ? "oxygen-current" : pair[1].key) +
+              (glucoseSite
+                ? "sugar-half"
+                : trialView
+                  ? "supply"
+                  : bloodView
+                    ? "oxygen-current"
+                    : pair[1].key) +
               "][data-rect]",
           )) ||
         (bloodView &&
@@ -8075,6 +8130,8 @@ export function BodyView(props: Props) {
               zone === "close" ? 0 : selection.site || zone === "breath" ? 0.06 : 0.48;
             material.uniforms.signal.value = 0;
             material.uniforms.workload.value = 0;
+            // Opening the sampled muscle must reveal its entire outline.
+            if (material.uniforms.mealPatch) material.uniforms.mealPatch.value.w = 0;
             const volume =
               selection.key === "brain"
                 ? brainBlock(meshes.structures, selection.id.split("~")[1])
@@ -9405,6 +9462,7 @@ export function BodyView(props: Props) {
           delivery,
           foodAt,
           routeInsulin ? routeClock?.source : undefined,
+          glucoseSite ? musclePatch : undefined,
         );
       if (joins) joins.group.visible = false;
       if (
@@ -10753,7 +10811,46 @@ export function BodyView(props: Props) {
           stepping ? (p, key) => walker?.project(p, key) : null,
         );
       }
-      if (bloodView) {
+      if (glucoseSite) {
+        const sample = (sugarOverview.current ??= sugarLenses());
+        canvas.dataset.sugarPart = glucosePick.part;
+        canvas.dataset.sugarSite = glucoseSite.id;
+        if (replayEntry.current || moving) {
+          const t = sugarAt.current >= 1 && !replayEntry.current ? 0.76 : sugarAt.current;
+          sugarAt.current = Math.min(1, t + dt / (deliverySeconds * 1.38));
+          if (sugarAt.current >= 1) replayEntry.current = false;
+        }
+        const ring = sampleAtSite(glucosePick.part) ?? glucoseSite;
+        const reference = live.current.reference;
+        const phase = sugarAt.current;
+        canvas.dataset.sugarPhase = String(Math.round(phase * 100));
+        for (const element of board.querySelectorAll<HTMLElement>("[data-sugar-stage]")) {
+          const next = sugarPosition(element.dataset.sugarStage === "half" ? f : reference, phase, ring.id);
+          if (element.textContent !== next) element.textContent = next;
+        }
+        const lens = sample.pose(
+          responseSection("uptake"),
+          reference,
+          f,
+          glucoseSite,
+          glucosePick.part,
+          phase,
+        );
+        loupes ??= mealWindows(renderer, canvas);
+        loupes.draw(
+          camera,
+          board,
+          f,
+          0,
+          null,
+          lens.views,
+          lens.get,
+          false,
+          breath,
+          undefined,
+          stepping ? (p, k) => walker?.project(p, k) : null,
+        );
+      } else if (bloodView) {
         const sample = (bloodOverview.current ??= bloodLenses());
         canvas.dataset.oxygenPart = protein;
         canvas.dataset.oxygenBlood = returned ? "return" : "out";
@@ -11337,6 +11434,7 @@ export function BodyView(props: Props) {
       branchOverview.current = null;
       bloodOverview.current?.dispose();
       bloodOverview.current = null;
+      sugarOverview.current = null;
       loupes?.dispose();
       oneCoil?.dispose();
       arteries.current?.dispose();
@@ -21200,6 +21298,32 @@ export function BodyView(props: Props) {
           {glomerulusState === "loading" ? "Opening kidney…" : "Kidney close-up unavailable"}
         </span>
       )}
+      {sugarSite && sensitivity && state === "ready" && (
+        <SugarOverview
+          usual={props.reference}
+          half={props.frame}
+          site={sugarSite}
+          part={sugarPick.part}
+          hit={(i, x, y) => sugarOverview.current?.pick(i, x, y) ?? ""}
+          phase={sugarAt.current}
+          play={() => {
+            props.freeze();
+            sugarAt.current = 0.76;
+            replayEntry.current = true;
+          }}
+          select={(part) => {
+            replayEntry.current = false;
+            props.freeze();
+            selectSugar({ part, site: part ? sugarSite.id : "" });
+          }}
+          follow={(site) => {
+            deliveryAt.current = sugarAt.current;
+            sensitivity.compareRing?.(site);
+          }}
+          later={() => props.seekExperiment(120)}
+          meal={() => props.trace("mealDigest")}
+        />
+      )}
       {bloodTrial && state === "ready" && (
         <BloodOverview
           f={props.frame}
@@ -21234,7 +21358,7 @@ export function BodyView(props: Props) {
           open={compareAt}
         />
       )}
-      {together && !branchExample && !bloodTrial && (state === "ready" || openingHome) && (
+      {together && !branchExample && !bloodTrial && !sugarSite && (state === "ready" || openingHome) && (
         <LiveSections
           opening={openingHome || sectionsShown < 2 ? ref : undefined}
           shown={openingHome ? 0 : sectionsShown}
@@ -21451,7 +21575,7 @@ export function BodyView(props: Props) {
                   <button
                     onClick={() => {
                       showAll(null);
-                      if (atStores)
+                      if (atStores && !mealResponse)
                         props.trace(
                           portion === "Carbs"
                             ? "glucose"
@@ -21460,8 +21584,9 @@ export function BodyView(props: Props) {
                               : "stomachFat",
                         );
                       props.watch?.switch(false);
+                      if (mealResponse) props.trace("mealDigest");
                     }}
-                    aria-pressed={detail && !fitDuct && !atStores}
+                    aria-pressed={detail && !fitDuct && !atStores && !sugarSite}
                   >
                     {props.id === "drink" ? "Zoom to organs" : "Digestion"}
                   </button>
@@ -21499,6 +21624,7 @@ export function BodyView(props: Props) {
                 <button
                   onClick={() => {
                     showAll(props.id);
+                    if (mealResponse && selectedPlace === "digesting") props.trace("glucose");
                     props.watch?.switch(false);
                   }}
                   aria-pressed={!detail && !monitoring}
@@ -21830,11 +21956,13 @@ export function BodyView(props: Props) {
             ? undefined
             : props.id === "drink" && k === "gut" && props.metric === "absorbed"
               ? "intestinalWater"
-              : k === "heart" && runningLabels && (props.metric === "branchSupply" || !!bloodTrial)
-                ? "heartRate"
-                : k === marked
-                  ? props.metric
-                  : markers[k];
+              : k === "pancreas" && sugarSite
+                ? "release"
+                : k === "heart" && runningLabels && (props.metric === "branchSupply" || !!bloodTrial)
+                  ? "heartRate"
+                  : k === marked
+                    ? props.metric
+                    : markers[k];
         const burned = fuel && mappedBed(k) ? used(props.frame, k, fuel) : undefined;
         const before = fuel && mappedBed(k) ? used(props.reference, k, fuel) : 0;
         const walk = props.series.trial === "walk";
@@ -21951,11 +22079,13 @@ export function BodyView(props: Props) {
               m && (
                 <>
                   <small>
-                    {m === "glucose"
-                      ? "Senses sugar"
-                      : m === "adh"
-                        ? "ADH " + display(props.frame, m) + "×"
-                        : display(props.frame, m) + " " + (m === "insulin" ? "×" : readings[m][1])}
+                    {sugarSite && k === "pancreas"
+                      ? "Release " + display(props.frame, "release") + "×"
+                      : m === "glucose"
+                        ? "Senses sugar"
+                        : m === "adh"
+                          ? "ADH " + display(props.frame, m) + "×"
+                          : display(props.frame, m) + " " + (m === "insulin" ? "×" : readings[m][1])}
                   </small>
                   {rate ? (
                     <b className="pumpRate">{props.frame.output.toFixed(2)} L/min</b>
@@ -22256,7 +22386,9 @@ export function BodyView(props: Props) {
       )}
       {state === "loading" && (
         <div className="waiting progressBody" role="status">
-          {openingHome && together && !branchExample && !bloodTrial && <strong>Open either view now</strong>}
+          {openingHome && together && !branchExample && !bloodTrial && !sugarSite && (
+            <strong>Open either view now</strong>
+          )}
           {waitingForBeat
             ? "Preparing the heartbeat…"
             : percent === 100

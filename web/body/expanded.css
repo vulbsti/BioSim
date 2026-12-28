@@ -5546,3 +5546,102 @@ dialog.circuitList {
     }
   }
 }
+
+.whole .bodyScene.maximized .sugarGlass .fieldCaption {
+  & .sugarState {
+    color: #fed098;
+    font-weight: 600;
+  }
+  & div > b {
+    display: block;
+    margin: 0;
+    color: #e0c2ff;
+  }
+}
+@media (max-width: 1119px) {
+  .whole .bodyScene.maximized:has(.fieldGlass) .sugarGlass .fieldCaption {
+    & button > strong {
+      white-space: normal;
+      text-align: center;
+    }
+    & div > b {
+      font-size: 11px;
+    }
+  }
+}
+.whole .bodyScene.maximized:has(.sugarGlass) .sugarGlass {
+  & .sugarCaption {
+    position: absolute;
+    left: 50%;
+    top: 6%;
+    translate: -50% 0;
+    line-height: 1.1;
+    font-size: 13px;
+    color: #edf5fc;
+    background: #0b1421bf;
+    border-radius: 20px;
+    padding: 3px 8px;
+    pointer-events: none;
+  }
+  & .fieldCaption {
+    gap: 3px;
+  }
+  & .fieldCaption .insulinValue {
+    text-align: center;
+    line-height: 1.16;
+    & > span {
+      display: block;
+    }
+    & b {
+      margin-top: 3px;
+    }
+  }
+  & .fieldCaption .sugarState {
+    font-size: 13px;
+    color: #fed098;
+    line-height: 1.15;
+  }
+}
+@media (max-width: 1119px) {
+  .whole .bodyScene.maximized:has(.sugarGlass) .sugarGlass {
+    & .sugarCaption {
+      font-size: 10px;
+      top: -7px;
+      padding: 2px 5px;
+    }
+    & .fieldCaption .sugarState {
+      font-size: 10.5px;
+    }
+    & .sugarCaption {
+      white-space: nowrap;
+      background: #0b1421ed;
+    }
+    & .fieldCaption .insulinValue b {
+      margin-top: 1px;
+    }
+    & .fieldCaption button > strong {
+      font-size: 11px;
+    }
+  }
+}
+
+@media (max-width: 1119px) and (max-height: 700px) {
+  .whole .bodyScene.maximized:has(.sugarGlass) .sugarGlass .fieldCaption {
+    & button.supplyHint {
+      line-height: 1.14;
+      padding: 3px 2px;
+    }
+    & button > strong {
+      font-size: 10px;
+    }
+    & button.effortJump,
+    & button.changeFinding {
+      min-height: 23px;
+      margin-top: 0;
+    }
+    & .sugarState {
+      font-size: 10px;
+    }
+    gap: 1px;
+  }
+}

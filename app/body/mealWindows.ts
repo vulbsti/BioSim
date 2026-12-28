@@ -718,7 +718,12 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         return;
       }
       const together = items[0]?.region
-        ? pairedLayout(w, h, window.innerWidth < 1120, items[0].key === "mix")
+        ? pairedLayout(
+            w,
+            h,
+            window.innerWidth < 1120,
+            items[0].key === "mix" || items[0].key === "sugar-usual",
+          )
         : undefined;
       const swallow = !!items[0]?.axis;
       const section = items[0]?.key === "section";
