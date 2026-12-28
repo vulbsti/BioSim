@@ -5853,6 +5853,25 @@ test("the assembled body retains every selectable range, group and connection", 
   const activeArtery = body.get("vessels")!.material;
   paint(body, null, { ...rest, muscleFlow: 7.68 }, rest, 0, 0, -1, "run", false);
   assert.equal(activeLeg.uniforms.workload.value, 7.68);
+  const frameBones = body.get("bones")!;
+  assert.ok(frameBones.visible && frameBones.material.depthTest && frameBones.material.depthWrite);
+  assert.equal(frameBones.material.blending, T.NormalBlending);
+  assert.ok(frameBones.renderOrder < body.get("muscle")!.renderOrder);
+  assert.equal(frameBones.material.uniforms.shell.value, 1);
+  const supportMask = frameBones.geometry.getAttribute("limbBone");
+  const supporting = detailsFor(frameBones.geometry).filter((part) => {
+    const index = frameBones.geometry.index!;
+    const visible = supportMask.getX(index.getX(part.start));
+    for (let i = part.start + 1; i < part.start + part.count; i++)
+      if (supportMask.getX(index.getX(i)) !== visible) assert.fail("Cut across " + part.name);
+    return visible;
+  });
+  assert.ok(supporting.every((d) => !/ligament|membrane|tendon|tract|rib|tooth/i.test(d.name)));
+  for (const structure of ["ulna", "patella", "calcaneus", "distal phalanx of left thumb", "left big toe"])
+    assert.ok(
+      supporting.some((d) => d.name.toLowerCase().includes(structure)),
+      structure,
+    );
   assert.equal(activeLeg.depthWrite, true);
   assert.equal(body.get("lungs")!.material.depthWrite, true);
   assert.equal(body.get("heart")!.material.depthWrite, true);
@@ -5871,6 +5890,33 @@ test("the assembled body retains every selectable range, group and connection", 
   );
   assert.ok(body.get("skin")!.renderOrder > body.get("veins")!.renderOrder);
   assert.equal(activeArtery.depthTest, false);
+  for (const preview of ["muscle", "heart"] as const) {
+    paint(
+      body,
+      null,
+      { ...rest, muscleFlow: 7.68 },
+      rest,
+      0,
+      0,
+      -1,
+      "run",
+      false,
+      "Activity",
+      75,
+      null,
+      null,
+      0,
+      false,
+      preview,
+    );
+    assert.equal(frameBones.material.depthWrite, false, "A faded limb cannot hide the selected part");
+  }
+  paint(body, null, { ...rest, muscleFlow: 0 }, rest, 0, 0, -1, "run", false);
+  assert.equal(
+    frameBones.material.uniforms.shell.value,
+    -1,
+    "Without a flow layer keep the ordinary translucent skeleton",
+  );
   paint(body, null, { ...rest, muscleFlow: 0.96 }, stimulated, 0, 0, -1, "run", false);
   assert.equal(
     activeLeg.uniforms.workload.value,

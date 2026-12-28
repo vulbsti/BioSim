@@ -15,7 +15,7 @@ import { insulinLight, insulinStep } from "./insulinRoute";
 import { renalWall, renalVeins, renalContext } from "./renalConnections";
 import { type LiverMode, onTree, hepaticTree, underLiver, liverPiece, liverLinks } from "./liverConnections";
 import { pancreasConnection, glandRelief, juiceSignal } from "./pancreasConnections";
-import { workingMuscle, muscleDeposit, exerciseWindow } from "./perfusion";
+import { workingMuscle, muscleDeposit, exerciseWindow, exerciseBones } from "./perfusion";
 import { bowelVolume } from "./bowelVolume";
 import { bowelInterior } from "./bowelInterior";
 import { intestinalState } from "./intestine";
@@ -177,6 +177,10 @@ varying float squeeze;
 attribute vec4 faceTissue;
 varying float facial;
 #endif
+#ifdef BONE
+attribute float limbBone;
+varying float support;
+#endif
 attribute float lobe;
 #ifdef LUNG
  varying float atLobe;
@@ -194,6 +198,9 @@ varying vec3 N,E,P;
 ${gutVertex}
 void main(){
  vec3 p=position;P=p;vec3 n=normal;
+  #ifdef BONE
+  support=limbBone;
+  #endif
  #ifdef LUNG
  atLobe=(2.+lobe)*sign(position.x);
  #endif
@@ -388,6 +395,9 @@ uniform float coat;
 uniform vec4 skinSpot;
 uniform vec3 skinHeat;
 #endif
+#ifdef BONE
+varying float support;
+#endif
 uniform vec3 base;
 #ifdef MUSCLE
 uniform vec4 mealPatch;
@@ -555,6 +565,14 @@ if(showPortrait && context>=0.){
     }
     shade*=1.-.54*ao;
   float alpha=mix(.054,.04,area)+.22*edgeLight;
+  if(workload>0.){
+    // Stay in rest coordinates through swing and push-off.
+    float hand=smoothstep(193.,230.,abs(P.x))*(1.-smoothstep(836.,945.,P.y));
+    float foot=1.-smoothstep(55.,162.,P.y);
+    float distal=max(hand,foot);
+    shade=mix(shade,warm*(.96+.11*field(.52*P)),.82*distal);
+    alpha+=distal*(.44+.12*edgeLight);
+  }
  // Resting limbs have no bright exercise layer beneath the skin.
  if(workload<=0.)alpha+=.047+.123*area;
  if(quietPortrait) {
@@ -675,7 +693,19 @@ if(transfer.x==6.&&transfer.w>0.){
 // open digestive overview and its translucent neighbours.
 if(atOutlet&&detail.x<14.5)discard;
 #endif
-if(context<0.){
+#ifdef BONE
+  // The same articulated skeleton supports the working limbs. Omit
+  // the torso before writing depth so the organ window stays clear.
+  if(workload>0. && shell>0. && context>=0.){
+    if(support<.5)discard;
+    float grain=field(.16*P+.45*field(.48*P));
+    float light=max(0.,dot(n,normalize(vec3(-.41,.68,.77))));
+    vec3 bone=mix(vec3(.30,.19,.145),vec3(.965,.842,.663),.17+.7*light+.17*edge);
+    gl_FragColor=vec4(bone*(1.-.62*ao)*(.88+.21*grain),.85+.09*edge);
+    return;
+  }
+  #endif
+  if(context<0.){
   float l=clamp(dot(n, normalize(vec3(.25,.55,.85))),0.,1.);
  #ifdef ORGAN_PATH
   // Keep the connected trunk visible when one branch is isolated, or
@@ -1672,6 +1702,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
     if (sources.has(k)) {
       const groups = catalog(sources.get(k)!, k);
       if (hasOrganPath(k)) organPaths(g, groups);
+      if (k === "bones") exerciseBones(g, groups);
       g.userData.details =
         k === "face"
           ? faceDetails(groups)
@@ -1956,6 +1987,7 @@ export function paint(
   const drinking = overview && id === "drink" && !waterResponse && drinkIntake(signalMetric);
   const exercising =
     id === "run" && !focus && stage < 0 && !detail && !oxygenResponse && (!preview || preview === "muscle");
+  const supportLimbs = exercising && !preview && !selection && f.muscleFlow > 0;
   // A selection below the neck should leave the head in the same pose.
   // The brain, throat, skin and outer layers have their own cutaways.
   const torsoPreview = !!preview && neighborsWithPortrait.includes(preview);
@@ -2197,7 +2229,8 @@ export function paint(
         ghost = 1;
         shell = k === "brain" ? 0.88 : 0.76;
       } else if (k === "bones") {
-        ghost = 0.096;
+        ghost = supportLimbs ? 1 : 0.096;
+        if (supportLimbs) shell = 1;
       }
     }
     if (oxygenResponse && !focus) {
@@ -2859,6 +2892,7 @@ export function paint(
       arriving ||
       (renalWall(k) && shell === 1 && !dim) ||
       (k === "skin" && (u.skinHeat.value.x >= 0 || portrait)) ||
+      (supportLimbs && k === "bones") ||
       (exercising && !selection && (k === "muscle" || k === "lungs" || !!m.defines.SURFACE));
     if (k === "skin" && pieces.skinDepth) {
       const front = pieces.skinDepth;

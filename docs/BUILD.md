@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Step from a red cell into hemoglobin](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&narrow=40&view=hemoglobin~air-sac!alveoli%2521bronchiole%252521air-entry%25252521activity%2525252521FJ2458%25252521%25252521to-FJ2458%252521lower%2521pocket-17-red-2!red-2~~here&pose=0,0,1,0,0,0&angle=surface&sacView=aboard-wall-2&cut=100&phase=0.45&sacCut=100&airwayAt=94&ductAt=28&rimAt=17&full=1&still=1) · [PR 871](https://github.com/vulbsti/BioSim/pull/871). Choose Heme and move through the passage. Compare Inlet and Outlet. Return to Cell 2 and step back to the wall and the duct.
+**Current work.** [Watch both feet](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1&windows=off&beat=.72&angle=surface&airAt=.35&full=1&pose=0.07849,-0.17887,0.24157,0,-0.18268,0&phase=0.08) · [PR 872](https://github.com/vulbsti/BioSim/pull/872). Resume motion to watch the heel lift. Or [turn the hand](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1&windows=off&beat=.72&angle=surface&airAt=.35&full=1&pose=-0.1393,-0.00437,0.23872,-0.06174,-0.00813,0&phase=0.08) to check the joints under the tendons.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review a fresh visit in all four experiments. Check the figure from the side and behind. Prioritize places where a bare gap or opaque overlap makes a connected organ look separate or hides the activity.
+**Next visible work.** Turn the moving figure to the side. Keep the vessels beneath nearby muscle legible without drawing a far leg through a nearer one. Verify that tapping an overlap reaches the same layer that is visible.
 
-**Verification so far.** The 869 run passed 604 Body and 17 Pulse checks. The full 808 browser walk passed. The 858 walk stopped on a tap beside a reframed kidney loop. That case passed separately after the correction. The full 863 walk is running. Seven focused checks passed including three hemoglobin input cases. Followed the live protein replay to the outlet and returned. Tested switching, sharing from the outlet and returning via cell, duct and airway at 1366, 390 and 320 pixels wide. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 871 run passed 606 Body and 17 Pulse checks. The 808 full browser walk passed. The 863 walk stopped on a paused ureter image. On repeat one of 275,647 pixels differed by one intensity step at 1366 px. The pose and travel value were stable. The phone replay matched exactly. Compared both hands, the loaded heel and the swinging foot, knees and front view on the server. The assembled-body check and the in-place thigh, close-up, sharing and return browser journey passed at 1366 and 390 pixels wide. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Restore support underneath the moving muscles · [PR 872](https://github.com/vulbsti/BioSim/pull/872)
+
+Reveal the articulated limb bones beneath the muscles on the Exercise overview. Give skin over the hands and feet enough opacity to hold their shape through a stride. Leave the trunk open over the working organs. Release the skeleton’s depth when another part is chosen. Identify the bones by complete mesh ranges so the iliotibial tract cannot hide a rectangular strip of thigh during swing.
 
 ### 28 December · Keep the same blood sample while opening the protein inside its red cell · [PR 871](https://github.com/vulbsti/BioSim/pull/871)
 

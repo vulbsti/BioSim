@@ -1,5 +1,23 @@
+import type { Detail } from "./explore";
 import type { Frame } from "./model";
 import { BufferAttribute, type BufferGeometry, type Vector2, type Vector4 } from "three";
+
+// The skeleton file also contains fascia, interosseous membranes
+// and ligaments. Reveal whole bones only. A height cutoff can slice
+// the iliotibial tract in half and obscure the thigh behind it.
+export function exerciseBones(g: BufferGeometry, parts: Detail[]) {
+  const index = g.index!;
+  const mask = new Uint8Array(g.getAttribute("position").count);
+  for (const { name, bounds, start, count } of parts) {
+    const longOrPatella = / (?:humerus|radius|ulna|femur|patella|tibia|fibula)$/i.test(name);
+    const hand = bounds.max.y < 940 && (bounds.min.x > 188 || bounds.max.x < -188);
+    const foot = bounds.max.y < 130;
+    if (!longOrPatella && !hand && !foot) continue;
+    if (/membrane|ligament|tract|tendon/i.test(name)) continue;
+    for (let i = start; i < start + count; i++) mask[index.getX(i)] = 1;
+  }
+  g.setAttribute("limbBone", new BufferAttribute(mask, 1));
+}
 
 // A front opening over the heart, lungs, abdomen and the pelvic split.
 // Store its two coordinates on the resting muscle surfaces. Three interpolates
