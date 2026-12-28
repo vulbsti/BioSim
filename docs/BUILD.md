@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Watch the aortic wall](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&scope=body&live=1&still=1&view=surface~aortic&beat=.19) · [PR 764](https://github.com/vulbsti/BioSim/pull/764). Choose Frame chest and compare Ejection with Recoil. The valve closes while blood keeps moving to the tissues. Enter heart and Open arch to see the same instant from inside.
+**Current work.** [Select the chest vessels](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&scope=body&live=1) · [PR 765](https://github.com/vulbsti/BioSim/pull/765). Choose Frame chest. Follow a vein across the branches above the heart. The foreground vein can be tapped where it crosses an artery. Follow the two paths into Flow.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Open a named wall in the vessel map where its atlas route is unambiguous. Keep the blood sample and its measurements separate from an illustrated local section. Verify the return at the same camera and replay position.
+**Next visible work.** Fit cross-sections to selected atlas branches. Open a named arterial or venous wall, inspect a coat and the passing cells, then restore the framed branch and held trip. Keep the local section distinct from measured flow.
 
-**Verification so far.** Build 759 passed 560 Body and 15 Pulse checks. The full 743 browser walk passed. A separate copy of 760 is running the next walk. Checked the two flow cues and repeatable wall motion, and ran 23 focused circulation checks. Compared the valve, tissues and pressure in the chest, then opened Flow and restored the instant on desktop and phone layouts. Verified the same held beat in Enter heart and Open arch. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 764 suite exposed a crossing where the test and the visible vessel disagreed. The corrected case passed in isolation. The full 765 suite and the 760 browser walk are running. Checked the lower and upper vein picks and return from Flow at desktop and two phone widths. The arch comparison in 764 also passed at these widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Keep a fading vein selectable where it crosses an artery · [PR 765](https://github.com/vulbsti/BioSim/pull/765)
+
+Interpolate the same visible weight at the tap and at the rendered pixel. Pick the vein at the crossing, then the artery beyond its fading edge. Cover both sides of the transition.
 
 ### 28 December · Make the selected vessel explain the beat · [PR 764](https://github.com/vulbsti/BioSim/pull/764)
 

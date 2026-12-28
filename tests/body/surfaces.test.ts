@@ -2884,13 +2884,16 @@ test("the assembled body retains every selectable range, group and connection", 
       assert.equal(cast(12, 1235)?.name, "Descending aorta");
       assert.equal(cast(-13, 1415)?.tag, "surface~aortic");
       assert.equal(cast(16, 1416)?.tag, "surface~svc");
+      // The same viewing line meets the artery once the front vein fades.
+      assert.equal(cast(16, 1421)?.tag, "surface~aortic");
+      assert.equal(cast(-11, 1388)?.tag, "surface~svc");
       const member = (name: string) =>
         joins.group.getObjectByName(name) as T.Mesh<T.BufferGeometry, T.ShaderMaterial>;
       const cava = member("FJ3441"),
         other = member("FJ3427");
       const p = cava.geometry.getAttribute("position"),
         q = p.clone(),
-        alpha = cava.geometry.getAttribute("clarity");
+        alpha = cava.geometry.getAttribute("uv");
       joins.update(1, "surface~ivc");
       let bound = 0,
         fixed = 0;
