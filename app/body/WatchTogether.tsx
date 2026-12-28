@@ -419,18 +419,16 @@ export function sectionCue(s: LiveSection, f: Frame) {
         : "Only evaporating sweat cools this way.";
   }
 }
-const firstImages: Record<LiveSection["key"], string> = {
-  air: "air-sac",
-  use: "muscle-fibres",
-  mix: "cutaway",
-  absorb: "villus",
-  lobule: "liver-sinusoids",
-  junction: "gut-lymph-valve",
-  filter: "kidneys-nephron",
-  filling: "bladder-reservoir",
-  gland: "sweat",
-  evaporation: "path-heat-skin-sweat-drop",
-};
+// These are square studies from the same lenses, not cropped Explore cards.
+// A drink, an empty stomach and a meal must not borrow one another's contents.
+export function livePicture(section: LiveSection, frame: Frame) {
+  if (section.key === "mix") {
+    if (!gastricState(frame).amountVisible) return "live-mix-empty";
+    return section.metric === "water" ? "live-mix-water" : "live-mix";
+  }
+  if (section.key === "absorb") return "live-absorb-" + (section.follow ? section.metric : "idle");
+  return "live-" + section.key;
+}
 
 export function LiveSections({
   opening,
@@ -473,6 +471,7 @@ export function LiveSections({
     <>
       {pair.map((section, i) => {
         const { key, region, name } = section;
+        const picture = livePicture(section, frame);
         const metric: Metric = key === "filter" && renalRate ? renalRate : section.metric;
         const action =
           metric === "reclaimed" ? "Back to blood" : metric === "gfr" ? "Filtered" : section.action;
@@ -482,6 +481,7 @@ export function LiveSections({
             key={key}
             className={"liveTissue fieldGlass" + (active ? " focused" : selected ? " muted" : "")}
             data-loupe={key}
+            data-preview={picture}
           >
             <i aria-hidden="true" />
             <button
@@ -494,8 +494,8 @@ export function LiveSections({
             >
               {opening && i >= shown && (
                 <span className="sampleStill">
-                  {pics[firstImages[key]] && <img alt="" src={pics[firstImages[key]]} />}
-                  <span>{pics[firstImages[key]] ? "Preview" : name}</span>
+                  {pics[picture] && <img alt="" src={pics[picture]} />}
+                  <span>{pics[picture] ? "Preview" : name}</span>
                 </span>
               )}
             </button>

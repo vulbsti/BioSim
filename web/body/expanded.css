@@ -3266,12 +3266,6 @@
   }
 }
 .whole.watchHome .bodyScene {
-  /* Frame the same outlet in the cutaway photo while live tissue loads. */
-  & [data-loupe="mix"] .sampleStill img {
-    object-position: 27% center;
-    transform-origin: 50% 86%;
-    transform: scale(2.9);
-  }
   & .sampleStill {
     container-type: inline-size;
     display: grid;

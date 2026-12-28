@@ -14503,7 +14503,22 @@ test("a nutrient label always shows this meal in that compartment at the chosen 
   }
 });
 
-import { liveSections, sectionCue } from "../../app/body/WatchTogether";
+import { livePicture, liveSections, sectionCue } from "../../app/body/WatchTogether";
+test("Loading a close-up keeps drink, meal, and the current villus material distinct", () => {
+  const drink = timeline("drink", 100),
+    food = timeline("meal", 75, false, null, "mixed");
+  const [stomach, villus] = liveSections("drink", "Carbs", true, false, true);
+  assert.equal(livePicture(stomach, drink[24]), "live-mix-water");
+  assert.equal(livePicture(stomach, drink[200]), "live-mix-empty");
+  assert.equal(livePicture(liveSections("meal", "Carbs")[0], food[0]), "live-mix");
+  const samples = new Set([
+    livePicture(villus, drink[24]),
+    livePicture(liveSections("meal", "Carbs")[1], food[0]),
+  ]);
+  for (const part of ["Carbs", "Protein", "Fat"] as const)
+    samples.add(livePicture(liveSections("meal", part, true)[1], food[48]));
+  assert.equal(samples.size, 5);
+});
 test("The stomach sample looks at the actual outlet and holds both pieces through the crossing", () => {
   const [section] = liveSections("meal", "Carbs");
   assert.ok(section.key === "mix");
