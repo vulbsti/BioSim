@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Select the purple nucleus](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=villus~passage~nucleus~glucose&phase=.33&angle=with-nutrient&full=1&still=1) · [PR 825](https://github.com/vulbsti/BioSim/pull/825). Tap the nucleus, the brush and the folded exit on screen. Use Cell to compare the same instant of fat and glucose uptake. Switch to the start of the meal to see how the section changes when there is no uptake.
+**Current work.** [Step inside the brush](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=villus~passage~brush~glucose&phase=.21&angle=with-nutrient&full=1&still=1) · [PR 826](https://github.com/vulbsti/BioSim/pull/826). Choose Glucose entry. Move the transport cycle to the last step. Use No sodium and Add sodium to compare the location of the gold ring. Back to cell returns to the same angle and instant at the brush.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Connect the visible brush at the glucose entry to the existing magnified transporter. See what loads, compare a local example without sodium, then return to the very same brush, phase and camera. Keep intake and whole-gut rates separate from this one transport cycle.
+**Next visible work.** Make the whole-body insulin signal easy to follow. Compare the actual route at the pancreatic outlet, liver, heart and thigh. The small tissue windows should explain what changes in the body between them, especially when sensitivity falls.
 
-**Verification so far.** The full 820 run passed 587 Body and 16 Pulse checks. The 808 walkthrough passed Body, WebGL fallback, Pulse and oxygen journeys. A later run timed out tapping a forearm. That sequence passed in isolation and a new walkthrough through 823 is running. 42 related checks passed. Tapped the nucleus through the cutaway, the brush, exit and cell at 320, 390, 844 and 1366 px. Reloaded a held link and changed nutrient. Rechecked the active and inactive section at 390 and 1366 px on the deployed build. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 820 run passed 587 Body and 16 Pulse checks. The 808 walkthrough passed Body, WebGL fallback, Pulse and oxygen journeys. A later run timed out tapping a forearm. That sequence passed in isolation and a new walkthrough through 823 is running. 41 checks passed, including sodium-free transport and nested addresses. Visually compared both sides of the carrier and returned after rotating the cell. Tested whole and close views at 320, 390, 844 and 1366 px, including the deployed 390 and 1366 px route. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Follow glucose through the transporter on a selected brush · [PR 826](https://github.com/vulbsti/BioSim/pull/826)
+
+A brush during glucose uptake opens the SGLT1 example. The local cycle shows two sodium ions and one glucose entering a lining cell. Without sodium the ring stays on the meal side. The comparison changes this example only. Going back restores the held villus, phase and camera even through a link to the nested cycle.
 
 ### 28 December · Inspect a lining cell, its nucleus and both faces directly on a paused transfer · [PR 825](https://github.com/vulbsti/BioSim/pull/825)
 

@@ -34031,4 +34031,74 @@ async function followEventsFromBody(
     await p.waitForTimeout(320);
     assert.equal(await bar.inputValue(), held);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=gut&view=villus~passage~brush~glucose&phase=.21&angle=with-nutrient&full=1&still=1&pose=.32,.16,.933,0,0,0",
+    );
+    const cv = p.locator(".bodyScene canvas");
+    const absorption = p.getByLabel("Scrub absorption");
+    const entry = p.getByLabel("Scrub glucose entry");
+    const pocket = p.getByLabel("Open carrier");
+    const position = () => cv.getAttribute("data-camera");
+    await ready();
+    await absorption.waitFor();
+    await p.waitForTimeout(540);
+    const cell = await position();
+    assert(cell);
+    await click("Glucose entry");
+    await entry.waitFor();
+    await p.waitForTimeout(350);
+    assert.equal(await entry.inputValue(), "47");
+    assert.equal(await pocket.inputValue(), "82");
+    assert.equal(await p.getByLabel("Magnify intestinal lining").inputValue(), "sglt");
+    await entry.fill("96");
+    await p.waitForTimeout(430);
+    const atProtein = await position();
+    const carried = await cv.screenshot();
+    await click("No sodium");
+    await p.locator("canvas[data-sodium=off]").waitFor();
+    await p
+      .locator(".currentStep")
+      .filter({ hasText: /ring stays above/ })
+      .waitFor();
+    assert.equal(await entry.inputValue(), "96");
+    assert.equal(await position(), atProtein);
+    assert.ok(!carried.equals(await cv.screenshot()));
+    await click("Link to this view");
+    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(saved).searchParams.get("t"), "48");
+    await p.keyboard.press("Escape");
+    const returnToCell = async () => {
+      await click("Back to cell");
+      await p.locator("canvas[data-extent=with-nutrient][data-target=brush]").waitFor();
+      await p.waitForTimeout(410);
+      assert.equal(await absorption.inputValue(), "21");
+      assert.equal(await position(), cell);
+    };
+    await returnToCell();
+    await p.goto(saved);
+    await ready();
+    await p.locator("canvas[data-sodium=off]").waitFor();
+    await click("Add sodium");
+    await p.locator("canvas[data-sodium=on]").waitFor();
+    await p
+      .locator(".currentStep")
+      .filter({ hasText: /ring is below/ })
+      .waitFor();
+    assert.equal(await entry.inputValue(), "96");
+    await returnToCell();
+    await click("Whole villus");
+    await p.getByRole("button", { name: "Travel with it", exact: true }).waitFor();
+    await absorption.fill("29");
+    await p.waitForTimeout(380);
+    const whole = await position();
+    await click("Glucose entry");
+    await entry.waitFor();
+    await click("Back to villus");
+    await p.getByRole("button", { name: "Travel with it", exact: true }).waitFor();
+    await p.waitForTimeout(400);
+    assert.equal(await absorption.inputValue(), "29");
+    assert.equal(await position(), whole);
+  }
 }
