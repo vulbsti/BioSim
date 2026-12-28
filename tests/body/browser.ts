@@ -30885,4 +30885,58 @@ async function traceMaterialsAcrossScales(
     await click("Fibre");
     await p.locator('canvas[data-target=""][data-extent="in-colon"]').waitFor();
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=120&organ=gut&view=flora~flora!colon~mitochondria~product&later=720&still=1&full=1&phase=.94",
+    );
+    await ready();
+    const cell = p.locator('canvas[data-target="mitochondria"]');
+    await cell.waitFor();
+    const phase = p.getByLabel("Follow fibre to fuel");
+    assert.equal(await phase.inputValue(), "94");
+    await click("One fold");
+    const dial = p.getByLabel("One turn of ATP synthase", { exact: true });
+    await dial.waitFor();
+    await p.getByRole("button", { name: "Explore Colon activities", exact: true }).waitFor();
+    await dial.fill("82");
+    await click("O₂ → water");
+    await p.locator('canvas[data-target="water"]').waitFor();
+    await click("ATP motor");
+    await p.locator("canvas[data-gradient=on]").waitFor();
+    assert.equal(await dial.inputValue(), "82");
+    await dial.fill("54");
+    await click("Remove gradient");
+    await p.locator("canvas[data-gradient=off]").waitFor();
+    assert.ok(await dial.isDisabled());
+    assert.ok(await p.getByRole("button", { name: "Play replay", exact: true }).isDisabled());
+    await click("Rotor");
+    await p.locator("canvas[data-gradient=off][data-target=rotor]").waitFor();
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    const saved = new URL(link);
+    assert.equal(saved.searchParams.get("later"), "720");
+    assert.equal(saved.searchParams.get("phase"), "0.54");
+    await p.goto(link);
+    await ready();
+    await p.locator("canvas[data-gradient=off][data-target=rotor]").waitFor();
+    assert.ok(await dial.isDisabled());
+    await click("Restore gradient");
+    await p.locator("canvas[data-gradient=on][data-target=rotor]").waitFor();
+    assert.equal(await dial.inputValue(), "54");
+    await dial.fill("68");
+    await click("Back to fold");
+    await p.locator("canvas[data-target=water]").waitFor();
+    assert.equal(await dial.inputValue(), "68");
+    await click("Lining cell");
+    await cell.waitFor();
+    assert.equal(await phase.inputValue(), "94");
+    await click("Back to microbes");
+    assert.equal(await p.getByLabel("Time after meal").inputValue(), "720");
+    saved.searchParams.set("fibre", "0");
+    await p.goto(saved.href);
+    await ready();
+    await p.getByRole("button", { name: "Add fibre", exact: true }).waitFor();
+    assert.equal(await dial.count(), 0);
+  }
 }

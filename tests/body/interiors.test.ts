@@ -1823,6 +1823,62 @@ import { mitochondrion, tempo } from "../../app/body/mitochondrion";
 import { motorAddress } from "../../app/body/depth";
 import oxidase from "../../app/body/oxidase.json" with { type: "json" };
 import synthase from "../../app/body/atpSynthase.json" with { type: "json" };
+test("the colon fold and ATP motor share one turn, independent of skeletal muscle demand", () => {
+  const origin = address("flora", "flora~colon", "mitochondria") + "~product~0.94";
+  const fold = address("crista", origin, "water");
+  const loc = studyFor("gut", fold, "meal")!;
+  const motor = studyFor("gut", address("synthase", fold), "meal")!;
+  const off = studyFor("gut", motorAddress(motor, true, "rotor"), "meal")!;
+  assert.deepEqual(off.cellFuel, { source: origin, at: 0.94 });
+  assert.equal(loc.parent, origin);
+  assert.equal(locateSite("gut", loc.kind), "colon");
+  assert.equal(locateSite("gut", off.kind), "colon");
+  assert.equal(off.parent, fold);
+  assert.equal(studyFor("gut", origin, "meal")!.target, "mitochondria");
+  assert.equal(studyFor("gut", "synthase", "meal"), null);
+  assert.equal(studyFor("gut", fold, "run"), null);
+  assert.equal(stepsOf(loc).at(-1)!.name, "ATP leaves");
+  assert.equal(stepsOf(off).length, 1);
+  for (const d of [loc, motor, off]) {
+    assert.deepEqual(d.metrics, ["gut"]);
+    assert.doesNotMatch(
+      d.scope + d.reading(timeline("meal", 75)[120]) + d.sites.map((s) => s.note).join(" "),
+      /muscle/i,
+    );
+  }
+  const cache = new Map();
+  const local = clockFor(cache, loc, false)!;
+  local.seek(0.82);
+  assert.equal(clockFor(cache, off, true), local);
+  assert.equal(clockFor(new Map(), off, true)!.playing, false);
+  const f = timeline("meal", 75)[120];
+  const large = cristaScene(),
+    close = atpScene();
+  try {
+    for (const phase of [0.206, 0.874, 0.514]) {
+      for (const demand of [0, 1230]) {
+        const frame = { ...f, muscleUse: demand };
+        large.update(frame, 0.4, 0, "", 1, phase, false, loc);
+        close.update(frame, 0.1, 0, "", 1, phase, false, motor);
+        const angle = close.group.getObjectByName("rotor")!.rotation.y;
+        assert.ok(Math.abs(angle - phase * 2 * Math.PI) < 1e-7);
+        assert.ok(
+          large.group
+            .getObjectsByProperty("name", "motor")
+            .some((o) => Math.abs(o.rotation.y - angle) < 1e-7),
+        );
+        close.update(frame, 0.65, 0, "", 1, phase, false, off);
+        assert.equal(close.group.getObjectByName("rotor")!.rotation.y, angle);
+        assert.ok(
+          close.group.getObjectsByProperty("name", "atp").every((o) => (o as T.InstancedMesh).count === 0),
+        );
+      }
+    }
+  } finally {
+    large.dispose();
+    close.dispose();
+  }
+});
 test("A fold and a motor return to the selected membrane and preserve the gradient comparison", () => {
   const parent = address("mitochondrion", address("fibres", "FJ1433", "mitochondria"), "fold");
   const fold = address("crista", parent, "water");

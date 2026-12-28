@@ -135,7 +135,7 @@ import { sweatDuctStudy } from "./sweatDuctStudy";
 import { coilStudy } from "./sweatCoilStudy";
 import { sweatStudy } from "./sweat";
 import { bandStudy, fromKnee } from "./contraction";
-import { foldStudy, energyStudy } from "./energy";
+import { foldStudy, energyStudy, cellPower } from "./energy";
 import { metabolicStudy } from "./metabolism";
 import type { Region } from "./organs";
 
@@ -549,6 +549,7 @@ export type Study = {
   waterStep?: boolean;
   byGel?: boolean;
   fuelStep?: boolean;
+  cellFuel?: { source: string; at: number };
   followBite?: number;
   archPosition?: number;
   aboveCusps?: string;
@@ -1100,6 +1101,8 @@ export function studyFor(
   if (focus === "spleen" && name === "splenic") return splenicStudy(parent, target);
   if (name === "sarcomere" && (focus === "muscle" || (focus === "bones" && fromKnee(parent))))
     return bandStudy(parent, target);
+  if (focus === "gut" && id === "meal" && (name === "crista" || name === "synthase"))
+    return cellPower(name === "synthase", parent, target, sample === "flat");
   if (focus === "muscle" && name === "crista") return foldStudy(parent, target);
   if (focus === "muscle" && (name === "mitochondrion" || name === "synthase"))
     return energyStudy(name === "synthase", parent, target, name === "synthase" && sample === "flat");

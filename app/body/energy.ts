@@ -1,3 +1,5 @@
+import { unpackStudy } from "./studyAddress";
+import type { Moment } from "./replaySteps";
 import type { Study, Site } from "./depth";
 import { display } from "./model";
 
@@ -40,7 +42,7 @@ const organelle: Site[] = [
     id: "atp",
     name: "ATP",
     color: "#fce487",
-    note: "The enzyme joins ADP and phosphate to make ATP. Transport proteins exchange ATP for ADP across the inner membrane so the muscle can use the energy.",
+    note: "The enzyme joins ADP and phosphate to make ATP. Transport proteins exchange ATP for ADP across the inner membrane so the cell can use the energy.",
   },
 ];
 const machine: Site[] = [
@@ -144,5 +146,114 @@ export function foldStudy(parent: string, target: string): Study {
       "At left, oxygen pairs split as two water molecules form. The purple pump sends protons down. At right, returning protons drive the motor that makes ATP.",
     reading: () =>
       "This section shows two proteins in a shared membrane. They tap the same proton pool. Their separation, paths and speeds are illustrative.",
+  };
+}
+
+// One deliberately slow turn. The two proteins share a proton pool.
+// The close view follows the same motor through all three sites.
+const acrossFold: Moment[] = [
+  {
+    start: 0,
+    at: 0.073,
+    name: "Oxygen arrives",
+    what: "On the left, the purple protein passes electrons to oxygen. Breaking down fuels such as butyrate supplies electrons to the chain.",
+  },
+  {
+    start: 0.19,
+    at: 0.245,
+    name: "Water forms",
+    what: "Watch the blue oxygen pair separate. Each blue atom leaves with two white hydrogens as water.",
+  },
+  {
+    start: 0.36,
+    at: 0.431,
+    name: "Protons collect",
+    what: "The chain pumps protons across the membrane. The amber protons below the fold share a common pool.",
+  },
+  {
+    start: 0.59,
+    at: 0.652,
+    name: "The motor turns",
+    what: "On the right, protons returning across the membrane drive the green rotor. The two proteins work at the same time.",
+  },
+  {
+    start: 0.765,
+    at: 0.844,
+    name: "ATP leaves",
+    what: "Gold ATP leaves the head. Choose ATP motor to follow one turn up close or remove the force driving it.",
+  },
+];
+const oneTurn: Moment[] = [
+  {
+    start: 0,
+    at: 0.046,
+    name: "Protons enter",
+    what: "Amber protons enter the ring below the green shaft and leave on the other side of the membrane.",
+  },
+  {
+    start: 0.145,
+    at: 0.221,
+    name: "The shaft turns",
+    what: "The green shaft moves with the ring. Select Stator to see the side brace that keeps the head still.",
+  },
+  {
+    start: 0.33,
+    at: 0.397,
+    name: "Substrates bind",
+    what: "At one of three sites, a phosphate joins ADP. The turning shaft changes the shape of the sites in sequence.",
+  },
+  {
+    start: 0.545,
+    at: 0.612,
+    name: "ATP forms",
+    what: "Watch the groups at the head turn gold. Different sites are binding, joining and releasing at the same time.",
+  },
+  {
+    start: 0.748,
+    at: 0.83,
+    name: "ATP leaves",
+    what: "Gold ATP leaves the head for the fluid inside the mitochondrion. The three sites each release once per complete turn.",
+  },
+];
+const stopped: Moment[] = [
+  {
+    start: 0,
+    at: 0,
+    name: "No driving force",
+    what: "The rotor is still. No new ATP leaves the head. Restore the gradient to continue from the same angle.",
+  },
+];
+export function powerSteps(d: Study) {
+  return d.kind === "crista" ? acrossFold : d.noGradient ? stopped : oneTurn;
+}
+export function cellPower(rotor: boolean, parent: string, target: string, flat: boolean): Study | null {
+  const source = rotor ? unpackStudy(parent).parent : parent;
+  const origin = unpackStudy(source);
+  if (
+    (rotor && !parent.startsWith("crista~")) ||
+    origin.name !== "flora" ||
+    origin.sample !== "product" ||
+    origin.target !== "mitochondria"
+  )
+    return null;
+  const t = Number(source.split("~")[4]);
+  const d = rotor ? energyStudy(true, parent, target, flat) : foldStudy(parent, target);
+  const steps = powerSteps(d);
+  return {
+    ...d,
+    cellFuel: { source, at: t >= 0.812 && t <= 1 ? t : 0.976 },
+    replay: {
+      name: "One turn of ATP synthase",
+      start: 0.073,
+      span: 13,
+      label: (q) => steps.findLast((s) => s.start <= q)!.name,
+    },
+    scope: "Colon · inside one mitochondrion",
+    back: rotor ? "Back to fold" : "Lining cell",
+    metrics: ["gut"],
+    reading: () =>
+      flat
+        ? "Only this motor is isolated. Reverse activity is omitted. The meal stays at the same hour."
+        : "One turn is shown slowly. The sample tracks fibre breakdown. It does not measure oxygen use or ATP production in this cell.",
   };
 }

@@ -950,7 +950,7 @@ export default function Body() {
   const later =
     focus === "gut" &&
     id === "meal" &&
-    ["colon", "colon-path", "flora", "colon-wall"].includes(view.split("~")[0]) &&
+    ["colon", "colon-path", "flora", "colon-wall", "crista", "synthase"].includes(view.split("~")[0]) &&
     !preview &&
     !step;
   const passage = useColon(
@@ -1157,30 +1157,32 @@ export default function Body() {
   // A link with a different minute or sensitivity can put the same
   // glucose outside. Keep it at the membrane until it actually enters.
   const depth =
-    requestedDepth?.storeRing && !reachesStorage(data.frames[i], requestedDepth.storeRing)
-      ? studyFor("muscle", requestedDepth.parent, id, mixed)
-      : requestedDepth?.lipaseSite && !data.frames[i].fatBlood
-        ? fatStudy(
-            "adipose",
-            focus === "gut",
-            mixed,
-            requestedDepth.parent,
-            requestedDepth.target,
-            "site-" + requestedDepth.lipaseSite,
-            false,
-          )
-        : requestedDepth?.kind === "lymph-valve" && !data.frames[i].lymphOutflow
-          ? lymphValveStudy(requestedDepth.parent, requestedDepth.target, false)
-          : requestedDepth?.liverPass
-            ? crossingStudy(
-                requestedDepth.parent,
-                requestedDepth.target,
-                cargoAt(requestedDepth.liverPass.kind, data.frames[i]),
-              )
-            : (requestedDepth?.oilPair && trial !== "lipase") ||
-                (requestedDepth?.cellPair && trial !== "sensitivity")
-              ? studyFor(focus, variant(requestedDepth, "", requestedDepth.target), id, mixed)
-              : requestedDepth;
+    requestedDepth?.cellFuel && !passage.f.breakdown
+      ? studyFor("gut", requestedDepth.cellFuel.source, id, mixed)
+      : requestedDepth?.storeRing && !reachesStorage(data.frames[i], requestedDepth.storeRing)
+        ? studyFor("muscle", requestedDepth.parent, id, mixed)
+        : requestedDepth?.lipaseSite && !data.frames[i].fatBlood
+          ? fatStudy(
+              "adipose",
+              focus === "gut",
+              mixed,
+              requestedDepth.parent,
+              requestedDepth.target,
+              "site-" + requestedDepth.lipaseSite,
+              false,
+            )
+          : requestedDepth?.kind === "lymph-valve" && !data.frames[i].lymphOutflow
+            ? lymphValveStudy(requestedDepth.parent, requestedDepth.target, false)
+            : requestedDepth?.liverPass
+              ? crossingStudy(
+                  requestedDepth.parent,
+                  requestedDepth.target,
+                  cargoAt(requestedDepth.liverPass.kind, data.frames[i]),
+                )
+              : (requestedDepth?.oilPair && trial !== "lipase") ||
+                  (requestedDepth?.cellPair && trial !== "sensitivity")
+                ? studyFor(focus, variant(requestedDepth, "", requestedDepth.target), id, mixed)
+                : requestedDepth;
   if (depth?.kind === "oxygen-loop") showCircuitBranch(depth, branches);
   if (depth?.kind === "bile-route") depth.bileQuiet = data.frames[i].bileRelease <= 0.005;
   if (depth?.oilPair && !depth.target && data.frames[i].gutFat <= 0.05)
@@ -1586,7 +1588,19 @@ export default function Body() {
         pick(cell?.gasToAir ? "clearance" : "muscleCarbon");
       }
     }
-    if (depth?.fuelStep && next === depth.parent) clip?.pause();
+    if (depth?.fuelStep && (next === depth.parent || next.startsWith("crista~"))) {
+      clip?.pause();
+      if (next.startsWith("crista~")) {
+        const d = studyFor("gut", next, id);
+        if (d?.cellFuel) clockFor(replays, d, false)?.seek(d.replay!.start);
+      }
+    }
+    if (depth?.cellFuel) {
+      if (next === depth.parent && depth.kind === "crista") {
+        clip?.pause();
+        clockFor(replays, studyFor("gut", next, id), false)?.seek(depth.cellFuel.at);
+      } else if (next.startsWith("synthase~") || next.startsWith("crista~")) clip?.pause();
+    }
     if (
       depth?.kind === "colon-path" &&
       depth.targetGroup === "fibre" &&
@@ -2798,6 +2812,7 @@ export default function Body() {
       // still moves one level at a time and retains the later clock.
       let next = depth.parent;
       while (
+        next.startsWith("crista~") ||
         next.startsWith("colon-wall~") ||
         next.startsWith("flora~") ||
         next.startsWith("colon~") ||
@@ -3369,23 +3384,25 @@ export default function Body() {
         ? "palm"
         : depth?.oilPair
           ? "drops"
-          : depth?.waterStep
-            ? "crossing"
-            : depth?.kind === "tunnel" && depth.transfer === "fat"
-              ? "fat-uptake"
-              : depth?.submerged
-                ? "submerged"
-                : depth?.esophagus?.wall
-                  ? "reflux-wall"
-                  : depth?.kind === "coronary-slice" && !depth.lumen
-                    ? "coronary-section"
-                    : depth?.arrival !== undefined
-                      ? "filling"
-                      : depth?.kind === "cutaway" && depth.lumen
-                        ? "cavity"
-                        : depth?.kind === "colon-path" && depth.lumen
-                          ? "ride"
-                          : (depth?.kind ?? view.split("~")[0]);
+          : depth?.cellFuel
+            ? "flora"
+            : depth?.waterStep
+              ? "crossing"
+              : depth?.kind === "tunnel" && depth.transfer === "fat"
+                ? "fat-uptake"
+                : depth?.submerged
+                  ? "submerged"
+                  : depth?.esophagus?.wall
+                    ? "reflux-wall"
+                    : depth?.kind === "coronary-slice" && !depth.lumen
+                      ? "coronary-section"
+                      : depth?.arrival !== undefined
+                        ? "filling"
+                        : depth?.kind === "cutaway" && depth.lumen
+                          ? "cavity"
+                          : depth?.kind === "colon-path" && depth.lumen
+                            ? "ride"
+                            : (depth?.kind ?? view.split("~")[0]);
   const siteName = swallowing ? swallowLocation(replay.zone, replay.phase) : viewedAt(activeView);
   const fermenting = later && passage.f.breakdown > 0;
   const activityCount =
@@ -4372,6 +4389,8 @@ export default function Body() {
                   ) : (
                     "Large intestine · illustrated transit"
                   )
+                ) : depth.cellFuel ? (
+                  depth.scope
                 ) : depth.kind === "flora" || depth.kind === "colon-wall" ? (
                   "Colonic lining · magnified"
                 ) : passage.f.passed > 0.9999 ? (
