@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Follow the first mouthful](http://localhost:3016/body/?case=meal&dose=75&t=48&live=1&still=1&food=mixed) · [PR 847](https://github.com/vulbsti/BioSim/pull/847). Choose **First bite**, then scrub through the landing. Open **Watch inside**. After returning, choose **Play from 0:00** or **Back to 24:00**.
+**Current work.** [Watch a mouthful land](http://localhost:3016/body/?case=meal&food=mixed&dose=75&live=1&still=1&t=48&organ=stomach&scope=body&view=surface~esophagus&angle=body-passage&pose=0,0,1,0,0,0&swallow=265&filling=165&fillFrom=route&arrival=1) · [PR 848](https://github.com/vulbsti/BioSim/pull/848). Nudge the slider until the pieces break the surface, then turn the body to look down into the pool. Compare the same stage with Water.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make the receiving stomach feel wet and three-dimensional from outside. Follow fragments from the falling mouthful to a rising pool, check the last landing against digestion at zero and preserve the visible location on return.
+**Next visible work.** Keep the stomach in frame when turning a phone, reopening a close view and returning to digestion from a saved replay. Add an explicit view of the landing, then let a visitor select one of the arrived bites without moving the camera.
 
-**Verification so far.** The 844 run passed 594 Body and 17 Pulse checks. The 808 browser walkthrough passed. The 842 walk is running with the revised ventricular target. Played the full first bite on a rotated body and saw the angle restored. At 390, 568 and 1366 pixels checked the landing, travel inside and back, reopening at the held instant, return to minute 24 and starting the drink at zero. Rechecked both older filling routes on the served build at 390 and 1366 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 844 run passed 594 Body and 17 Pulse checks. The 808 browser walkthrough passed. The 842 walk is running with the revised ventricular target. Checked two openings, the first landing, liquid depth, interrupted and reversed arrivals, the final fill and a water comparison. Matched the two rendered surfaces with the positions of each visible bite. The assembled body tests passed. Reviewed front and angled views. Checked both initial routes on the served build at 390 and 1366 pixels. A panned link can miss the stomach on a screen of a different shape. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · See each landing through the rising contents · [PR 848](https://github.com/vulbsti/BioSim/pull/848)
+
+The pool now hugs the visible folds and follows the surface as it rises. A disturbance spreads away from each landing. Use the actual positions of the coarse fragments to change what shows through the liquid from different angles. The pool and the bites now share the first landing and clear together on rewind. The liquid appearance and motion are illustrative.
 
 ### 28 December · Start the meal or drink with the first swallow · [PR 847](https://github.com/vulbsti/BioSim/pull/847)
 

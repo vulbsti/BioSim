@@ -2527,6 +2527,38 @@ test("the assembled body retains every selectable range, group and connection", 
     const full = pose(arrived(330));
     arrived(75);
     assert.deepEqual(pose(arrived(330)), full);
+    // The same bite positions drive attenuation at the section and
+    // the surface. Scrubbing must clear any pieces from a later batch.
+    const optics = (t: number, filling = true) => {
+      const pieces = arrived(t, filling);
+      const surfaces: T.ShaderMaterial[] = [];
+      passage.group.traverseVisible((o) => {
+        if (o instanceof T.Mesh && o.material instanceof T.ShaderMaterial && o.material.uniforms.pulse)
+          surfaces.push(o.material);
+      });
+      assert.equal(surfaces.length, 2);
+      const [u, v] = surfaces.map((s) => s.uniforms);
+      for (const name of ["level", "pulse", "bites"]) assert.equal(u[name], v[name]);
+      const clumps: T.Vector4[] = u.bites.value.filter((b: T.Vector4) => b.w > 0);
+      assert.equal(clumps.length, pieces[0].count);
+      return {
+        level: u.level.value as number,
+        crest: u.pulse.value.w as number,
+        centres: clumps.map((b) => b.toArray()),
+      };
+    };
+    const firstLanding = optics(265, false);
+    assert.deepEqual(optics(0), firstLanding);
+    const early = optics(75),
+      splash = optics(171),
+      finished = optics(330);
+    assert.ok(
+      firstLanding.level < early.level && early.level < splash.level && splash.level < finished.level,
+    );
+    assert.ok(splash.crest > early.crest && splash.crest > finished.crest);
+    assert.deepEqual(optics(75), early);
+    assert.deepEqual(optics(171), splash);
+    assert.deepEqual(optics(330), finished);
     const heightAt = (t: number, water: number) => {
       passage.update(1, t, true, false, { ...first, water, stomach: 0, stomachFat: 0, stomachProtein: 0 });
       let y = 0;
