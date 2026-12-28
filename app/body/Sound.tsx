@@ -1,14 +1,21 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import { Pause, Play, Volume2 } from "lucide-react";
-import { hearAt, pitches, readSite } from "../simulation/hearing";
+import { hearAt, pitches, readSite, placeHz } from "../simulation/hearing";
 
-export function useEar(active: boolean, q: URLSearchParams, moving: boolean, micro: boolean, coil = false) {
+export function useEar(
+  active: boolean,
+  q: URLSearchParams,
+  moving: boolean,
+  micro: boolean,
+  coil = false,
+  duct = false,
+) {
   const [pitch, set] = useState(() => {
     const i = pitches.findIndex((p) => p === Number(q.get("hz")));
     return i < 0 ? pitches.indexOf(500) : i;
   });
   const [site, pin] = useState<number | undefined>(
-    () => readSite(q.get("siteHz")) ?? (micro ? pitches[pitch] : undefined),
+    () => readSite(q.get("siteHz")) ?? (micro || duct ? pitches[pitch] : undefined),
   );
   const [release, transmit] = useState(q.get("release") !== "off");
   const [detail, magnify] = useState(
@@ -25,8 +32,8 @@ export function useEar(active: boolean, q: URLSearchParams, moving: boolean, mic
     [pitch, linked, angle, site, release],
   );
   useEffect(() => {
-    if (micro && site === undefined) pin(pitches[pitch]);
-  }, [micro, site, pitch]);
+    if ((micro || duct) && site === undefined) pin(pitches[pitch]);
+  }, [micro, duct, site, pitch]);
   useEffect(() => {
     if (!active) run(false);
     if (!active || !playing) return;
@@ -42,6 +49,7 @@ export function useEar(active: boolean, q: URLSearchParams, moving: boolean, mic
     f,
     micro,
     coil,
+    duct,
     pin,
     detail,
     magnify,
@@ -114,6 +122,37 @@ export function Pitch({ s }: { s: Ear }) {
       play(false);
     }
   }
+  if (s.duct)
+    return (
+      <div className="opening pitch">
+        <span>Base</span>
+        <input
+          type="range"
+          aria-label="Place on the spiral"
+          min={0}
+          max={1000}
+          value={Math.round(1000 * s.f.site)}
+          aria-valuetext={Math.round(100 * s.f.site) + "% from base · about " + s.f.siteHz + " Hz"}
+          onChange={(e) => {
+            const place = +e.currentTarget.value / 1000;
+            s.pin(Math.abs(place - s.f.peak) < 0.003 ? s.f.hz : placeHz(place));
+          }}
+        />
+        <span>Tip</span>
+        <select
+          className="microscope"
+          aria-label="Input tone"
+          value={s.pitch}
+          onChange={(e) => s.set(+e.target.value)}
+        >
+          {pitches.map((hz, i) => (
+            <option key={hz} value={i}>
+              {hz} Hz
+            </option>
+          ))}
+        </select>
+      </div>
+    );
   return (
     <div className="opening pitch">
       <span>Low</span>
@@ -145,7 +184,7 @@ export function EarStatus({ s }: { s: Ear }) {
   const f = s.f;
   const h = f.hair;
   const level = (v: number) => (v < 0.015 ? "Rest" : v < 0.15 ? "Low" : v < 0.45 ? "Moderate" : "Strong");
-  if (s.coil && s.site !== undefined)
+  if ((s.duct || s.coil) && s.site !== undefined)
     return (
       <div className="swallowStatus">
         <div>
@@ -249,13 +288,13 @@ export function EarPlayer({ s }: { s: Ear }) {
       </div>
       <div className="readout">
         <b>{s.f.hz} Hz</b>
-        {(s.micro || s.coil) && s.f.linked && s.f.hz !== s.f.siteHz ? (
+        {(s.micro || s.coil || s.duct) && s.f.linked && s.f.hz !== s.f.siteHz ? (
           <button className="matchPitch" onClick={s.move}>
             Move to peak
           </button>
         ) : (
           <strong>
-            {s.micro || (s.coil && s.site !== undefined)
+            {s.micro || s.duct || (s.coil && s.site !== undefined)
               ? s.f.linked
                 ? s.f.siteHz + " Hz patch"
                 : "No wave"
@@ -285,23 +324,33 @@ export function EarCompare({ s, coil, view }: { s: Ear; coil: boolean; view: () 
       <p>
         {!s.f.linked
           ? "The eardrum and first two bones still move. The separated stirrup no longer drives fluid in this route."
-          : coil
-            ? s.site && s.site !== s.f.hz
-              ? "The blue band stays on your selected place. Gold follows the tone. Move to peak to follow the strongest vibration."
-              : s.site !== undefined
-                ? "The selected place is at the peak. Change pitch to move the peak away."
-                : "Tap the ribbon to hold a place, or pin the peak. Then change pitch and watch the gold move."
-            : "Switch between In and Out. Follow the rocking bones to the stirrup. Try separating the last joint."}
+          : s.duct
+            ? "Keep the tone fixed and slide along the spiral. Switch the tone to test that same place. The last joint controls whether the wave reaches it."
+            : coil
+              ? s.site && s.site !== s.f.hz
+                ? "The blue band stays on your selected place. Gold follows the tone. Move to peak to follow the strongest vibration."
+                : s.site !== undefined
+                  ? "The selected place is at the peak. Change pitch to move the peak away."
+                  : "Tap the ribbon to hold a place, or pin the peak. Then change pitch and watch the gold move."
+              : "Switch between In and Out. Follow the rocking bones to the stirrup. Try separating the last joint."}
       </p>
-      <button className="entryMoment" onClick={() => s.seek(90)}>
-        Inspect inward motion
-      </button>
+      {s.duct ? (
+        <div className="try">
+          <button onClick={() => s.seek((s.f.openAngle + 90) % 360)}>Lift phase</button>
+          <button onClick={() => s.seek((s.f.openAngle + 270) % 360)}>Drop phase</button>
+        </div>
+      ) : (
+        <button className="entryMoment" onClick={() => s.seek(90)}>
+          Inspect inward motion
+        </button>
+      )}
       <p>
-        Motion enlarged. One cycle slowed equally for each pitch. The speaker plays the input. Bone conduction
-        is outside this example.
+        {s.duct
+          ? "The section enlarges the cells and motion. Only the movement and signal change with the input. Fluid colours identify the spaces."
+          : "Motion enlarged. One cycle slowed equally for each pitch. The speaker plays the input. Bone conduction is outside this example."}
       </p>
       <button className="follow" onClick={view}>
-        {coil ? "Inspect hair cells" : "Enter the cochlea"} →
+        {coil || s.duct ? "Inspect hair cells" : "Enter the cochlea"} →
       </button>
     </div>
   );

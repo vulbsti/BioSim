@@ -1098,6 +1098,56 @@ test("The end of the anvil carries the stirrup only with a continuous chain", ()
   assert.deepEqual(c.stirrup, e.stirrup);
   s.dispose();
 });
+import { cochlearDuct } from "../../app/body/cochlearDuct";
+test("One cochlear section keeps the fluid and cells on their floor when release stops", () => {
+  const s = cochlearDuct(),
+    d = studyFor("brain", "cochlear-duct~cochlea!ear!partition", "run")!;
+  const mesh = (id: string) =>
+    s.group.getObjectByName(id) as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>;
+  const mid = mesh("partition").geometry.attributes.position;
+  function pose(deg: number, linked = true, release = true) {
+    d.ear = hearAt(500, deg / 360, linked, 500, release);
+    s.update({} as Parameters<typeof s.update>[0], 0, 0, "", 1, 0, false, d);
+    s.group.updateMatrixWorld(true);
+    let floor = Infinity;
+    for (let i = 0; i < mid.count; i++) {
+      if (mid.getX(i) > 4 && mid.getX(i) < 15 && mid.getZ(i) > -2) floor = Math.min(floor, mid.getY(i));
+    }
+    const liquid = mesh("duct").geometry.attributes.position;
+    let low = Infinity;
+    for (let i = 0; i < liquid.count; i++) {
+      const x = liquid.getX(i);
+      if (x > 4 && x < 15 && liquid.getZ(i) > -2) low = Math.min(low, liquid.getY(i));
+    }
+    assert.ok(Math.abs(low - floor) < 0.13);
+    return {
+      floor,
+      y: mesh("inner").getWorldPosition(new T.Vector3()).y,
+      glow: mesh("nerve").material.emissive.g,
+    };
+  }
+  const rise = pose(237),
+    fall = pose(57),
+    out = pose(147);
+  assert.ok(rise.floor - fall.floor > 19);
+  assert.ok(Math.abs(rise.y - fall.y - (rise.floor - fall.floor)) < 0.01);
+  assert.ok(out.glow > 0.7);
+  for (const [x, y, id] of [
+    [10, 0, "organ"],
+    [106, 27, "stria"],
+    [-80, -6, "nerve"],
+    [11, 65, "vestibuli"],
+    [51, 27, "duct"],
+    [11, -59, "tympani"],
+    [53, -21, "partition"],
+    [10, 20, "gel"],
+  ] as const) {
+    assert.equal(s.pick(new T.Raycaster(new T.Vector3(x, y, 120), new T.Vector3(0, 0, -1))), id);
+  }
+  assert.deepEqual(pose(147, true, false), { ...out, glow: 0 });
+  assert.deepEqual(pose(57, false), pose(237, false));
+  s.dispose();
+});
 test("The visible partition is pickable and its moving crest shifts with frequency", () => {
   const s = earScene(true),
     d = studyFor("brain", "cochlea~ear", "run")!;

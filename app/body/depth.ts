@@ -100,7 +100,7 @@ import { crossingStudy, type LiverPass } from "./sinusoidCargo";
 import { sinusoidStudy } from "./sinusoidStudy";
 import { captureStudy } from "./insulinCaptureStudy";
 import { uptakeStudy } from "./uptakeStudy";
-import { earStudy, hairStudy } from "./earStudy";
+import { earStudy, hairStudy, cochlearStudy } from "./earStudy";
 import { coneSignalStudy } from "./coneSignalStudy";
 import { focusStudy, fundusStudy, coneStudy } from "./focusStudy";
 import { visualStudy } from "./visualStudy";
@@ -185,6 +185,7 @@ export type StudyKind =
   | "ear"
   | "hair"
   | "cochlea"
+  | "cochlear-duct"
   | "focus"
   | "fundus"
   | "cones"
@@ -1136,6 +1137,7 @@ export function studyFor(
   if (focus === "muscle" && id === "meal" && name === "uptake") return uptakeStudy(parent, target);
   if (focus === "face" && name === "tears")
     return tearStudy(parent.startsWith("surface~face-") ? parent : "", target, sample === "blocked");
+  if (focus === "brain" && name === "cochlear-duct") return cochlearStudy(parent, target);
   if (focus === "brain" && name === "hair") return hairStudy(parent, target);
   if (focus === "brain" && (name === "ear" || name === "cochlea"))
     return earStudy(name === "cochlea", parent, target);

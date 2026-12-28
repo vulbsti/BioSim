@@ -135,16 +135,97 @@ export function hairStudy(parent: string, target: string): Study {
   const s = sensory.find((x) => x.id === target);
   return {
     kind: "hair",
-    parent: parent.split("~")[0] === "cochlea" ? parent : "cochlea~ear",
+    parent: ["cochlea", "cochlear-duct"].includes(parent.split("~")[0]) ? parent : "cochlea~ear",
     target: s?.id ?? "",
     sites: sensory,
     metrics: ["brainFlow"],
-    back: "Back to cochlea",
+    back: parent.startsWith("cochlear-duct") ? "Back to section" : "Back to cochlea",
     title: s?.name ?? "How does a nerve hear?",
     note:
       s?.note ??
       "Watch one patch of cells ride the wave. The gold tips bend, channels open and the inner cell signals a nerve. Change the pitch. The patch stays in place.",
     scope: "Representative sensory patch",
     reading: () => "",
+  };
+}
+
+const turn: Site[] = [
+  {
+    id: "vestibuli",
+    name: "Upper space",
+    color: "#5cb5d1",
+    note: "The scala vestibuli carries pressure changes from the oval window. Perilymph fills this space and the one below.",
+  },
+  {
+    id: "duct",
+    name: "Cochlear duct",
+    color: "#4bd9b7",
+    note: "The middle wedge is the scala media. Its potassium-rich fluid bathes the hair bundles. The sloping roof separates this fluid from the upper space.",
+  },
+  {
+    id: "tympani",
+    name: "Lower space",
+    color: "#5294dc",
+    note: "The scala tympani reaches the round window. A pressure difference across the partition moves the floor and its hair cells.",
+  },
+  {
+    id: "slope",
+    name: "Sloping roof",
+    color: "#82d0bc",
+    note: "Reissner’s membrane keeps the endolymph of the duct separate from the perilymph above.",
+  },
+  {
+    id: "partition",
+    name: "Moving floor",
+    color: "#e69966",
+    note: "The basilar membrane is narrow and stiff near the base. Toward the tip it widens and responds best to lower tones. Slide from base to tip and watch the motion rise and fall.",
+  },
+  {
+    id: "organ",
+    name: "Organ of Corti",
+    color: "#ee9162",
+    note: "The organ of Corti rides the floor. The inner row sends signals to nerve fibres. Three outer rows help amplify movement. Open Hair cells to look between the rows.",
+  },
+  {
+    id: "gel",
+    name: "Gel",
+    color: "#7cbadb",
+    note: "The tectorial membrane lies across the rows. The longest tips on outer cells touch it. Fluid motion bends the free tips of the inner cells.",
+  },
+  {
+    id: "stria",
+    name: "Outer wall",
+    color: "#ec8899",
+    note: "The stria vascularis is the richly supplied strip along the outer wall. It maintains the potassium-rich fluid and electrical potential in the duct.",
+  },
+  {
+    id: "nerve",
+    name: "Nerve fibres",
+    color: "#6ff3c9",
+    note: "Nerve endings beneath inner cells receive glutamate. Green shows the drive above rest. Open Hair cells to see the contact and try switching release off.",
+  },
+  {
+    id: "bone",
+    name: "Bony wall",
+    color: "#e9b88b",
+    note: "A canal in the temporal bone winds around the central core. A bony shelf projects from that core to support the inner edge of the partition.",
+  },
+];
+export function cochlearStudy(parent: string, target: string): Study {
+  const site = turn.find((s) => s.id === target);
+  return {
+    kind: "cochlear-duct",
+    parent: parent.split("~")[0] === "cochlea" ? parent : "cochlea~ear",
+    target: site?.id ?? "",
+    sites: turn,
+    metrics: ["brainFlow"],
+    back: "Back to cochlea",
+    scope: "Cochlea · one illustrated turn",
+    title: site?.name ?? "Across one turn",
+    note:
+      site?.note ??
+      "Slide along the spiral from base to tip. Where does the floor move most? The cell rows on it turn motion into a nerve signal. Try another tone at the same spot.",
+    reading: () =>
+      "This enlarged section uses the vibration at the selected place. Its shape and motion are illustrative.",
   };
 }

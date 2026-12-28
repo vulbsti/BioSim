@@ -71,6 +71,7 @@ import { sinusoidScene } from "./crossSinusoid";
 import { captureScene } from "./insulinCapture";
 import { uptakeScene } from "./uptake";
 import { organOfCorti } from "./organOfCorti";
+import { cochlearDuct } from "./cochlearDuct";
 import { earScene } from "./ear";
 import { coneSignalScene } from "./coneResponse";
 import { coneScene } from "./cones";
@@ -208,6 +209,7 @@ export const specimens: Record<
   hair: organOfCorti,
   ear: () => earScene(false),
   cochlea: () => earScene(true),
+  "cochlear-duct": cochlearDuct,
   focus: opticalScene,
   fundus: fundusScene,
   cones: coneScene,
