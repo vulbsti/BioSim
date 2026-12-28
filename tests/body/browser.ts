@@ -12269,7 +12269,7 @@ try {
         "?case=meal&dose=75&food=mixed&t=120&watch=insulin&pair=1&compare=sensitivity&still=1&trace=action&phase=.99&pose=0,.015,1,0,0,0&angle=insulin&match=uptake.ring-6",
     );
     await ready();
-    const menu = p.getByLabel("Match a structure in both rows");
+    const menu = p.getByLabel("Match a structure in both samples");
     const cells = p.locator('[data-tissue-slot="uptake"]');
     await p.locator('canvas[data-match="uptake.ring-6"]').waitFor();
     assert.equal(await menu.inputValue(), "uptake.ring-6");
@@ -13400,7 +13400,7 @@ try {
         "?case=meal&dose=75&food=mixed&t=120&watch=insulin&pair=1&compare=sensitivity&still=1&trace=action&phase=.88&pose=0,.015,1,0,0,0&angle=insulin",
     );
     await ready();
-    const menu = p.getByLabel("Match a structure in both rows");
+    const menu = p.getByLabel("Match a structure in both samples");
     const scrub = p.getByLabel("Scrub both muscle membranes");
     const slots = p.locator('[data-tissue-slot="uptake"]');
     const probe = p.locator('canvas[data-paired-site="ring-6"]');
@@ -13437,7 +13437,7 @@ try {
     // At this address the inside ring rests at -10.57 and the
     // outside one at +8. Both cameras use the same membrane section.
     for (const [i, height] of [-10.57, 8].entries()) {
-      await click("Clear glucose 6 in both rows");
+      await click("Clear glucose 6 in both samples");
       await matched.waitFor({ state: "hidden" });
       const box = (await slots.nth(i).boundingBox())!;
       const y = 0.5 - (height + 1.8) / Math.max(23.8, (11 * box.height) / box.width);
@@ -14025,7 +14025,7 @@ async function inspectSharedControls(
     await ready();
     const scene = p.locator(".bodyScene"),
       bar = p.getByLabel("Scrub both muscle membranes"),
-      menu = p.getByLabel("Match a structure in both rows"),
+      menu = p.getByLabel("Match a structure in both samples"),
       cv = scene.locator("canvas[data-match]");
     await bar.waitFor();
     await cv.waitFor();
@@ -14047,20 +14047,24 @@ async function inspectSharedControls(
       else await p.mouse.click(x, y);
     };
     const frame = await cells.first().boundingBox();
-    // At this matched instant a purple carrier sits on the vesicle
-    // in the upper sample. The lower sample has no carrier here.
-    await tap(cells.first(), 0.501, 0.694);
+    // At 31% the extra transporter at site 7 is at x=0.18, y=-30.91
+    // on the vesicle. In half sensitivity this same patch is bare.
+    const aspect = frame!.width / frame!.height;
+    const span = Math.max(70, 80 / aspect);
+    const u = 0.5 - 1.32 / (span * aspect);
+    const v = 0.5 + 16.91 / span;
+    await tap(cells.first(), u, v);
     await verify("uptake.ring-7");
     assert.match(
       await p.locator(".intro").innerText(),
       /at half sensitivity this site gets no carrier[.] The same ring stays outside/i,
     );
     assert.deepEqual(await cells.first().boundingBox(), frame);
-    await tap(cells.last(), 0.501, 0.694);
+    await tap(cells.last(), u, v);
     await verify("uptake.vesicle");
-    await tap(cells.last(), 0.501, 0.694);
+    await tap(cells.last(), u, v);
     await verify("");
-    await tap(pancreas.last(), 0.34, 0.28);
+    await tap(pancreas.last(), 0.5, 0.28);
     await verify("islet.beta-5");
     await menu.selectOption("uptake.carrier");
     await verify("uptake.carrier");
@@ -35794,5 +35798,52 @@ async function followEventsFromBody(
     await click("Back to stream");
     await film.waitFor();
     assert.equal(await release.inputValue(), "88");
+  }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&live=1&still=1&t=120&watch=insulin&trace=action&phase=.31&pair=1&compare=sensitivity",
+    );
+    await ready();
+    const time = p.getByLabel("Experiment time"),
+      film = p.getByLabel("Scrub both muscle membranes"),
+      markers = p.locator('[data-pair-probe="ring-6"]'),
+      windows = p.locator('[data-tissue-slot="uptake"]');
+    await markers.first().waitFor();
+    await markers.last().waitFor();
+    const area = await windows.first().boundingBox();
+    const other = await windows.last().boundingBox();
+    if (p.viewportSize()!.width >= 1200) {
+      assert.ok(area!.height > 275 && area!.x + area!.width < other!.x);
+    }
+    const localY = async (i: number) =>
+      (await markers.nth(i).boundingBox())!.y - (await windows.nth(i).boundingBox())!.y;
+    await film.fill("88");
+    await markers.first().getByText("Crossing", { exact: true }).waitFor();
+    await markers.last().getByText("Outside", { exact: true }).waitFor();
+    await film.fill("99");
+    await markers.first().getByText("Inside", { exact: true }).waitFor();
+    assert.ok((await localY(0)) > (await localY(1)) + 20);
+    const end = await localY(0);
+    if (p.viewportSize()!.width < 710) await markers.last().tap();
+    else await markers.last().click();
+    await p.locator('canvas[data-match="uptake.ring-6"]').waitFor();
+    assert.deepEqual(await windows.first().boundingBox(), area);
+    assert.equal(await localY(0), end);
+    assert.equal(await time.inputValue(), "120");
+    await click("Follow sugar");
+    await p.locator('canvas[data-paired-site="ring-6"]').waitFor();
+    await p.getByRole("button", { name: "All sites" }).waitFor();
+    assert.equal(await film.inputValue(), "99");
+    assert.equal(await markers.count(), 0);
+    await click("All sites");
+    await markers.first().waitFor();
+    assert.equal(await localY(0), end);
+    await film.fill("76");
+    await markers.first().locator("span").waitFor({ state: "hidden" });
+    assert.ok(Math.abs((await localY(0)) - (await localY(1))) < 1);
+    await time.fill("0");
+    await p.locator("[data-pair-probe]").first().waitFor({ state: "detached" });
+    assert.equal(await p.getByRole("button", { name: "Follow sugar" }).isDisabled(), true);
   }
 }

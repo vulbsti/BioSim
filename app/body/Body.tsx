@@ -6902,12 +6902,13 @@ export default function Body() {
           <p>
             Choose Meal, then open Pancreas → Islet, Liver → Storage or Muscles → Storage. Switch between
             Usual and Half sensitivity at the same minute. Under Insulin response, choose Compare both to see
-            both runs together. Select Release, Carriers or New stores to highlight that step in both rows.
-            Choose the same step again to clear it. Select any sample to enter it. The pancreas releases
-            insulin into blood. The level in blood also depends on transport and clearance. Half sensitivity
-            halves the change in the model’s insulin action above or below baseline. In this view the dashed
-            trace compares the other sensitivity at the same dose and meal composition. Switch to Digestion
-            with usual sensitivity to compare a mixed meal with carbohydrate alone.
+            both runs together. Select Release, Carriers or New stores to highlight that step in both samples.
+            Choose the same step again to clear it. Tap a structure to select it in both samples. Use the
+            arrow to enter one. The pancreas releases insulin into blood. The level in blood also depends on
+            transport and clearance. Half sensitivity halves the change in the model’s insulin action above or
+            below baseline. In this view the dashed trace compares the other sensitivity at the same dose and
+            meal composition. Switch to Digestion with usual sensitivity to compare a mixed meal with
+            carbohydrate alone.
           </p>
           <p>
             Teal marks the signal. Purple marks extra glucose transporters on muscle. Gold in an islet shows

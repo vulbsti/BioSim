@@ -41,7 +41,14 @@ export function pairedRing(usual: Frame, half: Frame, match?: TissueMatch) {
   return selected ?? glucoseSamples[a.recruited === b.recruited ? 0 : Math.min(a.recruited, b.recruited)];
 }
 
-function frameSample(lens: T.PerspectiveCamera, kind: Sample, width: number, height: number, site = "") {
+function frameSample(
+  lens: T.PerspectiveCamera,
+  kind: Sample,
+  width: number,
+  height: number,
+  site = "",
+  phase = 0,
+) {
   const islet = kind === "islet",
     transport = kind === "uptake";
   lens.aspect = width / height;
@@ -54,9 +61,60 @@ function frameSample(lens: T.PerspectiveCamera, kind: Sample, width: number, hei
     lens.updateProjectionMatrix();
     return;
   }
-  const span = islet ? 87 : transport ? Math.max(82, 98 / lens.aspect) : Math.max(118, 215 / lens.aspect);
-  lens.position.set(0, islet ? 0 : transport ? -15 : -6, span / (2 * Math.tan((lens.fov * Math.PI) / 360)));
+  // Both cameras follow the same fusion plane. At first leave room
+  // under the surface for the vesicle. Follow it up with the replay.
+  const opened = T.MathUtils.smoothstep(phase, 0.34, 0.795);
+  const span = islet
+    ? 87
+    : transport
+      ? Math.max(70 - 33 * opened, 80 / lens.aspect)
+      : Math.max(118, 215 / lens.aspect);
+  lens.position.set(
+    transport ? 1.5 : 0,
+    islet ? 0 : transport ? -14 + 11 * opened : -6,
+    span / (2 * Math.tan((lens.fov * Math.PI) / 360)),
+  );
   lens.updateProjectionMatrix();
+}
+
+// Show the same glucose in the two sections before the visitor
+// magnifies a crossing. The two gold rings can move independently.
+function locateSugar(
+  slot: HTMLElement,
+  group: T.Group,
+  lens: T.PerspectiveCamera,
+  frame: Frame,
+  phase: number,
+  width: number,
+  height: number,
+) {
+  const tag = slot.querySelector<HTMLButtonElement>("[data-pair-probe]");
+  if (!tag) return;
+  const id = tag.dataset.pairProbe!;
+  const sugar = group.children.find((c) => c.name === "glucose" && c.userData.sample === id);
+  if (!sugar?.visible) {
+    tag.hidden = true;
+    return;
+  }
+  const p = sugar.getWorldPosition(new T.Vector3()).project(lens);
+  tag.hidden = Math.abs(p.x) > 0.94 || Math.abs(p.y) > 0.94 || Math.abs(p.z) > 1;
+  if (tag.hidden) return;
+  tag.style.left = (0.5 + p.x * 0.5) * 100 + "%";
+  tag.style.top = (0.5 - p.y * 0.5) * 100 + "%";
+  const step = sampleStage(frame, phase, id);
+  const label = tag.firstElementChild as HTMLElement;
+  label.hidden = phase < 0.765 || width < 173 || height < 86;
+  const word = step === "Inside cell" ? "Inside" : step === "Stays outside" ? "Outside" : step;
+  if (label.textContent !== word) label.textContent = word;
+  // In a short sample the caption must clear the entry and the
+  // carrier count. Keep the pin itself on the sugar in either layout.
+  const x = ((1 + p.x) * width) / 2,
+    y = ((1 - p.y) * height) / 2;
+  const picked = slot.dataset.focused === "true";
+  const beside = height < 182 || Math.min(x, width - x) < 39 || (picked && x < 126);
+  const position = beside ? (p.x >= 0 ? "left" : "right") : step === "Inside cell" ? "below" : "above";
+  if (tag.dataset.position !== position) tag.dataset.position = position;
+  if (beside) tag.style.setProperty("--lift", T.MathUtils.clamp(y, picked ? 43 : 14, height - 39) - y + "px");
 }
 
 // Two runs of the same meal. Reuse the existing scenes, camera and GL
@@ -101,7 +159,7 @@ export function drawPairedMeal(
         bottom = h - Math.round(area.bottom - bounds.top);
       renderer.setScissor(left, bottom, width, height);
       renderer.setViewport(left, bottom, width, height);
-      frameSample(lens, kind, width, height, site);
+      frameSample(lens, kind, width, height, site, phase);
       if (transport && site) {
         const readout = slot.querySelector("strong");
         const stage = sampleStage(second ? half : usual, phase, site);
@@ -127,6 +185,8 @@ export function drawPairedMeal(
         transport ? phase * deliverySeconds : undefined,
       );
       renderer.render(detail.group, lens);
+      if (transport && !site)
+        locateSugar(slot, detail.group, lens, second ? half : usual, phase, width, height);
       detail.group.visible = visible;
     }
   } finally {
@@ -142,7 +202,7 @@ export function drawPairedMeal(
     const area = slot.getBoundingClientRect();
     const detail = get(kind),
       record = slot.dataset.half === "true" ? half : usual;
-    frameSample(lens, kind, Math.round(area.width), Math.round(area.height), site);
+    frameSample(lens, kind, Math.round(area.width), Math.round(area.height), site, phase);
     lens.updateMatrixWorld();
     detail.update(
       record,
