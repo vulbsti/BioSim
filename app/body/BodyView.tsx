@@ -162,7 +162,16 @@ import { intestinalState, mixSpan } from "./intestine";
 import { sampleLens, isolatedCoil } from "./foodProtein";
 import { pitOnFold, cutShare, portionNumber, splitAt, samples as proteinSamples } from "./glandStudy";
 import { glandWindow, pitWindow, releaseWindow } from "./glandJuice";
-import { cutPit, cutSites, emergingPit, nextRelease, pitNumber, pitSites } from "./gastricPits";
+import {
+  cutPit,
+  cutSites,
+  edgeAtRelease,
+  emergingPit,
+  nextRelease,
+  pitNumber,
+  pitSites,
+  releaseAt as pitReleaseAt,
+} from "./gastricPits";
 import { parathyroids } from "./calciumStudy";
 import { ThyroidSites } from "./ThyroidSites";
 import { InspectionHistory, type Visits } from "./InspectionHistory";
@@ -2066,14 +2075,27 @@ export function BodyView(props: Props) {
   const currentFrom = useRef<{ view: string; site: "juice" | "lining" } | undefined>(undefined);
   const patch = wetSample(depth);
   const showPatch = patch && gastricState(props.frame).amountVisible;
-  const liquidSample = patch
-    ? stomachSample(patch, false)
-    : depth?.kind === "cutaway" && !inStomach
-      ? stomachSample(
-          depth.targetGroup === "juice" ? "juice" : depth.target,
-          props.id === "meal" && gastricState(props.frame).amountVisible,
-        )
-      : undefined;
+  const landingPit =
+    depth?.followPit &&
+    (!depth.target ||
+      depth.target === "meal" ||
+      depth.target === "wet-piece" ||
+      cutPit(depth.target) === depth.followPit) &&
+    gastricState(props.frame).amountVisible
+      ? depth.followPit
+      : 0;
+  const liquidSample = landingPit
+    ? props.id === "meal"
+      ? { name: "Follow edge", focus: "flake", opening: 0 }
+      : stomachSample("juice", false)
+    : patch
+      ? stomachSample(patch, false)
+      : depth?.kind === "cutaway" && !inStomach
+        ? stomachSample(
+            depth.targetGroup === "juice" ? "juice" : depth.target,
+            props.id === "meal" && gastricState(props.frame).amountVisible,
+          )
+        : undefined;
   function openCurrent() {
     if (!liquidSample) return;
     props.freeze();
@@ -2082,7 +2104,11 @@ export function BodyView(props: Props) {
     currentFrom.current = patch ? { view: props.view, site: patch } : undefined;
     study(
       address("gastric-fluid", props.view, liquidSample.focus),
-      patch ? patchTimes.current[patch] : undefined,
+      landingPit && liquidSample.focus === "flake"
+        ? edgeAtRelease(pitReleaseAt(landingPit, gastricTime.current / squeezeSeconds))
+        : patch
+          ? patchTimes.current[patch]
+          : undefined,
     );
   }
   const towardIntestine = depth?.target === "gate" || depth?.target === "duodenum";
@@ -7161,6 +7187,7 @@ export function BodyView(props: Props) {
               (target === "flake" ||
                 target === "coarse" ||
                 target === "meal-oil" ||
+                target === "wet-piece" ||
                 !!cutPit(target ?? ""))) ||
             (d.kind === "adipose" && target && lipaseTarget(target)) ||
             (d.kind === "bend" && target?.startsWith("leaf-")) ||
@@ -19568,7 +19595,9 @@ export function BodyView(props: Props) {
                   (s) =>
                     !inStomach ||
                     ((s.id === depth.target ||
-                      ["entry", "lining", "juice", "meal", "meal-oil"].includes(s.id)) &&
+                      ["entry", "lining", "juice", "meal", "meal-oil"].includes(s.id) ||
+                      s.id === "wet-piece") &&
+                      (s.id !== "wet-piece" || !!underPit?.amountVisible) &&
                       !(
                         props.id === "meal" &&
                         s.id === "meal" &&
@@ -19911,7 +19940,7 @@ export function BodyView(props: Props) {
                           ((depth.kind === "bend" || depth.kind === "passage") && s.id === "villi") ||
                           depth.followFat ||
                           (depth.kind === "antrum" && s.id === "flake") ||
-                          (inStomach && s.id === "meal-oil")
+                          (inStomach && (s.id === "meal-oil" || s.id === "wet-piece"))
                         ) {
                           live.current.moving = false;
                           props.freeze();

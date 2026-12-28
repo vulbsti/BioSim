@@ -95,6 +95,8 @@ Eight front and seven rear selections on the body and in Parts, action cues for 
 
 ## Mouth, esophagus and stomach
 
+At the end of a release, a representative food fragment turns as the film reaches the meal. The two torn faces, their chips and the position of the tear carry into a magnified sample of the current. The relationship between the clocks is illustrative. The release does not cause an instant cut. Water alone and an empty stomach have no food to select here.
+
 The leading drop now leaves a thin, uneven film on a moving fold. Bright arcs shift with the viewing angle and the thicker parts of the liquid. The attached end and the contact with the meal still use the moving lining and liquid surface. This is a visual model of a wet surface. Width and brightness do not measure acidity or secretion rate.
 
 **Watch release** is available directly from Gastric juice in the opening and inside the cavity. If the pool hides the sources it follows one of the ten pits now releasing or about to start again. The camera rides down a real fold in the moving mesh, then follows the film as it fans out over the liquid. One gland keeps the same pit number. A selected pit still opens at its own exact phase. The film tint, opening size, release timing and microbe are explanatory illustrations.

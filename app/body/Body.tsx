@@ -1971,7 +1971,7 @@ export default function Body() {
     ) {
       const sample = studyFor("stomach", next, id, mixed);
       const current = clockFor(replays, sample, false);
-      if (sample?.target === "flake") current?.replay();
+      if (sample?.target === "flake" && contactAt === undefined) current?.replay();
       else current?.seek(contactAt ?? (depth.target === "lining" ? 0.62 : 0.39));
     }
     if (depth?.kind === "gastric-fluid" && clip && next.startsWith("barrier~gastric-fluid")) {

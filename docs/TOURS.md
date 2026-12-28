@@ -372,6 +372,8 @@ Choose **Outlet view** to [look toward the outlet](http://localhost:3016/body/?c
 
 ## Acid and the protective lining
 
+[At the wet edge](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~cutaway!cutaway!juice!inside~pit-4~along-4&angle=along-pit-4&phase=.276177&pose=0,0,1,0,0,0&still=1&cut=95&full=1) · Tap the porous piece where the liquid spreads into the meal. Choose **Follow edge** and move the replay back and forth. **Back to stream** keeps the pit and the meal time. Drag the release toward the start of **In meal** and reopen the edge to see an earlier point in the same tear.
+
 [See the drop on a fold](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~cutaway!cutaway!juice!inside~pit-4~along-4&angle=along-pit-4&phase=.49&pose=0,0,1,0,0,0&still=1&cut=95&full=1) · Drag the secretion slider between **At pit** and **Fold**. Look at the thin wake behind the thick end. Continue to **In meal** to see the bright arcs turn and spread across the surface.
 
 [Follow a release over the food](http://localhost:3016/body/?case=meal&dose=75&t=48&food=mixed&organ=stomach&view=cutaway~cutaway~juice~inside&angle=gastric-cavity&pose=0,0,1,0,0,0&full=1&still=1&cut=95&phase=.38) · Select **Watch release**. See a bead emerge from a pit, round a fold and spread over the meal. Pause and open **One gland**. The pit number and the release phase stay the same. **Back to stream** and **Back inside** return you to the pool. The short replay leaves the meal clock alone. You can also choose a particular pit and use **Follow juice** to enter at its current phase.

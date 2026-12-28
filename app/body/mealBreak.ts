@@ -13,7 +13,7 @@ const wide = 12.8,
   cap = 45,
   sides = 126;
 
-function tornPiece(side: number) {
+function tornPiece(side: number, surface: boolean) {
   const shell = sheet(rows + cap, sides);
   const midpoint = (side + split) * 0.5 * wide;
   for (let i = 0, k = 0; i <= shell.rows; i++) {
@@ -58,7 +58,8 @@ function tornPiece(side: number) {
     }
   }
   shell.finish();
-  const skin = tissue(0xfff9ea, "chyme", 0.41, 1.45, 0.085);
+  // Derivative-based relief must shrink with the piece in the organ.
+  const skin = tissue(0xfff9ea, "chyme", 0.41, 1.45, surface ? 0.017 : 0.085);
   const compile = skin.onBeforeCompile;
   skin.customProgramCacheKey = () => "porous-food";
   skin.onBeforeCompile = (sh, renderer) => {
@@ -167,16 +168,17 @@ function suspendedFood(s: Section) {
   };
 }
 
-export function fragment(s: Section) {
+export function fragment(s: Section, surface?: T.Group) {
   const crumbs = s.add(
-    "crumb",
+    surface ? "wet-piece" : "crumb",
     new T.InstancedMesh(chipMesh(), tissue(0xeeb76c, "morsel", 0.29, 1.86, 0.054), 84),
+    surface,
   );
-  const flakes = suspendedFood(s);
-  const core = tornPiece(-1),
-    flake = tornPiece(1);
-  s.add("crumb", core.shape);
-  s.add("flake", flake.shape);
+  const flakes = surface ? undefined : suspendedFood(s);
+  const core = tornPiece(-1, !!surface),
+    flake = tornPiece(1, !!surface);
+  s.add(surface ? "wet-piece" : "crumb", core.shape, surface);
+  s.add(surface ? "wet-piece" : "flake", flake.shape, surface);
   const m = new T.Object3D(),
     origin = new T.Object3D();
   const chips = Array.from({ length: crumbs.count }, (_, i) => {
@@ -190,9 +192,9 @@ export function fragment(s: Section) {
     return { parent, point, r };
   });
   const delta = v3();
-  return (state: ReturnType<typeof gastricState>, t: number) => {
-    flakes(state, t);
-    const show = !state.water && state.amountVisible;
+  function draw(state: ReturnType<typeof gastricState>, t: number, enabled = true) {
+    flakes?.(state, t);
+    const show = enabled && !state.water && state.amountVisible;
     crumbs.visible = core.shape.visible = flake.shape.visible = show;
     if (!show) return;
     const size = (0.41 + 0.59 * Math.sqrt(state.fill)) * (1 - 0.16 * state.broken);
@@ -207,7 +209,7 @@ export function fragment(s: Section) {
       o.position.set(p.midpoint, 0, 0).applyMatrix4(origin.matrix);
       o.quaternion.copy(origin.quaternion);
       o.scale.copy(origin.scale);
-      o.material.roughness = 0.57 - 0.173 * state.broken;
+      o.material.roughness = surface ? 0.31 - 0.16 * t : 0.57 - 0.173 * state.broken;
       if (p === flake) {
         delta.set(9 * tear, 1.5 * tear, 0).applyQuaternion(origin.quaternion);
         o.position.add(delta);
@@ -243,5 +245,24 @@ export function fragment(s: Section) {
     crumbs.instanceMatrix.needsUpdate = true;
     crumbs.boundingSphere = null;
     return flake.shape.position;
-  };
+  }
+  // The pool shades the contact line using the same nineteen samples
+  // it uses for a bite. Move both halves with the tear before projecting.
+  function contact(wake: T.Vector4, spots: T.Vector4[]) {
+    if (!surface || wake.w > 0) return;
+    surface.updateMatrix();
+    const scale = surface.scale.x * core.shape.scale.x;
+    for (let j = 0; j < spots.length; j++) {
+      const axis = (2 * (j + 0.5)) / spots.length - 1;
+      const piece = axis < split ? core : flake;
+      delta
+        .set(axis * wide - piece.midpoint, 0, 0)
+        .applyMatrix4(piece.shape.matrix)
+        .applyMatrix4(surface.matrix);
+      const extent = 6.75 * scale * (1 - axis * axis) ** 0.41;
+      spots[j].set(delta.x, delta.y, delta.z, extent);
+      if (j === Math.floor(spots.length / 2)) wake.set(delta.x, delta.y, delta.z, scale * wide);
+    }
+  }
+  return Object.assign(draw, { contact });
 }

@@ -63,6 +63,12 @@ export function emergingPit(phase: number) {
   return pit;
 }
 
+// The loose edge at the landing and its enlarged replay share the first
+// part of one tear. The current may then carry the smaller piece away.
+export function edgeAtRelease(cycle: number) {
+  return 0.06 + 0.34 * Math.min(1, Math.max(0, (cycle - 0.65) / 0.23));
+}
+
 export function trackedPit(sample = "") {
   return sample.startsWith("along-") ? cutPit("pit-" + sample.slice(6)) : 0;
 }

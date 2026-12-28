@@ -4,6 +4,7 @@ import { bronchialStudy } from "./bronchialRoutes";
 import { nasalStudy, type NasalStop } from "./nasalStudy";
 import { tearStudy } from "./tearStudy";
 import { pitNumber, cutPit, trackedPit } from "./gastricPits";
+import { foodLoad } from "./recipe";
 import { biteId } from "./receiving";
 import { outletStudy } from "./pulmonaryOutletStudy";
 import { lungStudy, inletStudy } from "./pulmonaryStudy";
@@ -1461,6 +1462,24 @@ export function studyFor(
           ? "Back inside"
           : "Back to cutaway";
       cut.opening = undefined;
+      if (id === "meal") {
+        const piece: Site = {
+          id: "wet-piece",
+          name: "Meal fragment",
+          color: "#f2bf86",
+          note: "The current turns this piece and pulls at the seam. Choose Follow edge to watch it tear. A protein cut happens at a much smaller scale.",
+        };
+        cut.sites.push(piece);
+        if (target === piece.id) {
+          cut.target = piece.id;
+          cut.title = piece.name;
+          cut.note = piece.note;
+          cut.reading = (f) =>
+            foodLoad(f).stomach > 0.02
+              ? "The moving piece is an example. Its tear leaves the meal totals unchanged."
+              : "The stomach is empty at this minute.";
+        }
+      }
       if (!cut.target) {
         cut.title = "Following Pit " + follow;
         cut.note =
