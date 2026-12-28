@@ -8,6 +8,18 @@ import { refine } from "../pulse/refine";
 
 type Link = { segment: number; from: T.Vector3; dir: T.Vector3; span: number; base: number; sign: number };
 type Registry = Map<string, Link[]>;
+// Parent indices precede their children. Once a link relies on an
+// inferred gap or a detached component, the chain stops carrying flow.
+export function connectedSegments(graph: VesselGraph) {
+  const valid = new Uint8Array(graph.segments.length);
+  for (const [i, s] of graph.segments.entries()) {
+    valid[i] = +(
+      (s.junction === "source" || s.junction === "contact") &&
+      (s.parent === null || valid[s.parent] === 1)
+    );
+  }
+  return valid;
+}
 export function stations(graph: VesselGraph) {
   const paths: Registry = new Map();
   const ends = new Float32Array(graph.segments.length);
