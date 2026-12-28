@@ -4,6 +4,7 @@ import type { Frame, Metric } from "./model";
 import type { BodyMeshes } from "./anatomy";
 import { connectedSegments, stations, locate, wallIndex } from "./vascular";
 import { detailsFor } from "./explore";
+import { exerciseDepth, exposedInExercise } from "./perfusion";
 import type { routeBeat } from "./beat";
 import { pulmonaryBranch } from "./pulmonaryBranches";
 import { legSegments, lungSide, type LegTrace } from "./legTrace";
@@ -160,7 +161,7 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
     wall.material.uniforms.entryMm = entryMm;
     wall.material.uniforms.cavaEntry = { value: cavaEntry };
     wall.material.needsUpdate = true;
-    return [{ part, traffic, channel }];
+    return [{ part, traffic, channel, material: wall.material }];
   });
   const levels = new Float32Array(valid.length);
   const onPath = new Float32Array(valid.length),
@@ -232,11 +233,35 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
     },
     // Project the actual route through the stride rig. A long segment can
     // cross a joint, so bend short spans instead of just its endpoints.
-    pickLeg(ray: T.Ray, tolerance: number, pose?: (p: T.Vector3, key: "veins" | "vessels") => void) {
+    pickLeg(
+      ray: T.Ray,
+      tolerance: number,
+      pose?: (p: T.Vector3, key: "veins" | "vessels") => void,
+      camera?: T.Camera,
+    ) {
       if (clock.x !== 1 || (!leg && !paired)) return;
       const start = new T.Vector3(),
         end = new T.Vector3(),
         along = new T.Vector3();
+
+      let limit: number | undefined;
+      // Only cast through the posed tissue if a wall is in reach.
+      // The projection uses eye depth. Correct for an off-axis ray.
+      const cutawayLimit = () => {
+        if (!camera || !paired) return Infinity;
+        const muscle = meshes.get("muscle")!,
+          bones = meshes.get("bones")!;
+        const near = new T.Raycaster(ray.origin, ray.direction)
+          .intersectObjects([muscle, bones])
+          .find((h) =>
+            h.object === muscle
+              ? exposedInExercise(h.uv)
+              : !!h.face && bones.geometry.getAttribute("limbBone").getX(h.face.a) > 0,
+          );
+        return near
+          ? near.distance + exerciseDepth / ray.direction.dot(camera.getWorldDirection(new T.Vector3()))
+          : Infinity;
+      };
 
       let best = tolerance,
         hit = "";
@@ -264,8 +289,12 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
             // the heart, and leave the back available when turned around.
             const y = from.y + dir.y * ((span * (i - 0.5)) / n);
             if (gap < best && !(paired && (atHeart(id, y) > 0.5 || (ray.direction.z > 0.05 && y > 855)))) {
-              best = gap;
-              hit = id;
+              const wallDepth =
+                along.distanceTo(ray.origin) - Math.sqrt(Math.max(0, radius * radius - distance * distance));
+              if (wallDepth <= (limit ??= cutawayLimit())) {
+                best = gap;
+                hit = id;
+              }
             }
             start.copy(end);
           }
@@ -320,6 +349,9 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
       const selected = direction || (mode === 3 && cursor >= 0) ? chosen : "";
       const includeBoth = !!returning && mode === 1 && key === "all" && !direction;
       if (fibre) fibre.value = direction;
+      // The explicit single-route view follows the selected vessel
+      // behind every layer. The ordinary overview respects occlusion.
+      for (const { material } of walls) material.depthTest = !direction;
       if (!mode) return 0;
       const insulin = mode === 3;
       const via = insulin ? outlet : undefined;

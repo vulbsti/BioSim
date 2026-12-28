@@ -6880,7 +6880,7 @@ export function BodyView(props: Props) {
         // the lung). Use a narrower margin than on an isolated route.
         const pixels = trace ? (touch ? 9 : 4) : touch ? 2.5 : 0.8;
         const tolerance = (pixels * 2 * Math.tan((camera.fov * Math.PI) / 360)) / b.height;
-        const id = flow?.pickLeg(ray.ray, tolerance, walker?.active ? walker.project : undefined);
+        const id = flow?.pickLeg(ray.ray, tolerance, walker?.active ? walker.project : undefined, camera);
         const direction = trace ?? (legWall("supply", id) ? "supply" : "return");
         const wall = legWall(direction, id);
         if (wall)

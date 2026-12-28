@@ -4540,6 +4540,12 @@ test("the assembled body retains every selectable range, group and connection", 
       net.draw(f, 0, 0, 1, "all", undefined, -1, which);
       const shown = which === "supply" ? 1 : which === "return" ? 2 : 0;
       assert.equal(circulation.w, shown);
+      for (const key of ["vessels", "veins"] as const)
+        assert.equal(
+          body.get(key)!.material.depthTest,
+          !which,
+          "Only a deliberately isolated route passes through another limb",
+        );
       assert.equal(body.get("muscle")!.material.uniforms.legFocus.value, shown);
       for (const [key, ids] of [
         [
@@ -5889,7 +5895,7 @@ test("the assembled body retains every selectable range, group and connection", 
     "The lids occlude the eyes",
   );
   assert.ok(body.get("skin")!.renderOrder > body.get("veins")!.renderOrder);
-  assert.equal(activeArtery.depthTest, false);
+  assert.equal(activeArtery.depthTest, true, "Ordinary exercise vessels respect the nearer limb");
   for (const preview of ["muscle", "heart"] as const) {
     paint(
       body,

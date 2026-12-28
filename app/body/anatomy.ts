@@ -15,7 +15,7 @@ import { insulinLight, insulinStep } from "./insulinRoute";
 import { renalWall, renalVeins, renalContext } from "./renalConnections";
 import { type LiverMode, onTree, hepaticTree, underLiver, liverPiece, liverLinks } from "./liverConnections";
 import { pancreasConnection, glandRelief, juiceSignal } from "./pancreasConnections";
-import { workingMuscle, muscleDeposit, exerciseWindow, exerciseBones } from "./perfusion";
+import { workingMuscle, muscleDeposit, exerciseWindow, exerciseBones, exerciseDepth } from "./perfusion";
 import { bowelVolume } from "./bowelVolume";
 import { bowelInterior } from "./bowelInterior";
 import { intestinalState } from "./intestine";
@@ -339,6 +339,14 @@ mainSupply=coronaryPath;
 #endif
 vec4 mv=modelViewMatrix*vec4(p,1.);
  gl_Position=projectionMatrix*mv;
+  #ifdef CIRCULATION
+  if(workload>0. && transit.x==1. && transit.w==0.){
+    // Test against nearby tissue only. Keep the same screen position,
+    // apparent width, wall lighting and projected flow at every scale.
+    float depth=max(2.,-mv.z-${exerciseDepth}.);
+    gl_Position.z=gl_Position.w*(projectionMatrix[3].z/depth-projectionMatrix[2].z);
+  }
+  #endif
  N=normalMatrix*n;E=-mv.xyz;
 }`;
 const frag = `
@@ -2690,7 +2698,7 @@ export function paint(
       ghost = 1;
       shell = 0.47;
     }
-    m.depthTest = !(exercising && !preview && (k === "vessels" || k === "veins"));
+    m.depthTest = true;
     u.workload.value = exercising && !selection ? f.muscleFlow : 0;
     u.showPortrait.value = portrait && (k === "skin" || k === "face");
     u.quietPortrait.value = u.showPortrait.value && !!preview;
