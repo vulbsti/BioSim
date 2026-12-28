@@ -1,0 +1,153 @@
+import * as T from "three";
+import type { BodyMeshes } from "./anatomy";
+import { closeUp, detailsFor } from "./explore";
+import { onHeart } from "./heartSurface";
+import { lighting } from "../surfaces/light";
+
+// The isolated heart is cropped in scripts/surfaces/build.py at x -43/63
+// and y 1254/1405 mm. Reuse the adjoining atlas walls in the chest. The
+// distance here controls only the fade and the extent of wall motion.
+type Role = "aortic" | "pulmonary" | "toLeft" | "svc" | "ivc";
+type End = [Role, "vessels" | "veins", number[], (p: T.Vector3) => number, number, number];
+const neck = (p: T.Vector3) => Math.max(p.y - 1405, Math.abs(p.x) - 30);
+const below = (p: T.Vector3) => 1254 - p.y;
+const hilum = (p: T.Vector3) => Math.hypot(Math.abs(p.x) - 39, p.y - 1336, p.z + 10);
+const branches: End[] = [
+  ["aortic", "vessels", [3417, 3483, 3479, 3579, 3564], neck, 18, 49],
+  ["aortic", "vessels", [3427], below, 31, 88],
+  ["ivc", "veins", [3441], below, 28, 76],
+  ["svc", "veins", [3482, 3583], (p) => p.y - 1378, 18, 49],
+  ["pulmonary", "vessels", [3019], (p) => -43 - p.x, 9, 26],
+  ["pulmonary", "vessels", [2924], (p) => p.x - 63, 9, 26],
+  ["toLeft", "veins", [2933], (p) => p.x - 63, 10, 25],
+  ["pulmonary", "vessels", [2896, 2915, 2906, 2902, 2911, 2990, 2991, 2973, 2970], hilum, 23, 61],
+  ["toLeft", "veins", [2930, 2937, 2936, 3034, 3030, 3069, 3032], hilum, 21, 55],
+];
+
+const vertexShader = `
+  attribute float clarity;
+  varying vec3 P,N,E;
+  varying float show;
+  void main(){
+    vec4 mv=modelViewMatrix*vec4(position,1.);
+    P=position-vec3(20.,1332.,22.);
+    N=normalMatrix*normal;
+    E=-mv.xyz;
+    show=clarity;
+    gl_Position=projectionMatrix*mv;
+  }
+`;
+const fragmentShader =
+  lighting +
+  `
+  varying vec3 P,N,E;
+  varying float show;
+  uniform float wall,strength;
+  void main(){
+    if(show<.016)discard;
+    vec3 shade=illuminate(P,E,N,pigment(wall),.56,.085,0.,wall);
+    gl_FragColor=vec4(shade,strength*show);
+  }
+`;
+
+// Bind only the inner end to the beating surface. Preserve the far
+// attachments at rest. A single posed mesh serves rendering and picking.
+function tether(g: T.BufferGeometry, span: End[3], near: number, far: number) {
+  const p = g.getAttribute("position") as T.BufferAttribute;
+  const clarity = new T.BufferAttribute(new Float32Array(p.count), 1);
+  const v = new T.Vector3(),
+    moving: number[] = [],
+    base: number[] = [],
+    shift: number[] = [];
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i);
+    const gap = span(v);
+    const visible = T.MathUtils.smoothstep(gap, -6, -1) * (1 - T.MathUtils.smoothstep(gap, near, far));
+    clarity.setX(i, visible);
+    if (!visible || v.y > 1377) continue;
+    const w = 1 - T.MathUtils.smoothstep(gap, span === hilum ? 22 : 3, span === hilum ? 58 : 43);
+    if (!w) continue;
+    const a = v.clone().lerp(onHeart(v.clone(), 0), w);
+    const d = v.clone().lerp(onHeart(v, 1), w).sub(a);
+    moving.push(i);
+    base.push(a.x, a.y, a.z);
+    shift.push(d.x, d.y, d.z);
+  }
+  g.setAttribute("clarity", clarity);
+  g.computeBoundingBox();
+  g.boundingBox!.expandByScalar(12);
+  g.boundingSphere = g.boundingBox!.getBoundingSphere(new T.Sphere());
+  return (beat: number) => {
+    for (let i = 0, j = 0; i < moving.length; i++, j += 3)
+      p.setXYZ(
+        moving[i],
+        base[j] + beat * shift[j],
+        base[j + 1] + beat * shift[j + 1],
+        base[j + 2] + beat * shift[j + 2],
+      );
+    if (moving.length) p.needsUpdate = true;
+  };
+}
+
+export function heartLinks(body: BodyMeshes) {
+  const group = new T.Group();
+  const layers = branches.flatMap(([role, key, ids, span, near, far]) => {
+    const source = body.get(key)!.geometry;
+    return detailsFor(source)
+      .filter((d) => ids.includes(Number(d.id.slice(2))))
+      .map((d) => {
+        const g = closeUp(source, d);
+        const pose = tether(g, span, near, far);
+        const tag = "surface~" + role;
+        const wall = role === "aortic" || role === "toLeft" ? 1 : 2;
+        const strength = { value: 1 };
+        const mat = new T.ShaderMaterial({
+          vertexShader,
+          fragmentShader,
+          transparent: true,
+          depthWrite: true,
+          uniforms: { wall: { value: wall }, strength },
+        });
+        const m = new T.Mesh(g, mat);
+        m.name = d.id;
+        m.renderOrder = 4;
+        group.add(m);
+        return { m, pose, tag, name: d.name, strength };
+      });
+  });
+  let last = -1;
+  return {
+    group,
+    update(beat: number, id = "") {
+      for (const { m, pose, tag, strength } of layers) {
+        if (last !== beat) pose(beat);
+        const dim = !!id && id !== tag;
+        strength.value = dim ? 0.115 : id ? 1 : 0.84;
+        m.material.depthWrite = !dim;
+      }
+      last = beat;
+    },
+    pick(ray: T.Raycaster) {
+      if (!group.visible) return;
+      let result: { distance: number; name: string; tag: string } | undefined;
+      for (const { m, tag, name } of layers) {
+        if (!ray.ray.intersectsBox(m.geometry.boundingBox!)) continue;
+        const hit = ray.intersectObject(m, false).find((h) => {
+          const a = m.geometry.getAttribute("clarity"),
+            f = h.face!;
+          return a.getX(f.a) + a.getX(f.b) + a.getX(f.c) > 0.9;
+        });
+        if (hit && (!result || hit.distance < result.distance))
+          result = { name, tag, distance: hit.distance };
+      }
+      return result;
+    },
+    dispose() {
+      for (const { m } of layers) {
+        m.geometry.dispose();
+        m.material.dispose();
+      }
+      group.removeFromParent();
+    },
+  };
+}

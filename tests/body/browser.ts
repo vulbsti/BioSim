@@ -31242,4 +31242,29 @@ async function traceMaterialsAcrossScales(
     await click("Close insulin route");
     await p.getByRole("button", { name: "Play insulin route" }).waitFor();
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=heart&scope=body&live=1&still=1");
+    await ready();
+    const cv = p.locator(".bodyScene canvas");
+    await click("Frame chest");
+    await p.locator("canvas[data-extent=chest]").waitFor();
+    await p.waitForTimeout(650);
+    const pose = await cv.getAttribute("data-camera"),
+      frame = (await cv.boundingBox())!;
+    const depth = Number(pose!.split(",")[2]) - 20;
+    const pixels = frame.height / (2 * depth * Math.tan((13.5 * Math.PI) / 180));
+    // The lower vena cava passes below the isolated heart here.
+    const x = frame.x + frame.width / 2 - 16 * pixels,
+      y = frame.y + frame.height / 2 + 30 * pixels;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.locator('canvas[data-part="surface~ivc"]').waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Flow");
+    await p.locator(".pulsePhase[data-part=toRight]").waitFor();
+    await click("Surface");
+    await p.locator('canvas[data-part="surface~ivc"]').waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }

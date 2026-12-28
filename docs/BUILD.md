@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [See the heart on the body](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&scope=body&live=1) · [PR 762](https://github.com/vulbsti/BioSim/pull/762). Look for the moving outline, choose Frame chest, turn the chest and switch between Flow and Surface. Step back and compare the brain or lungs.
+**Current work.** [Inspect the great vessels in the chest](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&scope=body&live=1) · [PR 763](https://github.com/vulbsti/BioSim/pull/763). Choose Frame chest and tap the darker vessel below the heart on your left. Switch to Flow and back to Surface. Rotate to see the returning branches from the lungs.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Show how the great vessels join the heart in the chest. Preserve atlas contacts through the beat and inspect the shoulder, neck and lung branches from more than one angle.
+**Next visible work.** Match the beat slider to the vessel or chamber under inspection. Make the difference between blood entering the arch and blood continuing into the body visible from the chest.
 
-**Verification so far.** Build 759 passed 560 Body and 15 Pulse checks. The full 743 browser walk passed. A separate copy of 760 is running the next walk. Compared the beating heart, brain, lungs and pancreas in whole-body views. Turned the chest and opened Flow. Checked the selection mask on seven organs and verified direct lobe selection, chest framing and return on desktop and phone layouts. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Build 759 passed 560 Body and 15 Pulse checks. The full 743 browser walk passed. A separate copy of 760 is running the next walk. Checked the vessel picks and movement against the atlas geometry. Compared the chest head-on and after rotation. Tapped the lower returning vein, opened Flow and restored its surface selection, camera and experiment time at desktop and two phone widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Carry the beating surface into the chest vessels · [PR 763](https://github.com/vulbsti/BioSim/pull/763)
+
+Join 28 adjoining atlas segments to the heart in the chest. Keep the near ends with the moving heart and fade the far ends into surrounding anatomy. Tapping a continuation selects its vessel family in place. Leave unsupported gaps near the lung roots visible.
 
 ### 28 December · Keep selected organs clear through the body · [PR 762](https://github.com/vulbsti/BioSim/pull/762)
 

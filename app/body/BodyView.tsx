@@ -202,6 +202,7 @@ import { rootEye } from "./archPath";
 import { recoilPhase } from "./arterialCycle";
 import { ChamberControls, updateChamberControl, HeartViewpoint } from "./ChamberControls";
 import { Heartbeat, HeartInPlace, readBeat, useCycle } from "./Heartbeat";
+import { heartLinks } from "./heartLinks";
 import { heartHit, heartNetwork, pumpLink } from "./heartSurface";
 import { heartReturn } from "./pump";
 import { pumpKey, pumpSteps, routeBeat } from "./beat";
@@ -3818,6 +3819,7 @@ export function BodyView(props: Props) {
     orbit.enablePan = true;
     orbit.zoomToCursor = true;
     orbit.rotateSpeed = 0.68;
+    let joins: ReturnType<typeof heartLinks> | undefined;
     let flow: ReturnType<typeof flowLayer> | undefined;
     let vessels: VesselGraph | undefined;
     let tracedVessels = false;
@@ -6518,6 +6520,9 @@ export function BodyView(props: Props) {
         const heart = meshes.get("heart");
         if (heart) {
           const hit = heartHit(ray, heart)[0];
+          const continuation = joins?.pick(ray);
+          if (continuation && (!hit || continuation.distance < hit.distance))
+            return path(continuation.name, continuation.tag === selection?.id ? "" : continuation.tag);
           if (hit) {
             const part = picked(heart.geometry, hit.faceIndex ?? -1);
             return path(title(part), part?.id && part.id !== selection?.id ? part.id : "");
@@ -8820,6 +8825,22 @@ export function BodyView(props: Props) {
           foodAt,
           routeInsulin ? routeClock?.source : undefined,
         );
+      if (joins) joins.group.visible = false;
+      if (
+        live.current.heartWindow &&
+        !pumping &&
+        !mode &&
+        meshes.has("heart") &&
+        meshes.has("veins") &&
+        meshes.has("vessels")
+      ) {
+        if (!joins) {
+          joins = heartLinks(meshes);
+          scene.add(joins.group);
+        }
+        joins.group.visible = true;
+        joins.update(beat, selection?.id);
+      }
       if (live.current.openOnSurface && focus && meshes.has(focus)) meshes.get(focus)!.visible = false;
       const brain = meshes.get("brain"),
         cranialVessels = meshes.get("cerebral");
@@ -10452,6 +10473,7 @@ export function BodyView(props: Props) {
       enlarged?.geometry.dispose();
       enlarged?.material.dispose();
       pump?.dispose();
+      joins?.dispose();
       pancreaticOutlet?.dispose();
       arrival?.dispose();
       coronal?.dispose();
