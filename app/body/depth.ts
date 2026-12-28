@@ -124,7 +124,7 @@ import { capacityStudy } from "./capacityStudy";
 import { carrierId } from "./fibreExchange";
 import { cellId, spaceId, spaces } from "./oxygenCarrier";
 import { hemoglobinStudy, type BloodSample } from "./bloodStudy";
-import { display, type Metric, type Frame, type Case } from "./model";
+import { display, rateLabel, type Metric, type Frame, type Case } from "./model";
 import { bladderStudy, kidneyStudy, nephronStudy, collectingStudy, waterTravelStudy } from "./water";
 import { swallowStudy } from "./swallow";
 import { pepsinStudy } from "./pepsinStudy";
@@ -443,6 +443,7 @@ export type Study = {
   oilPair?: boolean;
   followFat?: boolean;
   transfer?: Crossing;
+  mealSample?: Crossing;
   crossingPart?: CrossingPart;
   hepatocyte?: string;
   cellPair?: boolean;
@@ -1881,26 +1882,28 @@ function gutStudy(
             : mixed && (metric === "gut" || metric === "absorption")
               ? display(f, "gut") +
                 " g of carbohydrate remains in the intestine. " +
-                display(f, "absorption") +
+                rateLabel(f, "absorption") +
                 " g/min is crossing into blood bound for the liver."
               : mixed && (metric === "gutProtein" || metric === "proteinUptake")
                 ? display(f, "gutProtein") +
                   " g of protein remains in the intestine. Products equivalent to " +
-                  display(f, "proteinUptake") +
+                  rateLabel(f, "proteinUptake") +
                   " g/min are entering blood."
                 : mixed && (site?.id === "uptake" || site?.id === "blood")
-                  ? display(f, "absorption") +
+                  ? rateLabel(f, "absorption") +
                     " g/min of carbohydrate and " +
-                    display(f, "proteinUptake") +
+                    rateLabel(f, "proteinUptake") +
                     " g/min of protein products are entering blood."
                   : mixed
-                    ? display(f, "fatUptake") +
+                    ? rateLabel(f, "fatUptake") +
                       " g of fat per minute is entering lymph. There are " +
                       display(f, "lymphFat") +
                       " g in this compartment now."
                     : (water ? display(f, "drinkOutflow") + " mL/min" : display(f, "emptying") + " g/min") +
                       " arrived from the stomach. " +
-                      (water ? display(f, "waterUptake") + " mL/min" : display(f, "absorption") + " g/min") +
+                      (water
+                        ? rateLabel(f, "waterUptake") + " mL/min"
+                        : rateLabel(f, "absorption") + " g/min") +
                       " crossed the intestinal wall.",
   };
 }

@@ -15228,6 +15228,39 @@ test("A wet flake loses its edge in the bend and rewinds to the same rim and det
 
 import { wallSeat } from "../../app/body/insideBend";
 
+test("A wet villus keeps the chosen meal material even when only other nutrients cross", async () => {
+  const { mealSample, tipCrossings, uptakeKinds } = await import("../../app/body/absorptionStudy");
+  const { rateLabel } = await import("../../app/body/model");
+  const meal = timeline("meal", 75, false, null, "mixed");
+  for (const view of [
+    "bend~antrum!cutaway~leaf-27321",
+    "bend~antrum!cutaway~leaf-27321~open",
+    "tunnel~passage~villus-5680",
+    "villus~passage",
+  ]) {
+    const d = studyFor("gut", view, "meal", true)!;
+    for (const [nutrient, kind] of [
+      ["Carbs", "glucose"],
+      ["Protein", "amino"],
+      ["Fat", "fat"],
+    ] as const) {
+      d.mealSample = mealSample(d, nutrient);
+      assert.deepEqual(tipCrossings(meal[48], d), [kind]);
+      const key = uptakeKinds[kind].metric;
+      assert.deepEqual(tipCrossings(meal[0], d), []);
+      assert.deepEqual(tipCrossings({ ...meal[48], [key]: 0 }, d), []);
+      assert.equal(rateLabel(meal[0], key), "0.00");
+    }
+  }
+  const at = "bend~antrum!cutaway~leaf-27321-";
+  const blood = studyFor("gut", at + "blood", "meal", true)!;
+  assert.equal(mealSample(blood, "Protein"), "amino");
+  assert.equal(mealSample(blood, "Fat"), "glucose");
+  assert.equal(mealSample(studyFor("gut", at + "lymph", "meal", true)!, "Carbs"), "fat");
+  assert.equal(rateLabel(meal[1], "proteinUptake"), "<0.01");
+  assert.equal(rateLabel(meal[48], "proteinUptake"), "0.10");
+});
+
 test("Blood and lymph at one wet villus lead to the corresponding whole-intestine reading", () => {
   const at = "bend~antrum!cutaway~leaf-27321-";
   const lymph = studyFor("gut", at + "lymph", "meal", true)!;

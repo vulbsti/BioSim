@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Ride through a thigh artery](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=vessel-wall~oxygen-loop!exercise!FJ2143!held-450000~~inside&live=1&back=body&still=1&phase=.45&full=1) · [PR 767](https://github.com/vulbsti/BioSim/pull/767). Look sideways, select the lining and scrub the replay. Back to cut finds the same cell from outside. Back to vessel restores the oxygen trip at the held time.
+**Current work.** [Follow fat through the first bend](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway!!crust~flake&angle=in-bend&phase=1&still=1&pose=0,0,1,0,0,0&cut=100&full=1&trace=stomachFat) · [PR 768](https://github.com/vulbsti/BioSim/pull/768). Choose Meet the lining, Open this villus and Follow uptake. See the fat package enter lymph. Change the saved trace to stomachProtein to follow an amino acid toward the portal vein at the same meal time.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Try the meal from the home screen without using saved views. Connect the act of opening the stomach to following one portion into the intestine. Inspect how a visitor sees sugar leave the food and reach the blood. Hold the same meal and change only insulin sensitivity.
+**Next visible work.** Fix the overlap between visible liquid and a faint vapor cue at the sweat pore. Keep vapor selectable away from the drop. Then follow glucose from the intestine to the liver and muscle, and audit how a change in insulin response appears across the tissues.
 
-**Verification so far.** The full 765 suite passed 562 Body and 15 Pulse checks. The 743 browser walk passed. A browser walk on 760 is in progress. Checked the centre ray in three vessels at 17 times each, turned to select the lining and replayed the round trip at desktop and two phone widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 765 suite passed 562 Body and 15 Pulse checks. The full 743 browser walk passed. A walk on 760 stopped on a desktop sweat tap with vapor over the liquid. The remaining steps are running separately on 767. Reproduced the wrong glucose crossing for both fat and protein. Checked a full fat route from the body, a zero-rate fixture with other materials crossing, and the fat and amino acid round trips at three widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Carry the chosen meal nutrient to the lining · [PR 768](https://github.com/vulbsti/BioSim/pull/768)
+
+Use the same material for the wet fold, the cue on the exposed lining and the local replay. Preserve the route to blood or lymph and respect explicit vessel choices. Show rates below display precision separately from a true zero. A zero for the chosen nutrient now prevents an unrelated crossing even when another nutrient is moving.
 
 ### 28 December · Stay with a red cell inside the selected artery or vein · [PR 767](https://github.com/vulbsti/BioSim/pull/767)
 

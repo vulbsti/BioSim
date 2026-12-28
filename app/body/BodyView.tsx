@@ -1940,12 +1940,7 @@ export function BodyView(props: Props) {
   const abovePool =
     depth?.kind === "tunnel" && !atLining && !onTip && !atContact && intestinalState(props.frame).visible;
   const lowered = abovePool && waterline;
-  const tipOptions = onTip || bendTip || wallVillus ? tipCrossings(props.frame, depth) : nutrients;
-  // A click on a vessel specifies its own route. Otherwise continue with
-  // the material chosen at the body, even when several routes are active at the same time.
-  const fromMeal = depth?.kind === "tunnel" && !depth.tipFlow && props.id === "meal";
-  const inMeal = fromMeal ? mealCrossing(props.frame, portion) : undefined;
-  const tipNutrients = fromMeal ? tipOptions.filter((k) => k === inMeal) : tipOptions;
+  const tipNutrients = depth && nutrients.length ? tipCrossings(props.frame, depth) : [];
   useEffect(() => {
     if (depth?.kind === "tunnel" && !depth.targetGroup) lookInTip(false);
   }, [depth?.kind, depth?.targetGroup]);
@@ -14806,14 +14801,10 @@ export function BodyView(props: Props) {
                 </>
               ) : (
                 <>
-                  {nutrients.length > 0 && (
+                  {tipNutrients.length > 0 && (
                     <button
                       className="depthBack membraneEntry"
-                      onClick={() =>
-                        followNutrient(
-                          depth.target === "lymph" && nutrients.includes("fat") ? "fat" : nutrients[0],
-                        )
-                      }
+                      onClick={() => followNutrient(tipNutrients[0])}
                     >
                       Follow uptake
                     </button>

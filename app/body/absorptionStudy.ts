@@ -1,5 +1,6 @@
 import type { Study } from "./depth";
-import { display, type Case, type Frame, type Metric } from "./model";
+import type { Portion } from "./balance";
+import { rateLabel, type Case, type Frame, type Metric } from "./model";
 import type { Moment } from "./replaySteps";
 
 export const uptakeKinds = {
@@ -14,19 +15,38 @@ export function inTransit(f: Frame, k: Crossing) {
 }
 // Use the same material selected in the whole-meal balance. A zero
 // uptake frame must not show a crossing of an unrelated nutrient.
-export function mealCrossing(f: Frame, portion: "Carbs" | "Fat" | "Protein") {
-  const kind = portion === "Fat" ? "fat" : portion === "Protein" ? "amino" : "glucose";
+function materialOf(portion: Portion) {
+  return portion === "Fat" ? "fat" : portion === "Protein" ? "amino" : "glucose";
+}
+export function mealCrossing(f: Frame, portion: Portion) {
+  const kind = materialOf(portion);
   return inTransit(f, kind) ? kind : undefined;
 }
 export function opportunities(f: Frame) {
   return (Object.keys(uptakeKinds) as Crossing[]).filter((k) => inTransit(f, k));
 }
+// Set the example before testing its availability. A moment without
+// this nutrient must not turn into an animation of another nutrient.
+// A chosen vessel restricts the possible route. Glucose and amino
+// acids both use blood in the meal model.
+export function mealSample(d: Study, portion: Portion): Crossing | undefined {
+  if (d.kind !== "bend" && d.kind !== "tunnel" && d.kind !== "villus") return;
+  if (d.transfer) return d.transfer;
+  if (d.tipCell === "goblet" || d.target === "goblet") return;
+  const flow = d.tipFlow ?? d.target;
+  if (flow === "lymph") return "fat";
+  if (flow === "blood" && portion === "Fat") return "glucose";
+  return materialOf(portion);
+}
 // Keep this cue and its shortcut in agreement. A vessel selection
 // filters the incoming example. A goblet cell has a separate role.
 export function tipCrossings(f: Frame, d: Study) {
-  if (d.tipCell === "goblet") return [];
-  const available = opportunities(f);
-  return d.tipFlow ? available.filter((k) => (d.tipFlow === "lymph") === (k === "fat")) : available;
+  if (d.tipCell === "goblet" || d.target === "goblet") return [];
+  const flow = d.tipFlow ?? d.target;
+  return opportunities(f).filter((k) => {
+    if (d.mealSample && k !== d.mealSample) return false;
+    return flow === "lymph" ? k === "fat" : flow === "blood" ? k !== "fat" : true;
+  });
 }
 export const firstContact = 0.075;
 export const crossingSeconds = 9;
@@ -223,7 +243,7 @@ export function withCrossing(d: Study, id: Case, mixed: boolean, sample?: string
               cue +
               " to pause and isolate this enlarged example. Drag the replay to follow each stage.",
     reading: (f) =>
-      display(f, metric) +
+      rateLabel(f, metric) +
       (k === "water" ? " mL/min" : " g/min") +
       " across the whole intestine. The replay illustrates one route at this minute.",
     sites: d.sites.map((s) =>

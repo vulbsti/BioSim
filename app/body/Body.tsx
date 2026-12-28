@@ -19,7 +19,7 @@ import { experimentMoments, type ExperimentMoment } from "./experimentMoments";
 import { renalReadings } from "./renalConnections";
 import { liverReadings } from "./liverConnections";
 import { pancreasReadings } from "./pancreasConnections";
-import { inTransit, opportunities } from "./absorptionStudy";
+import { inTransit, mealSample, tipCrossings, uptakeKinds } from "./absorptionStudy";
 import { mealRoute, branchView, territoryIn, type Territory } from "./mealRoute";
 import { setBloodExample } from "./capacityStudy";
 import { MotionTrace } from "./MotionCue";
@@ -141,6 +141,7 @@ import {
   steps,
   timeLabel,
   display,
+  rateLabel,
   readings,
   ids,
   defaults,
@@ -844,7 +845,17 @@ export default function Body() {
     }
     if (!focus && signalReplay.active && signalReplay.jump(m)) return;
     pick(m);
-    if (!focus || transfer || bowel || (watch && preview && id === "meal")) saveMetric(m);
+    if (
+      !focus ||
+      transfer ||
+      bowel ||
+      (watch && preview && id === "meal") ||
+      (depth?.mealSample &&
+        !depth.transfer &&
+        !depth.tipFlow &&
+        ["proteinUptake", "fatUptake", "absorption"].includes(m))
+    )
+      saveMetric(m);
     if (
       id === "meal" &&
       data &&
@@ -1292,6 +1303,7 @@ export default function Body() {
       : "The windpipe is in front. Watch the voice box rise and the epiglottis bend over it while the mouthful passes behind. Try Slow replay.";
   }
   if (depth?.targetGroup === "meal") describeBite(depth, data.frames[i]);
+  if (depth && id === "meal") depth.mealSample = mealSample(depth, nutrient);
   if (depth?.kind === "brain-barrier" && !data.frames[i].brainUptake) {
     depth.sites = depth.sites.filter((s) => s.id !== "glucose");
     if (depth.target === "glucose") depth.target = "";
@@ -1306,12 +1318,12 @@ export default function Body() {
     depth.atTip &&
     !depth.tipCell &&
     !depth.tipFlow &&
-    !opportunities(data.frames[i]).length
+    !tipCrossings(data.frames[i], depth).length
   ) {
     depth.note =
       "No uptake at this time. Slide toward Surface to close the lining, or choose a later moment to watch a crossing.";
   }
-  if (depth?.washAt !== undefined && !depth.transfer && !opportunities(data.frames[i]).length) {
+  if (depth?.washAt !== undefined && !depth.transfer && !tipCrossings(data.frames[i], depth).length) {
     depth.note = "No uptake at this time. Move the clock forward to watch the pool reach the lining.";
   }
   if (depth?.transfer && !inTransit(data.frames[i], depth.transfer)) {
@@ -2959,8 +2971,19 @@ export default function Body() {
   const pickingOnBody = !focus || preview;
   const linked = !focus && (id !== "heat" || waterOverview);
   const labels = usual ? ["Usual sensitivity", "Half sensitivity"] : comparison(data);
+  const foldMetric =
+    depth?.mealSample &&
+    !depth.transfer &&
+    (depth.targetGroup === "villi" ||
+      depth.target === "villi" ||
+      depth.target === "uptake" ||
+      depth.target === "blood")
+      ? uptakeKinds[depth.mealSample].metric
+      : undefined;
   const sampleReading =
-    selectedSection?.metric ?? (sample?.study.target ? siteTrace(sample.study) : undefined);
+    (foldMetric && depth?.metrics.includes(foldMetric) ? foldMetric : undefined) ??
+    selectedSection?.metric ??
+    (sample?.study.target ? siteTrace(sample.study) : undefined);
   const k = sampleReading
       ? sampleReading
       : (delivery || pouchSurface) && metric === wholeMetric
@@ -5736,7 +5759,7 @@ export default function Body() {
                               </>
                             ) : (
                               <>
-                                {noInterval ? "—" : display(f, k)} {desc[1]}
+                                {noInterval ? "—" : rateLabel(f, k)} {desc[1]}
                               </>
                             )}
                           </span>
@@ -6056,7 +6079,7 @@ export default function Body() {
                   {depth?.cellPair && "Half · "}
                   {readingName(k)}
                 </b>
-                <strong>{noInterval ? "—" : display(frame, k) + " " + desc[1]}</strong>
+                <strong>{noInterval ? "—" : rateLabel(frame, k) + " " + desc[1]}</strong>
               </>
             )}
             {samplesShown && (

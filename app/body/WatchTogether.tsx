@@ -1,7 +1,7 @@
 import { ChevronRight } from "lucide-react";
 import { useEffect, useLayoutEffect, useState } from "react";
 import type { Region } from "./organs";
-import { display, readings, alternateDose, type Frame, type Case, type Metric, type Series } from "./model";
+import { rateLabel, readings, alternateDose, type Frame, type Case, type Metric, type Series } from "./model";
 import { usualEvaporation, reducedEvaporation } from "../simulation/thermal";
 import { additions } from "./recipe";
 import type { Portion } from "./balance";
@@ -336,9 +336,9 @@ export function LiveReading({
   reference?: Frame;
   choice?: Condition;
 }) {
-  const current = display(frame, metric) + " " + readings[metric][1];
+  const current = rateLabel(frame, metric) + " " + readings[metric][1];
   if (!choice?.changed || !reference) return <b>{current}</b>;
-  const other = display(reference, metric) + " " + readings[metric][1];
+  const other = rateLabel(reference, metric) + " " + readings[metric][1];
   const name = (input: string) => (choice.what === "Water (mL)" ? input + " mL" : input);
   return (
     <span className="sameTime" role="group" aria-label={choice.what + " at the same instant"}>
