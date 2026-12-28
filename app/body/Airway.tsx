@@ -30,42 +30,82 @@ export function Narrow({ unit, change }: { unit: Airway; change: (n: number) => 
     </label>
   );
 }
+type Crossing = import("./viewLink").ViewMark["through"];
 export function BoreTravel({
   at,
   move,
   duct = false,
+  through,
+  selected,
+  follow,
 }: {
   at: number;
   move: (n: number) => void;
   duct?: boolean;
+  through?: Crossing;
+  selected?: string;
+  follow?: (step: Crossing) => void;
 }) {
+  const arm = selected === "upper" || selected === "lower" ? selected : undefined;
+  const value = through ? through.at : at;
+  const travel = (n: number) => (through ? follow?.({ ...through, at: n }) : move(n));
+  const label = through
+    ? "Travel through the " + through.arm + " branch"
+    : duct
+      ? "Travel along the alveolar duct"
+      : "Travel through the small airway";
   return (
     <div className="opening boreTravel">
-      <span>Entry</span>
+      {through ? (
+        <button className="enterArm" aria-label="Back to fork" onClick={() => follow?.(undefined)}>
+          ‹ Fork
+        </button>
+      ) : (
+        <span>Entry</span>
+      )}
       <input
         type="range"
-        aria-label={duct ? "Travel along the alveolar duct" : "Travel through the small airway"}
+        aria-label={label}
         min={0}
         max={100}
         step={1}
-        value={at}
+        value={value}
         aria-valuetext={
-          at === 0
-            ? "Entry"
-            : at === 100
-              ? "Fork"
-              : at < 24
-                ? "Near the entrance"
-                : at < 82
-                  ? duct
-                    ? "Middle of the duct"
-                    : "Middle of the airway"
-                  : "Toward the fork"
+          through
+            ? value === 0
+              ? "At the fork"
+              : value === 100
+                ? "Duct entrance"
+                : Math.round(value) + "% through the " + through.arm + " branch"
+            : at === 0
+              ? "Entry"
+              : at === 100
+                ? "Fork"
+                : at < 24
+                  ? "Near the entrance"
+                  : at < 82
+                    ? duct
+                      ? "Middle of the duct"
+                      : "Middle of the airway"
+                    : "Toward the fork"
         }
-        onChange={(e) => move(Number(e.currentTarget.value))}
+        onChange={(e) => travel(Number(e.currentTarget.value))}
       />
-      <span>Fork</span>
-      <PassageTravel read={() => at} move={move} view={duct ? "down-duct" : "bore"} />
+      {through ? (
+        <span>{through.arm === "upper" ? "Upper" : "Lower"} duct</span>
+      ) : arm && follow ? (
+        <button className="enterArm" onClick={() => follow({ arm, at: 0 })}>
+          Enter {arm} ›
+        </button>
+      ) : (
+        <span>Fork</span>
+      )}
+      <PassageTravel
+        read={() => value}
+        move={travel}
+        view={duct ? "down-duct" : through ? through.arm : "bore"}
+        advanceFrom={through ? "bore" : undefined}
+      />
     </div>
   );
 }

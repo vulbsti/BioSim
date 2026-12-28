@@ -540,6 +540,7 @@ export type Study = {
   tipCell?: TipCell;
   branch?: import("../simulation/smallAirway").Airway;
   ductArm?: "upper" | "lower";
+  through?: import("./viewLink").ViewMark["through"];
   atLining?: boolean;
   ridingDust?: number;
   filmAt?: number;

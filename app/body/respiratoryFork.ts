@@ -30,7 +30,10 @@ export function respiratoryFork(d: Section, point: Surface, lumen: Wall, outer: 
     const divide = branches(d, onward);
     const recess: T.MeshStandardMaterial[] = [];
     onward.traverse((o) => {
-      if (o instanceof T.Mesh) recess.push(o.material);
+      if (o instanceof T.Mesh) {
+        o.material.color.multiplyScalar(0.18);
+        recess.push(o.material);
+      }
     });
     section.traverse((child) => {
       if (child instanceof T.Mesh) {
@@ -171,8 +174,21 @@ export function respiratoryFork(d: Section, point: Surface, lumen: Wall, outer: 
       p.z += (tail.z - p.z) * smooth(0, 1, k);
       return p;
     };
+    // The last bend begins on the parent axis and ends tangent to the
+    // moving duct. Both the outlet and the eye follow the same breath.
+    const path = new T.CubicBezierCurve3();
+    function approach(eye: T.Vector3, direction: T.Vector3, fraction: number) {
+      path.v0.copy(eye);
+      path.v3.set(ductLength * 0.035, 0, 0).applyMatrix4(section.matrix);
+      const span = path.v3.x - eye.x;
+      path.v1.copy(eye).x += span * 0.33;
+      path.v2.copy(path.v3).addScaledVector(tangent, -span * 0.31);
+      path.getPoint(fraction, eye);
+      path.getTangent(fraction, direction);
+    }
     return {
       trace,
+      approach,
       update(scale: number, bore: boolean, chosen: string, flow: number, fill: number) {
         const selected = chosen === "upper" || chosen === "lower";
         cue(fill, bore && (!selected || chosen === arm) ? flow : 0);
@@ -191,7 +207,8 @@ export function respiratoryFork(d: Section, point: Surface, lumen: Wall, outer: 
         divide(bore);
         const arc = pi * (bore ? 1 : 0.536);
         const radius = (side === 1 ? 9.22 : 8.69) * scale;
-        section.scale.set((side === 1 ? 5.57 : 6.18) * scale, side * radius, radius);
+        // Keep the same proportions from the side, along the lumen and in the magnified duct.
+        section.scale.set(radius, side * radius, radius);
         section.position.set(
           side === 1 ? 58.8 : 59.8,
           side * (7.18 + 7.64 * scale),
@@ -217,6 +234,9 @@ export function respiratoryFork(d: Section, point: Surface, lumen: Wall, outer: 
   });
   elements.set("sacs", new Set([...elements.values()].flatMap((group) => [...group])));
   return {
+    approach(arm: "upper" | "lower", eye: T.Vector3, direction: T.Vector3, fraction: number) {
+      limbs[arm === "upper" ? 0 : 1].approach(eye, direction, fraction);
+    },
     trace: (s: number, a: number, radius: number, p: T.Vector3) =>
       limbs[sin(a) >= 0 ? 0 : 1].trace(s, a, radius, p),
     select: (name: string) => elements.get(name),

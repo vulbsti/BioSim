@@ -36,7 +36,7 @@ const parts: Site[] = [
     id: "sacs",
     name: "Air sacs",
     color: "#e796a5",
-    note: "Choose Duct to see how air enters these pockets. This view skips several branches. Narrowing the upstream airway slows filling and emptying.",
+    note: "Choose Upper or Lower to inspect a branch, then Duct for its air pockets. Narrowing this small airway slows filling and emptying. The illustration skips several branches.",
   },
 ];
 // Six particles per lane plus a new arrival from the far end.
@@ -70,7 +70,7 @@ export function airwayStudy(parent: string, target: string, stopped = false): St
         : grain
           ? "This fleck is caught in mucus. Ride with it or choose Side view to watch cilia push the film left toward the throat, even while you breathe in. Stop the cilia to compare the same breath."
           : arm
-            ? "Choose Duct to follow the selected opening to its air pockets. Both branches share one breath. The illustration skips several smaller forks."
+            ? "Look down and expand the view. Choose Enter to travel through the opening, or Duct to inspect the pockets. Both branches share one breath. Several smaller forks are omitted."
             : (s?.note ??
               "Narrow the tube. See the lining fold inward and the sacs expand less with each breath. Choose Look down and expand the view to travel. This example skips several generations of branches."),
     back: parent.startsWith("air-entry~") ? "Back to branch" : "Back to lungs",

@@ -39,7 +39,12 @@ export function readView(params: URLSearchParams) {
     airwayAt = bounded(params, "airwayAt", 100),
     ductAt = bounded(params, "ductAt", 100),
     rimAt = bounded(params, "rimAt", 48);
+  const arm = params.get("arm");
+  const armAt = bounded(params, "armAt", 100);
   return {
+    ...(armAt !== undefined && (arm === "upper" || arm === "lower")
+      ? { through: { arm: arm as "upper" | "lower", at: armAt } }
+      : {}),
     ...(params.get("angle") === "urine-ride" && tubeSite && /^(urine|muscle|lining)$/.test(tubeSite)
       ? { tubeSite }
       : {}),
@@ -84,6 +89,13 @@ export type ViewMark = NonNullable<ReturnType<typeof readView>>;
 export function viewLink(url: string, mark: ViewMark) {
   const href = new URL(url);
   const q = href.searchParams;
+  if (mark.through) {
+    q.set("arm", mark.through.arm);
+    q.set("armAt", String(mark.through.at));
+  } else {
+    q.delete("arm");
+    q.delete("armAt");
+  }
   if (mark.pose) q.set("pose", mark.pose.map((x) => Number(x.toFixed(8))).join(","));
   if (mark.zone) q.set("angle", mark.zone);
   if (mark.tubeSite) q.set("tubeSite", mark.tubeSite);

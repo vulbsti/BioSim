@@ -2274,6 +2274,7 @@ export function BodyView(props: Props) {
         if (viewpoint === "bronchiole") setTube("section");
         if (viewpoint === "airway-fork") {
           setTube("bore");
+          followArm(undefined);
           if (!downTube) setOpenings((prev) => ({ ...prev, bronchiole: 74 }));
         }
         if (viewpoint === "alveoli" || viewpoint === "air-duct" || viewpoint === "pocket-rim") {
@@ -2432,6 +2433,11 @@ export function BodyView(props: Props) {
   );
   const isletAt = useRef(resumePhase("islet", 0.36));
   const airDuct = depth?.kind === "alveoli";
+  const [through, followArm] = useState<ViewMark["through"]>(mark?.through);
+  const inFork = downTube || airDuct || atSac;
+  useEffect(() => {
+    if (!inFork) followArm(undefined);
+  }, [inFork]);
   const heatRoute = depth?.kind === "heat-path";
   const coilStudy = depth?.kind === "sweat-coil";
   const [axonView, seeAxon] = useState<string>(nerveZoom.includes(mark?.zone ?? "") ? mark!.zone! : "axon");
@@ -3695,6 +3701,7 @@ export function BodyView(props: Props) {
       veinAt,
       trunkAt,
       opening,
+      through,
       openOnSurface,
       renalPanel,
       brainPanel,
@@ -3760,6 +3767,7 @@ export function BodyView(props: Props) {
     archAt,
     veinAt,
     trunkAt,
+    through: downTube ? through : undefined,
     opening: onTube
       ? tubeCut
       : inDuct
@@ -4413,9 +4421,9 @@ export function BodyView(props: Props) {
               ? Math.max(7.2, 8.6 / camera.aspect)
               : lining
                 ? Math.max(12.8, 20 / camera.aspect)
-                : Math.max(98, 202 / camera.aspect);
+                : Math.max(106, 226 / camera.aspect);
         if (lining) center.set(-30, -5, -12);
-        else center.set(profile || downAirway || riding ? 0 : 13, 0, 0);
+        else center.set(profile || downAirway || riding ? 0 : 25, 0, 0);
         camera.near = 0.12;
         if (profile) {
           orbit.enablePan = false;
@@ -7507,6 +7515,7 @@ export function BodyView(props: Props) {
       oldLens: Lens | undefined,
       oldReveal = -1,
       oldOpening = -1,
+      oldThrough: ViewMark["through"],
       tubeOffset = inletTime(bladderPhase.current),
       oldStride = -1,
       oldRide = -1,
@@ -8300,6 +8309,7 @@ export function BodyView(props: Props) {
         lens === oldLens &&
         reveal === oldReveal &&
         live.current.opening === oldOpening &&
+        live.current.through === oldThrough &&
         (!replay ||
           (replay.current === oldDrop && oldHeld === !!depth?.held && oldBlocked === !!depth?.blocked)) &&
         canvas.dataset.ring === String(live.current.ring ?? "") &&
@@ -8408,6 +8418,7 @@ export function BodyView(props: Props) {
       oldLens = lens;
       oldReveal = reveal;
       oldOpening = live.current.opening;
+      oldThrough = live.current.through;
       oldMouthful = swallow?.frame ?? -1;
       fillingBody = !!swallow?.filling;
       oldDelay = swallow?.late ?? false;
@@ -9135,6 +9146,7 @@ export function BodyView(props: Props) {
                                                       ? {
                                                           ...depth,
                                                           lumen: zone === "bore",
+                                                          through: live.current.through,
                                                           atLining: zone === "lining" || !!fleckId(zone),
                                                           ridingDust: fleckId(zone),
                                                           filmAt: filmFleck(zone),
@@ -14964,7 +14976,11 @@ export function BodyView(props: Props) {
                   onClick={() => {
                     seeMouth(0);
                     seeDuct(downTube);
-                    study(address("alveoli", props.view));
+                    const origin =
+                      downTube && through
+                        ? variant(depth, depth.blocked ? "still" : "", through.arm)
+                        : props.view;
+                    study(address("alveoli", origin));
                   }}
                 >
                   Duct
@@ -17357,7 +17373,15 @@ export function BodyView(props: Props) {
           {(nasal || (airway && depth.branch) || atSac || airDuct) && (
             <>
               {inDuct && immersed && <BoreTravel duct at={ductTravel} move={moveDuct} />}
-              {downTube && immersed && <BoreTravel at={opening} move={cut} />}
+              {downTube && immersed && (
+                <BoreTravel
+                  at={opening}
+                  move={cut}
+                  through={through}
+                  follow={followArm}
+                  selected={depth.target}
+                />
+              )}
               {airway &&
                 (profileDust > 0 ||
                   ridingDust > 0 ||
@@ -22267,6 +22291,7 @@ export function BodyView(props: Props) {
                   branchAt: airway || airDuct || atSac ? openings["branch-travel"] : undefined,
                   airwayAt:
                     (airDuct || atSac) && tubeView === "bore" ? (openings.bronchiole ?? 0) : undefined,
+                  through: inFork ? through : undefined,
                   ductAt: (airDuct || atSac) && lookDuct ? ductTravel : undefined,
                   rimAt: atSac && mouth ? mouth : undefined,
                   pose,
