@@ -6286,6 +6286,18 @@ test("A ray selects one rooted villus and its detail stays with the contracting 
   assert.equal(studyFor("gut", address("passage", "duodenum", id + "-blood"), "meal")!.target, "");
   v.update(f, 0, 0, id, 1);
   assert.ok(selected.visible);
+  const banks = v.group
+    .getObjectsByProperty("name", "contents")
+    .filter(
+      (o): o is T.Mesh<T.BufferGeometry, T.Material> =>
+        o instanceof T.Mesh && o.geometry.name === "Intestinal free surface",
+    );
+  assert.equal(banks.length, 2);
+  for (const surface of banks) {
+    assert.ok(surface.renderOrder < pile.renderOrder);
+    assert.ok(surface.material.depthWrite);
+    assert.ok(surface.material.opacity > (pile.material as T.Material).opacity);
+  }
   const at = mat(selected);
   assert.deepEqual(at, mat(pile, i));
   // The overlay follows the selected projection, without using the
@@ -6302,6 +6314,10 @@ test("A ray selects one rooted villus and its detail stays with the contracting 
   v.update(f, 0, 0, "", 1);
   assert.equal(selected.visible, false);
   assert.equal((pile.material as T.Material).opacity, 1);
+  for (const surface of banks) {
+    assert.equal(surface.renderOrder, 0);
+    assert.equal(surface.material.opacity, 1);
+  }
   v.dispose();
 });
 import { opportunities } from "../../app/body/absorptionStudy";

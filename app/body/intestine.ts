@@ -404,11 +404,21 @@ export function intestineScene(tunnel = false): InteriorScene {
     let index = wallIndex(villusPart(target).key);
     focus(material || index !== undefined ? "selectedVillus" : target);
     lining.explain(target === "uptake" && !close);
-    if (target === "uptake" && !close)
-      for (const skin of [current.meal, current.water]) {
-        skin.opacity = 0.67;
+    // Draw the liquid before the surrounding translucent projections.
+    // The submerged bank stays below the surface. The highlighted
+    // villus can still be seen through the film at its point of entry.
+    const atBank = tunnel && !close && index !== undefined;
+    for (const free of [mealMeshes[1], waterMeshes[1]]) {
+      free.renderOrder = atBank ? -1 : 0;
+      const skin = free.material;
+      if (atBank || (target === "uptake" && !close)) {
+        skin.opacity = atBank ? 0.74 : 0.67;
         skin.depthWrite = true;
+      } else if (close) {
+        skin.opacity = 0.135;
+        skin.depthWrite = false;
       }
+    }
     // Hold the illustrated wave during a slow crossing. A return to the
     // wider field restores the same contractions, even after scrubbing.
     if (study?.mixAt !== undefined) mixingTime = study.mixAt;

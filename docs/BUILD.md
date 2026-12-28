@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Drift with the pair above the stomach lining](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=gastric-fluid~cutaway!cutaway!juice!inside~near&phase=.4&angle=with-pair&pose=0,.305,.952,0,0,0&still=1&cut=100) · [PR 794](https://github.com/vulbsti/BioSim/pull/794). Pull back to Juice and play the current. Move toward Wall and tap a cell beneath the gel. Whole sample and Back to pool restore context.
+**Current work.** [Find the wet edge of a villus](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=gut&view=tunnel&angle=gut-lining&pose=.718,.573,.395,0,0,0&still=1&full=1) · [PR 795](https://github.com/vulbsti/BioSim/pull/795). Choose Find a wet villus. Look for the lit rim in the moving food. Read the destination before following one example of uptake. Compare with a drink or start at minute zero.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow a meal into the small intestine from the live body. Check what is visible at the lining before a villus has been chosen and whether the right uptake route is discoverable by touch.
+**Next visible work.** Open the seated knee at the same angle as the guided bend. Review where the curved surfaces actually meet, including the menisci and the two crossing ligaments. Keep movement independent of the depth of the cut.
 
-**Verification so far.** The full browser walk passed on 771 including fallback, Pulse and oxygen. The wider suite passed 574 Body and 15 Pulse checks on 789. 34 focused checks passed. Tested touch or mouse selection, tracking, rewind, wall reveal, local return and saved links at 1366, 390 and 320 pixels. Repeated at 375 in preview. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full browser walk passed on 771 including fallback, Pulse and oxygen. The wider suite passed 574 Body and 15 Pulse checks on 789. 46 focused checks passed. Reviewed contact in food, water, a low view, a close view and a dry passage. Verified fat to lymph and water to blood from the body with return to the same position at 1366, 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Keep the moving surface visible during villus selection · [PR 795](https://github.com/vulbsti/BioSim/pull/795)
+
+Keep the nearest fold and its wet surface legible behind a selected projection, with the liquid hiding the submerged bank. Let the selection show which material enters blood or lymph and how fast the intestine is taking it up as a whole. Use that same rate and unit in the close view.
 
 ### 28 December · Stay with the two passengers near the mucus · [PR 794](https://github.com/vulbsti/BioSim/pull/794)
 

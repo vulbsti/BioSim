@@ -30187,6 +30187,9 @@ async function followEventsFromBody(
       assert.equal(await cv.getAttribute("data-camera"), original);
       const site = await cv.getAttribute("data-target");
       assert.match(site!, /^villus-\d+$/);
+      const rate = await p.locator(".villusPick .uptakeHere").innerText();
+      assert.match(rate, choice ? /Food fat → lymph/ : /Water → blood/);
+      assert.ok(rate.includes("Whole intestine") && rate.includes(choice ? "g/min" : "mL/min"));
       await click("Follow uptake");
       await p.locator('canvas[data-crossing="' + crossing + '"][data-target="' + site + '"]').waitFor();
       await click("Back to body");

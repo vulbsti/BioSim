@@ -41,6 +41,7 @@ import {
 import {
   opportunities,
   tipCrossings,
+  gutUptake,
   firstContact,
   crossingSeconds,
   crossingParts,
@@ -11270,9 +11271,17 @@ export function BodyView(props: Props) {
           <p>
             {depth.washAt !== undefined && tipNutrients.length
               ? edgeSite && depth.target === edgeSite
-                ? "The ring marks where liquid touches this villus. Follow uptake through a single cell."
-                : "The level has shifted. Follow uptake shows an example in a thin film on this villus."
+                ? "The ring marks where liquid touches a cell on this villus."
+                : "The liquid moved away. The replay uses a thin film on this villus."
               : depth.note}
+            {tipNutrients.length > 0 && (
+              <span className="uptakeHere">
+                <b>
+                  {uptakeKinds[tipNutrients[0]].name} → {tipNutrients[0] === "fat" ? "lymph" : "blood"}
+                </b>
+                <span>Whole intestine · {gutUptake(props.frame, tipNutrients[0])}</span>
+              </span>
+            )}
           </p>
           <div>
             <button type="button" className="enterPicked" onClick={() => lookInTip(true)}>

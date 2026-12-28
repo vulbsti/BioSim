@@ -102,7 +102,8 @@ export function wallMaterial(detail = false, liquidEdge = false) {
        diffuseColor.rgb=mix(diffuseColor.rgb,liquidColor,film*.83);
        diffuseColor.rgb+=mix(vec3(.366,.183,.072),vec3(.171,.369,.383),waterInGut)*meniscus;
        bumpHeight+=.59*meniscus+.43*film;
-       roughnessFactor=max(.12,roughnessFactor-.155*film);`,
+       roughnessFactor=max(.12,roughnessFactor-.155*film);
+       ${detail ? `if(opacity<.96)totalEmissiveRadiance+=mix(vec3(.7,.38,.061),vec3(.1,.57,.67),waterInGut)*meniscus;` : ""}`,
         );
     }
     if (detail) {
@@ -121,7 +122,12 @@ export function wallMaterial(detail = false, liquidEdge = false) {
           if(exchange>.5)diffuseColor.a*=smoothstep(-.195,.069,surfaceVillus.y);
           else if(surfaceVillus.y<.02)discard;
        }
-                if(opacity<.96 && (surfaceVillus.y<-.04 || surfaceUV.y>.392)) discard;
+                if(opacity<.96){
+          if(surfaceVillus.y<-.04 || surfaceUV.y>.392)discard;
+          float edge=1.-abs(dot(normalize(vNormal),normalize(vViewPosition)));
+          float facing=pow(clamp(edge,0.,1.),3.7);
+          totalEmissiveRadiance+=vec3(.18,.84,.67)*facing;
+        }
        if(exchange>.5){
          vec3 cellSpace=(cutCell*vec4(surfaceVillus,1.)).xyz;
          if(cellSpace.x>-.92 && abs(cellSpace.y)<1.07 && abs(cellSpace.z)<.93+.085*cellSpace.y+.42*max(0.,cellSpace.x)) discard;
@@ -499,7 +505,7 @@ export function intestinalWall(
     } else edge.setXYZ(0, 3, 3, 3);
     edge.needsUpdate = true;
     selected.material.depthTest = close;
-    selected.material.emissiveIntensity = part ? 0.18 : close ? 1 : 2.45;
+    selected.material.emissiveIntensity = part ? 0.18 : close ? 1 : 1.73;
     selected.material.color.setHex(part ? 0x995c55 : 0xf7a489);
     pile.material.opacity = close ? 0.265 : 0.18;
     pile.material.depthWrite = !close;
