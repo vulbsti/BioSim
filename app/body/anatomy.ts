@@ -2050,6 +2050,10 @@ export function paint(
   const protectedAirway = !close && selection?.key === "bronchi" && (lungWindow || focus === "lungs");
   const selectedHeart = preview === "heart" && selection?.key === "heart";
   const protect = !!around && (!selection || selectedHeart) && !airways && !chestWall && !showPump;
+  // In Digestion the liver lies across the upper folds. Leave the
+  // stomach visible as a whole, from its outside wall to its contents.
+  // A deliberate liver or storage view keeps the normal overlap.
+  const gastricWindow = tract && id === "meal" && (!location || location === "digesting");
   const reservoir = gastricState(f),
     pump = gastricMotion(reservoir, gastricTime);
   for (const [k, obj] of pieces) {
@@ -2908,9 +2912,13 @@ export function paint(
             : preview === r || isolate === k
               ? 0.16
               : 0;
-    const target = protect && k === preview && !ghost;
+    const target = !ghost && ((protect && k === preview) || (gastricWindow && k === "stomach"));
     m.stencilWrite =
-      target || (!!ghost && (protectedAirway || (protect && (r !== preview || selectedHeart))));
+      target ||
+      (!!ghost &&
+        (protectedAirway ||
+          (gastricWindow && k === "liver") ||
+          (protect && (r !== preview || selectedHeart))));
     if (m.stencilWrite) {
       m.stencilRef = 1;
       m.stencilFunc = target ? T.AlwaysStencilFunc : T.NotEqualStencilFunc;

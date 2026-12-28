@@ -6079,6 +6079,13 @@ test("the assembled body retains every selectable range, group and connection", 
         for (const b of fitted) if (b.w >= 0.52) assert.ok(at(b.x, b.y, b.z) > 244);
       }
   }
+  const stomachWall = body.get("stomach")!.material;
+  const liverWall = body.get("liver")!.material;
+  assert.ok(stomachWall.stencilWrite && stomachWall.stencilZPass === T.ReplaceStencilOp);
+  assert.ok(liverWall.stencilWrite && liverWall.stencilFunc === T.NotEqualStencilFunc);
+  paint(body, null, plate, rest, 0, 0, -1, "meal", false);
+  assert.ok(!stomachWall.stencilWrite && !liverWall.stencilWrite, "The window is local to digestion");
+  paint(body, null, plate, rest, 0, 0, -1, "meal", true);
   const sharedGut = body.get("gut")!.material.uniforms;
   assert.equal(gastric.mealCut.value, 1);
   assert.equal(sharedGut.bowelCut.value, 1);

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Touch the outer ear](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1&windows=off&beat=.72&angle=surface&airAt=.35&full=1&pose=-0.263,0.18358,0.00051,0,0.17963,0.00051&phase=0.08) · [PR 874](https://github.com/vulbsti/BioSim/pull/874). Select its inner fold in place. Open Sound path and choose Stirrup. Return to the same side of the head.
+**Current work.** [Touch the upper stomach folds](http://localhost:3016/body/?case=meal&dose=75&t=48&live=1&still=1) · [PR 875](https://github.com/vulbsti/BioSim/pull/875). Tap the folds above the food in Meal. Enter the stomach, return to the body and select the adjacent liver.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Start without a saved link on a phone and desktop. Open an experiment, tap an organ, and follow a visible activity into the wall. Fix the first place where the labels, control positions or camera make that path hard to find.
+**Next visible work.** Check how long the previous experiment stays highlighted after switching. Separate the wait for a new model series from the cost of drawing the new organs. Keep the body usable as tissue loads.
 
-**Verification so far.** The 871 run passed 606 Body and 17 Pulse checks. The 808 browser walk passed. The paused ureter frame from 863 passed after the pixel-rounding adjustment. The 873 browser walk is running. Compared the two ears before and after, the turn through both shoulders and the breathing window. Tested the ear, middle ear, return and the forehead-to-thigh journey at 1366, 390 and 320 pixels wide. The assembled anatomy check passed. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 871 run passed 606 Body and 17 Pulse checks. The 808 browser walk passed. The paused ureter frame from 863 passed after the pixel-rounding adjustment. The 873 browser walk is running. Reproduced the liver intercepting an upper stomach tap on a fresh phone visit. Checked selection, entry and return at 1366, 390 and 320 pixels and switching to the adjacent liver at the same time. The assembled anatomy checks passed. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Reach exposed stomach folds through the liver on the body · [PR 875](https://github.com/vulbsti/BioSim/pull/875)
+
+In Meal, cut a window through the liver with the outline of the stomach. Use the same projected surface when picking from the body. Leave intact views, liver focus, storage and overlapping tissues outside the opening alone.
 
 ### 28 December · Fit the visible skin around the ears and shoulders · [PR 874](https://github.com/vulbsti/BioSim/pull/874)
 

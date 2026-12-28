@@ -35645,4 +35645,36 @@ async function followEventsFromBody(
     await click("Back to airway");
     assert.equal(await p.getByLabel("Travel through the small airway").inputValue(), "94");
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&t=48&live=1&still=1");
+    await ready();
+    const cv = p.locator(".bodyScene canvas");
+    await p
+      .locator(".whole[data-experiment=meal][data-updating=false] .bodyScene[data-state=ready]")
+      .waitFor();
+    await p.locator("canvas[data-camera]").waitFor();
+    await p.waitForTimeout(460);
+    const pose = await cv.getAttribute("data-camera");
+    const point = async (dx: number, dy: number) => {
+      const box = (await cv.boundingBox())!;
+      const x = box.x + box.width * 0.5 + box.height * dx,
+        y = box.y + box.height * dy;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+    };
+    // These folds sit behind the translucent liver on the atlas.
+    await point(0.093, 0.244);
+    await p.locator("canvas[data-preview=stomach]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Enter stomach");
+    await p.locator("canvas[data-tissue=cutaway]").waitFor();
+    assert.equal(await p.getByLabel("Open stomach wall").inputValue(), "100");
+    await click("Back to body");
+    await p.locator("canvas[data-preview=stomach]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await point(-0.129, 0.22);
+    await p.locator("canvas[data-preview=liver]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }
