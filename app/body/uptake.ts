@@ -1,6 +1,7 @@
 import * as T from "three";
 import { diorama, v3, cos, sin, smooth, type InteriorScene } from "./tissue";
 import { spot } from "./cells";
+import { glucoseSection } from "./glucoseSection";
 import { muscleCortex } from "./muscleCortex";
 import { insulinRelay } from "./insulinRelay";
 import { lipidPatch, place } from "./lipidPatch";
@@ -18,8 +19,10 @@ import { carrierRibbon, carrierStep, turnCarrier, passRing } from "./glutCycle";
 export function uptakeScene(): InteriorScene {
   const scene = diorama(),
     { group, add, focus, firstHit, dispose } = scene;
-  const membrane = lipidPatch(scene),
-    bind = strands(scene),
+  const membrane = lipidPatch(scene);
+  const fullPatch = group.children.filter((p) => p instanceof T.Mesh);
+  let section: ReturnType<typeof glucoseSection> | undefined;
+  const bind = strands(scene),
     relay = insulinRelay(scene),
     edge = muscleCortex(scene);
   const q = carrierRibbon();
@@ -32,7 +35,7 @@ export function uptakeScene(): InteriorScene {
     color: 0xffffff,
     vertexColors: true,
     emissive: 0xffb121,
-    emissiveIntensity: 0.49,
+    emissiveIntensity: 0.27,
     roughness: 0.32,
   });
   const ring = glucose(),
@@ -138,8 +141,8 @@ export function uptakeScene(): InteriorScene {
           molecule.position.y -= 3.85 * smooth(0.005, 0.34, time) * (1 - smooth(0.69, 1, time));
         molecule.rotation.set(0.5 * sin(i + phase * 5), 0.58 * cos(i * 3 + phase * 4), i + phase * 4.8);
       }
+      const site = study?.ridingGlucose ? cargo.find((c) => c.id === study.ridingGlucose) : undefined;
       if (study?.ridingGlucose) {
-        const site = cargo.find((c) => c.id === study.ridingGlucose);
         if (site) {
           // The viewer travels only partway. The ring still crosses the
           // frame and the membrane stays visible on the opposite side.
@@ -147,16 +150,32 @@ export function uptakeScene(): InteriorScene {
         }
       }
       const version = state.advance + Number(state.opened) + state.spread + 4 * state.recruited;
-      if (version !== previous) {
-        membrane(
-          m,
-          [...baseline, ...cargo.filter((c) => c.channel.visible).map((c) => c.channel)].map(
-            (c) => c.position,
-          ),
-        );
+      // Only deliberate magnification cuts the patch farther back.
+      // A tap on the full membrane never moves the cut or the camera.
+      const cut = phase >= 0.76 ? site : undefined;
+      const proteins = [...baseline, ...cargo.filter((c) => c.channel.visible).map((c) => c.channel)].map(
+        (c) => c.position,
+      );
+      if (cut) {
+        section ??= glucoseSection(scene);
+        for (const mesh of fullPatch) mesh.visible = false;
+        previous = -1;
+      } else if (version !== previous) {
+        membrane(m, proteins);
         previous = version;
       }
+      const plane = cut ? cut.z + 0.45 : Infinity;
+      for (const c of baseline) c.visible = c.position.z <= plane;
+      basal.visible = basal.position.z <= plane;
+      if (cut) {
+        for (const c of cargo) {
+          if (c === cut) continue;
+          if (c.channel.position.z > plane) c.channel.visible = false;
+          if (c.molecule.position.z > plane) c.molecule.visible = false;
+        }
+      }
       focus(target, target === "signal" ? relay.paint : selected?.materials);
+      section?.(cut, m, proteins, !!target && target !== "membrane");
       if (selected) {
         for (const mesh of rim) mesh.material.opacity = 0.44;
         // Keep the selected ring visible within the two moving bundles.

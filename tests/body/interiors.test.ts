@@ -19815,3 +19815,48 @@ test("Muscle folds brighten with demand and respond locally on oxygen arrival, i
   }
   view.dispose();
 });
+
+test("A cut at the carrier clears the foreground and leaves an intact membrane at an empty site", () => {
+  const f = timeline("meal", 75, false, null, "mixed")[48],
+    half = timeline("meal", 75, false, "sensitivity", "mixed")[48];
+  const s = uptakeScene();
+  try {
+    const d = studyFor("muscle", address("uptake", "reserve", "ring-5"), "meal")!;
+    const draw = (frame = f, id = "ring-5") => {
+      s.update(frame, 0, 0, id, 1, deliverySeconds * 0.86, false, { ...d, ridingGlucose: id });
+      s.group.updateMatrixWorld(true);
+    };
+    const find = (id: string, kind = "carrier") =>
+      s.group.children.find((k) => k.userData.sample === id && k.name === kind)!;
+    const whole = s.group.children.filter((k) => k.name === "membrane" && k instanceof T.InstancedMesh);
+    draw();
+    const cut = s.group.children.find((k) => k.userData.section === "lipids") as T.InstancedMesh;
+    assert.ok(cut.visible && cut.count > 100);
+    assert.ok(whole.length && whole.every((k) => !k.visible));
+    assert.ok(!find("ring-1").visible);
+    const nearest = (id: string) => {
+      const site = find(id, "glucose").position;
+      const matrix = new T.Matrix4(),
+        p = new T.Vector3();
+      let nearest = Infinity,
+        edge = -Infinity;
+      for (let i = 0; i < cut.count; i++) {
+        cut.getMatrixAt(i, matrix);
+        p.setFromMatrixPosition(matrix);
+        edge = Math.max(edge, p.z);
+        nearest = Math.min(nearest, Math.hypot(p.x - site.x, p.z - site.z));
+      }
+      assert.ok(Math.abs(edge - site.z) < 0.06);
+      return nearest;
+    };
+    assert.ok(find("ring-5").visible && nearest("ring-5") > 2.49);
+    draw(half);
+    assert.ok(!find("ring-5").visible && nearest("ring-5") < 0.2);
+    draw(f, "ring-6");
+    assert.ok(find("ring-1").visible && nearest("ring-6") > 2.49);
+    s.update(f, 0, 0, "ring-5", 1, deliverySeconds * 0.86);
+    assert.ok(!cut.visible && whole.some((k) => k.visible));
+  } finally {
+    s.dispose();
+  }
+});

@@ -143,6 +143,8 @@ export function drawPairedMeal(
   renderer.setClearColor(0, 0);
   renderer.clear();
   renderer.setScissorTest(true);
+  const crossing =
+    site && sampleAtSite(site) ? { ...uptakeStudy("reserve~inside", site), ridingGlucose: site } : undefined;
   const slots = board.querySelectorAll<HTMLElement>("[data-tissue-slot]");
   try {
     for (const slot of slots) {
@@ -183,6 +185,8 @@ export function drawPairedMeal(
         match ? (match.kind === kind ? match.id : "") : transport ? "" : highlight,
         1,
         transport ? phase * deliverySeconds : undefined,
+        false,
+        transport ? crossing : undefined,
       );
       renderer.render(detail.group, lens);
       if (transport && !site)
@@ -211,6 +215,8 @@ export function drawPairedMeal(
       match?.kind === kind ? match.id : "",
       1,
       kind === "uptake" ? phase * deliverySeconds : undefined,
+      false,
+      kind === "uptake" ? crossing : undefined,
     );
     detail.group.updateMatrixWorld(true);
     const point = new T.Vector2(

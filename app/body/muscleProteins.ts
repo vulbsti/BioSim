@@ -2,7 +2,7 @@ import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import traces from "./muscleProteins.json" with { type: "json" };
 import { ribbon } from "./hemoglobin";
-import { v3, sin, cos } from "./tissue";
+import { v3 } from "./tissue";
 import { type Section, spot } from "./cells";
 
 // Resolved C-alpha traces in 0.1 Å. Convert to nm after building the
@@ -67,7 +67,38 @@ export function strands(scene: Section, parent = scene.group, anchor = -26, dept
   };
 }
 
-// Distinct ring and oxygen sites for the enlarged glucose symbol.
+// Ideal heavy-atom coordinates (Å) and bonds from the wwPDB
+// Chemical Component Dictionary, BGC. C1–C6 followed by O1–O6.
+// https://files.rcsb.org/ligands/download/BGC.cif
+// Omit hydrogens and enlarge the whole molecule together for visibility.
+export const glucoseAtoms = [
+  [-0.694, 1.404, 0.269],
+  [-1.599, 0.273, -0.228],
+  [-1.032, -1.069, 0.244],
+  [0.406, -1.21, -0.265],
+  [1.234, -0.022, 0.232],
+  [2.657, -0.124, -0.322],
+  [-1.186, 2.655, -0.214],
+  [-2.915, 0.448, 0.302],
+  [-1.829, -2.135, -0.276],
+  [0.971, -2.426, 0.229],
+  [0.635, 1.195, -0.215],
+  [3.46, 0.918, 0.235],
+] as const;
+export const glucoseBonds = [
+  [1, 2],
+  [1, 0],
+  [1, 7],
+  [2, 3],
+  [2, 8],
+  [3, 4],
+  [3, 9],
+  [4, 5],
+  [4, 10],
+  [5, 11],
+  [0, 6],
+  [0, 10],
+] as const;
 export function glucose() {
   const pieces: T.BufferGeometry[] = [];
   const paint = (g: T.BufferGeometry, color: number) => {
@@ -78,17 +109,22 @@ export function glucose() {
     g.setAttribute("color", shades);
     pieces.push(g);
   };
-  for (let i = 0; i < 6; i++) {
-    const a = (i * Math.PI) / 3;
-    paint(
-      new T.SphereGeometry(0.33, 8, 6).translate(0.49 * sin(a), 0.49 * cos(a), 0.15 * (i % 2)),
-      i === 1 ? 0xf58236 : 0xffc841,
-    );
-    if (i !== 1)
-      paint(
-        new T.SphereGeometry(0.205, 8, 6).translate(0.91 * sin(a), 0.91 * cos(a), 0.1 * (i % 2)),
-        0xff971f,
-      );
+  const atoms = glucoseAtoms.map(([x, y, z]) => v3(x, y, z).multiplyScalar(0.302));
+  const axis = v3(0, 1, 0);
+  for (const [i, point] of atoms.entries()) {
+    const g = new T.SphereGeometry(i < 6 ? 0.229 : 0.194, 14, 10);
+    g.translate(point.x, point.y, point.z);
+    paint(g, i < 6 ? 0xffd351 : 0xff732b);
   }
-  return mergeGeometries(pieces);
+  for (const [a, b] of glucoseBonds) {
+    const v = atoms[b].clone().sub(atoms[a]);
+    const bond = new T.CylinderGeometry(0.084, 0.084, v.length(), 8, 1, true);
+    bond.applyQuaternion(new T.Quaternion().setFromUnitVectors(axis, v.normalize()));
+    const mid = atoms[a].clone().lerp(atoms[b], 0.5);
+    bond.translate(mid.x, mid.y, mid.z);
+    paint(bond, 0xffb949);
+  }
+  const glucose = mergeGeometries(pieces);
+  for (const g of pieces) g.dispose();
+  return glucose;
 }
