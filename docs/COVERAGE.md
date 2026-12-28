@@ -29,6 +29,8 @@ Track **anatomy → motion → inspection → connected response → reviewed** 
 
 **What to check next**
 
+On the live overview turn a phone sideways during loading and again after choosing a tissue. The two sample controls, body and time should fit together. Check **Air sac**, **Stomach**, **Kidney tubule** and **Sweat gland**, then turn the phone upright. The selected structure should stay in the body and the clock should keep its position. Follow up on the height of the opened organ itself.
+
 Check **Meal → Paths → Follow glucose to muscle** and repeat for protein after choosing Mixed. The direct entry follows the blood from the gut. The numbered stop after liver inspection starts with blood leaving the liver. Entering the heart or muscle keeps the path. Check that **Resume here** or **Previous stop** restores the same sample. The numbered carrier in muscle starts with one present at usual sensitivity. An explicit choice takes precedence.
 
 On the full stage select the pancreas and compare **Insulin release** with **Enzyme release** in **Views**. Check that the labels stay on the right pictures and that the panel keeps the same clock and camera on return. A selected piece has its own actions instead. Choose the heart, lungs or brain while looking at digestion. Check that a partly cropped organ offers a direction. Verify **Show heart → Step back** returns to the same abdominal view and **See intestine** keeps the clock still. Directions use projected bounds, which cannot detect obstruction by another organ. Audit missing or disconnected structures, fill high-impact gaps, preserve attachments and stable identities. Keep neighbors visible through focus.

@@ -33758,4 +33758,73 @@ async function followEventsFromBody(
     await p.locator(".plot.waterRates").waitFor();
     assert.equal(await held.count(), 0);
   }
+  {
+    const prior = p.viewportSize()!;
+    await p.setViewportSize({ width: 390, height: 844 });
+    await p.goto(url + "?case=run&dose=60&t=48&live=1&still=1");
+    const canvas = p.locator(".watchHome canvas[data-camera]");
+    const clock = p.getByLabel("Experiment time");
+    const check = async (name: string) => {
+      await ready();
+      await canvas.waitFor();
+      await p.getByRole("button", { name: "Enter · " + name, exact: true }).waitFor();
+      await p.waitForTimeout(410);
+      const dims = await p.evaluate(() => {
+        const { width, height } = document.querySelector("canvas[data-camera]")!.getBoundingClientRect();
+        return [
+          document.documentElement.scrollWidth - innerWidth,
+          document.documentElement.scrollHeight - innerHeight,
+          width,
+          height,
+        ];
+      });
+      assert.ok(dims[0] <= 1 && dims[1] <= 1 && dims[2] >= 290 && dims[3] >= 160, dims.join(","));
+      for (const locator of [
+        clock,
+        p.getByRole("button", { name: "Select in place · " + name, exact: true }),
+        p.getByRole("button", { name: "Enter · " + name, exact: true }),
+      ]) {
+        const b = (await locator.boundingBox())!;
+        assert.ok(
+          b.x >= -1 &&
+            b.y >= -1 &&
+            b.x + b.width <= p.viewportSize()!.width + 1 &&
+            b.y + b.height <= p.viewportSize()!.height + 1,
+          JSON.stringify(b),
+        );
+      }
+      return canvas.getAttribute("data-camera");
+    };
+    const start = await check("Air sac");
+    await p.setViewportSize({ width: 844, height: 390 });
+    assert.equal(await check("Air sac"), start);
+    await click("Select in place · Air sac");
+    assert.equal(await check("Air sac"), start);
+    await p.setViewportSize({ width: 568, height: 320 });
+    assert.equal(await check("Air sac"), start);
+    assert.equal(await clock.inputValue(), "48");
+    await click("Enter lungs");
+    await ready();
+    await click("Back to body");
+    assert.equal(await check("Air sac"), start);
+    for (const [button, name] of [
+      ["Meal", "Stomach"],
+      ["Water", "Kidney tubule"],
+      ["Heat", "Sweat gland"],
+    ]) {
+      await click(button);
+      const pose = await check(name);
+      const time = await clock.inputValue();
+      await click("Select in place · " + name);
+      assert.equal(await check(name), pose);
+      assert.equal(await clock.inputValue(), time);
+      await p.setViewportSize({ width: 667, height: 375 });
+      assert.equal(await check(name), pose);
+      await p.setViewportSize({ width: 568, height: 320 });
+    }
+    await p.setViewportSize({ width: 390, height: 844 });
+    await check("Sweat gland");
+    await p.setViewportSize(prior);
+    await ready();
+  }
 }

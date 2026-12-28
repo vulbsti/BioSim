@@ -536,7 +536,7 @@ function Plot({
 export default function Body() {
   const [maximized, maximize] = useState(!!markedView?.expanded && params.get("live") !== "1");
   const [showHome, setShowHome] = useState(() => !params.size || params.get("live") === "1");
-  const layout = useStageLayout();
+  const layout = useStageLayout(showHome && !maximized);
   const [windows, showWindows] = useState(!markedView?.noWindows);
   const atrialWallView = useState(markedView?.zone === "ra-wall");
   const [config, set] = useState({ ...start, trial: initialTrial, recipe: recipeFor(start.id, params) }),
