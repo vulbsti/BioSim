@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Look up at the moving mitral valve](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.775&cut=93&still=1&full=1&angle=in-lv-mitral&pose=.498348,-.496996,.710383,0,0,0) · [PR 793](https://github.com/vulbsti/BioSim/pull/793). Compare Filling and Ejection. Return to the section to see each current bend back toward its own outflow valve.
+**Current work.** [Drift with the pair above the stomach lining](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=gastric-fluid~cutaway!cutaway!juice!inside~near&phase=.4&angle=with-pair&pose=0,.305,.952,0,0,0&still=1&cut=100) · [PR 794](https://github.com/vulbsti/BioSim/pull/794). Pull back to Juice and play the current. Move toward Wall and tap a cell beneath the gel. Whole sample and Back to pool restore context.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review the view from inside the stomach, especially gastric juice, movement of a fragment and the mucus lining.
+**Next visible work.** Follow a meal into the small intestine from the live body. Check what is visible at the lining before a villus has been chosen and whether the right uptake route is discoverable by touch.
 
-**Verification so far.** The full browser walk passed on 771 including fallback, Pulse and oxygen. The wider suite passed 574 Body and 15 Pulse checks on 789. 37 focused checks passed, including valve timing and liquid movement on both sides at 72 and 138 bpm. Reviewed sections at multiple depths and close views under the valve and at the apex. Checked leaflet picking and reverse views of all four valves at 1366, 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full browser walk passed on 771 including fallback, Pulse and oxygen. The wider suite passed 574 Body and 15 Pulse checks on 789. 34 focused checks passed. Tested touch or mouse selection, tracking, rewind, wall reveal, local return and saved links at 1366, 390 and 320 pixels. Repeated at 375 in preview. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Stay with the two passengers near the mucus · [PR 794](https://github.com/vulbsti/BioSim/pull/794)
+
+Follow pair now stays with the selected examples instead of changing the target to the upper drifter. Draw the cut up under the pair and reveal the film, buffer and cells in one continuous view. Hold camera position while picking a neighbour. Keep the underlying acid illustration separate from any claim about the microbes.
 
 ### 28 December · Let the liquid turn between the ventricular valves · [PR 793](https://github.com/vulbsti/BioSim/pull/793)
 

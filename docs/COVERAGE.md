@@ -75,6 +75,8 @@ Eight front and seven rear selections on the body and in Parts, action cues for 
 
 **What to check next**
 
+Above the stomach pool select **Gastric juice → In the juice**. Tap the pale pair and choose **Follow pair**. Move the wall slider while the same two examples drift across the surface. At the open wall the amber wash and the pale boundary belong to the acid illustration. The two examples have no assigned species or outcome. Return by **Whole sample → Back to pool**.
+
 Choose **Pick a part → Swallowing**. Try **Frame passage** and **Fill up**. Compare the first, sixth and final mouthful, both outside and inside. Can you see which contents have settled and which are still falling? Check that returning keeps the new position and that the replay is clearly separate from digestion.
 
 Tap the tube above the stomach. Is it clear which way the squeeze moves and when the lower ring admits the food? Check that the meal clock stays still. Compare the landing of a bite and a sip. Open the swallow, move it a little and come back. Is the *new* instant visible in the same place?

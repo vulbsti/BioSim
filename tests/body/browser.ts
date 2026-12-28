@@ -32734,4 +32734,70 @@ async function followEventsFromBody(
     assert.equal(await cv.getAttribute("data-camera"), pos);
     assert.equal(await time.inputValue(), "48");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=48&organ=stomach&view=cutaway~cutaway~~inside&angle=gastric-cavity&pose=0,0,1,0,0,0&still=1&cut=95&phase=.34",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene[data-state=ready] canvas[data-camera]");
+    await cv.waitFor();
+    const pose = () => cv.getAttribute("data-camera"),
+      wall = p.getByLabel("Open the mucus layer"),
+      flow = p.getByLabel("Scrub the current");
+    await click("Gastric juice");
+    await p.getByRole("button", { name: "Open the magnified current" }).waitFor();
+    const home = await pose();
+    await click("In the juice");
+    await flow.waitFor();
+    await flow.fill("39");
+    await p.waitForTimeout(420);
+    const scene = await pose();
+    const b = (await cv.boundingBox())!,
+      px = p.viewportSize()!.width,
+      scale = Math.min(1, (85 * b.width) / (116 * b.height)),
+      x = b.x + b.width / 2 - 0.116 * b.height * scale,
+      y = b.y + b.height * (0.5 + 0.23 * scale);
+    if (px < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.locator('canvas[data-target="near"]').waitFor();
+    assert.equal(await pose(), scene);
+    await click("Follow pair");
+    const pair = p.locator('canvas[data-extent="with-pair"][data-target="near"]');
+    await pair.waitFor();
+    await p.waitForTimeout(390);
+    const base = await pose();
+    assert.notEqual(base, scene);
+    await flow.fill("72");
+    await p.waitForTimeout(360);
+    assert.notEqual(await pose(), base);
+    await flow.fill("39");
+    await p.waitForTimeout(340);
+    assert.equal(await pose(), base);
+    await wall.fill("100");
+    await p.getByRole("button", { name: "Surface cells", exact: true }).waitFor();
+    await p.waitForTimeout(470);
+    const cut = await pose();
+    assert.notEqual(cut, base);
+    await click("Mucus");
+    await p.locator('canvas[data-extent="with-pair"][data-target="gel"]').waitFor();
+    assert.equal(await pose(), cut);
+    await click("Near the mucus");
+    await pair.waitFor();
+    await click("Link to this view");
+    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.keyboard.press("Escape");
+    await click("Whole sample");
+    await p.locator('canvas[data-extent="surface"][data-target="near"]').waitFor();
+    assert.equal(await wall.inputValue(), "100");
+    await click("Back to pool");
+    await p.locator('canvas[data-extent="gastric-cavity"][data-target="juice"]').waitFor();
+    await p.waitForTimeout(470);
+    assert.equal(await pose(), home);
+    await p.goto(saved);
+    await ready();
+    await pair.waitFor();
+    assert.equal(await wall.inputValue(), "100");
+    assert.equal(await flow.inputValue(), "39");
+  }
 }

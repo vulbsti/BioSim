@@ -138,7 +138,7 @@ import { batches, biteId } from "./receiving";
 import { biteWindow } from "./bolus";
 import { bodyBend } from "./bend";
 import { currentSpan, stomachSample, wetSample } from "./juiceStudy";
-import { currentWindow } from "./juiceLife";
+import { currentWindow, pairWindow } from "./juiceLife";
 import { gastricState, outletWindow, squeezeSeconds } from "./gastric";
 import { intestinalState, mixSpan } from "./intestine";
 import { sampleLens, isolatedCoil } from "./foodProtein";
@@ -1912,7 +1912,9 @@ export function BodyView(props: Props) {
   const rideCell = capillary === "red-cell-ride",
     carrierSite = capillary === "brain-entry";
   const [rideJuice, withCurrent] = useState(
-    mark?.zone === "with-current" || mark?.zone === "with-flake" ? mark.zone : "",
+    mark?.zone === "with-current" || mark?.zone === "with-flake" || mark?.zone === "with-pair"
+      ? mark.zone
+      : "",
   );
   const mealCurrent =
     depth?.kind === "gastric-fluid" && props.id === "meal" && gastricState(props.frame).amountVisible;
@@ -4728,11 +4730,13 @@ export function BodyView(props: Props) {
         size =
           live.current.zone === "beside-gel"
             ? Math.max(42.7, 46 / camera.aspect)
-            : live.current.zone === "with-flake"
-              ? Math.max(27, 35 / camera.aspect)
-              : live.current.zone === "with-current"
-                ? Math.max(21, 31 / camera.aspect)
-                : Math.max(85, 116 / camera.aspect);
+            : live.current.zone === "with-pair"
+              ? pairWindow(0, camera.aspect).span
+              : live.current.zone === "with-flake"
+                ? Math.max(27, 35 / camera.aspect)
+                : live.current.zone === "with-current"
+                  ? Math.max(21, 31 / camera.aspect)
+                  : Math.max(85, 116 / camera.aspect);
         orbit.enablePan = false;
         orbit.zoomToCursor = false;
         orbit.minAzimuthAngle = -0.42;
@@ -5904,7 +5908,11 @@ export function BodyView(props: Props) {
           )
           .setLength(distance)
           .add(center);
-      else if (mode === "gastric-fluid") camera.position.set(0, 0.17, 1).setLength(distance).add(center);
+      else if (mode === "gastric-fluid")
+        camera.position
+          .set(0, live.current.zone === "with-pair" ? 0.32 : 0.17, 1)
+          .setLength(distance)
+          .add(center);
       else if (mode === "barrier") camera.position.set(0.131, 0.104, 1).setLength(distance).add(center);
       else if (mode === "insulin-capture" && live.current.zone === "outer-coat")
         camera.position.set(-0.19, -0.41, -1).setLength(distance).add(center);
@@ -9087,6 +9095,7 @@ export function BodyView(props: Props) {
         const follow = kidneyFrame
           ? kidneyAnchor.set(kidneyFrame.x, kidneyFrame.y, 0)
           : zone === "beside-gel" ||
+              zone === "with-pair" ||
               zone === "with-butyrate" ||
               zone === "with-flake" ||
               !!depth?.filterTrack ||
@@ -9127,6 +9136,7 @@ export function BodyView(props: Props) {
         }
       }
       let lensZoom = kidneyFrame?.zoom ?? 1;
+      if (zone === "with-pair") lensZoom = pairWindow(live.current.opening / 100, camera.aspect).zoom;
       if (mode === "flora" && depth?.fuelStep && replay) {
         // Keep the brush and the base together when the cell opens.
         // Narrow views already fit the whole column at this point.
@@ -13336,9 +13346,13 @@ export function BodyView(props: Props) {
                     </button>
                   )}
                   <button
-                    className="depthBack"
+                    className={
+                      "depthBack followPassenger" +
+                      (depth.target === "near" && !inCurrent ? " primaryVisit" : "")
+                    }
                     onClick={() => {
                       if (inCurrent) withCurrent("");
+                      else if (depth.target === "near") withCurrent("with-pair");
                       else if (atCrumb) {
                         withCurrent("with-flake");
                         if (depth.target !== "flake") study(targetAddress(depth, "flake"));
@@ -13349,7 +13363,13 @@ export function BodyView(props: Props) {
                       }
                     }}
                   >
-                    {inCurrent ? "Whole sample" : atCrumb ? "Follow edge" : "Follow drifter"}
+                    {inCurrent
+                      ? "Whole sample"
+                      : atCrumb
+                        ? "Follow edge"
+                        : depth.target === "near"
+                          ? "Follow pair"
+                          : "Follow drifter"}
                   </button>
                 </>
               ))}
@@ -18354,9 +18374,10 @@ export function BodyView(props: Props) {
                 .filter(
                   (s) =>
                     depth.kind !== "gastric-fluid" ||
-                    ((mealCurrent || (s.id !== "crumb" && s.id !== "flake")) &&
+                    ((inCurrent !== "with-pair" || !["passing", "crumb", "flake"].includes(s.id)) &&
+                      (mealCurrent || (s.id !== "crumb" && s.id !== "flake")) &&
                       (depth.byGel ||
-                        (opening > 0 && !inCurrent) ||
+                        (opening > 0 && (!inCurrent || inCurrent === "with-pair")) ||
                         (s.id !== "lining" && s.id !== "blood"))),
                 )
                 .filter(

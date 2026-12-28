@@ -30,6 +30,28 @@ export const juiceSteps: Moment[] = [
     what: "The moving fluid carries material along the wall. Seeing a microbe pass through the stomach cannot tell us whether it will stay.",
   },
 ];
+const pairSteps: Moment[] = [
+  {
+    ...juiceSteps[0],
+    name: "Beside the mucus",
+    what: "These two enlarged examples drift together just above the mucus. Watch the film move beneath them.",
+  },
+  {
+    ...juiceSteps[1],
+    name: "Acid arrives",
+    what: "Amber marks acid in the juice. Slide toward Wall to see how far it reaches below the pair.",
+  },
+  {
+    ...juiceSteps[2],
+    name: "Below the pair",
+    what: "At Wall, look for the pale band where acid meets bicarbonate. Surface cells keep a supply of bicarbonate in the turquoise layer.",
+  },
+  {
+    ...juiceSteps[3],
+    name: "After the pulse",
+    what: "The amber tint fades as the pair moves on. This example cannot tell us how many stay.",
+  },
+];
 const foodSteps: Moment[] = [
   {
     start: 0,
@@ -95,7 +117,7 @@ export function gelSteps(low: boolean): Moment[] {
   ];
 }
 export const sampleSteps = (target: string) =>
-  target === "flake" || target === "crumb" ? foodSteps : juiceSteps;
+  target === "near" ? pairSteps : target === "flake" || target === "crumb" ? foodSteps : juiceSteps;
 // A surface selection remains in place until the visitor explicitly
 // enters. Only offer a solid-food sample when that meal is present.
 export function wetSample(d?: Study | null): "juice" | "lining" | "" {
@@ -127,7 +149,9 @@ export function juiceStudy(id: Case, parent: string, target: string, sample?: st
       id: "near",
       name: "Near the mucus",
       color: "#b2e5c3",
-      note: "Watch the pair next to the gel. The fluid near this surface moves less in this illustration. A passing cell does not establish infection.",
+      note: byGel
+        ? "The pair stays in the juice. Look just below the pair for the pale band where acid meets bicarbonate."
+        : "The pair drifts more slowly than the microbe higher up. Watch the protective layer underneath as the current moves past.",
     },
     {
       id: "gel",
@@ -196,9 +220,11 @@ export function juiceStudy(id: Case, parent: string, target: string, sample?: st
         ? "Back to mucus"
         : trackedPit(parent.split("~")[3])
           ? "Back to stream"
-          : parent.startsWith("cutaway")
-            ? "Back to cutaway"
-            : "Back inside",
+          : parent.startsWith("cutaway") && parent.split("~")[3] === "inside"
+            ? "Back to pool"
+            : parent.startsWith("cutaway")
+              ? "Back to cutaway"
+              : "Back inside",
     title: chosen?.name ?? (byGel ? "Acid at the gel" : "Carried in gastric juice"),
     note:
       chosen?.note ??

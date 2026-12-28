@@ -18,6 +18,19 @@ export function nearAt(t: number) {
     z = 14 + 0.73 * cos(6 * t);
   return v3(x, gelLevel(x, z, t) + 6.9 + 0.44 * sin(7 * t), z);
 }
+// At the surface, frame the pair and its shadow. Pull down and
+// widen the same view as the advancing cut exposes the cells below.
+// The near rim still has to clear the pair at a fully open cut.
+export function pairWindow(opening: number, aspect: number) {
+  const section = smooth(0.14, 0.91, opening);
+  const span = Math.max(21, 26 / aspect);
+  return {
+    span,
+    zoom: span / (span + section * Math.max(0, 47 - span)),
+    below: 2.6 + 11.95 * section,
+  };
+}
+
 // The source is on the pool where swallowed material moves along
 // the lining. The current is an enlarged illustration, not a sample
 // of gland output. Keep the passing example in view along its arc.
@@ -136,6 +149,12 @@ export function juiceScene(): InteriorScene {
   const incoming = incomingJuice(s);
   const follow = v3(),
     lining = exposedLining(s);
+  // Keep the moving film and the cut wall lit when riding the pair.
+  // Food and the upper drifter still recede behind this selection.
+  const surface = new Set<T.Material>();
+  s.group.traverse((m) => {
+    if (m instanceof T.Mesh && ["gel", "juice", "lining"].includes(m.name)) surface.add(m.material);
+  });
   const key = new T.PointLight(0xffc78d, 2100, 164, 1.84);
   key.position.set(-27, 38, 10);
   s.group.add(key);
@@ -149,21 +168,22 @@ export function juiceScene(): InteriorScene {
     follow,
     update(f, dt, breath, target, opening, t = 0.39, _, study) {
       const low = !!study?.blocked,
-        byGel = !!study?.byGel;
+        byGel = !!study?.byGel,
+        withPair = s.group.userData.zone === "with-pair";
       if (byGel) opening = 1;
       const state = gastricState(f);
-      s.focus(target);
+      s.focus(target, withPair && target === "near" ? surface : undefined);
       const show = smooth(0, 1, opening),
-        edge = 18 + 147 * (1 - opening) ** 3;
+        edge = 18 + (withPair ? 51 : 147) * (1 - opening) ** 3;
       s.group.position.set(0, show * 24, -show * 9);
       fluid.draw(t, state, edge, nearAt(t));
-      incoming(t, opening, byGel);
-      lining(t, edge, opening > 0, low, byGel);
+      incoming(t, opening, byGel || withPair);
+      lining(t, edge, opening > 0, low, byGel || withPair);
       const drifter = cells(t),
         piece = food(state, t);
-      if (byGel) {
+      if (byGel || withPair) {
         follow.copy(nearAt(t)).add(s.group.position);
-        follow.y -= 13.4;
+        follow.y -= byGel ? 13.4 : pairWindow(opening, 1).below;
       } else
         follow.copy(s.group.userData.zone === "with-flake" && piece ? piece : drifter).add(s.group.position);
     },
