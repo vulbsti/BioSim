@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Watch the wet crossing](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=120&organ=gut&view=colon-wall~colon-wall!colon%2521%2521water~~cross&later=360&still=1&cut=21&angle=one-crossing&pose=0,0,1,0,0,0&full=1) · [PR 754](https://github.com/vulbsti/BioSim/pull/754). Play beside Glands. Tap Water to pause, finish the crossing, choose Watch again and switch transit time.
+**Current work.** [Start with a meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&live=1&still=1) · [PR 755](https://github.com/vulbsti/BioSim/pull/755). Open Explore and try “Where is my liver?” or “What happens to food in my stomach?” Try This experiment and use Enter.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make Explore handle ordinary questions and locations. Verify the first scene and how to get back on desktop and phone, including This experiment and a deliberately unavailable case.
+**Next visible work.** Give questions about a whole drink or an input uncertainty a direct way into the matching experiment. Keep a separate scan or blood measurement out of lab-only examples.
 
-**Verification so far.** Build 751 passed 555 Body and 15 Pulse checks. The full browser walk is running on a separate copy of 743. Tested start, pause, inspection, automatic finish, replay, share while playing, transit and sample changes and the return from Glands at desktop and two mobile widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Build 751 passed 555 Body and 15 Pulse checks. The full browser walk is running on a separate copy of 743. Tested broad and specialised words, unmatched questions, the location shortcut, keyboard selection and keeping the current meal and its time on desktop and two phone widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Find a location or a working process in everyday words · [PR 755](https://github.com/vulbsti/BioSim/pull/755)
+
+Keep a few familiar question patterns and guide broad searches toward the first useful scenes. Unknown qualifiers remain in the query. Put a location request first for direct selection on the same body. The active experiment, area and inside filters still determine availability.
 
 ### 28 December · Play a local water crossing at a held meal hour · [PR 754](https://github.com/vulbsti/BioSim/pull/754)
 

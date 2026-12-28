@@ -1,3 +1,4 @@
+import { sceneQuery } from "./sceneQuery";
 import { wordMatch } from "./wordSearch";
 import { ChevronRight, MapPin } from "lucide-react";
 import { organs } from "./organs";
@@ -5,15 +6,17 @@ import outline from "./locations.json" with { type: "json" };
 import { locations, locationsList, type MapKey } from "./landmarks";
 
 export function findLocations(q: string) {
+  const { terms, locating } = sceneQuery(q);
+  const phrase = locating && terms ? terms : q;
   return locationsList
     .filter((k) => {
       const label = [k, organs[k][0], locations[k][0], locations[k][2]].join(" ");
-      return wordMatch(q, label);
+      return wordMatch(phrase, label);
     })
     .sort(
       (a, b) =>
-        Number(organs[b][0].toLowerCase() === q.trim().toLowerCase()) -
-        Number(organs[a][0].toLowerCase() === q.trim().toLowerCase()),
+        Number(organs[b][0].toLowerCase() === phrase.trim().toLowerCase()) -
+        Number(organs[a][0].toLowerCase() === phrase.trim().toLowerCase()),
     );
 }
 
