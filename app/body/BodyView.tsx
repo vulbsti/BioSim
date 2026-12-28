@@ -1,3 +1,4 @@
+import { brushEntry, heldBrush } from "./brushStudy";
 import { fromSmallDuct } from "./pancreaticJourneyStudy";
 import { BowelRing, drawRing, inspectTurn, inTurn, ringWindow } from "./BowelRing";
 import { dischargePeak } from "./gallbladderStudy";
@@ -1985,7 +1986,9 @@ export function BodyView(props: Props) {
     depth?.kind === "gastric-fluid" && props.id === "meal" && gastricState(props.frame).amountVisible;
   const atCrumb = mealCurrent && (depth.target === "crumb" || depth.target === "flake");
   const inCurrent = rideJuice === "with-flake" && !mealCurrent ? "" : rideJuice;
-  const [ride, trackNutrient] = useState(mark?.zone === "with-nutrient");
+  const [ride, trackNutrient] = useState(
+    mark?.zone === "with-nutrient" || (depth?.kind === "brush" && !!heldBrush(depth.parent)?.close),
+  );
   const [pitView, facePits] = useState(mark?.zone === "gastric-pits" || !!depth?.gastricPit);
   const [tracedBite, traceBite] = useState(biteId(mark?.zone.replace(/^at-/, "") ?? ""));
   function goToOutlet() {
@@ -2081,9 +2084,30 @@ export function BodyView(props: Props) {
       !!mark?.zone?.startsWith("gut-tip-"),
   );
   const atContact = (depth?.kind === "tunnel" || bendTip) && !!depth?.transfer;
+  const atBrush = depth?.kind === "villus" && depth.transfer === "glucose" && depth.target === "brush";
   const onwardRoute = depth?.transfer && (props.id === "meal" || props.id === "drink") && (
-    <button className="onwardRoute" type="button" onClick={props.follow}>
-      {props.id === "drink" ? "To gut veins" : depth.transfer === "fat" ? "To lymph" : "To portal vein"}
+    <button
+      className="onwardRoute"
+      type="button"
+      onClick={
+        atBrush
+          ? () => {
+              props.clip?.pause();
+              setBrushZoom("sglt");
+              setOpenings((prev) => ({ ...prev, brush: 82 }));
+              const orbit = new URLSearchParams(props.bookmark.current?.()).get("orbit");
+              study(brushEntry(props.view, props.clip?.current ?? 0.21, ride, orbit));
+            }
+          : props.follow
+      }
+    >
+      {atBrush
+        ? "Glucose entry"
+        : props.id === "drink"
+          ? "To gut veins"
+          : depth.transfer === "fat"
+            ? "To lymph"
+            : "To portal vein"}
       <ChevronRight size={13} aria-hidden />
     </button>
   );
@@ -4182,6 +4206,7 @@ export function BodyView(props: Props) {
     });
     let initialOrbit = props.resumeBeat !== undefined ? props.returnOrbit : undefined;
     let initialView = mark;
+    let entryPoint: ReturnType<typeof heldBrush>;
     props.bookmark.current = () => {
       const v = pose();
       return (
@@ -8293,11 +8318,17 @@ export function BodyView(props: Props) {
         canvas.dataset.stage = String(stage);
         if (reframe || resized || (movedLeg && zone === "close"))
           frame(focus, !reframe || (carryLens && !back));
-        if (back) restore(back);
+        if (reframe && entryPoint?.pose && mode === "villus" && live.current.view === entryPoint.view)
+          restore({
+            position: new T.Vector3().fromArray(entryPoint.pose),
+            target: new T.Vector3().fromArray(entryPoint.pose, 3),
+          });
+        else if (back) restore(back);
         else if (reframe && zone === "gut-passage" && depth?.washPosition)
           restore({ position: new T.Vector3().fromArray(depth.washPosition), target: new T.Vector3() });
         else if (reframe && mode === "antrum" && live.current.guidedPassage && approach.current)
           travelTo.current(78);
+        if (reframe) entryPoint = depth?.kind === "brush" ? heldBrush(depth.parent) : undefined;
         // Shared views take precedence over a locally remembered pose.
         if (initialOrbit && (zone === "pump" || mode === "rhythm" || usesHeartbeat(mode))) {
           restore({
@@ -17440,6 +17471,8 @@ export function BodyView(props: Props) {
                 ) : depth.opening ? (
                   atFolds ? (
                     "Spread lining"
+                  ) : depth.kind === "brush" ? (
+                    "One carrier"
                   ) : (
                     "Illustrated section"
                   )
@@ -19347,7 +19380,7 @@ export function BodyView(props: Props) {
                   ),
                 )
             )}
-            {depth.kind === "villus" && maximized && onwardRoute}
+            {depth.kind === "villus" && (maximized || atBrush) && onwardRoute}
             {atPits && (
               <select
                 className="airPocketPicker"

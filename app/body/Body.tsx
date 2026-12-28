@@ -1,3 +1,4 @@
+import { heldBrush } from "./brushStudy";
 import { movingAttachment, pullSites } from "./MusclePull";
 import { fatStudy } from "./lipids";
 import { lymphValveStudy } from "./lymphValveStudy";
@@ -1682,6 +1683,24 @@ export default function Body() {
     study(stop.view);
   }
   function navigateStudy(next: string, contactAt?: number) {
+    if (depth?.kind === "villus" && depth.transfer === "glucose" && next.startsWith("brush~")) {
+      const entry = studyFor("gut", next, id, mixed);
+      if (entry && heldBrush(entry.parent)) {
+        pauseClocks();
+        clockFor(replays, entry, false)?.seek(0.47);
+        study(next);
+        return;
+      }
+    }
+    if (depth?.kind === "brush" && next === depth.parent) {
+      const stop = heldBrush(next);
+      if (stop) {
+        pauseClocks();
+        clockFor(replays, studyFor("gut", stop.view, id, mixed), false)?.seek(stop.phase);
+        study(stop.view);
+        return;
+      }
+    }
     if (depth?.kind === "oxygen-loop" && next.startsWith("vessel-wall~")) {
       clip?.pause();
       run(false);
@@ -2908,6 +2927,10 @@ export default function Body() {
         study(sodiumAddress(depth, false));
         return;
       }
+      if (heldBrush(depth.parent)) {
+        navigateStudy(depth.parent);
+        return;
+      }
       study(address("villus", view, "uptake"));
       pick("absorption");
       return;
@@ -4108,7 +4131,11 @@ export default function Body() {
                                                                                                   "brush"
                                                                                                 ? depth.blocked
                                                                                                   ? "Restore sodium"
-                                                                                                  : "See the villus"
+                                                                                                  : heldBrush(
+                                                                                                        depth.parent,
+                                                                                                      )?.close
+                                                                                                    ? "Return to cell"
+                                                                                                    : "See the villus"
                                                                                                 : depth?.kind ===
                                                                                                     "pan-amylase"
                                                                                                   ? depth.blocked

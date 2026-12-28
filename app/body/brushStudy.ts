@@ -1,4 +1,33 @@
 import type { Study, Site } from "./depth";
+import { address, unpackStudy } from "./studyAddress";
+import { cameraOrbit } from "./beat";
+
+// The molecular example has its own clock. Keep the brush that opened it
+// in the parent address so a direct link also returns to the held cell.
+export function brushEntry(view: string, phase: number, close: boolean, orbit?: string | null) {
+  const pose = cameraOrbit(orbit ?? null);
+  return address(
+    "brush",
+    view +
+      "~entry-" +
+      (close ? "cell-" : "whole-") +
+      Math.round(phase * 1e7) +
+      (pose ? "_" + pose.join(",") : ""),
+  );
+}
+export function heldBrush(parent: string) {
+  const stop = /~entry-(cell|whole)-(\d{1,8})(?:_([\d.e,+-]{1,130}))?$/.exec(parent);
+  if (!stop || Number(stop[2]) > 1e7) return;
+  const view = parent.slice(0, stop.index);
+  const { name, target, sample } = unpackStudy(view);
+  if (name !== "villus" || target !== "brush" || sample !== "glucose") return;
+  return {
+    view,
+    phase: Number(stop[2]) / 1e7,
+    close: stop[1] === "cell",
+    pose: cameraOrbit(stop[3] ?? null),
+  };
+}
 
 export function brushStudy(parent: string, target: string, blocked: boolean): Study {
   const list: (Site & { at: number })[] = [
@@ -67,7 +96,11 @@ export function brushStudy(parent: string, target: string, blocked: boolean): St
         ? "Maltase can still cut the pair. Look below the cell surface. Without sodium outside, this transporter delivers no glucose."
         : "A final cut releases two glucose units. Follow just the gold one through the green carrier into the cell. Try removing sodium at the same step."),
     scope: "One intestinal cell",
-    back: parent.startsWith("pan-amylase") ? "Back to amylase" : "Back to villus",
+    back: heldBrush(parent)?.close
+      ? "Back to cell"
+      : parent.startsWith("pan-amylase")
+        ? "Back to amylase"
+        : "Back to villus",
     metrics: ["absorption", "gut"],
     opening: "Open carrier",
     replay: {

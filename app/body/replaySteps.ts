@@ -336,8 +336,8 @@ export function stepsOf(d: Study): Moment[] {
         at: 0.441,
         name: d.blocked ? "No sodium available" : "Meet two sodium ions",
         what: d.blocked
-          ? "The two sugars are free, but there are no sodium ions to drive uptake in this example."
-          : "Two blue sodium ions approach the transporter before the gold glucose ring settles into its pocket.",
+          ? "No sodium is available to this carrier. The gold glucose ring remains above the membrane."
+          : "Two blue sodium ions help the green carrier take in the gold glucose ring. Look for its pocket.",
       },
       {
         start: 0.492,
@@ -352,7 +352,7 @@ export function stepsOf(d: Study): Moment[] {
         at: 0.824,
         name: d.blocked ? "Check the other side" : "Open toward the cell",
         what: d.blocked
-          ? "Look below the carrier. No glucose appears there. The earlier cut has still happened."
+          ? "The gold ring stays above the carrier. Add sodium and look at the cell side below."
           : "The carrier changes shape. Its lower side opens and releases sodium and glucose into the cell.",
       },
       {
@@ -360,8 +360,8 @@ export function stepsOf(d: Study): Moment[] {
         at: 0.97,
         name: d.blocked ? "Two sugars outside" : "One glucose inside",
         what: d.blocked
-          ? "Restore sodium at the same moment. Which ring has crossed?"
-          : "The orange ring waits outside. The gold glucose can now cross the far side of the cell on its way to blood.",
+          ? "The gold ring stays above. Add sodium to compare one transport cycle. The meal rate stays fixed."
+          : "The gold ring is below the carrier, inside the cell. Try No sodium. The meal rate stays fixed.",
       },
     ];
   if (d.kind === "amylase" || d.kind === "pan-amylase")

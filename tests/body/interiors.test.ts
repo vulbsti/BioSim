@@ -2467,6 +2467,29 @@ test("Binding preserves the five rings and four bridge lengths. One cut releases
 import border from "../../app/body/brush.json" with { type: "json" };
 import { brushAt, brushScene } from "../../app/body/brush";
 import { sodiumAddress } from "../../app/body/depth";
+import { brushEntry, heldBrush } from "../../app/body/brushStudy";
+test("A brush visit keeps the selected intestinal wall separate from the local sodium comparison", () => {
+  const parent = address("tunnel", "tunnel", "villus-6218");
+  const view = address("villus", parent, "brush") + "~glucose";
+  const angle = [0.75, 0.15, 0.64, 0, 0, 0];
+  for (const close of [false, true]) {
+    const start = brushEntry(view, 0.214568, close, angle.join(","));
+    const study = studyFor("gut", start, "meal", true)!;
+    const without = studyFor("gut", sodiumAddress(study, true), "meal", true)!;
+    assert.ok(without.blocked);
+    const back = heldBrush(without.parent)!;
+    assert.deepEqual(back, { view, phase: 0.214568, close, pose: angle });
+    const home = studyFor("gut", back.view, "meal", true)!;
+    assert.equal(home.parent, parent);
+    assert.equal(home.target, "brush");
+    assert.equal(home.transfer, "glucose");
+    assert.equal(studyFor("gut", start, "drink"), null);
+  }
+  assert.equal(heldBrush(view), undefined);
+  assert.equal(heldBrush(view + "~entry-cell-10000001"), undefined);
+  assert.equal(heldBrush(view.replace("glucose", "fat") + "~entry-cell-2400000"), undefined);
+  assert.equal(heldBrush(view + "~entry-cell-2300000_600,0,1,0,0,0")!.pose, undefined);
+});
 test("A sodium-free brush border still frees both sugars but the transporter does not complete entry", () => {
   const path = address("pan-amylase", address("amylase", address("chew", "body", "saliva")));
   const salt = studyFor("gut", address("brush", path, "salt"), "meal")!;
