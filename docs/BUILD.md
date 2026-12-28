@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Watch stomach and intestinal uptake together](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&live=1&still=1) · [PR 821](https://github.com/vulbsti/BioSim/pull/821). On a small upright phone switch between the two tissue views. Check that the abdomen stays still as the words in the timeline change.
+**Current work.** [Watch the outlet of the stomach](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&live=1&still=1&phase=.7&across=.45&angle=surface&pose=0,0,1,0,0,0) · [PR 822](https://github.com/vulbsti/BioSim/pull/822). Move the slider beneath Stomach. Watch the small flake cross the narrow ring to the left and the bigger piece roll back. Compare with the same squeeze at the beginning of the meal.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Match the visible stomach contents in the body and the magnified sample across early, mixed and nearly emptied meals. Make the moving portion and the action of the receiving tissue easier to follow. Keep the wall, camera and time under independent control.
+**Next visible work.** Separate the brush border, cell, tissue fluid and blood in the intestinal replay. At the moment the front view can put a sugar symbol on top of a blood cell even before the vessel crossing. Keep the receiving vessel in view as its contents leave the villus.
 
-**Verification so far.** The full 816 run passed 585 Body and 16 Pulse checks. The 808 browser walkthrough passed Body, WebGL fallback, Pulse and oxygen journeys at both screen sizes. On the deployed app checked all four experiments at 320 × 560, comparing the on-screen canvas, camera and time before and after selecting. Repeated the older leg, meal, water and individual control checks over phone, tablet and desktop sizes. Two paired layout checks passed. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 820 run passed 587 Body and 16 Pulse checks. The 808 browser walkthrough passed Body, WebGL fallback, Pulse and oxygen journeys. A new walk through 821 is running. 27 related checks passed, including the sample projection before and after the crossing. Compared body and magnifier at multiple meal times. Opened the first bend and returned to the same contraction at 1366 and 390 px on the deployed app. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Watch the same outlet open in the abdomen and in the magnified section · [PR 822](https://github.com/vulbsti/BioSim/pull/822)
+
+The stomach window now links to the pylorus and frames the crossing and return in one steady view. The two fragments disturb the liquid where they sit. The atlas shows softer pieces and fewer broad flecks as the meal breaks up. The explanatory caption checks for visible outflow. The sample and body share the same amounts, wave and emptying state. The individual fragments and time within a squeeze are illustrative.
 
 ### 28 December · Restore room for anatomy and preserve selection on short upright screens · [PR 821](https://github.com/vulbsti/BioSim/pull/821)
 

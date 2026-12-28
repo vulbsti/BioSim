@@ -164,6 +164,12 @@ export function gastricState(f: Frame) {
   };
 }
 
+// The cutaway and its caption must agree even when very little
+// remains. This threshold is for visibility in the illustration.
+export function showsOutflow(load: ReturnType<typeof gastricState>) {
+  return load.amountVisible && load.out > 0.001;
+}
+
 export { squeezeSeconds, pulseSpan, gatePulse };
 // All views sample a single illustrative cycle. Travel from cutaway to lumen
 // must not make a closed outlet open or advance the digestive clock.
@@ -342,7 +348,7 @@ export function stomachScene(): InteriorScene {
   // The sample at the wet wall and the one in the contents follow
   // the same curved liquid surface as the visible meal or drink.
   const wetEdge = (group.userData.wetEdge = { lining: v3(), juice: v3() });
-  const { coat: syrup, topCoat, move, wake, spots } = mixingPool(false);
+  const { coat: syrup, topCoat, move, wake, spots, outlet } = mixingPool(false);
   const lightWater = tissue(0x7bcfde, "fluid", 0.13, 0.163, 0.056);
   lightWater.transparent = true;
   lightWater.opacity = 0.55;
@@ -447,10 +453,11 @@ export function stomachScene(): InteriorScene {
   const turning = morsel(base, "coarse"),
     flake = morsel(base, "flake");
   function stream(load: ReturnType<typeof gastricState>, section: boolean) {
-    const wet = load.amountVisible && load.out > 0.001;
+    const wet = showsOutflow(load);
     waterStream.visible = wet && load.water;
     foodStream.visible = wet && !load.water;
     turning.visible = flake.visible = section && foodStream.visible;
+    outlet[0].w = outlet[1].w = 0;
     if (!wet) {
       reset(grains, 0);
       return;
@@ -565,6 +572,8 @@ export function stomachScene(): InteriorScene {
     rollCoarse(turning, path, large);
     const size = seat(flake, portionDistance(phase), 0.5 + 0.42 * flakeAcross(phase), 1.78);
     rollFlake(flake, phase, size);
+    outlet[0].set(turning.position.x, turning.position.y, turning.position.z, large);
+    outlet[1].set(flake.position.x, flake.position.y, flake.position.z, flake.visible ? size : 0);
   }
   // Project the same mouthfuls onto this view's section of the pool.
   // Coordinates follow the liquid, including its moving boundary.

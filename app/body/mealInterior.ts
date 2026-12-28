@@ -23,7 +23,9 @@ export function mealSeats(
     const top = Math.min(1150 + 56 * belly, Math.max(1147 - 15 * smooth(0, 32, x), level - 3));
     const y = bottom + (top - bottom) * (0.42 + 0.39 * u);
     const z = 71 - 0.19 * Math.max(0, y - 1150) - 0.66 * Math.max(x - 57, 0);
-    const bulk = scale * (1.34 + 0.16 * belly) * smooth(0, 13, top - bottom);
+    // Early pieces still have an intact face. Leave smaller, separated
+    // edges in late broth, as in the enlarged outlet.
+    const bulk = scale * (1.34 + 0.16 * belly) * (1 - 0.22 * spread) * smooth(0, 13, top - bottom);
     out[i].set(x, y, z, bulk);
     if (turn) {
       const a = 2.62 * i + 0.49 * Math.cos(spin) + 0.55 * Math.sin(spin + i);
@@ -234,14 +236,19 @@ vec3 contents(vec3 point,vec3 eye,vec3 outer,float edge){
       float density=grain+.182*(fleck-.5);
       float face=smoothstep(.477,.52,density);
       float boundary=smoothstep(.36,.51,density)-face;
-      float soft=.48-.19*broken;
+      float soft=.53-.41*smoothstep(.24,1.,broken);
       vec3 broth=mix(vec3(.303,.119,.039),vec3(.79,.375,.116),.16+grain*.64+.21*shine);
-      broth*=1.-.52*boundary*soft;
+      // Quiet the broad highlights between pieces as the meal breaks
+    // up. The wet ridges still move with the same return current.
+    float slurry=smoothstep(.08,1.,broken);
+    float suspended=field(flow*vec3(.102,.38,.18)+grain*.55);
+    broth=mix(broth,vec3(.59,.302,.116)*(.56+.64*suspended+.26*grain),.86*slurry);
+    broth*=1.-.52*boundary*soft;
       vec3 piece=mix(vec3(.932,.504,.178),vec3(.995,.871,.607),smoothstep(.33,.68,base));
       if(mealView.z>.5)piece=mix(piece,vec3(.89,.284,.14),smoothstep(.59,.72,field(.066*flow+.47)));
       piece=piece*(.5+.57*lit+.31*(fleck-.5))+.197*sheen;
       color=mix(broth,piece,face*soft);
-      color+=.084*(fleck-.41)+vec3(.99,.903,.74)*(.128*froth+.144*top+.32*smoothstep(.67,.83,fleck));
+      color+=.084*(fleck-.41)+vec3(.99,.903,.74)*(.128*froth+.144*top+(.32-.13*slurry)*smoothstep(.67,.83,fleck));
       color+=vec3(.87,.84,.72)*.137*pow(shine,9.)*(1.-face*soft);
       color=inSoup(q,eye,light,color);
     }

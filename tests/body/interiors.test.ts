@@ -14263,7 +14263,52 @@ test("a nutrient label always shows this meal in that compartment at the chosen 
   }
 });
 
-import { liveSections } from "../../app/body/WatchTogether";
+import { liveSections, sectionCue } from "../../app/body/WatchTogether";
+test("The stomach sample looks at the actual outlet and holds both pieces through the crossing", () => {
+  const [section] = liveSections("meal", "Carbs");
+  assert.ok(section.key === "mix");
+  const ring = crossSection(pylorusAt / crossSection(1).s);
+  assert.ok(new T.Vector3(...section.point).distanceTo(ring.p) < 0.01);
+  const cut = stomachScene(),
+    meal = timeline("meal", 75, false, null, "mixed");
+  const eye = new T.PerspectiveCamera(27, 1, 0.01, 1000),
+    center = new T.Vector3(...section.offset);
+  eye.position
+    .fromArray(section.direction)
+    .setLength(section.scale / (2 * Math.tan((eye.fov * Math.PI) / 360)))
+    .add(center);
+  eye.lookAt(center);
+  eye.updateMatrixWorld();
+  const projected = (id: string) =>
+    cut.group.getObjectByName(id)!.getWorldPosition(new T.Vector3()).project(eye);
+  for (const minute of [24, 103]) {
+    const f = meal[minute * 2];
+    assert.match(sectionCue(section, f), /turn back/);
+    const xs: number[] = [];
+    for (const phase of [0.15, 0.51, 0.67, 0.76, 0.8, 0.96]) {
+      cut.update(f, 0, 0, "", 1, phase * squeezeSeconds);
+      cut.group.updateMatrixWorld(true);
+      const lip = (cut.group.userData.throat as T.Vector3)
+        .clone()
+        .applyMatrix4(cut.group.matrixWorld)
+        .project(eye);
+      const returning = projected("coarse"),
+        flake = projected("flake");
+      assert.ok(Math.hypot(lip.x, lip.y) < 0.55 && Math.hypot(returning.x, returning.y) < 0.77);
+      assert.ok(returning.x > lip.x);
+      xs.push(returning.x);
+      if (phase >= 0.51 && phase <= 0.8) assert.ok(Math.hypot(flake.x, flake.y) < 0.92);
+      if (phase === 0.51) assert.ok(flake.x > lip.x);
+      if (phase === 0.76) assert.ok(flake.x < lip.x);
+    }
+    assert.ok(xs[2] < xs[0] - 0.25 && xs[5] > xs[2] + 0.25);
+  }
+  cut.update(meal[0], 0, 0, "", 1, 0.7 * squeezeSeconds);
+  assert.equal(cut.group.getObjectByName("flake")!.visible, false);
+  assert.match(sectionCue(section, meal[0]), /No food/);
+  cut.dispose();
+});
+
 test("Every close-up opens its own tissue and meals keep the nutrient on both sides of a meal", () => {
   for (const scenario of ["run", "meal", "drink", "heat"] as const) {
     const windows = liveSections(scenario, "Carbs");

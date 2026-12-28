@@ -373,7 +373,8 @@ export function biteWindow(group: T.Group) {
 export function mixingPool(inside: boolean) {
   const state = new T.Vector4(),
     wake = new T.Vector4(),
-    spots = Array.from({ length: 19 }, () => new T.Vector4());
+    spots = Array.from({ length: 19 }, () => new T.Vector4()),
+    outlet = [new T.Vector4(0, 0, 0, 0), new T.Vector4(0, 0, 0, 0)];
   function mixturePaint(tracks?: T.Vector4[]) {
     const surface = !!tracks;
     const coat = tissue(
@@ -390,11 +391,13 @@ export function mixingPool(inside: boolean) {
       sh.uniforms.mixture = { value: state };
       sh.uniforms.biteWake = { value: wake };
       sh.uniforms.flakes = { value: spots };
+      if (!surface && !inside) sh.uniforms.inStream = { value: outlet };
       if (tracks) sh.uniforms.wash = { value: tracks };
       sh.fragmentShader =
         (tracks
           ? `#define POOL_TOP\n#define WASH_POINTS ${tracks.length}\nuniform vec4 wash[WASH_POINTS];\n`
           : "") +
+        (!surface && !inside ? "uniform vec4 inStream[2];\n" : "") +
         "uniform vec4 mixture,biteWake,flakes[19];\n" +
         sh.fragmentShader.replace(
           "#include <roughnessmap_fragment>",
@@ -506,7 +509,27 @@ ${
          bumpHeight=crest+.36*stain+.21*fine+.30*swirl+.22*grain+.19*sin(1.8*stir.x+1.33*stir.y+3.*fine);
          roughnessFactor=.13+.10*grain+.036*fine;
        #endif
-      if(biteWake.w>0.){
+      ${
+        !surface && !inside
+          ? `
+         // Carry the contact shadow and wet edge from the pool to the
+         // outlet. Both sheets share the same organ coordinates.
+         for(int i=0;i<2;i++){
+           vec4 part=inStream[i];
+           if(part.w<.02) continue;
+           vec3 local=(posLocal-part.xyz)/part.w;
+           if(dot(local,local)>6.25)continue;
+           float radius=length(local*vec3(.9,1.12,1.18))+.14*(pores-.5);
+           float film=1.-smoothstep(.67,1.78,radius);
+           float rim=exp(-16.*(radius-1.17)*(radius-1.17));
+           diffuseColor.rgb*=1.-.74*film;
+           diffuseColor.rgb+=vec3(.29,.155,.07)*rim*froth;
+           bumpHeight+=.49*rim-.6*film;
+           roughnessFactor=mix(roughnessFactor,.128,.84*rim);
+         }`
+          : ""
+      }
+         if(biteWake.w>0.){
         vec2 wake=(posLocal.xz-biteWake.xz)/max(.88,biteWake.w);
         float r=length(wake*vec2(.97,.86));
         // A surface ripple must not draw a bright column through the cut face below it.
@@ -553,6 +576,7 @@ ${
     topCoat: (tracks: T.Vector4[]) => mixturePaint(tracks),
     wake,
     spots,
+    outlet,
     move: (q: Load, phase: number) =>
       state.set(phase, q.broken, q.fat ? sat((q.fat * 4.9) / q.amount) : 0, q.out),
   };
