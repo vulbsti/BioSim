@@ -34819,4 +34819,40 @@ async function followEventsFromBody(
     await menu.waitFor({ state: "hidden" });
     assert.equal(await cv.getAttribute("data-mouthful"), null);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&live=1&still=1&t=48&organ=stomach&scope=body&view=surface~esophagus&angle=body-landing&pose=0,0,1,0,0,0&swallow=265&filling=213&fillFrom=route&arrival=1&mouthful=bite-7",
+    );
+    await ready();
+    await p.locator("canvas[data-mouthful=bite-7]").waitFor();
+    await click("Watch inside");
+    await p.locator("canvas[data-extent=inside-filling][data-target=bite-7]").waitFor();
+    const action = p.getByRole("button", { name: "Digestion at 0:00 →", exact: true });
+    const box = (await action.boundingBox())!;
+    assert.ok(box.x >= 0 && box.x + box.width <= p.viewportSize()!.width + 1);
+    await action.click();
+    const b = p.locator("canvas[data-extent=gastric-cavity][data-target=bite-7]");
+    await b.waitFor();
+    const time = p.getByLabel("Experiment time"),
+      go = p.getByRole("button", { name: "What gets through?", exact: true });
+    assert.equal(await time.inputValue(), "0");
+    assert.equal(await go.count(), 0);
+    await time.fill("48");
+    await go.waitFor();
+    const phase = p.getByLabel("Scrub stomach contraction"),
+      pose = await b.getAttribute("data-camera");
+    await phase.fill("39");
+    await go.click();
+    await p.locator("canvas[data-extent=pylorus][data-target=sorting]").waitFor();
+    assert.equal(await phase.inputValue(), "39");
+    await click("The small flake crosses the outlet");
+    await click("Back to Bite 7");
+    await b.waitFor();
+    assert.equal(await time.inputValue(), "48");
+    assert.equal(await phase.inputValue(), "68");
+    assert.equal(await b.getAttribute("data-camera"), pose);
+    await time.fill("0");
+    await go.waitFor({ state: "hidden" });
+  }
 }

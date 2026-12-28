@@ -1,3 +1,4 @@
+import { biteId } from "./receiving";
 import { bendIndex, villusPart, describeVillus } from "./villusSite";
 import type { Site, Study } from "./depth";
 import { display, rateLabel, type Case } from "./model";
@@ -5,6 +6,8 @@ import { display, rateLabel, type Case } from "./model";
 export function bendStudy(id: Case, mixed: boolean, parent: string, target: string, open = false): Study {
   const water = id === "drink",
     meal = id === "meal";
+  const [from, , held] = parent.split("~");
+  const bite = meal && from === "cutaway" ? biteId(held ?? "") : 0;
   const rate = water ? "drinkOutflow" : "emptying";
   const sites: Site[] = [
     {
@@ -69,7 +72,9 @@ export function bendStudy(id: Case, mixed: boolean, parent: string, target: stri
         id: "sorting",
         name: "Both pieces",
         trace: rate,
-        note: "Watch the pale flake slip through the stomach outlet. As the ring closes, the larger brown piece rolls back for more mixing. Choose Follow food to stay with the flake.",
+        note: bite
+          ? "The pale flake slips through the ring. The larger piece turns back as it closes. These are two examples from the meal. Choose Follow food to travel with the flake."
+          : "Watch the pale flake slip through the stomach outlet. As the ring closes, the larger brown piece rolls back for more mixing. Choose Follow food to stay with the flake.",
       },
       {
         id: "coarse",
@@ -94,7 +99,6 @@ export function bendStudy(id: Case, mixed: boolean, parent: string, target: stri
   const lacteal = single && part.flow === "lymph";
   if (lacteal && site) site.trace = "fatUptake";
   const ducts = mixed && (target === "papilla" || target === "pancreas" || target === "bile");
-  const from = parent.split("~")[0];
   return {
     kind: "bend",
     atTip: single && open,
@@ -102,25 +106,34 @@ export function bendStudy(id: Case, mixed: boolean, parent: string, target: stri
     parent,
     target: single ? target : (site?.id ?? ""),
     targetGroup: single ? "villi" : undefined,
-    scope: uptake ? "Whole intestine" : mixed ? "Outlet and bile release" : "Stomach and gut",
+    scope:
+      bite && target === "sorting"
+        ? "Two example pieces · whole meal rate"
+        : uptake
+          ? "Whole intestine"
+          : mixed
+            ? "Outlet and bile release"
+            : "Stomach and gut",
     opening: "Open the duodenum",
-    back: parent.startsWith("surface~pancreaticBend")
-      ? "Back to pancreas"
-      : from === "bile-route"
-        ? "Back to bile"
-        : from === "juice-path"
-          ? "Back to juice"
-          : from === "biliary"
-            ? "Back to ducts"
-            : from === "activity"
-              ? "Back to transfer"
-              : from === "antrum"
-                ? "Back inside stomach"
-                : from === "cutaway"
-                  ? "Back to cutaway"
-                  : from === "passage"
-                    ? "Back to passage"
-                    : "Back to intestine",
+    back: bite
+      ? "Back to Bite " + bite
+      : parent.startsWith("surface~pancreaticBend")
+        ? "Back to pancreas"
+        : from === "bile-route"
+          ? "Back to bile"
+          : from === "juice-path"
+            ? "Back to juice"
+            : from === "biliary"
+              ? "Back to ducts"
+              : from === "activity"
+                ? "Back to transfer"
+                : from === "antrum"
+                  ? "Back inside stomach"
+                  : from === "cutaway"
+                    ? "Back to cutaway"
+                    : from === "passage"
+                      ? "Back to passage"
+                      : "Back to intestine",
     tipFlow: single ? part.flow : undefined,
     tipCell: single ? part.cell : undefined,
     title:
