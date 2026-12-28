@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Follow glucose through the liver](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&trace=taggedPortal&organ=liver&still=1&full=1&view=sinusoids~liver-cut!sugar-body!portal~portal) · [PR 771](https://github.com/vulbsti/BioSim/pull/771). Look for the two inlets on the right. Select each reading and compare the mixture leaving at the centre. Choose **At the edge** to find each mouth beside the bile duct. Try **Full lobule**, then **Track glucose**.
+**Current work.** [From one liver outlet to muscle](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&trace=taggedPortal&organ=liver&still=1&full=1&view=sinusoids~liver-cut!sugar-body!FJ1893~central&angle=lobule-map&pose=-.108,.121,.986,0,0,0) · [PR 772](https://github.com/vulbsti/BioSim/pull/772). Read Liver out, then Follow blood out. Scrub to the thigh, enter muscle and return through Back to blood map and Back to lobule.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow what stays in the blood from the liver outlet into the heart, lungs and muscle. Start at the same value and minute. Keep a way back to the selected liver section from the route and compare muscle response at the receiving fibre.
+**Next visible work.** Make the chest passage visible in the blood replay. Show the filling and ejecting chambers in time with the route. Keep the active valve available for inspection, along with an explicit return to the same blood sample. Then compare what reaches muscle when sensitivity changes.
 
-**Verification so far.** 566 Body checks and 15 Pulse checks passed on 770. The full 743 browser walk passed. A walk on 760 stopped at the sweat tap fixed in 769. A separate run of the remaining cases on 767 is in progress. 24 focused checks passed. Compared the full section and close view, then selected all three samples for glucose and amino acids. Checked 1366, 390 and 320 pixels, zero, a small positive amount, camera, time, and return with the explanation visible on desktop. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 770 suite passed 566 Body and 15 Pulse checks. The 743 walk passed. The 760 walk stopped at the heat tap fixed in 769. Its remaining cases on 767 and a new full walk on 771 are running. 11 focused checks passed. Checked both nutrients from a rotated lobule through muscle and back on desktop and two phone widths. Verified the branch after a shared link, the meal clock and zero tracer case. The map saves its own camera and the prior liver selection. Only the same session preserves the earlier liver camera. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Take the same liver sample onto the body · [PR 772](https://github.com/vulbsti/BioSim/pull/772)
+
+Hold the blood route at the outlet of the inspected lobule. Preserve the current meal, nutrient and minute. Carry the selected branch through a muscle visit or a shared blood map. Keep entry from the gut at the beginning of the replay and distinguish absent meal material at minute zero.
 
 ### 28 December · Read both liver supplies and the outflow on one moving section · [PR 771](https://github.com/vulbsti/BioSim/pull/771)
 

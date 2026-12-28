@@ -31605,4 +31605,93 @@ async function traceMaterialsAcrossScales(
       await check("central", "0.0");
     }
   }
+  {
+    // Follow what remained in the blood at the held meal minute.
+    const time = p.getByLabel("Experiment time");
+    const cv = p.locator(".bodyScene canvas");
+    const rail = p.getByLabel("Scrub nutrient route");
+    for (const protein of [false, true]) {
+      const start = protein
+        ? "?case=meal&dose=75&food=mixed&t=120&trace=proteinPortal&organ=liver&still=1&full=1&view=sinusoids~liver-cut!protein-body!FJ1893~central&angle=lobule-map&pose=-.108,.121,.986,0,0,0"
+        : "?case=meal&dose=75&food=mixed&t=120&trace=taggedPortal&organ=liver&still=1&full=1&view=sinusoids~liver-cut!sugar-body!FJ1893~central&angle=lobule-map&pose=-.108,.121,.986,0,0,0";
+      await p.goto(url + start);
+      await ready();
+      const lobule = p.locator("canvas[data-tissue=sinusoids][data-target=central]");
+      await lobule.waitFor();
+      await p.waitForTimeout(635);
+      const pose = await cv.getAttribute("data-camera");
+      const value = protein ? "42.4" : "84.1";
+      assert.ok((await p.locator("[data-lobule-sample=central]").innerText()).includes(value + " mg/dL"));
+      await click("Follow blood out");
+      const dial = p.getByRole("group", { name: "Nutrient route replay" });
+      await rail.waitFor();
+      const out = await rail.inputValue();
+      assert.match(await dial.innerText(), /Liver → heart/);
+      assert.ok((await dial.innerText()).includes("Liver out " + value + " mg/dL"));
+      assert.equal(await time.inputValue(), "120");
+      await p.waitForTimeout(410);
+      assert.equal(await rail.inputValue(), out);
+      const head = p.locator(".tag[data-trip-stop=active]");
+      for (const [n, title] of [
+        [430, "Heart in"],
+        [516, "Lungs"],
+        [720, "Heart out"],
+        [975, "Muscle"],
+      ] as const) {
+        await rail.fill(String(n));
+        await p.locator('canvas[data-blood-at="' + (n / 1000).toFixed(5) + '"]').waitFor();
+        assert.ok((await head.innerText()).includes(title), title);
+      }
+      await click("Link to this view");
+      const link = await p.getByLabel("View link", { exact: true }).inputValue();
+      const origin = new URL(url + start).searchParams.get("view");
+      assert.equal(new URL(link).searchParams.get("bloodFrom"), origin);
+      assert.equal(new URL(link).searchParams.get("bloodAt"), "0.975");
+      await p.keyboard.press("Escape");
+      await click("Enter muscle");
+      await p.locator("canvas[data-tissue=" + (protein ? "muscle-amino" : "reserve") + "]").waitFor();
+      assert.equal(await time.inputValue(), "120");
+      await click("Back to blood map");
+      await rail.waitFor();
+      assert.equal(await rail.inputValue(), "975");
+      await click("Back to lobule");
+      await lobule.waitFor();
+      await p.waitForTimeout(655);
+      assert.equal(await lobule.getAttribute("data-camera"), pose);
+      assert.equal(new URL(p.url()).searchParams.get("view"), origin);
+      await p.goto(link);
+      await ready();
+      await rail.waitFor();
+      assert.equal(await rail.inputValue(), "975");
+      await click("Back to lobule");
+      await lobule.waitFor();
+      assert.equal(new URL(p.url()).searchParams.get("view"), origin);
+      await click("Back to section");
+      assert.equal(await p.getByLabel("Inspect liver branch").inputValue(), "FJ1893");
+      assert.equal(await time.inputValue(), "120");
+    }
+  }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=0&trace=taggedPortal&organ=liver&still=1&full=1&view=sinusoids~liver-cut!sugar-body!FJ1893~central&angle=lobule-map&pose=-.108,.121,.986,0,0,0",
+    );
+    await ready();
+    await click("Follow blood out");
+    const route = p.getByLabel("Scrub nutrient route");
+    await route.waitFor();
+    const paused = p.getByRole("button", { name: "Play nutrient route" });
+    assert.ok(await paused.isDisabled());
+    assert.match(await p.locator(".tripReadout").innerText(), /No meal tracer in blood/);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "0");
+    const where = await route.inputValue();
+    await p.getByLabel("Experiment time").fill("120");
+    await ready();
+    await p.locator(".tripReadout").filter({ hasText: "Liver out 84.1 mg/dL" }).waitFor();
+    assert.ok(await paused.isEnabled());
+    assert.equal(await route.inputValue(), where);
+    await click("Back to lobule");
+    await p.locator("canvas[data-tissue=sinusoids][data-target=central]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+  }
 }
