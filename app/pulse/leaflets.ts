@@ -231,8 +231,8 @@ ${throughBlood}
      float insertion=smoothstep(.78,1.,t);
      float sheen=pow(max(0.,dot(n,normalize(v+vec3(.79,.18,.18)))),39.);
      vec3 cord=mix(vec3(.86,.665,.50),vec3(.98,.824,.694),.68*streak+.32*threads);
-     cord=mix(cord,vec3(.53,.164,.13)*(.74+.49*streak),.92*foot+.29*insertion);
-     c=cord*(.33+.47*diffuse+.13*streak+.17*threads+.08*fiber);
+     cord=mix(cord,vec3(.53,.164,.13)*(.74+.49*streak),.92*foot+.17*insertion);
+     c=cord*(.38+.43*diffuse+.13*streak+.17*threads+.08*fiber+.13*insertion);
      c+=vec3(.91,.755,.638)*(.21*edge+.38*spec+.26*sheen)*(.6+.4*threads);
    }
    c*=1.-.65*smoothstep(32.,74.,length(E));
@@ -286,31 +286,44 @@ ${throughBlood}
  // than the clear middle. Anchor both grain and highlights to the
  // same sheet coordinates as the cord insertions.
  if(inlet&&contact>=0.&&(roomKey>0.||closeView>.5)){
-   float u=along,t=contact;
-   float curve=.044*sin(6.28*u+variation*8.)+.013*sin(22.*u+3.*t);
-   float arc=t+curve+.017*sin(7.*t-8.*u);
-   float cloud=texture2D(grain,vec2(.061*u,.023*arc)).r;
-   float layer=texture2D(grain,vec2(u*.074,arc*.145+.006*cloud)).r;
-   float thread=texture2D(grain,vec2(u*.176,arc*.69+.004*layer)).r;
-   float crossBand=texture2D(grain,vec2(.96*u+.019*arc,.093*t+.016*layer)).r;
-   float base=1.-smoothstep(.035,.37,t+.09*(cloud-.5));
-   float margin=smoothstep(.64,.92,t+.116*(layer-.5));
-   float seam=smoothstep(.92,1.,t);
-   float pucker=sin(53.*u+3.*layer+4.*arc)*(.24+.76*margin);
-   float lift=.086*cloud+.031*layer+.009*thread+.004*crossBand+.032*pucker+.056*support;
-   vec3 dx=dFdx(-E),dy=dFdy(-E),a=cross(dy,n),b=cross(n,dx);
-   float det=dot(dx,a);
-   vec3 wet=normalize(n-sign(det)*(a*dFdx(lift)+b*dFdy(lift))/max(abs(det),.00001));
-   float lambert=.45+.50*max(0.,dot(wet,light))+.15*abs(dot(wet,v));
-   float gloss=pow(max(0.,dot(wet,normalize(v+light))),84.);
-   float side=pow(max(0.,dot(wet,normalize(v+vec3(.65,.26,.38)))),36.);
-   float clear=.31*cloud+.27*layer+.20*thread+.15*crossBand+.07*soft;
-   vec3 membrane=mix(vec3(.58,.24,.17),vec3(1.,.839,.736),.105+.92*clear);
-   membrane=mix(membrane,vec3(.957,.704,.565)*(.79+.26*layer),.47*margin+.18*support);
-   membrane=mix(membrane,vec3(.44,.108,.081)*(.79+.4*cloud),base*.94);
-   membrane*=lambert*(1.-.49*seam);
-   membrane+=vec3(.97,.80,.70)*(.36*gloss+.18*side+.24*edge+.08*support);
-   c=mix(c,membrane,.87);
+        // Follow a cord into its insertion. Gather the finer ridges
+        // towards the attachment and keep the intervening sheet thin.
+        float u=along,t=contact;
+        float swell=sin(3.141593*u);
+        float arc=t+.062*swell*sin(7.3*u+.98*t+4.*variation)+.017*sin(19.*u+3.*t);
+        float gather=u+.008*sin(11.*u+9.*t)+.003*support;
+        float cloud=texture2D(grain,vec2(.041*gather,.021*arc)).r;
+        float layer=texture2D(grain,vec2(.076*gather,arc*.116+.008*cloud)).r;
+        float fold=texture2D(grain,vec2(.191*gather+.009*layer,arc*.035)).r;
+        float detail=1.-smoothstep(.003,.021,length(fwidth(vec2(u,t))));
+        float thread=texture2D(grain,vec2(.19*gather,arc*.49+.007*layer)).r;
+        float crossBand=texture2D(grain,vec2(.63*gather+.012*arc+.007*fold,.117*t)).r;
+        thread=mix(.5,thread,detail);
+        crossBand=mix(.5,crossBand,detail);
+        float base=1.-smoothstep(.02,.42,t+.12*(cloud-.5));
+        float margin=smoothstep(.58,.84,t+.113*(layer-.5));
+        float seam=smoothstep(.945,1.,t);
+        float clear=(1.-base)*(1.-.91*margin);
+        float pucker=.5+.5*sin(71.*gather+2.*layer+3.*arc+3.*fold);
+        float fibres=.34*layer+.21*cloud+.24*thread+.21*crossBand;
+        float insertion=smoothstep(.07,.87,support+.21*(fold-.5))*margin;
+        float lift=.135*cloud+.034*layer+.009*thread+.008*crossBand+.018*fold
+                  +margin*(.059*fold+.043*pucker+.081*insertion+.021*layer);
+        vec3 dx=dFdx(-E),dy=dFdy(-E),a=cross(dy,n),b=cross(n,dx);
+        float det=dot(dx,a);
+        vec3 wet=normalize(n-sign(det)*(a*dFdx(lift)+b*dFdy(lift))/max(abs(det),.00001));
+        float lambert=.43+.51*max(0.,dot(wet,light))+.24*abs(dot(wet,v));
+        float gloss=pow(max(0.,dot(wet,normalize(v+light))),71.);
+        float side=pow(max(0.,dot(wet,normalize(v+vec3(.65,.26,.38)))),49.);
+        float trace=pow(max(0.,dot(wet,normalize(v+vec3(-.39,-.48,.5)))),87.);
+        vec3 membrane=mix(vec3(.51,.152,.106),vec3(1.,.875,.72),.18+1.01*fibres);
+        membrane=mix(membrane,vec3(.99,.739,.556)*(.63+.37*fold+.31*pucker),.54*margin);
+        membrane=mix(membrane,vec3(.43,.079,.056)*(.64+.76*cloud),base*.94);
+        membrane*=vec3(1.,1.-.17*clear,1.-.15*clear);
+        membrane*=lambert*(1.-(.56-.42*amount)*seam)*(.75+.49*cloud);
+        membrane+=vec3(1.,.87,.78)*(.45*gloss+.29*side+.33*trace+.24*edge+
+          .16*insertion+.056*margin*thread+.095*margin*pucker);
+        c=mix(c,membrane,.93);
  }
  if(roomKey>0.)c=inBlood(c,.72*E,roomKey);
  float alpha=emphasis(part);
@@ -330,7 +343,7 @@ ${throughBlood}
           if(contact>=0.){
             float freeEdge=smoothstep(.854,.957,contact);
             float hinge=1.-smoothstep(.017,.082,contact);
-            c=mix(c*1.18,vec3(1.,.686,.103),.94*freeEdge);
+            c=mix(c*1.18,vec3(1.,.686,.103)*(.68+.45*diffuse+.15*fiber),.86*freeEdge);
             c=mix(c,vec3(.394,.907,.861),.80*hinge);
           }else c+=vec3(.22,.13,.056);
         }

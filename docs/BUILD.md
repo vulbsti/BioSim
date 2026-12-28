@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [At a deeper carrier](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&watch=insulin&organ=muscle&view=uptake~reserve!inside~ring-5&still=1&full=1&angle=track-ring-5&phase=.88&pose=0,0,1,0,0,0) · [PR 883](https://github.com/vulbsti/BioSim/pull/883). Follow glucose 5 as the two protein bundles turn. Compare a site with no carrier and return to the full membrane.
+**Current work.** [Stand below the closing mitral valve](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.31&still=1&cut=93&full=1&angle=in-lv-mitral) · [PR 884](https://github.com/vulbsti/BioSim/pull/884). Select a flap from below. Compare the same edge from the other side during filling and ejection.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review the chamber section and both sides of each inlet during filling and ejection. Look for the places where it remains difficult to read the moving blood or reach a working structure.
+**Next visible work.** Turn from a valve to the incoming veins while holding a beat. Check where blood returns to each atrium and whether the tiny wall openings and their flow are visible and selectable from the same space.
 
-**Verification so far.** The 879 suite passed 609 Body and 17 Pulse checks. The 808 browser walk passed. The 878 browser walk is running. Checked the depth of the cut, an intact empty site and restoration of the whole membrane. Stepped through both sensitivity examples on small and wide screens, including entry from the body, crossing, storage and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 879 suite passed 609 Body and 17 Pulse checks. The 808 browser walk passed. The 878 browser walk is running. Verified the alignment of every closing edge, the thickness of five folded margins, the attachments, the open lumen and sampled blood clearances. Compared both sides of both inlets. Checked tap, opposite face, sharing and return at two widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · See the cords join the folded edges of the heart valves · [PR 884](https://github.com/vulbsti/BioSim/pull/884)
+
+Shape the rough edge of each mitral and tricuspid flap with two moving faces. Form three scallops on the posterior mitral leaflet, pleats around the closure line and wider cord endings at their actual attachment points. Keep the free edges together at closure. Retain the same pressure, flow and picking controls.
 
 ### 28 December · Look through the membrane at a chosen sugar · [PR 883](https://github.com/vulbsti/BioSim/pull/883)
 

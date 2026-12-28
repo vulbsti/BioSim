@@ -575,3 +575,43 @@ test("the straight artery keeps the full orbit inside the current opening", () =
   assert.equal(parseArtery("#artery/40/inside/at999").position, 100);
   assert.equal(parseArtery("#artery/40/length/at88").position, undefined);
 });
+
+test("The rough margin of each inlet has two faces and the closed edges meet along their entire length", () => {
+  for (const [valve, ids] of [
+    ["mitral", ["FJ2420", "FJ2432"]],
+    ["tricuspid", ["FJ2421", "FJ2433", "FJ2436"]],
+  ] as const) {
+    const seams = ids.map((id) => {
+      const g = valveLeaflet(valve, id);
+      try {
+        const { position, opened, span, rim } = g.attributes;
+        const line: THREE.Vector3[] = [];
+        const band: number[] = [];
+        for (let i = 0; i < position.count; i++) {
+          if (rim.getX(i) === 1) line.push(new THREE.Vector3().fromBufferAttribute(position, i));
+          if (span.getX(i) === 0.5 && Math.abs(rim.getX(i) - 0.917) < 0.01) band.push(i);
+        }
+        assert.ok(line.length > 30);
+        assert.equal(band.length, 2);
+        const at = (i: number, t: number) =>
+          new THREE.Vector3()
+            .fromBufferAttribute(position, i)
+            .lerp(new THREE.Vector3().fromBufferAttribute(opened, i), t);
+        for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+          const width = at(band[0], t).distanceTo(at(band[1], t));
+          assert.ok(width > 0.2 && width < 1.3, id + " margin " + width);
+        }
+        return line;
+      } finally {
+        g.dispose();
+      }
+    });
+    for (const line of seams)
+      for (const p of line) {
+        assert.ok(
+          seams.some((other) => other !== line && other.some((q) => p.distanceTo(q) < 0.0001)),
+          valve + " gap on closure",
+        );
+      }
+  }
+});
