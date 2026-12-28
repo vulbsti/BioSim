@@ -3284,7 +3284,7 @@ export default function Body() {
         : [];
   const momentNote = !insideBeat && !play ? moments.find((m) => m.at === i)?.note : undefined;
   const readingName = (m: Metric) =>
-    m === "content" && (depth?.kind === "air-sac" || depth?.kind === "alveoli")
+    m === "content" && (depth?.kind === "air-sac" || depth?.kind === "alveoli" || depth?.lungCell)
       ? "O₂ leaving lungs"
       : delivery && (m === "taggedPortal" || m === "proteinPortal")
         ? "Portal vein"

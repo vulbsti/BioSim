@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Follow cell 2 through the capillary](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&narrow=40&view=air-sac~alveoli!bronchiole%2521air-entry%252521activity%25252521FJ2458%252521%252521to-FJ2458%2521lower!pocket-17-red-2~red-2&pose=0,0,1,0,0,0&angle=aboard-wall-2&cut=100&phase=0.45&airwayAt=94&ductAt=28&rimAt=17&fibreAt=0.512&full=1&still=1) · [PR 870](https://github.com/vulbsti/BioSim/pull/870). Drag **Passage** from 32% through 55% to 75%. Compare the cell’s bend and changing oxygen load with the outlet. Change the hemoglobin example and repeat.
+**Current work.** [Step from a red cell into hemoglobin](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&narrow=40&view=hemoglobin~air-sac!alveoli%2521bronchiole%252521air-entry%25252521activity%2525252521FJ2458%25252521%25252521to-FJ2458%252521lower%2521pocket-17-red-2!red-2~~here&pose=0,0,1,0,0,0&angle=surface&sacView=aboard-wall-2&cut=100&phase=0.45&sacCut=100&airwayAt=94&ductAt=28&rimAt=17&full=1&still=1) · [PR 871](https://github.com/vulbsti/BioSim/pull/871). Choose Heme and move through the passage. Compare Inlet and Outlet. Return to Cell 2 and step back to the wall and the duct.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Carry the current sample from the cell into hemoglobin. Compare it with the two ends of the passage and return to the same stopped cell. Verify the longer route from the airway survives a saved protein view.
+**Next visible work.** Review a fresh visit in all four experiments. Check the figure from the side and behind. Prioritize places where a bare gap or opaque overlap makes a connected organ look separate or hides the activity.
 
-**Verification so far.** The 869 run passed 604 Body and 17 Pulse checks. The full 808 browser walk passed. The 858 walk stopped on a tap beside a reframed kidney loop. That case passed separately after the correction. The full 863 walk is running. Eleven focused scene checks passed. Checked all eleven cells against the vessel over 132 instants. Tested the return via the duct and branch, the held and changing readings and a saved link at desktop and phone sizes. Reviewed five expanded charts. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 869 run passed 604 Body and 17 Pulse checks. The full 808 browser walk passed. The 858 walk stopped on a tap beside a reframed kidney loop. That case passed separately after the correction. The full 863 walk is running. Seven focused checks passed including three hemoglobin input cases. Followed the live protein replay to the outlet and returned. Tested switching, sharing from the outlet and returning via cell, duct and airway at 1366, 390 and 320 pixels wide. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Keep the same blood sample while opening the protein inside its red cell · [PR 871](https://github.com/vulbsti/BioSim/pull/871)
+
+Use the passing sample’s oxygen content and the model’s oxygen binding curve at molecular scale. Show total oxygen, saturation and occupied sites together. Compare both ends without moving the camera or dropping the chosen site. Restore the original route when sharing from a protein.
 
 ### 28 December · See the cell bend through the capillary and separate the passing sample from the outlet · [PR 870](https://github.com/vulbsti/BioSim/pull/870)
 

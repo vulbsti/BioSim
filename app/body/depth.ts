@@ -520,6 +520,7 @@ export type Study = {
   glycogen?: { split: boolean; muscle: boolean };
   replay?: { name: string; start: number; span: number; label: (t: number) => string; moment?: number };
   sample?: BloodSample;
+  lungCell?: number;
   tripAt?: number;
   carbonLoop?: boolean;
   gasToAir?: boolean;
@@ -895,6 +896,7 @@ export function targetAddress(d: Study, target: string) {
     return cellAddress(d, !!d.held, d.target === target ? "" : target);
   if (d.kind === "synthase" || d.kind === "pore")
     return motorAddress(d, !!d.noGradient, d.target === target ? "" : target);
+  if (d.lungCell && !d.sample) return variant(d, "here", d.target === target ? "" : target);
   return sampleAddress(
     d,
     d.sample !== undefined && d.sample !== "arterial",
@@ -1227,7 +1229,7 @@ export function studyFor(
       (focus === "bones" && parent.split("~")[0] === "heme")) &&
     name === "hemoglobin"
   )
-    return hemoglobinStudy(focus, parent, target, sample === "return");
+    return hemoglobinStudy(focus, parent, target, sample === "return", sample === "here");
   if (focus === "gut" && name === "pept1" && id === "meal")
     return peptideStudy(parent, target, sample === "locked");
   if (focus === "gut" && name === "brush" && id === "meal") {

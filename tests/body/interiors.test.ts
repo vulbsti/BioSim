@@ -385,7 +385,7 @@ test("A delayed inlet affects one swallow without changing its origin or its des
 });
 
 import { assembly, hemoglobinScene } from "../../app/body/hemoglobin";
-import { boundSites } from "../../app/body/bloodStudy";
+import { boundSites, lungProtein } from "../../app/body/bloodStudy";
 import { sampleAddress } from "../../app/body/depth";
 
 test("2DN1 preserves the paired traces and hemes. Sample oxygen changes without moving the protein", () => {
@@ -7523,6 +7523,54 @@ import {
   nextCellPhase,
 } from "../../app/body/oxygenCarrier";
 import { bloodLoad as oxygenLoad } from "../../app/body/micro";
+test("A lung protein loads from the moving sample without replacing the selected cell or its route", () => {
+  const wall = address(
+    "air-sac",
+    address("alveoli", "bronchiole~activity~lower", "pocket-17-red-2"),
+    "red-2",
+  );
+  const d = studyFor("lungs", address("hemoglobin", wall) + "~~here", "run")!;
+  assert.equal(d.lungCell, 2);
+  assert.equal(d.sample, undefined);
+  const selected = studyFor("lungs", targetAddress(d, "iron"), "run")!;
+  assert.equal(selected.target, "iron");
+  assert.equal(selected.parent, wall);
+  assert.equal(selected.sample, undefined);
+  for (const back of [false, true]) {
+    const endpoint = studyFor("lungs", sampleAddress(selected, back), "run")!;
+    assert.equal(endpoint.lungCell, 2);
+    assert.equal(endpoint.target, "iron");
+    assert.equal(endpoint.sample, back ? "venous" : "arterial");
+    assert.equal(variant(endpoint, "here", endpoint.target), targetAddress(d, "iron"));
+  }
+  const example = hemoglobinScene();
+  try {
+    for (const [trial, counts] of [
+      [null, [2, 3, 4]],
+      ["hemoglobin", [1, 2, 4]],
+      ["ferritin", [2, 3, 4]],
+    ] as const) {
+      const f = timeline("run", 60, false, trial)[48];
+      const values = [0, 0.5, 1].map((at, i) => {
+        const phase = passagePhase(2, at);
+        const result = lungProtein(f, 2, phase);
+        assert.equal(result.content, oxygenLoad(f, false, cellTransit(2, phase)).content);
+        assert.equal(result.sites, counts[i]);
+        example.update(f, 0, 0, "iron", 1, 0, false, { ...selected, loadedSites: result.sites });
+        const pairs =
+          example.group.getObjectsByProperty("name", "oxygen").filter((m) => m.visible).length / 2;
+        assert.equal(pairs, counts[i]);
+        return result.saturation;
+      });
+      assert.equal(values[0], f.venousSaturation);
+      assert.equal(values[2], f.saturation);
+      assert.ok(values[0] < values[1] && values[1] < values[2]);
+    }
+  } finally {
+    example.dispose();
+  }
+});
+
 test("Selecting a passing red cell keeps the wall active and a ride follows that cell’s oxygen load", () => {
   const f = timeline("run", 60)[48],
     s = exchangeScene();
