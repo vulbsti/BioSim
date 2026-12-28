@@ -2,7 +2,7 @@ import * as T from "three";
 import type { RefObject } from "react";
 import { branchFamily, lobeView } from "./surfaceParts";
 import { branches, lobes } from "./bronchialRoutes";
-import type { BodyMeshes } from "./anatomy";
+import { protectSelection, type BodyMeshes } from "./anatomy";
 import { closeUp, detailsFor, groupBranches, type Detail } from "./explore";
 import { respiratoryPose } from "./breathing";
 import { distalTissue, parenchyma, adjacentAirway } from "./branchTissue";
@@ -76,6 +76,7 @@ export function lobeWindow(meshes: BodyMeshes, key: string) {
     const m = source.clone();
     delete m.defines.CIRCULATION;
     m.blending = T.NormalBlending;
+    m.stencilWrite = false;
     m.transparent = false;
     m.depthTest = m.depthWrite = true;
     m.uniforms.context.value = 0.06;
@@ -102,6 +103,7 @@ export function lobeWindow(meshes: BodyMeshes, key: string) {
   back.renderOrder = 1;
   for (const m of [back, visibleTree, front]) m.frustumCulled = false;
   group.add(back, visibleTree, front);
+  if (!site) protectSelection(stream);
   const patches = site ? distalTissue(tree, stream.uniforms.breath) : undefined;
   let neighbours: T.Mesh<T.BufferGeometry, T.ShaderMaterial> | undefined;
   if (site) {

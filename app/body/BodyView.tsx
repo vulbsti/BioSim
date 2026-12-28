@@ -469,7 +469,7 @@ import {
   Minimize2,
 } from "lucide-react";
 import { hiddenOverLiver, muscleDeposit, exposedInExercise } from "./perfusion";
-import { loadBody, paint, startBodyPrograms, type BodyMeshes } from "./anatomy";
+import { loadBody, paint, protectSelection, startBodyPrograms, type BodyMeshes } from "./anatomy";
 import {
   closeUp,
   groupBranches,
@@ -8452,10 +8452,7 @@ export function BodyView(props: Props) {
             );
             if (selection.key === "heart") {
               if (live.current.heartWindow) {
-                material.stencilWrite = true;
-                material.stencilRef = 1;
-                material.stencilFunc = T.AlwaysStencilFunc;
-                material.stencilZPass = T.ReplaceStencilOp;
+                protectSelection(material);
                 if (selection.id === "surface~aortic") archMotion = chestArch(enlarged);
               }
               // Contact darkening baked under the overlying vessels needs
@@ -8463,6 +8460,7 @@ export function BodyView(props: Props) {
               const contact = enlarged.geometry.getAttribute("contact");
               for (let i = 0; i < contact.count; i++) contact.setX(i, contact.getX(i) * 0.37);
             }
+            if (selection.key === "bronchi" && zone !== "close") protectSelection(material);
             if (selection.key === "muscle") {
               // Draw after the faded layers. Otherwise stacked translucent
               // surfaces obscure a deep muscle, particularly in the neck.
