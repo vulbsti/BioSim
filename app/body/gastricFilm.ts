@@ -103,19 +103,27 @@ export function gastricFilm(scene: Section, wall: Grid, tracks: T.Vector4[]) {
        float front=1.-smoothstep(.0,.078,abs(along));
        float y=surfaceUV.y;
        float edge=smoothstep(.0,.145,min(y,1.-y));
-       float speed=along*23.-age*29.;
        float grain=tissueField(vec3(posLocal.xz*.32,age*4.)+.51*medium);
-       float bend=.051*sin(speed+11.*grain)+.058*(medium-.5);
-       float lip=y+bend;
-       float glint=exp(-273.*(lip-.25)*(lip-.25))+.61*exp(-417.*(lip-.79)*(lip-.79));
-       // Follow the advancing nose of the actual strand, even when the
-       // camera is outside looking at a subpixel ribbon on a bright fold.
-       float lead=1.-smoothstep(.002,.047,abs(along+1.-smoothstep(.045,.615,age)));
-       float sparkleAlong=.5+.5*sin(speed+.76*sin(12.*along)+grain*4.);
-       float rim=pow(max(0.,1.-abs(dot(normal,normalize(vViewPosition)))),2.8);
-       float sheen=dot(normalize(vec3(-.33,.65,.71)),reflect(-normalize(vViewPosition),normal));
-       float bead=.47*rim+glint*(.11+sparkleAlong*1.24+smoothstep(.22,.85,pores)+.69*front)+lead*(.41+.62*rim)
-                   +1.4*smoothstep(.885,.993,sheen)*(.6+.4*grain);
+       // The moving fold reflects the light along short arcs. The two
+       // banks catch different lights as the camera follows the bead.
+       float pulse=along*51.-14.*age+2.6*medium;
+       float lip=y+.024*sin(pulse+4.*grain)+.083*(grain-.5);
+       float bank=min(lip,1.-lip);
+       float tilt=sin(pulse)*.41+.35*sin(87.*along+9.*grain);
+       float core=smoothstep(.12,.46,bank);
+       float nose=1.-smoothstep(.0,.061,abs(along+1.-smoothstep(.045,.615,age)));
+       float cover=smoothstep(.062,.36,fwidth(y));
+       vec3 eye=normalize(vViewPosition);
+       vec3 gloss=reflect(-eye,normal);
+       float fresnel=pow(1.-clamp(dot(normal,eye),0.,1.),3.);
+       float sky=max(0.,dot(gloss,normalize(vec3(-.35,.59,.79))));
+       float fill=max(0.,dot(gloss,normalize(vec3(.7,.2,.63))));
+       float lamp=1.4*pow(sky,18.)+4.*pow(sky,106.)+.79*pow(fill,25.)+2.6*pow(fill,91.);
+       float spark=smoothstep(.48,.89,grain+tilt*.36);
+       float slash=exp(-1230.*(lip-.31)*(lip-.31))*(.12+1.42*spark);
+       slash+=exp(-769.*(lip-.72)*(lip-.72))*(.03+.69*smoothstep(.43,.81,pores-.28*tilt));
+       float glint=lamp+.69*fresnel+slash+(.08+.37*core+.25*tilt)*nose;
+       float shadow=1.-smoothstep(.11,.27,bank);
        // Deform an elongated pattern along the current. Fade the spaces
        // between strands, so the meal and suspended crumbs show through.
        vec3 streamCoord=vec3(8.*y+1.51*grain,6.4*along-4.6*age,2.*age+.28*medium);
@@ -127,12 +135,13 @@ export function gastricFilm(scene: Section, wall: Grid, tracks: T.Vector4[]) {
        float dilution=1.-smoothstep(.18,.99,along+(.45-grain)*.41);
        float sparkle=pow(1.-smoothstep(0.,.24,abs(grain-.59)),3.);
        vec3 glimmer=vec3(1.,.96,.81);
-       float coverage=smoothstep(.055,.46,fwidth(y));
-       float wetness=.31+.28*glint+.11*rim+.11*lead+.085*sparkleAlong;
-       bead+=coverage*(.56+.48*lead);
-       wetness=mix(wetness,.84,coverage);
-       outgoingLight=outgoingLight*(.48+.28*medium)+glimmer*mix(bead,.17+strand*.58+.53*sparkle+.55*front,onPool);
-       diffuseColor.a*=filmFlow.z*edge*mix(wetness,film*dilution,onPool);
+       // Keep a legible glint when the entire rivulet is under a pixel.
+       float wetness=.18+.14*core+.17*nose+.26*shadow+.59*min(1.,glint);
+       vec3 glaze=outgoingLight*(.18+.23*medium+.19*core)*(1.-.89*shadow)+glimmer*max(0.,glint);
+       vec3 body=mix(glaze,glimmer*(.68+.45*nose),cover);
+       vec3 pool=outgoingLight*(.48+.28*medium)+glimmer*(.17+strand*.58+.53*sparkle+.55*front);
+       outgoingLight=mix(body,pool,onPool);
+       diffuseColor.a*=filmFlow.z*edge*mix(mix(min(1.,wetness),.84,cover),film*dilution,onPool);
        #include <opaque_fragment>
     `,
       );
@@ -330,7 +339,15 @@ export function gastricFilm(scene: Section, wall: Grid, tracks: T.Vector4[]) {
         const front = Math.exp(-0.38 * Math.max(0, spread - 1) ** 2) * (1 - 0.78 * flatten);
         const ribbon = 0.054 * sin(34 * v - 10 * cycle + 4 * seed) + 0.069 * wave;
         const amount = smooth(0.06, 0.106, cycle) * (0.55 + 0.45 * smooth(0.102, 0.254, cycle));
-        const shape = (0.328 + 0.17 * s + 0.38 * front + ribbon + 0.15 * surge) * neck * fade * amount;
+        // The contact line clings in places as the thicker head advances.
+        // Leave a narrow, irregular film and small trailing swells behind it.
+        const taper = smooth(0.75, 2.53, behind) * smooth(0.49, 1.65, fromPit) * (1 - flatten);
+        const flowAlong = 51 * v - 14 * cycle + 5 * seed;
+        const swell = Math.max(0, sin(flowAlong + 0.64 * wave)) ** 4;
+        const waist = 1 - taper * (0.46 - 0.42 * swell);
+        const pin = sin(72 * v + 32 * seed) + 0.53 * sin(117 * v - 6 * cycle + i);
+        const lean = (0.065 * pin + 0.058 * wave) * (1 - flatten);
+        const shape = (0.31 + 0.18 * s + 0.46 * front + ribbon + 0.15 * surge) * neck * fade * amount * waist;
         // A narrow fold should not pull the bead into a flat fan.
         follow(t, a - 0.017, opening, 0.09, lip);
         const arc = lip.distanceTo(follow(t, a + 0.017, opening, 0.09, out));
@@ -338,8 +355,10 @@ export function gastricFilm(scene: Section, wall: Grid, tracks: T.Vector4[]) {
         if (j === wallRows) lipShape = shape;
         for (let b = 0; b <= field.columns; b++) {
           const theta = (pi * b) / field.columns;
-          const lift = 0.092 + (0.32 + 0.82 * front + 0.43 * surge) * shape * sin(theta);
-          follow(t, a + span * cos(theta) * shape, opening, lift, out);
+          const across = cos(theta);
+          const slope = sin(theta) * (1 - across * (0.125 * pin + 0.095 * wave));
+          const lift = 0.092 + (0.23 + 0.77 * front + 0.44 * surge + 0.15 * swell * taper) * shape * slope;
+          follow(t, a + span * across * (1 + lean * across) * shape, opening, lift, out);
           // Let the wet edge bend onto the meniscus without jumping a
           // gap between the folded mucosa and the smoother pool boundary.
           if (pool && v > 0.934) {
