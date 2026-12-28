@@ -1,7 +1,95 @@
 import * as T from "three";
+import { ArrowDown, ArrowUp, ChevronRight } from "lucide-react";
+import type { Frame } from "./model";
 import { pulmonaryBranch } from "./pulmonaryBranches";
 import { pumpSteps, type routeBeat } from "./beat";
 import { legWalls, legWall, heartEnd, lungEnd, pulmonaryWalls, type LegTrace } from "./legTrace";
+
+// The two bars compare equal blood volumes across muscle during the same
+// interval. At the start only resting concentrations are available.
+export function LegChoice({
+  frame,
+  paired,
+  trace,
+  follow,
+  enter,
+}: {
+  frame: Frame;
+  paired: boolean;
+  trace?: LegTrace;
+  follow: (trace: LegTrace) => void;
+  enter: () => void;
+}) {
+  const { muscleInlet: before, muscleOutlet: after, passage } = frame;
+  const scale = Math.max(1, before, after);
+  const delta = before > 0 ? Math.round((100 * (before - after)) / before) : 0;
+  const change = delta > 0 ? delta + "% less" : delta < 0 ? -delta + "% more" : "Unchanged";
+  const when = passage ? "last " + passage.seconds + " seconds" : "resting sample";
+  const summary = "Oxygen per litre of blood · " + when + ". " + change + " after muscle.";
+  return (
+    <div
+      className={"legChoice" + (paired ? " withExchange" : "")}
+      role="group"
+      aria-label="Follow blood in the legs"
+    >
+      {(["supply", "return"] as const).map((direction) => {
+        const out = direction === "supply";
+        const Icon = out ? ArrowDown : ArrowUp;
+        const label = out ? "To legs" : "To heart";
+        const where = out ? "Before" : "After";
+        const amount = out ? before : after;
+        return (
+          <button
+            key={direction}
+            aria-label={label}
+            aria-pressed={trace === direction}
+            aria-description={
+              paired
+                ? where + " muscle, " + Math.round(amount) + " mL of oxygen per litre of blood"
+                : undefined
+            }
+            title={
+              out
+                ? "Oxygen arriving at leg muscle · follow arteries from the heart"
+                : "Oxygen leaving leg muscle · follow veins back to the heart"
+            }
+            onClick={() => follow(direction)}
+          >
+            <Icon size={15} aria-hidden />
+            {label}
+            {paired && (
+              <>
+                <span>{where}</span>
+                <b>{Math.round(amount)}</b>
+                <em>mL/L</em>
+                <i aria-hidden>
+                  <i style={{ width: (100 * amount) / scale + "%" }} />
+                </i>
+              </>
+            )}
+          </button>
+        );
+      })}
+      {paired && (
+        <button
+          className="tripStart"
+          aria-label="Follow O₂"
+          aria-description={"Lung to thigh and back. " + summary}
+          title={"Follow oxygen from lung to thigh and back. " + summary}
+          onClick={enter}
+        >
+          <span>
+            Follow O₂ <ChevronRight size={14} aria-hidden />
+          </span>
+          <small>
+            <strong>{change}</strong> after muscle
+          </small>
+        </button>
+      )}
+      {trace && !paired && <small>{trace === "supply" ? "Arteries" : "Veins"} enlarged</small>}
+    </div>
+  );
+}
 
 export function LegInspection({
   trace,

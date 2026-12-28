@@ -5123,3 +5123,77 @@ dialog.circuitList {
     }
   }
 }
+
+.whole .bodyScene.maximized .legChoice.withExchange {
+  & .tripStart small {
+    display: block;
+    max-width: 100%;
+    white-space: normal;
+    line-height: 1.18;
+  }
+  & .tripStart small strong {
+    font-weight: 680;
+    color: #e8fbff;
+    font-variant-numeric: tabular-nums;
+  }
+  & button[aria-pressed] em {
+    font-size: 10px;
+    font-weight: 450;
+    font-style: normal;
+    color: #bdd5e2;
+  }
+}
+@media (max-width: 1279px), (max-height: 709px) {
+  .whole .bodyScene.maximized .legChoice.withExchange {
+    & .tripStart small strong {
+      display: block;
+    }
+    & button[aria-pressed] {
+      gap: 3px;
+      padding-inline: 6px;
+      font-size: 11px;
+    }
+    & button[aria-pressed] svg {
+      width: 12px;
+    }
+    & button[aria-pressed] b {
+      padding-left: 2px;
+    }
+    & button[aria-pressed] em {
+      font-size: 9px;
+    }
+  }
+}
+
+@media (max-width: 784px) and (max-height: 719px) {
+  .whole .bodyScene.maximized:has(.fieldGlass) .legChoice.withExchange {
+    & button.tripStart {
+      min-width: 105px;
+      width: fit-content;
+      gap: 1px;
+      padding: 3px 4px;
+    }
+    & button.tripStart small strong {
+      display: inline;
+    }
+    & button.tripStart small {
+      font-size: 10px;
+      white-space: nowrap;
+    }
+  }
+}
+@media (max-width: 384px) and (min-height: 720px) {
+  .whole .bodyScene.maximized:has(.fieldGlass) .legChoice.withExchange {
+    & button[aria-pressed] {
+      gap: 1px;
+      padding-inline: 4px;
+      font-size: 10px;
+    }
+    & button[aria-pressed] em {
+      font-size: 8px;
+    }
+    & button[aria-pressed] svg {
+      width: 10px;
+    }
+  }
+}
