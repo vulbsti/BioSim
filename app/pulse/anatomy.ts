@@ -506,7 +506,7 @@ function prepareHeart(surface: T.BufferGeometry | null) {
         combined.setAttribute("vesselAnchor", vesselCut(combined));
       }
       heart.add(new T.Mesh(combined, ghost));
-      section.include(combined);
+      section.include(combined, true);
       contents.lining(combined);
       heart.add(section.group, muscles, streams.group, contents.group);
     }

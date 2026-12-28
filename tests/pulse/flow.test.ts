@@ -226,7 +226,21 @@ test("both ventricular linings retain closed muscle bundles in the clipped heart
   try {
     const model = circulation({ effort: 2, narrowing: 0 }),
       cycle = heartCycle(model.point);
+    const cut = body.heart.getObjectByName("Cut through muscle") as THREE.Mesh<
+      THREE.PlaneGeometry,
+      THREE.ShaderMaterial
+    >;
+    const texture = () => cut.material.uniforms.cutGrain.value as THREE.Data3DTexture | null;
+    assert.equal(texture(), null);
+    body.update(model, cycle, 0.79, 0, false, true, "rv", 7, false, "wall");
+    const grain = texture();
+    assert.ok(grain);
+    const weights = grain.image.data;
+    assert.ok(weights.some((v) => v < 30) && weights.some((v) => v > 130 && v < 210));
+    const at = cut.position.clone();
     body.update(model, cycle, 0.325, 0, false, true, "lv", 4, false, "ridges");
+    assert.equal(texture(), grain);
+    assert.ok(cut.position.distanceTo(at) > 1);
     const count: number[] = [];
     for (const id of ["lv", "rv"]) {
       const mesh = body.muscles.getObjectByName(id + " ridges") as THREE.Mesh<

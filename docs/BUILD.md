@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Watch the filling valves close](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.775&cut=93&still=1&full=1) · [PR 810](https://github.com/vulbsti/BioSim/pull/810). Scrub to the end of filling. Cells stop crossing each closed valve. Fluid that has already entered keeps turning below the leaflets.
+**Current work.** [Compare the muscle walls](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers~~wall&beat=.775&cut=93&still=1&full=1) · [PR 811](https://github.com/vulbsti/BioSim/pull/811). Play the beat. Follow the cut bundles along the partition between the ventricles and back around each cavity.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Inspect the thickness of the cut muscle. Compare the inner lining, cut bundles and outer edge across the wall at different angles and depths. Verify what happens when selecting the wall itself.
+**Next visible work.** Trace Enter from Muscle wall, including from a surface cut. Let the visitor inspect working heart muscle at the same beat, and return to the exact selected section. Keep this connected to coronary delivery.
 
-**Verification so far.** The 808 run passed 582 Body and 15 Pulse checks. Its longer browser walk is still running. Reviewed nine moments through a beat, both inlets, a selected mitral valve and a partially opened wall. Verified right ventricular entry, three viewpoints and return at 1366, 390 and 320 px. All 16 Pulse tests passed including wake timing at closure and beat wrap. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 808 run passed 582 Body and 15 Pulse checks. Its longer browser walk is still running. Compared six wall positions, relaxed and contracted chambers, a selected mitral valve and muscle alone. Verified the shared material across cut positions and beats with 16 Pulse checks. Tested the wall, chamber entry and angle return at 1366, 390 and 320 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Wrap cut muscle around both moving ventricles · [PR 811](https://github.com/vulbsti/BioSim/pull/811)
+
+Use the actual inner and outer atlas surfaces to steer the grain and broken highlights of the cut muscle. Deform the lookup with the same ventricular squeeze and twist as the wall. Preserve the geometry, stencil, artery openings and picking. Prepare the lightweight shading volume once at the first section and reuse it through the beat.
 
 ### 28 December · See the inflow spread and keep turning as a valve closes · [PR 810](https://github.com/vulbsti/BioSim/pull/810)
 

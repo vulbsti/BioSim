@@ -1,4 +1,5 @@
 import * as T from "three";
+import { wallGrain, sampleGrain } from "./wallGrain";
 import { leafletIds } from "./valveParts";
 import { headKeys, heads } from "./supports";
 import { lighting, motion } from "../surfaces/light";
@@ -139,8 +140,9 @@ export function cutSurface(uniforms: Record<string, T.IUniform>) {
   };
   const behind = side(true),
     ahead = side(false);
+  const cutGrain = { value: null as T.Data3DTexture | null };
   const section = new T.ShaderMaterial({
-    uniforms,
+    uniforms: { ...uniforms, cutGrain },
     stencilWrite: true,
     stencilRef: 0,
     stencilFunc: T.NotEqualStencilFunc,
@@ -161,40 +163,65 @@ export function cutSurface(uniforms: Record<string, T.IUniform>) {
     fragmentShader: `
        ${lighting}
        ${pickGLSL}
-       uniform float squeeze;
+       ${motion}
+       ${sectionMotion}
+       ${sampleGrain}
+       uniform float squeeze,atrium;
        varying vec3 pos,eye,N;
        void main(){
          if(picking>.5){gl_FragColor=idColor(1.);return;}
+         // Pull the cut point back to the reference tissue. Reuse
+         // the actual contraction so texture follows a held bundle.
          vec3 p=pos;
-         p.y-=squeeze*9.*(1.-smoothstep(-47.,22.,p.y));
-         float strands=field(p*.76);
-         float fieldA=field(p*.13+.24*strands);
-         float marbling=field(p*2.25+fieldA*.3);
-         // Vary the orientation of the fascicles over the curved cut.
+         for(int i=0;i<3;i++){
+           vec3 q=p,n=vec3(0.,1.,0.);
+           deform(q,n,squeeze,atrium);
+           p+=pos-q;
+         }
+         float nearWall=fromSurface(p);
+         float layer=field(.16*p);
+         float fleck=field(p*1.43);
          vec2 root=p.xz-vec2(-7.,-3.);
-         float along=dot(root,vec2(.67,.742));
-         float crosswise=dot(root,vec2(.742,-.67));
-         float bend=crosswise*(1.+.00026*along*along)+4.*fieldA+strands;
-         float bundles=field(vec3(along*.158,bend*.52,.17*p.y));
-         float fibres=field(vec3(along*.44,bend*2.6,.3*p.y)+bundles);
-         float d=.86+.11*strands+.09*marbling+.23*fibres;
-         float tone=.27*fieldA+.24*marbling+.49*bundles;
-         vec3 pigment=mix(vec3(.45,.116,.142),vec3(1.,.58,.44),smoothstep(.04,1.11,tone));
-         vec3 col=illuminate(p,eye,N,pigment,.37,0.,0.,-1.);
-         // Pale strands on the cut face separate it from the darker blood beyond.
-    float split=smoothstep(.56,.92,.72*fibres+.28*strands);
-    vec3 strandsLit=vec3(.18,.153,.13)*split;
-    gl_FragColor=vec4(col*d+strandsLit+vec3(.095,.055,.037),emphasis(1.));
+         float lengthwise=dot(root,vec2(.67,.742))-.35*p.y;
+         // Start with long strands following the lining. In thick
+         // muscle a greater share of the bundles cross the cut face.
+         float deep=smoothstep(.27,.94,nearWall+.11*(layer-.5));
+         float fold=nearWall*6.1+1.44*layer+.19*fleck;
+         vec3 grain=vec3(lengthwise*.199,fold*1.08,p.y*.153);
+         float bundling=field(grain);
+         float strands=field(vec3(.28*lengthwise,fold*3.1,.19*p.y)+bundling*.74);
+         float across=field(vec3(.56*lengthwise,.37*fold,.72*p.y)+.5*layer+.5*bundling);
+         float grainTone=mix(.63*bundling+.37*strands,.59*across+.41*fleck,deep*.88);
+         float cleft=1.-smoothstep(.16,.37,grainTone);
+         float split=smoothstep(.58,.83,grainTone);
+         float rim=1.-smoothstep(.03,.37,nearWall);
+         float sheen=smoothstep(.47,.82,.33*fleck+.49*strands+.18*layer);
+         float tone=.47*grainTone+.25*layer+.12*fleck+.16*strands;
+         vec3 pigment=mix(vec3(.52,.115,.128),vec3(.99,.535,.4),smoothstep(.08,.97,tone));
+         pigment*=1.-.095*deep-.24*cleft;
+         // Carry a little of the relief of the bundles into the moist
+         // reflection. Use screen derivatives only for shading.
+         float relief=grainTone*.13+.32*nearWall;
+         vec2 slope=vec2(dFdx(relief),dFdy(relief))/max(fwidth(lengthwise),.16);
+         vec3 raised=normalize(N+vec3(clamp(slope,vec2(-.34),vec2(.34)),0.));
+         vec3 col=illuminate(p,eye,raised,pigment,.36,0.,0.,-1.);
+         col+=vec3(.152,.112,.093)*(split+sheen*.69)+vec3(.089,.036,.034);
+         // A damp, lighter broken edge where the cut meets a surface.
+         col+=vec3(.32,.21,.16)*rim*(.48+1.15*sheen);
+         gl_FragColor=vec4(col,emphasis(1.));
        }
      `,
   });
   const face = new T.Mesh(new T.PlaneGeometry(265, 265), section);
+  face.name = "Cut through muscle";
   face.renderOrder = -10;
   face.geometry.applyQuaternion(
     new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), fourChamberNormal),
   );
   group.add(face);
-  function include(g: T.BufferGeometry) {
+  let wall: T.BufferGeometry | undefined;
+  function include(g: T.BufferGeometry, muscleWall = false) {
+    if (muscleWall) wall = g;
     for (const m of [behind, ahead]) {
       const copy = new T.Mesh(g, m);
       copy.renderOrder = m === behind ? -12 : -11;
@@ -202,10 +229,12 @@ export function cutSurface(uniforms: Record<string, T.IUniform>) {
     }
   }
   function update(height: number) {
+    if (group.visible && wall && !cutGrain.value) cutGrain.value = wallGrain(wall);
     face.position.copy(fourChamberNormal).multiplyScalar(height);
   }
   function dispose() {
     face.geometry.dispose();
+    cutGrain.value?.dispose();
     section.dispose();
     behind.dispose();
     ahead.dispose();
