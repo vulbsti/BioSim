@@ -6368,7 +6368,7 @@ test("The chosen lining cell, tissue space and both destinations remain connecte
   }
   scene.dispose();
 });
-import { juiceScene, nearAt, passingAt } from "../../app/body/juiceLife";
+import { juiceScene, nearAt, passingAt, pairWindow } from "../../app/body/juiceLife";
 import { gelLevel } from "../../app/body/juiceFlow";
 test("A moving gastric sample separates suspended material, surface motion and actual meal input", () => {
   const scene = juiceScene();
@@ -6404,6 +6404,35 @@ test("A moving gastric sample separates suspended material, surface motion and a
   for (const other of [timeline("drink", 600)[48], timeline("run", 60)[24]]) {
     scene.update(other, 0, 0, "", 0, 0.39);
     assert.equal(fragment.visible, false);
+  }
+  scene.dispose();
+});
+test("The gastric pair stays above the same film when the cut opens and the current reverses", () => {
+  const scene = juiceScene();
+  scene.group.userData.zone = "with-pair";
+  const pair = scene.group.children.filter((o) => o.name === "near");
+  const layer = scene.group.getObjectByName("lining") as T.Mesh<T.BufferGeometry, T.Material>;
+  const wall = layer.parent!.parent!;
+  const f = timeline("drink", 600)[48];
+  assert.equal(pair.length, 2);
+  for (const t of [0, 0.24, 0.39, 0.74, 1, 0.39]) {
+    const p = nearAt(t);
+    for (const cut of [0, 0.22, 0.45, 0.65, 0.91, 1, 0.45, 0]) {
+      scene.update(f, 0, 0, "near", cut, t);
+      const aim = scene.follow!.clone().sub(scene.group.position);
+      assert.equal(layer.visible, cut > 0);
+      assert.ok(Math.abs(aim.x - p.x) < 1e-6 && Math.abs(aim.z - p.z) < 1e-6);
+      if (cut) assert.ok(wall.position.z > p.z + 2.9);
+      for (const aspect of [0.62, 1, 1.78, 2.4]) {
+        const { span, zoom } = pairWindow(cut, aspect);
+        for (const cell of pair) {
+          const a = cell.position;
+          assert.ok(a.y - gelLevel(a.x, a.z, t) > 3.1);
+          assert.ok((Math.abs(a.y - aim.y) + 3) * zoom < span / 2);
+          assert.ok((Math.abs(a.x - aim.x) + 3) * zoom < (span * aspect) / 2);
+        }
+      }
+    }
   }
   scene.dispose();
 });

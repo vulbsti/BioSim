@@ -14625,6 +14625,11 @@ body:has(.whereAtlas[open]) {
   border-color: white;
 }
 
+/* Changing which passenger to follow must not rewrap the controls and move the camera. */
+.whole .bodyScene .depthTop .followPassenger {
+  min-inline-size: 8.75em;
+}
+
 /* The most relevant action is determined by the structure, independent of button order. */
 .whole .bodyScene button:is(.depthEntry, .airTravel, .depthBack).primaryVisit,
 .whole .bodyScene.study > .depthTop .depthBack.primaryVisit {
