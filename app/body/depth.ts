@@ -68,7 +68,7 @@ import { peptideStudy } from "./pept1Study";
 import { activationStudy } from "./trypsinActivationStudy";
 import { proteinCuts } from "./peptides";
 import { refluxStudy } from "./refluxStudy";
-import { brushStudy } from "./brushStudy";
+import { brushStudy, heldBrush } from "./brushStudy";
 import { starchStudy } from "./starchStudy";
 import { contactStudy } from "./smellContactStudy";
 import { relayStudy } from "./olfactoryRelayStudy";
@@ -1227,8 +1227,14 @@ export function studyFor(
     return hemoglobinStudy(focus, parent, target, sample === "return");
   if (focus === "gut" && name === "pept1" && id === "meal")
     return peptideStudy(parent, target, sample === "locked");
-  if (focus === "gut" && name === "brush" && id === "meal")
+  if (focus === "gut" && name === "brush" && id === "meal") {
+    const saved = heldBrush(parent);
+    if (saved) {
+      const site = studyFor("gut", saved.view, id, mixed);
+      if (site?.transfer !== "glucose" || site.crossingPart !== "brush") return null;
+    }
     return brushStudy(parent, target, sample === "absent");
+  }
   if (focus === "stomach" && name === "amylase" && id === "meal")
     return starchStudy(false, parent, target, sample === "inactive");
   if ((focus === "gut" || focus === "pancreas") && name === "pan-amylase" && id === "meal")

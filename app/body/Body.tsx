@@ -1687,7 +1687,7 @@ export default function Body() {
     study(stop.view);
   }
   function navigateStudy(next: string, contactAt?: number) {
-    if (depth?.kind === "villus" && depth.transfer === "glucose" && next.startsWith("brush~")) {
+    if (depth?.crossingPart === "brush" && depth.transfer === "glucose" && next.startsWith("brush~")) {
       const entry = studyFor("gut", next, id, mixed);
       if (entry && heldBrush(entry.parent)) {
         pauseClocks();

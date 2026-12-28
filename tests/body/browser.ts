@@ -34274,4 +34274,57 @@ async function followEventsFromBody(
     await p.locator('.immersed canvas[data-extent="beside-leaf-27321"]').waitFor();
     await p.setViewportSize(prior);
   }
+  {
+    for (const [place, angle] of [
+      [
+        "case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~bend!antrum%2521cutaway!leaf-27321!open~leaf-27321~glucose-1000000&angle=gut-contact-track-bend&cut=100&phase=0.35&full=1&still=1",
+        "gut-contact-track-bend",
+      ],
+      [
+        "case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~tunnel!!villus-5680!wet-0~villus-5680~glucose&angle=gut-contact-track-wall&pose=-.108,.121,.986,0,0,0&phase=.35&still=1&full=1",
+        "gut-contact-track-wall",
+      ],
+    ] as const) {
+      await p.goto(url + "?" + place);
+      await ready();
+      const at = p.locator('canvas[data-extent="' + angle + '"]');
+      const part = p.getByLabel("Inspect at the lining");
+      const step = p.getByLabel("Scrub contact");
+      const cycle = p.getByLabel("Scrub glucose entry");
+      await at.waitFor();
+      await p.waitForTimeout(460);
+      const camera = await at.getAttribute("data-camera");
+      const bounds = await at.boundingBox();
+      await part.selectOption("brush");
+      const visit = async () => {
+        await at.and(p.locator("[data-crossing-part=brush]")).waitFor();
+        await p.waitForTimeout(340);
+        assert.equal(await part.inputValue(), "brush");
+        assert.equal(await step.inputValue(), "35");
+        assert.equal(await at.getAttribute("data-camera"), camera);
+        assert.deepEqual(await at.boundingBox(), bounds);
+        assert.equal(new URL(p.url()).searchParams.get("t"), "48");
+      };
+      await visit();
+      await click("Glucose entry");
+      await cycle.waitFor();
+      assert.equal(await cycle.inputValue(), "47");
+      await cycle.fill("93");
+      await click("No sodium");
+      await p.locator("canvas[data-sodium=off]").waitFor();
+      if (angle.endsWith("wall")) {
+        await click("Link to this view");
+        const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+        await p.goto(saved);
+        await ready();
+        await p.locator("canvas[data-sodium=off]").waitFor();
+        assert.equal(await cycle.inputValue(), "93");
+        await click("Add sodium");
+      }
+      await click("Back to cell");
+      await visit();
+      await part.selectOption("base");
+      await p.getByRole("button", { name: "To portal vein", exact: true }).waitFor();
+    }
+  }
 }

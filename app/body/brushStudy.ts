@@ -4,25 +4,35 @@ import { cameraOrbit } from "./beat";
 
 // The molecular example has its own clock. Keep the brush that opened it
 // in the parent address so a direct link also returns to the held cell.
-export function brushEntry(view: string, phase: number, close: boolean, orbit?: string | null) {
+export function brushEntry(view: string, phase: number, close: boolean, orbit?: string | null, wall = false) {
   const pose = cameraOrbit(orbit ?? null);
   return address(
     "brush",
     view +
       "~entry-" +
+      (wall ? "wall-" : "") +
       (close ? "cell-" : "whole-") +
       Math.round(phase * 1e7) +
       (pose ? "_" + pose.join(",") : ""),
   );
 }
 export function heldBrush(parent: string) {
-  const stop = /~entry-(cell|whole)-(\d{1,8})(?:_([\d.e,+-]{1,130}))?$/.exec(parent);
+  const stop = /~entry-(?:wall-)?(cell|whole)-(\d{1,8})(?:_([\d.e,+-]{1,130}))?$/.exec(parent);
   if (!stop || Number(stop[2]) > 1e7) return;
   const view = parent.slice(0, stop.index);
   const { name, target, sample } = unpackStudy(view);
-  if (name !== "villus" || target !== "brush" || sample !== "glucose") return;
+  const wall = stop[0].startsWith("~entry-wall-");
+  if (wall && name !== "tunnel") return;
+  // Only these three study kinds can be parents. The study reader
+  // checks the villus and the held wave against the active scenario.
+  const atBrush =
+    (name === "villus" && target === "brush" && sample === "glucose") ||
+    (name === "tunnel" && sample === "glucose-brush") ||
+    (name === "bend" && /^glucose-\d{1,7}-brush$/.test(sample ?? ""));
+  if (!atBrush) return;
   return {
     view,
+    ...(wall && { wall: true }),
     phase: Number(stop[2]) / 1e7,
     close: stop[1] === "cell",
     pose: cameraOrbit(stop[3] ?? null),
