@@ -1007,6 +1007,8 @@ These short replays pause the experiment. Use the player to move through the eve
 
 ## Water, heat and salt
 
+[See where the water is](http://localhost:3016/body/?case=drink&dose=600&t=48&live=1&still=1&phase=.7). Choose **Walls**, then **Contents**. Follow the blue liquid around the first curve coming from the stomach. Tap the curve and choose **Open bend**. Return and choose **Clear** once for the whole intestine and again for the body. Rewind to minute zero. How much of this drink has reached the folds? See how the kidneys remain visible when you turn the body. The gold tubes carry urine. The drink passes into blood and mixes with body water before the kidneys respond.
+
 [Watch a bladder inlet](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=kidneys&still=1&view=surface~ureter-left~activity&angle=urine-ride&pose=.425,-.055,.903,0,0,0&phase=1). Pull the small slider toward **Kidney**, then play the wave. Watch the pocket reach a moving opening. Touch that opening or select **At inlet** for a larger replay. Use **Back to wave** to return to the same side.
 
 [Open both kidneys](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=kidneys&still=1&angle=surface&pose=0,0,1,0,0,0&cut=57&jetAt=.42) or select the [Right collecting system](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=kidneys&still=1&angle=surface&pose=0,0,1,0,0,0&cut=72&view=surface~ureter-right&jetAt=.42). Move **Urine** to replay a wash from the cups into the tube. Tap a gold branch. **Open tube** shows a squeeze, and **Ride wave** follows it down that side. **Section** uses a separate kidney reference with more internal structures.

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Watch the stomach fill](http://localhost:3016/body/?case=meal&food=mixed&dose=75&live=1&still=1&t=48&organ=stomach&scope=body&view=surface~esophagus&angle=body-passage&pose=0,0,1,0,0,0&swallow=265&filling=165&fillFrom=route) · [PR 785](https://github.com/vulbsti/BioSim/pull/785). Move the **Fill** slider and watch a mouthful fall through the ring. Choose **Watch inside**, advance to **Full meal** and try **Digestion at 0:00**. For the outside view again, choose **Back to body** before starting digestion. From a new Meal or Water experiment use **Pick a part → Swallowing → Frame passage → Fill up**.
+**Current work.** [Watch water leave the stomach](http://localhost:3016/body/?case=drink&dose=600&t=48&live=1&still=1&phase=.7) · [PR 786](https://github.com/vulbsti/BioSim/pull/786). Select the first blue turn after the stomach. Use **Open bend** and move the contraction. Go back, then clear the bend and the intestine. Turn the body to see the kidneys behind the wet folds. Compare with the start of the drink.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make the intestinal water visible at a glance without hiding the kidneys and moving urine. Follow a pocket through the folds, then check whether a visitor can tell liquid in the gut, absorption and urine production apart.
+**Next visible work.** Let a touch on a moving gold pocket identify that ureter in place. Use the same side and instant when opening the tube. Resolve the overlap with collecting branches without losing the ability to select the gut.
 
-**Verification so far.** The full browser walk passed on 771 including fallback, Pulse and oxygen. The wider suite passed 572 Body and 15 Pulse checks on 782. The 30 assembled-body checks passed. Checked the food pieces against the outer stomach through all 331 frames at three meal sizes. Replayed selection, opening, inside and back, link, water and single mouthful at 1366, 390 and 320 pixels. Compared both sides of the transition to minute zero on desktop. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full browser walk passed on 771 including fallback, Pulse and oxygen. The wider suite passed 572 Body and 15 Pulse checks on 782. Checked start, peak and later water, walls, contents and two oblique views. Opened the first bend at 70% of a contraction, moved to 33%, returned through both selections and checked the camera, time and shared phase on desktop and at 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Open the first bend in Water and keep the folds visible in front of the urinary tract · [PR 786](https://github.com/vulbsti/BioSim/pull/786)
+
+Bring the moving outlet and first bend from the stomach study into the ordinary Water view. Replace the broad horizontal fade across the intestine with soft viewing windows aligned with the two kidneys and bladder. Keep a curved section of bowel, the liquid between its folds and the separate urine pathways in the same frame. The visual windows use approximate atlas bounds. Split the longest browser test function so TypeScript can follow the same checks in order without overflowing its stack.
 
 ### 28 December · See the stomach fill in the body and move inside during an arrival · [PR 785](https://github.com/vulbsti/BioSim/pull/785)
 
