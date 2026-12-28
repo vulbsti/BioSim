@@ -951,6 +951,9 @@ export default function Body() {
     pick(null);
   }
   function compare(next: Trial) {
+    // Hold the sample as well as the meal when comparing the same crossing.
+    if ((next === null || next === "sensitivity") && showingEffect && !pairMode && (!focus || preview))
+      animate(false);
     if (!focus && (next === null || next === "sensitivity")) {
       if (signalReplay.active) signalReplay.seek(signalReplay.clock.current);
       if (signalReplay.suspended) {
@@ -5351,11 +5354,19 @@ export default function Body() {
                     if (!show) setPaired(false);
                     if (preview) choose(null);
                     setWatch(show);
+                    // From the live meal, show what insulin does at the muscle first.
+                    // Keep an explicit blood pool or storage choice on the same reading.
+                    const insulin = !watchHome
+                      ? "insulin"
+                      : wholeMetric &&
+                          ["insulin", "liverInsulin", "portalInsulin", "mealMuscle"].includes(wholeMetric)
+                        ? wholeMetric
+                        : "action";
                     const next = show
                       ? id === "run"
                         ? "content"
                         : id === "meal"
-                          ? "insulin"
+                          ? insulin
                           : "adh"
                       : p.focus;
                     saveMetric(next);

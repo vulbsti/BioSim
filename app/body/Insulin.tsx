@@ -37,6 +37,7 @@ export function changeAgainstUsual(value: number, base: number) {
   return (value > base ? "↑ " : "↓ ") + (delta < 1 ? "<1" : Math.round(delta)) + "% vs usual";
 }
 export function ResponseWindows({
+  crossing,
   frame,
   reference,
   preview,
@@ -50,6 +51,7 @@ export function ResponseWindows({
   inspect: (r: Region) => void;
   capture: (follow: boolean) => void;
   watch: WatchResponse;
+  crossing?: import("react").ReactNode;
 }) {
   const water = watch.signal === "adh";
   const oxygen = watch.signal === "oxygen";
@@ -73,10 +75,12 @@ export function ResponseWindows({
           <div
             key={id}
             data-loupe={id}
+            data-insulin-window={watch.signal === "insulin" ? (i ? "right" : "left") : undefined}
             data-response={kind === "uptake" ? "action" : undefined}
             className={"liveTissue " + (preview === key ? "focused" : preview ? "muted" : "")}
           >
             <i />
+            {kind === "uptake" && crossing}
             <button
               className="glass"
               aria-label={kind === "pancreas-cut" ? "Select pancreas" : "Select " + name.toLowerCase()}

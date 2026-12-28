@@ -3499,6 +3499,72 @@
 .compareInsulin .liveTissue[data-response="action"] {
   color: #d2a1ff;
 }
+.entryClock {
+  position: absolute;
+  display: grid;
+  bottom: calc(100% + 3px);
+  width: clamp(102px, 100%, 196px);
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.2;
+  justify-items: stretch;
+  color: #ebdbff;
+  pointer-events: auto;
+  white-space: nowrap;
+}
+.whole .entryClock input[type="range"] {
+  appearance: none;
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  background: transparent;
+  accent-color: #d2a1ff;
+  cursor: ew-resize;
+  touch-action: none;
+  --phase: 0%;
+}
+.whole .entryClock input[type="range"]:disabled {
+  visibility: hidden;
+  cursor: auto;
+}
+.whole .entryClock input::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #ce9df2 var(--phase), #43505d var(--phase));
+}
+.whole .entryClock input::-webkit-slider-thumb {
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border-radius: 50%;
+  appearance: none;
+  background: #edcfff;
+  box-shadow: 0 0 0 3px #c580e622;
+}
+.whole .entryClock input::-moz-range-track {
+  height: 4px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #ce9df2 var(--phase), #43505d var(--phase));
+}
+.whole .entryClock input::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 0;
+  background: #edcfff;
+}
+@media (max-width: 710px), (max-height: 520px) {
+  .entryClock {
+    font-size: 10px;
+    bottom: 100%;
+    width: clamp(87px, 100%, 142px);
+  }
+  .entryClock input {
+    height: 21px;
+  }
+}
 .branchLens > i {
   pointer-events: none;
 }

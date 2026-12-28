@@ -1271,6 +1271,7 @@ import {
   deliverySeconds,
   vesicleRadius,
   sampleStage,
+  windowStep,
   crossingStops,
   crossingStage,
   sugarTravel,
@@ -1309,6 +1310,14 @@ test("Insulin stays outside as GLUT4 enters the membrane and sugar passes inside
   assert.ok(recruitment(f, 0.9).recruited > recruitment(weak, 0.9).recruited);
   assert.equal(recruitment(a[0], 1).recruited, 0);
   assert.equal(recruitment({ ...f, taggedArterial: 0 }, 1).sugar, false);
+  assert.equal(windowStep(a[0], 0.92), "At rest");
+  assert.equal(windowStep(f, 0.93), "Sugar crosses");
+  for (const missing of [{ taggedArterial: 0 }, { taggedMuscle: 0 }, { muscleChange: 0 }]) {
+    const noTransfer = { ...f, ...missing };
+    assert.equal(sampleStage(noTransfer, 0.93, ""), "Carriers ready");
+    assert.equal(windowStep(noTransfer, 0.93), "Carriers ready");
+    assert.equal(sampleStage(noTransfer, 0.93, "ring-1"), "No sample");
+  }
   assert.equal(traces.glut[0].trace.length, 464);
   assert.equal(traces.kinase[0].trace.length, 303);
   const scene = uptakeScene();
