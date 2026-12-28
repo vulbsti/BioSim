@@ -91,6 +91,7 @@ const local: Partial<Record<StudyKind, Site>> = {
   elbow: "forearms",
   knee: "knees",
   joint: "knees",
+  menisci: "knees",
   tap: "knees",
   spinal: "spine",
   nerves: "calves",

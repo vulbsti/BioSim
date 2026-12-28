@@ -805,6 +805,8 @@ Oxygen uptake is the change in cumulative net lung transfer per minute over the 
 
 ## Muscle and movement
 
+[Which pad slides farther?](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=menisci~joint!FJ1433!meniscus&bend=76&still=1&cut=45) Move between Straight and Bent. The dotted curves mark the front edges with the leg straight. Tap a pad. Choose **Slice outer** or **Slice inner** at the same bend. Use **Above shin** to compare the other pad.
+
 [Open the side of the knee](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=joint~FJ1433&bend=54&still=1&cut=45) · Move the cut from **Outside** toward **Inner pad**. Start with the two rounded bone ends and their pale cartilage. Stop near the middle to look for the crossing ligaments. Bend the knee without moving the cut. Select a bone on its exposed face or pick **Menisci**. The faint outlines show the parts removed from the view.
 
 [Follow oxygen in the calf](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1&organ=muscle&scope=body&view=FJ1394&fibreAt=.23&phase=.66&pose=.10,.015,.995,0,0,0&angle=surface) · Drag the slider beneath the circular view to move oxygen from a red cell toward a muscle fibre. Use the tall slider to change the stride. The circle stays connected to the selected muscle. **See O₂** enlarges the capillary at the same instant. **Closer** moves in on the whole muscle. This is an example fibre sharing the exercise model across skeletal muscles.

@@ -107,7 +107,7 @@ import { visualStudy } from "./visualStudy";
 import { reflexStudy } from "./reflexStudy";
 import { walkingStudy, calfStudy } from "./walkingStudy";
 import { elbowStudy, turnStudy } from "./elbowStudy";
-import { kneeStudy } from "./movement";
+import { kneeStudy, padStudy } from "./movement";
 import { colonWallStudy, colonStudy, floraStudy, colonPathStudy } from "./colonStudy";
 import { mixingStudy } from "./mixingStudy";
 import { juicePathStudy, bilePathStudy } from "./pancreaticJourneyStudy";
@@ -199,6 +199,7 @@ export type StudyKind =
   | "elbow"
   | "knee"
   | "joint"
+  | "menisci"
   | "colon"
   | "colon-path"
   | "colon-wall"
@@ -1146,6 +1147,8 @@ export function studyFor(
     return sample === "turn"
       ? turnStudy(parent, target, focus === "bones")
       : elbowStudy(parent, target, sample === "joint", focus === "bones");
+  if ((focus === "muscle" || focus === "bones") && name === "menisci")
+    return padStudy(parent.startsWith("joint~") ? parent : "joint~inside~meniscus", target);
   if ((focus === "muscle" || focus === "bones") && (name === "knee" || name === "joint"))
     return kneeStudy(name === "joint", focus === "bones", parent, target);
   if (

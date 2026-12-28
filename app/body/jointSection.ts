@@ -134,7 +134,15 @@ export function kneeSection(d: Section) {
     const paint =
       cross?.paint ??
       tissue(
-        muscle ? 0xa4342a : name === "cartilage" ? 0xa5cfd1 : name === "meniscus" ? 0xe2a578 : 0xecd2b1,
+        muscle
+          ? 0xa4342a
+          : name === "cartilage"
+            ? 0xa5cfd1
+            : name === "meniscus"
+              ? source.userData.compartment === "lateral"
+                ? 0x609eb3
+                : 0xe2a578
+              : 0xecd2b1,
         "vessel",
         0.39,
         0.84,
@@ -166,7 +174,7 @@ export function kneeSection(d: Section) {
     let last = Infinity;
     return (z: number, moved: boolean) => {
       const at = z - source.parent!.position.z;
-      if (last === at && !(moved && (bands.has(name) || muscle))) return;
+      if (last === at && !(moved && (bands.has(name) || muscle || name === "meniscus"))) return;
       last = at;
       face.visible = false;
       if (z > 100) return;

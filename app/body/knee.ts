@@ -17,6 +17,7 @@ import {
 } from "./tissue";
 import { legMuscles, movementFocus } from "./legMuscles";
 import { kneeSection, capLayer, loopGrid } from "./jointSection";
+import { menisci } from "./menisci";
 import type { KneePose } from "../simulation/knee";
 
 // BodyParts3D millimetres. The transverse knee axis is near (−80,466,−26).
@@ -30,7 +31,13 @@ const foot = [
 ];
 type Section = ReturnType<typeof diorama>;
 
-export function legScene(parts?: BodyMeshes): InteriorScene {
+export function legScene(parts?: BodyMeshes) {
+  return buildLeg(parts, false);
+}
+export function plateauScene(parts?: BodyMeshes) {
+  return buildLeg(parts, true);
+}
+function buildLeg(parts: BodyMeshes | undefined, above: boolean): InteriorScene {
   const d = diorama();
   const femoral = d.group,
     lower = new T.Group(),
@@ -66,10 +73,20 @@ export function legScene(parts?: BodyMeshes): InteriorScene {
   bone("hip", 3152);
   const femur = bone("femur", 3365),
     shin = bone("tibia", 3387, lower);
-  if (femur && shin) {
-    cartilage(d, femur, false);
-    cartilage(d, shin, true);
-    menisci(d, shin);
+  const thigh = femur && cartilage(d, femur, false, false, above);
+  const tibia = shin && cartilage(d, shin, true, false, above);
+  const glide = thigh && tibia ? menisci(d, thigh, tibia, above) : undefined;
+  if (above) {
+    if (femur) femur.visible = false;
+    if (thigh) thigh.visible = false;
+    lower.rotation.y = pi / 2;
+    return {
+      ...d,
+      update(_f, _dt, _breath, target, _cut, _t, _, study) {
+        if (study?.knee) glide?.(study.knee);
+        d.focus(target);
+      },
+    };
   }
   bone("fibula", 3366, lower);
   const cap = bone("patella", 3381, patella);
@@ -108,6 +125,7 @@ export function legScene(parts?: BodyMeshes): InteriorScene {
       lower.position.set((k.shift - 8) * cos(k.angle), -(k.shift - 8) * sin(k.angle), 0);
       patella.position.set(k.px, k.py, 1);
       patella.rotation.z = k.rotation;
+      glide?.(k);
       stack(k, study.kind === "joint", target);
       cuff(k);
       hammer(study?.reflex?.impact);
@@ -272,7 +290,7 @@ function strap(d: Section, name: string, width: number) {
 }
 // Shells anchored to the condyles and plateau. Embed the non-articular
 // triangles just inside the bone so the overlay tapers off without a seam.
-function cartilage(d: Section, bone: T.Mesh, tibia: boolean, cap = false) {
+function cartilage(d: Section, bone: T.Mesh, tibia: boolean, cap = false, above = false) {
   const g = bone.geometry.clone(),
     p = g.getAttribute("position"),
     n = g.getAttribute("normal");
@@ -303,48 +321,9 @@ function cartilage(d: Section, bone: T.Mesh, tibia: boolean, cap = false) {
   }
   g.setIndex(faces);
   g.computeVertexNormals();
-  d.add(
-    "cartilage",
-    new T.Mesh(g, tissue(0xe4e6d8, "vessel", 0.27, 0.33, 0.04)),
-    bone.parent!,
-  ).userData.sectionGeometry = capLayer(g, bone.geometry);
-}
-function menisci(d: Section, shin: T.Mesh) {
-  // Trace the tibial plateau in its local frame before rotating the leg.
-  const ray = new T.Raycaster();
-  const pad = tissue(0xc4bfb1, "edge", 0.29, 0.88, 0.09);
-  for (const side of [-1, 1]) {
-    const s = sheet(92, 28);
-    for (let i = 0; i <= s.rows; i++) {
-      const u = i / s.rows;
-      const a = (u - 0.5) * (side > 0 ? 5.9 : 5.13),
-        y = 8 + 17 * sin(a),
-        z = (side > 0 ? 15 : -25) + side * 11 * cos(a);
-      ray.set(v3(8, y, z), v3(1, 0, 0));
-      const x = Math.min(35, ray.intersectObject(shin, false)[0]?.point.x ?? 31);
-      const taper = 0.18 + 0.82 * Math.sqrt(sin(u * pi));
-      for (let j = 0; j <= s.columns; j++) {
-        const b = (j * 2 * pi) / s.columns,
-          k = i * (1 + s.columns) + j;
-        const w = cos(b) * taper,
-          rim = 0.5 + 0.5 * w;
-        const thickness = (1.9 + 4.8 * rim) * taper;
-        s.points.setXYZ(
-          k,
-          x - 1.25 - thickness * (0.48 + 0.5 * sin(b)),
-          y + w * 4.6 * sin(a),
-          z + side * w * 4.2 * cos(a),
-        );
-        s.color.setXYZ(k, 0.94, 0.94, 0.94);
-      }
-    }
-    s.finish();
-    d.add("meniscus", new T.Mesh(s.g, pad), shin.parent!).userData.sectionGeometry = loopGrid(
-      s.g,
-      s.rows,
-      s.columns,
-    );
-  }
+  const coat = d.add("cartilage", new T.Mesh(g, tissue(0xe4e6d8, "vessel", 0.27, 0.33, 0.04)), bone.parent!);
+  if (!above) coat.userData.sectionGeometry = capLayer(g, bone.geometry);
+  return coat;
 }
 // A lateral tendon tap from in front of the flexed knee. Use the ligament
 // midpoint for contact and withdraw the mallet before the lower leg moves.

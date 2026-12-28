@@ -116,7 +116,7 @@ const structures: Site[] = [
     id: "meniscus",
     name: "Menisci",
     color: "#c9cca7",
-    note: "Two crescent pads spread the load across the top of the tibia. Their thicker outer edges taper towards the joint centre.",
+    note: "Two pads spread the load over the shin. Bend the knee and watch them slide toward the back. The outer pad travels farther.",
   },
   {
     id: "cartilage",
@@ -208,5 +208,49 @@ export function kneeStudy(zoom: boolean, fromBone: boolean, parent: string, targ
     metrics: ["muscleFlow", "muscleUse", "glucose"],
     scope: "All skeletal muscles",
     reading: () => "A seated extension with a fixed hip. The movement is separate from the body experiment.",
+  };
+}
+
+export function padStudy(parent: string, target: string): Study {
+  const sites: Site[] = [
+    {
+      id: "lateral",
+      name: "Outer pad",
+      color: "#80c5cc",
+      note: "The lateral meniscus forms a nearly closed ring. Its front sweeps back across the shin as the knee bends. The ends stay anchored.",
+    },
+    {
+      id: "medial",
+      name: "Inner pad",
+      color: "#d7a27d",
+      note: "The medial meniscus makes a wider C. Its ties to the joint capsule and inner ligament limit its travel.",
+    },
+    {
+      id: "cartilage",
+      name: "Cartilage",
+      color: "#c0d4c9",
+      note: "This smooth covering follows the contours of the shin. The two wedges slide across it as the thigh turns.",
+    },
+    {
+      id: "tibia",
+      name: "Shin",
+      color: "#e1bd98",
+      note: "The broad top of the shin bone forms a shelf for both pads. The camera follows this shelf through the bend.",
+    },
+  ];
+  const pick = sites.find((s) => s.id === target);
+  return {
+    kind: "menisci",
+    parent,
+    back: "Inside the knee",
+    target: pick?.id ?? "",
+    sites,
+    title: pick?.name ?? "Above the shin",
+    note:
+      pick?.note ??
+      "Look down on the right shin. The front is up. Bend the knee to slide both pads back from their dashed starting edges. Which moves further?",
+    metrics: ["muscleFlow", "muscleUse", "glucose"],
+    scope: "Right knee",
+    reading: () => "The thigh is hidden. The bend and pad travel are illustrative.",
   };
 }

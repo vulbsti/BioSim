@@ -83,7 +83,7 @@ import { duplexScene } from "./venousValve";
 import { sinusSection } from "./calfSection";
 import { walkingScene } from "./walkingAnatomy";
 import { elbowScene } from "./elbow";
-import { legScene } from "./knee";
+import { legScene, plateauScene } from "./knee";
 import { colonExchangeScene } from "./colonExchange";
 import { floraScene } from "./mucus";
 import { largeIntestine } from "./largeIntestine";
@@ -223,6 +223,7 @@ export const specimens: Record<
   elbow: elbowScene,
   knee: legScene,
   joint: legScene,
+  menisci: plateauScene,
   "colon-wall": colonExchangeScene,
   flora: floraScene,
   colon: colonScene,
@@ -360,6 +361,7 @@ const anatomical = new Set<StudyKind>([
   "elbow",
   "knee",
   "joint",
+  "menisci",
   "drainage",
   "lymph",
   "taste-path",

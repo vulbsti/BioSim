@@ -109,7 +109,7 @@ import { elbowStudy, upperLimb, turnStudy } from "../../app/body/elbowStudy";
 import { legScene } from "../../app/body/knee";
 import { kneePlane } from "../../app/body/jointSection";
 import { kneeStudy, rightLegIds } from "../../app/body/movement";
-import { kneeAt, flexionLimit } from "../../app/simulation/knee";
+import { kneeAt, flexionLimit, padTravel } from "../../app/simulation/knee";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import assert from "node:assert/strict";
@@ -5334,6 +5334,50 @@ test("the assembled body retains every selectable range, group and connection", 
       assert.ok(ray.intersectObject(mesh("femur"), false).some((hit) => hit.point.z > kneePlane(0.43)));
     },
   );
+  await t.test("The two menisci move on their supporting cartilage with their roots fixed", () => {
+    const pads = leg.group
+      .getObjectsByProperty("name", "meniscus")
+      .filter((o) => o.userData.compartment) as T.Mesh[];
+    assert.equal(pads.length, 2);
+    const cartilage = leg.group.getObjectsByProperty("name", "cartilage");
+    const tibia = cartilage.find((o) => o.parent === mesh("tibia").parent)!;
+    const thigh = cartilage.find((o) => o.parent === leg.group)!;
+    const ray = new T.Raycaster(),
+      axis = new T.Vector3(),
+      start = new T.Vector3();
+    const tracks = pads.map((o) => ({ o, p: o.geometry.getAttribute("position") }));
+    const origins = tracks.map(({ p }) => [p.getY(0), p.getY((p.count - 33) / 2), p.getY(p.count - 1)]);
+    for (const bend of [0, 30, 55, 82, 0]) {
+      movement.knee = kneeAt(bend);
+      leg.update(rest, 0, 0, "", 0, 0, false, movement);
+      leg.group.updateMatrixWorld(true);
+      tracks.forEach(({ o, p }, i) => {
+        const [back, mid, front] = origins[i];
+        assert.equal(p.getY(0), back);
+        assert.equal(p.getY(p.count - 1), front);
+        assert.ok(
+          Math.abs(
+            mid -
+              p.getY((p.count - 33) / 2) -
+              padTravel(o.userData.compartment === "lateral", movement.knee!.extension),
+          ) < 0.001,
+        );
+        o.geometry.computeBoundingBox();
+        assert.ok(o.geometry.boundingBox!.max.x < 39);
+        axis.set(1, 0, 0).transformDirection(o.matrixWorld);
+        // Sample the upper and lower surfaces halfway across each wedge.
+        for (let row = 2; row < 91; row += 3) {
+          const a = new T.Vector3().fromBufferAttribute(p, row * 33 + 8),
+            b = new T.Vector3().fromBufferAttribute(p, row * 33 + 24);
+          ray.set(start.set(-20, b.y, b.z).applyMatrix4(o.matrixWorld), axis);
+          const lower = ray.intersectObject(tibia, false)[0],
+            upper = ray.intersectObject(thigh, false)[0];
+          assert.ok(lower && Math.abs(lower.distance - 20 - b.x) < 0.35);
+          assert.ok(a.x < b.x && (!upper || a.x + 20 > upper.distance - 0.05));
+        }
+      });
+    }
+  });
   // Sample the actual bone surfaces in the seated frame. Catch a patella
   // that floats out of the groove or intersects the tibia at deep bends.
   for (const degrees of [0, 15, 30, 45, 60, 75, 82]) {
