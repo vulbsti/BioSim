@@ -5399,6 +5399,36 @@ import {
 } from "../../app/body/septum";
 import { breathAt as sacBreath } from "../../app/body/breathing";
 import { betweenPeaks, fillingAt } from "../../app/body/pairedFilling";
+test("A delayed filling sample keeps air moving through the chest turn and stops when reopened", () => {
+  const frame = timeline("run", 60)[48],
+    airway = bronchioleScene();
+  const model = studyFor("lungs", "bronchiole~activity!FJ2458", "run")!;
+  const open = chamber(frame.breaths, 0),
+    narrow = chamber(frame.breaths, 40);
+  const cue = airway.group.getObjectByName("stream") as T.Mesh<T.BufferGeometry, T.MeshBasicMaterial>;
+  const show = (unit: typeof open, phase: number) => {
+    const cycle = breathAt(frame, phase);
+    airway.update(frame, 0, cycle.full, "", 1, 0, false, { ...model, branch: unit }, cycle);
+    return cue.visible ? cue.material.color.getHex() : 0;
+  };
+  for (const phase of [0, 0.42, 1]) {
+    assert.equal(regionAt(open, phase).flow, 0);
+    assert.equal(show(open, phase), 0);
+  }
+  const when = betweenPeaks(narrow);
+  assert.equal(show(narrow, 0.42), 0x86efff);
+  assert.equal(show(narrow, when), 0x86efff);
+  assert.equal(show(open, when), 0xffbf6b);
+  assert.equal(show(narrow, 0.71), 0xffbf6b);
+  assert.equal(show(open, 0.42), 0);
+  for (const phase of [0.2, 0.32, 0.49, 0.72]) {
+    const host = breathAt(frame, phase);
+    assert.ok(
+      Math.abs(host.flow - (regionAt(open, phase).flow * frame.tidal * frame.breaths) / 60000) < 1e-9,
+    );
+  }
+  airway.dispose();
+});
 test("The open and narrowed airway can move air in opposite directions while the capillary stays in place", () => {
   const f = timeline("run", 60)[48],
     u = chamber(f.breaths, 40);

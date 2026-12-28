@@ -1054,7 +1054,12 @@ export default function Body() {
     !preview &&
     /^(?:air-sac~|hemoglobin~air-sac!)(bronchiole|alveoli)/.test(view);
   const breathDot = useRef<SVGCircleElement>(null);
-  const branch = useSmallAirway(inTube || fromTube, params, data?.frames[i]?.breaths ?? 12);
+  const branch = useSmallAirway(
+    inTube || fromTube,
+    params,
+    data?.frames[i]?.breaths ?? 12,
+    focus === "lungs" && !step ? view : "",
+  );
   const swallowSample =
     preview &&
     focus === "stomach" &&
@@ -4487,7 +4492,9 @@ export default function Body() {
         (visitingFromHome &&
           !watch &&
           (depth
-            ? ["chambers", "air-sac", "cutaway", "villus", "nephron", "sweat"].includes(depth.kind)
+            ? ["chambers", "air-sac", "bronchiole", "cutaway", "villus", "nephron", "sweat"].includes(
+                depth.kind,
+              )
             : focus &&
               ["lungs", "stomach", "heart", "kidneys", "gut", "skin", "liver", "muscle"].includes(focus))) ||
         undefined
@@ -5481,6 +5488,7 @@ export default function Body() {
               : undefined
           }
           constrict={branch.constrict}
+          airwayTip={branch.tip}
           share={{
             mark: markedView,
             query: query + (view ? "&view=" + encodeURIComponent(view) : ""),
@@ -5501,8 +5509,12 @@ export default function Body() {
                 : inspecting || depth
                   ? {
                       title,
-                      note: atOrgan?.note ?? note,
-                      scope: readingScope,
+                      note: branch.tip?.unit
+                        ? "A smaller opening slows air moving through this passage. Early in exhalation, the sacs it supplies can still be filling. Switch between narrow and open at the same instant to see which way the air moves."
+                        : (atOrgan?.note ?? note),
+                      scope: branch.tip?.unit
+                        ? "One illustrated airway. The volume reading covers both lungs."
+                        : readingScope,
                       protein: !pending ? (splitProtein ?? undefined) : undefined,
                     }
                   : undefined

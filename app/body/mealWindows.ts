@@ -581,7 +581,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       span: number,
       airway = false,
       site?: T.Vector3,
-      fibre?: InteriorScene,
+      sample?: InteriorScene,
     ) {
       const w = canvas.clientWidth,
         h = canvas.clientHeight;
@@ -590,19 +590,30 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       // A surface label occupies both banks. Keep the window below
       // the lower label and above the breath controls. In the chest
       // frame inspect the opened lobe directly on the body.
-      const base = site
-        ? 24
-        : surface
-          ? 0.288 * h + Math.max(w < 645 || h < 370 ? 40 : 54, 0.117 * h) + 46
-          : 12;
+      const named = !!el.dataset.segment;
+      // In a short viewport the two comparison buttons sit beside
+      // the inset. Keep the airway and the primary action clear of
+      // both the airway chooser above and the breath control below.
+      const flank = named && h < 410 && w > 450;
+      const low = flank ? 19 : 54;
+      const tail = flank ? (site ? 35 : 99) : site ? (h < 245 ? 63 : 112) : w < 450 ? 134 : 155;
+      const base = named
+        ? low
+        : site
+          ? 24
+          : surface
+            ? 0.288 * h + Math.max(w < 645 || h < 370 ? 40 : 54, 0.117 * h) + 46
+            : 12;
       const size = Math.round(
-        site
-          ? Math.min(271, w * 0.313, h * 0.392, h - 98)
-          : airway
-            ? Math.min(276, w * 0.317, h * 0.36, h - base - 127)
-            : fibre
-              ? Math.min(238, w * 0.294, h * 0.358)
-              : Math.min(175, w * 0.275, h * 0.322),
+        named
+          ? Math.min(271, w * 0.315, h * 0.366, h - low - tail)
+          : site
+            ? Math.min(271, w * 0.313, h * 0.392, h - 98)
+            : airway
+              ? Math.min(276, w * 0.317, h * 0.36, h - base - 127)
+              : sample
+                ? Math.min(238, w * 0.294, h * 0.358)
+                : Math.min(175, w * 0.275, h * 0.322),
       );
       if (size < 57 || (family && canvas.dataset.extent === "chest")) {
         el.hidden = true;
@@ -611,18 +622,26 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       if (site) spot.copy(site).project(camera);
       const opposite = airway && (site ? spot : bounds.getCenter(spot).project(camera)).x <= 0;
       // Keep a selected airway clear even when it fills the narrow screen.
+      if (named) {
+        const side = flank ? (opposite ? "left" : "right") : "";
+        if (el.dataset.flank !== side) el.dataset.flank = side;
+        el.toggleAttribute("data-short", h < 410);
+      }
       const y = Math.round(
         site
           ? Math.max(
               base,
               Math.min(
-                h - size - (h < 172 ? 48 : 90),
+                h - size - (named ? tail : h < 172 ? 48 : 90),
                 h * (w < h * 1.18 ? 0.455 + T.MathUtils.clamp(spot.y * 0.55, -0.165, 0.165) : 0.436) -
                   size * 0.5,
               ),
             )
           : airway
-            ? Math.max(base, Math.min(h - size - 127, h * (surface ? 0.62 : 0.51) - size * 0.5))
+            ? Math.max(
+                base,
+                Math.min(h - size - (named ? tail : 127), h * (surface ? 0.62 : 0.51) - size * 0.5),
+              )
             : Math.min(27, h * 0.048),
       );
       const inspector = el.parentElement?.querySelector<HTMLElement>(":scope > .spot");
@@ -648,8 +667,8 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         el.style.top = canvas.offsetTop + y + "px";
         el.style.height = el.style.width = size + "px";
       }
-      if (site || fibre) {
-        if (fibre) bounds.getCenter(spot).project(camera);
+      if (site || (sample && !airway)) {
+        if (sample && !airway) bounds.getCenter(spot).project(camera);
         const link = el.querySelector("i")!;
         pointToSite(
           link,
@@ -668,31 +687,37 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       magnifier.position.set(0, 0, range).applyQuaternion(camera.quaternion).add(spot);
       const auto = renderer.autoClear,
         culled = part.frustumCulled,
-        visible = fibre?.group.visible;
-      if (fibre) {
-        const { offset, scale } = oxygenWindows[1];
+        visible = sample?.group.visible;
+      if (sample) {
+        const { offset, scale } = airway ? { offset: [-10, 0, 0], scale: 134 } : oxygenWindows[1];
         magnifier.position.fromArray(offset);
         magnifier.position.z += scale / (2 * Math.tan((magnifier.fov * Math.PI) / 360));
         magnifier.quaternion.identity();
-        fibre.group.visible = true;
+        if (airway) {
+          magnifier.position.z *= 0.92;
+          magnifier.position.x -= magnifier.position.z * 0.39;
+          magnifier.lookAt(-10, 0, 0);
+          magnifier.rotateZ(-0.28);
+        }
+        sample.group.visible = true;
       }
       try {
         // Culling otherwise uses the unposed sphere on a moving limb.
         part.frustumCulled = false;
         renderer.setRenderTarget(target);
         renderer.autoClear = true;
-        renderer.render(fibre?.group ?? part, magnifier);
+        renderer.render(sample?.group ?? part, magnifier);
         renderer.setRenderTarget(null);
         renderer.setViewport(x, h - y - size, size, size);
         renderer.autoClear = false;
-        face.material.uniforms.displayCoded.value = fibre ? 0 : 1;
+        face.material.uniforms.displayCoded.value = sample ? 0 : 1;
         face.material.uniforms.muted.value = 0;
         renderer.render(face, plane);
       } finally {
         renderer.setRenderTarget(null);
         renderer.setViewport(0, 0, w, h);
         renderer.autoClear = auto;
-        if (fibre) fibre.group.visible = !!visible;
+        if (sample) sample.group.visible = !!visible;
         part.frustumCulled = culled;
       }
     },

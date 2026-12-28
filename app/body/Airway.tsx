@@ -2,13 +2,42 @@ import { useMemo, useState, type RefObject } from "react";
 import { PassageTravel } from "./PassageTravel";
 import { lumen, outer } from "./bronchiole";
 import { chamber, limitNarrowing, inspiration, type Airway } from "../simulation/smallAirway";
-export function useSmallAirway(active: boolean, params: URLSearchParams, rate: number) {
+import { branches } from "./bronchialRoutes";
+
+export function useSmallAirway(active: boolean, params: URLSearchParams, rate: number, view: string) {
+  // The sample belongs to one named tree. Keep its setting through
+  // entry and return, never transfer it to the neighbouring bronchus.
+  const part = /(?:^|[~!])activity[~!](FJ\d+)(?:$|[~!])/.exec(view)?.[1];
+  const site = part && branches.some((b) => b.id === part) ? part : "";
+  const [selected, sample] = useState(() => (params.get("tip") === "1" ? site : ""));
+  const here = !!site && selected === site;
+  const showing = here && view.startsWith("activity~");
   const [tight, constrict] = useState(() => {
     const n = Number(params.get("narrow"));
     return Number.isFinite(n) && n >= 0 && n <= limitNarrowing ? n : 0;
   });
-  const unit = useMemo(() => (active ? chamber(rate, tight) : undefined), [active, rate, tight]);
-  return { unit, constrict, query: active && tight ? "&narrow=" + tight : "" };
+  const enabled = active || showing;
+  const loss = selected && !here ? 0 : tight;
+  const unit = useMemo(() => (enabled ? chamber(rate, loss) : undefined), [enabled, rate, loss]);
+  const change = (n: number) => {
+    if (selected && !here) sample("");
+    constrict(n);
+  };
+  return {
+    unit,
+    constrict: change,
+    tip:
+      site && view.startsWith("activity~")
+        ? {
+            unit: showing ? unit : undefined,
+            set: (n: number | undefined) => {
+              sample(n === undefined ? "" : site);
+              constrict(n ?? 0);
+            },
+          }
+        : undefined,
+    query: (here ? "&tip=1" : "") + (enabled && loss ? "&narrow=" + loss : ""),
+  };
 }
 export function Narrow({ unit, change }: { unit: Airway; change: (n: number) => void }) {
   return (
