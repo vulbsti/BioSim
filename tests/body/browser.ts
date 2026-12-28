@@ -33204,4 +33204,53 @@ async function followEventsFromBody(
     await click("Back to cochlea");
     await p.locator("canvas[data-tissue=cochlea]").waitFor();
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=lungs&view=bronchiole~activity!FJ2458~lower&narrow=40&angle=bore&phase=.35&cut=95&still=1&full=1",
+    );
+    await ready();
+    const scene = p.locator("canvas[data-tissue=bronchiole][data-extent=bore]");
+    await scene.waitFor();
+    const start = p.getByLabel("Travel through the small airway");
+    const step = p.getByLabel("Travel through the lower branch");
+    await click("Enter lower ›");
+    await p.getByRole("button", { name: "Stop travel" }).waitFor();
+    await p.waitForTimeout(480);
+    await click("Stop travel");
+    assert.ok(Number(await step.inputValue()) > 0);
+    await step.fill("61");
+    await p.getByLabel("Airway diameter loss").fill("32");
+    assert.equal(await step.inputValue(), "61");
+    await p.getByLabel("Airway breath phase").fill("39");
+    assert.equal(await step.inputValue(), "61");
+    await click("Duct");
+    await p.locator("canvas[data-tissue=alveoli][data-extent=down-duct]").waitFor();
+    assert.equal(await p.getByLabel("Duct breath phase").inputValue(), "39");
+    await click("Link to this view");
+    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+    const query = new URL(saved).searchParams;
+    assert.equal(query.get("arm"), "lower");
+    assert.equal(query.get("armAt"), "61");
+    assert.equal(query.get("airwayAt"), "95");
+    await p.goto(saved);
+    await ready();
+    await click("Back to airway");
+    await scene.waitFor();
+    await p.waitForTimeout(440);
+    assert.equal(await step.inputValue(), "61");
+    assert.equal(await p.getByLabel("Airway diameter loss").inputValue(), "32");
+    assert.equal(await p.getByLabel("Airway breath phase").inputValue(), "39");
+    await step.fill("100");
+    await click("Back to fork");
+    assert.equal(await start.inputValue(), "95");
+    await p.getByLabel("Inspect airway branch").selectOption("upper");
+    assert.equal(await start.inputValue(), "95");
+    await click("Enter upper ›");
+    const upper = p.getByLabel("Travel through the upper branch");
+    await click("Stop travel");
+    await upper.fill("78");
+    await click("Back to fork");
+    assert.equal(await start.inputValue(), "95");
+  }
 }

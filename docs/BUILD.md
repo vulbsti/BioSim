@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Look down a small airway](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=bronchiole~activity!FJ2458~lower&narrow=40&angle=bore&phase=.35&cut=95&still=1&full=1) · [PR 804](https://github.com/vulbsti/BioSim/pull/804). Select each branch in place. Look past the pockets into the smaller outlets, then open Duct to compare the layout.
+**Current work.** [Take the lower airway](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=bronchiole~activity!FJ2458~lower&narrow=40&angle=bore&phase=.35&cut=95&still=1&full=1) · [PR 805](https://github.com/vulbsti/BioSim/pull/805). Choose Enter lower. Stop beside the ridge and continue to the duct. Back to airway restores the same place. Fork lets you try the other opening.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow the selected opening from the fork through a daughter branch to the mouth of its duct. Keep the camera still on selection and preserve the same breath, narrowing and way back.
+**Next visible work.** Check a first visit on desktop and phone. Can someone find a meal moving inside the stomach from the whole body, see what is happening and reach the next opening without a saved link?
 
-**Verification so far.** The full browser walk passed on 785 including fallback, Pulse and oxygen. The wider suite passed 578 Body and 15 Pulse checks on 797. Checked the lining and both openings on a 390 px screen. Exercised every seam around both sleeves at five breath phases in two views. Picked the two branches in place and returned from a duct at 1366, 390 and 320 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** All 580 Body and 15 Pulse checks passed on 804. The last full browser walk on 785 included fallback, Pulse and oxygen. Checked both branches at 21 positions during two breath phases. Tested picking, entry from the exercise, changes to narrowing and phase, and the trip back through a saved duct on 1366, 390 and 320 px screens. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Travel from either side of the airway fork to the next duct · [PR 805](https://github.com/vulbsti/BioSim/pull/805)
+
+Make the turn a separate choice after selection. Start from the current position, follow the center of the narrowed passage and turn along the selected wall toward its own duct. Keep the shape of the duct in section and on approach. Let taps pass through airflow bands when a branch lies behind them. Keep branch progress with saved views and leave travel paused on return.
 
 ### 28 December · See through the airway fork into two ducts · [PR 804](https://github.com/vulbsti/BioSim/pull/804)
 

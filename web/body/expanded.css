@@ -704,6 +704,21 @@
       color: #b5f8ea;
       background: #16383f;
     }
+    & .enterArm {
+      padding: 4px 9px;
+      border-radius: 16px;
+      min-height: 32px;
+      white-space: nowrap;
+      font-size: 12px;
+      border: 1px solid #80eed478;
+      background: #194749;
+      color: #c4ffed;
+      @media (max-width: 355px) {
+        font-size: 11px;
+        padding-inline: 5px;
+      }
+    }
+    & .enterArm:is(:focus-visible, :hover),
     & .travelButton:is(:focus-visible, :hover, [data-travelling="true"]) {
       background: #89e2ca;
       color: #0a1b25;

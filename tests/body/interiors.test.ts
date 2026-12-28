@@ -18472,3 +18472,53 @@ test("The upper airway follows the head and trachea through a stride and reverse
   assert.equal(parts[0].material.uniforms.pulse.value.y, 0);
   upper.dispose();
 });
+
+test("Each airway journey clears the divider and looks straight into its own moving duct", () => {
+  const a = bronchioleScene(),
+    f = timeline("run", 60)[48];
+  const eye = new T.Vector3(0, 0, passageEye.radius),
+    forward = new T.Vector3(0, 0, -1);
+  const d = studyFor("lungs", "bronchiole~activity!FJ2458~upper", "run")!;
+  for (const arm of ["upper", "lower"] as const)
+    for (const phase of [0.02, 0.52]) {
+      let previous: T.Vector3 | undefined;
+      for (let at = 0; at <= 100; at += 5) {
+        a.update(
+          f,
+          0,
+          0,
+          arm,
+          1,
+          0,
+          false,
+          { ...d, branch: chamber(f.breaths, 50), lumen: true, through: { arm, at } },
+          breathAt(f, phase),
+        );
+        a.group.updateMatrixWorld();
+        const walls: T.Mesh[] = [];
+        a.group.traverseVisible((o) => {
+          if (o instanceof T.Mesh && o.userData.fork) walls.push(o);
+        });
+        const local = eye.clone().applyMatrix4(a.group.matrixWorld.clone().invert());
+        if (previous) {
+          assert.ok(local.x > previous.x && local.distanceTo(previous) < 4);
+          const hit = new T.Raycaster(eye, forward).intersectObjects(walls, false)[0];
+          assert.equal(hit.object.userData.fork, arm);
+          assert.ok(hit.distance > 24);
+        }
+        previous = local;
+        if (at === 100) {
+          const duct = walls.find((o) => o.userData.fork === arm && !o.userData.layer)!.parent!;
+          const world = duct.matrixWorld.clone().invert();
+          assert.ok(
+            eye
+              .clone()
+              .applyMatrix4(world)
+              .distanceTo(new T.Vector3(ductLength * 0.035, 0, 0)) < 0.00001,
+          );
+          assert.ok(forward.clone().transformDirection(world).x > 0.99999);
+        }
+      }
+    }
+  a.dispose();
+});

@@ -2,11 +2,11 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { ChevronLeft, ChevronRight, Pause } from "lucide-react";
 
 type Direction = -1 | 0 | 1;
-type Travel = { read: () => number; move: (t: number) => void; view: string };
+type Travel = { read: () => number; move: (t: number) => void; view: string; advanceFrom?: string };
 
 // A deliberate ride along the current camera rail. No experiment seek,
 // replay or automatic jump to the next view at the end of the passage.
-export function PassageTravel({ read, move, view }: Travel) {
+export function PassageTravel({ read, move, view, advanceFrom }: Travel) {
   const ref = useRef({ read, move }),
     animation = useRef(0),
     active = useRef<Direction>(0);
@@ -46,9 +46,14 @@ export function PassageTravel({ read, move, view }: Travel) {
     },
     [stop],
   );
+  // Only a deliberate entry starts motion. A restored position, including
+  // the return from a closer view, should stay where the visitor left it.
+  const previous = useRef(view);
   useLayoutEffect(() => {
     stop();
-  }, [view, stop]);
+    if (advanceFrom && previous.current === advanceFrom && view !== advanceFrom) go(1);
+    previous.current = view;
+  }, [view, advanceFrom, stop, go]);
   useEffect(() => {
     let held = "";
     const down = (e: KeyboardEvent) => {
