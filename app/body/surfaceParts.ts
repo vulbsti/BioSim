@@ -19,7 +19,7 @@ export type Site = { name: string; text: string; organ?: Region; scope?: string;
 const airwayNames: Record<string, Site> = {
   FJ2541: {
     name: "Trachea",
-    text: "Air passes through this windpipe to both lungs. At the fork one bronchus heads into each lung.",
+    text: "Air from the nose passes through the throat and voice box into this windpipe. At the fork one main bronchus heads into each lung.",
     action: ["Branches", "FJ2541"],
   },
   FJ2450: {
@@ -169,6 +169,14 @@ function bowelSite(id: string, code: string, meal: boolean): Site {
 // viewpoint) have their own navigation and stay in their existing menus.
 export function partEntry(organ: Region | null, part: Detail, trial: Case, mixed: boolean) {
   if (!organ || organ === "heart") return;
+  if (organ === "lungs" && (part.id === "surface~FJ2541" || part.id === "FJ2541"))
+    return {
+      label: "Follow air",
+      destination: address(
+        "air-entry",
+        (part.id.startsWith("surface") ? part.id : "activity~FJ2541") + "~body",
+      ),
+    };
   let action = part.site?.action;
   if (!action && isLandmark(organ)) {
     const lesson = entry(organ);

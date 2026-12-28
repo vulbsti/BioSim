@@ -57,6 +57,7 @@ import { shownInCycle } from "./ovarianStudy";
 import { cameraSite, touchZones, touchSignal } from "./touchSignal";
 import { TouchControls, TouchLabels, alignTouch } from "./TouchControls";
 import { FlavorDial } from "./FlavorDial";
+import { upperBreath } from "./upperBreath";
 import { prepareNose, noseReady } from "./nasalPassage";
 import { AxonTools } from "./AxonTools";
 import { viewAxon, nerveZoom } from "./axon";
@@ -3682,7 +3683,13 @@ export function BodyView(props: Props) {
   }, [showCompanion, branchId]);
   const [nasalState, setNasalState] = useState(noseReady() ? "ready" : "loading");
   useEffect(() => {
-    if (depth?.kind !== "flavor" && depth?.kind !== "air-entry" && depth?.kind !== "smell-bulb") return;
+    if (
+      !lungWindow &&
+      depth?.kind !== "flavor" &&
+      depth?.kind !== "air-entry" &&
+      depth?.kind !== "smell-bulb"
+    )
+      return;
     let here = true;
     // Reaching a branch from the windpipe reuses the same scene. The
     // map and waypoints still need a render when their own data arrives.
@@ -3698,7 +3705,7 @@ export function BodyView(props: Props) {
     return () => {
       here = false;
     };
-  }, [depth?.kind, inAirway]);
+  }, [depth?.kind, inAirway, lungWindow]);
   const [nerveState, setNerveState] = useState(nervesReady() ? "ready" : "loading");
   useEffect(() => {
     if (depth?.kind !== "nerves" && depth?.kind !== "taste-path") return;
@@ -3852,6 +3859,7 @@ export function BodyView(props: Props) {
     let csf: ReturnType<typeof ventricularCast> | undefined;
     let renalFace: ReturnType<typeof openKidneys> | undefined;
     let renalPlanes = new T.Vector2(200, 200);
+    let upperAir: ReturnType<typeof upperBreath> | undefined;
     let lungFace: ReturnType<typeof lungSection> | undefined;
     let firstBend: InteriorScene | undefined;
     const details = new Map<StudyKind, InteriorScene>();
@@ -6632,6 +6640,11 @@ export function BodyView(props: Props) {
           return;
         }
         const inner = live.current.view.split("~")[0] === "activity";
+        if (upperAir?.pick(ray)) {
+          const id = inner ? "FJ2541" : "surface~FJ2541";
+          const next = selection?.id === id ? "" : id;
+          return path("Nose to lungs", inner ? breathingView(next) : next);
+        }
         if (inner && lungHost.current && lungNames?.host === lungHost.current) {
           const named = lungNames.pick(
             e.clientX - b.left,
@@ -7311,7 +7324,8 @@ export function BodyView(props: Props) {
       if (
         board.dataset.state !== boardState ||
         (guideHost.current ?? undefined) !== muscleNames?.host ||
-        (lungHost.current ?? undefined) !== lungNames?.host
+        (lungHost.current ?? undefined) !== lungNames?.host ||
+        (!!lungHost.current && !upperAir && noseReady())
       ) {
         boardState = board.dataset.state;
         dirty = true;
@@ -9349,7 +9363,8 @@ export function BodyView(props: Props) {
             ? 2
             : zone === "breath" ||
                 live.current.lungWall ||
-                (live.current.preview === "lungs" && selection?.key === "bronchi")
+                (live.current.preview === "lungs" &&
+                  (selection?.key === "bronchi" || selection?.key === "airway"))
               ? 1
               : 0,
           breath,
@@ -9427,6 +9442,25 @@ export function BodyView(props: Props) {
         oldStride = strideAt.current;
         if (stepping) canvas.dataset.stride = String(strideAt.current);
         else if (canvas.dataset.stride) delete canvas.dataset.stride;
+      }
+      if (
+        live.current.preview === "lungs" &&
+        !live.current.watch?.active &&
+        !mode &&
+        !showPair &&
+        !pair &&
+        ribTarget(live.current.view) === undefined &&
+        noseReady()
+      ) {
+        if (!upperAir) {
+          upperAir = upperBreath(meshes);
+          scene.add(upperAir.group);
+        }
+        upperAir.update(cycle, !!selection && selection.key !== "airway" && selection.key !== "bronchi");
+        canvas.dataset.upperAir = cycle.label;
+      } else if (upperAir) {
+        upperAir.group.visible = false;
+        delete canvas.dataset.upperAir;
       }
       if (sliceWindow) sliceWindow.mesh.visible = false;
       const ring = live.current.ring;
@@ -10644,6 +10678,7 @@ export function BodyView(props: Props) {
       coronal?.dispose();
       csf?.dispose();
       renalFace?.dispose();
+      upperAir?.dispose();
       lungFace?.dispose();
       firstBend?.dispose();
 

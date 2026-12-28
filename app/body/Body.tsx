@@ -2173,6 +2173,13 @@ export default function Body() {
     backTo(next);
   }
   function backTo(next: string) {
+    if (depth?.kind === "air-entry" && next === depth.parent && next.endsWith("~FJ2541~body")) {
+      previewAt(true);
+      rememberEntry(null);
+      pick(wholeMetric);
+      study(next.slice(0, -5));
+      return;
+    }
     if (depth?.kind === "pleura" && next === depth.parent && ribTarget(next) !== undefined) {
       previewAt(true);
       rememberEntry(null);
@@ -2825,7 +2832,7 @@ export default function Body() {
       return;
     }
     if (depth?.kind === "air-entry") {
-      if (depth.parent.startsWith("lung-loop~")) {
+      if (depth.parent.startsWith("lung-loop~") || depth.parent.endsWith("~FJ2541~body")) {
         backTo(depth.parent);
         return;
       }
@@ -3563,7 +3570,9 @@ export default function Body() {
     (atStop ? step?.heading : depth?.title) ??
     inPlace?.title ??
     attached?.title ??
-    currentPart?.name ??
+    (preview && focus === "lungs" && currentPart?.id.endsWith("FJ2541")
+      ? "Nose to windpipe"
+      : currentPart?.name) ??
     (wallTarget !== undefined ? (layerName(wallTarget) ?? "Chest wall") : undefined) ??
     localInfo?.name ??
     step?.heading ??

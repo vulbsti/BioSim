@@ -151,7 +151,12 @@ export function nasalStudy(parent: string, target: string, sample?: string): Stu
     kind: "air-entry",
     airwayView: entry,
     parent: parent || "activity",
-    back: entry === "inside" ? "Back to section" : "Back to lungs",
+    back:
+      entry === "inside"
+        ? "Back to section"
+        : parent.endsWith("~FJ2541~body")
+          ? "Back to windpipe"
+          : "Back to lungs",
     sites,
     target: site?.id ?? "",
     title: site?.name ?? intro[entry][0],

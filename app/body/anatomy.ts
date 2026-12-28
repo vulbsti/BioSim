@@ -143,7 +143,9 @@ ${tubeVertex}
  varying vec4 circulation;
 #endif
 #ifdef BRONCHUS
- attribute vec2 airPath;
+ #ifndef WINDPIPE
+attribute vec2 airPath;
+#endif
  varying float airwayTravel,airConnection;
 #endif
 #ifdef SURFACE
@@ -208,8 +210,13 @@ void main(){
  bloodway=organPath;
  #endif
  #ifdef BRONCHUS
+ #ifdef WINDPIPE
+ airwayTravel=position.y>1369.?1474.-position.y:105.+length(position-vec3(0.,1369.,-13.));
+ airConnection=0.;
+ #else
  airwayTravel=airPath.x;
  airConnection=airPath.y;
+ #endif
  #endif
  #ifdef SURFACE
  detail=vec3(kind,contact,fat);
@@ -371,7 +378,7 @@ uniform vec3 base;
 varying float facial;
 #endif
 uniform float ghost,signal,beat,shell,context,workload,nearby,walkSignal;
-uniform bool showPortrait, quietPortrait, showPituitary;
+uniform bool showPortrait, quietPortrait, showPituitary, showInlet;
 #ifdef PULL
  uniform vec4 landmark;
  uniform float chosen;
@@ -525,6 +532,10 @@ if(showPortrait && context>=0.){
    alpha*=.61+.21*area;
  }
   float cover=mix(alpha,.988+.012*edgeLight,head);
+  if(showInlet) {
+    float throat=1.-smoothstep(1558.,1595.,P.y);
+    cover=mix(cover,.17+.19*edgeLight,throat*head);
+  }
   if(showPituitary) {
     // Fade above the orbits while retaining the lids, cheeks and jaw.
     // The pituitary lies behind the bridge of the nose.
@@ -1169,7 +1180,7 @@ function surfaceProgram(k: Piece, special: boolean, shaded: boolean): T.ShaderMa
             ...(k === "muscle" ? { MUSCLE: 1 } : {}),
             ...(k === "bones" ? { BONE: 1 } : {}),
             ...(k === "lungs" ? { LUNG: 1 } : {}),
-            ...(k === "bronchi" ? { BRONCHUS: 1 } : {}),
+            ...(k === "bronchi" ? { BRONCHUS: 1 } : k === "airway" ? { BRONCHUS: 1, WINDPIPE: 1 } : {}),
             ...(k === "diaphragm" ? { DIAPHRAGM: 1 } : {}),
           }),
     },
@@ -1723,6 +1734,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
         workload: { value: 0 },
         showPortrait: { value: false },
         quietPortrait: { value: false },
+        showInlet: { value: false },
         showPituitary: { value: false },
         legFocus: { value: 0 },
         drained: { value: 0 },
@@ -2532,6 +2544,7 @@ export function paint(
     u.showPortrait.value = portrait && (k === "skin" || k === "face");
     u.quietPortrait.value = u.showPortrait.value && !!preview;
     u.showPituitary.value = u.showPortrait.value && waterResponse;
+    u.showInlet.value = u.showPortrait.value && lungWindow && !chestWall;
     if (u.showPortrait.value) {
       // Open eyelids need opaque eyes behind them. Draw the translucent
       // skin last, over the organ layers but behind the selected detail.
@@ -2665,7 +2678,11 @@ export function paint(
         shell = 0.99;
       }
     }
-    u.air.value.set(breathing || (chestWall && k === "diaphragm") ? 1 : 0, breath, ventilation?.flow ?? 0);
+    u.air.value.set(
+      breathing || (chestWall && k === "diaphragm") || (lungWindow && !chestWall && k === "airway") ? 1 : 0,
+      breath,
+      ventilation?.flow ?? 0,
+    );
     u.shell.value = shell;
     u.context.value =
       headFrame && k === "bones"

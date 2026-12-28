@@ -32102,4 +32102,44 @@ async function traceMaterialsAcrossScales(
     assert.equal(await chain.locator('[data-stage="mealMuscle"] b').innerText(), "0.00 g");
     assert.equal(await chain.locator('[data-stage="mealMuscle"] [data-change]').count(), 0);
   }
+  {
+    // Select the upper passage in place and enter the nose deliberately.
+    await p.goto(url + "?case=run&dose=60&t=48&organ=lungs&scope=body&live=1&still=1&phase=.18");
+    await ready();
+    const cv = p.locator(".bodyScene canvas[data-camera]"),
+      phase = p.getByLabel("Scrub one breath");
+    await p.locator('canvas[data-upper-air="Inhale"]').waitFor();
+    const pose = await cv.getAttribute("data-camera");
+    const rect = await cv.boundingBox();
+    assert.ok(rect);
+    const mobile = p.viewportSize()!.width < 711;
+    if (mobile) await p.getByLabel("Lobes & windpipe").selectOption("surface~FJ2541");
+    else await p.mouse.click(rect.x + rect.width / 2, rect.y + 0.135 * rect.height);
+    await p.locator(".bodyScene").getByText("Nose to windpipe", { exact: false }).first().waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await phase.inputValue(), "18");
+    await click("Follow air");
+    const local = p.getByLabel("Upper airway breath phase");
+    await p.locator("canvas[data-extent=air-profile]").waitFor();
+    assert.equal(await local.inputValue(), "18");
+    await click("Voice box");
+    await p.locator("canvas[data-extent=air-throat]").waitFor();
+    await local.fill("71");
+    await click("Back to windpipe");
+    await p.locator('canvas[data-upper-air="Exhale"][data-part="surface~FJ2541"]').waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await phase.inputValue(), "71");
+    await click("Branches");
+    await p.locator("canvas[data-air-link=FJ2541]").waitFor();
+    await click("Follow air");
+    await p.locator("canvas[data-extent=air-profile]").waitFor();
+    assert.equal(await local.inputValue(), "71");
+    await click("Back to windpipe");
+    await p.locator('canvas[data-upper-air="Exhale"][data-air-link=FJ2541]').waitFor();
+    await phase.fill("0");
+    await p.locator('canvas[data-upper-air="End exhale"]').waitFor();
+    await click("Ribs");
+    await p.locator("canvas[data-camera]:not([data-upper-air])").first().waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }

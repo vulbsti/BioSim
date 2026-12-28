@@ -15,7 +15,7 @@ const outer: Landmark[] = [
     level: [0, 1, 2, 0.55, 1.9][i],
     hint: branches.length + " named branches",
   })),
-  { id: "surface~FJ2541", title: "Windpipe", side: 1, level: -0.65, hint: "Air to both lungs" },
+  { id: "surface~FJ2541", title: "Windpipe", side: 1, level: -0.65, hint: "Nose to lungs" },
 ];
 const plain: Record<string, string> = {
   Apical: "Top",
