@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Find the wet edge of a villus](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=gut&view=tunnel&angle=gut-lining&pose=.718,.573,.395,0,0,0&still=1&full=1) · [PR 795](https://github.com/vulbsti/BioSim/pull/795). Choose Find a wet villus. Look for the lit rim in the moving food. Read the destination before following one example of uptake. Compare with a drink or start at minute zero.
+**Current work.** [Cut through a bending knee](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=joint~FJ1433&bend=54&still=1&cut=45) · [PR 796](https://github.com/vulbsti/BioSim/pull/796). Hold the angle. Move Outside toward Inner pad. Tap an exposed face, then straighten the leg.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Open the seated knee at the same angle as the guided bend. Review where the curved surfaces actually meet, including the menisci and the two crossing ligaments. Keep movement independent of the depth of the cut.
+**Next visible work.** Review the opposing cartilage surfaces through the bend. Fit the movement of the two menisci on this tibial surface and check the gap, especially at deep flexion.
 
-**Verification so far.** The full browser walk passed on 771 including fallback, Pulse and oxygen. The wider suite passed 574 Body and 15 Pulse checks on 789. 46 focused checks passed. Reviewed contact in food, water, a low view, a close view and a dry passage. Verified fat to lymph and water to blood from the body with return to the same position at 1366, 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full browser walk passed on 771 including fallback, Pulse and oxygen. The wider suite passed 576 Body and 15 Pulse checks on 794. Checked all 100 nonzero depths and 83 bend positions for finite section geometry on the atlas. Checked a pick through the clipped side, fixed sections during bending, return from Full leg and saved links at 1366, 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Expose the inside of a moving joint · [PR 796](https://github.com/vulbsti/BioSim/pull/796)
+
+Cut through the actual thigh, shin, kneecap, fibula, cartilage, menisci and crossing ligaments. Carry the porous bone illustration and rim with each segment as it turns. The removed side stays as a faint silhouette. Taps pass through it. No force or bone density is inferred.
 
 ### 28 December · Keep the moving surface visible during villus selection · [PR 795](https://github.com/vulbsti/BioSim/pull/795)
 

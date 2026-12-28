@@ -107,6 +107,7 @@ import { opticIds } from "../../app/body/visualStudy";
 import { elbowScene } from "../../app/body/elbow";
 import { elbowStudy, upperLimb, turnStudy } from "../../app/body/elbowStudy";
 import { legScene } from "../../app/body/knee";
+import { kneePlane } from "../../app/body/jointSection";
 import { kneeStudy, rightLegIds } from "../../app/body/movement";
 import { kneeAt, flexionLimit } from "../../app/simulation/knee";
 import { readFileSync } from "node:fs";
@@ -5286,6 +5287,53 @@ test("the assembled body retains every selectable range, group and connection", 
     }
     return pts;
   }
+  await t.test(
+    "The cut reveals actual knee profiles and a pick reaches the cut face as the shin turns",
+    () => {
+      const cutFaces: T.Mesh[] = [];
+      leg.group.traverse((o) => {
+        if (o instanceof T.Mesh && o.userData.kneeFace) cutFaces.push(o);
+      });
+      const faces = (name: string) => cutFaces.filter((o) => o.visible && o.name === name);
+      const open = (angle: number, amount: number) => {
+        movement.knee = kneeAt(angle);
+        leg.update(rest, 0, 0, "", amount, 0, false, movement);
+        leg.group.updateMatrixWorld(true);
+        for (const o of cutFaces) {
+          if (!o.visible) continue;
+          o.geometry.computeBoundingBox();
+          const { min, max } = o.geometry.boundingBox!.clone().applyMatrix4(o.matrixWorld);
+          assert.ok(Math.abs(min.z - kneePlane(amount)) < 0.13 && Math.abs(max.z - min.z) < 0.0001, o.name);
+        }
+      };
+      open(54, 0);
+      assert.ok(!cutFaces.some((o) => o.visible));
+      open(54, 0.43);
+      for (const name of ["femur", "tibia", "patella", "meniscus", "cartilage"])
+        assert.ok(faces(name).length, name);
+      const shin = faces("tibia")[0];
+      const before = shin.matrixWorld.clone(),
+        geometry = shin.geometry;
+      const ray = new T.Raycaster(new T.Vector3(-18, 8, 186), new T.Vector3(0, 0, -1));
+      assert.equal(leg.pick(ray), "femur");
+      assert.equal(ray.intersectObject(faces("femur")[0], false)[0].object.name, "femur");
+      for (const hit of ray.intersectObject(mesh("femur"), false))
+        assert.ok(hit.point.z <= kneePlane(0.43) + 0.001);
+      open(9, 0.43);
+      assert.equal(shin.geometry, geometry);
+      assert.notDeepEqual(shin.matrixWorld, before);
+      open(54, 0.43);
+      assert.deepEqual(shin.matrixWorld, before);
+      open(54, 0.67);
+      for (const name of ["acl", "pcl"]) assert.ok(faces(name).length);
+      open(54, 1);
+      assert.ok(faces("meniscus").length);
+      assert.equal(faces("patella").length, 0);
+      open(0, 0);
+      assert.ok(!cutFaces.some((o) => o.visible));
+      assert.ok(ray.intersectObject(mesh("femur"), false).some((hit) => hit.point.z > kneePlane(0.43)));
+    },
+  );
   // Sample the actual bone surfaces in the seated frame. Catch a patella
   // that floats out of the groove or intersects the tibia at deep bends.
   for (const degrees of [0, 15, 30, 45, 60, 75, 82]) {

@@ -32803,4 +32803,51 @@ async function followEventsFromBody(
     assert.equal(await wall.inputValue(), "100");
     assert.equal(await flow.inputValue(), "39");
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=muscle&view=joint~FJ1433&bend=54&still=1&cut=45");
+    await ready();
+    const cut = p.getByLabel("Open the knee"),
+      joint = p.locator("canvas[data-tissue=joint][data-camera]"),
+      angle = p.getByLabel("Knee flexion"),
+      parts = p.getByLabel("Inspect leg structure");
+    await joint.waitFor();
+    await p.waitForTimeout(480);
+    assert.equal(await cut.inputValue(), "45");
+    assert.equal(await angle.inputValue(), "54");
+    const framed = await joint.getAttribute("data-camera"),
+      face = await joint.screenshot();
+    await cut.fill("0");
+    await p.waitForTimeout(350);
+    assert.ok(!face.equals(await joint.screenshot()));
+    await cut.fill("43");
+    await p.waitForTimeout(310);
+    const b = (await joint.boundingBox())!,
+      x = b.x + b.width * 0.5 - 0.12 * Math.min(b.height, (b.width * 196) / 262),
+      y = b.y + b.height * 0.5;
+    if (p.viewportSize()!.width <= 710) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.locator("canvas[data-tissue=joint][data-target=femur]").waitFor();
+    assert.equal(await joint.getAttribute("data-camera"), framed);
+    await parts.selectOption("meniscus");
+    await angle.fill("16");
+    await cut.fill("97");
+    await p.waitForTimeout(450);
+    assert.equal(await joint.getAttribute("data-camera"), framed);
+    assert.equal(await parts.inputValue(), "meniscus");
+    await click("Full leg");
+    await p.locator("canvas[data-tissue=knee]").waitFor();
+    assert.equal(await cut.count(), 0);
+    assert.equal(await angle.inputValue(), "16");
+    await click("Joint view");
+    await joint.waitFor();
+    assert.equal(await cut.inputValue(), "97");
+    await click("Link to this view");
+    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(saved);
+    await ready();
+    await joint.waitFor();
+    assert.equal(await angle.inputValue(), "16");
+    assert.equal(await cut.inputValue(), "97");
+    assert.equal(await parts.inputValue(), "meniscus");
+  }
 }
