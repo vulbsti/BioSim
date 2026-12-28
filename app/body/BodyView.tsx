@@ -1869,7 +1869,8 @@ export function BodyView(props: Props) {
     props.localMotion.start();
   }
   const pairWave = useRef<HTMLInputElement>(null),
-    pairAcross = useRef<HTMLInputElement>(null);
+    pairAcross = useRef<HTMLInputElement>(null),
+    crossingLabel = useRef<HTMLSpanElement>(null);
   const across = useRef(mark?.across ?? 0.34);
   const atJunction = useRef(mark?.junctionAt ?? pulseAtVein.start),
     junctionBar = useRef<HTMLInputElement>(null);
@@ -9110,7 +9111,10 @@ export function BodyView(props: Props) {
         if (pairedUptake?.replay) {
           if (moving) across.current = wrap(across.current + dt / pairedUptake.replay.span);
           lastAcross = across.current;
-          fieldProgress(pairAcross.current, lastAcross, pairedUptake.replay.label(lastAcross));
+          const label = pairedUptake.replay.label(lastAcross);
+          fieldProgress(pairAcross.current, lastAcross, label);
+          if (crossingLabel.current && crossingLabel.current.textContent !== label)
+            crossingLabel.current.textContent = label;
         }
       }
       if (bowelWave.current) {
@@ -22000,6 +22004,14 @@ export function BodyView(props: Props) {
           opening={openingHome || sectionsShown < 2 ? ref : undefined}
           shown={openingHome ? 0 : sectionsShown}
           pair={together}
+          crossingCue={
+            material && intakeStudy?.replay ? (
+              <>
+                {uptakeKinds[material].name} ·{" "}
+                <span ref={crossingLabel}>{intakeStudy.replay.label(across.current)}</span>
+              </>
+            ) : undefined
+          }
           motion={(s) => {
             if (s.key === "air" && breathAtSac)
               return <LungVolume panel={respiratoryBar} onInput={scrubBreath} />;

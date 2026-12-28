@@ -153,7 +153,7 @@ export function liveSections(
       action: id === "drink" ? "Into blood" : food + " absorbed",
       metric: uptake,
       point: [63, 1031, 78],
-      scale: follow ? 30 : 103,
+      scale: follow ? 37 : 103,
       direction: follow ? absorptionEye : undefined,
       follow,
       offset: [0, 8, 0],
@@ -464,7 +464,9 @@ export function LiveSections({
   choice,
   renalRate,
   motion,
+  crossingCue,
 }: {
+  crossingCue?: React.ReactNode;
   opening?: React.RefObject<HTMLCanvasElement | null>;
   shown?: number;
   motion?: (section: LiveSection) => React.ReactNode;
@@ -534,7 +536,9 @@ export function LiveSections({
               {(!opening || i < shown) && motion?.(section)}
               {active && (
                 <p className="sampleCue" role="status">
-                  {sectionCue(section, frame)}
+                  {key === "absorb" && section.follow && crossingCue
+                    ? crossingCue
+                    : sectionCue(section, frame)}
                 </p>
               )}
             </div>

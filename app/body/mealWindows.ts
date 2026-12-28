@@ -4,6 +4,15 @@ import { metabolicStudy } from "./metabolism";
 import type { InteriorScene } from "./tissue";
 import { addingMealSugar, type Frame, type Metric } from "./model";
 
+// In the shared meal view hold the brush, cell and receiving
+// vessels in one frame. Once the sample descends, travel with it.
+// Only the lens moves. The tracked point remains the true cargo.
+export function frameAbsorption(out: T.Vector3, sample: T.Vector3) {
+  const descent = T.MathUtils.smoothstep(16 - sample.y, 0, 23);
+  const approach = T.MathUtils.smoothstep(sample.x, 22.4, 39.3);
+  return out.set(16.8 + 10 * approach, 17.6, 1.4).lerp(sample, descent);
+}
+
 // Same live tissue objects as the corresponding detail views. Draw them
 // into one reusable buffer with the existing GL context, then composite
 // above the atlas. The buttons use exactly the same centre and diameter.
@@ -1094,7 +1103,12 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
               );
             }
             const [x, y, z] = item.offset ?? [0, 0, 0];
-            const at = item.follow && detail.follow ? detail.follow : spot.set(x, y, z);
+            const at =
+              item.follow && detail.follow
+                ? item.key === "absorb"
+                  ? frameAbsorption(spot, detail.follow)
+                  : detail.follow
+                : spot.set(x, y, z);
             if (item.direction) {
               lens.position.fromArray(item.direction).setLength(range).add(at);
               lens.lookAt(at);
