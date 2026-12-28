@@ -5,7 +5,7 @@ import { bladderJoin, setTransit, tubeVertex, ureterSurface, urinaryTube } from 
 import { hasOrganPath, organPaths } from "./organVessels";
 import { foodLight } from "./mealBlood";
 import { insulinLight, insulinStep } from "./insulinRoute";
-import { renalWall, renalVeins } from "./renalConnections";
+import { renalWall, renalVeins, renalContext } from "./renalConnections";
 import { type LiverMode, onTree, hepaticTree, underLiver, liverPiece, liverLinks } from "./liverConnections";
 import { pancreasConnection, glandRelief, juiceSignal } from "./pancreasConnections";
 import { workingMuscle, muscleDeposit, exerciseWindow } from "./perfusion";
@@ -131,8 +131,8 @@ uniform mat4 walkingJoints[17];
 ${motion}
 ${tubeVertex}
 #ifdef ORGAN_PATH
- attribute vec2 organPath;
- varying vec2 bloodway;
+ attribute vec3 organPath;
+ varying vec3 bloodway;
 #endif
 #ifdef CIRCULATION
  uniform vec4 transit;
@@ -328,7 +328,7 @@ varying float mainSupply;
     uniform vec4 vesselNow;
 #endif
 #ifdef ORGAN_PATH
-varying vec2 bloodway;
+varying vec3 bloodway;
  uniform vec4 vesselNow;
 #endif
 #ifdef CIRCULATION
@@ -614,6 +614,26 @@ if(atOutlet&&detail.x<14.5)discard;
 #endif
 if(context<0.){
   float l=clamp(dot(n, normalize(vec3(.25,.55,.85))),0.,1.);
+ #ifdef ORGAN_PATH
+  // Keep the connected trunk visible when one branch is isolated, or
+  // the two blood vessels serving a selected kidney. The same signed
+  // distance carries the moving light through the junction.
+  if(bloodway.y>9.5&&abs(vesselNow.y)>.5){
+    float link=vesselNow.y;
+    bool trunk=abs(bloodway.z)<.5;
+    bool joins=abs(link)>2.5?(trunk||link*bloodway.z>0.):link>1.5?!trunk:trunk;
+    if(joins){
+      bool feed=bloodway.y<10.5;
+      float pace=feed?vesselNow.w*6.283185:travel*4.5;
+      float wave=vesselNow.x>0.?pow(max(0.,.54+.46*cos(.235*bloodway.x-pace)),4.)*vesselNow.z:0.;
+      vec3 hue=feed?vec3(1.,.429,.285):vec3(.365,.659,1.);
+      float fade=smoothstep(1030.,1059.,P.y)*(1.-smoothstep(1150.,1176.,P.y));
+      gl_FragColor=vec4(hue*(.54+.45*l+.31*edge)+wave*vec3(.36,.33,.26),
+        fade*(.53+.13*edge+.19*wave)*(trunk&&abs(link)>2.5?.63:1.));
+      return;
+    }
+  }
+ #endif
  #ifdef BONE
  // The cranium and jaw hold the eyes and teeth in context. Keep a
  // translucent foreground so a nerve or a duct remains visible behind it.
@@ -2551,9 +2571,10 @@ export function paint(
     }
     if (renalWall(k)) {
       const show = drinkMap || (focus === "kidneys" && stage < 0 && !inside);
+      const link = show && selection && focus === "kidneys" && !close ? renalContext(k, selection.id) : 0;
       u.vesselNow.value.set(
-        show ? (lens === "Activity" && obj.geometry.userData.traced ? 2 : -2) : 0,
-        0,
+        show ? ((lens === "Activity" || link) && obj.geometry.userData.traced ? 2 : -2) : 0,
+        link,
         Math.sqrt(Math.min(1, f.kidneyFlow / 1.25)),
         pulsePhase,
       );

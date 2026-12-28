@@ -9,7 +9,7 @@ import { renalWall } from "./renalConnections";
 export const hasOrganPath = (key: Piece) => hepaticTree(key) || renalWall(key);
 const kinds = { portal: 1, mesenteric: 2, hepatic: 4, supply: 6, ducts: 7, renalA: 10, renalV: 11 };
 export function organPaths(g: T.BufferGeometry, groups: Detail[]) {
-  const a = new T.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2);
+  const a = new T.BufferAttribute(new Float32Array(g.attributes.position.count * 3), 3);
   g.setAttribute("organPath", a);
   // Distinguish the supplying vessels without recoloring the splenic
   // vein with glucose that was absorbed from the bowel.
@@ -24,6 +24,10 @@ export function organPaths(g: T.BufferGeometry, groups: Detail[]) {
             : p.key === "ducts" && p.id !== "FJ3079"
               ? 9
               : kinds[p.key as keyof typeof kinds];
+    // The branch name specifies the kidney it serves, even where a
+    // vessel crosses the midline. Zero marks the shared trunk.
+    const side =
+      !renalWall(p.key) || p.id === "FJ1932" || p.id === "FJ3659" ? 0 : /right/i.test(p.name) ? -1 : 1;
     let start = Infinity,
       end = 0;
     for (let i = p.start; i < p.start + p.count; i++) {
@@ -31,6 +35,7 @@ export function organPaths(g: T.BufferGeometry, groups: Detail[]) {
       start = Math.min(j, start);
       end = Math.max(j, end);
       a.setY(j, route);
+      a.setZ(j, side);
       if (route === 7) a.setX(j, 1184 - g.attributes.position.getY(j));
       if (route === 8) a.setX(j, 1184 - g.attributes.position.getY(j) + g.attributes.position.getX(j) + 23);
     }

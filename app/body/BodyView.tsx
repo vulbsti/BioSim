@@ -19,7 +19,7 @@ import { transitSeconds, setTransit, timeForWave, inletTime, inletPhase } from "
 import { traceOrganVessels } from "./organVessels";
 import { openKidneys } from "./kidneySurface";
 import { urinaryArrival } from "./urinaryArrival";
-import { renalWall } from "./renalConnections";
+import { renalWall, renalLinks } from "./renalConnections";
 import {
   hepaticTree,
   underLiver,
@@ -202,7 +202,7 @@ import {
 import { pulmonaryBranch } from "./pulmonaryBranches";
 import { PulmonaryLabels, arteryMarks, venousMarks } from "./PulmonaryLabels";
 import { pulmonaryRest, lungFlowAt } from "./pulmonaryFlow";
-import { HeadLabels, alignHead } from "./HeadLabels";
+import { HeadLabels, alignHead, BranchLabels } from "./HeadLabels";
 import { archExits, toBrainArtery } from "./headSupplyStudy";
 import { alongside, enterAt } from "./insideArch";
 import { rootLook, mouths as coronaryMouths } from "./coronaryPaths";
@@ -1588,6 +1588,7 @@ export function BodyView(props: Props) {
         : "Surface";
   // Surface and Cutaway use opposite sides of the same moving sheet.
   // Activity and Connections retain the registered, in-body atlas.
+  const kidneyLinks = organ === "kidneys" && !depth && !close && selection ? renalLinks(selection.id) : [];
   const showSurface = !!organ && !depth && (lens === "Surface" || onActivity) && surfaces.length > 0;
   // Enter the working view at the first drag. Both lenses have the same
   // registered coils and retain the chosen bowel section and camera.
@@ -9545,6 +9546,8 @@ export function BodyView(props: Props) {
           (kind) => details.get(kind)!,
         );
       }
+      if (selection && zone !== "close" && !mode && (selection.key === "kidneys" || renalWall(selection.key)))
+        alignHead(board, canvas, camera, renalLinks(selection.id, camera.matrixWorldInverse.elements[0] < 0));
       if (zone === "head-supply") alignHead(board, canvas, camera);
       if (mode === "lung-outlet")
         alignHead(
@@ -19739,6 +19742,15 @@ export function BodyView(props: Props) {
           selected={depth.targetGroup ?? depth.target}
           choose={(id) => study(targetAddress(depth, id))}
           back={posterior}
+        />
+      )}
+      {kidneyLinks.length > 0 && (
+        <BranchLabels
+          title="Follow kidney blood"
+          marks={kidneyLinks}
+          selected={selection!.id}
+          active={() => true}
+          choose={(id) => study(exteriorId("surface~" + id, onActivity))}
         />
       )}
       {branchMap && (

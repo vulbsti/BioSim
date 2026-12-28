@@ -31920,4 +31920,53 @@ async function traceMaterialsAcrossScales(
       await p.emulateMedia({ reducedMotion: "no-preference" });
     }
   }
+  {
+    await p.goto(
+      url + "?case=drink&dose=600&t=48&still=1&organ=kidneys&angle=surface&pose=0,0,1,0,0,0&cut=57&jetAt=.42",
+    );
+    const cv = p.locator(".bodyScene[data-state=ready] canvas[data-camera]");
+    await cv.waitFor();
+    const menu = p.getByLabel("Kidneys & vessels");
+    await menu.selectOption({ label: "Left kidney" });
+    const link = p.getByRole("group", { name: "Follow kidney blood" });
+    const pose = () => cv.getAttribute("data-camera");
+    const original = await pose();
+    async function step(name: string, part: string, active = false) {
+      await link.getByRole("button", { name, exact: true }).click();
+      const id = "surface~" + part + (active ? "~activity" : "");
+      await p.locator('canvas[data-part="' + id + '"]').waitFor();
+      assert.equal(await menu.inputValue(), id);
+      if (!active) {
+        assert.equal(await p.getByLabel("Open the kidneys").inputValue(), "57");
+        assert.equal(await pose(), original);
+      }
+    }
+    await step("Blood out", "renalV-left");
+    await click("Close-up");
+    await p.getByRole("button", { name: "Back to position", exact: true }).waitFor();
+    assert.equal(await link.count(), 0);
+    await click("Back to position");
+    await step("To vena cava", "renalIVC");
+    await step("From right kidney", "renalV-right");
+    await step("From kidney", "kidney-right");
+    await step("Blood in", "renalA-right");
+    await step("From aorta", "renalAorta");
+    await step("To left kidney", "renalA-left");
+    await step("To kidney", "kidney-left");
+    await step("Blood out", "renalV-left");
+    await step("To vena cava", "renalIVC");
+    await click("To heart");
+    await p.locator("canvas[data-extent=renal-cava]").waitFor();
+    await click("Back to kidneys");
+    await p.locator('canvas[data-part="surface~renalIVC"]').waitFor();
+    assert.equal(await pose(), original);
+    assert.equal(await p.getByLabel("Open the kidneys").inputValue(), "57");
+    await click("Activity");
+    await p.locator('canvas[data-part="surface~renalIVC~activity"]').waitFor();
+    await step("From left kidney", "renalV-left", true);
+    await step("To vena cava", "renalIVC", true);
+    await click("Clear");
+    await link.waitFor({ state: "detached" });
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }
