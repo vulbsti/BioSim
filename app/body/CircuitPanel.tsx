@@ -1,5 +1,6 @@
-import { useSyncExternalStore } from "react";
-import type { Frame } from "./model";
+import { useSyncExternalStore, useState, useId } from "react";
+import { timeLabel, type Frame, type Series } from "./model";
+import { conditionFor } from "./WatchTogether";
 import type { SceneClock } from "./SceneReplay";
 import { stopName } from "./circuitStops";
 import { carbonBalance, carbonForm, returnTime } from "./carbonStudy";
@@ -105,12 +106,230 @@ export function CircuitPanel({
             organs, so the reading changes.
           </>
         ) : (
-          <>
-            About {Math.round(f.content - f.muscleOutlet)} mL of oxygen leaves each litre crossing muscle at
-            this point in the exercise.
-          </>
+          dropText(f)
         )}
       </p>
+    </div>
+  );
+}
+
+// The trip reports the current arterial reading and the latest muscle
+// outflow sample. Round before subtracting so the text matches the bars.
+function dropText(f: Frame) {
+  const gap = Math.round(f.content) - Math.round(f.muscleOutlet);
+  if (!gap) return "The two readings match to the nearest mL per litre.";
+  return (
+    "About " +
+    Math.abs(gap) +
+    " mL " +
+    (gap > 0 ? "less" : "more") +
+    " oxygen per litre on leaving muscle. The total used also depends on blood flow."
+  );
+}
+
+type Passage = NonNullable<Frame["passage"]>;
+
+// No multiplication of a single instantaneous rate by the sample duration.
+// These are the accumulated transfers between two stored body frames.
+function Interval({
+  f,
+  other,
+  effort,
+  baseline,
+}: {
+  f: Frame;
+  other?: Frame;
+  effort: string;
+  baseline?: string;
+}) {
+  const now = f.passage;
+  if (!now) return <p>At the start there is no earlier sample. Choose the first 10 seconds.</p>;
+  const pair =
+    other?.passage && other.time === f.time && other.passage.seconds === now.seconds
+      ? other.passage
+      : undefined;
+  const samples = pair ? [pair, now] : [now];
+  const stored = samples.some((p) => Math.abs(p.held) >= 0.05);
+  const oxygen = Math.max(0.001, ...samples.flatMap((p) => [p.entering, p.used + p.leaving]));
+  const blood = Math.max(0.001, ...samples.map((p) => p.blood));
+  const refill = samples.every((p) => p.held >= -0.05);
+  const draw = samples.every((p) => p.held <= 0.05);
+  const amounts = (field: keyof Passage, cap?: number, decimals = 1) =>
+    samples.map((p, i) => {
+      const v = field === "held" && Math.abs(p.held) < 0.05 ? 0 : p[field];
+      const digits = Math.abs(v).toFixed(decimals);
+      return (
+        <span key={i}>
+          {field === "held" && v !== 0 ? (v > 0 ? "+" : "−") : ""}
+          {digits}
+          {cap !== undefined && (
+            <i aria-hidden="true">
+              <i style={{ width: (100 * v) / cap + "%" }} />
+            </i>
+          )}
+        </span>
+      );
+    });
+  return (
+    <>
+      <div className="amountTable" data-columns={samples.length}>
+        <div className="effortHead">
+          <span>Effort</span>
+          {pair && <span>{baseline}</span>}
+          <span>{effort}</span>
+        </div>
+        <div className="perLitre">
+          <span>
+            O₂ in → out <small>mL/L</small>
+          </span>
+          {samples.map((p, i) => (
+            <span key={i}>
+              {p.blood > 0
+                ? Math.round((1000 * p.entering) / p.blood) + " → " + Math.round((1000 * p.leaving) / p.blood)
+                : "—"}
+            </span>
+          ))}
+        </div>
+        <strong>
+          {timeLabel(f.time - now.seconds)} – {timeLabel(f.time)} · mL
+        </strong>
+        <div className="blood">
+          <span>Blood</span>
+          {amounts("blood", blood, 0)}
+        </div>
+        <div className="in">
+          <span>O₂ in</span>
+          {amounts("entering", oxygen)}
+        </div>
+        <div className="used">
+          <span>O₂ used</span>
+          {amounts("used", oxygen)}
+        </div>
+        <div className="out">
+          <span>O₂ out</span>
+          {amounts("leaving", oxygen)}
+        </div>
+        {stored && (
+          <div className="held">
+            <span title="Change in oxygen held in muscle blood">
+              O₂ reserve <small>change</small>
+            </span>
+            {amounts("held")}
+          </div>
+        )}
+      </div>
+      <p>
+        {stored
+          ? draw
+            ? "Muscle also uses oxygen already in its blood."
+            : refill
+              ? "Oxygen builds up again in the blood inside muscle."
+              : "A minus draws on oxygen in muscle blood. A plus refills it."
+          : pair
+            ? "Compare the blood volume and oxygen used over the same ten seconds."
+            : "The incoming oxygen is used or carried out. Little changes in the blood held here."}
+      </p>
+    </>
+  );
+}
+
+export function CircuitReading({
+  clock,
+  f,
+  carbon,
+  series,
+  reference,
+  sample,
+  pending,
+  change,
+}: {
+  clock: SceneClock;
+  f: Frame;
+  carbon?: boolean;
+  series: Series;
+  reference: Frame;
+  sample?: (index: number) => void;
+  pending: boolean;
+  change?: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const panel = useId();
+  const show = !!sample && !carbon;
+  const choice = show && change ? conditionFor(series) : undefined;
+  const pair = typeof series.trial === "number";
+  return (
+    <div className={"circuitReading" + (show ? " withAmount" : "") + (show && open ? " showingAmount" : "")}>
+      {show && (
+        <button
+          type="button"
+          className="amountToggle"
+          aria-expanded={open}
+          aria-controls={open ? panel : undefined}
+          onClick={() => {
+            if (!open) clock.pause();
+            setOpen(!open);
+          }}
+        >
+          {open ? "Close muscle totals" : "Muscle · Last 10 s"}{" "}
+          <span aria-hidden="true">{open ? "×" : "›"}</span>
+        </button>
+      )}
+      {show && open ? (
+        <div
+          id={panel}
+          className="tripAmount"
+          aria-label="Oxygen across all skeletal muscle"
+          role="group"
+          aria-busy={pending}
+        >
+          <strong>All skeletal muscles</strong>
+          <Interval
+            f={f}
+            other={pair ? reference : undefined}
+            effort={series.dose + "%"}
+            baseline={pair ? series.trial + "%" : undefined}
+          />
+          <div className="moments" role="group" aria-label="Sample ending at">
+            {(
+              [
+                ["Start", 1],
+                ["Work", 48],
+                ["Recovery", 121],
+              ] as const
+            ).map(([label, index]) => (
+              <button
+                type="button"
+                key={index}
+                aria-label={label + " " + timeLabel(series.frames[index].time)}
+                disabled={pending}
+                aria-pressed={f.time === series.frames[index].time}
+                onClick={() => {
+                  clock.pause();
+                  sample(index);
+                }}
+              >
+                {label}
+                <small>{timeLabel(series.frames[index].time)}</small>
+              </button>
+            ))}
+          </div>
+          {choice && change && (
+            <button
+              type="button"
+              className="changeEffort"
+              disabled={pending}
+              onClick={() => {
+                clock.pause();
+                change();
+              }}
+            >
+              {choice.changed ? "Return to " + choice.left : "Compare with " + choice.right}
+            </button>
+          )}
+        </div>
+      ) : (
+        <CircuitPanel clock={clock} f={f} carbon={carbon} compare />
+      )}
     </div>
   );
 }

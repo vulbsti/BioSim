@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [What does a working muscle receive?](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1) · [PR 857](https://github.com/vulbsti/BioSim/pull/857). At 8:00 change effort to **30%**. Compare the coral blood bars with the gold folds and the oxygen reading. In [one fibre](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=fibres~leg~carrier-1&angle=fibre-wall&pose=.0583,.1384,.9887,0,0,0&cut=100&still=1&phase=.66&full=1) move the red cell from 54% to 76% to see a local delivery.
+**Current work.** [Why does oxygen still leave the muscle?](http://localhost:3016/body/?case=run&dose=30&t=48&compare=60&organ=vessels&live=1&back=body&view=oxygen-loop~exercise&pose=-0.1737255,0.080483,0.9814998,0,0,0&angle=surface&phase=0.54&full=1&still=1) · [PR 858](https://github.com/vulbsti/BioSim/pull/858). Choose **Muscle · Last 10 s**. Compare **Start**, **Work** and **Recovery**. Keep the local cell at 54% while changing the effort and the experiment minute.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow the change in blood flow into the oxygen circuit. Distinguish a change per litre from the amount used by muscle in the last ten seconds, especially when blood inside the muscle is losing or gaining oxygen. Revisit Meal from the empty body to the first swallow without a saved view.
+**Next visible work.** Open Meal without a saved link. Check whether a newcomer can see a swallow reach the stomach, follow the change in the food and see how it relates to absorption. Make the first deliberate action and what it changes easier to recognize.
 
-**Verification so far.** The 854 run passed 597 Body and 17 Pulse checks. The 808 browser walk passed. The 852 walk is in progress. Checked twelve carriers, reverse scrubbing, zero transfer and the effort switch at fixed time and camera. Both viewport sizes compare all four pairs of linked tissues. Reviewed short landscape captions and the gold response in the enlarged fibre. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 854 run passed 597 Body and 17 Pulse checks. The full 808 browser walk passed. The 852 walk stopped on the former name of the air sac slider. After returning, the same phase is now on the shared control for both lungs. Checked effort, sample time, camera, cell position and return to Exercise at both viewport sizes. The repaired air sac return check also verifies exhalation and the muscle sample. Rechecked direct lung selection. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Compare muscle oxygen per litre and per ten seconds on the same trip · [PR 858](https://github.com/vulbsti/BioSim/pull/858)
+
+Read both workloads over identical ten-second intervals. Compare blood passing through, oxygen arriving, used and leaving and the change held in muscle blood. Let the observer pause at a site and change the body instant without losing it. Match the per-litre difference to the visible rounded readings.
 
 ### 28 December · See the receiving folds respond to oxygen and compare muscle blood flow on the body · [PR 857](https://github.com/vulbsti/BioSim/pull/857)
 

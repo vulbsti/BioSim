@@ -15820,10 +15820,18 @@ async function inspectSharedControls(
     const air = p.getByLabel("Breath in the air sac window"),
       use = p.getByLabel("Oxygen in the muscle window");
     const images = p.locator(".bodyScene[data-state=ready] .fieldGlass[data-rect] .glass");
-    const hold = async (a: string, b: string) => {
+    const hold = async (a: string, b: string, bothLungs = false) => {
       await images.last().waitFor();
       await p.waitForTimeout(425);
-      assert.equal(await air.inputValue(), a);
+      // On returning with the air sac selected the joint breath control
+      // replaces the miniature scrubber in this very same window.
+      if (bothLungs) {
+        const shared = p.locator('.fieldGlass[data-loupe="air"]').getByLabel("Scrub one breath");
+        await shared.waitFor();
+        assert.equal(await air.count(), 0);
+        assert.equal(await shared.inputValue(), a);
+        assert.match((await shared.getAttribute("aria-valuetext")) ?? "", /Exhale.*mL/);
+      } else assert.equal(await air.inputValue(), a);
       assert.equal(await use.inputValue(), b);
       assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
       assert.equal(await cv.getAttribute("data-stride"), "0.13");
@@ -15860,7 +15868,7 @@ async function inspectSharedControls(
     assert.equal(await breathe.inputValue(), "27");
     await breathe.fill("60");
     await click("Back to body");
-    await hold("60", "71");
+    await hold("60", "71", true);
     assert.equal(await cv.getAttribute("data-camera"), before);
   }
   {
@@ -35155,5 +35163,50 @@ async function followEventsFromBody(
     await cell.fill("70");
     assert.equal(await cell.inputValue(), "70");
     assert.equal(await clock.inputValue(), "48");
+  }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=30&t=48&compare=60&organ=vessels&live=1&back=body&view=oxygen-loop~exercise&still=1&phase=.42&full=1",
+    );
+    await ready();
+    const trip = p.getByLabel("One oxygen circuit");
+    const camera = p.locator(".bodyScene.maximized canvas[data-tissue=oxygen-loop][data-camera]");
+    await trip.fill("54");
+    await camera.waitFor();
+    await p.locator(".circuitLevels + p").filter({ hasText: "109 mL less" }).waitFor({ state: "attached" });
+    const position = await camera.getAttribute("data-camera");
+    const inside = p.getByRole("group", { name: "Oxygen across all skeletal muscle" });
+    await click("Muscle · Last 10 s");
+    const row = (name: string) => inside.locator("." + name + " > span:not(:first-child)").allTextContents();
+    const verify = async (stamp: string, volumes: string[], use: string[], held: string[]) => {
+      await ready();
+      await inside.locator(".amountTable strong").filter({ hasText: stamp }).waitFor();
+      await p.waitForTimeout(350);
+      assert.deepEqual(await row("blood"), volumes);
+      assert.deepEqual(await row("used"), use);
+      assert.deepEqual(await row("held"), held);
+      assert.equal(await trip.inputValue(), "54");
+      assert.equal(await camera.getAttribute("data-camera"), position);
+      assert.ok(await inside.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    };
+    await verify("7:50 – 8:00", ["1279", "686"], ["146.7", "74.3"], []);
+    assert.deepEqual(await row("perLitre"), ["193 → 78", "195 → 86"]);
+    await click("Start 0:10");
+    await verify("0:00 – 0:10", ["317", "242"], ["106.6", "74.2"], ["−52.5", "−44.5"]);
+    await click("Recovery 20:10");
+    await verify("20:00 – 20:10", ["1126", "623"], ["8.4", "8.4"], ["+38.0", "+28.3"]);
+    await click("Return to 60%");
+    await verify("20:00 – 20:10", ["1126"], ["8.4"], ["+38.0"]);
+    await click("Work 8:00");
+    await click("Compare with 30%");
+    await verify("7:50 – 8:00", ["1279", "686"], ["146.7", "74.3"], []);
+    await click("Close muscle totals");
+    await inside.waitFor({ state: "detached" });
+    assert.equal(await trip.inputValue(), "54");
+    await click("Back to exercise");
+    await ready();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    assert.equal(await p.getByRole("button", { name: "Effort · 30%" }).getAttribute("aria-pressed"), "true");
   }
 }

@@ -5634,6 +5634,7 @@ export default function Body() {
           id={data.id}
           frame={swallowing && replay.filling ? data.frames[0] : frame}
           series={data}
+          exerciseSample={data.id === "run" ? seek : undefined}
           bladderAction={{
             disabled: pending || (!emptyAt && !i),
             title: emptyAt ? "Undo · " + timeLabel(data.frames[emptyAt].time) : "Empty now",
