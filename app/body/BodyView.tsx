@@ -747,6 +747,7 @@ export function BodyView(props: Props) {
     >(() =>
       props.depth && mark?.cut !== undefined
         ? {
+            ...(props.depth.refill && mark.kneeCut !== undefined ? { joint: mark.kneeCut } : {}),
             ...(mark.branchAt !== undefined ? { "branch-travel": mark.branchAt } : {}),
             ...(mark.airwayAt !== undefined ? { bronchiole: mark.airwayAt } : {}),
             ...((props.depth.bronchus && props.depth.parent.startsWith("air-entry~")) ||
@@ -2350,6 +2351,10 @@ export function BodyView(props: Props) {
   );
   const [poreView, seePore] = useState(mark?.zone === "pores" ? "pores" : "file");
   const [closerBone, boneZoom] = useState(mark?.zone === "bone-cell");
+  const onLegBone = depth?.kind === "joint" && (depth.target === "tibia" || depth.target === "femur");
+  const fromKnee = !!depth?.refill && depth.parent.startsWith("joint~");
+  const [aroundBone, boneField] = useState(mark?.zone !== "bone-plate" && mark?.zone !== "bone-cell");
+  const withinBone = fromKnee && aroundBone;
   const [crossDistal, setCrossDistal] = useState(mark?.zone === "mineral-cell");
   const [acrossDuct, setAcrossDuct] = useState(
     mark?.zone && /^across(-[1-9])?$/.test(mark.zone) ? mark.zone : "",
@@ -2958,9 +2963,11 @@ export function BodyView(props: Props) {
                                                                                                           : emptying
                                                                                                             ? "emptying"
                                                                                                             : depth?.refill
-                                                                                                              ? closerBone
-                                                                                                                ? "bone-cell"
-                                                                                                                : "bone-plate"
+                                                                                                              ? withinBone
+                                                                                                                ? "bone-network"
+                                                                                                                : closerBone
+                                                                                                                  ? "bone-cell"
+                                                                                                                  : "bone-plate"
                                                                                                               : depth?.kind ===
                                                                                                                   "parathyroid"
                                                                                                                 ? parathyroid
@@ -5346,8 +5353,13 @@ export function BodyView(props: Props) {
         camera.near = 0.085;
       } else if (mode === "remodel") {
         const near = live.current.zone === "bone-cell";
-        size = near ? Math.max(20.8, 27 / camera.aspect) : Math.max(28.4, 51.2 / camera.aspect);
-        center.set(0, near ? 1 : -1, near ? 0 : -2.1);
+        const field = live.current.zone === "bone-network";
+        size = field
+          ? Math.max(64, 95 / camera.aspect)
+          : near
+            ? Math.max(20.8, 27 / camera.aspect)
+            : Math.max(28.4, 51.2 / camera.aspect);
+        center.set(0, field ? 0 : near ? 1 : -1, field ? -9 : near ? 0 : -2.1);
         camera.near = 0.13;
       } else if (mode === "marrow") {
         size = Math.max(83, 141 / camera.aspect);
@@ -5813,7 +5825,11 @@ export function BodyView(props: Props) {
       else if (mode === "island") camera.position.set(0.024, 0.092, 1).setLength(distance).add(center);
       else if (mode === "remodel")
         camera.position
-          .set(-0.074, live.current.zone === "bone-cell" ? 0.034 : 0.053, 1)
+          .set(
+            -0.074,
+            live.current.zone === "bone-network" ? 0.158 : live.current.zone === "bone-cell" ? 0.034 : 0.053,
+            1,
+          )
           .setLength(distance)
           .add(center);
       else if (mode === "marrow") camera.position.set(-0.084, 0.39, 1).setLength(distance).add(center);
@@ -8928,6 +8944,7 @@ export function BodyView(props: Props) {
           mode === "nerves" ||
           mode === "axon" ||
           mode === "lymph-valve" ||
+          mode === "remodel" ||
           mode === "nephron"
         )
           details.get(mode)!.group.userData.zone = zone.split("~")[0];
@@ -12682,6 +12699,19 @@ export function BodyView(props: Props) {
                 Bone
               </button>
             )}
+            {fromKnee && (
+              <button
+                className="depthBack"
+                onClick={() => {
+                  if (withinBone && ["struts", "fat"].includes(depth.target))
+                    study(targetAddress(depth, depth.target));
+                  boneZoom(false);
+                  boneField(!withinBone);
+                }}
+              >
+                {withinBone ? "One strut" : "Spongy bone"}
+              </button>
+            )}
             {depth.refill && ["pit", "clast", "builder", "osteoid"].includes(depth.target) && (
               <button
                 className="depthBack"
@@ -12697,11 +12727,14 @@ export function BodyView(props: Props) {
               <button
                 className="depthBack"
                 onClick={() => {
-                  if (!closerBone) cut(100);
-                  boneZoom(!closerBone);
+                  if (withinBone && ["struts", "fat"].includes(depth.target))
+                    study(targetAddress(depth, depth.target));
+                  if (!closerBone || withinBone) cut(100);
+                  boneField(false);
+                  boneZoom(withinBone || !closerBone);
                 }}
               >
-                {closerBone ? "Whole beam" : "Cell surface"}
+                {closerBone && !withinBone ? "Whole beam" : "Cell surface"}
               </button>
             )}
             {depth.kind === "distal" && (
@@ -15138,7 +15171,20 @@ export function BodyView(props: Props) {
               </>
             ) : props.knee ? (
               <>
-                {depth.kind === "joint" && (
+                {onLegBone && (
+                  <button
+                    className="depthBack"
+                    onClick={() => {
+                      props.knee?.seek(props.knee.f.flexion);
+                      boneField(true);
+                      boneZoom(false);
+                      study(address("remodel", props.view));
+                    }}
+                  >
+                    Bone tissue
+                  </button>
+                )}
+                {depth.kind === "joint" && !onLegBone && (
                   <button className="depthBack" onClick={() => study(address("menisci", props.view))}>
                     Above shin
                   </button>
@@ -15151,12 +15197,16 @@ export function BodyView(props: Props) {
                 >
                   {depth.kind === "joint" ? "Full leg" : "Joint view"}
                 </button>
-                <button className="depthBack" onClick={() => study(address("tap", props.view))}>
-                  Tap tendon
-                </button>
-                <button className="depthBack" onClick={() => study(address("sarcomere", props.view))}>
-                  Sarcomere
-                </button>
+                {!onLegBone && (
+                  <>
+                    <button className="depthBack" onClick={() => study(address("tap", props.view))}>
+                      Tap tendon
+                    </button>
+                    <button className="depthBack" onClick={() => study(address("sarcomere", props.view))}>
+                      Sarcomere
+                    </button>
+                  </>
+                )}
               </>
             ) : props.colon ? (
               depth.cellFuel ? (
@@ -18386,15 +18436,24 @@ export function BodyView(props: Props) {
                   )}
                 </>
               )
-            ) : depth.elbow || (props.knee && !band) || depth.kind === "tap" ? (
+            ) : (fromKnee && sectionLayout !== "wide") ||
+              depth.elbow ||
+              (props.knee && !band) ||
+              depth.kind === "tap" ? (
               <>
                 <select
                   className="kneeParts"
-                  aria-label={depth.elbow ? "Inspect arm structure" : "Inspect leg structure"}
+                  aria-label={
+                    fromKnee
+                      ? "Inspect bone tissue"
+                      : depth.elbow
+                        ? "Inspect arm structure"
+                        : "Inspect leg structure"
+                  }
                   value={depth.target}
                   onChange={(e) =>
                     study(
-                      depth.elbow
+                      fromKnee || depth.elbow
                         ? targetAddress(depth, e.target.value)
                         : address(depth.kind, depth.parent, e.target.value),
                     )
@@ -18402,7 +18461,11 @@ export function BodyView(props: Props) {
                 >
                   <option value="">All structures</option>
                   {depth.sites
-                    .filter((s) => s.id !== "cuff" || props.knee?.f.cuff)
+                    .filter(
+                      (s) =>
+                        (s.id !== "cuff" || props.knee?.f.cuff) &&
+                        (!fromKnee || withinBone || !["struts", "fat"].includes(s.id)),
+                    )
                     .map((s) => (
                       <option value={s.id} key={s.id}>
                         {s.name}
@@ -18415,6 +18478,7 @@ export function BodyView(props: Props) {
               </>
             ) : (
               depth.sites
+                .filter((s) => !fromKnee || withinBone || !["struts", "fat"].includes(s.id))
                 .filter(
                   (s) =>
                     !depth.fuelStep ||
@@ -22085,6 +22149,7 @@ export function BodyView(props: Props) {
                       ? trip.clock.current / 1000
                       : undefined,
                   bloodFrom: fromLobule,
+                  kneeCut: fromKnee ? (openings.joint ?? 0) : undefined,
                   branchAt: airway || airDuct || atSac ? openings["branch-travel"] : undefined,
                   airwayAt:
                     (airDuct || atSac) && tubeView === "bore" ? (openings.bronchiole ?? 0) : undefined,

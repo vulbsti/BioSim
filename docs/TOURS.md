@@ -805,6 +805,8 @@ Oxygen uptake is the change in cumulative net lung transfer per minute over the 
 
 ## Muscle and movement
 
+[From a cut in the thigh bone](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=joint~FJ1433~femur&bend=54&cuff=2&still=1&cut=45), open **Bone tissue**. In the [enlarged example](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=remodel~joint!FJ1433!femur&bend=54&cuff=2&kneeCut=45&still=1&phase=.19&cut=100), touch the large red cell and look along the surrounding struts. Choose **One strut** and **Cell surface**. At day 150 compare **Partial refill** and **Full refill**. **Back to knee** restores the bend and original cut. The body and knee wait during the 150-day replay.
+
 [Which pad slides farther?](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=menisci~joint!FJ1433!meniscus&bend=76&still=1&cut=45) Move between Straight and Bent. The dotted curves mark the front edges with the leg straight. Tap a pad. Choose **Slice outer** or **Slice inner** at the same bend. Use **Above shin** to compare the other pad.
 
 [Open the side of the knee](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=joint~FJ1433&bend=54&still=1&cut=45) · Move the cut from **Outside** toward **Inner pad**. Start with the two rounded bone ends and their pale cartilage. Stop near the middle to look for the crossing ligaments. Bend the knee without moving the cut. Select a bone on its exposed face or pick **Menisci**. The faint outlines show the parts removed from the view.

@@ -200,7 +200,7 @@ export function kneeStudy(zoom: boolean, fromBone: boolean, parent: string, targ
         ? (target === "tibia"
             ? "The shin turns beneath the thigh. "
             : "The thigh bone stays still as the knee bends. ") +
-          "Open the side. A dense rim surrounds fine struts with marrow in the spaces between them."
+          "Slide through the dense rim. Choose Bone tissue to follow one of the fine struts between marrow spaces as it renews."
         : s?.note) ??
       (zoom
         ? "Slide from Outside toward the inner pad, then bend the knee. The faint outline shows what was cut away. The bone interior is illustrated."

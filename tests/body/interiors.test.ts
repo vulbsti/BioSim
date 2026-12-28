@@ -3532,6 +3532,32 @@ test("A trabecular packet is removed before deposition, then hardens with a lag 
   assert.ok(middle() - h > 2.7);
   draw(1);
   assert.ok(["bone", "sensor"].includes(hit(0, 0)!));
+  const knee = address("joint", "FJ1433", "femur");
+  const region = studyFor("muscle", address("remodel", knee), "run")!;
+  assert.equal(region.parent, knee);
+  assert.equal(studyFor("muscle", address("remodel", parent), "run"), null);
+  view.group.userData.zone = "bone-network";
+  draw(0.19, 1, region);
+  const scaffold = view.group.getObjectByName("struts") as T.Mesh;
+  scaffold.geometry.computeBoundingBox();
+  const box = scaffold.geometry.boundingBox!;
+  // Guard against a marching surface reaching the triangle budget before
+  // the front junctions are present.
+  assert.ok(box.min.z < -55 && box.max.z > 4);
+  assert.equal(hit(0, 1), "clast");
+  assert.equal(hit(-24, 6), "struts");
+  assert.equal(hit(-12, 6), "fat");
+  assert.ok(region.sites.some((s) => s.id === "fat"));
+  const dip = middle();
+  view.group.userData.zone = "bone-plate";
+  draw(0.19, 1, region);
+  assert.equal(middle(), dip);
+  assert.ok(!scaffold.visible);
+  assert.notEqual(hit(-24, 6), "struts");
+  view.group.userData.zone = "bone-network";
+  draw(0.19, 1, region);
+  assert.ok(scaffold.visible);
+  assert.equal(hit(-24, 6), "struts");
   view.dispose();
 });
 test("The antral squeeze approaches the pylorus before it opens and the liquid edge follows the wall", () => {

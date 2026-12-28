@@ -32906,4 +32906,80 @@ async function followEventsFromBody(
       assert.equal(await angle.inputValue(), "82");
     }
   }
+  {
+    const joint = p.locator("canvas[data-tissue=joint][data-camera]"),
+      bone = p.locator("canvas[data-tissue=remodel][data-camera]"),
+      pad = p.locator("canvas[data-extent=bone-network]"),
+      at = p.getByRole("slider", { name: "Bone remodeling" }),
+      opening = p.getByLabel("Section through bone"),
+      knee = p.getByLabel("Knee flexion"),
+      cut = p.getByLabel("Open the knee");
+    await p.goto(
+      url + "?case=run&dose=60&t=48&organ=muscle&view=joint~FJ1433~femur&bend=54&cuff=2&still=1&cut=45",
+    );
+    await ready();
+    await joint.waitFor();
+    await click("Bone tissue");
+    await pad.waitFor();
+    await p.waitForTimeout(650);
+    assert.equal(await knee.count(), 0);
+    await at.fill("19");
+    const frame = await bone.getAttribute("data-camera");
+    const b = (await bone.boundingBox())!,
+      scale = Math.min(b.width / 95, b.height / 64);
+    const x = b.x + b.width * 0.5,
+      y = b.y + b.height * 0.5 - 4.7 * scale;
+    assert.ok(y > 0 && y < p.viewportSize()!.height, "Cell remains within reach of the replay");
+    if (p.viewportSize()!.width <= 710) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.locator("canvas[data-target=clast]").waitFor();
+    assert.equal(await bone.getAttribute("data-camera"), frame);
+    const picker = p.getByLabel("Inspect bone tissue");
+    if (await picker.count()) await picker.selectOption("struts");
+    else await click("Struts");
+    await p.locator("canvas[data-target=struts]").waitFor();
+    if (await picker.count()) await picker.selectOption("fat");
+    else await click("Fat cells");
+    await p.locator("canvas[data-target=fat]").waitFor();
+    await click("One strut");
+    await p.locator("canvas[data-extent=bone-plate]").waitFor();
+    assert.equal(await p.getByRole("button", { name: "Fat cells", exact: true }).count(), 0);
+    await click("Cell surface");
+    await p.locator("canvas[data-extent=bone-cell]").waitFor();
+    await at.fill("100");
+    await click("Partial refill");
+    await p.locator("canvas[data-refill=limited]").waitFor();
+    await opening.fill("83");
+    await click("Spongy bone");
+    await pad.waitFor();
+    assert.equal(await at.inputValue(), "100");
+    assert.equal(await opening.inputValue(), "83");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    const query = new URL(link).searchParams;
+    assert.equal(query.get("bend"), "54");
+    assert.equal(query.get("cuff"), "2");
+    assert.equal(query.get("kneeCut"), "45");
+    await p.goto(link);
+    await ready();
+    await p.locator("canvas[data-extent=bone-network][data-refill=limited]").waitFor();
+    assert.equal(await at.inputValue(), "100");
+    assert.equal(await opening.inputValue(), "83");
+    await click("Back to knee");
+    await joint.waitFor();
+    assert.equal(await cut.inputValue(), "45");
+    assert.equal(await knee.inputValue(), "54");
+    assert.equal(await p.getByLabel("Inspect leg structure").inputValue(), "femur");
+    await p.goto(
+      url + "?case=run&dose=60&t=48&organ=bones&view=joint~FJ3387~tibia&bend=54&cuff=2&still=1&cut=92",
+    );
+    await ready();
+    await joint.waitFor();
+    await click("Bone tissue");
+    await pad.waitFor();
+    await click("Back to knee");
+    await joint.waitFor();
+    assert.equal(await p.getByLabel("Inspect leg structure").inputValue(), "tibia");
+    assert.equal(await cut.inputValue(), "92");
+  }
 }
