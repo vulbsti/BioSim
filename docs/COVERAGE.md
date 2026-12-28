@@ -54,6 +54,8 @@ In **Meal → Insulin response**, compare the same minute at usual and half sens
 
 From the blood map, compare the glucose remaining in muscle blood with the amount from this meal stored across all muscles. Keep the same site through a change in sensitivity. Check the gold ring at the surface, its membrane crossing and whether storage is offered. Repeat with a second site where the two responses agree. Ten numbered examples illustrate the response to the meal. They do not estimate the number of carriers in a biopsy.
 
+In the full-screen Exercise body select a working muscle, then switch from the thigh to the calf. The tissue view follows the moving muscle. Change the oxygen crossing and stride independently. Check the phase when entering the capillary, opening a link and returning from the detail. The local illustration uses the same whole-muscle exchange model for every selection. Recruitment by muscle would require additional inputs.
+
 Review joint contact, marrow detail and other supported movements.
 
 **How inputs should carry through**

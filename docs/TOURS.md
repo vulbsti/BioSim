@@ -801,6 +801,8 @@ Oxygen uptake is the change in cumulative net lung transfer per minute over the 
 
 ## Muscle and movement
 
+[Follow oxygen in the calf](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1&organ=muscle&scope=body&view=FJ1394&fibreAt=.23&phase=.66&pose=.10,.015,.995,0,0,0&angle=surface) · Drag the slider beneath the circular view to move oxygen from a red cell toward a muscle fibre. Use the tall slider to change the stride. The circle stays connected to the selected muscle. **See O₂** enlarges the capillary at the same instant. **Closer** moves in on the whole muscle. This is an example fibre sharing the exercise model across skeletal muscles.
+
 [Open the muscle layer](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=inside&full=1&still=1&phase=.4&pose=.10,.015,.995,0,0,0&angle=surface). Tap **Biceps**. Read the action under the muscle name. **Show all** brings the other muscles back. Turn the figure around and try the hamstrings. Type in the filter to find smaller structures, then clear it to see the landmarks again.
 
 [Find a muscle on the figure](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&scope=body&live=1&still=1&phase=.4&pose=.10,.015,.995,0,0,0&angle=surface). Select **Biceps**. The surrounding anatomy fades and the step stays where it was. Choose **Show all → Turn around** and tap the small dot on the calf. Move the stride slider. Choose **Show all** to see where that same point has moved. **Fibres** brings back the two live windows and **Names** returns to the landmarks.
