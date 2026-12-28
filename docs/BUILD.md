@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Trace a breath on the body](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&scope=body&live=1&still=1&phase=.18) · [PR 779](https://github.com/vulbsti/BioSim/pull/779). Turn sideways to see where the breath turns behind the mouth. Select the passage, choose Follow air, reverse the breath in Voice box and return to the windpipe.
+**Current work.** [Open the head section](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=air-entry~surface!FJ2541!body&still=1&phase=.18&full=1) · [PR 780](https://github.com/vulbsti/BioSim/pull/780). Switch between Jaws & teeth, Tongue, Mouth floor and Palate. Compare their positions with the airway above the mouth and the bend just behind it. Travel inside and return with the breath held.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** In the airway section check what supports the palate, teeth and tongue. Replace visible empty gaps with adjoining tissue where the anatomy supports it. Keep air behind the mouth and protect the selectable tissues and inside camera.
+**Next visible work.** Trace the four cut vessel ends below the brain to their fitted sources. Check the view at the skull base and preserve a way to see the same artery down to the arch.
 
-**Verification so far.** 571 Body and 15 Pulse checks passed on 778. The full 743 browser walk passed. The heat tap which stopped 760 was fixed in 769. Remaining cases on 767 passed, including fallback, Pulse and oxygen. A full walk is running on 771. 11 targeted tests passed. Checked the moving upper passage, phase reversal, entering and returning to the same camera from the surface and branch views, and switching to ribs at 1366, 390 and 320 pixels. Reviewed the standing and exercise alignment against the windpipe. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** 571 Body and 15 Pulse checks passed on 778. The full 743 browser walk passed. The heat tap which stopped 760 was fixed in 769. Remaining cases on 767 passed, including fallback, Pulse and oxygen. A full walk is running on 771. 45 surface tests passed. Traced both nasal paths with 120 segments each and checked direct hits on the jaw, floor, tongue and throat. Verified the same frame through selection, travel and return at 1366, 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Give the teeth, tongue and palate their anatomical supports in the airway section · [PR 780](https://github.com/vulbsti/BioSim/pull/780)
+
+Show the right arch, mandible, gums, fourteen teeth, cheek lining and mouth floor. Open the tongue at the midline. Keep the outer portions of the swallowing muscles behind a fitted lateral wall so that the two atlas sources leave a clear path for air. Select the jaw or floor in place. Give the nasal breath resting lips while preserving the bite in the flavour example. Reserve space for the controls from the first frame.
 
 ### 28 December · Carry the same breath from the nose to the chest on the whole body · [PR 779](https://github.com/vulbsti/BioSim/pull/779)
 

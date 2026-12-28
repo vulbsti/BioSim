@@ -944,6 +944,28 @@ test("the assembled body retains every selectable range, group and connection", 
         return b;
       };
       set(0.21);
+      const roots = view.group.getObjectsByProperty("name", "jaw"),
+        sling = view.group.getObjectsByProperty("name", "floor");
+      assert.ok(roots.some((m) => m.userData.reference === "FJ3289"));
+      assert.ok(roots.some((m) => m.userData.reference === "FJ3375"));
+      assert.equal(
+        roots.filter(
+          (m) =>
+            Number(m.userData.reference?.slice(2)) >= 1268 && Number(m.userData.reference?.slice(2)) <= 1281,
+        ).length,
+        14,
+      );
+      for (const id of [1556, 1580, 1583, 2750, 2751])
+        assert.ok(sling.some((m) => m.userData.reference === "FJ" + id));
+      for (const [y, z, part] of [
+        [1514, 49, "floor"],
+        [1531, 52, "tongue"],
+        [1545, 61, "jaw"],
+        [1536, 2, "throat"],
+      ] as const) {
+        assert.equal(view.pick(new T.Raycaster(new T.Vector3(400, y, z), new T.Vector3(-1, 0, 0))), part);
+        assert.equal(studyFor("lungs", "air-entry~activity~" + part, "run")?.target, part);
+      }
       const walls = view.group.getObjectsByProperty("name", "throat") as T.Mesh[];
       const a = walls.find((m) => m.userData.rim)!,
         b = walls.find((m) => m.userData.junction)!;
@@ -958,8 +980,8 @@ test("the assembled body retains every selectable range, group and connection", 
       for (const high of [false, true]) {
         const c = inspiredPath(high);
         let last = c.getPoint(0);
-        for (let i = 1; i <= 60; i++) {
-          const next = c.getPoint(i / 60);
+        for (let i = 1; i <= 120; i++) {
+          const next = c.getPoint(i / 120);
           const hit = view.pick(
             new T.Raycaster(last, next.clone().sub(last).normalize(), 0.001, next.distanceTo(last)),
           );

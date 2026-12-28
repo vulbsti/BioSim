@@ -1397,6 +1397,11 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
     "FJ2772",
     "FJ3289",
     "FJ3375",
+    "FJ1556",
+    "FJ1580",
+    "FJ1583", // digastric, geniohyoid and mylohyoid
+    "FJ2750",
+    "FJ2751", // genioglossus and hyoglossus
     "FJ2752",
     "FJ2754",
     "FJ2759",

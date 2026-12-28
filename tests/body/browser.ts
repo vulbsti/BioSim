@@ -32142,4 +32142,47 @@ async function traceMaterialsAcrossScales(
     await p.locator("canvas[data-camera]:not([data-upper-air])").first().waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    // The teeth, tongue, floor and the passage behind them are distinct.
+    await p.goto(
+      url + "?case=run&dose=60&t=48&organ=lungs&view=air-entry~surface!FJ2541!body&still=1&phase=.18&full=1",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas"),
+      phase = p.getByLabel("Upper airway breath phase");
+    await p.locator("canvas[data-extent=air-profile][data-camera]").waitFor();
+    const pose = await cv.getAttribute("data-camera"),
+      rect = await cv.boundingBox();
+    assert.ok(rect);
+    if (p.viewportSize()!.width <= 410) {
+      const top = await p.locator(".nasalView .depthTop").boundingBox(),
+        sites = await p.locator(".nasalView .sites").boundingBox();
+      assert.ok(top && sites);
+      assert.ok(top.y + top.height <= rect.y + 1, JSON.stringify([top, rect]));
+      assert.ok(sites.y >= rect.y + rect.height - 1, JSON.stringify([sites, rect]));
+    }
+    for (const [label, id] of [
+      ["Jaws & teeth", "jaw"],
+      ["Mouth floor", "floor"],
+      ["Tongue", "tongue"],
+      ["Throat", "throat"],
+      ["Palate", "palate"],
+    ]) {
+      await click(label);
+      await p.locator('canvas[data-target="' + id + '"]').waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      assert.deepEqual(await cv.boundingBox(), rect);
+      assert.equal(await phase.inputValue(), "18");
+    }
+    await click("Mouth floor");
+    await phase.fill("71");
+    await click("Travel inside");
+    await p.locator("canvas[data-extent=air-inside]").waitFor();
+    await click("Back to section");
+    await p.locator("canvas[data-extent=air-profile][data-target=floor]").waitFor();
+    assert.equal(await phase.inputValue(), "71");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Back to windpipe");
+    await p.locator('canvas[data-upper-air="Exhale"][data-part="surface~FJ2541"]').waitFor();
+  }
 }

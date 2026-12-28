@@ -37,6 +37,18 @@ const places: Record<string, Site> = {
     note: "Fibres from smell receptors pass through openings above the nose to the olfactory bulb. These carry signals. Air stays below the roof.",
     color: "#ffd489",
   },
+  jaw: {
+    id: "jaw",
+    name: "Jaws & teeth",
+    color: "#eec395",
+    note: "The tooth roots sit in the upper jaw and the mandible. The bony front of the palate keeps this space separate from the nose.",
+  },
+  floor: {
+    id: "floor",
+    name: "Mouth floor",
+    color: "#e99374",
+    note: "The mylohyoid forms a muscular floor under the tongue. It runs from the lower jaw to the midline and the hyoid bone. Air turns behind the tongue here.",
+  },
   palate: {
     id: "palate",
     name: "Palate",
@@ -96,7 +108,7 @@ export const nasalStops = ["profile", "nose", "throat", "chest", "inside"] as co
 export type NasalStop = (typeof nasalStops)[number];
 const visible: Record<NasalStop, string[]> = {
   inside: ["passage", "smell", "throat", "flap", "cords", "vestibule", "airway", "right-main", "left-main"],
-  profile: ["passage", "palate", "throat", "flap", "cords", "airway"],
+  profile: ["passage", "palate", "jaw", "tongue", "floor", "throat", "flap", "cords", "airway"],
   nose: ["passage", "smell", "nerve", "palate", "tongue", "throat"],
   throat: ["throat", "flap", "cords", "airway"],
   chest: ["passage", "airway", "bronchi", "lungs", "diaphragm"],

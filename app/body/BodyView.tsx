@@ -3808,6 +3808,8 @@ export function BodyView(props: Props) {
   // Coming from the lining can trigger the first full atlas download.
   // Keep the route action in its final place throughout that transition.
   const openingRoute = props.routeActive && state === "loading";
+  // Frame the head against its final canvas from the first render.
+  const openingAirway = nasal && state === "loading";
   useEffect(() => {
     if (state !== "ready" || sectionsShown === 3 || !together) return;
     // Give the last paint and any requested navigation a turn.
@@ -10720,7 +10722,9 @@ export function BodyView(props: Props) {
             ? " fittedRows"
             : "") +
         (organ === "skin" && !depth && lens !== "Inside" ? " skinField" : "") +
-        (maximized && (state === "ready" || openingHome || openingRoute) ? " maximized" : "") +
+        (maximized && (state === "ready" || openingHome || openingRoute || openingAirway)
+          ? " maximized"
+          : "") +
         (immersed ? " immersed" + (quietRoom ? " sceneOnly" : "") : "") +
         (depth?.patrol || depth?.kind === "collector" ? " nodeControls" : "") +
         (depth?.pace ? " walking" : "") +
@@ -10839,6 +10843,7 @@ export function BodyView(props: Props) {
         (heatRoute ? " heatSteps cellular cavity" : "") +
         (nasal || airway || atSac || airDuct ? " airwayPatch cellular" : "") +
         (nasal ? " nasalView" : atSac || airDuct ? " airSpace" : "") +
+        (depth?.airwayView === "profile" ? " nasalProfile" : "") +
         (airway || airDuct ? " ductBranch" : "") +
         (fillingPair ? " fillingPair" : "") +
         (carrying ? " carrying" : "") +
