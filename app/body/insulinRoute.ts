@@ -63,6 +63,35 @@ export function signalStation(s: VesselGraph["segments"][number], mm: number) {
   }
 }
 
+export type SignalWall = { id: string; name: string; note: string };
+export function signalWall(s: VesselGraph["segments"][number], name: string): SignalWall {
+  let note: string;
+  switch (s.circuit) {
+    case "portal":
+      note = s.away
+        ? "Portal blood spreads through the liver. Some insulin enters liver cells."
+        : "Blood carries insulin from the pancreas to the liver before it reaches the heart.";
+      break;
+    case "venous":
+      note =
+        s.part === "FJ3441"
+          ? "Blood from the liver mixes with other returning blood here, just below the right heart."
+          : "Blood leaving the liver drains into the inferior vena cava on its way to the right heart.";
+      break;
+    case "pulmonary-arterial":
+      note = "The right ventricle pumps this blood toward the lungs. The insulin travels with it.";
+      break;
+    case "pulmonary-venous":
+      note = "Oxygenated blood carries insulin back from the lungs to the left atrium.";
+      break;
+    case "arterial":
+      note =
+        "The left ventricle sends insulin out in arterial blood. Each tissue responds to the signal it receives.";
+      break;
+  }
+  return { id: s.part, name, note };
+}
+
 export function insulinStep(metric?: Metric) {
   switch (metric) {
     case "release":
@@ -134,6 +163,14 @@ vec4 insulinVessel(vec3 baseColor, float edge, vec3 normal){
    float outline=(portal||hepatic)?.56:mix(.19,.5,major);
    float detail=portal||hepatic?1.:mix(.24,1.,major);
    float show=.042+.07*major+outline*relay+detail*(.23*arrived+.72*trail+.47*front)*(.68+.59*gain);
+   // The selected atlas wall keeps its own longitudinal band.
+   if(transit.w<0.){
+     if(circulation.w<1.5)show*=.22;
+     else{
+       lit=mix(lit,max(lit,teal*(.5+.5*relief)+edge*.32),.86);
+       show=max(show,.91);
+     }
+   }
    return vec4(lit,min(1.,show));
  }
  // Signed distance follows the wall into the portal trunk, out into

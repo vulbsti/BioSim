@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [From the pancreas into blood](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&live=1&still=1&trace=insulin&signalAt=128) · [PR 827](https://github.com/vulbsti/BioSim/pull/827). Choose Torso and follow the band into the blue branches. Scrub through liver outflow to the right heart. End route and compare In arteries with Response at the same minute and at half sensitivity.
+**Current work.** [Inspect the portal vein](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&live=1&still=1&trace=insulin&signalAt=143&signalWall=FJ1853) · [PR 828](https://github.com/vulbsti/BioSim/pull/828). Tap the bright vessel or close the note. Choose Torso and select the vein again. Try the crosshair next to the reading at a later stop. Scrub to release the selection.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make the bright walls inspectable in place. A tap on the portal vein should explain the connection, hold both clocks and leave the camera alone. Check the return through the heart and the path into a limb, including on touch.
+**Next visible work.** Resolve dark triangular gaps in the translucent body around the arms and hands. Compare the isolated skin, muscle and skeleton with the composed scene and recheck the circulating signal, the exercise map and a selected organ.
 
-**Verification so far.** The full 825 run passed 588 Body and 16 Pulse checks. The 808 walkthrough passed Body, WebGL fallback, Pulse and oxygen journeys. A later run timed out selecting a forearm. The 823 walkthrough passed that step and is continuing. 34 assembled-body checks passed. Compared the torso at ten stages and the whole body at rest, after the meal and with reduced sensitivity. Checked all 223 sampled vertices of the vena cava against the hepatic junction. Verified all nine stops, camera, links, sensitivity and return from the lung preview at 1366 and 390 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 825 run passed 588 Body and 16 Pulse checks. The 808 walkthrough passed Body, WebGL fallback, Pulse and oxygen journeys. A later run timed out selecting a forearm. The 823 walkthrough passed that step and is continuing. 34 assembled-body checks passed. Exercised taps at 320, 390, 568, 844 and 1366 px, including repeated selection with a held view. Verified a link on desktop and an address on mobile, the portal trunk and caval return and all nine replay stops. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Inspect named vessels in the insulin replay without moving the camera · [PR 828](https://github.com/vulbsti/BioSim/pull/828)
+
+Choose a lit vessel by touch or pointer, or use the crosshair to find one in view. Selection holds the frame, names the vessel and explains its connection. The other walls recede. A second tap, close, scrub or restart clears it. Saved links resolve the wall against the connected route. On short landscape screens the close-ups and reading have separate space above the controls.
 
 ### 28 December · Keep the blood pathway visible as the insulin signal moves · [PR 827](https://github.com/vulbsti/BioSim/pull/827)
 

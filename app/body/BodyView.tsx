@@ -292,6 +292,7 @@ import { calfPhase } from "./calf";
 import { sinusWindow } from "./calfSection";
 import {
   mealWindows,
+  widePhone,
   mealSamples,
   mealHeartWindow,
   insulinWindows,
@@ -4162,6 +4163,26 @@ export function BodyView(props: Props) {
     let joins: ReturnType<typeof heartLinks> | undefined;
     let archMotion: ReturnType<typeof chestArch> | undefined;
     let flow: ReturnType<typeof flowLayer> | undefined;
+    const nearestSignal = () => {
+      if (!flow) return;
+      const rect = canvas.getBoundingClientRect();
+      const dock = board.querySelector(".signalReplay")?.getBoundingClientRect();
+      const footer = dock ? dock.top - (matchMedia(widePhone).matches ? 3 : 79) : rect.bottom;
+      const windows = Array.from(board.querySelectorAll(".liveTissue"), (e) => e.getBoundingClientRect());
+      return flow.pickSignal(undefined, 0, {
+        visible(point) {
+          point.project(camera);
+          const x = rect.left + (rect.width * (1 + point.x)) / 2,
+            y = rect.top + (rect.height * (1 - point.y)) / 2;
+          return (
+            Math.abs(point.x) < 0.98 &&
+            Math.abs(point.y) < 0.98 &&
+            y < footer &&
+            !windows.some((r) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom + 34)
+          );
+        },
+      });
+    };
     let vessels: VesselGraph | undefined;
     let tracedVessels = false;
     let airLink = "";
@@ -6632,6 +6653,15 @@ export function BodyView(props: Props) {
             ? choice(selection.name, () => live.current.choosePull(""))
             : undefined;
       }
+      const insulin = live.current.signalReplay;
+      if (zone === "insulin" && insulin?.active && !live.current.preview) {
+        const pixels = e.pointerType === "touch" ? 5 : 2;
+        const wall = flow?.pickSignal(
+          ray.ray,
+          (pixels * 2 * Math.tan((camera.fov * Math.PI) / 360)) / b.height,
+        );
+        if (wall) return choice(wall.name, () => insulin.chooseWall(wall));
+      }
       if (live.current.legTrace || (live.current.runningLabels && !live.current.allLabels)) {
         const trace = live.current.legTrace;
         const touch = e.pointerType === "touch";
@@ -8472,6 +8502,7 @@ export function BodyView(props: Props) {
             (!showPair || canvas.dataset.match === (live.current.sensitivity?.match?.key ?? "")) &&
             (!showPair || canvas.dataset.pairedSite === (live.current.sensitivity?.site ?? "")) &&
             (!routeClock?.chest || oldCycle === beatCycle.current) &&
+            (canvas.dataset.signalWall ?? "") === (routeInsulin ? (routeClock?.wall?.id ?? "") : "") &&
             canvas.dataset.signalAt === String(journeyAt))) &&
         (!sweatMetric || branch || canvas.dataset.highlight === sweatMetric) &&
         inflowSeek.current === null &&
@@ -9981,7 +10012,7 @@ export function BodyView(props: Props) {
             live.current.metric,
             delivery ? foodAt : journeyAt,
             live.current.legTrace,
-            live.current.legSite,
+            routeInsulin ? routeClock?.wall?.id : live.current.legSite,
             timing,
             returnTiming,
             outlet,
@@ -10073,6 +10104,16 @@ export function BodyView(props: Props) {
       if (canvas.dataset.foodValve && !pumpPass) delete canvas.dataset.foodValve;
       if (foodAt >= 0) canvas.dataset.bloodAt = foodAt.toFixed(5);
       else if (canvas.dataset.bloodAt) delete canvas.dataset.bloodAt;
+      if (routeClock) routeClock.nearest.current = routeInsulin && flow ? nearestSignal : null;
+      // A shared link can identify only a wall still on this part of
+      // the solved route. Resolve its label from the loaded atlas.
+      if (routeInsulin && flow && routeClock?.restore.current) {
+        const saved = flow.pickSignal(undefined, 0, { id: routeClock.restore.current });
+        routeClock.restore.current = "";
+        if (saved) routeClock.chooseWall(saved);
+      }
+      if (routeInsulin && routeClock?.wall) canvas.dataset.signalWall = routeClock.wall.id;
+      else if (canvas.dataset.signalWall) delete canvas.dataset.signalWall;
       if (zone === "insulin") canvas.dataset.signalAt = String(journeyAt);
       else if (canvas.dataset.signalAt) delete canvas.dataset.signalAt;
       canvas.dataset.example = branch || "";

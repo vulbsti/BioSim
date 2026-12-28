@@ -8,7 +8,16 @@ import type { routeBeat } from "./beat";
 import { pulmonaryBranch } from "./pulmonaryBranches";
 import { legSegments, lungSide, type LegTrace } from "./legTrace";
 import { bloodSection } from "./mealBlood";
-import { type IsletOutlet, insulinSections, insulinStep, signalStation } from "./insulinRoute";
+import {
+  type IsletOutlet,
+  type SignalWall,
+  insulinSections,
+  insulinStep,
+  signalStation,
+  signalWall,
+  veinAt,
+  trunkAt,
+} from "./insulinRoute";
 
 // Fade two atlas walls where the heart sits in front of them in the
 // overview. The dedicated blood routes expose their entire length.
@@ -102,6 +111,7 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
     if (valid[segment] && mealSections[segment] === 2) cavaEntry = Math.min(cavaEntry, -base - span);
   const foodBlood = new T.Vector4();
   const mapped = new Uint8Array(valid.length);
+  const names = new Map<string, string>();
   const walls = (["vessels", "veins"] as const).flatMap((key) => {
     const wall = meshes.get(key);
     if (!wall) return [];
@@ -112,7 +122,8 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
     const channel = new T.BufferAttribute(new Float32Array(4 * points.count), 4);
     const traffic = new T.BufferAttribute(new Float32Array(4 * points.count), 4).setUsage(T.DynamicDrawUsage);
     const p = new T.Vector3();
-    for (const { id, start, count } of detailsFor(g)) {
+    for (const { id, name, start, count } of detailsFor(g)) {
+      names.set(id, name);
       const route = paths.get(id);
       if (!route?.length) continue;
       const bounds = wallIndex(route);
@@ -162,6 +173,63 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
     paired = false,
     count = 0;
   return {
+    // Intersect the same connected vessel stations that the replay lights.
+    // A keyboard selection instead finds a large branch near the leading edge.
+    pickSignal(
+      ray?: T.Ray,
+      tolerance = 0,
+      options?: { visible?: (point: T.Vector3) => boolean; id?: string },
+    ) {
+      const now = signalTime.value;
+      if (clock.x !== 3 || now < veinAt - 0.019 || now >= 0.816) return;
+      const end = new T.Vector3(),
+        onRay = new T.Vector3(),
+        onWall = new T.Vector3();
+      let score = Infinity,
+        hit: SignalWall | undefined;
+      for (const id of parts) {
+        if (options?.id && id !== options.id) continue;
+        for (const { segment, base, sign, from, span, dir } of paths.get(id) ?? []) {
+          if (!sections[segment] || !levels[segment]) continue;
+          const link = graph.segments[segment];
+          const start = sign * base;
+          const finish = sign * (base + span);
+          if (source && segment === source.segment && Math.max(start, finish) < source.mm) continue;
+          const radius = link.radiusMm;
+          const wide = sections[segment] === 1 || sections[segment] === 6;
+          if (!wide && radius < 1.15) continue;
+          let distance = 0,
+            mm = (start + finish) / 2;
+          if (ray) {
+            end.copy(from).addScaledVector(dir, span);
+            const r = Math.sqrt(ray.distanceSqToSegment(from, end, onRay, onWall));
+            const extra = wide
+              ? 1.32 + 1.28 * (1 - T.MathUtils.smoothstep(radius, 1, 5))
+              : 0.6 + 0.72 * (1 - T.MathUtils.smoothstep(onWall.y, 742, 1220));
+            const gap = (r - radius - extra) / Math.max(1, onRay.distanceTo(ray.origin));
+            if (gap > tolerance) continue;
+            mm = start + sign * from.distanceTo(onWall);
+            distance = r / (radius + extra);
+          }
+          if (source && segment === source.segment && mm < source.mm - 0.001) continue;
+          const at =
+            link.circuit === "portal" && source && source.mm < 0 && mm < 0
+              ? T.MathUtils.lerp(veinAt, trunkAt, T.MathUtils.clamp(1 - mm / source.mm, 0, 1))
+              : signalStation(link, mm);
+          const age = now - at;
+          if (age < -0.075 || age > 0.128) continue;
+          const cost = ray ? distance + (0.43 * Math.abs(age)) / 0.1 : Math.abs(age) + 0.05 / (1 + radius);
+          if (cost >= score) continue;
+          if (options?.visible && !options.visible(onWall.copy(from).addScaledVector(dir, span * 0.5)))
+            continue;
+          const name = names.get(id);
+          if (!name) continue;
+          score = cost;
+          hit = signalWall(link, name);
+        }
+      }
+      return hit;
+    },
     // Project the actual route through the stride rig. A long segment can
     // cross a joint, so bend short spans instead of just its endpoints.
     pickLeg(ray: T.Ray, tolerance: number, pose?: (p: T.Vector3, key: "veins" | "vessels") => void) {
@@ -249,7 +317,7 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
       if (returning && mode === 1) viaRight.set(returning.valve, returning.beds, returning.veins);
       else viaRight.x = -1;
       const direction = mode === 1 && trace ? (trace === "supply" ? 1 : 2) : 0;
-      const selected = direction ? chosen : "";
+      const selected = direction || (mode === 3 && cursor >= 0) ? chosen : "";
       const includeBoth = !!returning && mode === 1 && key === "all" && !direction;
       if (fibre) fibre.value = direction;
       if (!mode) return 0;
@@ -293,6 +361,7 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
             count++;
             if (
               key !== "all" ||
+              (insulin && sections[i]) ||
               (paired && (calf[i] || lungs[i])) ||
               (leg && (calf[i] === leg || lungs[i] === leg))
             )
@@ -318,7 +387,7 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
                   : +parts.has(graph.segments[i].part);
         // Keep the signed distance and flow cadence of each wall during
         // inspection. The extra bit of emphasis marks just the chosen wall.
-        if (selected) {
+        if (selected && leg) {
           const group = pulmonaryBranch(selected)?.parts;
           for (let i = 0; i < valid.length; i++) {
             const id = graph.segments[i].part;
@@ -332,7 +401,11 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
             // A selected islet can join halfway down a long splenic
             // segment. Keep all upstream vertices dark on this replay.
             const before = via && segment === via.segment && channel.getX(i) < via.mm - 0.001;
-            traffic.setXY(i, levels[segment], before ? 0 : onPath[segment]);
+            // In signal mode x only gates positive flow. Reserve the range
+            // above one to mark the picked wall, preserving its route and clock.
+            const here =
+              insulin && selected && graph.segments[segment].part === selected && levels[segment] > 0;
+            traffic.setXY(i, levels[segment] + (here ? 2 : 0), before ? 0 : onPath[segment]);
           }
           traffic.needsUpdate = true;
         }
@@ -354,11 +427,13 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
           ? selected
             ? -leg
             : leg
-          : food
-            ? +(metric === "proteinCirculating")
-            : key === "all"
-              ? 0
-              : 1;
+          : insulin && selected
+            ? -1
+            : food
+              ? +(metric === "proteinCirculating")
+              : key === "all"
+                ? 0
+                : 1;
       return count;
     },
   };

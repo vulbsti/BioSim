@@ -784,6 +784,9 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         items[0]?.key === "liver-store" || items[0]?.kind === "adipose" || items[0]?.kind === "muscle-amino";
       lens.layers.set(bite ? 1 : 0);
       const transfer = items[0]?.kind === "bend" ? transferLayout(w, h) : undefined;
+      // In landscape the stage shares a row with either the camera or
+      // a vessel explanation. Keep both tissue labels above that row.
+      const flatTrace = matchMedia(widePhone).matches && !!container.querySelector(".signalReplay");
       const side = Math.round(
         transfer
           ? transfer.side
@@ -822,7 +825,9 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
                                       ? Math.min(w * 0.226, h * 0.317, 184)
                                       : storage
                                         ? Math.min(w * 0.283, h * 0.39, 252)
-                                        : Math.min(w * 0.295, h * 0.432, 268),
+                                        : flatTrace
+                                          ? Math.max(42, Math.min(w * 0.235, h * 0.425, h - 119))
+                                          : Math.min(w * 0.295, h * 0.432, 268),
       );
       diameter = section ? side : 0;
       const res = Math.round(
@@ -944,9 +949,11 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
                                         ? h * (i ? 0.64 : 0.305)
                                         : blood
                                           ? h * (i ? 0.566 : 0.38)
-                                          : i
-                                            ? Math.min(h * 0.573, h - 60 - side * 0.5)
-                                            : h * 0.306,
+                                          : flatTrace
+                                            ? Math.max(side * 0.5 + 3, (h - 118) * 0.5)
+                                            : i
+                                              ? Math.min(h * 0.573, h - 60 - side * 0.5)
+                                              : h * 0.306,
           );
         const x = Math.round(cx - side / 2),
           y = Math.round(cy - side / 2);

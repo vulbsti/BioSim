@@ -1,5 +1,6 @@
 import { useRef, useState, useEffect } from "react";
-import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, X } from "lucide-react";
+import type { SignalWall } from "./insulinRoute";
+import { ChevronLeft, ChevronRight, Crosshair, Pause, Play, RotateCcw, X } from "lucide-react";
 import { display, type Frame, type Metric } from "./model";
 import type { Region } from "./organs";
 import type { Valve, HeartCycle } from "../simulation/heart";
@@ -161,6 +162,7 @@ export function useSignalReplay(
   motion: (run: boolean) => void,
   comparing = false,
   initialIslet?: string | null,
+  initialWall?: string | null,
 ) {
   const [source, from] = useState(() => {
     const sample = initial === undefined ? undefined : isletAt("cluster-" + initialIslet);
@@ -168,6 +170,9 @@ export function useSignalReplay(
   });
   const [index, show] = useState(initial === undefined ? -1 : signalIndex(initial));
   const [running, play] = useState(false);
+  const [wall, setWall] = useState<SignalWall>();
+  const restore = useRef(initial !== undefined && visible && initialWall ? initialWall : "");
+  const nearest = useRef<(() => SignalWall | undefined) | null>(null);
   const clock = useRef(initial ?? 0),
     dial = useRef<HTMLInputElement>(null);
   const current = signalStops[index];
@@ -192,6 +197,7 @@ export function useSignalReplay(
       play(false);
     }
     if (!visible) play(false);
+    if (!active || !visible) setWall(undefined);
   }, [visible, enabled, metric, stage?.metric]);
 
   const place = (at: number) => {
@@ -208,12 +214,22 @@ export function useSignalReplay(
     }
   };
   const seek = (at: number) => {
+    restore.current = "";
+    setWall(undefined);
     motion(false);
     play(false);
     place(at);
   };
   return {
     active,
+    wall,
+    nearest,
+    restore,
+    chooseWall(next?: SignalWall) {
+      motion(false);
+      play(false);
+      setWall(next?.id === wall?.id ? undefined : next);
+    },
     suspended: enabled && !!stage && comparing,
     chest: active ? valveAt(index) : undefined,
     source,
@@ -244,6 +260,7 @@ export function useSignalReplay(
       play(false);
     },
     toggle: () => {
+      setWall(undefined);
       if (!active || clock.current >= 1000) place(0);
       motion(!playing);
       play(!playing);
@@ -304,6 +321,17 @@ export function RoutePlayer({
       aria-label="Insulin route"
       data-stop={stage.metric}
     >
+      {replay.wall && (
+        <div className="signalWall" role="status">
+          <div>
+            <strong>{replay.wall.name}</strong>
+            <span>{replay.wall.note}</span>
+          </div>
+          <button aria-label="Clear vessel selection" onClick={() => replay.chooseWall()}>
+            <X size={16} />
+          </button>
+        </div>
+      )}
       <div className="signalHeadline">
         <button
           aria-label={
@@ -339,6 +367,16 @@ export function RoutePlayer({
           {display(frame, stage.metric)}
           {stage.metric === "mealMuscle" ? " g" : "×"}
         </b>
+        {index > 0 && index < 7 && !replay.wall && (
+          <button
+            className="pickSignal"
+            title="Inspect the lit vessel"
+            aria-label="Inspect lit vessel"
+            onClick={() => replay.chooseWall(replay.nearest.current?.())}
+          >
+            <Crosshair size={17} />
+          </button>
+        )}
       </div>
       <div className="signalDial">
         <button
