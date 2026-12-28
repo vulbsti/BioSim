@@ -17,6 +17,36 @@ try {
   const click = (name: string) => p.getByRole("button", { name, exact: true }).first().click();
   const ready = () => p.waitForSelector(".whole[data-updating=false]");
   const heading = async (text: string) => p.locator("h1").filter({ hasText: text }).waitFor();
+  const frameChanged = async (before: Buffer, after: Buffer, tolerance = 1) => {
+    if (before.equals(after)) return false;
+    // Chromium can round a few color channels up or down by one
+    // when compositing identical frames on a GPU.
+    return p.evaluate(
+      async ({ a, b, tolerance }) => {
+        const [x, y] = await Promise.all(
+          [a, b].map(async (src: string) => {
+            const bitmap = new Image();
+            bitmap.src = "data:image/png;base64," + src;
+            await bitmap.decode();
+            const c = document.createElement("canvas");
+            c.width = bitmap.width;
+            c.height = bitmap.height;
+            const ctx = c.getContext("2d")!;
+            ctx.drawImage(bitmap, 0, 0);
+            return ctx.getImageData(0, 0, c.width, c.height);
+          }),
+        );
+        if (x.width !== y.width || x.height !== y.height) return true;
+        let rounded = 0;
+        for (let i = 0; i < x.data.length; i++) {
+          const diff = Math.abs(x.data[i] - y.data[i]);
+          if (diff > tolerance || (diff > 0 && ++rounded > 16)) return true;
+        }
+        return false;
+      },
+      { a: before.toString("base64"), b: after.toString("base64"), tolerance },
+    );
+  };
   await p.goto(new URL("/", url).href);
   await p.waitForFunction(() => Number(document.querySelector(".bodyScene")?.getAttribute("data-flow")) > 0);
   await click("All controls");
@@ -5725,27 +5755,7 @@ try {
     await p.waitForTimeout(380);
     const still = await cv.screenshot();
     await p.waitForTimeout(250);
-    // Chromium can round a few color channels up or down by one
-    // when compositing identical frames on a GPU.
-    const changed = await p.evaluate(
-      async ([a, b]) => {
-        const [x, y] = await Promise.all(
-          [a, b].map(async (src: string) => {
-            const bitmap = new Image();
-            bitmap.src = "data:image/png;base64," + src;
-            await bitmap.decode();
-            const c = document.createElement("canvas");
-            c.width = bitmap.width;
-            c.height = bitmap.height;
-            const ctx = c.getContext("2d")!;
-            ctx.drawImage(bitmap, 0, 0);
-            return ctx.getImageData(0, 0, c.width, c.height).data;
-          }),
-        );
-        return x.length !== y.length || x.some((v, i) => Math.abs(v - y[i]) > 2);
-      },
-      [still.toString("base64"), (await cv.screenshot()).toString("base64")],
-    );
+    const changed = await frameChanged(still, await cv.screenshot(), 2);
     assert.equal(changed, false, "The sample should hold still");
     // The middle protein in the reference field. This hit uses the
     // actual molecular surface, never the label above it.
@@ -11589,11 +11599,15 @@ try {
     await ride.fill("77");
     await p.waitForTimeout(480);
     assert.notEqual(await pose(), before);
-    assert.ok(!frame.equals(await cv.screenshot()));
+    assert.ok(await frameChanged(frame, await cv.screenshot()), "The passage must move upstream");
     await ride.fill("100");
     await p.waitForTimeout(500);
     assert.equal(await pose(), before);
-    assert.ok(frame.equals(await cv.screenshot()));
+    assert.equal(
+      await frameChanged(frame, await cv.screenshot()),
+      false,
+      "Return to the same inlet at the same point in the wave",
+    );
     const x = box.x + 0.5 * box.width,
       y = box.y + 0.5 * box.height;
     if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
@@ -15667,6 +15681,31 @@ async function inspectSharedControls(
     await click("To heart");
     await p.locator("canvas[data-leg-trace]").waitFor({ state: "detached" });
     await shot();
+  }
+  {
+    // At this part of the step the left shin crosses behind the right calf.
+    // The visible artery above the overlap remains available as a vessel.
+    for (const [dx, dy, selector] of [
+      [-62 / 652, 564 / 652, 'canvas[data-part="FJ1437"]'],
+      [13 / 652, 489 / 652, 'canvas[data-leg-wall="FJ2087"]'],
+    ] as const) {
+      await p.goto(
+        url +
+          "?case=run&dose=60&t=48&live=1&still=1&windows=off&beat=.72&angle=surface&airAt=.35&full=1&pose=-0.45837,-0.05816,-0.02402,0,-0.06504,0&phase=0.28",
+      );
+      await ready();
+      const cv = p.locator('canvas[data-stride="0.28"]');
+      await cv.waitFor();
+      const pose = await cv.getAttribute("data-camera");
+      const b = (await cv.boundingBox())!,
+        x = b.x + b.width / 2 + b.height * dx,
+        y = b.y + b.height * dy;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+      await p.locator(selector).waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    }
   }
   {
     await p.goto(

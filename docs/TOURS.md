@@ -23,6 +23,8 @@ These links open the [local development server](../README.md#run-locally). To fo
 
 ## How to explore
 
+[Look where the legs cross](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1&windows=off&beat=.72&angle=surface&airAt=.35&full=1&pose=-0.45837,-0.05816,-0.02402,0,-0.06504,0&phase=0.28) · Follow the two bright vessels on the bent leg to where they disappear behind the other calf. Tap the red muscle in front to see the right soleus. Clear the selection and tap the exposed artery higher up on the bent leg to follow the left posterior tibial artery through the overlap.
+
 [Watch both feet](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1&windows=off&beat=.72&angle=surface&airAt=.35&full=1&pose=0.07849,-0.17887,0.24157,0,-0.18268,0&phase=0.08) · See the heel inside the foot on the ground. Choose **Resume motion** to follow its next step, or [turn the hand](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1&windows=off&beat=.72&angle=surface&airAt=.35&full=1&pose=-0.1393,-0.00437,0.23872,-0.06174,-0.00813,0&phase=0.08) to see the little joints beneath the tendons. Use the center control to see how the arms and legs move together.
 
 [Change the experiment](http://localhost:3016/body/?case=meal&dose=75&t=48&live=1&still=1) · Start with a stomach and a villus. Choose **Water** and compare a kidney tubule with the bladder. Switch back to **Meal**, then **Water**. Once the windows are live they should stay live on return. Open **Bladder** and go **Back to body**. Check that the time still reads 24:00.

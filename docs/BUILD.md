@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Watch both feet](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1&windows=off&beat=.72&angle=surface&airAt=.35&full=1&pose=0.07849,-0.17887,0.24157,0,-0.18268,0&phase=0.08) · [PR 872](https://github.com/vulbsti/BioSim/pull/872). Resume motion to watch the heel lift. Or [turn the hand](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1&windows=off&beat=.72&angle=surface&airAt=.35&full=1&pose=-0.1393,-0.00437,0.23872,-0.06174,-0.00813,0&phase=0.08) to check the joints under the tendons.
+**Current work.** [Look where the legs cross](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1&windows=off&beat=.72&angle=surface&airAt=.35&full=1&pose=-0.45837,-0.05816,-0.02402,0,-0.06504,0&phase=0.28) · [PR 873](https://github.com/vulbsti/BioSim/pull/873). Select the nearer calf. Clear it and touch the visible vessel in the other leg. The highlighted path now shows its full course.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Turn the moving figure to the side. Keep the vessels beneath nearby muscle legible without drawing a far leg through a nearer one. Verify that tapping an overlap reaches the same layer that is visible.
+**Next visible work.** Check how the face meets the working body from the side. Keep the throat visible and avoid a hard change in color or transparency at the base of the neck. Then reassess how the four experiments show their effect without a saved view.
 
-**Verification so far.** The 871 run passed 606 Body and 17 Pulse checks. The 808 full browser walk passed. The 863 walk stopped on a paused ureter image. On repeat one of 275,647 pixels differed by one intensity step at 1366 px. The pose and travel value were stable. The phone replay matched exactly. Compared both hands, the loaded heel and the swinging foot, knees and front view on the server. The assembled-body check and the in-place thigh, close-up, sharing and return browser journey passed at 1366 and 390 pixels wide. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 871 run passed 606 Body and 17 Pulse checks. The 808 full browser walk passed. The 863 walk stopped on a paused ureter image. On repeat one of 275,647 pixels differed by one intensity step at 1366 px. The pose and travel value were stable. The phone replay matched exactly. Tapped the foreground soleus and the exposed artery without moving the camera at 1366, 390 and 320 pixels wide. Checked the route switch, saved wall and ureter replay on the deployed desktop and phone layouts. The blood sample comparison and assembled anatomy also passed. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Make the moving foreground govern which vessel can be picked · [PR 873](https://github.com/vulbsti/BioSim/pull/873)
+
+Use a local depth allowance for the paired flow overlay and the same limit for taps through the moving muscle and bones. Keep an explicitly chosen route visible throughout. Reuse the paused-image check for the ureter replay. Check the changed view as well as its return, allowing at most a few rounded color channels.
 
 ### 28 December · Restore support underneath the moving muscles · [PR 872](https://github.com/vulbsti/BioSim/pull/872)
 

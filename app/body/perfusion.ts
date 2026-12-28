@@ -2,6 +2,10 @@ import type { Detail } from "./explore";
 import type { Frame } from "./model";
 import { BufferAttribute, type BufferGeometry, type Vector2, type Vector4 } from "three";
 
+// Depth of the local cutaway on the Exercise overview (atlas mm).
+// This is a display allowance for the paired route, not vessel depth.
+export const exerciseDepth = 125;
+
 // The skeleton file also contains fascia, interosseous membranes
 // and ligaments. Reveal whole bones only. A height cutoff can slice
 // the iliotibial tract in half and obscure the thigh behind it.
