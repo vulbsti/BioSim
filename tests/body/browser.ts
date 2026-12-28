@@ -14395,8 +14395,32 @@ async function inspectSharedControls(
     const link = await p.getByLabel("View link", { exact: true }).inputValue();
     await p.goto(link);
     await ready();
-    await p.getByLabel("Red cell passage").waitFor();
+    const passage = p.getByLabel("Red cell passage");
+    await passage.waitFor();
     assert.equal(await sample.getAttribute("data-content"), oxygen);
+    assert.match(await sample.innerText(), /O₂ here/);
+    const exit = p.locator(".readout > strong");
+    await exit.waitFor();
+    assert.equal(await p.locator(".readout b").innerText(), "O₂ leaving lungs");
+    const out = await exit.innerText();
+    for (const at of ["0", "55", "100"]) {
+      await passage.fill(at);
+      await p.waitForFunction(
+        (step) =>
+          Math.abs(
+            Number(document.querySelector<HTMLElement>(".cellLoad")?.dataset.transit) -
+              (0.07 + Number(step) * 0.0086),
+          ) < 0.0001,
+        at,
+      );
+      assert.equal(await exit.innerText(), out);
+      const local = Number(await sample.getAttribute("data-content"));
+      if (at === "100") assert.equal(local, parseInt(out, 10));
+      else assert.ok(local > 0 && local < parseInt(out, 10));
+    }
+    await p.goto(link);
+    await ready();
+    await passage.waitFor();
     await click("Back to duct");
     await p.locator("canvas[data-target=pocket-17-red-2][data-extent=at-rim-end-17]").waitFor();
     assert.equal(await p.getByLabel("Duct breath phase").inputValue(), "45");

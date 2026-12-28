@@ -230,6 +230,8 @@ Follow the supply to one liver branch. The feeder stays in view during selection
 
 ## Lungs
 
+**Follow a red cell.** In an air sac or on its magnified wall, pick a cell and use Follow. The rim folds back at each narrow stretch. Move **Passage** and compare the blue pairs and **O₂ here** against **O₂ leaving lungs**. The moving sample reaches the exit value by the end. **Step back** restores its place in the wall.
+
 In **Look down**, advance the small airway until the fork appears. Upper and Lower point to the two mouths and move with the local breath. Pick a mouth in place, then use **Enter upper** or **Enter lower** to travel. Use **Back to fork** to compare the other path. Both are illustrative routes into a duct. Several smaller splits are skipped.
 
 Look down a small airway during the turn of one breath. Both openings show the direction of the local current. Compare open and narrowed at fixed phase, then touch each opening through the current. Stop at the film to see cilia without a foreground overlay.

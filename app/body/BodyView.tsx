@@ -18148,8 +18148,8 @@ export function BodyView(props: Props) {
               <span className="loadScale" title="Sample oxygen content relative to binding capacity">
                 <i />
               </span>
-              <strong title="Estimated oxygen content of this moving sample">
-                O₂ <output aria-live="off" />
+              <strong title="Estimated oxygen content of this moving blood sample">
+                O₂ here <output aria-live="off" aria-label="Oxygen in this moving sample" />
               </strong>
               {wallCell ? (
                 <button

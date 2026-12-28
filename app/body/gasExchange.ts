@@ -1,13 +1,14 @@
 import * as T from "three";
 import { cellCount as count, cellId, spaceId, cellTransit, arrival } from "./oxygenCarrier";
 import { crossingAt } from "./gasPassage";
-import { bloodLoad, cellGeometry, oxygenSites } from "./micro";
-import { airSpaces, axis, bore, span, septum, surfaceHeight } from "./septum";
+import { bloodLoad, oxygenSites } from "./micro";
+import { flexibleCell, cupAt } from "./capillaryCell";
+import { airSpaces, axis, confinement, span, septum, surfaceHeight } from "./septum";
 import { diorama, tissue, sin, cos, pi, smooth, type InteriorScene } from "./tissue";
 const wrap = (t: number) => t - Math.floor(t);
 const tau = pi * 2;
-const dark = new T.Color(0x580822),
-  bright = new T.Color(0xd32c28);
+const dark = new T.Color(0x500718),
+  bright = new T.Color(0xb61a20);
 type Scene = ReturnType<typeof diorama>;
 
 function molecules(d: Scene, parent: T.Group, oxygen: boolean) {
@@ -52,49 +53,42 @@ function molecules(d: Scene, parent: T.Group, oxygen: boolean) {
   };
 }
 
-// The same resting biconcave surface bends with the local clearance.
-// Cross-sections are illustrative. No cell deformability is inferred.
-function compliantCell() {
-  const g = cellGeometry(),
-    bent = g.clone(),
-    p = bent.getAttribute("position");
+// One orientation around the disc is enough to show the two wells in
+// the wide stretches. As the rim folds back, the cup faces downstream.
+function membrane() {
+  const g = flexibleCell();
+  const p = g.getAttribute("position");
   const shade = new T.BufferAttribute(new Float32Array(p.count * 3), 3);
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i),
-      y = p.getY(i),
       z = p.getZ(i);
-    const radius = Math.hypot(x, z);
-    // Gentle self-shadow in the wells. Keep it on the membrane as it flexes.
-    const light = 0.35 + 0.65 * smooth(0.025, 0.305, radius);
+    const light = 0.26 + 0.74 * smooth(0.03, 0.345, Math.hypot(x, z));
     shade.setXYZ(i, light, light ** 1.4, light ** 1.22);
-    const deflect = 0.062 - 0.49 * z * z - 0.37 * y * y;
-    p.setXYZ(
-      i,
-      x + deflect - 0.085 * x * x,
-      1.04 * y + 0.098 * x - 0.88 * x * x + 0.072 + 0.106 * z,
-      z * (0.91 - 0.133 * x),
-    );
   }
-  bent.computeVertexNormals();
-  g.setAttribute("color", shade);
-  g.morphAttributes.position = [bent.getAttribute("position") as T.BufferAttribute];
-  g.morphAttributes.normal = [bent.getAttribute("normal") as T.BufferAttribute];
-  return g;
+  return g.setAttribute("color", shade);
 }
 export function exchangeScene(): InteriorScene {
   const d = diorama();
   const parent = new T.Group();
   d.group.add(parent);
   const open = airSpaces(d, parent),
-    cut = septum(d, parent);
-  const profile = compliantCell();
+    { section, wall } = septum(d, parent);
+  const profile = membrane();
   const cells = Array.from({ length: count }, () => {
-    const membrane = tissue(0xffffff, "vessel", 0.44, 9, 0.00042);
+    const membrane = tissue(0xffffff, "vessel", 0.385, 24, 0.00155);
     membrane.vertexColors = true;
     membrane.side = T.FrontSide;
     return d.add("cells", new T.Mesh(profile, membrane), parent);
   });
-  const onFace = oxygenSites(profile),
+  // Spread the keys across the near shoulder and face. They travel
+  // with their vertices even at the narrowest, nearly edge-on pose.
+  const onFace = oxygenSites(profile, [
+      [0.92, 0.545],
+      [0.126, 0.748],
+      [0.065, 0.526],
+      [0.87, 0.762],
+      [0, 0.732],
+    ]),
     site = new T.Vector3();
   const o2 = molecules(d, parent, true),
     co2 = molecules(d, parent, false);
@@ -110,7 +104,9 @@ export function exchangeScene(): InteriorScene {
     c.userData.ride = "red-" + (index + 1);
     return new Set<T.Material>([c.material, individual.m]);
   });
-  const follow = new T.Vector3();
+  const follow = new T.Vector3(),
+    along = new T.Quaternion(),
+    axisZ = new T.Vector3(0, 0, 1);
   let before = -1,
     position = 0.16;
   return {
@@ -130,7 +126,7 @@ export function exchangeScene(): InteriorScene {
       const amount = compare ? 1 : (opening ?? 1);
       if (amount !== before) {
         open.cut(amount);
-        cut(amount);
+        section(amount);
         before = amount;
       }
       position = cycle?.phase ?? wrap(position + (dt * f.breaths) / 60);
@@ -145,6 +141,7 @@ export function exchangeScene(): InteriorScene {
             ? support
             : open.pockets[spaceId(target) - 1]?.materials,
       );
+      if (chosen) for (const layer of wall) layer.opacity = 0.58;
       // Keep the contact surface registered throughout the breath.
       // The paired section uses one axis to display the same illustrative
       // volume law as the duct. Do not rescale the blood cells with it.
@@ -157,16 +154,20 @@ export function exchangeScene(): InteriorScene {
         const t = cellTransit(i + 1, position);
         const x = (2 * t - 1) * span,
           y = axis(x),
-          r = bore(x);
+          squeeze = confinement(x);
         const size = 0.862 * Math.min(1, 19 * t, 19 * (1 - t));
-        cell.morphTargetInfluences![0] = 0.17 + 0.79 * smooth(0.509, 0.414, r);
-        cell.position.set(x, y + 0.021 * sin(4 * x), 0.015 * cos(6 * x));
+        cupAt(cell, squeeze);
+        cell.position.set(x, y, 0);
+        const loose = 1 - squeeze;
         cell.rotation.set(
-          1.035 + 0.32 * cos(2.2 * x) + 0.097 * sin(time * 2),
-          0.54 * sin(1.73 * x),
-          0.22 * cos(3.2 * x),
+          0.055 * cos(2 * x + i),
+          -0.345 - 0.679 * loose + 0.133 * sin(x * 2.3 + i * 1.5),
+          -pi / 2 + (0.084 + 0.315 * loose) * sin(2.37 * x + i * 5.1),
+          "YXZ",
         );
-        cell.scale.set(size, (size * r) / 0.47, (size * r) / 0.47);
+        const slope = (axis(x + 0.01) - axis(x - 0.01)) / 0.02;
+        cell.quaternion.premultiply(along.setFromAxisAngle(axisZ, Math.atan(slope)));
+        cell.scale.setScalar(size);
         const load = bloodLoad(f, false, t);
         cell.material.color.copy(dark).lerp(bright, smooth(0.28, 0.99, load.tint));
         if (i + 1 === riding) follow.copy(cell.position).multiply(parent.scale);
@@ -194,7 +195,7 @@ export function exchangeScene(): InteriorScene {
             oy,
             oz,
             time + 0.7 * j,
-            (selected ? 0.84 : 0.68) * size * (1 - smooth(0.85, 1, t1)),
+            (selected ? 0.63 : 0.52) * size * (1 - smooth(0.85, 1, t1)),
             t1 ? 0 : i + 1,
           );
         }

@@ -728,6 +728,8 @@ At minute 60, compare the [pancreatic islet](http://localhost:3016/body/?case=me
 
 ## Lungs and oxygen
 
+[Follow cell 2 through the capillary](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&narrow=40&view=air-sac~alveoli!bronchiole%2521air-entry%252521activity%25252521FJ2458%252521%252521to-FJ2458%2521lower!pocket-17-red-2~red-2&pose=0,0,1,0,0,0&angle=aboard-wall-2&cut=100&phase=0.45&airwayAt=94&ductAt=28&rimAt=17&fibreAt=0.512&full=1&still=1). Drag **Passage** from 32% to 55%, then on to 75%. Watch the two wells turn away as the cell folds and then opens out. Compare the load here with the fixed exit reading. Switch hemoglobin from 15 to 10.5 g/dL at the same instant. The carried amount changes. The vessel still sets the shape.
+
 [Choose one opening in a living airway](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=bronchiole~air-entry!activity%2521FJ2458!!to-FJ2458&angle=bore&phase=.45&cut=94&full=1&pose=0,0,1,0,0,0&still=1&narrow=40). Tap **Upper**, then **Lower**. The camera stays where you left it. Take **Enter lower**. Pause partway, drag the breath, then open **Duct**. Look for a red cell at an air pocket. Retrace your path to the fork and try the other opening.
 
 [Look down a narrowed airway as the breath turns](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=bronchiole~air-entry!activity%2521FJ2458!!to-FJ2458&angle=bore&phase=.45&cut=94&full=1&pose=0,0,1,0,0,0&still=1&narrow=40). At 45% the open reference is emptying. The two blue currents ahead still run into the narrowed region. Keep that instant and set **Diameter loss** to zero. The currents turn amber. Try 42% with no narrowing and check that the air stops. The experiment, breath and travel controls have separate jobs.
