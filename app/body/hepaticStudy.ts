@@ -1,3 +1,4 @@
+import { branchContext } from "./liverConnections";
 import { regionalName } from "./liverSurface";
 import { namedBranch } from "./hepaticBranches";
 import type { Study, Site } from "./depth";
@@ -53,6 +54,7 @@ export function hepaticStudy(parent: string, target: string, id: Case): Study {
   const part = namedBranch(target),
     area = regionalName(target);
   const site = sites.find((s) => s.id === (part?.[1] ?? target));
+  const context = meal && !fromBody ? branchContext(site?.id) : undefined;
   return {
     kind: "liver-cut",
     portalCargo: meal && fromBody ? (protein ? "amino" : "glucose") : undefined,
@@ -65,30 +67,40 @@ export function hepaticStudy(parent: string, target: string, id: Case): Study {
     note:
       area && part
         ? part[2] +
-          ". The amber outline marks the " +
+          ". Amber marks the " +
           area.toLowerCase() +
           (area === "Caudate lobe" ? "" : " region") +
-          ". Blood from the gut travels toward this area. Choose One lobule to see where it meets liver cells."
+          ". " +
+          (part[1] === "ducts"
+            ? "Bile leaves the tissue here, opposite the blood supply."
+            : part[1] === "supply"
+              ? "This artery brings oxygenated blood."
+              : "This vein brings blood from the gut.") +
+          " Use Same area in the branch list to compare."
         : part
           ? part[2] + ". " + site!.note
           : (site?.note ??
             "Slide the cut through the liver. Blood arrives through two branching trees. It leaves through blue veins. Green ducts carry bile separately. Tap an individual branch to trace it."),
-    scope: "Whole liver and portal blood",
+    scope: context?.scope ?? "Whole liver and portal blood",
     opening: "Dissect the liver",
-    metrics: protein
-      ? ["proteinPortal", "proteinUptake", "proteinLiver", "proteinCirculating"]
-      : fromBody
-        ? ["taggedPortal", "mealLiver", "portal"]
-        : meal
-          ? ["portal", "mealLiver", "stored"]
-          : ["portal", "glucose", "stored"],
+    metrics:
+      context?.metrics ??
+      (protein
+        ? ["proteinPortal", "proteinUptake", "proteinLiver", "proteinCirculating"]
+        : fromBody
+          ? ["taggedPortal", "mealLiver", "portal"]
+          : meal
+            ? ["portal", "mealLiver", "stored"]
+            : ["portal", "glucose", "stored"]),
     reading: (f) =>
-      protein
-        ? display(f, "proteinLiver") +
-          " mg of amino acids from this meal are in the fluid between liver cells. The model has no branch-specific concentrations."
-        : meal
-          ? display(f, "mealLiver") +
-            " g of sugar from this meal is stored across the liver. The colors show routes. We do not estimate the flow in an individual branch."
-          : "No meal is entering. Stored fuel is available across the liver. Choose a meal to follow tagged sugar.",
+      context?.note
+        ? context.note
+        : protein
+          ? display(f, "proteinLiver") +
+            " mg of amino acids from this meal are in the fluid between liver cells. The model has no branch-specific concentrations."
+          : meal
+            ? display(f, "mealLiver") +
+              " g of sugar from this meal is stored across the liver. The colors show routes. We do not estimate the flow in an individual branch."
+            : "No meal is entering. Stored fuel is available across the liver. Choose a meal to follow tagged sugar.",
   };
 }

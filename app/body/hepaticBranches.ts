@@ -73,3 +73,25 @@ export const hepaticBranches: readonly [string, Tree, string][] = [
   ["FJ3128", "portal", "Medial inferior segmental branch of left portal vein"],
 ];
 export const namedBranch = (id: string) => hepaticBranches.find(([key]) => key === id);
+
+// Named vessels in the same anatomical subdivision. Only compare
+// the portal inflow, artery and duct. Hepatic veins cross boundaries.
+// A group is not evidence that two selected ends physically meet.
+const bundles = [
+  ["Anterior inferior", 3074, 3075, 3072],
+  ["Anterior superior", 3073, 3076, 3071],
+  ["Posterior inferior", 3111, 3114, 3108],
+  ["Posterior superior", 3112, 3113, 3115, 3116, 3109, 3110],
+  ["Lateral inferior", 3125, 3092, 3089],
+  ["Lateral superior", 3126, 3091, 3093, 3088, 3090],
+  ["Medial inferior", 3128, 3106, 3103],
+  ["Medial superior", 3127, 3107, 3104, 3105],
+  ["Caudate lobe", 3124, 1914, 3077, 1916, 1883],
+] as const;
+export const portalGroups = bundles.map(([name, ...ids]) => ({
+  name,
+  entries: ids.map((n) => namedBranch("FJ" + n)!),
+}));
+export function portalGroup(id: string) {
+  return portalGroups.find((g) => g.entries.some((e) => e[0] === id));
+}

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Enter the small collecting ducts](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&organ=pancreas&view=pancreas-cut~~ductule&still=1&full=1&cut=100) · [PR 758](https://github.com/vulbsti/BioSim/pull/758). Choose Follow duct. Watch the sample reach the main channel, select Small ducts and open an acinus. Go back to the held junction.
+**Current work.** [Compare a local group of liver branches](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&organ=liver&view=liver-cut~~FJ3074&cut=100&full=1) · [PR 759](https://github.com/vulbsti/BioSim/pull/759). Switch among the entries under Same area and open One lobule. Find the two blood inlets, the separate pathway for bile and the central outlet.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Preserve the type of vessel or duct chosen in a liver section on entry to the lobule. Show the surface area reached by a branch without placing bright interior planes over flowing blood.
+**Next visible work.** Keep the route back to the liver trunk visible and prevent unconnected atlas branches from suggesting measured inflow. Show how blood reaches tissue after the last mapped division.
 
-**Verification so far.** Build 751 passed 555 Body and 15 Pulse checks. The full browser walk is running on a separate copy of 743. Compared the open gland with the moving fork, tested both directions between the section, cells and duct and checked stable in-place selection on desktop and phone widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 743 browser walk passed Body, Pulse and oxygen journeys. Build 751 passed 555 Body and 15 Pulse checks. Checked the same subdivision in the atlas, nutrient-specific readings, both blood inlets, bile and outflow, and restoring the held branch, cut and meal on desktop and two phone widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Keep the vessel or duct in context across a change of scale · [PR 759](https://github.com/vulbsti/BioSim/pull/759)
+
+Group comparably named arterial, portal and bile branches in nine subdivisions. Show only the outer atlas surface in amber to prevent internal partitions obscuring flow. Carry the selected role from the section into the representative lobule, and match the readings to organ flow, downstream bile storage or the specific nutrient journey.
 
 ### 28 December · Recognize the same fork at three scales in the pancreas · [PR 758](https://github.com/vulbsti/BioSim/pull/758)
 

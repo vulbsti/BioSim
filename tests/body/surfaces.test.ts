@@ -3783,7 +3783,10 @@ test("the assembled body retains every selectable range, group and connection", 
         assert.ok(Math.min(...size.toArray()) > 28);
         inspect(0.62, entry.target);
         assert.ok(mapped.visible && mapped.userData.region === key);
-        assert.equal(mapped.geometry.index!.count, volume.index!.count);
+        // Only draw the original curved surface. Internal partitions
+        // between solid atlas volumes would obscure the vessels.
+        assert.equal(mapped.geometry.index!.count, r.count);
+        assert.ok(mapped.geometry.index!.count < volume.index!.count);
         assert.equal(alpha(entry.target), 1);
         assert.ok(alpha("FJ2414") < 0.1);
         volume.dispose();

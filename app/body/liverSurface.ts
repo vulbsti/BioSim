@@ -2,6 +2,7 @@ import * as T from "three";
 import tags from "./liverRegions.json";
 import { labelledSurface, mergeSites } from "./surfaceRanges";
 import { closeUp, detailsFor } from "./explore";
+import { portalGroup } from "./hepaticBranches";
 import { atlasVolume } from "./atlasVolume";
 import type { Site } from "./surfaceParts";
 import { address } from "./depth";
@@ -51,7 +52,8 @@ export function liverRanges(g: T.BufferGeometry) {
   return labelledSurface(g, "liver", tags, sites);
 }
 export function regionForBranch(id: string) {
-  return Object.keys(areas).find((k) => areas[k].veins.includes(id));
+  const portal = portalGroup(id)?.entries[0][0] ?? id;
+  return Object.keys(areas).find((k) => areas[k].veins.includes(portal));
 }
 export function regionalName(id: string) {
   const code = regionForBranch(id);
@@ -71,10 +73,9 @@ export const liverParts = Object.values(tissue).flat();
 export function tissueBlock(structures: Map<string, T.BufferGeometry>, key: string) {
   return atlasVolume(structures, tissue[key], 9);
 }
-// Keep a warm outline of the corresponding surface while inspecting one
-// intrahepatic branch. Its original vertices line up with the cutaway.
-// A highlighted region is neither a watershed nor a local flow reading.
-export function regionOverlay(g: T.BufferGeometry, structures: Map<string, T.BufferGeometry>) {
+// Only tint the curved exterior. The solid partitions used to inspect a
+// lobe have interior walls that would cover the selected branch.
+export function regionOverlay(g: T.BufferGeometry) {
   const part = mergeSites(detailsFor(g));
   const layer = new T.ShaderMaterial({
     transparent: true,
@@ -87,7 +88,7 @@ export function regionOverlay(g: T.BufferGeometry, structures: Map<string, T.Buf
         vec3 n=normalize(N),v=normalize(E);
         float rim=pow(max(0.,1.-abs(dot(n,v))),2.7);
         float l=max(0.,dot(n,normalize(vec3(-.27,.4,.94))));
-        gl_FragColor=vec4(vec3(.91,.38,.2)+vec3(.046,.27,.12)*(l+rim),.083+.066*l+.42*rim);
+        gl_FragColor=vec4(vec3(.94,.43,.13)+vec3(.03,.22,.11)*(l+rim),.055+.055*l+.51*rim);
       }`,
   });
   const shell = new T.Mesh(new T.BufferGeometry(), layer);
@@ -108,7 +109,7 @@ export function regionOverlay(g: T.BufferGeometry, structures: Map<string, T.Buf
         return;
       }
       shell.geometry.dispose();
-      shell.geometry = tissueBlock(structures, key) ?? closeUp(g, entry, false);
+      shell.geometry = closeUp(g, entry, false);
       shell.userData.region = shown = key;
     },
     dispose() {
