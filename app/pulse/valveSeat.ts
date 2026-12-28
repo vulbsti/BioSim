@@ -190,46 +190,76 @@ export function seamOffset(k: Valve) {
   center.z = 0;
   return center.applyMatrix4(frame(k)).sub(valveOrigin(k));
 }
+// Model the three uneven scallops of one posterior mitral leaflet.
+// The smaller folds at other edges are illustrative. Each opposing
+// pair still ends on exactly the same line when the valve shuts.
+function marginProfile(k: FillingValve, i: number, s: number) {
+  const valley = (center: number, width: number) => Math.exp(-(((s - center) / width) ** 2));
+  if (i === 1 && k === "mitral")
+    return 0.67 + 1.04 * valley(0.493, 0.166) - 1.91 * valley(0.287, 0.043) - 2.22 * valley(0.712, 0.051);
+  if (i === 1) return 0.25 - 0.99 * valley(0.41, 0.049) - 0.67 * valley(0.72, 0.055);
+  return 0.39 * Math.cos(4 * pi * s);
+}
+
 function patch(k: FillingValve, i: number, opened: boolean) {
   const data = roots[k],
     a = data.boundaries[i],
     b = data.boundaries[i + 1];
-  return (s: number, t: number) => {
-    const angle = a * (1 - s) + b * s;
+  return (s: number, t: number, atrial = false) => {
+    const angle = a * (1 - s) + b * s,
+      rad = (angle * pi) / 180;
     const root = annulus(k, angle),
       free = edge(k, i, s);
     const span = Math.sin(pi * s),
-      pleat = Math.sin(6 * pi * s + 0.44) * 0.35 + Math.sin(14 * pi * s) * 0.14;
-    const scallop = k === "mitral" && i === 1 ? 1.3 * Math.cos(6 * pi * s) : 0.43 * Math.cos(4 * pi * s);
+      extent = Math.sqrt(span);
+    const pleat = Math.sin(6 * pi * s + 0.44) * 0.35 + Math.sin(14 * pi * s) * 0.14;
+    const scallop = marginProfile(k, i, s);
+    const fold = Math.cos(31 * s + 2.8 * t + 0.7 * i) + 0.61 * Math.sin(56 * s - 1.7 * t + 0.6);
+    const margin = T.MathUtils.smoothstep(t, 0.42, 0.96);
+    const radial = new V(Math.cos(rad), Math.sin(rad), 0);
+    let p: T.Vector3;
     if (opened) {
       // Fold toward the ventricle. Keep both commissures attached.
-      const extent = Math.sqrt(span);
       const depth = 0.8 * root.distanceTo(free);
-      const r = extent * ((k === "mitral" ? 5.1 : 6.4) + 0.4 * scallop + pleat) * Math.sin(pi * t * 0.54);
-      return root.add(
-        new V(
-          -r * Math.cos((angle * pi) / 180),
-          -r * Math.sin((angle * pi) / 180),
-          t * depth - 0.7 * extent * Math.sin(pi * t) + scallop * extent * t,
-        ),
-      );
+      const r =
+        extent *
+        ((k === "mitral" ? 5.1 : 6.4) + 0.26 * scallop + pleat + 0.38 * fold * margin) *
+        Math.sin(pi * t * 0.54);
+      p = root.addScaledVector(radial, -r);
+      p.z += t * depth - 0.7 * extent * Math.sin(pi * t) + extent * (scallop * t ** 3 + 0.21 * fold * margin);
+    } else {
+      const length = t + 0.73 * t * t * (1 - t);
+      p = root.lerp(free, length);
+      const billow = Math.sin(t * pi) * Math.pow(span, 0.65);
+      p.z += billow * (-3.7 + 0.78 * scallop + pleat + 0.33 * fold * margin);
     }
-    const length = t + 0.73 * t * t * (1 - t);
-    const p = root.lerp(free, length);
-    const billow = Math.sin(t * pi) * Math.pow(span, 0.65);
-    p.z += billow * (-3.7 + scallop + pleat);
+    // The ventricular face swells where the cords join the rough
+    // zone. Roll back around the free lip to the atrial face. Keep
+    // the hinge, closing line and actual insertion vertices shared.
+    if (!atrial && t > bandStart && t < 1) {
+      const width =
+        (0.67 + 0.109 * fold + 0.077 * scallop) *
+        extent *
+        T.MathUtils.smoothstep(t, bandStart, 0.86) *
+        Math.sqrt(1 - ((t - bandStart) / (1 - bandStart)) ** 6);
+      radial.z = opened ? 0.13 : 0.86;
+      p.addScaledVector(radial.normalize(), width);
+    }
     return p;
   };
 }
 
 const rows = 24,
-  segments = 64;
-function sheet(point: (s: number, t: number) => T.Vector3) {
+  segments = 64,
+  returnRows = 8;
+const bandStart = (rows - returnRows) / rows;
+function sheet(point: (s: number, t: number, atrial?: boolean) => T.Vector3, folded: boolean) {
   const pos: number[] = [],
     idx: number[] = [];
-  for (let j = 0; j <= rows; j++) {
+  for (let j = 0; j <= rows + (folded ? returnRows : 0); j++) {
+    const row = j > rows ? 2 * rows - j : j;
     for (let m = 0; m <= segments; m++) {
-      const p = point(m / segments, j / rows);
+      const p = point(m / segments, row / rows, j > rows);
       pos.push(p.x, p.y, p.z);
       const q = j * (segments + 1) + m;
       if (j && m) idx.push(q - segments - 2, q - segments - 1, q, q - segments - 2, q, q - 1);
@@ -282,7 +312,10 @@ function support(
       indices = [];
     const axis = new V(0, 1, 0);
     for (let n = 0; n <= steps; n++) {
-      const t = n / steps,
+      // Put the final ring close to its anchor, still wide enough to
+      // meet the raised insertion. A long taper leaves a needle point.
+      const step = n / steps;
+      const t = terminal ? step + 0.79 * step ** 3 * (1 - step) : step,
         p = path.getPoint(t),
         z = path.getTangent(t);
       const x = axis.clone().cross(z).normalize(),
@@ -291,8 +324,8 @@ function support(
       // insertion. Match the same ring vertices through the full beat.
       const width =
         radius *
-        (1.02 - 0.22 * t + (terminal ? 0.15 : 0.71) * (1 - t) ** 4 + (terminal ? 0.86 : 0.06) * t ** 6) *
-        (terminal ? 1 - T.MathUtils.smoothstep(t, 0.875, 1) : 1);
+        (1.02 - 0.22 * t + (terminal ? 0.15 : 0.71) * (1 - t) ** 4 + (terminal ? 1.29 : 0.06) * t ** 9) *
+        (terminal && n === steps ? 0 : 1);
       for (let j = 0; j < sides; j++) {
         const q = (j * 2 * pi) / sides;
         const flare = terminal ? T.MathUtils.smoothstep(t, 0.61, 1) : 0;
@@ -430,7 +463,7 @@ export function valveLeaflet(k: Valve, id: string) {
   const pose = (open: boolean) => {
     const av = k === "mitral" || k === "tricuspid";
     const at = av ? patch(k, i, open) : pocket(k, i, open);
-    const flap = sheet(at);
+    const flap = sheet(at, av);
     flap.setAttribute(
       "tethers",
       new T.BufferAttribute(new Float32Array(flap.attributes.position.count * 2), 2),
@@ -448,6 +481,16 @@ export function valveLeaflet(k: Valve, id: string) {
     open = pose(true);
   const rim = new Float32Array(g.attributes.position.count).fill(-1);
   for (let j = 0; j <= rows; j++) rim.fill(j / rows, (segments + 1) * j, (segments + 1) * (j + 1));
+  if (k === "mitral" || k === "tricuspid") {
+    const w = segments + 1,
+      weights = g.getAttribute("tethers") as T.BufferAttribute;
+    for (let j = 1; j <= returnRows; j++) {
+      const dst = (rows + j) * w,
+        src = (rows - j) * w;
+      rim.copyWithin(dst, src, src + w);
+      weights.array.copyWithin(2 * dst, 2 * src, 2 * (src + w));
+    }
+  }
   g.setAttribute("rim", new T.BufferAttribute(rim, 1));
   const span = new Float32Array(rim.length);
   for (let i = 0; i < span.length; i++) span[i] = (i % (segments + 1)) / segments;
