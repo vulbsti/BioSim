@@ -245,6 +245,7 @@ export function EarStatus({ s }: { s: Ear }) {
 }
 export function EarPlayer({ s }: { s: Ear }) {
   const Icon = s.playing ? Pause : Play;
+  const atPatch = s.micro || s.duct || (s.coil && s.site !== undefined);
   return (
     <footer className="swallowPlayer kneeTime soundTime">
       <div className="transport">
@@ -288,20 +289,17 @@ export function EarPlayer({ s }: { s: Ear }) {
       </div>
       <div className="readout">
         <b>{s.f.hz} Hz</b>
-        {(s.micro || s.coil || s.duct) && s.f.linked && s.f.hz !== s.f.siteHz ? (
+        <strong>
+          {atPatch
+            ? (s.f.linked ? "" : "No wave · ") + s.f.siteHz + " Hz patch"
+            : s.f.linked
+              ? Math.round(100 * s.f.peak) + "% from base"
+              : "No transmitted wave"}
+        </strong>
+        {atPatch && s.f.linked && s.f.hz !== s.f.siteHz && (
           <button className="matchPitch" onClick={s.move}>
             Move to peak
           </button>
-        ) : (
-          <strong>
-            {s.micro || s.duct || (s.coil && s.site !== undefined)
-              ? s.f.linked
-                ? s.f.siteHz + " Hz patch"
-                : "No wave"
-              : s.f.linked
-                ? Math.round(100 * s.f.peak) + "% from base"
-                : "No transmitted wave"}
-          </strong>
         )}
       </div>
     </footer>

@@ -1434,6 +1434,11 @@ export default function Body() {
   if (hearing && depth) {
     depth.ear = sound.f;
     depth.earPinned = sound.site !== undefined;
+    if (depth.kind === "cochlea" && !sound.f.linked && (!depth.target || depth.target === "partition")) {
+      depth.note =
+        (depth.earPinned ? "Blue marks the same " + sound.f.siteHz + " Hz patch. " : "") +
+        "The last joint is apart. The eardrum still vibrates, but the stirrup no longer drives the fluid in this example. Reconnect the joint to compare.";
+    }
   }
   if (focusing && depth) depth.optics = lens.f;
   else if (sight && depth) setLight(depth, light.f);

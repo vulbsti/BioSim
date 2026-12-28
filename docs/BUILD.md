@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Find Bite 2 below the liquid](http://localhost:3016/body/?case=meal&dose=75&t=48&food=mixed&organ=stomach&view=cutaway~cutaway~bite-2~inside&angle=gastric-cavity&phase=.38&pose=0,0,1,0,0,0&full=1&still=1&cut=100) · [PR 807](https://github.com/vulbsti/BioSim/pull/807). Tap the round close-up, return inside and compare Bite 7 at the surface. Check what remains at the end of the meal.
+**Current work.** [Compare patch and input](http://localhost:3016/body/?case=run&dose=60&t=48&organ=brain&view=cochlea~ear~partition&hz=4000&siteHz=500&deg=90&still=1&chain=off) · [PR 808](https://github.com/vulbsti/BioSim/pull/808). Reconnect the last joint and watch the wave return. The blue band stays at 500 Hz while the tone remains 4000 Hz. Unpin to read the peak of the entire spiral.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review the held cochlear patch after disconnecting the last ear joint. Compare the local and unpinned readouts, then repeat the browser walk from the beginning.
+**Next visible work.** Compare the surface cut through the heart with the isolated four-chamber view. Check orientation and look for abrupt changes in framing or isolated streams when opening the wall. Repeat the wider walk.
 
-**Verification so far.** All 580 Body and 15 Pulse checks passed on 804. The 806 browser walk stopped at the ear. The older check expected the unpinned readout after returning to a held patch. Tested the liquid, moving lens and disappearing pieces. Followed a submerged group into the close view and back at 1366, 390 and 320 pixels. Verified the two groups differ after two hours. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 804 run passed 580 Body and 15 Pulse checks. The 806 browser walk stopped in hearing. Its check assumed the patch was unpinned after returning from a hair cell. Repeated the trip through a stirrup, spiral and hair cell at 1366, 390 and 320 px, compared the two readouts at the same input and checked preserved angle, joint and pitch. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Keep the chosen cochlear location legible when the wave disappears · [PR 808](https://github.com/vulbsti/BioSim/pull/808)
+
+Show the held frequency with the input, even when disconnected or away from the peak. Explain the loss of vibration at the selected location. Test both the held site after hair-cell inspection and the unpinned spiral, which have different readouts.
 
 ### 28 December · Keep a chosen bite visible above and below the surface · [PR 807](https://github.com/vulbsti/BioSim/pull/807)
 
