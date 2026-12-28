@@ -73,6 +73,7 @@ export function ResponseWindows({
           <div
             key={id}
             data-loupe={id}
+            data-response={kind === "uptake" ? "action" : undefined}
             className={"liveTissue " + (preview === key ? "focused" : preview ? "muted" : "")}
           >
             <i />

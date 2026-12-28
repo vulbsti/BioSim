@@ -196,8 +196,8 @@ const releaseWindows = [
   },
 ] as const;
 const uptakeWindows = [
-  windows[0],
-  { ...windows[1], kind: "uptake", scale: 78, offset: [-2, -12, 0], posed: true },
+  { ...windows[0], scale: 138, offset: [-3, 1, 0] },
+  { ...windows[1], kind: "uptake", scale: 58, offset: [7, -4, 0], posed: true },
 ] as const;
 // Keep one window on the whole fibre while the other shows an
 // illustrative addition. Both lines lead to the same muscle.

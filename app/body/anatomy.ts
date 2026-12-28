@@ -914,7 +914,7 @@ if(context<0.){
     fibreAxis=normalize(along);
     shade=ao;
   #endif
-  vec3 c=hormoneLayer(base*(.52+.47*side),P,edge,fibreAxis,shade,a);
+  vec3 c=hormoneLayer(base*(.52+.47*side),P,edge,fibreAxis,shade,context>0.,a);
   gl_FragColor=vec4(c,a*signalCue.x);
   return;
  }
@@ -1939,6 +1939,8 @@ export function paint(
   const tract = overview && detail && !insulinView && !waterResponse;
   const location =
     overview && id === "meal" && !insulinView && nutrient ? mealLocation(signalMetric) : undefined;
+  // Inspection keeps the variable that was visible on the limbs.
+  const selectedResponse = insulinView && preview === "muscle" && insulinStep(signalMetric) >= 4;
   const stored = location === "glycogen" || location === "proteinStore";
   const consumed = location === "used" ? mealFuel(signalMetric) : undefined;
   const drinkMap = overview && id === "drink" && !waterResponse && detail;
@@ -1954,7 +1956,10 @@ export function paint(
     stage < 0 &&
     !supply &&
     (preview
-      ? torsoPreview || (oxygenResponse && preview === "muscle") || (waterResponse && preview === "pituitary")
+      ? torsoPreview ||
+        selectedResponse ||
+        (oxygenResponse && preview === "muscle") ||
+        (waterResponse && preview === "pituitary")
       : !selection &&
         (exercising || insulinView || waterResponse || oxygenResponse || (overview && !detail && !consumed)));
   const around: readonly string[] | undefined =
@@ -2681,9 +2686,12 @@ export function paint(
         u.transfer.value.set(3, Math.min(1, f.adhRelease / 2.4), Math.min(1, f.adhRelease / 2.4), 0);
       else abdominalSignal(u.transfer.value, k, "drink", f);
     } else if (!supply && abdomen && (!preview || r === preview) && (!dim || selectedSurface))
-      abdominalSignal(u.transfer.value, k, id, f, insulinView && !preview);
+      abdominalSignal(u.transfer.value, k, id, f, insulinView && (!preview || selectedResponse));
     else u.transfer.value.set(0, 0, 0, 0);
-    if (insulinView && !preview && k === "muscle") u.transfer.value.w = insulinStep(signalMetric);
+    if (insulinView && (!preview || selectedResponse) && k === "muscle") {
+      u.transfer.value.w = insulinStep(signalMetric);
+      if (selectedResponse) ghost = 1;
+    }
     if (k === "pancreas") {
       const site = u.isletSource.value;
       site.z = 0;
@@ -2830,7 +2838,9 @@ export function paint(
     m.transparent = !!ghost;
     m.depthWrite =
       !ghost ||
-      ((!!musclePatch || stored || (insulinView && !preview && insulinStep(signalMetric) >= 4)) &&
+      ((!!musclePatch ||
+        stored ||
+        (insulinView && insulinStep(signalMetric) >= 4 && (!preview || selectedResponse))) &&
         k === "muscle") ||
       arriving ||
       (renalWall(k) && shell === 1 && !dim) ||

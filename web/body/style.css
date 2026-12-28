@@ -3496,6 +3496,9 @@
 .compareInsulin .liveTissue[data-loupe="muscle"] {
   color: #ffca7e;
 }
+.compareInsulin .liveTissue[data-response="action"] {
+  color: #d2a1ff;
+}
 .branchLens > i {
   pointer-events: none;
 }
