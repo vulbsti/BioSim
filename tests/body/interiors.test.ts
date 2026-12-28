@@ -18522,3 +18522,48 @@ test("Each airway journey clears the divider and looks straight into its own mov
     }
   a.dispose();
 });
+
+import { describeBite } from "../../app/body/gastric";
+test("An interior bite stays under the same moving glass whether at the surface or under the liquid", () => {
+  const s = stomachScene(),
+    frames = timeline("meal", 75, false, null, "mixed");
+  const at = (id: number, progress: number, phase: number, t = 48) => {
+    const d = studyFor("stomach", "cutaway~cutaway~bite-" + id + "~inside", "meal", true)!;
+    const f = frames[t];
+    describeBite(d, f);
+    s.update(f, 0, 0, d.target, progress, squeezeSeconds * phase, false, d);
+    s.group.updateMatrixWorld(true);
+    const glass = biteWindow(s.group);
+    return { glass, d };
+  };
+  const liquid = s.group.children.find((p) => p.userData.mealSurface) as T.Mesh<T.BufferGeometry, T.Material>;
+  for (const id of [2, 7]) {
+    const first = at(id, 1, 0.38);
+    assert.match(first.d.note, id === 2 ? /Below the surface/ : /At the surface/);
+    const lens = first.glass!;
+    assert.ok(lens.context);
+    const site = lens.center.clone().applyMatrix4(s.group.matrixWorld.clone().invert());
+    assert.ok(liquid.material.depthWrite);
+    const opacity = liquid.material.opacity;
+    assert.ok(opacity > 0.7);
+    lens.context(() => assert.ok(liquid.material.opacity < opacity * 0.4));
+    assert.equal(liquid.material.opacity, opacity);
+    const second = at(id, 0.59, 0.38).glass!;
+    assert.ok(
+      second.center.clone().applyMatrix4(s.group.matrixWorld.clone().invert()).distanceTo(site) < 0.0001,
+    );
+    assert.ok(Math.abs(second.scale - lens.scale) < 0.0001);
+    const moved = at(id, 1, 0.68).glass!;
+    assert.ok(moved.center.distanceTo(lens.center) > 0.1);
+    assert.deepEqual(at(id, 1, 0.38).glass!.point, lens.point);
+    const late = at(id, 1, 0.38, 240);
+    if (id === 2) {
+      assert.ok(!late.glass);
+      assert.match(late.d.note, /too small/);
+    } else {
+      assert.ok(late.glass);
+      assert.match(late.d.note, /tiny fragments/);
+    }
+  }
+  s.dispose();
+});

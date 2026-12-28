@@ -136,6 +136,9 @@ export function cavity(s: Section) {
 // The same sheet feeds every view. Before clipping the near half of
 // the liquid for the outer slice, use its complete surface to seat
 // the floating ends of the mouthfuls.
+export function floats(i: number) {
+  return i === 3 || i >= 6;
+}
 export function mealSurface(top: Grid) {
   const step = top.columns + 1;
   const corner = v3();
@@ -166,9 +169,6 @@ export function mealSurface(top: Grid) {
       back = z(j + top.rows * step);
     const v = T.MathUtils.clamp((front - p.z) / Math.max(0.001, front - back), 0, 1);
     return sample((j + t) / top.columns, v, bracket).y;
-  }
-  function floats(i: number) {
-    return i === 3 || i >= 6;
   }
   // Keep the stratification illustrative. The lower end is submerged
   // toward the outlet, while the groups nearer the inlet turn at the top.

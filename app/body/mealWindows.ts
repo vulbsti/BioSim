@@ -730,11 +730,11 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       // The sweat overview and gastric inset both have a "gland"
       // control. Only the gastric sample follows its point on the wall.
       const stomach = items[0]?.kind === "gland" || items[0]?.kind === "gastric-fluid";
-      const inStomach = stomach && container.classList.contains("immersed");
+      const inStomach = (stomach || items[0]?.key === "bite") && container.classList.contains("immersed");
       // In the wall view the openings sit across the top of the fold.
       // Leave that whole bank available to touch after selecting the lining.
       const atPits = items[0]?.atPits && !inStomach;
-      const opposite = items[0]?.key === "villus" || stomach;
+      const opposite = items[0]?.key === "villus" || stomach || inStomach;
       // The immersed phone layout wraps its actions above and below
       // the scene. Keep the glass and its caption between those rows.
       const rail = inStomach && w <= 740 ? container.querySelector<HTMLElement>(".opening") : null;
@@ -927,6 +927,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         positionLens(el, left, top, x, y, side, h, i, !!together);
         if (mealPump) el.toggleAttribute("data-tight", h < 244);
         pointToSite(link, spot, dx, dy, side);
+        if (rail && bite && (cy + dy >= rail.offsetTop || cy + dy < ceiling)) link.hidden = true;
         if (!reuse) {
           const detail = together && first && item.kind === items[0].kind ? first : get(item.kind);
           if (!i) first = detail;

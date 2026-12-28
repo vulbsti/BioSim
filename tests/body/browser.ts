@@ -33293,4 +33293,47 @@ async function followEventsFromBody(
     assert.equal(await p.getByLabel("Scrub stomach contraction").inputValue(), "38");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&t=48&food=mixed&organ=stomach&view=cutaway~cutaway~~inside&angle=gastric-cavity&phase=.38&pose=0,0,1,0,0,0&full=1&still=1&cut=100",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-extent=gastric-cavity][data-camera]");
+    await cv.waitFor();
+    await p.waitForTimeout(410);
+    const pose = await cv.getAttribute("data-camera");
+    const clock = p.getByLabel("Experiment time"),
+      rail = p.getByLabel("Travel inside stomach");
+    const hand = p.getByLabel("Track a bite"),
+      lens = p.locator("[data-loupe=bite]");
+    await click("Contents");
+    await hand.selectOption("bite-2");
+    const sample = p.getByRole("button", { name: "Follow Bite 2 inside the stomach" });
+    await sample.waitFor();
+    await p.waitForTimeout(480);
+    const rect = (await lens.boundingBox())!,
+      floor = (await rail.boundingBox())!;
+    assert.ok(rect.y + rect.height < floor.y && rect.y >= 0 && rect.width > 64);
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await clock.fill("240");
+    await sample.waitFor({ state: "hidden" });
+    await p.getByRole("button", { name: "Follow this bite" }).waitFor({ state: "hidden" });
+    await hand.selectOption("bite-7");
+    await p.getByRole("button", { name: "Follow Bite 7 inside the stomach" }).waitFor();
+    await clock.fill("48");
+    await ready();
+    await hand.selectOption("bite-2");
+    await sample.waitFor();
+    await sample.click();
+    await p.locator("canvas[data-extent=at-bite-2][data-target=bite-2]").waitFor();
+    await click("Back inside");
+    await cv.waitFor();
+    await p.waitForTimeout(440);
+    assert.equal(await hand.inputValue(), "bite-2");
+    assert.equal(await clock.inputValue(), "48");
+    assert.equal(await rail.inputValue(), "100");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await p.getByLabel("Scrub stomach contraction").inputValue(), "38");
+  }
 }

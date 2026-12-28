@@ -613,7 +613,10 @@
       }
     }
     @media (max-height: 739px) {
-      &:has(> .sampleGlass:is([data-loupe="gland"], [data-loupe="gastric-fluid"])) > .spot .spotInfo section {
+      &:has(> .sampleGlass:is([data-loupe="gland"], [data-loupe="gastric-fluid"], [data-loupe="bite"]))
+        > .spot
+        .spotInfo
+        section {
         left: auto;
         right: 0;
         transform: none;
