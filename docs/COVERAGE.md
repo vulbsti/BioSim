@@ -138,6 +138,8 @@ Meal type, amount, time, emptying and supported secretion state → changing con
 
 ## Small intestine
 
+**[Watch the wave arrive](TOURS.md#intestines-and-digestion)** Choose **Slow wave** beside the wall. Pause and scrub through the last part of the rise. Compare **Start** with **End**, reveal the vessels, then return to **Full trip**. The experiment clock, chosen tip and camera should hold. The full slider should agree with the instant you left. The replay cannot turn an untouched projection into one that is wet.
+
 **At the waterline** Check a meal and a drink. Scrub a little back from **Folds** and then forward. The highlighted rim should move along the exposed cells where the fluid reaches them. The label should change when the wave reaches the tip. Check that the rim stays in place while revealing vessels and recedes with the wave on the way back.
 
 **[Arrive at the lining with a flake](TOURS.md#intestines-and-digestion)** Scrub back towards the ducts, then return to the folds. The little **Villus** ring should settle on tissue touching the wave. Select it. The camera and the clock should hold while you read the description. Open the glass on the other side or choose **Stay at wall**. After **Rejoin flow**, the same projection should still be within reach.

@@ -5,7 +5,7 @@ import { Play, Pause } from "lucide-react";
 import type { RefObject } from "react";
 import { squeezeSeconds } from "./gastric";
 import { contractionAt, releaseAt } from "./gastricPits";
-import { stops, describePortion, elapsedPart, endPhase } from "./outletPortion";
+import { stops, describePortion, elapsedPart, endPhase, type WallWave } from "./outletPortion";
 
 const sortingSteps = [
   ["Approach", 39, "Both pieces approach the outlet"],
@@ -70,6 +70,77 @@ export function locateSqueeze(bar: HTMLDivElement, seconds: number) {
     }
   }
 }
+export function locateWallWave(bar: HTMLDivElement, wave: WallWave, seconds: number) {
+  const slider = bar.querySelector("input")!;
+  const value = Math.round(wave.progress(seconds) * 1000);
+  if (slider.value !== String(value)) slider.value = String(value);
+  const stage = value < 250 ? 0 : value < 810 ? 1 : 2;
+  if (bar.dataset.step !== String(stage)) {
+    bar.dataset.step = String(stage);
+    bar
+      .querySelectorAll("[data-seek]")
+      .forEach((b, i) => b.setAttribute("aria-pressed", String(i === stage)));
+  }
+}
+
+export function WallCycle({
+  bar,
+  wave,
+  time,
+  playing,
+  toggle,
+  seek,
+}: {
+  bar: RefObject<HTMLDivElement | null>;
+  wave: WallWave;
+  time: number;
+  playing: boolean;
+  toggle: () => void;
+  seek: (time: number) => void;
+}) {
+  const progress = wave.progress(time);
+  return (
+    <div ref={bar} className="gastricCycle villusWave" role="group" aria-label="Slow wave at this villus">
+      <button
+        type="button"
+        className="wavePlay"
+        aria-label={playing ? "Pause wave" : "Play wave"}
+        onClick={toggle}
+      >
+        {playing ? <Pause size={13} /> : <Play size={13} />}
+        {playing ? "Pause" : "Play"}
+      </button>
+      <div className="waveRoute">
+        {(
+          [
+            ["Start", 0],
+            ["Rise", 0.56],
+            ["End", 1],
+          ] as const
+        ).map(([name, u]) => (
+          <button
+            type="button"
+            key={name}
+            data-seek={u}
+            aria-label={"Wave · " + name}
+            onClick={() => seek(wave.at(u))}
+          >
+            {name}
+          </button>
+        ))}
+        <input
+          aria-label="Scrub wave at wall"
+          type="range"
+          min={0}
+          max={1000}
+          defaultValue={Math.round(progress * 1000)}
+          onInput={(e) => seek(wave.at(+e.currentTarget.value / 1000))}
+        />
+      </div>
+    </div>
+  );
+}
+
 export function locatePortion(bar: HTMLDivElement, seconds: number) {
   const p = elapsedPart(seconds);
   const slider = bar.querySelector("input")!;

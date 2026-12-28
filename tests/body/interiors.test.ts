@@ -11994,7 +11994,7 @@ test("The coarse fragment turns before the outlet and stays pickable through one
     v.dispose();
   }
 });
-import { portionDistance } from "../../app/body/outletPortion";
+import { portionDistance, waveAtWall } from "../../app/body/outletPortion";
 test("The same flake rises from below the meal to the surface and reaches the ring on the bend pulse", () => {
   const s = gastricVista(),
     meal = timeline("meal", 75, false, null, "mixed");
@@ -16195,6 +16195,34 @@ test("Staying at the wall keeps a moving villus in place while the wash advances
     assert.deepEqual(flow.geometry.index!.array, original);
   } finally {
     s.dispose();
+  }
+});
+
+test("The slow wave keeps one portion clock and gives the end of the rise time to play", () => {
+  const approach = waveAtWall(27321),
+    upstream = waveAtWall(17352);
+  assert.ok(upstream.start > 0 && upstream.end < approach.start);
+  assert.equal(approach.end, portionSeconds);
+  assert.ok(approach.start < portionSeconds * 0.98);
+  for (const band of [upstream, approach, waveAtWall(27469)]) {
+    const { start, end, at, progress, advance } = band;
+    assert.ok(start < end && end <= portionSeconds);
+    assert.equal(at(1), end);
+    assert.ok(Math.abs(at(0) - start) < 1e-9);
+    for (const u of [0, 0.11, 0.56, 0.84, 0.953, 1]) {
+      assert.ok(Math.abs(progress(at(u)) - u) < 1e-8);
+      assert.ok(Math.abs(advance(at(u), 0) - at(u)) < 1e-8);
+    }
+    for (const dt of [1 / 120, 1 / 24, 0.115]) {
+      let t = start;
+      for (let i = 0; i < Math.ceil(5.65 / dt); i++) {
+        const next = advance(t, dt);
+        assert.ok(next >= t && next <= end);
+        t = next;
+      }
+      assert.equal(t, end);
+    }
+    assert.ok(at(0.9) - at(0.7) < at(0.3) - at(0.1));
   }
 });
 

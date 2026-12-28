@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Pick the blue loop and its red neighbour](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=kidneys&view=nephron~kidney&still=1&cut=100) · [PR 863](https://github.com/vulbsti/BioSim/pull/863). Select **Descending limb**, **Return** and **Ascending limb** in the same open nephron. Tap the empty middle to clear.
+**Current work.** [Slow the wave beside a villus](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~leaf-27321&pose=0,0,1,0,0,0&angle=beside-leaf-27321&cut=0&phase=1&full=1&still=1) · [PR 864](https://github.com/vulbsti/BioSim/pull/864). Tap **Slow wave**, pause, then drag from **Start** to **End**. Keep the moment at the edge and reveal the vessels. **Full trip** places the wave on the long route.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Slow the very brief arrival of the intestinal wave alongside a villus. Let the visitor replay and scrub it while the experiment holds, then rejoin the passing portion at that instant.
+**Next visible work.** Inspect the landing view of Meal. Keep the villus, selected cell and receiving vessel readable together, with an explanation that follows the visible crossing. Compare a held minute with no uptake.
 
-**Verification so far.** The 860 run passed 600 Body and 17 Pulse checks. The full 808 browser walk passed. The 858 walk stopped on a tap beside the kidney loop after the camera was reframed for the longer collecting duct. Retested both sides, direct vessel selection, clearing the middle and the path from distal tubule to collecting duct. Rechecked the head artery and arch return with the same picking helper. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 860 run passed 600 Body and 17 Pulse checks. The full 808 browser walk passed. The 858 walk stopped on a tap beside the kidney loop after the camera was reframed for the longer collecting duct. The reframed loop, head artery and returns passed separately. The full 863 walk is running. Checked the timing curve in both directions and at three step sizes. Ran the slow wave, pause, scrub, vessel selection, return to the full trip and camera hold for both a meal and a drink. Checked the controls in portrait and landscape. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Let the observer study contact before following absorption · [PR 864](https://github.com/vulbsti/BioSim/pull/864)
+
+Derive a short replay from the moving crest at the seated row. Slow the approach near local filling. The fine slider, whole trip and contact line read the same clock. The local replay holds the experiment and cannot force fluid onto a dry tip.
 
 ### 28 December · Make the two sides of the renal loop easier to pick · [PR 863](https://github.com/vulbsti/BioSim/pull/863)
 
