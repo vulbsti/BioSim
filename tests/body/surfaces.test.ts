@@ -2852,6 +2852,25 @@ test("the assembled body retains every selectable range, group and connection", 
       assert.ok(target.visible && !target.material.transparent);
       assert.ok(body.get("brain")!.material.transparent);
     }
+    // Keep the skin, muscles and adjacent organs visible except for the
+    // selected silhouette. An inner wall keeps its own depth and color.
+    for (const id of ["heart", "lungs", "brain", "liver", "pancreas", "kidneys", "bladder"] as const) {
+      const part = body.get(id)!;
+      const pos = part.position.clone();
+      paint(body, null, f, f, 0.4, 0.3, -1, "run", false, "Activity", 0, null, null, 0, false, id);
+      const m = part.material;
+      assert.equal(m.stencilWrite, true, id);
+      assert.equal(m.stencilZPass, T.ReplaceStencilOp, id);
+      assert.ok(m.depthWrite && !m.transparent);
+      assert.ok(pos.equals(part.position));
+      const skin = body.get("skin")!.material;
+      assert.ok(skin.stencilWrite && skin.stencilFunc === T.NotEqualStencilFunc);
+      assert.equal(skin.stencilRef, m.stencilRef);
+      assert.equal(skin.stencilZPass, T.KeepStencilOp);
+      paint(body, null, f, f, 0.4, 0.3);
+      assert.equal(m.stencilWrite, false);
+      assert.equal(skin.stencilWrite, false);
+    }
     assert.equal(findLocations("adrenal")[0], "adrenals");
     assert.equal(findLocations("parathyroid")[0], "parathyroids");
     assert.equal(findLocations("thyroid")[0], "thyroid");

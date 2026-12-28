@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Follow a release from the pancreatic tail](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&organ=pancreas&view=pancreas-cut~~cluster-12&full=1&cut=100) · [PR 761](https://github.com/vulbsti/BioSim/pull/761). Choose Follow insulin. Compare the close-up with the receiving vessel on the body. Use Torso and scrub through the first part of the replay. Select the left caption and try islet 3 in the head.
+**Current work.** [See the heart on the body](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&scope=body&live=1) · [PR 762](https://github.com/vulbsti/BioSim/pull/762). Look for the moving outline, choose Frame chest, turn the chest and switch between Flow and Surface. Step back and compare the brain or lungs.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Improve in-place selection at full body scale. A marker and a stack of faded tissue currently obscure the heart. Check that the target reads clearly on both a phone and desktop, including when it moves.
+**Next visible work.** Show how the great vessels join the heart in the chest. Preserve atlas contacts through the beat and inspect the shoulder, neck and lung branches from more than one angle.
 
-**Verification so far.** Build 759 passed 560 Body and 15 Pulse checks. The full 743 browser walk passed. A separate copy of 760 is running the next walk. Checked all 14 starting junctions and the upstream cutoff on the rendered vein data. Tested switching the source, opening the liver inlet and returning to a rotated 79% cut with meal time held on desktop and two phone widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Build 759 passed 560 Body and 15 Pulse checks. The full 743 browser walk passed. A separate copy of 760 is running the next walk. Compared the beating heart, brain, lungs and pancreas in whole-body views. Turned the chest and opened Flow. Checked the selection mask on seven organs and verified direct lobe selection, chest framing and return on desktop and phone layouts. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Keep selected organs clear through the body · [PR 762](https://github.com/vulbsti/BioSim/pull/762)
+
+Reserve the visible pixels of the selected outer surface as it moves. Keep neighbouring tissue translucent around it while preserving the organ’s own depth and color. Use a small open pointer in the whole-body labels. Flow, rib and individual part views retain their cutaways.
 
 ### 28 December · Start the whole-body insulin route at the selected islet · [PR 761](https://github.com/vulbsti/BioSim/pull/761)
 
