@@ -699,6 +699,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         below?: boolean;
         mark?: readonly number[];
         context?: (draw: () => void) => void;
+        saveLens?: T.PerspectiveCamera;
       }[],
       get: (key: Key) => InteriorScene,
       blood = false,
@@ -802,6 +803,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
           mealPump ||
           heart ||
           items[0]?.kind === "insulin-capture" ||
+          items[0]?.saveLens ||
           items[0]?.key === "lobule"
             ? Math.max(1.8, renderer.getPixelRatio())
             : renderer.getPixelRatio()),
@@ -985,6 +987,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
           renderer.autoClear = true;
           if (item.context) item.context(() => renderer.render(detail.group, lens));
           else renderer.render(detail.group, lens);
+          if (item.saveLens) item.saveLens.copy(lens);
           if (outlet) {
             for (const button of el.querySelectorAll<HTMLElement>("[data-fragment]")) {
               detail.group.getObjectByName(button.dataset.fragment!)!.getWorldPosition(spot).project(lens);

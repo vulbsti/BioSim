@@ -56,6 +56,7 @@ import { BladderControls, InletReplay, showInletPhase, BladderBearings } from ".
 import { bladderSeat } from "./bladderRoom";
 import { releaseAt, traceSeconds } from "../simulation/duplex";
 import { CapacityLabels, CapacityControl, alignSamples } from "./Capacity";
+import { ArteryOverview, coronaryWindows } from "./ArteryOverview";
 import { branchPanels } from "./arteryComparison";
 import { ArteryComparisonPanel } from "./ArteryComparisonPanel";
 import { arteryInput } from "../simulation/prepared";
@@ -1856,6 +1857,8 @@ export function BodyView(props: Props) {
       : null;
   const branch = !props.watch?.active && wide !== props.id ? arteryExample : null;
   const arteries = useRef<ReturnType<typeof branchPanels> | null>(null);
+  const branchOverview = useRef<ReturnType<typeof coronaryWindows> | null>(null);
+  const [overviewPart, selectOverviewPart] = useState<PairPart | null>(null);
   const [atBed, setAtBed] = useState(mark?.zone === "muscle-pair" || mark?.zone === "cell-pair");
   const [lumenStation, setLumenStation] = useState<number | undefined>(
     mark?.zone === "lumen-pair" ? Math.round(100 * (mark.moment ?? 0.18)) : undefined,
@@ -3331,6 +3334,12 @@ export function BodyView(props: Props) {
     offerPair && showWindows && !legSite && (!waterPair || glomerulusState === "ready")
       ? experimentPair
       : undefined;
+  const branchExample = together && livePump ? arteryExample : null;
+  useEffect(() => {
+    selectOverviewPart(null);
+  }, [branchExample]);
+  const branchPart =
+    branchExample === "ldl" && (overviewPart === "cap" || overviewPart === "plaque") ? null : overviewPart;
   const inset =
     props.activeSample?.study.kind === "chambers" && (ridgeState !== "ready" || cycleState !== "ready")
       ? undefined
@@ -3360,11 +3369,15 @@ export function BodyView(props: Props) {
     </button>
   );
   const finding = !monitoring && props.followFinding;
-  const openArtery = () => {
+  const compareAt = (muscle: boolean) => {
+    setAtBed(muscle);
+    chooseLayer(null);
+    setLumenStation(undefined);
     showAll(null);
     props.watch?.switch(false);
     props.trace("branchSupply");
   };
+  const openArtery = () => compareAt(false);
   const pairChoice = together && props.changeCondition ? conditionFor(props.series) : undefined;
   const tissueAtLeg = useMemo(() => legSample(legTrace, legSite, stepping), [legTrace, legSite, stepping]);
   function followLeg(next?: LegTrace) {
@@ -3700,6 +3713,8 @@ export function BodyView(props: Props) {
       needsRidges,
       inset,
       together,
+      branchExample,
+      branchPart,
       overviewPump,
       sectionsShown,
       runningLabels,
@@ -3767,6 +3782,8 @@ export function BodyView(props: Props) {
     needsRidges,
     inset,
     together,
+    branchExample,
+    branchPart,
     overviewPump,
     sectionsShown,
     runningLabels,
@@ -7494,7 +7511,8 @@ export function BodyView(props: Props) {
     // until the programs for that window have finished linking.
     warmSection.current = (i) => {
       const pair = live.current.together;
-      if (!pair || i >= 3 || (i === 2 && pair[0].kind !== "air-sac")) return;
+      if (!pair || i >= 3 || (i === 2 && pair[0].kind !== "air-sac") || (live.current.branchExample && i < 2))
+        return;
       const k = i === 2 ? "chambers" : pair[i].kind;
       if (details.has(k) || !meshes.size) return;
       if (k === "chambers" && (!ridgesReady() || !live.current.runningLabels)) return;
@@ -7819,17 +7837,21 @@ export function BodyView(props: Props) {
           !board.querySelector('[data-loupe="exercise-heart"]:is([data-rect],[data-shortcut])'))
       )
         dirty = true;
-      const exercisingPair = pair?.[0].kind === "air-sac";
+      const trialView = live.current.branchExample;
+      const exercisingPair = !trialView && pair?.[0].kind === "air-sac";
       const wet = mode === "sweat" || pair?.[0].kind === "sweat";
       const filtrate = mode === "nephron" || pair?.[0].key === "filter";
       const withLymph = pair?.[0].key === "junction";
       const atNeck = withLymph && live.current.selectedSection?.key === "junction";
       const pairMeal = pair?.[1].kind === "villus";
       const pairedUptake = pairMeal ? live.current.intakeStudy : null;
-      const sectionKey = pair?.[0].key ?? "";
+      const sectionKey = trialView ?? pair?.[0].key ?? "";
       if (
         (canvas.dataset.together ?? "") !== sectionKey ||
-        (pair && !board.querySelector("[data-loupe=" + pair[1].key + "][data-rect]"))
+        (pair &&
+          !board.querySelector("[data-loupe=" + (trialView ? "supply" : pair[1].key) + "][data-rect]")) ||
+        (trialView &&
+          (canvas.dataset.supplyPart !== (live.current.branchPart ?? "") || oldBeat !== beatPhase.current))
       )
         dirty = true;
       if ((canvas.dataset.mealPlace || undefined) !== foodPlace) dirty = true;
@@ -10699,7 +10721,26 @@ export function BodyView(props: Props) {
           stepping ? (p, key) => walker?.project(p, key) : null,
         );
       }
-      if (pair && shown > 0) {
+      if (trialView) {
+        const sample = (branchOverview.current ??= coronaryWindows());
+        const part = live.current.branchPart;
+        canvas.dataset.supplyPart = part ?? "";
+        loupes ??= mealWindows(renderer, canvas);
+        sample.pose(f, trialView, part, Math.max(0, oldBeat), moving ? dt : 0, beatCycle.current ?? null);
+        loupes.draw(
+          camera,
+          board,
+          f,
+          0,
+          null,
+          sample.views,
+          sample.get,
+          false,
+          breath,
+          undefined,
+          stepping ? (p, k) => walker?.project(p, k) : null,
+        );
+      } else if (pair && shown > 0) {
         if (exercisingPair) {
           if (moving) passage.current = wrap(passage.current + dt / passageSeconds(f.muscleFlow));
           lastUse = passage.current;
@@ -11241,6 +11282,8 @@ export function BodyView(props: Props) {
       effects?.dispose();
       mealField?.dispose();
       pumpLens?.dispose();
+      branchOverview.current?.dispose();
+      branchOverview.current = null;
       loupes?.dispose();
       oneCoil?.dispose();
       arteries.current?.dispose();
@@ -21104,7 +21147,20 @@ export function BodyView(props: Props) {
           {glomerulusState === "loading" ? "Opening kidney…" : "Kidney close-up unavailable"}
         </span>
       )}
-      {together && (state === "ready" || openingHome) && (
+      {branchExample && state === "ready" && (
+        <ArteryOverview
+          trial={branchExample}
+          frame={props.frame}
+          part={branchPart}
+          choose={selectOverviewPart}
+          pending={props.digestion.pending}
+          seek={props.seekExperiment}
+          change={props.changeArtery}
+          hit={(i, x, y) => branchOverview.current?.pick(i, x, y) ?? null}
+          open={compareAt}
+        />
+      )}
+      {together && !branchExample && (state === "ready" || openingHome) && (
         <LiveSections
           opening={openingHome || sectionsShown < 2 ? ref : undefined}
           shown={openingHome ? 0 : sectionsShown}
@@ -21674,7 +21730,7 @@ export function BodyView(props: Props) {
           </div>
         </div>
       )}
-      {runningLabels && state === "ready" && !allLabels && (
+      {runningLabels && state === "ready" && !allLabels && !branchExample && (
         <LegChoice
           frame={props.frame}
           paired={!!together}
@@ -21700,9 +21756,11 @@ export function BodyView(props: Props) {
             ? undefined
             : props.id === "drink" && k === "gut" && props.metric === "absorbed"
               ? "intestinalWater"
-              : k === marked
-                ? props.metric
-                : markers[k];
+              : k === "heart" && runningLabels && props.metric === "branchSupply"
+                ? "heartRate"
+                : k === marked
+                  ? props.metric
+                  : markers[k];
         const burned = fuel && mappedBed(k) ? used(props.frame, k, fuel) : undefined;
         const before = fuel && mappedBed(k) ? used(props.reference, k, fuel) : 0;
         const walk = props.series.trial === "walk";
@@ -21715,7 +21773,7 @@ export function BodyView(props: Props) {
         const atStop = trip.active && trip.region === k;
         const sampling = atStop && bloodSpot && bloodSpot.pool !== trip.sample;
         const fluid = props.frame.mealBlood[portion === "Protein" ? "aminoAcids" : "glucose"];
-        const rate = runningLabels && showOutput && k === "heart";
+        const rate = runningLabels && (showOutput || props.metric === "branchSupply") && k === "heart";
         const thermal =
           props.id === "heat" &&
           k === "skin" &&
@@ -22123,7 +22181,7 @@ export function BodyView(props: Props) {
       )}
       {state === "loading" && (
         <div className="waiting progressBody" role="status">
-          {openingHome && together && <strong>Open either view now</strong>}
+          {openingHome && together && !branchExample && <strong>Open either view now</strong>}
           {waitingForBeat
             ? "Preparing the heartbeat…"
             : percent === 100

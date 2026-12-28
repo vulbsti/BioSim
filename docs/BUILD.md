@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [What makes a heart muscle cell pull?](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=heart-band~myocyte!chambers%2521%2521wall&beat=.128&cut=88&still=1&full=1) · [PR 813](https://github.com/vulbsti/BioSim/pull/813). Step through **Signal**, **Release**, **Pull** and **Recover**. Tap the pumps. Go back to the cell and compare the stripes on the same beat.
+**Current work.** [See a coronary scan in context](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1&angle=surface&wide=1&compare=scan) · [PR 814](https://github.com/vulbsti/BioSim/pull/814). Try **Check at rest**, **Check effort** and **Use LDL only**. Tap the muscle or artery to inspect it without leaving the body. The scan describes an unnamed branch.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Start on the whole body with no saved link. Check whether the first controls lead naturally to a working structure or a prepared input. Find where a visitor needs to guess. Use the same biological moment when moving between scales.
+**Next visible work.** Give the blood input a similarly visible result on the body. Show why lower hemoglobin can mean less oxygen carried at similar saturation. Ferritin alone must keep the missing hemoglobin explicit. Recheck what is visible without opening any additional panel.
 
-**Verification so far.** The 812 run passed 583 Body checks and 16 Pulse checks. The wider 808 browser walk is in progress. Checked actual 3D hits, activation order, fixed filament lengths and consistency with each ventricle. Checked four stops, selection in place, return to the same cell, opening, camera and time at 1366, 390 and 320 px. Reviewed the live cues and active structures at those sizes. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 812 run passed 583 Body checks and 16 Pulse checks. The wider 808 browser walk is in progress. Applied and removed the example from the overview at 1366, 390 and 320 px. Checked 3D selections, both detailed comparisons, return camera and clock. The same narrowing supplied 64% of modelled need during this effort and 100% at rest. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Show how the same local narrowing can matter more during exertion · [PR 814](https://github.com/vulbsti/BioSim/pull/814)
+
+Applying a fictional artery scan on the exercise overview now shows the passage through the narrowed vessel and the muscle it feeds. The marked red cell and an open reference allow a comparison in place. Select a layer, compare both samples or change the workload. Remove the scan and both tissue windows use an explicitly labelled open reference. Named branches remain unchanged.
 
 ### 28 December · Follow activation and shortening inside a heart muscle cell · [PR 813](https://github.com/vulbsti/BioSim/pull/813)
 

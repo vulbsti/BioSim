@@ -25881,6 +25881,44 @@ async function traceMaterialsAcrossScales(
     await click("Apply here");
     await samePlace();
     assert.match(await outcome.innerText(), /64% of flow need/);
+    const arteriole = p.locator(".supplyGlass[data-loupe=branch]"),
+      tissue = p.locator(".supplyGlass[data-loupe=supply]");
+    await p.locator("canvas[data-together=scan]").waitFor();
+    assert.match(await arteriole.innerText(), /60% narrower/);
+    assert.match(await tissue.innerText(), /64% of need/);
+    await click("Check at rest");
+    await p.locator(".supplyGlass .branchValue b", { hasText: "100% of need" }).waitFor();
+    assert.match(await arteriole.innerText(), /60% narrower/);
+    assert.equal(await clock.inputValue(), "0");
+    await click("Check effort");
+    await samePlace();
+    const probe = async (lens: typeof tissue) => {
+      const glass = lens.locator(".glass");
+      if (p.viewportSize()!.width < 711) await glass.tap();
+      else await glass.click();
+      await lens.locator(".supplyHint").waitFor();
+      await samePlace();
+      const text = await body.getAttribute("data-supply-part");
+      assert.ok(text);
+      await click("Clear tissue selection");
+      return text;
+    };
+    assert.ok(["lining", "cap", "plaque", "blood", "muscle"].includes(await probe(arteriole)));
+    assert.ok(
+      ["myocardium", "erythrocyte", "capillary", "arteriole", "venule"].includes(await probe(tissue)),
+    );
+    await click("Use LDL only");
+    await p.locator("canvas[data-together=ldl]").waitFor();
+    await samePlace();
+    assert.match(await arteriole.innerText(), /Reference only/);
+    assert.doesNotMatch(await arteriole.innerText(), /60% narrower/);
+    await click("Add example scan");
+    await p.locator("canvas[data-together=scan]").waitFor();
+    await samePlace();
+    await click("Compare · Heart muscle");
+    await p.locator(".branchPair[data-stage=muscle]").waitFor();
+    await click("Full body");
+    await samePlace();
     await outcome.click();
     await compare.getByRole("button", { name: "Artery", exact: true, pressed: true }).waitFor();
     await p.getByRole("button", { name: "Compare inside", exact: true }).waitFor();

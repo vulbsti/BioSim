@@ -33,6 +33,8 @@ Check **Meal → Paths → Follow glucose to muscle** and repeat for protein aft
 
 On the full stage select the pancreas and compare **Insulin release** with **Enzyme release** in **Views**. Check that the labels stay on the right pictures and that the panel keeps the same clock and camera on return. A selected piece has its own actions instead. Choose the heart, lungs or brain while looking at digestion. Check that a partly cropped organ offers a direction. Verify **Show heart → Step back** returns to the same abdominal view and **See intestine** keeps the clock still. Directions use projected bounds, which cannot detect obstruction by another organ. Audit missing or disconnected structures, fill high-impact gaps, preserve attachments and stable identities. Keep neighbors visible through focus.
 
+With a fictional artery scan applied to the exercise overview, examine the artery and the muscle it supplies in place. Compare at rest, return to effort and remove the scan. The narrowing belongs to an unspecified branch. Make sure that neither the open reference nor the scan changes a named branch. Switch between the body and the matched muscle windows, then remove the example completely. Confirm the air sac and leg muscle return.
+
 **How inputs should carry through**
 
 Active process and time → visible source, route and destination. Return from any detail to the same event.
