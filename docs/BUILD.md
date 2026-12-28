@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [From the selected brush to one carrier](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~bend!antrum%2521cutaway!leaf-27321!open~leaf-27321~glucose-1000000-brush&angle=gut-contact-track-bend&cut=100&phase=0.35&full=1&still=1) · [PR 838](https://github.com/vulbsti/BioSim/pull/838). Choose Glucose entry. At the end of the local replay, switch sodium off and on. Return to the held crossing, pick the exit side and continue to the portal vein.
+**Current work.** [Where does more insulin lead to less storage?](http://localhost:3016/body/?case=meal&food=mixed&dose=75&live=1&still=1&t=120&compare=sensitivity&watch=insulin&trace=action&phase=.89) · [PR 839](https://github.com/vulbsti/BioSim/pull/839). Tap the circle by the thigh. Switch between Usual and Half sensitivity. Choose Stored, then Response. The muscle group stays in place. About explains the active layer. Enter opens the matching process.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** At a fixed minute compare the same meal at usual and lower sensitivity. Inspect the outside of the body as well as the two tissue samples. Make it easy to see the difference between a stronger signal and a weaker response, then trace what happens to glucose.
+**Next visible work.** Try entering from a fresh visit, without a hand-picked link. Make the relation between insulin, muscle and the fate of glucose visible when using the ordinary meal controls. Verify that a visitor can find the comparison and get back to the same minute and location. Then follow another working organ from outside to inside.
 
-**Verification so far.** The full 834 run passed 591 Body and 17 Pulse checks. The 808 walkthrough passed Body, WebGL fallback, Pulse and oxygen journeys. The 833 walkthrough is under way after a fix to the outlet cue. Tested brush selection, local sodium removal, saving, restoring the wall camera and returning to the held crossing at 390 and 1366 pixels. Also checked the original villus visit and invalid parent sites. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 834 run passed 591 Body and 17 Pulse checks. The 808 walkthrough passed Body, WebGL fallback, Pulse and oxygen journeys. The 833 walkthrough is under way after a fix to the outlet cue. Reviewed resting, usual and half sensitivity, comparing response and glycogen in place. All 49 surface checks passed. Entered storage, returned to the same highlighted muscles and entered uptake with the paused crossing intact at 390 and 1366 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · See muscle response and storage change on one body · [PR 839](https://github.com/vulbsti/BioSim/pull/839)
+
+Muscle now shows the change in insulin action with broad purple bands along its fibres. Gold tracks glucose held from this meal. The pancreatic and membrane views show the vessel and arriving carriers at a larger scale. Inspection previously switched the body to a generic gold surface and tracing the other reading cleared selection. Both layers now keep the same anatomy selected, with an explanation for the chosen reading and entry into the corresponding tissue. The coloured patches illustrate one skeletal muscle compartment.
 
 ### 28 December · Revisit glucose entry from the brush on the actual fold · [PR 838](https://github.com/vulbsti/BioSim/pull/838)
 

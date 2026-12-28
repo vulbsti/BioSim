@@ -51,6 +51,24 @@ export function matchNote(match: TissueMatch, usual: Frame, half: Frame) {
   return match.note;
 }
 
+export function muscleResponseNote(frame: Frame, stored: boolean) {
+  if (stored)
+    return (
+      (frame.mealMuscle < 0.005
+        ? "There is no visible store from this meal yet."
+        : "Gold marks glucose from this meal now held as glycogen across all skeletal muscles.") +
+      " Choose Response to see how the muscle is responding to insulin right now."
+    );
+  const { recruited } = recruitment(frame, 1);
+  return !recruited
+    ? "The muscle is near its resting response. Existing carriers still let glucose in. Move the meal clock forward to see more carriers arrive."
+    : "Purple shows the muscle response to insulin. In this example, " +
+        recruited +
+        " extra " +
+        (recruited === 1 ? "carrier reaches" : "carriers reach") +
+        " the surface to let glucose in. Choose Stored to see how much has accumulated across all skeletal muscles.";
+}
+
 export function responseNote(usual: Frame, half: Frame, metric: Metric, both: boolean) {
   if (metric === "portalInsulin" && !both)
     return "Blood from the pancreas joins the portal vein. At the liver, arterial blood joins it. Open either inlet to see where they meet.";

@@ -5623,6 +5623,60 @@ test("the assembled body retains every selectable range, group and connection", 
   assert.equal(body.get("face")!.material.uniforms.showPortrait.value, true);
   assert.equal(body.get("muscle")!.material.uniforms.workload.value, 0);
   assert.ok(body.get("ureters")!.material.uniforms.shell.value < 0.25);
+  // Selecting muscle must not turn the purple response into
+  // the gold storage signal or swap in the generic meal texture.
+  for (const stage of ["action", "mealMuscle"] as const) {
+    const show = (preview: "muscle" | null, f = stimulated) => {
+      paint(
+        body,
+        null,
+        f,
+        rest,
+        0,
+        0,
+        -1,
+        "meal",
+        false,
+        "Activity",
+        75,
+        null,
+        null,
+        0,
+        false,
+        preview,
+        true,
+        undefined,
+        undefined,
+        false,
+        false,
+        false,
+        0,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        false,
+        0,
+        "activity",
+        stage,
+      );
+      return effect("muscle").clone();
+    };
+    const before = show(null),
+      selected = show("muscle");
+    assert.deepEqual(selected.toArray(), before.toArray());
+    assert.equal(selected.x, 12);
+    assert.equal(selected.w, stage === "action" ? 4 : 5);
+    assert.equal(body.get("muscle")!.material.depthWrite, true);
+    assert.ok(body.get("muscle")!.material.uniforms.context.value > 0);
+    assert.ok(body.get("skin")!.material.uniforms.quietPortrait.value);
+    const less = show("muscle", { ...stimulated, action: 1.3 });
+    assert.ok(less.z < selected.z);
+    assert.equal(less.y, selected.y);
+    const empty = show("muscle", { ...stimulated, mealMuscle: 0 });
+    assert.equal(empty.y, 0);
+    assert.equal(empty.z, selected.z);
+  }
   const activeLeg = body.get("muscle")!.material;
   const activeArtery = body.get("vessels")!.material;
   paint(body, null, { ...rest, muscleFlow: 7.68 }, rest, 0, 0, -1, "run", false);

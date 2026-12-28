@@ -34327,4 +34327,44 @@ async function followEventsFromBody(
       await p.getByRole("button", { name: "To portal vein", exact: true }).waitFor();
     }
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&live=1&still=1&t=120&compare=sensitivity&watch=insulin&trace=action&phase=.89",
+    );
+    await ready();
+    const body = p.locator("canvas[data-extent=insulin]");
+    const pose = await body.getAttribute("data-camera");
+    const muscle = p.locator("[data-loupe=muscle]");
+    const at = async (metric: string, term: string) => {
+      await ready();
+      await body
+        .and(p.locator('[data-preview=muscle][data-highlight="' + metric + '"]'))
+        .waitFor({ timeout: 5100 });
+      assert.equal(await body.getAttribute("data-camera"), pose);
+      assert.ok((await muscle.innerText()).includes(term));
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+      return p
+        .locator('.bodyScene details:has(summary[aria-label="About Muscles"]) section p')
+        .first()
+        .textContent();
+    };
+    await click("Select muscle");
+    assert.match((await at("action", "2.35× response"))!, /5 extra carriers/);
+    await click("Usual");
+    assert.match((await at("action", "2.90× response"))!, /8 extra carriers/);
+    await click("Trace muscle storage");
+    assert.match((await at("mealMuscle", "4.15 g stored"))!, /glycogen/);
+    await click("Half sensitivity");
+    await at("mealMuscle", "2.87 g stored");
+    await click("Enter muscles");
+    await p.locator("canvas[data-tissue=reserve]").waitFor();
+    await click("Previous view");
+    await at("mealMuscle", "2.87 g stored");
+    await click("Trace insulin action");
+    await at("action", "2.35× response");
+    await click("Enter muscles");
+    await p.locator("canvas[data-tissue=uptake]").waitFor();
+    assert.equal(await p.getByLabel("Scrub transporter delivery").inputValue(), "89");
+  }
 }

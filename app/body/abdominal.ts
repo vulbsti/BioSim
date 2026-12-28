@@ -83,7 +83,7 @@ varying float squeeze;
 uniform float travel;
 // The response view is shaded once. Its two translucent layers do not
 // need the stomach, bowel, bladder or liver programs.
-vec3 hormoneLayer(vec3 c,vec3 p,float edge,vec3 axis,float shadow,inout float alpha){
+vec3 hormoneLayer(vec3 c,vec3 p,float edge,vec3 axis,float shadow,bool selected,inout float alpha){
  float role=transfer.x,amount=transfer.y,rate=transfer.z;
  vec3 gold=vec3(1.,.66,.16),aqua=vec3(.27,.97,.89);
  #ifdef MUSCLE
@@ -91,35 +91,35 @@ vec3 hormoneLayer(vec3 c,vec3 p,float edge,vec3 axis,float shadow,inout float al
   // trunk. Reveal striated tissue across the limbs even at rest.
   float limb=1.-smoothstep(755.,954.,p.y);
   float arms=smoothstep(140.,214.,abs(p.x))*(1.-smoothstep(1300.,1410.,p.y));
-  float show=max(arms,limb);
-  if(show<.002){alpha=.014;return c;}
+  float show=selected?1.-smoothstep(1448.,1508.,p.y):max(arms,limb);
+  if(show<.002){if(selected)discard;alpha=.014;return c;}
   vec3 transverse=p-axis*dot(p,axis);
-  float band=field(.043*transverse+.006*p);
-  float fibrils=field(.29*transverse+.017*p+.68*band);
-  float grain=field(.72*transverse+.027*p+.4*fibrils);
-  float stores=field(transverse*.144+.036*p+.55*fibrils);
-  // The same fibres grow brighter with the whole-muscle response.
-  // The independent gold area tracks how much of the meal is stored.
-  float recruitment=.74*band+.26*fibrils;
-  float storeAt=.57*stores+.43*band;
-  float response=smoothstep(.75-.47*rate,.83-.47*rate,recruitment)*smoothstep(0.,.16,rate);
-  float saved=smoothstep(.82-.51*sqrt(amount),.91-.51*sqrt(amount),storeAt)*smoothstep(0.,.044,amount);
-  bool effect=transfer.w==4.;
-  bool saving=transfer.w==5.;
-  bool upstream=transfer.w==1.||transfer.w==2.;
-  // Keep the same recruitment map. Give less responsive fibres a
-  // weaker tint even where both examples cross the local threshold.
-  float activated=response*(.34+.66*rate)*(effect?1.:saving?0.:.84);
-  float held=saved*(saving?1.:0.);
-  vec3 tissue=c*(.78+.49*band+.39*fibrils);
-  float sheath=smoothstep(.67,.82,grain+.11*(fibrils-.5));
-  tissue=mix(tissue,vec3(.92,.63,.54),.38*sheath);
-  vec3 purple=mix(vec3(.36,.129,.81),vec3(.94,.71,1.),.46*fibrils+.42*grain);
-  vec3 tint=mix(mix(tissue,purple,activated),gold*(.91+.37*grain),held);
-  float shine=.76+.38*grain+.19*edge;
-  float emphasis=max(activated,held);
-  alpha=(.39+.22*edge+.21*emphasis)*show*(upstream?.27:effect||saving?1.:.57)+.008;
-  return tint*shine*(1.-.54*shadow)+vec3(.18,.14,.19)*edge;
+  // These bundles register to the muscle surface at every zoom. Wide
+// bands carry the signal when a thigh spans only a few dozen pixels.
+// The two mappings read different state variables and never mix.
+float band=field(.020*transverse+.0038*p);
+float fibrils=field(.105*transverse+.008*p+.56*band);
+float grain=field(.425*transverse+.023*p+.32*fibrils);
+float well=.72*band+.28*fibrils;
+float stores=field(.064*transverse+.017*p+.61*fibrils);
+float response=smoothstep(.79-.55*rate,.89-.55*rate,well)*smoothstep(.0,.18,rate);
+float saved=smoothstep(.849-.69*sqrt(amount),.924-.69*sqrt(amount),.46*stores+.54*band)*smoothstep(0.,.05,amount);
+bool effect=transfer.w==4.;
+bool saving=transfer.w==5.;
+bool upstream=transfer.w==1.||transfer.w==2.;
+float lit=saving?saved:response;
+float strength=saving?smoothstep(0.,.69,sqrt(amount)):rate;
+float sheath=smoothstep(.7,.84,grain+.15*(fibrils-.5));
+vec3 tissue=c*(.7+.48*band+.39*fibrils);
+tissue=mix(tissue,vec3(.87,.6,.51),.42*sheath);
+vec3 purple=mix(vec3(.445,.123,.97),vec3(.87,.6,1.),.64*fibrils+.18*grain);
+vec3 hue=saving?mix(vec3(1.,.44,.04),vec3(1.,.88,.32),fibrils):purple;
+float strengthAt=lit*(.44+.76*strength);
+vec3 tint=mix(tissue,hue,clamp(strengthAt,0.,1.));
+float shine=.69+.32*grain+.12*fibrils+.18*edge;
+alpha=(.39+.21*edge+.33*lit+.055*strength)*show*(upstream?.22:effect||saving?1.:.47)+.008;
+if(selected)alpha=(.85+.14*lit)*show;
+return tint*shine*(1.-.49*shadow)+vec3(.15,.12,.165)*edge;
 #else
    float vessel=role<9.5?1.:0.;
    float venous=role>10.5?1.:0.;
