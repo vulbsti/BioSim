@@ -131,22 +131,26 @@ export function air(scene: Section, point: Surface, fork: Surface) {
   });
   const p = v3();
   return (fill: number, flow: number, r: Inside, bore: boolean, selected: string) => {
+    // The cutaway also appears inside a small circular lens. Keep
+    // directional streaks legible at this scale as the current wanes.
+    // Scale the streaks down in the throat and again in the fork.
+    const strength = Math.min(1, Math.abs(flow) * 0.33);
     for (const { o, g, m, i } of data) {
       const peak = (fill * 1.23 + noise(i + 369)) % 1;
-      const strength = Math.min(1, Math.abs(flow) * 0.33);
       m.color.set(flow > 0 ? 0x86efff : 0xffbf6b);
       m.opacity =
-        (bore ? 0.23 : 0.52) *
-        (0.28 + 0.72 * noise(170 + i)) *
-        strength *
+        (bore ? 0.23 * strength : 0.83 * Math.pow(strength, 0.37)) *
+        (0.46 + 0.54 * noise(170 + i)) *
         (selected && selected !== "stream" ? 0.1 : 1);
       o.visible = strength > 0.008;
       if (!o.visible) continue;
       for (let j = 0; j <= g.rows; j++) {
         const t = j / g.rows;
-        const u = 1.5 * peak + (t - 0.73) * 0.224 * Math.sign(flow);
+        const u = 1.5 * peak + (t - 0.73) * (bore ? 0.224 : 0.33) * Math.sign(flow);
         const a = i * 2.37 + 0.38 * sin(i + Math.min(1, u) * 6);
-        const d = (0.29 + 0.39 * noise(i * 5 + 239)) * (r(Math.min(1, u), a) - 2);
+        const space = r(Math.max(0, Math.min(1, u)), a) - 2;
+        const d = (0.29 + 0.39 * noise(i * 5 + 239)) * space;
+        const width = bore ? 0.52 : Math.min(space * 0.18, 2.1 - 1.53 * smooth(1, 1.28, u));
         const v = Math.min(1, smooth(0, 0.055, u), smooth(0, 0.068, 1.5 - u));
         const k = Math.pow(sin(pi * t), 0.82) * (0.12 + 0.88 * t) * v * (selected === "stream" ? 1.35 : 1);
         if (u > 1) fork(Math.min(1, 2 * (u - 1)), a, d, p);
@@ -156,8 +160,8 @@ export function air(scene: Section, point: Surface, fork: Surface) {
           g.points.setXYZ(
             j * (g.columns + 1) + l,
             p.x,
-            p.y + k * 0.52 * sin(offset),
-            p.z + k * 0.52 * cos(offset),
+            p.y + k * width * sin(offset),
+            p.z + k * width * cos(offset),
           );
         }
       }

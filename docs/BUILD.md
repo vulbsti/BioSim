@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Where a branch delivers air](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&scope=body&live=1&still=1&phase=.23&angle=chest&pose=0,.015,1,0,0,0&view=activity~FJ2458) · [PR 844](https://github.com/vulbsti/BioSim/pull/844). From the chest, hold the breath at 21%, 42% and 71%. Follow the selected branch to its tips. The surrounding tubes stay faint. At the turn, the tissue is expanded and the flow colour stops. Enter the branch to see the same instant from inside.
+**Current work.** [One tube still filling](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&scope=body&live=1&still=1&phase=.47&tip=1&narrow=40&angle=chest&pose=0,.015,1,0,0,0&view=activity~FJ2458) · [PR 845](https://github.com/vulbsti/BioSim/pull/845). The chest is exhaling. Reopen the illustrated downstream tube. Watch the current reverse at the same volume. Choose **Inspect tube** and change the diameter. Return to this branch, then look at its neighbour.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Connect a small airway experiment to the branch you have selected. Keep the whole chest on its own breath and make the delay at a narrowed local passage visible. Preserve the selection, time and return path on a phone as well as the larger view.
+**Next visible work.** Start again from Meal without a saved link. Check what people can see on the body between the detailed samples, whether the first mouthful is easy to find and what actually changes in the visible organs when food arrives. Keep the clock and camera stable when inspecting one part.
 
-**Verification so far.** The full 839 run passed 592 Body and 17 Pulse checks. The 808 browser walkthrough passed. The 842 walk is running with the revised ventricular target. All 35 surface checks passed, including the attachment and motion checks across all twenty named trees. Inspected five branches, both breath pauses, opposite directions at the same volume and entry from the chest at 390 and 1366 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 844 run passed 594 Body and 17 Pulse checks. The 808 browser walkthrough passed. The 842 walk is running with the revised ventricular target. 21 targeted respiratory checks passed. Reopened, entered, adjusted, returned and restored the sample on 390, 568, 844 and 1366 pixel layouts. Checked that the neighbour did not inherit the narrowing. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Follow a local delay from the chest into a small airway · [PR 845](https://github.com/vulbsti/BioSim/pull/845)
+
+A named branch now offers a representative narrowing experiment. The lens and the full study share the same cutaway, folded lumen, forks and local breath. The open reference stops exactly at the turn. The local example never changes whole-lung ventilation. Shared links keep the branch, diameter and time. Short screens make room beside the tube for the experiment.
 
 ### 28 December · Show the breathing tissue around a selected airway · [PR 844](https://github.com/vulbsti/BioSim/pull/844)
 

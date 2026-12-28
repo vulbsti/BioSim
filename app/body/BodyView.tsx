@@ -244,8 +244,8 @@ import { heartReturn } from "./pump";
 import { pumpKey, pumpSteps, routeBeat } from "./beat";
 import { choice, pointAtBody, type PointChoice } from "./pointing";
 import type { VesselGraph } from "../physical/vessel-flow";
-import { Narrow, BreathStrip, BoreTravel, AirwaySection } from "./Airway";
-import { regionAt } from "../simulation/smallAirway";
+import { Narrow, BreathStrip, BoreTravel, AirwaySection, type useSmallAirway } from "./Airway";
+import { chamber, regionAt } from "../simulation/smallAirway";
 import { viewForValve, arteryRoom } from "../pulse/section";
 import { lungSection, lungPlane, lungView, lobeBeforeCut } from "./lungSection";
 import { BreathRange, BreathControls, breathingView, updateBreath, LungsInPlace, LungVolume } from "./Breath";
@@ -528,6 +528,7 @@ type Props = {
   returnOrbit?: number[];
   breathDot: { current: SVGCircleElement | null };
   constrict: (value: number) => void;
+  airwayTip?: ReturnType<typeof useSmallAirway>["tip"];
   depth: Study | null;
   bodySection?: Study;
   selectionViews?: ReactNode;
@@ -3775,7 +3776,10 @@ export function BodyView(props: Props) {
   const marker = useRef<HTMLDivElement>(null);
   const [nearTorso, showTorso] = useState(false);
   const frameTorso = useRef(() => {});
-  const branchLens = useRef<HTMLButtonElement>(null);
+  const branchLens = useRef<HTMLElement>(null);
+  const mountLens = (el: HTMLElement | null) => {
+    branchLens.current = el;
+  };
   const muscleLens = useRef<HTMLButtonElement>(null);
   const fibreLens = useRef<HTMLDivElement>(null);
   const fibreBar = useRef<HTMLInputElement>(null);
@@ -7674,6 +7678,7 @@ export function BodyView(props: Props) {
     }
     const packetSteps = betaSteps(false);
     const releaseCell = studyFor("pancreas", signalStops[0].inside.view, "meal")!;
+    const exampleAirway = studyFor("lungs", "bronchiole~activity", "run")!;
     const inletCell = studyFor("pancreas", "islet~~~network", "meal")!;
     const inletStudy = studyFor("liver", signalStops[1].inside.view, "meal")!;
     let shown = -1;
@@ -8631,7 +8636,7 @@ export function BodyView(props: Props) {
         (depth?.evening ?? "") === (canvas.dataset.evening ?? "") &&
         (depth?.calcium ?? "") === (canvas.dataset.calcium ?? "") &&
         (depth?.thyroid ?? "") === (canvas.dataset.thyroid ?? "") &&
-        depth?.branch === oldBranch &&
+        (depth?.branch ?? live.current.airwayTip?.unit) === oldBranch &&
         depth?.colon === oldColon &&
         depth?.ear === oldSound &&
         depth?.optics === oldOptics &&
@@ -8709,7 +8714,7 @@ export function BodyView(props: Props) {
       oldMouthful = swallow?.frame ?? -1;
       fillingBody = !!swallow?.filling;
       oldDelay = swallow?.late ?? false;
-      oldBranch = depth?.branch;
+      oldBranch = depth?.branch ?? live.current.airwayTip?.unit;
       oldColon = depth?.colon;
       oldSound = depth?.ear;
       oldOptics = depth?.optics;
@@ -9062,7 +9067,13 @@ export function BodyView(props: Props) {
       ) {
         const el = strip.current;
         const inward = (local?.flow ?? cycle.flow) >= 0;
-        const label = local ? (inward ? "Air in" : "Air out") : cycle.label;
+        const label = local
+          ? Math.abs(local.flow) < 0.001
+            ? "Still"
+            : inward
+              ? "Air in"
+              : "Air out"
+          : cycle.label;
         const dot = live.current.breathDot.current;
         if (dot && local) {
           dot.setAttribute("cx", String(oldResp * 240));
@@ -9070,7 +9081,7 @@ export function BodyView(props: Props) {
         }
         const fill = Math.round(oldResp * 100) + "%";
         const other = el.querySelector<HTMLElement>(".openFlow");
-        const direction = inward ? "in" : "out";
+        const direction = local && Math.abs(local.flow) < 0.001 ? "turn" : inward ? "in" : "out";
         const open = Math.abs(cycle.flow) < 0.0001 ? "turn" : cycle.flow > 0 ? "in" : "out";
         if (other) {
           other.textContent = "Open · " + open;
@@ -11280,7 +11291,15 @@ export function BodyView(props: Props) {
       }
       if (branchLens.current && enlarged && selection && (lobar || selection.key === "bronchi") && !mode) {
         const strength = breath * Math.min(2, f.tidal / 500);
-        const direction = Math.abs(cycle.flow) < 0.001 ? "Still" : cycle.flow > 0 ? "Air in" : "Air out";
+        const example = live.current.airwayTip?.unit;
+        const flow = example ? regionAt(example, oldResp).flow : cycle.flow;
+        const direction = Math.abs(flow) < 0.001 ? "Still" : flow > 0 ? "Air in" : "Air out";
+        let small;
+        if (example) {
+          small = responseSection("bronchiole");
+          exampleAirway.branch = example;
+          small.update(f, 0, breath, "", 1, 0, false, exampleAirway, cycle);
+        }
         if (branchLens.current.dataset.flow !== direction) {
           branchLens.current.dataset.flow = direction;
           branchLens.current.querySelector("small")!.textContent = direction;
@@ -11311,6 +11330,7 @@ export function BodyView(props: Props) {
             : lensBounds.getSize(lensSpan).length() * (lobar ? 0.695 : 0.79),
           true,
           local ? p : undefined,
+          small,
         );
       }
       const partLens = fibreLens.current ?? muscleLens.current;
@@ -20657,7 +20677,7 @@ export function BodyView(props: Props) {
         )}
       {familyCue && state === "ready" && (
         <button
-          ref={branchLens}
+          ref={mountLens}
           type="button"
           className="branchLens"
           data-lobe={branchId}
@@ -20681,28 +20701,84 @@ export function BodyView(props: Props) {
         selection?.key === "bronchi" &&
         branchTo(branchId) === branchId &&
         state === "ready" && (
-          <button
-            ref={branchLens}
-            type="button"
+          <div
+            ref={mountLens}
             className="branchLens"
             data-local={organ === "lungs" || undefined}
             data-segment={branchId}
-            aria-label={
-              "Enter " + regionCue.name.toLowerCase() + " branch · " + regionCue.region.toLowerCase()
-            }
-            title={selection.name}
-            onClick={() => {
-              if (airwayWindow) props.enter();
-              takeAirway(branchId, segmentEntry);
-            }}
+            data-tip={props.airwayTip?.unit?.narrow}
+            role="group"
+            aria-label={selection.name}
           >
-            <small aria-hidden="true" />
             {organ === "lungs" && <i aria-hidden="true" />}
-            <em>Air to and from {regionCue.where}</em>
-            <span>
-              Enter branch <ChevronRight size={13} aria-hidden />
-            </span>
-          </button>
+            <button
+              type="button"
+              className="enterBranch"
+              aria-label={
+                props.airwayTip?.unit
+                  ? "Inspect this small airway"
+                  : "Enter " + regionCue.name.toLowerCase() + " branch · " + regionCue.region.toLowerCase()
+              }
+              title={props.airwayTip?.unit ? "Inside a small airway" : selection.name}
+              onClick={() => {
+                if (airwayWindow) props.enter();
+                if (props.airwayTip?.unit) {
+                  setTube("section");
+                  study(address("bronchiole", view || "surface"));
+                } else takeAirway(branchId, segmentEntry);
+              }}
+            >
+              <span>
+                {props.airwayTip?.unit ? "Inspect tube" : "Enter branch"}{" "}
+                <ChevronRight size={13} aria-hidden />
+              </span>
+            </button>
+            <small
+              data-example={
+                props.airwayTip?.unit
+                  ? props.airwayTip.unit.narrow
+                    ? "−" + props.airwayTip.unit.narrow + "%"
+                    : "Open"
+                  : undefined
+              }
+            />
+            <em>
+              {props.airwayTip?.unit ? (
+                <>
+                  One small airway
+                  <br />
+                  {props.airwayTip.unit.narrow ? props.airwayTip.unit.narrow + "% narrower" : "Open"}
+                </>
+              ) : (
+                <>Air to and from {regionCue.where}</>
+              )}
+            </em>
+            {props.airwayTip && (
+              <button
+                type="button"
+                className="tipTest"
+                title={
+                  props.airwayTip.unit
+                    ? "Compare at this instant"
+                    : "Find the instant a narrow airway still fills as the chest exhales"
+                }
+                onClick={() => {
+                  const tip = props.airwayTip!;
+                  const n = tip.unit?.narrow ? 0 : 40;
+                  if (!tip.unit) scrubBreath(betweenPeaks(chamber(props.frame.breaths, n)));
+                  else scrubBreath(airPhase.current);
+                  tip.set(n);
+                }}
+              >
+                {props.airwayTip.unit ? (props.airwayTip.unit.narrow ? "Reopen" : "Narrow 40%") : "See delay"}
+              </button>
+            )}
+            {props.airwayTip?.unit && (
+              <button type="button" className="tipExit" onClick={() => props.airwayTip!.set(undefined)}>
+                Back to tree
+              </button>
+            )}
+          </div>
         )}
       {lungWindow && state === "ready" && (
         <LungsInPlace

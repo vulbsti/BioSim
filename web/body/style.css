@@ -16053,7 +16053,8 @@ body:has(.whereAtlas[open]) {
   padding: 6px 9px;
   white-space: nowrap;
 }
-.whole .bodyScene .branchLens:is(:hover, :focus-visible) span {
+.whole .bodyScene button.branchLens:is(:hover, :focus-visible) span,
+.whole .bodyScene .branchLens .enterBranch:is(:hover, :focus-visible) span {
   color: #0b272f;
   background: #92eedb;
 }
@@ -16106,6 +16107,81 @@ body:has(.whereAtlas[open]) {
 }
 .whole .bodyScene .branchLens[data-flow="Air out"] small {
   color: #ffc182;
+}
+
+.whole .bodyScene .branchLens button.enterBranch {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 50%;
+  color: inherit;
+}
+.whole .bodyScene .branchLens .enterBranch:focus-visible span {
+  color: #0b272f;
+  background: #92eedb;
+}
+.whole .bodyScene .branchLens small {
+  pointer-events: none;
+}
+.whole .bodyScene .branchLens :is(.tipTest, .tipExit) {
+  position: absolute;
+  padding: 6px 10px;
+  font-size: clamp(11px, 1vw, 14px);
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 30px;
+  white-space: nowrap;
+  color: #c4eae7;
+  border: 1px solid #65aca78f;
+  background: #0c202d;
+}
+.whole .bodyScene .branchLens :is(.tipTest, .tipExit):is(:hover, :focus-visible) {
+  color: #0b272f;
+  background: #92eedb;
+}
+.whole .bodyScene .branchLens .tipTest {
+  bottom: calc(100% + 21px);
+}
+.whole .bodyScene .branchLens .tipExit {
+  top: calc(100% + 32px);
+}
+.whole .bodyScene .branchLens[data-segment]:has(.tipTest):not([data-local]) em {
+  bottom: calc(100% + 58px);
+}
+.whole .bodyScene .branchLens[data-tip][data-local] em {
+  top: calc(100% + 66px);
+}
+@media (max-height: 680px) {
+  .whole .bodyScene .branchLens[data-tip][data-local] em {
+    display: none;
+  }
+}
+
+.whole .bodyScene .branchLens[data-short] em {
+  display: none;
+}
+.whole .bodyScene .branchLens[data-short] small[data-example]:before {
+  content: attr(data-example) " · ";
+  color: #ddecf2;
+}
+
+.whole .bodyScene .branchLens[data-flank="left"] :is(.tipTest, .tipExit) {
+  left: -7px;
+  transform: translateX(-100%);
+}
+.whole .bodyScene .branchLens[data-flank="right"] :is(.tipTest, .tipExit) {
+  left: calc(100% + 7px);
+  transform: none;
+}
+.whole .bodyScene .branchLens[data-flank]:not([data-flank=""]) {
+  & .tipTest {
+    bottom: calc(50% + 2px);
+  }
+  & .tipExit {
+    top: calc(50% + 2px);
+  }
 }
 
 /* Gold is glucose from this meal. The diamond follows the total

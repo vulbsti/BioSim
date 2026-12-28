@@ -34544,4 +34544,71 @@ async function followEventsFromBody(
     assert.equal(await alveolus.inputValue(), "64");
     assert.equal(await time.inputValue(), "48");
   }
+  {
+    // One representative passage can still fill while both lungs
+    // exhale. Reopening it must leave the rest of the chest alone.
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=lungs&scope=body&live=1&still=1&phase=.23&angle=chest&pose=0,.015,1,0,0,0&view=activity~FJ2458",
+    );
+    await ready();
+    const bar = p.getByLabel("Scrub one breath"),
+      glass = p.locator('.branchLens[data-rect][data-segment="FJ2458"]'),
+      cv = p.locator(".bodyScene canvas[data-camera]");
+    await glass.waitFor();
+    await p.waitForTimeout(360);
+    const camera = await cv.getAttribute("data-camera"),
+      box = await cv.boundingBox();
+    await click("See delay");
+    await p.locator('.branchLens[data-tip="40"][data-flow="Air in"]').waitFor();
+    await p.locator('.lungPhase[data-direction="out"]').waitFor();
+    const at = await bar.inputValue(),
+      reading = await bar.getAttribute("aria-valuetext");
+    assert.ok(+at > 42 && +at < 55);
+    assert.match(reading!, /Exhale/);
+    const narrowed = await cv.screenshot();
+    await click("Reopen");
+    await p.locator('.branchLens[data-tip="0"][data-flow="Air out"]').waitFor();
+    assert.equal(await bar.inputValue(), at);
+    assert.equal(await bar.getAttribute("aria-valuetext"), reading);
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    assert.deepEqual(await cv.boundingBox(), box);
+    assert.ok(!narrowed.equals(await cv.screenshot()));
+    await bar.fill("42");
+    await p.locator(".branchLens[data-flow=Still]").waitFor();
+    await click("Narrow 40%");
+    await p.locator('.branchLens[data-flow="Air in"]').waitFor();
+    await click("Inspect this small airway");
+    const diameter = p.getByLabel("Airway diameter loss"),
+      section = p.getByLabel("Airway breath phase");
+    await diameter.waitFor();
+    assert.equal(await diameter.inputValue(), "40");
+    assert.equal(await section.inputValue(), "42");
+    await diameter.fill("34");
+    await section.fill("71");
+    await click("Back to lungs");
+    await p.locator('.branchLens[data-tip="34"][data-flow="Air out"]').waitFor();
+    await click("Back to body");
+    await glass.waitFor();
+    await p.waitForTimeout(410);
+    assert.equal(await bar.inputValue(), "71");
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await p.locator('.branchLens[data-tip="34"][data-flow="Air out"]').waitFor();
+    assert.equal(await bar.inputValue(), "71");
+    const menu = p.getByLabel("Choose an airway");
+    await menu.selectOption("FJ2445");
+    await p.locator('.branchLens[data-segment="FJ2445"]').waitFor();
+    assert.equal(await p.locator(".branchLens").getAttribute("data-tip"), null);
+    await menu.selectOption("FJ2458");
+    await glass.waitFor();
+    assert.equal(await glass.getAttribute("data-tip"), "34");
+    await click("Back to tree");
+    assert.equal(await glass.getAttribute("data-tip"), null);
+    assert.equal(await bar.inputValue(), "71");
+  }
 }

@@ -6012,6 +6012,12 @@ dialog.circuitList {
       }
       & .lungWindow .mealSwitch {
         inset: -36px 70px auto auto;
+        @media (max-width: 653px) {
+          right: 0;
+          & select:first-child {
+            max-width: 96px;
+          }
+        }
         transform: none;
         & button {
           font-size: 10.5px;
@@ -6355,6 +6361,35 @@ dialog.circuitList {
           padding-inline: 3px;
         }
       }
+      &.ductBranch > .opening.pinching small {
+        position: static;
+        flex: none;
+        width: 78px;
+        white-space: normal;
+        background: transparent;
+        padding: 0 2px;
+        font-size: 10.5px;
+        line-height: 1.2;
+      }
+      &.breathView:has(> .branchLens[data-segment]) > .airControl {
+        position: relative;
+        inset: auto;
+        transform: none;
+        flex-direction: column;
+        width: 100%;
+        gap: 5px;
+        & small {
+          position: static;
+          order: 2;
+        }
+        & label {
+          width: 100%;
+          flex: auto;
+        }
+        & select {
+          max-width: 100%;
+        }
+      }
       & .airControl {
         & select {
           max-width: 47%;
@@ -6376,6 +6411,9 @@ dialog.circuitList {
           padding-inline: 2px;
           width: 27px;
           min-width: 26px;
+        }
+        & button.whereBody em {
+          display: none;
         }
         & button.insideViews {
           width: 41px;

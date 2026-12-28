@@ -58,6 +58,19 @@ export function chamber(rate: number, narrowing: number) {
 }
 export type Airway = ReturnType<typeof chamber>;
 export function regionAt(unit: Airway, phase: number) {
+  // The open reference has an exact turning point at both ends of
+  // inspiration. A forward difference would show exhalation at the
+  // peak and a little inhalation while the chest is still.
+  if (!unit.narrow) {
+    const p = clamp(phase);
+    const duration = p < inhaleShare ? inhaleShare : 1 - inhaleShare;
+    const t = p < inhaleShare ? p : p - 1;
+    const flow =
+      p === 0 || p === inhaleShare || p === 1
+        ? 0
+        : (Math.sin((Math.PI * t) / duration) * Math.PI) / (2 * duration);
+    return { fill: inspiration(p), flow };
+  }
   const last = unit.volume.length - 1;
   const x = clamp(phase) * last;
   const i = Math.min(last - 1, Math.floor(x));
