@@ -366,6 +366,9 @@ uniform float brainClip;
 uniform vec2 renalClip;
 #endif
 uniform vec2 signalCue;
+#ifdef PANCREAS
+uniform vec3 isletSource;
+#endif
 uniform float fuelUse;
 #ifdef BOWEL
 uniform float drained;
@@ -1053,6 +1056,16 @@ if(vesselNow.x>0.&&abs(mainSupply)>.5){
  #ifdef FACIAL
  if(quietPortrait)c=mix(c,vec3(.073,.13,.181)+vec3(.29,.36,.408)*dot(c,vec3(.26,.59,.15)),.83);
  #endif
+ #ifdef PANCREAS
+ // An enlarged source area stays on the gland as the body turns.
+ // Keep the splenic and mesenteric walls visible behind the rest.
+ if(isletSource.z>0.){
+   float site=1.-smoothstep(3.,13.,length(P.xy-isletSource.xy));
+   float lit=site*isletSource.z;
+   gl_FragColor=vec4(mix(c,vec3(.16,1.,.81)*(.76+.54*edge),lit),alpha*(.31+.69*lit));
+   return;
+ }
+ #endif
  if(signalCue.y>0.){
    vec3 light=vec3(.09,.93,.82)*(.26+.32*max(0.,dot(n,normalize(vec3(-.43,.6,.74))))+.5*edge);
    c=mix(c,c*.85+light,signalCue.y);
@@ -1648,6 +1661,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
         signal: { value: 0 },
         transfer: { value: new T.Vector4(0, 0, 0, 0) },
         signalCue: { value: new T.Vector2(1, 0) },
+        isletSource: { value: new T.Vector3() },
         portion: { value: 0 },
         beat: { value: 0 },
         breath: { value: 0 },
@@ -1746,6 +1760,7 @@ export function paint(
   rib?: string,
   delivery = false,
   bloodAt = -1,
+  source?: { x: number; y: number },
 ) {
   const heatMap = lens === "Activity" && id === "heat" && !focus && !preview && !waterResponse && stage < 0;
   const lungWindow = preview === "lungs" && !oxygenResponse;
@@ -2051,6 +2066,10 @@ export function paint(
       ) {
         ghost = 1;
         shell = k === "heart" ? 0.73 : 0.32;
+        obj.renderOrder = 1;
+      } else if (k === "pancreas" && source && !preview) {
+        ghost = 1;
+        shell = 0.91;
         obj.renderOrder = 1;
       } else if (k === "liver") {
         ghost = 1;
@@ -2475,6 +2494,14 @@ export function paint(
       abdominalSignal(u.transfer.value, k, id, f, insulinView && !preview);
     else u.transfer.value.set(0, 0, 0, 0);
     if (insulinView && !preview && k === "muscle") u.transfer.value.w = insulinStep(signalMetric);
+    if (k === "pancreas") {
+      const site = u.isletSource.value;
+      site.z = 0;
+      if (source && insulinView && !preview && signalAt >= 0) {
+        u.transfer.value.set(0, 0, 0, 0);
+        site.set(source.x, source.y, 1 - 0.93 * T.MathUtils.smoothstep(signalAt, 0.078, 0.144));
+      }
+    }
     const cue = u.signalCue.value;
     cue.set(1, 0);
     if (insulinView && !preview && signalAt >= 0) {

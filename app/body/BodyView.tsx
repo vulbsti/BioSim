@@ -7024,6 +7024,17 @@ export function BodyView(props: Props) {
       if (!ctl.signal.aborted) setContext("error");
     };
     canvas.addEventListener("webglcontextlost", fail, { signal: ctl.signal });
+    function responseSection(kind: StudyKind) {
+      let q = details.get(kind);
+      if (!q) {
+        q = specimens[kind](meshes);
+        if (vessels) q.connect?.(vessels);
+        q.group.visible = false;
+        scene.add(q.group);
+        details.set(kind, q);
+      }
+      return q;
+    }
     const packetSteps = betaSteps(false);
     const releaseCell = studyFor("pancreas", signalStops[0].inside.view, "meal")!;
     const inletCell = studyFor("pancreas", "islet~~~network", "meal")!;
@@ -8807,6 +8818,7 @@ export function BodyView(props: Props) {
           live.current.preview === "lungs" ? ribTarget(live.current.view) : undefined,
           delivery,
           foodAt,
+          routeInsulin ? routeClock?.source : undefined,
         );
       if (live.current.openOnSurface && focus && meshes.has(focus)) meshes.get(focus)!.visible = false;
       const brain = meshes.get("brain"),
@@ -9136,6 +9148,15 @@ export function BodyView(props: Props) {
       else if (canvas.dataset.droplets) delete canvas.dataset.droplets;
       if ((trace || overview || routeInsulin || delivery) && vessels && !flow)
         flow = flowLayer(vessels, meshes);
+      // One displayed contact supplies both scales, including after a
+      // saved replay loads without a previous visit to the gland.
+      let outlet;
+      if (routeInsulin && routeClock?.source && journeyAt >= 0) {
+        const q = responseSection("pancreas-cut"),
+          sample = routeClock.source.id;
+        if (routeClock.stage.metric === "portalInsulin") q.update(f, 0, breath, sample, 1);
+        outlet = q.traceIslet?.(sample, journeyAt);
+      }
       if (flow)
         board.dataset.flow = String(
           flow.draw(
@@ -9150,6 +9171,7 @@ export function BodyView(props: Props) {
             live.current.legSite,
             timing,
             returnTiming,
+            outlet,
           ),
         );
       if (enlarged && selection?.key === "pancreaticPouch") {
@@ -10084,6 +10106,7 @@ export function BodyView(props: Props) {
         const obtain = (
           kind:
             | "islet"
+            | "pancreas-cut"
             | "beta-release"
             | "uptake"
             | "insulin-capture"
@@ -10098,15 +10121,7 @@ export function BodyView(props: Props) {
             | "lung-loop"
             | "caval-return",
         ) => {
-          let q = details.get(kind);
-          if (!q) {
-            q = specimens[kind](meshes);
-            if (vessels) q.connect?.(vessels);
-            q.group.visible = false;
-            scene.add(q.group);
-            details.set(kind, q);
-          }
-
+          const q = responseSection(kind);
           if (routeClock?.stage.metric === "portalInsulin" && (kind === "sinusoids" || kind === "islet")) {
             const u = signalProgress(routeClock.index, routeClock.clock.current);
             if (kind === "sinusoids") q.update(f, 0, breath, "", 1, u, false, inletStudy);
@@ -10215,6 +10230,7 @@ export function BodyView(props: Props) {
                     routeClock?.chest,
                     uptakeWindowActive ? "action" : routeClock?.stage.metric,
                     f,
+                    routeClock?.source,
                   ),
             obtain,
             false,
@@ -13312,9 +13328,17 @@ export function BodyView(props: Props) {
                     ))}
                   </select>
                 )}
-                <button className="depthBack" onClick={() => study(address("acinus", props.view))}>
-                  Acinus
-                </button>
+                {depth.targetGroup === "hormone" &&
+                props.watch?.fromIslet &&
+                props.watch.replay?.source?.id !== depth.target ? (
+                  <button className="depthBack" onClick={() => props.watch?.fromIslet?.(depth.target)}>
+                    Follow insulin
+                  </button>
+                ) : (
+                  <button className="depthBack" onClick={() => study(address("acinus", props.view))}>
+                    Acinus
+                  </button>
+                )}
                 <button
                   className="depthBack"
                   onClick={() => study(address("islet", props.view) + "~~network")}

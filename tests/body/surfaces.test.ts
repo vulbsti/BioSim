@@ -4042,6 +4042,34 @@ test("the assembled body retains every selectable range, group and connection", 
     direction("veins", "FJ3641", 0, -1);
     direction("veins", "FJ1893", 1, 1);
     direction("veins", "FJ2415", 6, -1);
+    // Switch sample without changing the frame or stepping out of the
+    // route. Check the upstream cutoff on the actual merged vein walls.
+    {
+      const gland = pancreasSection(body);
+      gland.connect!(graph);
+      const toward = (id: string) => wall("veins", id).filter((s) => s[3] === 1);
+      for (const sample of isletSamples) {
+        const end = gland.traceIslet!(sample.id, 0.1)!;
+        const vein = graph.segments[end.segment].part;
+        net.draw(f, 0, 0, 3, "all", "portalInsulin", 0.1, undefined, "", undefined, undefined, end);
+        const lit = toward(vein);
+        assert.ok(lit.length > 0, sample.label);
+        assert.ok(
+          lit.every(([d]) => d >= end.mm - 0.001),
+          sample.label,
+        );
+        assert.equal(toward("FJ3641").length > 0, sample.x > 0);
+        assert.equal(toward("FJ3647").length > 0, sample.x < 0);
+        for (const key of ["FJ3545", "FJ3646", "FJ3655"])
+          if (vein !== key) assert.equal(toward(key).length, 0);
+        assert.ok(toward("FJ1853").length > 0);
+        assert.equal(vessels.material.uniforms.entryMm.value, end.mm);
+      }
+      gland.dispose();
+      net.draw(f, 0, 0, 3, "all", "portalInsulin", 0.1);
+      assert.equal(toward("FJ3641").length, 0);
+      assert.equal(vessels.material.uniforms.entryMm.value, 0);
+    }
     net.draw(f, 0, 0, 3, "all", "liverInsulin");
     assert.equal(vessels.material.uniforms.liverOut.value, f.liverInsulin);
     assert.equal(signals.w, 2);

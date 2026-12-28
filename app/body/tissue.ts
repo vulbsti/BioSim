@@ -7,6 +7,7 @@ export type InteriorScene = {
   // Optional world point for explicit travel with a moving subject.
   follow?: T.Vector3;
   branches?: import("./circuitNetwork").CircuitAtlas;
+  traceIslet?: (id: string, at: number) => import("./insulinRoute").IsletOutlet | undefined;
   connect?: (paths: import("../physical/vessel-flow").VesselGraph) => void;
   update: (
     frame: Frame,

@@ -22,6 +22,7 @@ export type WatchResponse = {
   switch: (show: boolean) => void;
   addSugar?: () => void;
   releasePacket?: () => void;
+  fromIslet?: (id: string) => void;
   open: (
     organ:
       "pancreas" | "liver" | "heart" | "muscle" | "pituitary" | "kidneys" | "bladder" | "lungs" | "vessels",
@@ -61,6 +62,7 @@ export function ResponseWindows({
           watch.replay?.chest,
           watch.effect ? "action" : watch.replay?.stage.metric,
           frame,
+          watch.replay?.source,
         );
   return (
     <>
@@ -76,7 +78,7 @@ export function ResponseWindows({
             <i />
             <button
               className="glass"
-              aria-label={"Select " + name.toLowerCase()}
+              aria-label={kind === "pancreas-cut" ? "Select pancreas" : "Select " + name.toLowerCase()}
               aria-pressed={preview === key}
               onClick={() => inspect(key)}
             />
@@ -95,19 +97,21 @@ export function ResponseWindows({
                       ? "Enter " + name.toLowerCase()
                       : id === "receptor"
                         ? "Follow liver receptor"
-                        : kind === "beta-release"
-                          ? "Enter one insulin release"
-                          : kind === "branch-tip"
-                            ? "Enter one glycogen branch"
-                            : watch.replay?.active && watch.replay.stage.organ === key
-                              ? "Enter " + watch.replay.stage.inside.label.toLowerCase()
-                              : kind === "uptake"
-                                ? "Enter glucose uptake"
-                                : key === "muscle"
-                                  ? "Enter muscle storage"
-                                  : key === "liver"
-                                    ? "Enter liver lobule"
-                                    : "Enter pancreatic islet"
+                        : kind === "pancreas-cut"
+                          ? "Return to " + name.toLowerCase()
+                          : kind === "beta-release"
+                            ? "Enter one insulin release"
+                            : kind === "branch-tip"
+                              ? "Enter one glycogen branch"
+                              : watch.replay?.active && watch.replay.stage.organ === key
+                                ? "Enter " + watch.replay.stage.inside.label.toLowerCase()
+                                : kind === "uptake"
+                                  ? "Enter glucose uptake"
+                                  : key === "muscle"
+                                    ? "Enter muscle storage"
+                                    : key === "liver"
+                                      ? "Enter liver lobule"
+                                      : "Enter pancreatic islet"
               }
               onClick={
                 kind === "insulin-capture"
@@ -128,7 +132,9 @@ export function ResponseWindows({
                 data-packet-step={kind === "beta-release" ? "" : undefined}
                 data-sugar-join={kind === "branch-tip" ? "" : undefined}
               >
-                {id === "receptor" ? (
+                {kind === "pancreas-cut" ? (
+                  watch.replay?.source?.vein
+                ) : id === "receptor" ? (
                   "Binding"
                 ) : kind === "beta-release" ? (
                   "One sac"

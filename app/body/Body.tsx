@@ -765,6 +765,7 @@ export default function Body() {
       animate(go);
     },
     pairMode,
+    params.get("islet"),
   );
   const showingEffect = watch && config.id === "meal" && !signalReplay.active && wholeMetric === "action";
   const shown = pairMode && !focus ? { ...config, trial: "sensitivity" as const } : config;
@@ -1001,7 +1002,9 @@ export default function Body() {
     i +
     (watch ? (id === "run" ? "&watch=oxygen" : id === "meal" ? "&watch=insulin" : "&watch=adh") : "") +
     (signalReplay.active
-      ? (focus ? "&signalFrom=" : "&signalAt=") + Math.floor(signalReplay.clock.current)
+      ? (focus ? "&signalFrom=" : "&signalAt=") +
+        Math.floor(signalReplay.clock.current) +
+        (signalReplay.source ? "&islet=" + signalReplay.source.number : "")
       : "") +
     (pairMode ? "&pair=1" : "") +
     (pairSite ? "&site=" + pairSite : "") +
@@ -4989,6 +4992,21 @@ export default function Body() {
                     saveMetric(next);
                     pick(next);
                   },
+                  fromIslet:
+                    id === "meal" && !position && !step
+                      ? (sample) => {
+                          choose(null);
+                          setPaired(false);
+                          setWatch(true);
+                          setShowHome(true);
+                          signalReplay.follow(sample, view);
+                          // Re-entering from the same stop still needs to restore
+                          // the route's reading after the gland close-up.
+                          pick("portalInsulin");
+                          saveMetric("portalInsulin");
+                          if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
+                        }
+                      : undefined,
                   releasePacket() {
                     if (signalReplay.stage.metric !== "release") return;
                     openSignalStudy();
@@ -5021,6 +5039,17 @@ export default function Body() {
                         study(address("lung-loop", "chambers", signalPart(valve, organ)));
                       else study(address("caval-return", "draining~activity", "hepatic"));
                       pick(organ === "liver" ? "liverInsulin" : "heartRate");
+                      return;
+                    }
+                    if (
+                      organ === "pancreas" &&
+                      signalReplay.active &&
+                      signalReplay.source &&
+                      signalReplay.stage.metric === "portalInsulin"
+                    ) {
+                      choose("pancreas");
+                      study(signalReplay.source.view);
+                      pick("release");
                       return;
                     }
                     if (half !== undefined) set({ ...config, trial: half ? "sensitivity" : null });

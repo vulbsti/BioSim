@@ -97,6 +97,7 @@ export function pancreasSection(body?: BodyMeshes): InteriorScene {
   return {
     ...s,
     connect: along.connect,
+    traceIslet: along.traceIslet,
     dispose() {
       wall.dispose();
       s.dispose();

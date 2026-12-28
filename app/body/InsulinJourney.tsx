@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, X } from "lucide-rea
 import { display, type Frame, type Metric } from "./model";
 import type { Region } from "./organs";
 import type { Valve, HeartCycle } from "../simulation/heart";
+import { isletAt } from "./pancreasSites";
 import { openings } from "../pulse/valveTiming";
 
 // Positions belong to an explanatory replay at ONE meal instant.
@@ -162,21 +163,39 @@ export function useSignalReplay(
   select: (k: Metric) => void,
   motion: (run: boolean) => void,
   comparing = false,
+  initialIslet?: string | null,
 ) {
+  const [source, from] = useState(() => {
+    const sample = initial === undefined ? undefined : isletAt("cluster-" + initialIslet);
+    return sample ? { ...sample, view: "pancreas-cut~~" + sample.id } : undefined;
+  });
   const [index, show] = useState(initial === undefined ? -1 : signalIndex(initial));
   const [running, play] = useState(false);
   const clock = useRef(initial ?? 0),
     dial = useRef<HTMLInputElement>(null);
-  const stage = signalStops[index];
+  const current = signalStops[index];
+  const stage =
+    source && current?.metric === "portalInsulin"
+      ? {
+          ...current,
+          title: source.x > 0 ? "Splenic vein to liver" : "Pancreas to liver",
+          note:
+            source.label +
+            ". Follow teal insulin into " +
+            (source.x > 0 ? "the splenic vein behind the pancreas" : "a vein near the head of the pancreas") +
+            ", then through the portal vein to the liver. The reading covers portal blood before it divides.",
+        }
+      : current;
   const active = enabled && !!stage && !comparing;
   const playing = active && visible && moving && running;
   useEffect(() => {
     if (!enabled || (visible && stage && metric !== stage.metric)) {
       show(-1);
+      from(undefined);
       play(false);
     }
     if (!visible) play(false);
-  }, [visible, enabled, metric, stage]);
+  }, [visible, enabled, metric, stage?.metric]);
 
   const place = (at: number) => {
     clock.current = Math.max(0, Math.min(1000, at));
@@ -200,6 +219,16 @@ export function useSignalReplay(
     active,
     suspended: enabled && !!stage && comparing,
     chest: active ? valveAt(index) : undefined,
+    source,
+    follow(id: string, view: string) {
+      const sample = isletAt(id);
+      if (!sample) return;
+      from({ ...sample, view });
+      place(signalStops[1].at);
+      // Respect a held picture even when changing the spatial scale.
+      play(moving);
+      motion(moving);
+    },
     playing,
     stage,
     index,
@@ -213,6 +242,7 @@ export function useSignalReplay(
       return true;
     },
     end: () => {
+      from(undefined);
       show(-1);
       play(false);
     },

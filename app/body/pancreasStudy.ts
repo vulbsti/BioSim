@@ -79,7 +79,7 @@ export function pancreasStudy(parent: string, target: string, id: Case): Study {
     targetGroup: sample ? site?.id : undefined,
     title: sample?.label ?? site?.name ?? "One gland, two routes",
     note: sample
-      ? "Follow the red vessel into this enlarged islet. Gold shows insulin leaving in blood. " +
+      ? "Follow the red vessel into this enlarged islet. Teal shows insulin leaving in blood. " +
         (sample.x > 0
           ? "The small vein leads to the splenic vein behind the gland."
           : "The small vein joins a larger vein at the head of the gland.") +

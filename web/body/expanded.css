@@ -3020,6 +3020,9 @@
    insulin stops clear of that extra width on the expanded stage. */
 @media (min-width: 961px) {
   .whole
+    .bodyScene.maximized.mealStage.compareInsulin:not(.pairedInsulin):has(.camera .viewHistory)
+    > .signalReplay,
+  .whole
     .bodyScene.maximized.mealStage.compareInsulin:not(.pairedInsulin):has(
       .comparisonChain[aria-label="Follow insulin"]
     )
