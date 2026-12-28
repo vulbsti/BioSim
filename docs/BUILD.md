@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Translucent body](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&live=1&still=1&trace=insulin&signalAt=143) · [PR 829](https://github.com/vulbsti/BioSim/pull/829). Choose Torso and turn toward the hand. Compare the near and far arm, then zoom back to Full and turn past the face. Try holding a thigh on the walking body and returning to the same exact step.
+**Current work.** [Stand over the meal](http://localhost:3016/body/?case=meal&dose=75&t=48&food=mixed&organ=stomach&view=cutaway~cutaway~~inside&angle=gastric-cavity&phase=.38&pose=0,0,1,0,0,0&full=1&still=1&cut=100) · [PR 830](https://github.com/vulbsti/BioSim/pull/830). Turn a phone sideways. Use the eye control to look around from the same spot. Return to By folds and Over pool before leaving through Back to cutaway. In a narrow view swipe across the row of parts or actions.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Recover room for the actual journey inside a stomach, gut or airway on a phone. The short landscape layout can hide the controls behind the timeline. Check initial and selected views, both orientations, tap targets, toggling the controls, and return to the organ.
+**Next visible work.** Review what flows through a heart chamber from inside it. Enlarged cells can look like isolated objects hanging in air. Improve how the movement of the fluid explains filling, turning and ejection, then recheck the cut surface, closed valves and the ride on both sides.
 
-**Verification so far.** The full 825 run passed 588 Body and 16 Pulse checks. The 808 walkthrough passed Body, WebGL fallback, Pulse and oxygen journeys. A later run timed out selecting a forearm. The 823 walkthrough passed that step and is continuing. 34 assembled-body checks passed. Compared isolated skin, tissue and bone and viewed the face from four angles. Checked the forearm through the sweat close-up and held a walking thigh through inspection, return and recovery at 1366 and 390 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 825 run passed 588 Body and 16 Pulse checks. The 808 walkthrough passed Body, WebGL fallback, Pulse and oxygen journeys. A later run timed out selecting a forearm. The 823 walkthrough passed that step and is continuing. A full run through 830 has started. Inspected interior layouts from 320 to 844 pixels and checked hiding and restoring tools without moving the camera. Tested turning a phone above an open stomach, reaching the folds and meal surface at the held minute, and returning to the cut wall. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Give working interiors room above the timeline when a phone turns · [PR 830](https://github.com/vulbsti/BioSim/pull/830)
+
+The expanded camera keeps the available height in landscape, with the experiment time in its own row. The stomach, intestine, colon, bronchial path and heart share the frame. Separate sliders keep travel, pressure, breathing and airway narrowing accessible. Long rows of choices scroll sideways on small screens.
 
 ### 28 December · Keep the translucent body continuous during inspection and movement · [PR 829](https://github.com/vulbsti/BioSim/pull/829)
 

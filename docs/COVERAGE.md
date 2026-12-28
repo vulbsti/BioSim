@@ -83,6 +83,8 @@ Eight front and seven rear selections on the body and in Parts, action cues for 
 
 **What to check next**
 
+Inside the stomach, turn a narrow phone sideways. Check that the travel slider, mixing wave and camera controls remain usable above the meal timeline. Swipe the row of structures to find oil or a particular bite. Close the controls, pick the lining and check the camera on return.
+
 On the live **Meal** page watch the pylorus. The ring stays in the left window. Check the return of the larger piece and the crossing of the pale flake against the open stomach and the first bend on the body. Go to minute zero. Confirm that nothing crosses the ring and that neither piece leaves a shadow. Try water too. Compare the visible meal after mixing with the new meal at the same point in a contraction.
 
 From **Meal → Stomach → Enter stomach**, try **Ride inside** in the expanded view. Stop by a fold. Return to the cutaway and choose **Through inlet**. The route should stay where you paused. On an initial visit with no selection, **One gland** sits beside the wall control.
