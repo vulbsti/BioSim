@@ -13584,6 +13584,10 @@ try {
     await p.locator("canvas[data-drink-place=water]").waitFor();
     await p.locator(".sum").getByRole("button", { name: "Kidneys", exact: true }).click();
     await downstream.waitFor();
+    // Kidney flow shows rates. Step back to the amounts from this drink.
+    await p.locator(".waterSplit").getByRole("button", { name: "Back to this drink" }).click();
+    assert.equal(await clock.inputValue(), "48");
+    assert.ok((await share("Intestine").innerText()).includes("199 mL"));
     await share("Intestine").click();
     await wall.waitFor();
     await clock.fill("0");
@@ -34854,5 +34858,38 @@ async function followEventsFromBody(
     assert.equal(await b.getAttribute("data-camera"), pose);
     await time.fill("0");
     await go.waitFor({ state: "hidden" });
+  }
+  {
+    await p.goto(url + "?case=meal&dose=75&t=48&live=1&still=1");
+    await ready();
+    const live = async (first: string, second: string) => {
+      await p.locator("canvas[data-together=" + first + "]").waitFor();
+      for (const key of [first, second]) {
+        await p
+          .locator('.liveTissue[data-loupe="' + key + '"][data-rect]:not(:has(.sampleStill))')
+          .waitFor({ timeout: 38000 });
+      }
+    };
+    await live("mix", "absorb");
+    await click("Water");
+    await live("filter", "filling");
+    // Completed windows must not briefly switch back to a still.
+    await p.evaluate(() => {
+      const scene = document.querySelector(".bodyScene")!;
+      const watch = new MutationObserver(() => {
+        if (scene.querySelector(".liveTissue .sampleStill")) scene.setAttribute("data-replayed-still", "yes");
+      });
+      watch.observe(scene, { childList: true, subtree: true });
+    });
+    await click("Meal");
+    await live("mix", "absorb");
+    await click("Water");
+    await live("filter", "filling");
+    assert.equal(await p.locator(".bodyScene").getAttribute("data-replayed-still"), null);
+    await click("Enter · Bladder");
+    await p.locator("canvas[data-tissue=reservoir]").waitFor();
+    await click("Back to body");
+    await live("filter", "filling");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
 }

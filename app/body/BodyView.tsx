@@ -3345,12 +3345,6 @@ export function BodyView(props: Props) {
   // detailed scenes. The previews are already usable. Entering a
   // view goes straight there, even while the pictures are loading.
   const warmSection = useRef<((n: number) => (() => boolean) | undefined) | null>(null);
-  // A switch of experiment keeps this component mounted. A linked air
-  // sac says nothing about whether a stomach is ready to draw.
-  const sectionSet = experimentPair[0].key;
-  const [readySections, setReadySections] = useState({ key: sectionSet, count: 0 });
-  const started = readySections.key === sectionSet ? readySections.count : 0;
-  const sectionsShown = props.watchingHome && !legTrace ? started : 3;
   const livePump = runningLabels && !legTrace && !allLabels && offerPair && props.windows;
   const mealPump = trip.active && trip.available && props.windows;
   const foodHeart = mealPump ? foodPassage(trip.clock.current) : undefined;
@@ -3429,6 +3423,16 @@ export function BodyView(props: Props) {
     together && livePump && (props.series.trial === "hemoglobin" || props.series.trial === "ferritin")
       ? props.series.trial
       : null;
+  // The live scenes belong to the mounted renderer. Changing tabs
+  // does not discard their geometry or programs. Keep the two kinds
+  // together since a meal can change which tissue occupies its right lens.
+  const sectionSet =
+    experimentPair.map((s) => s.kind).join("/") +
+    (branchExample || bloodTrial || sugarSite ? "/comparison" : "");
+  const [readySections, setReadySections] = useState<Record<string, number>>({});
+  const started = readySections[sectionSet] ?? 0;
+  const staged = props.watchingHome && !legTrace;
+  const sectionsShown = staged ? started : 3;
   // The whole lungs and the magnified wall share one breath. Move its
   // volume control next to the air sac when the sample is present.
   const breathAtSac =
@@ -4136,22 +4140,30 @@ export function BodyView(props: Props) {
   // Frame the head against its final canvas from the first render.
   const openingAirway = nasal && state === "loading";
   useEffect(() => {
-    if (state !== "ready" || sectionsShown === 3 || !together) return;
-    // Give the last paint and any requested navigation a turn.
-    let request = requestAnimationFrame(() => {
-      const compiled = warmSection.current?.(started);
-      const done = () => {
-        if (!compiled || compiled())
-          setReadySections({
-            key: sectionSet,
-            count: started === 1 && sectionSet !== "air" ? 3 : started + 1,
-          });
-        else request = requestAnimationFrame(done);
-      };
-      request = requestAnimationFrame(done);
-    });
+    if (state !== "ready" || !staged || started === 3 || !together) return;
+    // Give the body a paint before constructing each section. The
+    // second can link while the first is waiting for the GPU. Keep the
+    // heart separate so a third preparation never delays the pair.
+    const count = experimentPair[0].key === "air" ? 3 : 2;
+    const ready: Array<(() => boolean) | undefined> = [];
+    let next = started,
+      showing = started;
+    const frame = () => {
+      if (next < count && (next < 2 || showing === 2)) {
+        ready[next] = warmSection.current?.(next);
+        next++;
+      }
+      const before = showing;
+      while (showing < next && ready[showing]?.() !== false) showing++;
+      if (before !== showing) {
+        const visible = showing === count ? 3 : showing;
+        setReadySections((old) => ({ ...old, [sectionSet]: visible }));
+      }
+      if (showing < count) request = requestAnimationFrame(frame);
+    };
+    let request = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(request);
-  }, [state, sectionSet, sectionsShown, started, !!together]);
+  }, [state, sectionSet, staged, !!together]);
   // A selected structure can explain itself immediately in the side
   // column or a passage with enough room around the central activity.
   useLayoutEffect(() => {

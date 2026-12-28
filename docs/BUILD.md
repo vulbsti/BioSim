@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Follow Bite 7 into digestion](http://localhost:3016/body/?case=meal&food=mixed&dose=75&live=1&still=1&t=48&organ=stomach&scope=body&view=surface~esophagus&angle=body-landing&pose=0,0,1,0,0,0&swallow=265&filling=213&fillFrom=route&arrival=1&mouthful=bite-7) · [PR 851](https://github.com/vulbsti/BioSim/pull/851). Choose **Watch inside** and **Digestion at 0:00**. Move the clock to **Apart**, then use **What gets through?**. Return to your bite or follow the pale flake into the intestine.
+**Current work.** [Switch between living tissues](http://localhost:3016/body/?case=meal&dose=75&t=48&live=1&still=1) · [PR 852](https://github.com/vulbsti/BioSim/pull/852). Let the Meal samples start, switch to Water, then switch back. Open the bladder from Water and check the time when you return.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Watch the four whole-body experiments after starting and switching. Improve how the tissue views appear and respond. Check that returning to scenes that are already running never drops back to a preview. Then investigate the least readable live window.
+**Next visible work.** Make the first sight of Water easier to understand. Check where the incoming stream appears from inside the bladder, how it mixes and how the tubule window follows its contents. Review the moving and paused windows at phone and desktop sizes.
 
-**Verification so far.** The 849 run passed 595 Body and 17 Pulse checks. The 808 walkthrough passed. The 842 walk is running with the revised ventricular target. Checked the digestion action and full trip on 320, 390 and 1366 pixel layouts. At minute zero the outlet trip was absent. A minute with transfer opened the same squeeze, showed the flake pass and restored the chosen bite with the new phase. Re-ran the older sorting and food passage on the served build. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 849 run passed 595 Body and 17 Pulse checks. The 808 browser walk passed. The 842 run stopped on a stale expectation for the return from kidney rates to amounts in a drink. The corrected path passed separately. Verified switching experiments, entering the bladder and returning on 390 and 1366 pixel layouts. Watched for preview frames on repeat visits. Reopened a Water link after inspecting a villus and recovered the 199 mL in the intestine using Drink from the kidney rates. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Keep tissue windows live when you return · [PR 852](https://github.com/vulbsti/BioSim/pull/852)
+
+Remember the ready tissue pair on this body. Give the second window time to prepare while the first is compiling. Hold the third Exercise view until the pair is ready. Teach the saved Water walkthrough to step back to the amounts in the drink from kidney rates.
 
 ### 28 December · Connect breakdown of one group to sorting at the stomach outlet · [PR 851](https://github.com/vulbsti/BioSim/pull/851)
 
