@@ -9880,8 +9880,25 @@ test("The ventricular tip keeps blood after ejection and follows the chosen side
         assert.deepEqual(emitted, read(left.phase));
         const end = read(1);
         assert.ok(read(0).every((x, i) => Math.abs(x - end[i]) < 1e-4));
-        blood.update(c, left.phase, side, "ridges", true);
-        assert.ok(!sample.visible);
+        for (const focus of [
+          "wall",
+          "ridges",
+          "supports",
+          side === "lv" ? "mitral-outer" : "tricuspid-front",
+        ]) {
+          blood.update(c, left.phase, side, focus, true);
+          assert.ok(sample.visible);
+          const paint = sample.material as T.ShaderMaterial;
+          assert.ok(paint.transparent && !paint.depthWrite);
+          assert.ok(paint.uniforms.cellAlpha.value > 0 && paint.uniforms.cellAlpha.value < 0.4);
+          assert.deepEqual(sample.instanceMatrix.array.slice(), emitted);
+          blood.update(c, full.phase, side, focus, true);
+          assert.notDeepEqual(sample.instanceMatrix.array.slice(), emitted);
+          blood.update(c, left.phase, side, side + "-blood", true);
+          assert.ok(!paint.transparent && paint.depthWrite);
+          assert.equal(paint.uniforms.cellAlpha.value, 1);
+          assert.deepEqual(sample.instanceMatrix.array.slice(), emitted);
+        }
         blood.update(c, full.phase, side, "");
         assert.ok(!sample.visible);
       }
@@ -16140,8 +16157,10 @@ test("A ventricle still holds moving blood when its two valves are shut", () => 
         assert.ok(closed > 0);
         assert.deepEqual(read(1), read(0));
         assert.deepEqual(read(min.phase), left);
+        const held = read(0.5);
         blood.update(c, 0.5, side, "ridges");
-        assert.equal(stream.visible, false);
+        assert.ok(stream.visible);
+        assert.deepEqual(stream.instanceMatrix.array.slice(0, 16 * stream.count), held);
         blood.update(c, 0.5, "ra", "");
         assert.equal(stream.visible, false);
       }

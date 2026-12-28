@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Open the meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&live=1&t=48&still=1) · [PR 841](https://github.com/vulbsti/BioSim/pull/841). Watch the pyloric ring on the left and the absorbing surface on the right. The same cameras show the previews and the live tissue. Each circle selects in place. Open takes you inside.
+**Current work.** [Tap through a beating ventricle](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.775&still=1&angle=in-lv-apex&pose=-.365,.764,-.531,0,0,0&cut=93&full=1) · [PR 842](https://github.com/vulbsti/BioSim/pull/842). Touch the broad cell just above and left of centre. Tap a ridge between the cells, scrub the beat and touch a faded disc. Compare the right side during ejection. A touch holds the view.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Keep chamber structures in context when picking them from inside. Tap a moving red cell and then the neighbouring muscle without moving the camera, and make the reverse path work too. Revisit the first exercise view and how people find the branch and the pump.
+**Next visible work.** Check what a new visitor sees in Exercise on a phone. In particular, pick the air sac and try the muscle sample. Two breathing controls compete for space and one can obscure the muscle caption. Check both alongside the route into a named branch and back.
 
-**Verification so far.** The full 839 run passed 592 Body and 17 Pulse checks. The 808 walkthrough passed Body, WebGL fallback, Pulse and oxygen journeys. The 833 run passed the outlet cue and stopped on a ventricular cell target that has moved. Rebuilt 256 examples. Compared opening and live views of meal, water and exercise, then delayed the atlas and checked entry and return on desktop and phone. Five focused tests passed. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 839 run passed 592 Body and 17 Pulse checks. The 808 browser walk passed. Walk 833 got through the revised stomach outlet and exposed the stale ventricular cell target. The affected journey now passes on three screen sizes. Compared ventricular tissue and faded cells on both sides. Passed 37 focused checks and the cell, ridge, wall, valve and return sequence at 350, 390 and 1366 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Keep the ventricular blood with the muscle during inspection · [PR 842](https://github.com/vulbsti/BioSim/pull/842)
+
+A wall or ridge selection now leaves the turning cells visible and selectable. The discs retain their volume-dependent distribution and edge reflections. At the tip a papillary muscle also keeps this context. Cell rides, focused valve views and the external section keep their own visibility rules. Tests now tap a broad face in the current geometry, check the transfer in both directions and pick a recess between cells in the right ventricle.
 
 ### 28 December · Preview the same tissue through the actual body cameras · [PR 841](https://github.com/vulbsti/BioSim/pull/841)
 

@@ -4,6 +4,7 @@ import { motion } from "../surfaces/light";
 import { atrialCurrent, atrialCount } from "./atrialBlood";
 import { turningBlood } from "./turningBlood";
 import { valveRoute } from "../pulse/streams";
+import { isHead } from "../pulse/supports";
 import {
   retainedBlood,
   retainedCount,
@@ -40,6 +41,7 @@ function cellPaint(shared: Record<string, T.IUniform>, k: Valve | Ventricle) {
     uniforms: {
       ...shared,
       keyId: { value: partId(k) },
+      cellAlpha: { value: 1 },
       left: { value: +(k === "mitral" || k === "aortic" || k === "lv") },
     },
     vertexShader: `
@@ -104,7 +106,7 @@ function cellPaint(shared: Record<string, T.IUniform>, k: Valve | Ventricle) {
     uniform float guide;
     #endif
     ${throughBlood}
-    uniform float keyId,left;
+    uniform float keyId,left,cellAlpha;
     varying vec3 E,N;
     varying float edge;
     void main(){
@@ -177,7 +179,10 @@ function cellPaint(shared: Record<string, T.IUniform>, k: Valve | Ventricle) {
       #ifdef LEAD_CELL
       gl_FragColor=vec4(c,guide);
       #else
-      gl_FragColor=vec4(c,1.);
+      // In a transparent disc the shallow edge stays easier to follow
+// than the dimple. Preserve the reflection as the face turns.
+float rim=cellAlpha<.9 ? (.34*grazing+.13*glint) : 0.;
+gl_FragColor=vec4(c+rim*vec3(.64,.24,.08),cellAlpha+rim);
       #endif
     }`,
     side: T.DoubleSide,
@@ -423,12 +428,23 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
         tracked.setMatrixAt(0, scratch.matrix);
         tracked.instanceMatrix.needsUpdate = true;
       }
-      if (inside && (!focus || focus === room)) {
+      // Cells over the myocardium should keep their place and motion. Fade
+      // both sides of each disc together and keep the same picking pass.
+      // A cell ride, a valve study and a section have their own visibility.
+      const behind =
+        inside &&
+        !ride &&
+        (focus === "wall" || focus === "ridges" || focus === "supports" || (tip && isHead(focus)));
+      sample.transparent = behind;
+      sample.depthWrite = !behind;
+      sample.uniforms.cellAlpha.value = behind ? 0.215 : 1;
+      if (inside && (!focus || focus === room || behind)) {
         pool.visible = tip;
         current.visible = true;
         sample.uniforms.left.value = +(room === "lv");
         sample.uniforms.keyId.value = bloodId;
-        fluid[room].show(ventricularCurrent(current, c, room, t, scratch));
+        const flow = ventricularCurrent(current, c, room, t, scratch);
+        if (!behind) fluid[room].show(flow);
         if (tip) retainedBlood(pool, c, room, t, scratch);
       }
       group.visible = !!room || !!sectionCells.value;

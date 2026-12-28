@@ -14504,10 +14504,18 @@ async function inspectSharedControls(
       b = (await panel.boundingBox())!;
     assert.equal(await seat.inputValue(), "in-lv-apex");
     assert.equal(await beat.inputValue(), "775");
-    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(b.x + b.width * 0.5, b.y + b.height * 0.5);
-    else await panel.click({ position: { x: b.width * 0.5, y: b.height * 0.5 } });
-    // A red cell passes the centre at this phase. Check both ends
-    // of this chamber's trace with the same cell sample in view.
+    // Tap the face of the broad disc just above and left of the view axis.
+    // In portrait the ventricle is framed above the controls.
+    const span = Math.min(b.height, b.width / 0.82);
+    const middle = b.height / 2 - (b.width < b.height ? Math.min(85, 0.103 * b.height) : 0);
+    const tap = (dx: number, dy: number) => {
+      const x = b.width / 2 + dx * span,
+        y = middle + dy * span;
+      return b.width < 711 ? p.touchscreen.tap(b.x + x, b.y + y) : panel.click({ position: { x, y } });
+    };
+    const cell = () => tap(-0.086, -0.079);
+    const ridge = () => tap(0, 0.06);
+    await cell();
     await p.locator('canvas[data-target="lv-blood"]').waitFor();
     const fullStop = p.getByLabel("When the ventricle is full");
     const after = p.getByLabel("Blood left after ejection");
@@ -14532,10 +14540,17 @@ async function inspectSharedControls(
     assert.equal(await sample.inputValue(), "lv-blood");
     await beat.fill("775");
     await p.waitForTimeout(390);
-    const box = (await panel.boundingBox())!;
-    await panel.click({ position: { x: box.width * 0.5, y: box.height * 0.56 } });
+    await ridge();
     await p.locator('canvas[data-target="ridges"]').waitFor();
-    assert.equal(await p.getByLabel("Inspect a heart structure").inputValue(), "ridges");
+    assert.equal(await sample.inputValue(), "ridges");
+    // The blood is still in front of the ridge. Select it again at
+    // exactly the same point and then transfer focus straight back.
+    await cell();
+    await p.locator('canvas[data-target="lv-blood"]').waitFor();
+    assert.equal(await beat.inputValue(), "775");
+    assert.equal(await pos(), start);
+    await ridge();
+    await p.locator('canvas[data-target="ridges"]').waitFor();
     assert.equal(await pos(), start);
     assert.equal(await dial.locator("small").first().innerText(), "Left ventricle");
     const volume = async () => parseInt(await dial.locator("output").first().innerText());
@@ -14561,11 +14576,9 @@ async function inspectSharedControls(
     assert.notEqual(right, start);
     // Ejection used to put a papillary muscle in front of the right tip.
     // Tap through a recess to the lining, then touch its raised edge.
-    const rb = (await panel.boundingBox())!;
-    const touch = (y: number) => panel.click({ position: { x: rb.width * 0.5, y: rb.height * y } });
-    await touch(0.4);
+    await tap(0.037, -0.073);
     await p.locator('canvas[data-target="wall"]').waitFor();
-    await touch(0.5);
+    await tap(0.18, 0.025);
     await p.locator('canvas[data-target="ridges"]').waitFor();
     assert.equal(await pos(), right);
     assert.equal(await beat.inputValue(), "313");

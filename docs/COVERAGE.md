@@ -225,6 +225,8 @@ Two distinct layouts carried from the small airway into their 48 pockets, the se
 
 **What to check next**
 
+In **Muscle tip**, tap a red cell, a muscle ridge and the same cell again. The tissue and blood should keep their positions. With the ridge selected, scrub the beat and check that the translucent discs still move. Repeat on the other side. The sample is enlarged so you can select it.
+
 Open **Four chambers** directly from the surface. Compare **Return angle** with dragging the wall partway. Dragging preserves your view. Select **Muscle wall** and look for curved strands following the thick septum as the chambers narrow. The surface geometry comes from the atlas and the grain is illustrative. With the wall selected, **Enter** opens a cell. Choose **Stretched** and **Shortened**, then scrub to an intermediate beat. Close the membrane over the nucleus and try tapping the same point. Check **Back to section** at a partial depth. The **Heart cell** button in the coronary bed carries the narrowing comparison to the small vessel beside the cell.
 
 From inside, hold the mitral valve open and look along the moving current. The nearer cells should be distinct and the more distant ones should blend into the blood. Select one leaflet. The light around the samples should clear for inspection. Check the stream through each open inlet, then select Ejection. Look for blood turning in both lower chambers as the inlets shut. Scrub past closure. Each inlet has its own short history of admitted volume. Check that a turn continues below the leaflets while nothing crosses the closed opening. Enter from the section and check the two faces of a leaflet at the same beat. The shared fluid and enlarged cell positions are illustrative.
