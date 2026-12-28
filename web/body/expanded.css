@@ -2389,6 +2389,11 @@
   border: 1px solid #718aa43d;
   padding: 3px;
 }
+/* A tab marks the experiment on the canvas. The first draw of a new organ
+   can span more than one frame, so commit both colors with the new data. */
+.whole :is(.watchExperiments, .mobileExperiments, .cases) button[aria-pressed] {
+  transition: none;
+}
 .whole .watchExperiments button {
   padding: 9px 15px;
   color: #bbccdd;
@@ -2410,8 +2415,8 @@
 .whole .watchExperiments button[aria-pressed="true"] svg {
   color: #ffa08c;
 }
-.whole .watchExperiments button:hover {
-  background: #253344;
+.whole .watchExperiments button[aria-pressed="false"]:hover {
+  background: #172434;
   color: #fff;
 }
 .whole .watchExperiments .allControls {

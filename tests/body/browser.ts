@@ -34759,6 +34759,19 @@ async function followEventsFromBody(
     // Hold a request across a second choice, then release it in the
     // wrong order. No fractional-second race with the worker is needed.
     await p.evaluate(() => {
+      // The selected tab must already look active on the first frame of
+      // the new experiment, even if the next draw takes a long time.
+      const root = document.querySelector<HTMLElement>(".whole")!;
+      const bar = root.querySelector(".watchExperiments")!;
+      const selected = "button[aria-pressed=true]";
+      const active = getComputedStyle(bar.querySelector(selected)!).backgroundColor;
+      new MutationObserver(() => {
+        const current = bar.querySelector(selected)!;
+        root.dataset.marked = [...bar.querySelectorAll("button[aria-pressed]")]
+          .filter((el) => getComputedStyle(el).backgroundColor === active)
+          .map((el) => (el === current ? el.textContent : "stale"))
+          .join();
+      }).observe(root, { attributeFilter: ["data-experiment"] });
       const send = Worker.prototype.postMessage;
       Worker.prototype.postMessage = function (message: unknown, ...args: unknown[]) {
         if ((message as { id: string })?.id !== "meal") return Reflect.apply(send, this, [message, ...args]);
@@ -34781,6 +34794,7 @@ async function followEventsFromBody(
     await click("Water");
     await ready();
     await pairs.filter({ hasText: "Bladder" }).waitFor();
+    assert.equal(await lab.getAttribute("data-marked"), "Water");
     await p.evaluate(() => window.dispatchEvent(new Event("release-meal")));
     await p.waitForTimeout(680);
     assert.equal(await lab.getAttribute("data-experiment"), "drink");
@@ -34793,6 +34807,7 @@ async function followEventsFromBody(
     await pairs.filter({ hasText: "Intestinal villus" }).waitFor();
     assert.match(await lab.innerText(), /Blood glucose/i);
     assert.equal(await lab.getAttribute("data-experiment"), "meal");
+    assert.equal(await lab.getAttribute("data-marked"), "Meal");
   }
   {
     await p.goto(url + "?case=meal&dose=75&t=48&live=1&still=1&food=mixed");

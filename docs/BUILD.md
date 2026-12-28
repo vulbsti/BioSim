@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Touch the upper stomach folds](http://localhost:3016/body/?case=meal&dose=75&t=48&live=1&still=1) · [PR 875](https://github.com/vulbsti/BioSim/pull/875). Tap the folds above the food in Meal. Enter the stomach, return to the body and select the adjacent liver.
+**Current work.** [Switch experiments](http://localhost:3016/body/) · [PR 876](https://github.com/vulbsti/BioSim/pull/876). Choose Meal, then Water. The selected tab and the visible experiment now switch together.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Check how long the previous experiment stays highlighted after switching. Separate the wait for a new model series from the cost of drawing the new organs. Keep the body usable as tissue loads.
+**Next visible work.** Reduce stalls on the first switch to Meal or Water. Measure the time spent waiting for GPU programs separately from simulation and steady motion. Keep the full-resolution tissue in use.
 
-**Verification so far.** The 871 run passed 606 Body and 17 Pulse checks. The 808 browser walk passed. The paused ureter frame from 863 passed after the pixel-rounding adjustment. The 873 browser walk is running. Reproduced the liver intercepting an upper stomach tap on a fresh phone visit. Checked selection, entry and return at 1366, 390 and 320 pixels and switching to the adjacent liver at the same time. The assembled anatomy checks passed. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 871 run passed 606 Body and 17 Pulse checks. The 808 browser walk passed. The paused ureter frame from 863 passed after the pixel-rounding adjustment. The 873 browser walk is running. Reproduced the active tab waiting across several frames. Held a Meal result across a Water request, checked the first color change and released the late result at 1366 and 390 pixels on the preview. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Switch the active tab with the experiment on screen · [PR 876](https://github.com/vulbsti/BioSim/pull/876)
+
+Stop the inherited color fade from showing the previous experiment under a new body during a slow frame. Separate pointer hover from selection and check the first style update during a switch that overtakes another request.
 
 ### 28 December · Reach exposed stomach folds through the liver on the body · [PR 875](https://github.com/vulbsti/BioSim/pull/875)
 
