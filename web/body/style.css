@@ -16421,3 +16421,22 @@ body:has(.whereAtlas[open]) {
   padding: 0 9px;
   color: #b7d5d4;
 }
+
+.whole .bodyScene .sampleSwallow button:last-child {
+  color: #ffd6ae;
+  background: #392e27;
+  font-size: 12px;
+}
+@media (max-width: 390px) {
+  .whole .bodyScene .digestivePeek .sampleSwallow {
+    max-width: calc(100vw - 32px);
+    gap: 4px;
+  }
+  .whole .bodyScene .sampleSwallow input[type="range"] {
+    width: clamp(78px, 24vw, 94px);
+    min-width: 65px;
+  }
+  .whole .bodyScene .sampleSwallow button:last-child {
+    padding-inline: 6px;
+  }
+}

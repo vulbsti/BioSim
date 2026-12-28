@@ -8,6 +8,8 @@ import { carryBite } from "./carryBite";
 import { enamel, sectionMaxilla } from "./jaw";
 import { swallowingPalate, palateHeight } from "./swallowPalate";
 import { foldsAt, swallowLining, sectionThroughWall, markLevel } from "./swallowLining";
+import { bodyIntake, fillingPass } from "./bodyIntake";
+import type { Frame } from "./model";
 import { swallowAt, swallowSpan } from "./swallow";
 import { swallowingChest } from "./swallowChest";
 import { passageEye } from "./insideBend";
@@ -342,10 +344,11 @@ function landing(
       // the jet into the rising surface instead of flattening a ball.
       const fall = smooth(271 + (1 - t) * 10, 298 + (1 - t) * 11, s);
       const spread = 0.49 * r;
+      const rise = smooth(1132, 1198, fillHeight);
       settled.set(
-        25 + spread * sin(a),
+        25 + 27 * rise + spread * sin(a),
         fillHeight - 0.37 + (1 - t) * (1 - pooled) * 5 + 0.6 * wave,
-        71 + spread * cos(a),
+        71 - 29 * rise + spread * cos(a),
       );
       aroundCurve(v.lerp(settled, fall));
       return;
@@ -761,7 +764,9 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
 // along with the stomach cut. A single example runs only while selected.
 // Keep the meal totals independent of this local replay.
 export function bodyEsophagus(stomach: T.BufferGeometry) {
-  const { add, group, hits, dispose } = diorama();
+  const scene = diorama();
+  const { add, group, hits, dispose } = scene;
+  let intake: ReturnType<typeof bodyIntake> | undefined;
   const wall = passageLayers(add, group, true);
   let receiver: ReturnType<typeof swallowBasin> | undefined, horizontal: T.BufferGeometry | undefined;
   const pocket = new T.Group();
@@ -778,13 +783,31 @@ export function bodyEsophagus(stomach: T.BufferGeometry) {
   const sip = add("bolus", new T.Mesh(water.geometry, film.material));
   const loc = v3();
   let last = "";
-  function update(opening: number, frame: number | null, drink: boolean, late = false) {
+  function update(
+    opening: number,
+    frame: number | null,
+    drink: boolean,
+    late = false,
+    initial?: Frame,
+    filling = !!initial,
+  ) {
     group.visible = true;
-    const key = [opening, frame, drink, late].join("/");
+    const key = [
+      opening,
+      frame,
+      drink,
+      late,
+      filling,
+      initial?.water,
+      initial?.stomach,
+      initial?.stomachProtein,
+      initial?.stomachFat,
+    ].join("/");
     if (last === key) return;
     last = key;
-    const seconds = (frame ?? 0) / 30,
-      phase = swallowAt(seconds, late);
+    const path = initial && filling && frame !== null ? fillingPass(frame, late) : null;
+    const seconds = path?.seconds ?? (frame ?? 0) / 30,
+      phase = path?.phase ?? swallowAt(seconds, late);
     const shape = mouthful(phase.place, drink, phase.open);
     wall.move(opening, phase, drink, shape);
     const { center: s, length, radius } = shape;
@@ -794,19 +817,31 @@ export function bodyEsophagus(stomach: T.BufferGeometry) {
       horizontal = receiver.bowl.clone().rotateX(Math.PI / 2);
     }
     if (pocket.visible) receiver!.move(opening);
-    const inView = frame !== null && s + length > 0;
+    let liquidLevel: number | undefined;
+    const first = !!initial && !path && !drink && s > 268;
+    if (initial && (path || first)) {
+      intake ??= bodyIntake(scene, receiver!.cavity);
+      liquidLevel = intake.move(
+        initial,
+        path ?? fillingPass(0, false),
+        aroundCurve(point(s)),
+        first ? s : undefined,
+      );
+    } else if (intake) intake.root.visible = false;
+    const inView = frame !== null && s + length > 0 && (drink || !initial || s < 281);
     food.visible = inView && !drink;
     sip.visible = inView && drink;
     if (!inView) {
       pool.visible = false;
       return;
     }
-    const width = (t: number) => radius(t) * smooth(-3, 3, s + length * t);
+    const width = (t: number) =>
+      radius(t) * smooth(-3, 3, s + length * t) * (!drink && initial ? 1 - smooth(270, 281, s) : 1);
     const end = smooth(285, 319, s),
       pooled = drink ? smooth(298, 320, s) : 0;
-    const fillHeight = 1121.7 + 9.3 * Math.sqrt(pooled);
+    const fillHeight = liquidLevel ?? 1121.7 + 9.3 * Math.sqrt(pooled);
     const settle = landing(s, drink, end, fillHeight, pooled, seconds);
-    pool.visible = pooled > 0;
+    pool.visible = !path && pooled > 0;
     if (drink) {
       const flowTime = late ? seconds - Math.min(2, Math.max(0, seconds - 6.95)) : seconds;
       surface.time.value = film.time.value = flowTime;
@@ -843,13 +878,14 @@ export function bodyEsophagus(stomach: T.BufferGeometry) {
     group,
     update,
     dispose() {
+      intake?.dispose();
       horizontal?.dispose();
       receiver?.dispose();
       dispose();
     },
     pick(ray: T.Raycaster) {
       if (!group.visible) return;
-      return hits(ray).find((h) => h.object.parent !== pocket);
+      return hits(ray).find((h) => h.object.parent === group);
     },
   };
 }

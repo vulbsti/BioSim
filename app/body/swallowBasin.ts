@@ -231,6 +231,7 @@ export function swallowBasin(
   return {
     move,
     bowl,
+    cavity: inner,
     dispose() {
       bowl.dispose();
       inner.dispose();

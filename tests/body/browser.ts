@@ -32378,4 +32378,61 @@ async function traceMaterialsAcrossScales(
     await expectLife("66", "Running down");
     assert.equal(await cv.getAttribute("data-emission"), "35-runoff");
   }
+  {
+    await p.goto(url + "?case=meal&food=mixed&dose=75&live=1&still=1&t=48");
+    await ready();
+    const cv = p.locator(".bodyScene canvas"),
+      menu = p.getByLabel("Change anatomy");
+    await p.locator("canvas[data-gullet=wall][data-camera]").waitFor();
+    const pose = () => cv.getAttribute("data-camera");
+    const outside = await pose();
+    await menu.selectOption("swallow");
+    await p.locator('canvas[data-gullet="184"]').waitFor();
+    assert.equal(await pose(), outside);
+    await click("Frame passage");
+    await p.locator("canvas[data-extent=body-passage]").waitFor();
+    const framed = await pose();
+    const bite = p.getByLabel("One swallow in the body"),
+      rail = p.getByLabel("Stomach filling in the body");
+    await bite.fill("265");
+    await click("Fill stomach on body");
+    await p.locator('canvas[data-gullet="fill-0"]').waitFor();
+    assert.match((await rail.getAttribute("aria-valuetext"))!, /1 of 12/);
+    await rail.fill("165");
+    await p.locator("canvas[data-gullet=fill-165]").waitFor();
+    assert.equal(await pose(), framed);
+    await click("Watch inside");
+    await p.locator("canvas[data-extent=inside-filling]").waitFor();
+    const detailed = p.getByLabel("Stomach filling", { exact: true });
+    assert.equal(await detailed.inputValue(), "165");
+    assert.equal(await p.getByLabel("Look around the filling stomach").inputValue(), "86");
+    await detailed.fill("243");
+    await click("Back to body");
+    await p.locator("canvas[data-extent=body-passage][data-gullet=fill-243]").waitFor();
+    assert.equal(await rail.inputValue(), "243");
+    assert.equal(await pose(), framed);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await click("Link to this view");
+    const href = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(href);
+    await ready();
+    await p.locator("canvas[data-extent=body-passage][data-gullet=fill-243]").waitFor();
+    await click("Back to one bite");
+    await p.locator('canvas[data-gullet="265"]').waitFor();
+    await p.goto(
+      url +
+        "?case=drink&dose=500&live=1&still=1&t=48&organ=stomach&scope=body&view=surface~esophagus&angle=body-passage&pose=0,0,1,0,0,0&swallow=265&filling=165&fillFrom=route",
+    );
+    await ready();
+    await p.locator("canvas[data-gullet=fill-165]").waitFor();
+    await rail.fill("330");
+    await p.locator("canvas[data-gullet=fill-330]").waitFor();
+    assert.match((await rail.getAttribute("aria-valuetext"))!, /Full drink/);
+    await click("Play filling on body");
+    await p.locator("canvas[data-gullet=fill-330]").waitFor({ state: "hidden" });
+    await click("Pause filling on body");
+    assert.ok(+(await rail.inputValue()) < 330);
+    await click("Back to one sip");
+    await p.locator('canvas[data-gullet="265"]').waitFor();
+  }
 }

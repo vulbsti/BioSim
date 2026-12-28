@@ -4039,8 +4039,33 @@
       width: 126px;
       justify-content: space-between;
       gap: 1px;
+      & > span {
+        display: none;
+      }
       & button {
         width: 29px;
+      }
+    }
+    &:has(.viewHistory) {
+      & > .digestivePeek {
+        width: calc(100% - 169px);
+        padding-inline: 3px;
+        gap: 1px;
+        & button {
+          font-size: 11px;
+          padding-inline: 3px;
+        }
+      }
+      & > .camera {
+        width: 164px;
+        & .viewHistory {
+          margin: 0;
+          padding: 0;
+        }
+        & button {
+          width: 26px;
+          min-width: 0;
+        }
       }
     }
     & > .fieldGlass .fieldCaption {

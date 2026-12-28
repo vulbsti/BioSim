@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from "react";
-import { batches } from "./receiving";
+import { batches, receiving } from "./receiving";
 import { RotateCcw, Play, Pause } from "lucide-react";
 import {
   lastSwallowFrame as end,
@@ -121,8 +121,8 @@ export function useSwallow(
   }, [active]);
   useEffect(() => {
     if (!playing || !active || !ready) return;
-    const fps = inBody ? 21 : oral ? 12 : brief ? (fixed ? 10 : 15) : filling ? 22 : 30,
-      last = inBody ? (late ? 325 : 265) : (steps?.after ?? (oral ? oralEnd : brief ? 84 : end));
+    const fps = inBody && !filling ? 21 : oral ? 12 : brief ? (fixed ? 10 : 15) : filling ? 22 : 30,
+      last = inBody && !filling ? (late ? 325 : 265) : (steps?.after ?? (oral ? oralEnd : brief ? 84 : end));
     const start = performance.now() - (frame * 1000) / fps;
     let req = requestAnimationFrame(tick);
     function tick(t: number) {
@@ -145,7 +145,7 @@ export function useSwallow(
     wasActive.current = active;
   }, [active, inBody]);
   function toggle() {
-    if (inBody && (frame >= (late ? 325 : 265) || frame < 50)) setFrame(56);
+    if (inBody && !filling && (frame >= (late ? 325 : 265) || frame < 50)) setFrame(56);
     else if (steps && frame >= steps.after) setFrame(steps.before);
     else if (frame === end || (oral && frame === oralEnd)) setFrame(0);
     play(!playing);
@@ -214,34 +214,54 @@ export function useSwallow(
 }
 type Replay = ReturnType<typeof useSwallow>;
 export function BodySwallow({ s, water }: { s: Replay; water: boolean }) {
-  const where = s.phase.waiting
-    ? "Waiting"
-    : s.phase.place < 14
-      ? "Throat"
-      : s.phase.place < 244
-        ? "Squeezing"
-        : s.phase.place < 279
-          ? "Entry"
-          : s.phase.place < 317
-            ? "Settling"
-            : "Received";
+  const full = water ? "drink" : "meal",
+    single = water ? "sip" : "bite";
+  const arrived = receiving(s.frame / end);
+  const where = s.filling
+    ? s.frame === end
+      ? "Full " + full
+      : 1 + Math.floor(arrived.landed) + " of " + batches
+    : s.phase.waiting
+      ? "Waiting"
+      : s.phase.place < 14
+        ? "Throat"
+        : s.phase.place < 244
+          ? "Squeezing"
+          : s.phase.place < 279
+            ? "Entry"
+            : s.phase.place < 317
+              ? "Settling"
+              : "Received";
   return (
     <div role="group" aria-label="Before minute zero" className="sampleSwallow">
-      <button onClick={s.toggle} aria-label={s.playing ? "Pause swallow" : "Play swallow"}>
-        {s.playing ? <Pause size={14} /> : <Play size={14} />} {water ? "Sip" : "Bite"}
+      <button
+        onClick={s.toggle}
+        aria-label={(s.playing ? "Pause " : "Play ") + (s.filling ? "filling on body" : "swallow")}
+      >
+        {s.playing ? <Pause size={14} /> : <Play size={14} />} {s.filling ? "Fill" : water ? "Sip" : "Bite"}
       </button>
       <input
         type="range"
-        min={Math.min(56, s.frame)}
-        max={Math.max(s.late ? 325 : 265, s.frame)}
+        min={s.filling ? 0 : Math.min(56, s.frame)}
+        max={s.filling ? end : Math.max(s.late ? 325 : 265, s.frame)}
         value={s.frame}
-        aria-label="One swallow in the body"
-        aria-valuetext={(s.frame / 30).toFixed(1) + " seconds, " + where}
+        aria-label={s.filling ? "Stomach filling in the body" : "One swallow in the body"}
+        aria-valuetext={
+          s.filling ? where + " before minute zero" : (s.frame / 30).toFixed(1) + " seconds, " + where
+        }
         onChange={(e) => s.seek(+e.target.value)}
       />
       <output>
-        {(s.frame / 30).toFixed(1)} s <small>{where}</small>
+        {s.filling ? where : (s.frame / 30).toFixed(1) + " s"}{" "}
+        <small>{s.filling ? "Before 0:00" : where}</small>
       </output>
+      <button
+        type="button"
+        onClick={() => s.lookAt(s.filling ? "route" : "filling")}
+        aria-label={s.filling ? "Back to one " + single : "Fill stomach on body"}
+      >
+        {s.filling ? "One " + single : "Fill up"}
+      </button>
     </div>
   );
 }

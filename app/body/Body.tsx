@@ -2183,7 +2183,8 @@ export default function Body() {
   function backTo(next: string) {
     if (depth?.kind === "swallow" && next === "surface~esophagus~body") {
       replay.seek(replay.frame);
-      replay.lookAt("route");
+      if (replay.filling) replay.seeInside(false);
+      else replay.lookAt("route");
       previewAt(true);
       rememberEntry(null);
       pick(wholeMetric);
@@ -3479,7 +3480,8 @@ export default function Body() {
     if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
     if (entered === "stomach" && swallowing && enteredPatch.current === "surface~esophagus") {
       replay.seek(replay.frame);
-      replay.lookAt("route");
+      if (replay.filling) replay.seeInside(false);
+      else replay.lookAt("route");
     }
     inspect(entered, true);
     pinSection(pin);
@@ -3496,11 +3498,12 @@ export default function Body() {
         }
       : swallowSample
         ? {
-            label: "Follow swallow",
+            label: replay.filling ? "Watch inside" : "Follow swallow",
             open: () => {
               run(false);
               replay.seek(replay.frame);
-              replay.lookAt("route");
+              if (replay.filling) replay.seeInside(true);
+              else replay.lookAt("route");
               enteredPatch.current = view;
               rememberEntry("stomach");
               previewAt(false);
@@ -3559,10 +3562,11 @@ export default function Body() {
   const localInfo = swallowSample
     ? {
         name: "Esophagus",
-        text:
-          "A squeeze follows the " +
-          (id === "drink" ? "sip" : "bite") +
-          " down. The folds flatten ahead of it. The lower ring opens to receive it. Scrub this single swallow before minute zero. Your experiment stays at the selected minute.",
+        text: replay.filling
+          ? "Each arrival adds to the contents. The replay compresses the intervals between 12 example mouthfuls. It runs before minute zero, keeping your experiment at the selected minute. Choose Watch inside to follow the same arrival at the surface."
+          : "A squeeze follows the " +
+            (id === "drink" ? "sip" : "bite") +
+            " down. The folds flatten ahead of it. The lower ring opens to receive it. Scrub this single swallow before minute zero. Your experiment stays at the selected minute.",
       }
     : (skinSite ??
       (draining

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Follow a bead on the right hand](http://localhost:3016/body/?case=heat&dose=36&t=48&live=1&still=1&organ=skin&scope=body&view=surface~-315,846,58~~~site-35&angle=surface&phase=.66&pose=0,.015,1,0,0,0) · [PR 784](https://github.com/vulbsti/BioSim/pull/784). Choose **Follow bead**. Hold the time, change 75% to 25% and look along the skin. Use **Gland** and scrub back to the pore. Return to skin and then to the body. From a fresh Heat view you can touch mist in midair or choose **Pick a part → Sweat bead**.
+**Current work.** [Watch the stomach fill](http://localhost:3016/body/?case=meal&food=mixed&dose=75&live=1&still=1&t=48&organ=stomach&scope=body&view=surface~esophagus&angle=body-passage&pose=0,0,1,0,0,0&swallow=265&filling=165&fillFrom=route) · [PR 785](https://github.com/vulbsti/BioSim/pull/785). Move the **Fill** slider and watch a mouthful fall through the ring. Choose **Watch inside**, advance to **Full meal** and try **Digestion at 0:00**. For the outside view again, choose **Back to body** before starting digestion. From a new Meal or Water experiment use **Pick a part → Swallowing → Frame passage → Fill up**.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Close the gap between one swallow and the whole meal on the body. Show material building up after each arrival. Carry that position into the stomach, then check where the meal clock starts.
+**Next visible work.** Make the intestinal water visible at a glance without hiding the kidneys and moving urine. Follow a pocket through the folds, then check whether a visitor can tell liquid in the gut, absorption and urine production apart.
 
-**Verification so far.** The full browser walk passed on 771 including fallback, Pulse and oxygen. The wider suite passed 572 Body and 15 Pulse checks on 782. The 30 assembled-body checks passed. Verified the hand plume and hip trail, visibility filters and the 780 sample addresses. Checked selection, change of fate, pore, two returns, link and keyboard entry at 1366, 390 and 320 pixels. Replayed ordinary skin selection at desktop width. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full browser walk passed on 771 including fallback, Pulse and oxygen. The wider suite passed 572 Body and 15 Pulse checks on 782. The 30 assembled-body checks passed. Checked the food pieces against the outer stomach through all 331 frames at three meal sizes. Replayed selection, opening, inside and back, link, water and single mouthful at 1366, 390 and 320 pixels. Compared both sides of the transition to minute zero on desktop. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · See the stomach fill in the body and move inside during an arrival · [PR 785](https://github.com/vulbsti/BioSim/pull/785)
+
+Show each arrival in the body with the rising liquid, wet folds and individual pieces of food. Use the same twelve arrivals inside the stomach. Keep a single bite or sip available and replay either study separately from the experiment clock. Restore the same framing on return and keep the share control reachable on a 320 pixel phone.
 
 ### 28 December · Connect a visible plume of mist with the pore where it started · [PR 784](https://github.com/vulbsti/BioSim/pull/784)
 

@@ -1216,9 +1216,11 @@ export function BodyView(props: Props) {
                   : inColon
                     ? 23
                     : receivingView
-                      ? props.swallow?.previous === "with-bite"
-                        ? 78
-                        : 58
+                      ? depth?.parent === "surface~esophagus~body"
+                        ? 86
+                        : props.swallow?.previous === "with-bite"
+                          ? 78
+                          : 58
                       : inStomach
                         ? 26
                         : alongBranch
@@ -7342,6 +7344,7 @@ export function BodyView(props: Props) {
       previousLanding = "",
       previousEdgeSite = "",
       oldMouthful = -1,
+      fillingBody = false,
       oldBranch: Study["branch"],
       oldColon: Study["colon"],
       oldSound: Study["ear"],
@@ -8130,6 +8133,7 @@ export function BodyView(props: Props) {
         (mode !== "proteolysis" || peptideAt.current === oldDrop) &&
         (!deliveryNow || deliveryAt.current === oldDrop) &&
         (swallow?.frame ?? -1) === oldMouthful &&
+        !!swallow?.filling === fillingBody &&
         (swallow?.late ?? false) === oldDelay &&
         (depth?.transfer ?? "") === (canvas.dataset.crossing ?? "") &&
         (depth?.crossingPart ?? "") === (canvas.dataset.crossingPart ?? "") &&
@@ -8222,6 +8226,7 @@ export function BodyView(props: Props) {
       oldReveal = reveal;
       oldOpening = live.current.opening;
       oldMouthful = swallow?.frame ?? -1;
+      fillingBody = !!swallow?.filling;
       oldDelay = swallow?.late ?? false;
       oldBranch = depth?.branch;
       oldColon = depth?.colon;
@@ -9376,8 +9381,15 @@ export function BodyView(props: Props) {
         if (tube) tube.visible = false;
         const sample = live.current.openInPlace && swallow;
         const cut = live.current.openInPlace || live.current.tractOpen ? reveal / 100 : 0;
-        swallowTube.update(cut, sample ? sample.frame : null, id === "drink", sample ? sample.late : false);
-        canvas.dataset.gullet = sample ? String(sample.frame) : "wall";
+        swallowTube.update(
+          cut,
+          sample ? sample.frame : null,
+          id === "drink",
+          sample ? sample.late : false,
+          sample ? live.current.series.frames[0] : undefined,
+          !!sample && sample.filling,
+        );
+        canvas.dataset.gullet = sample ? (sample.filling ? "fill-" : "") + String(sample.frame) : "wall";
         if (sample) {
           meshes.get("stomach")!.visible = false;
           for (const k of ["portal", "mesenteric", "pancreas", "liver", "gut"] as const) {
@@ -11105,6 +11117,10 @@ export function BodyView(props: Props) {
               aria-label="Change anatomy"
               value={actualPlace ? "location" : (props.preview ?? props.focus ?? "")}
               onChange={(e) => {
+                if (e.target.value === "swallow") {
+                  live.current.inspect("stomach", "surface~esophagus");
+                  return;
+                }
                 if (e.target.value === "sweat-bead") {
                   live.current.moving = false;
                   props.freeze();
@@ -11126,6 +11142,11 @@ export function BodyView(props: Props) {
                 !depth &&
                 !props.watch?.active &&
                 beadPresent(0, props.frame.sweat, handSite) && <option value="sweat-bead">Sweat bead</option>}
+              {!organ &&
+                !depth &&
+                !props.watch?.active &&
+                !props.routeActive &&
+                (props.id === "meal" || props.id === "drink") && <option value="swallow">Swallowing</option>}
               {actualPlace && (
                 <option value="location" disabled>
                   {actualPlace}
