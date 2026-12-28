@@ -2722,7 +2722,9 @@ export function BodyView(props: Props) {
   const fromWalk = props.focus === "muscle" && !depth && mark?.moment !== undefined;
   const [heldStride, holdStride] = useState(fromWalk);
   const strideAt = useRef(
-    lungWindow || props.depth?.parent === "leg"
+    lungWindow ||
+      props.depth?.parent === "leg" ||
+      (props.depth?.kind === "fibres" && !!props.depth.parent?.startsWith("FJ"))
       ? (mark?.stride ?? 0.08)
       : (mark?.zone === "surface" && !props.focus) || fromWalk
         ? (mark?.moment ?? 0.08)
@@ -3601,6 +3603,23 @@ export function BodyView(props: Props) {
   const frameTorso = useRef(() => {});
   const branchLens = useRef<HTMLButtonElement>(null);
   const muscleLens = useRef<HTMLButtonElement>(null);
+  const fibreLens = useRef<HTMLDivElement>(null);
+  const fibreBar = useRef<HTMLInputElement>(null);
+  const sampledMuscle =
+    inspectingMuscle &&
+    props.id === "run" &&
+    maximized &&
+    !!props.siteAction &&
+    selection?.key === "muscle" &&
+    !props.pullSite;
+  function approachMuscle() {
+    if (!selection) return;
+    if (inspectingMuscle) {
+      savedClose.current = true;
+      props.enter();
+    }
+    setClose(selection.id);
+  }
   const beyond = useRef<HTMLButtonElement>(null);
   const nameTag = useRef<HTMLDivElement>(null);
   const ref = useRef<HTMLCanvasElement>(null),
@@ -8165,7 +8184,7 @@ export function BodyView(props: Props) {
             canvas.dataset.signalAt === String(journeyAt))) &&
         (!sweatMetric || branch || canvas.dataset.highlight === sweatMetric) &&
         inflowSeek.current === null &&
-        (!exercisingPair || lastUse === passage.current) &&
+        ((!exercisingPair && !fibreLens.current) || lastUse === passage.current) &&
         (!wet || lastFilm === filmAt.current) &&
         ((!skin?.anchor && skin?.source === undefined) || lastBead === skinAt.current) &&
         (!filtrate || (lastFiltrate === waterAt.current && !!nephronBar.current?.title)) &&
@@ -10825,16 +10844,40 @@ export function BodyView(props: Props) {
           local ? p : undefined,
         );
       }
-      if (muscleLens.current && enlarged && selection?.key === "muscle" && !mode && zone !== "close") {
+      const partLens = fibreLens.current ?? muscleLens.current;
+      if (partLens && enlarged && selection?.key === "muscle" && !mode && zone !== "close") {
+        let fibres;
+        if (fibreLens.current) {
+          if (moving) passage.current = wrap(passage.current + dt / passageSeconds(f.muscleFlow));
+          lastUse = passage.current;
+          const at = localPassage(lastUse);
+          fieldProgress(fibreBar.current, at, passageLabel(at));
+          const label = fibreBar.current?.previousElementSibling;
+          if (label) {
+            const activity = "O₂ · " + passageLabel(at);
+            if (label.textContent !== activity) label.textContent = activity;
+          }
+          fibres = details.get("fibres");
+          if (!fibres) {
+            fibres = specimens.fibres(meshes);
+            fibres.group.visible = false;
+            details.set("fibres", fibres);
+            scene.add(fibres.group);
+          }
+          fibres.update(f, 0, breath, "", 1, passage.current, false);
+        }
         if (stepping && walker) walker.fitMuscle(selection, strideAt.current, lensBounds);
         else lensBounds.copy(selection.bounds);
         loupes ??= mealWindows(renderer, canvas);
         loupes.part(
           camera,
-          muscleLens.current,
+          partLens,
           enlarged,
           lensBounds,
           selection.bounds.getSize(lensSpan).length(),
+          false,
+          undefined,
+          fibres,
         );
       }
       const where = live.current.preview;
@@ -11468,20 +11511,24 @@ export function BodyView(props: Props) {
           {props.preview && (
             <button
               className="enterOrgan"
-              onClick={props.siteAction?.open ?? props.enter}
+              onClick={sampledMuscle ? approachMuscle : (props.siteAction?.open ?? props.enter)}
               aria-label={
-                props.siteAction?.label ??
-                (props.routeActive ? routePin.action : "Enter " + organs[props.preview][0].toLowerCase())
+                sampledMuscle
+                  ? "Close-up of " + selection.name
+                  : (props.siteAction?.label ??
+                    (props.routeActive ? routePin.action : "Enter " + organs[props.preview][0].toLowerCase()))
               }
             >
-              {props.siteAction?.label ??
-                (props.routeActive ? (
-                  routePin.action
-                ) : (
-                  <>
-                    Enter<span> {organs[props.preview][0].toLowerCase()}</span>
-                  </>
-                ))}
+              {sampledMuscle
+                ? "Closer"
+                : (props.siteAction?.label ??
+                  (props.routeActive ? (
+                    routePin.action
+                  ) : (
+                    <>
+                      Enter<span> {organs[props.preview][0].toLowerCase()}</span>
+                    </>
+                  )))}
               <ChevronRight size={14} />
             </button>
           )}
@@ -19994,26 +20041,60 @@ export function BodyView(props: Props) {
         !close &&
         !props.pullSite &&
         selection?.key === "muscle" &&
-        (organ === "muscle" || inspectingMuscle) && (
+        (organ === "muscle" || inspectingMuscle) &&
+        (sampledMuscle ? (
+          <div className="muscleLens fibrePreview" ref={fibreLens}>
+            <i aria-hidden />
+            <button
+              type="button"
+              className="lookThrough"
+              aria-label={props.siteAction?.label}
+              title="Inspect oxygen crossing into a representative fibre"
+              onClick={() => {
+                behindCell(0);
+                setTravelCell(false);
+                seeFibre(true);
+                setOpenings((prev) => ({ ...prev, fibres: 100 }));
+                props.siteAction?.open();
+              }}
+            >
+              <em>
+                See O₂ <ChevronRight size={12} aria-hidden />
+              </em>
+            </button>
+            <div className="passageControl">
+              <label>
+                <b>O₂ crossing</b>
+                <input
+                  type="range"
+                  aria-label="Oxygen crossing into selected muscle"
+                  min="0"
+                  max="100"
+                  defaultValue={Math.round(100 * localPassage(passage.current))}
+                  ref={fibreBar}
+                  onInput={(e) => {
+                    live.current.moving = false;
+                    props.freeze();
+                    passage.current = +e.currentTarget.value / 100;
+                  }}
+                />
+              </label>
+            </div>
+          </div>
+        ) : (
           <button
             type="button"
             ref={muscleLens}
             className="muscleLens"
             aria-label={"Close-up of " + selection.name}
             title={"Inspect " + selection.name + " up close"}
-            onClick={() => {
-              if (inspectingMuscle) {
-                savedClose.current = true;
-                props.enter();
-              }
-              setClose(selection.id);
-            }}
+            onClick={approachMuscle}
           >
             <span>
               Closer <ChevronRight size={12} aria-hidden />
             </span>
           </button>
-        )}
+        ))}
       {inspectingMuscle && props.id === "run" && selection && (
         <MovementLink
           part={selection.id}
@@ -22033,7 +22114,10 @@ export function BodyView(props: Props) {
                   wide: wide === props.id,
                   stand: standing,
                   stride:
-                    (lungWindow || depth?.parent === "leg") && props.id === "run"
+                    (lungWindow ||
+                      depth?.parent === "leg" ||
+                      (depth?.kind === "fibres" && depth.parent?.startsWith("FJ"))) &&
+                    props.id === "run"
                       ? strideAt.current
                       : undefined,
                   expanded: maximized,
@@ -22052,7 +22136,9 @@ export function BodyView(props: Props) {
                       ? airPhase.current
                       : undefined,
                   fibreAt:
-                    props.id === "run" && (together || atSac) ? localPassage(passage.current) : undefined,
+                    props.id === "run" && (together || atSac || sampledMuscle)
+                      ? localPassage(passage.current)
+                      : undefined,
                   junctionAt: props.id === "meal" && destination === "lymph" ? atJunction.current : undefined,
                   across:
                     (props.id === "meal" || drinking) &&

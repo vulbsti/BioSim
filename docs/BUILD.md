@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Inspect the amber liquid](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=kidneys&still=1&view=surface~ureter-right~activity&angle=urine-ride&pose=-.228,-.029,.483,0,0,0&phase=.36&cut=100&tubeSite=urine) · [PR 790](https://github.com/vulbsti/BioSim/pull/790). Press Clear, then pick the muscle on a cut edge. Select Lining from the menu if the fold is too thin to tap. Enlarge and then return to the same opening.
+**Current work.** [Hold a step and follow oxygen into the calf](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1&organ=muscle&scope=body&view=FJ1394&fibreAt=.23&phase=.66&pose=.10,.015,.995,0,0,0&angle=surface) · [PR 791](https://github.com/vulbsti/BioSim/pull/791). The vertical slider moves the leg. The slider under the circle moves oxygen from blood into a fibre. **See O₂** opens the capillary and **Closer** approaches the whole muscle.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review the opening Exercise scene as a new visitor, from the body to local muscle activity. Make the relationship between oxygen arriving in blood and oxygen used by a working limb visible on the figure.
+**Next visible work.** Make the path from the lung through the heart to the active limb easier to discover at the start. Explain what changes between arriving and returning blood without asking a visitor to do the arithmetic.
 
-**Verification so far.** The full browser walk passed on 771 including fallback, Pulse and oxygen. The wider suite passed 572 Body and 15 Pulse checks on 782. Touched the liquid through an opening and the muscle through a closed wall. Checked the camera, fading, saved link, lining choice, enlarged study and trip back across 1366, 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full browser walk passed on 771 including fallback, Pulse and oxygen. The wider suite passed 574 Body and 15 Pulse checks on 789. Inspected the selected thigh and calf on the moving figure and checked the controls at seven widths. Confirmed independent stride and flow, a saved view, capillary entry and the trip back from both close-ups at 1366, 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Bring muscle oxygen transfer into the walking body · [PR 791](https://github.com/vulbsti/BioSim/pull/791)
+
+When someone taps a muscle during Exercise, the view holds the same limb and replaces a duplicate silhouette with a live sample of a fibre. Keep its crossing time and stride separate. Follow the moving muscle with the pointer, enter at the capillary at the same instant and keep the option to enlarge the anatomy. This is an illustration of aggregate skeletal muscle exchange.
 
 ### 28 December · Pick the wall, folds or urine during the ride · [PR 790](https://github.com/vulbsti/BioSim/pull/790)
 

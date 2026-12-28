@@ -553,12 +553,13 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
     // a second time. The part stays in place when the body turns.
     part(
       camera: T.PerspectiveCamera,
-      el: HTMLButtonElement,
+      el: HTMLElement,
       part: T.Object3D,
       bounds: T.Box3,
       span: number,
       airway = false,
       site?: T.Vector3,
+      fibre?: InteriorScene,
     ) {
       const w = canvas.clientWidth,
         h = canvas.clientHeight;
@@ -577,7 +578,9 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
           ? Math.min(271, w * 0.313, h * 0.392, h - 98)
           : airway
             ? Math.min(276, w * 0.317, h * 0.36, h - base - 127)
-            : Math.min(175, w * 0.275, h * 0.322),
+            : fibre
+              ? Math.min(238, w * 0.294, h * 0.358)
+              : Math.min(175, w * 0.275, h * 0.322),
       );
       if (size < 57 || (family && canvas.dataset.extent === "chest")) {
         el.hidden = true;
@@ -623,7 +626,8 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         el.style.top = canvas.offsetTop + y + "px";
         el.style.height = el.style.width = size + "px";
       }
-      if (site) {
+      if (site || fibre) {
+        if (fibre) bounds.getCenter(spot).project(camera);
         const link = el.querySelector("i")!;
         pointToSite(
           link,
@@ -641,23 +645,32 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       magnifier.quaternion.copy(camera.quaternion);
       magnifier.position.set(0, 0, range).applyQuaternion(camera.quaternion).add(spot);
       const auto = renderer.autoClear,
-        culled = part.frustumCulled;
+        culled = part.frustumCulled,
+        visible = fibre?.group.visible;
+      if (fibre) {
+        const { offset, scale } = oxygenWindows[1];
+        magnifier.position.fromArray(offset);
+        magnifier.position.z += scale / (2 * Math.tan((magnifier.fov * Math.PI) / 360));
+        magnifier.quaternion.identity();
+        fibre.group.visible = true;
+      }
       try {
         // Culling otherwise uses the unposed sphere on a moving limb.
         part.frustumCulled = false;
         renderer.setRenderTarget(target);
         renderer.autoClear = true;
-        renderer.render(part, magnifier);
+        renderer.render(fibre?.group ?? part, magnifier);
         renderer.setRenderTarget(null);
         renderer.setViewport(x, h - y - size, size, size);
         renderer.autoClear = false;
-        face.material.uniforms.displayCoded.value = 1;
+        face.material.uniforms.displayCoded.value = fibre ? 0 : 1;
         face.material.uniforms.muted.value = 0;
         renderer.render(face, plane);
       } finally {
         renderer.setRenderTarget(null);
         renderer.setViewport(0, 0, w, h);
         renderer.autoClear = auto;
+        if (fibre) fibre.group.visible = !!visible;
         part.frustumCulled = culled;
       }
     },

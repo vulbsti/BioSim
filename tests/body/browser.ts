@@ -32632,4 +32632,66 @@ async function followEventsFromBody(
     await layers.waitFor({ state: "hidden" });
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&live=1&still=1&organ=muscle&scope=body&view=FJ1394&fibreAt=.23&phase=.66&pose=.10,.015,.995,0,0,0&angle=surface",
+    );
+    await ready();
+    const cv = p.locator('.bodyScene canvas[data-part="FJ1394"]');
+    const bar = p.getByLabel("Oxygen crossing into selected muscle"),
+      image = p.locator(".fibrePreview .lookThrough");
+    const step = p.getByLabel("Move through one stride");
+    await bar.waitFor();
+    const pose = await cv.getAttribute("data-camera");
+    assert.equal(await bar.inputValue(), "23");
+    assert.equal(await step.inputValue(), "660");
+    for (const control of [
+      image,
+      bar,
+      p.getByRole("button", { name: "Bend knee", exact: true }),
+      p.getByRole("button", { name: "Show peak", exact: true }),
+    ]) {
+      assert.ok(
+        await control.evaluate((e) => {
+          const r = e.getBoundingClientRect();
+          return (
+            r.top >= 0 &&
+            r.bottom <= innerHeight &&
+            e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+          );
+        }),
+        "Tissue, stride and knee controls are reachable",
+      );
+    }
+    const wall = await image.screenshot();
+    await bar.fill("61");
+    await p.waitForTimeout(440);
+    assert.equal(await bar.getAttribute("aria-valuetext"), "Into fibre");
+    assert.ok(!wall.equals(await image.screenshot()));
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await step.inputValue(), "660");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await bar.waitFor();
+    assert.equal(await bar.inputValue(), "61");
+    assert.equal(await step.inputValue(), "660");
+    await click("See oxygen");
+    await p.locator("canvas[data-extent=fibre-wall]").waitFor();
+    const enlarged = p.getByLabel("Follow oxygen from blood into the fibre");
+    assert.equal(await enlarged.inputValue(), "61");
+    await enlarged.fill("79");
+    await click("Back to body");
+    await bar.waitFor();
+    assert.equal(await bar.inputValue(), "79");
+    assert.equal(await step.inputValue(), "660");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await p.locator(".spot .enterOrgan").click();
+    await p.locator("canvas[data-part=FJ1394][data-extent=close]").waitFor();
+    await click("Back to body");
+    await bar.waitFor();
+    assert.equal(await bar.inputValue(), "79");
+  }
 }
