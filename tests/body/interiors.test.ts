@@ -7217,8 +7217,19 @@ test("Air continues through the same fork from either view and each arm stays in
   const touches = (arm: string) => {
     const side = pocket(arm).parent!;
     const p = cross(passage(arm));
-    const end = new T.Vector3().fromBufferAttribute(p, p.count - 57);
-    assert.ok(end.distanceTo(new T.Vector3(0, 0, -1).applyMatrix4(side.matrix)) < 0.00002);
+    // Every point around the outlet should land on its duct's inlet,
+    // irrespective of the sampling density used for the parent wall.
+    const uv = passage(arm).geometry.attributes.uv;
+    const local = side.matrix.clone().invert(),
+      end = new T.Vector3();
+    let around = 0;
+    for (let i = p.count - 1; i >= 0 && uv.getX(i) === uv.getX(p.count - 1); i--) {
+      end.fromBufferAttribute(p, i).applyMatrix4(local);
+      assert.ok(Math.abs(end.x) < 0.00002);
+      assert.ok(Math.abs(Math.hypot(end.y, end.z) - 1) < 0.00002);
+      around++;
+    }
+    assert.ok(around >= 80);
   };
   const stream = () =>
     parts
@@ -7249,6 +7260,12 @@ test("Air continues through the same fork from either view and each arm stays in
     assert.equal(pocket("upper").material.opacity, 1);
     assert.ok(pocket("lower").material.opacity < 0.2);
     assert.equal(passage("upper").visible, true);
+    assert.ok(passage("lower").material.opacity > 0.38 && passage("lower").material.opacity < 0.85);
+    for (const arm of ["upper", "lower"]) {
+      const ofArm = parts.filter((m) => m.userData.fork === arm);
+      assert.ok(!ofArm.find((m) => m.userData.layer === "dome")!.visible);
+      assert.ok(ofArm.some((m) => m.name === "rims" && m.visible));
+    }
     for (const arm of ["upper", "lower"]) touches(arm);
   }
   assert.ok(upper && lower);

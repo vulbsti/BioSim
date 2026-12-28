@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Open the cochlea in cross section](http://localhost:3016/body/?case=run&dose=60&t=48&organ=brain&view=cochlear-duct~cochlea!ear!partition&hz=500&siteHz=500&deg=147&still=1) · [PR 803](https://github.com/vulbsti/BioSim/pull/803). Explore now offers four views in Hearing. Choose This experiment and search for cochlear duct to keep the active body and time.
+**Current work.** [Look down a small airway](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=bronchiole~activity!FJ2458~lower&narrow=40&angle=bore&phase=.35&cut=95&still=1&full=1) · [PR 804](https://github.com/vulbsti/BioSim/pull/804). Select each branch in place. Look past the pockets into the smaller outlets, then open Duct to compare the layout.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Inspect the split from inside a small airway. Keep the surrounding lining in view during selection and match the smaller openings in the next duct.
+**Next visible work.** Follow the selected opening from the fork through a daughter branch to the mouth of its duct. Keep the camera still on selection and preserve the same breath, narrowing and way back.
 
-**Verification so far.** The full browser walk passed on 785 including fallback, Pulse and oxygen. The wider suite passed 578 Body and 15 Pulse checks on 797. The 802 run exposed a missing activity. The catalogue and 21 related checks passed after the repair. Visually checked four rendered previews and verified the search, current meal time and return at 1366, 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full browser walk passed on 785 including fallback, Pulse and oxygen. The wider suite passed 578 Body and 15 Pulse checks on 797. Checked the lining and both openings on a 390 px screen. Exercised every seam around both sleeves at five breath phases in two views. Picked the two branches in place and returned from a duct at 1366, 390 and 320 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · See through the airway fork into two ducts · [PR 804](https://github.com/vulbsti/BioSim/pull/804)
+
+Keep the surrounding wall visible through selection. Join the parent folds to a rounded divider, carry the moving light through the lumen and show the smaller outlets from the same duct that opens at the next scale. Keep the cut ends in section view.
 
 ### 28 December · Include the cochlear section in Explore and in-place search · [PR 803](https://github.com/vulbsti/BioSim/pull/803)
 

@@ -148,6 +148,11 @@ function walls(scene: Section) {
       inner.opacity = 0.75;
       inner.depthWrite = true;
       inner.color.setHex(0xa5574d);
+    } else if (arc === pi && (target === "upper" || target === "lower" || target === "sacs")) {
+      // Keep the view enclosed when isolating a daughter from inside.
+      inner.opacity = 0.78;
+      inner.depthWrite = true;
+      inner.color.setHex(0x9b625c);
     } else inner.color.setHex(0xc57565);
     if (target && target !== "muscle") (elastin.mesh.material as T.Material).opacity = 0.042;
     film.opacity =
@@ -170,9 +175,10 @@ export function bronchioleScene(): InteriorScene {
     flow = air(scene, point, split.trace);
   let prior = -1;
   const { group, focus, dispose } = scene;
+  const eyeLight = new T.PointLight(0xffe1cb, 0, 145, 2);
   const passage = new T.Group();
   passage.add(...group.children);
-  group.add(passage);
+  group.add(passage, eyeLight);
   let section: ReturnType<typeof filmProfile> | undefined;
   return {
     group,
@@ -202,6 +208,7 @@ export function bronchioleScene(): InteriorScene {
       const patch = chosen ? "mucus" : target;
       const r: Inside = (u, a) => lumen(u, a, narrow);
       passage.visible = !study?.filmAt;
+      eyeLight.intensity = study?.lumen && !study.filmAt ? 1350 : 0;
       if (study?.filmAt) {
         group.rotation.set(0, 0, 0);
         group.position.set(0, 0, 0);
@@ -217,6 +224,7 @@ export function bronchioleScene(): InteriorScene {
       group.rotation.set(0, study?.lumen ? pi * 0.5 : 0, 0);
       if (study?.lumen) {
         bronchioleEye(progress, eye);
+        eyeLight.position.copy(eye).x -= 7;
         group.position.set(-eye.z, -eye.y, eye.x + passageEye.radius);
       } else if (study?.ridingDust) {
         const particle = fleck(study.ridingDust, travel, arc);
@@ -226,12 +234,13 @@ export function bronchioleScene(): InteriorScene {
         point(u, a, r(u, a) - filmHeight(u, a, travel), eye);
         group.position.copy(eye.applyEuler(group.rotation)).negate();
       } else group.position.set(0, 0, 0);
-      focus(patch, split.select(patch));
       const key = narrow + (study?.lumen ? 100 : 0);
+      if (key !== prior) focus("");
+      focus(patch, split.select(patch));
       structure(arc, narrow, r, travel, patch, key !== prior, current);
       prior = key;
       clear(beat, arc, r, patch, chosen, !!study?.atLining);
-      split.update(current.fill, f.tidal, !!study?.lumen);
+      split.update(current.fill, f.tidal, !!study?.lumen, patch, current.flow);
       // A close-up sits at the film. Air cues nearer the camera would
       // cover the tips, except when the visitor asks to see the air itself.
       flow(
