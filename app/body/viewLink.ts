@@ -11,6 +11,7 @@ function bounded(params: URLSearchParams, name: string, max: number) {
 export function readView(params: URLSearchParams) {
   const pose = cameraOrbit(params.get("pose"));
   const frozen = params.get("still") === "1";
+  const tubeSite = params.get("tubeSite");
   const jetAt = bounded(params, "jetAt", 1);
   const bloodAt = bounded(params, "bloodAt", 1);
   const bloodFrom = bloodAt !== undefined ? params.get("bloodFrom") : undefined;
@@ -38,6 +39,9 @@ export function readView(params: URLSearchParams) {
     ductAt = bounded(params, "ductAt", 100),
     rimAt = bounded(params, "rimAt", 48);
   return {
+    ...(params.get("angle") === "urine-ride" && tubeSite && /^(urine|muscle|lining)$/.test(tubeSite)
+      ? { tubeSite }
+      : {}),
     ...(jetAt !== undefined ? { jetAt } : {}),
     ...(bloodAt !== undefined ? { bloodAt } : {}),
     ...(bloodFrom?.startsWith("sinusoids~") ? { bloodFrom } : {}),
@@ -80,6 +84,8 @@ export function viewLink(url: string, mark: ViewMark) {
   const q = href.searchParams;
   if (mark.pose) q.set("pose", mark.pose.map((x) => Number(x.toFixed(8))).join(","));
   if (mark.zone) q.set("angle", mark.zone);
+  if (mark.tubeSite) q.set("tubeSite", mark.tubeSite);
+  else q.delete("tubeSite");
   if (mark.waterline) q.set("waterline", "1");
   else q.delete("waterline");
   if (mark.cut !== undefined) q.set("cut", String(mark.cut));

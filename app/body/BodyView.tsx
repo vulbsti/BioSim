@@ -27,6 +27,7 @@ import { traceOrganVessels } from "./organVessels";
 import { openKidneys } from "./kidneySurface";
 import { urinaryArrival } from "./urinaryArrival";
 import { livingUreter } from "./ureterRide";
+import { ureterSites } from "./ureterStudy";
 import { renalWall, renalLinks } from "./renalConnections";
 import {
   hepaticTree,
@@ -1537,7 +1538,8 @@ export function BodyView(props: Props) {
   const [rideTube, followTube] = useState(mark?.zone === "urine-ride" ? props.view : returningRide);
   const ridePhase = useRef(mark?.zone === "urine-ride" ? (mark.moment ?? 0.18) : returningRide ? 1 : 0.18);
   const rideBar = useRef<HTMLInputElement>(null);
-  const [tubeCut, openTube] = useState(mark?.zone === "urine-ride" ? (mark.cut ?? 0) : 0);
+  const [tubeSite, chooseTube] = useState(mark?.tubeSite ?? "");
+  const [tubeCut, setTubeCut] = useState(mark?.zone === "urine-ride" ? (mark.cut ?? 0) : 0);
   const bodyWave = useRef<HTMLInputElement>(null);
   const bodyTube =
     tubeOnBody && selection?.key === "ureters" && props.frame.urine > 0
@@ -1559,6 +1561,29 @@ export function BodyView(props: Props) {
   const inletBar = useRef<HTMLInputElement>(null);
   const inflowSeek = useRef<number | null>(null);
   const onTube = selection?.key === "ureters" && onActivity && selection.id === rideTube;
+  function openTube(cut: number) {
+    if (!cut && tubeSite !== "muscle") chooseTube("");
+    setTubeCut(cut);
+  }
+  function inspectTube(id: string) {
+    if (id && id !== "muscle" && tubeCut < 20) setTubeCut(100);
+    chooseTube(id);
+  }
+  const tubeDetail = useMemo(() => {
+    const site = onTube && selection && ureterSites.find((s) => s.id === tubeSite);
+    if (!site || !selection) return;
+    const detail: Detail = {
+      ...selection,
+      name: site.name,
+      site: {
+        name: site.name,
+        text: site.note,
+        scope: "Both kidneys",
+        action: ["Enlarge", address("ureter", selection.id, site.id)],
+      },
+    };
+    return detail;
+  }, [selection, tubeSite, onTube]);
   function seeArrival() {
     if (!onTube) return;
     live.current.moving = false;
@@ -1571,7 +1596,10 @@ export function BodyView(props: Props) {
     study(address("reservoir", selection.id, side + "-inlet"));
   }
   useEffect(() => {
-    if (!depth && rideTube && props.view !== rideTube) followTube("");
+    if (!depth && rideTube && props.view !== rideTube) {
+      followTube("");
+      chooseTube("");
+    }
   }, [props.view, depth, rideTube]);
   // A muscle keeps its part ID across Enter and Back. Close-up belongs
   // to the isolated layer and must never override the body camera.
@@ -1593,7 +1621,9 @@ export function BodyView(props: Props) {
     [cast, selection, surfaces, view],
   );
   const displayedPart =
-    spaceOverview ?? (wallPart === undefined ? selection : (ribs.find((s) => s.id === wallPart) ?? null));
+    tubeDetail ??
+    spaceOverview ??
+    (wallPart === undefined ? selection : (ribs.find((s) => s.id === wallPart) ?? null));
   useEffect(() => props.onPart(displayedPart), [props.onPart, displayedPart]);
   const inside =
     !breathing && !outside && !!(selection || isolated || (view === "inside" && (layer || keys.length > 0)));
@@ -3628,6 +3658,7 @@ export function BodyView(props: Props) {
       brainPanel,
       cast,
       normalPulse,
+      tubeSite,
       seeArrival,
       lungWall,
       stomachSurface,
@@ -3703,6 +3734,7 @@ export function BodyView(props: Props) {
     brainPanel,
     cast,
     normalPulse,
+    tubeSite,
     seeArrival,
     lungWall,
     stomachSurface,
@@ -6369,6 +6401,13 @@ export function BodyView(props: Props) {
       }
       if (zone === "urine-ride" && arrival?.pick(ray))
         return choice("Inspect bladder inlet", live.current.seeArrival);
+      if (zone === "urine-ride" && tubeWall?.group.visible) {
+        const id = tubeWall.pick(ray);
+        const site = ureterSites.find((s) => s.id === id);
+        if (site)
+          return choice(site.name, () => chooseTube(live.current.tubeSite === site.id ? "" : site.id));
+        if (live.current.tubeSite) return choice("Clear selection", () => chooseTube(""));
+      }
       const inset = live.current.inset;
       if (inset && loupes?.hitSection(e.clientX - b.left, e.clientY - b.top, ray)) {
         const drawing = details.get(inset.study.kind);
@@ -8136,7 +8175,10 @@ export function BodyView(props: Props) {
         oldResp === airPhase.current &&
         oldNerve === nervePhase.current &&
         (!live.current.brainPanel || canvas.dataset.csf === String(fluidPhase.current)) &&
-        (zone !== "urine-ride" || (oldRide === ridePhase.current && !!rideBar.current?.dataset.position)) &&
+        (zone !== "urine-ride" ||
+          (oldRide === ridePhase.current &&
+            !!rideBar.current?.dataset.position &&
+            canvas.dataset.tubeSite === live.current.tubeSite)) &&
         (mode !== "swallow" ||
           zone !== "route" ||
           !!board.querySelector("[data-loupe=travelling][data-rect]")) &&
@@ -9301,7 +9343,10 @@ export function BodyView(props: Props) {
       const tubeMesh = meshes.get("ureters");
       if (tubeMesh) tubeMesh.material.uniforms.openShaft.value = openWall;
       if (enlarged?.material.uniforms.openShaft) enlarged.material.uniforms.openShaft.value = openWall;
-      if (!openWall && canvas.dataset.tubeCut) delete canvas.dataset.tubeCut;
+      if (!openWall && canvas.dataset.tubeCut) {
+        delete canvas.dataset.tubeCut;
+        delete canvas.dataset.tubeSite;
+      }
       if (zone === "urine-ride" && selection?.key === "ureters") {
         if (moving) {
           if (ridePhase.current >= 1) ridePhase.current = 0;
@@ -9325,6 +9370,8 @@ export function BodyView(props: Props) {
           tubeWall.group.visible = true;
           tubeWall.update(side, oldRide, f.urine, f.bladder, live.current.opening / 100);
           canvas.dataset.tubeCut = String(live.current.opening);
+          tubeWall.focus(live.current.tubeSite);
+          canvas.dataset.tubeSite = live.current.tubeSite;
         }
         const bladder = meshes.get("bladder");
         if (bladder && oldRide > 0.7) {
@@ -19482,7 +19529,23 @@ export function BodyView(props: Props) {
                       ? surfaces.filter((item) => item.key !== "ureters")
                       : surfaces
               }
-              part={selection}
+              part={tubeDetail ?? selection}
+              menu={
+                onTube && selection ? (
+                  <select
+                    aria-label="Inspect moving ureter"
+                    value={tubeSite}
+                    onChange={(e) => inspectTube(e.target.value)}
+                  >
+                    <option value="">{selection.name}</option>
+                    {ureterSites.map((site) => (
+                      <option key={site.id} value={site.id}>
+                        {site.name}
+                      </option>
+                    ))}
+                  </select>
+                ) : undefined
+              }
               near={close}
               reading={
                 onActivity &&
@@ -19517,6 +19580,10 @@ export function BodyView(props: Props) {
                 ) : undefined
               }
               choose={(next) => {
+                if (!next && tubeDetail) {
+                  chooseTube("");
+                  return;
+                }
                 if ((bowelPanel || renalPanel) && close && selection && next === selection.site?.action?.[1])
                   returnToPart.current = selection.id;
                 if (organ === "heart" && next.startsWith("aorta~")) {
@@ -19540,6 +19607,7 @@ export function BodyView(props: Props) {
               zoom={() => {
                 if (selection?.key === "ureters") {
                   if (onTube) {
+                    chooseTube("");
                     followTube("");
                     frameKidneys(false);
                   } else {
@@ -21940,6 +22008,7 @@ export function BodyView(props: Props) {
                   csf: cast && close,
                   waterline: waterline && depth?.kind === "tunnel",
                   normalCSF: cast && normalPulse,
+                  tubeSite: onTube ? tubeSite : undefined,
                   cut: onTube
                     ? tubeCut
                     : brainPanel

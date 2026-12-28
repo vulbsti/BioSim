@@ -1,7 +1,7 @@
 import type { Study, Site } from "./depth";
 import type { Moment } from "./replaySteps";
 import { display } from "./model";
-const sites: Site[] = [
+export const ureterSites: Site[] = [
   {
     id: "muscle",
     name: "Muscle",
@@ -34,14 +34,14 @@ export function ureterStudy(parent: string, target: string, hold: boolean): Stud
   const whole = /^surface~ureter-(?:left|right)(?:~activity)?$/.test(parent);
   const from = whole || inlet || parent.split("~")[0] === "kidney" ? parent : "kidney~~ureter";
   const side = (inlet ? from.endsWith("right-inlet") : from.includes("-right")) ? "right" : "left",
-    site = sites.find((s) => s.id === target);
+    site = ureterSites.find((s) => s.id === target);
   return {
     kind: "ureter",
     kidneySide: side,
     parent: from,
     target: site?.id ?? "",
     title: site?.name ?? "What pushes urine?",
-    sites,
+    sites: ureterSites,
     scope: "Both kidneys",
     metrics: ["urine", "bladder"],
     opening: "Open ureter wall",

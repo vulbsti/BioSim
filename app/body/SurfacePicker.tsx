@@ -90,6 +90,7 @@ export function SurfacePicker({
   reading,
   sample,
   ride,
+  menu,
   pulse,
 }: {
   organ: Region;
@@ -99,6 +100,7 @@ export function SurfacePicker({
   near: boolean;
   zoom: () => void;
   ride?: boolean;
+  menu?: import("react").ReactNode;
   sample?: readonly [string, string];
   reading?: import("react").ReactNode;
   pulse: string;
@@ -107,7 +109,7 @@ export function SurfacePicker({
   const origin = organ === "brain" && part?.key === "cerebral" ? fromBrainInlet(part.id) : undefined;
   return (
     <div className="partPick outerPick" role="group" aria-label="Inspect the surface">
-      <SurfaceMenu organ={organ} value={part?.id ?? ""} parts={parts} choose={choose} />
+      {menu ?? <SurfaceMenu organ={organ} value={part?.id ?? ""} parts={parts} choose={choose} />}
       {!part && reading && <span className="tintKey outerTint">{reading}</span>}
       {origin && part && (
         <button
