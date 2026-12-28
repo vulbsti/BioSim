@@ -1380,7 +1380,7 @@ export function studyFor(
         return gutStudy(id, name, home.parent, home.target, mixed);
       }
     }
-    return withCrossing(d, id, mixed, sample);
+    return withCrossing(d, id, mixed, sample, target);
   }
   if (
     (focus === "muscle" && name === "reserve") ||

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Inside a lining cell](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=villus~~~glucose&phase=.33&angle=with-nutrient&full=1&still=1) · [PR 824](https://github.com/vulbsti/BioSim/pull/824). The contact with the meal is on the right. Drag the ring back to the brush and then through the cell, past the purple nucleus. Hold it inside and switch to Food fat. Notice what forms before the exit.
+**Current work.** [Select the purple nucleus](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=villus~passage~nucleus~glucose&phase=.33&angle=with-nutrient&full=1&still=1) · [PR 825](https://github.com/vulbsti/BioSim/pull/825). Tap the nucleus, the brush and the folded exit on screen. Use Cell to compare the same instant of fat and glucose uptake. Switch to the start of the meal to see how the section changes when there is no uptake.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make the nucleus, the two faces and the open cell independently inspectable in this ride. Holding a visible structure should pause the local replay in place, explain its role, work at touch sizes and preserve a link back to the same event.
+**Next visible work.** Connect the visible brush at the glucose entry to the existing magnified transporter. See what loads, compare a local example without sodium, then return to the very same brush, phase and camera. Keep intake and whole-gut rates separate from this one transport cycle.
 
-**Verification so far.** The full 820 run passed 587 Body and 16 Pulse checks. The 808 walkthrough passed Body, WebGL fallback, Pulse and oxygen journeys. A later run timed out tapping a forearm. That sequence passed in isolation and a new walkthrough through 823 is running. 41 related checks passed. Compared sections and a rotated view. Verified switching from glucose to fat and amino acid in place at 320, 390 and 1366 px. Checked water and an inactive meal. The deployed build passed the 390 and 1366 px route. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 820 run passed 587 Body and 16 Pulse checks. The 808 walkthrough passed Body, WebGL fallback, Pulse and oxygen journeys. A later run timed out tapping a forearm. That sequence passed in isolation and a new walkthrough through 823 is running. 42 related checks passed. Tapped the nucleus through the cutaway, the brush, exit and cell at 320, 390, 844 and 1366 px. Reloaded a held link and changed nutrient. Rechecked the active and inactive section at 390 and 1366 px on the deployed build. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Inspect a lining cell, its nucleus and both faces directly on a paused transfer · [PR 825](https://github.com/vulbsti/BioSim/pull/825)
+
+The open cell has individual targets for its contents, brush, nucleus and tissue-facing exit. Touch a structure through the transparent shell or use its label. It stays clear in place as the local replay pauses and describes its role. Changing the material updates the explanation without losing the chosen part. The link preserves the part and holding time. A meal before uptake shows the ordinary lining and restores the cell selection when the transfer becomes active.
 
 ### 28 December · Open an absorptive cell in its own row and compare the two faces · [PR 824](https://github.com/vulbsti/BioSim/pull/824)
 

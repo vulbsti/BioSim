@@ -33973,4 +33973,62 @@ async function followEventsFromBody(
     await p.setViewportSize(prior);
     await ready();
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=gut&view=villus~~~glucose&phase=.33&angle=with-nutrient&full=1&still=1",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-extent=with-nutrient]");
+    const bar = p.getByLabel("Scrub absorption");
+    const kind = p.getByLabel("Material to follow");
+    await cv.waitFor();
+    await p.waitForTimeout(560);
+    const pose = await cv.getAttribute("data-camera");
+    const box = (await cv.boundingBox())!;
+    const size = Math.min(box.width / 27, box.height / 23.5);
+    const hit = async (dx: number, dy: number, part: string, caption: RegExp) => {
+      const x = box.x + box.width / 2 + dx * size,
+        y = box.y + box.height / 2 + dy * size;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+      await p.locator('canvas[data-target="' + part + '"]').waitFor();
+      await p.locator(".currentStep").filter({ hasText: caption }).waitFor();
+      assert.equal(await bar.inputValue(), "33");
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+    };
+    await hit(-1.71, 1.7, "nucleus", /DNA/);
+    await hit(3.38, 1, "brush", /microvilli/);
+    await hit(-3.25, 0.41, "base", /tissue fluid/i);
+    await hit(1.07, 2.11, "cell", /glucose/);
+    await kind.selectOption("fat");
+    await p.locator("canvas[data-target=cell][data-crossing=fat]").waitFor();
+    await p
+      .locator(".currentStep")
+      .filter({ hasText: /rebuilt/ })
+      .waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await kind.selectOption("glucose");
+    await p.locator("canvas[data-target=cell][data-crossing=glucose]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Nucleus");
+    await p.locator("canvas[data-target=nucleus]").waitFor();
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.keyboard.press("Escape");
+    await p.goto(link);
+    await ready();
+    await p.locator("canvas[data-target=nucleus][data-crossing=glucose]").waitFor();
+    assert.equal(await bar.inputValue(), "33");
+    await p.locator(".currentStep").filter({ hasText: /DNA/ }).waitFor();
+    await click("Nucleus");
+    await p.locator('canvas[data-target=""]').waitFor();
+    await click("Play replay");
+    await p.waitForTimeout(320);
+    await click("Cell");
+    await p.getByRole("button", { name: "Play replay", exact: true }).waitFor();
+    const held = await bar.inputValue();
+    await p.waitForTimeout(320);
+    assert.equal(await bar.inputValue(), held);
+  }
 }

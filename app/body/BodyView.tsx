@@ -950,7 +950,7 @@ export function BodyView(props: Props) {
       study(address("tunnel", props.view, villusPart(depth.target).key) + "~" + key, firstContact);
     } else if (depth.kind === "tunnel" || depth.kind === "bend")
       study(address("villus", props.view) + "~~" + key);
-    else study(variant(depth, key, ""));
+    else study(variant(depth, key, depth.kind === "villus" && depth.crossingPart ? depth.target : ""));
   };
   const tissueRoom =
     depth &&
@@ -18948,6 +18948,13 @@ export function BodyView(props: Props) {
                 .filter((s) => !fromKnee || withinBone || !["struts", "fat"].includes(s.id))
                 .filter(
                   (s) =>
+                    depth.kind !== "villus" ||
+                    !depth.transfer ||
+                    !ride ||
+                    !["epithelium", "goblet", "contents"].includes(s.id),
+                )
+                .filter(
+                  (s) =>
                     !depth.fuelStep ||
                     s.id === depth.target ||
                     (atColonocyte
@@ -19295,6 +19302,7 @@ export function BodyView(props: Props) {
                         (depth.kind === "liver-cut" && namedBranch(depth.target)?.[1] === s.id)
                       }
                       onClick={() => {
+                        if (depth.kind === "villus" && depth.transfer) passed?.pause();
                         if (swallowing && props.swallow) {
                           if (props.swallow.playing) props.swallow.seek(props.swallow.frame);
                           if (!props.swallow.wall)

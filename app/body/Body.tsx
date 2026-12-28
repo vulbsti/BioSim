@@ -1394,6 +1394,12 @@ export default function Body() {
     depth.note = "No uptake at this time. Move the clock forward to watch the pool reach the lining.";
   }
   if (depth?.transfer && !inTransit(data.frames[i], depth.transfer)) {
+    if (depth.kind === "villus") {
+      // A shared view may name the nucleus of a cell that only opens
+      // during uptake. Rebuild the ordinary sites until uptake resumes.
+      Object.assign(depth, studyFor("gut", address("villus", depth.parent, depth.target), id, mixed));
+      depth.crossingPart = undefined;
+    }
     depth.transfer = undefined;
     depth.replay = undefined;
     depth.opening = "Open villus";
