@@ -7564,9 +7564,17 @@ try {
     const pose = () => cv.getAttribute("data-camera"),
       home = await pose(),
       b = (await cv.boundingBox())!;
-    const point: [number, number] = [b.x + 0.5 * b.width, b.y + 0.57 * b.height];
-    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(...point);
-    else await p.mouse.click(...point);
+    // The moving cell's cup now sits below the capillary. The wall and
+    // the cell must remain independently reachable in the held view.
+    const tap = async (y: number) => {
+      const point: [number, number] = [b.x + 0.5 * b.width, b.y + y * b.height];
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(...point);
+      else await p.mouse.click(...point);
+    };
+    await tap(0.57);
+    await p.locator("canvas[data-target=vessel]").waitFor();
+    assert.equal(await pose(), home);
+    await tap(0.758);
     await heading("Red cell 1");
     const select = p.getByLabel("Inspect red cell"),
       bar = p.locator(".cellLoad"),
