@@ -760,6 +760,23 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
   };
 }
 
+// Follow the first swallow down the open wall. At the inlet look
+// slightly down onto the landing area. Follow that surface through
+// the quicker series of subsequent swallows, including a backward seek.
+function arrivalWindow(s: number, drink: boolean, filling: boolean, level: number) {
+  const bend = filling ? 1 : smooth(221, 304, s);
+  const settle = filling ? 1 : smooth(287, 319, s);
+  const rise = smooth(1131, 1191, level);
+  const landing = v3(30 + 25 * rise, level + 6.8 - 11 * rise, 70 - 24 * rise);
+  const anchor = filling ? landing.clone() : landmark(s, drink);
+  const center = anchor.clone();
+  center.y = Math.min(1447, center.y);
+  center.lerp(landing, settle);
+  const scale = (drink ? 86 : 65) + (drink ? 8 : 18) * bend + (-25 + 26 * rise) * settle;
+  const axis = v3(-0.125 * bend, 0.49 * settle, 1);
+  return { key: "mouthful", kind: "swallow", scale, point: anchor.toArray(), axis, center } as const;
+}
+
 // The same wall in the body's coordinates. Turn the cut to the front,
 // along with the stomach cut. A single example runs only while selected.
 // Keep the meal totals independent of this local replay.
@@ -782,6 +799,7 @@ export function bodyEsophagus(stomach: T.BufferGeometry) {
     film = waterSurface();
   const sip = add("bolus", new T.Mesh(water.geometry, film.material));
   const loc = v3();
+  let windowAt: ReturnType<typeof arrivalWindow> | undefined;
   let last = "";
   function update(
     opening: number,
@@ -831,6 +849,8 @@ export function bodyEsophagus(stomach: T.BufferGeometry) {
       );
     } else if (intake) intake.root.visible = false;
     intake?.focus(filling && opening > 0 ? target : "");
+    windowAt =
+      frame === null || opening === 0 ? undefined : arrivalWindow(s, drink, !!path, liquidLevel ?? 1131);
     const inView = frame !== null && s + length > 0 && (drink || !initial || s < 281);
     food.visible = inView && !drink;
     sip.visible = inView && drink;
@@ -879,6 +899,11 @@ export function bodyEsophagus(stomach: T.BufferGeometry) {
   }
   return {
     group,
+    // The main view has already positioned this exact tissue for the frame.
+    posed: { group, update() {} },
+    get windowAt() {
+      return windowAt;
+    },
     update,
     dispose() {
       intake?.dispose();

@@ -289,6 +289,61 @@ export function useSwallow(
   };
 }
 type Replay = ReturnType<typeof useSwallow>;
+export function ArrivalGlass({ s, water }: { s: Replay; water: boolean }) {
+  const seq = s.sequence!;
+  const name = water ? "sip" : "bite";
+  const selected = s.bites?.selected;
+  const label = selected
+    ? "Bite " + selected
+    : s.filling
+      ? water
+        ? "Water collects"
+        : "Food collects"
+      : s.phase.waiting
+        ? "Waiting at inlet"
+        : s.phase.place < 22
+          ? "First " + name
+          : s.phase.place < 211
+            ? "Wall squeezes"
+            : s.phase.place < 272
+              ? "Through the inlet"
+              : "On the folds";
+  const note = selected
+    ? "Clear bite"
+    : !water && s.filling
+      ? "Pick a piece"
+      : s.playing
+        ? "Pause here"
+        : "Continue";
+  const pick = () => {
+    if (selected) s.trackBite("");
+    else if (s.filling && !water && s.bites) s.trackBite("bite-" + s.bites.present);
+    else if (s.playing) seq.seek(seq.at);
+    else s.toggle();
+  };
+  return (
+    <div data-loupe="mouthful" className="liveTissue sampleGlass arrivalGlass" data-water={water}>
+      <i aria-hidden="true" />
+      <button
+        type="button"
+        onClick={pick}
+        aria-label={
+          selected
+            ? "Clear bite " + selected
+            : !water && s.filling
+              ? "Select latest bite"
+              : s.playing
+                ? "Hold this " + name
+                : "Continue this " + name
+        }
+      >
+        <strong>{label}</strong>
+        <span>{note}</span>
+      </button>
+    </div>
+  );
+}
+
 export function FirstMouthful({
   s,
   water,

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Why does oxygen still leave the muscle?](http://localhost:3016/body/?case=run&dose=30&t=48&compare=60&organ=vessels&live=1&back=body&view=oxygen-loop~exercise&pose=-0.1737255,0.080483,0.9814998,0,0,0&angle=surface&phase=0.54&full=1&still=1) · [PR 858](https://github.com/vulbsti/BioSim/pull/858). Choose **Muscle · Last 10 s**. Compare **Start**, **Work** and **Recovery**. Keep the local cell at 54% while changing the effort and the experiment minute.
+**Current work.** [Where did the first bite land?](http://localhost:3016/body/?case=meal&dose=75&t=48&organ=stomach&scope=body&view=surface~esophagus&live=1&still=1&arrival=1&swallow=136&angle=body-passage&pose=0,0,1,0,0,0) · [PR 859](https://github.com/vulbsti/BioSim/pull/859). Choose **Continue** or scrub the first swallow. Watch the wall squeeze behind it. At **Filling** tap an individual piece in the enlarged pool. Try **Watch inside**, then return. Repeat with **First sip** in Water.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Open Meal without a saved link. Check whether a newcomer can see a swallow reach the stomach, follow the change in the food and see how it relates to absorption. Make the first deliberate action and what it changes easier to recognize.
+**Next visible work.** Replace the smooth body-scale mouthful that abruptly changes into a cluster on entry. Preserve the same chewed surfaces and wet grain through compression and release. Compare the first bite, mixed food, later arrivals and a liquid swallow.
 
-**Verification so far.** The 854 run passed 597 Body and 17 Pulse checks. The full 808 browser walk passed. The 852 walk stopped on the former name of the air sac slider. After returning, the same phase is now on the shared control for both lungs. Checked effort, sample time, camera, cell position and return to Exercise at both viewport sizes. The repaired air sac return check also verifies exhalation and the muscle sample. Rechecked direct lung selection. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 854 run passed 597 Body and 17 Pulse checks. The full 808 browser walk passed. The 852 walk stopped on the former name of the air sac slider. After returning, the same phase is now on the shared control for both lungs. The corrected return passed at both viewport sizes. The 858 walk is running. Checked the enlarged route with a real camera ray and the rising surface. Both screen sizes selected a piece, cleared it on rewind and followed a sip. Rechecked the inside view, shared return and start of digestion. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Follow one swallow into the filling stomach with a second camera · [PR 859](https://github.com/vulbsti/BioSim/pull/859)
+
+Use the same wall and moving contents at both scales. Centre the enlargement on the descending material and then tilt down to the rising surface. Keep the pool steady for the remaining arrivals. Touch a piece in the window to select that same numbered bite on the body. Allow pause, return and rewind without changing the amount entered.
 
 ### 28 December · Compare muscle oxygen per litre and per ten seconds on the same trip · [PR 858](https://github.com/vulbsti/BioSim/pull/858)
 

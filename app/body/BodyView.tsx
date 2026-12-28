@@ -295,7 +295,7 @@ import {
 } from "./recruitment";
 import { turnMode } from "../simulation/headTurn";
 import { Gaze, NervePair } from "./Gaze";
-import { BodySwallow } from "./SwallowPlayer";
+import { ArrivalGlass, BodySwallow } from "./SwallowPlayer";
 import { bodyEsophagus, followSwallow, swallowWindows, wallPoint } from "./swallowScene";
 import { swallowPart, swallowLocation } from "./swallow";
 import { calfPhase } from "./calf";
@@ -6849,6 +6849,25 @@ export function BodyView(props: Props) {
           return choice(site.name, () => chooseTube(live.current.tubeSite === site.id ? "" : site.id));
         if (live.current.tubeSite) return choice("Clear selection", () => chooseTube(""));
       }
+      const passage = live.current.swallow;
+      if (
+        passage?.sequence &&
+        live.current.openInPlace &&
+        swallowTube?.group.visible &&
+        board.querySelector('[data-loupe="mouthful"][data-rect]') &&
+        loupes?.hitSection(e.clientX - b.left, e.clientY - b.top, ray)
+      ) {
+        if (passage.filling) {
+          const bite = swallowTube.pickIntake(ray);
+          if (bite && biteId(bite))
+            return choice("Bite " + biteId(bite), () => passage.trackBite(passage.held === bite ? "" : bite));
+          if (passage.held) return choice("Clear bite", () => passage.trackBite(""));
+        }
+        const seq = passage.sequence;
+        return choice(passage.playing ? "Pause arrivals" : "Play arrivals", () =>
+          passage.playing ? seq.seek(seq.at) : passage.toggle(),
+        );
+      }
       const inset = live.current.inset;
       if (inset && loupes?.hitSection(e.clientX - b.left, e.clientY - b.top, ray)) {
         const drawing = details.get(inset.study.kind);
@@ -10882,6 +10901,16 @@ export function BodyView(props: Props) {
         section.update(f, 0, 0, "", 1, stepAt.current, false, depth);
         loupes ??= mealWindows(renderer, canvas);
         loupes.draw(camera, board, f, 0, null, sinusWindow, () => section!);
+      }
+      if (
+        swallow?.sequence &&
+        live.current.openInPlace &&
+        swallowTube?.group.visible &&
+        swallowTube.windowAt
+      ) {
+        const enlargedBite = swallowTube.windowAt;
+        loupes ??= mealWindows(renderer, canvas);
+        loupes.draw(camera, board, f, 0, null, [enlargedBite], () => swallowTube!.posed);
       }
       if (mode === "swallow" && zone === "route" && swallow) {
         const current = details.get("swallow");
@@ -20833,6 +20862,9 @@ export function BodyView(props: Props) {
             carbon={depth.carbonLoop}
           />
         </>
+      )}
+      {openInPlace && props.swallow?.sequence && mealCut > 0 && state === "ready" && (
+        <ArrivalGlass s={props.swallow} water={props.id === "drink"} />
       )}
       {carrying && state === "ready" && (
         <Samples

@@ -2454,6 +2454,19 @@ test("the assembled body retains every selectable range, group and connection", 
     };
     passage.update(1, null, false);
     assert.equal(active(), undefined, "An ordinary meal carries no repeated swallow");
+    const windowNow = () => passage.windowAt!;
+    assert.equal(windowNow(), undefined);
+    const fromLens = () => {
+      const { axis, center, scale } = windowNow();
+      const camera = new T.PerspectiveCamera(27, 1, 0.1, 900);
+      camera.position
+        .copy(axis)
+        .setLength(scale / (2 * Math.tan((camera.fov * Math.PI) / 360)))
+        .add(center);
+      camera.lookAt(center);
+      camera.updateMatrixWorld(true);
+      return camera;
+    };
     for (const drink of [false, true]) {
       let y = 1500;
       for (const frame of [77, 100, 132, 184, 205, 221]) {
@@ -2462,6 +2475,12 @@ test("the assembled body retains every selectable range, group and connection", 
         const point = bounds().getCenter(new T.Vector3());
         assert.ok(point.y < y);
         y = point.y;
+        const camera = fromLens();
+        const spot = point.clone().project(camera);
+        assert.ok(Math.hypot(spot.x, spot.y) < 0.52, "The advancing mouthful stays within the moving lens");
+        const aim = new T.Raycaster();
+        aim.setFromCamera(new T.Vector2(spot.x, spot.y), camera);
+        assert.equal(passage.pick(aim)?.object.name, "bolus");
         const ray = new T.Raycaster(new T.Vector3(point.x, point.y, 400), new T.Vector3(0, 0, -1));
         assert.equal(passage.pick(ray)?.object.name, "bolus");
         passage.update(0, frame, drink);
@@ -2501,6 +2520,14 @@ test("the assembled body retains every selectable range, group and connection", 
     const pose = (pieces: T.InstancedMesh[]) =>
       pieces.map((m) => Array.from(m.instanceMatrix.array.slice(0, m.count * 16)));
     const one = pose(arrived(265, false));
+    const landed = windowNow().center.clone();
+    arrived(0);
+    assert.ok(windowNow().center.distanceTo(landed) < 0.01, "No camera jump when the first bite lands");
+    arrived(330);
+    const high = windowNow().center.clone();
+    assert.ok(high.y > landed.y + 15, "The window rises with the filling pool");
+    passage.update(1, 330, false, false, first, true, "bite-9");
+    assert.equal(high.distanceTo(windowNow().center), 0, "Picking never moves the lens");
     assert.deepEqual(pose(arrived(0)), one, "the first bite does not change when filling starts");
     const matrix = new T.Matrix4(),
       p = new T.Vector3();
