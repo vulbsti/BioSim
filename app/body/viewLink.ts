@@ -34,7 +34,8 @@ export function readView(params: URLSearchParams) {
   if (!pose && (params.has("pose") || (!frozen && moment === undefined && cut === undefined))) return;
   // Keep upstream travel separate from the local section slider. A
   // shared cell can be several levels below a named bronchial route.
-  const branchAt = bounded(params, "branchAt", 100),
+  const kneeCut = bounded(params, "kneeCut", 100),
+    branchAt = bounded(params, "branchAt", 100),
     airwayAt = bounded(params, "airwayAt", 100),
     ductAt = bounded(params, "ductAt", 100),
     rimAt = bounded(params, "rimAt", 48);
@@ -54,6 +55,7 @@ export function readView(params: URLSearchParams) {
     ...(across !== undefined ? { across } : {}),
     ...(airAt !== undefined ? { airAt } : {}),
     ...(fibreAt !== undefined ? { fibreAt } : {}),
+    ...(kneeCut !== undefined ? { kneeCut } : {}),
     ...(branchAt !== undefined ? { branchAt } : {}),
     ...(airwayAt !== undefined ? { airwayAt } : {}),
     ...(ductAt !== undefined ? { ductAt } : {}),
@@ -91,7 +93,7 @@ export function viewLink(url: string, mark: ViewMark) {
   if (mark.cut !== undefined) q.set("cut", String(mark.cut));
   if (mark.fade !== undefined && mark.fade !== 75) q.set("fade", String(mark.fade));
   if (mark.moment !== undefined) q.set("phase", String(Number(mark.moment.toFixed(6))));
-  for (const name of ["branchAt", "airwayAt", "ductAt", "rimAt"] as const) {
+  for (const name of ["kneeCut", "branchAt", "airwayAt", "ductAt", "rimAt"] as const) {
     if (mark[name] !== undefined) q.set(name, String(mark[name]));
   }
   for (const name of [

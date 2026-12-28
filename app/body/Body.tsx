@@ -1078,7 +1078,9 @@ export default function Body() {
     light.query +
     (focusing ? lens.query : "") +
     tap.query +
-    (involuntary ? "&bend=" + knee.f.flexion + (knee.f.cuff ? "&cuff=2" : "") : "") +
+    (involuntary || view.startsWith("remodel~joint!")
+      ? "&bend=" + knee.f.flexion + (knee.f.cuff ? "&cuff=2" : "")
+      : "") +
     (step ? "&oxygen=" + step.name.toLowerCase() : "");
   const launched = useRef<string | undefined>(undefined);
   useEffect(() => {

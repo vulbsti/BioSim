@@ -21,6 +21,11 @@ const bottom = (x: number, z: number) =>
 export const front = (u: number) => (1 - u) * 10;
 const half = 21,
   back = -10;
+// At the broad scale continue both ends into the adjacent junctions.
+// The cell-scale surface and measured pit in the middle do not change.
+function endDepth(x: number, z: number, joined: boolean) {
+  return joined ? z - (z - back) * 0.73 * smooth(14.85, 21, Math.abs(x)) : z;
+}
 export function beam(d: Section) {
   const roof = sheet(132, 68);
   const face = sheet(145, 54),
@@ -51,19 +56,21 @@ export function beam(d: Section) {
     d.add("bone", new T.Mesh(q.g, tissue(0xe2b586, "edge", 0.55, 4.1)));
   let prior = -1,
     last = -1,
-    lastFill = -1;
-  return (s: Turnover, u: number) => {
-    if (prior === s.day && u === last && lastFill === s.formed) return;
+    lastFill = -1,
+    wasJoined = false;
+  return (s: Turnover, u: number, joined = false) => {
+    if (prior === s.day && u === last && lastFill === s.formed && wasJoined === joined) return;
     lastFill = s.formed;
     const edge = front(u);
-    if (last !== u) {
+    if (last !== u || wasJoined !== joined) {
+      wasJoined = joined;
       for (const q of [base, side, left, far]) {
         for (let i = 0, k = 0; i <= q.rows; i++) {
           const a = i / q.rows;
           for (let j = 0; j <= q.columns; j++, k++) {
             const f = j / q.columns;
             const x = q === left ? -half : q === side ? half : half * (2 * a - 1);
-            const z = q === far ? back : back + (edge - back) * (q === base ? f : a);
+            const z = endDepth(x, q === far ? back : back + (edge - back) * (q === base ? f : a), joined);
             const y = bottom(x, z);
             q.points.setXYZ(k, x, q === base ? y : y + (surface(x, z) - y) * f, z);
             const w = 0.84 + 0.1 * sin(y * 6 + z + 0.51 * x) + 0.075 * cos(1.67 * y + z);
@@ -104,7 +111,7 @@ export function beam(d: Section) {
     for (let i = 0, k = 0; i <= roof.rows; i++) {
       const x = half * ((i * 2) / roof.rows - 1);
       for (let j = 0; j <= roof.columns; j++, k++) {
-        const z = edge - ((edge - back) * j) / roof.columns,
+        const z = endDepth(x, edge - ((edge - back) * j) / roof.columns, joined),
           dx = depth(x, z);
         const f = dx / 8;
         const mark =
@@ -128,9 +135,10 @@ export function beam(d: Section) {
       if ((q === fill && s.hardened <= 0) || (q === soft && s.osteoid <= 0)) continue;
       for (let i = 0, k = 0; i <= q.rows; i++) {
         const x = half * ((i * 2) / q.rows - 1);
-        const r = depth(x, edge),
-          pit = surface(x, edge) - s.removed * r;
-        const low = q === face ? bottom(x, edge) : q === fill ? pit : pit + s.hardened * r;
+        const frontAtX = endDepth(x, edge, joined);
+        const r = depth(x, frontAtX),
+          pit = surface(x, frontAtX) - s.removed * r;
+        const low = q === face ? bottom(x, frontAtX) : q === fill ? pit : pit + s.hardened * r;
         const high = q === face ? pit : q === fill ? pit + s.hardened * r : pit + s.formed * r;
         for (let j = 0; j <= q.columns; j++, k++) {
           const a = j / q.columns,
@@ -142,7 +150,7 @@ export function beam(d: Section) {
             0.62 + 0.095 * sin(line * 2) + 0.15 * sin(line) + 0.08 * cos(line * 3.11) + 0.11 * noise(k);
           const shade =
             q === face ? ruffle + 0.12 : q === fill ? 0.69 + 0.34 * ruffle : sat(0.5 + 0.5 * ruffle);
-          q.points.setXYZ(k, x, y, edge + 0.042 * sin(pi * a) * cos(line));
+          q.points.setXYZ(k, x, y, frontAtX + 0.042 * sin(pi * a) * cos(line));
           q.color.setXYZ(k, shade, 0.96 * shade, 0.89 * shade);
         }
       }
@@ -167,12 +175,13 @@ export function network(d: Section) {
   function reach(x: number, y: number, z: number, q: number, r: number, w: number) {
     arms.put(0.5 * (x + q), 0.5 * (y + r), z, w, Math.hypot(r - y, q - x), w, -Math.atan2(q - x, r - y));
   }
-  return (s: Turnover, u: number) => {
+  return (s: Turnover, u: number, joined = false) => {
     let i = 0;
     for (const y of [-9.27, -5.52, -1.93]) {
       for (let j = 0; j < 7; j++, i++) {
         const x = (j - 3) * 5.9 + 1.76 * noise(32 + i) - 0.91;
         const b = y + 1.14 * sin(i * 3.94) + 0.41 * cos(9.1 * i);
+        if (joined && Math.abs(x) > 15) continue;
         const z = front(u);
         if (b > bed(x, z, s) - 0.68) continue;
         if (

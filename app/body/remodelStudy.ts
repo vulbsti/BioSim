@@ -41,21 +41,42 @@ const sites: Site[] = [
   },
 ];
 export function remodelStudy(parent: string, target: string, refill: Refill): Study {
-  const site = sites.find((s) => s.id === target);
+  const knee = parent.startsWith("joint~");
+  const source = parent.endsWith("~tibia") ? "Shin" : "Thigh bone";
+  const choices: Site[] = knee
+    ? [
+        ...sites,
+        {
+          id: "struts",
+          name: "Struts",
+          color: "#d9ad81",
+          note: "The pale beams and plates of spongy bone join into a framework with open spaces for marrow. One small surface in front is under repair.",
+        },
+        {
+          id: "fat",
+          name: "Fat cells",
+          color: "#f6c868",
+          note: "The gold clusters sit in the marrow spaces. A large lipid droplet fills most of each fat cell, pushing its nucleus to one side.",
+        },
+      ]
+    : sites;
+  const site = choices.find((s) => s.id === target);
   return {
     kind: "remodel",
     parent,
     target: site?.id ?? "",
-    sites,
+    sites: choices,
     refill,
     opening: "Section through bone",
     metrics: [],
-    title: site?.name ?? "How a bone surface renews",
+    title: site?.name ?? (knee ? source + " · one strut" : "How a bone surface renews"),
     scope: "One trabecula · 150 days",
     note:
       site?.note ??
-      "Watch a single hollow form and fill. The large red cell removes bone. The smaller blue cells lay down new material. Switch to partial refill to see what stays missing.",
-    back: parent.startsWith("parathyroid") ? "Back to glands" : "Back to marrow",
+      (knee
+        ? "Watch the red cell hollow out a strut. Smaller cells refill it. Choose One strut for the layers. This enlarged example takes 150 days. The knee stays paused."
+        : "Watch a single hollow form and fill. The large red cell removes bone. The smaller blue cells lay down new material. Switch to partial refill to see what stays missing."),
+    back: knee ? "Back to knee" : parent.startsWith("parathyroid") ? "Back to glands" : "Back to marrow",
     reading: () =>
       "This separate 150-day example compares how much of one hollow is refilled. A one-hour calcium reading cannot predict this. Dashes mark the original height. Time speeds up after removal.",
     replay: {

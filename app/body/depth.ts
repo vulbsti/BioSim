@@ -980,8 +980,11 @@ export function studyFor(
     if (sample === "wall") section.surfaceWall = true;
     return section;
   }
-  if (focus === "bones" && name === "remodel") {
-    const prev = ["marrow", "parathyroid"].includes(parent.split("~")[0]) ? parent : "marrow~~struts";
+  if ((focus === "bones" || focus === "muscle") && name === "remodel") {
+    const joint = unpackStudy(parent);
+    const knee = joint.name === "joint" && (joint.target === "tibia" || joint.target === "femur");
+    if (!knee && focus === "muscle") return null;
+    const prev = knee || ["marrow", "parathyroid"].includes(parent.split("~")[0]) ? parent : "marrow~~struts";
     return remodelStudy(prev, target, sample === "limited" ? "limited" : "full");
   }
   if (focus === "kidneys" && name === "distal") {

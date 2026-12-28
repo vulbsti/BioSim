@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Watch the two knee pads glide](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=menisci~joint!FJ1433!meniscus&bend=76&still=1&cut=45) · [PR 797](https://github.com/vulbsti/BioSim/pull/797). Hold the shin still. Slide between Straight and Bent. Tap either pad, then slice that side at the same angle.
+**Current work.** [Look past a cut in the thigh bone](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=joint~FJ1433~femur&bend=54&cuff=2&still=1&cut=45) · [PR 798](https://github.com/vulbsti/BioSim/pull/798). Choose Bone tissue. Compare the surrounding struts and fat cells. Inspect the working surface. Slide to day 150, compare partial refill and return to the same bend.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Go from a selected bone face to one renewing trabecular surface. Keep the 150-day example separate from the held knee movement. Verify return to the same cut, bend, cuff and structure from both Bones and Muscles.
+**Next visible work.** Bridge the space between the whole cochlea and one hair cell. Identify where a visitor is on the spiral. Open that place into the two fluid spaces, cochlear duct, moving partition and sensory cells. Check whether changing pitch or separating the last joint changes what is felt at the selected place.
 
-**Verification so far.** The full browser walk passed on 771 including fallback, Pulse and oxygen. The wider suite passed 576 Body and 15 Pulse checks on 794. Checked every bend for support bounds and sampled both cartilage surfaces along both pads. Verified direct taps on each pad, saved selection, both side cuts and the original section on return at 1366, 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full browser walk passed on 771 including fallback, Pulse and oxygen. The wider suite passed 578 Body and 15 Pulse checks on 797. Tested both faces of the network, sample picks, clearance of the active hollow, zoom and reversible refill. Verified direct taps, saved partial refill and independent return depth, bend, cuff and both entry routes at 1366, 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Open a cut bone into an active surface surrounded by marrow · [PR 798](https://github.com/vulbsti/BioSim/pull/798)
+
+Open the thigh or shin from either Muscles or Bones. The new 3D framework surrounds a single working surface. Follow the same hollow from resorption through formation to mineralization. Keep the exercise, knee bend and local tissue time independent. The generated tissue is a guided example.
 
 ### 28 December · Follow the two menisci as the knee bends · [PR 797](https://github.com/vulbsti/BioSim/pull/797)
 
