@@ -5658,6 +5658,63 @@
   border-color: var(--green);
   font-weight: 750;
 }
+.travelBlood {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-self: stretch;
+  justify-content: flex-start;
+  padding: 9px 16px;
+  background: linear-gradient(105deg, #47342477, #20262b66);
+  color: #ffcf83;
+  border: 1px solid #bc945d73;
+  border-radius: 13px;
+  font-size: 14px;
+  text-align: left;
+}
+.travelBlood:hover,
+.travelBlood:focus-visible {
+  border-color: #ffcf83;
+  background-color: #3c3023;
+}
+.travelBlood span {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+  row-gap: 3px;
+}
+.travelBlood b {
+  font-weight: 630;
+}
+.travelBlood small {
+  font-size: 13px;
+  color: #edd9bd;
+}
+.travelBlood svg:last-child {
+  margin-left: auto;
+}
+.travelBlood svg {
+  flex-shrink: 0;
+}
+@media (max-width: 560px) {
+  .travelBlood {
+    padding: 7px 9px;
+    gap: 8px;
+    font-size: 13px;
+  }
+  .travelBlood small {
+    font-size: 11px;
+  }
+}
+@media (max-height: 530px) {
+  .travelBlood {
+    padding-block: 5px;
+  }
+  .travelBlood small {
+    display: none;
+  }
+}
 .pathHint {
   color: #b9c9d5;
   font-size: 14px;

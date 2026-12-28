@@ -52,7 +52,17 @@ export function useFoodJourney(
   const available = Object.values(blood).some((value) => value > 0);
   // A different experiment frame or nutrient replaces the readings.
   // Hold the same location so those two samples can be compared.
-  useEffect(() => play(false), [blood]);
+  const starting = useRef(false);
+  useEffect(() => {
+    if (!starting.current) play(false);
+  }, [blood]);
+  // A path can change the nutrient while starting its replay. Check the
+  // newly selected blood pool before deciding whether playback can run.
+  useEffect(() => {
+    if (!starting.current) return;
+    starting.current = false;
+    play(active && available && !matchMedia("(prefers-reduced-motion: reduce)").matches);
+  });
   useEffect(() => {
     if (!active || !available) play(false);
   }, [active, available]);
@@ -83,6 +93,18 @@ export function useFoodJourney(
     slider,
     index,
     start,
+    enterPath(ride: boolean) {
+      if (ride) {
+        starting.current = true;
+        start();
+      } else if (!open) {
+        freeze();
+        setOpen(true);
+        setOrigin(undefined);
+        locate(stops[2][0]);
+        play(false);
+      } else play(false);
+    },
     region: stops[index][2],
     sample: stops[index][3],
     close() {

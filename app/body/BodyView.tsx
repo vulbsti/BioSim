@@ -458,6 +458,7 @@ const highlights: Record<Case, Partial<Record<Region, Metric>>> = {
 export type InsideView = {
   visitCircuit: (stop: CircuitStop) => void;
   pauseRoute: () => void;
+  openBlood: (ride: boolean) => void;
   keepExerciseView: () => void;
   fromPreview: () => string;
   viewpoint: () => string | undefined;
@@ -2094,6 +2095,11 @@ export function BodyView(props: Props) {
       }
     },
     pauseRoute: () => trip.pause(),
+    openBlood(ride) {
+      setFrame(undefined);
+      showAll("meal-route");
+      trip.enterPath(ride);
+    },
     keepExerciseView: () => showAll("run"),
     // Enter at the opening the visitor was looking through. Edits in
     // the close section stay local when they return to the body.
@@ -3439,7 +3445,13 @@ export function BodyView(props: Props) {
     depth?.kind === "lobule" && props.id === "meal" ? cargoAt("glucose", props.frame).direction : 0;
   const selectedSugar = delivery ? sampleAtSite(depth.target) : undefined;
   const fibreSample = enteringMuscle ? sampleAtSite(depth?.target ?? "") : undefined;
-  const fibreProbe = fibreSample ?? glucoseSamples[5];
+  // Start at a site which actually receives a carrier in the usual
+  // example. Use that same example for the address on either setting.
+  const usualSites =
+    enteringMuscle && sensitivity?.half
+      ? recruitment(props.reference, 1).recruited
+      : enteringMuscle?.recruited;
+  const fibreProbe = fibreSample ?? glucoseSamples[Math.min(5, Math.max(0, (usualSites ?? 1) - 1))];
   const atFibre =
     !!enteringMuscle && (depth?.parent === "blood-trip" || !!fibreSample || depth?.target === "action");
   const sugarLens = sugarRide ?? sampleAtSite(sampleZoom);
@@ -4839,7 +4851,12 @@ export function BodyView(props: Props) {
             ? Math.max(257, 309 / camera.aspect)
             : mode === "islet"
               ? Math.max(147, 251 / camera.aspect)
-              : Math.max(143, 238 / camera.aspect);
+              : mode === "reserve" && live.current.id === "meal" && !board.classList.contains("maximized")
+                ? Math.max(
+                    canvas.clientHeight < 230 ? 166 : 146,
+                    (window.innerWidth > 960 ? 264 : 238) / camera.aspect,
+                  )
+                : Math.max(143, 238 / camera.aspect);
         center.set(0, 0, 0);
         camera.near = 0.25;
       } else if (mode === "spinal") {

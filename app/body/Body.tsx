@@ -199,7 +199,23 @@ const startingRegion =
   organParam === "bones" && isMusclePart(params.get("view") ?? "") ? "muscle" : organParam;
 const initialFocus = journey[initialStage]?.region ?? regions.find((k) => k === startingRegion) ?? null;
 const returnOrbit = beatOrbit(params);
-const markedView = readView(params);
+// The plain address of a guided delivery opens the route even when the
+// visitor did not explicitly save the camera. A saved replay wins.
+const initialPath =
+  !initialFocus && start.id === "meal" && !params.has("watch")
+    ? readPath("meal", recipeFor("meal", params) === "mixed", params.get("path"))
+    : undefined;
+const firstStop = initialPath?.path.stops[initialPath.index];
+const startsInBlood = firstStop?.key === "delivery";
+function startupView() {
+  if (!startsInBlood || params.has("pose") || params.has("angle")) return readView(params);
+  const at = new URLSearchParams(params);
+  at.set("angle", "meal-route");
+  at.set("still", "1");
+  if (!at.has("bloodAt")) at.set("bloodAt", ".285");
+  return readView(at);
+}
+const markedView = startupView();
 // A malformed dose can fall back to a valid default. It must not attach
 // the record of a different meal to that default.
 const requestedSamples =
@@ -210,7 +226,9 @@ const requestedSamples =
 const initialSignal = signalBookmark(params);
 const launchMetric =
   initialSignal === undefined
-    ? (params.get("trace") as Metric | null)
+    ? startsInBlood
+      ? (firstStop.metric ?? null)
+      : (params.get("trace") as Metric | null)
     : signalStops[signalIndex(initialSignal)].metric;
 const resumeBeat =
   (!initialFocus &&
@@ -1942,6 +1960,7 @@ export default function Body() {
     if (!focus && id === "meal" && /^chambers~blood-trip~(tricuspid|pulmonary|mitral|aortic)$/.test(next)) {
       pauseClocks();
       choose("heart");
+      if (currentTag) setPathTag(currentTag);
       study(next);
       pick("output");
       return;
@@ -1949,6 +1968,7 @@ export default function Body() {
     if (!focus && id === "meal" && (next === "reserve~blood-trip" || next === "muscle-amino~blood-trip")) {
       run(false);
       choose("muscle");
+      if (currentTag) setPathTag(currentTag);
       study(next);
       pick(next.startsWith("reserve") ? "mealMuscle" : "muscleAminoBlood");
       return;
@@ -1963,6 +1983,7 @@ export default function Body() {
           ? "proteinCirculating"
           : "mealCirculating";
       choose(null);
+      if (currentTag) setPathTag(currentTag);
       enterInside.current?.prepare("meal-route");
       saveMetric(m);
       pick(m);
@@ -3321,7 +3342,7 @@ export default function Body() {
       if (!swallowing) replay.seek(42);
     }
   }
-  function takeStop(place: PathPosition, alreadyHere = false, resume = false) {
+  function takeStop(place: PathPosition, alreadyHere = false, resume = false, ride = false) {
     const { path, index } = place,
       label = path.label;
     const { region, view: destination, metric } = path.stops[index];
@@ -3353,7 +3374,7 @@ export default function Body() {
     if (path.stops[index].key === "delivery" && metric) {
       saveMetric(metric);
       pick(metric);
-      enterInside.current?.prepare("meal-route");
+      enterInside.current?.openBlood(ride);
       return;
     }
     if (destination === "absorption-route" && metric) {
@@ -3368,7 +3389,16 @@ export default function Body() {
     saveMetric(record);
     if (region) {
       if (destination === "swallow~body") replay.start();
-      const prior = saved?.view;
+      // Next from the moving blood map and Enter muscle should agree.
+      // Return to that same replay even after a detour into a chamber.
+      const arrival =
+        region === "muscle" &&
+        position?.path === path &&
+        path.stops[position.index].key === "delivery" &&
+        index === position.index + 1;
+      const prior =
+        saved?.view ??
+        (arrival ? (label === "Protein" ? "muscle-amino~blood-trip" : "reserve~blood-trip") : undefined);
       if (!prior && (destination === "bend~antrum!cutaway" || destination === "bend~cutaway"))
         enterInside.current?.prepare(destination, true);
       if (!prior && destination === "bend~cutaway~papilla") enterInside.current?.prepare(destination);
@@ -4288,7 +4318,7 @@ export default function Body() {
             pause={pauseClocks}
             pending={pending}
             position={position}
-            open={takeStop}
+            open={(place, same, ride) => takeStop(place, same, false, ride)}
           />
           {watchHome && bodyInputs}
         </div>
