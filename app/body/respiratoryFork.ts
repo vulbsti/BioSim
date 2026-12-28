@@ -18,6 +18,7 @@ export function respiratoryFork(d: Section, point: Surface, lumen: Wall, outer: 
     const paints = new Set<T.Material>();
     elements.set(arm, paints);
     const section = new T.Group();
+    section.name = arm + "-duct";
     d.group.add(section);
     const tilt = side === 1 ? 0.37 : -0.27;
     section.rotation.set(0, side === 1 ? 0.104 : -0.094, tilt);
@@ -202,7 +203,7 @@ export function respiratoryFork(d: Section, point: Surface, lumen: Wall, outer: 
         }
         // A transparent mucosa should not expose the silhouette of
         // the external muscle coat when looking down the lumen.
-        coat.mesh.visible = cuffs.mesh.visible = !(bore && (selected || chosen === "sacs"));
+        coat.mesh.visible = cuffs.mesh.visible = !bore;
         end.mesh.visible = cap.mesh.visible = !bore;
         divide(bore);
         const arc = pi * (bore ? 1 : 0.536);

@@ -728,6 +728,8 @@ At minute 60, compare the [pancreatic islet](http://localhost:3016/body/?case=me
 
 ## Lungs and oxygen
 
+[Choose one opening in a living airway](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=bronchiole~air-entry!activity%2521FJ2458!!to-FJ2458&angle=bore&phase=.45&cut=94&full=1&pose=0,0,1,0,0,0&still=1&narrow=40). Tap **Upper**, then **Lower**. The camera stays where you left it. Take **Enter lower**. Pause partway, drag the breath, then open **Duct**. Look for a red cell at an air pocket. Retrace your path to the fork and try the other opening.
+
 [Look down a narrowed airway as the breath turns](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=bronchiole~air-entry!activity%2521FJ2458!!to-FJ2458&angle=bore&phase=.45&cut=94&full=1&pose=0,0,1,0,0,0&still=1&narrow=40). At 45% the open reference is emptying. The two blue currents ahead still run into the narrowed region. Keep that instant and set **Diameter loss** to zero. The currents turn amber. Try 42% with no narrowing and check that the air stops. The experiment, breath and travel controls have separate jobs.
 
 [Follow the highlighted bronchus through the lobe](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&scope=body&live=1&still=1&phase=.12&angle=chest&pose=0,.015,1,0,0,0&view=activity~FJ2458). Trace the blue bands from the windpipe through the upper lobe. Drag the breath past its peak. Follow the amber bands back out. Try another named branch and check that the wall and region change together. **Enter branch** goes inside the chosen airway.

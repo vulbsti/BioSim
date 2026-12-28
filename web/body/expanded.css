@@ -7396,3 +7396,114 @@ dialog.circuitList {
     color: white;
   }
 }
+
+/* Keep the outlet choices by the anatomy and the six tissue controls
+   together in the phone row, even with the branch picker open. */
+.lab.whole:has(.bodyScene.study.maximized.immersed)
+  > main
+  > .bodyScene.study.depthStudy.maximized.immersed.ductBranch:has(> .boreTravel) {
+  & > .forkChoice {
+    position: absolute;
+    z-index: 2;
+    transform: translateY(-50%);
+    background: #091c29d9;
+    border: 1px solid #a4e8e3a1;
+    color: #e4f6f4;
+    border-radius: 18px;
+    min-height: 34px;
+    padding: 5px 12px;
+    font-size: 13px;
+    line-height: 1.25;
+    text-shadow: 0 1px 2px #071019;
+    box-shadow: 0 2px 12px #090f1945;
+    &:not([data-side]),
+    &[hidden] {
+      display: none;
+    }
+    &::before {
+      content: "";
+      position: absolute;
+      top: 50%;
+      right: 100%;
+      width: var(--stem);
+      transform-origin: right;
+      transform: rotate(var(--tilt));
+      height: 1px;
+      background: linear-gradient(90deg, transparent, #baeee8e0);
+      pointer-events: none;
+    }
+    &[data-side="left"] {
+      transform: translate(-100%, -50%);
+      &::before {
+        right: auto;
+        left: 100%;
+        transform-origin: left;
+        transform: rotate(calc(-1 * var(--tilt)));
+        background: linear-gradient(90deg, #baeee8e0, transparent);
+      }
+    }
+    &[aria-pressed="true"],
+    &:hover {
+      background: #95e6d8;
+      border-color: #a7fbed;
+      color: #0c2029;
+      text-shadow: none;
+    }
+  }
+  @media (max-width: 460px), (max-height: 559px) {
+    & > .sites:has(> :nth-child(6)) {
+      gap: 3px;
+      & > button,
+      & > select {
+        padding-inline: 6px;
+        font-size: 12px;
+      }
+      & > button i {
+        display: none;
+      }
+      & > select.airPocketPicker {
+        max-width: 76px;
+        min-width: 0;
+        padding-right: 12px;
+      }
+      @media (max-width: 370px) {
+        & > button,
+        & > select {
+          font-size: 11px;
+          padding-inline: 4px;
+        }
+        & > select.airPocketPicker {
+          width: 76px;
+        }
+      }
+    }
+  }
+
+  @media (max-width: 350px) {
+    & > .depthTop select.microscope {
+      width: 96px;
+      max-width: 96px;
+    }
+  }
+  @media (max-height: 559px) and (min-width: 568px) {
+    & > .opening.pinching {
+      max-width: max(252px, 35%);
+    }
+    & > .spot .spotInfo section {
+      width: min(30vw, 292px);
+      font-size: 12px;
+    }
+    & > .spot .spotInfo p {
+      font-size: 12px;
+    }
+    & > .forkChoice {
+      min-height: 30px;
+      font-size: 12px;
+      padding: 4px 9px;
+    }
+    & > .sites:has(> :nth-child(6)) {
+      width: 54%;
+      max-width: 54%;
+    }
+  }
+}

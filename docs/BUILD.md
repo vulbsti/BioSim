@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Look down a narrowed airway as the breath turns](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=bronchiole~air-entry!activity%2521FJ2458!!to-FJ2458&angle=bore&phase=.45&cut=94&full=1&pose=0,0,1,0,0,0&still=1&narrow=40) · [PR 868](https://github.com/vulbsti/BioSim/pull/868). Watch the blue flow split between the two openings at 45%. Keep that instant. Set **Diameter loss** to zero and watch both change direction. Drag the breath to 42% with no narrowing to check the turn.
+**Current work.** [Choose one opening in a living airway](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=bronchiole~air-entry!activity%2521FJ2458!!to-FJ2458&angle=bore&phase=.45&cut=94&full=1&pose=0,0,1,0,0,0&still=1&narrow=40) · [PR 869](https://github.com/vulbsti/BioSim/pull/869). Pick Upper and Lower without moving. Follow the selected mouth, stop inside it, then continue to **Duct** or go back to the fork.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Show which of the two openings a visitor can select. Tie the controls to the moving mouths. Keep the air sac control reachable on narrow screens. Test both openings, travel to a duct and the way back.
+**Next visible work.** Follow a red cell at the rim of an air pocket, enlarge it and make the passage through the capillary and the changing load visible at that scale.
 
-**Verification so far.** The 864 run passed 601 Body and 17 Pulse checks. The full 808 browser walk passed. The 858 walk stopped on a tap beside the kidney loop after the camera was reframed for the longer collecting duct. The reframed loop, head artery and returns passed separately. The full 863 walk is running. Compared the open and narrower airway at six phases and checked current positions in both daughters. Six related scene tests passed. Exercised the turn, travel, both outlets, the saved link, return and lining view at desktop and phone sizes. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 864 run passed 601 Body and 17 Pulse checks. The full 808 browser walk passed. The 858 walk stopped on a tap beside the kidney loop after the camera was reframed for the longer collecting duct. The reframed loop, head artery and returns passed separately. The full 863 walk is running. Switched branches in place, entered both, changed breath and narrowing, saved and restored the duct and returned on desktop and phone. Checked the scene at 320, 390, 666, 844 and 1366 pixels wide. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Choose a moving airway opening in place · [PR 869](https://github.com/vulbsti/BioSim/pull/869)
+
+Keep both choices attached to their openings through the breath. Delay travelling until the visitor asks to enter. Clear the muscle layer from the view ahead and keep the lower mouth and tissue controls reachable on smaller screens.
 
 ### 28 December · Show the local breath reaching the two outlets while travelling inside · [PR 868](https://github.com/vulbsti/BioSim/pull/868)
 
