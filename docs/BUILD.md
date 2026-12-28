@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Start from a report question](http://localhost:3016/body/?case=run&dose=60&t=48&compare=ldl&still=1) · [PR 756](https://github.com/vulbsti/BioSim/pull/756). Add the example scan, select Plaque and remove the scan. In Explore try ferritin, insulin resistance or Where does water go?
+**Current work.** [Watch insulin leave an islet](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&organ=pancreas&view=pancreas-cut~~cluster-12&full=1&cut=100) · [PR 757](https://github.com/vulbsti/BioSim/pull/757). Switch from 12 to 3. Follow gold into the larger vein, choose Main duct and look for the other exit from the pancreas.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Give the gold islets in the pancreas a visible connection to blood. Keep the two exits for insulin and digestive secretions clear when a visitor selects a cluster.
+**Next visible work.** Make the cut face distinguishable from the capsule and show where digestive juice from small branches reaches the duct. Keep zooming a separate choice.
 
-**Verification so far.** Build 751 passed 555 Body and 15 Pulse checks. The full browser walk is running on a separate copy of 743. Checked the new search terms, keyboard entry, preserving the current meal until explicit navigation, adding and removing the example scan, and opening ferritin on desktop and two phone widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Build 751 passed 555 Body and 15 Pulse checks. The full browser walk is running on a separate copy of 743. Checked all 14 selections on the open section, downstream vein masks, clearing and switching, plus the return from inside the islet and selection at body scale on desktop and two phone widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Connect the islets to the veins that receive their release · [PR 757](https://github.com/vulbsti/BioSim/pull/757)
+
+Give each of the 14 enlarged examples a small branching inlet and outlet. Selecting one preserves its two connected vessel walls. Carry the release color downstream from that junction along the mapped vein. The small beds are illustrated and share one gland signal. The separate whole-body journey still starts near the pancreatic head.
 
 ### 28 December · Use the whole experiment before an isolated result for questions about inputs · [PR 756](https://github.com/vulbsti/BioSim/pull/756)
 

@@ -3552,6 +3552,47 @@ test("the assembled body retains every selectable range, group and connection", 
       assert.ok(opacity("cluster-12") < 0.2);
       inspect(1, "hormone");
       for (const { id } of isletSamples) assert.equal(opacity(id), 1);
+      // Every enlarged islet is reachable on the open section. Its own two
+      // connections and parent walls should survive focusing in place.
+      pancreas.connect!(graph);
+      const beds = pancreas.group.children.filter((m) => m instanceof T.Mesh && m.userData.islet) as T.Mesh<
+        T.BufferGeometry,
+        T.Material
+      >[];
+      const collectors = pancreas.group.children.filter(
+        (m) => m instanceof T.Mesh && m.userData.branch && m.name === "vein",
+      ) as T.Mesh<T.BufferGeometry, T.Material>[];
+      const routes = stations(graph);
+      assert.equal(beds.length, 2 * isletSamples.length);
+      for (const { id, x, y } of isletSamples) {
+        inspect(1);
+        assert.equal(hit(x, y), id);
+        inspect(1, id);
+        for (const bed of beds) assert.equal(bed.material.opacity === 1, bed.userData.islet === id);
+        const vein = beds.find((m) => m.name === "vein" && m.userData.islet === id)!;
+        assert.equal(vein.userData.wall === "FJ3641", x > 0);
+        for (const wall of collectors) {
+          const attr = wall.geometry.getAttribute("outflow"),
+            own = wall.userData.branch === vein.userData.wall;
+          assert.equal(wall.material.opacity === 1, own);
+          const line = routes.get(wall.userData.branch)!;
+          const pos = wall.geometry.getAttribute("position");
+          let lit = 0;
+          for (let j = 0; j < attr.count; j++) {
+            if (attr.getY(j) <= 0) continue;
+            assert.ok(own);
+            const downstream = locate(new T.Vector3().fromBufferAttribute(pos, j), line);
+            const start = locate(vein.userData.contact, line);
+            assert.ok(downstream.mm >= start.mm - 0.001);
+            if (attr.getX(j) > 1) lit++;
+          }
+          assert.equal(lit > 0, own, id + " at " + wall.userData.branch + " has no visible return");
+        }
+      }
+      inspect(1, "juice");
+      for (const wall of collectors)
+        assert.ok(wall.geometry.getAttribute("outflow").array.every((v) => v === 0));
+
       {
         const all = exteriorList(
           [...body.values()].flatMap((m) => detailsFor(m.geometry)),

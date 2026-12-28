@@ -5,13 +5,14 @@ import { type BodyMeshes } from "./anatomy";
 import { tissue, diorama, v3, sat, sin, cos, pi, noise, type InteriorScene } from "./tissue";
 import { scatter, smallBall, type Section } from "./cells";
 import { refine } from "../pulse/refine";
-import { depthAt, pancreasWall } from "./pancreaticSlice";
+import { isletBranches, sampleCenter, sampleScale, sampleSignal } from "./isletBranches";
+import { pancreasWall } from "./pancreaticSlice";
 import { pancreaticDuct, juiceSignal } from "./pancreaticDuct";
 import { samples } from "./pancreasSites";
 
 const bloodSupply = {
   artery: ["FJ3401", "FJ3409", "FJ3419", "FJ3433", "FJ3444", "FJ3546", "FJ3557"],
-  vein: ["FJ3545", "FJ3646"],
+  vein: ["FJ3545", "FJ3646", "FJ3641"],
 };
 export const pancreaticVessels = Object.values(bloodSupply).flat();
 
@@ -26,8 +27,8 @@ function clusters(s: Section) {
     const bed = scatter(s, id, smallBall(), halo, 1);
     paints.add(mat);
     paints.add(halo);
-    const z = depthAt(x) - 0.93;
-    const a = 0.95 + 0.47 * noise(x);
+    const z = sampleCenter(x, y).z;
+    const a = sampleScale(x);
     bed.put(x, y, z, 1.53 * a, 1.35 * a, 1.29 * a);
     for (let i = 0; i < 32; i++) {
       const t = pi * 2 * i * 0.618;
@@ -37,17 +38,17 @@ function clusters(s: Section) {
     }
     cells.end();
     bed.end();
-    return { mat, id };
+    return { mat, id, phase: noise(x) * 6.28 };
   });
   return {
     paints,
     update(seconds: number, release: number, selected: string) {
-      const level = sat((release - 0.63) / 2.12);
-      for (const { id, mat } of glows) {
+      const level = sampleSignal(release);
+      for (const { id, mat, phase } of glows) {
         mat.emissive
           .set(0xffba34)
           .multiplyScalar(
-            (0.26 + 0.75 * level) * (0.85 + 0.15 * sin(seconds * 3)) + (selected === id ? 0.32 : 0),
+            (0.26 + 0.75 * level) * (0.72 + 0.28 * cos(seconds * 3 - phase)) + (selected === id ? 0.32 : 0),
           );
       }
     },
@@ -62,15 +63,20 @@ export function pancreasSection(body?: BodyMeshes): InteriorScene {
     supply = { value: 0 };
   pancreaticDuct(s, b.structures.get("FJ1896")!, true, clock, supply);
   const hormone = clusters(s);
+  const walls: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>[] = [];
+  const beyondTail = new T.Plane(v3(-1, 0, 0), 71);
   for (const [name, branches] of Object.entries(bloodSupply)) {
-    const paint = tissue(name === "artery" ? 0xbe3730 : 0x46578a, "vessel", 0.28, 2.4, 0.036);
     for (const key of branches) {
       const branch = b.structures.get(key);
       if (!branch) continue;
+      const paint = tissue(name === "artery" ? 0xbe3730 : 0x46578a, "vessel", 0.28, 2.4, 0.036);
+      if (key === "FJ3641") paint.clippingPlanes = [beyondTail];
       const obj = s.add(name, new T.Mesh(refine(branch, 2), paint));
       obj.userData.branch = key;
+      walls.push(obj);
     }
   }
+  const along = isletBranches(s, walls, clock, hormone.paints);
   const backdrop = tissue(0xe38f61, "vessel", 0.56, 1.12, 0.12);
   backdrop.transparent = true;
   backdrop.opacity = 0.17;
@@ -88,6 +94,7 @@ export function pancreasSection(body?: BodyMeshes): InteriorScene {
   let through = false;
   return {
     ...s,
+    connect: along.connect,
     dispose() {
       wall.dispose();
       s.dispose();
@@ -104,7 +111,8 @@ export function pancreasSection(body?: BodyMeshes): InteriorScene {
         if (m === wall.skin && (!wall.visible(hit.point) || through)) continue;
         if (m === wall.face && through) continue;
         if (m === biliary && limit.distanceToPoint(hit.point) < 0) continue;
-        return m.name;
+        if (m.userData.branch === "FJ3641" && beyondTail.distanceToPoint(hit.point) < 0) continue;
+        return m.userData.islet ?? m.name;
       }
       return bowel ? "outlet" : undefined;
     },
@@ -116,7 +124,7 @@ export function pancreasSection(body?: BodyMeshes): InteriorScene {
       hormone.update(clock.value, f.release, target);
       wall.update(opening);
       through = !!target && !["surface", "tissue", "outlet"].includes(target);
-      s.focus(target, target === "hormone" ? hormone.paints : undefined);
+      s.focus(target, along.update(f.release, target));
       backdrop.opacity = target === "outlet" ? 0.72 : target ? 0.049 : 0.19;
     },
   };

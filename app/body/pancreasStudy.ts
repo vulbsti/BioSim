@@ -52,7 +52,7 @@ export function pancreasStudy(parent: string, target: string, id: Case): Study {
       name: "Veins",
       color: "#839ffe",
       trace: "insulin",
-      note: "Small veins carry hormones into the portal circulation and on to the liver. A few of the larger veins around the head are shown here.",
+      note: "Small veins collect insulin from the gland. Look behind the tail for the splenic vein. It carries blood towards the portal vein and liver. The small connecting branches are examples.",
     },
     {
       id: "outlet",
@@ -72,7 +72,11 @@ export function pancreasStudy(parent: string, target: string, id: Case): Study {
     targetGroup: sample ? site?.id : undefined,
     title: sample?.label ?? site?.name ?? "One gland, two routes",
     note: sample
-      ? "This gold cluster is an enlarged example. Its beta cells release insulin into tiny blood vessels. Digestive enzymes nearby travel through a different route, the ducts. Open the islet to see where insulin enters blood."
+      ? "Follow the red vessel into this enlarged islet. Gold shows insulin leaving in blood. " +
+        (sample.x > 0
+          ? "The small vein leads to the splenic vein behind the gland."
+          : "The small vein joins a larger vein at the head of the gland.") +
+        " Tiny branches are illustrated. Open the islet to see the release."
       : (site?.note ??
         "Tap a teal duct to follow digestive enzymes to the intestine, or a gold cluster to see insulin enter the blood. The enlarged gold clusters are examples."),
     scope: "Pancreas and blood",

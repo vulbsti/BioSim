@@ -70,7 +70,7 @@ export function pancreaticBlock(g: T.BufferGeometry, id: string) {
 export const samples = [
   [-38, 1110],
   [-33, 1128],
-  [-24, 1091],
+  [-29, 1095],
   [-18, 1111],
   [-13, 1134],
   [-3, 1118],
