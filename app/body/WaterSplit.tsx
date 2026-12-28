@@ -1,5 +1,5 @@
 import { ChevronLeft, ArrowRight } from "lucide-react";
-import type { Frame, Metric } from "./model";
+import { display, type Frame, type Metric } from "./model";
 import { waterState } from "./water";
 
 // Three positions in the same replay. The first opens beside the cup,
@@ -100,6 +100,49 @@ export function WaterSplit({
           </button>
         ))}
       </div>
+    </div>
+  );
+}
+// These two sites keep updating while the visitor swaps the measurement on
+// the plot. Compare rounded readings to avoid claiming an invisible gap.
+export function UrineCharts({
+  frame,
+  reference,
+  metric,
+  choose,
+}: {
+  frame: Frame;
+  reference: Frame;
+  metric: "urine" | "bladder";
+  choose: (k: "urine" | "bladder") => void;
+}) {
+  return (
+    <div className="urineCharts" role="group" aria-label="Chart 70% capacity against usual">
+      {(["urine", "bladder"] as const).map((k) => {
+        const rate = k === "urine";
+        const value = display(frame, k),
+          usual = display(reference, k);
+        const diff = Number(value) - Number(usual);
+        const noun = rate ? "made" : "held";
+        const amount = (diff > 0 ? "More " : diff < 0 ? "Less " : "Same ") + noun;
+        const unit = rate ? " mL/min" : " mL";
+        return (
+          <button
+            key={k}
+            type="button"
+            aria-pressed={k === metric}
+            aria-label={rate ? "Chart urine per minute" : "Chart urine in the bladder"}
+            title={"Urine " + noun + " · At 70% capacity " + value + unit + " · Usual " + usual + unit}
+            onClick={() => choose(k)}
+          >
+            {amount}
+            <strong>
+              {value}
+              {unit}
+            </strong>
+          </button>
+        );
+      })}
     </div>
   );
 }

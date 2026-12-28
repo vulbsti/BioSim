@@ -104,7 +104,7 @@ import {
   intestinalBalance,
   bladderAmounts,
 } from "./balance";
-import { waterRate } from "./WaterSplit";
+import { UrineCharts, waterRate } from "./WaterSplit";
 import { journey, parseStage, guidedStudy } from "./oxygen";
 import { metricsFor, nextStop, observation, exampleHere } from "./routes";
 import { prepareKidneys, renalReady, renalIllustration } from "./kidneyAtlas";
@@ -265,6 +265,7 @@ const resumeBeat =
 function Plot({
   samples = false,
   waterRates = false,
+  urineCharts = false,
   portalPair = false,
   data,
   k,
@@ -280,6 +281,7 @@ function Plot({
   moments: ExperimentMoment[];
   samples?: boolean;
   waterRates?: boolean;
+  urineCharts?: boolean;
   portalPair?: boolean;
   mouthful?: boolean;
 }) {
@@ -329,7 +331,7 @@ function Plot({
               ? "Water uptake and urine production in mL/min over time"
               : portalPair
                 ? "Portal glucose and the part from this meal in mg/dL over time"
-                : readings[k][0] + " over time"
+                : readings[k][0] + (urineCharts ? " at 70% and usual capacity" : "") + " over time"
           }
         >
           <defs>
@@ -388,6 +390,12 @@ function Plot({
             style={{ left: (100 * i) / steps + "%", top: (y(extra[i]) * 100) / 58 + "%" }}
           />
         )}
+        {urineCharts && (
+          <i
+            className="sampleDot usualUrine"
+            style={{ left: (100 * i) / steps + "%", top: (y(b[i]) * 100) / 58 + "%" }}
+          />
+        )}
         {i >= offset && (
           <i
             className={"sampleDot" + (activeClass ? " " + activeClass : "")}
@@ -400,22 +408,34 @@ function Plot({
           aria-valuetext={
             timeLabel(data.frames[i].time) +
             " · " +
-            (portalPair
-              ? "Portal glucose " +
-                display(data.frames[i], "portal") +
-                " mg/dL including " +
-                display(data.frames[i], "taggedPortal") +
-                " mg/dL from this meal"
-              : k === "bileRelease" || k === "bileStore"
-                ? "Stored bile " +
-                  display(data.frames[i], "bileStore") +
-                  "% · Release " +
-                  display(data.frames[i], "bileRelease") +
-                  "% of starting store per minute"
-                : (waterRates
-                    ? "Into blood " + display(data.frames[i], "waterUptake") + " mL/min · Urine "
-                    : "") +
-                  (i < offset ? "no preceding interval" : display(data.frames[i], k) + " " + readings[k][1]))
+            (urineCharts
+              ? (k === "urine" ? "Urine per minute" : "In the bladder") +
+                " · At 70% capacity " +
+                display(data.frames[i], k) +
+                " " +
+                readings[k][1] +
+                " · Usual " +
+                display(data.reference[i], k) +
+                " " +
+                readings[k][1]
+              : portalPair
+                ? "Portal glucose " +
+                  display(data.frames[i], "portal") +
+                  " mg/dL including " +
+                  display(data.frames[i], "taggedPortal") +
+                  " mg/dL from this meal"
+                : k === "bileRelease" || k === "bileStore"
+                  ? "Stored bile " +
+                    display(data.frames[i], "bileStore") +
+                    "% · Release " +
+                    display(data.frames[i], "bileRelease") +
+                    "% of starting store per minute"
+                  : (waterRates
+                      ? "Into blood " + display(data.frames[i], "waterUptake") + " mL/min · Urine "
+                      : "") +
+                    (i < offset
+                      ? "no preceding interval"
+                      : display(data.frames[i], k) + " " + readings[k][1]))
           }
           min={0}
           max={steps}
@@ -3150,7 +3170,9 @@ export default function Body() {
     normal = usual ? frame : ref,
     reduced = usual ? ref : frame,
     desc = readings[k];
-  const waterRates = !step && !focus && !watch && id === "drink" && k === "urine";
+  const urineCharts =
+    waterBalance === "kidneys" && data.trial === "filtration" && (k === "urine" || k === "bladder");
+  const waterRates = !urineCharts && !step && !focus && !watch && id === "drink" && k === "urine";
   const bilePair =
     (pouchSurface || depth?.kind === "bile-pouch" || depth?.kind === "biliary") &&
     (k === "bileStore" || k === "bileRelease");
@@ -6248,6 +6270,7 @@ export default function Body() {
           </div>
           <Plot
             waterRates={waterRates}
+            urineCharts={urineCharts}
             portalPair={portalPair}
             samples={samplesShown}
             moments={moments}
@@ -6279,7 +6302,9 @@ export default function Body() {
               (samplesShown ? " withSamples" : waterRates || portalPair || bilePair ? " rateKey" : "")
             }
           >
-            {bilePair ? (
+            {urineCharts ? (
+              <UrineCharts frame={frame} reference={ref} metric={k} choose={trace} />
+            ) : bilePair ? (
               <div
                 className="rateLegend bilePair"
                 role="group"

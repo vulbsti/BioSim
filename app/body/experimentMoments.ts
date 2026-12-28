@@ -83,6 +83,31 @@ export function experimentMoments(data: Series, metric: Metric): ExperimentMomen
         `${whatPeaks} The stomach still holds ${display(here, stomach)} g of ${what}. Look at how much has reached the intestine.`,
       );
     }
+  } else if (id === "drink" && trial === "filtration" && (metric === "urine" || metric === "bladder")) {
+    const usual = data.reference;
+    const atUsual = usual.reduce((best, f, i) => (f.urine > usual[best].urine ? i : best), 0);
+    const atLower = highest("urine");
+    const compare = (i: number) => {
+      const a = frames[i],
+        b = usual[i];
+      return (
+        "At 70% capacity the kidneys make " +
+        display(a, "urine") +
+        " mL/min compared with " +
+        display(b, "urine") +
+        " at usual capacity. The bladder holds " +
+        display(a, "bladder") +
+        " mL compared with " +
+        display(b, "bladder") +
+        "."
+      );
+    };
+    add(0, "Start", "The two runs start with the same drink and an empty bladder.");
+    if (atUsual > 0 && atUsual < end && display(usual[atUsual], "urine") !== display(usual[0], "urine")) {
+      add(atUsual, atUsual === atLower ? "Both peak" : "Usual peak", compare(atUsual));
+    }
+    if (atLower > 0) add(atLower, "70% peak", compare(atLower));
+    add(end, "2 h", compare(end));
   } else if (id === "drink" && metric === "urine") {
     const gut = highest("intestinalWater"),
       uptake = highest("waterUptake"),

@@ -33713,4 +33713,49 @@ async function followEventsFromBody(
     await p.locator("canvas[data-together=mix]").waitFor();
     await unchanged();
   }
+  {
+    await p.goto(
+      url + "?case=drink&dose=600&t=125&live=1&still=1&compare=filtration&trace=urine&filterAt=.99",
+    );
+    await ready();
+    const canvas = p.locator("canvas[data-camera][data-together=filter]");
+    await canvas.waitFor();
+    const time = p.getByLabel("Experiment time");
+    const held = p.getByRole("button", { name: "Chart urine in the bladder" });
+    const made = p.getByRole("button", { name: "Chart urine per minute" });
+    const before = await canvas.getAttribute("data-camera");
+    const check = async (index: number, k: string) => {
+      await ready();
+      await p.waitForTimeout(270);
+      assert.equal(await time.inputValue(), String(index));
+      assert.equal(await canvas.getAttribute("data-camera"), before);
+      assert.equal(await p.locator(".usualUrine").count(), 1);
+      assert.equal(await (k === "held" ? held : made).getAttribute("aria-pressed"), "true");
+      const rect = (await held.boundingBox())!;
+      assert.ok(rect.x + rect.width <= p.viewportSize()!.width);
+      assert.ok(rect.y + rect.height <= p.viewportSize()!.height + 1);
+      assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), p.viewportSize()!.width);
+    };
+    await check(125, "made");
+    assert.match(await made.innerText(), /More made\s+7\.92 mL\/min/);
+    assert.match(await held.innerText(), /Less held\s+243\.5 mL/);
+    assert.match((await time.getAttribute("aria-valuetext"))!, /Usual 5\.51 mL\/min/);
+    await held.click();
+    await check(125, "held");
+    assert.match((await time.getAttribute("aria-valuetext"))!, /Usual 320\.1 mL/);
+    await click("Usual peak · 54:30");
+    await check(109, "held");
+    assert.match(await made.innerText(), /Less made/);
+    await made.click();
+    await check(109, "made");
+    await click("70% peak · 62:30");
+    await check(125, "made");
+    await click("Follow · Filtered");
+    assert.equal(await held.count(), 0);
+    await click("Follow · Urine");
+    await check(125, "made");
+    await click("Usual filtration");
+    await p.locator(".plot.waterRates").waitFor();
+    assert.equal(await held.count(), 0);
+  }
 }

@@ -257,6 +257,8 @@ The oxygen circuit keeps the surrounding arterial and venous trees in place, lea
 
 In Water choose **Kidney flow**. Compare **Usual** with **70%**. Follow the blue return, open the tubule and follow urine. Coming back should retain the new position, rate and capacity. The same drink, minute and body camera should survive the entire trip. Can a viewer tell which values are flows through both kidneys and which one is a volume in the bladder?
 
+In the 600 mL comparison hold **Usual peak** then **70% peak**. Switch the chart from urine made to volume held. Both charts keep those two rate landmarks. The bladder can hold less even as urine production briefly runs faster. Repeat with 150 mL, and after an emptying event. The labels should change with the numbers.
+
 Select liquid, folded lining or muscle in place. Check the camera and wave position, the change in opacity, the label in the part menu, Enlarge and the return to the same selection. Urine rate still describes both kidneys.
 
 During Ride wave drag Wall toward Lining to open the moving ureter. Follow a pocket, the narrowing behind it and the folds ahead. Check the section after At inlet → Back to wave and after opening a saved link. Open tube still leads to an enlarged local study.
