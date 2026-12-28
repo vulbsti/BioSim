@@ -1,11 +1,11 @@
 import * as T from "three";
-import { boluses } from "./bolus";
+import { boluses, type TravellingBite } from "./bolus";
 import { contour, section } from "./incision";
 import { gastricState } from "./gastric";
 import { biteId, receiving, batches } from "./receiving";
 import { lastSwallowFrame, swallowAt } from "./swallow";
 import { atlasField } from "./atlasField";
-import { type diorama, v3, smooth, sin, tissuePigment } from "./tissue";
+import { type diorama, type sheet, v3, smooth, sin, tissuePigment } from "./tissue";
 import type { Frame } from "./model";
 
 // The first mouthful is already in the stomach. The other eleven share
@@ -27,10 +27,10 @@ export function fillingPass(frame: number, late: boolean) {
 
 // A newly swallowed bite first resolves into individual fragments
 // below the ring. Use the same instant for the menu and the geometry.
-const separated = 268;
+export const releaseAtInlet = 268;
 export function visibleBites(frame: number, late: boolean) {
   const path = fillingPass(frame, late);
-  const present = path.batch + 1 + (path.phase.place > separated + 1 ? 1 : 0);
+  const present = path.batch + 1 + (path.phase.place >= releaseAtInlet ? 1 : 0);
   return { present, settled: Math.floor(path.landed) + 1 };
 }
 type Pass = ReturnType<typeof fillingPass>;
@@ -164,6 +164,96 @@ function suspension(
 // Keep a stationary sleeve against the atlas folds. Only the upper
 // contour is re-cut as liquid rises. The opening of the sac itself can
 // be moved or closed independently without moving its contents.
+
+// The chewed surfaces and their grain continue into the pool. Fit one
+// extra copy to the moving cross sections of the esophagus, then release
+// it onto the unmodified positions used by the filling view. Draw a piece
+// in one place only. Earlier arrivals stay in the pool while this runs.
+function travellingBite(scene: Scene, parent: T.Group) {
+  const shapes = new T.Group();
+  parent.add(shapes);
+  shapes.visible = false;
+  const pieces: { source: T.InstancedMesh; mesh: T.InstancedMesh; matrix: T.Matrix4 }[] = [];
+  const site = v3(),
+    p = v3(),
+    a = v3(),
+    b = v3(),
+    c = v3(),
+    d = v3(),
+    at = v3();
+  let scale = 1,
+    posed = false;
+  const slot: TravellingBite = {
+    rank: 0,
+    carry(index, source, pose, point, size, colour) {
+      let part = pieces[index];
+      if (!part) {
+        const mesh = scene.add(
+          "bolus",
+          new T.InstancedMesh(source.geometry.clone(), source.material, 1),
+          shapes,
+        );
+        mesh.userData.fragment = index;
+        mesh.setMatrixAt(0, new T.Matrix4());
+        part = pieces[index] = { source, mesh, matrix: new T.Matrix4() };
+      }
+      site.copy(point);
+      scale = size;
+      part.matrix.copy(pose);
+      part.mesh.setColorAt(0, colour);
+      part.mesh.instanceColor!.needsUpdate = true;
+      posed = true;
+    },
+  };
+  return {
+    start(rank: number) {
+      shapes.visible = false;
+      posed = false;
+      slot.rank = rank;
+      return slot;
+    },
+    bend(body: ReturnType<typeof sheet>, spine: T.Vector3[], s: number) {
+      if (!posed) return;
+      shapes.visible = true;
+      const { rows, columns, points } = body,
+        stride = columns + 1;
+      const release = smooth(249, releaseAtInlet, s);
+      for (const { source, mesh, matrix } of pieces) {
+        const input = source.geometry.getAttribute("position");
+        const out = mesh.geometry.getAttribute("position");
+        for (let j = 0; j < input.count; j++) {
+          p.fromBufferAttribute(input, j).applyMatrix4(matrix);
+          at.copy(p).sub(site).divideScalar(scale);
+          const length = -at.y * 1.14;
+          const t =
+            Math.abs(length) < 0.85
+              ? length
+              : Math.sign(length) * (0.85 + 0.145 * Math.tanh((Math.abs(length) - 0.85) / 0.145));
+          const row = (rows * Math.acos(-t)) / Math.PI;
+          const column = columns * ((Math.atan2(at.x, at.z) / (2 * Math.PI) + 1) % 1);
+          const i = Math.floor(row),
+            x = Math.floor(column),
+            k = i * stride + x;
+          const u = row - i,
+            v = column - x;
+          const dist = (1.18 * Math.hypot(at.x, at.z)) / Math.sqrt(1 - t * t);
+          const r = dist < 0.86 ? dist : 0.86 + 0.13 * Math.tanh((dist - 0.86) / 0.13);
+          a.fromBufferAttribute(points, k).lerp(b.fromBufferAttribute(points, k + 1), v);
+          c.fromBufferAttribute(points, k + stride).lerp(d.fromBufferAttribute(points, k + stride + 1), v);
+          at.copy(spine[i])
+            .lerp(spine[i + 1], u)
+            .lerp(a.lerp(c, u), r)
+            .lerp(p, release);
+          out.setXYZ(j, at.x, at.y, at.z);
+        }
+        out.needsUpdate = true;
+        mesh.geometry.computeVertexNormals();
+        mesh.geometry.boundingSphere = mesh.boundingSphere = null;
+      }
+    },
+  };
+}
+
 export function bodyIntake(scene: Scene, cavity: T.BufferGeometry) {
   const root = new T.Group();
   scene.group.add(root);
@@ -179,12 +269,15 @@ export function bodyIntake(scene: Scene, cavity: T.BufferGeometry) {
   });
   let last = 0;
   const place = v3();
+  const throughTube = travellingBite(scene, root);
   const pieces = new T.Group();
   root.add(pieces);
   let food: ReturnType<typeof boluses> | undefined;
   function move(initial: Frame, path: Pass, front: T.Vector3, single?: number) {
     const load = gastricState(initial);
     const { batch, landed, through, progress } = path;
+    const travelSlot = throughTube.start(single === undefined ? batch + 1 : 0);
+    const carrying = (single ?? path.phase.place) < releaseAtInlet;
     const fraction = (Math.sqrt(landed + 1) - 1) / (Math.sqrt(batches) - 1);
     const base = single !== undefined ? 1121.7 + 9.3 * smooth(295, 319, single) : 1131;
     // Match the atlas meal display, leaving space under the open inlet.
@@ -234,43 +327,48 @@ export function bodyIntake(scene: Scene, cavity: T.BufferGeometry) {
       // section. The first rests low, then earlier bites move out of the
       // landing area. The atlas bends back away from the observer.
       for (const spot of bites.value) spot.w = 0;
-      food(load, 0, progress, (index, rank, pos, size) => {
-        if (single !== undefined && rank !== 0) return 0;
-        const travel = single ?? (rank === batch + 1 ? path.phase.place : undefined);
-        if (travel !== undefined && travel < separated) return 0;
-        const spread = smooth(0, 2.8, landed);
-        const { x: along, y: lane } = pos;
-        const height = 0.14 + 0.83 * ((rank * 0.618034 + 0.18) % 1);
-        const width = Math.min(10.2, Math.max(6.9, size * 1.19));
-        // The higher cross sections sit further right and posterior.
-        // Low batches spread towards the outlet before the pile rises.
-        const x = 6 + 0.68 * along + 4.4 * sin(2.7 * index);
-        const fromMiddle = smooth(1135, 1172, h);
-        const zLane = lane * (5 + 8 * fromMiddle);
-        const low = 1131.2 + 0.0068 * (x - 28) ** 2;
-        const y = low + Math.max(0, h - low - 1) * height;
-        const upper = smooth(1142, 1166, y);
-        const left = 9 + 38 * upper;
-        const right = 53 + 24 * smooth(1134, 1155, y);
-        const xIn = left + (right - left) * smooth(24, 91, x);
-        const z = 71 - 0.3 * Math.max(0, xIn - 44) - 0.49 * Math.max(0, y - 1143) + zLane;
-        pos.set(30, 1131.3, 70).lerp(place.set(xIn, y, z), spread);
-        if (travel !== undefined) {
-          const settle = smooth(284, 319, travel);
-          pos.lerp(front, 1 - settle);
-          pos.x += Math.max(0, 47 - pos.x) * smooth(1203, 1181, pos.y) * smooth(1145, 1168, pos.y);
-        }
-        const scale = 9.1 + (width - 9.1) * spread;
-        const radius = scale * (travel === undefined ? 1 : smooth(separated, 281, travel));
-        bites.value[rank].set(pos.x, pos.y, pos.z, radius);
-        return radius;
-      });
+      food(
+        load,
+        0,
+        progress,
+        (index, rank, pos, size) => {
+          if (single !== undefined && rank !== 0) return 0;
+          const travel = single ?? (rank === batch + 1 ? path.phase.place : undefined);
+          const spread = smooth(0, 2.8, landed);
+          const { x: along, y: lane } = pos;
+          const height = 0.14 + 0.83 * ((rank * 0.618034 + 0.18) % 1);
+          const width = Math.min(10.2, Math.max(6.9, size * 1.19));
+          // The higher cross sections sit further right and posterior.
+          // Low batches spread towards the outlet before the pile rises.
+          const x = 6 + 0.68 * along + 4.4 * sin(2.7 * index);
+          const fromMiddle = smooth(1135, 1172, h);
+          const zLane = lane * (5 + 8 * fromMiddle);
+          const low = 1131.2 + 0.0068 * (x - 28) ** 2;
+          const y = low + Math.max(0, h - low - 1) * height;
+          const upper = smooth(1142, 1166, y);
+          const left = 9 + 38 * upper;
+          const right = 53 + 24 * smooth(1134, 1155, y);
+          const xIn = left + (right - left) * smooth(24, 91, x);
+          const z = 71 - 0.3 * Math.max(0, xIn - 44) - 0.49 * Math.max(0, y - 1143) + zLane;
+          pos.set(30, 1131.3, 70).lerp(place.set(xIn, y, z), spread);
+          if (travel !== undefined) {
+            const settle = smooth(284, 319, travel);
+            pos.lerp(front, 1 - settle);
+            pos.x += Math.max(0, 47 - pos.x) * smooth(1203, 1181, pos.y) * smooth(1145, 1168, pos.y);
+          }
+          const scale = 9.1 + (width - 9.1) * spread;
+          if (travel === undefined || !carrying) bites.value[rank].set(pos.x, pos.y, pos.z, scale);
+          return scale;
+        },
+        carrying ? travelSlot : undefined,
+      );
     }
     return h;
   }
   return {
     root,
     move,
+    bend: throughTube.bend,
     pick(ray: T.Raycaster) {
       if (!root.visible) return;
       const hit = pieces.visible && food ? food.pick(ray) : scene.pick(ray);

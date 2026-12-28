@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Where did the first bite land?](http://localhost:3016/body/?case=meal&dose=75&t=48&organ=stomach&scope=body&view=surface~esophagus&live=1&still=1&arrival=1&swallow=136&angle=body-passage&pose=0,0,1,0,0,0) · [PR 859](https://github.com/vulbsti/BioSim/pull/859). Choose **Continue** or scrub the first swallow. Watch the wall squeeze behind it. At **Filling** tap an individual piece in the enlarged pool. Try **Watch inside**, then return. Repeat with **First sip** in Water.
+**Current work.** [What happens to this mouthful at the inlet?](http://localhost:3016/body/?case=meal&dose=75&t=48&organ=stomach&scope=body&view=surface~esophagus&live=1&still=1&arrival=1&swallow=217&angle=body-passage&pose=0,0,1,0,0,0&food=mixed) · [PR 860](https://github.com/vulbsti/BioSim/pull/860). Follow one torn face through **Opening** into the stomach. Reverse the arrivals slider. At **Filling**, pick an earlier bite and watch the next one arrive.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Replace the smooth body-scale mouthful that abruptly changes into a cluster on entry. Preserve the same chewed surfaces and wet grain through compression and release. Compare the first bite, mixed food, later arrivals and a liquid swallow.
+**Next visible work.** Ride the passing flake into the intestine. Look at what actually changed along the route and where the observer can next touch a working structure. Improve the passage or contact point if the link breaks visually.
 
-**Verification so far.** The 854 run passed 597 Body and 17 Pulse checks. The full 808 browser walk passed. The 852 walk stopped on the former name of the air sac slider. After returning, the same phase is now on the shared control for both lungs. The corrected return passed at both viewport sizes. The 858 walk is running. Checked the enlarged route with a real camera ray and the rising surface. Both screen sizes selected a piece, cleared it on rewind and followed a sip. Rechecked the inside view, shared return and start of digestion. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 854 run passed 597 Body and 17 Pulse checks. The full 808 browser walk passed. The 852 walk stopped on the former name of the air sac slider. After returning, the same phase is now on the shared control for both lungs. The corrected return passed at both viewport sizes. The 858 walk is running. Verified continuity of every transferred vertex at both usual and delayed inlet timing, including a reverse seek. Rechecked the paired cameras, picking from the window, the water route and the return to meal time on two screens. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Keep the chewed surfaces together through the squeeze and release · [PR 860](https://github.com/vulbsti/BioSim/pull/860)
+
+Carry each visible fragment and its grain on the moving sections of the esophagus. Release the deformed surfaces onto their own stomach positions at the inlet. Only one copy is visible at a time. Preserve the bite's arrival order across a new swallow, a selected piece or a reverse seek. Water retains its liquid surface.
 
 ### 28 December · Follow one swallow into the filling stomach with a second camera · [PR 859](https://github.com/vulbsti/BioSim/pull/859)
 

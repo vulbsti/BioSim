@@ -8,7 +8,7 @@ import { carryBite } from "./carryBite";
 import { enamel, sectionMaxilla } from "./jaw";
 import { swallowingPalate, palateHeight } from "./swallowPalate";
 import { foldsAt, swallowLining, sectionThroughWall, markLevel } from "./swallowLining";
-import { bodyIntake, fillingPass } from "./bodyIntake";
+import { bodyIntake, fillingPass, releaseAtInlet } from "./bodyIntake";
 import type { Frame } from "./model";
 import { swallowAt, swallowSpan } from "./swallow";
 import { swallowingChest } from "./swallowChest";
@@ -793,6 +793,7 @@ export function bodyEsophagus(stomach: T.BufferGeometry) {
   pool.userData.pool = true;
   let level = -1;
   const bolus = sheet(28, 26),
+    spine = Array.from({ length: bolus.rows + 1 }, () => v3()),
     skin = tissue(0xeabb65, "chyme", 0.32, 1.6, 0.085);
   const food = add("bolus", new T.Mesh(bolus.g, skin));
   const water = liquidSip(),
@@ -838,7 +839,7 @@ export function bodyEsophagus(stomach: T.BufferGeometry) {
     }
     if (pocket.visible) receiver!.move(opening);
     let liquidLevel: number | undefined;
-    const first = !!initial && !path && !drink && s > 268;
+    const first = !!initial && !path && !drink;
     if (initial && (path || first)) {
       intake ??= bodyIntake(scene, receiver!.cavity);
       liquidLevel = intake.move(
@@ -851,15 +852,14 @@ export function bodyEsophagus(stomach: T.BufferGeometry) {
     intake?.focus(filling && opening > 0 ? target : "");
     windowAt =
       frame === null || opening === 0 ? undefined : arrivalWindow(s, drink, !!path, liquidLevel ?? 1131);
-    const inView = frame !== null && s + length > 0 && (drink || !initial || s < 281);
+    const inView = frame !== null && s + length > 0 && (drink || !initial || s < releaseAtInlet);
     food.visible = inView && !drink;
     sip.visible = inView && drink;
     if (!inView) {
       pool.visible = false;
       return;
     }
-    const width = (t: number) =>
-      radius(t) * smooth(-3, 3, s + length * t) * (!drink && initial ? 1 - smooth(270, 281, s) : 1);
+    const width = (t: number) => radius(t) * smooth(-3, 3, s + length * t);
     const end = smooth(285, 319, s),
       pooled = drink ? smooth(298, 320, s) : 0;
     const fillHeight = liquidLevel ?? 1121.7 + 9.3 * Math.sqrt(pooled);
@@ -881,6 +881,7 @@ export function bodyEsophagus(stomach: T.BufferGeometry) {
       const t = -cos((pi * i) / bolus.rows),
         u = s + length * t * (1 - 0.34 * end);
       const { center, across, out } = axes(u);
+      flatten(spine[i].copy(center), center, u);
       for (let j = 0; j <= bolus.columns; j++, k++) {
         const a = (2 * pi * j) / bolus.columns;
         const grain = sin(8 * t + 5 * a + 0.6 * sin(4 * a));
@@ -893,6 +894,22 @@ export function bodyEsophagus(stomach: T.BufferGeometry) {
         settle(loc, r, a, t);
         bolus.points.setXYZ(k, loc.x, loc.y, loc.z);
         bolus.color.setXYZ(k, 1 + 0.16 * grain, 0.94 + 0.13 * grain, 0.82 + 0.14 * grain);
+      }
+    }
+    if (initial && intake) {
+      intake.bend(bolus, spine, s);
+      // The wet centre fills the gaps. Keep it under the fractured crust
+      // at both ends, then draw just the pieces as they spread at the ring.
+      const core = 0.72 * (1 - smooth(249, releaseAtInlet, s));
+      const inner = v3();
+      for (let i = 0, k = 0; i <= bolus.rows; i++) {
+        const t = bolus.rows * 0.5 + (i - bolus.rows * 0.5) * core * 0.91;
+        const index = Math.floor(t);
+        inner.copy(spine[index]).lerp(spine[index + 1], t - index);
+        for (let j = 0; j <= bolus.columns; j++, k++) {
+          loc.fromBufferAttribute(bolus.points, k).sub(spine[i]).multiplyScalar(core).add(inner);
+          bolus.points.setXYZ(k, loc.x, loc.y, loc.z);
+        }
       }
     }
     bolus.finish();

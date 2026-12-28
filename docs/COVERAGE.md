@@ -91,6 +91,8 @@ Eight front and seven rear selections on the body and in Parts, action cues for 
 
 **What to check next**
 
+Scrub the larger view slowly across the stomach inlet. Can you identify the same cluster of torn faces before and after release? Try the mixed meal, the delayed inlet and a sip. At the start of a second swallow make sure the first bite stays in the stomach while the second travels. A bite becomes selectable in the pool only once received.
+
 On the opening Meal or Water view use **First bite** or **First sip**. Compare the wall closing above the mouthful with its enlargement. Does the first arrival settle without a cut to a different position? In the enlarged pool pick a bite. Rewind to the first swallow and check that a later bite cannot remain selected. Enter the stomach and return at the same point. Close the wall.
 
 Choose **Digestion at 0:00** with a bite selected. The clock now starts with the entire amount. Look for the pieces separating on that same group. When the model shows food leaving, choose **What gets through?**. Compare the example pieces, move the squeeze and return to the numbered bite with that same squeeze and meal minute. At zero, check that no outgoing flake is offered.
