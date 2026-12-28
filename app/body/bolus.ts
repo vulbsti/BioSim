@@ -52,8 +52,11 @@ export function mouthfulAt(i: number, load: Load, phase: number) {
 export function biteAnchor(id: number, load: Load, phase: number) {
   return mouthfulAt(Math.max(0, arrivalOrder.indexOf(id - 1)), load, phase);
 }
+export function biteSlot(id: number) {
+  return arrivalOrder.indexOf(id - 1);
+}
 export function biteState(load: Load, id: number) {
-  const slot = arrivalOrder.indexOf(id - 1);
+  const slot = biteSlot(id);
   if (slot < 0 || !load.amountVisible || load.water) return;
   const b = mouthfulAt(slot, load, 0);
   if (b.scale < 0.39) return;
@@ -322,20 +325,46 @@ export function boluses(
 // limit so the pieces visibly dwindle on the experiment clock.
 export function biteWindow(group: T.Group) {
   const bounds = new T.Box3();
+  const inside = !group.matrixAutoUpdate;
   for (const part of group.children) {
     if (!part.visible || part.name !== "chosen-bite" || !(part instanceof T.InstancedMesh)) continue;
     if (!part.boundingSphere) part.computeBoundingSphere();
-    bounds.union(part.boundingSphere!.getBoundingBox(new T.Box3()).applyMatrix4(part.matrixWorld));
+    bounds.union(
+      part.boundingSphere!.getBoundingBox(new T.Box3()).applyMatrix4(inside ? part.matrix : part.matrixWorld),
+    );
   }
   if (bounds.isEmpty()) return;
   const center = bounds.getCenter(v3());
+  if (inside) center.applyMatrix4(group.matrixWorld);
+  // Dim only the liquid between the lens and the selected pieces.
+  // Restore the waterline before the next draw of the main scene.
+  const layer = inside ? group.children.find((p) => p.userData.mealSurface) : undefined;
+  const context =
+    layer instanceof T.Mesh
+      ? (draw: () => void) => {
+          const before = layer.material.opacity;
+          try {
+            layer.material.opacity = 0.22;
+            draw();
+          } finally {
+            layer.material.opacity = before;
+          }
+        }
+      : undefined;
   return {
     kind: "cutaway",
     key: "bite",
-    scale: Math.max(15, bounds.getSize(v3()).length()),
+    scale: inside
+      ? Math.max(11, bounds.getSize(v3()).length() * 0.88)
+      : Math.max(15, bounds.getSize(v3()).length()),
+    context,
     point: center.toArray(),
     center,
-    axis: v3(0.16, 0.84, 0.52),
+    // The cavity rotates the organ around its moving observer. Keep
+    // looking down from above the food throughout the ride.
+    axis: group.matrixAutoUpdate
+      ? v3(0.16, 0.84, 0.52)
+      : v3(0.2, 0.93, 0.34).transformDirection(group.matrixWorld),
   } as const;
 }
 

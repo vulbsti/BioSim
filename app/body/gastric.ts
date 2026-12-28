@@ -4,9 +4,9 @@ import { squeezeSeconds, pulseSpan, gatePulse, mealCurrent } from "./gastricTimi
 import { gastricLining, liningCoordinates } from "./gastricLining";
 import { cutPit, cutSites } from "./gastricPits";
 import { gastricFilm } from "./gastricFilm";
-import { poolLevel, cavity, onPool, mealSurface, underFolds, surfaceSurge } from "./stomachCavity";
+import { poolLevel, cavity, onPool, mealSurface, underFolds, surfaceSurge, floats } from "./stomachCavity";
 import { biteId, receiving, atArrival, incomingWater, arrivalWave } from "./receiving";
-import { biteAnchor, biteState, boluses, mixingPool } from "./bolus";
+import { biteAnchor, biteState, biteSlot, boluses, mixingPool } from "./bolus";
 import { serosa, serosaMap } from "./serosa";
 import { surfaceOil } from "./surfaceOil";
 import { foodLoad } from "./recipe";
@@ -894,11 +894,16 @@ export function stomachScene(): InteriorScene {
     // those occlusions when isolating streams or floating oil. Otherwise
     // the translucent sheet can draw straight through the wall.
     const pit = cutPit(target);
-    const overPool = inside && !!(pit || target === "juice" || target === "meal-oil");
+    const overBite = inside && !!biteState(load, biteId(target));
+    const overPool = inside && !!(pit || target === "juice" || target === "meal-oil" || overBite);
     lining.renderOrder = overPool ? -3 : 0;
     top.renderOrder = overPool ? -2 : 0;
     mucosa.depthWrite = overPool || !mucosa.transparent;
     top.material.depthWrite = overPool || !top.material.transparent;
+    if (overBite) {
+      top.material.opacity = 0.78;
+      mucosa.opacity = 0.58;
+    }
     if (inside && target === "meal-oil") {
       // Keep a waterline to read the motion of the droplets against.
       top.material.opacity = 0.86;
@@ -996,6 +1001,12 @@ export function describeBite(d: import("./depth").Study, f: Frame) {
         : state === "separating"
           ? "Flakes peel from the softening surface. The larger pieces are moving apart. Play a squeeze to see the liquid carry them."
           : "The pieces have separated. Follow a wave toward the outlet and watch how the larger fragments turn back.";
+  if (d.lumen && state && d.kind === "cutaway") {
+    d.note =
+      (floats(biteSlot(id))
+        ? "At the surface. "
+        : "Below the surface. The close-up looks through the liquid. ") + d.note;
+  }
   d.reading = () =>
     "This bread-like example shows physical breakdown. Protein is cut at a much smaller scale. Readings cover the whole stomach.";
 }

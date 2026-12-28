@@ -77,6 +77,8 @@ Eight front and seven rear selections on the body and in Parts, action cues for 
 
 From **Meal → Stomach → Enter stomach**, try **Ride inside** in the expanded view. Stop by a fold. Return to the cutaway and choose **Through inlet**. The route should stay where you paused. On an initial visit with no selection, **One gland** sits beside the wall control.
 
+Over the pool, tap **Contents** and choose a bite. The close-up isolates the same pieces and follows them even if they are out of view or submerged. Check the last moment with a 75 g mixed meal. Bite 2 is gone and traces of Bite 7 remain. The locations are illustrative.
+
 Above the stomach pool select **Gastric juice → In the juice**. Tap the pale pair and choose **Follow pair**. Move the wall slider while the same two examples drift across the surface. At the open wall the amber wash and the pale boundary belong to the acid illustration. The two examples have no assigned species or outcome. Return by **Whole sample → Back to pool**.
 
 Choose **Pick a part → Swallowing**. Try **Frame passage** and **Fill up**. Compare the first, sixth and final mouthful, both outside and inside. Can you see which contents have settled and which are still falling? Check that returning keeps the new position and that the replay is clearly separate from digestion.

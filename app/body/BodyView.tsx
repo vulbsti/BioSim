@@ -136,7 +136,7 @@ import {
   OutletWindows,
 } from "./GastricCycle";
 import { batches, biteId } from "./receiving";
-import { biteWindow } from "./bolus";
+import { biteState, biteWindow } from "./bolus";
 import { bodyBend } from "./bend";
 import { currentSpan, stomachSample, wetSample } from "./juiceStudy";
 import { currentWindow, pairWindow } from "./juiceLife";
@@ -5699,8 +5699,10 @@ export function BodyView(props: Props) {
       }
       // On phones, keep the pool and the exits above the controls. Hiding
       // controls and selecting a structure preserve this same framing.
+      const poolView = mode === "cutaway" && live.current.zone === "gastric-cavity";
       if (
-        ((inBowel && !atWall) ||
+        (poolView ||
+          (inBowel && !atWall) ||
           downAirway ||
           downDuct ||
           atMouth ||
@@ -5708,19 +5710,21 @@ export function BodyView(props: Props) {
           (mode === "chambers" && live.current.zone.startsWith("in-") && camera.aspect < 1)) &&
         root.current?.classList.contains("immersed") &&
         canvas.clientWidth <= 740 &&
-        canvas.clientHeight >= (inBowel ? 370 : 460)
+        canvas.clientHeight >= (inBowel || poolView ? 370 : 460)
       )
         camera.setViewOffset(
           canvas.clientWidth,
           canvas.clientHeight,
           0,
-          inBowel
-            ? Math.min(78, canvas.clientHeight * 0.157)
-            : atMouth
-              ? 31
-              : mode === "chambers"
-                ? Math.min(85, canvas.clientHeight * 0.103)
-                : 72,
+          poolView
+            ? Math.min(104, canvas.clientHeight * 0.215)
+            : inBowel
+              ? Math.min(78, canvas.clientHeight * 0.157)
+              : atMouth
+                ? 31
+                : mode === "chambers"
+                  ? Math.min(85, canvas.clientHeight * 0.103)
+                  : 72,
           canvas.clientWidth,
           canvas.clientHeight,
         );
@@ -8292,7 +8296,6 @@ export function BodyView(props: Props) {
           !!board.querySelector("[data-loupe=travelling][data-rect]")) &&
         (mode !== "cutaway" ||
           !depth ||
-          depth.lumen ||
           !biteId(depth.target) ||
           !!board.querySelector("[data-loupe=bite][data-read]")) &&
         wallDetail === oldWallDetail &&
@@ -10320,7 +10323,7 @@ export function BodyView(props: Props) {
           }
         }
       }
-      if (mode === "cutaway" && depth && !depth.lumen) {
+      if (mode === "cutaway" && depth && (!depth.lumen || depth.targetGroup === "meal")) {
         const bite = biteId(depth.target);
         const tag = board.querySelector<HTMLElement>(bite ? "[data-loupe=bite]" : "[data-loupe=pylorus]");
         if (tag) {
@@ -16323,22 +16326,26 @@ export function BodyView(props: Props) {
                     Follow juice
                   </button>
                 )}
-                {depth.kind === "cutaway" && !travelPit && (inStomach || depth.target !== "entry") && (
-                  <button
-                    className={
-                      !canSplit && !inStomach && !liquidSample && !towardIntestine && !cutPiece
-                        ? "depthBack primaryVisit"
-                        : "depthBack"
-                    }
-                    onClick={goToOutlet}
-                  >
-                    {depth.targetGroup === "meal"
-                      ? "Follow this bite"
-                      : pit || depth.target === "juice"
-                        ? "At the pits"
-                        : "Outlet view"}
-                  </button>
-                )}
+                {depth.kind === "cutaway" &&
+                  !travelPit &&
+                  (inStomach || depth.target !== "entry") &&
+                  (depth.targetGroup !== "meal" ||
+                    !!biteState(gastricState(props.frame), biteId(depth.target))) && (
+                    <button
+                      className={
+                        !canSplit && !inStomach && !liquidSample && !towardIntestine && !cutPiece
+                          ? "depthBack primaryVisit"
+                          : "depthBack"
+                      }
+                      onClick={goToOutlet}
+                    >
+                      {depth.targetGroup === "meal"
+                        ? "Follow this bite"
+                        : pit || depth.target === "juice"
+                          ? "At the pits"
+                          : "Outlet view"}
+                    </button>
+                  )}
                 {!travelPit &&
                   (inStomach || depth.kind === "antrum") &&
                   props.id === "meal" &&
@@ -20780,7 +20787,7 @@ export function BodyView(props: Props) {
           </span>
         </div>
       )}
-      {depth?.kind === "cutaway" && !depth.lumen && biteId(depth.target) > 0 && state === "ready" && (
+      {depth?.kind === "cutaway" && biteId(depth.target) > 0 && state === "ready" && (
         <div className="liveTissue sampleGlass" data-loupe="bite">
           <i aria-hidden="true" />
           <button

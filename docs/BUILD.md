@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Ride into the stomach](http://localhost:3016/body/?case=meal&dose=75&t=48&food=mixed&organ=stomach&view=cutaway&angle=surface&pose=0,0,1,0,0,0&full=1&still=1&cut=100) · [PR 806](https://github.com/vulbsti/BioSim/pull/806). Choose Ride inside and stop by a fold or continue over the meal. Tap Gastric juice to look at the moving sample. A return through the inlet resumes at the held position.
+**Current work.** [Find Bite 2 below the liquid](http://localhost:3016/body/?case=meal&dose=75&t=48&food=mixed&organ=stomach&view=cutaway~cutaway~bite-2~inside&angle=gastric-cavity&phase=.38&pose=0,0,1,0,0,0&full=1&still=1&cut=100) · [PR 807](https://github.com/vulbsti/BioSim/pull/807). Tap the round close-up, return inside and compare Bite 7 at the surface. Check what remains at the end of the meal.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Inspect the food on the pool from the end of the ride. Can a visitor tell which piece comes from a tracked bite, isolate it, see how it is breaking up and follow it closer? Check water and a late meal too.
+**Next visible work.** Review the held cochlear patch after disconnecting the last ear joint. Compare the local and unpinned readouts, then repeat the browser walk from the beginning.
 
-**Verification so far.** All 580 Body and 15 Pulse checks passed on 804. The last full browser walk on 785 included fallback, Pulse and oxygen. Rode from the opening screen to the liquid sample at 390 px. Tested stopping, switching back to the cutaway and restoring the same position, angle, wall, contraction and meal clock at 1366, 390 and 320 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** All 580 Body and 15 Pulse checks passed on 804. The 806 browser walk stopped at the ear. The older check expected the unpinned readout after returning to a held patch. Tested the liquid, moving lens and disappearing pieces. Followed a submerged group into the close view and back at 1366, 390 and 320 pixels. Verified the two groups differ after two hours. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Keep a chosen bite visible above and below the surface · [PR 807](https://github.com/vulbsti/BioSim/pull/807)
+
+Use the selected pieces for the in-cavity close-up, looking down on them as the surrounding stomach turns. Keep the waterline while fading other food. Raise the meal above phone controls, distinguish submerged pieces and remove the follow action when the last pieces disappear.
 
 ### 28 December · Make the route inside the stomach visible on entry · [PR 806](https://github.com/vulbsti/BioSim/pull/806)
 
