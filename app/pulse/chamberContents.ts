@@ -1,6 +1,6 @@
 import * as T from "three";
 import { motion, lighting } from "../surfaces/light";
-import { atPhase, type HeartCycle, type Chamber } from "../simulation/heart";
+import { atPhase, crossed, type Valve, type HeartCycle, type Chamber } from "../simulation/heart";
 import { valveFor } from "./chambers";
 import { valveOrigin } from "./valveSeat";
 import { valveFlow } from "./streams";
@@ -33,6 +33,26 @@ export function chamberState(c: HeartCycle, chamber: Chamber, phase: number) {
   };
 }
 
+// A short history of blood admitted through this inlet, in fractions of
+// its stroke. Looking back in the solved cycle also works when a visitor
+// scrubs backwards or the last filling interval straddles beat zero.
+// The two windows and roll rate set illustration timing, not velocity.
+export function inletWake(c: HeartCycle, key: Valve, phase: number) {
+  const t = phase === 1 ? 0 : phase;
+  const passed = c.passed[key];
+  const total = passed[c.samples];
+  if (total <= 0) return { fresh: 0, older: 0, turn: 0 };
+  const span = Math.min(0.16, (0.076 * c.point.heartRate) / 60);
+  const at = (u: number) => (u < 0 ? crossed(passed, 1 + u) - total : crossed(passed, u));
+  const now = at(t),
+    prior = at(t - span);
+  return {
+    fresh: (now - prior) / total,
+    older: (prior - at(t - 2 * span)) / total,
+    turn: 2 * Math.PI * (0.26 * t + (0.74 * now) / total),
+  };
+}
+
 const bloodSheet = `
 ${lighting}
 ${pickGLSL}
@@ -40,7 +60,7 @@ uniform vec3 centre,entry,exitValve;
 uniform vec2 side,oxygenShade,tracerKeys;
 uniform vec3 tracerTint;
 uniform vec4 through;
-uniform vec3 cycle;
+uniform vec3 cycle,wake;
 uniform float keyId;
 varying vec3 samplePos;
 
@@ -52,6 +72,25 @@ vec2 roll(vec2 p,vec2 axis,float r,float angle){
   vec2 q=p-axis;
   float distance2=dot(q,q)/(r*r);
   return axis+turn(angle*exp(-distance2))*q;
+}
+
+// A long-axis cut meets the two sides of the rolling inflow.
+// At the middle of the opening both sides move away from the
+// leaflet tips. On the outside they entrain blood back toward them.
+vec2 shearLayer(vec2 spot, float hand, float radius, float angle, float layer) {
+  vec2 rel=spot/vec2(radius,radius*1.18);
+  rel.y+=.21*hand*rel.x*rel.x+.33*hand*rel.x;
+  rel+=.26*(vec2(field(vec3(rel*1.47,layer)),field(vec3(rel.yx,layer+1.3)))-.5);
+  float d=length(rel);
+  vec2 q=turn(hand*(4.7*exp(-d*d)+angle))*rel;
+  float wash=field(vec3(q*2.4,layer));
+  float radiusWarp=d+.32*(wash-.5);
+  vec2 lane=q/max(d,.08);
+  vec3 flow=vec3(lane*3.16+wash*.72,radiusWarp*4.1);
+  float threads=field(flow+vec3(.31*layer));
+  float fringe=field(2.3*flow+.52*threads);
+  float mask=smoothstep(.0,.32,d)*(1.-smoothstep(.57,1.36,d));
+  return mask*vec2(.31+.69*wash,smoothstep(.37,.83,.66*threads+.34*fringe));
 }
 
 void main(){
@@ -121,12 +160,40 @@ void main(){
  vec3 rose=mix(vec3(.342,.035,.139),vec3(.706,.052,.072),tint);
  vec3 glint=mix(vec3(.93,.44,.57),vec3(1.,.68,.55),tint);
  vec3 blood=mix(wine,rose,velvet);
- blood+=glint*(.29*gloss+.39*motion+.042*curl+(.73*thread+.25*streak)*drive);
+ blood+=glint*(.29*gloss+.39*motion+.042*curl+(.38*thread+.20*streak)*drive);
  float roots=ventricle*(1.-smoothstep(-13.,10.,uv.y));
  // Leave a window onto the moving current where the section crosses
  // an open valve. The cords behind it are still visible.
  float passage=(ventricle>.5 ? (1.-smoothstep(-6.,19.,uv.y)) : smoothstep(-14.,12.,uv.y));
- float strength=(.49+.105*drift)*(1.-.43*roots)*(1.-.78*drive*passage);
+ float strength=(.47+.13*drift)*(1.-.37*roots)*(1.-.34*drive*passage);
+ // Project from the actual inlet, including during early ejection.
+ // The valve closes immediately. Fluid already downstream keeps turning.
+ if (ventricle>.5 && wake.x+wake.y>0.) {
+   vec3 attachment=entry-centre;
+   vec2 base=vec2(dot(attachment,width),dot(attachment,along));
+   vec2 fromInlet=spot-base;
+   fromInlet.x+=3.8*smoothstep(6.,29.,fromInlet.y);
+   fromInlet.x*=mix(-1.,1.,left);
+   float carried=wake.x+wake.y;
+   float aging=wake.y/max(.001,carried);
+   float rollAt=10.+mix(5.,8.,left)*min(1.,carried*1.4)+6.*aging;
+   vec2 region=fromInlet-vec2(0.,rollAt);
+   float nearInlet=1.-smoothstep(12.,25.,abs(dot(pos-entry,vec3(.259,.905,.338))));
+   float exposure=smoothstep(.0,.29,wake.x+.48*wake.y)*nearInlet;
+   vec2 towards=shearLayer(region-vec2(7.6,1.8),1.,11.2,wake.z,layer*.078);
+   vec2 back=shearLayer(region-vec2(-7.,-1.6),-1.,7.7,wake.z,layer*.09);
+   vec2 plume=(towards+.78*back)*exposure*smoothstep(3.,10.,fromInlet.y);
+   // Continuous mixing between the free edges and the widening turn.
+   float pastTip=smoothstep(2.,17.,fromInlet.y);
+   vec2 course=fromInlet+vec2(2.2*(large-.5),-fill*38.);
+   float head=field(vec3(course*vec2(.32,.094),layer*.13)+.68*large);
+   float reach=(1.-smoothstep(rollAt-3.,rollAt+8.,fromInlet.y));
+   float channel=exp(-course.x*course.x/(30.+66.*pastTip)) * reach*openIn*nearInlet;
+   blood*=1.-.47*plume.x;
+   blood+=mix(rose,glint,.56)*(.12*plume.x+.78*plume.y);
+   blood+=mix(rose,glint,.31)*channel*(.16+.77*head);
+   strength+=.19*plume.x+.12*channel;
+ }
  if(tracerKeys.y==keyId){
       float extent=max(1.,length(seat));
       float gap=length(spot-axis*clamp(advance,0.,extent));
@@ -244,6 +311,7 @@ export function chamberContents(shared: Record<string, T.IUniform>) {
         side: { value: new T.Vector2(+(id[0] === "l"), +(id[1] === "v")) },
         keyId: { value: partId(id) },
         cycle: { value: new T.Vector3() },
+        wake: { value: new T.Vector3() },
         through: { value: new T.Vector4() },
       },
       side: T.DoubleSide,
@@ -286,6 +354,10 @@ export function chamberContents(shared: Record<string, T.IUniform>) {
         const u = face.material.uniforms;
         const { fraction, inlet, outlet } = chamberState(c, id, phase);
         u.cycle.value.set(phase, fraction, shared.squeeze.value);
+        if (id === "lv" || id === "rv") {
+          const { fresh, older, turn } = inletWake(c, valveFor(id)[0], phase);
+          u.wake.value.set(fresh, older, turn);
+        }
         u.through.value.set(
           inlet?.travel ?? 0,
           inlet?.aperture ?? 0,
