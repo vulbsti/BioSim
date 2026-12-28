@@ -1830,9 +1830,13 @@ function gutStudy(
       trace: water ? "intestinalWater" : "gut",
       name: "Contents",
       color: water ? "#67ddea" : "#f4ae59",
-      note: water
-        ? "Water arrives from the stomach. Watch the ripples reach the folds. Select Uptake to see examples of water crossing the lining."
-        : "Digestive juices carry broken-down food along the folds. Brief streaks near the lining mark uptake. Select Uptake for enlarged symbols.",
+      note: villus
+        ? water
+          ? "Blue marks water in the passage. The clear film at the brush is mucus. Follow uptake to see water leave this side and reach blood."
+          : "Amber liquid carries digested food past the brush. Look for the thin film of mucus at the tips. Follow uptake to see what enters the lining."
+        : water
+          ? "Water arrives from the stomach. Watch the ripples reach the folds. Select Uptake to see examples of water crossing the lining."
+          : "Digestive juices carry broken-down food along the folds. Brief streaks near the lining mark uptake. Select Uptake for enlarged symbols.",
     });
   sites.push(
     {
@@ -1907,15 +1911,21 @@ function gutStudy(
                 : "Back to intestine",
     opening: villus ? "Open villus" : kind === "passage" ? "Open intestinal wall" : undefined,
     metrics:
-      (flow === "lymph" || (villus && site?.id === "lymph")) && id === "meal"
-        ? ["lymphFat", "fatUptake", "fatStored"]
-        : water
-          ? ["drinkOutflow", "intestinalWater", "waterUptake"]
+      villus && site?.id === "contents"
+        ? water
+          ? ["intestinalWater", "drinkOutflow", "waterUptake"]
           : mixed
-            ? flow === "blood" || villus || site?.id === "uptake" || site?.id === "blood"
-              ? ["absorption", "proteinUptake", "fatUptake", "lymphFat"]
-              : ["gut", "gutProtein", "gutFat", "fatUptake"]
-            : ["emptying", "gut", "absorption"],
+            ? ["gut", "gutProtein", "gutFat", "absorption"]
+            : ["gut", "emptying", "absorption"]
+        : (flow === "lymph" || (villus && site?.id === "lymph")) && id === "meal"
+          ? ["lymphFat", "fatUptake", "fatStored"]
+          : water
+            ? ["drinkOutflow", "intestinalWater", "waterUptake"]
+            : mixed
+              ? flow === "blood" || villus || site?.id === "uptake" || site?.id === "blood"
+                ? ["absorption", "proteinUptake", "fatUptake", "lymphFat"]
+                : ["gut", "gutProtein", "gutFat", "fatUptake"]
+              : ["emptying", "gut", "absorption"],
     reading: (f, metric) =>
       empty
         ? "There is no incoming meal in this run."

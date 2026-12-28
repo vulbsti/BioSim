@@ -6573,6 +6573,39 @@ test("Available uptake follows the run and only a mixed meal offers the lymph ex
   }
 });
 import { absorptionEye } from "../../app/body/absorptionStudy";
+test("The villus separates its protective film, moving contents and exposed brush", () => {
+  const scene = villusScene();
+  const liquid = scene.group.children.find((o) => o.userData.lumen && o.name === "contents") as T.Mesh<
+    T.BufferGeometry,
+    T.MeshStandardMaterial
+  >;
+  const coat = scene.group.children.find((o) => o.userData.lumen && o.name === "goblet") as T.Mesh;
+  const flecks = scene.group.children.find(
+    (o) => o.name === "contents" && o instanceof T.InstancedMesh,
+  ) as T.InstancedMesh;
+  const pick = (x: number) => scene.pick(new T.Raycaster(new T.Vector3(x, 17, 130), new T.Vector3(0, 0, -1)));
+  const food = timeline("meal", 75, false, null, "mixed");
+  for (const f of [food[48], timeline("drink", 600)[48], food[0]]) {
+    scene.update(f, 0, 0, "", 1);
+    scene.group.updateMatrixWorld(true);
+    const { visible, water } = intestinalState(f);
+    assert.equal(liquid.visible, visible);
+    assert.equal(flecks.count > 0, visible);
+    assert.equal(coat.visible, true);
+    assert.equal(pick(23), "brush");
+    assert.equal(pick(29) === "contents", visible);
+    if (!visible) continue;
+    const color = liquid.material.color;
+    assert.equal(color.b > color.r, water);
+    const first = flecks.instanceMatrix.array.slice();
+    scene.update(f, 0, 0, "contents", 1);
+    assert.deepEqual(flecks.instanceMatrix.array, first);
+    assert.equal(pick(23), "brush");
+    scene.update(f, 0.35, 0, "contents", 1);
+    assert.notDeepEqual(flecks.instanceMatrix.array, first);
+  }
+  scene.dispose();
+});
 test("The chosen lining cell, tissue space and both destinations remain connected when scrubbing", () => {
   const scene = villusScene(),
     f = timeline("meal", 75, false, null, "mixed")[48];

@@ -138,6 +138,8 @@ Meal type, amount, time, emptying and supported secretion state → changing con
 
 ## Small intestine
 
+The close section shows the current moving around a villus, a wet brush and separate blood and lymph routes. Touch the liquid then a cell. Switching between liquid and lining should preserve the camera. At both ends of a replay the tracked sample and its surroundings should agree with the selected experiment.
+
 The meal and drink windows hold the brush border, one opened cell and its exit in view as a sample crosses. The caption follows the stage when selected. Only after transfer does the camera follow the receiving vessel. At zero uptake the window shows the tissue at rest.
 
 **[Watch the wave arrive](TOURS.md#intestines-and-digestion)** Choose **Slow wave** beside the wall. Pause and scrub through the last part of the rise. Compare **Start** with **End**, reveal the vessels, then return to **Full trip**. The experiment clock, chosen tip and camera should hold. The full slider should agree with the instant you left. The replay cannot turn an untouched projection into one that is wet.

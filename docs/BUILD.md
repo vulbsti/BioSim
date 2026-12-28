@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Hold one cell in the meal overview](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&angle=surface&pose=0,0,1,0,0,0&live=1&still=1&organ=gut&scope=body&across=.35) · [PR 865](https://github.com/vulbsti/BioSim/pull/865). Scrub from the surface into blood. Switch to **Fat** and watch a new package form inside the cell before it passes to lymph. Set experiment time to zero to see how the window changes.
+**Current work.** [Inspect the liquid at the brush](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=villus&cut=100&full=1&still=1) · [PR 866](https://github.com/vulbsti/BioSim/pull/866). Tap the liquid, select **Brush border** and try **Follow uptake**. Compare with [Water](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=gut&view=villus&cut=100&full=1&still=1). Check what is still there with no input in the intestine.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Let people see liquid at the brush border and select it in the cutaway. Compare the meal and the drink with an empty intestine, then check a second body system.
+**Next visible work.** Return to Exercise with Lungs selected on the body. Find a named branch and follow the same breath into the chest and down to exchange. Look for a lost selection or a jump in time, then improve the first place the anatomy stops explaining flow.
 
-**Verification so far.** The 860 run passed 600 Body and 17 Pulse checks. The full 808 browser walk passed. The 858 walk stopped on a tap beside the kidney loop after the camera was reframed for the longer collecting duct. The reframed loop, head artery and returns passed separately. The full 863 walk is running. Compared eight frames of the crossing for glucose and fat. Tested glucose, amino acids, fat, water, no uptake, the held camera, entry and return on desktop and in a narrow phone viewport. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 864 run passed 601 Body and 17 Pulse checks. The full 808 browser walk passed. The 858 walk stopped on a tap beside the kidney loop after the camera was reframed for the longer collecting duct. The reframed loop, head artery and returns passed separately. The full 863 walk is running. Inspected the moving section, brush, food and water at both scales and compared the empty scene. Ran 22 related checks. Tested direct liquid taps, reading the explanation, switching to a brush, starting uptake and ending it at the same experiment time in two viewport sizes. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Connect food and water to the actual brush border in a cut villus · [PR 866](https://github.com/vulbsti/BioSim/pull/866)
+
+Wrap a section of moving liquid over the brush on the same meridian as the suspended fragments. Use the intestinal inventory, source and local replay time. A separate faint film persists without a meal. The liquid can be selected without blocking the cell, brush or sample.
 
 ### 28 December · Keep the cell still as a sample crosses into blood or lymph · [PR 865](https://github.com/vulbsti/BioSim/pull/865)
 
