@@ -1,5 +1,6 @@
 import * as T from "three";
 import { type diorama, v3, sheet, noise, tissue, sat, smooth, sin, cos, pi } from "./tissue";
+import { strandLimit } from "./colonStudy";
 import type { colonWall } from "./colonWall";
 
 type Wall = ReturnType<typeof colonWall>["passage"];
@@ -180,7 +181,7 @@ export function colonPool(d: Stage, wall: Wall, rows: number) {
 // split fibres stay attached to the food as the fluid recedes. The number
 // and length are visual cues for remaining fibre, not a count of organisms.
 export function plantStrands(d: Stage, packet: Sheet) {
-  const count = 116,
+  const count = strandLimit,
     steps = 17,
     width = 4;
   const ribs = sheet(count * (steps + 1) - 1, width);
@@ -192,6 +193,44 @@ export function plantStrands(d: Stage, packet: Sheet) {
   ribs.g.setIndex(ids);
   const paint = tissue(0xf0be67, "chyme", 0.34, 2.41, 0.083);
   const mesh = d.add("fibre", new T.Mesh(ribs.g, paint));
+  // A second draw range shares the actual animated strip vertices. This
+  // lets the rest fade, and keeps all of them accessible to the raycaster.
+  const patch = new T.BufferGeometry();
+  for (const [key, attribute] of Object.entries(ribs.g.attributes)) patch.setAttribute(key, attribute);
+  patch.setIndex(ribs.g.index);
+  const clear = tissue(0xffcd69, "chyme", 0.26, 2.41, 0.097);
+  clear.emissive.setHex(0xaa5106);
+  const chosen = d.add("fibre", new T.Mesh(patch, clear), mesh);
+  chosen.raycast = () => {};
+  chosen.visible = false;
+  const triangles = steps * width * 2;
+  const address = (face: number) => "strand-" + (1 + Math.floor(face / triangles));
+  function inspect(strip?: number) {
+    chosen.visible = mesh.visible && strip !== undefined && strip * triangles * 3 < ribs.g.drawRange.count;
+    if (chosen.visible && strip !== undefined) patch.setDrawRange(strip * triangles * 3, triangles * 3);
+    return chosen.visible;
+  }
+  // Test a few points along each curved strip, nearest the middle first.
+  // The same depth test as a manual click rules out hidden fragments.
+  function find(camera: T.PerspectiveCamera, hit: (r: T.Raycaster) => string | undefined) {
+    if (!mesh.visible) return;
+    mesh.updateWorldMatrix(true, false);
+    const pts: T.Vector3[] = [];
+    const n = ribs.g.drawRange.count / (3 * triangles);
+    for (let i = 0; i < n; i++)
+      for (const j of [8, 4, 13]) {
+        const k = (i * (steps + 1) + j) * (width + 1) + width / 2;
+        const p = v3().fromBufferAttribute(ribs.points, k).applyMatrix4(mesh.matrixWorld).project(camera);
+        if (Math.abs(p.x) < 0.83 && p.y > -0.45 && p.y < 0.67 && Math.abs(p.z) < 1) pts.push(p);
+      }
+    pts.sort((a, b) => a.x * a.x + a.y * a.y - b.x * b.x - b.y * b.y);
+    const ray = new T.Raycaster();
+    for (const p of pts.slice(0, 16)) {
+      ray.setFromCamera(new T.Vector2(p.x, p.y), camera);
+      const key = hit(ray);
+      if (key?.startsWith("strand-")) return key;
+    }
+  }
   mesh.visible = false;
   const current = v3(),
     a = v3(),
@@ -259,5 +298,5 @@ export function plantStrands(d: Stage, packet: Sheet) {
     ribs.finish();
     ribs.g.boundingSphere = null;
   }
-  return { mesh, lay };
+  return { mesh, lay, address, inspect, find };
 }

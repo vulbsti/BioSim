@@ -1587,6 +1587,16 @@ export default function Body() {
       }
     }
     if (depth?.fuelStep && next === depth.parent) clip?.pause();
+    if (
+      depth?.kind === "colon-path" &&
+      depth.targetGroup === "fibre" &&
+      next.startsWith("flora~") &&
+      next.endsWith("~~product")
+    ) {
+      passage.seek(passage.minute);
+      const edge = studyFor("gut", next, id);
+      if (edge?.replay) clockFor(replays, edge, false)?.seek(edge.replay.start);
+    }
     if (depth?.kind === "flora" && !depth.fuelStep && next.endsWith("~~product"))
       passage.seek(passage.minute);
     if (depth?.kind === "filter-wall" && next.startsWith("proximal~")) {
@@ -5848,7 +5858,7 @@ export default function Body() {
             depth?.kind === "flora" ||
             (depth?.kind === "colon-path" &&
               !!depth.lumen &&
-              (depth.target === "gas" || depth.target === "fibre"))
+              (depth.target === "gas" || depth.target === "fibre" || depth.targetGroup === "fibre"))
           }
           s={passage}
           moving={moving}

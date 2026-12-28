@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Ride through the moving sample](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=120&organ=gut&view=colon-path~colon-path!large!transverse~~inside&later=355&still=1&cut=23&angle=in-colon&pose=0,0,1,0,0,0&full=1) · [PR 749](https://github.com/vulbsti/BioSim/pull/749). Resume motion. Select Gas, remove the tagged fibre and check Fluid at the same minute. Try both transit times at hour 15.
+**Current work.** [Pick a plant strand](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=120&organ=gut&view=colon-path~colon-path!large!transverse~strand-28~inside&later=720&still=1&cut=23&angle=in-colon&pose=0,0,1,0,0,0&full=1) · [PR 750](https://github.com/vulbsti/BioSim/pull/750). Choose At the edge, See cell and Inside colon to return to this strip. Try Remove fibre.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Select a visible strand on the travelling sample and inspect its edge. Keep the same piece on return and retire the selection honestly as fibre disappears.
+**Next visible work.** Improve the receiving cell and surrounding tissue at high magnification. Check whether the brush, nucleus, mucus and mitochondria read as distinct structures without labels.
 
-**Verification so far.** The 743 build passed 554 Body and 15 Pulse checks. A browser walk from the start is running on a separate copy of that build. Checked surface contact and picking on the atlas, gas cues against fibre activity, retained uptake without the tag, transit replacement, returns from Microbes and the original ride. Tested the comparison at 1366, 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 743 build passed 554 Body and 15 Pulse checks. A browser walk from the start is running on a separate copy of that build. Checked ray selection and shared geometry, finding different strips at three positions, scrubbing into the receiving cell, restoring the same strand, removing the tag and reopening a saved link on desktop and two simulated phones. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Select a single plant strand on the moving contents · [PR 750](https://github.com/vulbsti/BioSim/pull/750)
+
+Keep the picked ribbon in the actual parcel. Dim other contents. Fibre uses the same depth test to find a visible example. Hold the mixture and meal position on return. At the edge illustrates one route from plant wall to lining cell. The assay only tracks total fibre.
 
 ### 28 December · Make the wet gutter and the effect of fibre visible inside the colon · [PR 749](https://github.com/vulbsti/BioSim/pull/749)
 

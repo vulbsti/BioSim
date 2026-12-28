@@ -1,6 +1,6 @@
 import type { Moment } from "./replaySteps";
 import type { Study, Site } from "./depth";
-import type { ColonState } from "../simulation/colon";
+import { fibreDose, type ColonState } from "../simulation/colon";
 const sites: Site[] = [
   {
     id: "pouch",
@@ -57,7 +57,7 @@ export function colonStudy(parent: string, target: string): Study {
 }
 export function sampleReading(d: Study, f: ColonState) {
   if (!f.filled) return "The first of this sample arrives after hour 4.";
-  if (d.kind === "flora" || d.target === "fibre" || d.target === "gas") {
+  if (d.kind === "flora" || d.target === "fibre" || d.targetGroup === "fibre" || d.target === "gas") {
     if (!f.withFibre) return "No added fibre in this sample. Background microbes remain.";
     return (
       f.fermented.toFixed(2) +
@@ -90,7 +90,18 @@ export function atSample(d: Study, f: ColonState) {
             : !f.withFibre
               ? "No tagged fibre remains to ferment. The background microbes are still here."
               : "This sample has left the colon. Rewind to see bubbles while microbes use the fibre.";
-      else if (!f.withFibre && d.target === "fibre")
+      else if (d.targetGroup === "fibre") {
+        const present = strandNumber(d.target)! < strandsPresent(f);
+        d.note = !f.withFibre
+          ? "The sample has no added fibre. Add fibre to compare at the same instant."
+          : !present
+            ? "This strand is no longer shown. Rewind or choose a different strand. The model tracks fibre across the whole sample."
+            : f.breakdown > 0
+              ? "This strip of plant tissue is one example. Choose At the edge to see microbes break down a torn plant wall. The whole sample holds " +
+                f.fibre.toFixed(2) +
+                " g of tagged fibre."
+              : "This strand reached the rectum. Rewind to see microbial activity in the colon.";
+      } else if (!f.withFibre && d.target === "fibre")
         d.note = "This sample has no added fibre. Choose Microbes to add it back.";
       else if (d.target === "fibre")
         d.note =
@@ -401,6 +412,15 @@ export function stretchAt(station: number) {
 export function sampleStation(f: ColonState) {
   return 0.024 + 0.947 * f.progress;
 }
+export const strandLimit = 116;
+export function strandNumber(target: string) {
+  if (!/^strand-[1-9]\d{0,2}$/.test(target)) return;
+  const id = Number(target.slice(7)) - 1;
+  return id < strandLimit ? id : undefined;
+}
+export function strandsPresent(f: ColonState) {
+  return Math.min(strandLimit, Math.ceil(strandLimit * Math.sqrt((f.fibre + f.residue) / fibreDose)));
+}
 const innerSites: Site[] = [
   { id: "lining", name: "Lining", note: "Water and salts cross this mucus-covered surface." },
   {
@@ -415,15 +435,17 @@ const innerSites: Site[] = [
 ];
 export function colonPathStudy(parent: string, target: string, inside = false): Study {
   if (inside) {
-    const site = innerSites.find((s) => s.id === target);
+    const strand = strandNumber(target);
+    const site = innerSites.find((s) => s.id === (strand === undefined ? target : "fibre"));
     return {
       kind: "colon-path",
       lumen: true,
       parent: parent.startsWith("colon-path~") && !parent.endsWith("~inside") ? parent : "colon-path~large",
-      target: site?.id ?? "",
+      target: strand !== undefined ? target : (site?.id ?? ""),
+      targetGroup: strand !== undefined ? "fibre" : undefined,
       sites: innerSites,
       opening: "Travel along the sample",
-      title: site?.name ?? "Inside the colon",
+      title: strand !== undefined ? "Fibre strand" : (site?.name ?? "Inside the colon"),
       back: "Whole colon",
       scope: "Fitted passage · whole sample",
       metrics: ["gut"],

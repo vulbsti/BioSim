@@ -789,6 +789,7 @@ export function targetAddress(d: Study, target: string) {
   if ((d.kind === "glomerulus" || d.kind === "adipose") && target === d.targetGroup)
     return address(d.kind, d.parent);
   if (d.followPit) return variant(d, "along-" + d.followPit, d.target === target ? "" : target);
+  if (d.kind === "colon-path" && d.lumen && d.targetGroup === target) target = d.target;
   if ((d.kind === "cutaway" || d.kind === "colon-path") && d.lumen)
     return variant(d, d.facingInlet ? "pool" : "inside", d.target === target ? "" : target);
   if (d.bronchus) return variant(d, "to-" + d.bronchus, d.target === target ? "" : target);
@@ -1147,7 +1148,13 @@ export function studyFor(
   if (focus === "gut" && id === "meal" && name === "colon-wall")
     return colonWallStudy(parent, target, sample === "cross" && parent.startsWith("colon-wall~"));
   if (focus === "gut" && id === "meal" && name === "flora")
-    return floraStudy(parent, target, sample === "product" && parent.startsWith("flora~"));
+    return floraStudy(
+      parent,
+      target,
+      sample === "product" &&
+        (parent.startsWith("flora~") ||
+          (parent.startsWith("colon-path~") && /~strand-[1-9]\d{0,2}~inside$/.test(parent))),
+    );
   if (focus === "gut" && id === "meal" && name === "colon-path")
     return colonPathStudy(parent, target, sample === "inside");
   if (focus === "gut" && id === "meal" && name === "colon") return colonStudy(parent, target);
