@@ -60,10 +60,13 @@ function tornPiece(side: number, surface: boolean) {
   shell.finish();
   // Derivative-based relief must shrink with the piece in the organ.
   const skin = tissue(0xfff9ea, "chyme", 0.41, 1.45, surface ? 0.017 : 0.085);
+  const wet = { value: new T.Vector2() };
   const compile = skin.onBeforeCompile;
   skin.customProgramCacheKey = () => "porous-food";
   skin.onBeforeCompile = (sh, renderer) => {
     compile.call(skin, sh, renderer);
+    sh.uniforms.filmAndGap = wet;
+    sh.fragmentShader = "uniform vec2 filmAndGap;\n" + sh.fragmentShader;
     sh.fragmentShader = sh.fragmentShader.replace(
       "#include <roughnessmap_fragment>",
       `
@@ -79,12 +82,20 @@ function tornPiece(side: number, surface: boolean) {
     bumpHeight+=.24*network-1.3*lumen;
     float lip=smoothstep(.33,.56,voids)*(1.-smoothstep(.56,.79,voids));
     diffuseColor.rgb*=(.86+.48*speck+.25*lip)*(1.-.85*voids);
-    bumpHeight+=.62*lip-1.39*voids;
+    bumpHeight+=.49*lip-1.04*voids;
+// The fresh face is in shadow while the gap is narrow. As liquid
+// passes it the same rippled light travels from the crust across it.
+float crevice=smoothstep(.59,.70,surfaceUV.x);
+float contact=1.-smoothstep(0.,.33,filmAndGap.y);
+diffuseColor.rgb*=1.-.73*crevice*contact;
+vec3 poolLight=posLocal*vec3(.13,.29,.24)+vec3(-2.4*filmAndGap.x,.54*filmAndGap.x,.34*filmAndGap.x);
+float caustic=1.-smoothstep(.017,.113,abs(tissueField(poolLight+.093*medium)-.53));
+diffuseColor.rgb*=(.68+.46*caustic);
     #include <roughnessmap_fragment>
    `,
     );
   };
-  return { shape: new T.Mesh(shell.g, skin), midpoint };
+  return { shape: new T.Mesh(shell.g, skin), midpoint, wet };
 }
 export function chipMesh(detail = 2) {
   const g = new T.IcosahedronGeometry(1, detail),
@@ -171,7 +182,7 @@ function suspendedFood(s: Section) {
 export function fragment(s: Section, surface?: T.Group) {
   const crumbs = s.add(
     surface ? "wet-piece" : "crumb",
-    new T.InstancedMesh(chipMesh(), tissue(0xeeb76c, "morsel", 0.29, 1.86, 0.054), 84),
+    new T.InstancedMesh(chipMesh(), tissue(0xeeb76c, "morsel", 0.29, 1.86, 0.054), surface ? 84 : 146),
     surface,
   );
   const flakes = surface ? undefined : suspendedFood(s);
@@ -182,14 +193,17 @@ export function fragment(s: Section, surface?: T.Group) {
   const m = new T.Object3D(),
     origin = new T.Object3D();
   const chips = Array.from({ length: crumbs.count }, (_, i) => {
+    const face = !surface && i >= 84;
     const parent = noise(i + 3.5) > 0.66 ? flake.shape : core.shape;
-    const ring = Math.floor((0.13 + 0.85 * noise(i + 15.13)) * rows);
+    const ring = face
+      ? rows + Math.floor((0.05 + 0.78 * noise(i + 21.46)) * cap)
+      : Math.floor((0.13 + 0.85 * noise(i + 15.13)) * rows);
     const j = ring * (sides + 1) + Math.floor(noise(i + 2.93) * sides);
     const point = v3().fromBufferAttribute(parent.geometry.attributes.position, j);
-    const r = 0.18 + 0.73 * noise(i + 6.4) ** 2;
+    const r = face ? 0.14 + 0.39 * noise(i + 1.17) ** 2 : 0.18 + 0.73 * noise(i + 6.4) ** 2;
     const c = 0.59 + 0.57 * noise(i + 4.17);
     crumbs.setColorAt(i, new T.Color(c, c * (0.8 + 0.49 * noise(i + 0.38)), c));
-    return { parent, point, r };
+    return { parent, point, r, face };
   });
   const delta = v3();
   function draw(state: ReturnType<typeof gastricState>, t: number, enabled = true) {
@@ -205,11 +219,12 @@ export function fragment(s: Section, surface?: T.Group) {
     origin.scale.set(size, size * (1 - 0.13 * sin(3.6 * t)), size);
     origin.updateMatrix();
     for (const p of [core, flake]) {
+      p.wet.value.set(t, tear);
       const o = p.shape;
       o.position.set(p.midpoint, 0, 0).applyMatrix4(origin.matrix);
       o.quaternion.copy(origin.quaternion);
       o.scale.copy(origin.scale);
-      o.material.roughness = surface ? 0.31 - 0.16 * t : 0.57 - 0.173 * state.broken;
+      o.material.roughness = surface ? 0.31 - 0.16 * t : 0.41 - 0.159 * state.broken;
       if (p === flake) {
         delta.set(9 * tear, 1.5 * tear, 0).applyQuaternion(origin.quaternion);
         o.position.add(delta);
@@ -227,17 +242,24 @@ export function fragment(s: Section, surface?: T.Group) {
       o.updateMatrix();
     }
     for (let i = 0; i < chips.length; i++) {
-      const { parent, point, r } = chips[i];
-      const start = 0.035 + 0.76 * noise(i + 9.24);
+      const { parent, point, r, face } = chips[i];
+      const start = face ? 0.307 + 0.135 * noise(i + 5.17) : 0.035 + 0.76 * noise(i + 9.24);
       const drift = smooth(start, start + 0.33 + 0.35 * noise(i + 2.3), stage);
       m.position.copy(point).applyMatrix4(parent.matrix);
-      m.position.x += drift * (6 + 28 * noise(i + 4.6));
+      if (face) {
+        // The fresh face sheds small chips as it turns. They lag the
+        // fast half, leaving a short wake inside the opening seam.
+        const pull = parent === flake.shape ? core.shape : flake.shape;
+        const amount = smooth(0.12, 0.53, tear);
+        m.position.lerp(delta.copy(point).applyMatrix4(pull.matrix), amount * (0.07 + 0.69 * noise(i + 9.3)));
+        m.position.x += 4.7 * drift * (0.21 + 0.88 * noise(i + 4.6));
+      } else m.position.x += drift * (6 + 28 * noise(i + 4.6));
       m.position.y += drift * (10 + 9 * cos(i + t * 4)) * sin(i + 3 * t);
       m.position.z += drift * 8 * sin(3.2 * i + t);
       m.position.y = Math.max(m.position.y, gelLevel(m.position.x, m.position.z, t) + r + 1.53);
       m.scale
         .set(r * (1.15 + 0.78 * noise(i + 4)), r * 0.66, r * (0.43 + 0.49 * noise(i + 6)))
-        .multiplyScalar(size);
+        .multiplyScalar(size * (face ? Math.max(0.001, smooth(0.042, 0.13, tear)) : 1));
       m.rotation.set(2.39996 * i + 0.46 * t, 1.6 * t + i, origin.rotation.z + drift * 2.18);
       m.updateMatrix();
       crumbs.setMatrixAt(i, m.matrix);
@@ -264,5 +286,5 @@ export function fragment(s: Section, surface?: T.Group) {
       if (j === Math.floor(spots.length / 2)) wake.set(delta.x, delta.y, delta.z, scale * wide);
     }
   }
-  return Object.assign(draw, { contact });
+  return Object.assign(draw, { contact, core: core.shape });
 }

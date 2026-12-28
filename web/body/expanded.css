@@ -7422,6 +7422,39 @@ dialog.circuitList {
   }
 }
 
+.whole .bodyScene .wetVillus[data-food]:not([hidden]) {
+  transform: translate(-50%, clamp(34px, 6vh, 57px));
+  width: 96px;
+  border-radius: 22px;
+  &::before {
+    position: absolute;
+    bottom: 86%;
+    width: 2px;
+    height: clamp(17px, 3vh, 31px);
+    border: none;
+    background: currentColor;
+    border-radius: 3px;
+    box-shadow: 0 0 0 1px #10212e88;
+  }
+  & span,
+  &[data-side="left"] span {
+    left: 50%;
+    right: auto;
+    transform: translate(-50%, -50%);
+    white-space: nowrap;
+    padding: 7px 11px;
+  }
+}
+
+/* A selection may replace two lining actions with a protein cut.
+   Reserve the same two rows so this never resizes the current. */
+@media (max-width: 520px) {
+  .lab.whole > main > .bodyScene.study.fittedRows.depthStudy:has(.followPassenger) > .depthTop {
+    min-height: 70px;
+    align-content: center;
+  }
+}
+
 /* Keep the outlet choices by the anatomy and the six tissue controls
    together in the phone row, even with the branch picker open. */
 .lab.whole:has(.bodyScene.study.maximized.immersed)

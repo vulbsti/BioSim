@@ -6834,7 +6834,7 @@ test("The suspended meal follows the current, clears with the stomach and stays 
   assert.deepEqual(draw(1), b);
   scene.dispose();
 });
-test("The torn faces share an edge and the camera travels with the smaller piece", () => {
+test("The torn faces share an edge and stay in view as the smaller piece pulls away", () => {
   const scene = juiceScene(),
     f = timeline("meal", 75, false, null, "mixed")[48];
   const sample = { ...f };
@@ -6852,7 +6852,9 @@ test("The torn faces share an edge and the camera travels with the smaller piece
     scene.update(f, 0, 0, "flake", 1, t);
     scene.group.updateMatrixWorld();
     const center = piece.getWorldPosition(new T.Vector3());
-    assert.ok(center.distanceTo(scene.follow!) < 1e-5);
+    const other = rest.getWorldPosition(new T.Vector3());
+    assert.ok(center.clone().lerp(other, 0.51).distanceTo(scene.follow!) < 1e-5);
+    assert.ok(scene.group.userData.tearSpan > center.distanceTo(other) + 17);
     return center;
   };
   const start = draw(0);
@@ -14401,6 +14403,9 @@ test("A release meets the same moving fragment that opens under the surface", ()
       assert.equal(picked.followPit, pit);
       assert.equal(picked.target, "wet-piece");
       assert.equal(studyFor("stomach", source.replace("pit-" + pit, "wet-piece"), "drink")?.target, "");
+      cut.update(meal, 0, 0, ride.target, 0.95, contractionAt(pit, 0.35) * squeezeSeconds, false, ride);
+      cut.group.updateMatrixWorld(true);
+      assert.equal(cut.atLiquid!(phone), undefined);
       for (const cycle of [0.76, 0.88]) {
         const seconds = contractionAt(pit, cycle) * squeezeSeconds;
         cut.update(meal, 0, 0, ride.target, 0.95, seconds, false, ride);
@@ -14410,6 +14415,15 @@ test("A release meets the same moving fragment that opens under the surface", ()
           .children.filter((p) => !(p instanceof T.InstancedMesh))
           .sort((a, b) => b.position.x - a.position.x)[0];
         assert.ok(edgeAtPool.visible);
+        const tip = new T.Vector2();
+        assert.equal(cut.atLiquid!(phone, tip), "wet-piece");
+        ray.setFromCamera(tip, phone);
+        assert.equal(cut.pick!(ray), "wet-piece");
+        phone.rotateY(Math.PI);
+        phone.updateMatrixWorld(true);
+        assert.equal(cut.atLiquid!(phone), undefined);
+        phone.rotation.set(0, 0, 0);
+        phone.updateMatrixWorld(true);
         if (cycle === 0.88) {
           const p = edgeAtPool.getWorldPosition(new T.Vector3()).project(phone);
           assert.ok(Math.hypot(p.x, p.y) < 0.17);
@@ -14432,6 +14446,7 @@ test("A release meets the same moving fragment that opens under the surface", ()
     for (const frame of [water, timeline("run", 60)[48]]) {
       const d = studyFor("stomach", path, "drink")!;
       cut.update(frame, 0, 0, d.target, 0.95, 0.27 * squeezeSeconds, false, d);
+      assert.equal(cut.atLiquid!(phone), undefined);
       assert.ok(surface().children.every((p) => !p.visible));
     }
     cut.update(meal, 0, 0, "", 1, 0);

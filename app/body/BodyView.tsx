@@ -5123,7 +5123,7 @@ export function BodyView(props: Props) {
             : live.current.zone === "with-pair"
               ? pairWindow(0, camera.aspect).span
               : live.current.zone === "with-flake"
-                ? Math.max(27, 35 / camera.aspect)
+                ? Math.max(27, 31 / camera.aspect)
                 : live.current.zone === "with-current"
                   ? Math.max(21, 31 / camera.aspect)
                   : Math.max(85, 116 / camera.aspect);
@@ -9765,6 +9765,11 @@ export function BodyView(props: Props) {
         }
       }
       let lensZoom = kidneyFrame?.zoom ?? 1;
+      if (zone === "with-flake" && mode === "gastric-fluid") {
+        const spread = details.get(mode)?.group.userData.tearSpan || 0;
+        const start = Math.max(27, 31 / camera.aspect);
+        lensZoom = start / Math.max(start, spread / camera.aspect);
+      }
       if (zone === "with-pair") lensZoom = pairWindow(live.current.opening / 100, camera.aspect).zoom;
       if (mode === "flora" && depth?.fuelStep && replay) {
         // Keep the brush and the base together when the cell opens.
@@ -10829,14 +10834,15 @@ export function BodyView(props: Props) {
           tag.style.top = canvas.offsetTop + ((1 - p.y) * canvas.clientHeight) / 2 + "px";
         }
       }
-      // At the end of the ride, offer a real contact only when it is
+      // At the end of either ride, offer a real contact only when it is
       // visible in the visitor's current view. The free Villi selection
       // still works anywhere, including above the liquid.
       const landing =
-        mode === "bend" &&
-        zone === "in-bend" &&
-        lastWave >= portionSeconds - 0.0001 &&
-        (!target || target === "flake" || target === "portion")
+        (mode === "bend" &&
+          zone === "in-bend" &&
+          lastWave >= portionSeconds - 0.0001 &&
+          (!target || target === "flake" || target === "portion")) ||
+        (mode === "cutaway" && !!depth?.followPit)
           ? (details.get(mode)?.atLiquid?.(camera, landingTip) ?? "")
           : "";
       const activeEdge =
@@ -12036,24 +12042,27 @@ export function BodyView(props: Props) {
       {depth?.kind === "tunnel" && depth.washAt !== undefined && !onTip && !atContact && (
         <div ref={contactPin} className="locator glandPin" aria-hidden="true" data-contact-pin="" hidden />
       )}
-      {depth?.kind === "bend" && bendSeat === "in-bend" && !inspectingBend && (
-        <button
-          ref={landingPin}
-          className="wetVillus"
-          type="button"
-          hidden
-          aria-label="Select the villus touching this wave"
-          onClick={(e) => {
-            const site = e.currentTarget.dataset.leaf;
-            if (!site) return;
-            live.current.moving = false;
-            props.freeze();
-            study(targetAddress(depth, site));
-          }}
-        >
-          <span>Villus</span>
-        </button>
-      )}
+      {depth &&
+        ((depth.kind === "bend" && bendSeat === "in-bend" && !inspectingBend) ||
+          (!!landingPit && props.id === "meal" && depth.target !== "wet-piece")) && (
+          <button
+            ref={landingPin}
+            className="wetVillus"
+            type="button"
+            hidden
+            data-food={landingPit ? "" : undefined}
+            aria-label={landingPit ? "Food edge" : "Select the villus touching this wave"}
+            onClick={(e) => {
+              const site = e.currentTarget.dataset.leaf;
+              if (!site) return;
+              live.current.moving = false;
+              props.freeze();
+              study(targetAddress(depth, site));
+            }}
+          >
+            <span>{landingPit ? "Food edge" : "Villus"}</span>
+          </button>
+        )}
       {selectedInSection && (
         <div ref={contactPin} className="locator glandPin" aria-hidden="true" data-villus-pin="" hidden />
       )}
@@ -13780,7 +13789,7 @@ export function BodyView(props: Props) {
                       Split fat
                     </button>
                   )}
-                {wetLanding && bendSeat === "in-bend" && !inspectingBend ? (
+                {wetLanding && wetLanding !== "wet-piece" && bendSeat === "in-bend" && !inspectingBend ? (
                   <button
                     type="button"
                     className="depthBack primaryVisit"
@@ -17076,7 +17085,11 @@ export function BodyView(props: Props) {
                   </button>
                 )}
                 {liquidSample && depth.kind === "cutaway" ? (
-                  <button className="depthBack primaryVisit" onClick={openCurrent}>
+                  <button
+                    className="depthBack primaryVisit"
+                    hidden={!!landingPit && liquidSample.focus === "flake" && wetLanding !== "wet-piece"}
+                    onClick={openCurrent}
+                  >
                     {liquidSample.name}
                     <ChevronRight size={13} aria-hidden />
                   </button>
@@ -19597,7 +19610,7 @@ export function BodyView(props: Props) {
                     ((s.id === depth.target ||
                       ["entry", "lining", "juice", "meal", "meal-oil"].includes(s.id) ||
                       s.id === "wet-piece") &&
-                      (s.id !== "wet-piece" || !!underPit?.amountVisible) &&
+                      (s.id !== "wet-piece" || (!!underPit?.amountVisible && s.id === depth.target)) &&
                       !(
                         props.id === "meal" &&
                         s.id === "meal" &&

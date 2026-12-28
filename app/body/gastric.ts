@@ -830,6 +830,8 @@ export function stomachScene(): InteriorScene {
   }
 
   let previousArrival: number | undefined;
+  let poolEdge: T.Vector3 | undefined;
+  const atEdge = new T.Vector3();
   let facingInlet = false;
   let travelling = false,
     tracked = 0;
@@ -944,6 +946,7 @@ export function stomachScene(): InteriorScene {
       mucosa.opacity = pit ? (inside ? 0.74 : 0.43) : inside ? 0.53 : 0.17;
     }
     const guide = film(load, phase, lastAngle, surface, inside, target, follow);
+    poolEdge = guide?.food;
     if (guide) moveThrough(inside, opening, load, false, guide);
   }
   group.position.set(17, -4, 0);
@@ -951,6 +954,14 @@ export function stomachScene(): InteriorScene {
   return {
     group,
     update,
+    atLiquid(camera, position) {
+      if (!poolEdge) return;
+      const p = atEdge.copy(poolEdge).applyMatrix4(group.matrixWorld).project(camera);
+      // Leave space for a tap between the tissue caption and the replay.
+      if (Math.abs(p.x) > 0.74 || Math.abs(p.y) > 0.44 || Math.abs(p.z) > 1) return;
+      position?.set(p.x, p.y);
+      return "wet-piece";
+    },
     pick(ray) {
       const hit = bites.pick(ray);
       return previousArrival !== undefined && hit && cutPit(hit) ? "juice" : hit;

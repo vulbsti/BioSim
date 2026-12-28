@@ -95,7 +95,7 @@ Eight front and seven rear selections on the body and in Parts, action cues for 
 
 ## Mouth, esophagus and stomach
 
-At the end of a release, a representative food fragment turns as the film reaches the meal. The two torn faces, their chips and the position of the tear carry into a magnified sample of the current. The relationship between the clocks is illustrative. The release does not cause an instant cut. Water alone and an empty stomach have no food to select here.
+At the end of a release, a representative food fragment turns as the film reaches the meal. **Food edge** appears over that piece only when it is in view. A tap selects it there. **Follow edge** follows the gap between its two faces as it sheds fine crumbs. The local view widens with their separation. The two torn faces, their chips and the position of the tear carry into a magnified sample of the current. The relationship between the clocks is illustrative. The release does not cause an instant cut. Water alone and an empty stomach have no food to select here.
 
 The leading drop now leaves a thin, uneven film on a moving fold. Bright arcs shift with the viewing angle and the thicker parts of the liquid. The attached end and the contact with the meal still use the moving lining and liquid surface. This is a visual model of a wet surface. Width and brightness do not measure acidity or secretion rate.
 

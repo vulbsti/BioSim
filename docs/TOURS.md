@@ -372,7 +372,7 @@ Choose **Outlet view** to [look toward the outlet](http://localhost:3016/body/?c
 
 ## Acid and the protective lining
 
-[At the wet edge](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~cutaway!cutaway!juice!inside~pit-4~along-4&angle=along-pit-4&phase=.276177&pose=0,0,1,0,0,0&still=1&cut=95&full=1) · Tap the porous piece where the liquid spreads into the meal. Choose **Follow edge** and move the replay back and forth. **Back to stream** keeps the pit and the meal time. Drag the release toward the start of **In meal** and reopen the edge to see an earlier point in the same tear.
+[At the wet edge](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~cutaway!cutaway!juice!inside~pit-4~along-4&angle=along-pit-4&phase=.276177&pose=0,0,1,0,0,0&still=1&cut=95&full=1) · Tap the porous piece or its **Food edge** label. Choose **Follow edge**. Move from **The edge loosens** to **The piece tears** and back. Look for the crumbs that come from inside the gap. **One protein cut** opens a separate molecular example. **Back to stream** keeps the pit and the meal time. Drag the release toward the start of **In meal** and reopen the edge to see an earlier point in the same tear.
 
 [See the drop on a fold](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~cutaway!cutaway!juice!inside~pit-4~along-4&angle=along-pit-4&phase=.49&pose=0,0,1,0,0,0&still=1&cut=95&full=1) · Drag the secretion slider between **At pit** and **Fold**. Look at the thin wake behind the thick end. Continue to **In meal** to see the bright arcs turn and spread across the surface.
 
