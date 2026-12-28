@@ -23,6 +23,8 @@ These links open the [local development server](../README.md#run-locally). To fo
 
 ## How to explore
 
+[Open a beating heart on a phone](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&live=1&still=1&back=body) · Turn the phone sideways. Drag the top heartbeat slider until ejection, open the wall and watch the chamber labels. Drag the bottom timeline from exercise into recovery. The beat stays at the point you chose. **Body** takes you back to the experiment.
+
 [Turn the phone with an air sac selected](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1) · Tap the round lung sample and turn the phone sideways. The lungs stay in the chest. The two tissues move toward opposite edges and the clock stays at eight minutes. Try **Enter**, then **Body** to get back. **All controls** opens the larger settings view.
 
 [Why can two equally full samples carry different amounts?](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1&compare=hemoglobin) Choose **Inputs → Blood → With hemoglobin → Apply here** from the exercise overview. Each enlarged protein represents the same amount of hemoglobin in equal volumes. Compare the percentages, number of symbols and oxygen in each litre. Try **After tissues**, tap a protein on the right, then **This run → Open protein**. Follow the same oxygen sites back to the body. Choose **Ferritin alone** to remove the hemoglobin result.

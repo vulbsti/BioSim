@@ -29,7 +29,7 @@ Track **anatomy → motion → inspection → connected response → reviewed** 
 
 **What to check next**
 
-On the live overview turn a phone sideways during loading and again after choosing a tissue. The two sample controls, body and time should fit together. Check **Air sac**, **Stomach**, **Kidney tubule** and **Sweat gland**, then turn the phone upright. The selected structure should stay in the body and the clock should keep its position. Follow up on the height of the opened organ itself.
+On the live overview turn a phone sideways during loading and again after choosing a tissue. The two sample controls, body and time should fit together. Check **Air sac**, **Stomach**, **Kidney tubule** and **Sweat gland**, then turn the phone upright. The selected structure should stay in the body and the clock should keep its position. Then enter a heart or stomach. On a short landscape screen check that the wall slider leaves the organ in place, that you can reach the controls to the right and that the body clock stays below. The first side-by-side views cover heart, lungs, stomach, gut, liver, kidneys, skin and muscles plus chambers, air sacs, the opened stomach, villi, nephrons and sweat glands. Deeper trips have their own layouts.
 
 Check **Meal → Paths → Follow glucose to muscle** and repeat for protein after choosing Mixed. The direct entry follows the blood from the gut. The numbered stop after liver inspection starts with blood leaving the liver. Entering the heart or muscle keeps the path. Check that **Resume here** or **Previous stop** restores the same sample. The numbered carrier in muscle starts with one present at usual sensitivity. An explicit choice takes precedence.
 

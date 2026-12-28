@@ -4179,7 +4179,8 @@
 }
 /* A phone turned sideways has room for the controls beside a section.
    Keep the main clock below both columns and the location above the organ. */
-@media (min-width: 552px) and (max-width: 960px) and (max-height: 520px) {
+@media (min-width: 552px) and (max-width: 960px) and (max-height: 520px),
+  (min-width: 568px) and (min-height: 320px) and (max-height: 559px) {
   .whole:has(
     .bodyScene.maximized.gastricPanel:not(.immersed)
       > :is(.mealChoices, canvas[data-extent="pylorus"], canvas[data-tissue="cutaway"])
@@ -4205,6 +4206,7 @@
       min-height: 0;
     }
     & .bodyScene.study.gastricPanel.maximized:not(.immersed) {
+      display: grid;
       top: 0;
       column-gap: 7px;
       grid-template-columns: minmax(0, 1fr) clamp(284px, 41vw, 360px);
@@ -5738,11 +5740,70 @@ dialog.circuitList {
 /* Sideways on a phone. Keep live anatomy, the experiment clock and the
    tissue controls in the same viewport as the standing body. */
 @media (min-width: 568px) and (min-height: 320px) and (max-height: 559px) {
-  .whole.watchHome:has(.bodyScene.maximized) {
+  .whole.watchHome:has(.bodyScene.maximized),
+  .lab.whole[data-live-visit]:has(.bodyScene.study.maximized:not(.immersed)) {
     --edge: max(10px, env(safe-area-inset-left), env(safe-area-inset-right));
     --wing: 120px;
     min-height: 0;
     height: 100dvh;
+    & > footer {
+      min-height: 0;
+      padding-block: 0;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      column-gap: 12px;
+      & .transport {
+        gap: 5px;
+        width: 96px;
+      }
+      & .transport b {
+        font-size: 15px;
+      }
+      & .transport button {
+        height: 33px;
+        width: 33px;
+      }
+      & .readout {
+        grid-column: auto;
+        display: flex;
+        flex-direction: column;
+        align-items: start;
+        gap: 1px;
+        line-height: 1.12;
+        & > strong {
+          font-size: 12px;
+          line-height: 1.1;
+        }
+      }
+      & .readout > span {
+        display: none;
+      }
+      & .readout > button {
+        margin: 0;
+        height: 23px;
+        padding-block: 2px;
+      }
+      & .readout b {
+        font-size: 10px;
+      }
+      & .rateLegend {
+        display: grid;
+        gap: 1px;
+      }
+      & .rateLegend b {
+        font-size: 10px;
+      }
+      & .plot {
+        height: 34px;
+      }
+      & .ends {
+        font-size: 10px;
+        min-height: 16px;
+        margin-top: 2px;
+      }
+    }
+  }
+  .whole.watchHome:has(.bodyScene.maximized) {
     grid-template-rows: 40px minmax(0, 1fr) 65px;
     & > header {
       flex-direction: row;
@@ -5806,62 +5867,7 @@ dialog.circuitList {
       min-height: 0;
       padding: 0;
     }
-    & > footer {
-      min-height: 0;
-      padding-block: 0;
-      display: grid;
-      grid-template-columns: auto minmax(0, 1fr) auto;
-      column-gap: 12px;
-      & .transport {
-        gap: 5px;
-        width: 96px;
-      }
-      & .transport b {
-        font-size: 15px;
-      }
-      & .transport button {
-        height: 33px;
-        width: 33px;
-      }
-      & .readout {
-        grid-column: auto;
-        display: flex;
-        flex-direction: column;
-        align-items: start;
-        gap: 1px;
-        line-height: 1.12;
-        & > strong {
-          font-size: 12px;
-          line-height: 1.1;
-        }
-      }
-      & .readout > span {
-        display: none;
-      }
-      & .readout > button {
-        margin: 0;
-        height: 23px;
-        padding-block: 2px;
-      }
-      & .readout b {
-        font-size: 10px;
-      }
-      & .rateLegend {
-        display: grid;
-        gap: 1px;
-      }
-      & .rateLegend b {
-        font-size: 10px;
-      }
-      & .plot {
-        height: 34px;
-      }
-      & .ends {
-        font-size: 10px;
-        min-height: 16px;
-        margin-top: 2px;
-      }
-    }
+
     & .bodyScene.maximized:not(.study) {
       inset: 40px var(--edge) 0;
       min-height: 0;
@@ -6140,6 +6146,291 @@ dialog.circuitList {
         & .shares button b {
           font-size: 11px;
           white-space: nowrap;
+        }
+      }
+    }
+  }
+
+  /* First views reached from the body share a fixed canvas on the left.
+     The already fitted stomach interior keeps its own rows on the right. */
+  .lab.whole[data-live-visit]:has(.bodyScene.study.maximized:not(.immersed)) {
+    --rail: clamp(288px, 44vw, 415px);
+    grid-template-rows: minmax(0, 1fr) 67px;
+    & > header {
+      display: none;
+    }
+    & > main {
+      min-height: 0;
+      padding: 0;
+    }
+    & .bodyScene.study.maximized.gastricPanel:has(> canvas[data-tissue="cutaway"]) {
+      grid-template-columns: minmax(0, 1fr) var(--rail);
+      column-gap: 5px;
+      @media (min-width: 961px), (min-height: 521px) {
+        grid-template-rows: repeat(4, auto);
+        align-content: stretch;
+        & > :is(.opening, .gastricCycle) {
+          place-self: center;
+        }
+      }
+      & > canvas {
+        inset: 40px 0 auto;
+        height: calc(100% - 78px);
+      }
+      & > .camera {
+        position: absolute;
+        grid-area: 1/1/-1/2;
+        inset: auto 0 3px 0;
+        justify-self: center;
+      }
+      & > .spot {
+        inset: 1px 0 auto;
+      }
+      & > .depthTop,
+      & > .sites {
+        align-self: center;
+      }
+    }
+    & .bodyScene.study.maximized:not(.immersed, .gastricPanel:has(> canvas[data-tissue="cutaway"])) {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding-left: calc(100% - var(--rail) - var(--edge) * 2);
+      gap: 5px;
+      box-sizing: border-box;
+      height: auto;
+      inset: 40px var(--edge) 0;
+      margin: 0;
+      min-height: 0;
+      & > canvas {
+        position: absolute;
+        inset: 0 auto auto 0;
+        height: calc(100% - 38px);
+        min-height: 0;
+        width: calc(100% - var(--rail) - 5px);
+      }
+      & > .spot {
+        position: absolute;
+        inset: -39px auto auto 0;
+        width: 100%;
+        height: 36px;
+      }
+      & > .camera {
+        position: absolute;
+        inset: auto auto 3px 0;
+        max-width: calc(100% - var(--rail));
+        width: calc(100% - var(--rail));
+        transform: none;
+        gap: 2px;
+        margin: 0;
+        justify-content: center;
+        & > span {
+          display: none;
+        }
+        & > button {
+          height: 31px;
+          min-width: 25px;
+        }
+      }
+      &
+        > :is(
+          .lenses,
+          .partPick,
+          .sites,
+          .opening,
+          .depthTop,
+          .gastricCycle,
+          .breathCycle,
+          .heartCycle,
+          .balance,
+          .wetPatch,
+          .airwayFlow,
+          .filteredWater
+        ) {
+        position: relative;
+        inset: auto;
+        max-width: 100%;
+        margin: 0;
+        transform: none;
+        flex-shrink: 0;
+        min-height: 0;
+        justify-content: safe center;
+        flex-wrap: wrap;
+        font-size: 11px;
+        & button,
+        & span {
+          font-size: 11px;
+          min-width: 0;
+          padding-inline: 6px;
+        }
+        & input {
+          min-width: 0;
+        }
+      }
+      & > :is(.lenses, .depthTop) {
+        order: -3;
+        row-gap: 3px;
+        column-gap: 2px;
+        padding: 2px;
+        & button {
+          padding: 6px 5px;
+          min-height: 28px;
+        }
+      }
+      & > :is(.sites, .partPick) {
+        order: -2;
+        align-self: center;
+        padding-block: 1px;
+      }
+      & > :is(.opening, .wallCycle) {
+        order: -1;
+      }
+      & > .balance .shares button {
+        display: grid;
+        grid-template-columns: 1fr;
+        padding-inline: 2px;
+        justify-items: center;
+        gap: 0;
+        font-size: 10px;
+      }
+      & > .balance .shares button b {
+        font-size: 11px;
+      }
+      &:has(.supplyDial) {
+        padding-top: 43px;
+      }
+      & > .supplyMarks .supplyDial {
+        left: calc(100% + 6px);
+        top: 4px;
+        transform: none;
+        width: var(--rail);
+        box-sizing: border-box;
+        gap: 3px;
+        & button {
+          min-width: 73px;
+          padding-inline: 4px;
+        }
+      }
+      & > .sites {
+        overflow-x: visible;
+        gap: 2px;
+        & > button {
+          flex: 0 1 auto;
+          min-height: 26px;
+        }
+      }
+      & .chamberDial {
+        width: 100%;
+        max-width: 100%;
+        align-items: center;
+        & label {
+          width: 100%;
+          gap: 3px;
+          & output {
+            min-width: 44px;
+          }
+        }
+        & .beatTrace {
+          padding: 0;
+          min-width: 60px;
+          flex: 1;
+        }
+        & .roomMenu {
+          gap: 3px;
+          max-width: 100%;
+          justify-content: center;
+        }
+        & .roomMenu select {
+          max-width: 114px;
+          padding-inline: 5px;
+          min-width: 0;
+        }
+        & .roomMenu .beatToggle {
+          min-width: 72px;
+          padding-inline: 3px;
+        }
+      }
+      & .airControl {
+        & select {
+          max-width: 47%;
+          font-size: 11px;
+        }
+        & small {
+          font-size: 10px;
+        }
+      }
+      & > .camera {
+        & .viewHistory {
+          padding: 0;
+          margin: 0;
+          gap: 0;
+        }
+        & > button,
+        & .viewHistory button {
+          margin: 0;
+          padding-inline: 2px;
+          width: 27px;
+          min-width: 26px;
+        }
+        & button.insideViews {
+          width: 41px;
+          & em {
+            display: none;
+          }
+        }
+        & .insideViews {
+          gap: 2px;
+        }
+      }
+      & > .filteredWater {
+        padding: 4px 5px;
+        max-width: 100%;
+        gap: 2px;
+        & .kidneySplit button {
+          padding-inline: 2px;
+          font-size: 10px;
+        }
+        & > div {
+          gap: 2px;
+        }
+        & > div button {
+          font-size: 10px;
+          padding-inline: 5px;
+          min-height: 20px;
+        }
+        & label {
+          font-size: 10px;
+        }
+      }
+      & > .airwayFlow {
+        width: 100%;
+        & input {
+          flex: 1;
+          min-width: 0;
+        }
+      }
+      & > .dermalSites {
+        position: relative;
+        inset: auto;
+        transform: none;
+        max-width: 100%;
+        & button {
+          font-size: 11px;
+          padding: 7px 6px;
+        }
+      }
+      & > .opening.surfaceWall:has(.heartAngle) button {
+        width: auto;
+        padding-inline: 5px;
+      }
+      & > .opening {
+        width: 100%;
+        flex-wrap: nowrap;
+        gap: 4px;
+        & input {
+          flex: 1 1 50px;
+          min-width: 38px;
         }
       }
     }

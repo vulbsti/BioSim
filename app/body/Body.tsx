@@ -4428,6 +4428,15 @@ export default function Body() {
       className={
         "lab whole" + (watchHome ? " watchHome" : "") + (step ? " journey" : "") + (clip ? " localScene" : "")
       }
+      data-live-visit={
+        (visitingFromHome &&
+          !watch &&
+          (depth
+            ? ["chambers", "air-sac", "cutaway", "villus", "nephron", "sweat"].includes(depth.kind)
+            : focus &&
+              ["lungs", "stomach", "heart", "kidneys", "gut", "skin", "liver", "muscle"].includes(focus))) ||
+        undefined
+      }
       data-experiment={id}
       data-updating={pending}
       onClickCapture={(e) => {

@@ -33827,4 +33827,79 @@ async function followEventsFromBody(
     await p.setViewportSize(prior);
     await ready();
   }
+  {
+    const prior = p.viewportSize()!;
+    await p.setViewportSize({ width: 568, height: 320 });
+    await p.goto(url + "?case=run&dose=60&t=48&organ=heart&live=1&still=1&back=body");
+    const clock = p.getByLabel("Experiment time"),
+      back = p.getByRole("button", { name: "Back to body", exact: true }),
+      canvas = p.locator(".bodyScene canvas[data-camera]"),
+      beat = p.getByLabel("Scrub one heartbeat");
+    const fit = async () => {
+      await ready();
+      await canvas.waitFor();
+      await p.waitForTimeout(360);
+      const bounds = (await canvas.boundingBox())!;
+      assert.ok(bounds.height >= 170 && bounds.width >= 245, JSON.stringify(bounds));
+      assert.ok(
+        await p.evaluate(
+          () =>
+            document.documentElement.scrollHeight <= innerHeight + 1 &&
+            document.documentElement.scrollWidth <= innerWidth + 1,
+        ),
+      );
+      return [Object.values(bounds).map(Math.round), await canvas.getAttribute("data-camera")];
+    };
+    const exposed = async (item: typeof clock) => {
+      await item.waitFor();
+      assert.ok(
+        await item.evaluate((e) => {
+          const r = e.getBoundingClientRect();
+          return (
+            r.y >= -1 &&
+            r.bottom <= innerHeight + 1 &&
+            e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+          );
+        }),
+        String(item),
+      );
+    };
+    const initial = await fit();
+    await exposed(beat);
+    await beat.fill("315");
+    assert.equal(await clock.inputValue(), "48");
+    const open = p.getByLabel("Open the heart wall");
+    await exposed(open);
+    await open.fill("88");
+    await p.getByLabel("Inspect a heart structure").waitFor();
+    assert.deepEqual(await fit(), initial);
+    for (const item of [open, beat, back, clock]) await exposed(item);
+    assert.equal(await beat.inputValue(), "315");
+    await clock.fill("120");
+    await ready();
+    assert.equal(await beat.inputValue(), "315");
+    await p.setViewportSize({ width: 844, height: 390 });
+    const [, pose] = await fit();
+    assert.equal(pose, initial[1]);
+    for (const item of [open, beat, back, clock]) await exposed(item);
+    await back.click();
+    await ready();
+    assert.equal(await clock.inputValue(), "120");
+    await p.goto(url + "?case=meal&dose=75&t=48&food=mixed&organ=stomach&live=1&still=1&back=body");
+    const meal = await fit(),
+      wall = p.getByLabel("Open stomach wall");
+    await exposed(wall);
+    await wall.fill("88");
+    await p.locator("canvas[data-tissue=cutaway]").waitFor();
+    assert.deepEqual(await fit(), meal);
+    await p.setViewportSize({ width: 568, height: 320 });
+    await fit();
+    for (const item of [wall, back, clock, p.getByRole("button", { name: /Ride inside/ })])
+      await exposed(item);
+    await back.click();
+    await ready();
+    assert.equal(await clock.inputValue(), "48");
+    await p.setViewportSize(prior);
+    await ready();
+  }
 }
