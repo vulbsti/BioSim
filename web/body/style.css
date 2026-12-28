@@ -9530,7 +9530,37 @@
     bottom: 121px;
   }
 }
-.pulsePhase[data-stage="Ejection"] {
+.archMoments {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin: -3px 0 6px;
+}
+.whole .archMoments button {
+  flex: 1;
+  font-size: 11px;
+  border: 1px solid #45505d;
+  background: #213242;
+  color: #f7e4d3;
+  padding: 6px 8px;
+  border-radius: 12px;
+}
+.whole .archMoments button:hover {
+  background: #38505b;
+}
+@media (max-width: 370px) {
+  .whole .bodyScene:has(.heartWindow) .chestFrame {
+    font-size: 10px;
+    padding-inline: 6px;
+  }
+  .whole .lungWindow .pulsePhase > small {
+    font-size: 9px;
+    max-width: 132px;
+    line-height: 1.16;
+  }
+}
+.pulsePhase[data-stage="Ejection"],
+.pulsePhase[data-stage="Stretch"] {
   color: #ff9785;
 }
 @media (max-width: 710px) {

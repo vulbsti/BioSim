@@ -19,7 +19,7 @@ export const pumpSteps = {
   aortic: {
     name: "Aorta",
     text: "The left ventricle drives blood into this arch. Watch the volume crossing the aortic valve. Between beats, the arteries keep supplying the body.",
-    label: "To body",
+    label: "Aortic valve",
   },
   toRight: {
     name: "Venae cavae",
@@ -39,7 +39,7 @@ export const pumpSteps = {
   pulmonary: {
     name: "Pulmonary arteries",
     text: "The right ventricle sends blood toward the lungs through these branches. The number tracks blood crossing the pulmonary valve.",
-    label: "To lungs",
+    label: "Lung valve",
   },
 } as const;
 export type PumpPick = keyof typeof pumpSteps;
@@ -81,11 +81,29 @@ export function pumpReading(c: HeartCycle, phase: number, key?: PumpPick) {
   if (id === "lv" || id === "rv" || id === "la" || id === "ra") {
     const volume = atPhase(c.volume[id], phase);
     const pressure = atPhase(c.pressure[id], phase);
-    return { state, label: pumpSteps[id].name, detail: Math.round(pressure) + " mmHg", value: volume };
+    const filling =
+      id === "ra" || id === "la"
+        ? transport(c, right ? "toRight" : "toLeft", phase).flux - transport(c, inlet, phase).flux
+        : undefined;
+    return {
+      state: filling === undefined ? state : filling > 0 ? "Filling" : filling < 0 ? "Emptying" : "Steady",
+      label: pumpSteps[id].name,
+      detail: Math.round(pressure) + " mmHg",
+      value: volume,
+    };
   }
   const current = transport(c, id, phase);
   return {
-    state,
+    state:
+      id === "aortic" || id === "pulmonary"
+        ? current.flux > 0
+          ? "Passing"
+          : "Closed"
+        : current.flux < -0.5
+          ? "Reverse"
+          : current.flux > 0.5
+            ? "Returning"
+            : "Still",
     label: pumpSteps[id].label + " this beat",
     detail:
       current.flux < -0.5 ? "↶ " + Math.round(-current.flux) + " mL/s" : Math.round(current.flux) + " mL/s",

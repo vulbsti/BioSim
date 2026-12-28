@@ -1,6 +1,7 @@
 import { useEffect, useRef, type RefObject } from "react";
 import type { Detail } from "./explore";
 import type { Frame } from "./model";
+import type { outflowAt } from "./arterialCycle";
 import type { HeartCycle } from "../simulation/heart";
 import { pumpKeys, pumpSteps, pumpReading, type PumpPick } from "./beat";
 
@@ -55,11 +56,24 @@ export function useCycle(
   }, [active, f]);
   return cycle;
 }
-export function readBeat(el: HTMLDivElement | null, c: HeartCycle, phase: number, key?: PumpPick) {
+export function readBeat(
+  el: HTMLDivElement | null,
+  c: HeartCycle,
+  phase: number,
+  key?: PumpPick,
+  arch?: ReturnType<typeof outflowAt>,
+) {
   if (!el) return;
   const bar = el.querySelector("input")!;
-  const { label, state, detail, value } = pumpReading(c, phase, key);
-  const amount = Math.round(value) + " mL";
+  const { label, state, detail, value } = arch
+    ? {
+        label: "Valve " + Math.round(arch.valve.flux),
+        detail: "Tissues " + Math.round(arch.beds.flux) + " mL/s",
+        state: arch.state === "Stretching" ? "Stretch" : "Recoil",
+        value: arch.pressure,
+      }
+    : pumpReading(c, phase, key);
+  const amount = Math.round(value) + (arch ? " mmHg" : " mL");
   const name = label + " · " + state + " · " + amount + " · " + detail;
   if (bar.getAttribute("aria-valuetext") !== name) {
     el.querySelector("strong")!.textContent = state;
@@ -127,6 +141,7 @@ export function HeartInPlace({
   parts,
   selected,
   switchView,
+  compare,
   leave,
   choose,
   seek,
@@ -136,6 +151,7 @@ export function HeartInPlace({
   parts: Detail[];
   selected: string;
   switchView: () => void;
+  compare?: (recoil: boolean) => void;
   leave: () => void;
   choose: (next: string) => void;
   seek: (phase: number) => void;
@@ -165,6 +181,12 @@ export function HeartInPlace({
         <button onClick={leave}>Full body</button>
       </div>
       <div ref={panel} className="lungPhase pulsePhase">
+        {compare && (
+          <div className="archMoments" role="group" aria-label="Hold the arch">
+            <button onClick={() => compare(false)}>Ejection</button>
+            <button onClick={() => compare(true)}>Recoil</button>
+          </div>
+        )}
         <small>Left ventricle</small>
         <label>
           <strong>Slow beat</strong>

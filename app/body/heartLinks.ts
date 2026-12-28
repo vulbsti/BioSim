@@ -2,6 +2,7 @@ import * as T from "three";
 import type { BodyMeshes } from "./anatomy";
 import { closeUp, detailsFor } from "./explore";
 import { onHeart } from "./heartSurface";
+import { archLight } from "./chestArch";
 import { lighting } from "../surfaces/light";
 
 // The isolated heart is cropped in scripts/surfaces/build.py at x -43/63
@@ -43,9 +44,16 @@ const fragmentShader =
   varying vec3 P,N,E;
   varying float show;
   uniform float wall,strength;
+  #ifdef DESCENDING
+  ${archLight}
+  uniform vec4 outflow;
+  #endif
   void main(){
     if(show<.016)discard;
     vec3 shade=illuminate(P,E,N,pigment(wall),.56,.085,0.,wall);
+    #ifdef DESCENDING
+    shade+=pulseLight(1.+.002*max(0.,-50.-P.y),outflow);
+    #endif
     gl_FragColor=vec4(shade,strength*show);
   }
 `;
@@ -108,6 +116,10 @@ export function heartLinks(body: BodyMeshes) {
           depthWrite: true,
           uniforms: { wall: { value: wall }, strength },
         });
+        if (d.id === "FJ3427") {
+          mat.defines.DESCENDING = 1;
+          mat.uniforms.outflow = { value: new T.Vector4(0, 0, 0, 0) };
+        }
         const m = new T.Mesh(g, mat);
         m.name = d.id;
         m.renderOrder = 4;
@@ -118,12 +130,17 @@ export function heartLinks(body: BodyMeshes) {
   let last = -1;
   return {
     group,
-    update(beat: number, id = "") {
+    update(beat: number, id = "", outflow?: T.Vector4) {
       for (const { m, pose, tag, strength } of layers) {
         if (last !== beat) pose(beat);
         const dim = !!id && id !== tag;
         strength.value = dim ? 0.115 : id ? 1 : 0.84;
         m.material.depthWrite = !dim;
+        const pulse = m.material.uniforms.outflow?.value;
+        if (pulse) {
+          if (!dim && outflow) pulse.copy(outflow);
+          else pulse.set(0, 0, 0, 0);
+        }
       }
       last = beat;
     },

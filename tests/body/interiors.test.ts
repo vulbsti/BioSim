@@ -1770,6 +1770,22 @@ test("The return trace, valve passage and chamber volume agree at every sample, 
     assert.equal(pumpReading(cycle, 0.2).state, "Ejection");
     assert.equal(pumpReading(cycle, 0.72).state, "Filling");
     assert.equal(transport(cycle, "aortic", 0.72).flux, 0);
+    assert.equal(pumpReading(cycle, 0.72, "aortic").state, "Closed");
+    assert.equal(pumpReading(cycle, 0.2, "aortic").state, "Passing");
+    for (const [id, from, out] of [
+      ["ra", "toRight", "tricuspid"],
+      ["la", "toLeft", "mitral"],
+    ] as const) {
+      for (let i = 0; i < cycle.samples - 1; i++) {
+        const t = (i + 0.1) / cycle.samples;
+        const net = transport(cycle, from, t).flux - transport(cycle, out, t).flux;
+        const delta = v[id][i + 1] - v[id][i];
+        if (Math.abs(delta) > 0.01)
+          assert.equal(pumpReading(cycle, t, id).state, delta > 0 ? "Filling" : "Emptying");
+        if (Math.abs(net) > 0.1)
+          assert.equal(pumpReading(cycle, t, id).state, net > 0 ? "Filling" : "Emptying");
+      }
+    }
     if (f === frames[0]) assert.ok(Array.from(p.toLeft).some((x, i) => i > 0 && x < p.toLeft[i - 1]));
   }
   assert.equal(beatAt(new URLSearchParams("beat=NaN")), undefined);
