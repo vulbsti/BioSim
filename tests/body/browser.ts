@@ -31512,4 +31512,36 @@ async function traceMaterialsAcrossScales(
       assert.equal(await p.getByLabel("Scrub contact").inputValue(), "96");
     }
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=120&angle=gut-contact-track&pose=-.108,.121,.986,0,0,0&phase=.84&still=1&full=1&organ=gut&view=tunnel~tunnel!!villus-5680!wet-0~villus-5680~glucose",
+    );
+    await ready();
+    const phase = p.getByLabel("Scrub contact"),
+      cv = p.locator("canvas[data-extent=gut-contact-track][data-target=villus-5680]");
+    await cv.waitFor();
+    await phase.fill("100");
+    await p.waitForTimeout(650);
+    const before = await cv.getAttribute("data-camera");
+    if (await p.evaluate(() => navigator.maxTouchPoints > 0)) await cv.tap();
+    else await cv.click();
+    const selected = cv.and(p.locator("[data-crossing-part=cargo]"));
+    const check = async () => {
+      await selected.waitFor();
+      assert.equal(await p.getByLabel("Inspect at the lining").inputValue(), "cargo");
+      assert.equal(await phase.inputValue(), "100");
+      assert.equal(await cv.getAttribute("data-camera"), before);
+      assert.equal(new URL(p.url()).searchParams.get("t"), "120");
+    };
+    await check();
+    await click("To portal vein");
+    await click("Back to uptake");
+    await selected.waitFor();
+    await p.waitForTimeout(650);
+    await check();
+    await phase.fill("84");
+    await p.waitForTimeout(450);
+    assert.notEqual(await cv.getAttribute("data-camera"), before);
+  }
 }
