@@ -429,7 +429,7 @@ import { BileGuide } from "./BileGuide";
 import { exchangeSeat } from "./carbonCellStudy";
 import { CircuitBranches } from "./CircuitBranches";
 import { branchKey, type CircuitAtlas } from "./circuitNetwork";
-import { CircuitGlass, CircuitPanel, CarbonRates } from "./CircuitPanel";
+import { CircuitGlass, CircuitReading, CarbonRates } from "./CircuitPanel";
 import { circuitCell } from "./circuitCell";
 import { bloodSample, bloodWindows } from "./bloodSample";
 import { Samples } from "./Delivery";
@@ -587,6 +587,7 @@ type Props = {
   frame: Frame;
   rest: Frame;
   series: Series;
+  exerciseSample?: (index: number) => void;
   evaporation?: { limited: boolean; change: (limited: boolean) => void; pending: boolean };
   bladderAction: { disabled: boolean; title: string; trigger: () => void };
   reference: Frame;
@@ -20814,9 +20815,16 @@ export function BodyView(props: Props) {
       {depth?.kind === "oxygen-loop" && !atBranch && state === "ready" && props.clip && (
         <>
           {maximized && (
-            <div className="circuitReading">
-              <CircuitPanel clock={props.clip} f={props.frame} carbon={depth.carbonLoop} compare />
-            </div>
+            <CircuitReading
+              clock={props.clip}
+              f={props.frame}
+              carbon={depth.carbonLoop}
+              series={props.series}
+              reference={props.reference}
+              sample={props.exerciseSample}
+              pending={props.digestion.pending}
+              change={props.changeCondition}
+            />
           )}
           <CircuitGlass
             clock={props.clip}

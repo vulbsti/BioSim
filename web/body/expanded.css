@@ -7047,3 +7047,247 @@ dialog.circuitList {
     }
   }
 }
+
+/* A fixed body interval and the illustrative trip through the vessels have
+   independent clocks. Keep the cell and the circuit slider in sight. */
+.whole .bodyScene.maximized .circuitReading.withAmount {
+  & .amountToggle,
+  & .tripAmount button {
+    pointer-events: auto;
+    color: #a0efdc;
+    min-height: 32px;
+    font-size: 12px;
+    border-radius: 16px;
+    padding: 5px 11px;
+    background: #102932e8;
+    border: 1px solid #87daca59;
+    &:hover,
+    &:focus-visible {
+      background: #204449;
+      color: white;
+    }
+  }
+  & .amountToggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    & > span {
+      font-size: 17px;
+      line-height: 1;
+    }
+  }
+  &.showingAmount {
+    max-height: 76%;
+    top: 44%;
+    transform: translateY(-44%);
+    overflow: auto;
+    pointer-events: auto;
+    overscroll-behavior: contain;
+    & > .amountToggle {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: #112932;
+    }
+  }
+  & .tripAmount {
+    color: #f5f6f6;
+    font-size: 14px;
+    line-height: 1.3;
+    & p {
+      margin: 10px 0;
+      color: #b9cdd7;
+      line-height: 1.3;
+      font-size: 13px;
+    }
+    & button {
+      min-height: 30px;
+    }
+    & .moments {
+      display: flex;
+      gap: 4px;
+      & button {
+        display: grid;
+        align-content: center;
+        justify-items: center;
+        gap: 0;
+        line-height: 1.23;
+        flex: 1;
+        font-size: 11px;
+        padding: 4px 1px;
+        min-width: 0;
+        border-radius: 9px;
+        color: #adbdc9;
+        & small {
+          display: block;
+          font-size: inherit;
+          color: #f4f9fc;
+        }
+        &[aria-pressed="true"] {
+          background: #183e3e;
+          color: #93efce;
+          border-color: #82e6ceaa;
+        }
+      }
+    }
+    & .changeEffort {
+      margin-top: 8px;
+      width: 100%;
+    }
+  }
+  & .amountTable {
+    display: grid;
+    gap: 7px;
+    margin-top: 9px;
+    color: #bbcedb;
+    font-size: 13px;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    & > strong {
+      font-weight: 550;
+      color: #edf3f5;
+      margin-top: 4px;
+      padding-top: 8px;
+      border-top: 1px solid #5775825e;
+    }
+    & > div {
+      display: grid;
+      grid-template-columns: 1fr 34%;
+      align-items: baseline;
+      gap: 8px;
+    }
+    &[data-columns="2"] > div {
+      grid-template-columns: 1.15fr 1fr 1fr;
+    }
+    & small {
+      display: block;
+      font-size: 11px;
+      color: #93afbe;
+    }
+    & > div > span:not(:first-child) {
+      text-align: right;
+      white-space: nowrap;
+      color: white;
+      font-weight: 550;
+    }
+    & > .effortHead > span:last-child {
+      color: #8beed4;
+    }
+    & i {
+      display: block;
+      border-radius: 4px;
+      background: #293a48;
+      height: 5px;
+      margin-top: 3px;
+    }
+    & i > i {
+      background: #82deff;
+    }
+    & .blood i > i {
+      background: #f5806d;
+    }
+    & .out i > i {
+      background: #789ab8;
+    }
+    & .used i > i {
+      background: #ffd184;
+    }
+    & .used span:first-child {
+      color: #ffd184;
+    }
+  }
+  @media (max-width: 959px), (max-height: 609px) {
+    display: block;
+    position: absolute;
+    z-index: 4;
+    top: 22%;
+    left: 2%;
+    pointer-events: none;
+    & > .circuitPanel {
+      display: none;
+    }
+    &.showingAmount {
+      width: min(230px, 61%);
+      padding: 8px 9px;
+      top: 44%;
+      max-height: 64%;
+      background: #08131af0;
+      border-radius: 14px;
+      border: 1px solid #6993a375;
+      pointer-events: auto;
+    }
+    & .amountToggle {
+      min-height: 31px;
+      gap: 4px;
+      margin-bottom: 5px;
+      font-size: 11px;
+      padding: 4px 8px;
+    }
+    & .tripAmount {
+      font-size: 12px;
+      & p {
+        font-size: 11px;
+        margin: 6px 0;
+      }
+    }
+    & .amountTable {
+      gap: 4px;
+      margin-top: 5px;
+      font-size: 11px;
+      & > div {
+        gap: 5px;
+      }
+      & > strong {
+        padding-top: 4px;
+        margin-top: 1px;
+      }
+    }
+    & .amountTable i {
+      height: 4px;
+    }
+    @media (max-height: 760px) {
+      & .tripAmount {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+      }
+      & .tripAmount > strong {
+        order: -2;
+      }
+      & .tripAmount .moments {
+        order: -1;
+        margin-top: 4px;
+      }
+      & .tripAmount .moments button {
+        font-size: 10px;
+      }
+      & .tripAmount .changeEffort {
+        margin-top: 0;
+      }
+      & .amountTable {
+        gap: 2px;
+      }
+      &.showingAmount {
+        scroll-padding-top: 44px;
+        scrollbar-width: thin;
+        scrollbar-color: #88b2ad #0d1a22;
+      }
+    }
+    @media (orientation: portrait) and (max-height: 640px) {
+      &.showingAmount {
+        max-height: 59%;
+        top: 43%;
+      }
+    }
+    @media (orientation: landscape) {
+      left: 1%;
+      top: 32%;
+      &.showingAmount {
+        left: 0;
+        top: 46%;
+        max-height: 74%;
+        width: min(245px, 32%);
+      }
+    }
+  }
+}

@@ -66,6 +66,8 @@ In **Meal → Insulin response**, compare the same minute at usual and half sens
 
 From the blood map, compare the glucose remaining in muscle blood with the amount from this meal stored across all muscles. Keep the same site through a change in sensitivity. Check the gold ring at the surface, its membrane crossing and whether storage is offered. Repeat with a second site where the two responses agree. Ten numbered examples illustrate the response to the meal. They do not estimate the number of carriers in a biopsy.
 
+Follow O₂, pause over muscle and open **Muscle · Last 10 s**. Compare a litre against the ten-second total at the start, during work and in early recovery. Does the signed change in the oxygen held in muscle blood explain the difference between what arrived, left and was used? Keep the replay still through each change. Try with a single effort, a pair and at minute zero.
+
 At eight minutes of Exercise change 60% to 30%. Compare the blood reaching muscle per minute, oxygen use and the gold folds in the muscle window. Then open a fibre and watch one red cell. Keep the amount left in each litre separate from the amount used across all muscles. The pulse on one group of folds should follow arrival, fade, and reappear on a backward scrub. The small layout keeps the oxygen reading first when space is tight.
 
 In the full-screen Exercise body select a working muscle, then switch from the thigh to the calf. The tissue view follows the moving muscle. Change the oxygen crossing and stride independently. Check the phase when entering the capillary, opening a link and returning from the detail. The local illustration uses the same whole-muscle exchange model for every selection. Recruitment by muscle would require additional inputs.
