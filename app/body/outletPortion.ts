@@ -4,6 +4,7 @@ import type { Inlet } from "./inlet";
 import { crossSection, papillaAt, pylorusAt, bendLength } from "./inletGeometry";
 import { pulseSpan, squeezeSeconds } from "./gastricTiming";
 import { sat } from "./tissue";
+import { bendGrid } from "./villusSite";
 
 // One visual pulse. This follows the crest used by the gastric cut and
 // the facing view. The distance across the bend is from the atlas curve.
@@ -15,6 +16,23 @@ export const endPhase = releasePhase + (length - pylorusAt - 16) / pulseSpan;
 export const portionSeconds = endPhase * squeezeSeconds;
 export const elapsedPart = (seconds: number) => sat(seconds / portionSeconds);
 export const onWave = (seconds: number) => ((seconds / squeezeSeconds) % 1) * squeezeSeconds;
+
+// A short close-up on the existing portion clock. The crest is the
+// same pulse as gatePulse at the seated row. The last seats can be a
+// few rows ahead of the flake. Stop at the real end of this trip.
+export function waveAtWall(seat: number) {
+  const row = Math.floor(seat / (bendGrid.across + 1)) - bendGrid.extension;
+  const distance = length * sat((row + 0.5) / bendGrid.along) - pylorusAt;
+  const crest = (releasePhase + distance / pulseSpan) * squeezeSeconds;
+  const end = Math.min(portionSeconds, crest + 0.03 * squeezeSeconds);
+  const start = Math.max(0, Math.min(end - 0.46, crest - 0.22 * squeezeSeconds));
+  // Spend more of the replay at the rising edge. Use the inverse
+  // for the scrubber so a pause and resume never move the wave.
+  const at = (u: number) => end - (end - start) * (1 - sat(u)) ** 2;
+  const progress = (t: number) => 1 - Math.sqrt(sat((end - t) / (end - start)));
+  return { seat, start, end, at, progress, advance: (t: number, dt: number) => at(progress(t) + dt / 5.6) };
+}
+export type WallWave = ReturnType<typeof waveAtWall>;
 
 export function followingAllowed(a: Inlet) {
   return a.fed && a.load.amountVisible && a.load.out > 0 && a.amount > 0;

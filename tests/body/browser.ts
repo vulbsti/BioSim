@@ -35323,4 +35323,63 @@ async function followEventsFromBody(
     assert.equal(await travel.inputValue(), "1000");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    for (const [query, time, whole] of [
+      [
+        "case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~leaf-27321&pose=0,0,1,0,0,0&angle=beside-leaf-27321&cut=0&phase=1&full=1&still=1",
+        "48",
+        "984",
+      ],
+      [
+        "case=drink&dose=600&t=24&organ=gut&view=bend~cutaway~leaf-27469&angle=beside-leaf-27469&phase=1&still=1&pose=0,0,1,0,0,0&cut=0&full=1",
+        "24",
+        "986",
+      ],
+    ] as const) {
+      await p.goto(url + "?" + query);
+      await ready();
+      const cv = p.locator("canvas[data-extent^=beside-leaf][data-camera]"),
+        line = p.locator("[data-liquid-line]"),
+        slow = p.getByLabel("Scrub wave at wall"),
+        trip = p.getByLabel("Follow one portion"),
+        pose = await cv.getAttribute("data-camera");
+      await p.locator('[data-liquid-line="edge"]').waitFor();
+      await click("Slow wave");
+      await slow.waitFor();
+      await p.waitForFunction(
+        () => Number(document.querySelector<HTMLInputElement>(".villusWave input")?.value) > 65,
+      );
+      await click("Pause wave");
+      await click("Wave · Start");
+      await p.locator('[data-liquid-line="above"]').waitFor();
+      assert.equal(await slow.inputValue(), "0");
+      const dry = await cv.screenshot();
+      await slow.fill("710");
+      await p.locator('[data-liquid-line="edge"]').waitFor();
+      assert.ok(!dry.equals(await cv.screenshot()));
+      await click("Play wave");
+      await p.getByRole("button", { name: "Play wave", exact: true }).waitFor();
+      assert.equal(await slow.inputValue(), "1000");
+      assert.equal(await line.getAttribute("data-liquid-line"), "edge");
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      await click("Wave · Rise");
+      assert.equal(await slow.inputValue(), "560");
+      await click("Full trip");
+      await trip.waitFor();
+      assert.equal(await trip.inputValue(), whole);
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), time);
+      await click("Slow wave");
+      await click("Pause wave");
+      await click("Wave · End");
+      await click("Blood");
+      await p.locator('canvas[data-target$="-blood"]').waitFor();
+      assert.equal(await slow.inputValue(), "1000");
+      await click("Rejoin flow");
+      await p.locator("canvas[data-extent=in-bend]").waitFor();
+      assert.equal(await trip.inputValue(), "1000");
+      assert.equal(await slow.count(), 0);
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), time);
+    }
+  }
 }

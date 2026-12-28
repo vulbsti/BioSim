@@ -134,11 +134,15 @@ import {
   ductPhase,
   onWave,
   portionSeconds,
+  waveAtWall,
+  type WallWave,
   elapsedPart,
   portionRing,
 } from "./outletPortion";
 import {
   PortionCycle,
+  WallCycle,
+  locateWallWave,
   locatePortion,
   GastricCycle,
   startSplit,
@@ -1812,6 +1816,25 @@ export function BodyView(props: Props) {
         ? mark.moment * (onPortion(mark.zone) && canFollowPortion ? portionSeconds : squeezeSeconds)
         : (mark?.waveAt ?? 0) * squeezeSeconds,
   );
+  const [wallReplay, showWallReplay] = useState<WallWave>();
+  const slowWave = wallVillus && wallReplay?.seat === wallSeat(bendSeat) ? wallReplay : undefined;
+  useEffect(() => {
+    if (wallReplay && !slowWave) showWallReplay(undefined);
+  }, [wallReplay, slowWave]);
+  function toggleWallWave() {
+    const seat = wallSeat(bendSeat);
+    if (seat === undefined || !wallVillus) return;
+    if (slowWave) {
+      // The same instant is already on the full portion clock.
+      props.freeze();
+      showWallReplay(undefined);
+    } else {
+      const local = waveAtWall(seat);
+      gastricTime.current = local.start;
+      showWallReplay(local);
+      props.localMotion.start();
+    }
+  }
   const slowSplit = useRef(false);
   // A new visit can start a ride. Re-entry restores the exact spot
   // without sending the visitor down the passage again.
@@ -3918,6 +3941,7 @@ export function BodyView(props: Props) {
       isolated,
       selection,
       zone,
+      slowWave,
       lowered,
       archAt,
       veinAt,
@@ -3992,6 +4016,7 @@ export function BodyView(props: Props) {
     isolated,
     selection,
     zone,
+    slowWave,
     lowered,
     archAt,
     veinAt,
@@ -8965,9 +8990,13 @@ export function BodyView(props: Props) {
         if ((mode === "passage" || mode === "tunnel" || mode === "colon-path") && !depth?.transfer)
           mixAt.current += dt;
         if (onPortion(zone) && zone !== "bend-tip") {
-          if (gastricTime.current >= portionSeconds) gastricTime.current = 0;
-          gastricTime.current = Math.min(portionSeconds, gastricTime.current + dt);
-          if (gastricTime.current >= portionSeconds) {
+          const wave = live.current.slowWave;
+          const end = wave?.end ?? portionSeconds;
+          if (gastricTime.current >= end) gastricTime.current = wave?.start ?? 0;
+          gastricTime.current = wave
+            ? wave.advance(gastricTime.current, dt)
+            : Math.min(end, gastricTime.current + dt);
+          if (gastricTime.current >= end) {
             live.current.moving = false;
             live.current.freeze();
           }
@@ -9089,7 +9118,8 @@ export function BodyView(props: Props) {
         fieldProgress(bowelWave.current, t, Math.round(t * 100) + "% of one mixing cycle");
       }
       if (gastricBar.current) {
-        if (onPortion(zone)) locatePortion(gastricBar.current, lastWave);
+        if (live.current.slowWave) locateWallWave(gastricBar.current, live.current.slowWave, lastWave);
+        else if (onPortion(zone)) locatePortion(gastricBar.current, lastWave);
         else locateSqueeze(gastricBar.current, lastWave);
       }
       if (
@@ -12153,7 +12183,9 @@ export function BodyView(props: Props) {
                 {exchange && <TissueOxygen choice={exchange} frame={props.frame} muscle={muscleExchange} />}
                 <p>
                   {wallVillus && !depth.tipFlow
-                    ? "Drag toward Vessels to see blood and lymph under the lining. A bright rim shows where the passing liquid touches this villus. Open it to inspect individual cells."
+                    ? slowWave
+                      ? "Scrub through the rise. The rim moves where liquid touches this villus. Full trip keeps this instant on the longer journey."
+                      : "Choose Slow wave to watch liquid touch these cells. Drag toward Vessels to see blood and lymph beneath them. Open the villus to inspect individual cells."
                     : props.selectionInfo.protein !== undefined
                       ? props.frame.emptying > 0
                         ? "Small flakes pass. Larger pieces turn back."
@@ -19223,6 +19255,14 @@ export function BodyView(props: Props) {
                     Villus
                   </span>
                 )}
+                <button
+                  type="button"
+                  className="waveAtWall"
+                  aria-pressed={!!slowWave}
+                  onClick={toggleWallWave}
+                >
+                  {!slowWave && <Play size={12} />} {slowWave ? "Full trip" : "Slow wave"}
+                </button>
                 {(
                   [
                     ["blood", "Blood", "#ff816a"],
@@ -19930,7 +19970,22 @@ export function BodyView(props: Props) {
           )}
         </div>
       )}
-      {state === "ready" && onPortion(zone) && !bendTip && (
+      {state === "ready" && slowWave && (
+        <WallCycle
+          bar={gastricBar}
+          time={gastricTime.current}
+          wave={slowWave}
+          playing={props.moving}
+          toggle={() => (props.moving ? props.freeze() : props.localMotion.start())}
+          seek={(time) => {
+            live.current.moving = false;
+            props.freeze();
+            gastricTime.current = time;
+            if (gastricBar.current) locateWallWave(gastricBar.current, slowWave, time);
+          }}
+        />
+      )}
+      {state === "ready" && onPortion(zone) && !bendTip && !slowWave && (
         <PortionCycle
           key="feed"
           initial={elapsedPart(gastricTime.current)}
