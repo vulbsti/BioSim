@@ -163,6 +163,9 @@ const leftHeart = {
   name: "Left heart",
   point: [40, 1297, 12],
 } as const;
+export function mealHeartWindow(side: "rv" | "lv") {
+  return { ...(side === "rv" ? rightHeart : leftHeart), key: "food-pump" } as const;
+}
 const pulmonary = {
   key: "lungs",
   kind: "lung-loop",
@@ -708,6 +711,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       const work = items[0]?.companion;
       // Reserve the beat control and the caption on short viewports.
       const footer = items[0]?.kind === "chambers" ? (w < 711 ? 157 : 184) : w < 711 ? 100 : 124;
+      const mealPump = items[0]?.key === "food-pump";
       const leg = items[0]?.key === "leg-tissue";
       const pump = leg && (items[0]?.kind === "chambers" || items[0]?.kind === "lung-loop");
       // The sweat overview and gastric inset both have a "gland"
@@ -742,36 +746,38 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
             ? heart.side
             : work
               ? Math.min(w * (w < 940 ? 0.345 : 0.255), h * 0.477, 313, Math.max(67, h - footer - 6))
-              : pump
-                ? Math.min(w * 0.34, h * 0.46, 312)
-                : leg
-                  ? Math.min(w * 0.305, h * 0.349, 278)
-                  : together
-                    ? together.side
-                    : atPits
-                      ? Math.min(w * 0.29, h * 0.34, 170)
-                      : release
-                        ? Math.min(w * 0.27, Math.max(60, h * 0.33), 192)
-                        : outlet
-                          ? Math.min(w * 0.38, Math.max(88, h * 0.445), 246)
-                          : bite || opposite
-                            ? Math.min(
-                                w * 0.31,
-                                h * 0.496,
-                                218,
-                                rail ? Math.max(70, floor - ceiling) : Infinity,
-                              )
-                            : section
-                              ? Math.min(w * 0.36, h * 0.58, 320)
-                              : items[0]?.below
-                                ? Math.min(w * 0.347, h * 0.418, 242)
-                                : swallow
-                                  ? Math.min(w * 0.267, h * 0.374, 246)
-                                  : blood
-                                    ? Math.min(w * 0.226, h * 0.317, 184)
-                                    : storage
-                                      ? Math.min(w * 0.283, h * 0.39, 252)
-                                      : Math.min(w * 0.295, h * 0.432, 268),
+              : mealPump
+                ? Math.min(w * 0.296, h * (h < 244 ? 0.24 : h < 315 ? 0.27 : 0.31), 248)
+                : pump
+                  ? Math.min(w * 0.34, h * 0.46, 312)
+                  : leg
+                    ? Math.min(w * 0.305, h * 0.349, 278)
+                    : together
+                      ? together.side
+                      : atPits
+                        ? Math.min(w * 0.29, h * 0.34, 170)
+                        : release
+                          ? Math.min(w * 0.27, Math.max(60, h * 0.33), 192)
+                          : outlet
+                            ? Math.min(w * 0.38, Math.max(88, h * 0.445), 246)
+                            : bite || opposite
+                              ? Math.min(
+                                  w * 0.31,
+                                  h * 0.496,
+                                  218,
+                                  rail ? Math.max(70, floor - ceiling) : Infinity,
+                                )
+                              : section
+                                ? Math.min(w * 0.36, h * 0.58, 320)
+                                : items[0]?.below
+                                  ? Math.min(w * 0.347, h * 0.418, 242)
+                                  : swallow
+                                    ? Math.min(w * 0.267, h * 0.374, 246)
+                                    : blood
+                                      ? Math.min(w * 0.226, h * 0.317, 184)
+                                      : storage
+                                        ? Math.min(w * 0.283, h * 0.39, 252)
+                                        : Math.min(w * 0.295, h * 0.432, 268),
       );
       diameter = section ? side : 0;
       const res = Math.round(
@@ -780,6 +786,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
           release ||
           outlet ||
           pump ||
+          mealPump ||
           heart ||
           items[0]?.kind === "insulin-capture" ||
           items[0]?.key === "lobule"
@@ -821,25 +828,27 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
                             ? spot.fromArray(item.point).project(camera).x < 0
                               ? w - inset
                               : inset
-                            : leg
-                              ? Math.max(w * 0.814, w * 0.5 + side * 0.67)
-                              : together
-                                ? i
-                                  ? w - together.left
-                                  : together.left
-                                : bite || outlet
-                                  ? inset
-                                  : section
-                                    ? Math.min(w - side / 2 - 6, w * 0.68 + side * 0.33)
-                                    : item.below
-                                      ? w * 0.5 + (items.length < 2 ? 0 : (i ? 1 : -1) * side * 0.75)
-                                      : w / 2 +
-                                        (i ? 1 : -1) *
-                                          (swallow
-                                            ? Math.min(w * 0.32, w * 0.17 + side * 0.65)
-                                            : blood
-                                              ? w * 0.305
-                                              : Math.min(w * 0.322, side * 0.65 + w * 0.152)),
+                            : mealPump
+                              ? Math.min(w - Math.max(side * 0.5 + 8, 53), w * 0.83)
+                              : leg
+                                ? Math.max(w * 0.814, w * 0.5 + side * 0.67)
+                                : together
+                                  ? i
+                                    ? w - together.left
+                                    : together.left
+                                  : bite || outlet
+                                    ? inset
+                                    : section
+                                      ? Math.min(w - side / 2 - 6, w * 0.68 + side * 0.33)
+                                      : item.below
+                                        ? w * 0.5 + (items.length < 2 ? 0 : (i ? 1 : -1) * side * 0.75)
+                                        : w / 2 +
+                                          (i ? 1 : -1) *
+                                            (swallow
+                                              ? Math.min(w * 0.32, w * 0.17 + side * 0.65)
+                                              : blood
+                                                ? w * 0.305
+                                                : Math.min(w * 0.322, side * 0.65 + w * 0.152)),
           ),
           cy = Math.round(
             transfer
@@ -854,38 +863,44 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
                     : side * 0.5 + Math.max(6, h * 0.065)
                   : work
                     ? Math.max(side * 0.5 + 4, Math.min(h * 0.425, h - side * 0.5 - footer))
-                    : leg
-                      ? Math.min(
-                          h * (pump && w > 740 ? 0.457 : 0.559),
-                          h - side * 0.5 - (h < 312 && !pump ? 80 : 102),
-                        )
-                      : together
-                        ? i
-                          ? together.second
-                          : together.first
-                        : storage
+                    : mealPump
+                      ? h < 244
+                        ? h * 0.37
+                        : h < 495
+                          ? 0.45 * h - 15
+                          : 0.485 * h - 7
+                      : leg
+                        ? Math.min(
+                            h * (pump && w > 740 ? 0.457 : 0.559),
+                            h - side * 0.5 - (h < 312 && !pump ? 80 : 102),
+                          )
+                        : together
                           ? i
-                            ? Math.min(h * 0.572, h - (w > 400 ? 112 : 88) - side * 0.5)
-                            : h * 0.265
-                          : inStomach
-                            ? rail
-                              ? Math.min(floor - side / 2, (ceiling + floor) / 2)
-                              : Math.max(side / 2 + 92, h * 0.418)
-                            : atPits
-                              ? h * 0.615
-                              : bite || outlet || opposite
-                                ? side * 0.5 + Math.max(5, h * 0.055)
-                                : section
-                                  ? h * 0.384
-                                  : item.below
-                                    ? h * 0.63
-                                    : swallow
-                                      ? h * (i ? 0.64 : 0.305)
-                                      : blood
-                                        ? h * (i ? 0.566 : 0.38)
-                                        : i
-                                          ? Math.min(h * 0.573, h - 60 - side * 0.5)
-                                          : h * 0.306,
+                            ? together.second
+                            : together.first
+                          : storage
+                            ? i
+                              ? Math.min(h * 0.572, h - (w > 400 ? 112 : 88) - side * 0.5)
+                              : h * 0.265
+                            : inStomach
+                              ? rail
+                                ? Math.min(floor - side / 2, (ceiling + floor) / 2)
+                                : Math.max(side / 2 + 92, h * 0.418)
+                              : atPits
+                                ? h * 0.615
+                                : bite || outlet || opposite
+                                  ? side * 0.5 + Math.max(5, h * 0.055)
+                                  : section
+                                    ? h * 0.384
+                                    : item.below
+                                      ? h * 0.63
+                                      : swallow
+                                        ? h * (i ? 0.64 : 0.305)
+                                        : blood
+                                          ? h * (i ? 0.566 : 0.38)
+                                          : i
+                                            ? Math.min(h * 0.573, h - 60 - side * 0.5)
+                                            : h * 0.306,
           );
         const x = Math.round(cx - side / 2),
           y = Math.round(cy - side / 2);
@@ -897,6 +912,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
           dy = ((1 - spot.y) * h) / 2 - cy;
         const link = el.firstElementChild as HTMLElement;
         positionLens(el, left, top, x, y, side, h, i, !!together);
+        if (mealPump) el.toggleAttribute("data-tight", h < 244);
         pointToSite(link, spot, dx, dy, side);
         if (!reuse) {
           const detail = together && first && item.kind === items[0].kind ? first : get(item.kind);

@@ -20,6 +20,21 @@ const stops = [
 function foodStop(value: number) {
   return stops.reduce((best, [at], i) => (value >= at ? i : best), 0);
 }
+// These are representative beats along the same illustrated trip.
+// Stay on the heart's clock for the local opening, never advance meal time.
+const valves = ["tricuspid", "pulmonary", "mitral", "aortic"] as const;
+export function foodPassage(value: number) {
+  const stop = foodStop(value);
+  const valve = valves[stop - 3];
+  if (!valve) return;
+  const start = stops[stop][0];
+  return {
+    valve,
+    fraction: (value - start) / (stops[stop + 1][0] - start),
+    chamber: valve === "tricuspid" || valve === "pulmonary" ? ("rv" as const) : ("lv" as const),
+    filling: valve === "tricuspid" || valve === "mitral",
+  };
+}
 export function useFoodJourney(
   visible: boolean,
   blood: MealBlood,

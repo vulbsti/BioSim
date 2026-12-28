@@ -18116,3 +18116,32 @@ test("The section and the close ride keep the same red cell in the moving heart"
     currents.dispose();
   }
 });
+
+test("a meal crosses both sides of the pump only during the four solved openings", async () => {
+  const { foodPassage } = await import("../../app/body/FoodJourney");
+  const { throughValve } = await import("../../app/pulse/valveTiming");
+  assert.equal(foodPassage(375.999), undefined);
+  assert.equal(foodPassage(813), undefined);
+  for (const heartRate of [62, 134]) {
+    const c = heartCycle({ heartRate, strokeVolume: 76, map: 90, sympathetic: heartRate > 90 ? 0.67 : 0.18 });
+    for (const [start, end, key, room, filling] of [
+      [376, 462, "tricuspid", "rv", true],
+      [462, 574, "pulmonary", "rv", false],
+      [574, 692, "mitral", "lv", true],
+      [692, 813, "aortic", "lv", false],
+    ] as const) {
+      const volumes = [];
+      for (const u of [0, 0.15, 0.5, 0.78, 0.99999]) {
+        const pass = foodPassage(start + (end - start) * u)!;
+        assert.equal(pass.valve, key);
+        assert.equal(pass.chamber, room);
+        assert.equal(pass.filling, filling);
+        const phase = throughValve(c, pass.valve, pass.fraction)!;
+        const sample = Math.floor(phase * c.samples);
+        assert.equal(c.open[key][sample], 1);
+        volumes.push(c.volume[room][sample]);
+      }
+      assert.ok((volumes.at(-1)! - volumes[0]) * (filling ? 1 : -1) > 10);
+    }
+  }
+});

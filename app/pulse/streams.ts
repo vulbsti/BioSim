@@ -133,6 +133,7 @@ export function bloodStreams(shared: Record<string, T.IUniform>) {
    uniform float keyId;
    uniform float elapsed,aperture,left,gradient,roomKey;
    uniform vec2 oxygenShade,tracerKeys,linked;
+uniform vec3 tracerTint;
    varying vec2 st;
    varying vec3 local,eye,N;
    void main(){
@@ -159,7 +160,7 @@ export function bloodStreams(shared: Record<string, T.IUniform>) {
       float glow=smoothstep(.28,.78,.6*eddy+.4*ribbon);
       // Use the moving ridges of this jet as the signal. Keep the
       // translucent gaps between them so the valve remains visible.
-      c=mix(c,vec3(.095,.92,.81)+vec3(.36,.14,.18)*wave,.68+.31*glow);
+      c=mix(c,tracerTint+vec3(.36,.14,.18)*wave,.68+.31*glow);
       alpha=clamp(alpha*(1.28+.84*glow),0.,1.);
     }
     if(roomKey>0.){

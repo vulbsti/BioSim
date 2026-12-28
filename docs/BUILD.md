@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [From one liver outlet to muscle](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&trace=taggedPortal&organ=liver&still=1&full=1&view=sinusoids~liver-cut!sugar-body!FJ1893~central&angle=lobule-map&pose=-.108,.121,.986,0,0,0) · [PR 772](https://github.com/vulbsti/BioSim/pull/772). Read Liver out, then Follow blood out. Scrub to the thigh, enter muscle and return through Back to blood map and Back to lobule.
+**Current work.** [Follow a meal through the heart](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&trace=mealCirculating&angle=meal-route&bloodAt=.430&still=1&full=1) · [PR 773](https://github.com/vulbsti/BioSim/pull/773). Scrub from right heart to left. Tap the live heart to inspect a valve. Compare the pressure curve and the moving current, then choose **Blood map**.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make the chest passage visible in the blood replay. Show the filling and ejecting chambers in time with the route. Keep the active valve available for inspection, along with an explicit return to the same blood sample. Then compare what reaches muscle when sensitivity changes.
+**Next visible work.** Keep the sample and muscle membrane together at the end of this journey. Let someone see how a changed insulin response affects the fate of a glucose ring without losing the path back to the blood map. Then check whether a new visitor can find this experience from the opening screen.
 
-**Verification so far.** The full 770 suite passed 566 Body and 15 Pulse checks. The 743 walk passed. The 760 walk stopped at the heat tap fixed in 769. Its remaining cases on 767 and a new full walk on 771 are running. 11 focused checks passed. Checked both nutrients from a rotated lobule through muscle and back on desktop and two phone widths. Verified the branch after a shared link, the meal clock and zero tracer case. The map saves its own camera and the prior liver selection. Only the same session preserves the earlier liver camera. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** 566 Body checks and 15 Pulse checks passed on 770. The full 743 browser walk passed. The heat tap which stopped 760 was fixed in 769. Remaining cases on 767 passed, including fallback, Pulse and oxygen. A new full walk is running on 771. 11 focused checks passed. Swept both sides at two heart rates. Checked glucose and amino acids through four valves, entry, return and an aortic bookmark at 1366, 390 and 320 pixels. Inspected phone layouts with and without panels. Passage time is illustrative. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · See what pushes the meal on through the chest · [PR 773](https://github.com/vulbsti/BioSim/pull/773)
+
+Reuse the four-chamber section in the blood replay. Each chest stop follows an opening in the beat solved for this frame. Gold identifies meal glucose, pink identifies amino acids and teal remains the insulin route. Show the volume changing as the ventricle fills or ejects. Opening the window holds both clocks and selects the actual valve. Return to the same nutrient, meal minute and position.
 
 ### 28 December · Take the same liver sample onto the body · [PR 772](https://github.com/vulbsti/BioSim/pull/772)
 

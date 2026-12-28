@@ -282,11 +282,21 @@ export function cardiacSection(body?: BodyMeshes): InteriorScene {
       if (info.surfaceWall && !inside) group.position.copy(heartOrigin);
       else group.position.set(0, 0, 0);
       group.quaternion.identity();
-      const side = chamberIn(info.insulinBlood ? info.target : target);
-      const signal = info.insulinBlood && !info.inRoom;
+      const nutrient = info.bloodNutrient;
+      const marked = !!(info.insulinBlood || nutrient);
+      const side = chamberIn(marked ? info.target : target);
+      const signal = marked && !info.inRoom;
       const sample = Math.floor(phase * info.pulse.samples) % info.pulse.samples;
       const valve = signal ? valveFor(side).find((k) => info.pulse!.open[k][sample]) : undefined;
-      model.bloodMotion.tracerKeys.value.set(valve ? partId(valve) : 0, signal ? partId(side) : 0);
+      // A marker identifies the moving current. Its colour carries identity,
+      // not concentration. No marker if the adjacent blood pool is empty.
+      const pool = valve === "tricuspid" ? "returning" : valve === "aortic" ? "arterial" : "lungs";
+      const tinted = signal && (!nutrient || (!!valve && f.mealBlood[nutrient][pool] > 0));
+      const tint = model.bloodMotion.tracerTint.value;
+      if (nutrient === "glucose") tint.set(1, 0.72, 0.15);
+      else if (nutrient === "aminoAcids") tint.set(1, 0.35, 0.55);
+      else tint.set(0.095, 0.92, 0.81);
+      model.bloodMotion.tracerKeys.value.set(tinted && valve ? partId(valve) : 0, tinted ? partId(side) : 0);
       const trace = !inside && info.kind === "chambers" && !signal ? traceSide(target) : undefined;
       const journey = trace ? rideClock(info.pulse, trace).at(phase) : undefined;
       // Show the receiving space and its moving valve while the cell

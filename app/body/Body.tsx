@@ -1357,6 +1357,14 @@ export default function Body() {
     !depth.target
   );
   if (branch.unit && depth) depth.branch = branch.unit;
+  if (id === "meal" && depth?.kind === "chambers" && depth.parent === "blood-trip") {
+    const amino = nutrient === "Protein";
+    depth.back = "Back to blood map";
+    depth.bloodNutrient = amino ? "aminoAcids" : "glucose";
+    depth.reading = () =>
+      (amino ? "Pink traces blood carrying amino acids." : "Gold traces blood carrying glucose.") +
+      " Follow the liquid through the open valve. This is an illustrated passage at one meal minute. The map samples mixed blood pools outside the chambers.";
+  }
   if (
     watch &&
     id === "meal" &&
@@ -1919,6 +1927,13 @@ export default function Body() {
         return;
       }
     }
+    if (!focus && id === "meal" && /^chambers~blood-trip~(tricuspid|pulmonary|mitral|aortic)$/.test(next)) {
+      pauseClocks();
+      choose("heart");
+      study(next);
+      pick("output");
+      return;
+    }
     if (!focus && id === "meal" && (next === "reserve~blood-trip" || next === "muscle-amino~blood-trip")) {
       run(false);
       choose("muscle");
@@ -1929,9 +1944,12 @@ export default function Body() {
     if (
       id === "meal" &&
       next === "blood-trip" &&
-      (depth?.kind === "reserve" || depth?.kind === "muscle-amino")
+      (depth?.kind === "reserve" || depth?.kind === "muscle-amino" || depth?.kind === "chambers")
     ) {
-      const m = depth.kind === "reserve" ? "mealCirculating" : "proteinCirculating";
+      const m =
+        depth.kind === "muscle-amino" || depth.bloodNutrient === "aminoAcids"
+          ? "proteinCirculating"
+          : "mealCirculating";
       choose(null);
       enterInside.current?.prepare("meal-route");
       saveMetric(m);

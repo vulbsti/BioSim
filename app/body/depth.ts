@@ -522,6 +522,7 @@ export type Study = {
   ventricularTip?: boolean;
   withHeartCell?: boolean;
   insulinBlood?: boolean;
+  bloodNutrient?: "glucose" | "aminoAcids";
   followPortion?: boolean;
   atOpening?: boolean;
   atPylorus?: boolean;

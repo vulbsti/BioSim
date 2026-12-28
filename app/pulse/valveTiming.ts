@@ -20,6 +20,14 @@ export function openings(samples: Uint8Array) {
   cache.set(samples, spans);
   return spans;
 }
+// Follow the broadest opening, including a span crossing phase zero.
+// Keep the two ends just inside the opening during an illustrated trip.
+export function throughValve(cycle: HeartCycle, valve: Valve, progress: number) {
+  const span = openings(cycle.open[valve])[0];
+  if (!span) return;
+  const u = Math.max(0, Math.min(1, progress));
+  return ((span.start + span.count * (0.14 + 0.82 * u)) % cycle.samples) / cycle.samples;
+}
 export function midpoint(cycle: HeartCycle, valve: Valve) {
   const longest = openings(cycle.open[valve])[0];
   if (!longest) return null;

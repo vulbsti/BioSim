@@ -265,6 +265,7 @@ import { sinusWindow } from "./calfSection";
 import {
   mealWindows,
   mealSamples,
+  mealHeartWindow,
   insulinWindows,
   waterWindows,
   oxygenWindows,
@@ -345,7 +346,8 @@ import { transfers } from "./transfers";
 import { absorptionField } from "./absorbed";
 import { mealRoute, regionsOfBowel, sectionName, type Territory } from "./mealRoute";
 import { deliveryPins } from "./mealBlood";
-import { FoodJourney, FoodStop, useFoodJourney } from "./FoodJourney";
+import { throughValve } from "../pulse/valveTiming";
+import { foodPassage, FoodJourney, FoodStop, useFoodJourney } from "./FoodJourney";
 import { amount as mealAmount, mappedBed, mealFuel, used } from "./mealUse";
 import {
   liveSections,
@@ -3114,7 +3116,10 @@ export function BodyView(props: Props) {
   const started = readySections.key === sectionSet ? readySections.count : 0;
   const sectionsShown = props.watchingHome && !legTrace ? started : 3;
   const livePump = runningLabels && !legTrace && !allLabels && offerPair && props.windows;
+  const mealPump = trip.active && trip.available && props.windows;
+  const foodHeart = mealPump ? foodPassage(trip.clock.current) : undefined;
   const needsCycle =
+    mealPump ||
     depth?.kind === "oxygen-loop" ||
     runningLabels ||
     !!legTrace ||
@@ -3140,7 +3145,11 @@ export function BodyView(props: Props) {
   // Start loading the interior while looking at the outside. The
   // surface and its control stay usable while that request is pending.
   const warmRidges =
-    livePump || needsRidges || wallKind === "chambers" || props.activeSample?.study.kind === "chambers";
+    mealPump ||
+    livePump ||
+    needsRidges ||
+    wallKind === "chambers" ||
+    props.activeSample?.study.kind === "chambers";
   const [ridgeState, setRidgeState] = useState(ridgesReady() ? "ready" : "loading");
   useEffect(() => {
     if (!warmRidges) return;
@@ -7286,7 +7295,7 @@ export function BodyView(props: Props) {
       const routeInsulin = zone === "insulin" && !showPair && !live.current.preview;
       const routeClock = zone === "insulin" && !showPair ? live.current.watch?.replay : undefined;
       const journeyAt = routeInsulin ? (live.current.signalReplay?.advance(dt) ?? -1) : -1;
-      const beatOnRoute =
+      let beatOnRoute =
         routeClock?.chest && beatCycle.current
           ? signalBeat(beatCycle.current, routeClock.index, routeClock.clock.current)
           : undefined;
@@ -7330,6 +7339,17 @@ export function BodyView(props: Props) {
       if ((canvas.dataset.drinkPlace ?? "") !== drinkPlace) dirty = true;
       const delivery = foodPlace === "portal" && (zone === "meal-route" || !detail);
       const foodAt = delivery ? live.current.trip.advance(dt) : -1;
+      const pumpPass =
+        foodAt >= 0 && live.current.trip.available && live.current.windows
+          ? foodPassage(live.current.trip.clock.current)
+          : undefined;
+      if (pumpPass && beatCycle.current)
+        beatOnRoute = throughValve(beatCycle.current, pumpPass.valve, pumpPass.fraction);
+      if (
+        pumpPass &&
+        (oldCycle !== beatCycle.current || !board.querySelector('[data-loupe="food-pump"][data-rect]'))
+      )
+        dirty = true;
       const samples = mealSamples(foodPlace);
       if ((canvas.dataset.legWall ?? "") !== live.current.legSite) {
         if (live.current.legSite) canvas.dataset.legWall = live.current.legSite;
@@ -9336,6 +9356,7 @@ export function BodyView(props: Props) {
         : zone === "insulin"
           ? live.current.metric
           : (sweatMetric ?? "");
+      if (canvas.dataset.foodValve && !pumpPass) delete canvas.dataset.foodValve;
       if (foodAt >= 0) canvas.dataset.bloodAt = foodAt.toFixed(5);
       else if (canvas.dataset.bloodAt) delete canvas.dataset.bloodAt;
       if (zone === "insulin") canvas.dataset.signalAt = String(journeyAt);
@@ -10185,6 +10206,30 @@ export function BodyView(props: Props) {
           cellClock?.value,
           lumenAt,
         );
+      } else if (
+        pumpPass &&
+        beatCycle.current &&
+        beatOnRoute !== undefined &&
+        ridgesReady() &&
+        board.querySelector('[data-loupe="food-pump"]')
+      ) {
+        const q = responseSection("chambers");
+        const { valve, chamber } = pumpPass;
+        const view = studyFor("heart", address("chambers", "", valve), "meal")!;
+        q.update(f, 0, breath, "", 1 - viewForValve(valve) / 100, beatPhase.current, false, {
+          ...view,
+          pulse: beatCycle.current,
+          bloodNutrient: live.current.nutrient === "Protein" ? "aminoAcids" : "glucose",
+        });
+        q.group.visible = false;
+        loupes ??= mealWindows(renderer, canvas);
+        loupes.draw(camera, board, f, 0, null, [mealHeartWindow(chamber)], () => q);
+        canvas.dataset.foodValve = valve;
+        const amount = board.querySelector("[data-food-volume]");
+        if (amount) {
+          const volume = localHeartReading(beatCycle.current, beatPhase.current, chamber).amount;
+          if (amount.textContent !== volume) amount.textContent = volume;
+        }
       } else if (zone === "insulin" || zone === "adh" || zone === "oxygen") {
         const obtain = (
           kind:
@@ -10507,7 +10552,14 @@ export function BodyView(props: Props) {
           const margin = Math.max(0, w / 2 - button.offsetWidth - 3);
           const left = w / 2 + dir * Math.min(margin, w * 0.31, h * 0.265),
             // Leave the space below the heart reading for the leg sample.
-            ty = k === "heart" && legDetail && h < 312 ? Math.max(29, h * 0.135) : (y * h) / 100;
+            ty =
+              delivery && h < 495 && k === "heart"
+                ? Math.max(22, h * (h < 244 ? 0.118 : 0.15))
+                : delivery && h < 495 && k === "muscle"
+                  ? h * (h < 244 ? 0.68 : 0.76)
+                  : k === "heart" && legDetail && h < 312
+                    ? Math.max(29, h * 0.135)
+                    : (y * h) / 100;
           // Keep labels inside the new viewport during the frame between
           // a phone rotation and the next projection of the anatomy.
           button.style.left = (100 * left) / Math.max(1, w) + "%";
@@ -20858,6 +20910,34 @@ export function BodyView(props: Props) {
             title="See this wave arrive inside the bladder"
           >
             At inlet
+          </button>
+        </div>
+      )}
+      {state === "ready" && foodHeart && cycleState === "ready" && ridgeState === "ready" && (
+        <div className="liveTissue mealPump" data-loupe="food-pump" data-protein={portion === "Protein"}>
+          <i aria-hidden="true" />
+          <button
+            type="button"
+            className="glass"
+            aria-label={"Enter the " + foodHeart.valve + " valve"}
+            onClick={() => {
+              const c = beatCycle.current;
+              const point = foodPassage(trip.clock.current);
+              if (!c || !point) return;
+              const phase = throughValve(c, point.valve, point.fraction);
+              if (phase === undefined) return;
+              trip.pause();
+              setHeartTime(phase);
+              setOpenings((old) => ({ ...old, chambers: 100 - viewForValve(point.valve) }));
+              study(address("chambers", "blood-trip", point.valve));
+            }}
+          >
+            <span className="insideGlass">
+              <span>{foodHeart.chamber === "rv" ? "Right heart" : "Left heart"} ↗</span>
+              <b>
+                {foodHeart.filling ? "Filling" : "Ejecting"} · <strong data-food-volume="" />
+              </b>
+            </span>
           </button>
         </div>
       )}
