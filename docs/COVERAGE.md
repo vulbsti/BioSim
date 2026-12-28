@@ -225,6 +225,8 @@ A cut through the receiving cell from fine brush tips to the rounded base, packe
 
 ## Pancreas, liver and biliary system
 
+On wide stages the two pancreatic and muscle samples now sit side by side. On phones they stack. In **Carriers**, the same gold glucose example is marked in both muscles. Its outcome follows the carrier present at its own site. When extra carrier counts differ the guide picks one of the differing sites. When they match, or when a visitor selects a different site, both rings may finish on the same side. The counts illustrate a model response. At baseline there is no meal ring to follow.
+
 **[How do digestive secretions and the insulin signal differ?](TOURS.md#pancreas-and-liver)** Find the duct and the nearby blood supply. Follow bile and pancreatic juice into the first bend. Separately, trace insulin through the liver to muscle and compare sensitivity.
 
 **What to check next**

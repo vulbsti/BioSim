@@ -22487,6 +22487,11 @@ export function BodyView(props: Props) {
                   site={props.sensitivity?.site}
                   match={props.sensitivity?.match}
                   inspect={(slot, x, y) => props.sensitivity?.inspectTissue?.(sampleAt.current(slot, x, y))}
+                  select={(key) => {
+                    live.current.moving = false;
+                    props.freeze();
+                    props.sensitivity?.inspectTissue?.(key);
+                  }}
                   clear={() => props.sensitivity?.inspectTissue?.("")}
                   reference={props.reference}
                   frame={props.frame}
@@ -22534,7 +22539,7 @@ export function BodyView(props: Props) {
                           closeSite
                             ? "Show both whole membranes"
                             : compareRing
-                              ? "Enlarge " + compareRing.name.toLowerCase() + " in both rows"
+                              ? "Enlarge " + compareRing.name.toLowerCase() + " in both samples"
                               : "Try minute 60, when glucose reaches both cells"
                         }
                         onClick={() => {

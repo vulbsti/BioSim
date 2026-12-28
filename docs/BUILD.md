@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [When the liquid reaches food](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~cutaway!cutaway!juice!inside~pit-4~along-4&angle=along-pit-4&phase=.276177&pose=0,0,1,0,0,0&still=1&cut=95&full=1) · [PR 880](https://github.com/vulbsti/BioSim/pull/880). Tap Food edge and choose Follow edge. The two faces stay together in the frame as crumbs pull free. Reverse the current to see where they came from.
+**Current work.** [Watch one sugar in two muscles](http://localhost:3016/body/?case=meal&food=mixed&dose=75&live=1&still=1&t=120&watch=insulin&trace=action&phase=.97&pair=1&compare=sensitivity) · [PR 881](https://github.com/vulbsti/BioSim/pull/881). Find the circled glucose in each muscle. Rewind until the carriers sit together on a vesicle. Look at the same site as the vesicle merges with the cell.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review insulin from Meal on a first visit. Look for the visible difference between more insulin in blood and less sugar entering a muscle. Make the tissue change easy to see on a phone as well as on a large display.
+**Next visible work.** Show the same glucose at the thigh on the whole body. Preserve the phase and chosen site across sensitivity changes, comparison and deliberate entry. Check that the portal and arterial stages still show the movement of insulin separately.
 
-**Verification so far.** The 874 suite passed 607 Body and 17 Pulse checks. The 808 browser walk passed. The 873 walk hit the capillary wall at the old red cell location. Both the wall and compressed cell passed as separate targets in the updated test. The 878 browser walk is running. Checked every pit, looking away, water alone and movement of both faces. Camera and canvas stayed fixed when selecting the edge at nine widths from 320 to 1366 pixels. Checked the trips through the release, protein cut and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 879 suite passed 609 Body and 17 Pulse checks. The 808 browser walk passed. The 878 browser walk is running. Compared the opening, dock, fusion and final positions. Tested the same camera on a tap, both muscles, the baseline, close inspection, return and stored links at 1366, 390 and 320 pixels. Checked for clipped labels near other controls. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Show one sugar crossing or staying outside in the two muscle samples · [PR 881](https://github.com/vulbsti/BioSim/pull/881)
+
+Use larger matched sections side by side on wide stages. Keep each pancreas beside its muscle on phones. Track one glucose at its actual position inside each specimen. Follow a site with a different outcome when one is available. Let visitors select the ring in place, follow it through a transporter and return. Omit the marker if the meal has not reached both samples.
 
 ### 28 December · Keep the opening seam in view from the first turn to two separate pieces · [PR 880](https://github.com/vulbsti/BioSim/pull/880)
 
