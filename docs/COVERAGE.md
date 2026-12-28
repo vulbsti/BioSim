@@ -91,6 +91,8 @@ Eight front and seven rear selections on the body and in Parts, action cues for 
 
 ## Mouth, esophagus and stomach
 
+In the Meal overview the front of the liver leaves a window over the stomach. Touching those exposed folds selects the stomach. Turn toward the liver or touch it beside the opening to inspect it instead. The same cutout applies to the contents view. The intact body and liver study keep their own overlapping anatomy.
+
 **[Where did the bite go and what changed it?](TOURS.md#mouth-and-stomach)** Follow a swallow into the stomach. Open the wall. Watch a fragment meet juice, break apart and leave. Compare with water.
 
 **What to check next**

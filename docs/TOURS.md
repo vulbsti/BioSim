@@ -212,6 +212,8 @@ Choose **Paths** next to Explore. Open [a mixed meal](http://localhost:3016/body
 
 ## Mouth and stomach
 
+[Touch the upper stomach folds](http://localhost:3016/body/?case=meal&dose=75&t=48&live=1&still=1) · Tap the ridges directly above the food on the right of the picture. Choose **Enter stomach**, then **Back to body**. Tap the liver on the left. Watch which tissue stays solid each time and check that the camera holds still until you choose to enter.
+
 [Track the rough face of a chewed bite](http://localhost:3016/body/?case=meal&dose=75&t=48&organ=stomach&scope=body&view=surface~esophagus&live=1&still=1&arrival=1&swallow=217&angle=body-passage&pose=0,0,1,0,0,0&food=mixed). Watch the same fragments lengthen in the narrow passage and open out as the stomach receives them. Move the arrivals slider slowly across **Opening**, then backwards. Watch again from **First bite**. When a later piece is in the pool, select it there or in the whole body.
 
 [Hold the first bite in the esophagus](http://localhost:3016/body/?case=meal&dose=75&t=48&organ=stomach&scope=body&view=surface~esophagus&live=1&still=1&arrival=1&swallow=136&angle=body-passage&pose=0,0,1,0,0,0). A second view follows the same food down the open wall. Choose **Continue** or use the slider to cross the inlet and land on the folds. At **Filling**, touch one piece in the close-up to hold that bite. Touch another, or choose **Clear bite**. Open **Watch inside** for the view from the pool. **Back to body** restores the same arrival. Try **First sip** in Water to see liquid fill the same space.

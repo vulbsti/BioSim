@@ -7617,6 +7617,15 @@ export function BodyView(props: Props) {
         );
       });
       const contacts = focus === "lungs" ? [] : ray.intersectObjects(candidates);
+      // In the digestion window the liver is cut away exactly over
+      // the stomach. Skip it only when both the mask and overlap exist.
+      const stomachLayer = meshes.get("stomach")?.material;
+      const throughLiver =
+        !focus &&
+        stomachLayer?.stencilWrite &&
+        stomachLayer.stencilZPass === T.ReplaceStencilOp &&
+        meshes.get("liver")?.material.stencilWrite &&
+        contacts.some((h) => h.object.name === "stomach");
       const physical = live.current.sugarSite
         ? contacts.filter(
             (h) => h.object.name !== "muscle" || h.point.distanceTo(muscleSite) < sampleRadius * 0.86,
@@ -7631,6 +7640,7 @@ export function BodyView(props: Props) {
             )
           : physical
               .filter((h) => {
+                if (throughLiver && h.object.name === "liver") return false;
                 if (!headSkin) return true;
                 // Use the bind coordinates. The skin and the overlying
                 // muscle can have different weights through the neck.
