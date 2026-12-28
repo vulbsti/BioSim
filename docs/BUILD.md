@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Look across the living surface of a villus](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~leaf-27321&pose=0,0,1,0,0,0&angle=beside-leaf-27321&cut=0&phase=1&full=1&still=1) · [PR 836](https://github.com/vulbsti/BioSim/pull/836). Observe the wet line on the packed cells, slide from Surface to Vessels and back, then Open this villus. Rewind the moving contents. The part buried in the fold cannot show a contact.
+**Current work.** [Travel through the lining](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~bend!antrum%2521cutaway!leaf-27321!open~leaf-27321~glucose-1000000&angle=gut-contact-track-bend&cut=100&phase=0.24&full=1&still=1) · [PR 837](https://github.com/vulbsti/BioSim/pull/837). Follow the gold ring across the wet edge into a cell. Pause at 35%, tap the bristles, nucleus and far end in place, then at 76% inspect blood. Step back to the opened villus and to its fold.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow uptake from a wet fold. Check the transition into the enlarged section and the moving nutrient. Keep the active region in view with space to see either side of the cell on a small screen, and preserve the return to the same villus.
+**Next visible work.** Open the glucose carrier right from the brush during uptake, from both the first bend and the intestinal passage. Keep the exact villus, camera and time when returning from the sodium comparison. Then compare how the rest of the body responds to the same meal.
 
-**Verification so far.** The full 834 run passed 591 Body and 17 Pulse checks. The 808 walkthrough passed Body, WebGL fallback, Pulse and oxygen journeys. The 833 walkthrough is under way after a fix to the outlet cue. Verified the contact line, exposed cells and vessel reveal with a meal and water. Tested the same site, both vessel routes, opening and return at 1366 and 390 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 834 run passed 591 Body and 17 Pulse checks. The 808 walkthrough passed Body, WebGL fallback, Pulse and oxygen journeys. The 833 walkthrough is under way after a fix to the outlet cue. Inspected ten positions along the path into plasma. At 390 pixels, tapped the brush, nucleus, exit and receiving vessel and verified an unchanged paused view. Repeated the meal and water routes at phone and desktop sizes. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Keep the crossing in view from a wet villus into blood · [PR 837](https://github.com/vulbsti/BioSim/pull/837)
+
+The opened villus and uptake replay now use the full scene on an immersive visit. The close camera shows the brush beside the ring on a phone. The liquid has a continuous edge around the point of entry. This is an illustrative close-up with its own scrubber.
 
 ### 28 December · Keep the same cellular surface visible beside the liquid and in the opened villus · [PR 836](https://github.com/vulbsti/BioSim/pull/836)
 

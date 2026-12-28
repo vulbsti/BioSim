@@ -3589,6 +3589,7 @@ export function BodyView(props: Props) {
       !!heartVisit ||
       insideArch ||
       (outlet && !valveView) ||
+      bendTip ||
       withinBend(zone));
   const immersed = maximized && surrounds;
   const fromSection = depth?.kind === "tunnel" && depth.parent.startsWith("passage~");
@@ -9490,7 +9491,9 @@ export function BodyView(props: Props) {
         const wide = T.MathUtils.smoothstep(camera.aspect, 0.57, 1.12);
         const gain =
           mode === "bend"
-            ? 2.62 - 1.245 * wide
+            ? // The smaller bend specimen already fits by width in portrait.
+              // A second increase would put the brush outside the screen.
+              1.375
             : depth?.transfer === "fat"
               ? 1.92
               : depth?.transfer === "water"
@@ -11817,7 +11820,9 @@ export function BodyView(props: Props) {
                     !!depth?.target &&
                     !depth.insulinInflow &&
                     window.matchMedia(
-                      depth.kind === "tunnel" && (atContact || (onTip && !depth.tipCell && !depth.tipFlow))
+                      bendTip ||
+                        (depth.kind === "tunnel" &&
+                          (atContact || (onTip && !depth.tipCell && !depth.tipFlow)))
                         ? "(min-width: 900px) and (min-height:560px)"
                         : submerged ||
                             inColon ||
