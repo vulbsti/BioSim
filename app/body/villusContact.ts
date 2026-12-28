@@ -207,7 +207,7 @@ export function washContact(
   // the section down the flank of the villus and into the fold.
   const isolated = !surface;
   const topRows = isolated ? 108 : 62;
-  const film = sheet(isolated ? 148 : 84, isolated ? 112 : 64);
+  const film = sheet(isolated ? 148 : 84, isolated ? 120 : 64);
   const amber = isolated
     ? tissue(0xffffff, "fluid", 0.218, 2.68, 0.017)
     : tissue(0xffffff, "chyme", 0.224, 6.2, 0.049);
@@ -218,12 +218,14 @@ export function washContact(
   amber.depthWrite = false;
   const brushSpace = { value: new T.Matrix4() };
   const finish = amber.onBeforeCompile;
-  amber.customProgramCacheKey = () => "local-meniscus";
+  const washPhase = { value: 0 };
+  amber.customProgramCacheKey = () => (isolated ? "villus-meniscus" : "local-meniscus");
   amber.onBeforeCompile = function (shader, r) {
     finish.call(this, shader, r);
     shader.uniforms.brushSpace = brushSpace;
+    shader.uniforms.washPhase = washPhase;
     shader.fragmentShader =
-      "uniform mat4 brushSpace;\n" +
+      "uniform mat4 brushSpace; uniform float washPhase;\n" +
       shader.fragmentShader.replace(
         "#include <roughnessmap_fragment>",
         `
@@ -237,7 +239,35 @@ export function washContact(
       diffuseColor.rgb*=.71+.21*medium+.22*pores+.158*speck;
       #include <roughnessmap_fragment>
       roughnessFactor*=.87;
+        ${
+          isolated
+            ? `
+        vec3 flow=posLocal*vec3(4.6,6.5,6.)-vec3(2.45*washPhase,.0,.18*washPhase);
+        float pulp=tissueField(flow+.57*tissueField(flow*1.62));
+        float trace=tissueField(flow*2.5+.71*pulp);
+        float foam=smoothstep(.57,.87,.71*trace+.29*pulp);
+        diffuseColor.rgb*=.67+.58*pulp+.17*trace;
+        bumpHeight=.17*medium+.19*pores+.07*speck+.41*pulp+.23*trace+.14*foam;
+        `
+            : ""
+        }
     `,
+      );
+    if (isolated)
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        `
+        // Warm reflection from the surrounding fold with short
+        // highlights broken up by the moving film.
+        vec3 sight=normalize(vViewPosition);
+        vec3 ray=reflect(-sight,normal);
+        float glaze=pow(1.-abs(dot(sight,normal)),2.);
+        float strip=smoothstep(.58,.999,dot(ray,normalize(vec3(-.46,.68,-.79))));
+        float glint=pow(max(0.,dot(ray,normalize(vec3(.23,.61,-.77)))),34.);
+        outgoingLight+=vec3(.89,.64,.43)*(.22*glaze+.32*strip*strip+.68*glint+.16*foam)*(.43+.92*trace);
+        diffuseColor.a*=.39+.61*smoothstep(.01,.24,abs(dot(sight,normal)));
+        #include <opaque_fragment>
+      `,
       );
   };
   const liquid = add(new T.Mesh(film.g, amber));
@@ -280,6 +310,7 @@ export function washContact(
   let close: ReturnType<typeof exchangeLens> | undefined;
   function draw(m: T.Matrix4, k: Crossing, t: number, part?: CrossingPart) {
     active.visible = true;
+    washPhase.value = t;
     const water = k === "water",
       fat = k === "fat";
     center.copy(portalPoint()).applyMatrix4(m);
@@ -303,7 +334,10 @@ export function washContact(
         0.44 * sin(14 * x + 12 * z - 22 * t + eddy);
       const weight = smooth(0, 0.65, Math.hypot(x, z));
       sample.y += (center.y - contact!.y) * (1 - weight) + weight * 0.054 * wave;
-      if (isolated) sample.y += weight * (0.014 * wave - 0.17 + 0.04 * x - 0.042 * z * z);
+      if (isolated) {
+        const ripples = 0.004 + 0.054 * smooth(0.23, 2.07, -x);
+        sample.y += weight * ((ripples - 0.054) * wave - 0.17 + 0.04 * x - 0.042 * z * z);
+      }
       return wave;
     }
     const width = water ? 0.82 : 1;
@@ -315,14 +349,23 @@ export function washContact(
         // Round the near edge into a translucent cross-section. The long
         // passage continues into its own liquid mesh instead.
         const front = isolated ? smooth(0.68, 0.997, v) : 0;
-        const x = (isolated ? -8.5 : -5.26) * (1 - u),
-          z = ((isolated ? Math.min(0.72, v) : v) - 0.475) * (isolated ? 9.6 : 5.73) * width;
+        // Keep a column on the entry point and gather the rows
+        // around it. The camera can see between rows at this scale.
+        const off = v - 0.475;
+        const x = isolated ? -8.5 * (1 - u) * (1 - 0.54 * u) : -5.26 * (1 - u);
+        const side = off > 0 ? 0.32 * Math.tanh(off / 0.32) : off;
+        const z = isolated ? 9.6 * side * (0.59 + 0.98 * Math.abs(side)) * width : off * 5.73 * width;
         const wave = stream(x, z);
         const n = i * (film.columns + 1) + j;
         // The section rounds into the cell. Keep the film continuous
         // across the last crest on the way to the brush border.
-        const bank = (isolated ? Math.abs(z) : Math.sqrt(0.77 + z * z) - 0.88) * smooth(0.59, 0.97, u);
-        sample.x -= (0.46 + 0.15 * cos(3 * z + 3 * t) + 0.08 * wave) * bank;
+        // Cut back from the brush in a rounded arc. Earlier, sharp
+        // lateral waves folded this edge back across itself.
+        const bank =
+          (isolated ? Math.hypot(0.39, z) - 0.39 : Math.sqrt(0.77 + z * z) - 0.88) * smooth(0.59, 0.97, u);
+        sample.x -=
+          (isolated ? 0.48 + 0.046 * cos(2 * z + 3 * t) : 0.46 + 0.15 * cos(3 * z + 3 * t) + 0.08 * wave) *
+          bank;
         sample.y -= 1.2 * (1 - smooth(0, 0.28, v));
         sample.y -= (isolated ? 6.74 : 2.95) * depth;
         sample.x -=
@@ -331,12 +374,12 @@ export function washContact(
               (isolated ? 0.083 : 0.14) * cos(5 * z - 4 * t + depth) +
               (isolated ? 0.031 : 0.092) * wave) +
           0.65 * depth * depth;
-        sample.z += 0.09 * depth * sin(13 * z + wave);
+        if (!isolated) sample.z += 0.09 * depth * sin(13 * z + wave);
         if (isolated) {
           sample.x -= 0.29 * Math.sin(Math.PI * depth);
-          sample.z += depth * 0.25 * sin(depth * 8 + 2 * z);
+          sample.z += depth * 0.064 * sin(depth * 8 + 2 * z);
           sample.y -= (1 - depth) * 7.63 * front;
-          sample.z -= front * (0.56 + 0.11 * sin(3 * x - 6 * t));
+          sample.z += front * (0.048 + 0.026 * sin(3 * x - 6 * t));
           sample.x += 0.46 * front;
         }
         const w =

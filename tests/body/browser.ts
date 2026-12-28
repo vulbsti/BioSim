@@ -34226,4 +34226,52 @@ async function followEventsFromBody(
     assert.equal(await p.getByRole("button", { name: "Pale flake", exact: true }).count(), 0);
     assert.equal(await p.getByRole("button", { name: "Ride flake", exact: true }).count(), 0);
   }
+  {
+    const prior = p.viewportSize()!;
+    await p.setViewportSize({ width: 390, height: 844 });
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~leaf-27321&pose=0,0,1,0,0,0&angle=beside-leaf-27321&cut=0&phase=1&full=1&still=1",
+    );
+    await ready();
+    const cv = p.locator('.bodyScene.immersed canvas[data-target="leaf-27321"]');
+    await click("Open this villus");
+    await p.locator('canvas[data-extent="bend-tip"]').waitFor();
+    await p.getByLabel("Open selected villus").waitFor();
+    await cv.waitFor({ timeout: 3500 });
+    assert.equal((await cv.boundingBox())!.width, 390);
+    await click("Follow uptake");
+    const bar = p.getByLabel("Scrub contact"),
+      part = p.getByLabel("Inspect at the lining");
+    await bar.fill("35");
+    await click("Travel with it");
+    await p.locator('canvas[data-extent="gut-contact-track-bend"]').waitFor();
+    await p.waitForTimeout(660);
+    const box = (await cv.boundingBox())!,
+      pose = await cv.getAttribute("data-camera");
+    assert.equal(box.width, 390);
+    await click("Hide controls");
+    await p.locator(".sceneOnly").waitFor();
+    assert.deepEqual(await cv.boundingBox(), box);
+    await click("Show controls");
+    const tap = async (x: number, y: number, id: string, at = "35") => {
+      await cv[prior.width < 711 ? "tap" : "click"]({ position: { x: box.width * x, y: box.height * y } });
+      await cv.and(p.locator('[data-crossing-part="' + id + '"]')).waitFor({ timeout: 4500 });
+      assert.equal(await part.inputValue(), id);
+      assert.equal(await bar.inputValue(), at);
+      if (at === "35") assert.equal(await cv.getAttribute("data-camera"), pose);
+      assert.deepEqual(await cv.boundingBox(), box);
+    };
+    await tap(0.15, 0.4, "brush");
+    await tap(0.6, 0.55, "nucleus");
+    await tap(0.65, 0.6, "base");
+    await bar.fill("76");
+    await p.waitForTimeout(480);
+    await tap(0.6, 0.55, "blood", "76");
+    await click("Back to selected villus");
+    await p.locator('.immersed canvas[data-extent="bend-tip"]').waitFor();
+    await click("Back to folds");
+    await p.locator('.immersed canvas[data-extent="beside-leaf-27321"]').waitFor();
+    await p.setViewportSize(prior);
+  }
 }
