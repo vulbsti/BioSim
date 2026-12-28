@@ -230,6 +230,8 @@ Follow the supply to one liver branch. The feeder stays in view during selection
 
 ## Lungs
 
+In **Look down**, advance the small airway until the fork appears. Upper and Lower point to the two mouths and move with the local breath. Pick a mouth in place, then use **Enter upper** or **Enter lower** to travel. Use **Back to fork** to compare the other path. Both are illustrative routes into a duct. Several smaller splits are skipped.
+
 Look down a small airway during the turn of one breath. Both openings show the direction of the local current. Compare open and narrowed at fixed phase, then touch each opening through the current. Stop at the film to see cilia without a foreground overlay.
 
 Choose **Branches**, select a lobe, then a named airway. The supplying wall, highlighted tree and lobe should all remain visible in the body and after **Enter lungs**. The same airway must be legible past the layered skin and lobe, including on exhalation. Pick another lobe to check what fades.

@@ -257,7 +257,7 @@ import { heartReturn } from "./pump";
 import { pumpKey, pumpSteps, routeBeat } from "./beat";
 import { choice, pointAtBody, type PointChoice } from "./pointing";
 import type { VesselGraph } from "../physical/vessel-flow";
-import { Narrow, BreathStrip, BoreTravel, AirwaySection, type useSmallAirway } from "./Airway";
+import { Narrow, BreathStrip, BoreTravel, AirwaySection, alignFork, type useSmallAirway } from "./Airway";
 import { chamber, regionAt } from "../simulation/smallAirway";
 import { viewForValve, arteryRoom } from "../pulse/section";
 import { lungSection, lungPlane, lungView, lobeBeforeCut } from "./lungSection";
@@ -10627,6 +10627,8 @@ export function BodyView(props: Props) {
         );
       if (mode === "reserve") alignFibreSite(board, canvas, camera, details.get(mode)!.group);
       if (mode === "capacity") alignSamples(board, canvas, camera);
+      if (mode === "bronchiole" && zone === "bore")
+        alignFork(board, canvas, camera, details.get(mode)!.group);
       if ((mode === "touch" || mode === "nerves" || mode === "axon") && depth)
         alignTouch(board, canvas, camera, depth, zone, oldDrop);
       if (mode === "heat-path" && zone === "thermal") signalSites(board, canvas, camera, oldNerve);
@@ -12192,7 +12194,14 @@ export function BodyView(props: Props) {
                       ? props.frame.emptying > 0
                         ? "Small flakes pass. Larger pieces turn back."
                         : "The stomach mixes the meal first."
-                      : props.selectionInfo.note}
+                      : downTube && immersed && depth?.targetGroup === "sacs"
+                        ? (through
+                            ? "Use Duct to inspect the pockets at the end of this passage."
+                            : "Enter " +
+                              depth.target +
+                              " follows this opening to a duct lined with air pockets.") +
+                          " Both branches share this breath. The illustration skips several smaller forks."
+                        : props.selectionInfo.note}
                 </p>
                 {props.selectionInfo.protein !== undefined ? (
                   <small>Protein in stomach · {display(props.frame, "stomachProtein")} g</small>
@@ -18164,6 +18173,23 @@ export function BodyView(props: Props) {
           {(nasal || (airway && depth.branch) || atSac || airDuct) && (
             <>
               {inDuct && immersed && <BoreTravel duct at={ductTravel} move={moveDuct} />}
+              {downTube &&
+                immersed &&
+                !through &&
+                opening >= 60 &&
+                (["upper", "lower"] as const).map((arm) => (
+                  <button
+                    type="button"
+                    key={arm}
+                    className="forkChoice"
+                    data-duct-choice={arm}
+                    aria-label={"Select " + arm + " branch"}
+                    aria-pressed={depth.target === arm}
+                    onClick={() => study(targetAddress(depth, arm))}
+                  >
+                    {arm === "upper" ? "Upper" : "Lower"}
+                  </button>
+                ))}
               {downTube && immersed && (
                 <BoreTravel
                   at={opening}

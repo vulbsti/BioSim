@@ -1,3 +1,4 @@
+import { Vector3, type PerspectiveCamera, type Group } from "three";
 import { useMemo, useState, type RefObject } from "react";
 import { PassageTravel } from "./PassageTravel";
 import { lumen, outer } from "./bronchiole";
@@ -59,6 +60,46 @@ export function Narrow({ unit, change }: { unit: Airway; change: (n: number) => 
     </label>
   );
 }
+// Project the actual duct entrances, including the shared expansion
+// and any camera adjustments. Keep their interiors open for direct taps.
+export function alignFork(
+  board: HTMLElement,
+  canvas: HTMLCanvasElement,
+  camera: PerspectiveCamera,
+  root: Group,
+) {
+  const tags = board.querySelectorAll<HTMLButtonElement>("[data-duct-choice]");
+  if (!tags.length) return;
+  const w = canvas.clientWidth,
+    h = canvas.clientHeight;
+  const p = new Vector3();
+  for (const tag of tags) {
+    const mouth = root.getObjectByName(tag.dataset.ductChoice + "-duct");
+    if (!mouth) {
+      tag.hidden = true;
+      continue;
+    }
+    mouth.getWorldPosition(p).project(camera);
+    const x = 0.5 * (p.x + 1) * w + canvas.offsetLeft;
+    const y = 0.5 * (1 - p.y) * h + canvas.offsetTop;
+    const short = w >= 568 && window.innerHeight < 560;
+    const side = x > w - 124 ? -1 : 1;
+    const space = side === 1 ? w - x : x;
+    const reach = Math.min(0.22 * w, 0.26 * h, space - 83);
+    tag.hidden = p.z > 1 || p.z < -1 || reach < 38 || y < 44 || y > h - 65;
+    if (tag.hidden) continue;
+    tag.dataset.side = side > 0 ? "right" : "left";
+    tag.style.left = x + side * reach + "px";
+    const top = Math.max(short ? 63 : 104, Math.min(y, h - (short ? 145 : 99)));
+    tag.style.top = top + "px";
+    // Keep the stem pointing to the rim even on short landscape screens.
+    const rise = y - top,
+      span = Math.max(14, reach - 29);
+    tag.style.setProperty("--stem", Math.hypot(span, rise) + "px");
+    tag.style.setProperty("--tilt", -Math.atan2(rise, span) + "rad");
+  }
+}
+
 type Crossing = import("./viewLink").ViewMark["through"];
 export function BoreTravel({
   at,

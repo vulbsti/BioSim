@@ -33333,7 +33333,24 @@ async function followEventsFromBody(
     await scene.waitFor();
     const start = p.getByLabel("Travel through the small airway");
     const step = p.getByLabel("Travel through the lower branch");
+    const upperChoice = p.getByRole("button", { name: "Select upper branch" }),
+      lowerChoice = p.getByRole("button", { name: "Select lower branch" });
+    await lowerChoice.waitFor();
+    const angle = await scene.getAttribute("data-camera"),
+      breath = p.getByLabel("Airway breath phase");
+    await upperChoice.click();
+    await p.locator("canvas[data-target=upper]").waitFor();
+    assert.equal(await upperChoice.getAttribute("aria-pressed"), "true");
+    await lowerChoice.click();
+    await p.locator("canvas[data-target=lower]").waitFor();
+    assert.equal(await lowerChoice.getAttribute("aria-pressed"), "true");
+    assert.equal(await scene.getAttribute("data-camera"), angle);
+    assert.equal(await start.inputValue(), "95");
+    assert.equal(await breath.inputValue(), "35");
+    const sites = p.locator(".bodyScene > .sites");
+    assert.ok(await sites.evaluate((s) => s.scrollWidth <= s.clientWidth + 1));
     await click("Enter lower ›");
+    assert.equal(await lowerChoice.count(), 0);
     await p.getByRole("button", { name: "Stop travel" }).waitFor();
     await p.waitForTimeout(480);
     await click("Stop travel");
