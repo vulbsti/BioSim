@@ -728,6 +728,8 @@ At minute 60, compare the [pancreatic islet](http://localhost:3016/body/?case=me
 
 ## Lungs and oxygen
 
+[Follow the highlighted bronchus through the lobe](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&scope=body&live=1&still=1&phase=.12&angle=chest&pose=0,.015,1,0,0,0&view=activity~FJ2458). Trace the blue bands from the windpipe through the upper lobe. Drag the breath past its peak. Follow the amber bands back out. Try another named branch and check that the wall and region change together. **Enter branch** goes inside the chosen airway.
+
 [See what supports the mouth](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=air-entry~surface!FJ2541!body&still=1&phase=.18&full=1). Select **Jaws & teeth**, **Tongue** and **Mouth floor**. Watch the breath pass above them. Choose **Travel inside** to see where the passage turns behind the palate. Return to the section and look for the same selected part.
 
 [Follow air from the body](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&scope=body&live=1&still=1&phase=.18). Turn the runner sideways. Watch the colour turn behind the mouth and travel down to the chest. Touch the coloured passage or select **Trachea**. Choose **Follow air**. Open the wall at **Voice box**, scrub until air moves out and use **Windpipe** to return. Compare the direction and the volume in both lungs.

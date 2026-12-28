@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Inspect the liquid at the brush](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=villus&cut=100&full=1&still=1) · [PR 866](https://github.com/vulbsti/BioSim/pull/866). Tap the liquid, select **Brush border** and try **Follow uptake**. Compare with [Water](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=gut&view=villus&cut=100&full=1&still=1). Check what is still there with no input in the intestine.
+**Current work.** [Follow the highlighted bronchus through the lobe](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&scope=body&live=1&still=1&phase=.12&angle=chest&pose=0,.015,1,0,0,0&view=activity~FJ2458) · [PR 867](https://github.com/vulbsti/BioSim/pull/867). Drag through a breath and watch it reverse. Switch named branches before and after **Enter lungs**, then go inside one.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Return to Exercise with Lungs selected on the body. Find a named branch and follow the same breath into the chest and down to exchange. Look for a lost selection or a jump in time, then improve the first place the anatomy stops explaining flow.
+**Next visible work.** Follow a breath from the large bronchus down the small airway to an air pocket. Check what happens at the smaller fork, especially where the route enters a different scale. Keep the chosen path, timing and visible effect of changing the bore together.
 
-**Verification so far.** The 864 run passed 601 Body and 17 Pulse checks. The full 808 browser walk passed. The 858 walk stopped on a tap beside the kidney loop after the camera was reframed for the longer collecting duct. The reframed loop, head artery and returns passed separately. The full 863 walk is running. Inspected the moving section, brush, food and water at both scales and compared the empty scene. Ran 22 related checks. Tested direct liquid taps, reading the explanation, switching to a brush, starting uptake and ending it at the same experiment time in two viewport sizes. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 864 run passed 601 Body and 17 Pulse checks. The full 808 browser walk passed. The 858 walk stopped on a tap beside the kidney loop after the camera was reframed for the longer collecting duct. The reframed loop, head artery and returns passed separately. The full 863 walk is running. Compared both chest and isolated organ renders at inhalation, pause and exhalation. Examined all five lobes. On desktop and phone sizes exercised in-place selection, cut depth, the airway map, entry and return and the held breath. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Keep the selected bronchus visible through the chest · [PR 867](https://github.com/vulbsti/BioSim/pull/867)
+
+Protect the exact silhouette of a selected airway from the translucent layers drawn over it. Show the lit upstream walls through the lobe as the same breath travels in either direction. Keep the original anatomy, depth, camera and hit targets.
 
 ### 28 December · Connect food and water to the actual brush border in a cut villus · [PR 866](https://github.com/vulbsti/BioSim/pull/866)
 

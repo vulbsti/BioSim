@@ -446,7 +446,7 @@ void main(){
   float light=clamp(.52+.42*dot(n,normalize(vec3(-.35,.63,.57))),.25,1.);
   float grain=field(.31*P+.29*field(.82*P));
   vec3 wall=vec3(1.,.48,.38)*(light*(.68+.47*grain)+.46*edge);
-  float opacity=.23+.21*light+.36*edge;
+  float opacity=.16+.19*light+.39*edge;
   if(P.z>lungCut)opacity=.06+.48*edge;
   gl_FragColor=vec4(wall,opacity);
   return;
@@ -770,7 +770,7 @@ if(context<0.){
     vec3 fresh=air.z>0.?vec3(.13,.78,1.):vec3(1.,.68,.28);
     vec3 wall=vec3(.89,.695,.54)*(.52+.51*l+.18*edge);
     vec3 light=mix(wall,fresh*(.79+.24*l),wave);
-    gl_FragColor=vec4(light,airConnection*(.57+.11*edge+.25*wave));
+    gl_FragColor=vec4(light,airConnection*(.74+.09*edge+.17*wave));
     return;
   }
   if(context>-.9){gl_FragColor=vec4(vec3(.82,.713,.574)*(.45+.66*l),.16+.19*edge);return;}
@@ -1861,6 +1861,15 @@ function outerSkin(skin?: T.Mesh<T.BufferGeometry, T.ShaderMaterial>) {
   return front;
 }
 export type BodyMeshes = Awaited<ReturnType<typeof loadBody>>;
+
+// Mark the actual silhouette of a selected wall, retaining the depth
+// between its own branches. Faded neighbours skip just these fragments.
+export function protectSelection(m: T.Material) {
+  m.stencilWrite = true;
+  m.stencilRef = 1;
+  m.stencilFunc = T.AlwaysStencilFunc;
+  m.stencilZPass = T.ReplaceStencilOp;
+}
 // Surround a whole-body selection with the organs it touches or feeds.
 // Keep this separate from an isolated close-up and the route overlays.
 const neighbors: Partial<Record<Region, readonly Piece[]>> = {
@@ -1971,6 +1980,7 @@ export function paint(
   // Keep a clear window exactly where the selected surface was drawn.
   // A stencil respects the beating silhouette even when the surrounding
   // portrait and several layers of muscle render in front of it.
+  const protectedAirway = !close && selection?.key === "bronchi" && (lungWindow || focus === "lungs");
   const selectedHeart = preview === "heart" && selection?.key === "heart";
   const protect = !!around && (!selection || selectedHeart) && !airways && !chestWall && !showPump;
   const reservoir = gastricState(f),
@@ -2523,6 +2533,9 @@ export function paint(
       } else if (u.mealPatch) u.mealPatch.value.w = 0;
     }
     if (dim) {
+      // The supplying bronchus belongs to the dimmed atlas. Let the
+      // lit portion of its wall emerge through the translucent lobe.
+      if (protectedAirway && k === "bronchi") obj.renderOrder = 4;
       ghost = 1;
       shell = -1;
     }
@@ -2828,7 +2841,8 @@ export function paint(
               ? 0.16
               : 0;
     const target = protect && k === preview && !ghost;
-    m.stencilWrite = target || (protect && !!ghost && (r !== preview || selectedHeart));
+    m.stencilWrite =
+      target || (!!ghost && (protectedAirway || (protect && (r !== preview || selectedHeart))));
     if (m.stencilWrite) {
       m.stencilRef = 1;
       m.stencilFunc = target ? T.AlwaysStencilFunc : T.NotEqualStencilFunc;
