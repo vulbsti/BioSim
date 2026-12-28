@@ -21,6 +21,7 @@ export function transfers(meshes: BodyMeshes) {
   return {
     root,
     outer,
+    water,
     near,
     drops,
     trails,
@@ -36,12 +37,24 @@ export function transfers(meshes: BodyMeshes) {
       only?: string,
       closeAt?: number,
       bead?: number,
+      source?: number,
     ) {
       const live = !focus ? id === "heat" : focus === "skin" && active;
-      if (live) elapsed = (elapsed + dt * 0.43) % 1;
-      near.update(live ? close : undefined, closeAt ?? elapsed, f.sweat, f.efficiency, bead);
+      if (live)
+        elapsed =
+          source !== undefined && closeAt !== undefined
+            ? (closeAt + 1 - ((source * 0.3917) % 1)) % 1
+            : (elapsed + dt * 0.43) % 1;
+      near.update(
+        live && close && source !== undefined ? water.sites[source]?.point : live ? close : undefined,
+        closeAt ?? elapsed,
+        f.sweat,
+        f.efficiency,
+        bead,
+        source,
+      );
       drops.visible = water.group.visible = live && !close;
-      if (drops.visible) water.update(elapsed, f.sweat, f.efficiency, selected, only);
+      if (drops.visible) water.update(elapsed, f.sweat, f.efficiency, selected, only, source);
     },
     dispose() {
       root.traverse((o) => {

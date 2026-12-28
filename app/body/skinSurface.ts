@@ -1,5 +1,6 @@
 import * as T from "three";
 import { noise, smooth } from "./tissue";
+import { surfaceSamples } from "./skinSite";
 
 // FJ2810 contains distinct outer and inward-facing shells. The highest
 // vertex belongs to the outer shell. A point of emission must be on the
@@ -278,7 +279,17 @@ export function beadCount(sweat: number) {
 
 // Keep each pore's phase and evaporation threshold stable between runs.
 // These are samples illustrating a fraction, never measured local outcomes.
-export function evaporates(i: number, fraction: number) {
+
+export function emissionCount(sweat: number) {
+  return Math.min(surfaceSamples, Math.round(sweat * 91));
+}
+// Droplet zero is the pore at the chosen site. A tracked emission
+// keeps its own threshold and availability across all three scales.
+export function beadPresent(i: number, sweat: number, source?: number) {
+  return i === 0 && source !== undefined ? source < emissionCount(sweat) : i < beadCount(sweat);
+}
+export function evaporates(i: number, fraction: number, source?: number) {
+  if (i === 0 && source !== undefined) return (source * 0.754877666) % 1 < fraction;
   return (i * 0.754877666 + 0.521) % 1 < fraction;
 }
 export function beadAge(i: number, clock: number) {
@@ -389,6 +400,7 @@ export function magnifiedDrops(skin: Skin) {
     sweat: number,
     evaporating: number,
     selected?: number,
+    source?: number,
   ) {
     group.visible = !!center;
     if (!center) return;
@@ -398,17 +410,18 @@ export function magnifiedDrops(skin: Skin) {
     }
     water.count = shade.count = film.count = mist.count = 0;
     const total = beadCount(sweat);
+    const absent = !beadPresent(0, sweat, source);
     if (selected !== undefined && selected >= total) selected = undefined;
     for (let i = 0; i < total; i++) {
       emphasis = selected === undefined || selected === i ? 1 : 0.21;
       const path = spots[i],
-        vapor = evaporates(i, evaporating);
+        vapor = evaporates(i, evaporating, source);
       const u = beadAge(i, t),
         { span, stretch, downhill } = beadProfile(u, vapor),
         p = downhill * 9;
       const index = Math.min(8, Math.floor(p));
       const size = i === 0 ? 2.02 : 0.74 + 1.29 * noise(i * 1.21 + 0.427);
-      const r = size * span;
+      const r = i === 0 && absent ? 0 : size * span;
       normal.lerpVectors(path[index].normal, path[index + 1].normal, p - index).normalize();
       pos.lerpVectors(path[index].point, path[index + 1].point, p - index);
       tangent();
@@ -421,7 +434,7 @@ export function magnifiedDrops(skin: Skin) {
       }
       put(shade, 1.54 * w, 1.54 * r * stretch, 1, 0.035);
       put(water, w, r * stretch, 0.94 * w, 0.035);
-      if (vapor && u > 0.338) {
+      if (vapor && u > 0.338 && !(i === 0 && absent)) {
         matrix.set(
           normal.x,
           smooth(0.338, 1, u),
@@ -443,7 +456,7 @@ export function magnifiedDrops(skin: Skin) {
         mist.geometry.getAttribute("emphasis").setX(mist.count, emphasis);
         mist.setMatrixAt(mist.count++, matrix);
       }
-      if (vapor) continue;
+      if (vapor || (i === 0 && absent)) continue;
       // Leave a thinning film along the wet part of the actual path.
       // Only the last segment grows as the leading edge moves.
       for (let j = 0; j < p; j++) {

@@ -32322,4 +32322,60 @@ async function traceMaterialsAcrossScales(
     await p.locator('canvas[data-extent=body-passage][data-gullet="265"]').waitFor();
     assert.deepEqual(await target(), framed);
   }
+  {
+    await p.goto(url + "?case=heat&dose=36&t=48&live=1&still=1");
+    await ready();
+    const cv = p.locator(".bodyScene canvas"),
+      w = p.viewportSize()!.width;
+    await p.locator("canvas[data-camera][data-droplets]").waitFor();
+    await p.waitForTimeout(540);
+    const body = await cv.getAttribute("data-camera");
+    // Tap the visible plume in the air beside the hand, off the skin.
+    if (w === 320) await p.touchscreen.tap(130, 257);
+    else if (w === 390) await p.touchscreen.tap(111, 394);
+    else await p.mouse.click(572, 353);
+    const life = p.getByLabel("One bead on the body"),
+      patch = p.getByLabel("Life of this sweat bead"),
+      pore = p.getByLabel("Wetting at this pore");
+    const expectLife = async (phase: string, stage: string) => {
+      await p.locator('.skinTrail input[aria-valuetext="' + stage + '"]').waitFor();
+      assert.equal(await life.inputValue(), phase);
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    };
+    await expectLife("71", "Evaporating");
+    assert.equal(await cv.getAttribute("data-camera"), body);
+    assert.equal(await cv.getAttribute("data-emission"), "35-mist");
+    await life.fill("66");
+    await click("Follow bead");
+    await p.locator("canvas[data-extent=skin-near]").waitFor();
+    assert.equal(await patch.inputValue(), "66");
+    const pose = await cv.getAttribute("data-camera");
+    await click("25% evaporation");
+    await p.locator('.beadStudy input[aria-valuetext="Running down"]').waitFor();
+    assert.equal(await patch.inputValue(), "66");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Gland");
+    await p.locator('canvas[data-extent="sweat-pore"]').waitFor();
+    assert.equal(await pore.inputValue(), "66");
+    assert.equal(await pore.getAttribute("aria-valuetext"), "Running down");
+    await pore.fill("82");
+    await click("Back to skin");
+    await p.locator("canvas[data-extent=skin-near]").waitFor();
+    assert.equal(await patch.inputValue(), "82");
+    await click("Back to body");
+    await expectLife("82", "Running down");
+    assert.equal(await cv.getAttribute("data-emission"), "35-runoff");
+    assert.equal(await cv.getAttribute("data-camera"), body);
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await expectLife("82", "Running down");
+    await click("Clear");
+    await p.locator('canvas[data-preview=""]:not([data-emission])').waitFor();
+    assert.equal(await life.count(), 0);
+    await p.getByLabel("Change anatomy").selectOption("sweat-bead");
+    await expectLife("66", "Running down");
+    assert.equal(await cv.getAttribute("data-emission"), "35-runoff");
+  }
 }

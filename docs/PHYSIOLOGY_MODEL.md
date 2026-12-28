@@ -807,7 +807,9 @@ Only the evaporated share provides modeled cooling. Multiply the evaporated mL/m
 
 A tap on the entered skin records a location on the reference surface. Region names are approximate. In Heat a tap on exposed skin can also start from the whole body. **Activity** reveals the underlying atlas vessels. Color encodes change in whole-skin perfusion relative to rest. The body and [the forearm](http://localhost:3016/body/?case=heat&dose=36&t=192&organ=skin&view=surface~230,1013,23) share the same sweat and evaporation inputs.
 
-The skin asset has separate outer and inner surfaces. The simulation samples the outer connected mesh by triangle area. In close-up, each drop starts on the surface, grows and either shrinks into an illustrative vapor cue or follows gravity projected along the nearby surface. The body-scale view uses shorter approximate paths. Sites, drop counts, time, scale and the colored patch are illustrative. There is no measured gland map or local temperature.
+At body scale a tap on a [bead, plume or wet trail](../app/body/skinWater.ts) identifies the emitting sample. Its position, cycle and switch between evaporation and runoff follow the sample into the magnified patch and a representative gland. Each sample has a fixed threshold. Reducing the evaporated fraction changes only the samples between the two thresholds. The hand example switches, while a sample at the hip runs off in both cases. These choices illustrate a whole-body fraction. Vapor itself is invisible. The mist makes it possible to follow.
+
+The skin asset has separate outer and inner surfaces. The simulation samples the outer connected mesh by triangle area. In close-up, each drop starts on the surface, grows and either shrinks into an illustrative vapor cue or follows gravity projected along the nearby surface. Runoff is exaggerated at body scale. The enlarged patch follows the local slope over a shorter distance. Sites, drop counts, time, scale and the colored patch are illustrative. There is no measured gland map or local temperature.
 
 ### The secretory coil
 

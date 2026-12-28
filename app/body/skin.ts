@@ -3,7 +3,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { diorama, tissue, sheet, pi, sin, cos, smooth, noise, v3, type InteriorScene } from "./tissue";
 import { type Point, conduit, current } from "./ducts";
 import { scatter, smallBall, type Section } from "./cells";
-import { beadCount, evaporates } from "./skinSurface";
+import { beadPresent, evaporates } from "./skinSurface";
 import { glandState } from "./sweat";
 import { ductArrival, glandTravel, liquidSurface, poreArrival, wettingSeconds } from "./poreFilm";
 
@@ -552,7 +552,12 @@ export function sweatScene(): InteriorScene {
       drops(
         wetTime,
         state,
-        i === undefined ? undefined : { vapor: evaporates(i, f.efficiency), present: i < beadCount(f.sweat) },
+        i === undefined
+          ? undefined
+          : {
+              vapor: evaporates(i, f.efficiency, study?.skinSource),
+              present: beadPresent(i, f.sweat, study?.skinSource),
+            },
       );
     },
   };

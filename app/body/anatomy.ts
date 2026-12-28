@@ -603,12 +603,14 @@ if(showPortrait && context>=0.){
    float gloss=(.024+.066*wet)*pow(front,18.)+(.022+.19*wet)*pow(front,96.);
    float back=pow(max(0.,dot(n,normalize(vec3(.786,.52,-.196)))),3.);
    paint+=vec3(.87,.94,1.)*(gloss+.15*edge)+vec3(.195,.397,.482)*back;
-   paint=mix(paint,vec3(.20,.359,.487)+.218*edge,fade);
+   // Retain the lit silhouette around one bead. A flat, nearly
+      // transparent tint loses the hand and fingers at body scale.
+      paint=mix(paint,vec3(.20,.359,.487)+.218*edge,fade*(skinHeat.y>.5?1.:.58));
    bool seeInside=skinHeat.y<-.5;
    float strength=skinHeat.y>.5?1.:(seeInside?.19+.37*edge+.13*diffuse:.57+.35*edge+.111*diffuse);
    if(skinHeat.y< -1.5)strength=.73+.20*edge+.054*diffuse;
    if(skinHeat.y<.5&&skinSpot.w>0.)strength=1.;
-   gl_FragColor=vec4(mix(paint,vec3(.55,.99,.951),rim),mix(strength,.126+.239*edge,fade));return;
+   gl_FragColor=vec4(mix(paint,vec3(.55,.99,.951),rim),mix(strength,skinHeat.y>.5?.126+.239*edge:.361+.32*edge,fade));return;
  }
  #endif
  #ifdef CORONARY
