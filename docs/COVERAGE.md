@@ -237,6 +237,8 @@ The oxygen circuit keeps the surrounding arterial and venous trees in place, lea
 
 **What to check next**
 
+Check the first squeeze just below each branching funnel. Watch for a jump in the wall or in the width of the pocket as it rounds a bend.
+
 Touch the wider part of one gold ureter as it crosses the gut vessels. Is the marked side correct? Move the pocket in the body, ride it, visit the inlet and return. Restart from a link, then choose the other side in the menu. Verify that the readout still refers to both kidneys. Check that a nearby blue fold still goes to the intestine.
 
 Follow **Blood in** or **Blood out** on either kidney in the cutaway. At the vena cava pick up the other kidney, then go to the right atrium and return to the same cut. Recheck both labels from behind. Review the timing and limits of prolonged storage. Extend the renal model before adding segment readings.

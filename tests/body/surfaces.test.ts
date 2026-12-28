@@ -538,6 +538,12 @@ test("the assembled body retains every selectable range, group and connection", 
             const phase = inletPhase(timeForWave(at, side));
             assert.ok(Math.abs(rideFromInletPhase(phase, side) - at) < 1e-6);
           }
+          const path = g.userData.tubes[side] as T.CatmullRomCurve3;
+          // A section across two separate collecting branches used to
+          // jump 15 atlas mm sideways at the top of the right ureter.
+          path.points.slice(1).forEach((point, i) => assert.ok(point.distanceTo(path.points[i]) < 7));
+          const course = g.getAttribute("course");
+          const tangent = new T.Vector3();
           const joined = u[side + "Join"].value.clone();
           try {
             const shift = bladderJoin(side, 1.52);
@@ -547,6 +553,11 @@ test("the assembled body retains every selectable range, group and connection", 
             for (let i = 0; i < p.count; ++i) {
               if (p.getX(i) > 0 !== (side === "left")) continue;
               const at = r.getW(i);
+              if (at >= 0) {
+                assert.ok(radial.fromBufferAttribute(r, i).length() < 4);
+                assert.ok(Math.abs(tangent.fromBufferAttribute(course, i).length() - 1) < 1e-5);
+                assert.ok(Math.abs(course.getW(i) - path.getLength()) < 1e-4);
+              }
               if (at === 1) {
                 const tip = new T.Vector3().fromBufferAttribute(p, i).add(shift);
                 assert.ok(tube.getVertexPosition(i, point).distanceTo(tip) < 1e-6);
