@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Open a thigh artery](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=oxygen-loop~exercise~FJ2143&live=1&back=body&still=1&phase=.45) · [PR 766](https://github.com/vulbsti/BioSim/pull/766). Choose Frame vessel, then Open wall. The gold strip marks the segment. Slide from Closed to Open, tap a coat or the cell with the gold rim, then use Back to vessel to restore the framed branch and held oxygen trip.
+**Current work.** [Ride through a thigh artery](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=vessel-wall~oxygen-loop!exercise!FJ2143!held-450000~~inside&live=1&back=body&still=1&phase=.45&full=1) · [PR 767](https://github.com/vulbsti/BioSim/pull/767). Look sideways, select the lining and scrub the replay. Back to cut finds the same cell from outside. Back to vessel restores the oxygen trip at the held time.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Ride through the same branch with its marked cell. Inspect the lining at eye level, turn to look around and return to the same opening and held frame. Then check how well a visitor can trace the act of eating from stomach to intestine, liver and muscle.
+**Next visible work.** Try the meal from the home screen without using saved views. Connect the act of opening the stomach to following one portion into the intestine. Inspect how a visitor sees sugar leave the food and reach the blood. Hold the same meal and change only insulin sensitivity.
 
-**Verification so far.** The full 765 suite passed 562 Body and 15 Pulse checks. The 743 browser walk passed. A browser walk on 760 is in progress. Surveyed 1,014 branches and tested artery and vein fits. Checked closed and open taps, coat selection, neighbour change and return after rotation at desktop and two phone widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 765 suite passed 562 Body and 15 Pulse checks. The 743 browser walk passed. A browser walk on 760 is in progress. Checked the centre ray in three vessels at 17 times each, turned to select the lining and replayed the round trip at desktop and two phone widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Stay with a red cell inside the selected artery or vein · [PR 767](https://github.com/vulbsti/BioSim/pull/767)
+
+Place the eye behind the marked cell and close the same section around it. Preserve the actual contour and the same replay while turning, selecting the endothelium or returning to the cut. Show irregular, elongated cells along the lining. State how the viewing position affects the size of nearby cells.
 
 ### 28 December · Open a wall where the selected atlas branch can support the cut · [PR 766](https://github.com/vulbsti/BioSim/pull/766)
 

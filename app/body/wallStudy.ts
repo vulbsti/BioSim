@@ -36,16 +36,21 @@ const sites: Site[] = [
   },
 ];
 
-export function wallStudy(parent: string, target: string): Study | null {
+export function wallStudy(parent: string, target: string, sample = ""): Study | null {
   const back = heldCircuit(parent);
   if (!back) return null;
   const id = unpackStudy(back.view).target;
   if (!branchKey(id)) return null;
-  const picked = sites.find((s) => s.id === target);
+  const lumen = sample === "inside" || sample.startsWith("inside-");
+  const visible = lumen ? sites.slice(2) : sites;
+  const wallReturn = lumen ? sites.find((s) => s.id === sample.slice(7))?.id : undefined;
+  const picked = visible.find((s) => s.id === target);
   return {
     kind: "vessel-wall",
     parent,
-    sites,
+    sites: visible,
+    lumen,
+    wallReturn,
     target: picked?.id ?? "",
     title: picked?.name ?? "Vessel wall",
     scope: "Magnified section · illustrated layers",
@@ -53,7 +58,7 @@ export function wallStudy(parent: string, target: string): Study | null {
       picked?.note ??
       "Open the near wall. Tap a coat or a passing cell to see it in place. The selected stretch runs across the screen in the direction of the atlas route.",
     back: "Back to vessel",
-    opening: "Open vessel wall",
+    opening: lumen ? undefined : "Open vessel wall",
     metrics: ["output", "heartRate", "delivery"],
     reading: () =>
       "The outer shape follows the atlas. Wall thickness and cells are illustrated. This vessel has no individual flow or oxygen reading.",
@@ -73,7 +78,11 @@ export function showWall(d: Study, atlas: CircuitAtlas) {
   d.wallSample = window;
   d.title = d.target ? d.title : window.name;
   d.scope = d.target ? window.name : "Magnified section · illustrated layers";
-  if (!d.target)
+  if (d.lumen && !d.target) {
+    d.scope = "Inside the " + (window.vein ? "vein" : "artery") + " · cells enlarged";
+    d.note =
+      "Ride just behind the red cell with the gold rim. Drag to look at the inner lining, then tap a cell or the wall to inspect it. The red cells are enlarged.";
+  } else if (!d.target)
     d.note =
       "The wall opens along a short stretch of this " +
       (window.vein ? "vein" : "artery") +

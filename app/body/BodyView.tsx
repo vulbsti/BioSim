@@ -2989,7 +2989,10 @@ export function BodyView(props: Props) {
                                                                       ? "aboard-" +
                                                                         (wallClose ? "wall-" : "sac-") +
                                                                         seat
-                                                                      : viewpoint;
+                                                                      : depth?.kind === "vessel-wall" &&
+                                                                          depth.lumen
+                                                                        ? "wall-current"
+                                                                        : viewpoint;
   const inStep = heldStride && props.focus === "muscle" && !depth;
   const treadmill =
     props.id === "run" &&
@@ -4072,6 +4075,7 @@ export function BodyView(props: Props) {
         !!bladderSeat(live.current.zone) ||
         insideLoop(live.current.zone) ||
         live.current.zone === "through-neck" ||
+        live.current.zone === "wall-current" ||
         live.current.zone === "inside-sinusoid" ||
         live.current.zone === "coronary-stream" ||
         live.current.zone === "in-colon" ||
@@ -4289,6 +4293,10 @@ export function BodyView(props: Props) {
         center.set(0, 0, 0);
         size = 2 * passageEye.radius * Math.tan((passageEye.fov * Math.PI) / 360);
         camera.near = 0.038;
+      } else if (mode === "vessel-wall" && inTube) {
+        center.set(0, 0, 0);
+        size = 2 * passageEye.radius * Math.tan((passageEye.fov * Math.PI) / 360);
+        camera.near = 0.008;
       } else if (mode === "vessel-wall") {
         size =
           camera.aspect < 0.94 ? Math.max(9.6, 5.85 / camera.aspect) : Math.max(4.95, 9.85 / camera.aspect);
@@ -7456,7 +7464,7 @@ export function BodyView(props: Props) {
           focus ?? "body",
           +detail,
           live.current.openOnSurface ? "outside" : (mode ?? "outside"),
-          specimenSide ?? "",
+          specimenSide ?? depth?.wallSample?.id ?? "",
           zone === "gut-contact-bend" ? "bend-tip" : zone,
           zone === "close"
             ? (stepping ? "stride:" : "") +
@@ -7671,21 +7679,23 @@ export function BodyView(props: Props) {
                                     ? new T.Fog(0x2e070b, 9, 48)
                                     : zone === "under-folds"
                                       ? new T.Fog(0x46100e, 10, 29)
-                                      : zone === "inside-sinusoid"
-                                        ? new T.Fog(0x390513, 1.7, 8.3)
-                                        : zone === "coronary-stream"
-                                          ? new T.Fog(0x410510, 7, 44)
-                                          : zone === "in-colon"
-                                            ? new T.Fog(0x370b0e, 12, 85)
-                                            : withinBend(zone)
-                                              ? new T.Fog(0x421417, 6, 44)
-                                              : zone === "meal-current"
-                                                ? new T.Fog(0x8d491e, 4, 56)
-                                                : mode === "antrum"
-                                                  ? new T.Fog(0x391011, 48, 157)
-                                                  : mode === "tunnel"
-                                                    ? new T.Fog(0x260809, 34, 216)
-                                                    : null;
+                                      : zone === "wall-current"
+                                        ? new T.Fog(0x330710, 0.76, 2.8)
+                                        : zone === "inside-sinusoid"
+                                          ? new T.Fog(0x390513, 1.7, 8.3)
+                                          : zone === "coronary-stream"
+                                            ? new T.Fog(0x410510, 7, 44)
+                                            : zone === "in-colon"
+                                              ? new T.Fog(0x370b0e, 12, 85)
+                                              : withinBend(zone)
+                                                ? new T.Fog(0x421417, 6, 44)
+                                                : zone === "meal-current"
+                                                  ? new T.Fog(0x8d491e, 4, 56)
+                                                  : mode === "antrum"
+                                                    ? new T.Fog(0x391011, 48, 157)
+                                                    : mode === "tunnel"
+                                                      ? new T.Fog(0x260809, 34, 216)
+                                                      : null;
         oldDepth = mode;
 
         oldStage = stage;
@@ -7737,6 +7747,7 @@ export function BodyView(props: Props) {
         !!muscleSeat(zone) ||
         insideLoop(zone) ||
         zone === "through-neck" ||
+        zone === "wall-current" ||
         zone === "inside-sinusoid" ||
         zone === "coronary-stream" ||
         zone === "meal-current" ||
@@ -7754,6 +7765,7 @@ export function BodyView(props: Props) {
           !!muscleSeat(zone) ||
           insideLoop(zone) ||
           zone === "through-neck" ||
+          zone === "wall-current" ||
           zone === "inside-sinusoid" ||
           zone === "coronary-stream" ||
           zone === "meal-current" ||
@@ -7800,11 +7812,13 @@ export function BodyView(props: Props) {
                                 ? Math.max(0.92, Math.min(1.45, 0.68 / camera.aspect))
                                 : zone === "through-neck"
                                   ? 0.715 * Math.max(1, Math.min(1.61, 0.86 / camera.aspect))
-                                  : zone === "inside-sinusoid"
-                                    ? Math.max(1, Math.min(1.46, 0.89 / camera.aspect))
-                                    : zone === "bore"
-                                      ? 0.73 * Math.max(1, Math.min(1.57, 0.74 / camera.aspect))
-                                      : 1;
+                                  : zone === "wall-current"
+                                    ? 0.82 * Math.max(1, Math.min(1.6, 0.8 / camera.aspect))
+                                    : zone === "inside-sinusoid"
+                                      ? Math.max(1, Math.min(1.46, 0.89 / camera.aspect))
+                                      : zone === "bore"
+                                        ? 0.73 * Math.max(1, Math.min(1.57, 0.74 / camera.aspect))
+                                        : 1;
           const fov =
             (360 / Math.PI) * Math.atan(Math.tan((seat.fov * Math.PI) / 360) * zoom * zoom * spread);
           if (Math.abs(fov - camera.fov) > 0.001) {
@@ -16181,6 +16195,19 @@ export function BodyView(props: Props) {
                   </button>
                 )}
               </div>
+            ) : depth.kind === "vessel-wall" ? (
+              <button
+                className={"depthBack" + (depth.lumen ? "" : " primaryVisit")}
+                onClick={() =>
+                  study(
+                    depth.lumen
+                      ? variant(depth, "", depth.wallReturn ?? "")
+                      : variant(depth, "inside" + (depth.target ? "-" + depth.target : ""), ""),
+                  )
+                }
+              >
+                {depth.lumen ? "Back to cut" : "Ride inside"}
+              </button>
             ) : depth.motion ||
               depth.kind === "voiding" ||
               depth.kind === "ovarian" ||
@@ -21093,6 +21120,7 @@ export function BodyView(props: Props) {
                   inStomach ||
                   inReservoir ||
                   ridingLoop ||
+                  zone === "wall-current" ||
                   zone === "inside-sinusoid" ||
                   zone === "coronary-stream" ||
                   zone === "meal-current" ||

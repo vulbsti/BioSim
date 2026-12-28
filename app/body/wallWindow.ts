@@ -3,6 +3,7 @@ import type { BodyMeshes } from "./anatomy";
 import type { WallSample } from "./wallSample";
 import { circuitWalls } from "./oxygenCircuit";
 import { cellGeometry } from "./micro";
+import { passageEye } from "./insideBend";
 import { diorama, type InteriorScene, sheet, tissue, pi, sin, cos, noise, smooth, v3 } from "./tissue";
 
 // Rotate the chosen part of the vessel into a common viewing orientation.
@@ -47,13 +48,32 @@ function coat(color: number, layer: number) {
         float bundle=.5+.5*sin(4.4*q.x+3.*surfaceUV.y+medium);
         diffuseColor.rgb*=.69+.25*fibre+.27*bundle;
         bumpHeight+=.28*fibre+.32*bundle;`,
-      `vec2 lanes=vec2(18.*surfaceUV.y+medium*.22,2.48*q.x+pores*.11);
-        lanes.y+=.5*mod(floor(lanes.x),2.);
-        vec2 box=abs(fract(lanes)-.5);
-        float seam=smoothstep(.39,.52,max(box.x,box.y));
-        float nucleus=1.-smoothstep(.09,.32,length(box*vec2(1.,1.35)));
-        diffuseColor.rgb*=1.-.14*seam-.22*nucleus;
-        bumpHeight+=.28*nucleus-.23*seam;`,
+      `// A winding, staggered cell mosaic. Use an integer number of
+        // cells around the circumference so the join closes smoothly.
+        vec2 lanes=vec2(48.*surfaceUV.y/6.28318530718, .695*q.x);
+        lanes+=vec2(.39*marbling+.16*medium,.68*medium+.11*pores);
+        vec2 grid=floor(lanes);
+        float nearest=5.,nextTo=5.,hue=.5;
+        vec2 offset=vec2(0.);
+        for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
+          vec2 tile=grid+vec2(float(i),float(j));
+          vec2 seed=vec2(mod(tile.x,48.),tile.y);
+          vec2 rand2=fract(sin(vec2(dot(seed,vec2(17.31,19.73)),dot(seed,vec2(5.72,49.37))))*3467.28);
+          vec2 rel=tile+.5+.68*(rand2-.5)-lanes;
+          float dd=dot(rel,rel);
+          if(dd<nearest){
+            nextTo=nearest;nearest=dd;offset=rel;hue=rand2.x;
+          }else nextTo=min(nextTo,dd);
+        }
+        float gap=sqrt(nextTo)-sqrt(nearest);
+        float seam=1.-smoothstep(.014,.089,gap);
+        float nuc=length(offset*vec2(.76,1.26));
+        float nucleus=1.-smoothstep(.04,.215,nuc);
+        float bump=1.-smoothstep(.0,.41,nuc);
+        float resolve=1.-smoothstep(.24,.74,length(fwidth(lanes)));
+        diffuseColor.rgb*=1.+resolve*(.155*(hue-.55)-.14*seam-.29*nucleus);
+        diffuseColor.r+=.032*bump*resolve;
+        bumpHeight+=resolve*(.48*bump+.12*nucleus-.13*seam);`,
     ][layer];
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <roughnessmap_fragment>",
@@ -69,7 +89,7 @@ function wallModel(s: WallSample) {
   const stops = s.vein ? [1, 0.886, 0.822, 0.78] : [1, 0.872, 0.714, 0.662];
   const colors = s.rich ? [0xc88472, 0x923a35, 0x742027] : [0x946878, 0x774051, 0x61172b];
   const cutColors = s.rich ? [0xf5b98e, 0xe57b63, 0xffae7c] : [0xe0a487, 0xb0696e, 0xe3927e];
-  const updates: ((opening: number) => void)[] = [];
+  const updates: ((opening: number, ride: boolean) => void)[] = [];
   const length = (2 * s.half) / s.radius;
   // Each coat has an outer and inner face, two lips and two annular
   // ends. No clipping plane or disappearing half cylinder.
@@ -86,8 +106,8 @@ function wallModel(s: WallSample) {
       m.renderOrder = k;
       const uv = strip.g.getAttribute("uv"),
         origin = v3();
-      updates.push((opening) => {
-        m.visible = !lip || opening > 0.001;
+      updates.push((opening, ride) => {
+        m.visible = ride ? k === 2 && side === "inside" : !lip || opening > 0.001;
         if (!m.visible) return;
         for (let i = 0, z = 0; i <= strip.rows; i++) {
           const row = i / strip.rows,
@@ -110,6 +130,20 @@ function wallModel(s: WallSample) {
         }
         uv.needsUpdate = true;
         strip.finish();
+        if (!lip && !rim && opening === 0) {
+          // The two edges share positions but have distinct UVs.
+          const normals = strip.g.getAttribute("normal");
+          const a = v3(),
+            b = v3();
+          for (let i = 0; i <= strip.rows; i++) {
+            const start = i * (strip.columns + 1),
+              end = start + strip.columns;
+            a.fromBufferAttribute(normals, start).add(b.fromBufferAttribute(normals, end)).normalize();
+            normals.setXYZ(start, a.x, a.y, a.z);
+            normals.setXYZ(end, a.x, a.y, a.z);
+          }
+          normals.needsUpdate = true;
+        }
       });
     }
   }
@@ -136,24 +170,67 @@ function wallModel(s: WallSample) {
   const inner = new T.PointLight(0xffac8e, 0.94, 5, 1.4);
   inner.position.set(0, 0, 0.17);
   d.group.add(inner);
+  const far = d.add(
+    "",
+    new T.Mesh(
+      new T.SphereGeometry(16, 16, 12),
+      new T.MeshBasicMaterial({ color: 0x330710, side: T.BackSide }),
+    ),
+  );
+  const backdrop = new Set<T.Material>([far.material]);
+  const eye = v3(),
+    sight = v3(),
+    back = v3(),
+    right = v3(),
+    up = v3(),
+    pivot = v3(),
+    frame = new T.Matrix4();
+  const delta = v3();
   let lastCut = -1,
+    lastRide = false,
     lastPhase = -1;
   return {
     ...d,
-    pose(target: string, opening: number, phase: number) {
-      if (opening !== lastCut) {
+    pose(target: string, opening: number, phase: number, ride: boolean) {
+      if (opening !== lastCut || ride !== lastRide) {
         lastCut = opening;
-        for (const draw of updates) draw(opening);
+        for (const draw of updates) draw(opening, ride);
       }
-      d.focus(target);
-      if (lastPhase === phase) return;
+      d.focus(target, backdrop);
+      if (lastPhase === phase && ride === lastRide) return;
+      lastRide = ride;
       lastPhase = phase;
       const travel = 0.17 + 0.64 * phase;
       track.getPoint(travel, cell.position);
       const size = width(travel, pi * 0.5) * stops[3];
       cell.position.z += 0.55 * size;
-      cell.rotation.set(1.28 + 0.28 * sin(phase * 9), 0.13, 0.41 * cos(phase * 7));
+      cell.rotation.set(1.28 + 0.28 * sin(phase * 9), 0.13, -0.38 + 0.28 * cos(phase * 7));
       cell.scale.setScalar(0.58 * size);
+      // The same cell, section and clock in both views. Place the eye a
+      // short distance behind the cell and aim the default view at it.
+      // A drag offsets that view relative to the direction of travel.
+      far.visible = ride;
+      if (ride) {
+        track.getPoint(Math.max(0.038, travel - 0.68 / length), eye);
+        eye.z -= 0.11 * size;
+        sight.copy(cell.position).sub(eye);
+        back.copy(sight).normalize().negate();
+        right.set(0, 1, 0).cross(back).normalize();
+        up.crossVectors(back, right);
+        pivot.copy(eye).addScaledVector(back, -passageEye.radius);
+        frame
+          .makeBasis(right, up, back)
+          .setPosition(pivot)
+          .invert()
+          .decompose(d.group.position, d.group.quaternion, d.group.scale);
+        inner.position.copy(eye).addScaledVector(sight, 0.24);
+        inner.intensity = 0.54;
+      } else {
+        d.group.position.set(0, 0, 0);
+        d.group.quaternion.identity();
+        inner.position.set(0, 0, 0.17);
+        inner.intensity = 0.94;
+      }
       for (let i = 0; i < count; i++) {
         const lane = i % 6;
         const u = ((Math.floor(i / 6) + 0.93 * noise(17 * i)) / 12 + phase * (lane === 0 ? 1.32 : 1)) % 1;
@@ -168,7 +245,16 @@ function wallModel(s: WallSample) {
         }
         shape.rotation.set(0.55 + 2 * noise(i) + u * 3, 0.54 * cos(angle + 4 * u), angle + 1.48 * u);
         const scale = Math.min(0.415, radius * 0.56, length * 0.063) * (0.73 + 0.27 * noise(97 * i));
-        shape.scale.setScalar(scale * Math.max(0.001, smooth(0, 0.047, Math.min(u, 1 - u))));
+        // Keep enlarged neighbours from crossing the observer or hiding
+        // the marked cell. Only scale those near this short sight line.
+        let clear = 1;
+        if (ride) {
+          delta.copy(shape.position).sub(eye);
+          const at = T.MathUtils.clamp(delta.dot(sight) / sight.lengthSq(), 0, 1);
+          const gap = delta.addScaledVector(sight, -at).length();
+          clear = smooth(0.055 + 0.105 * at, 0.3 + 0.095 * at, gap);
+        }
+        shape.scale.setScalar(scale * Math.max(0.001, clear * smooth(0, 0.047, Math.min(u, 1 - u))));
         shape.updateMatrix();
         blood.setMatrixAt(i, shape.matrix);
       }
@@ -200,8 +286,9 @@ export function wallWindow(body?: BodyMeshes): InteriorScene {
         group.userData.section = shown;
       }
       const tall = group.userData.viewportAspect < 0.94;
-      group.rotation.z = tall ? -1.19 : -0.27;
-      model.pose(target, opening, time);
+      const ride = !!d?.lumen;
+      group.rotation.z = ride ? 0 : tall ? -1.19 : -0.27;
+      model.pose(target, ride ? 0 : opening, time, ride);
     },
     pick(ray) {
       return model?.pick(ray);

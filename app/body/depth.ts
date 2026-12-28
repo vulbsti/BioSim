@@ -433,6 +433,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
 };
 export type Site = { id: string; name: string; note: string; color?: string; trace?: Metric };
 export type Study = {
+  wallReturn?: string;
   wallSample?: import("./wallSample").WallSample;
   branches?: import("./circuitNetwork").CircuitAtlas;
   branchFrame?: string;
@@ -767,6 +768,8 @@ export function targetAddress(d: Study, target: string) {
   if (d.insulinInflow) return variant(d, "inflow", d.target === target ? "" : target);
   if (d.filterTrack) return variant(d, d.filterTrack, d.target === target ? "" : target);
   if (d.iliac) return iliacAddress(d.parent, d.iliac, d.target === target ? "" : target);
+  if (d.kind === "vessel-wall" && d.lumen)
+    return variant(d, "inside" + (d.wallReturn ? "-" + d.wallReturn : ""), d.target === target ? "" : target);
   if (d.kind === "sinusoids" && d.lobularCell && d.lumen) {
     const at =
       (target === "lining" || target === "red" || target === "side") && target !== d.targetGroup
@@ -908,7 +911,7 @@ export function studyFor(
   volume = 0,
 ): Study | null {
   const { name, parent, target, sample, encoded } = unpackStudy(view);
-  if (focus === "vessels" && id === "run" && name === "vessel-wall") return wallStudy(parent, target);
+  if (focus === "vessels" && id === "run" && name === "vessel-wall") return wallStudy(parent, target, sample);
   if (focus === "vessels" && id === "run" && name === "iliac") return iliacStudy(parent, target, sample);
   if (focus === "vessels" && id === "run" && name === "gas-cell")
     return gasCellStudy(parent, target, sample === "lung");
