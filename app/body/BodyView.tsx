@@ -2091,6 +2091,7 @@ export function BodyView(props: Props) {
   const travelPit = depth?.followPit ?? 0;
   const underPit = pit || travelPit ? gastricState(props.frame) : undefined;
   const [wetLanding, offerLanding] = useState("");
+  const landingPin = useRef<HTMLButtonElement>(null);
   const [edgeSite, markEdgeSite] = useState("");
   const contactPin = useRef<HTMLDivElement>(null);
   const [missedEdge, offerExample] = useState(false);
@@ -7934,6 +7935,7 @@ export function BodyView(props: Props) {
       lastWave = -1,
       lastMix = -1,
       lastLowered = false,
+      landingTip = new T.Vector2(),
       previousLanding = "",
       previousEdgeSite = "",
       oldMouthful = -1,
@@ -10750,7 +10752,7 @@ export function BodyView(props: Props) {
         zone === "in-bend" &&
         lastWave >= portionSeconds - 0.0001 &&
         (!target || target === "flake" || target === "portion")
-          ? (details.get(mode)?.atLiquid?.(camera) ?? "")
+          ? (details.get(mode)?.atLiquid?.(camera, landingTip) ?? "")
           : "";
       const activeEdge =
         mode === "tunnel" &&
@@ -10762,6 +10764,16 @@ export function BodyView(props: Props) {
       if (previousEdgeSite !== activeEdge) {
         previousEdgeSite = activeEdge;
         markEdgeSite(activeEdge);
+      }
+      if (landingPin.current) {
+        const pin = landingPin.current;
+        pin.hidden = !landing;
+        if (landing) {
+          pin.dataset.leaf = landing;
+          pin.style.left = canvas.offsetLeft + (1 + landingTip.x) * canvas.clientWidth * 0.5 + "px";
+          pin.style.top = canvas.offsetTop + (1 - landingTip.y) * canvas.clientHeight * 0.5 + "px";
+          pin.dataset.side = landingTip.x < 0 ? "right" : "left";
+        } else delete pin.dataset.leaf;
       }
       if (landing !== previousLanding) {
         previousLanding = landing;
@@ -11938,6 +11950,24 @@ export function BodyView(props: Props) {
     >
       {depth?.kind === "tunnel" && depth.washAt !== undefined && !onTip && !atContact && (
         <div ref={contactPin} className="locator glandPin" aria-hidden="true" data-contact-pin="" hidden />
+      )}
+      {depth?.kind === "bend" && bendSeat === "in-bend" && !inspectingBend && (
+        <button
+          ref={landingPin}
+          className="wetVillus"
+          type="button"
+          hidden
+          aria-label="Select the villus touching this wave"
+          onClick={(e) => {
+            const site = e.currentTarget.dataset.leaf;
+            if (!site) return;
+            live.current.moving = false;
+            props.freeze();
+            study(targetAddress(depth, site));
+          }}
+        >
+          <span>Villus</span>
+        </button>
       )}
       {selectedInSection && (
         <div ref={contactPin} className="locator glandPin" aria-hidden="true" data-villus-pin="" hidden />

@@ -35259,4 +35259,58 @@ async function followEventsFromBody(
       assert.equal(await pose(), camera);
     }
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway!flake~flake&angle=in-bend&pose=0,0,1,0,0,0&phase=1&still=1&cut=100&full=1",
+    );
+    await ready();
+    const pin = p.getByRole("button", { name: "Select the villus touching this wave" }),
+      travel = p.getByLabel("Follow one portion"),
+      cv = p.locator("canvas[data-tissue=bend][data-camera]"),
+      lens = p.getByRole("button", { name: "Open the magnified villus" });
+    await pin.waitFor();
+    const pose = await cv.getAttribute("data-camera");
+    assert.equal(await pin.getAttribute("data-leaf"), "leaf-27321");
+    await travel.fill("820");
+    await pin.waitFor({ state: "hidden" });
+    await travel.fill("1000");
+    await pin.waitFor();
+    const bounds = p.viewportSize()!;
+    if (bounds.width < 711) await pin.tap();
+    else await pin.click();
+    await p.locator("canvas[data-target=leaf-27321]").waitFor();
+    await lens.waitFor();
+    await p.locator(".spotInfo[open] section").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    // A visible rim is insufficient. The same button must receive the tap.
+    for (const size of bounds.width < 711
+      ? [bounds, { width: 844, height: 390 }, { width: 320, height: 600 }, bounds]
+      : [bounds]) {
+      await p.setViewportSize(size);
+      await p.waitForTimeout(600);
+      assert.ok(
+        await lens.evaluate((e) => {
+          const { x, y, width, height } = e.getBoundingClientRect();
+          return [0.25, 0.5, 0.75].every(
+            (f) => document.elementFromPoint(x + width / 2, y + height * f)?.closest("button") === e,
+          );
+        }),
+        "The open description leaves the selected villus within reach at " + size.width,
+      );
+    }
+    await click("Stay at wall");
+    await p.locator("canvas[data-extent=beside-leaf-27321]").waitFor();
+    await click("Rejoin flow");
+    await pin.waitFor();
+    assert.equal(await pin.getAttribute("data-leaf"), "leaf-27321");
+    await pin.click();
+    await click("Open the magnified villus");
+    await p.locator("canvas[data-extent=bend-tip][data-target=leaf-27321]").waitFor();
+    await p.getByLabel("Open selected villus").waitFor();
+    await click("Back to folds");
+    await p.locator("canvas[data-extent=in-bend][data-target=leaf-27321]").waitFor();
+    assert.equal(await travel.inputValue(), "1000");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }

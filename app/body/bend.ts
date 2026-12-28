@@ -566,8 +566,9 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
       waterPaint.dispose();
       currentPaint.dispose();
     },
-    atLiquid(camera) {
-      if (aboard && stream.visible && !patch?.group.visible) return leaves?.atLiquid(liquid, camera);
+    atLiquid(camera, projectedTip) {
+      if (aboard && stream.visible && !patch?.group.visible)
+        return leaves?.atLiquid(liquid, camera, projectedTip);
     },
     pick(ray) {
       if (patch?.group.visible) return patch.pick(ray);

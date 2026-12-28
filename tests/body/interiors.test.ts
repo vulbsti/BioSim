@@ -15676,7 +15676,12 @@ test("Find a visible villus crossing the surface of this meal or drink in the fi
         scene.group.updateMatrixWorld(true);
       }
       draw();
-      const key = scene.atLiquid!(eye)!;
+      const projected = new T.Vector2(NaN, NaN);
+      const key = scene.atLiquid!(eye, projected)!;
+      assert.ok(Math.abs(projected.x) < 1 && Math.abs(projected.y) < 1);
+      const touch = new T.Raycaster();
+      touch.setFromCamera(projected, eye);
+      assert.equal(scene.pick(touch), key, "The on-screen mark points to the same leaf before any selection");
       assert.match(key, /^leaf-\d+$/);
       found.add(key);
       draw(key);
