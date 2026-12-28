@@ -1,6 +1,6 @@
 import * as T from "three";
 import type { RefObject } from "react";
-import { branchFamily } from "./surfaceParts";
+import { branchFamily, lobeView } from "./surfaceParts";
 import { branches, lobes } from "./bronchialRoutes";
 import type { BodyMeshes } from "./anatomy";
 import { closeUp, detailsFor, groupBranches, type Detail } from "./explore";
@@ -319,4 +319,65 @@ export function lungGuide(host: HTMLDivElement, shell: T.Mesh, airway: T.Mesh, b
     return part;
   }
   return { host, shell, align, pick };
+}
+
+// The main-bronchus meshes each include the mouths of several distinct
+// branches. Keep just the wall around the selected interior path lit.
+// The trachea is common to every route. No guide creates a new tube or
+// changes hit targets, the cut plane or the motion of the surface.
+export function followAirway(g: T.BufferGeometry, id: string, paths: Record<string, number[][]> | undefined) {
+  const wall = g.getAttribute("airPath") as T.BufferAttribute;
+  const xyz = g.getAttribute("position"),
+    index = g.index!;
+  const selected = branches.filter((b) => b.id === id || b.group === id);
+  const inlet = selected[0]?.main;
+  const guides = selected.flatMap(({ id }) => paths?.[id.slice(2)] ?? []);
+  for (const p of detailsFor(g)) {
+    const stem = p.id === "FJ2541";
+    if (!stem && p.id !== "FJ2450" && p.id !== "FJ2539") continue;
+    // Each source has its own contiguous vertices. Walk it once, even
+    // where adjoining faces refer to the same point.
+    let lo = Infinity,
+      hi = -1;
+    for (let i = p.start; i < p.start + p.count; i++) {
+      const j = index.getX(i);
+      lo = Math.min(lo, j);
+      hi = Math.max(hi, j);
+    }
+    const all = stem ? !!inlet || id === "FJ2450" || id === "FJ2539" : id === "FJ2541";
+    const along = p.id === inlet;
+    for (let j = lo; j <= hi; j++) {
+      let light = all ? 1 : 0;
+      if (along) {
+        const x = xyz.getX(j),
+          y = xyz.getY(j),
+          z = xyz.getZ(j);
+        let margin = Infinity;
+        for (const station of guides) {
+          const a = x - station[0],
+            b = y - station[1],
+            c = z - station[2];
+          // The saved clearance is measured from air, inside the
+          // smoothed cast. Allow for the wall and its capped joins.
+          const r = station[3] + 1.35;
+          margin = Math.min(margin, (a * a + b * b + c * c) / (r * r));
+        }
+        light = 1 - T.MathUtils.smoothstep(margin, 1.35, 2.95);
+      }
+      wall.setY(j, light);
+    }
+  }
+  wall.needsUpdate = true;
+}
+
+// Use the exact same surface and lobe expansion weight as the cut.
+// Each of these five source meshes lies entirely on one side.
+export function suppliedLobe(g: T.BufferGeometry, selection: Detail | null) {
+  const id = lobeView(selection);
+  if (!id) return;
+  const part = detailsFor(g).find((p) => p.id === id);
+  if (!part) return;
+  const i = g.index!.getX(part.start);
+  const code = Math.sign(g.attributes.position.getX(i)) * (2 + g.attributes.lobe.getX(i));
+  return { id, code };
 }

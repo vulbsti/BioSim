@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Follow blood through the kidneys](http://localhost:3016/body/?case=drink&dose=600&t=48&still=1&organ=kidneys&angle=surface&pose=0,0,1,0,0,0&cut=57&jetAt=.42&view=surface~kidney-left) · [PR 776](https://github.com/vulbsti/BioSim/pull/776). Tap **Blood out** and **To vena cava**. Choose the other kidney or follow the returning blood into the heart. Turn around and check the same joins from behind.
+**Current work.** [Watch a breath enter a branch](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&still=1&phase=.18&angle=surface&pose=0,0,1,0,0,0&view=activity~FJ2458~wall&cut=77) · [PR 777](https://github.com/vulbsti/BioSim/pull/777). Trace the route from the windpipe, scrub across the reversal and choose another branch. Pink marks the surrounding lobe. Enter the branch and come back to the same cut.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Keep the route from the windpipe legible as a visitor selects a lung branch. Compare the actual outside wall with the same path used inside. Check a high branch and a low branch, the other lung, both flow directions and the end of a breath.
+**Next visible work.** Check the normal Insulin response view. At the same minute and camera, compare the change in blood insulin, the response of the muscle and the amount stored. Make the effect on the whole body as legible as the change in the tissue window.
 
-**Verification so far.** 566 Body checks and 15 Pulse checks passed on 770. The full 743 browser walk passed. The heat tap which stopped 760 was fixed in 769. Remaining cases on 767 passed, including fallback, Pulse and oxygen. A new full walk is running on 771. 29 surface checks passed. Walked both kidneys, the two central vessels, close-up, return from the path to the heart and the Activity controls at 1366, 390 and 320 pixels. Reviewed the front, oblique and rear views. Blood flow is still shared across both kidneys. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** 566 Body checks and 15 Pulse checks passed on 770. The full 743 browser walk passed. The heat tap which stopped 760 was fixed in 769. Remaining cases on 767 passed, including fallback, Pulse and oxygen. A new full walk is running on 771. 30 surface checks passed, including upstream selection and clearance across all twenty named trees. Switched through five lobes on a held breath at 1366, 390 and 320 pixels. Ran through reversal, branch entry and return. Reviewed both lungs from the front, side and back. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Keep the windpipe and receiving lobe visible through an airway selection · [PR 777](https://github.com/vulbsti/BioSim/pull/777)
+
+Trace the surface of the main bronchus around the same path used inside. The attached part of the airway stays visible with the incoming or outgoing breath. Show the containing lobe in the cut face and the transparent wall. Use one shared breath, with no estimate of individual branch flow.
 
 ### 28 December · Trace the branches that feed and drain a kidney · [PR 776](https://github.com/vulbsti/BioSim/pull/776)
 

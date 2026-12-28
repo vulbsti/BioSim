@@ -143,8 +143,8 @@ ${tubeVertex}
  varying vec4 circulation;
 #endif
 #ifdef BRONCHUS
- attribute float airPath;
- varying float airwayTravel;
+ attribute vec2 airPath;
+ varying float airwayTravel,airConnection;
 #endif
 #ifdef SURFACE
 attribute float kind,contact,fat;
@@ -169,6 +169,9 @@ attribute vec4 faceTissue;
 varying float facial;
 #endif
 attribute float lobe;
+#ifdef LUNG
+ varying float atLobe;
+#endif
 #ifdef SHADED
  attribute float contact;
  varying float ao;
@@ -182,6 +185,9 @@ varying vec3 N,E,P;
 ${gutVertex}
 void main(){
  vec3 p=position;P=p;vec3 n=normal;
+ #ifdef LUNG
+ atLobe=(2.+lobe)*sign(position.x);
+ #endif
  #ifdef URINARY_TUBE
  pulseWall(p);
  #endif
@@ -202,7 +208,8 @@ void main(){
  bloodway=organPath;
  #endif
  #ifdef BRONCHUS
- airwayTravel=airPath;
+ airwayTravel=airPath.x;
+ airConnection=airPath.y;
  #endif
  #ifdef SURFACE
  detail=vec3(kind,contact,fat);
@@ -342,7 +349,7 @@ ${insulinLight}
 ${foodLight}
 uniform vec3 air;
 #ifdef BRONCHUS
- varying float airwayTravel;
+ varying float airwayTravel,airConnection;
 #endif
 #ifdef SURFACE
 varying vec3 detail;
@@ -370,7 +377,8 @@ uniform bool showPortrait, quietPortrait, showPituitary;
  uniform float chosen;
 #endif
 #ifdef LUNG
-uniform float lungCut;
+uniform float lungCut,servedLobe;
+varying float atLobe;
 #endif
 #ifdef CRANIAL
 uniform float brainClip;
@@ -398,6 +406,17 @@ void main(){
  if(P.z>(P.x>0.?renalClip.x:renalClip.y))discard;
  #endif
  #ifdef LUNG
+ if(context<0.&&abs(atLobe-servedLobe)<.25){
+  // Tissue served by the chosen bronchus. Keep the whole lobe in
+  // context, with no estimate of a segment's share of ventilation.
+  float light=clamp(.52+.42*dot(n,normalize(vec3(-.35,.63,.57))),.25,1.);
+  float grain=field(.31*P+.29*field(.82*P));
+  vec3 wall=vec3(1.,.48,.38)*(light*(.68+.47*grain)+.46*edge);
+  float opacity=.23+.21*light+.36*edge;
+  if(P.z>lungCut)opacity=.06+.48*edge;
+  gl_FragColor=vec4(wall,opacity);
+  return;
+ }
  if(P.z>lungCut){
     // Near the back of the cut, bring back only an outline of each
     // lobe to keep a visible boundary around the fully exposed tree.
@@ -701,6 +720,15 @@ if(context<0.){
   return;}
   #endif
   #ifdef BRONCHUS
+  if(airConnection>.01) {
+    float phase=airwayTravel*.098-air.y*15.+field(.21*P)*.56;
+    float wave=pow(.5+.5*cos(phase),3.)*sqrt(min(1.,.76*abs(air.z)));
+    vec3 fresh=air.z>0.?vec3(.13,.78,1.):vec3(1.,.68,.28);
+    vec3 wall=vec3(.89,.695,.54)*(.52+.51*l+.18*edge);
+    vec3 light=mix(wall,fresh*(.79+.24*l),wave);
+    gl_FragColor=vec4(light,airConnection*(.57+.11*edge+.25*wave));
+    return;
+  }
   if(context>-.9){gl_FragColor=vec4(vec3(.82,.713,.574)*(.45+.66*l),.16+.19*edge);return;}
   #endif
   gl_FragColor=vec4(mix(vec3(.28,.4,.5),vec3(.65,.78,.85),.15*l+.7*edge),fade);
@@ -1685,6 +1713,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
         underRibs: { value: false },
         shell: { value: -1 },
         lungCut: { value: 200 },
+        servedLobe: { value: 0 },
         brainClip: { value: 200 },
         renalClip: { value: new T.Vector2(200, 200) },
         context: { value: 0 },
