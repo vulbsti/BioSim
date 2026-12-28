@@ -163,6 +163,22 @@ uniform vec3 tracerTint;
       c=mix(c,tracerTint+vec3(.36,.14,.18)*wave,.68+.31*glow);
       alpha=clamp(alpha*(1.28+.84*glow),0.,1.);
     }
+    if(roomKey<.5&&tracerKeys.x!=keyId){
+      // Look through the fraying sides of the current. Deepest color
+      // comes from looking through the middle, not the silhouette.
+      float deep=smoothstep(.025,.88,abs(dot(normalize(eye),normalize(N))));
+      float station=travel*6.283185;
+      vec2 bend=vec2(cos(station),sin(station));
+      float angle=st.y*6.283185-.89*st.x+.136*sin(station+turn*3.);
+      vec2 radial=vec2(cos(angle),sin(angle));
+      vec3 beam=vec3(radial*2.44+bend*.46,bend.y*1.67);
+      float streak=field(beam);
+      float film=field(2.18*beam+vec3(.41*bend,streak));
+      float shine=smoothstep(.39,.81,.53*streak+.33*film+.14*ribbon);
+      vec3 dyeColor=mix(vec3(.37,.009,.063),vec3(.91,.027,.031),dye);
+      c=dyeColor*(.63+.92*shine)+vec3(.87,.34,.22)*(.75*shine*shine+.21*wave);
+      alpha=plume*aperture*deep*(.58+.39*min(1.,gradient/4.))*(.42+.63*shine);
+    }
     if(roomKey>0.){
       // A softly moving core, with broken streaks of light travelling
       // in the direction of the sample. Leave the valve edges visible.

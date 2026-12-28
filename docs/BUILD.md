@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Follow O₂ from the start of Exercise](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1) · [PR 792](https://github.com/vulbsti/BioSim/pull/792). Follow a litre of blood past muscle, then scrub from minute 8 to 20:30. Follow O₂ opens the journey from lung to thigh and back. To legs and To heart trace the vessels on the figure.
+**Current work.** [Look up at the moving mitral valve](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.775&cut=93&still=1&full=1&angle=in-lv-mitral&pose=.498348,-.496996,.710383,0,0,0) · [PR 793](https://github.com/vulbsti/BioSim/pull/793). Compare Filling and Ejection. Return to the section to see each current bend back toward its own outflow valve.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Improve the sense of liquid moving through the heart. Review filling, closure and ejection through the same cut and in a ventricular close-up. Keep the valve edges and their supports visible.
+**Next visible work.** Review the view from inside the stomach, especially gastric juice, movement of a fragment and the mucus lining.
 
-**Verification so far.** The full browser walk passed on 771 including fallback, Pulse and oxygen. The wider suite passed 574 Body and 15 Pulse checks on 789. Checked the interpretation at effort and in recovery, tested the seven-stop trip and return at 1366, 390 and 320 pixels and reviewed narrow controls down to 320 × 560 alongside Ride a cell. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full browser walk passed on 771 including fallback, Pulse and oxygen. The wider suite passed 574 Body and 15 Pulse checks on 789. 37 focused checks passed, including valve timing and liquid movement on both sides at 72 and 138 bpm. Reviewed sections at multiple depths and close views under the valve and at the apex. Checked leaflet picking and reverse views of all four valves at 1366, 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Let the liquid turn between the ventricular valves · [PR 793](https://github.com/vulbsti/BioSim/pull/793)
+
+Carry highlights around the same 3D bend as the red cells using integrated filling and ejection for each ventricle. Fade the sides of the stream through the valve and keep the leaflets selectable against the deeper blood. Illustrative flow with no simulated local velocity.
 
 ### 28 December · Explain the oxygen change on the body · [PR 792](https://github.com/vulbsti/BioSim/pull/792)
 

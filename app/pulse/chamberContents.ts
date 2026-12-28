@@ -107,18 +107,26 @@ void main(){
  float tone=.39*large+.29*churn+.24*drift+.08*curl;
  float velvet=smoothstep(.23,.82,tone);
  float gloss=smoothstep(.64,.85,.56*drift+.44*churn);
+  // A longer highlight follows the turn of the cut at each inlet.
+  vec2 sweep=coord-primary;
+  float d=length(sweep);
+  vec2 across=sweep/max(d,1.);
+  vec2 orbit=turn(theta*(2.*left-1.))*across;
+  float sheen=field(vec3(d*.79,orbit*1.9)+large*.64);
+  float band=field(vec3(d*1.44,orbit*4.)+sheen*.84);
+  float motion=smoothstep(.54,.84,.62*sheen+.38*band)*(smoothstep(1.,6.,d)-smoothstep(13.,24.,d));
  float thread=smoothstep(.66,.89,.58*streak+.42*spark);
  float tint=mix(oxygenShade.x,oxygenShade.y,left);
  vec3 wine=mix(vec3(.057,.001,.038),vec3(.16,.005,.022),tint);
  vec3 rose=mix(vec3(.342,.035,.139),vec3(.706,.052,.072),tint);
  vec3 glint=mix(vec3(.93,.44,.57),vec3(1.,.68,.55),tint);
  vec3 blood=mix(wine,rose,velvet);
- blood+=glint*(.53*gloss+.05*curl+(.73*thread+.25*streak)*drive);
+ blood+=glint*(.29*gloss+.39*motion+.042*curl+(.73*thread+.25*streak)*drive);
  float roots=ventricle*(1.-smoothstep(-13.,10.,uv.y));
  // Leave a window onto the moving current where the section crosses
  // an open valve. The cords behind it are still visible.
  float passage=(ventricle>.5 ? (1.-smoothstep(-6.,19.,uv.y)) : smoothstep(-14.,12.,uv.y));
- float strength=(.62+.055*drift)*(1.-.43*roots)*(1.-.78*drive*passage);
+ float strength=(.49+.105*drift)*(1.-.43*roots)*(1.-.78*drive*passage);
  if(tracerKeys.y==keyId){
       float extent=max(1.,length(seat));
       float gap=length(spot-axis*clamp(advance,0.,extent));

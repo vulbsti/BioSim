@@ -127,6 +127,7 @@ export const turns = {
   ]),
 };
 export const currentCapacity = 256;
+export const turnRadius = (u: number) => 3.15 + 3.4 * Math.sin(Math.PI * u);
 const across = new V(),
   up = new V();
 const smooth = T.MathUtils.smoothstep;
@@ -171,7 +172,7 @@ export function ventricularCurrent(
     const radial = Math.sqrt(noise(j + 785));
     const spin = noise(j + 378) * 2 * Math.PI;
     const angle = spin + roll + u * 2.8;
-    const r = (3.15 + 3.4 * Math.sin(Math.PI * u)) * radial;
+    const r = turnRadius(u) * radial;
     arc
       .getPointAt(u, scratch.position)
       .addScaledVector(across, r * Math.cos(angle))
@@ -184,4 +185,5 @@ export function ventricularCurrent(
   }
   mesh.count = n;
   mesh.instanceMatrix.needsUpdate = true;
+  return { incoming, held, roll };
 }
