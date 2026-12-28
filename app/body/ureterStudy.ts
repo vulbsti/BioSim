@@ -1,3 +1,5 @@
+import { unpackStudy } from "./studyAddress";
+import { drainageOrigin } from "./renalDrain";
 import type { Study, Site } from "./depth";
 import type { Moment } from "./replaySteps";
 import { display } from "./model";
@@ -23,7 +25,9 @@ export const ureterSites: Site[] = [
 // Only a visit that started on a known side can identify one inlet.
 // An unlocated example section still leads to the pair.
 export function ureterDestination(scene: Study) {
+  const source = unpackStudy(scene.parent);
   const located =
+    (source.name === "kidney" && source.sample === "drain" && drainageOrigin(source.parent).located) ||
     scene.parent.startsWith("surface~ureter-") ||
     /^kidney~surface!(?:kidney|renalA|renalV|ureter)-(?:left|right)(?:!activity)?(?:~|$)/.test(scene.parent);
   return located && scene.kidneySide ? scene.kidneySide + "-inlet" : "ureters";

@@ -35057,4 +35057,60 @@ async function followEventsFromBody(
     assert.equal(await p.getByLabel("Filtrate along the tubule").inputValue(), "98");
     assert.equal(await minute.inputValue(), "48");
   }
+  {
+    await p.goto(
+      url +
+        "?case=drink&dose=600&t=48&organ=kidneys&view=nephron~kidney!surface%2521kidney-right!pyramid-9&still=1&full=1&cut=100&phase=.978&angle=renal-cup&pose=0,0,1,0,0,0",
+    );
+    await ready();
+    const short = p.getByLabel("Into the small cup", { exact: true }),
+      bar = p.getByLabel("Urine through the cups", { exact: true }),
+      minute = p.getByLabel("Experiment time"),
+      wall = p.locator("canvas[data-tissue=kidney][data-camera]");
+    await short.waitFor();
+    await short.fill("67");
+    await click("Papilla");
+    await click("In kidney");
+    await bar.waitFor();
+    await wall.waitFor();
+    await p.getByText("Right pyramid 9", { exact: true }).first().waitFor({ state: "attached" });
+    assert.equal(await bar.inputValue(), "26");
+    await bar.fill("44");
+    assert.equal(await bar.getAttribute("aria-valuetext"), "Large cup");
+    await bar.fill("68");
+    assert.equal(await bar.getAttribute("aria-valuetext"), "Renal pelvis");
+    await p.waitForTimeout(540);
+    const position = await wall.getAttribute("data-camera"),
+      r = (await wall.boundingBox())!,
+      scale = Math.min(r.width / 147, r.height / 128),
+      x = r.x + 0.5 * r.width - scale * 4,
+      y = r.y + 0.5 * r.height + scale * 5;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    const held = p.getByRole("button", { name: "Pelvis", exact: true, pressed: true });
+    await held.waitFor();
+    assert.equal(await wall.getAttribute("data-camera"), position);
+    await click("Follow urine");
+    const inlet = p.getByLabel("Ureter wave", { exact: true });
+    await inlet.waitFor();
+    assert.equal(await inlet.inputValue(), "14");
+    await p
+      .getByText("Right ureter · enlarged segment", { exact: true })
+      .first()
+      .waitFor({ state: "attached" });
+    await click("Back to kidney");
+    await held.waitFor();
+    assert.equal(await bar.inputValue(), "68");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await held.waitFor();
+    assert.equal(await bar.inputValue(), "68");
+    await click("Back to tip");
+    await short.waitFor();
+    assert.equal(await short.inputValue(), "67");
+    await p.getByLabel("About Papilla", { exact: true }).waitFor();
+    assert.equal(await minute.inputValue(), "48");
+  }
 }

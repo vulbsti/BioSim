@@ -334,7 +334,7 @@ export function kidneyScene(reference = false): InteriorScene {
         active = section;
         active.group.visible = true;
       }
-      active.update(f, dt, breath, target, opening);
+      active.update(f, dt, breath, target, opening, _elapsed, _delay, study);
     },
     pick: (ray) => active?.pick(ray),
     dispose() {

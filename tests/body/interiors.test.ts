@@ -19337,3 +19337,68 @@ test("The last duct ring meets the wash inside the cup and stays selectable afte
     room.dispose();
   }
 });
+
+test("Each papilla drains over its own receiving surfaces, across both shared rims and into the ureter", async () => {
+  const { drainageAddress } = await import("../../app/body/renalDrain");
+  const { ureterDestination } = await import("../../app/body/ureterStudy");
+  const f = timeline("drink", 600)[48];
+  await prepareKidneys();
+  for (const right of [false, true]) {
+    const room = referenceKidney(right),
+      side = right ? "right" : "left";
+    try {
+      const meshes = room.group.children.filter(
+        (m): m is T.Mesh<T.BufferGeometry, T.MeshStandardMaterial> => m instanceof T.Mesh,
+      );
+      const cups = meshes.filter((m) => m.name === "cups"),
+        pipe = meshes.find((m) => m.name === "ureter")!;
+      const n = right ? 10 : 11;
+      for (let i = 0; i < n; i++) {
+        const section = address("kidney", "surface~kidney-" + side, "pyramid-" + (i + 1));
+        const source = address("nephron", section, "calyx") + "~exit-738-96";
+        const link = drainageAddress(source);
+        const d = studyFor("kidneys", link, "drink")!;
+        assert.equal(d.renalTrip!.example, false);
+        assert.equal(d.renalTrip!.pyramid, i + 1);
+        assert.deepEqual(d.renalTrip!.resume, { at: 0.738, cut: 96 });
+        const route = targetAddress(d, "major"),
+          branch = studyFor("kidneys", route, "drink")!;
+        assert.equal(branch.parent, source);
+        assert.equal(targetAddress(branch, "major"), link);
+        const tube = studyFor("kidneys", address("ureter", route), "drink")!;
+        assert.equal(tube.kidneySide, side);
+        assert.equal(ureterDestination(tube), side + "-inlet");
+        room.update(f, 0, 0, "", 1, 0.26, undefined, d);
+        const [a, b] = kidneyBranch(right, i),
+          parts = [cups[a], cups[b + 10], cups.at(-1)!];
+        const phase = parts[0].geometry.getAttribute("renalAt"),
+          at = [0.17, 0.35, 0.54, 0.76];
+        for (const [j, m] of parts.entries()) {
+          assert.equal(m.material.opacity, 1);
+          assert.equal(m.geometry.getAttribute("renalAt"), phase);
+          const ids = new Set(m.geometry.index!.array);
+          const times = [...ids].map((k) => phase.getX(k));
+          assert.ok(Math.abs(Math.min(...times) - at[j]) < 0.0001);
+          assert.ok(Math.abs(Math.max(...times) - at[j + 1]) < 0.0001);
+          if (j > 0) {
+            const shared = [...new Set(parts[j - 1].geometry.index!.array)].filter((k) => ids.has(k));
+            assert.ok(shared.length >= 3 && shared.every((k) => Math.abs(phase.getX(k) - at[j]) < 0.0001));
+          }
+        }
+        assert.ok(Math.abs(Math.min(...pipe.geometry.getAttribute("renalAt").array) - 0.76) < 0.002);
+        room.update(f, 0, 0, "major", 1, 0.44, undefined, branch);
+        assert.deepEqual(
+          parts.map((m) => m.material.opacity > 0.5),
+          [false, true, false],
+        );
+      }
+      room.update(f, 0, 0, "", 1);
+      assert.ok(cups.every((m) => m.material.opacity === 1 && m.material.depthWrite));
+    } finally {
+      room.dispose();
+    }
+  }
+  const example = drainageAddress("nephron~kidney~calyx~exit-730-100");
+  assert.equal(studyFor("kidneys", example, "drink")!.renalTrip!.example, true);
+  assert.equal(ureterDestination(studyFor("kidneys", address("ureter", example), "drink")!), "ureters");
+});

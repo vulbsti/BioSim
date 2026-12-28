@@ -1,7 +1,7 @@
 import * as T from "three";
 import { diorama, tissue, type InteriorScene } from "./tissue";
 import { waterState, kidneyBranch } from "./water";
-import { joinRenal, renalFace, toPelvis } from "./renalCut";
+import { joinRenal, renalFace, toPelvis, collectingPass } from "./renalCut";
 import { packedSurface } from "./packedSurface";
 
 let atlas: Record<string, string> | undefined;
@@ -21,7 +21,12 @@ export function prepareKidneys() {
 
 type Material = T.MeshStandardMaterial;
 type Paint = "coat" | "flesh" | "column" | "stripe" | "cup" | "pipe" | "artery";
-type Time = { flow: { value: number }; travel: { value: number }; beat: { value: number } };
+type Time = {
+  drainage: { value: number };
+  flow: { value: number };
+  travel: { value: number };
+  beat: { value: number };
+};
 const color: Record<Paint, number> = {
   coat: 0x77292a,
   flesh: 0xa2392c,
@@ -42,18 +47,38 @@ function paint(kind: Paint, t: Time, tip?: T.Vector3, offset = { value: 0 }) {
     collect ? 0.065 : 0.095,
   );
   const patch = m.onBeforeCompile;
+  // Reuse the surface coordinate across both sides of each join. In
+  // the selected route a single broad wash replaces the periodic glow.
+  const band = `
+   if(drainage>=0.){
+     float reached=drainage-${stripe ? "(.17-.17*min(1.,radius/18.))" : "arrival"};
+     reached+=(pores-.5)*.01+(medium-.5)*.016;
+     float front=smoothstep(-.042,.002,reached)*(1.-smoothstep(.021,.15,reached));
+     float rim=1.-smoothstep(.006,.032,abs(reached-.009));
+     float strength=(.73+.4*flow)*step(.0001,flow)*step(.26,opacity);
+     float mark=front*strength;
+
+     diffuseColor.rgb*=vec3(.76,.63,.58)+.16*pores;
+     diffuseColor.rgb=mix(diffuseColor.rgb, vec3(1.,.43,.029),.86*mark);
+     totalEmissiveRadiance+=mark*(vec3(1.,.35,.015)*(.41+.51*medium)+vec3(1.,.94,.56)*rim*.94);
+     roughnessFactor-=.08*mark;
+   }
+  `;
   m.customProgramCacheKey = () => "renal-" + kind;
   m.onBeforeCompile = (s, r) => {
     patch(s, r);
     Object.assign(s.uniforms, t, { outletDistance: offset, papilla: { value: tip ?? new T.Vector3() } });
     if (collect) {
       s.vertexShader =
-        "attribute float route;varying float dist;\n" +
-        s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\ndist=route;");
-      s.fragmentShader = "varying float dist;\n" + s.fragmentShader;
+        "attribute float route,renalAt;varying float dist,arrival;\n" +
+        s.vertexShader.replace(
+          "#include <begin_vertex>",
+          "#include <begin_vertex>\ndist=route;arrival=renalAt;",
+        );
+      s.fragmentShader = "varying float dist,arrival;\n" + s.fragmentShader;
     }
     s.fragmentShader =
-      "uniform float flow,travel,beat,outletDistance;uniform vec3 papilla;\n" +
+      "uniform float drainage,flow,travel,beat,outletDistance;uniform vec3 papilla;\n" +
       s.fragmentShader.replace(
         "#include <roughnessmap_fragment>",
         `#include <roughnessmap_fragment>
@@ -61,11 +86,12 @@ function paint(kind: Paint, t: Time, tip?: T.Vector3, offset = { value: 0 }) {
    collect
      ? `
  float wave=abs(fract((dist+travel)/29.+.5)-.5);
- float trace=1.-smoothstep(.028,.127+flow*.19,wave);
+ float trace=(1.-smoothstep(.028,.127+flow*.19,wave))*step(drainage,-.001);
  diffuseColor.rgb*=.69+.18*medium;
  diffuseColor.rgb+=vec3(.88,.42,.035)*trace*(.4+flow);
  totalEmissiveRadiance+=vec3(.45,.18,.007)*trace*(.15+flow);
  roughnessFactor-=.08*trace;
+        ${band}
  `
      : stripe
        ? `
@@ -75,13 +101,14 @@ function paint(kind: Paint, t: Time, tip?: T.Vector3, offset = { value: 0 }) {
  float f=tissueField(n*9.2+.05*medium);
  float fiber=tissueField(n*23.+.043*medium);
  float thread=smoothstep(.24,.78,f*.65+fiber*.35);
- float track=1.-smoothstep(.045,.21,abs(fract((radius+travel+outletDistance)/29.+.51)-.5));
+ float track=drainage>=0.?0.:1.-smoothstep(.045,.21,abs(fract((radius+travel+outletDistance)/29.+.51)-.5));
  float pale=1.-smoothstep(2.,7.,radius);
  diffuseColor.rgb*=.42+.83*thread+.07*medium;
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.95,.64,.29),pale*.8);
  diffuseColor.rgb+=vec3(.39,.18,.038)*track*thread*(flow+.09);
  bumpHeight=.62*thread+.08*pores;
  totalEmissiveRadiance+=vec3(.3,.118,.003)*track*(pale+.28)*flow;
+        ${band}
  `
        : kind === "artery"
          ? `
@@ -116,7 +143,12 @@ export function referenceKidney(right: boolean): InteriorScene {
   const scene = diorama();
   scene.group.name = right ? "Right kidney" : "Left kidney";
   const side = right ? -1 : 1;
-  const time: Time = { flow: { value: 0 }, travel: { value: 0 }, beat: { value: 0 } };
+  const time: Time = {
+    drainage: { value: -1 },
+    flow: { value: 0 },
+    travel: { value: 0 },
+    beat: { value: 0 },
+  };
   const raw = (i: number) => packedSurface(source[i], 0);
   const shell = raw(right ? 638 : 607);
   const center = (g: T.BufferGeometry) => {
@@ -178,16 +210,22 @@ export function referenceKidney(right: boolean): InteriorScene {
       n++;
     }
   outlet.divideScalar(n);
-  toPelvis(collecting, outlet);
+  toPelvis(collecting, outlet, 3.5);
+  collecting.setAttribute(
+    "renalAt",
+    new T.BufferAttribute(new Float32Array(collecting.getAttribute("position").count), 1),
+  );
   // Each submesh keeps the common distance field along shared edges.
   const cups = collecting.groups.map(({ start, count }) => {
     const g = new T.BufferGeometry();
-    for (const k of ["position", "normal", "route"]) g.setAttribute(k, collecting.getAttribute(k));
+    for (const k of ["position", "normal", "route", "renalAt"]) g.setAttribute(k, collecting.getAttribute(k));
     g.setIndex(new T.BufferAttribute(collecting.index!.array.slice(start, start + count), 1));
     return place("cups", g, paint("cup", time));
   });
   const allPyramids = new Set<Material>();
   const routes = new Map<string, Set<Material>>();
+  type Surface = (typeof surfaces)[number];
+  const branches = new Map<number, Map<Surface, string>>();
   for (let i = 0; i < count; i++) {
     const tip = (right ? 645 : 611) + i,
       body = (right ? 656 : 623) + i;
@@ -212,9 +250,17 @@ export function referenceKidney(right: boolean): InteriorScene {
     const ink = paint("stripe", time, centerTip, offset);
     const mesh = place(key, surface, ink);
     mesh.userData.pyramid = i + 1;
+    const branch = new Map<Surface, string>();
+    branches.set(i + 1, branch);
     mesh.userData.tip = centerTip;
     const lip = paint("stripe", time, centerTip, offset);
     const cut = place(key, new T.BufferGeometry(), lip);
+    branch
+      .set(mesh, "tip")
+      .set(cut, "tip")
+      .set(cups[minor], "minor")
+      .set(cups[10 + trunk], "major")
+      .set(cups.at(-1)!, "pelvis");
     const slice = new T.Plane(new T.Vector3(0, 0, -1), 40);
     ink.clippingPlanes = [slice];
     allPyramids.add(ink);
@@ -239,31 +285,63 @@ export function referenceKidney(right: boolean): InteriorScene {
     dist[i] = -q.distanceTo(outlet);
   }
   pipe.setAttribute("route", new T.BufferAttribute(dist, 1));
-  place("ureter", pipe, conduit);
+  const outletWall = place("ureter", pipe, conduit);
+  const visible = right ? 54 : 66;
+  let limit = 0;
+  for (let i = 0; i < p.count; i++) if (p.getY(i) >= -visible) limit = Math.max(limit, -dist[i]);
+  pipe.setAttribute(
+    "renalAt",
+    new T.BufferAttribute(
+      dist.map((d) => 0.76 + (0.24 * Math.max(0, -d - 3.5)) / (limit - 3.5)),
+      1,
+    ),
+  );
+  for (const branch of branches.values()) branch.set(outletWall, "ureter");
   for (const included of routes.values()) included.add(conduit);
   place("blood", part(right ? 765 : 766), paint("artery", time));
   let last = -1;
+  let branch: Map<Surface, string> | undefined;
+  let traced: Map<Surface, string> | undefined;
+  const families = new Map<string, Set<Material>>();
+  function show(selected: Map<Surface, string>) {
+    const surfaces = [...selected.keys()];
+    const [tip, , minor, major, pelvis] = surfaces;
+    collectingPass(collecting, tip.userData.tip, minor.geometry, major.geometry, pelvis.geometry);
+    families.clear();
+    families.set("", new Set(surfaces.map((m) => m.material)));
+    for (const [mesh, id] of selected) {
+      if (!families.has(id)) families.set(id, new Set());
+      families.get(id)!.add(mesh.material);
+    }
+    traced = selected;
+  }
   return {
     group: scene.group,
     dispose: scene.dispose,
     pick(ray) {
-      return ray
+      const hit = ray
         .intersectObjects(
-          surfaces.filter((m) => m.visible),
+          surfaces.filter((m) => m.visible && (!branch || branch.has(m))),
           false,
         )
         .find((h) => {
           const m = (h.object as T.Mesh<T.BufferGeometry, Material>).material;
           return !m.clippingPlanes?.some((plane) => plane.distanceToPoint(h.point) < 0);
-        })?.object.name;
+        })?.object as Surface | undefined;
+      return hit && (branch ? branch.get(hit) : hit.name);
     },
-    update(f, dt, _, target, opening) {
+    update(f, dt, _, target, opening, phase, _delay, study) {
       if (opening !== last) {
         last = opening;
         blade.constant = 35.01 - opening * 40;
         for (const cut of cuts) cut(blade.constant);
       }
-      scene.focus(target, target === "medulla" ? allPyramids : routes.get(target));
+      branch = branches.get(study?.renalTrip?.pyramid ?? 0);
+      if (branch && branch !== traced) show(branch);
+      if (branch) {
+        scene.focus("route-" + target, families.get(target) ?? families.get(""));
+      } else scene.focus(target, target === "medulla" ? allPyramids : routes.get(target));
+      time.drainage.value = branch ? (phase ?? 0.26) : -1;
       const state = waterState(f);
       time.flow.value = state.outflow;
       time.travel.value = (time.travel.value + (3 + state.outflow * 19) * dt) % 4350;

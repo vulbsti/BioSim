@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Where does a collecting duct empty?](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=kidneys&view=nephron~kidney&still=1&full=1&cut=100&phase=.99&angle=with-filtrate&pose=0,0,1,0,0,0) · [PR 855](https://github.com/vulbsti/BioSim/pull/855). Tap the widened stream, then **Slow exit**. Select **Papilla** and **Small cup** in turn. Tilt up from below to see the other openings. **Replay** crosses the mouth again at the same minute.
+**Current work.** [Where does right pyramid 9 drain?](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=kidneys&view=nephron~kidney!surface%2521kidney-right!pyramid-9&still=1&full=1&cut=100&phase=.978&angle=renal-cup&pose=0,0,1,0,0,0) · [PR 856](https://github.com/vulbsti/BioSim/pull/856). Choose **In kidney** and play the five stops. Touch the funnel, choose **Follow urine** and return twice. Start in **Section** and use **Trace cups** to compare another pyramid.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Put this illustration back in the kidney. Start from a chosen pyramid or a clearly labelled example and see the handoff into the larger cup, funnel and ureter. Reuse the reference anatomy and let the visitor return to the enlarged crossing at the held time.
+**Next visible work.** Review the four starting views without a saved link. Check whether a change to one input has an understandable effect on the living body before anyone opens a detail. Make the local result, whole-body consequence and control that changes it easier to see together.
 
-**Verification so far.** The 854 run passed 597 Body and 17 Pulse checks. The 808 browser walk passed. The 852 walk is in progress. Checked the shared liquid edge and texture, picking rays, zero flow and rewind. The phone and desktop walks select the stream in place, scrub the enlarged scene, reopen a shared selection and rejoin the full path. Also repeated the AQP2 and filtration comparison journeys. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 854 run passed 597 Body and 17 Pulse checks. The 808 browser walk passed. The 852 walk is in progress. Checked temporal order at the rims for all 21 pyramids. Both viewport sizes trace the right kidney, select the renal pelvis, inspect a ureter, share the route and return to the held papilla. Rechecked the left section, right-side selection and the slower crossing. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Trace a pyramid through the two collecting cups and the renal pelvis · [PR 856](https://github.com/vulbsti/BioSim/pull/856)
+
+Carry the selected side, pyramid, enlarged crossing and body time into the reference kidney. Give a single crest an arrival time along the actual connected walls of each branch. Inspect each part without changing the camera. A visit to the ureter starts at a representative inlet wave and restores the held route on return. Label a representative pyramid when the start supplied none.
 
 ### 28 December · Watch urine leave a duct and enter the small cup · [PR 855](https://github.com/vulbsti/BioSim/pull/855)
 

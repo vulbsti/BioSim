@@ -1718,6 +1718,22 @@ export default function Body() {
     study(stop.view);
   }
   function navigateStudy(next: string, contactAt?: number) {
+    if (
+      (depth?.kind === "nephron" || depth?.kind === "kidney") &&
+      !depth.renalTrip &&
+      next.startsWith("kidney~") &&
+      next.endsWith("~drain")
+    ) {
+      const passage = studyFor("kidneys", next, id, mixed);
+      if (passage?.renalTrip) {
+        pauseClocks();
+        clockFor(replays, passage, false)?.seek(depth.kind === "nephron" ? 0.26 : 0.105);
+      }
+    }
+    if (depth?.renalTrip && next.startsWith("ureter~")) {
+      clip?.pause();
+      clockFor(replays, studyFor("kidneys", next, id, mixed), false)?.seek(0.14);
+    }
     if (depth?.crossingPart === "brush" && depth.transfer === "glucose" && next.startsWith("brush~")) {
       const entry = studyFor("gut", next, id, mixed);
       if (entry && heldBrush(entry.parent)) {
