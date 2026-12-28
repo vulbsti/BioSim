@@ -779,7 +779,9 @@ export function BodyView(props: Props) {
                                   ? "air-travel"
                                   : props.swallow?.filling
                                     ? "cutaway"
-                                    : props.depth.kind]: mark.cut,
+                                    : props.depth.kind === "menisci"
+                                      ? "joint"
+                                      : props.depth.kind]: mark.cut,
           }
         : {},
     ),
@@ -1212,6 +1214,7 @@ export function BodyView(props: Props) {
         : (depth?.kind === "gastric-fluid" && depth.target !== "lining" && depth.target !== "blood") ||
             depth?.elbow ||
             depth?.kind === "joint" ||
+            depth?.kind === "menisci" ||
             depth?.kind === "cones" ||
             depth?.kind === "bronchiole"
           ? 0
@@ -1268,31 +1271,34 @@ export function BodyView(props: Props) {
   const inspectingBend =
     depth?.kind === "bend" && (depth.targetGroup === "villi" || depth.target === "villi");
   const wallVillus = depth?.kind === "bend" && besideLeaf && depth.targetGroup === "villi";
-  const openingKey = wallVillus
-    ? "wall-villus"
-    : depth?.waterStep
-      ? "one-crossing"
-      : bendTip
-        ? "bend-tip"
-        : atFolds
-          ? "esophageal-film"
-          : throughCoronary
-            ? "coronary-travel"
-            : submerged
-              ? "under-meal"
-              : inColon
-                ? "colon-travel"
-                : receivingView
-                  ? "arrival-view"
-                  : inStomach
-                    ? "gastric-travel"
-                    : alongBranch
-                      ? "branch-travel"
-                      : inAirway
-                        ? "air-travel"
-                        : props.swallow?.filling
-                          ? "cutaway"
-                          : depth?.kind;
+  const openingKey =
+    depth?.kind === "menisci"
+      ? "joint"
+      : wallVillus
+        ? "wall-villus"
+        : depth?.waterStep
+          ? "one-crossing"
+          : bendTip
+            ? "bend-tip"
+            : atFolds
+              ? "esophageal-film"
+              : throughCoronary
+                ? "coronary-travel"
+                : submerged
+                  ? "under-meal"
+                  : inColon
+                    ? "colon-travel"
+                    : receivingView
+                      ? "arrival-view"
+                      : inStomach
+                        ? "gastric-travel"
+                        : alongBranch
+                          ? "branch-travel"
+                          : inAirway
+                            ? "air-travel"
+                            : props.swallow?.filling
+                              ? "cutaway"
+                              : depth?.kind;
   const opening = depth?.transfer
     ? 100
     : depth?.bladderView
@@ -5076,6 +5082,10 @@ export function BodyView(props: Props) {
         size = mode === "eyes" ? Math.max(66, 111 / camera.aspect) : Math.max(138, 105 / camera.aspect);
         center.set(0, mode === "eyes" ? 0 : -2, 0);
         camera.near = 0.1;
+      } else if (mode === "menisci") {
+        size = Math.max(74, 101 / camera.aspect);
+        center.set(-6, 8, -27);
+        camera.near = 0.25;
       } else if (mode === "joint") {
         size = Math.max(196, 262 / camera.aspect);
         center.set(0, -2, 0);
@@ -6128,41 +6138,43 @@ export function BodyView(props: Props) {
                     : 0.09
               : mode === "uptake"
                 ? 0.125
-                : mode === "joint"
-                  ? 0.48
-                  : mode === "ear"
-                    ? 0.22
-                    : mode === "hair"
-                      ? live.current.zone === "tips"
-                        ? 0.29
-                        : live.current.zone === "contact"
-                          ? -0.14
-                          : 0.12
-                      : mode === "cochlea"
-                        ? -0.09
-                        : mode === "elbow"
-                          ? 0.04
-                          : mode === "knee"
-                            ? 0.12
-                            : mode === "colon-wall"
-                              ? live.current.zone === "one-crossing"
-                                ? 0.035
-                                : 0.175
-                              : mode === "flora"
-                                ? 0.22
-                                : mode === "colon"
-                                  ? 0.31
-                                  : mode
-                                    ? 0
-                                    : focus === "brain"
-                                      ? 0.89
-                                      : focus === "liver"
-                                        ? live.current.zone === "portal"
-                                          ? -0.12
-                                          : -0.56
-                                        : focus === "heart"
-                                          ? 0.16
-                                          : 0.015,
+                : mode === "menisci"
+                  ? 0.08
+                  : mode === "joint"
+                    ? 0.48
+                    : mode === "ear"
+                      ? 0.22
+                      : mode === "hair"
+                        ? live.current.zone === "tips"
+                          ? 0.29
+                          : live.current.zone === "contact"
+                            ? -0.14
+                            : 0.12
+                        : mode === "cochlea"
+                          ? -0.09
+                          : mode === "elbow"
+                            ? 0.04
+                            : mode === "knee"
+                              ? 0.12
+                              : mode === "colon-wall"
+                                ? live.current.zone === "one-crossing"
+                                  ? 0.035
+                                  : 0.175
+                                : mode === "flora"
+                                  ? 0.22
+                                  : mode === "colon"
+                                    ? 0.31
+                                    : mode
+                                      ? 0
+                                      : focus === "brain"
+                                        ? 0.89
+                                        : focus === "liver"
+                                          ? live.current.zone === "portal"
+                                            ? -0.12
+                                            : -0.56
+                                          : focus === "heart"
+                                            ? 0.16
+                                            : 0.015,
             1,
           )
           .setLength(distance)
@@ -15104,8 +15116,33 @@ export function BodyView(props: Props) {
                   </button>
                 </>
               )
+            ) : props.knee && depth.kind === "menisci" ? (
+              <>
+                {(
+                  [
+                    ["Slice inner", 100],
+                    ["Slice outer", 43],
+                  ] as const
+                ).map(([label, at]) => (
+                  <button
+                    key={label}
+                    className="depthBack"
+                    onClick={() => {
+                      cut(at);
+                      study(address("joint", unpackStudy(depth.parent).parent));
+                    }}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </>
             ) : props.knee ? (
               <>
+                {depth.kind === "joint" && (
+                  <button className="depthBack" onClick={() => study(address("menisci", props.view))}>
+                    Above shin
+                  </button>
+                )}
                 <button
                   className="depthBack"
                   onClick={() =>
@@ -22075,9 +22112,11 @@ export function BodyView(props: Props) {
                                 ? reveal
                                 : depth?.atTip && depth.transfer && openingKey
                                   ? (openings[openingKey] ?? startingDepth)
-                                  : depth?.opening || onTip || downTube
-                                    ? live.current.opening
-                                    : undefined,
+                                  : depth?.kind === "menisci"
+                                    ? opening
+                                    : depth?.opening || onTip || downTube
+                                      ? live.current.opening
+                                      : undefined,
                   fade: bodySection || tractOpen || openInPlace || bowelOpen ? undefined : reveal,
                   moment,
                   wide: wide === props.id,

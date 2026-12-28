@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Cut through a bending knee](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=joint~FJ1433&bend=54&still=1&cut=45) · [PR 796](https://github.com/vulbsti/BioSim/pull/796). Hold the angle. Move Outside toward Inner pad. Tap an exposed face, then straighten the leg.
+**Current work.** [Watch the two knee pads glide](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=menisci~joint!FJ1433!meniscus&bend=76&still=1&cut=45) · [PR 797](https://github.com/vulbsti/BioSim/pull/797). Hold the shin still. Slide between Straight and Bent. Tap either pad, then slice that side at the same angle.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review the opposing cartilage surfaces through the bend. Fit the movement of the two menisci on this tibial surface and check the gap, especially at deep flexion.
+**Next visible work.** Go from a selected bone face to one renewing trabecular surface. Keep the 150-day example separate from the held knee movement. Verify return to the same cut, bend, cuff and structure from both Bones and Muscles.
 
-**Verification so far.** The full browser walk passed on 771 including fallback, Pulse and oxygen. The wider suite passed 576 Body and 15 Pulse checks on 794. Checked all 100 nonzero depths and 83 bend positions for finite section geometry on the atlas. Checked a pick through the clipped side, fixed sections during bending, return from Full leg and saved links at 1366, 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full browser walk passed on 771 including fallback, Pulse and oxygen. The wider suite passed 576 Body and 15 Pulse checks on 794. Checked every bend for support bounds and sampled both cartilage surfaces along both pads. Verified direct taps on each pad, saved selection, both side cuts and the original section on return at 1366, 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Follow the two menisci as the knee bends · [PR 797](https://github.com/vulbsti/BioSim/pull/797)
+
+Seat both wedges against the tibial cartilage and limit their height with the facing condyle. The lateral pad slides farther, the fronts move more than the backs and the roots stay fixed. Compare from above or slice across either side. The illustrated displacements are separate from the cuff torque calculation.
 
 ### 28 December · Expose the inside of a moving joint · [PR 796](https://github.com/vulbsti/BioSim/pull/796)
 

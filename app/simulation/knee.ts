@@ -5,13 +5,22 @@
 // extra *static* gravitational moment of an optional point-mass cuff.
 export const flexionLimit = 82;
 export const lever = 0.32; // knee to cuff centre in metres
+// Example posterior displacement in mm at the midpoint of each rim.
+// The anterior and posterior horns differ, with no displacement at the roots.
+export function padTravel(outer: boolean, straightFraction: number) {
+  return (outer ? 6 : 2.25) * (1 - straightFraction);
+}
+
 export function kneeAt(degrees: number, loaded = false) {
   const flexion = Math.min(flexionLimit, Math.max(0, degrees));
   const a = (flexion * Math.PI) / 180;
   const cuff = loaded ? 2 : 0;
   const arm = lever * Math.cos(a);
   const moment = cuff * 9.81 * arm;
-  const shift = 3.6 + 3.8 * Math.sin(a);
+  // Fit the gap to the two cartilage surfaces in this seated atlas.
+  // The plateau comes closer through mid-flexion and rolls away again.
+  const s = Math.sin(a);
+  const shift = 3.1 - 7.35 * s + 10.5 * s * s;
   const extension = 1 - flexion / flexionLimit;
   const rotation = -0.69 * a;
   // Track the patella along the trochlea. Maintain a constant span from

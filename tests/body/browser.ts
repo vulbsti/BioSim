@@ -32850,4 +32850,60 @@ async function followEventsFromBody(
     assert.equal(await cut.inputValue(), "97");
     assert.equal(await parts.inputValue(), "meniscus");
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=muscle&view=joint~FJ1433&bend=54&still=1&cut=45");
+    await ready();
+    const cut = p.getByLabel("Open the knee"),
+      joint = p.locator("canvas[data-tissue=joint][data-camera]"),
+      above = p.locator("canvas[data-tissue=menisci][data-camera]"),
+      angle = p.getByLabel("Knee flexion"),
+      parts = p.getByLabel("Inspect leg structure");
+    await joint.waitFor();
+    await parts.selectOption("meniscus");
+    await click("Above shin");
+    await above.waitFor();
+    assert.equal(await angle.inputValue(), "54");
+    assert.equal(await cut.count(), 0);
+    await angle.fill("0");
+    await p.waitForTimeout(560);
+    const camera = await above.getAttribute("data-camera"),
+      straight = await above.screenshot();
+    await angle.fill("82");
+    await p.waitForTimeout(590);
+    assert.ok(!straight.equals(await above.screenshot()));
+    const b = (await above.boundingBox())!,
+      scale = Math.min(b.height / 74, b.width / 101);
+    for (const [part, x, y] of [
+      ["lateral", 30, 3],
+      ["medial", -25, 2],
+    ] as const) {
+      const point = [b.x + b.width * 0.5 + x * scale, b.y + b.height * 0.5 + y * scale] as const;
+      if (p.viewportSize()!.width <= 710) await p.touchscreen.tap(...point);
+      else await p.mouse.click(...point);
+      await p.locator("canvas[data-tissue=menisci][data-target=" + part + "]").waitFor();
+      assert.equal(await above.getAttribute("data-camera"), camera);
+    }
+    await click("Link to this view");
+    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(saved);
+    await ready();
+    await above.waitFor();
+    assert.equal(await parts.inputValue(), "medial");
+    await click("Inside the knee");
+    await joint.waitFor();
+    assert.equal(await angle.inputValue(), "82");
+    assert.equal(await cut.inputValue(), "45");
+    assert.equal(await parts.inputValue(), "meniscus");
+    for (const [action, level] of [
+      ["Slice outer", "43"],
+      ["Slice inner", "100"],
+    ]) {
+      await click("Above shin");
+      await above.waitFor();
+      await click(action);
+      await joint.waitFor();
+      assert.equal(await cut.inputValue(), level);
+      assert.equal(await angle.inputValue(), "82");
+    }
+  }
 }

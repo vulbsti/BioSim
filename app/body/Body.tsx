@@ -964,7 +964,7 @@ export default function Body() {
     !step;
   const leg =
     (focus === "muscle" || focus === "bones") &&
-    (["knee", "joint", "tap", "spinal"].includes(view.split("~")[0]) ||
+    (["knee", "joint", "menisci", "tap", "spinal"].includes(view.split("~")[0]) ||
       /^sarcomere~(knee|joint)(!|~|$)/.test(view)) &&
     !preview &&
     !step;
@@ -2169,6 +2169,7 @@ export default function Body() {
         "elbow",
         "knee",
         "joint",
+        "menisci",
         "tap",
         "spinal",
       ].includes(next.split("~")[0])
@@ -4895,7 +4896,7 @@ export default function Body() {
           ) : bending ? (
             <ElbowStatus s={armCurl} />
           ) : leg ? (
-            <KneeStatus s={knee} />
+            <KneeStatus s={knee} pads={depth?.kind === "menisci"} />
           ) : later ? (
             <ColonStatus s={passage} />
           ) : swallowing ? (
@@ -5668,7 +5669,7 @@ export default function Body() {
                         : bending
                           ? depth?.back
                           : leg
-                            ? depth?.kind === "knee" || depth?.kind === "joint"
+                            ? depth?.kind === "knee" || depth?.kind === "joint" || depth?.kind === "menisci"
                               ? depth.back
                               : focus === "bones"
                                 ? "Back to bones"
@@ -5900,7 +5901,11 @@ export default function Body() {
               ) : bending && depth ? (
                 <ElbowCompare d={depth} study={navigateStudy} />
               ) : leg ? (
-                <KneeCompare s={knee} sarcomere={depth?.kind === "sarcomere"} />
+                <KneeCompare
+                  s={knee}
+                  sarcomere={depth?.kind === "sarcomere"}
+                  pads={depth?.kind === "menisci"}
+                />
               ) : later ? (
                 <ColonCompare s={passage} back={follow} />
               ) : swallowing ? (
@@ -6117,7 +6122,7 @@ export default function Body() {
       ) : bending ? (
         <ElbowPlayer s={armCurl} left={!!depth?.elbow?.left} />
       ) : leg ? (
-        <KneePlayer s={knee} />
+        <KneePlayer s={knee} pads={depth?.kind === "menisci"} />
       ) : later ? (
         <ColonPlayer
           fermentation={

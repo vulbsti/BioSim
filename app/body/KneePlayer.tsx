@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { Pause, Play } from "lucide-react";
-import { flexionLimit, kneeAt } from "../simulation/knee";
+import { flexionLimit, kneeAt, padTravel } from "../simulation/knee";
 
 export function useBend(
   active: boolean,
@@ -41,7 +41,7 @@ export function useKnee(active: boolean, params: URLSearchParams) {
   return { ...k, f, load, query: k.query + (active && loaded ? "&cuff=2" : "") };
 }
 type Movement = ReturnType<typeof useKnee>;
-export function KneePlayer({ s }: { s: Movement }) {
+export function KneePlayer({ s, pads }: { s: Movement; pads?: boolean }) {
   const Icon = s.playing ? Pause : Play;
   return (
     <footer className="swallowPlayer kneeTime">
@@ -70,15 +70,38 @@ export function KneePlayer({ s }: { s: Movement }) {
           <button onClick={() => s.seek(flexionLimit)}>Bent</button>
         </div>
       </div>
-      <div className="readout">
-        <b>Extra torque</b>
-        <strong>{s.f.moment.toFixed(1)} N·m</strong>
-        <button onClick={() => s.load(!s.f.cuff)}>{s.f.cuff ? "Remove cuff" : "Add 2 kg"}</button>
-      </div>
+      {pads ? (
+        <div className="readout">
+          <b>Outer rim</b>
+          <strong>{padTravel(true, s.f.extension).toFixed(1)} mm back</strong>
+        </div>
+      ) : (
+        <div className="readout">
+          <b>Extra torque</b>
+          <strong>{s.f.moment.toFixed(1)} N·m</strong>
+          <button onClick={() => s.load(!s.f.cuff)}>{s.f.cuff ? "Remove cuff" : "Add 2 kg"}</button>
+        </div>
+      )}
     </footer>
   );
 }
-export function KneeStatus({ s }: { s: Movement }) {
+export function KneeStatus({ s, pads }: { s: Movement; pads?: boolean }) {
+  if (pads)
+    return (
+      <div className="swallowStatus">
+        <div>
+          <span>Knee flexion</span>
+          <b>{s.f.flexion}°</b>
+        </div>
+        {[true, false].map((outer) => (
+          <div key={String(outer)}>
+            <span>{outer ? "Outer" : "Inner"} rim · back</span>
+            <b>{padTravel(outer, s.f.extension).toFixed(1)} mm</b>
+          </div>
+        ))}
+        <div>Midpoints in this example</div>
+      </div>
+    );
   return (
     <div className="swallowStatus">
       <div>
@@ -100,7 +123,39 @@ export function KneeStatus({ s }: { s: Movement }) {
     </div>
   );
 }
-export function KneeCompare({ s, sarcomere = false }: { s: Movement; sarcomere?: boolean }) {
+export function KneeCompare({
+  s,
+  sarcomere = false,
+  pads = false,
+}: {
+  s: Movement;
+  sarcomere?: boolean;
+  pads?: boolean;
+}) {
+  if (pads)
+    return (
+      <div className="part comparison">
+        <div className="heading">
+          <h3>Watch the rims</h3>
+        </div>
+        <div className="try">
+          <button aria-pressed={s.f.flexion === 0} onClick={() => s.seek(0)}>
+            Straight
+          </button>
+          <button aria-pressed={s.f.flexion === flexionLimit} onClick={() => s.seek(flexionLimit)}>
+            Bent
+          </button>
+        </div>
+        <p>
+          The dashed lines mark both outer edges with the leg straight. Compare the blue outer pad with the
+          warmer inner pad.
+        </p>
+        <p>
+          The thigh is hidden. The distances show the middle of each rim in this example. They’re
+          illustrative.
+        </p>
+      </div>
+    );
   return (
     <div className="part comparison">
       <div className="heading">
