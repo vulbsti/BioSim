@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Inspect the portal vein](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&live=1&still=1&trace=insulin&signalAt=143&signalWall=FJ1853) · [PR 828](https://github.com/vulbsti/BioSim/pull/828). Tap the bright vessel or close the note. Choose Torso and select the vein again. Try the crosshair next to the reading at a later stop. Scrub to release the selection.
+**Current work.** [Translucent body](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&live=1&still=1&trace=insulin&signalAt=143) · [PR 829](https://github.com/vulbsti/BioSim/pull/829). Choose Torso and turn toward the hand. Compare the near and far arm, then zoom back to Full and turn past the face. Try holding a thigh on the walking body and returning to the same exact step.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Resolve dark triangular gaps in the translucent body around the arms and hands. Compare the isolated skin, muscle and skeleton with the composed scene and recheck the circulating signal, the exercise map and a selected organ.
+**Next visible work.** Recover room for the actual journey inside a stomach, gut or airway on a phone. The short landscape layout can hide the controls behind the timeline. Check initial and selected views, both orientations, tap targets, toggling the controls, and return to the organ.
 
-**Verification so far.** The full 825 run passed 588 Body and 16 Pulse checks. The 808 walkthrough passed Body, WebGL fallback, Pulse and oxygen journeys. A later run timed out selecting a forearm. The 823 walkthrough passed that step and is continuing. 34 assembled-body checks passed. Exercised taps at 320, 390, 568, 844 and 1366 px, including repeated selection with a held view. Verified a link on desktop and an address on mobile, the portal trunk and caval return and all nine replay stops. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 825 run passed 588 Body and 16 Pulse checks. The 808 walkthrough passed Body, WebGL fallback, Pulse and oxygen journeys. A later run timed out selecting a forearm. The 823 walkthrough passed that step and is continuing. 34 assembled-body checks passed. Compared isolated skin, tissue and bone and viewed the face from four angles. Checked the forearm through the sweat close-up and held a walking thigh through inspection, return and recovery at 1366 and 390 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Keep the translucent body continuous during inspection and movement · [PR 829](https://github.com/vulbsti/BioSim/pull/829)
+
+The skin has a near and a far surface. A depth pass on the same posed geometry now makes only the nearest surface contribute at each pixel where the skin writes depth. The anatomy underneath stays visible. Picking continues to use the original mesh.
 
 ### 28 December · Inspect named vessels in the insulin replay without moving the camera · [PR 828](https://github.com/vulbsti/BioSim/pull/828)
 

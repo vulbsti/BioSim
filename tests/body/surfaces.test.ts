@@ -5632,6 +5632,13 @@ test("the assembled body retains every selectable range, group and connection", 
   assert.equal(body.get("heart")!.material.depthWrite, true);
   const exerciseSkin = body.get("skin")!.material;
   assert.ok(exerciseSkin.depthTest && exerciseSkin.depthWrite);
+  const firstSkin = body.skinDepth!;
+  assert.ok(firstSkin.visible && firstSkin.material.depthWrite && !firstSkin.material.colorWrite);
+  assert.equal(firstSkin.geometry, body.get("skin")!.geometry);
+  assert.equal(firstSkin.material.uniforms, exerciseSkin.uniforms);
+  assert.equal(firstSkin.material.defines, exerciseSkin.defines);
+  assert.ok(firstSkin.renderOrder > body.get("veins")!.renderOrder);
+  assert.ok(firstSkin.renderOrder < body.get("skin")!.renderOrder);
   assert.ok(
     body.get("face")!.material.depthWrite && body.get("face")!.material.depthTest,
     "The lids occlude the eyes",
@@ -5650,6 +5657,7 @@ test("the assembled body retains every selectable range, group and connection", 
   assert.equal(activeLeg.uniforms.workload.value, 0);
   assert.equal(body.get("skin")!.material.depthTest, true);
   assert.equal(exerciseSkin.depthWrite, false);
+  assert.equal(firstSkin.visible, false);
   assert.ok(body.get("ureters")!.material.uniforms.transfer.value.y > 0);
   const outerFace = body.get("face")!;
   function expectHead(visible: boolean, quiet = false) {

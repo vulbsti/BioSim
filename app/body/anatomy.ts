@@ -1820,14 +1820,45 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
     if (k === "ureters") attachTubeMotion(mesh);
     pieces.set(k, mesh);
   }
+  const skinDepth = outerSkin(pieces.get("skin"));
   return Object.assign(pieces, {
+    skinDepth,
     structures,
     releaseField: () => {
+      skinDepth?.material.dispose();
       tissueCells.dispose();
       pieces.get("stomach")?.material.uniforms.gastricMap.value.dispose();
       pieces.get("gut")?.material.uniforms.bowelMap.value?.dispose();
     },
   });
+}
+// The atlas skin has thickness. Depending on triangle order, alpha
+// blending also picked up patches of the far, inward-facing surface.
+// Find the nearest surface first, after the anatomy beneath it has drawn.
+// Both passes use the same breathing, neck and stride deformation.
+function outerSkin(skin?: T.Mesh<T.BufferGeometry, T.ShaderMaterial>) {
+  if (!skin) return;
+  const surface = skin.material;
+  const depth = new T.ShaderMaterial({
+    uniforms: surface.uniforms,
+    defines: surface.defines,
+    vertexShader: surface.vertexShader,
+    fragmentShader: "void main(){ gl_FragColor=vec4(0.); }",
+    transparent: true,
+    colorWrite: false,
+  });
+  const front = new T.Mesh(skin.geometry, depth);
+  front.visible = false;
+  front.raycast = () => {};
+  let version = surface.version;
+  front.onBeforeRender = () => {
+    if (surface.version !== version) {
+      version = surface.version;
+      depth.needsUpdate = true;
+    }
+  };
+  skin.add(front);
+  return front;
 }
 export type BodyMeshes = Awaited<ReturnType<typeof loadBody>>;
 // Surround a whole-body selection with the organs it touches or feeds.
@@ -2805,6 +2836,14 @@ export function paint(
       (renalWall(k) && shell === 1 && !dim) ||
       (k === "skin" && (u.skinHeat.value.x >= 0 || portrait)) ||
       (exercising && !selection && (k === "muscle" || k === "lungs" || !!m.defines.SURFACE));
+    if (k === "skin" && pieces.skinDepth) {
+      const front = pieces.skinDepth;
+      front.visible = m.transparent && m.depthWrite;
+      front.renderOrder = obj.renderOrder - 0.01;
+      front.material.stencilWrite = m.stencilWrite;
+      front.material.stencilRef = m.stencilRef;
+      front.material.stencilFunc = m.stencilFunc;
+    }
     m.blending = ghost && shell < 0 && !dim ? T.AdditiveBlending : T.NormalBlending;
     u.ghost.value = ghost;
     u.signal.value =
