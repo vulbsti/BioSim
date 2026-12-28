@@ -78,6 +78,27 @@ export type Moment = { start: number; at: number; name: string; what: string };
 export function stepsOf(d: Study): Moment[] {
   if (d.cellFuel) return powerSteps(d);
   if (d.fuelStep) return fibreSteps;
+  if (d.kind === "vessel-wall")
+    return [
+      {
+        start: 0,
+        at: 0.09,
+        name: "Entering",
+        what: "Find the red cell with the gold rim. It is enlarged to show its shape.",
+      },
+      {
+        start: 0.33,
+        at: 0.5,
+        name: "Midway",
+        what: "Open the wall and select the inner lining beside the cell. The red cell stays in the blood.",
+      },
+      {
+        start: 0.67,
+        at: 0.94,
+        name: "Leaving",
+        what: "The cell continues beyond the cut. The replay covers only this short length of vessel.",
+      },
+    ];
   if (d.iliac) return iliacSteps(d.iliac);
   if (d.kind === "gas-cell") return shiftSteps(d.gasToAir);
   if (d.kind === "oxygen-loop") return d.carbonLoop ? carbonSteps : course;

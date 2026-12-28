@@ -31320,4 +31320,90 @@ async function traceMaterialsAcrossScales(
     }
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=vessels&view=oxygen-loop~exercise~FJ2143&live=1&back=body&still=1&phase=.45",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas");
+    const trip = p.getByLabel("One oxygen circuit");
+    await p.locator('.branchBrief[data-wall="FJ2143"]').waitFor();
+    await click("Frame vessel");
+    await p.locator('canvas[data-extent="vessel-FJ2143"]').waitFor();
+    await p.waitForTimeout(500);
+    const before = (await cv.boundingBox())!;
+    const x0 = before.x + before.width * 0.53,
+      y0 = before.y + before.height * 0.49;
+    await p.mouse.move(x0, y0);
+    await p.mouse.down();
+    await p.mouse.move(x0 + 56, y0 + 24, { steps: 9 });
+    await p.mouse.up();
+    // Orbit continues turning briefly after the drag ends.
+    const home = await cv.evaluate(async (el) => {
+      let previous = "",
+        count = 0;
+      for (let i = 0; i < 420; i++) {
+        await new Promise(requestAnimationFrame);
+        const here = el.getAttribute("data-camera")!;
+        count = previous === here ? count + 1 : 0;
+        if (count >= 10) return here;
+        previous = here;
+      }
+      throw Error("Still rotating");
+    });
+    assert.equal(await trip.inputValue(), "45");
+    await click("Open wall");
+    await p.locator('canvas[data-tissue="vessel-wall"]').waitFor();
+    const phase = p.getByLabel("Blood in the section"),
+      opening = p.getByLabel("Open vessel wall");
+    await phase.fill("50");
+    await opening.fill("0");
+    await p.waitForTimeout(560);
+    const box = (await cv.boundingBox())!,
+      pose = (await cv.getAttribute("data-camera"))!;
+    const [x, y, z] = pose.split(",").map(Number),
+      h = Math.hypot(x, z),
+      d = Math.hypot(x, y, z);
+    // The marked cell passes the midpoint at half replay in this artery.
+    const shift = (0.36 * box.height) / (2 * (d - (0.36 * z) / d) * Math.tan((13.5 * Math.PI) / 180));
+    const tap = async () => {
+      const u = box.x + box.width / 2 - (shift * x) / h,
+        v = box.y + box.height / 2 + (shift * y * z) / (d * h);
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(u, v);
+      else await p.mouse.click(u, v);
+    };
+    await tap();
+    await p.locator('canvas[data-target="outer"]').waitFor();
+    await click("Outer coat");
+    await opening.fill("100");
+    await p.waitForTimeout(330);
+    await tap();
+    await p.locator('canvas[data-target="traveller"]').waitFor();
+    await click("Muscle layer");
+    await p.locator('canvas[data-target="media"]').waitFor();
+    assert.match(await p.locator(".scenePlayer .currentStep").innerText(), /narrow the passage/);
+    await click("Inner lining");
+    await p.locator('canvas[data-target="lining"]').waitFor();
+    assert.equal(await phase.inputValue(), "50");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.deepEqual(await cv.boundingBox(), box);
+    await click("Back to vessel");
+    await p.locator('canvas[data-extent="vessel-FJ2143"]').waitFor();
+    await p.locator('.branchBrief[data-wall="FJ2143"]').waitFor();
+    assert.equal(await trip.inputValue(), "45");
+    const returned = (await cv.getAttribute("data-camera"))!.split(",").map(Number);
+    const saved = home.split(",").map(Number);
+    assert.ok(
+      returned.every((v, i) => Math.abs(v - saved[i]) <= 0.00101),
+      home + " -> " + returned,
+    );
+    await click("From Right external iliac artery");
+    await p.locator('.branchBrief[data-wall="FJ3567"]').waitFor();
+    await click("Open wall");
+    await p.locator('canvas[data-tissue="vessel-wall"]').waitFor();
+    await click("Back to vessel");
+    await p.locator('.branchBrief[data-wall="FJ3567"]').waitFor();
+    assert.equal(await trip.inputValue(), "45");
+  }
 }

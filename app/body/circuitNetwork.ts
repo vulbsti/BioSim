@@ -4,6 +4,7 @@ import type { Study } from "./depth";
 
 export type Neighbor = { id: string; name: string };
 export type CircuitBranch = Neighbor & {
+  section?: () => import("./wallSample").WallSample | undefined;
   rich: boolean;
   vein: boolean;
   description: string;

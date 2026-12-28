@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Select the chest vessels](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&scope=body&live=1) · [PR 765](https://github.com/vulbsti/BioSim/pull/765). Choose Frame chest. Follow a vein across the branches above the heart. The foreground vein can be tapped where it crosses an artery. Follow the two paths into Flow.
+**Current work.** [Open a thigh artery](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=oxygen-loop~exercise~FJ2143&live=1&back=body&still=1&phase=.45) · [PR 766](https://github.com/vulbsti/BioSim/pull/766). Choose Frame vessel, then Open wall. The gold strip marks the segment. Slide from Closed to Open, tap a coat or the cell with the gold rim, then use Back to vessel to restore the framed branch and held oxygen trip.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Fit cross-sections to selected atlas branches. Open a named arterial or venous wall, inspect a coat and the passing cells, then restore the framed branch and held trip. Keep the local section distinct from measured flow.
+**Next visible work.** Ride through the same branch with its marked cell. Inspect the lining at eye level, turn to look around and return to the same opening and held frame. Then check how well a visitor can trace the act of eating from stomach to intestine, liver and muscle.
 
-**Verification so far.** The 764 suite exposed a crossing where the test and the visible vessel disagreed. The corrected case passed in isolation. The full 765 suite and the 760 browser walk are running. Checked the lower and upper vein picks and return from Flow at desktop and two phone widths. The arch comparison in 764 also passed at these widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 765 suite passed 562 Body and 15 Pulse checks. The 743 browser walk passed. A browser walk on 760 is in progress. Surveyed 1,014 branches and tested artery and vein fits. Checked closed and open taps, coat selection, neighbour change and return after rotation at desktop and two phone widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Open a wall where the selected atlas branch can support the cut · [PR 766](https://github.com/vulbsti/BioSim/pull/766)
+
+Sample a short stretch of a named vessel against its own mesh. Mark that location on the atlas and use the sampled contour in the cutaway. Inspect the adventitia, smooth muscle, lining and travelling cells in place. Keep the local replay independent from the oxygen circuit. Show the wall only for the 322 arteries and 221 veins where a section fits.
 
 ### 28 December · Keep a fading vein selectable where it crosses an artery · [PR 765](https://github.com/vulbsti/BioSim/pull/765)
 

@@ -63,6 +63,7 @@ import { pocketId } from "./airwayStudy";
 import { useSmallAirway, UnitCompare } from "./Airway";
 import { useEar, EarCompare, EarStatus, EarPlayer, HairPanel } from "./Sound";
 import { enterCone } from "./coneSignalStudy";
+import { showWall } from "./wallStudy";
 import { showCircuitBranch, branchKey, type CircuitAtlas } from "./circuitNetwork";
 import { visitStop, heldCircuit, stopName } from "./circuitStops";
 import { CircuitPanel } from "./CircuitPanel";
@@ -1160,32 +1161,34 @@ export default function Body() {
   // A link with a different minute or sensitivity can put the same
   // glucose outside. Keep it at the membrane until it actually enters.
   const depth =
-    requestedDepth?.cellFuel && !passage.f.breakdown
-      ? studyFor("gut", requestedDepth.cellFuel.source, id, mixed)
-      : requestedDepth?.storeRing && !reachesStorage(data.frames[i], requestedDepth.storeRing)
-        ? studyFor("muscle", requestedDepth.parent, id, mixed)
-        : requestedDepth?.lipaseSite && !data.frames[i].fatBlood
-          ? fatStudy(
-              "adipose",
-              focus === "gut",
-              mixed,
-              requestedDepth.parent,
-              requestedDepth.target,
-              "site-" + requestedDepth.lipaseSite,
-              false,
-            )
-          : requestedDepth?.kind === "lymph-valve" && !data.frames[i].lymphOutflow
-            ? lymphValveStudy(requestedDepth.parent, requestedDepth.target, false)
-            : requestedDepth?.liverPass
-              ? crossingStudy(
-                  requestedDepth.parent,
-                  requestedDepth.target,
-                  cargoAt(requestedDepth.liverPass.kind, data.frames[i]),
-                )
-              : (requestedDepth?.oilPair && trial !== "lipase") ||
-                  (requestedDepth?.cellPair && trial !== "sensitivity")
-                ? studyFor(focus, variant(requestedDepth, "", requestedDepth.target), id, mixed)
-                : requestedDepth;
+    requestedDepth?.kind === "vessel-wall" && branches && !showWall(requestedDepth, branches)
+      ? studyFor("vessels", heldCircuit(requestedDepth.parent)!.view, id)
+      : requestedDepth?.cellFuel && !passage.f.breakdown
+        ? studyFor("gut", requestedDepth.cellFuel.source, id, mixed)
+        : requestedDepth?.storeRing && !reachesStorage(data.frames[i], requestedDepth.storeRing)
+          ? studyFor("muscle", requestedDepth.parent, id, mixed)
+          : requestedDepth?.lipaseSite && !data.frames[i].fatBlood
+            ? fatStudy(
+                "adipose",
+                focus === "gut",
+                mixed,
+                requestedDepth.parent,
+                requestedDepth.target,
+                "site-" + requestedDepth.lipaseSite,
+                false,
+              )
+            : requestedDepth?.kind === "lymph-valve" && !data.frames[i].lymphOutflow
+              ? lymphValveStudy(requestedDepth.parent, requestedDepth.target, false)
+              : requestedDepth?.liverPass
+                ? crossingStudy(
+                    requestedDepth.parent,
+                    requestedDepth.target,
+                    cargoAt(requestedDepth.liverPass.kind, data.frames[i]),
+                  )
+                : (requestedDepth?.oilPair && trial !== "lipase") ||
+                    (requestedDepth?.cellPair && trial !== "sensitivity")
+                  ? studyFor(focus, variant(requestedDepth, "", requestedDepth.target), id, mixed)
+                  : requestedDepth;
   if (depth?.kind === "oxygen-loop") showCircuitBranch(depth, branches);
   if (depth?.kind === "bile-route") depth.bileQuiet = data.frames[i].bileRelease <= 0.005;
   if (depth?.oilPair && !depth.target && data.frames[i].gutFat <= 0.05)
@@ -1546,6 +1549,23 @@ export default function Body() {
     study(stop.view);
   }
   function navigateStudy(next: string, contactAt?: number) {
+    if (depth?.kind === "oxygen-loop" && next.startsWith("vessel-wall~")) {
+      clip?.pause();
+      run(false);
+      animate(false);
+      const wall = clockFor(replays, studyFor("vessels", next, id), false);
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) wall?.seek(0.46);
+      else wall?.replay();
+      study(next);
+      return;
+    }
+    if (depth?.kind === "vessel-wall" && heldCircuit(next)) {
+      const back = heldCircuit(next)!;
+      clip?.pause();
+      study(back.view);
+      clockFor(replays, studyFor("vessels", back.view, id), false)?.seek(back.at);
+      return;
+    }
     if (depth?.kind === "water-crossing" && !next.startsWith("water-crossing~")) clip?.pause();
     if (depth?.kind === "collecting" && next.startsWith("water-crossing~")) {
       pauseClocks();
