@@ -1,8 +1,9 @@
 import * as T from "three";
+import { uptakeSection } from "./colonUptake";
 import { diorama, sheet, tissue, noise, sin, cos, pi, sat, smooth, type InteriorScene } from "./tissue";
 import { scatter, smallBall, spot, type Section } from "./cells";
 import { cryptField, ridge } from "./colonCrypts";
-import { capillaries, betweenCrypts } from "./colonPerfusion";
+import { capillaries, betweenCrypts, loopRadius } from "./colonPerfusion";
 
 function uptakeFront(d: Section) {
   const phase = { value: 0 },
@@ -257,25 +258,46 @@ export function colonExchangeScene(): InteriorScene {
   const film = veil(d, field.openings);
   const salt = scatter(d, "salt", new T.IcosahedronGeometry(1, 1), spot(0xffcf60, 0.55), 200);
   const frontCue = uptakeFront(d);
+  const surface = uptakeSection(d);
+  const walls = d.group.children.filter(
+    (m) => m.name === "blood" && m instanceof T.Mesh && m.material.transparent,
+  );
+  let single = false;
   return {
     ...d,
+    pick(ray) {
+      const front = d.firstHit(ray);
+      if (!front || !single || !walls.includes(front.object)) return front?.object.name;
+      // The plasma can be seen through a translucent capillary wall.
+      // Keep occlusion by the lip, blood cells and surrounding tissue.
+      const inner = ray.intersectObjects(
+        d.group.children.filter((m) => m.visible && m.name && !walls.includes(m)),
+        false,
+      )[0];
+      return inner?.object.name === "water" && inner.distance - front.distance < 2 * loopRadius
+        ? "water"
+        : "blood";
+    },
     update(_frame, _dt, _breath, target, opening, t = 0, _delay, study) {
       const f = study?.colon;
       if (!f) return;
       // In the enlargement the slider scrubs the right loop in this same section.
       // Keep blood motion independent so stopping sample uptake never stops perfusion.
       const section = study.waterStep ? 1 : opening;
-      const at = study.waterStep ? (0.38 + 0.86 * opening) / 0.227 : t;
       const z = 35.5 - 35.45 * section;
       const uptake = Math.sqrt(sat(f.uptake / 16));
       bed(section);
       field.cut(z);
       blood(t);
       film(t, z, uptake);
-      frontCue(at, uptake, target);
-      if (uptake) {
+      // In the enlarged cut the two visible paths replace the broad
+      // colour cue. The meal still controls whether there is any uptake.
+      single = !!study.waterStep && uptake > 0;
+      surface(opening, single ? uptake : 0);
+      frontCue(t, single ? 0 : uptake, target);
+      if (uptake && !single) {
         for (const [i, x] of betweenCrypts.entries()) {
-          const u = (at * 0.227 + 0.18 + i * 0.5) % 1;
+          const u = (t * 0.227 + 0.18 + i * 0.5) % 1;
 
           const front = Math.max(0, z - 2.8);
           for (let j = -2; j <= 2; j++) {

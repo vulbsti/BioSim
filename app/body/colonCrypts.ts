@@ -18,6 +18,7 @@ function layer(d: Section, id: string, shape: T.BufferGeometry, paint: T.MeshSta
     // Occlusion inside the deep tube leaves a dark central recess.
     const shadeInside = p.y < 15 ? 0.33 + 0.67 * smooth(-10, -1, p.z) : 1;
     const tint = shade * shadeInside;
+    // Keep staggered rows at the front lip so the shoulders of the gland meet the surface.
     batch.push({ matrix, color: new T.Color().setRGB(tint, tint, tint), z: p.z });
   }
   function bake() {
@@ -34,7 +35,7 @@ function layer(d: Section, id: string, shape: T.BufferGeometry, paint: T.MeshSta
         b = order.length;
       while (a < b) {
         const mid = (a + b) >> 1;
-        if (order[mid] <= z) a = mid + 1;
+        if (order[mid] <= z + 2.24) a = mid + 1;
         else b = mid;
       }
       mesh.count = a;
@@ -51,19 +52,22 @@ function columnBody() {
       [0.92, -0.74],
       [0.98, -0.39],
       [1.0, 0.12],
-      [0.95, 0.61],
+      [1.015, 0.48],
+      [0.979, 0.57],
+      [0.998, 0.61],
       [0.79, 0.89],
       [0.61, 0.977],
       [0, 1],
     ].map(([r, h]) => new T.Vector2(r, h)),
-    14,
+    24,
   );
   const p = g.getAttribute("position");
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i),
       y = p.getY(i),
       z = p.getZ(i);
-    const bulge = 1 + 0.07 * sin(2.4 * y + x * 2.2) * cos(3 * z + 1.5 * x);
+    const bulge =
+      1 + 0.068 * sin(2.4 * y + x * 2.2) * cos(3 * z + 1.5 * x) + 0.046 * cos(9 * Math.atan2(x, z) + 2.7 * y);
     p.setXYZ(i, x * bulge + 0.06 * (1 - y * y), y + 0.02 * sin(x * 3 + 4 * z), z * bulge);
   }
   g.computeVertexNormals();
@@ -102,10 +106,10 @@ export function cryptField(d: Section) {
   const recesses = glandX.map((cx) => recess(d, cx));
   const capsule = columnBody(),
     ball = smallBall();
-  const column = layer(d, "cells", capsule, tissue(0xc57865, "vessel", 0.29, 4.2, 0.25));
-  const gland = layer(d, "crypt", capsule, tissue(0xbb6962, "vessel", 0.34, 3.5, 0.37));
+  const column = layer(d, "cells", capsule, tissue(0xc57865, "vessel", 0.33, 3.5, 0.077));
+  const gland = layer(d, "crypt", capsule, tissue(0xb86257, "vessel", 0.38, 2.52, 0.09));
   const nuclei = layer(d, "cells", ball, tissue(0x854257, "vessel", 0.26, 1.7));
-  const deep = layer(d, "crypt", ball, tissue(0x763b54, "vessel", 0.29, 2));
+  const deep = layer(d, "crypt", ball, tissue(0x763b54, "vessel", 0.29, 2, 0.08));
   const base = layer(d, "goblet", capsule, tissue(0x688e89, "vessel", 0.29, 2));
   const cups = layer(d, "goblet", ball, tissue(0x84bcad, "vessel", 0.21, 2.7, 0.11));
   const granules = layer(d, "goblet", new T.IcosahedronGeometry(1, 0), spot(0xa2d8c7, 0.03));
@@ -137,12 +141,12 @@ export function cryptField(d: Section) {
     } else {
       (inner ? gland : column).put(place(0.5 * len), inward, r, 0.5 * len, haze);
       (inner ? deep : nuclei).put(
-        place(0.68 * len).add(v3(0, 0, r * 0.72)),
+        place(0.68 * len).add(v3(0, 0, r * 0.43)),
         inward,
         0.54 * r,
         0.189 * len,
         haze,
-        0.47 * r,
+        0.41 * r,
       );
       if (!inner)
         for (let i = 0; i < 12; i++) {
@@ -158,6 +162,9 @@ export function cryptField(d: Section) {
       const seed = j * 41 + i + 812;
       const x = i * 5.35 + (j % 2) * 2.64 + 0.5 * noise(seed),
         z = j * 4.64 + 0.58 * noise(seed + 5);
+      // Three midline columns between the two crypts have a cut face
+      // matching the absorption route, drawn by uptakeSection.
+      if (j === 0 && i >= 4 && i <= 6) continue;
       if (glandX.some((cx) => Math.hypot(x - cx, z) < 12.2)) continue;
       cell(
         v3(x, ridge(x, z), z),

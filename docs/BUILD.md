@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Inspect the gold folds](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=120&organ=gut&view=flora~flora!colon~mitochondria~product&later=720&still=1&full=1&phase=.94) · [PR 752](https://github.com/vulbsti/BioSim/pull/752). Choose One fold, scrub across the proteins and open ATP motor. Remove the gradient. Restore it, go Back to fold and return to the Lining cell.
+**Current work.** [Follow water into plasma](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=120&organ=gut&view=colon-wall~colon-wall!colon%2521%2521water~~cross&later=360&still=1&cut=21&angle=one-crossing&pose=0,0,1,0,0,0&full=1) · [PR 753](https://github.com/vulbsti/BioSim/pull/753). Slide from Salt to Blood. Follow blue past the red cells. Select the tip through the vessel wall.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Show a continuous route through the surface lining into capillary plasma at the water crossing. Keep red cells in motion when the sample has passed.
+**Next visible work.** Play this crossing without dragging the slider. Hold the meal hour, pause on direct inspection and verify return at both transit settings.
 
-**Verification so far.** The 743 build passed 554 Body and 15 Pulse checks. A browser walk from the start is running on a separate copy of that build. Compared rotor angles at zero and high muscle demand. Tested a bookmarked stopped motor, restoring the gradient, returning to a held cell and reopening with no substrate on desktop and both mobile layouts. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Build 751 passed 555 Body and 15 Pulse checks. The full browser walk is running on a separate copy of 743. Checked separation from the cell nucleus, continuity of the path, plasma alignment, direct taps and loss of the sample signal. Checked the crossing, bookmark and parent section at 1366, 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Carry a water marker along the cell seam to capillary plasma · [PR 753](https://github.com/vulbsti/BioSim/pull/753)
+
+Replace the broad crossing glow with a section through the absorbing cells. Ions move through cytoplasm around a basal nucleus. Show one water route between neighbouring cells, across the space below and along the outer edge of the same vessel that carries the red cells. The transparent wall admits selection of the water underneath. Document the uncertainty in water routes.
 
 ### 28 December · Enter the machinery inside a fold from the colon cell · [PR 752](https://github.com/vulbsti/BioSim/pull/752)
 
