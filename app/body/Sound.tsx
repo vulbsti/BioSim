@@ -1,14 +1,14 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import { Pause, Play, Volume2 } from "lucide-react";
-import { hearAt, pitches } from "../simulation/hearing";
+import { hearAt, pitches, readSite } from "../simulation/hearing";
 
-export function useEar(active: boolean, q: URLSearchParams, moving: boolean, micro: boolean) {
+export function useEar(active: boolean, q: URLSearchParams, moving: boolean, micro: boolean, coil = false) {
   const [pitch, set] = useState(() => {
     const i = pitches.findIndex((p) => p === Number(q.get("hz")));
     return i < 0 ? pitches.indexOf(500) : i;
   });
   const [site, pin] = useState<number | undefined>(
-    () => pitches.find((p) => p === Number(q.get("siteHz"))) ?? (micro ? pitches[pitch] : undefined),
+    () => readSite(q.get("siteHz")) ?? (micro ? pitches[pitch] : undefined),
   );
   const [release, transmit] = useState(q.get("release") !== "off");
   const [detail, magnify] = useState(
@@ -41,6 +41,8 @@ export function useEar(active: boolean, q: URLSearchParams, moving: boolean, mic
   return {
     f,
     micro,
+    coil,
+    pin,
     detail,
     magnify,
     site,
@@ -143,6 +145,27 @@ export function EarStatus({ s }: { s: Ear }) {
   const f = s.f;
   const h = f.hair;
   const level = (v: number) => (v < 0.015 ? "Rest" : v < 0.15 ? "Low" : v < 0.45 ? "Moderate" : "Strong");
+  if (s.coil && s.site !== undefined)
+    return (
+      <div className="swallowStatus">
+        <div>
+          <span>Input tone</span>
+          <b>{f.hz} Hz</b>
+        </div>
+        <div>
+          <span>Selected place</span>
+          <b>≈ {s.site} Hz</b>
+        </div>
+        <div>
+          <span>Vibration here</span>
+          <b>{!f.linked ? "No wave" : Math.round(100 * f.response(f.site)) + "% of peak"}</b>
+        </div>
+        <div>
+          <span>Peak from base</span>
+          <b>{f.linked ? Math.round(100 * f.peak) + "%" : "None"}</b>
+        </div>
+      </div>
+    );
   if (s.micro)
     return (
       <div className="swallowStatus">
@@ -226,13 +249,13 @@ export function EarPlayer({ s }: { s: Ear }) {
       </div>
       <div className="readout">
         <b>{s.f.hz} Hz</b>
-        {s.micro && s.f.linked && s.f.hz !== s.f.siteHz ? (
+        {(s.micro || s.coil) && s.f.linked && s.f.hz !== s.f.siteHz ? (
           <button className="matchPitch" onClick={s.move}>
             Move to peak
           </button>
         ) : (
           <strong>
-            {s.micro
+            {s.micro || (s.coil && s.site !== undefined)
               ? s.f.linked
                 ? s.f.siteHz + " Hz patch"
                 : "No wave"
@@ -264,8 +287,10 @@ export function EarCompare({ s, coil, view }: { s: Ear; coil: boolean; view: () 
           ? "The eardrum and first two bones still move. The separated stirrup no longer drives fluid in this route."
           : coil
             ? s.site && s.site !== s.f.hz
-              ? "The turquoise stripe marks your patch. Gold is the new peak. Reopen Hair cells to compare them."
-              : "Turn up the pitch to move the strongest vibration toward the base. Gold shows the peak."
+              ? "The blue band stays on your selected place. Gold follows the tone. Move to peak to follow the strongest vibration."
+              : s.site !== undefined
+                ? "The selected place is at the peak. Change pitch to move the peak away."
+                : "Tap the ribbon to hold a place, or pin the peak. Then change pitch and watch the gold move."
             : "Switch between In and Out. Follow the rocking bones to the stirrup. Try separating the last joint."}
       </p>
       <button className="entryMoment" onClick={() => s.seek(90)}>

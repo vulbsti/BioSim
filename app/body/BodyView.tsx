@@ -5045,9 +5045,9 @@ export function BodyView(props: Props) {
         center.set(0, face ? 3 : -5, face ? 70 : 9);
         camera.near = 0.5;
       } else if (mode === "ear" || mode === "cochlea") {
-        size = mode === "ear" ? Math.max(20.9, 33 / camera.aspect) : Math.max(14.25, 16 / camera.aspect);
+        size = mode === "ear" ? Math.max(20.9, 33 / camera.aspect) : Math.max(11.3, 13.7 / camera.aspect);
         if (mode === "ear") center.set(-0.2, 0.08, 0);
-        else center.set(6.9, 0.16, -0.4);
+        else center.set(6.91, -0.46, -0.42);
         camera.near = 0.035;
       } else if (mode === "cone-signal") {
         if (live.current.zone === "cone-contact") {
@@ -6590,6 +6590,15 @@ export function BodyView(props: Props) {
                       (e.clientY - b.top) / b.height,
                     )
                   : section?.pick(ray);
+        if (d.kind === "cochlea" && target === "partition" && section) {
+          const hz = section.group.userData.siteHz;
+          return choice("Membrane · about " + hz + " Hz", () => {
+            const sound = live.current.sound;
+            if (!sound) return;
+            sound.pin(hz);
+            if (d.target !== "partition") study(address("cochlea", d.parent, "partition"));
+          });
+        }
         if (d.kind === "swallow" && target?.startsWith("tube:")) {
           const at = Number(target.slice(5));
           return choice("Wall", () => {
@@ -11194,7 +11203,7 @@ export function BodyView(props: Props) {
               ? " fittedRows"
               : "") +
         (props.sound
-          ? " spinalView soundView cavity" + (props.sound.micro ? " hairView" : "")
+          ? " spinalView soundView fittedRows cavity" + (props.sound.micro ? " hairView" : "")
           : props.lensControl
             ? " spinalView lightStudy optical"
             : props.light
@@ -14933,6 +14942,16 @@ export function BodyView(props: Props) {
               </>
             ) : props.sound ? (
               <>
+                {depth.kind === "cochlea" && (
+                  <button
+                    className="depthBack"
+                    onClick={() =>
+                      props.sound?.pin(props.sound?.site === undefined ? props.sound?.f.hz : undefined)
+                    }
+                  >
+                    {props.sound.site === undefined ? "Pin pitch" : "Unpin"}
+                  </button>
+                )}
                 {depth.kind === "cochlea" && (
                   <button className="depthBack" onClick={() => study(address("hair", props.view))}>
                     Hair cells
