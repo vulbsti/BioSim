@@ -31,6 +31,8 @@ Track **anatomy → motion → inspection → connected response → reviewed** 
 
 Switch from Meal to Water and back after both tissue windows are moving. The first visit can show a preview while each 3D scene starts. On return the live tissue should appear directly. Check the experiment clock as you enter the bladder and return. In Water, use **Kidneys** to see flow per minute and **Drink** to return to the amounts in the stomach, intestine and body.
 
+On the Exercise overview, look through the soles and palms. The long bones, heel, toes, wrists and fingers below the muscle should follow the same step. The skin is intentionally more visible at the ends of the limbs. Select a thigh and check that the rest of the skeleton recedes.
+
 Rotate the translucent figure in Exercise or in the insulin route. The visible side of the skin should remain continuous across the hands and limbs, including over the walking pose. Check the face from the side and select the thigh through the transparent layer.
 
 Switch experiments while one is preparing. Check that the highlighted tab, timeline, volumes and sample names change together. Choose Water immediately after Meal and wait. The bladder and kidney should stay in view even when the earlier request finishes late.
