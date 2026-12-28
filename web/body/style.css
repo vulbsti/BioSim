@@ -10058,6 +10058,60 @@
     max-width: 99%;
   }
 }
+.whole .tubeSection {
+  position: absolute;
+  top: 54px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: #101d2aea;
+  border: 1px solid #384a5a;
+  border-radius: 22px;
+  padding: 2px;
+}
+.whole .tubeSection button {
+  height: 29px;
+  border-radius: 18px;
+  padding: 0 11px;
+  color: #c0d5e0;
+  font-size: 12px;
+}
+.whole .tubeSection button[aria-pressed="true"] {
+  background: #214642;
+  color: #adf6e9;
+}
+.whole .tubeSection input[type="range"] {
+  width: 100px;
+  min-width: 0;
+  height: 26px;
+  margin: 0;
+  accent-color: #ff9c81;
+  padding: 0;
+  background: transparent;
+}
+.whole .tubeSection input::-webkit-slider-runnable-track {
+  height: 5px;
+  background: #7d5751;
+  border-radius: 10px;
+}
+.whole .tubeSection input::-webkit-slider-thumb {
+  margin-top: -5px;
+  background: #ff9c81;
+}
+.whole .bodyScene.maximized .tubeSection {
+  top: 60px;
+}
+@media (min-width: 960px) {
+  .whole .bodyScene.maximized .tubeSection {
+    right: 24px;
+    left: auto;
+    transform: none;
+    top: 14px;
+  }
+}
 .whole .balance.riding {
   display: flex;
   gap: clamp(5px, 2vw, 13px);

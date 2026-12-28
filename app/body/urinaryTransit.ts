@@ -116,6 +116,21 @@ export function bladderJoin(side: UreterSide, fill: number) {
   );
 }
 
+// Sample the same section for the raycast wall and its opened lining.
+export function tubeBand(along: number, position: number, rate: number) {
+  const amount = Math.sqrt(rate);
+  const width = 0.041 + 0.053 * amount,
+    gap = along - position;
+  const activity = amount < 0.000001 ? 0 : smooth(0, 0.047, along) * (1 - smooth(0.94, 1, along));
+  const pocket = activity * (1 - smooth(0.11, 1, Math.abs(gap / width)));
+  const press = activity * (1 - smooth(0.13, 1, Math.abs((gap + width + 0.019) / 0.038)));
+  const extra =
+    smooth(0, 0.036, along) *
+    (1 - smooth(0.89, 1, along)) *
+    (0.11 + (0.58 + 0.87 * amount) * pocket - 0.44 * press);
+  return { pocket, press, extra };
+}
+
 // The urine pocket changes the visible width by more than a tube
 // radius. Pick the same surface as pulseWall, including the moving inlet.
 export function attachTubeMotion(mesh: T.Mesh<T.BufferGeometry, T.ShaderMaterial>) {
@@ -129,18 +144,8 @@ export function attachTubeMotion(mesh: T.Mesh<T.BufferGeometry, T.ShaderMaterial
     if (along < 0) return p;
     const left = p.x > 0;
     const { y: rate, z, w } = transfer.value as T.Vector4;
-    const amount = Math.sqrt(rate);
-    const width = 0.041 + 0.053 * amount,
-      gap = along - (left ? z : w);
-    const activity = amount < 0.000001 ? 0 : smooth(0, 0.047, along) * (1 - smooth(0.94, 1, along));
-    const pocket = activity * (1 - smooth(0.11, 1, Math.abs(gap / width)));
-    const press = activity * (1 - smooth(0.13, 1, Math.abs((gap + width + 0.019) / 0.038)));
-    p.addScaledVector(
-      radial.fromBufferAttribute(ring, i),
-      smooth(0, 0.036, along) *
-        (1 - smooth(0.89, 1, along)) *
-        (0.11 + (0.58 + 0.87 * amount) * pocket - 0.44 * press),
-    );
+    const { extra } = tubeBand(along, left ? z : w, rate);
+    p.addScaledVector(radial.fromBufferAttribute(ring, i), extra);
     return p.addScaledVector((left ? leftJoin : rightJoin).value, smooth(0.84, 1, along));
   };
 }

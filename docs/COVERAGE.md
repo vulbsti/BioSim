@@ -237,6 +237,8 @@ The oxygen circuit keeps the surrounding arterial and venous trees in place, lea
 
 **What to check next**
 
+During Ride wave drag Wall toward Lining to open the moving ureter. Follow a pocket, the narrowing behind it and the folds ahead. Check the section after At inlet → Back to wave and after opening a saved link. Open tube still leads to an enlarged local study.
+
 Check the first squeeze just below each branching funnel. Watch for a jump in the wall or in the width of the pocket as it rounds a bend.
 
 Touch the wider part of one gold ureter as it crosses the gut vessels. Is the marked side correct? Move the pocket in the body, ride it, visit the inlet and return. Restart from a link, then choose the other side in the menu. Verify that the readout still refers to both kidneys. Check that a nearby blue fold still goes to the intestine.

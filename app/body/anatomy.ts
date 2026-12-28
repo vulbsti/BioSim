@@ -412,9 +412,15 @@ uniform float fuelUse;
 uniform float drained;
 uniform bool atOutlet;
 #endif
-varying vec3 N,E,P;
+#ifdef URINARY_TUBE
+ uniform bool openShaft;
+#endif
+ varying vec3 N,E,P;
 void main(){
  vec3 n=normalize(N),v=normalize(E);
+ #ifdef URINARY_TUBE
+ if(openShaft&&surge.z>.02&&surge.z<.978) discard;
+ #endif
  float edge=pow(1.-clamp(dot(n,v),0.,1.),2.);
  #ifdef CRANIAL
  if(P.z>brainClip)discard;
@@ -1699,7 +1705,11 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
       uniforms: {
         tissueCells: { value: tissueCells },
         ...(urinaryTube(k)
-          ? { leftJoin: { value: new T.Vector3() }, rightJoin: { value: new T.Vector3() } }
+          ? {
+              openShaft: { value: false },
+              leftJoin: { value: new T.Vector3() },
+              rightJoin: { value: new T.Vector3() },
+            }
           : {}),
         ...(k === "gut"
           ? {
