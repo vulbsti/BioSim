@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Pick the sugar at the thigh](http://localhost:3016/body/?case=meal&food=mixed&dose=75&live=1&still=1&t=120&watch=insulin&trace=action&phase=.97) · [PR 882](https://github.com/vulbsti/BioSim/pull/882). Touch the gold circle, change sensitivity and follow that glucose from the thigh to the membrane and back.
+**Current work.** [At a deeper carrier](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&watch=insulin&organ=muscle&view=uptake~reserve!inside~ring-5&still=1&full=1&angle=track-ring-5&phase=.88&pose=0,0,1,0,0,0) · [PR 883](https://github.com/vulbsti/BioSim/pull/883). Follow glucose 5 as the two protein bundles turn. Compare a site with no carrier and return to the full membrane.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** At a deep site in the muscle, the front edge of the sample can hide the carrier behind it. Open the section at the chosen site. Check a glucose both at a front carrier and at a deeper one, including sites without a carrier.
+**Next visible work.** Review the chamber section and both sides of each inlet during filling and ejection. Look for the places where it remains difficult to read the moving blood or reach a working structure.
 
-**Verification so far.** The 879 suite passed 609 Body and 17 Pulse checks. The 808 browser walk passed. The 878 browser walk is running. Followed the same sugar on the body, in the muscle and in both runs. Checked another selection, a reopened link, baseline and the ordinary unselected trip. Checked narrow and wide layouts and the switch to arterial insulin. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 879 suite passed 609 Body and 17 Pulse checks. The 808 browser walk passed. The 878 browser walk is running. Checked the depth of the cut, an intact empty site and restoration of the whole membrane. Stepped through both sensitivity examples on small and wide screens, including entry from the body, crossing, storage and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Look through the membrane at a chosen sugar · [PR 883](https://github.com/vulbsti/BioSim/pull/883)
+
+Move the cut back to the actual carrier during a crossing. Show the ring of glucose from ideal chemical coordinates and paired lipid tails at the cut. Keep the membrane intact where a carrier did not arrive. Use the same section in both comparison views. Restore all layers on return.
 
 ### 28 December · Keep one glucose in sight between the thigh and its membrane · [PR 882](https://github.com/vulbsti/BioSim/pull/882)
 
