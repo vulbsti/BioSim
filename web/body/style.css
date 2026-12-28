@@ -13800,15 +13800,18 @@ body:has(.whereAtlas[open]) {
     0 2px 16px #00111999;
   z-index: 2;
 }
+.whole .mealStage .tag[aria-pressed="true"] i {
+  height: 1px;
+  background: linear-gradient(to right, #86efe4, #9efbea calc(100% - 4px), transparent calc(100% - 4px));
+}
 .whole .mealStage .tag[aria-pressed="true"] i:after {
   width: 8px;
   height: 8px;
-  top: -3px;
+  top: -3.5px;
   right: -4px;
-  box-shadow:
-    0 0 0 4px #15343e,
-    0 0 0 6px #83ebda,
-    0 0 12px 6px #72edd866;
+  border: 1px solid #a2ffed;
+  background: transparent;
+  box-shadow: 0 0 1px 1px #08181580;
 }
 @media (hover: hover) {
   .whole .bodyScene.mealStage .tag[aria-pressed="false"]:is(:hover, :focus-visible) {

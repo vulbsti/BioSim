@@ -1798,6 +1798,10 @@ export function paint(
         ? landmarks[preview].neighbors
         : neighbors[preview]
       : undefined;
+  // Keep a clear window exactly where the selected surface was drawn.
+  // A stencil respects the beating silhouette even when the surrounding
+  // portrait and several layers of muscle render in front of it.
+  const protect = !!around && !selection && !airways && !chestWall && !showPump;
   const reservoir = gastricState(f),
     pump = gastricMotion(reservoir, gastricTime);
   for (const [k, obj] of pieces) {
@@ -2613,6 +2617,14 @@ export function paint(
             : preview === r || isolate === k
               ? 0.16
               : 0;
+    const target = protect && k === preview && !ghost;
+    m.stencilWrite = target || (protect && !!ghost && r !== preview);
+    if (m.stencilWrite) {
+      m.stencilRef = 1;
+      m.stencilFunc = target ? T.AlwaysStencilFunc : T.NotEqualStencilFunc;
+      m.stencilZPass = target ? T.ReplaceStencilOp : T.KeepStencilOp;
+    }
+    if (target) u.context.value = 0;
     m.transparent = !!ghost;
     m.depthWrite =
       !ghost ||
