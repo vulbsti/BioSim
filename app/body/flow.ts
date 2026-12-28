@@ -95,6 +95,11 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
   let sections = pancreaticHead,
     source: IsletOutlet | undefined;
   const mealSections = graph.segments.map(bloodSection);
+  // The cava wall has long triangles spanning both sides of this junction.
+  // Locate the last hepatic inlet along the same axis as the surface samples.
+  let cavaEntry = 0;
+  for (const { segment, base, span } of paths.get("FJ3441") ?? [])
+    if (valid[segment] && mealSections[segment] === 2) cavaEntry = Math.min(cavaEntry, -base - span);
   const foodBlood = new T.Vector4();
   const mapped = new Uint8Array(valid.length);
   const walls = (["vessels", "veins"] as const).flatMap((key) => {
@@ -142,6 +147,7 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
     wall.material.uniforms.lungLevel = lungLevel;
     wall.material.uniforms.signalTime = signalTime;
     wall.material.uniforms.entryMm = entryMm;
+    wall.material.uniforms.cavaEntry = { value: cavaEntry };
     wall.material.needsUpdate = true;
     return [{ part, traffic, channel }];
   });

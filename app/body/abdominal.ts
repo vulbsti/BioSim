@@ -107,7 +107,9 @@ vec3 hormoneLayer(vec3 c,vec3 p,float edge,vec3 axis,float shadow,inout float al
   bool effect=transfer.w==4.;
   bool saving=transfer.w==5.;
   bool upstream=transfer.w==1.||transfer.w==2.;
-  float activated=response*(effect?1.:saving?0.:.84);
+  // Keep the same recruitment map. Give less responsive fibres a
+  // weaker tint even where both examples cross the local threshold.
+  float activated=response*(.34+.66*rate)*(effect?1.:saving?0.:.84);
   float held=saved*(saving?1.:0.);
   vec3 tissue=c*(.78+.49*band+.39*fibrils);
   float sheath=smoothstep(.67,.82,grain+.11*(fibrils-.5));

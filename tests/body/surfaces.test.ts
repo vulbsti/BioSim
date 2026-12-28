@@ -4565,6 +4565,9 @@ test("the assembled body retains every selectable range, group and connection", 
     // The same vena cava mesh also extends below the last hepatic
     // confluence. Only the span above that join carries the return.
     const cavaSamples = wall("veins", "FJ3441");
+    const join = body.get("veins")!.material.uniforms.cavaEntry.value;
+    assert.ok(join < 0 && join === vessels.material.uniforms.cavaEntry.value);
+    assert.ok(cavaSamples.every(([mm, , , group]) => group === (mm >= join ? 2 : 0)));
     const returning = cavaSamples.filter(([, , , segment]) => segment === 2);
     const belowLiver = cavaSamples.filter(([, , , segment]) => segment === 0);
     assert.ok(returning.length > 0 && belowLiver.length > 0);

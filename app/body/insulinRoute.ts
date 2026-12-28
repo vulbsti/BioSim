@@ -88,10 +88,20 @@ export function insulinStep(metric?: Metric) {
 export const insulinLight = `
 #ifdef CIRCULATION
 uniform vec4 hormoneLevels;
-uniform float liverOut,lungLevel,signalTime,entryMm;
+uniform float liverOut,lungLevel,signalTime,entryMm,cavaEntry;
 varying float signalPosition;
+// On the venous side only the inferior cava carries the heart mask.
+// Cut at the actual hepatic join, never interpolate section labels
+// across its long faces. The meal and insulin traces share this cut.
+float bloodRoute(float hepatic){
+  if(circulation.y<.5 && circulation.z<.5 && signalPosition>.23){
+    if(covered>0.)return onPath>0.&&circulation.x>=cavaEntry?2.:0.;
+    return onPath>=.5*hepatic?hepatic:0.;
+  }
+  return floor(onPath+.5);
+}
 vec4 insulinVessel(vec3 baseColor, float edge, vec3 normal){
- float segment=floor(onPath+.5);
+ float segment=bloodRoute(6.);
  float cue=hormoneLevels.w;
  if(segment<.5 || circulation.w<=0.) return vec4(baseColor*.59,.025+.027*edge);
  bool portal=segment==1.;
@@ -102,23 +112,28 @@ vec4 insulinVessel(vec3 baseColor, float edge, vec3 normal){
  float level=portal?hormoneLevels.x:hepatic?liverOut:returning?hormoneLevels.y:hormoneLevels.z;
  if(artery && circulation.z<.5)level=lungLevel;
  float gain=clamp(sqrt(level*.12),0.,1.);
- // On a held picture only the leading band and the trail on the
- // connected walls are bright. Small vessels in a different bed stay dim.
+ // Show the receiving bed before arrival. Keep the wall distinguishable
+ // behind the moving band so the crossing can be read in either direction.
+ float relief=.44+.56*max(0.,dot(normal,normalize(vec3(-.43,.78,.57))));
+ vec3 receiving=portal?vec3(.14,.53,.57):returning?vec3(.15,.39,.57):vec3(.58,.26,.29);
+ vec3 wall=mix(.64*baseColor,receiving,.76)*relief+edge*vec3(.14,.16,.19);
+ float major=smoothstep(1.,4.1,caliber);
  if(signalTime>=0.){
    float arrival=signalPosition;
    if(portal && entryMm<0. && circulation.x<0.)
      arrival=mix(${veinAt},${trunkAt},clamp(1.-circulation.x/entryMm,0.,1.));
    float age=signalTime-arrival;
-   float width=portal?.018:returning?.021:.027;
-   float front=1.-smoothstep(0.,width,abs(age));
-   float trail=smoothstep(-width,0.,age)*(1.-smoothstep(.014,.115,age));
-   float arrived=smoothstep(-width,0.,age)*(1.-smoothstep(.055,.24,age));
-   float relief=.51+.48*max(0.,dot(normal,normalize(vec3(-.43,.78,.57))));
-   vec3 wall=mix(.53*baseColor,vec3(.05,.24,.3),.52)*relief;
-   vec3 teal=mix(vec3(.12,.78,.91),vec3(.31,1.,.76),float(portal));
-   vec3 signal=teal*(.47+.45*relief+.19*edge)*(.48+.73*gain);
-   vec3 lit=mix(wall,signal,.31*arrived+.68*trail)+front*vec3(.65,.48,.24)*(.64+.54*gain);
-   float show=.073+(.17*arrived+.81*trail+.44*front)*(.72+.52*gain);
+   float width=portal?.015:returning?.018:.023;
+   float front=1.-smoothstep(.002,width,abs(age));
+   float trail=smoothstep(-width,0.,age)*(1.-smoothstep(.011,.071,age));
+   float arrived=smoothstep(-width,0.,age)*(1.-smoothstep(.047,.185,age));
+   float relay=1.-smoothstep(.043,.204,abs(age));
+   vec3 teal=mix(vec3(.08,.86,.99),vec3(.11,.99,.69),float(portal));
+   vec3 signal=teal*(.55+.44*relief+.16*edge)*(.57+.62*gain);
+   vec3 lit=mix(wall,signal,.47*arrived+.53*trail)+front*vec3(.65,.58,.25)*(.58+.42*gain);
+   float outline=(portal||hepatic)?.56:mix(.19,.5,major);
+   float detail=portal||hepatic?1.:mix(.24,1.,major);
+   float show=.042+.07*major+outline*relay+detail*(.23*arrived+.72*trail+.47*front)*(.68+.59*gain);
    return vec4(lit,min(1.,show));
  }
  // Signed distance follows the wall into the portal trunk, out into
@@ -127,15 +142,19 @@ vec4 insulinVessel(vec3 baseColor, float edge, vec3 normal){
  float u=fract(circulation.x/(portal?45.:124.)-mix(transit.z,transit.y,circulation.z));
  float front=smoothstep(.17,.88,u)*(1.-smoothstep(.88,.99,u));
  float line=pow(max(0.,1.-abs(u-.89)*11.),3.);
- float light=.49+.45*max(0.,dot(normal,normalize(vec3(-.47,.55,.7))));
- vec3 tint=portal?vec3(.39,1.,.86):returning?vec3(.16,.67,.77):vec3(.23,.94,.92);
- vec3 wall=mix(baseColor*.33,vec3(.06,.22,.26),.51)*(.64+.31*light);
- float energy=(.24+.65*front+.47*line)*gain;
- vec3 color=wall+tint*(.23+energy+.13*edge)+vec3(.47,.14,.08)*line*gain;
- float show=(portal?.58:returning?.22:.28)+energy*.58+.14*edge;
+ // Preserve recognizable walls at rest. Teal increases with the
+ // concentration in the parent blood pool, on the same scale for
+ // usual and reduced sensitivity.
+ float amount=1.-exp(-max(0.,level)/4.5);
+ float detail=portal||hepatic?1.:mix(.29,1.,major);
+ vec3 tint=portal?vec3(.15,1.,.71):returning?vec3(.13,.79,.96):vec3(.12,.98,.93);
+ float energy=amount*(.68+.71*front+.46*line);
+ vec3 color=mix(wall,tint*(.5+.67*relief+.19*edge),min(.98,energy));
+ color+=vec3(.71,.74,.52)*amount*(.44*front+.9*line);
+ float show=.097+.18*major+detail*(.18+.72*energy+.13*edge);
  if(cue>0.&&focus)show+=.14;
- if(cue>3.5) show*=.58;
- if(!focus) {show*=.18; color=mix(wall,color,.34);}
+ if(cue>3.5) show*=.5;
+ if(!focus) {show*=.18; color=mix(wall,color,.28);}
  return vec4(color,clamp(show,0.,1.));
 }
 #endif
