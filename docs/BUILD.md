@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [See a coronary scan in context](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1&angle=surface&wide=1&compare=scan) · [PR 814](https://github.com/vulbsti/BioSim/pull/814). Try **Check at rest**, **Check effort** and **Use LDL only**. Tap the muscle or artery to inspect it without leaving the body. The scan describes an unnamed branch.
+**Current work.** [Does a similar saturation mean the same oxygen supply?](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1&compare=hemoglobin) · [PR 815](https://github.com/vulbsti/BioSim/pull/815). Compare the two blood volumes, then **After tissues**. Tap a protein, open **This run → Open protein** and come back. Remove the hemoglobin result with **Ferritin alone**.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Give the blood input a similarly visible result on the body. Show why lower hemoglobin can mean less oxygen carried at similar saturation. Ferritin alone must keep the missing hemoglobin explicit. Recheck what is visible without opening any additional panel.
+**Next visible work.** Follow the applied insulin sensitivity example from the meal overview. Show the different response of muscle at the same time as the pancreas, retain explicit travel to digestion and distinguish insulin from glucose at a glance.
 
-**Verification so far.** The 812 run passed 583 Body checks and 16 Pulse checks. The wider 808 browser walk is in progress. Applied and removed the example from the overview at 1366, 390 and 320 px. Checked 3D selections, both detailed comparisons, return camera and clock. The same narrowing supplied 64% of modelled need during this effort and 100% at rest. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 812 run passed 583 Body checks and 16 Pulse checks. The wider 808 browser walk is in progress. Checked 10 versus 7 model proteins, the change from arterial to mixed venous samples, selected sites, camera, time and the return from one molecule. Restored matching amounts with ferritin alone at 1366, 390 and 320 px. Reviewed layouts at two additional widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Compare oxygen content and binding sites on the whole body · [PR 815](https://github.com/vulbsti/BioSim/pull/815)
+
+The blood example places equal-volume close-ups beside the body. Switch both to mixed venous blood. Pick a hemoglobin model in place and carry its occupied sites into the detailed volume and protein. Carry the selected sample back out. Removing the observation marks hemoglobin unknown and returns the illustrated protein count to the reference.
 
 ### 28 December · Show how the same local narrowing can matter more during exertion · [PR 814](https://github.com/vulbsti/BioSim/pull/814)
 

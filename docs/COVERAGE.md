@@ -234,7 +234,7 @@ The chest joins 28 atlas vessel parts to the heart in place, including the arch 
 
 **What to check next**
 
-Continuous inlet and outlet geometry, blood within a lumen, walls and capillary beds. Separate material transport from signaling.
+Compare the two equal-volume samples on the exercise overview before and after the tissues. Enter a selected protein and return to the same protein. Try the fictional ferritin-only input. Both samples should now have the same symbol count and readings. Keep checking continuous geometry between inlets and outlets, blood within a lumen, walls and capillary beds.
 
 **How inputs should carry through**
 

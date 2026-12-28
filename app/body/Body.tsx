@@ -1532,7 +1532,9 @@ export default function Body() {
               : coronary
                 ? ["branchSupply", "output", "heartRate", "strokeVolume"]
                 : !focus && blood
-                  ? ["content", "saturation", "carried", "delivery"]
+                  ? watchHome && metric === "venousContent"
+                    ? ["venousContent", "venousSaturation", "content", "saturation"]
+                    : ["content", "saturation", "carried", "delivery"]
                   : !focus && data.trial === "filtration"
                     ? ["gfr", "urine", "urineTotal", "bladder"]
                     : mixed && (!focus || focus === "stomach" || focus === "gut") && nutrient !== "Carbs"
@@ -4155,11 +4157,15 @@ export default function Body() {
     if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
   }
   function compareBlood() {
+    openBloodSample("capacity~body");
+  }
+  function openBloodSample(target: string) {
     pauseClocks();
     choose("vessels");
-    study("capacity~body");
-    pick("content");
-    if (!watch) saveMetric("content");
+    study(target);
+    const reading = target.endsWith("~return") ? "venousContent" : "content";
+    pick(reading);
+    if (!watch) saveMetric(reading);
     if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
   }
   const selectedExample = condition(data.trial);
@@ -5049,9 +5055,14 @@ export default function Body() {
             selectedExample !== "runoff"
               ? {
                   key: selectedExample,
-                  metric: investigation(selectedExample).result,
+                  metric:
+                    bloodInput(selectedExample) && k === "venousContent"
+                      ? "venousContent"
+                      : investigation(selectedExample).result,
                   inspect: () =>
-                    bloodInput(selectedExample) ? compareBlood() : inspectEffect(selectedExample),
+                    bloodInput(selectedExample)
+                      ? openBloodSample(k === "venousContent" ? "capacity~body~~return" : "capacity~body")
+                      : inspectEffect(selectedExample),
                 }
               : undefined
           }
@@ -5157,6 +5168,7 @@ export default function Body() {
           otherRun={labels[1]}
           seekExperiment={seek}
           changeArtery={compare}
+          openBloodSample={openBloodSample}
           changeBlood={(known) => compare(known ? "hemoglobin" : "ferritin")}
           experiment={experiment}
           visits={{

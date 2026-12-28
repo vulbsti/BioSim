@@ -11,7 +11,13 @@ const row = (lane: Lane) => (lane === "reference" ? 80 : -118);
 export const order = [0, 3, 6, 8, 2, 5, 9, 1, 4, 7];
 export const markerY = (lane: Lane) => row(lane) + 94;
 
-export function capacityScene(): InteriorScene {
+export function capacityScene() {
+  return capacityField(false);
+}
+// The body windows show equal blood volumes at the same scale. Spread
+// the same protein symbols around the centre of each circular opening.
+export const bloodRow = (lane: Lane) => (lane === "reference" ? 236 : -236);
+export function capacityField(lenses: boolean): InteriorScene {
   const stage = diorama();
   const { group, add } = stage;
   const parts = assembly();
@@ -28,11 +34,18 @@ export function capacityScene(): InteriorScene {
   function makeProtein(i: number, lane: Lane) {
     const tag = lane + "-" + i,
       index = order[i];
-    const where = v3(
-      ((index % 5) - 2) * 61 + (index < 5 ? -3 : 3) + noise(i + 11) * 6 - 3,
-      row(lane) + (index < 5 ? 27 : -27) + noise(i + 9) * 7 - 3,
-      -5 + noise(i + 4) * 11,
-    );
+    const angle = ((index - 1) * 2 * Math.PI) / 9 + 0.18;
+    const where = lenses
+      ? v3(
+          index ? 92 * cos(angle) : 0,
+          bloodRow(lane) + (index ? 92 * sin(angle) : 0),
+          -5 + noise(i + 4) * 11,
+        )
+      : v3(
+          ((index % 5) - 2) * 61 + (index < 5 ? -3 : 3) + noise(i + 11) * 6 - 3,
+          row(lane) + (index < 5 ? 27 : -27) + noise(i + 9) * 7 - 3,
+          -5 + noise(i + 4) * 11,
+        );
     const root = new T.Group();
     group.add(root);
     root.scale.setScalar(0.858);
@@ -133,7 +146,11 @@ export function capacityScene(): InteriorScene {
       for (const { lane, proteins, cell } of lanes) {
         const frame = lane === "reference" && d?.equalBlood ? d.equalBlood : f;
         const field = globinField(frame, d?.sample, d?.tripAt);
-        cell.update(row(lane), t, open, field.saturation, !picked || picked.lane === lane);
+        cell.update(lenses ? 0 : row(lane), t, open, field.saturation, !picked || picked.lane === lane);
+        if (lenses) {
+          cell.mesh.position.y = bloodRow(lane);
+          cell.mesh.scale.set(1, 2.12, 1);
+        }
         proteins.forEach(({ update }, i) => update(t, dt, target, field.amounts[i], open));
       }
     },
