@@ -416,7 +416,9 @@ export function washContact(
     close.draw(m, t, k, part);
     const faded = !!part && part !== "cargo";
     amber.opacity = (isolated ? 0.87 : 0.84) * (part ? 0.43 : 1);
-    sugar.material.opacity = oxygen.material.opacity = paint.opacity = faded ? 0.22 : 1;
+    // Keep the ring visible while locating its way in through the brush.
+    sugar.material.opacity = oxygen.material.opacity = part === "brush" ? 0.7 : faded ? 0.22 : 1;
+    paint.opacity = faded ? 0.22 : 1;
     columnFrame(brushSpace.value, m, entryCell().pose);
     const cellHeight = sample.setFromMatrixColumn(brushSpace.value, 1).length();
     brushSpace.value.invert();

@@ -168,7 +168,9 @@ export function crossingCaption(part: CrossingPart, k: Crossing, t: number) {
     case "brush":
       return fat
         ? "The short bristles face the meal. Fat fragments leave the carrier here."
-        : "Tiny projections called microvilli give the cell more surface for absorption.";
+        : k === "glucose"
+          ? "These bristles are microvilli. Open Glucose entry to see how sodium helps the ring cross."
+          : "Tiny projections called microvilli give the cell more surface for absorption.";
     case "cell":
       return fat
         ? "Inside this cell, fat is rebuilt and packed for the journey into lymph."

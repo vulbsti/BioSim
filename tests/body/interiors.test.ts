@@ -2490,6 +2490,34 @@ test("A brush visit keeps the selected intestinal wall separate from the local s
   assert.equal(heldBrush(view.replace("glucose", "fat") + "~entry-cell-2400000"), undefined);
   assert.equal(heldBrush(view + "~entry-cell-2300000_600,0,1,0,0,0")!.pose, undefined);
 });
+test("A held glucose entry can return to a single wet villus on the bend or farther along the lining", () => {
+  const bend = "bend~bend!antrum%21cutaway!leaf-27321!open~leaf-27321~glucose-972300-brush";
+  const tunnel = "tunnel~tunnel!!villus-5680!wet-184~villus-5680~glucose-brush";
+  for (const view of [bend, tunnel]) {
+    for (const close of [true, false]) {
+      const wall = view === tunnel;
+      const entry = brushEntry(view, 0.336, close, "0.85,0,0.45,0,0,0", wall);
+      const start = studyFor("gut", entry, "meal", true)!;
+      const compare = studyFor("gut", sodiumAddress(start, true), "meal", true)!;
+      const stop = heldBrush(compare.parent)!;
+      assert.equal(stop.view, view);
+      assert.equal(stop.phase, 0.336);
+      assert.equal(stop.close, close);
+      assert.equal(!!stop.wall, wall);
+      assert.deepEqual(stop.pose, [0.85, 0, 0.45, 0, 0, 0]);
+      const returned = studyFor("gut", stop.view, "meal", true)!;
+      assert.equal(returned.crossingPart, "brush");
+      assert.equal(returned.transfer, "glucose");
+      if (wall) assert.equal(returned.washAt, 0.184);
+      else assert.equal(returned.portionPhase, 0.9723);
+    }
+    assert.equal(heldBrush(view.replace("glucose", "amino") + "~entry-cell-4200000"), undefined);
+    assert.equal(
+      studyFor("gut", brushEntry(view.replace(/(leaf|villus)-[0-9]+/, "$1-56"), 0.35, true), "meal", true),
+      null,
+    );
+  }
+});
 test("A sodium-free brush border still frees both sugars but the transporter does not complete entry", () => {
   const path = address("pan-amylase", address("amylase", address("chew", "body", "saliva")));
   const salt = studyFor("gut", address("brush", path, "salt"), "meal")!;

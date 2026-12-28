@@ -1987,8 +1987,9 @@ export function BodyView(props: Props) {
     depth?.kind === "gastric-fluid" && props.id === "meal" && gastricState(props.frame).amountVisible;
   const atCrumb = mealCurrent && (depth.target === "crumb" || depth.target === "flake");
   const inCurrent = rideJuice === "with-flake" && !mealCurrent ? "" : rideJuice;
+  const heldCell = depth?.kind === "brush" ? heldBrush(depth.parent) : undefined;
   const [ride, trackNutrient] = useState(
-    mark?.zone === "with-nutrient" || (depth?.kind === "brush" && !!heldBrush(depth.parent)?.close),
+    mark?.zone === "with-nutrient" || (!!heldCell?.close && heldCell.view.startsWith("villus~")),
   );
   const [pitView, facePits] = useState(mark?.zone === "gastric-pits" || !!depth?.gastricPit);
   const [tracedBite, traceBite] = useState(biteId(mark?.zone.replace(/^at-/, "") ?? ""));
@@ -2076,7 +2077,8 @@ export function BodyView(props: Props) {
     mark?.zone === "gut-lining" ||
       mark?.zone === "gut-tip-wall" ||
       mark?.zone === "gut-contact-wall" ||
-      mark?.zone === "gut-contact-track-wall",
+      mark?.zone === "gut-contact-track-wall" ||
+      !!heldCell?.wall,
   );
   const [tipLens, lookInTip] = useState(
     !!depth?.tipFlow ||
@@ -2085,7 +2087,7 @@ export function BodyView(props: Props) {
       !!mark?.zone?.startsWith("gut-tip-"),
   );
   const atContact = (depth?.kind === "tunnel" || bendTip) && !!depth?.transfer;
-  const atBrush = depth?.kind === "villus" && depth.transfer === "glucose" && depth.target === "brush";
+  const atBrush = depth?.transfer === "glucose" && depth.crossingPart === "brush";
   const onwardRoute = depth?.transfer && (props.id === "meal" || props.id === "drink") && (
     <button
       className="onwardRoute"
@@ -2097,7 +2099,15 @@ export function BodyView(props: Props) {
               setBrushZoom("sglt");
               setOpenings((prev) => ({ ...prev, brush: 82 }));
               const orbit = new URLSearchParams(props.bookmark.current?.()).get("orbit");
-              study(brushEntry(props.view, props.clip?.current ?? 0.21, ride, orbit));
+              study(
+                brushEntry(
+                  props.view,
+                  props.clip?.current ?? 0.21,
+                  atContact ? carry : ride,
+                  orbit,
+                  atContact && depth.kind === "tunnel" && atLining,
+                ),
+              );
             }
           : props.follow
       }
@@ -2113,7 +2123,10 @@ export function BodyView(props: Props) {
     </button>
   );
   const passagePanel = depth?.kind === "passage" || (depth?.kind === "tunnel" && !atContact);
-  const [carry, followContact] = useState(!!mark?.zone?.startsWith("gut-contact-track"));
+  const [carry, followContact] = useState(
+    !!mark?.zone?.startsWith("gut-contact-track") ||
+      (!!heldCell?.close && !heldCell.view.startsWith("villus~")),
+  );
   const onTip = depth?.kind === "tunnel" && depth.targetGroup === "villi" && tipLens;
   const abovePool =
     depth?.kind === "tunnel" && !atLining && !onTip && !atContact && intestinalState(props.frame).visible;
@@ -8362,7 +8375,7 @@ export function BodyView(props: Props) {
         canvas.dataset.stage = String(stage);
         if (reframe || resized || (movedLeg && zone === "close"))
           frame(focus, !reframe || (carryLens && !back));
-        if (reframe && entryPoint?.pose && mode === "villus" && live.current.view === entryPoint.view)
+        if (reframe && entryPoint?.pose && live.current.view === entryPoint.view)
           restore({
             position: new T.Vector3().fromArray(entryPoint.pose),
             target: new T.Vector3().fromArray(entryPoint.pose, 3),
