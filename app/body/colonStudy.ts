@@ -81,6 +81,15 @@ export function atSample(d: Study, f: ColonState) {
       if (!f.filled)
         d.note =
           "The first material has yet to arrive. Drag the lower clock to hour 6 to meet the sample in the colon.";
+      else if (d.target === "gas")
+        d.note =
+          f.breakdown > 0
+            ? "Microbes are using " +
+              f.breakdown.toFixed(2) +
+              " g of tagged fibre per hour across this sample. The bubbles illustrate activity. Gas amounts and locations are unknown."
+            : !f.withFibre
+              ? "No tagged fibre remains to ferment. The background microbes are still here."
+              : "This sample has left the colon. Rewind to see bubbles while microbes use the fibre.";
       else if (!f.withFibre && d.target === "fibre")
         d.note = "This sample has no added fibre. Choose Microbes to add it back.";
       else if (d.target === "fibre")
@@ -402,6 +411,7 @@ const innerSites: Site[] = [
   { id: "fluid", name: "Fluid", note: "Water leaves the sample as it moves." },
   { id: "sample", name: "Contents", note: "The sample moves between pouches." },
   { id: "fibre", name: "Fibre", note: "Follow the gold plant fibres to the microbes using them." },
+  { id: "gas", name: "Gas", note: "Bubbles mark fermentation of tagged fibre." },
 ];
 export function colonPathStudy(parent: string, target: string, inside = false): Study {
   if (inside) {

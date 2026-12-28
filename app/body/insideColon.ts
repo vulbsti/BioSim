@@ -20,7 +20,7 @@ export function colonSeat(wall: Wall, bounds: Bounds, travel: number) {
     y = -v.dot(lowSide),
     size = Math.max(0.01, Math.hypot(x, y));
   const eye = v3();
-  place((0.5 * x) / size, (0.5 * y) / size, eye);
+  place((0.548 * x - 0.157 * y) / size, (0.548 * y + 0.157 * x) / size, eye);
   const up = u.clone().multiplyScalar(x).addScaledVector(v, y).normalize();
   // Look just over the next ridge. Moving the eye rather than cropping
   // keeps the nearer contents visible while the passage bends away.
@@ -199,20 +199,27 @@ function innerWall(d: Stage, wall: Wall) {
   };
 }
 
-export function insideColon(d: Stage, wall: Wall, packet: T.Mesh, strands: T.Mesh, pool: T.Mesh) {
+export function insideColon(
+  d: Stage,
+  wall: Wall,
+  packet: T.Mesh,
+  strands: T.Mesh,
+  pool: T.Mesh,
+  bubbles: T.InstancedMesh,
+) {
   const scene = d.group;
   const outside = scene.children.filter(
-    (c) => c instanceof T.Mesh && c !== packet && c !== strands && c !== pool,
+    (c) => c instanceof T.Mesh && c !== packet && c !== strands && c !== pool && c !== bubbles,
   );
   const lights = scene.children.filter((c) => c instanceof T.Light);
   const remembered = lights.map((l) => l.intensity);
   const tissue = innerWall(d, wall);
   const holder = new T.Group();
   holder.matrixAutoUpdate = false;
-  const lamp = new T.PointLight(0xffe1bf, 52, 67, 1.42);
+  const lamp = new T.PointLight(0xffe1bf, 67, 83, 1.41);
   lamp.position.set(-1, 2, 1.2);
   scene.add(holder, lamp);
-  const parts = [tissue.mesh, packet, strands, pool];
+  const parts = [tissue.mesh, packet, strands, pool, bubbles];
   let riding = false;
   return {
     pick(ray: T.Raycaster) {
@@ -221,6 +228,7 @@ export function insideColon(d: Stage, wall: Wall, packet: T.Mesh, strands: T.Mes
         false,
       )[0];
       if (!hit) return;
+      if (hit.object === bubbles) return "gas";
       if (hit.object === strands) return "fibre";
       if (hit.object === pool) return "fluid";
       if (hit.object === packet) return "sample";

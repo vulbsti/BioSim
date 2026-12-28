@@ -72,7 +72,7 @@ export function largeIntestine(body?: BodyMeshes): InteriorScene {
     upper = to;
     const wet = sat(fluid / Math.max(0.01, f.filled));
     const depth = poolDepth(fluid, f.filled) * Math.pow(f.filled, 0.28);
-    paint.roughness = 0.45 - wet * 0.22;
+    paint.roughness = 0.58 - wet * 0.385;
     pool.mesh.visible = depth > 0.002;
     for (let i = 0; i <= rows; i++) {
       const h = i / rows;
@@ -86,14 +86,14 @@ export function largeIntestine(body?: BodyMeshes): InteriorScene {
       if (pool.mesh.visible) pool.fill(i, s, depth, nx, ny, t);
       const taper = Math.pow(Math.max(0, sin(pi * h)), 0.27);
       const wave = cos(130 * s + 0.82 * sin(44 * s + t) - 1.14 * t);
-      const slump = 0.09 + 0.69 * scale;
+      const slump = 0.09 + 0.56 * scale;
       const breadth =
         slump * taper * (1 + 0.16 * wave + 0.056 * sin(46 * h + 0.47 * t) + 0.061 * sin(85 * h));
       const height =
         Math.pow(scale, 0.63) *
         taper *
         (0.565 - 0.15 * wet + 0.109 * wave + 0.085 * cos(33 * h + sin(0.57 * t)));
-      const seat = 0.984 - height;
+      const seat = 0.963 - height;
       for (let j = 0; j <= cols; j++) {
         const b = (j / cols) * pi * 2,
           k = i * (cols + 1) + j;
@@ -103,7 +103,9 @@ export function largeIntestine(body?: BodyMeshes): InteriorScene {
           0.053 * cos(b * 6 + 115 * h) +
           0.035 * sin(11 * b + 137 * h + 2 * sin(8 * b - 177 * h)) +
           0.023 * cos(7 * b - 185 * h);
-        const cross = sin(b) * breadth * bulk,
+        // A lopsided parcel leaves a gutter at one side instead of
+        // covering the entire liquid surface from the travelling eye.
+        const cross = sin(b) * breadth * bulk + taper * (0.17 + 0.047 * sin(24 * h + t * 0.59)),
           vertical = seat + cos(b) * height * bulk;
         const squash = Math.max(1, Math.sqrt(cross * cross + vertical * vertical) / 0.99);
         fit((nx * vertical - ny * cross) / squash, (ny * vertical + nx * cross) / squash, p);
@@ -113,9 +115,9 @@ export function largeIntestine(body?: BodyMeshes): InteriorScene {
         const grain = 0.64 + 0.18 * noise(44 + k) + 0.18 * streak;
         packet.color.setXYZ(
           k,
-          grain + 0.43 * wet + 0.25 * flax,
-          0.39 * grain + 0.36 * wet + 0.47 * flax,
-          0.24 * grain + 0.23 * wet + 0.31 * flax,
+          0.62 * grain + 0.68 * wet + 0.25 * flax,
+          0.3 * grain + 0.63 * wet + 0.47 * flax,
+          0.19 * grain + 0.43 * wet + 0.31 * flax,
         );
       }
     }
@@ -140,24 +142,26 @@ export function largeIntestine(body?: BodyMeshes): InteriorScene {
       t += dt;
       const state = study?.colon;
       inside = !!study?.lumen;
-      if (inside) ride ??= insideColon(d, wall.passage, material, strands.mesh, pool.mesh);
+      if (inside) ride ??= insideColon(d, wall.passage, material, strands.mesh, pool.mesh, pool.gas.mesh);
       material.visible = !!state?.filled;
       strands.mesh.visible = pool.mesh.visible = false;
       if (state?.filled) place(state);
+      pool.gas.form(t, inside && pool.mesh.visible ? (state?.breakdown ?? 0) : 0, target === "gas");
       if (state) ride?.pose(inside, sampleShape(state), opening, t, state.uptake, target);
       if (!inside) wall.update(opening, t, state?.filled ? sampleStation(state) : -2, state?.uptake ?? 0);
       d.focus(inside ? "" : target, samples);
       strands.mesh.material.emissive.setHex(inside && target === "fibre" ? 0xdc8c23 : 0x1b0b02);
-      pool.mesh.material.emissive.setHex(inside && target === "fluid" ? 0x6c3f08 : 0x000000);
+      pool.mesh.material.emissive.setHex(inside && target === "fluid" ? 0x248885 : 0x000000);
       for (const m of samples) {
-        m.transparent = inside
+        const dim = inside
           ? !!target &&
             target !== "sample" &&
             !(target === "fibre" && m === strands.mesh.material) &&
             !(target === "fluid" && m === pool.mesh.material)
           : !!target && target !== which;
+        m.transparent = dim || m === pool.mesh.material;
         m.depthWrite = !m.transparent;
-        m.opacity = m.transparent ? 0.21 : 1;
+        m.opacity = dim ? 0.21 : 1;
       }
     },
   };

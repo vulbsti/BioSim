@@ -10665,6 +10665,7 @@ export function BodyView(props: Props) {
                       depth.kind === "tunnel" && (atContact || (onTip && !depth.tipCell && !depth.tipFlow))
                         ? "(min-width: 900px) and (min-height:560px)"
                         : submerged ||
+                            inColon ||
                             downTube ||
                             airDuct ||
                             (withinBend(zone) && (depth?.target === "flake" || besideLeaf))
@@ -17519,7 +17520,8 @@ export function BodyView(props: Props) {
                   (s) =>
                     !inColon ||
                     s.id === depth.target ||
-                    ((s.id !== "fibre" || (props.colon?.f.withFibre && props.colon.f.filled)) &&
+                    ((s.id !== "gas" || !!props.colon?.f.breakdown) &&
+                      (s.id !== "fibre" || (props.colon?.f.withFibre && props.colon.f.filled)) &&
                       ((s.id !== "sample" && s.id !== "fluid") || props.colon?.f.filled) &&
                       (s.id !== "folds" || (props.colon?.f.progress ?? 0) < 0.94)),
                 )
@@ -19318,7 +19320,29 @@ export function BodyView(props: Props) {
           </span>
         </div>
       )}
-      {inColon && props.colon && <ColonLocator f={props.colon.f} back={() => study(depth.parent)} />}
+      {inColon && props.colon && (
+        <>
+          <ColonLocator f={props.colon.f} back={() => study(depth.parent)} />
+          {(depth.target === "gas" || depth.target === "fibre" || !props.colon.f.withFibre) && (
+            <div className="sampleTag">
+              <button onClick={props.colon.tag}>
+                {props.colon.f.withFibre ? "Remove fibre" : "Add fibre"}
+              </button>
+              {depth.target === "gas" && (
+                <span>
+                  {!props.colon.f.withFibre
+                    ? "No tagged fibre"
+                    : props.colon.f.breakdown > 0
+                      ? "Fibre use · " + props.colon.f.breakdown.toFixed(2) + " g/h"
+                      : props.colon.f.filled
+                        ? "In rectum"
+                        : "Before arrival"}
+                </span>
+              )}
+            </div>
+          )}
+        </>
+      )}
       {outlet && (
         <OutletLabels
           root={valveView}

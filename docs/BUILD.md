@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [At the pore](http://localhost:3016/body/?case=heat&dose=36&t=192&still=1&organ=skin&view=sweat~surface!230,1013,23!230,1013,23!bead-0&angle=sweat-pore&phase=.64&full=1) · [PR 748](https://github.com/vulbsti/BioSim/pull/748). Drag back until the bead emerges. Full gland lets you trace fluid up the duct. Return to the same bead with Back to skin.
+**Current work.** [Ride through the moving sample](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=120&organ=gut&view=colon-path~colon-path!large!transverse~~inside&later=355&still=1&cut=23&angle=in-colon&pose=0,0,1,0,0,0&full=1) · [PR 749](https://github.com/vulbsti/BioSim/pull/749). Resume motion. Select Gas, remove the tagged fibre and check Fluid at the same minute. Try both transit times at hour 15.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** See the wet margin inside the colon as contents move and fluid leaves them. Follow a visible food fragment into the microbial sample and inspect the receiving wall.
+**Next visible work.** Select a visible strand on the travelling sample and inspect its edge. Keep the same piece on return and retire the selection honestly as fibre disappears.
 
-**Verification so far.** The 743 build passed 554 Body and 15 Pulse checks. A browser walk from the start is running on a separate copy of that build. Checked the cap and trace against the edge of the cut and the different liquid paths. Scrubbed one bead from pore to gland, changed the fraction, reloaded a shared link and returned twice on desktop and two phone layouts. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 743 build passed 554 Body and 15 Pulse checks. A browser walk from the start is running on a separate copy of that build. Checked surface contact and picking on the atlas, gas cues against fibre activity, retained uptake without the tag, transit replacement, returns from Microbes and the original ride. Tested the comparison at 1366, 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Make the wet gutter and the effect of fibre visible inside the colon · [PR 749](https://github.com/vulbsti/BioSim/pull/749)
+
+Lay an asymmetric parcel on the fitted lumen. Its waterline ripples between the folds and the solids, becoming a thin film as water leaves the sample. Set small gas caps directly on that surface while tagged fibre is being used. Compare in place. The water balance is independent of the fibre switch. Bubbles indicate activity with illustrative sizes and locations.
 
 ### 28 December · Keep the chosen bead when entering the pore · [PR 748](https://github.com/vulbsti/BioSim/pull/748)
 

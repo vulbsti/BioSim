@@ -1,5 +1,5 @@
 import * as T from "three";
-import { type diorama, v3, sheet, noise, tissue, sat, sin, cos, pi } from "./tissue";
+import { type diorama, v3, sheet, noise, tissue, sat, smooth, sin, cos, pi } from "./tissue";
 import type { colonWall } from "./colonWall";
 
 type Wall = ReturnType<typeof colonWall>["passage"];
@@ -12,21 +12,139 @@ type Sheet = ReturnType<typeof sheet>;
 export function poolDepth(water: number, arrived: number) {
   return 0.96 * Math.pow(sat(water / Math.max(0.002, arrived)), 0.76);
 }
+// Small caps form directly on the moving wet surface. The activity
+// comes from fibre use in the later assay. Sizes, sites, lifetimes
+// and numbers are illustrative, not a volume or a gas measurement.
+function surfaceBubbles(d: Stage, pool: Sheet) {
+  const count = 106;
+  const film = new T.MeshStandardMaterial({
+    color: 0xe6aa56,
+    transparent: true,
+    depthWrite: false,
+    roughness: 0.16,
+  });
+  film.onBeforeCompile = (s) => {
+    s.fragmentShader = s.fragmentShader.replace(
+      "#include <opaque_fragment>",
+      `
+      vec3 E=normalize(vViewPosition);
+      float rim=pow(1.-clamp(dot(E,normal),0.,1.),1.6);
+      vec3 R=reflect(-E,normal);
+      float glint=pow(max(0.,dot(R,normalize(vec3(-.4,.61,.43)))),13.);
+      float crescent=pow(max(0.,1.-abs(R.y+.54)),16.);
+      outgoingLight=.26*outgoingLight + vec3(.11,.047,.012) + vec3(1.,.85,.57)*(rim+.5*crescent+1.55*glint);
+      diffuseColor.a*=min(1.,.19+.92*rim+.62*crescent+.97*glint);
+      #include <opaque_fragment>
+    `,
+    );
+  };
+  const cap = new T.SphereGeometry(1, 18, 10, 0, 2 * pi, 0, 1.76);
+  const mesh = d.add("gas", new T.InstancedMesh(cap, film, count));
+  mesh.renderOrder = 4;
+  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  mesh.visible = false;
+  const tr = new T.Object3D(),
+    normal = v3(),
+    up = v3(0, 1, 0);
+  function form(t: number, rate: number, selected: boolean) {
+    const activity = sat(rate * 1.85);
+    mesh.count = 0;
+    mesh.visible = activity > 0;
+    if (!mesh.visible) return;
+    film.emissive.setHex(selected ? 0xc98931 : 0x070402);
+    for (let i = 0; i < count * activity; i++) {
+      const age = (noise(361 + i * 1.07) + t * (0.14 + 0.15 * noise(81 + i))) % 1;
+      // Stay just above the surface. Many small caps gather at the
+      // waterline, a few in the middle of the still-submerged folds.
+      const row = Math.round(pool.rows * (0.072 + 0.865 * noise(217 + Math.floor(i / 3))) + 2 * cos(i * 4.4));
+      const col = Math.round(pool.columns * (0.539 + (i % 7 < 5 ? 0.147 : 0.414) * noise(63 + i * 2.311)));
+      const index = row * (pool.columns + 1) + col;
+      tr.position.fromBufferAttribute(pool.points, index);
+      normal.fromBufferAttribute(pool.points, row * (pool.columns + 1) + pool.columns - col);
+      normal.subVectors(tr.position, normal).normalize();
+      tr.quaternion.setFromUnitVectors(up, normal);
+      const s =
+        (0.22 + 0.83 * noise(i * 3.11 + 47)) *
+        Math.sqrt(activity) *
+        smooth(0.01, 0.56, age) *
+        smooth(1, 0.863, age);
+      if (s < 0.052) continue;
+      tr.scale.set(s, (0.44 + 0.43 * age) * s, s);
+      tr.position.addScaledVector(normal, -0.05 * s);
+      tr.updateMatrix();
+      mesh.setMatrixAt(mesh.count++, tr.matrix);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.boundingSphere = null;
+  }
+  return { mesh, form };
+}
+
 export function colonPool(d: Stage, wall: Wall, rows: number) {
-  const cols = 40;
+  const cols = 72;
   const pool = sheet(rows, cols);
-  const gloss = tissue(0xb07732, "fluid", 0.144, 1.02, 0.038);
+  const gas = surfaceBubbles(d, pool);
+  // A thin reflective surface over the submerged fibres. The free surface
+  // is the upper half of this swept volume. Let folds remain visible below.
+  const gloss = tissue(0xb4894a, "fluid", 0.19, 1.54, 0.057);
   gloss.vertexColors = true;
+  gloss.transparent = true;
+  gloss.depthWrite = false;
+  gloss.forceSinglePass = true;
+  const drift = { value: 0 },
+    depth = { value: 0 };
+  const compile = gloss.onBeforeCompile;
+  gloss.customProgramCacheKey = () => "bowel-pool";
+  gloss.onBeforeCompile = (shader, renderer) => {
+    compile.call(gloss, shader, renderer);
+    shader.uniforms.drift = drift;
+    shader.uniforms.poolDepth = depth;
+    shader.fragmentShader =
+      "uniform float drift,poolDepth;\n" +
+      shader.fragmentShader
+        .replace(
+          "#include <roughnessmap_fragment>",
+          `
+        float along=surfaceUV.x;
+        float across=cos(surfaceUV.y*6.283185);
+        float top=smoothstep(.472,.52,surfaceUV.y);
+        float curl=6.*across+along*49.+medium*3.-1.09*drift;
+        float ripples=sin(194.*along+.86*cos(curl)-drift*2.1);
+        float ring=sin(56.*across+3.*sin(curl)+1.22*drift);
+        bumpHeight+=top*(.69*ripples+.29*ring);
+        #include <roughnessmap_fragment>
+      `,
+        )
+        .replace(
+          "#include <opaque_fragment>",
+          `
+        vec3 eye=normalize(vViewPosition);
+        vec3 ray=reflect(-eye,normal);
+        float graze=pow(1.-abs(dot(normal,eye)),2.4);
+        float lights=pow(max(0.,dot(ray,normalize(vec3(.22,.46,-.72)))),42.);
+        float broad=pow(max(0.,dot(ray,normalize(vec3(-.81,.41,.12)))),5.);
+        float rim=smoothstep(.81,.994,abs(across));
+        vec3 liquid=vec3(.055,.28,.245)*(.36+.42*graze+.16*broad)+vec3(.22,.108,.021)*medium;
+        outgoingLight=mix(outgoingLight,liquid,.43*top+.14);
+        outgoingLight+=top*(.115*rim+.125*graze+.11*broad+1.29*lights)*vec3(.96,.97,.86);
+        diffuseColor.a*=(.24+.76*smoothstep(.065,.705,poolDepth))*min(.92,.121+top*(.25+.16*graze+.52*lights+.17*rim+.08*broad));
+        #include <opaque_fragment>
+      `,
+        );
+  };
   const mesh = d.add("fluid", new T.Mesh(pool.g, gloss));
   mesh.visible = false;
+  mesh.renderOrder = 2;
   const p = v3();
   function fill(i: number, s: number, amount: number, nx: number, ny: number, t: number) {
     // A shallow meniscus bows up the wall. Close the low surface against
     // the same local wall profile instead of placing a horizontal plane.
+    drift.value = t;
+    depth.value = amount;
     const h = i / rows;
     const roll = sin(s * 129 + 0.72 * sin(51 * h - t) - 1.14 * t);
     const taper = Math.pow(Math.max(0, 1 - Math.pow(2 * h - 1, 6)), 0.68);
-    const level = 0.97 - amount * taper * (1 + 0.061 * roll);
+    const level = 0.97 - amount * taper * (1 + 0.061 * roll + 0.051 * sin(36 * h - 1.4 * t));
     const half = Math.sqrt(Math.max(0, 0.97 * 0.97 - level * level));
     for (let j = 0; j <= cols; j++) {
       const k = i * (cols + 1) + j,
@@ -38,7 +156,7 @@ export function colonPool(d: Stage, wall: Wall, rows: number) {
       const low =
         sin(b) > 0
           ? level + (0.97 - level) * sin(b)
-          : level + amount * taper * (ripple - 0.046 * Math.pow(a, 8));
+          : level + amount * taper * (ripple - 0.092 * Math.pow(a, 8) - 0.041 * sin(68 * h + 0.77 * t) * a);
       const cross = half * a;
       const fit = Math.max(1, Math.hypot(low, cross) / 0.984);
       wall.place((nx * low - ny * cross) / fit, (ny * low + nx * cross) / fit, p);
@@ -49,6 +167,7 @@ export function colonPool(d: Stage, wall: Wall, rows: number) {
   }
   return {
     mesh,
+    gas,
     fill,
     finish: () => {
       pool.finish();
