@@ -1471,12 +1471,22 @@ export function BodyView(props: Props) {
         ? areaOf(props.preview)
         : undefined;
   const [framed, setFrame] = useState<Area | undefined>(() =>
-    localArea && mark?.zone === "body-" + localArea ? localArea : undefined,
+    localArea === "passage" && mark?.zone === "body-landing"
+      ? "landing"
+      : localArea && mark?.zone === "body-" + localArea
+        ? localArea
+        : undefined,
   );
-  const survey = localArea && framed === localArea ? localArea : undefined;
+  const survey =
+    localArea === "passage" && framed === "landing"
+      ? "landing"
+      : localArea && framed === localArea
+        ? localArea
+        : undefined;
   const faceAction = organ === "face" ? faceActivity(view, props.id) : undefined;
   const surfaceRegion = lungWindow || heartWindow || localArea ? props.preview : organ;
   useEffect(() => {
+    if (framed === "landing" && localArea === "passage") return;
     if (framed && !depth && (localArea ?? areaOf(props.focus)) !== framed) setFrame(undefined);
   }, [framed, localArea, props.focus, depth]);
   const airTarget = breathing || airwayWindow ? (view.split("~")[1] ?? "") : "";
@@ -4253,10 +4263,20 @@ export function BodyView(props: Props) {
     let enlarged: T.Mesh<T.BufferGeometry, T.ShaderMaterial> | undefined;
     let lobar: ReturnType<typeof lobeWindow>;
     let sliceWindow: ReturnType<typeof ringWindow> | undefined;
-    const pose = () => ({
-      position: camera.position.clone().sub(center).divideScalar(distance),
-      target: orbit.target.clone().sub(center).divideScalar(distance),
-    });
+    // A passage can be much taller than a landscape viewport. Store
+    // panning in fixed anatomy coordinates and zoom relative to the
+    // fitted view, independently of the space occupied by the controls.
+    let panDistance = 0;
+    const pose = () => {
+      const target = orbit.target
+        .clone()
+        .sub(center)
+        .divideScalar(panDistance || distance);
+      const position = panDistance
+        ? camera.position.clone().sub(orbit.target).divideScalar(distance).add(target)
+        : camera.position.clone().sub(center).divideScalar(distance);
+      return { position, target };
+    };
     let initialOrbit = props.resumeBeat !== undefined ? props.returnOrbit : undefined;
     let initialView = mark;
     let entryPoint: ReturnType<typeof heldBrush>;
@@ -4289,8 +4309,13 @@ export function BodyView(props: Props) {
     let activeFit = "",
       experiment = props.experiment;
     const restore = (saved: Pose) => {
-      camera.position.copy(saved.position).multiplyScalar(distance).add(center);
-      orbit.target.copy(saved.target).multiplyScalar(distance).add(center);
+      orbit.target
+        .copy(saved.target)
+        .multiplyScalar(panDistance || distance)
+        .add(center);
+      if (panDistance)
+        camera.position.copy(saved.position).sub(saved.target).multiplyScalar(distance).add(orbit.target);
+      else camera.position.copy(saved.position).multiplyScalar(distance).add(center);
       orbit.update();
       dirty = true;
     };
@@ -4319,6 +4344,8 @@ export function BodyView(props: Props) {
       }
       center.set(0, 855, 0);
       let size = Math.max(1890, 1040 / camera.aspect);
+      let trayOffset = 0;
+      panDistance = 0;
       if (
         focus &&
         meshes.size &&
@@ -5867,15 +5894,20 @@ export function BodyView(props: Props) {
           const bounds = regionFrames[live.current.survey];
           center.fromArray(bounds.center);
           size = Math.max(bounds.height, bounds.width / camera.aspect);
-          if (live.current.survey === "passage") {
+          if (live.current.survey === "passage" || live.current.survey === "landing") {
+            panDistance = bounds.height / (2 * Math.tan((camera.fov * Math.PI) / 360));
             const bar = board
                 .querySelector(live.current.swallow?.sequence ? ".digestivePeek" : ".sampleSwallow")
                 ?.getBoundingClientRect(),
               area = canvas.getBoundingClientRect();
             if (bar && area.height) {
-              const share = Math.max(0.52, Math.min(1, (bar.top - area.top - 4) / area.height));
-              size = Math.max(bounds.height / share, bounds.width / camera.aspect);
-              center.y -= 0.5 * (1 - share) * size;
+              // A tray beside the organ needs no vertical allowance.
+              const edge = area.left + area.width / 2 + (area.height * bounds.width) / (2 * size);
+              if (bar.left < edge) {
+                const share = Math.max(0.52, Math.min(1, (bar.top - area.top - 4) / area.height));
+                size = Math.max(bounds.height / share, bounds.width / camera.aspect);
+                trayOffset = 0.5 * (1 - share) * area.height;
+              }
             }
           }
         }
@@ -5931,6 +5963,15 @@ export function BodyView(props: Props) {
                 : mode === "chambers"
                   ? Math.min(85, canvas.clientHeight * 0.103)
                   : 72,
+          canvas.clientWidth,
+          canvas.clientHeight,
+        );
+      else if (trayOffset)
+        camera.setViewOffset(
+          canvas.clientWidth,
+          canvas.clientHeight,
+          0,
+          trayOffset,
           canvas.clientWidth,
           canvas.clientHeight,
         );
@@ -8186,6 +8227,10 @@ export function BodyView(props: Props) {
         const wasRoute = oldZone.startsWith("route:"),
           nowRoute = zone.startsWith("route:");
         const carryLens =
+          oldZone !== "body-passage" &&
+          oldZone !== "body-landing" &&
+          zone !== "body-passage" &&
+          zone !== "body-landing" &&
           sameOrgan &&
           !mode &&
           !oldDepth &&
@@ -20630,6 +20675,14 @@ export function BodyView(props: Props) {
           organ={props.preview}
           area={localArea}
           esophagus={openInPlace ? !!props.swallow : undefined}
+          landing={
+            localArea === "passage"
+              ? {
+                  active: survey === "landing",
+                  change: () => setFrame(survey === "landing" ? "passage" : "landing"),
+                }
+              : undefined
+          }
           section={bodySection}
           framed={!!survey || (localArea === "abdomen" && detail)}
           parts={surfaces}
