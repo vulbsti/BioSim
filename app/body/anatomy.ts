@@ -389,6 +389,9 @@ varying float atLobe;
 #endif
 #ifdef CRANIAL
 uniform float brainClip;
+#ifdef CERVICAL
+uniform float neckOpacity;
+#endif
 #endif
 #ifdef KIDNEY
 uniform vec2 renalClip;
@@ -485,7 +488,11 @@ void main(){
       red*=.64+.31*gain;
       red+=vec3(.4,.38,.16)*gain*flash;
     }
-    gl_FragColor=vec4(red,1.);
+    #ifdef CERVICAL
+  gl_FragColor=vec4(red,neckOpacity*smoothstep(1453.,1481.,P.y));
+  #else
+  gl_FragColor=vec4(red,1.);
+  #endif
     return;
  }
  #endif

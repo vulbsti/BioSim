@@ -2230,7 +2230,7 @@ export default function Body() {
       pick("venousContent");
     }
     if (depth?.kind === "head-supply" && (next.startsWith("surface~") || next === "activity")) {
-      fromSupply.current = view;
+      fromSupply.current = next === depth.parent ? "" : view;
       select("brain");
       pick("brainDelivery");
     }

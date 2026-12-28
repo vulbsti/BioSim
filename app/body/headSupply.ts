@@ -1,6 +1,7 @@
 import * as T from "three";
 import type { BodyMeshes } from "./anatomy";
 import type { InteriorScene } from "./tissue";
+import { neckWall, neckInlets } from "./cranialBase";
 import { refine } from "../pulse/refine";
 import { atPhase } from "../simulation/heart";
 import { headRoute } from "./cerebralArteries";
@@ -63,7 +64,9 @@ export function headSupply(body?: BodyMeshes): InteriorScene {
   for (const [id, source] of body.structures) {
     const route = meshIds.get(id) ?? headRoute(id);
     if (!route) continue;
-    const g = refine(source, meshIds.has(id) ? 2 : 1);
+    const g = neckInlets.some((n) => n[0] === id)
+      ? neckWall(body, id)
+      : refine(source, meshIds.has(id) ? 2 : 1);
     const p = g.attributes.position;
     g.setAttribute("station", new T.BufferAttribute(new Float32Array(p.count), 1));
     const mesh = perfusion(g, true, 88, true);

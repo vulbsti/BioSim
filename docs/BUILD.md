@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Open the head section](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=air-entry~surface!FJ2541!body&still=1&phase=.18&full=1) · [PR 780](https://github.com/vulbsti/BioSim/pull/780). Switch between Jaws & teeth, Tongue, Mouth floor and Palate. Compare their positions with the airway above the mouth and the bend just behind it. Travel inside and return with the breath held.
+**Current work.** [Choose the left internal carotid](http://localhost:3016/body/?case=run&dose=60&t=48&organ=brain&view=surface~carotidLeft~activity&angle=surface&pose=0,0,1,0,0,0&still=1) · [PR 781](https://github.com/vulbsti/BioSim/pull/781). Follow **From arch**, scrub the heartbeat and use **Back to brain**. Compare the vertebral artery alongside the upper spine.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Trace the four cut vessel ends below the brain to their fitted sources. Check the view at the skull base and preserve a way to see the same artery down to the arch.
+**Next visible work.** Check how clearly the running body shows blood leaving the heart and entering the head before opening the brain. Keep the choice of vessel attached to the same body.
 
-**Verification so far.** 571 Body and 15 Pulse checks passed on 778. The full 743 browser walk passed. The heat tap which stopped 760 was fixed in 769. Remaining cases on 767 passed, including fallback, Pulse and oxygen. A full walk is running on 771. 45 surface tests passed. Traced both nasal paths with 120 segments each and checked direct hits on the jaw, floor, tongue and throat. Verified the same frame through selection, travel and return at 1366, 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** 571 Body and 15 Pulse checks passed on 778. The full 743 browser walk passed. The heat tap which stopped 760 was fixed in 769. Remaining cases on 767 passed, including fallback, Pulse and oxygen. A full walk is running on 771. 45 surface tests passed, including section fit and picking. Followed the four inlets in Activity and a fifth trip in Surface, checked the cut and returned with the camera and experiment time at 1366, 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Trace either internal carotid or vertebral artery back to its source · [PR 781](https://github.com/vulbsti/BioSim/pull/781)
+
+Fit the four reconstructed neck vessels to the open ends below the brain and use the same surfaces in the arch study. Show the translucent skull base, cervical vertebrae and cord behind them. Keep the selected vessel and view when crossing between scales. Keep the artery name and route accessible on narrow screens.
 
 ### 28 December · Give the teeth, tongue and palate their anatomical supports in the airway section · [PR 780](https://github.com/vulbsti/BioSim/pull/780)
 

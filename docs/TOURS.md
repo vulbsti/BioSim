@@ -1107,6 +1107,8 @@ At the duct choose [Salt pump](http://localhost:3016/body/?case=heat&dose=36&t=1
 
 ## Nerves and touch
 
+[Follow an artery back to the heart](http://localhost:3016/body/?case=run&dose=60&t=48&organ=brain&view=surface~carotidLeft~activity&angle=surface&pose=0,0,1,0,0,0&still=1). Start with the left internal carotid. Choose **From arch**. Compare its origin with the one on the right. Use **Back to brain**, select a vertebral artery in **Brain regions** and follow the same steps. Look for the turn behind the neck. The skull base and the spine stay faint so you can see the approach from below.
+
 [Explore the fluid spaces](http://localhost:3016/body/?case=run&dose=60&t=48&organ=brain&still=1&angle=ventricles&cut=52&phase=.26). Select **Channel**, then **Close-up**. Move **Pulse** from 18% to 62% and watch the direction reverse. The aqueduct button toggles between a quarter of the model heart rate and the full rate. Choose **Back to position**, **Plexus**, then **Back to cut** to see where that tissue lies in the brain.
 
 [Slice through the brain](http://localhost:3016/body/?case=run&dose=60&t=48&organ=brain&still=1&angle=surface&pose=0,0,1,0,0,0&cut=52&phase=.26). Pick a blue fluid space, then the rounded thalamus beside it. Move **Pulse** back and forth at the same experiment time. Sweep the slice toward the back to find the cerebellum. **Front** closes the brain.

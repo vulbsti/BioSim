@@ -63,6 +63,7 @@ import { AxonTools } from "./AxonTools";
 import { viewAxon, nerveZoom } from "./axon";
 import { NerveTools, NerveSelect } from "./NerveTools";
 import { validZone, prepareNerves, frameNerves, nervesReady } from "./nerveGeometry";
+import { cranialBase } from "./cranialBase";
 import { prepareTouch, touchReady } from "./touchPath";
 import { nephronSegments, ductRows, aqp2Sites, surfaceLabel, waterSite } from "./water";
 import { cellX as ductCellX } from "./ductWall";
@@ -204,7 +205,7 @@ import { pulmonaryBranch } from "./pulmonaryBranches";
 import { PulmonaryLabels, arteryMarks, venousMarks } from "./PulmonaryLabels";
 import { pulmonaryRest, lungFlowAt } from "./pulmonaryFlow";
 import { HeadLabels, alignHead, BranchLabels } from "./HeadLabels";
-import { archExits, toBrainArtery } from "./headSupplyStudy";
+import { archExits, toBrainArtery, fromBrainInlet } from "./headSupplyStudy";
 import { alongside, enterAt } from "./insideArch";
 import { rootLook, mouths as coronaryMouths } from "./coronaryPaths";
 import { rootEye } from "./archPath";
@@ -3724,7 +3725,7 @@ export function BodyView(props: Props) {
   }, [depth?.kind]);
   const [armState, setArmState] = useState(touchReady() ? "ready" : "loading");
   useEffect(() => {
-    if (depth?.kind !== "touch") return;
+    if (depth?.kind !== "touch" && (organ !== "brain" || depth)) return;
     let active = true;
     prepareTouch().then(
       () => {
@@ -3737,7 +3738,7 @@ export function BodyView(props: Props) {
     return () => {
       active = false;
     };
-  }, [depth?.kind]);
+  }, [depth?.kind, organ]);
   const [kidneyLoaded, setKidneyLoaded] = useState(renalReady);
   const needsKidney = depth?.kind === "kidney" || renalSection;
   useEffect(() => {
@@ -3857,6 +3858,7 @@ export function BodyView(props: Props) {
     let pancreaticOutlet: InteriorScene | undefined;
     let oneCoil: InteriorScene | undefined;
     let arrival: ReturnType<typeof urinaryArrival> | undefined;
+    let skullBase: ReturnType<typeof cranialBase> | undefined;
     let coronal: ReturnType<typeof brainSection> | undefined;
     let csf: ReturnType<typeof ventricularCast> | undefined;
     let renalFace: ReturnType<typeof openKidneys> | undefined;
@@ -6730,6 +6732,20 @@ export function BodyView(props: Props) {
             : focus === "lungs"
               ? respiratoryHits(ray, items)
               : ray.intersectObjects(items);
+        if (focus === "brain" && skullBase?.group.visible) {
+          const limit = hits.find(
+            (h) => h.point.z <= (meshes.get("brain")?.material.uniforms.brainClip.value ?? 200),
+          )?.distance;
+          const name = skullBase.hit(ray, limit);
+          if (name) {
+            const active = lens === "Activity";
+            const id = exteriorId(name, active);
+            return path(
+              name.includes("carotid") ? "Internal carotid" : "Vertebral artery",
+              selection?.id === id ? exteriorId("", active) : id,
+            );
+          }
+        }
         if (focus === "brain" && csf?.group.visible && (live.current.cast || zone === "close")) {
           const part = csf.hit(ray);
           if (part) return path(title(part), selection?.id === part.id ? "" : part.id);
@@ -7325,6 +7341,12 @@ export function BodyView(props: Props) {
       // labels. Project them once when the ready controls arrive.
       if (
         board.dataset.state !== boardState ||
+        (live.current.focus === "brain" &&
+          !live.current.depth &&
+          !skullBase &&
+          touchReady() &&
+          !live.current.cast &&
+          live.current.zone !== "close") ||
         (guideHost.current ?? undefined) !== muscleNames?.host ||
         (lungHost.current ?? undefined) !== lungNames?.host ||
         (!!lungHost.current && !upperAir && noseReady())
@@ -9023,7 +9045,33 @@ export function BodyView(props: Props) {
           clip = coronal.update(reveal, fluidPhase.current, selection, zone === "close");
         } else if (coronal) coronal.mesh.visible = false;
         brain.material.uniforms.brainClip.value = clip;
-        if (cranialVessels) cranialVessels.material.uniforms.brainClip.value = clip;
+        if (cranialVessels) {
+          cranialVessels.material.uniforms.brainClip.value = clip;
+          if (selection?.key === "cerebral" && enlarged) {
+            const u = enlarged.material.uniforms;
+            u.transfer.value.copy(cranialVessels.material.uniforms.transfer.value);
+            u.brainClip.value = zone === "close" ? 200 : clip;
+          }
+        }
+        if (
+          focus === "brain" &&
+          !mode &&
+          !showPair &&
+          !allSpaces &&
+          zone !== "close" &&
+          cranialVessels?.visible &&
+          touchReady()
+        ) {
+          if (!skullBase) {
+            skullBase = cranialBase(meshes);
+            scene.add(skullBase.group);
+          }
+          skullBase.update(clip, selection?.id ?? "");
+          canvas.dataset.skullBase = String(clip);
+        } else if (skullBase) {
+          skullBase.group.visible = false;
+          delete canvas.dataset.skullBase;
+        }
       }
       const kidney = meshes.get("kidneys"),
         tubes = meshes.get("ureters");
@@ -10677,6 +10725,7 @@ export function BodyView(props: Props) {
       joins?.dispose();
       pancreaticOutlet?.dispose();
       arrival?.dispose();
+      skullBase?.dispose();
       coronal?.dispose();
       csf?.dispose();
       renalFace?.dispose();
@@ -11431,7 +11480,9 @@ export function BodyView(props: Props) {
                                         ? "Circulation"
                                         : "Lungs"
                                     : branchMap
-                                      ? "Arch"
+                                      ? fromBrainInlet(depth.parent)
+                                        ? "Brain"
+                                        : "Arch"
                                       : depth.kind === "aorta"
                                         ? "Heart"
                                         : depth.storeRing

@@ -8877,6 +8877,34 @@
 .whole .outerPick button {
   flex: none;
 }
+.whole .outerPick .archOrigin span {
+  display: none;
+}
+@media (max-width: 600px) {
+  .lab.whole .bodyScene.study.outerInspection.fittedRows > .outerPick:has(.archOrigin) {
+    overflow: visible;
+  }
+  .whole .bodyScene .outerPick button.archOrigin {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 8px);
+    max-width: min(29vw, 118px);
+    background: #102737ec;
+    border: 1px solid #47645f;
+    color: #8fe8d7;
+    text-align: left;
+    white-space: normal;
+    font-size: 11px;
+    padding: 6px;
+    border-radius: 11px;
+  }
+  .whole .outerPick .archOrigin span {
+    display: block;
+    color: #ece2d9;
+    margin-bottom: 4px;
+    line-height: 1.2;
+  }
+}
 .whole .outerPick select {
   max-width: 230px;
 }

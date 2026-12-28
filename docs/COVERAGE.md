@@ -269,7 +269,7 @@ A ridged fingertip with two types of touch ending, selectable skin and individua
 
 **What to check next**
 
-The selected carotid and vertebral routes now reach the cerebral views from the arch. Review the inner ears and illustrated branch paths.
+Check the neck at the scale of the whole runner. The isolated brain has four fitted inlets. Select either internal carotid or either vertebral artery, choose **From arch**, then **Back to brain**. The translucent bones and cord mark the entrance to the skull. The neck connections are reconstructed. Review the inner ears and illustrated branch paths.
 
 **How inputs should carry through**
 
