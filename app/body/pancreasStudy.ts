@@ -16,6 +16,13 @@ export function pancreasStudy(parent: string, target: string, id: Case): Study {
       note: "Most of the pancreas is made of small clusters of digestive cells. Open Acinus to watch them release proteins into a duct. The reading follows the model’s lipase supply before it acts on fat in the intestine.",
     },
     {
+      id: "ductule",
+      name: "Small ducts",
+      color: "#a0f1d6",
+      trace: "lipaseSupply",
+      note: "Small groups of digestive cells empty into the fine green branches. The bright fork near the middle feeds the main duct. Open Acinus to see the release. The small branches are enlarged examples.",
+    },
+    {
       id: "juice",
       name: "Main duct",
       color: "#5fe1cc",

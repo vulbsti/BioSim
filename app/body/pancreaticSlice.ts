@@ -1,4 +1,5 @@
 import * as T from "three";
+import { pancreaticBed } from "./pancreaticBed";
 import { contour, section } from "./incision";
 import { outerPaint } from "./biliary";
 import type { Section } from "./cells";
@@ -67,7 +68,8 @@ export function pancreasWall(s: Section, source: T.BufferGeometry) {
       );
   };
   const skin = s.add("surface", new T.Mesh(g, mat));
-  const m = outerPaint(true, 0xde976c);
+  const bed = pancreaticBed(s.group);
+  const m = bed.material;
   const face = s.add("tissue", new T.Mesh(new T.BufferGeometry(), m));
   let last = -1;
   return {
@@ -88,6 +90,7 @@ export function pancreasWall(s: Section, source: T.BufferGeometry) {
       return p.z - depthAt(p.x) <= cut.value;
     },
     dispose() {
+      bed.dispose();
       chart.dispose();
     },
   };

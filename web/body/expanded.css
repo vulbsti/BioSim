@@ -4920,3 +4920,15 @@ dialog.circuitList {
     align-content: center;
   }
 }
+
+/* Keep the section at one scale while the islet selector or duct
+   action appears. Reserve the space before fitting the camera. */
+@media (max-width: 429px) {
+  .whole .bodyScene.study.fittedRows.pancreaticCut > .depthTop {
+    min-height: 70px;
+    align-content: center;
+  }
+  .whole .bodyScene.study.fittedRows.pancreaticCut.maximized {
+    grid-template-rows: auto minmax(145px, 1fr) auto auto auto;
+  }
+}

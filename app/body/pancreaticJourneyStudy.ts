@@ -1,6 +1,12 @@
 import type { Study, Site } from "./depth";
 import type { Moment } from "./replaySteps";
 import { display } from "./model";
+import { unpackStudy } from "./studyAddress";
+
+export function fromSmallDuct(view: string) {
+  const origin = unpackStudy(view);
+  return origin.name === "pancreas-cut" && origin.target === "ductule";
+}
 
 export const juicePathSteps: Moment[] = [
   {
@@ -60,6 +66,12 @@ const sites: Site[] = [
     note: "This smaller channel leads to a separate opening higher in the intestine. The replay follows only the main outlet. The model assigns no flow split.",
   },
   {
+    id: "ductule",
+    name: "Small ducts",
+    color: "#b0ebcd",
+    note: "These enlarged branches collect fluid from the clusters of digestive cells at their ends. The bright fork empties into the side duct. Acinus opens one group of cells.",
+  },
+  {
     id: "gland",
     name: "Gland",
     color: "#dc9656",
@@ -80,6 +92,7 @@ const sites: Site[] = [
 ];
 
 export function juicePathStudy(parent: string, target: string): Study {
+  const small = parent.startsWith("acinus") || fromSmallDuct(parent);
   const picked = sites.find((s) => s.id === target);
   return {
     kind: "juice-path",
@@ -103,7 +116,7 @@ export function juicePathStudy(parent: string, target: string): Study {
       "× baseline. This replay illustrates a route. The model gives no transit time or flow rate in a single duct.",
     replay: {
       name: "Pancreatic juice journey",
-      start: 0.2,
+      start: small ? 0.033 : 0.2,
       span: 18,
       label: (t) => juicePathSteps.filter((s) => s.start <= t).at(-1)?.name ?? "Collect",
     },
