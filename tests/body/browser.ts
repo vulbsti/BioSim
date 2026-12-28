@@ -12472,7 +12472,7 @@ try {
     const t = p.getByLabel("Experiment time");
     const cases = [
       ["Exercise", "Air sac", "Muscle fibres", "blood", "oxygen", "lungs"],
-      ["Meal", "Stomach", "Intestinal villus", "outlet", "Glucose", "stomach"],
+      ["Meal", "Stomach", "Intestinal villus", "larger piece turn back", "Glucose", "stomach"],
       ["Water", "Kidney tubule", "Bladder", "tubule", "urine", "kidneys"],
       ["Heat", "Sweat gland", "Skin surface", "pore", "evaporates", "skin"],
     ];
@@ -34129,5 +34129,63 @@ async function followEventsFromBody(
     await p.waitForTimeout(400);
     assert.equal(await absorption.inputValue(), "29");
     assert.equal(await position(), whole);
+  }
+  {
+    const prior = p.viewportSize()!;
+    await p.setViewportSize({ width: 390, height: 844 });
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=antrum~cutaway!!juice~pit-1&phase=.3&still=1&angle=gastric-pits&pose=-.92358,.29555,.24937,0,0,0&full=1",
+    );
+    await ready();
+    const room = p.locator(".bodyScene.immersed"),
+      pit = room.locator('canvas[data-extent="gastric-pits"][data-target="pit-1"]'),
+      clock = p.getByLabel("Experiment time"),
+      bar = p.getByLabel("Scrub gastric secretion"),
+      glass = p.getByRole("button", { name: "Open the gland beneath Pit 1", exact: true });
+    await glass.waitFor();
+    await bar.fill("42");
+    await p.waitForTimeout(480);
+    const eye = await pit.getAttribute("data-camera"),
+      minute = await clock.inputValue();
+    assert.ok(
+      eye && Math.abs(Number(eye.split(",")[0]) + 11.35) < 0.1,
+      "Keep the eye on the inside of the wall",
+    );
+    await click("Hide controls");
+    await p.locator(".sceneOnly").waitFor();
+    assert.ok(!(await glass.isVisible()));
+    assert.equal(await pit.getAttribute("data-camera"), eye);
+    await click("Show controls");
+    await p.setViewportSize({ width: 568, height: 320 });
+    await p.waitForFunction(() => document.querySelector(".immersed canvas")?.clientWidth === 568);
+    await p.waitForTimeout(520);
+    assert.equal(await pit.getAttribute("data-camera"), eye);
+    const b = (await glass.boundingBox())!,
+      r = (await room.locator(".gastricCycle").boundingBox())!;
+    assert.ok(b.y >= 40 && b.y + b.height <= r.y, JSON.stringify([b, r]));
+    await glass.click();
+    await p.locator("canvas[data-tissue=gland]").waitFor();
+    await click("Back inside");
+    await pit.waitFor();
+    assert.equal(await bar.inputValue(), "42");
+    assert.equal(await clock.inputValue(), minute);
+    await p.waitForTimeout(430);
+    assert.equal(await pit.getAttribute("data-camera"), eye);
+    await p.setViewportSize(prior);
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=26&organ=stomach&view=antrum~cutaway!!bite-1~bite-1&phase=.52&still=1&angle=at-bite-1&pose=0,.605,.796,0,0,0&full=1",
+    );
+    await ready();
+    const bite = room.locator('canvas[data-extent="at-bite-1"][data-target="bite-1"]');
+    await bite.waitFor();
+    const pose = await bite.getAttribute("data-camera");
+    await click("Hide controls");
+    await p.keyboard.press("Escape");
+    await p.getByRole("button", { name: "Hide controls", exact: true }).waitFor();
+    assert.equal(await bite.getAttribute("data-camera"), pose);
+    await click("Face outlet");
+    await p.getByLabel("Approach the stomach outlet").waitFor();
   }
 }

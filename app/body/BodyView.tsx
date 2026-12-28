@@ -3578,7 +3578,7 @@ export function BodyView(props: Props) {
   // the controls without cropping an isolated specimen or a data plot.
   const surrounds =
     !!depth &&
-    ((depth.kind === "antrum" && !withBite && !atPits) ||
+    (depth.kind === "antrum" ||
       depth.kind === "tunnel" ||
       inAirway ||
       downTube ||
@@ -5727,11 +5727,11 @@ export function BodyView(props: Props) {
         camera.near = 0.043;
       } else if (inMeal) {
         center.copy(details.get("antrum")?.follow ?? new T.Vector3());
-        size = Math.max(28.4, 26.2 / camera.aspect);
+        size = 28.4;
         camera.near = 0.09;
       } else if (sideWall) {
         center.set(33, -9, 68);
-        size = Math.max(49, 47 / camera.aspect);
+        size = 49;
         camera.near = 0.085;
       } else if (inPassage) {
         size = 130;
@@ -5858,6 +5858,17 @@ export function BodyView(props: Props) {
           size = Math.max(303, 335 / camera.aspect);
           center.set(0, 1308, 1);
         }
+      }
+      // The wall opposite the pits and the roof above the food are
+      // close. Fit a portrait screen by widening the lens, keeping the
+      // same orbit radius and the selected material in front of us.
+      if (sideWall || inMeal) {
+        const spread = Math.max(
+          1,
+          Math.min(sideWall ? 2.17 : 1.8, (sideWall ? 47 : 26.2) / (size * camera.aspect)),
+        );
+        camera.fov = (360 / Math.PI) * Math.atan(Math.tan((camera.fov * Math.PI) / 360) * spread);
+        size *= spread;
       }
       // On phones, keep the pool and the exits above the controls. Hiding
       // controls and selecting a structure preserve this same framing.

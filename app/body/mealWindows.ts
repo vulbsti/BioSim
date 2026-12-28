@@ -769,10 +769,16 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       const opposite = items[0]?.key === "villus" || stomach || inStomach;
       // The immersed phone layout wraps its actions above and below
       // the scene. Keep the glass and its caption between those rows.
-      const rail = inStomach && w <= 740 ? container.querySelector<HTMLElement>(".opening") : null;
+      const atWall = inStomach && items[0]?.atPits;
+      const landscape = atWall && matchMedia(widePhone).matches;
+      const rail =
+        inStomach && (w <= 740 || landscape)
+          ? container.querySelector<HTMLElement>(atWall ? ".gastricCycle" : ".opening")
+          : null;
       const controls = rail && container.querySelector<HTMLElement>(".spot");
-      const compactRail = !!rail && window.innerHeight < 740;
-      const note = !compactRail && controls?.querySelector<HTMLElement>(".spotInfo[open] section");
+      const compactRail = !!rail && !landscape && window.innerHeight < 740;
+      const note =
+        !compactRail && !landscape && controls?.querySelector<HTMLElement>(".spotInfo[open] section");
       const floor = rail ? rail.offsetTop - 18 : h;
       const ceiling = controls
         ? controls.offsetTop + (note ? note.offsetHeight + 45 : controls.offsetHeight + 4)
@@ -935,7 +941,9 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
                               : h * 0.265
                             : inStomach
                               ? rail
-                                ? Math.min(floor - side / 2, (ceiling + floor) / 2)
+                                ? atWall && compactRail
+                                  ? Math.max(ceiling + side / 2, floor - side / 2 - 8)
+                                  : Math.min(floor - side / 2, (ceiling + floor) / 2)
                                 : Math.max(side / 2 + 92, h * 0.418)
                               : atPits
                                 ? h * 0.615
