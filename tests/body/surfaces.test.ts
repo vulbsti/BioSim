@@ -20,6 +20,7 @@ import { bladderJoin } from "../../app/body/urinaryTransit";
 import { lungCircuit } from "../../app/body/pulmonaryCircuit";
 import { headSupply } from "../../app/body/headSupply";
 import { cavalReturn } from "../../app/body/cavalReturn";
+import { renalContext, renalLinks } from "../../app/body/renalConnections";
 import { traceOrganVessels } from "../../app/body/organVessels";
 import { viewsInHeart, fansInHeart } from "../../app/body/heartVisit";
 import { valveBlood } from "../../app/body/valveBlood";
@@ -3209,6 +3210,20 @@ test("the assembled body retains every selectable range, group and connection", 
     );
     assert.equal(renal.length, 8);
     for (const entry of renal) {
+      const links = renalLinks(entry.id);
+      assert.equal(links.length, 2);
+      assert.deepEqual(renalLinks(entry.id + "~activity"), links);
+      const rear = renalLinks(entry.id, true);
+      links.forEach((link, i) => {
+        assert.equal(rear[i][6].side, -link[6].side);
+        assert.deepEqual(rear[i].slice(0, 5), link.slice(0, 5));
+      });
+      for (const [key, , x, y, z] of links) {
+        const other = renal.find((p) => p.id === "surface~" + key)!;
+        assert.ok(other.bounds.containsPoint(new T.Vector3(x, y, z)), key);
+        assert.ok(renalLinks(other.id).some(([target]) => "surface~" + target === entry.id));
+        if (other.key !== "kidneys") assert.ok(renalContext(other.key, entry.id));
+      }
       const g = body.get(entry.key)!.geometry;
       const d = studyFor("kidneys", entry.site!.action![1], "drink")!;
       if (entry.id === "surface~renalAorta") {
@@ -3477,6 +3492,15 @@ test("the assembled body retains every selectable range, group and connection", 
           assert.ok(!mapped.has(id));
           mapped.add(id);
           assert.equal(path.getY(start), key === "renalA" ? 10 : 11);
+          // Check against the side reached by the mesh, independently of its name.
+          let tip = 0;
+          for (let v = start; v <= end; v++) {
+            const x = g.attributes.position.getX(v);
+            if (Math.abs(x) > Math.abs(tip)) tip = x;
+          }
+          const side = id === "FJ1932" || id === "FJ3659" ? 0 : Math.sign(tip);
+          assert.equal(path.getZ(start), side, id);
+          assert.equal(path.getZ(end), side, id);
           const list = Array.from({ length: end - start + 1 }, (_, i) => path.getX(i + start));
           const hi = Math.max(...list),
             lo = Math.min(...list);

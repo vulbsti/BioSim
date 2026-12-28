@@ -75,7 +75,10 @@ export function surfaceParts(key: Piece, entries: Detail[]): Detail[] {
             " kidney. Smaller branches lead toward the filters in the outer cortex."
           : "Water returned from the tubules rejoins blood. This vein drains the " +
             side +
-            " kidney toward the heart.";
+            " kidney into the vena cava." +
+            (side === "left"
+              ? " It crosses in front of the aorta here."
+              : " It has the shorter path to the vena cava here.");
       const id = key + "-" + side;
       const site = renalSite(id, name, text);
       return { ...p, id: "surface~" + id, name, site };

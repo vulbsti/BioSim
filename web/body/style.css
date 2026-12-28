@@ -16266,3 +16266,20 @@ body:has(.whereAtlas[open]) {
     max-width: 118px;
   }
 }
+
+/* Carry the colour of the attached vessel into its tap target. */
+.whole .headMarks [data-destination^="renalA"] {
+  --join: #ffab91;
+}
+.whole .headMarks [data-destination^="renalV"],
+.whole .headMarks [data-destination="renalIVC"] {
+  --join: #90ceff;
+}
+.whole .headMarks[aria-label="Follow kidney blood"] path,
+.whole .headMarks[aria-label="Follow kidney blood"] circle {
+  stroke: var(--join, #e9dbcc);
+}
+.whole .headMarks[aria-label="Follow kidney blood"] button:not(:hover) {
+  border-color: var(--join, #b29f94);
+  color: var(--join, #f3e8d9);
+}
