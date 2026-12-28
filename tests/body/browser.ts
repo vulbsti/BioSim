@@ -33366,4 +33366,79 @@ async function followEventsFromBody(
     assert.equal(await cv.getAttribute("data-camera"), pose);
     assert.equal(await p.getByLabel("Scrub stomach contraction").inputValue(), "38");
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&still=1&organ=heart&beat=.715&full=1");
+    await ready();
+    const cv = p.locator(".bodyScene canvas[data-camera]");
+    const select = p.getByLabel("Inspect a heart structure");
+    const beat = p.getByLabel("Scrub one heartbeat");
+    const angle = () => cv.getAttribute("data-camera");
+    const bar = p.getByLabel("Open the heart wall");
+    await cv.waitFor();
+    await click("Four chambers");
+    await select.selectOption("wall");
+    await p.locator("canvas[data-target=wall]").waitFor();
+    await bar.fill("89");
+    await p.waitForTimeout(500);
+    const initial = await angle();
+    await click("Enter");
+    await p.locator('canvas[data-tissue=myocyte][data-beat="0.715"]').waitFor();
+    const menu = p.getByLabel("Inspect a heart muscle cell");
+    const opening = p.getByLabel("Open the heart muscle cell");
+    await menu.waitFor();
+    await p.waitForTimeout(360);
+    const pos = await angle();
+    const box = (await cv.boundingBox())!;
+    const at = { x: box.width * 0.49, y: box.height * 0.53 };
+    if (p.viewportSize()!.width < 711) await cv.tap({ position: at });
+    else await cv.click({ position: at });
+    await p.locator("canvas[data-target=nucleus]").waitFor();
+    assert.equal(await menu.inputValue(), "nucleus");
+    assert.equal(await angle(), pos);
+    await menu.selectOption("");
+    await opening.fill("0");
+    await p.waitForTimeout(400);
+    await cv.click({ position: at });
+    await p.locator("canvas[data-target=membrane]").waitFor();
+    await menu.selectOption("");
+    await opening.fill("96");
+    await menu.selectOption("mitochondria");
+    await click("Shortened");
+    await p.waitForTimeout(350);
+    const short = await beat.inputValue();
+    await click("Stretched");
+    await p.waitForTimeout(400);
+    assert.notEqual(await beat.inputValue(), short);
+    assert.equal(await menu.inputValue(), "mitochondria");
+    assert.equal(await angle(), pos);
+    await beat.fill("661");
+    await click("Back to section");
+    await p.locator('canvas[data-tissue=chambers][data-target=wall][data-beat="0.661"]').waitFor();
+    assert.equal(await bar.inputValue(), "89");
+    assert.equal(await angle(), initial);
+  }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=heart&view=coronary-bed~coronary-slice!surface%2521lad!!through-narrow&beat=.94&still=1",
+    );
+    await ready();
+    const beat = p.getByLabel("Scrub one heartbeat");
+    await p.locator('canvas[data-tissue="coronary-bed"]').waitFor();
+    await click("Fibre");
+    await click("Heart cell");
+    await p.locator("canvas[data-tissue=myocyte]").waitFor();
+    assert.equal(await beat.inputValue(), "940");
+    await beat.fill("241");
+    await click("To blood supply");
+    await p.locator('canvas[data-tissue="coronary-bed"][data-target=myocardium]').waitFor();
+    assert.equal(await beat.inputValue(), "241");
+    assert.equal(
+      await p
+        .getByRole("group", { name: "Local narrowing example" })
+        .getByRole("button")
+        .getAttribute("aria-pressed"),
+      "true",
+    );
+  }
 }

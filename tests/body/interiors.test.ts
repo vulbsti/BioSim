@@ -18567,3 +18567,54 @@ test("An interior bite stays under the same moving glass whether at the surface 
   }
   s.dispose();
 });
+
+import { cardiomyocyte } from "../../app/body/cardiomyocyte";
+import { myocyteShape, supplyShare } from "../../app/body/myocyteStudy";
+test("one beating heart cell opens over its nucleus, with separate muscle, joints and blood supplied by the parent branch", () => {
+  const wall = "chambers~surface~wall~wall";
+  const view = address("myocyte", wall);
+  const d = studyFor("heart", view, "run")!;
+  assert.equal(d.parent, wall);
+  const lower = address(
+    "coronary-bed",
+    address("coronary-slice", "surface~right-coronary") + "~~narrow",
+    "myocardium",
+  );
+  const fromBed = studyFor("heart", address("myocyte", lower, "mitochondria"), "run")!;
+  assert.equal(fromBed.parent, lower);
+  assert.equal(fromBed.coronaryExample, true);
+  assert.match(fromBed.scope, /Right ventricle/);
+  assert.equal(supplyShare(12, false), 1);
+  assert.ok(supplyShare(12, true) < 0.85);
+  const pulse = heartCycle({ heartRate: 138, strokeVolume: 84, map: 87, sympathetic: 0.63 });
+  for (const right of [false, true]) {
+    const a = myocyteShape(pulse, 0.4, right),
+      b = myocyteShape(pulse, 0.92, right);
+    assert.ok(a.length < b.length && b.width < a.width);
+    assert.ok(Math.abs(a.length * a.width ** 2 - 1) < 1e-7);
+    assert.deepEqual(myocyteShape(pulse, 0, right), myocyteShape(pulse, 1, right));
+  }
+  const f = timeline("run", 60)[48],
+    scene = cardiomyocyte();
+  try {
+    const pick = (x: number, y: number) =>
+      scene.pick(new T.Raycaster(new T.Vector3(x, y, 10), new T.Vector3(0, 0, -1)));
+    const open = (amount: number) => {
+      scene.update(f, 0, 0, "", amount, 0.775, false, { ...d, pulse });
+      scene.group.updateMatrixWorld(true);
+    };
+    open(0);
+    assert.equal(pick(0, 0), "membrane");
+    open(0.88);
+    assert.equal(pick(0, 0), "nucleus");
+    assert.equal(pick(-5.3, -1.75), "mitochondria");
+    assert.equal(pick(-5.3, -1.18), "fibrils");
+    assert.equal(pick(5.81, -1.05), "junction");
+    for (const mesh of scene.group.getObjectsByProperty("isMesh", true)) {
+      if (mesh instanceof T.Mesh)
+        assert.ok(mesh.geometry.attributes.position.array.every(Number.isFinite), mesh.name);
+    }
+  } finally {
+    scene.dispose();
+  }
+});

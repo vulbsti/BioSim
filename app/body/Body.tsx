@@ -249,6 +249,7 @@ const resumeBeat =
         "rhythm",
         "chambers",
         "aorta",
+        "myocyte",
         "coronary-bed",
         "coronary-slice",
         "head-supply",
@@ -4389,6 +4390,7 @@ export default function Body() {
             depth?.kind !== "rhythm" &&
             depth?.kind !== "chambers" &&
             depth?.kind !== "aorta" &&
+            depth?.kind !== "myocyte" &&
             depth?.kind !== "coronary-bed" &&
             depth?.kind !== "coronary-slice" &&
             depth?.kind !== "head-supply" &&
@@ -4410,6 +4412,7 @@ export default function Body() {
             depth?.kind === "rhythm" ||
             depth?.kind === "chambers" ||
             depth?.kind === "aorta" ||
+            depth?.kind === "myocyte" ||
             depth?.kind === "coronary-bed" ||
             depth?.kind === "coronary-slice" ||
             depth?.kind === "head-supply" ||

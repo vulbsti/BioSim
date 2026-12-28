@@ -5375,3 +5375,11 @@ dialog.circuitList {
     }
   }
 }
+
+/* The muscle continues beyond the sample along its long axis. */
+.whole .bodyScene.myocyteView > canvas {
+  mask-image:
+    linear-gradient(to right, transparent, #000 7%, #000 93%, transparent),
+    linear-gradient(transparent, #000 8%, #000 92%, transparent);
+  mask-composite: intersect;
+}
