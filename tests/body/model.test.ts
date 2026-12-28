@@ -836,3 +836,30 @@ test("each tissue accounts for just the tagged substrate used from this meal", (
   applyAction(s, { kind: "meal", meal });
   assert.deepEqual(s.transport.mark.usedBy, {});
 });
+
+test("Both urine charts visit the actual two rate peaks, including after a bladder event", () => {
+  for (const dose of [150, 600, 1000]) {
+    const trial = simulate({ id: "drink", dose, trial: "filtration" });
+    const moments = experimentMoments(trial, "urine");
+    const where = (name: string) => moments.find((m) => m.name === name)!.at;
+    assert.deepEqual(experimentMoments(trial, "bladder"), moments);
+    assert.deepEqual(
+      experimentMoments(emptyBladder(trial, 115), "bladder").map((m) => m.at),
+      moments.map((m) => m.at),
+    );
+    const first = where("Usual peak"),
+      later = where("70% peak");
+    assert.equal(trial.reference[first].urine, Math.max(...trial.reference.map((f) => f.urine)));
+    assert.equal(trial.frames[later].urine, Math.max(...trial.frames.map((f) => f.urine)));
+    if (dose === 600) {
+      assert.ok(trial.frames[first].urine < trial.reference[first].urine);
+      assert.ok(trial.frames[later].urine > trial.reference[later].urine);
+      assert.ok(trial.frames[later].adh < trial.reference[later].adh);
+      assert.ok(trial.frames[later].bladder < trial.reference[later].bladder);
+    }
+    if (dose === 150) assert.ok(trial.frames[later].urine < trial.reference[later].urine);
+    const same = experimentMoments({ ...trial, reference: trial.frames }, "urine");
+    assert.equal(same.find((m) => m.name === "Both peak")?.at, later);
+    assert.equal(new Set(same.map((m) => m.at)).size, same.length);
+  }
+});

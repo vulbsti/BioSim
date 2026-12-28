@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Where does the filtered water go?](http://localhost:3016/body/?case=drink&dose=600&t=94&live=1&still=1&compare=filtration) · [PR 817](https://github.com/vulbsti/BioSim/pull/817). Switch between **Usual** and **70%**. Follow **Back to blood**, open the tubule and follow **Urine**. Use **Body** to compare the rate with the amount stored and **Drink** to return to the gut.
+**Current work.** [How can production be faster with less urine in the bladder?](http://localhost:3016/body/?case=drink&dose=600&t=125&live=1&still=1&compare=filtration&trace=urine&filterAt=.99) · [PR 818](https://github.com/vulbsti/BioSim/pull/818). Compare **Usual peak** with **70% peak**. Select **Less held** beside the graph. The markers stay at the same two minutes when you switch to the graph of bladder volume.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** In the Water comparison show how a slower start can leave less urine stored even when production later runs faster. Let a visitor compare the two peaks against both rate and volume. Then review entry from the whole body without links.
+**Next visible work.** Keep the whole body, the two close-ups and the experiment clock on screen when a phone is turned sideways. Review short portrait layouts and how the new visitor sees the connection between tissues and the body.
 
-**Verification so far.** The full 816 run passed 585 Body and 16 Pulse checks. The longer 808 browser run is still in progress. The transfer test follows a red cell at the actual receiver, checks arrival timing at the wall and lumen and seeks backwards. The deployed comparison passed at 1366, 390 and 320 px, including capacity, the three stops, return to body and return to digestion. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 816 run passed 585 Body and 16 Pulse checks. The longer 808 browser run is still in progress. The comparison test checks three doses, coincident peaks and emptying. The deployed chart switch, both time jumps and return to usual filtration passed at 1366, 390 and 320 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Put urine production and storage on the same two moments · [PR 818](https://github.com/vulbsti/BioSim/pull/818)
+
+The filtration example marks the two model peaks of urine production. Switch between rate and amount held without moving the camera or changing the time. In the 600 mL example the lower-capacity run can briefly produce urine faster even with less stored. Smaller drinks can have a different outcome.
 
 ### 28 December · Follow the split between filtered water, return to blood and urine · [PR 817](https://github.com/vulbsti/BioSim/pull/817)
 
