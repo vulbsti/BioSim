@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Follow a meal through the heart](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&trace=mealCirculating&angle=meal-route&bloodAt=.430&still=1&full=1) · [PR 773](https://github.com/vulbsti/BioSim/pull/773). Scrub from right heart to left. Tap the live heart to inspect a valve. Compare the pressure curve and the moving current, then choose **Blood map**.
+**Current work.** [See which glucose gets into a fibre](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&trace=mealCirculating&angle=meal-route&bloodAt=.975&still=1&full=1) · [PR 774](https://github.com/vulbsti/BioSim/pull/774). Enter muscle. Select the circled site. Switch sensitivity without moving it. Compare meal glucose in muscle blood, the local crossing and storage across all muscles. Try a second site.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Keep the sample and muscle membrane together at the end of this journey. Let someone see how a changed insulin response affects the fate of a glucose ring without losing the path back to the blood map. Then check whether a new visitor can find this experience from the opening screen.
+**Next visible work.** Check how someone starting on the whole body can find the journey from a meal to muscle. Make the live cross-organ routes easier to find through the ordinary controls. Check guided and free exploration together before extending the anatomy.
 
-**Verification so far.** 566 Body checks and 15 Pulse checks passed on 770. The full 743 browser walk passed. The heat tap which stopped 760 was fixed in 769. Remaining cases on 767 passed, including fallback, Pulse and oxygen. A new full walk is running on 771. 11 focused checks passed. Swept both sides at two heart rates. Checked glucose and amino acids through four valves, entry, return and an aortic bookmark at 1366, 390 and 320 pixels. Inspected phone layouts with and without panels. Passage time is illustrative. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** 566 Body checks and 15 Pulse checks passed on 770. The full 743 browser walk passed. The heat tap which stopped 760 was fixed in 769. Remaining cases on 767 passed, including fallback, Pulse and oxygen. A new full walk is running on 771. 19 focused checks passed. Tapped a carrier in the scene and changed sensitivity at 1366, 390 and 320 pixels. Checked the same camera and minute, the blocked and open sites, a membrane bookmark, glycogen storage, return and zero tracers. The earlier route from whole-body stores also passed at two widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Carry one glucose sample down to its transporter · [PR 774](https://github.com/vulbsti/BioSim/pull/774)
+
+Keep ten illustrated arrival sites consistent across the muscle fibre and membrane. Let someone select a transporter or its sugar in place and see the surrounding tissue fade. Show waiting glucose when an extra carrier is absent. Tie the vessel to the muscle blood sample and explain the selected ring's actual fate. Keep the blood map through a membrane bookmark and a trip to the glycogen granule.
 
 ### 28 December · See what pushes the meal on through the chest · [PR 773](https://github.com/vulbsti/BioSim/pull/773)
 

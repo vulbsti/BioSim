@@ -109,7 +109,7 @@ export function uptakeStudy(parent: string, target: string): Study {
     target: sample?.id ?? site?.id ?? "",
     title: sample?.name ?? site?.name ?? "How does sugar get in?",
     note: sample
-      ? "Purple GLUT4 closes around the gold ring and opens into muscle. Use Track ring to follow the crossing. After entry, choose Store glucose. The motion is illustrative."
+      ? "Follow the gold ring to the membrane. Look for a purple GLUT4 carrier at this position. The motion is illustrative."
       : (site?.note ??
         "Insulin binds on the left. Inside, a signal lets a small sac rise and add purple transporters to the surface. Watch the gold glucose rings cross."),
     scope: "Blood and all skeletal muscles",

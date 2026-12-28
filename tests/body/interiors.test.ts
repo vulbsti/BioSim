@@ -113,6 +113,9 @@ test("Meal tracer and insulin distinguish delivery, release and tissue response"
         if (m instanceof T.InstancedMesh) {
           assert.ok(m.count <= m.instanceMatrix.count);
           if (m.name === id) visible += m.count;
+        } else if (m instanceof T.Mesh && m.name === id && m.userData.sample) {
+          // Individually selectable carrier and ring meshes.
+          visible++;
         }
       });
       return visible;
@@ -127,6 +130,10 @@ test("Meal tracer and insulin distinguish delivery, release and tissue response"
       assert.equal(count(base[0], "glucose"), 0);
       assert.ok(count(base[0], "reserve") > 0);
       assert.ok(count(half[120], "action") < count(base[120], "action"));
+      if (kind === "reserve") {
+        for (const f of [base[0], base[120], half[120]])
+          assert.equal(count(f, "action"), recruitment(f, 1).recruited);
+      }
     }
     scene.dispose();
   }
@@ -18143,5 +18150,50 @@ test("a meal crosses both sides of the pump only during the four solved openings
       }
       assert.ok((volumes.at(-1)! - volumes[0]) * (filling ? 1 : -1) > 10);
     }
+  }
+});
+
+test("the fibre and membrane agree on which numbered samples cross and where they stop", async () => {
+  const { muscleFuelScene, carrierSite } = await import("../../app/body/muscleFuel");
+  const { glucoseSamples, fibreOutcome } = await import("../../app/body/recruitment");
+  const scene = muscleFuelScene();
+  const ordinary = timeline("meal", 75)[120],
+    weak = timeline("meal", 75, false, "sensitivity")[120];
+  const sixth = glucoseSamples[5];
+  try {
+    const find = (sample: string, name: string) =>
+      scene.group.children.find((o) => o.userData.sample === sample && o.name === name) as T.Mesh<
+        T.BufferGeometry,
+        T.Material
+      >;
+    for (const f of [ordinary, weak]) {
+      scene.update(f, 0, 0, "ring-6", 1);
+      scene.group.updateMatrixWorld(true);
+      for (const s of glucoseSamples) {
+        const hit = studyFor("muscle", "reserve~blood-trip~" + s.id, "meal")!;
+        assert.equal(hit.target, s.id);
+        assert.equal(hit.targetGroup, "action");
+        const state = fibreOutcome(f, s);
+        assert.equal(state.crossing, sampleStage(f, 1, s.id) === "Inside cell");
+        const gate = find(s.id, "action");
+        assert.equal(gate.visible, state.crossing);
+        assert.ok(gate.position.distanceTo(carrierSite(s.index)) < 1e-6);
+        assert.equal(find(s.id, "glucose").material.opacity === 1, s === sixth);
+      }
+      const ring = find(sixth.id, "glucose");
+      assert.ok(ring.visible && ring.scale.x > 1);
+      assert.equal(ring.position.y < carrierSite(5).y, f === ordinary);
+    }
+    for (let j = 0; j < 96; j++) {
+      scene.update(weak, 0.036, 0, "ring-6", 1);
+      assert.ok(find("ring-6", "glucose").position.y > carrierSite(5).y);
+    }
+    const none = { ...ordinary, taggedMuscle: 0 };
+    scene.update(none, 0, 0, "", 1);
+    assert.ok(!find("ring-6", "glucose").visible);
+    assert.equal(fibreOutcome(none, sixth).present, false);
+    assert.equal(studyFor("muscle", "reserve~blood-trip~ring-11", "meal")?.target, "");
+  } finally {
+    scene.dispose();
   }
 });

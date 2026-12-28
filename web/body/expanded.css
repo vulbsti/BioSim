@@ -5002,3 +5002,99 @@ dialog.circuitList {
     display: none;
   }
 }
+
+.whole .fibreArrival {
+  position: absolute;
+  z-index: 3;
+  transform: translate(-50%, -100%);
+  display: grid;
+  align-items: stretch;
+  grid-template-columns: repeat(3, minmax(95px, 1fr));
+  gap: 5px;
+  font-size: 12px;
+  line-height: 1.15;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  & button,
+  & label {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 4px;
+    position: relative;
+    padding: 6px 10px;
+    color: #c1cdd9;
+    font-size: inherit;
+    line-height: 1.2;
+    background: #0d1924ed;
+    border: 1px solid #36434c;
+    border-radius: 11px;
+  }
+  & b {
+    color: #ffda88;
+    font-weight: 575;
+  }
+  & label {
+    border-color: #b895db94;
+  }
+  & label b {
+    color: #debbff;
+  }
+  & label[data-crosses="false"] b {
+    color: #ffc19c;
+  }
+  & select {
+    appearance: auto;
+    background: #0d1924;
+    padding: 0;
+    color: #f8efff;
+    border: 0;
+    font-size: inherit;
+    line-height: 1;
+  }
+  & button:hover,
+  & button[aria-pressed="true"],
+  & label:focus-within {
+    border-color: #92eed8;
+    color: #92eed8;
+  }
+  & i {
+    position: absolute;
+    top: -1px;
+    left: 50%;
+    height: 1px;
+    color: #e1c2ff;
+    background: #e1c2ff96;
+    transform-origin: left;
+    pointer-events: none;
+    z-index: -1;
+  }
+  & i:after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: 0;
+    transform: translate(50%, -50%);
+    height: 16px;
+    width: 16px;
+    border-radius: 50%;
+    border: 1.5px solid currentColor;
+    box-shadow: 0 0 6px #542965b2;
+  }
+}
+@media (max-width: 740px), (max-height: 630px) {
+  .whole .fibreArrival {
+    font-size: 11px;
+    gap: 3px;
+    grid-template-columns: repeat(3, min(30vw, 99px));
+    & button,
+    & label {
+      gap: 2px;
+      padding: 4px 5px;
+    }
+    & i:after {
+      width: 11px;
+      height: 11px;
+    }
+  }
+}

@@ -5,7 +5,7 @@ import { useStageLayout, liveSections, sectionInfo, type LiveSection } from "./W
 import { SlidersHorizontal } from "lucide-react";
 import { bloodInspection } from "./mealBlood";
 import { organNow } from "./organNow";
-import { sampleAtSite } from "./recruitment";
+import { fibreOutcome, sampleAtSite } from "./recruitment";
 import { canStoreLiverSugar, reachesStorage } from "./storageStudy";
 import { liverCells } from "./liverSites";
 import { unpackStudy } from "./studyAddress";
@@ -1339,6 +1339,18 @@ export default function Body() {
     depth.title = "No uptake yet";
     depth.note =
       "The selected material is not crossing at this time. Move the experiment to a minute with uptake to follow it.";
+  }
+  if (id === "meal" && (depth?.kind === "uptake" || depth?.kind === "reserve")) {
+    const s = sampleAtSite(depth.target);
+    if (s) {
+      depth.note = fibreOutcome(data.frames[i], s).note;
+      depth.reading = (f) =>
+        "Illustrated site " +
+        (s.index + 1) +
+        ". Across all muscles, " +
+        display(f, "mealMuscle") +
+        " g of meal glucose is stored as glycogen.";
+    }
   }
   if (depth?.kind === "capacity" || depth?.kind === "hemoglobin") setBloodExample(depth, data, i);
   if (later && depth) atSample(depth, passage.f);
@@ -5940,12 +5952,14 @@ export default function Body() {
                     address("store-glucose", source) + "~~entered" + Math.round(100 * clip.current),
                   );
                 }
-              : depth.storeRing && unpackStudy(depth.parent).parent.startsWith("reserve~body")
+              : depth.storeRing && /^reserve~(body|blood-trip)(~|$)/.test(unpackStudy(depth.parent).parent)
                 ? () => {
                     clip.pause();
                     run(false);
                     animate(false);
-                    navigateStudy(address("reserve", "body", "glycogen"));
+                    navigateStudy(
+                      address("reserve", unpackStudy(unpackStudy(depth.parent).parent).parent, "glycogen"),
+                    );
                   }
                 : depth.liverSugar
                   ? () => {
