@@ -2,7 +2,7 @@ import * as T from "three";
 import { createVesselFlow, type VesselGraph } from "../physical/vessel-flow";
 import type { Frame, Metric } from "./model";
 import type { BodyMeshes } from "./anatomy";
-import { stations, locate, wallIndex } from "./vascular";
+import { connectedSegments, stations, locate, wallIndex } from "./vascular";
 import { detailsFor } from "./explore";
 import type { routeBeat } from "./beat";
 import { pulmonaryBranch } from "./pulmonaryBranches";
@@ -77,13 +77,7 @@ export function flowVolume(f: Frame, key: FlowRegion) {
 export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
   const paths = stations(graph);
   const network = createVesselFlow(graph, new Map());
-  const valid = new Uint8Array(graph.segments.length);
-  for (const [i, s] of graph.segments.entries()) {
-    valid[i] = +(
-      (s.junction === "source" || s.junction === "contact") &&
-      (s.parent === null || valid[s.parent] === 1)
-    );
-  }
+  const valid = connectedSegments(graph);
   const calf = legSegments(graph, valid),
     lungs = lungSide(graph, valid);
   const fibre = meshes.get("muscle")?.material.uniforms.legFocus;

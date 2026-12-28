@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Compare a local group of liver branches](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&organ=liver&view=liver-cut~~FJ3074&cut=100&full=1) · [PR 759](https://github.com/vulbsti/BioSim/pull/759). Switch among the entries under Same area and open One lobule. Find the two blood inlets, the separate pathway for bile and the central outlet.
+**Current work.** [See how a liver region receives blood](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&organ=liver&view=liver-cut~~FJ3074&cut=100&full=1) · [PR 760](https://github.com/vulbsti/BioSim/pull/760). Follow the bright feeder back to the wide trunk. Choose Portal vein to see the full spread. Tap a fine branch and open One lobule.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Keep the route back to the liver trunk visible and prevent unconnected atlas branches from suggesting measured inflow. Show how blood reaches tissue after the last mapped division.
+**Next visible work.** Start an insulin journey at the selected pancreatic islet. Check whether the route can carry a release into the same receiving vein at body scale and return to the original cut and meal minute.
 
-**Verification so far.** The full 743 browser walk passed Body, Pulse and oxygen journeys. Build 751 passed 555 Body and 15 Pulse checks. Checked the same subdivision in the atlas, nutrient-specific readings, both blood inlets, bile and outflow, and restoring the held branch, cut and meal on desktop and two phone widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 743 browser walk passed Body, Pulse and oxygen journeys. Build 759 passed 560 Body and 15 Pulse checks. Checked the 47 connected small ends, exclusion of the detached wall, branch picking, inlet and duct paths and restored views on desktop and two phone widths. Reviewed the closed, partly open and open liver and the airway tree. The shared generator produced identical lung outputs before and after refactoring in the same environment. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Show what feeds a liver region and where the meal color goes next · [PR 760](https://github.com/vulbsti/BioSim/pull/760)
+
+Preserve the feeding path back to its trunk on selection. Gate the wave on actual graph connectivity, keeping a detached portal section still. Grow illustrated tips from 32 connected endpoints within the packaged liver, carry the meal color out to the tissue and select fine branches with their parent. Curve and taper the small branches in both liver and lungs.
 
 ### 28 December · Keep the vessel or duct in context across a change of scale · [PR 759](https://github.com/vulbsti/BioSim/pull/759)
 

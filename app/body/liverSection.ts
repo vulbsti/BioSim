@@ -192,11 +192,12 @@ export function liverSection(body?: BodyMeshes): InteriorScene {
       return anchor;
     },
     connect(graph) {
-      trees.connect(graph);
-      bed.userData.tips = surface.connect(graph);
+      const valid = trees.connect(graph);
+      bed.userData.tips = surface.connect(graph, valid);
     },
     dispose() {
       mapped.dispose();
+      trees.clear();
       surface.dispose();
       sectionFrame.dispose();
       d.dispose();
@@ -235,6 +236,7 @@ export function liverSection(body?: BodyMeshes): InteriorScene {
       if (changed) {
         anchor = wallPoint(target);
         mapped.show(target);
+        trees.select(target);
         const nearby = portalGroup(target);
         const accent = { portal: 0x046767, supply: 0xb41f17, ducts: 0x83b000, hepatic: 0x2e478c };
         for (const { branch, id, role } of trees.routes) {

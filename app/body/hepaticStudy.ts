@@ -29,8 +29,8 @@ export function hepaticStudy(parent: string, target: string, id: Case): Study {
       color: "#59d8ce",
       trace: protein ? "proteinPortal" : fromBody ? "taggedPortal" : "portal",
       note: protein
-        ? "The peach color follows amino acids absorbed from this meal. The portal vein branches inside the liver. The reading covers the blood before the branches divide."
-        : "Blood rich in nutrients arrives from the gut. A gold tint after a meal marks incoming sugar. Smaller portal branches deliver it toward the liver cells.",
+        ? "Peach follows amino acids from this meal. The finest branches illustrate how blood spreads into tissue. The reading covers the portal vein before it divides."
+        : "Gold tracks sugar arriving from the gut after a meal. The finest branches illustrate how blood spreads toward liver cells.",
     },
     {
       id: "supply",
@@ -75,7 +75,7 @@ export function hepaticStudy(parent: string, target: string, id: Case): Study {
             ? "Bile leaves the tissue here, opposite the blood supply."
             : part[1] === "supply"
               ? "This artery brings oxygenated blood."
-              : "This vein brings blood from the gut.") +
+              : "Blood arrives from the gut. The finest branches are illustrative.") +
           " Use Same area in the branch list to compare."
         : part
           ? part[2] + ". " + site!.note

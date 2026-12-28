@@ -3734,7 +3734,65 @@ test("the assembled body retains every selectable range, group and connection", 
       assert.ok(bed.material.transparent && !bed.material.depthWrite);
       assert.equal(bed.geometry, (liver.group.getObjectByName("capsule") as T.Mesh).geometry);
       assert.equal(hit(66, 1226), "tissue");
-      assert.equal(bed.userData.tips.length, 48);
+      // Of the 48 small portal ends, one is a detached component.
+      assert.equal(bed.userData.tips.length, 47);
+      const detached = graph.segments.find((s) => s.junction === "detached" && s.part === "FJ3074")!;
+      assert.ok(detached);
+      const invalid = new T.Vector3()
+        .fromArray(detached.points, detached.points.length - 3)
+        .multiplyScalar(0.1);
+      for (const tip of bed.userData.tips) assert.ok(tip.at.distanceTo(invalid) > 0.01);
+      const state = (id: string) =>
+        (liver.group.getObjectByName(id) as T.Mesh).geometry.getAttribute("routeState");
+      const amount = (id: string, k: number) => {
+        const a = state(id);
+        let n = 0;
+        for (let i = 0; i < a.count; i++) if ((k === 0 ? a.getX(i) : a.getY(i)) === 1) n++;
+        return n;
+      };
+      inspect(1, "FJ3074");
+      // Add only extensions rooted on a connected portal endpoint.
+      const extra = JSON.parse(readFileSync("app/body/portalTree.json", "utf8")) as Record<
+        string,
+        [number[], number[][]][]
+      >;
+      assert.equal(Object.keys(extra).length, 32);
+      for (const [key, trees] of Object.entries(extra)) {
+        const end = bed.userData.tips.find((v: { segment: number }) => v.segment === Number(key));
+        assert.ok(end);
+        for (const [base] of trees)
+          assert.ok(new T.Vector3().fromArray(base).multiplyScalar(0.1).distanceTo(end.at) < 0.01);
+      }
+      const fine = liver.group.children.filter((m) => m.userData.illustration) as T.Mesh<
+        T.BufferGeometry,
+        T.MeshStandardMaterial
+      >[];
+      assert.equal(fine.length, 12);
+      for (const m of fine) {
+        const { position, pathMm } = m.geometry.attributes;
+        const main = liver.group.getObjectByName(m.name) as T.Mesh;
+        assert.equal(main.userData.tree, "portal");
+        assert.equal(m.material, main.material);
+        assert.equal(pathMm.count, position.count);
+        assert.ok(Array.from(pathMm.array).every((x) => x > 0 && Number.isFinite(x)));
+        assert.ok(Array.from(position.array).every(Number.isFinite));
+      }
+      const wall = fine.find((m) => m.name === "FJ3074")!.geometry.attributes.position;
+      const point = new T.Vector3().fromBufferAttribute(wall, 22);
+      assert.equal(hit(point.x, point.y), "FJ3074");
+      assert.ok(amount("FJ3074", 0) > 0 && amount("FJ3074", 0) < state("FJ3074").count);
+      assert.equal(amount("FJ3074", 0), amount("FJ3074", 1));
+      assert.ok(amount("FJ3073", 1) > 0);
+      assert.ok(amount("FJ1853", 1) > 0);
+      assert.equal(amount("FJ3075", 1), 0);
+      assert.equal(amount("FJ3126", 1), 0);
+      inspect(1, "FJ3075");
+      assert.equal(amount("FJ3074", 1), 0);
+      assert.equal(amount("FJ1853", 1), 0);
+      assert.ok(amount("FJ3081", 1) > 0);
+      assert.ok(amount("FJ3078", 1) > 0);
+      inspect(1, "FJ3072");
+      for (const [id] of hepaticBranches) assert.equal(amount(id, 1), 0);
       const parents = new Set(graph.segments.map((seg) => seg.parent));
       for (const { id, at } of bed.userData.tips) {
         assert.ok(

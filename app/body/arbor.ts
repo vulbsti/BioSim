@@ -12,8 +12,24 @@ export function extendTree(body: T.BufferGeometry, id: string) {
   return extendTips(body, trees[id.slice(2)]);
 }
 export function extendTips(body: T.BufferGeometry, additions: Branch[] | undefined, dir = 0) {
-  const stations: number[] = [];
   if (!additions) return body;
+  const twigs = tipGeometry(body, additions, dir);
+  const result = mergeGeometries([body, twigs]);
+  body.dispose();
+  twigs.dispose();
+  return result;
+}
+
+// Each child inherits the distance along its parent. The optional visitor
+// carries the same phase into surrounding tissue at each branch end.
+export function tipGeometry(
+  body: T.BufferGeometry,
+  additions: Branch[],
+  dir: number,
+  attribute = "station",
+  visit?: (at: T.Vector3, mm: number, leaf: boolean) => void,
+) {
+  const stations: number[] = [];
   const sides = 7;
   const vertices: number[] = [],
     index: number[] = [];
@@ -30,7 +46,7 @@ export function extendTips(body: T.BufferGeometry, additions: Branch[] | undefin
       if (d < gap) {
         near.copy(v);
         gap = d;
-        if (dir) seed = body.getAttribute("station").getX(i);
+        if (dir) seed = body.getAttribute(attribute).getX(i);
       }
     }
     // Seat the root in the nearest surface even after subdivision.
@@ -38,6 +54,7 @@ export function extendTips(body: T.BufferGeometry, additions: Branch[] | undefin
     const at: number[] = [];
     const tips: T.Vector3[] = [],
       directions: T.Vector3[] = [];
+    const parents = new Set(paths.map(([j]) => j));
     for (const [parent, x, y, z, r] of paths) {
       const end = v3(x, y, z).multiplyScalar(0.1),
         radius = r * 0.01;
@@ -46,22 +63,30 @@ export function extendTips(body: T.BufferGeometry, additions: Branch[] | undefin
       tips.push(end);
       directions.push(tangent);
       const prior = parent < 0 ? tangent : directions[parent];
-      const normal = v3()
-        .crossVectors(tangent, Math.abs(tangent.y) > 0.96 ? v3(1, 0, 0) : v3(0, 1, 0))
-        .normalize();
-      const bitangent = v3().crossVectors(tangent, normal);
+      // Bend out of the parent and ease into the new direction. Carry a
+      // common normal around the bend to avoid pinched or twisting forks.
+      const bend = prior.clone().sub(tangent);
+      const normal = v3().crossVectors(tangent, prior);
+      if (normal.lengthSq() < 1e-7)
+        normal.crossVectors(tangent, Math.abs(tangent.y) > 0.96 ? v3(1, 0, 0) : v3(0, 1, 0));
+      normal.normalize();
       const length = end.distanceTo(start);
       const priorLength = parent < 0 ? seed : at[parent];
-      at.push(priorLength + dir * length);
+      const station = priorLength + dir * length;
+      at.push(station);
+      const leaf = !parents.has(at.length - 1);
+      visit?.(end, station, leaf);
       const offset = vertices.length / 3;
       for (let i = 0; i <= 3; i++) {
         const t = i / 3;
         const center = start
           .clone()
           .lerp(end, t)
-          .addScaledVector(prior, 0.32 * length * t * (1 - t) * (1 - t))
+          .addScaledVector(bend, 0.82 * length * t * (1 - t) * (1 - t))
           .addScaledVector(tangent, radius * (t - 0.45));
-        const width = radius * (1.15 - 0.33 * t);
+        const axis = tangent.clone().addScaledVector(bend, 0.82 * (1 - t) * (1 - 3 * t));
+        const bitangent = v3().crossVectors(axis, normal).normalize();
+        const width = radius * (1.15 - 0.33 * t - (leaf ? 0.56 * t * t : 0));
         for (let k = 0; k < sides; k++) {
           const angle = (2 * pi * k) / sides;
           const p = center
@@ -82,9 +107,6 @@ export function extendTips(body: T.BufferGeometry, additions: Branch[] | undefin
     .setAttribute("position", new T.Float32BufferAttribute(vertices, 3))
     .setIndex(index);
   twigs.computeVertexNormals();
-  if (dir) twigs.setAttribute("station", new T.Float32BufferAttribute(stations, 1));
-  const result = mergeGeometries([body, twigs]);
-  body.dispose();
-  twigs.dispose();
-  return result;
+  if (dir) twigs.setAttribute(attribute, new T.Float32BufferAttribute(stations, 1));
+  return twigs;
 }
