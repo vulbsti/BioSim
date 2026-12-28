@@ -23,6 +23,8 @@ These links open the [local development server](../README.md#run-locally). To fo
 
 ## How to explore
 
+[Watch a narrowed branch feed the heart](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1&angle=surface&wide=1&compare=scan). On the exercise overview open **Inputs → Artery → With a scan → Apply here**. The left window shows a change in diameter. The right shows flow in muscle supplied by the branch. Watch the gold ring. A dashed ring shows where the cell could be in the open example. Try **Check at rest**, then **Check effort**. The gap is the same in both. Tap the wall or a striped fibre. Tap its description to clear the selection. Use **Heart muscle** to compare both downstream samples, then **Full body** to return. Select **Use LDL only**. With no scan both pictures are reference illustrations.
+
 [Two views into the pancreas](http://localhost:3016/body/?case=meal&food=mixed&t=48&dose=75&live=1&still=1&organ=pancreas&scope=body). Open **Views** if the pictures are folded away. Choose **Insulin release**, return with **Back to body**, then try **Enzyme release**. Use the same minute. Compare what reaches blood with what leaves through a duct. Try **Stomach → Views → Mixing** to look along the stomach or **Heart → Views → Mitral valve** to inspect a beat. **Bite arriving** replays the start of the meal.
 
 [Select a distant organ](http://localhost:3016/body/?case=meal&food=mixed&t=48&dose=75&live=1&still=1&organ=heart&scope=body). The heart is at the top of this abdominal view. **Show heart** frames the chest. Choose **Step back** to return to the meal. Pick the brain. Compare what the brain receives with what the heart pumps in the same minute. **See heart** changes the selection in place.
