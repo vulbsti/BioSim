@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Air sac to muscle](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1&airAt=.32&fibreAt=.57) · [PR 843](https://github.com/vulbsti/BioSim/pull/843). Tap the air sac. Scrub one breath and look at the volume for both lungs. The muscle slider is separate. Enter each study and come back to the same breath and muscle replay.
+**Current work.** [Where a branch delivers air](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&scope=body&live=1&still=1&phase=.23&angle=chest&pose=0,.015,1,0,0,0&view=activity~FJ2458) · [PR 844](https://github.com/vulbsti/BioSim/pull/844). From the chest, hold the breath at 21%, 42% and 71%. Follow the selected branch to its tips. The surrounding tubes stay faint. At the turn, the tissue is expanded and the flow colour stops. Enter the branch to see the same instant from inside.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Stay with a selected airway from body scale into a small branch. The detached tree in the magnifier makes it difficult to identify the receiving tissue. Make that relationship visible through the breath without claiming to have measured how much air reaches one branch.
+**Next visible work.** Connect a small airway experiment to the branch you have selected. Keep the whole chest on its own breath and make the delay at a narrowed local passage visible. Preserve the selection, time and return path on a phone as well as the larger view.
 
-**Verification so far.** The full 839 run passed 592 Body and 17 Pulse checks. The 808 browser walkthrough passed. The 842 walk is running with the revised ventricular target. Verified separate breath and muscle replays, held camera and time, entry into both sites and screen rotation at 320, 390 and 1366 pixels. Also checked all four experiments after turning the screen. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 839 run passed 592 Body and 17 Pulse checks. The 808 browser walkthrough passed. The 842 walk is running with the revised ventricular target. All 35 surface checks passed, including the attachment and motion checks across all twenty named trees. Inspected five branches, both breath pauses, opposite directions at the same volume and entry from the chest at 390 and 1366 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Show the breathing tissue around a selected airway · [PR 844](https://github.com/vulbsti/BioSim/pull/844)
+
+The branch lens showed isolated tubes. It now keeps neighbouring bronchi, a cut surface through the lobe and attached patches at the tips, at a steady scale through a breath. Supplied bronchial surfaces in three groups now seed fine extensions too. The tips and local tissue illustrate the destination of the air. They do not count sacs or measure regional ventilation.
 
 ### 28 December · Use one breath for the body and magnified air sac · [PR 843](https://github.com/vulbsti/BioSim/pull/843)
 

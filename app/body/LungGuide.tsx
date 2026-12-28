@@ -5,6 +5,7 @@ import { branches, lobes } from "./bronchialRoutes";
 import type { BodyMeshes } from "./anatomy";
 import { closeUp, detailsFor, groupBranches, type Detail } from "./explore";
 import { respiratoryPose } from "./breathing";
+import { distalTissue, parenchyma, adjacentAirway } from "./branchTissue";
 
 type Landmark = { id: string; title: string; side: number; level: number; hint: string };
 const outer: Landmark[] = [
@@ -61,8 +62,11 @@ export function lobeWindow(meshes: BodyMeshes, key: string) {
   const lung = meshes.get("lungs"),
     airway = meshes.get("bronchi");
   if (!lung || !airway) return;
-  const shell = detailsFor(lung.geometry).find((p) => p.id === "surface~BP3D3-FMA" + key.slice(5));
-  const tree = branchFamily(groupBranches(detailsFor(airway.geometry)), key);
+  const site = branches.find((b) => b.id === key);
+  const family = site?.group ?? key;
+  const shell = detailsFor(lung.geometry).find((p) => p.id === "surface~BP3D3-FMA" + family.slice(5));
+  const options = groupBranches(detailsFor(airway.geometry));
+  const tree = site ? options.find((p) => p.id === key) : branchFamily(options, key);
   if (!shell || !tree) return;
   const group = new T.Group();
   group.matrixAutoUpdate = false;
@@ -93,14 +97,39 @@ export function lobeWindow(meshes: BodyMeshes, key: string) {
   edge.depthWrite = false;
   const back = new T.Mesh(tissue, lining),
     front = new T.Mesh(tissue, edge),
-    branches = new T.Mesh(lumen, stream);
+    visibleTree = new T.Mesh(lumen, stream);
   front.renderOrder = 2;
   back.renderOrder = 1;
-  for (const m of [back, branches, front]) m.frustumCulled = false;
-  group.add(back, branches, front);
+  for (const m of [back, visibleTree, front]) m.frustumCulled = false;
+  group.add(back, visibleTree, front);
+  const patches = site ? distalTissue(tree, stream.uniforms.breath) : undefined;
+  let neighbours: T.Mesh<T.BufferGeometry, T.ShaderMaterial> | undefined;
+  if (site) {
+    edge.defines.NEAR_EDGE = 1;
+    edge.fragmentShader = lining.fragmentShader = parenchyma;
+    lining.transparent = false;
+    back.renderOrder = -1;
+    if (patches) group.add(patches);
+    const others = options.filter(
+      (p) =>
+        p.id === site.main || branches.some((b) => b.id === p.id && b.group === family && b.id !== site.id),
+    );
+    if (others.length) {
+      const pieces = others.flatMap((p) => p.pieces ?? [p]);
+      const shade = material(airway.material);
+      shade.fragmentShader = adjacentAirway;
+      shade.transparent = true;
+      shade.depthWrite = false;
+      shade.uniforms.breath = stream.uniforms.breath;
+      neighbours = new T.Mesh(closeUp(airway.geometry, { ...tree, pieces }, false), shade);
+      neighbours.frustumCulled = false;
+      group.add(neighbours);
+    }
+  }
   return {
     group,
-    bounds: shell.bounds,
+    segment: site,
+    bounds: site ? tree.bounds : shell.bounds,
     update(matrix: T.Matrix4, strength: number, breath: number, flow: number) {
       group.matrix.copy(matrix);
       group.matrixWorldNeedsUpdate = true;
@@ -113,6 +142,11 @@ export function lobeWindow(meshes: BodyMeshes, key: string) {
       group.removeFromParent();
       tissue.dispose();
       lumen.dispose();
+      neighbours?.geometry.dispose();
+      neighbours?.material.dispose();
+      patches?.geometry.dispose();
+      patches?.material.dispose();
+      patches?.dispose();
       for (const m of [stream, edge, lining]) m.dispose();
     },
   };

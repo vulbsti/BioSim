@@ -16074,7 +16074,7 @@ body:has(.whereAtlas[open]) {
 .whole .bodyScene .branchLens[data-flow="Air in"] small {
   color: #7feaff;
 }
-.whole .bodyScene .branchLens[data-local] em {
+.whole .bodyScene .branchLens[data-segment] em {
   position: absolute;
   top: calc(100% + 30px);
   left: 50%;
@@ -16089,6 +16089,17 @@ body:has(.whereAtlas[open]) {
     0 1px 4px #091321,
     0 0 6px #091321;
   pointer-events: none;
+}
+.whole .bodyScene .branchLens[data-segment]:not([data-local]) em {
+  bottom: calc(100% + 23px);
+  top: auto;
+  text-wrap: balance;
+  width: clamp(101px, 35vw, 234px);
+}
+@media (max-height: 640px) {
+  .whole .bodyScene .branchLens[data-segment]:not([data-local]) em {
+    display: none;
+  }
 }
 .whole .bodyScene .branchLens[data-tight] em {
   display: none;
