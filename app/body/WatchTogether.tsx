@@ -10,6 +10,7 @@ import type { Portion } from "./balance";
 import { usePreviews } from "./gallery";
 import { oxygenWindows, placePreviews, widePhone } from "./mealWindows";
 import { passageEye } from "./insideBend";
+import { absorptionEye } from "./absorptionStudy";
 
 // Each inset is a section of the live experiment. Frame readings name
 // the whole compartment, never the single patch shown under magnification.
@@ -153,6 +154,7 @@ export function liveSections(
       metric: uptake,
       point: [63, 1031, 78],
       scale: follow ? 30 : 103,
+      direction: follow ? absorptionEye : undefined,
       follow,
       offset: [0, 8, 0],
     },

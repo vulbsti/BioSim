@@ -5,18 +5,18 @@ import * as T from "three";
 import type { Section } from "./cells";
 import { smooth, v3, sin, cos, pi } from "./tissue";
 import { absorptionCell } from "./villusWall";
-import type { Crossing } from "./absorptionStudy";
+import { type Crossing, leaveCell, joinVessel } from "./absorptionStudy";
 
 // Use the same cell and the same vessel centre lines as the cut surface.
 // Travel time and sizes are chosen to make each step legible.
 type Path = T.Curve<T.Vector3>;
 export function trajectory(vein: Path, lacteal: Path) {
   const cell = absorptionCell();
-  function entrance(path: Path) {
+  function nearestHeight(path: Path, y: number) {
     let best = 0,
       dy = Infinity;
     for (let j = 0; j <= 200; j++) {
-      const offset = Math.abs(path.getPointAt(j / 200).y - cell.p.y);
+      const offset = Math.abs(path.getPointAt(j / 200).y - y);
       if (offset < dy) {
         best = j / 200;
         dy = offset;
@@ -24,21 +24,27 @@ export function trajectory(vein: Path, lacteal: Path) {
     }
     return best;
   }
-  const lymphIn = entrance(lacteal),
-    bloodIn = entrance(vein);
+  // Stop at the villus base while the vessels continue through it.
+  const lymphIn = nearestHeight(lacteal, cell.p.y),
+    bloodIn = nearestHeight(vein, cell.p.y),
+    lymphOut = nearestHeight(lacteal, -54),
+    bloodOut = nearestHeight(vein, -50);
   return (kind: Crossing, t: number) => {
     const fat = kind === "fat";
     const path = fat ? lacteal : vein,
       entry = fat ? lymphIn : bloodIn;
-    const u = T.MathUtils.lerp(entry, fat ? 0.04 : 0.955, smooth(0.685, 1, t));
+    const u = T.MathUtils.lerp(entry, fat ? lymphOut : bloodOut, smooth(joinVessel, 1, t));
     const vessel = path.getPointAt(u);
-    const centre = cell.p.clone().addScaledVector(cell.n, 5.2 - 10.05 * smooth(0.21, 0.45, t));
+    const centre = cell.p.clone().addScaledVector(cell.n, 5.2 - 10.05 * smooth(0.21, leaveCell, t));
     const drift = 1 - smooth(0, 0.21, t);
     centre.addScaledVector(cell.n, 17 * drift);
     centre.y += 3.9 * drift;
-    const through = smooth(0.45, 0.685, t);
+    // Hold the sample in the space outside the vessel for the tissue
+    // stop. Show the short passage across its wall at the end.
+    const through = 0.53 * smooth(leaveCell, 0.653, t) + 0.47 * smooth(0.64, joinVessel, t);
     const p = centre.lerp(vessel, through);
-    p.z += (fat ? 5.8 : 1.6) * sin(pi * through);
+    // Approach the lacteal from behind the red vessel.
+    if (fat) p.z -= 1.86 * sin(pi * through);
     return { p, u, vessel, cell };
   };
 }
@@ -77,7 +83,7 @@ export function illustrateCrossing(s: Section, vein: Path, lacteal: Path) {
     lining(k ? t : undefined);
     if (k !== "fat") packet(undefined, release, release, 0, 0);
     if (!k) return;
-    const { p } = position(k, t);
+    const { p, u } = position(k, t);
     const put = (m: T.Mesh, r: number, at = p) => {
       if (r < 0.001) return;
       m.visible = true;
@@ -105,6 +111,8 @@ export function illustrateCrossing(s: Section, vein: Path, lacteal: Path) {
     } else {
       packet(t, p, release, 2.79 * w, 2.62);
     }
-    return p;
+    // Before entry, bring a gap in the red-cell stream to the crossing.
+    // Afterwards the enlarged solute rides in that same parcel of plasma.
+    return { p, plasma: k === "fat" ? undefined : u + Math.min(0, t - joinVessel) * 0.162 };
   };
 }
