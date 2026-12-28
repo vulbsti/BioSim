@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [How can production be faster with less urine in the bladder?](http://localhost:3016/body/?case=drink&dose=600&t=125&live=1&still=1&compare=filtration&trace=urine&filterAt=.99) · [PR 818](https://github.com/vulbsti/BioSim/pull/818). Compare **Usual peak** with **70% peak**. Select **Less held** beside the graph. The markers stay at the same two minutes when you switch to the graph of bladder volume.
+**Current work.** [Stay with an air sac through rotation](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1) · [PR 819](https://github.com/vulbsti/BioSim/pull/819). On a phone choose the air sac, turn the phone sideways and check the clock. The body stays between both tissue samples. Try Enter, then Body.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Keep the whole body, the two close-ups and the experiment clock on screen when a phone is turned sideways. Review short portrait layouts and how the new visitor sees the connection between tissues and the body.
+**Next visible work.** When opening the lung from the sideways overview the organ view still uses a 590 px page. Fit opened organs, their depth controls and the return action. Then reclaim space for the anatomy on short upright screens.
 
-**Verification so far.** The full 816 run passed 585 Body and 16 Pulse checks. The longer 808 browser run is still in progress. The comparison test checks three doses, coincident peaks and emptying. The deployed chart switch, both time jumps and return to usual filtration passed at 1366, 390 and 320 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 816 run passed 585 Body and 16 Pulse checks. The longer 808 browser run is still in progress. Four layout checks passed. Reviewed Exercise, Meal, Water and Heat at 844 × 390, 667 × 375 and 568 × 320. Repeated rotation between 390 × 844 and the landscape sizes on the deployed app while checking the selected organ, camera, time and controls. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Keep the four whole-body experiments available on a phone turned sideways · [PR 819](https://github.com/vulbsti/BioSim/pull/819)
+
+On short landscape screens the live stage puts the two sample captions beside their tissue, keeps the clock and moves the comparison controls out of the center. Turning during startup also moves previews into their new positions while live tissue is loading. Selecting an organ keeps the camera still.
 
 ### 28 December · Put urine production and storage on the same two moments · [PR 818](https://github.com/vulbsti/BioSim/pull/818)
 

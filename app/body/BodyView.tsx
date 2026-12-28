@@ -734,7 +734,7 @@ export function BodyView(props: Props) {
   );
   const mark = props.share.mark;
   const { maximized, maximize } = props;
-  const sectionLayout = useStageLayout();
+  const sectionLayout = useStageLayout(!!props.watchingHome);
   const resumePhase = (kind: StudyKind, fallback: number) =>
     props.depth?.kind === kind ? (mark?.moment ?? fallback) : fallback;
   const returnToPart = useRef("");

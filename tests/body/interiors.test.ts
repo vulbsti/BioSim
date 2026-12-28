@@ -14371,6 +14371,23 @@ test("Absorption keeps the villus in place and reads the same nutrient at each l
   assert.equal(frames[0][vein.metric], 0);
 });
 import { pairedLayout, heartLayout } from "../../app/body/mealWindows";
+test("Sideways phone lenses leave space beside each caption and above the controls", () => {
+  for (const [w, h] of [
+    [548, 175],
+    [647, 230],
+    [824, 245],
+    [888, 289],
+    [997, 400],
+  ]) {
+    const { left, side, first, second } = pairedLayout(w, h, true, true, true);
+    assert.ok(side >= 80 && left - side / 2 >= 0);
+    assert.equal(first, second);
+    const caption = Math.max(106, Math.min(0.16 * (w + 20), 158));
+    assert.ok(left + side / 2 + 4 + caption < w * 0.395);
+    assert.ok(first - side / 2 >= 0 && first + side / 2 < h - 84);
+    assert.equal(heartLayout(w, h, true, true).shortcut, "foot");
+  }
+});
 test("On a tall phone the stomach and villus leave the outside turns exposed", () => {
   for (const [w, h] of [
     [332, 395],

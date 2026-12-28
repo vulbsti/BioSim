@@ -6,7 +6,7 @@ import { usualEvaporation, reducedEvaporation } from "../simulation/thermal";
 import { additions } from "./recipe";
 import type { Portion } from "./balance";
 import { usePreviews } from "./gallery";
-import { oxygenWindows, placePreviews } from "./mealWindows";
+import { oxygenWindows, placePreviews, widePhone } from "./mealWindows";
 import { passageEye } from "./insideBend";
 
 // Each inset is a section of the live experiment. Frame readings name
@@ -208,9 +208,10 @@ export function sectionInfo(s: LiveSection) {
   return { title: s.name, note, scope };
 }
 
-export function useStageLayout() {
+export function useStageLayout(live = false) {
   const wide = "(min-width:1120px) and (min-height:600px)";
-  const compact = "(min-width:320px) and (max-width:1119px) and (min-height:560px)";
+  const compact =
+    "(min-width:320px) and (max-width:1119px) and (min-height:560px)" + (live ? ", " + widePhone : "");
   const [layout, update] = useState(() =>
     matchMedia(wide).matches ? "wide" : matchMedia(compact).matches ? "compact" : "small",
   );
@@ -225,7 +226,7 @@ export function useStageLayout() {
       large.removeEventListener("change", check);
       small.removeEventListener("change", check);
     };
-  }, []);
+  }, [compact]);
   return layout;
 }
 

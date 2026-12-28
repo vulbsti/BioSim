@@ -352,9 +352,18 @@ export function transferLayout(w: number, h: number) {
   };
 }
 
+export const widePhone = "(min-width:568px) and (min-height:320px) and (max-height:559px)";
+
 // On a narrow canvas the two readings take opposite corners, leaving
 // the middle free for direct selection. Reserve space for the wall control.
-export function pairedLayout(w: number, h: number, compact: boolean, digestion = false) {
+export function pairedLayout(w: number, h: number, compact: boolean, digestion = false, sideways = false) {
+  if (sideways) {
+    // Place the two captions beside the samples. Leave the controls
+    // below them and keep the same framing when a sample is selected.
+    const free = h - 84;
+    const side = Math.round(Math.max(46, Math.min(w * 0.17, free - 6, 192)));
+    return { side, left: side * 0.5 + 4, first: free / 2, second: free / 2 };
+  }
   if (!compact) {
     // The first circle sits below the switch and above its own caption,
     // phase control and whole-body balance. Switching to a comparison
@@ -391,7 +400,8 @@ export function pairedLayout(w: number, h: number, compact: boolean, digestion =
 // Use the gap to the right of the torso on wide screens, or the corner
 // above muscle on a phone. If the diagram will not fit, the ride
 // action can still sit above muscle or just below the lung.
-export function heartLayout(w: number, h: number, compact: boolean) {
+export function heartLayout(w: number, h: number, compact: boolean, sideways = false) {
+  if (sideways) return { side: 0, cx: 0, cy: 0, shortcut: "foot" as const };
   const pair = pairedLayout(w, h, compact);
   const right = w - pair.left - pair.side / 2;
   if (compact && w < 748) {
@@ -448,7 +458,13 @@ export function placePreviews(canvas: HTMLCanvasElement) {
   const w = canvas.clientWidth,
     h = canvas.clientHeight;
   const tract = !!canvas.parentElement?.querySelector('.fieldGlass[data-loupe="mix"]');
-  const { side, left, first, second } = pairedLayout(w, h, window.innerWidth < 1120, tract);
+  const { side, left, first, second } = pairedLayout(
+    w,
+    h,
+    window.innerWidth < 1120,
+    tract,
+    !!canvas.closest(".watchHome") && matchMedia(widePhone).matches,
+  );
   canvas.parentElement?.querySelectorAll<HTMLElement>(".fieldGlass").forEach((el, i) => {
     const x = Math.round(Math.round(i ? w - left : left) - side / 2),
       y = Math.round(Math.round(i ? second : first) - side / 2);
@@ -709,8 +725,11 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
     ) {
       const w = canvas.clientWidth,
         h = canvas.clientHeight;
+      const sideways = matchMedia(widePhone).matches && !!canvas.closest(".watchHome");
       const heart =
-        items[0]?.key === "exercise-heart" ? heartLayout(w, h, window.innerWidth < 1120) : undefined;
+        items[0]?.key === "exercise-heart"
+          ? heartLayout(w, h, window.innerWidth < 1120, sideways)
+          : undefined;
       if (heart && heart.side < 63) {
         const el = container.querySelector<HTMLElement>('[data-loupe="exercise-heart"]');
         if (el && el.dataset.shortcut !== (heart.shortcut ?? "corner"))
@@ -723,6 +742,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
             h,
             window.innerWidth < 1120,
             items[0].key === "mix" || items[0].key === "sugar-usual",
+            sideways,
           )
         : undefined;
       const swallow = !!items[0]?.axis;
