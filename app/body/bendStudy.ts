@@ -1,6 +1,6 @@
 import { bendIndex, villusPart, describeVillus } from "./villusSite";
 import type { Site, Study } from "./depth";
-import { display, type Case } from "./model";
+import { display, rateLabel, type Case } from "./model";
 
 export function bendStudy(id: Case, mixed: boolean, parent: string, target: string, open = false): Study {
   const water = id === "drink",
@@ -167,18 +167,18 @@ export function bendStudy(id: Case, mixed: boolean, parent: string, target: stri
         : lacteal
           ? !mixed
             ? "This run adds no food fat. The lymph vessel shows no incoming fat droplets."
-            : display(f, "fatUptake") +
+            : rateLabel(f, "fatUptake") +
               " g/min of food fat enters lymph across the intestine. " +
               display(f, "lymphFat") +
               " g remains in lymph on the way to blood."
           : uptake
             ? (water
-                ? display(f, "waterUptake") + " mL of water"
+                ? rateLabel(f, "waterUptake") + " mL of water"
                 : metric === "fatUptake"
-                  ? display(f, "fatUptake") + " g of food fat"
+                  ? rateLabel(f, "fatUptake") + " g of food fat"
                   : metric === "proteinUptake"
-                    ? display(f, "proteinUptake") + " g of digested protein"
-                    : display(f, "absorption") + " g of carbohydrate") +
+                    ? rateLabel(f, "proteinUptake") + " g of digested protein"
+                    : rateLabel(f, "absorption") + " g of carbohydrate") +
               " per minute crosses the intestinal lining in this run. The simulation gives no rate for one villus."
             : !meal && !water
               ? "No added meal or drink in this experiment."

@@ -31464,4 +31464,45 @@ async function traceMaterialsAcrossScales(
     await p.locator('.branchBrief[data-wall="FJ2143"]').waitFor();
     assert.equal(await p.getByLabel("One oxygen circuit").inputValue(), "45");
   }
+  {
+    for (const [trace, kind, rate, downstream] of [
+      ["stomachFat", "fat", "Fat uptake", "lymphFat"],
+      ["stomachProtein", "amino", "Protein uptake", "proteinPortal"],
+    ]) {
+      await p.goto(
+        url +
+          "?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway!!crust~flake&angle=in-bend&phase=1&still=1&pose=0,0,1,0,0,0&cut=100&full=1&trace=" +
+          trace,
+      );
+      await ready();
+      await click("Meet the lining");
+      const cv = p.locator('canvas[data-extent^="beside-leaf-"]');
+      await cv.waitFor();
+      const leaf = await cv.getAttribute("data-target");
+      const info = p.locator(".bodyScene .spotInfo");
+      assert.ok((await info.textContent())?.includes(rate));
+      if (kind === "amino") {
+        await click("Blood");
+        await p.locator('canvas[data-target$="-blood"]').waitFor();
+        assert.ok((await info.textContent())?.includes(rate));
+        await click("Open this villus");
+        await p.locator('canvas[data-extent="bend-tip"]').waitFor();
+      }
+      await click("Follow uptake");
+      const active = p.locator('canvas[data-extent="gut-contact-bend"]');
+      await active.waitFor();
+      const choice = p.getByLabel("Follow at the lining");
+      assert.equal(await choice.inputValue(), kind);
+      assert.equal(await active.getAttribute("data-target"), leaf);
+      await p.getByLabel("Scrub contact").fill("96");
+      await click(kind === "fat" ? "To lymph" : "To portal vein");
+      await p.getByRole("button", { name: "Back to uptake", exact: true }).waitFor();
+      assert.equal(new URL(p.url()).searchParams.get("trace"), downstream);
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+      await click("Back to uptake");
+      await active.waitFor();
+      assert.equal(await choice.inputValue(), kind);
+      assert.equal(await p.getByLabel("Scrub contact").inputValue(), "96");
+    }
+  }
 }

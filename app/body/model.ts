@@ -683,3 +683,18 @@ export function emptyBladder(source: Series, i: number, mode: OutletMode = "open
 }
 export const timeLabel = (s: number) => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
 export const display = (f: Frame, k: Metric) => f[k].toFixed(readings[k][2]);
+
+// Keep display() numeric for comparisons. A visible crossing should
+// distinguish a positive rate below the display precision from zero.
+export function rateLabel(f: Frame, k: Metric) {
+  const value = display(f, k);
+  if (
+    (k === "absorption" || k === "fatUptake" || k === "proteinUptake" || k === "waterUptake") &&
+    f[k] > 0 &&
+    Number(value) === 0
+  ) {
+    const digits = readings[k][2];
+    return "<" + (10 ** -digits).toFixed(digits);
+  }
+  return value;
+}
