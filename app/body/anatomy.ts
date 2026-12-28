@@ -198,7 +198,7 @@ void main(){
  atLobe=(2.+lobe)*sign(position.x);
  #endif
  #ifdef URINARY_TUBE
- pulseWall(p);
+ pulseWall(p,n);
  #endif
  #ifdef CEREBRAL
  // Enlarge the change in radius while keeping the atlas branches in place.

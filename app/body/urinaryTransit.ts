@@ -3,7 +3,9 @@ import { refine } from "../pulse/refine";
 import { sat, smooth } from "./tissue";
 
 export type UreterSide = "left" | "right";
-const start = { left: 1074, right: 1061 };
+// At 1061 mm the right plane still meets a lateral calyx. Measure the
+// tube one slice lower so the path begins in one continuous passage.
+const start = { left: 1074, right: 1058 };
 const bottom = { left: 897, right: 890 };
 export const channelSide = (x: number): UreterSide => (x > 0 ? "left" : "right");
 export const urinaryTube = (piece: string) =>
@@ -40,9 +42,14 @@ export function tubeAxis(source: T.BufferGeometry, side: UreterSide) {
 export function ureterSurface(source: T.BufferGeometry, side: UreterSide) {
   const path = tubeAxis(source, side);
   const line = path.getSpacedPoints(96);
+  const length = path.getLength();
+  const tangents = line.map((_, j) =>
+    new T.Vector3().subVectors(line[Math.min(96, j + 1)], line[Math.max(0, j - 1)]).normalize(),
+  );
   const g = refine(source, 3);
   const p = g.getAttribute("position"),
     radial = new T.BufferAttribute(new Float32Array(p.count * 4), 4);
+  const course = new T.BufferAttribute(new Float32Array(p.count * 4), 4);
   const q = new T.Vector3(),
     d = new T.Vector3(),
     v = new T.Vector3();
@@ -64,7 +71,11 @@ export function ureterSurface(source: T.BufferGeometry, side: UreterSide) {
         radial.setXYZW(i, v.x, v.y, v.z, at);
       }
     }
+    const j = Math.min(95, Math.floor(at * 96));
+    d.lerpVectors(tangents[j], tangents[j + 1], at * 96 - j).normalize();
+    course.setXYZW(i, d.x, d.y, d.z, length);
   }
+  g.setAttribute("course", course);
   g.userData.axis = path;
   g.userData.side = side;
   g.setAttribute("ring", radial);
@@ -142,23 +153,44 @@ export function rideFromInletPhase(phase: number, side: UreterSide) {
 
 export const tubeVertex = `
 #ifdef URINARY_TUBE
- attribute vec4 ring;
+ attribute vec4 ring,course;
  uniform vec4 transfer;
  uniform vec3 leftJoin,rightJoin;
  varying vec3 surge,radial;
- void pulseWall(inout vec3 p){
-   radial=ring.xyz;
-   float along=ring.w;
-   float position=p.x>0.?transfer.z:transfer.w;
-   float amount=sqrt(transfer.y);
+ vec3 pulseAt(float along,float position,float amount){
    float width=.041+.053*amount;
    float gap=along-position;
    float pocket=1.-smoothstep(.11,1.,abs(gap/width));
    float press=1.-smoothstep(.13,1.,abs((gap+width+.019)/.038));
    float activity=step(.000001,amount)*smoothstep(0.,.047,along)*(1.-smoothstep(.94,1.,along));
-   surge=vec3(pocket*activity,press*activity,along);
-   p+=ring.xyz*smoothstep(.0,.036,along)*(1.-smoothstep(.89,1.,along))*(.11+(.58+.87*amount)*surge.x-.44*surge.y);
-   p+=(p.x>0.?leftJoin:rightJoin)*smoothstep(.84,1.,along);
+   vec2 pair=vec2(pocket,press)*activity;
+   float extra=smoothstep(.0,.036,along)*(1.-smoothstep(.89,1.,along))*(.11+(.58+.87*amount)*pair.x-.44*pair.y);
+   return vec3(pair,extra);
+ }
+ void pulseWall(inout vec3 p,inout vec3 n){
+   float along=ring.w;
+   float position=p.x>0.?transfer.z:transfer.w;
+   float amount=sqrt(max(0.,transfer.y));
+   vec3 delta=p.x>0.?leftJoin:rightJoin;
+   vec3 here=pulseAt(along,position,amount);
+   surge=vec3(here.xy,along);
+   p+=ring.xyz*here.z+delta*smoothstep(.84,1.,along);
+   radial=ring.xyz;
+   if(along<0.||length(ring.xyz)<.001||course.w<=0.)return;
+   // Tilt the normal along the slope of this same bolus. At the
+   // bladder take the moving terminal attachment into account too.
+   float h=.002;
+   float rise=pulseAt(along+h,position,amount).z-pulseAt(along-h,position,amount).z;
+   float pull=smoothstep(.84,1.,along+h)-smoothstep(.84,1.,along-h);
+   vec3 path=course.xyz*(2.*h*course.w)+delta*pull;
+   vec3 axis=normalize(path),across=normalize(cross(axis,vec3(1.,0.,0.)));
+   vec3 wall=normalize(mix(n,normalize(ring.xyz),.33+.46*surge.x));
+   vec3 facing=wall-axis*dot(wall,axis);
+   vec3 pulse=facing-axis*(length(ring.xyz)*rise/max(length(path),.001));
+   n=normalize(mix(n,pulse,smoothstep(.006,.048,along)));
+   // A transverse frame keeps fine surface vessels from winding
+   // around the tube when the course turns towards the bladder.
+   radial=vec3(dot(ring.xyz,cross(across,axis)),0.,dot(ring.xyz,across));
  }
 #endif
 `;

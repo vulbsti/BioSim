@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Catch the pocket travelling down the right ureter](http://localhost:3016/body/?case=drink&dose=600&t=48&live=1&still=1&organ=kidneys&scope=body&view=surface~ureter-right&jetAt=.84&angle=surface&pose=0,0,1,0,0,0) · [PR 787](https://github.com/vulbsti/BioSim/pull/787). Move between **Kidney** and **Bladder** on the body. Choose **Ride wave**. Pause near the end and try **At inlet**. Follow the jet into the bladder and go back to the body. On Water you can tap the moving gold pocket directly or use **Pick a part → Left ureter**.
+**Current work.** [Inspect the first squeeze on the right](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=kidneys&still=1&view=surface~ureter-right~activity&angle=urine-ride&pose=-.425,-.055,.903,0,0,0&phase=.03) · [PR 788](https://github.com/vulbsti/BioSim/pull/788). Move the wave slowly from Kidney to Bladder. Turn the tube around. Look at the narrowing behind the pocket as it rounds the bend and the widening ahead of it.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Check the shape of the registered ureters along their full length. Correct the flattened turns and show the folded inner lining around the moving fluid in the same view.
+**Next visible work.** Open the curved, moving ureter around the same wave. Keep the folds, fluid and muscle on the chosen side and make the cut adjustable without leaving the ride.
 
-**Verification so far.** The full browser walk passed on 771 including fallback, Pulse and oxygen. The wider suite passed 572 Body and 15 Pulse checks on 782. All 31 assembled-body checks passed. Verified a direct tap at 45%, a move to 61%, a return at 78%, a shared link, the correct inlet and an opposite-side move to 90% at desktop, 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full browser walk passed on 771 including fallback, Pulse and oxygen. The wider suite passed 572 Body and 15 Pulse checks on 782. The 31 assembled-body checks include bounds on both paths and their transverse coordinates. Reviewed nine moments on each side, from the funnel to the bladder jet. Repeated the in-place tap, ride, return and inlet at 1366, 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Keep the whole ride on one continuous tube below the renal funnel · [PR 788](https://github.com/vulbsti/BioSim/pull/788)
+
+Start the right path below the last separate branch. The old first sample jumped sideways across two different structures, tearing the wall during the early part of a squeeze. Compute surface lighting from the slope of the wave and the moving attachment at the bladder. Orient the tiny vessels with the local bend and preserve the original resting mesh.
 
 ### 28 December · Select urine on the moving wall, then ride the same pocket to its inlet · [PR 787](https://github.com/vulbsti/BioSim/pull/787)
 

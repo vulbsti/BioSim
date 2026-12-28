@@ -205,27 +205,36 @@ vec3 paintTransfer(vec3 c,vec3 p,float edge,float kind,inout float alpha,vec3 no
  #ifdef URINARY_TUBE
  if(role<7.5){
     float wet=surge.x,pressed=surge.y,branch=1.-smoothstep(-.76,.04,surge.z);
-    vec3 key=normalize(vec3(-.67,.61,.49));
-    float lambert=.56+.44*dot(key,normal);
-    float grain=field(p*.72+field(.2*p)*.31);
+    vec3 key=normalize(vec3(-.72,.51,.57));
+    float grain=field(.92*p+.31*field(.22*p));
+    float mottled=field(.38*p+grain*.43);
     float run=surge.z*212.;
     float theta=atan(radial.z,radial.x+.00001);
-    float stem=sin(theta*2.+.11*run+.49*sin(.61*run+grain*1.3));
-    float vine=1.-smoothstep(.027,.089+fwidth(stem),abs(stem));
-    float twig=sin(theta*5.+.82*run+1.2*grain+.55*sin(.4*run+theta*4.));
-    float capillary=(1.-smoothstep(.018,.071+fwidth(twig),abs(twig)))*(1.-abs(stem));
-    float fibres=cos(theta*32.+.58*run+grain*5.);
-    float detail=(1.-branch)*(1.-smoothstep(.09,.7,fwidth(run)));
-    vec3 wall=mix(c*vec3(.99,.65,.44),vec3(.99,.52,.33)*(.22+.77*lambert),.57);
-    wall+=vec3(.14,.08,.033)*(grain-.48+.26*fibres*detail);
-    wall*=1.-.45*pressed;
-    vec3 amber=vec3(1.,.61,.085)*(.45+.66*lambert)+vec3(.18,.045,.016)*grain;
-    float tint=step(.00001,amount)*(.12+.27*sqrt(amount)+.31*branch);
-    wall=mix(wall,amber,min(.97,tint+.68*wet));
-    wall=mix(wall,vec3(.42,.073,.05),(.57*vine+.42*capillary)*detail*(1.-.35*wet));
-    vec3 h=normalize(key+vec3(0.,0.,1.));
-    float glint=pow(max(0.,dot(normalize(normal+vec3(grain-.5,.018,0.)*.12),h)),33.);
-    return wall+vec3(.13,.06,.017)*wet+vec3(.81,.91,.99)*glint*.57+edge*vec3(.16,.105,.071);
+    float stem=sin(theta*2.+.077*run+.31*sin(.64*run+grain*1.17));
+    float twig=sin(theta*5.+.77*run+1.48*grain+.66*sin(.4*run+theta*4.));
+    float fibers=cos(theta*44.+.38*run+grain*5.);
+    float detail=(1.-branch)*(1.-smoothstep(.12,.9,fwidth(run)));
+    float vine=1.-smoothstep(.014,.078+.53*fwidth(stem),abs(stem));
+    float capillary=(1.-smoothstep(.01,.065+.67*fwidth(twig),abs(twig)))*(1.-abs(stem));
+    float fine=field(p*5.7+grain*.92);
+    vec3 N=normalize(normal+vec3(grain-.5,fine-.5,mottled-.5)*(.16*detail));
+    float light=clamp(.47+.53*dot(key,N),0.,1.);
+    vec3 wall=mix(vec3(.51,.165,.143),vec3(1.,.638,.444),.29+.55*mottled+.23*grain);
+    wall+=vec3(.093,.071,.067)*(fine-.5+.37*fibers)*detail;
+    wall=mix(wall,c,.21+.25*branch)*(1.-.42*pressed);
+    vec3 amber=vec3(1.13,.614,.076)+vec3(.07,.14,.026)*grain;
+    float tint=step(.00001,amount)*(.10+.176*sqrt(amount)+.24*branch);
+    wall=mix(wall,amber,min(.97,tint+.67*wet));
+    wall=mix(wall,vec3(.48,.071,.053),(.55*vine+.38*capillary)*detail*(1.-.4*wet));
+    wall*=vec3(.35,.17,.14)+vec3(.78,.93,.95)*light;
+    wall+=vec3(.19,.065,.025)*wet*(1.-.67*edge);
+    vec3 halfVector=normalize(key+vec3(0.,0.,1.));
+    float spec=max(0.,dot(N,halfVector));
+    float glint=.33*pow(spec,15.)+.64*pow(spec,63.);
+    wall+=vec3(.85,.87,.87)*glint*(.52+.32*fine);
+    wall+=vec3(.42,.31,.27)*edge*(.33+.67*light);
+    // Retain contrast at the much smaller scale of the whole body.
+    return mix(wall+vec3(.144,.129,.049)*(.35+wet),wall,detail);
  }
  #endif
  #endif
