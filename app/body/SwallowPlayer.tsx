@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from "react";
+import { timeLabel } from "./model";
 import { batches, receiving } from "./receiving";
 import { RotateCcw, Play, Pause } from "lucide-react";
 import {
@@ -50,6 +51,29 @@ export function useSwallow(
     return active && v && views.includes(v) ? v : "route";
   });
   const filling = zone === "filling";
+  // The first landing of the swallow replay is also the first batch
+  // of the filling replay. Share this instant at the join in both directions.
+  const [arrival, setArrival] = useState(active && params.get("arrival") === "1");
+  const arrivalHere = arrival && inBody;
+  const entryFrame = 56,
+    landedFrame = late ? 325 : 265;
+  const join = landedFrame - entryFrame;
+  function advanceToFilling(at = 0) {
+    prior.current = { frame: landedFrame, zone: "route" };
+    setZone("filling");
+    setFrame(at);
+    seeInside(false);
+  }
+  function arrivalAt(n: number) {
+    play(false);
+    slow(false);
+    if (n <= join) {
+      setZone("route");
+      setFrame(entryFrame + n);
+    } else {
+      advanceToFilling(Math.min(end, n - join));
+    }
+  }
   const fixed = zone === "at-wall";
   // Looking back at the mouth preserves the experiment instant.
   // Use the short rail at the beginning or when replaying the push.
@@ -113,6 +137,7 @@ export function useSwallow(
   }
   useEffect(() => {
     if (!active) {
+      setArrival(false);
       setAnchor(undefined);
       play(false);
       slow(false);
@@ -129,15 +154,19 @@ export function useSwallow(
       const i = Math.max(0, Math.round(((t - start) * fps) / 1000));
       setFrame(Math.min(i, last));
       if (i >= last) {
+        if (arrivalHere && !filling) {
+          advanceToFilling();
+          return;
+        }
         play(false);
         slow(false);
       } else req = requestAnimationFrame(tick);
     }
     return () => cancelAnimationFrame(req);
-  }, [active, playing, ready, brief, filling, steps, oral, inBody, late]);
+  }, [active, playing, ready, brief, filling, steps, oral, inBody, late, arrivalHere]);
   const wasActive = useRef(active);
   useEffect(() => {
-    if (inBody && !wasActive.current) {
+    if (inBody && !arrivalHere && !wasActive.current) {
       seek(184);
       delay(false);
       lookAt("route");
@@ -145,7 +174,12 @@ export function useSwallow(
     wasActive.current = active;
   }, [active, inBody]);
   function toggle() {
-    if (inBody && !filling && (frame >= (late ? 325 : 265) || frame < 50)) setFrame(56);
+    if (arrivalHere && !filling && frame >= landedFrame) {
+      if (!playing) advanceToFilling();
+    } else if (arrivalHere && filling && frame === end) {
+      setZone("route");
+      setFrame(entryFrame);
+    } else if (inBody && !filling && (frame >= (late ? 325 : 265) || frame < 50)) setFrame(56);
     else if (steps && frame >= steps.after) setFrame(steps.before);
     else if (frame === end || (oral && frame === oralEnd)) setFrame(0);
     play(!playing);
@@ -155,6 +189,24 @@ export function useSwallow(
   return {
     frame,
     filling,
+    playArrival() {
+      setArrival(true);
+      setAnchor(undefined);
+      setZone("route");
+      setFrame(entryFrame);
+      delay(false);
+      slow(false);
+      seeInside(false);
+      play(true);
+    },
+    sequence: arrivalHere
+      ? {
+          at: filling ? join + frame : Math.max(0, frame - entryFrame),
+          end: join + end,
+          join,
+          seek: arrivalAt,
+        }
+      : undefined,
     arrive() {
       // A shortcut to the local replay must leave the body clock alone.
       if (!filling) prior.current = active ? { frame, zone } : { frame: end, zone: "route" };
@@ -204,7 +256,8 @@ export function useSwallow(
     phase,
     setReady,
     query: active
-      ? "&swallow=" +
+      ? (arrival ? "&arrival=1" : "") +
+        "&swallow=" +
         (filling ? prior.current.frame + "&filling=" + frame + "&fillFrom=" + prior.current.zone : frame) +
         (late ? "&inlet=late" : "") +
         (fixed || anchor !== undefined ? "&wallAt=" + level : "") +
@@ -213,6 +266,80 @@ export function useSwallow(
   };
 }
 type Replay = ReturnType<typeof useSwallow>;
+export function FirstMouthful({
+  s,
+  water,
+  clock,
+  finish,
+}: {
+  s: Replay;
+  water: boolean;
+  clock: number;
+  finish: (play: boolean) => void;
+}) {
+  const seq = s.sequence!;
+  const count = s.filling ? Math.floor(receiving(s.frame / end).landed) + 1 : 0;
+  const name = water ? "sip" : "bite";
+  const label = s.filling
+    ? seq.at === seq.end
+      ? "All " + batches + " received"
+      : count + " of " + batches + " received"
+    : s.phase.place < 14
+      ? "First " + name
+      : s.phase.place < 244
+        ? "Squeezing"
+        : s.phase.place < 279
+          ? "Opening"
+          : s.phase.place < 317
+            ? "Landing"
+            : "First " + name + " in";
+  return (
+    <div className="firstMouthful" role="group" aria-label="Before minute zero">
+      <div className="arrivalControls">
+        <button
+          type="button"
+          onClick={s.toggle}
+          aria-label={s.playing ? "Pause arrivals" : seq.at === seq.end ? "Replay arrivals" : "Play arrivals"}
+        >
+          {s.playing ? (
+            <Pause size={15} />
+          ) : seq.at === seq.end ? (
+            <RotateCcw size={15} />
+          ) : (
+            <Play size={15} />
+          )}
+        </button>
+        <input
+          aria-label="First swallow through filling"
+          aria-valuetext={label + " before minute zero"}
+          type="range"
+          min={0}
+          max={seq.end}
+          value={seq.at}
+          onChange={(e) => seq.seek(+e.target.value)}
+        />
+        <output>
+          {label}
+          <small>Before 0:00</small>
+        </output>
+      </div>
+      <div className="arrivalStops">
+        <button type="button" onClick={() => seq.seek(64)}>
+          First {name}
+        </button>
+        <button type="button" onClick={() => seq.seek(seq.join + 166)}>
+          Filling
+        </button>
+        <button type="button" onClick={() => finish(true)}>
+          Play from 0:00
+        </button>
+        <button type="button" onClick={() => finish(false)}>
+          Back to {timeLabel(clock)}
+        </button>
+      </div>
+    </div>
+  );
+}
 export function BodySwallow({ s, water }: { s: Replay; water: boolean }) {
   const full = water ? "drink" : "meal",
     single = water ? "sip" : "bite";
