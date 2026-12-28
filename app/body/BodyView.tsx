@@ -387,6 +387,7 @@ import { absorptionField } from "./absorbed";
 import { mealRoute, regionsOfBowel, sectionName, type Territory } from "./mealRoute";
 import { deliveryPins } from "./mealBlood";
 import { unpackStudy } from "./studyAddress";
+import { drainageAddress } from "./renalDrain";
 import { FibreArrival, alignFibreSite } from "./FibreArrival";
 import { throughValve } from "../pulse/valveTiming";
 import { foodPassage, FoodJourney, FoodStop, useFoodJourney } from "./FoodJourney";
@@ -2195,6 +2196,19 @@ export function BodyView(props: Props) {
       : "",
   );
   const atLoop = depth?.kind === "nephron" && loopView(waterView);
+  function showDrainage() {
+    if (!depth || renalIllustration()) return;
+    const fromDuct = depth.kind === "nephron";
+    const mark = fromDuct
+      ? variant(
+          depth,
+          "exit-" + Math.round(cupFraction(waterAt.current) * 1000) + "-" + opening,
+          depth.target,
+        )
+      : props.view;
+    props.freeze();
+    study(drainageAddress(mark));
+  }
   const atCup = depth?.kind === "nephron" && waterView === "renal-cup";
   const byCup = depth?.kind === "nephron" && ["duct", "calyx", "papilla"].includes(depth.target);
   function watchOutlet() {
@@ -7059,7 +7073,7 @@ export function BodyView(props: Props) {
           }
           if (d.kind === "colon-path" && d.lumen && target && live.current.colon?.playing)
             live.current.colon.seek(live.current.colon.minute);
-          if (d.kind === "villus" && d.transfer && target) live.current.clip?.pause();
+          if ((d.kind === "villus" && d.transfer && target) || d.renalTrip) live.current.clip?.pause();
           if (d.kind === "swallow" && target && live.current.swallow?.playing)
             live.current.swallow.seek(live.current.swallow.frame);
           if (
@@ -12547,6 +12561,14 @@ export function BodyView(props: Props) {
                     }
                     if (inlets && !systemic) turnChest(true);
                     if (outlet) turnChest(false);
+                    if (depth.renalTrip?.resume) {
+                      props.clip?.pause();
+                      props.freeze();
+                      const { at, cut } = depth.renalTrip.resume;
+                      waterAt.current = cupPhase(at);
+                      setWaterView("renal-cup");
+                      setOpenings((prev) => ({ ...prev, nephron: cut }));
+                    }
                     study(depth.parent);
                   }}
                 >
@@ -14963,7 +14985,7 @@ export function BodyView(props: Props) {
                   ))}
                 </select>
               )}
-            {depth.kind === "nephron" && depth.target === "duct" && (
+            {depth.kind === "nephron" && !atCup && depth.target === "duct" && (
               <button className="depthBack" onClick={() => study(address("principal", props.view))}>
                 Salt pump
               </button>
@@ -17541,7 +17563,17 @@ export function BodyView(props: Props) {
               </>
             ) : depth.kind === "nephron" ? (
               atCup ? (
-                <span className="henleTitle">Duct enlarged · slow replay</span>
+                <>
+                  <span className="henleTitle">
+                    <span className="ductLong">Duct enlarged · slow replay</span>
+                    <span className="ductShort">Duct enlarged</span>
+                  </span>
+                  {!renalIllustration() && (
+                    <button className="depthBack" onClick={showDrainage}>
+                      In kidney
+                    </button>
+                  )}
+                </>
               ) : atLoop ? null : (
                 <>
                   {["", "filter", "blood", "recovery", "proximal"].includes(depth.target) && (
@@ -17602,6 +17634,12 @@ export function BodyView(props: Props) {
               )
             ) : depth.kind === "kidney" ? (
               <>
+                {depth.renalTrip ? (
+                  <span className="henleTitle">
+                    {depth.renalTrip.example ? "Example · " : ""}
+                    {depth.renalTrip.right ? "Right" : "Left"} pyramid {depth.renalTrip.pyramid}
+                  </span>
+                ) : null}
                 {!renalIllustration() &&
                   (depth.target === "medulla" || depth.target.startsWith("pyramid-")) && (
                     <select
@@ -17618,9 +17656,12 @@ export function BodyView(props: Props) {
                       ))}
                     </select>
                   )}
-                <button className="depthBack" onClick={() => study(address("nephron", props.view))}>
-                  One nephron
-                </button>
+                {!depth.renalTrip && (
+                  <button className="depthBack" onClick={() => study(address("nephron", props.view))}>
+                    One nephron
+                  </button>
+                )}
+
                 <button className="depthBack" onClick={() => study(address("ureter", props.view))}>
                   Follow urine
                 </button>
@@ -18710,7 +18751,10 @@ export function BodyView(props: Props) {
           )}
           <div
             className={
-              depth.kind === "nephron" || depth.kind === "glomerulus" || depth.kind === "proximal"
+              depth.kind === "kidney" ||
+              depth.kind === "nephron" ||
+              depth.kind === "glomerulus" ||
+              depth.kind === "proximal"
                 ? "sites nephronSites"
                 : onSection
                   ? onBed
@@ -19634,7 +19678,7 @@ export function BodyView(props: Props) {
                         (depth.kind === "liver-cut" && namedBranch(depth.target)?.[1] === s.id)
                       }
                       onClick={() => {
-                        if (depth.kind === "villus" && depth.transfer) passed?.pause();
+                        if ((depth.kind === "villus" && depth.transfer) || depth.renalTrip) passed?.pause();
                         if (swallowing && props.swallow) {
                           if (props.swallow.playing) props.swallow.seek(props.swallow.frame);
                           if (!props.swallow.wall)
@@ -19679,6 +19723,17 @@ export function BodyView(props: Props) {
                     </button>
                   ),
                 )
+            )}
+            {depth.kind === "kidney" && !depth.renalTrip && !renalIllustration() && (
+              <button
+                type="button"
+                style={{ color: "#92ead9", borderColor: "#64d8c273" }}
+                aria-label="Trace cups"
+                onClick={showDrainage}
+              >
+                <span className="ductLong">Trace cups</span>
+                <span className="ductShort">Trace</span>
+              </button>
             )}
             {depth.kind === "villus" && (maximized || atBrush) && onwardRoute}
             {atPits && (

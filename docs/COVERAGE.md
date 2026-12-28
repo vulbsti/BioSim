@@ -289,6 +289,8 @@ The oxygen circuit keeps the surrounding arterial and venous trees in place, lea
 
 **What to check next**
 
+Pick a pyramid in the section and use **Trace cups** (**Trace** on narrow screens). Follow the moving band through the five stops. Press **Small cup**, **Large cup** and **Pelvis** in turn. The path should hold its position. Tap a selected part again to see the whole route. In the enlarged **Slow exit** choose **In kidney**. Try right pyramid 9, left 3 and 4 which share a small cup, and a start with no chosen pyramid. The last one labels an example. Choose **Follow urine** and come back to the same stage, side and minute.
+
 Tap the gold stream just after it passes the tip into the small cup. Select **Slow exit**. Follow the bright crest past the last cells. Pick **Papilla** and tilt the cut from below to find smaller openings in the tip. Select **Small cup** to locate the receiving wall, then **Full path** to check the same stage against the rest of the tube. This one duct is enlarged. Both kidneys contribute to the displayed rate.
 
 In the unfolded nephron find the junction of the last blue coil with the gold duct. Follow the gold fluid down and watch for blue spreading out into blood. Touch a channel on the cut edge and keep the cell in view. With **20** selected, compare the surface at 24 minutes with the stored site at 45 in the 600 mL example. Open the duct and follow water at each time. Return to the same spot. The phase in one duct and the rates for both kidneys answer different questions.

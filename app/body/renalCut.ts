@@ -45,7 +45,7 @@ export function renalFace(g: T.BufferGeometry, at: number, first?: number, count
 
 // Distances on the collecting wall. A pulse moves toward the outlet
 // around bends and across cup joins, never across the adjoining air.
-export function toPelvis(g: T.BufferGeometry, outlet: T.Vector3) {
+function wallField(g: T.BufferGeometry) {
   const position = g.getAttribute("position"),
     ids = g.index!.array;
   const neighbors = Array.from({ length: position.count }, () => new Set<number>());
@@ -58,27 +58,79 @@ export function toPelvis(g: T.BufferGeometry, outlet: T.Vector3) {
     neighbors[c].add(a).add(b);
   }
   const points = neighbors.map((_, i) => new T.Vector3().fromBufferAttribute(position, i));
-  const start = points.reduce(
-    (best, v, i) => (v.distanceToSquared(outlet) < points[best].distanceToSquared(outlet) ? i : best),
-    0,
-  );
-  const dist = new Float64Array(points.length).fill(Infinity);
-  const queue = [start],
-    pending = new Uint8Array(points.length);
-  dist[start] = 0;
-  for (let i = 0; i < queue.length; i++) {
-    const a = queue[i];
-    pending[a] = 0;
-    for (const b of neighbors[a]) {
-      const d = dist[a] + points[a].distanceTo(points[b]);
-      if (d >= dist[b]) continue;
-      dist[b] = d;
-      if (!pending[b]) {
-        queue.push(b);
-        pending[b] = 1;
+  function nearest(outlet: T.Vector3, subset?: Iterable<number>) {
+    let best = -1;
+    for (const i of subset ?? points.keys())
+      if (best < 0 || points[i].distanceToSquared(outlet) < points[best].distanceToSquared(outlet)) best = i;
+    return best;
+  }
+  function distance(origins: number[]) {
+    const dist = new Float64Array(points.length).fill(Infinity);
+    const queue = [...origins],
+      pending = new Uint8Array(points.length);
+    for (const i of origins) {
+      dist[i] = 0;
+      pending[i] = 1;
+    }
+
+    for (let i = 0; i < queue.length; i++) {
+      const a = queue[i];
+      pending[a] = 0;
+      for (const b of neighbors[a]) {
+        const d = dist[a] + points[a].distanceTo(points[b]);
+        if (d >= dist[b]) continue;
+        dist[b] = d;
+        if (!pending[b]) {
+          queue.push(b);
+          pending[b] = 1;
+        }
       }
     }
+    if (dist.some((d) => !Number.isFinite(d))) throw Error("Disconnected renal collecting system");
+    return Float32Array.from(dist);
   }
-  if (dist.some((d) => !Number.isFinite(d))) throw Error("Disconnected renal collecting system");
-  g.setAttribute("route", new T.BufferAttribute(Float32Array.from(dist), 1));
+  return { nearest, distance, points };
+}
+
+export function toPelvis(g: T.BufferGeometry, outlet: T.Vector3, mouthRadius = 0) {
+  const field = wallField(g);
+  // The ureter is a separate mesh here. One endpoint on the nearest
+  // face leaves a long false detour for the other side of the mouth.
+  const seeds = mouthRadius
+    ? [...field.points.keys()].filter((i) => field.points[i].distanceToSquared(outlet) <= mouthRadius ** 2)
+    : [];
+  if (!seeds.length) seeds.push(field.nearest(outlet));
+  g.setAttribute("route", new T.BufferAttribute(field.distance(seeds), 1));
+}
+
+// The rim of a cup can tilt across most of its width. Give every
+// vertex of a shared rim the same arrival phase. Otherwise the crest
+// can enter the funnel while the replay still describes the small cup.
+export function collectingPass(
+  g: T.BufferGeometry,
+  tip: T.Vector3,
+  small: T.BufferGeometry,
+  large: T.BufferGeometry,
+  pelvis: T.BufferGeometry,
+) {
+  const field = wallField(g);
+  const vertices = [small, large, pelvis].map((m) => new Set(m.index!.array));
+  const rim = (i: number) => [...vertices[i]].filter((k) => vertices[i + 1].has(k));
+  const first = field.nearest(tip, vertices[0]);
+  const ends = [
+    field.distance([first]),
+    field.distance(rim(0)),
+    field.distance(rim(1)),
+    g.getAttribute("route").array,
+  ];
+  const pass = g.getAttribute("renalAt"),
+    at = [0.17, 0.35, 0.54, 0.76];
+  pass.array.fill(-1);
+  for (let i = 0; i < vertices.length; i++)
+    for (const k of vertices[i]) {
+      const before = ends[i][k],
+        after = ends[i + 1][k];
+      pass.setX(k, T.MathUtils.lerp(at[i], at[i + 1], before / Math.max(0.001, before + after)));
+    }
+  pass.needsUpdate = true;
 }

@@ -8,6 +8,7 @@ import { biteId } from "./receiving";
 import { outletStudy } from "./pulmonaryOutletStudy";
 import { lungStudy, inletStudy } from "./pulmonaryStudy";
 import { headSupplyStudy } from "./headSupplyStudy";
+import { drainageAddress, drainageOrigin, renalTrip } from "./renalDrain";
 import { address, unpackStudy } from "./studyAddress";
 export { address } from "./studyAddress";
 import { sectionView } from "./coronaryLink";
@@ -479,6 +480,7 @@ export type Study = {
   foot?: import("./plantarSignal").Foot;
   hand?: import("./touchSignal").Hand;
   kidneySide?: "left" | "right";
+  renalTrip?: ReturnType<typeof drainageOrigin>;
   bladderView?: "surface" | "activity";
   bladderSeat?: import("./bladderRoom").BladderSeat;
   glandSide?: "left" | "right";
@@ -775,6 +777,7 @@ export function coronaryAddress(
   );
 }
 export function targetAddress(d: Study, target: string) {
+  if (d.renalTrip) return drainageAddress(d.parent, d.target === target ? "" : target);
   if (d.liverSugar)
     return variant(d, "entered" + Math.round(d.liverSugar * 100), d.target === target ? "" : target);
   if (d.kind === "gas-cell") return variant(d, d.gasToAir ? "lung" : "", d.target === target ? "" : target);
@@ -1425,7 +1428,10 @@ export function studyFor(
   if (!option || name !== option[0]) return null;
   if (option[0] === "sweat") return sweatStudy(parent, target);
   if (option[0] === "reservoir") return bladderStudy(parent, target);
-  if (option[0] === "kidney") return kidneyStudy(parent, target);
+  if (option[0] === "kidney")
+    return sample === "drain" && /^(nephron|kidney)(~|$)/.test(parent)
+      ? renalTrip(parent, target)
+      : kidneyStudy(parent, target);
   if (option[0] === "cutaway") {
     const follow = trackedPit(sample);
     const cut = gastricStudy(

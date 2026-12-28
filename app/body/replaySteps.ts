@@ -28,6 +28,7 @@ import { fingerSteps } from "./fingerStudy";
 import { axonMoments } from "./axonSignal";
 import { soleMoments } from "./plantarSignal";
 import { touchSteps } from "./touchStudy";
+import { drainageSteps } from "./renalDrain";
 import { ureterSteps } from "./ureterStudy";
 import { gravitySteps } from "./otolithStudy";
 import { voidSteps } from "./voidingStudy";
@@ -164,6 +165,7 @@ export function stepsOf(d: Study): Moment[] {
   if (d.kind === "axon") return axonMoments(!!d.blocked);
   if (d.foot) return soleMoments(d.foot, !!d.blocked);
   if (d.hand) return touchSteps(d.hand, !!d.blocked);
+  if (d.renalTrip) return drainageSteps;
   if (d.kind === "ureter") return ureterSteps(!!d.blocked);
   if (d.kind === "thyrocyte") return releaseSteps(!!d.blocked);
   if (d.motion) return gravitySteps(d.motion);
