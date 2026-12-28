@@ -31267,4 +31267,57 @@ async function traceMaterialsAcrossScales(
     assert.equal(await cv.getAttribute("data-camera"), pose);
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(
+      url + "?case=run&dose=60&t=48&organ=heart&scope=body&live=1&still=1&view=surface~aortic&beat=.19",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas"),
+      bar = p.locator(".pulsePhase");
+    await click("Frame chest");
+    await p.locator("canvas[data-extent=chest]").waitFor();
+    await p.waitForTimeout(500);
+    const pose = await cv.getAttribute("data-camera");
+    const under = async (stage: string) => {
+      const active = p.locator('.pulsePhase[data-stage="' + stage + '"]');
+      await active.waitFor();
+      const rates = (await active.locator("small").innerText()).match(/^Valve (\d+) · Tissues (\d+) mL\/s$/);
+      assert.ok(rates);
+      const pressure = Number((await active.locator("output").innerText()).split(" ")[0]);
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      return { pressure, entry: Number(rates[1]), tissues: Number(rates[2]) };
+    };
+    await click("Recoil");
+    const coast = await under("Recoil");
+    assert.equal(coast.entry, 0);
+    assert.ok(coast.tissues > 0);
+    await click("Ejection");
+    const pump = await under("Stretch");
+    assert.ok(pump.entry > pump.tissues && pump.pressure > coast.pressure);
+    await click("Recoil");
+    assert.deepEqual(await under("Recoil"), coast);
+    const held = await bar.getAttribute("data-phase");
+    await click("Flow");
+    await p.locator('.pulsePhase[data-part="aortic"][data-stage=Closed]').waitFor();
+    assert.equal(await bar.getAttribute("data-phase"), held);
+    assert.match(await bar.locator("small").innerText(), /Aortic valve this beat · 0 mL\/s/);
+    await click("Surface");
+    assert.deepEqual(await under("Recoil"), coast);
+    const select = p.getByLabel("Inspect heart surface");
+    for (const [id, key] of [
+      ["svc", "toRight"],
+      ["ivc", "toRight"],
+      ["toLeft", "toLeft"],
+      ["ra", "ra"],
+      ["la", "la"],
+      ["pulmonary", "pulmonary"],
+    ]) {
+      await select.selectOption("surface~" + id);
+      await p.locator('.pulsePhase[data-part="' + key + '"]').waitFor();
+      assert.equal(await bar.getAttribute("data-phase"), held);
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      assert.equal(await bar.getByRole("button").count(), 0);
+    }
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }

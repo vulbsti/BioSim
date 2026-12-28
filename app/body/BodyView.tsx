@@ -199,11 +199,12 @@ import { archExits, toBrainArtery } from "./headSupplyStudy";
 import { alongside, enterAt } from "./insideArch";
 import { rootLook, mouths as coronaryMouths } from "./coronaryPaths";
 import { rootEye } from "./archPath";
-import { recoilPhase } from "./arterialCycle";
+import { chestArch } from "./chestArch";
+import { outflowAt, recoilPhase } from "./arterialCycle";
 import { ChamberControls, updateChamberControl, HeartViewpoint } from "./ChamberControls";
 import { Heartbeat, HeartInPlace, readBeat, useCycle } from "./Heartbeat";
 import { heartLinks } from "./heartLinks";
-import { heartHit, heartNetwork, pumpLink } from "./heartSurface";
+import { heartHit, heartNetwork, pumpLink, surfaceReading } from "./heartSurface";
 import { heartReturn } from "./pump";
 import { pumpKey, pumpSteps, routeBeat } from "./beat";
 import { choice, pointAtBody, type PointChoice } from "./pointing";
@@ -3820,6 +3821,7 @@ export function BodyView(props: Props) {
     orbit.zoomToCursor = true;
     orbit.rotateSpeed = 0.68;
     let joins: ReturnType<typeof heartLinks> | undefined;
+    let archMotion: ReturnType<typeof chestArch> | undefined;
     let flow: ReturnType<typeof flowLayer> | undefined;
     let vessels: VesselGraph | undefined;
     let tracedVessels = false;
@@ -6519,6 +6521,8 @@ export function BodyView(props: Props) {
       if (live.current.heartWindow) {
         const heart = meshes.get("heart");
         if (heart) {
+          if (archMotion && enlarged?.visible && heartHit(ray, enlarged).length)
+            return path("Aorta and branches", "");
           const hit = heartHit(ray, heart)[0];
           const continuation = joins?.pick(ray);
           if (continuation && (!hit || continuation.distance < hit.distance))
@@ -7497,6 +7501,7 @@ export function BodyView(props: Props) {
             enlarged.geometry.dispose();
             enlarged.material.dispose();
             enlarged = undefined;
+            archMotion = undefined;
           }
           if (selection) {
             const source = meshes.get(selection.key)!;
@@ -7553,6 +7558,13 @@ export function BodyView(props: Props) {
               material,
             );
             if (selection.key === "heart") {
+              if (live.current.heartWindow) {
+                material.stencilWrite = true;
+                material.stencilRef = 1;
+                material.stencilFunc = T.AlwaysStencilFunc;
+                material.stencilZPass = T.ReplaceStencilOp;
+                if (selection.id === "surface~aortic") archMotion = chestArch(enlarged);
+              }
               // Contact darkening baked under the overlying vessels needs
               // to recede when those vessels are no longer opaque.
               const contact = enlarged.geometry.getAttribute("contact");
@@ -8377,6 +8389,7 @@ export function BodyView(props: Props) {
         }
       }
       if (respiratoryBar.current) updateBreath(respiratoryBar.current, cycle);
+      let archLight: T.Vector4 | undefined;
       let beat = Math.sin(Math.PI * Math.min(1, phase / 0.5)) ** 2;
 
       if (pumping && vessels && beatCycle.current) {
@@ -8442,7 +8455,12 @@ export function BodyView(props: Props) {
             (beatPhase.current +
               (onHeart || tracedRoom || lungPanelStudy || runningBody ? dt / 4 : (dt * f.heartRate) / 60)) %
             1;
-        if (c && live.current.heartWindow) readBeat(pumpBar.current, c, beatPhase.current);
+        if (c && live.current.heartWindow) {
+          const key = surfaceReading(selection?.id);
+          const arch = key === "aortic" ? outflowAt(c, beatPhase.current) : undefined;
+          if (arch) archLight = archMotion?.(arch);
+          readBeat(pumpBar.current, c, beatPhase.current, key, arch);
+        }
         const t = beatPhase.current;
         oldCycle = c;
         oldBeat = t;
@@ -8839,7 +8857,7 @@ export function BodyView(props: Props) {
           scene.add(joins.group);
         }
         joins.group.visible = true;
-        joins.update(beat, selection?.id);
+        joins.update(beat, selection?.id, archLight);
       }
       if (live.current.openOnSurface && focus && meshes.has(focus)) meshes.get(focus)!.visible = false;
       const brain = meshes.get("brain"),
@@ -19107,6 +19125,16 @@ export function BodyView(props: Props) {
           flow={pumpWindow}
           parts={surfaces}
           selected={pumpWindow ? (pumpKey(view.split("~")[1]) ?? "") : (outside?.id ?? "")}
+          compare={
+            view === "surface~aortic"
+              ? (recoil) => {
+                  const c = beatCycle.current;
+                  if (!c) return;
+                  const phase = recoil ? recoilPhase(c) : sectionAt(c, "lv", false)?.phase;
+                  if (phase != null) setHeartTime(phase);
+                }
+              : undefined
+          }
           switchView={() => study(pumpLink(view, !pumpWindow))}
           choose={(k) => study(pumpWindow ? breathingView(k) : k)}
           seek={setHeartTime}

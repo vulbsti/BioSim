@@ -86,6 +86,8 @@ import outline from "../../app/body/locations.json" with { type: "json" };
 import { flowVolume, flowLayer, traceRegion } from "../../app/body/flow";
 import { legBlood, deliveryIds } from "../../app/body/trails";
 import { connectSupply, forkView } from "../../app/body/coronarySurface";
+import { chestArch } from "../../app/body/chestArch";
+import { outflowAt, recoilPhase } from "../../app/body/arterialCycle";
 import { heartLinks } from "../../app/body/heartLinks";
 import { heartHit, heartNetwork, onHeart, pumpLink } from "../../app/body/heartSurface";
 import { valveOrigin, valveNormal } from "../../app/pulse/valveSeat";
@@ -2911,6 +2913,42 @@ test("the assembled body retains every selectable range, group and connection", 
       joins.group.visible = false;
       assert.equal(cast(-16, 1242), undefined);
       joins.dispose();
+    });
+    await t.test("the outside of the arch stretches and recoils with the same beat as its lining", () => {
+      const heart = body.get("heart")!;
+      const arch = exteriorList(detailsFor(heart.geometry), "heart").find((d) => d.id === "surface~aortic")!;
+      const m = new T.Mesh(closeUp(heart.geometry, arch, false), heart.material.clone());
+      const cycle = heartCycle({ heartRate: 72, strokeVolume: 70, map: 92, sympathetic: 0.15 });
+      const high = outflowAt(cycle, 0.19),
+        low = outflowAt(cycle, recoilPhase(cycle)!);
+      const pose = chestArch(m),
+        p = m.geometry.getAttribute("position"),
+        rest = p.clone();
+      const open = pose(high).clone(),
+        peak = p.clone();
+      const closed = pose(low);
+      assert.ok(open.z > 0 && open.w > 0 && closed.z === 0 && closed.w > 0);
+      let widened = 0;
+      const a = new T.Vector3(),
+        b = new T.Vector3(),
+        c = new T.Vector3();
+      for (let i = 0; i < p.count; i++) {
+        a.fromBufferAttribute(rest, i);
+        b.fromBufferAttribute(peak, i);
+        c.fromBufferAttribute(p, i);
+        const distance = a.distanceTo(b);
+        assert.ok(distance <= 1.33 * high.stretch);
+        if (distance > 0.3) {
+          assert.ok(Math.abs(a.distanceTo(c) / distance - low.stretch / high.stretch) < 0.001);
+          widened++;
+        }
+        if (a.y === 1254 || a.y === 1405) assert.ok(a.equals(b));
+      }
+      assert.ok(widened > p.count / 2);
+      pose(high);
+      assert.ok(peak.array.every((x, i) => x === p.array[i]));
+      m.geometry.dispose();
+      m.material.dispose();
     });
     assert.equal(findLocations("adrenal")[0], "adrenals");
     assert.equal(findLocations("parathyroid")[0], "parathyroids");

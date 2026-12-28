@@ -43,7 +43,7 @@ const sites: Record<string, Site> = {
   aortic: part(
     "aortic",
     "Aorta and branches",
-    "The left ventricle pushes blood into this arch. Branches carry blood toward the head and arms, and the descending aorta heads toward the abdomen.",
+    "Blood enters through the valve and leaves for the body. The arch stretches as it fills. Its elastic wall recoils and helps keep blood moving after the valve closes. In the chest, watch the light near the valve and on the descending branch.",
   ),
   toLeft: part(
     "toLeft",
@@ -125,6 +125,9 @@ export function heartNetwork(part: Detail, sites: Detail[]) {
 }
 export function heartRanges(g: T.BufferGeometry) {
   return labelledSurface(g, "heart", labels, sites);
+}
+export function surfaceReading(id?: string) {
+  return id?.startsWith("surface~") ? flow[id.split("~")[1]] : undefined;
 }
 export function pumpLink(view: string, activity: boolean) {
   const [, code, source] = view.split("~");

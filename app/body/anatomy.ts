@@ -45,6 +45,7 @@ import { exposedFace, faceDetails, faceMember, faceMeshes, faceShade } from "./f
 import { bowelCoordinates, gutVertex } from "./gutWaves";
 import { abdominalSignal, transportLight, transportDefines } from "./abdominal";
 import { atlasField, pigmentVolume } from "./atlasField";
+import { archLight } from "./chestArch";
 import { lightResponse, motion } from "../surfaces/light";
 import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -148,7 +149,11 @@ ${tubeVertex}
 #ifdef SURFACE
 attribute float kind,contact,fat;
 #ifdef CORONARY
-attribute float coronaryPath;
+#ifdef ARCH_OUTER
+      attribute float archStation;
+      varying float archAlong;
+    #endif
+    attribute float coronaryPath;
 varying float mainSupply;
 #endif
 varying vec3 detail;
@@ -203,6 +208,9 @@ void main(){
  detail=vec3(kind,contact,fat);
 #ifdef CORONARY
 mainSupply=coronaryPath;
+      #ifdef ARCH_OUTER
+      archAlong=archStation;
+      #endif
 #endif
  #endif
  #ifdef SHADED
@@ -312,7 +320,12 @@ ${bowelInterior}
 ${workingMuscle}
 #ifdef CORONARY
 varying float mainSupply;
-uniform vec4 vesselNow;
+    #ifdef ARCH_OUTER
+    varying float archAlong;
+    uniform vec4 archOutflow;
+    ${archLight}
+    #endif
+    uniform vec4 vesselNow;
 #endif
 #ifdef ORGAN_PATH
 varying vec2 bloodway;
@@ -831,7 +844,12 @@ if(context<0.){
  #else
  vec3 c=illuminate(P,E,N,color,coat,detail.y,detail.z,detail.x);
 #ifdef CORONARY
-if(vesselNow.x>0.&&abs(mainSupply)>.5){
+#ifdef ARCH_OUTER
+    // The two sides follow separate volumes. At valve closure the
+    // incoming cue stops, while blood continues to reach the tissues.
+    c+=pulseLight(archAlong,archOutflow)*(1.-smoothstep(56.,72.,P.y));
+    #endif
+    if(vesselNow.x>0.&&abs(mainSupply)>.5){
  if(vesselNow.w>.5){
    float rind=field(P*.99+field(P*.29)*.9);
    c*=vec3(.96,.81,.78)*(.71+.43*rind);
@@ -1801,7 +1819,8 @@ export function paint(
   // Keep a clear window exactly where the selected surface was drawn.
   // A stencil respects the beating silhouette even when the surrounding
   // portrait and several layers of muscle render in front of it.
-  const protect = !!around && !selection && !airways && !chestWall && !showPump;
+  const selectedHeart = preview === "heart" && selection?.key === "heart";
+  const protect = !!around && (!selection || selectedHeart) && !airways && !chestWall && !showPump;
   const reservoir = gastricState(f),
     pump = gastricMotion(reservoir, gastricTime);
   for (const [k, obj] of pieces) {
@@ -2618,7 +2637,7 @@ export function paint(
               ? 0.16
               : 0;
     const target = protect && k === preview && !ghost;
-    m.stencilWrite = target || (protect && !!ghost && r !== preview);
+    m.stencilWrite = target || (protect && !!ghost && (r !== preview || selectedHeart));
     if (m.stencilWrite) {
       m.stencilRef = 1;
       m.stencilFunc = target ? T.AlwaysStencilFunc : T.NotEqualStencilFunc;
