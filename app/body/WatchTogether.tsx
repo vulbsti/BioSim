@@ -171,7 +171,7 @@ export function sectionInfo(s: LiveSection) {
       "Total uptake by both lungs",
     ],
     use: [
-      "The red cells carry oxygen into the capillary. Watch oxygen reach the working fibres, where it helps release energy from fuel.",
+      "Red cells carry oxygen into the capillary. Gold folds brighten with oxygen use across the muscles. A flash marks where a pair arrives.",
       "Total oxygen use by muscle",
     ],
     junction: [
@@ -335,6 +335,27 @@ export function CompareSections({
 }
 // Both values refer to the very same experiment instant. Name the
 // conditions beside the readings so they cannot be read as a time series.
+function MuscleFlow({ frame, reference, choice }: { frame: Frame; reference?: Frame; choice?: Condition }) {
+  const other = choice?.changed ? reference : undefined;
+  const scale = Math.max(14, frame.muscleFlow, other?.muscleFlow ?? 0);
+  const row = (f: Frame, label?: string) => (
+    <span className={f === frame ? "now" : "then"}>
+      {label && <span>{label}</span>}
+      <span className="flowTrack" aria-hidden="true">
+        <span style={{ width: (100 * f.muscleFlow) / scale + "%" }} />
+      </span>
+      <span>{f.muscleFlow.toFixed(2)} L/min</span>
+    </span>
+  );
+  return (
+    <span className="muscleFlow" role="group" aria-label="Muscle blood flow">
+      <span>Blood to muscle</span>
+      {other && row(other, choice?.left)}
+      {row(frame, other ? choice?.right : undefined)}
+    </span>
+  );
+}
+
 export function LiveReading({
   frame,
   metric,
@@ -370,7 +391,7 @@ export function sectionCue(s: LiveSection, f: Frame) {
     case "air":
       return f.uptake > 0 ? "O₂ enters blood. CO₂ leaves it." : "Oxygen can cross the thin wall into blood.";
     case "use":
-      return f.exercise > 0 ? "Fibres use oxygen from red cells." : "Resting fibres still use oxygen.";
+      return f.exercise > 0 ? "Gold folds show oxygen use." : "Resting fibres still use oxygen.";
     case "filter":
       return "The tubule returns water to blood.";
     case "filling":
@@ -506,6 +527,7 @@ export function LiveSections({
                   Open <ChevronRight size={15} />
                 </span>
               </button>
+              {key === "use" && <MuscleFlow frame={frame} reference={reference} choice={choice} />}
               <div>
                 {action} <LiveReading frame={frame} reference={reference} choice={choice} metric={metric} />
               </div>

@@ -62,6 +62,9 @@ export function leavingAt(lane: number) {
 }
 export const transferSpan = 0.19,
   stagger = 0.019;
+// One illustrative scale across exercise, rest and recovery. Work
+// is the model estimate, separate from the packet size.
+export const muscleActivity = (used: number) => Math.sqrt(Math.min(1, Math.max(0, used) / 1350));
 export function cargoLabel(id: number, t: number, f: Pick<Frame, "content" | "muscleOutlet">) {
   const n = oxygenShares(f).offload.length;
   const d = t - leavingAt((id - 1) % perWindow);

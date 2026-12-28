@@ -873,6 +873,10 @@ Oxygen uptake is the change in cumulative net lung transfer per minute over the 
 
 ## Muscle and movement
 
+[How can similar drops in oxygen per litre support different workloads?](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1) Change **Effort** from 60% to 30%. At eight minutes the oxygen lost per litre is fairly close, 115 versus 109 mL. Look at the coral bars above oxygen use. At 60% almost twice as much blood reaches the muscles each minute. Watch the gold folds in **Muscle fibres** dim at 30%. Drag the local slider without moving the experiment clock. At small heights use the live reading by the clock or open **Follow O₂** for flow.
+
+[Stop at a delivery](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=fibres~leg~carrier-1&angle=fibre-wall&pose=.0583,.1384,.9887,0,0,0&cut=100&still=1&phase=.66&full=1). Slide the red cell back to 54% of the crossing and forward to 66%. A pale wave lights the receiving folds as the first oxygen pair arrives. Continue to 76%. The wave fades while the overall gold level still shows oxygen use across all muscles. Choosing **Mitochondria** describes what those folds do.
+
 [From a cut in the thigh bone](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=joint~FJ1433~femur&bend=54&cuff=2&still=1&cut=45), open **Bone tissue**. In the [enlarged example](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=remodel~joint!FJ1433!femur&bend=54&cuff=2&kneeCut=45&still=1&phase=.19&cut=100), touch the large red cell and look along the surrounding struts. Choose **One strut** and **Cell surface**. At day 150 compare **Partial refill** and **Full refill**. **Back to knee** restores the bend and original cut. The body and knee wait during the 150-day replay.
 
 [Which pad slides farther?](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=menisci~joint!FJ1433!meniscus&bend=76&still=1&cut=45) Move between Straight and Bent. The dotted curves mark the front edges with the leg straight. Tap a pad. Choose **Slice outer** or **Slice inner** at the same bend. Use **Above shin** to compare the other pad.

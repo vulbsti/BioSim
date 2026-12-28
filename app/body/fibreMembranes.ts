@@ -81,6 +81,40 @@ export function reticulum(scene: Section) {
   return { wrap, finish };
 }
 
+// Warmth represents combined skeletal muscle oxygen use. A separate
+// moving highlight identifies the fold receiving a symbolic load. It
+// never assigns the organ-level measurement to one mitochondrion.
+function innerFold(paint: T.MeshStandardMaterial, work: T.Vector3) {
+  const base = paint.onBeforeCompile;
+  paint.customProgramCacheKey = () => "muscle-inner-fold";
+  paint.onBeforeCompile = (s, r) => {
+    base.call(paint, s, r);
+    s.uniforms.foldWork = { value: work };
+    s.vertexShader =
+      "attribute vec2 foldSeat;varying vec2 crest;\n" +
+      s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\ncrest=foldSeat;");
+    s.fragmentShader =
+      "uniform vec3 foldWork;varying vec2 crest;\n" +
+      s.fragmentShader.replace(
+        "#include <roughnessmap_fragment>",
+        `
+      #include <roughnessmap_fragment>
+      float along=surfaceUV.x;
+      float edge=pow(abs(cos(surfaceUV.y*6.283)),3.);
+      float ridge=.67+.23*edge+.21*cos(along*8.+pores+crest.x*5.);
+      float activeFold=smoothstep(.33,.93,foldWork.x);
+      float golden=activeFold*(.38+.55*ridge+.23*crest.y);
+      float arrival=foldWork.y-abs(crest.x-.5)*1.41-.19*along;
+      float flash=(1.-smoothstep(.015,.34,abs(arrival)))*foldWork.z;
+      diffuseColor.rgb=mix(vec3(.177,.038,.021),vec3(.97,.44,.064),min(1.,.15+golden+.61*flash));
+      totalEmissiveRadiance+=vec3(1.,.53,.095)*golden*.86+vec3(1.,.87,.43)*flash*1.5;
+      bumpHeight+=.39*ridge+.28*edge;
+      roughnessFactor-=.077*activeFold;
+      `,
+      );
+  };
+}
+
 // The gold outer membrane is cut back on the viewer's side. Show
 // narrow folds anchored alternately along either side of the opening.
 export function organelles(scene: Section, axis: (x: number) => number) {
@@ -90,6 +124,7 @@ export function organelles(scene: Section, axis: (x: number) => number) {
     lips: [] as T.BufferGeometry[],
     folds: [] as T.BufferGeometry[],
   }));
+  const work = parts.map(() => v3());
   const receivers = destinations.map(() => new Set<T.Material>());
   const sites: T.Vector3[] = [];
   for (let row = 0; row < 3; row++) {
@@ -151,17 +186,24 @@ export function organelles(scene: Section, axis: (x: number) => number) {
         const dir = t % 2 ? 1 : -1;
         const d = 0.56 + 0.27 * noise(t * k + 21);
         const skew = 0.016 + 0.02 * sin(k + t);
-        const fold = sheet(11, 6);
+        const fold = sheet(14, 8);
+        const seat = new T.BufferAttribute(new Float32Array(fold.points.count * 2), 2);
+        fold.g.setAttribute("foldSeat", seat);
         for (let b = 0; b <= fold.rows; b++) {
           const h = b / fold.rows;
           const v = dir * (0.97 - (0.97 + d) * h);
           for (let j = 0; j <= fold.columns; j++) {
             const phi = (2 * pi * j) / fold.columns;
-            const s = u + skew * sin(h * 3.4) + 0.012 * cos(phi) * (0.6 + 0.4 * h);
+            const s =
+              u +
+              skew * sin(h * 3.4) +
+              0.018 * cos(phi) * (0.61 + 0.48 * sin(pi * h)) +
+              0.006 * sin(12 * h + k);
             const r = width(s);
-            const p = place(s, r * v, r * (0.34 * sin(phi) - 0.024 + 0.16 * sin(h * 3.9 + u)));
+            const p = place(s, r * v, r * (0.46 * sin(phi) - 0.024 + 0.16 * sin(h * 3.9 + u)));
             const index = b * (fold.columns + 1) + j;
             fold.points.setXYZ(index, p.x, p.y, p.z);
+            seat.setXY(index, u, noise(k * 13 + t));
           }
         }
         fold.finish();
@@ -175,10 +217,11 @@ export function organelles(scene: Section, axis: (x: number) => number) {
       [lips, tissue(0xffb856, "vessel", 0.41, 21, 0.0012)],
       [folds, tissue(0xe29a39, "vessel", 0.45, 23, 0.0016)],
     ] as const) {
+      if (list === folds) innerFold(material, work[group]);
       if (group) receivers[group - 1].add(material);
       scene.add("mitochondria", new T.Mesh(mergeGeometries(list), material));
       for (const g of list) g.dispose();
     }
   }
-  return { sites, receivers };
+  return { sites, receivers, work };
 }

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Where does right pyramid 9 drain?](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=kidneys&view=nephron~kidney!surface%2521kidney-right!pyramid-9&still=1&full=1&cut=100&phase=.978&angle=renal-cup&pose=0,0,1,0,0,0) · [PR 856](https://github.com/vulbsti/BioSim/pull/856). Choose **In kidney** and play the five stops. Touch the funnel, choose **Follow urine** and return twice. Start in **Section** and use **Trace cups** to compare another pyramid.
+**Current work.** [What does a working muscle receive?](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1) · [PR 857](https://github.com/vulbsti/BioSim/pull/857). At 8:00 change effort to **30%**. Compare the coral blood bars with the gold folds and the oxygen reading. In [one fibre](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=fibres~leg~carrier-1&angle=fibre-wall&pose=.0583,.1384,.9887,0,0,0&cut=100&still=1&phase=.66&full=1) move the red cell from 54% to 76% to see a local delivery.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review the four starting views without a saved link. Check whether a change to one input has an understandable effect on the living body before anyone opens a detail. Make the local result, whole-body consequence and control that changes it easier to see together.
+**Next visible work.** Follow the change in blood flow into the oxygen circuit. Distinguish a change per litre from the amount used by muscle in the last ten seconds, especially when blood inside the muscle is losing or gaining oxygen. Revisit Meal from the empty body to the first swallow without a saved view.
 
-**Verification so far.** The 854 run passed 597 Body and 17 Pulse checks. The 808 browser walk passed. The 852 walk is in progress. Checked temporal order at the rims for all 21 pyramids. Both viewport sizes trace the right kidney, select the renal pelvis, inspect a ureter, share the route and return to the held papilla. Rechecked the left section, right-side selection and the slower crossing. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 854 run passed 597 Body and 17 Pulse checks. The 808 browser walk passed. The 852 walk is in progress. Checked twelve carriers, reverse scrubbing, zero transfer and the effort switch at fixed time and camera. Both viewport sizes compare all four pairs of linked tissues. Reviewed short landscape captions and the gold response in the enlarged fibre. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · See the receiving folds respond to oxygen and compare muscle blood flow on the body · [PR 857](https://github.com/vulbsti/BioSim/pull/857)
+
+Show both blood supply and use on the exercise opening. The warmth of the inner folds changes with estimated oxygen use across muscles. A short sweep reaches a particular set of folds at transfer and reverses on a scrub. Keep local and aggregate quantities distinct. Stack the paired readings beside the air sac and on short landscape screens.
 
 ### 28 December · Trace a pyramid through the two collecting cups and the renal pelvis · [PR 856](https://github.com/vulbsti/BioSim/pull/856)
 
