@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Open the tube around moving urine](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=kidneys&still=1&view=surface~ureter-right~activity&angle=urine-ride&pose=-.228,-.029,.483,0,0,0&phase=.36&cut=100&full=1) · [PR 789](https://github.com/vulbsti/BioSim/pull/789). Close the opening, advance the pocket and open it again. Watch the narrowing travel down the tube and follow the fluid to the bladder.
+**Current work.** [Inspect the amber liquid](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=kidneys&still=1&view=surface~ureter-right~activity&angle=urine-ride&pose=-.228,-.029,.483,0,0,0&phase=.36&cut=100&tubeSite=urine) · [PR 790](https://github.com/vulbsti/BioSim/pull/790). Press Clear, then pick the muscle on a cut edge. Select Lining from the menu if the fold is too thin to tap. Enlarge and then return to the same opening.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Let people touch the muscle, lining and liquid in place. Then review the whole-body experiences from a fresh start, especially how the running muscles connect to the rest of the body.
+**Next visible work.** Review the opening Exercise scene as a new visitor, from the body to local muscle activity. Make the relationship between oxygen arriving in blood and oxygen used by a working limb visible on the figure.
 
-**Verification so far.** The full browser walk passed on 771 including fallback, Pulse and oxygen. The wider suite passed 572 Body and 15 Pulse checks on 782. All 32 assembled-body checks passed. Tested wall clearance across 504 combinations of side, wave position, rate, filling and cut. Inspected six openings and replayed the link and bladder round trip at 1366, 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full browser walk passed on 771 including fallback, Pulse and oxygen. The wider suite passed 572 Body and 15 Pulse checks on 782. Touched the liquid through an opening and the muscle through a closed wall. Checked the camera, fading, saved link, lining choice, enlarged study and trip back across 1366, 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Pick the wall, folds or urine during the ride · [PR 790](https://github.com/vulbsti/BioSim/pull/790)
+
+A tap on the actual cutaway or a choice in its menu now isolates the part without moving the view. Carry its explanation into the enlarged segment. Keep the wave, side and choice on return and in a link. Label the combined rate as belonging to both kidneys.
 
 ### 28 December · Let the wall open around the same moving pocket · [PR 789](https://github.com/vulbsti/BioSim/pull/789)
 

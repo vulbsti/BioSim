@@ -32575,4 +32575,61 @@ async function followEventsFromBody(
     await click("Full tract");
     await wall.waitFor({ state: "hidden" });
   }
+  {
+    const side = p.viewportSize()!.width === 390 ? "left" : "right";
+    await p.goto(
+      url +
+        "?case=drink&dose=600&t=48&organ=kidneys&still=1&view=surface~ureter-" +
+        side +
+        "~activity&angle=urine-ride&pose=" +
+        (side === "right" ? "-" : "") +
+        ".228,-.029,.483,0,0,0&phase=.36&cut=100&full=1",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas[data-camera]");
+    const layers = p.getByLabel("Inspect moving ureter"),
+      bar = p.getByLabel("Travel down ureter");
+    await layers.waitFor();
+    const picked = (id: string) => p.locator('canvas[data-tube-site="' + id + '"]').waitFor();
+    await picked("");
+    await p.waitForTimeout(450);
+    const pose = await cv.getAttribute("data-camera"),
+      box = (await cv.boundingBox())!;
+    const tap = async () => {
+      const x = box.x + box.width * 0.5,
+        y = box.y + box.height * 0.5;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+    };
+    await tap();
+    await picked("urine");
+    assert.equal(await layers.inputValue(), "urine");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Link to this view");
+    const href = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(href);
+    await ready();
+    await picked("urine");
+    await click("Clear");
+    await picked("");
+    await p.locator(".tubeSection button").first().click();
+    await p.locator('canvas[data-tube-cut="0"]').waitFor();
+    await p.waitForTimeout(390);
+    await tap();
+    await picked("muscle");
+    await layers.selectOption("lining");
+    await picked("lining");
+    assert.equal(await p.getByLabel("Open wall around urine").inputValue(), "100");
+    await click("Enlarge");
+    await p.locator('canvas[data-tissue="ureter"][data-target="lining"]').waitFor();
+    await click("Back to kidneys");
+    await picked("lining");
+    assert.equal(await bar.inputValue(), "36");
+    await bar.fill("72");
+    await p.locator('input[data-position="72"]').waitFor();
+    assert.equal(await layers.inputValue(), "lining");
+    await click("Full tract");
+    await layers.waitFor({ state: "hidden" });
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }
