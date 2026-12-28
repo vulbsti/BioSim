@@ -15130,6 +15130,51 @@ test("The filtered band stays in the open tube and reaches the same exchange str
       "interstitium",
     );
     const ribbon = fields.find((m) => m.userData.limb === "descending")!;
+    // At the transfer patch the red cells must be on the way back up.
+    // Match the moving cell nearest the middle of the actual outer edge.
+    const wall = ribbon.geometry.getAttribute("position");
+    const across = ribbon.geometry.getAttribute("uv");
+    const edge = Array.from({ length: wall.count }, (_, i) => i).filter((i) => across.getX(i) > 0.999);
+    const mid = edge[Math.floor(edge.length / 2)];
+    const contact = new T.Vector3().fromBufferAttribute(wall, mid);
+    const receives = room.group.children.filter(
+      (m): m is T.Mesh => m instanceof T.Mesh && m.geometry.hasAttribute("returnTime"),
+    );
+    assert.equal(receives.length, 2);
+    for (const m of receives) {
+      const v = m.geometry.getAttribute("position"),
+        stamp = m.geometry.getAttribute("returnTime");
+      let nearest = Infinity,
+        arrival = 0;
+      for (let i = 0; i < v.count; i++)
+        if (stamp.getY(i) > 0.9) {
+          const d = new T.Vector3().fromBufferAttribute(v, i).distanceTo(contact);
+          if (d < nearest) {
+            nearest = d;
+            arrival = stamp.getX(i);
+          }
+        }
+      assert.ok(nearest < 2);
+      const from = ribbon.geometry.getAttribute("wash").getX(mid);
+      assert.ok(arrival - from > 0.07 && arrival - from < 0.09);
+    }
+    at(0.38);
+    const cellPosition = (m: T.InstancedMesh, i: number) => {
+      const matrix = new T.Matrix4();
+      m.getMatrixAt(i, matrix);
+      return new T.Vector3().setFromMatrixPosition(matrix);
+    };
+    const red = room.group.children.filter(
+      (m): m is T.InstancedMesh => m instanceof T.InstancedMesh && m.name === "blood",
+    );
+    const [closest] = red
+      .flatMap((m) => Array.from({ length: m.count }, (_, i) => ({ m, i, p: cellPosition(m, i) })))
+      .sort((a, b) => a.p.distanceToSquared(contact) - b.p.distanceToSquared(contact));
+    assert.ok(closest.p.distanceTo(contact) < 4);
+    at(0.381);
+    assert.ok(cellPosition(closest.m, closest.i).y > closest.p.y);
+    at(0.38);
+    assert.deepEqual(cellPosition(closest.m, closest.i), closest.p);
     room.update(f, 0, 0, "descending", 1, 0.31);
     assert.ok((ribbon.material as T.Material).opacity > 0.89);
     assert.ok((salt[0].material as T.Material).opacity < 0.2);

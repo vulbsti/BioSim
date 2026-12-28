@@ -28,6 +28,7 @@ export function loopFraction(phase: number) {
   return Math.max(0, Math.min(1, 4 * phase - 1));
 }
 export function filtrateStage(u: number) {
+  if (u < 0.014) return "Filter outlet";
   const { duct, t } = filtratePosition(u);
   if (duct) return t > 0.89 ? "Urine exits" : "Collecting duct";
   const k = t * 29;

@@ -104,6 +104,7 @@ import {
   intestinalBalance,
   bladderAmounts,
 } from "./balance";
+import { waterRate } from "./WaterSplit";
 import { journey, parseStage, guidedStudy } from "./oxygen";
 import { metricsFor, nextStop, observation, exampleHere } from "./routes";
 import { prepareKidneys, renalReady, renalIllustration } from "./kidneyAtlas";
@@ -1484,6 +1485,21 @@ export default function Body() {
       ? bloodInspection(data.frames[i], wholeMetric, focus)
       : undefined;
   const pouchSurface = focus === "gallbladder" && id === "meal" && !depth && !step;
+  const waterBalance =
+    id === "drink" &&
+    (maximized || watchHome) &&
+    !watch &&
+    !step &&
+    !transfer &&
+    !focus &&
+    !preview &&
+    stage < 0 &&
+    !drinkIntake(wholeMetric) &&
+    (data.trial === null || data.trial === "filtration")
+      ? data.trial === "filtration" || waterRate(wholeMetric)
+        ? "kidneys"
+        : "drink"
+      : null;
   const keys: Metric[] =
     (pouchSurface ? ["bileRelease", "bileStore"] : undefined) ??
     delivery?.readings ??
@@ -1497,6 +1513,9 @@ export default function Body() {
     (focus === "liver" && !depth && !preview && !step ? liverReadings(view) : undefined) ??
     (focus === "pancreas" && !depth && !preview && !step && id === "meal"
       ? pancreasReadings(view)
+      : undefined) ??
+    (depth?.kind === "nephron" && waterRate(metric) && !depth.target && !depth.metrics.includes(metric)
+      ? [metric, ...depth.metrics.slice(0, 3)]
       : undefined) ??
     (depth?.metrics.length ? depth.metrics : undefined) ??
     step?.metrics ??
@@ -1535,8 +1554,8 @@ export default function Body() {
                   ? watchHome && metric === "venousContent"
                     ? ["venousContent", "venousSaturation", "content", "saturation"]
                     : ["content", "saturation", "carried", "delivery"]
-                  : !focus && data.trial === "filtration"
-                    ? ["gfr", "urine", "urineTotal", "bladder"]
+                  : !focus && (data.trial === "filtration" || waterBalance === "kidneys")
+                    ? ["gfr", "urine", wholeMetric === "reclaimed" ? "reclaimed" : "urineTotal", "bladder"]
                     : mixed && (!focus || focus === "stomach" || focus === "gut") && nutrient !== "Carbs"
                       ? routeReadings[nutrient]
                       : focus && organs[focus][2].length
@@ -5125,7 +5144,7 @@ export default function Body() {
             pinSection(key);
             if (key === "evaporation") pick("cooling");
             enteredPatch.current = "";
-            rememberEntry(region);
+            rememberEntry(waterBalance === "kidneys" ? "body" : region);
             if (kind === "villus" && sample && inTransit(data.frames[i], sample.material)) {
               const view = "villus~~~" + sample.material;
               const detail = studyFor("gut", view, id, mixed);
@@ -5168,6 +5187,11 @@ export default function Body() {
           otherRun={labels[1]}
           seekExperiment={seek}
           changeArtery={compare}
+          waterBalance={waterBalance}
+          changeFilter={(lower) => {
+            if (!waterRate(wholeMetric)) trace("gfr");
+            compare(lower ? "filtration" : null);
+          }}
           openBloodSample={openBloodSample}
           changeBlood={(known) => compare(known ? "hemoglobin" : "ferritin")}
           experiment={experiment}
@@ -5431,6 +5455,9 @@ export default function Body() {
               choose(null);
               saveMetric(m);
               pick(m);
+            } else if (entered === "body" && depth?.kind === "nephron" && pin === "filter" && waterRate(m)) {
+              pick(m);
+              saveMetric(m);
             } else trace(m);
           }}
           id={data.id}

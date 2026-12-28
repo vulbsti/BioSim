@@ -429,6 +429,7 @@ export function LiveSections({
   pinned,
   reference,
   choice,
+  renalRate,
   motion,
 }: {
   opening?: React.RefObject<HTMLCanvasElement | null>;
@@ -440,6 +441,7 @@ export function LiveSections({
   frame: Frame;
   inspect: (s: LiveSection) => void;
   pinned?: LiveSection;
+  renalRate?: "gfr" | "urine" | "reclaimed";
   enter: (section: LiveSection) => void;
   selected: Region | null;
 }) {
@@ -456,8 +458,10 @@ export function LiveSections({
   return (
     <>
       {pair.map((section, i) => {
-        const { key, region, name, action } = section;
-        const metric: Metric = section.metric;
+        const { key, region, name } = section;
+        const metric: Metric = key === "filter" && renalRate ? renalRate : section.metric;
+        const action =
+          metric === "reclaimed" ? "Back to blood" : metric === "gfr" ? "Filtered" : section.action;
         const active = pinned ? pinned.key === key : selected === region;
         return (
           <div

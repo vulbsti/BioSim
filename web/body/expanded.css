@@ -1902,10 +1902,24 @@
       background: color-mix(in srgb, currentColor 14%, #0a1824);
     }
   }
-  & .kidneySplit span:nth-child(2) b {
+  & .kidneySplit button {
+    min-width: 0;
+    padding: 2px 0;
+    border: 0;
+    border-bottom: 1px dotted #acd8df66;
+    background: none;
+    border-radius: 0;
+    color: inherit;
+    font-size: inherit;
+    line-height: 1.1;
+  }
+  & .kidneySplit button:hover {
+    color: #fff;
+  }
+  & .kidneySplit button:nth-child(2) b {
     color: #76ede6;
   }
-  & .kidneySplit span:nth-child(3) b {
+  & .kidneySplit button:nth-child(3) b {
     color: #ffcc80;
   }
   & button {
@@ -5643,5 +5657,80 @@ dialog.circuitList {
       font-size: 10px;
     }
     gap: 1px;
+  }
+}
+
+.whole .bodyScene.maximized .balance {
+  & .sum button.switchKidneys,
+  & .sum button.seeIntake {
+    display: inline-flex;
+    align-items: center;
+    color: #9de6da;
+    white-space: nowrap;
+  }
+  & .sum button.switchKidneys {
+    font-weight: 550;
+    gap: 1px;
+  }
+  &.waterSplit {
+    & .sum {
+      gap: 4px;
+      & b {
+        white-space: nowrap;
+        font-size: 12px;
+      }
+      & [role="group"] {
+        display: flex;
+        background: #071424ad;
+        border: 1px solid #86bfce4f;
+        padding: 1px;
+        border-radius: 20px;
+        & button {
+          padding: 4px 9px;
+          border-radius: 18px;
+          line-height: 1.28;
+          min-height: 24px;
+        }
+        & button[aria-pressed="true"] {
+          background: #305950;
+          color: white;
+        }
+      }
+    }
+    & .shares button {
+      position: relative;
+      justify-content: center;
+      box-shadow: inset 0 0 0 1px #68859948;
+      background: #11202e90;
+      &:hover,
+      &[aria-pressed="true"] {
+        background: #29434b;
+        box-shadow: inset 0 0 0 1px #6fc9c786;
+      }
+    }
+    & .shares button svg {
+      position: absolute;
+      right: 3px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #acc5ce;
+    }
+    & .stack {
+      justify-content: flex-start;
+    }
+  }
+}
+@media (max-width: 380px) {
+  .whole .bodyScene.maximized .balance.waterSplit .sum {
+    & b {
+      font-size: 10.5px;
+    }
+    & [role="group"] button {
+      padding: 3px 6px;
+      font-size: 10.5px;
+    }
+  }
+  .whole .bodyScene.maximized .balance .sum button.switchKidneys {
+    font-size: 10.5px;
   }
 }
