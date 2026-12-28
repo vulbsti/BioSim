@@ -74,7 +74,8 @@ export function sampleStage(f: Frame, phase: number, target: string) {
   return "Inside cell";
 }
 // At body scale the first hand-offs are too small to distinguish.
-export function windowStep(f: Frame, phase: number) {
+export function windowStep(f: Frame, phase: number, ring?: GlucoseSample) {
+  if (ring && phase >= 0.81) return sampleStage(f, phase, ring.id);
   const step = sampleStage(f, phase, "");
   if (step === "At rest") return "At rest";
   if (phase < 0.27) return "Insulin signal";

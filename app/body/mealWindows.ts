@@ -1,4 +1,5 @@
 import * as T from "three";
+import { finalSite, type GlucoseSample } from "./recruitment";
 import type { Region } from "./organs";
 import { metabolicStudy } from "./metabolism";
 import type { InteriorScene } from "./tissue";
@@ -253,10 +254,20 @@ export function insulinWindows(
   stop?: Metric,
   frame?: Frame,
   source?: import("./InsulinJourney").SignalReplay["source"],
+  ring?: GlucoseSample,
+  phase = 0,
 ) {
   if (valve) return chestWindows[valve];
   if (stop === "release" && frame && frame.release > 0) return releaseWindows;
-  if (stop === "action") return uptakeWindows;
+  if (stop === "action") {
+    if (!ring) return uptakeWindows;
+    // Begin with the rising vesicle and move in on the same
+    // membrane address in either run, even if no carrier arrives.
+    const u = T.MathUtils.smoothstep(phase, 0.34, 0.811);
+    const { x, z } = finalSite(ring);
+    const at = [T.MathUtils.lerp(12 + 0.2 * (x - 12), x - 6, u), -10.2 * (1 - u), z * u];
+    return [uptakeWindows[0], { ...uptakeWindows[1], scale: 76 - 44 * u, offset: at }] as const;
+  }
   if (stop === "mealMuscle" && frame && addingMealSugar(frame)) return additionWindows;
   if (stop === "portalInsulin" && source) {
     const { x, y, number } = source;
@@ -1123,6 +1134,20 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
           if (item.context) item.context(() => renderer.render(detail.group, lens));
           else renderer.render(detail.group, lens);
           if (item.saveLens) item.saveLens.copy(lens);
+          if (item.kind === "uptake") {
+            const marker = el.querySelector<HTMLButtonElement>("[data-window-ring]");
+            if (marker) {
+              const sugar = detail.group.children.find(
+                (s) => s.name === "glucose" && s.userData.sample === marker.dataset.windowRing,
+              );
+              if (sugar?.visible) {
+                sugar.getWorldPosition(spot).project(lens);
+                marker.hidden = spot.x * spot.x + spot.y * spot.y > 0.93 || Math.abs(spot.z) > 1;
+                marker.style.left = (1 + spot.x) * 50 + "%";
+                marker.style.top = (1 - spot.y) * 50 + "%";
+              } else marker.hidden = true;
+            }
+          }
           if (outlet) {
             for (const button of el.querySelectorAll<HTMLElement>("[data-fragment]")) {
               detail.group.getObjectByName(button.dataset.fragment!)!.getWorldPosition(spot).project(lens);

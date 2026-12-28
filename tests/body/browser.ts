@@ -34542,7 +34542,7 @@ async function followEventsFromBody(
       ["34", "Carriers rise"],
       ["59", "Membranes join"],
       ["77", "Carriers arrive"],
-      ["92", "Sugar crosses"],
+      ["92", "Crossing"],
     ]) {
       await pulse.fill(phase);
       await pulse.and(p.locator('[aria-valuetext="' + step + '"]')).waitFor();
@@ -34566,7 +34566,7 @@ async function followEventsFromBody(
     await p.locator('.entryClock input[disabled][aria-valuetext="At rest"]').waitFor({ state: "attached" });
     await p.locator(".entryClock span").filter({ hasText: "At rest" }).waitFor();
     await minute.fill("48");
-    await pulse.and(p.locator('[aria-valuetext="Sugar crosses"]')).waitFor();
+    await pulse.and(p.locator('[aria-valuetext="Stays outside"]')).waitFor();
     await click("Trace arterial insulin");
     await p.locator("canvas[data-highlight=insulin]").waitFor();
     assert.equal(await pulse.count(), 0);
@@ -35845,5 +35845,63 @@ async function followEventsFromBody(
     await time.fill("0");
     await p.locator("[data-pair-probe]").first().waitFor({ state: "detached" });
     assert.equal(await p.getByRole("button", { name: "Follow sugar" }).isDisabled(), true);
+  }
+  {
+    await p.goto(
+      url + "?case=meal&food=mixed&dose=75&live=1&still=1&t=120&watch=insulin&trace=action&phase=.97",
+    );
+    await ready();
+    const time = p.getByLabel("Experiment time"),
+      clock = p.getByLabel("Scrub glucose entry at muscle"),
+      sugar = p.locator('[data-window-ring="ring-6"]'),
+      camera = p.locator("canvas[data-extent=insulin]");
+    await sugar.waitFor();
+    await clock.and(p.locator('[aria-valuetext="Inside cell"]')).waitFor();
+    const pose = await camera.getAttribute("data-camera");
+    const result = async (s: string) => {
+      await ready();
+      await sugar.waitFor();
+      await clock.and(p.locator('[aria-valuetext="' + s + '"]')).waitFor();
+      assert.equal(await clock.inputValue(), "97");
+      assert.equal(await time.inputValue(), "120");
+      assert.equal(await camera.getAttribute("data-camera"), pose);
+      const m = (await sugar.boundingBox())!,
+        patch = (await p.locator("[data-loupe=muscle] .glass").boundingBox())!;
+      assert.ok((await sugar.locator("span").boundingBox())!.width >= 12);
+      return (m.y + m.height * 0.5 - patch.y) / patch.height;
+    };
+    assert.ok((await result("Inside cell")) > 0.69);
+    if (p.viewportSize()!.width < 711) await sugar.tap();
+    else await sugar.click();
+    await camera.and(p.locator("[data-ring-picked=true][data-preview=muscle]")).waitFor();
+    await click("Half sensitivity");
+    assert.ok((await result("Stays outside")) < 0.35);
+    await click("Enter muscles");
+    await p.locator('canvas[data-extent="track-ring-6"][data-target="ring-6"]').waitFor();
+    const delivery = p.getByLabel("Scrub transporter delivery");
+    assert.equal(await delivery.inputValue(), "97");
+    await click("Previous view");
+    await result("Stays outside");
+    await click("Compare both");
+    const pair = p.locator('canvas[data-match="uptake.ring-6"]');
+    await pair.waitFor();
+    assert.equal(await p.getByLabel("Scrub both muscle membranes").inputValue(), "97");
+    await p.getByLabel("Match a structure in both samples").selectOption("uptake.ring-2");
+    await p.locator('canvas[data-match="uptake.ring-2"]').waitFor();
+    await click("Half sensitivity");
+    const held = p.locator('[data-window-ring="ring-2"][aria-pressed=true]');
+    await held.waitFor();
+    await clock.and(p.locator('[aria-valuetext="Inside cell"]')).waitFor();
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(link).searchParams.get("match"), "uptake.ring-2");
+    await p.goto(link);
+    await ready();
+    await held.waitFor();
+    assert.equal(await clock.inputValue(), "97");
+    await time.fill("0");
+    await p.locator(".entryClock input[disabled]").waitFor({ state: "attached" });
+    await p.locator(".entryClock span").filter({ hasText: "At rest" }).waitFor();
+    await held.waitFor({ state: "detached" });
   }
 }

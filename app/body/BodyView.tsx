@@ -2449,7 +2449,10 @@ export function BodyView(props: Props) {
         if (viewpoint === "water-crossing") setRideDrop(true);
         if (viewpoint === "v2") seeVas("adh-action");
         if (viewpoint === "muscle-sugar") travelWithUnit(false);
-        if (viewpoint === "glucose-crossing") {
+        if (viewpoint === "at-glucose") {
+          const ring = sampleAtSite(destination.split("~")[2] ?? "");
+          if (ring) setSampleZoom(deliveryAt.current >= 0.76 ? "track-" + ring.id : ring.id);
+        } else if (viewpoint === "glucose-crossing") {
           const ring = sampleAtSite(destination.split("~")[2] ?? "");
           if (ring) {
             setSampleZoom("track-" + ring.id);
@@ -8773,6 +8776,9 @@ export function BodyView(props: Props) {
             canvas.dataset.cellInterval === (cellClock ? String(cellClock.value) : ""))) &&
         (zone !== "insulin" ||
           (canvas.dataset.highlight === live.current.metric &&
+            (!uptakeWindowActive ||
+              (canvas.dataset.muscleRing === (live.current.watch?.glucose?.sample.id ?? "") &&
+                canvas.dataset.ringPicked === String(!!live.current.watch?.glucose?.picked))) &&
             (!showPair || canvas.dataset.match === (live.current.sensitivity?.match?.key ?? "")) &&
             (!showPair || canvas.dataset.pairedSite === (live.current.sensitivity?.site ?? "")) &&
             (!routeClock?.chest || oldCycle === beatCycle.current) &&
@@ -9236,7 +9242,7 @@ export function BodyView(props: Props) {
               ? pullLabel(oldDrop)
               : deliveryNow
                 ? uptakeWindowActive
-                  ? windowStep(f, oldDrop)
+                  ? windowStep(f, oldDrop, live.current.watch?.glucose?.sample)
                   : ridingGlucose
                     ? crossingStage(f, oldDrop, ridingGlucose)
                     : sampleStage(f, oldDrop, mode === "uptake" ? target : "")
@@ -10411,6 +10417,8 @@ export function BodyView(props: Props) {
         mode === "iron-export";
       canvas.dataset.paired = String(showPair);
       if (!depth?.cellPair && canvas.dataset.cellComparison) delete canvas.dataset.cellComparison;
+      canvas.dataset.muscleRing = uptakeWindowActive ? (live.current.watch?.glucose?.sample.id ?? "") : "";
+      canvas.dataset.ringPicked = String(!!live.current.watch?.glucose?.picked);
       canvas.dataset.match = showPair && !branch ? (live.current.sensitivity?.match?.key ?? "") : "";
       canvas.dataset.pairedSite = showPair && !branch ? (live.current.sensitivity?.site ?? "") : "";
       canvas.dataset.highlight = branch
@@ -11495,8 +11503,17 @@ export function BodyView(props: Props) {
               if (label && label.textContent !== state) label.textContent = state;
             }
           }
-          if (kind === "uptake" && uptakeWindowActive)
-            q.update(f, 0, breath, "", 1, deliveryAt.current * deliverySeconds);
+          if (kind === "uptake" && uptakeWindowActive) {
+            const ring = live.current.watch?.glucose;
+            q.update(
+              f,
+              0,
+              breath,
+              ring?.picked ? ring.sample.id : "",
+              1,
+              deliveryAt.current * deliverySeconds,
+            );
+          }
           if (routeClock?.chest && (kind === "chambers" || kind === "lung-loop" || kind === "caval-return")) {
             const target = signalPart(
               routeClock.chest,
@@ -11565,6 +11582,8 @@ export function BodyView(props: Props) {
                     uptakeWindowActive ? "action" : routeClock?.stage.metric,
                     f,
                     routeClock?.source,
+                    live.current.watch?.glucose?.sample,
+                    deliveryAt.current,
                   ),
             obtain,
             false,
@@ -22595,7 +22614,9 @@ export function BodyView(props: Props) {
                     uptakeWindow &&
                     !props.signalReplay?.active && (
                       <label className="entryClock">
-                        <span ref={dropLabel}>{windowStep(props.frame, deliveryAt.current)}</span>
+                        <span ref={dropLabel}>
+                          {windowStep(props.frame, deliveryAt.current, props.watch?.glucose?.sample)}
+                        </span>
                         <input
                           type="range"
                           min={0}
