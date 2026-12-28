@@ -297,6 +297,8 @@ The oxygen circuit keeps the surrounding arterial and venous trees in place, lea
 
 ## Kidneys and bladder
 
+**Picking narrow structures** In the open nephron, check both blue limbs and the return vessel between the descending side and the blood supply. The camera should stay fixed. A slight miss on the inner side of the loop should still select the tube. The empty centre should clear it.
+
 **[What gets filtered, recovered or collected?](TOURS.md#water-heat-and-salt)** Compare glucose and albumin at the filter. Trace the water response through a duct, then watch the bladder fill and empty.
 
 **What to check next**

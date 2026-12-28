@@ -7305,12 +7305,18 @@ try {
     await p.waitForTimeout(310);
     assert.ok(!closed.equals(await cv.screenshot()));
     const d = (await cv.boundingBox())!,
-      r = Math.min(d.height / 139, d.width / 221);
-    for (const [x, key] of [
-      [-14, "descending"],
-      [9, "ascending"],
+      r = Math.min(d.height / 158, d.width / 221);
+    // The longer duct puts the camera centre at y = -10. Check the
+    // actual centre of each limb and the vessel beside the thin side.
+    for (const [x, y, key] of [
+      [-14, 18, "descending"],
+      [-18, 19, "recovery"],
+      [9, 24, "ascending"],
+      [-10.2, 18, "descending"],
+      [0, 22, ""],
+      [5.2, 23, "ascending"],
     ] as const) {
-      const spot: [number, number] = [d.x + d.width / 2 + x * r, d.y + d.height / 2 + 29 * r];
+      const spot: [number, number] = [d.x + d.width / 2 + x * r, d.y + d.height / 2 + y * r];
       if (p.viewportSize()!.width < 711) await p.touchscreen.tap(...spot);
       else await p.mouse.click(...spot);
       await p.locator('canvas[data-target="' + key + '"]').waitFor();
@@ -32361,9 +32367,13 @@ async function followEventsFromBody(
     const pose = await cv.getAttribute("data-camera");
     const left =
       'canvas[data-extent="body-head"][data-brain-supply="leftHead"][data-part="surface~carotidLeft"]';
-    if (width === 390) await p.touchscreen.tap(246, 585);
-    else if (width === 320) await p.touchscreen.tap(187, 375);
-    else await p.mouse.click(748, 551);
+    // Aim below the jaw in the displayed neck. The head view can be
+    // constrained by either screen dimension on a small phone.
+    const box = (await cv.boundingBox())!;
+    const scale = Math.min(box.width / 260, box.height / 325);
+    const neck: [number, number] = [box.x + box.width / 2 + 36 * scale, box.y + box.height / 2 + 105 * scale];
+    if (width < 711) await p.touchscreen.tap(...neck);
+    else await p.mouse.click(...neck);
     await p.locator(left).waitFor();
     assert.equal(await cv.getAttribute("data-camera"), pose);
     await click("From arch");
