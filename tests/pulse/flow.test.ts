@@ -46,7 +46,15 @@ test("one full heartbeat transports the same volume whether played or scrubbed",
   }
 });
 import { VALVES } from "../../app/simulation/heart";
-import { viewForValve, cutAt, contraction, parts, partId, chamberPartId } from "../../app/pulse/section";
+import {
+  viewForValve,
+  cutAt,
+  contraction,
+  parts,
+  partId,
+  chamberPartId,
+  supportHit,
+} from "../../app/pulse/section";
 import { midpoint } from "../../app/pulse/valveTiming";
 import { valveFlow } from "../../app/pulse/streams";
 
@@ -426,6 +434,9 @@ test("each valve support reaches the same muscle and two moving leaflets through
       }
       const muscle = (model.muscles.getObjectByName("FJ" + mesh) as THREE.Mesh).geometry;
       const code = partId(id);
+      const surface = new THREE.Mesh(muscle, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+      const probe = new THREE.Raycaster();
+      probe.ray.direction.set(0.71, 0.0429, 0.299).normalize();
       assert.equal(muscle.attributes.papillaryId.getX(0), code);
       const fans = model.valves.surfaces.filter((m) =>
         m.material.uniforms.muscles.value.toArray().includes(code),
@@ -444,28 +455,85 @@ test("each valve support reaches the same muscle and two moving leaflets through
         assert.equal(cordUV.count, position.count);
         assert.ok(cordUV.array.every(Number.isFinite));
         const marked = (i: number) => (index ? tethers.getY(i) : tethers.getX(i));
-        // A root on this head and multiple distinct insertions on the flap.
-        let root = Infinity,
-          tips = 0;
+        const depth = m.children.find((o) => o.name.startsWith("Cord depth")) as THREE.Mesh;
+        assert.ok(depth.visible);
+        assert.equal(depth.geometry, m.geometry);
         const p = new THREE.Vector3(),
           q = new THREE.Vector3();
+        const insertions = new Set<string>();
+        const poseKey = (i: number) =>
+          [position, opened]
+            .map((a) =>
+              p
+                .fromBufferAttribute(a, i)
+                .toArray()
+                .map((v) => v.toFixed(4))
+                .join(","),
+            )
+            .join("/");
+        let tips = 0,
+          origins = 0,
+          ends = 0;
         for (let i = 0; i < position.count; i++) {
           if (marked(i) < 0.999) continue;
-          p.fromBufferAttribute(position, i);
           if (rim.getX(i) >= 0) {
-            if (p.distanceTo(q.fromBufferAttribute(opened, i)) > 2) tips++;
-          } else if (p.distanceTo(q.fromBufferAttribute(opened, i)) < 1) {
-            const tissue = muscle.attributes.position;
-            for (let j = 0; j < tissue.count; j++)
-              root = Math.min(root, p.distanceTo(q.fromBufferAttribute(tissue, j)));
+            insertions.add(poseKey(i));
+            if (p.fromBufferAttribute(position, i).distanceTo(q.fromBufferAttribute(opened, i)) > 2) tips++;
+            continue;
+          }
+          // One complete origin ring per trunk. A nearest point on
+          // just one of them cannot establish that the others attach.
+          if (cordUV.getY(i) < 0.999) continue;
+          const t = cordUV.getX(i);
+          if (t === 0) {
+            for (const a of [position, opened]) {
+              p.set(0, 0, 0);
+              let n = 0;
+              while (i + n < position.count && cordUV.getX(i + n) === 0)
+                p.add(q.fromBufferAttribute(a, i + n++));
+              probe.ray.origin.copy(p).divideScalar(n);
+              assert.equal(probe.intersectObject(surface).length % 2, 1, id + " root " + origins);
+            }
+            origins++;
+          }
+          if (t === 1) {
+            assert.ok(insertions.has(poseKey(i)), id + " unattached tip " + ends);
+            ends++;
           }
         }
-        assert.ok(root < 2.2, id + " root " + root);
+        assert.equal(origins, 3);
+        assert.equal(ends, 9);
         assert.ok(tips >= 6, id + " tips " + tips);
       }
+      surface.material.dispose();
     }
   } finally {
     model.dispose();
+  }
+});
+
+test("In a chamber the closest visible support only wins over a wall on its own side", () => {
+  const tile = new Uint8Array(9 * 9 * 4);
+  const middle = (4 * 9 + 4) * 4,
+    side = partId("lv");
+  tile[middle] = partId("wall");
+  tile[0] = partId("mitral-inner");
+  tile[middle - 4] = partId("tricuspid-front");
+  assert.equal(supportHit(tile, 4, side), partId("wall"));
+  tile[middle - 16] = partId("mitral-inner");
+  assert.equal(supportHit(tile, 4, side), partId("mitral-inner"));
+  tile[middle + 8] = partId("mitral-outer");
+  assert.equal(supportHit(tile, 4, side), partId("mitral-outer"));
+  for (const id of [
+    0,
+    partId("ridges"),
+    partId("mitral-inner"),
+    chamberPartId("FJ2432"),
+    chamberPartId("lv-blood"),
+    chamberPartId("lv-cell"),
+  ]) {
+    tile[middle] = id;
+    assert.equal(supportHit(tile, 4, side), id);
   }
 });
 
