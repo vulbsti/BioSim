@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Watch water leave the stomach](http://localhost:3016/body/?case=drink&dose=600&t=48&live=1&still=1&phase=.7) · [PR 786](https://github.com/vulbsti/BioSim/pull/786). Select the first blue turn after the stomach. Use **Open bend** and move the contraction. Go back, then clear the bend and the intestine. Turn the body to see the kidneys behind the wet folds. Compare with the start of the drink.
+**Current work.** [Catch the pocket travelling down the right ureter](http://localhost:3016/body/?case=drink&dose=600&t=48&live=1&still=1&organ=kidneys&scope=body&view=surface~ureter-right&jetAt=.84&angle=surface&pose=0,0,1,0,0,0) · [PR 787](https://github.com/vulbsti/BioSim/pull/787). Move between **Kidney** and **Bladder** on the body. Choose **Ride wave**. Pause near the end and try **At inlet**. Follow the jet into the bladder and go back to the body. On Water you can tap the moving gold pocket directly or use **Pick a part → Left ureter**.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Let a touch on a moving gold pocket identify that ureter in place. Use the same side and instant when opening the tube. Resolve the overlap with collecting branches without losing the ability to select the gut.
+**Next visible work.** Check the shape of the registered ureters along their full length. Correct the flattened turns and show the folded inner lining around the moving fluid in the same view.
 
-**Verification so far.** The full browser walk passed on 771 including fallback, Pulse and oxygen. The wider suite passed 572 Body and 15 Pulse checks on 782. Checked start, peak and later water, walls, contents and two oblique views. Opened the first bend at 70% of a contraction, moved to 33%, returned through both selections and checked the camera, time and shared phase on desktop and at 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full browser walk passed on 771 including fallback, Pulse and oxygen. The wider suite passed 572 Body and 15 Pulse checks on 782. All 31 assembled-body checks passed. Verified a direct tap at 45%, a move to 61%, a return at 78%, a shared link, the correct inlet and an opposite-side move to 90% at desktop, 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Select urine on the moving wall, then ride the same pocket to its inlet · [PR 787](https://github.com/vulbsti/BioSim/pull/787)
+
+Test the pointer against the expanded and contracted triangles and their attachment at the bladder. Select a side in place, slide the pocket along the actual tube and carry its position and side into the close view. Restore these on return and in shared body links. Keep the named ureters in the body picker for small screens.
 
 ### 28 December · Open the first bend in Water and keep the folds visible in front of the urinary tract · [PR 786](https://github.com/vulbsti/BioSim/pull/786)
 

@@ -32481,4 +32481,54 @@ async function followEventsFromBody(
     const link = new URL(await p.getByLabel("View link", { exact: true }).inputValue());
     assert.equal(Number(link.searchParams.get("phase")), 0.33);
   }
+  {
+    const side = p.viewportSize()!.width === 390 ? "left" : "right",
+      part = "surface~ureter-" + side;
+    await p.goto(
+      url +
+        "?case=drink&dose=600&t=48&live=1&still=1&angle=surface&pose=0,0,1,0,0,0&jetAt=" +
+        (side === "right" ? ".84" : ".34"),
+    );
+    await ready();
+    const cv = p.locator(".bodyScene[data-state=ready] canvas[data-camera]");
+    await cv.waitFor();
+    const box = (await cv.boundingBox())!,
+      pose = await cv.getAttribute("data-camera");
+    const px = box.x + box.width / 2 + (side === "right" ? -0.058 : 0.051) * box.height,
+      py = box.y + (side === "right" ? 0.628 : 0.594) * box.height;
+    await p.waitForTimeout(420);
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(px, py);
+    else await p.mouse.click(px, py);
+    await p.locator('canvas[data-preview=kidneys][data-part="' + part + '"]').waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    const bodyWave = p.getByLabel("Move urine in the body");
+    assert.equal(await bodyWave.inputValue(), "45");
+    await bodyWave.fill("61");
+    await click("Ride wave");
+    const bar = p.getByLabel("Travel down ureter");
+    await bar.waitFor();
+    assert.equal(await bar.inputValue(), "61");
+    await bar.fill("78");
+    await p.locator('input[data-position="78"]').waitFor();
+    await click("Back to body");
+    await p.locator('canvas[data-preview=kidneys][data-part="' + part + '"]').waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await bodyWave.inputValue(), "78");
+    await click("Link to this view");
+    const href = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(href);
+    await ready();
+    await click("Ride wave");
+    assert.equal(await bar.inputValue(), "78");
+    await click("At inlet");
+    await p.locator('canvas[data-extent=inlet-view][data-target="' + side + '-inlet"]').waitFor();
+    await click("Back to wave");
+    assert.equal(await bar.inputValue(), "78");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await click("Back to body");
+    await p.getByLabel("Change anatomy").selectOption(side === "right" ? "ureter-left" : "ureter-right");
+    await bodyWave.fill("90");
+    await click("Ride wave");
+    assert.equal(await bar.inputValue(), "90");
+  }
 }

@@ -237,9 +237,12 @@ export function exteriorList(
   active = false,
   meal = true,
   renalCut = false,
+  showUreters = false,
 ) {
   const entries = mergeSites(
-    parts.filter((p) => exteriorMember(p, organ) && (p.key !== "ureters" || active || renalCut)),
+    parts.filter(
+      (p) => exteriorMember(p, organ) && (p.key !== "ureters" || active || renalCut || showUreters),
+    ),
   );
   if (organ === "face") return entries.sort((a, b) => faceOrder(a) - faceOrder(b));
   if (!activeExterior(organ)) return entries;

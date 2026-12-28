@@ -3510,38 +3510,54 @@ export default function Body() {
               study(address("swallow", view + "~body"));
             },
           }
-        : direct
+        : preview &&
+            id === "drink" &&
+            focus === "kidneys" &&
+            currentPart?.key === "ureters" &&
+            frame.urine > 0
           ? {
-              label: direct.label,
+              label: "Ride wave",
               open: () => {
+                const destination = view + "~activity";
+                run(false);
+                animate(false);
                 enter();
-                navigateStudy(direct.destination);
+                enterInside.current?.prepare(destination, false, "urine-ride");
+                study(destination);
               },
             }
-          : currentPart && facial
-            ? { label: facial.label, open: enterActivity }
-            : currentPart &&
-                focus === "muscle" &&
-                !watch &&
-                (foodAt === "glycogen" || foodAt === "proteinStore")
-              ? {
-                  label: foodAt === "glycogen" ? "See glycogen" : "Build protein",
-                  open: () => {
-                    enter();
-                    study(address(foodAt === "glycogen" ? "reserve" : "muscle-amino", view));
-                    pick(foodAt === "glycogen" ? "mealMuscle" : "proteinGain");
-                  },
-                }
-              : currentPart && focus === "muscle" && id === "run"
+          : direct
+            ? {
+                label: direct.label,
+                open: () => {
+                  enter();
+                  navigateStudy(direct.destination);
+                },
+              }
+            : currentPart && facial
+              ? { label: facial.label, open: enterActivity }
+              : currentPart &&
+                  focus === "muscle" &&
+                  !watch &&
+                  (foodAt === "glycogen" || foodAt === "proteinStore")
                 ? {
-                    label: "See oxygen",
+                    label: foodAt === "glycogen" ? "See glycogen" : "Build protein",
                     open: () => {
                       enter();
-                      study(address("fibres", view));
-                      pick("muscleUse");
+                      study(address(foodAt === "glycogen" ? "reserve" : "muscle-amino", view));
+                      pick(foodAt === "glycogen" ? "mealMuscle" : "proteinGain");
                     },
                   }
-                : undefined;
+                : currentPart && focus === "muscle" && id === "run"
+                  ? {
+                      label: "See oxygen",
+                      open: () => {
+                        enter();
+                        study(address("fibres", view));
+                        pick("muscleUse");
+                      },
+                    }
+                  : undefined;
   const bodySelection =
     inPlace ||
     (focus === "skin" && aboutSkin(view)) ||

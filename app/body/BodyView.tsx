@@ -15,7 +15,14 @@ function inspectTip(key: string, part?: string) {
   const { key: base, flow, cell } = villusPart(key);
   return base + (part && (flow ?? cell) !== part ? "-" + part : "");
 }
-import { transitSeconds, setTransit, timeForWave, inletTime, inletPhase } from "./urinaryTransit";
+import {
+  rideFromInletPhase,
+  transitSeconds,
+  setTransit,
+  timeForWave,
+  inletTime,
+  inletPhase,
+} from "./urinaryTransit";
 import { traceOrganVessels } from "./organVessels";
 import { openKidneys } from "./kidneySurface";
 import { urinaryArrival } from "./urinaryArrival";
@@ -1482,12 +1489,13 @@ export function BodyView(props: Props) {
   const renalWave = useRef<HTMLInputElement>(null);
   const alone = (isLandmark(organ) || organ === "face") && isolatedGland(view);
   const beneath = organ === "face" && beneathFace(view);
+  const tubeOnBody = props.id === "drink" && props.preview === "kidneys" && !!localArea;
   const surfaces = useMemo(() => {
-    const list = exteriorList(parts, surfaceRegion, onActivity, props.id === "meal", renalPanel);
+    const list = exteriorList(parts, surfaceRegion, onActivity, props.id === "meal", renalPanel, tubeOnBody);
     if (surfaceRegion === "brain" && !brainPanel) return list.filter((p) => !deepBrainSite(p.id));
     if (beneath) return list.filter((p) => !outerFace(p.id)).map((p) => ({ ...p, id: beneathView(p.id) }));
     return alone ? list.map((p) => ({ ...p, id: glandView(p.id, true) })) : list;
-  }, [parts, surfaceRegion, onActivity, props.id, alone, beneath, renalPanel, brainPanel]);
+  }, [parts, surfaceRegion, onActivity, props.id, alone, beneath, renalPanel, brainPanel, tubeOnBody]);
   const surfaceChoice = renalSection ? "surface~kidney-" + bodySection.kidneySide : view;
   const outside = useMemo(() => {
     const part = !depth ? surfaces.find((entry) => entry.id === surfaceChoice) : undefined;
@@ -1528,6 +1536,21 @@ export function BodyView(props: Props) {
   const [rideTube, followTube] = useState(mark?.zone === "urine-ride" ? props.view : returningRide);
   const ridePhase = useRef(mark?.zone === "urine-ride" ? (mark.moment ?? 0.18) : returningRide ? 1 : 0.18);
   const rideBar = useRef<HTMLInputElement>(null);
+  const bodyWave = useRef<HTMLInputElement>(null);
+  const bodyTube =
+    tubeOnBody && selection?.key === "ureters" && props.frame.urine > 0
+      ? selection.id.includes("-right")
+        ? "right"
+        : "left"
+      : undefined;
+  function seekUrine(at: number) {
+    if (!bodyTube) return;
+    live.current.moving = false;
+    props.freeze();
+    const phase = inletPhase(timeForWave(at, bodyTube));
+    bladderPhase.current = phase;
+    inflowSeek.current = phase;
+  }
   const inBladder = bladderSection || depth?.kind === "reservoir";
   const bladderPhase = useRef(inBladder ? (mark?.moment ?? inletPhase(0)) : (mark?.jetAt ?? inletPhase(0)));
   const pairJet = useRef<HTMLInputElement>(null);
@@ -2162,6 +2185,13 @@ export function BodyView(props: Props) {
         if (viewpoint === "villus-glucose" || viewpoint === "tunnel") {
           seeLining(false);
           followContact(viewpoint === "villus-glucose");
+        }
+        if (viewpoint === "urine-ride" && tubeOnBody) {
+          ridePhase.current = rideFromInletPhase(
+            bladderPhase.current,
+            destination.includes("-right") ? "right" : "left",
+          );
+          followTube(destination);
         }
         if (viewpoint === "adh-release") rideRelease(true);
         if (viewpoint === "water-crossing") setRideDrop(true);
@@ -6660,6 +6690,11 @@ export function BodyView(props: Props) {
             item.id,
             r === "gut" && (live.current.id === "meal" || live.current.id === "drink"),
           );
+          if (item.key === "ureters" && live.current.id === "drink" && !slice)
+            return choice(title(item), () => {
+              live.current.freeze();
+              live.current.study(key === selection?.id ? "" : key);
+            });
           if (slice?.kind === "kidney" && key.startsWith("surface~kidney-") && key !== selection?.id)
             return path(title(item), address("kidney", key));
           else return path(title(item), key === selection?.id ? "" : key);
@@ -7115,6 +7150,23 @@ export function BodyView(props: Props) {
           (hit.object as T.Mesh).geometry.getAttribute("kind")?.getX(hit.face.a) === 14;
         if (inlet && (!hit || inlet.distance <= hit.distance || original))
           return choice("Duodenum", () => live.current.inspect("gut", "surface~duodenum~activity"));
+      }
+      // In Water the two tubes are drawn over the collecting twigs.
+      // Their moving wall is narrow enough to miss on the atlas at rest.
+      if (
+        !focus &&
+        !live.current.preview &&
+        live.current.id === "drink" &&
+        hit?.object.name === "ureters" &&
+        !drinkIntake(live.current.metric)
+      ) {
+        const part = picked((hit.object as T.Mesh).geometry, hit.faceIndex ?? -1);
+        if (part?.site)
+          return choice(title(part), () => {
+            live.current.moving = false;
+            live.current.freeze();
+            live.current.inspect("kidneys", part.id);
+          });
       }
       const aim = live.current.routeActive ? (e.pointerType === "touch" ? 7 : 3) : 0;
       const collecting =
@@ -9286,6 +9338,11 @@ export function BodyView(props: Props) {
         }
       }
       bladderPhase.current = inletPhase(travel + tubeOffset);
+      if (bodyWave.current && selection?.key === "ureters") {
+        const side = selection.id.includes("-right") ? "right" : "left",
+          at = rideFromInletPhase(bladderPhase.current, side);
+        fieldProgress(bodyWave.current, at, Math.round(at * 100) + "% of the way to the " + side + " inlet");
+      }
       fieldProgress(
         renalWave.current,
         bladderPhase.current,
@@ -11117,6 +11174,12 @@ export function BodyView(props: Props) {
               aria-label="Change anatomy"
               value={actualPlace ? "location" : (props.preview ?? props.focus ?? "")}
               onChange={(e) => {
+                if (e.target.value.startsWith("ureter-")) {
+                  live.current.moving = false;
+                  props.freeze();
+                  live.current.inspect("kidneys", "surface~" + e.target.value);
+                  return;
+                }
                 if (e.target.value === "swallow") {
                   live.current.inspect("stomach", "surface~esophagus");
                   return;
@@ -11147,6 +11210,12 @@ export function BodyView(props: Props) {
                 !props.watch?.active &&
                 !props.routeActive &&
                 (props.id === "meal" || props.id === "drink") && <option value="swallow">Swallowing</option>}
+              {props.id === "drink" && !organ && !depth && !props.watch?.active && !props.routeActive && (
+                <>
+                  <option value="ureter-right">Right ureter</option>
+                  <option value="ureter-left">Left ureter</option>
+                </>
+              )}
               {actualPlace && (
                 <option value="location" disabled>
                   {actualPlace}
@@ -11442,7 +11511,31 @@ export function BodyView(props: Props) {
           )}
         </div>
       )}
-      {(state === "ready" || survey === "passage") &&
+      {state === "ready" && bodyTube && (
+        <div
+          className="mealPeek digestivePeek"
+          role="group"
+          aria-label={"Urine in the " + bodyTube + " ureter"}
+        >
+          <button type="button" onClick={() => seekUrine(0)}>
+            Kidney
+          </button>
+          <input
+            ref={bodyWave}
+            type="range"
+            min={0}
+            max={100}
+            defaultValue={Math.round(100 * rideFromInletPhase(bladderPhase.current, bodyTube))}
+            aria-label="Move urine in the body"
+            onInput={(e) => seekUrine(+e.currentTarget.value / 100)}
+          />
+          <button type="button" onClick={() => seekUrine(1)}>
+            Bladder
+          </button>
+        </div>
+      )}
+      {!bodyTube &&
+        (state === "ready" || survey === "passage") &&
         (tractOpen || openInPlace || bowelOpen || bowelPanel || sectionKind) &&
         selectedPlace !== "portal" &&
         !samplesHere &&
@@ -21840,7 +21933,8 @@ export function BodyView(props: Props) {
                       : undefined,
                   jetAt:
                     renalPanel ||
-                    (props.id === "drink" && ((together && !drinking) || depth?.kind === "nephron"))
+                    (props.id === "drink" &&
+                      (tubeOnBody || tractOpen || (together && !drinking) || depth?.kind === "nephron"))
                       ? bladderPhase.current
                       : undefined,
                   airAt:

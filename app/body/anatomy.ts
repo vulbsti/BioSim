@@ -1,7 +1,14 @@
 import { sacScale } from "./gallbladderProfile";
 import { attachChestMotion, ribIndex, layerNumber } from "./chestWall";
 import { expressionParts } from "./expressionAtlas";
-import { bladderJoin, setTransit, tubeVertex, ureterSurface, urinaryTube } from "./urinaryTransit";
+import {
+  attachTubeMotion,
+  bladderJoin,
+  setTransit,
+  tubeVertex,
+  ureterSurface,
+  urinaryTube,
+} from "./urinaryTransit";
 import { hasOrganPath, organPaths } from "./organVessels";
 import { foodLight } from "./mealBlood";
 import { insulinLight, insulinStep } from "./insulinRoute";
@@ -1780,6 +1787,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
     const mesh = new T.Mesh(g, m);
     mesh.name = k;
     if (m.defines.CHEST) attachChestMotion(mesh);
+    if (k === "ureters") attachTubeMotion(mesh);
     pieces.set(k, mesh);
   }
   return Object.assign(pieces, {
@@ -2017,7 +2025,8 @@ export function paint(
           obj.visible = true;
           ghost = 1;
           shell = 1;
-          obj.renderOrder = 4;
+          // Keep the moving wall visible over the fine gut vessels.
+          obj.renderOrder = drinking ? 4 : 8;
         }
       }
       if (id === "meal") {
@@ -2760,7 +2769,12 @@ export function paint(
     if (urinaryTube(k)) {
       u.leftJoin.value.copy(bladderJoin("left", u.fill.value));
       u.rightJoin.value.copy(bladderJoin("right", u.fill.value));
-      if (u.transfer.value.x === 7 || focus === "kidneys" || focus === "bladder")
+      if (
+        u.transfer.value.x === 7 ||
+        focus === "kidneys" ||
+        focus === "bladder" ||
+        (preview === "kidneys" && id === "drink" && k === "ureters")
+      )
         setTransit(u.transfer.value, f.urine, travel);
     }
     if (k === "stomach") {

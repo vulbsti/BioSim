@@ -519,6 +519,61 @@ test("the assembled body retains every selectable range, group and connection", 
       }
     },
   );
+  await t.test(
+    "The two moving ureters can be picked at the wall, the squeeze and the bladder entry",
+    async () => {
+      const { setTransit, timeForWave, inletPhase, rideFromInletPhase } =
+        await import("../../app/body/urinaryTransit");
+      const tube = body.get("ureters")!,
+        u = tube.material.uniforms;
+      const g = tube.geometry,
+        r = g.getAttribute("ring"),
+        p = g.getAttribute("position");
+      const saved = u.transfer.value.clone();
+      const point = new T.Vector3(),
+        radial = new T.Vector3();
+      try {
+        for (const side of ["right", "left"] as const) {
+          for (const at of [0, 0.12, 0.49, 0.72, 0.989, 1]) {
+            const phase = inletPhase(timeForWave(at, side));
+            assert.ok(Math.abs(rideFromInletPhase(phase, side) - at) < 1e-6);
+          }
+          const joined = u[side + "Join"].value.clone();
+          try {
+            const shift = bladderJoin(side, 1.52);
+            u[side + "Join"].value.copy(shift);
+            let checked = 0,
+              joinedAtTip = false;
+            for (let i = 0; i < p.count; ++i) {
+              if (p.getX(i) > 0 !== (side === "left")) continue;
+              const at = r.getW(i);
+              if (at === 1) {
+                const tip = new T.Vector3().fromBufferAttribute(p, i).add(shift);
+                assert.ok(tube.getVertexPosition(i, point).distanceTo(tip) < 1e-6);
+                joinedAtTip = true;
+              }
+              if (at < 0.1 || at > 0.83) continue;
+              radial.fromBufferAttribute(r, i);
+              const base = new T.Vector3().fromBufferAttribute(p, i).sub(radial);
+              const width = (t: number, rate = 3) => {
+                setTransit(u.transfer.value, rate, timeForWave(t, side));
+                return tube.getVertexPosition(i, point).distanceTo(base);
+              };
+              const rest = width(at, 0);
+              assert.ok(width(at) > 1.75 * rest);
+              assert.ok(width(at + 0.0865) < 0.7 * rest);
+              checked++;
+            }
+            assert.ok(checked > 1000 && joinedAtTip);
+          } finally {
+            u[side + "Join"].value.copy(joined);
+          }
+        }
+      } finally {
+        u.transfer.value.copy(saved);
+      }
+    },
+  );
   await t.test("Both renal walls cover their own collecting branches before a cut reveals them", async () => {
     const { openKidneys, cupTips } = await import("../../app/body/kidneySurface");
     const shell = body.get("kidneys")!,
