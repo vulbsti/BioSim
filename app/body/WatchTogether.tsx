@@ -201,7 +201,7 @@ export function sectionInfo(s: LiveSection) {
       "Urine production by both kidneys",
     ],
     filling: [
-      "Look across the bladder floor. Each slit is the end of a ureter, the tube from a kidney. Hold either jet to compare the two openings at this minute.",
+      "Look across the bladder floor. Each slit is the end of a ureter, the tube from a kidney. Hold a jet and drag a little further. The opening closes while incoming urine spreads through the stored liquid. This replay keeps the volume fixed.",
       "Total volume in the bladder",
     ],
     gland: [

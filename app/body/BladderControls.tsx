@@ -91,18 +91,23 @@ export function BladderControls({
 
 // The amount in the bladder belongs to the experiment, while this bar
 // only moves between alternating pulses at that same body instant.
+export function inletAction(phase: number) {
+  const tick = Math.round(100 * (phase % 1));
+  const age = (tick + 25) % 50;
+  const side = tick < 50 ? "Right" : "Left";
+  if (age >= 42) return (tick < 25 || tick >= 75 ? "Right" : "Left") + " inlet opens";
+  if (age <= 2) return side + " jet";
+  if (age <= 8) return side + " inlet closes";
+  if (age <= 19) return side + " jet mixes";
+  return "Between pulses";
+}
 export function showInletPhase(bar: HTMLInputElement | null, phase: number) {
   if (!bar) return;
   const value = Math.round(phase * 100);
   bar.value = String(value);
-  const beat =
-    value === 25
-      ? "Right jet"
-      : value === 75
-        ? "Left jet"
-        : value < 25 || value > 75
-          ? "Approaching right inlet"
-          : "Approaching left inlet";
+  const beat = inletAction(phase);
+  const cue = bar.parentElement?.querySelector("output");
+  if (cue && cue.textContent !== beat) cue.textContent = beat;
   bar.setAttribute("aria-valuetext", beat + " · " + value + "%");
   if (bar.parentElement) bar.parentElement.dataset.peak = value === 25 ? "right" : value === 75 ? "left" : "";
 }
@@ -172,6 +177,11 @@ export function InletReplay({
           <button onClick={() => seek(0.75, true)} data-side="left">
             Left jet
           </button>
+          {inside && (
+            <output aria-live="off" className="inletAction">
+              {inletAction(phase)}
+            </output>
+          )}
         </>
       )}
     </div>

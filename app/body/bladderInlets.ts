@@ -13,73 +13,166 @@ export function pocketAt(t: number, wave: number, side: number) {
   return { pocket, ring };
 }
 
+// Distance along the plume costs time. A segment keeps moving through
+// stored liquid after the slit has closed. Scrubbing samples that same
+// segment without integrating history or adding urine to the experiment.
+function inletPulse(age: number, u: number) {
+  const delay = 0.085 * u + 0.168 * u * u;
+  const passage = (age - delay) / (1 + 0.62 * u);
+  return smooth(0.55, 1, bump(passage * (1.27 / 0.135)));
+}
+
+function mixingStream(scene: Section, id: string, side: number) {
+  const material = tissue(0xffdc87, "fluid", 0.24, 0.17, 0.015);
+  const base = material.onBeforeCompile;
+  const clock = { value: 0 };
+  material.customProgramCacheKey = () => "ureter-plume";
+  material.onBeforeCompile = function (shader, renderer) {
+    base.call(this, shader, renderer);
+    shader.uniforms.advect = clock;
+    shader.vertexShader =
+      "attribute float dye;varying float density;\n" +
+      shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n density=dye;");
+    shader.fragmentShader =
+      "uniform float advect; varying float density;\n" +
+      shader.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        `
+ // Strands stretch into the fluid before the leading edge rolls up.
+ float u=surfaceUV.x;
+ float az=6.283185*surfaceUV.y;
+ float downstream=(.085+.168*u)*u-advect;
+ vec3 dir=vec3(cos(az),sin(az),downstream*13.);
+ float eddy=tissueField(dir*1.18+.34*medium);
+ float drift=advect*31.;
+ float fringe=smoothstep(.03,.55,u);
+ float span=sin(az*4.+u*4.+eddy*6.-drift);
+ float braid=az*8.+span+eddy*5.+u*7.;
+ float spin=downstream*88.+3.*sin(az*3.+drift)+eddy*9.;
+ vec3 liquid=vec3(dir.xy*(1.4+u*2.1),downstream*23.);
+ float knot=tissueField(liquid+eddy*1.9);
+ float mottle=tissueField(liquid*1.6+vec3(eddy,knot,span)*1.6);
+ float curl=.5+.5*cos(spin+7.*knot+4.*mottle);
+ float strand=.5+.5*sin(braid+.36*drift+4.*knot+fringe*(span*3.+5.*curl));
+ float breaks=smoothstep(.26,.84,.39*knot+.32*mottle+.13*curl+.16*strand);
+ float facing=abs(dot(normal,normalize(vViewPosition)));
+ float edge=smoothstep(.015,.92,facing);
+ float gleam=pow(strand,5.)*(.19+.81*curl)+.26*pow(curl,5.);
+ float fade=(1.-smoothstep(.31,.86,u))*mix(1.,.56+.47*breaks,fringe);
+ float veil=mix(.61+.33*strand,.22+.82*breaks,fringe)*(.60+.37*gleam+.12*curl);
+ diffuseColor.a*=sqrt(density)*fade*veil*(.13+.87*edge);
+ outgoingLight=mix(vec3(1.11,.49,.038),vec3(1.17,.91,.485),.12*knot+.41*fringe+.12*curl)
+  +vec3(1.,1.18,1.39)*gleam+.055*outgoingLight;
+ #include <opaque_fragment>`,
+      );
+  };
+  material.transparent = true;
+  material.opacity = 0.93;
+  material.depthWrite = false;
+  material.side = T.DoubleSide;
+  material.forceSinglePass = true;
+  const rows = 56,
+    sides = 24;
+  const g = conduit(
+    [
+      [0, 0, 0],
+      [-side * 1.8, 1.4, 3],
+      [-side * 5.2, 3.7, 7.1],
+      [-side * 11.4, 8.1, 12.4],
+      [-side * 14.6, 13.8, 17.8],
+    ],
+    1,
+    rows,
+    sides,
+  );
+  const p = g.attributes.position;
+  const dye = new T.BufferAttribute(new Float32Array(p.count), 1);
+  g.setAttribute("dye", dye);
+  const centers = Array.from({ length: rows + 1 }, (_, i) => g.parameters.path.getPointAt(i / rows));
+  const offsets = Array.from({ length: p.count }, (_, i) =>
+    v3()
+      .fromBufferAttribute(p, i)
+      .sub(centers[Math.floor(i / (sides + 1))]),
+  );
+  const jet = scene.add(id, new T.Mesh(g, material));
+  jet.renderOrder = 3;
+  let previous = -1;
+  function advect(age: number, strength: number, amount: number, opening: number) {
+    jet.visible = amount > 6 && opening > 0.15 && strength > 0 && age > -0.082 && age < 0.36;
+    if (!jet.visible) return;
+    jet.scale.set(0.64 + 0.76 * strength, 0.47 + 0.88 * strength, 0.53 + 0.82 * strength);
+    jet.scale.multiplyScalar(0.67 + 0.33 * smooth(6, 138, amount));
+    if (previous === age) return;
+    clock.value = previous = age;
+    // The deformed envelope is also the hit surface. Omit the spent
+    // portion so a click through clear liquid reaches the wall behind it.
+    let first = rows,
+      last = 0;
+    for (let i = 0; i <= rows; i++) {
+      const u = i / rows;
+      const through = inletPulse(age, u);
+      if (through > 0.04 && u < 0.82) {
+        first = Math.min(first, i);
+        last = i;
+      }
+      const radius = (0.9 + 2.0 * u + 2.08 * u * u) * Math.sqrt(through) * smooth(0, 0.055, u);
+      const center = centers[i];
+      const shift = u * u * (2.6 * sin(10 * u - age * 28) - 0.71);
+      const turn = u * u * 2.23 * cos(9 * u - age * 23);
+      for (let j = 0; j <= sides; j++) {
+        const k = i * (sides + 1) + j;
+        const v = offsets[k];
+        const a = (2 * pi * j) / sides;
+        const r =
+          radius *
+          (1 +
+            u *
+              (0.24 * sin(4 * a + 14 * u - 43 * age) +
+                0.13 * cos(3 * a - 9 * u + 35 * age) +
+                0.12 * sin(7 * a - 11 * u - 6 * age)));
+        p.setXYZ(k, center.x + shift + v.x * r, center.y + turn + v.y * r, center.z + v.z * r);
+        dye.setX(k, through);
+      }
+    }
+    if (first > last) {
+      jet.visible = false;
+      previous = -1;
+      return;
+    }
+    first = Math.max(0, first - 1);
+    g.setDrawRange(first * sides * 6, (Math.min(rows, last + 1) - first) * sides * 6);
+    p.needsUpdate = dye.needsUpdate = true;
+    g.computeVertexNormals();
+    g.boundingSphere = null;
+  }
+  return { material, jet, advect };
+}
+
 // Shared by the moving ureter view and the enlarged bladder section.
 // The collar and the plume follow the same arrival and volume gate.
 export function inletMouth(scene: Section, side: number) {
   const id = side < 0 ? "right-inlet" : "left-inlet";
-  // A translucent plume widens and mixes at its leading edge. Keep the
-  // stream rooted at the opening and sample the same wave on every replay.
-  const material = tissue(0xffdc87, "fluid", 0.19, 0.17, 0.015);
-  const base = material.onBeforeCompile;
-  const jetPhase = { value: 0 };
-  material.customProgramCacheKey = () => "ureter-jet";
-  material.onBeforeCompile = function (shader, renderer) {
-    base.call(this, shader, renderer);
-    shader.uniforms.jetPhase = jetPhase;
-    shader.fragmentShader =
-      "uniform float jetPhase;\n" +
-      shader.fragmentShader.replace(
-        "#include <opaque_fragment>",
-        `
-      float u=surfaceUV.x;
-      float az=6.283185*surfaceUV.y;
-      float twist=6.283185*jetPhase;
-      vec3 flow=vec3(cos(az),sin(az),u*6.-jetPhase*1.14);
-      float eddy=tissueField(flow*.62+medium*.57);
-      float streak=.5+.5*cos(az*9.+u*5.1+2.6*sin(9.*u+3.*az-twist)+4.*eddy);
-      float wisps=.5+.5*sin(3.*az+17.*u-twist+2.*sin(2.*az-7.*u+twist)+3.*eddy);
-      float tint=pow(streak,2.1)*(.42+.58*wisps);
-      float core=abs(dot(normal,normalize(vViewPosition)));
-      float mixOut=smoothstep(.018,.55,u);
-      float flutes=smoothstep(.18,.7,.5*eddy+.17*wisps+.29*tint+.17*pores);
-      float visible=(1.-smoothstep(.18+wisps*.23,.76+.22*tint,u))*(.13+.87*sqrt(core));
-      diffuseColor.a*=visible*mix(.83,.07+.43*flutes+.26*tint,mixOut);
-      outgoingLight=vec3(.94,.48,.048)+vec3(.99,.94,.81)*(tint+.41*wisps)+.11*outgoingLight;
-      #include <opaque_fragment>`,
-      );
+  const { material, jet, advect } = mixingStream(scene, id, side);
+  const mouthPaint = tissue(0xe47d69, "vessel", 0.33, 1.62, 0.087);
+  // Continue the irregular lip into the wet wall. Fade at the edge
+  // where the two surfaces overlap, including when they are oblique.
+  const skirt = tissue(0xd66e5c, "vessel", 0.31, 1.55, 0.082);
+  const finish = skirt.onBeforeCompile;
+  skirt.transparent = true;
+  skirt.depthWrite = false;
+  skirt.forceSinglePass = true;
+  skirt.customProgramCacheKey = () => "inlet-margin";
+  skirt.onBeforeCompile = function (shader, renderer) {
+    finish.call(this, shader, renderer);
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <opaque_fragment>",
+      `
+    float reach=length(posLocal.xy*vec2(.82,1.));
+    float edge=1.-smoothstep(2.,3.65,reach+medium*.37);
+    diffuseColor.a*=edge*(.83+.17*pores);
+    #include <opaque_fragment>`,
+    );
   };
-  material.transparent = true;
-  material.opacity = 0.88;
-  material.depthWrite = false;
-  // Looking from inside the reservoir reveals the mixing shell from either side.
-  material.side = T.DoubleSide;
-  material.forceSinglePass = true;
-  const stream = conduit(
-    [
-      [0, 0, 0],
-      [-side * 1.8, 1.4, 3],
-      [-side * 4, 3.5, 6.9],
-      [-side * 8.7, 11.8, 13.8],
-    ],
-    (t) => (0.84 + 3.24 * t + 0.102 * sin(14 * t)) * smooth(0, 0.052, t),
-    46,
-    23,
-  );
-  // Widen unevenly as the jet entrains stored fluid. Alter the real
-  // surface so the pick still follows the visible edge.
-  const p = stream.attributes.position;
-  const at = new T.Vector3();
-  for (let i = 0; i < p.count; i++) {
-    const u = stream.attributes.uv.getX(i);
-    const az = stream.attributes.uv.getY(i) * pi * 2;
-    const t = 1 + smooth(0.02, 0.77, u) * (0.22 * sin(4 * az - 8 * u) + 0.135 * sin(7 * az + 9 * u));
-    stream.parameters.path.getPointAt(u, at);
-    p.setXYZ(i, at.x + t * (p.getX(i) - at.x), at.y + t * (p.getY(i) - at.y), at.z + t * (p.getZ(i) - at.z));
-  }
-  stream.computeVertexNormals();
-  const jet = scene.add(id, new T.Mesh(stream, material));
-  jet.renderOrder = 3;
-  const mouthPaint = tissue(0xf38c78, "vessel", 0.26, 1.2, 0.051);
   const capPaint = tissue(0x421013, "vessel", 0.42, 0.84, 0.055);
   // Unequal edges flatten toward the corners of each slit. The
   // spreading apron merges into the lining below the orifice.
@@ -94,27 +187,31 @@ export function inletMouth(scene: Section, side: number) {
         edge = cos(a),
         v = sin(a);
       const pad = 0.5 - 0.5 * v;
-      const blend = apron ? 1.25 + 0.62 * pad : 1;
+      const blend = (apron ? 1.35 + 0.44 * pad : 1) * (1 + 0.054 * sin(5 * a + side) + 0.023 * cos(8 * a));
       p.setXYZ(
         k,
         x * blend,
         (y * (1 - 0.38 * edge * edge) + 0.43 * edge * edge + 0.097 * sin(4 * a)) * blend,
-        z + (0.2 * pad + 0.11 * sin(3 * a)) + (apron ? -0.31 * pad - 0.24 * edge * edge : 0),
+        z +
+          0.2 * pad +
+          0.094 * sin(3 * a) +
+          0.046 * cos(7 * a) +
+          (apron ? -0.16 * pad - 0.14 * edge * edge : 0),
       );
     }
     g.computeVertexNormals();
     return g;
   }
-  const mouth = scene.add(id, new T.Mesh(rim(2.15, 0.62), mouthPaint));
+  const mouth = scene.add(id, new T.Mesh(rim(2.02, 0.49), mouthPaint));
   const cap = scene.add(id, new T.Mesh(new T.SphereGeometry(1, 23, 14), capPaint));
-  const lip = scene.add(id, new T.Mesh(rim(2.08, 0.75, true), mouthPaint));
+  const lip = scene.add(id, new T.Mesh(rim(2.03, 0.94, true), skirt));
   function join(x: number, y: number, z: number) {
     mouth.position.set(x, y, z);
     mouth.rotation.set(-0.31, -side * 0.55, side * 0.19);
     cap.position.set(x, y, z - 0.24);
     cap.rotation.copy(mouth.rotation);
     lip.position.copy(mouth.position);
-    lip.position.z -= 0.285;
+    lip.position.z -= 0.325;
     lip.rotation.copy(mouth.rotation);
     jet.position.set(x + side * 0.42, y - 0.44, z - 0.96);
   }
@@ -127,12 +224,12 @@ export function inletMouth(scene: Section, side: number) {
     lip.scale.set(1.06, h + 0.076, 1);
     mouth.scale.set(1.11, h, 1);
     cap.scale.set(2.39, 2.07 * h, 0.54);
-    jet.visible = amount > 6 && opening > 0.15 && gate > 0.032;
-    jet.scale.set(0.46 + 0.94 * gate, 0.3 + 1.05 * gate, 0.24 + 1.11 * gate);
-    jet.scale.multiplyScalar(0.67 + 0.33 * smooth(6, 138, amount));
-    jetPhase.value = wave * 8;
+    const age = wave - (side < 0 ? 0.25 : 0.75);
+    advect(age - Math.round(age), sat(3 * speed), amount, opening);
+    jet.userData.dispersed = gate < 0.032;
+    return jet.visible ? gate : 0;
   }
-  return { join, update, mouthPaint, capPaint, material, jet, mouth, lip, cap };
+  return { join, update, mouthPaint, capPaint, material, jet, mouth, lip, cap, skirt };
 }
 
 export function bladderInlet(scene: Section, side: number) {
@@ -167,7 +264,7 @@ export function bladderInlet(scene: Section, side: number) {
   lumen.position.copy(top).addScaledVector(axis, 0.43);
   lumen.quaternion.copy(rim.quaternion);
   scene.add(id, new T.Mesh(duct, finish));
-  const paints = [finish, mouthPaint, capPaint, material];
+  const paints = [finish, mouthPaint, capPaint, material, entry.skirt];
   const centers = Array.from({ length: 85 }, (_, i) => duct.parameters.path.getPointAt(i / 84));
   const pos = duct.attributes.position;
   const offsets = Array.from({ length: pos.count }, (_, i) =>
@@ -238,6 +335,6 @@ export function bladderInlet(scene: Section, side: number) {
     update,
     paints,
     mouth: entry.mouth.position,
-    openingPaints: [mouthPaint, capPaint, material],
+    openingPaints: [mouthPaint, capPaint, material, entry.skirt],
   };
 }

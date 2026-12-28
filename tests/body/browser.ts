@@ -34892,4 +34892,48 @@ async function followEventsFromBody(
     await live("filter", "filling");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(url + "?case=drink&dose=600&t=48&live=1&still=1");
+    await ready();
+    const inWindow = p.getByLabel("Inflow in the bladder window");
+    await inWindow.waitFor();
+    assert.equal(await inWindow.inputValue(), "25");
+    await p.goto(
+      url +
+        "?case=drink&dose=600&t=120&organ=bladder&view=reservoir&angle=inlet-view&pose=.084,.01,1,0,0,0&cut=100&still=1&phase=.25&full=1",
+    );
+    await ready();
+    await click("Step inside bladder");
+    await click("Look at the right opening");
+    const cv = p.locator("canvas[data-extent=bladder-right]");
+    await cv.waitFor();
+    await p.waitForTimeout(440);
+    const pose = await cv.getAttribute("data-camera"),
+      box = (await cv.boundingBox())!;
+    const hit = async (shift: number) => {
+      const x = box.x + box.width / 2 + shift * box.height,
+        y = box.y + box.height / 2;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+    };
+    const slider = p.getByLabel("Compare inlet pulses");
+    await hit(0.24);
+    await p.locator("canvas[data-target=right-inlet]").waitFor();
+    await slider.fill("36");
+    await p.locator(".inletAction").filter({ hasText: "Right jet mixes" }).waitFor();
+    await p.waitForTimeout(300);
+    await hit(0.27);
+    await p.locator("canvas[data-target=urine]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await slider.inputValue(), "36");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await p.locator("canvas[data-extent=bladder-right][data-target=urine]").waitFor();
+    assert.equal(await slider.inputValue(), "36");
+    await slider.fill("86");
+    await p.locator(".inletAction").filter({ hasText: "Left jet mixes" }).waitFor();
+  }
 }

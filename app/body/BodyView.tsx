@@ -1610,7 +1610,10 @@ export function BodyView(props: Props) {
     inflowSeek.current = phase;
   }
   const inBladder = bladderSection || depth?.kind === "reservoir";
-  const bladderPhase = useRef(inBladder ? (mark?.moment ?? inletPhase(0)) : (mark?.jetAt ?? inletPhase(0)));
+  // Open the Water study at a visible pulse, including when the clock is paused.
+  // An explicit replay position or a saved journey always wins.
+  const initialInlet = props.id === "drink" && (props.watchingHome || inBladder) ? 0.25 : inletPhase(0);
+  const bladderPhase = useRef(inBladder ? (mark?.moment ?? initialInlet) : (mark?.jetAt ?? initialInlet));
   const pairJet = useRef<HTMLInputElement>(null);
   const inletBar = useRef<HTMLInputElement>(null);
   const inflowSeek = useRef<number | null>(null);
@@ -8232,7 +8235,7 @@ export function BodyView(props: Props) {
               : "",
         ].join("/");
         if (restart) {
-          tubeOffset = -travel;
+          tubeOffset = (id === "drink" && live.current.watchingHome ? inletTime(0.25) : 0) - travel;
           inflowSeek.current = null;
           poses.clear();
           activeFit = "";
