@@ -531,7 +531,16 @@ export function sweatScene(): InteriorScene {
   return {
     group: scene.group,
     dispose: scene.dispose,
-    pick: scene.pick,
+    pick(ray) {
+      // Vapor is a faint cue over the wet surface. Even at its brightest
+      // its opacity is .31, below the film's minimum of .34. Let a tap
+      // reach the visible liquid, but never look through skin for it.
+      const hits = scene.hits(ray);
+      const nearest = hits[0]?.object.name;
+      if (nearest === "mist" && hits.find((hit) => hit.object.name !== "mist")?.object.name === "drop")
+        return "drop";
+      return nearest;
+    },
     update(f, dt, _, target, opening, elapsed, _delay, study) {
       const state = glandState(f);
       cut(opening);

@@ -15872,6 +15872,13 @@ async function inspectSharedControls(
     assert.equal(await cv.getAttribute("data-camera"), pose);
     await click("Sweat");
     await p.waitForTimeout(210);
+    if (p.viewportSize()!.width === 1366) {
+      // Vapor in front of bare skin remains a separate target.
+      await p.mouse.click(box.x + box.width * 0.398, box.y + box.height * 0.32);
+      await p.locator("canvas[data-target=mist]").waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      await click("Vapor");
+    }
     await click("25%");
     await ready();
     await p.waitForTimeout(480);

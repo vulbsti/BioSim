@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Follow fat through the first bend](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway!!crust~flake&angle=in-bend&phase=1&still=1&pose=0,0,1,0,0,0&cut=100&full=1&trace=stomachFat) · [PR 768](https://github.com/vulbsti/BioSim/pull/768). Choose Meet the lining, Open this villus and Follow uptake. See the fat package enter lymph. Change the saved trace to stomachProtein to follow an amino acid toward the portal vein at the same meal time.
+**Current work.** [Trace a drop at the pore](http://localhost:3016/body/?case=heat&dose=38&t=48&angle=surface&pose=0,0,1,0,0,0&full=1&still=1&phase=.54) · [PR 769](https://github.com/vulbsti/BioSim/pull/769). Use Open under Skin surface. At the draining phase, tap liquid under the vapor cues, then the vapor above bare skin. Compare 75% and 25% at one held instant.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Fix the overlap between visible liquid and a faint vapor cue at the sweat pore. Keep vapor selectable away from the drop. Then follow glucose from the intestine to the liver and muscle, and audit how a change in insulin response appears across the tissues.
+**Next visible work.** Follow the sugar ring from the brush border down the capillary into the draining vein. Smooth the sudden acceleration and the abrupt joins at the foot of the villus. Check the same relay for amino acids, water and the separate lymph channel. Then connect the result with liver and muscle response.
 
-**Verification so far.** The 765 suite passed 562 Body and 15 Pulse checks. The full 743 browser walk passed. A walk on 760 stopped on a desktop sweat tap with vapor over the liquid. The remaining steps are running separately on 767. Reproduced the wrong glucose crossing for both fat and protein. Checked a full fat route from the body, a zero-rate fixture with other materials crossing, and the fat and amino acid round trips at three widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 765 suite passed 562 Body and 15 Pulse checks. The full 743 browser walk passed. The walk on 760 stopped at the sweat tap fixed here. Its remaining steps are running on 767. Reproduced the desktop vapor overlap and checked the unmodified tap, a separate vapor tap and both phone widths. Checked the 75% and 25% views, camera, time and shared link on return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Pick the liquid beneath a faint vapor cue · [PR 769](https://github.com/vulbsti/BioSim/pull/769)
+
+Use the hit order at the pointer. An overlapping cue yields to the visible drop immediately underneath it. Vapor remains selectable on its own. Stop at the first surface so a hidden drop cannot steal a tap. Keep the original desktop tap in the exercise and test the neighbouring vapor separately.
 
 ### 28 December · Carry the chosen meal nutrient to the lining · [PR 768](https://github.com/vulbsti/BioSim/pull/768)
 

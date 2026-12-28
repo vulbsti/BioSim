@@ -14475,6 +14475,39 @@ test("Following fluid up the sweat duct brings the surface to the start of a fre
   const state = glandState(timeline("heat", 38)[48]);
   assert.ok(wetting(wettingAtTravel(0.71), state).radius > wetting(phase, state).radius);
 });
+test("Vapor above sweat is selectable without blocking the liquid under it", () => {
+  const scene = sweatScene();
+  try {
+    scene.update(timeline("heat", 38)[48], 0, 0, "", 1, 0.54);
+    scene.group.updateMatrixWorld(true);
+    const camera = new T.PerspectiveCamera(27, 1305.90625 / 441, 0.2, 300);
+    const focus = new T.Vector3(-7.5, 25.3, 2);
+    camera.position
+      .set(0.12, 1.03, 1)
+      .setLength(21.5 / (2 * Math.tan((13.5 * Math.PI) / 180)))
+      .add(focus);
+    camera.lookAt(focus);
+    camera.updateMatrixWorld(true);
+    const ray = new T.Raycaster();
+    for (const [x, y, front, pick] of [
+      [0.416, 0.48, "mist", "drop"],
+      [0.398, 0.32, "mist", "mist"],
+      [0.34, 0.37, "skin", "skin"],
+      [0.48, 0.66, "drop", "drop"],
+    ] as const) {
+      ray.setFromCamera(new T.Vector2(2 * x - 1, 1 - 2 * y), camera);
+      const layers = ray.intersectObjects(
+        scene.group.children.filter((m) => m.visible && m.name),
+        false,
+      );
+      assert.equal(layers[0].object.name, front);
+      assert.equal(scene.pick(ray), pick);
+    }
+  } finally {
+    scene.dispose();
+  }
+});
+
 test("At a held pore the same liquid spreads, drains and recedes without changing the experiment", async () => {
   const { wetting, wettingLabel } = await import("../../app/body/poreFilm");
   const { glandState } = await import("../../app/body/sweat");

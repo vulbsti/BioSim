@@ -270,9 +270,12 @@ export function diorama() {
       m.needsUpdate = true;
     }
   }
-  function firstHit(ray: T.Raycaster) {
+  function hits(ray: T.Raycaster) {
     const visible = parts.filter((m) => m.visible && m.name);
-    return ray.intersectObjects(visible, false)[0];
+    return ray.intersectObjects(visible, false);
+  }
+  function firstHit(ray: T.Raycaster) {
+    return hits(ray)[0];
   }
   function pick(ray: T.Raycaster) {
     return firstHit(ray)?.object.name;
@@ -282,5 +285,5 @@ export function diorama() {
     for (const m of paints.keys()) m.dispose();
     for (const m of parts) if (m instanceof T.InstancedMesh) m.dispose();
   }
-  return { group, add, focus, pick, firstHit, dispose };
+  return { group, add, focus, pick, hits, firstHit, dispose };
 }
