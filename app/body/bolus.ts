@@ -391,13 +391,13 @@ export function mixingPool(inside: boolean, wallTracks?: T.Vector4[]) {
       sh.uniforms.mixture = { value: state };
       sh.uniforms.biteWake = { value: wake };
       sh.uniforms.flakes = { value: spots };
-      if (!surface && !inside) sh.uniforms.inStream = { value: outlet };
+      if (inside || !surface) sh.uniforms.inStream = { value: outlet };
       if (tracks) sh.uniforms.wash = { value: tracks };
       sh.fragmentShader =
         (tracks
           ? `#define POOL_TOP\n#define WASH_POINTS ${tracks.length}\nuniform vec4 wash[WASH_POINTS];\n`
           : "") +
-        (!surface && !inside ? "uniform vec4 inStream[2];\n" : "") +
+        (inside || !surface ? "uniform vec4 inStream[2];\n" : "") +
         "uniform vec4 mixture,biteWake,flakes[19];\n" +
         sh.fragmentShader.replace(
           "#include <roughnessmap_fragment>",
@@ -524,7 +524,7 @@ ${
          }
        #endif
       ${
-        !surface && !inside
+        inside || !surface
           ? `
          // Carry the contact shadow and wet edge from the pool to the
          // outlet. Both sheets share the same organ coordinates.

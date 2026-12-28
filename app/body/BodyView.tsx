@@ -6934,6 +6934,7 @@ export function BodyView(props: Props) {
             (d.kind === "sinusoids" && d.lumen && target) ||
             (d.followFat && target) ||
             (d.kind === "bronchiole" && fleckId(target ?? "")) ||
+            (d.kind === "antrum" && target === "flake") ||
             (d.kind === "cutaway" &&
               (target === "flake" ||
                 target === "coarse" ||
@@ -19115,7 +19116,8 @@ export function BodyView(props: Props) {
                     (s.id !== "outer" && (zone === "axon-bundle" || s.id !== "bundle")),
                 )
                 .filter((s) => {
-                  if (submerged && s.id === "flake") return underFlake || s.id === depth.target;
+                  if (depth.kind === "antrum" && s.id === "flake")
+                    return underFlake || outletRide || s.id === depth.target;
                   if (depth.kind !== "bend" || s.id === depth.target) return true;
                   if (zone === "face-ducts") return ["portion", "papilla", "pancreas", "bile"].includes(s.id);
                   if (s.id === "sorting") return canFollowPortion && zone === "pylorus";
@@ -19399,6 +19401,7 @@ export function BodyView(props: Props) {
                         if (
                           ((depth.kind === "bend" || depth.kind === "passage") && s.id === "villi") ||
                           depth.followFat ||
+                          (depth.kind === "antrum" && s.id === "flake") ||
                           (inStomach && s.id === "meal-oil")
                         ) {
                           live.current.moving = false;
