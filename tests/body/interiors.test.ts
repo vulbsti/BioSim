@@ -6487,6 +6487,43 @@ test("The chosen lining cell, tissue space and both destinations remain connecte
   const go = trajectory(blood, lymph);
   const anchor = go("glucose", 0);
   assert.ok(!anchor.cell.goblet);
+  // Opening a crossing trades one ordinary cell for the open section.
+  // Adjacent rows stay in place, even after several returns to the cut.
+  const lining = scene.group.children.filter(
+    (o): o is T.InstancedMesh =>
+      o.name === "epithelium" && o instanceof T.InstancedMesh && o.geometry.type === "BufferGeometry",
+  );
+  const nucleus = scene.group.children.find((o) => o.userData.cellPart === "nucleus")!;
+  const openCell = scene.group.children.find(
+    (o) =>
+      o instanceof T.Mesh &&
+      !(o instanceof T.InstancedMesh) &&
+      o.userData.enterocyte &&
+      o.geometry.type === "BufferGeometry",
+  )!;
+  const route = studyFor("gut", "villus~~~glucose", "meal", true)!;
+  let count = 0;
+  for (const tracing of [false, true, false, true]) {
+    scene.update(f, 0, 0, "", 1, 0.33, false, tracing ? route : undefined);
+    assert.equal(openCell.visible, tracing);
+    assert.equal(nucleus.visible, tracing);
+    assert.ok(openCell.position.distanceTo(anchor.cell.p) < 1e-6);
+    const marks = lining
+      .filter((o) => o.visible)
+      .flatMap((o) =>
+        Array.from({ length: o.count }, (_, i) => {
+          const m = new T.Matrix4();
+          o.getMatrixAt(i, m);
+          return new T.Vector3().setFromMatrixPosition(m);
+        }),
+      );
+    if (!count) count = marks.length;
+    assert.equal(marks.length + Number(tracing), count);
+    assert.equal(marks.filter((p) => p.distanceTo(anchor.cell.p) < 0.01).length, tracing ? 0 : 1);
+    const near = marks.filter((p) => p.distanceTo(anchor.cell.p) < 5);
+    assert.ok(near.some((p) => p.y > anchor.cell.p.y) && near.some((p) => p.y < anchor.cell.p.y));
+    for (let i = 21; i < 46; i++) assert.ok(go("glucose", i / 100).p.distanceTo(nucleus.position) > 1.94);
+  }
   assert.ok(anchor.p.distanceTo(anchor.cell.p) > 15);
   // At the tissue stop, leave enough space to see the receiving blood
   // vessel. In blood the enlarged sugar rides between the red cells.
@@ -6495,11 +6532,10 @@ test("The chosen lining cell, tissue space and both destinations remain connecte
   ) as T.InstancedMesh;
   const camera = new T.PerspectiveCamera(27, 1, 0.01, 1000);
   const matrix = new T.Matrix4();
-  const replay = studyFor("gut", "villus~~~glucose", "meal", true)!;
   for (const j of [45, 58, 69, 73, 78, 84, 91, 97, 100, 73]) {
     const t = j / 100;
     const q = go("glucose", t);
-    scene.update(f, 0, 0, "", 1, t, false, replay);
+    scene.update(f, 0, 0, "", 1, t, false, route);
     scene.group.updateMatrixWorld(true);
     camera.position
       .fromArray(absorptionEye)

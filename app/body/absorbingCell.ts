@@ -25,7 +25,7 @@ export function columnFrame(out: T.Matrix4, villus: T.Matrix4, cell: T.Matrix4) 
 
 // Finer geometry only for the one open column. Preserve the original
 // brush and basal centres so that entry and exit still meet the cell.
-function sectionedColumn() {
+export function sectionedColumn() {
   const s = sheet(44, 44);
   for (let i = 0; i <= s.rows; i++) {
     const u = i / s.rows,
@@ -47,18 +47,8 @@ function sectionedColumn() {
   return s.g;
 }
 
-// The ordinary column changes to a transparent section in the same pose.
-// The brush and nucleus stay fixed while the tracer travels through it.
-export function exchangeLens(scene: Section, parent: T.Group, cell: T.Matrix4) {
-  const group = new T.Group();
-  group.name = "absorbing-cell";
-  group.matrixAutoUpdate = false;
-  parent.add(group);
-  function add<M extends T.Mesh>(mesh: M) {
-    scene.add("selectedVillus", mesh, group);
-    mesh.raycast = () => {};
-    return mesh;
-  }
+// Local +x is the open side of the section and +y is the brush.
+export function cellSectionPaint() {
   const paint = tissue(0xfca683, "mucosa", 0.275, 6.4, 0.022);
   const compile = paint.onBeforeCompile;
   paint.customProgramCacheKey = () => "absorptive-cell";
@@ -84,6 +74,22 @@ export function exchangeLens(scene: Section, parent: T.Group, cell: T.Matrix4) {
   paint.opacity = 1;
   paint.depthWrite = false;
   paint.emissive.setHex(0xc86b37);
+  return paint;
+}
+
+// The ordinary column changes to a transparent section in the same pose.
+// The brush and nucleus stay fixed while the tracer travels through it.
+export function exchangeLens(scene: Section, parent: T.Group, cell: T.Matrix4) {
+  const group = new T.Group();
+  group.name = "absorbing-cell";
+  group.matrixAutoUpdate = false;
+  parent.add(group);
+  function add<M extends T.Mesh>(mesh: M) {
+    scene.add("selectedVillus", mesh, group);
+    mesh.raycast = () => {};
+    return mesh;
+  }
+  const paint = cellSectionPaint();
   const membrane = add(new T.Mesh(sectionedColumn(), paint));
   membrane.renderOrder = 4;
   const highlight = tissue(0xffdaa8, "vessel", 0.24, 1.4, 0.02);
