@@ -73,10 +73,12 @@ function cellPaint(shared: Record<string, T.IUniform>, k: Valve | Ventricle) {
         weight*=smoothstep(1.2,2.5,length(eye.xy)+max(0.,-eye.z-6.));
       }
       #endif
-      #ifdef ATRIUM
-      delta*=weight*(1.+sectionCells*.4);
-      #else
+      // From outside the exposed blood, let the current remain
+      // continuous between discs. A held cell keeps its own scale.
+      #ifdef LEAD_CELL
       delta*=weight*(1.+sectionCells*.49);
+      #else
+      delta*=weight*(1.+.12*sectionCells);
       #endif
       local=centre+delta;
       vec4 p=eye+modelViewMatrix*vec4(delta,0.);
@@ -132,7 +134,7 @@ function cellPaint(shared: Record<string, T.IUniform>, k: Valve | Ventricle) {
         // At body scale let the current show behind the enlarged cells.
         float front=1.-smoothstep(5.,27.,-acrossCut(local));
         vec3 edgeLight=mix(vec3(.85,.24,.36),vec3(1.,.42,.29),oxygen);
-        c=c*(.5+.32*front)+edgeLight*((.12+.24*front)*soft+.21*glint+.13*grazing);
+        c=c*(.45+.35*front)+edgeLight*((.06+.2*front)*soft+.19*glint+.09*grazing);
     #ifndef RETAINED
     // The nearer rim catches light as the disc tilts through the seat.
     c+=edgeLight*front*(.12*soft+.18*glint);

@@ -107,7 +107,7 @@ export function bloodStreams(shared: Record<string, T.IUniform>) {
       vertexShader: `
   ${motion}
   ${sectionMotion}
-  uniform float squeeze,atrium,elapsed,aperture;
+  uniform float squeeze,atrium,elapsed,aperture,roomKey;
   attribute vec3 centre,shift;
   varying vec3 local,eye,N;
   varying vec2 st;
@@ -118,6 +118,10 @@ export function bloodStreams(shared: Record<string, T.IUniform>) {
     float r=1.08-.12*throat+.12*sin(5.*turn+16.*uv.x-12.566371*elapsed);
     r+=.055*sin(9.*turn-25.132741*(uv.x-elapsed));
     float margin=1.-.32*throat*(1.-smoothstep(.38,1.,aperture));
+    // Through the leaflets keep the shared throat. Farther away
+    // let the section show the mixing layer around the sampled cells.
+    float fan=smoothstep(.16,.44,abs(uv.x-.53));
+    if(roomKey<.5) r+=fan*(.3+.14*sin(turn*3.+12.56637*(uv.x-elapsed)));
     vec3 p=centre+shift*(1.-aperture)+(position-centre)*r*aperture*margin;
     vec3 n=normal;
     deform(p,n,squeeze,atrium);
@@ -166,7 +170,7 @@ uniform vec3 tracerTint;
     if(roomKey<.5&&tracerKeys.x!=keyId){
       // Look through the fraying sides of the current. Deepest color
       // comes from looking through the middle, not the silhouette.
-      float deep=smoothstep(.025,.88,abs(dot(normalize(eye),normalize(N))));
+      float deep=smoothstep(.06,.87,abs(dot(normalize(eye),normalize(N))));
       float station=travel*6.283185;
       vec2 bend=vec2(cos(station),sin(station));
       float angle=st.y*6.283185-.89*st.x+.136*sin(station+turn*3.);
@@ -175,9 +179,11 @@ uniform vec3 tracerTint;
       float streak=field(beam);
       float film=field(2.18*beam+vec3(.41*bend,streak));
       float shine=smoothstep(.39,.81,.53*streak+.33*film+.14*ribbon);
-      vec3 dyeColor=mix(vec3(.37,.009,.063),vec3(.91,.027,.031),dye);
-      c=dyeColor*(.63+.92*shine)+vec3(.87,.34,.22)*(.75*shine*shine+.21*wave);
-      alpha=plume*aperture*deep*(.58+.39*min(1.,gradient/4.))*(.42+.63*shine);
+      vec3 dyeColor=mix(vec3(.33,.008,.057),vec3(.62,.025,.022),dye);
+      c=dyeColor*(.64+.82*shine)+vec3(.94,.43,.24)*(.48*shine*shine+.21*wave);
+      float loose=smoothstep(.09,.38,abs(st.x-.53));
+      float blend=deep*(1.-.5*loose)+.38*loose*eddy;
+      alpha=plume*aperture*blend*(.62+.31*min(1.,gradient/4.))*(.51+.45*shine);
     }
     if(roomKey>0.){
       // A softly moving core, with broken streaks of light travelling

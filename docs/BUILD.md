@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Open the four chambers](http://localhost:3016/body/?case=run&dose=60&t=48&still=1&organ=heart&beat=.715&full=1) · [PR 809](https://github.com/vulbsti/BioSim/pull/809). Turn the heart, choose **Four chambers** next to the slider, then **Return angle**. The section stays open on the same beat. Dragging the wall alone preserves your view.
+**Current work.** [Watch the filling valves close](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.775&cut=93&still=1&full=1) · [PR 810](https://github.com/vulbsti/BioSim/pull/810). Scrub to the end of filling. Cells stop crossing each closed valve. Fluid that has already entered keeps turning below the leaflets.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Watch both inlets open and shut. Replace the narrow streaks at the valves with a visible transition from atrial blood to rolling ventricular contents. Keep tissue and individual discs legible up close.
+**Next visible work.** Inspect the thickness of the cut muscle. Compare the inner lining, cut bundles and outer edge across the wall at different angles and depths. Verify what happens when selecting the wall itself.
 
-**Verification so far.** The 804 run passed 580 Body and 15 Pulse checks. The 808 browser walk includes the corrected hearing journey. Compared six depths and camera angles. Checked wall position, camera, chamber entry and return from a manual zoom at 1366, 390 and 320 px. Also inspected with panels visible at 1152 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 808 run passed 582 Body and 15 Pulse checks. Its longer browser walk is still running. Reviewed nine moments through a beat, both inlets, a selected mitral valve and a partially opened wall. Verified right ventricular entry, three viewpoints and return at 1366, 390 and 320 px. All 16 Pulse tests passed including wake timing at closure and beat wrap. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · See the inflow spread and keep turning as a valve closes · [PR 810](https://github.com/vulbsti/BioSim/pull/810)
+
+Blend the narrow valve stream into the blood already inside each ventricle. Use the volume crossing each inlet over two recent intervals to carry a rolling wake past closure. Keep the slower chamber turn, tracer route and the enlarged cell seen up close. Document the imaging basis and the choices used to illustrate it.
 
 ### 28 December · Face all four chambers from the exterior, then restore the chosen angle · [PR 809](https://github.com/vulbsti/BioSim/pull/809)
 

@@ -166,7 +166,33 @@ test("artery sections keep visible cells in their lumen and remove the deposit w
   vessel.dispose();
 });
 
-import { chamberState } from "../../app/pulse/chamberContents";
+import { chamberState, inletWake } from "../../app/pulse/chamberContents";
+test("blood keeps turning after the filling valve shuts and its two recent samples conserve the passed stroke", () => {
+  for (const effort of activities.keys()) {
+    const c = heartCycle(circulation({ effort, narrowing: 0 }).point);
+    for (const key of ["mitral", "tricuspid"] as const) {
+      let newBlood = 0,
+        olderBlood = 0,
+        afterClosure = false,
+        settled = false;
+      assert.deepEqual(inletWake(c, key, 1), inletWake(c, key, 0));
+      for (let i = 0; i < c.samples; i++) {
+        const { fresh, older } = inletWake(c, key, i / c.samples);
+        assert.ok(fresh >= 0 && older >= 0 && fresh + older <= 1.000001);
+        newBlood += fresh;
+        olderBlood += older;
+        if (!c.open[key][i]) {
+          if (older > 0.05) afterClosure = true;
+          if (fresh + older === 0) settled = true;
+        }
+      }
+      const span = Math.min(0.16, (0.076 * c.point.heartRate) / 60);
+      assert.ok(Math.abs(newBlood / c.samples - span) < 1e-5);
+      assert.ok(Math.abs(olderBlood / c.samples - span) < 1e-5);
+      assert.ok(afterClosure && settled);
+    }
+  }
+});
 test("blood remains in all four chambers between pressure-driven transfers", () => {
   for (const effort of activities.keys()) {
     const cycle = heartCycle(circulation({ effort, narrowing: 0 }).point);
