@@ -412,6 +412,8 @@ At the gland, choose [Protection](http://localhost:3016/body/?case=meal&dose=75&
 
 ## Intestines and digestion
 
+[Alongside the wave](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~leaf-27321&pose=0,0,1,0,0,0&angle=beside-leaf-27321&cut=0&phase=1&full=1&still=1) · From **Folds**, drag back slightly, then move slowly to the end. Watch the fine rim climb the surface. [Compare a drink](http://localhost:3016/body/?case=drink&dose=600&t=24&organ=gut&view=bend~cutaway~leaf-27469&angle=beside-leaf-27469&phase=1&still=1&pose=0,0,1,0,0,0&cut=0&full=1) with the same controls. Try **Surface → Vessels** at a held instant.
+
 [Which villus touches the meal?](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway!flake~flake&angle=in-bend&pose=0,0,1,0,0,0&phase=1&still=1&cut=100&full=1) · Look for the **Villus** ring where liquid meets the wall. Tap it to inspect the tip under glass. **Stay at wall** brings you alongside. Move the slider towards **Vessels** and see where the two routes lead. **Rejoin flow** takes you back to the flake. Rewind towards the ducts to see when the ring appears.
 
 [Meet a fold at the liquid edge](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=gut&view=tunnel&angle=gut-lining&pose=.718,.573,.395,0,0,0&still=1&full=1) · **Find a wet villus** lights a projection touching the meal without moving the camera. The coloured rim marks how far the liquid reaches. Read the route and the rate for the entire intestine, then **Follow uptake**. [Start with a drink](http://localhost:3016/body/?case=drink&dose=600&t=48&live=1&still=1&organ=gut&back=body&view=tunnel&full=1) for water instead.

@@ -1,6 +1,7 @@
 import * as T from "three";
 import { pylorusPieces, streamRidge, streamRadius, meniscus } from "./pylorus";
 import { washAtWall } from "./washAtWall";
+import { wallCurrent } from "./wallCurrent";
 import { bendVillus, wallVessels } from "./bendVillus";
 import { movingBend, besideVillus } from "./insideBend";
 import { mucosalLeaves, duodenalPapilla } from "./duodenalLining";
@@ -128,16 +129,29 @@ function wetReflection(
         float gap=length(vec3(p.x-.21*t*t,1.78*p.y,2.*(p.z-t)))-w;
         float closeUp=1.-smoothstep(2.,5.,vViewPosition.z);
         float nearLeaf=1.-smoothstep(.1,1.6,max(0.,gap));
-        float wash=tissueField(vec3(surfaceUV.x*2310.-flowTime*45.,posLocal.yz*6.));
+        // Advect the film in passage coordinates. The unwrapped upper
+        // sector crosses the UV seam of the stream at the centre.
+        vec2 st=vec2(surfaceUV.x*455.-flowTime*5.2,sin(6.283185*surfaceUV.y)*5.);
+        float wash=tissueField(vec3(3.*st.x,8.*st.y,1.8*st.x+.45*flowTime));
+        vec2 drift=st+vec2(.077,.054)*(wash-.5);
+        float swirl=tissueField(vec3(drift*vec2(9.,21.),drift.y*7.+3.1*wash));
         float meniscus=1.-smoothstep(.0,.29,abs(gap+.055*(wash-.5)));
-        float shadow=1.-smoothstep(.0,.8,gap);
-        diffuseColor.rgb*=1.-vec3(.29,.50,.52)*shadow*closeUp;
-        diffuseColor.rgb+=closeUp*nearLeaf*vec3(.09,.024,.017)*(.4+.79*wash);
-        bumpHeight+=closeUp*(meniscus*.054+.014*wash);
+        float shadow=1.-smoothstep(.0,1.21,gap);
+        diffuseColor.rgb*=1.-vec3(.31,.61,.64)*shadow*closeUp;
+        diffuseColor.rgb+=closeUp*nearLeaf*vec3(.11,.022,.013)*(.4+.79*wash);
+        float lip=exp(-70.*pow(abs(gap-.12+.04*swirl),2.));
+        float glint=smoothstep(.54,.83,swirl+.18*wash);
+        bumpHeight+=closeUp*(meniscus*.124+.036*wash+.024*swirl);
+        totalEmissiveRadiance+=closeUp*glint*(.017+.19*lip)*vec3(1.,.81,.67);
         if(finishStyle==3){
-          float fleck=tissueField(vec3(surfaceUV.x*10373.-flowTime*184.,posLocal.yz*29.)+.39*wash);
-          diffuseColor.rgb*=mix(1.,.69+.53*wash+.10*fleck,closeUp);
-          diffuseColor.rgb+=closeUp*vec3(.23,.125,.044)*smoothstep(.65,.84,fleck);
+          float fleck=tissueField(vec3(29.*drift.x,43.*drift.y,12.*drift.x+2.3*swirl));
+          float grain=smoothstep(.51,.76,fleck+.24*(swirl-.5));
+          diffuseColor.rgb*=mix(1.,.34+.64*wash+.52*swirl,closeUp);
+          diffuseColor.rgb+=closeUp*(vec3(.41,.244,.092)*grain-vec3(.06,.039,.022)*(1.-smoothstep(.13,.38,fleck)));
+          bumpHeight+=.026*closeUp*grain;
+        }else{
+          diffuseColor.rgb*=1.+closeUp*(.49*(wash-.5)+.35*(swirl-.5));
+          diffuseColor.rgb+=closeUp*vec3(.049,.11,.14)*glint;
         }
       }
       #include <roughnessmap_fragment>
@@ -300,6 +314,7 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
   const anchor = rows.findIndex((r) => r.s >= papillaAt);
   const leaves = atBodyScale ? undefined : mucosalLeaves(scene, rows, lining);
   const vessels = leaves ? wallVessels(scene, leaves.pinned) : undefined;
+  const film = leaves ? wallCurrent(scene, stream, liquid, rows) : undefined;
   const wash = leaves ? washAtWall(leaves.pinned, rows, liquid, lining.columns + 1) : undefined;
   const travel = { value: 0 },
     supply = new T.Vector4(0, 0, anchor / count, (end * count) / innerRows);
@@ -745,9 +760,16 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
       if (row && !angle) leaves?.move(lead, aboard, site);
       const closeWall = !!(angle && leaves?.pinned.visible && !info?.atTip);
       vessels?.draw(closeWall ? opening : 0, f, time, info?.tipFlow, closeWall);
-      scene.group.userData.contact = wash?.(angle && stream.visible ? site : undefined);
-      if (angle && stream.visible && leaves?.pinned.visible) inverseTip.copy(leaves.pinned.matrix).invert();
+      if (closeWall && stream.visible && leaves) inverseTip.copy(leaves.pinned.matrix).invert();
       else inverseTip.elements[15] = 0;
+      const band = film?.(
+        angle && !info?.atTip && observer !== undefined
+          ? Math.floor(observer / (lining.columns + 1))
+          : undefined,
+        time,
+        inverseTip,
+      );
+      scene.group.userData.contact = wash?.(closeWall && stream.visible ? site : undefined, band);
       turn?.(a, aboard, false, info?.atOpening, angle && row ? besideVillus(a, row, angle) : undefined);
       if (leaves && lookingThrough && target !== "villi" && target !== "folds" && !atLeaf) {
         leaves.leaves.material.depthWrite = true;

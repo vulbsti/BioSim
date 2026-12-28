@@ -7736,7 +7736,7 @@ test("The eye travels above this portion and passes the outlet during an opening
   assert.ok(scene.group.children.some((x) => x.name === "bile" && x.visible));
   scene.dispose();
 });
-import { bendIndex } from "../../app/body/villusSite";
+import { bendIndex, bendGrid } from "../../app/body/villusSite";
 test("A villus keeps its real attachment when the near window scrolls or the rest fades", () => {
   const scene = bendScene(),
     study = studyFor("gut", "bend~antrum!cutaway", "meal", true)!;
@@ -16083,7 +16083,38 @@ test("Staying at the wall keeps a moving villus in place while the wash advances
     return s.group.userData.contact;
   };
   try {
+    const flow = s.group.getObjectByName("portion") as T.Mesh;
+    const original = flow.geometry.index!.array.slice();
     assert.equal(at(1), "edge");
+    const film = pin.parent!.children.find((m) => m.userData.wallFilm) as T.Mesh;
+    assert.ok(film.visible);
+    assert.equal(film.material, flow.material);
+    assert.notDeepEqual(flow.geometry.index!.array, original);
+    const stream = flow.geometry.getAttribute("position");
+    const uv = film.geometry.getAttribute("uv"),
+      pts = film.geometry.getAttribute("position");
+    const snapshot = pts.array.slice();
+    // Every outer vertex lies on an original stream edge, including
+    // the two places where the UV coordinates cross zero.
+    const rowCount = bendGrid.along + 2 * bendGrid.extension;
+    const stride = stream.count / (rowCount + 1);
+    const anchor = uv.getX(0),
+      end = uv.getX(uv.count - 1);
+    let maxJoin = 0;
+    for (let k = 0; k < pts.count; k++) {
+      if (uv.getX(k) !== anchor && uv.getX(k) !== end && Math.abs(uv.getY(k)) !== 0.25) continue;
+      const r = uv.getX(k) * rowCount,
+        c = ((uv.getY(k) + 1) % 1) * (stride - 1);
+      const i = Math.floor(r) * stride + Math.floor(c);
+      const read = (n: number) => new T.Vector3().fromBufferAttribute(stream, n);
+      const lower = read(i).lerp(read(i + 1), c % 1),
+        upper = read(i + stride).lerp(read(i + stride + 1), c % 1);
+      maxJoin = Math.max(
+        maxJoin,
+        lower.lerp(upper, r % 1).distanceTo(new T.Vector3().fromBufferAttribute(pts, k)),
+      );
+    }
+    assert.ok(maxJoin < 0.0002, "The contact mesh joins the stream along all four edges");
     const marks = () => [...pin.geometry.getAttribute("clearance").array];
     const surface = marks();
     assert.ok(Math.min(...surface) < 0 && Math.max(...surface) > 0);
@@ -16105,6 +16136,7 @@ test("Staying at the wall keeps a moving villus in place while the wash advances
     assert.ok(!pin.matrix.equals(where));
     assert.equal(at(1), "edge");
     assert.deepEqual(marks(), surface);
+    assert.deepEqual(pts.array, snapshot);
     const contact = pin.matrixWorld.clone();
     const visibleRay = new T.Raycaster(
       new T.Vector3(0, 0, passageEye.radius),
@@ -16159,6 +16191,8 @@ test("Staying at the wall keeps a moving villus in place while the wash advances
     s.update(f, 0, 0, "leaf-27321", 1, portionSeconds, false, { ...view, lumen: true, followPortion: true });
     assert.equal(s.group.userData.contact, undefined);
     assert.equal(Math.min(...marks()), 1);
+    assert.ok(!film.visible);
+    assert.deepEqual(flow.geometry.index!.array, original);
   } finally {
     s.dispose();
   }
