@@ -5,6 +5,40 @@ import { refine } from "../pulse/refine";
 import type { Detail } from "./explore";
 import type { Site } from "./surfaceParts";
 
+// The outer coat crosses the neck muscle at the front and covers
+// the bowl of each pinna by about 4 mm on this atlas. Fit the coat
+// around those surfaces in the portrait only, before the stride pose.
+// Use the same offsets for taps, shading and the nearest-skin pass.
+export function fitPortrait(skin: T.Mesh<T.BufferGeometry, T.ShaderMaterial>) {
+  const p = skin.geometry.getAttribute("position");
+  const shift = new T.BufferAttribute(new Float32Array(2 * p.count), 2);
+  const smooth = T.MathUtils.smoothstep;
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i);
+    if (y < 1398 || y > 1630) continue;
+    const x = p.getX(i),
+      z = p.getZ(i);
+    const collar =
+      smooth(y, 1398, 1427) *
+      (1 - smooth(y, 1482, 1516)) *
+      smooth(z, -10, 15) *
+      (1 - smooth(Math.abs(x), 45, 75));
+    const ear =
+      smooth(Math.abs(x), 45, 60) * (1 - smooth(Math.hypot((y - 1586) / 36, (z + 14) / 24), 0.27, 1));
+    shift.setXY(i, 0.056 * x * collar - Math.sign(x) * 6.6 * ear, 6.1 * collar);
+  }
+  skin.geometry.setAttribute("portraitShift", shift);
+  const base = skin.getVertexPosition.bind(skin);
+  skin.getVertexPosition = (i, point) => {
+    base(i, point);
+    if (skin.material.uniforms.showPortrait.value) {
+      point.x += shift.getX(i);
+      point.z += shift.getY(i);
+    }
+    return point;
+  };
+}
+
 // BodyParts3D 4.0, in the standing atlas frame. A site is a set of
 // physical surfaces. Preserve every triangle range when resolving a tap.
 const members = new Map<string, { code: string; site: Site; tissue: number }>();

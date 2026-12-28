@@ -927,6 +927,25 @@ test("the assembled body retains every selectable range, group and connection", 
     assert.ok(body.get("bones")!.visible && body.get("bones")!.material.transparent);
     assert.ok(body.get("face")!.visible && !body.get("face")!.material.transparent);
   });
+  await t.test("Both pinnae remain in front of the fitted skin in the walking portrait", () => {
+    const f = snapshot(createBody());
+    const face = body.get("face")!,
+      skin = body.get("skin")!;
+    showFaceLayer(face.geometry, false, true);
+    const sample = (sign: number) => {
+      const ray = new T.Raycaster(new T.Vector3(sign * 154, 1581, -16), new T.Vector3(-sign, 0, 0));
+      const first = ray.intersectObjects([skin, face])[0];
+      return first.object === skin ? "skin" : picked(face.geometry, first.faceIndex!)?.id;
+    };
+    // The depth pass must use the same fit without changing the atlas in other studies.
+    paint(body, null, f, f, 0, 0, -1, "run", false);
+    assert.equal(sample(-1), "surface~face-right-ear");
+    assert.equal(sample(1), "surface~face-left-ear");
+    paint(body, "face", f, f, 0, 0, -1, "meal", false, "Surface", 0);
+    assert.equal(sample(-1), "skin");
+    assert.equal(sample(1), "skin");
+    showFaceLayer(face.geometry, false);
+  });
   await t.test(
     "Chewing and expression have matching surfaces in both layers, with working picks underneath",
     () => {

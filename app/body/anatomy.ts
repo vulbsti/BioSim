@@ -48,7 +48,7 @@ import { opticIds } from "./visualStudy";
 import { armIds } from "./elbowStudy";
 import { rightLegIds } from "./movement";
 import { loadLayers, loadSurface, surfaces, type Surface } from "../surfaces/data";
-import { exposedFace, faceDetails, faceMember, faceMeshes, faceShade } from "./faceAssets";
+import { exposedFace, faceDetails, faceMember, faceMeshes, faceShade, fitPortrait } from "./faceAssets";
 import { bowelCoordinates, gutVertex } from "./gutWaves";
 import { abdominalSignal, transportLight, transportDefines } from "./abdominal";
 import { atlasField, pigmentVolume } from "./atlasField";
@@ -169,6 +169,10 @@ varying vec3 detail;
 #endif
 uniform float beat,breath,fill,meal,travel,workload;
 uniform bool showPortrait;
+#ifdef EPIDERMIS
+attribute vec2 portraitShift;
+varying float behindEar;
+#endif
 uniform bool underRibs;
 uniform vec3 deform;
 uniform vec4 stomachWave;
@@ -319,14 +323,10 @@ mainSupply=coronaryPath;
  chestPart=chestShift.w;
  #endif
  #ifdef EPIDERMIS
- // The atlas platysma crosses the front of the skin by several mm
- // on both sides. Give only this cutaway a soft collar of clearance.
- // Keep the skin reference, head and other entry points unchanged.
+ behindEar=0.;
  if(showPortrait){
-   float neck=smoothstep(1398.,1427.,p.y)*(1.-smoothstep(1482.,1516.,p.y));
-   neck*=smoothstep(-10.,15.,p.z)*(1.-smoothstep(45.,75.,abs(p.x)));
-   p.x*=1.+.056*neck;
-   p.z+=6.1*neck;
+   p.xz+=portraitShift;
+   if(p.y>1540.)behindEar=abs(portraitShift.x)/6.6;
  }
  #endif
  #ifdef STEP
@@ -400,6 +400,7 @@ varying vec3 detail;
 #endif
 uniform float coat;
 #ifdef EPIDERMIS
+varying float behindEar;
 uniform vec4 skinSpot;
 uniform vec3 skinHeat;
 #endif
@@ -548,7 +549,13 @@ if(showPortrait && context>=0.){
   float edgeLight=pow(edge,.73);
   vec3 shade=mix(vec3(.105,.186,.252),vec3(.545,.71,.76),light*.63+edgeLight*.41);
   vec3 warm=mix(vec3(.41,.194,.143),vec3(.955,.727,.576),.14+.82*light);
-    shade=mix(shade,warm,head*.79);
+  // The cutaway follows the slope of each shoulder. Preserve the
+  // opening from the airway to the chest, including a front view.
+  float side=smoothstep(18.,106.,abs(P.x));
+  float back=1.-smoothstep(-46.,5.,P.z);
+  float collar=smoothstep(1308.,1496.,P.y+.24*min(168.,abs(P.x)))*max(side,back);
+  float mantle=max(collar,smoothstep(1374.,1492.,P.y));
+  shade=mix(shade,warm,mantle*.79);
   // Keep these details in atlas coordinates as the head turns.
     if(head>.001) {
       float front=smoothstep(28.,58.,P.z);
@@ -562,17 +569,20 @@ if(showPortrait && context>=0.){
       float pores=field(P*2.9+.63*field(P*.34));
       float flush=front*(1.-smoothstep(1.,24.,length(orbit-vec2(7.,-22.))));
       float socket=front*(1.-smoothstep(7.,22.,length(orbit*vec2(.76,1.2))));
-      float nose=front*(1.-smoothstep(.7,4.2,length(vec2(abs(P.x)-7.,P.y-1559.))));
+      vec2 nostril=vec2(abs(P.x)-7.4,P.y-1558.6);
+      float nose=front*(1.-smoothstep(.75,4.2,length(vec2(nostril.x,1.51*nostril.y-.32*nostril.x))));
       float grain=field(P*.138+pores*.58);
       shade*=1.+head*(.066*(grain-.49)+.108*scale*(pores-.49));
       shade+=vec3(.051,-.035,-.021)*flush;
-      shade*=1.-.24*socket-.23*nose;
-      shade=mix(shade,vec3(.175,.107,.087)*(.68+.67*light),arch*(.55+.45*mix(.47,hairs,scale)));
+      shade*=1.-.21*socket-.46*nose;
+      shade=mix(shade,vec3(.175,.107,.087)*(.68+.67*light),arch*(.38+.56*mix(.42,hairs,scale)));
       vec3 h=normalize(normalize(vec3(-.46,.62,.73))+v);
       shade+=.053*pow(max(0.,dot(n,h)),21.)*(.64+.61*pores);
     }
     shade*=1.-.54*ao;
+    shade*=1.-.56*smoothstep(.46,.98,behindEar);
   float alpha=mix(.054,.04,area)+.22*edgeLight;
+  alpha+=.44*collar*(.77+.23*edgeLight);
   if(workload>0.){
     // Stay in rest coordinates through swing and push-off.
     float hand=smoothstep(193.,230.,abs(P.x))*(1.-smoothstep(836.,945.,P.y));
@@ -1005,7 +1015,7 @@ if(atOutlet&&detail.x<14.5)discard;
         // Soften the upper iris under the rim of the moving lid.
         float r=abs(P.x+.65)-30.4;
         float upper=P.y-1595.85+.019*r*r;
-        color*=vec3(.88,.79,.71)*(.86-.56*smoothstep(-.6,4.6,upper));
+        color*=vec3(.92,.89,.87)*(.97-.51*smoothstep(-1.,4.2,upper));
       } else if(type==4){
         float lip=1.-smoothstep(1544.,1567.,P.y);
         color=mix(mix(color,vec3(.68,.436,.335),.83),vec3(.659,.407,.354)*(.88+.25*tissue),lip);
@@ -1212,6 +1222,22 @@ if(atOutlet&&detail.x<14.5)discard;
  return;
  #endif
  #ifdef FACIAL
+ if(showPortrait && context==0.){
+   // In the portrait the outer ear and lid plates share the light
+   // and skin of the surrounding face. Keep tissue colors inside.
+   float light=max(0.,dot(n,normalize(vec3(-.41,.68,.77))));
+   vec3 skin=mix(vec3(.37,.191,.144),vec3(.955,.725,.603),.14+.82*light)*(.935+.14*tissue);
+   if(type==4){
+     float lip=1.-smoothstep(1544.,1567.,P.y);
+     vec3 lid=mix(c,skin*.83,.77);
+     vec3 mouth=mix(c,skin*vec3(.87,.57,.57),.47);
+     c=mix(lid,mouth,lip);
+   }else if(type==9)c=mix(c,skin*vec3(1.,.89,.86),.52);
+   else if(type==2){
+     float highlight=pow(max(0.,dot(n,normalize(v+vec3(-.52,.52,.82)))),146.);
+     c+=vec3(.74,.81,.83)*highlight;
+   }
+ }
  if(quietPortrait)c=mix(c,vec3(.073,.13,.181)+vec3(.29,.36,.408)*dot(c,vec3(.26,.59,.15)),.83);
  #endif
  #ifdef PANCREAS
@@ -1877,6 +1903,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
 // Both passes use the same breathing, neck and stride deformation.
 function outerSkin(skin?: T.Mesh<T.BufferGeometry, T.ShaderMaterial>) {
   if (!skin) return;
+  fitPortrait(skin);
   const surface = skin.material;
   const depth = new T.ShaderMaterial({
     uniforms: surface.uniforms,

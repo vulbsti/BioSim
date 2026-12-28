@@ -15624,6 +15624,32 @@ async function inspectSharedControls(
     }
   }
   {
+    const side = p.viewportSize()!.width < 711 ? "left" : "right";
+    const q =
+      "case=run&dose=60&t=48&live=1&still=1&windows=off&beat=.72&angle=surface&airAt=.35&full=1&pose=-0.263,0.18358,0.00051,0,0.17963,0.00051&phase=0.08";
+    await p.goto(url + "?" + (side === "left" ? q.replace("pose=-", "pose=") : q));
+    await ready();
+    const cv = p.locator('canvas[data-stride="0.08"]');
+    await cv.waitFor();
+    const pose = await cv.getAttribute("data-camera"),
+      b = (await cv.boundingBox())!;
+    const x = b.x + b.width / 2,
+      y = b.y + b.height / 2;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    const ear = p.locator('canvas[data-part="surface~face-' + side + '-ear"]');
+    await ear.waitFor();
+    assert.equal(await ear.getAttribute("data-camera"), pose);
+    await click("Sound path");
+    await p.locator('canvas[data-tissue="ear"]').waitFor();
+    await click("Stirrup");
+    await p.locator('canvas[data-target="stapes"]').waitFor();
+    await click("Back to face");
+    await ear.waitFor();
+    assert.equal(await ear.getAttribute("data-camera"), pose);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
+  {
     await p.goto(url + "?case=run&dose=60&t=48&still=1&angle=surface&full=1&windows=off&pose=0,0,1,0,0,0");
     await ready();
     const cv = p.locator('canvas[data-stride="0.08"]');
