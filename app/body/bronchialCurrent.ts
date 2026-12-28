@@ -62,9 +62,9 @@ function fillPath(g: T.BufferGeometry, at: (u: number) => Station) {
   p.needsUpdate = uv.needsUpdate = true;
 }
 
-// Soft streaks indicate the sign of the whole breath. The visible
-// displacement is enlarged and does not assign a flow rate to the branch.
-export function bronchialCurrent(s: Section, root: T.Group) {
+// Use the same visual language for air on the two sides of the
+// change in scale. Callers supply the route and the local rhythm.
+export function airStrokes(s: Section, root: T.Group, runs: number, steps: number, scale: number) {
   const g = new T.BufferGeometry(),
     indices: number[] = [];
   const count = runs * (steps + 1) * 2;
@@ -81,14 +81,15 @@ export function bronchialCurrent(s: Section, root: T.Group) {
     transparent: true,
     depthWrite: false,
     side: T.DoubleSide,
-    uniforms: { air: { value: air } },
+    uniforms: { air: { value: air }, depthScale: { value: scale } },
     vertexShader: `
       attribute vec3 passage;
+      uniform float depthScale;
       varying vec3 stroke;
       varying float depth;
       void main(){
         vec4 p=modelViewMatrix*vec4(position,1.);
-        depth=-p.z;
+        depth=-p.z/depthScale;
         stroke=passage;
         gl_Position=projectionMatrix*p;
       }`,
@@ -116,9 +117,16 @@ export function bronchialCurrent(s: Section, root: T.Group) {
   });
   const mesh = s.add("", new T.Mesh(g, m), root);
   mesh.raycast = () => {};
-  mesh.userData.current = "bronchial";
   mesh.visible = false;
   mesh.renderOrder = 6;
+  return { mesh, air, g };
+}
+
+// Soft streaks indicate the sign of the whole breath. The visible
+// displacement is enlarged and does not assign a flow rate to the branch.
+export function bronchialCurrent(s: Section, root: T.Group) {
+  const { mesh, air, g } = airStrokes(s, root, runs, steps, 1);
+  mesh.userData.current = "bronchial";
   let path = "";
   return {
     hide() {

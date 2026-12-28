@@ -273,7 +273,7 @@ export function bronchioleScene(): InteriorScene {
       // cover the tips, except when the visitor asks to see the air itself.
       flow(
         current.fill,
-        (study?.atLining || study?.lumen) && target !== "stream" ? 0 : current.flow,
+        study?.atLining && target !== "stream" ? 0 : current.flow,
         r,
         !!study?.lumen,
         target,

@@ -13674,6 +13674,41 @@ test("In the same patch of bronchiole, dust travels upstream on both halves of a
   }
 });
 import { bronchioleEye } from "../../app/body/bronchiole";
+test("Looking down the small airway shows its own current splitting, reversing and pausing", () => {
+  const scene = bronchioleScene(),
+    f = timeline("run", 60)[48],
+    study = studyFor("lungs", "bronchiole~activity!FJ2458", "run")!;
+  const open = chamber(f.breaths, 0),
+    tight = chamber(f.breaths, 40);
+  const current = scene.group
+    .getObjectsByProperty("name", "")
+    .find((o) => o.userData.current === "bronchiole") as T.Mesh<T.BufferGeometry, T.ShaderMaterial>;
+  const air = current.material.uniforms.air.value as T.Vector3;
+  const draw = (unit: typeof open, phase: number, down = true) => {
+    scene.update(f, 0, 0, "", 0.92, 0, false, { ...study, lumen: down, branch: unit }, breathAt(f, phase));
+    return current.visible ? (air.y === 0 ? "in" : "out") : "still";
+  };
+  const when = betweenPeaks(tight);
+  assert.equal(draw(open, 0.42), "still");
+  assert.equal(draw(open, when), "out");
+  assert.equal(draw(tight, when), "in");
+  const p = current.geometry.getAttribute("position");
+  let upper = 0,
+    lower = 0;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i),
+      y = p.getY(i);
+    if (x < 0 && x > -22) assert.ok(Math.hypot(y, p.getZ(i)) < 12);
+    if (x < 64) continue;
+    if (y > 8) upper++;
+    else if (y < -8) lower++;
+    else assert.fail("The current entered the gap between the two openings");
+  }
+  assert.ok(upper && lower);
+  assert.equal(draw(tight, 0.71), "out");
+  assert.equal(draw(tight, 0.71, false), "still");
+  scene.dispose();
+});
 test("The small-airway route stays inside the folded tube and the fork can be picked on either side", () => {
   const f = timeline("run", 60)[48],
     local = bronchioleScene();
