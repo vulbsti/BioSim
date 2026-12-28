@@ -4,7 +4,7 @@ import { display, type Frame, type Metric } from "./model";
 import type { Region } from "./organs";
 import type { Valve, HeartCycle } from "../simulation/heart";
 import { isletAt } from "./pancreasSites";
-import { openings } from "../pulse/valveTiming";
+import { throughValve } from "../pulse/valveTiming";
 
 // Positions belong to an explanatory replay at ONE meal instant.
 // No clock conversion, per-branch concentrations or tracked molecules.
@@ -132,10 +132,7 @@ export function signalProgress(index: number, position: number) {
 export function signalBeat(c: HeartCycle, index: number, position: number) {
   const valve = valveAt(index);
   if (!valve) return;
-  const span = openings(c.open[valve])[0];
-  if (!span) return;
-  const u = signalProgress(index, position);
-  return ((span.start + span.count * (0.14 + 0.82 * u)) % c.samples) / c.samples;
+  return throughValve(c, valve, signalProgress(index, position));
 }
 export function signalBookmark(params: URLSearchParams) {
   // A close-up keeps its own phase, beat and cut. Its parent position

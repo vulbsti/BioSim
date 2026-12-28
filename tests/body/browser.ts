@@ -31694,4 +31694,73 @@ async function traceMaterialsAcrossScales(
     await p.locator("canvas[data-tissue=sinusoids][data-target=central]").waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
   }
+  {
+    const rail = p.getByLabel("Scrub nutrient route");
+    const cv = p.locator(".bodyScene canvas");
+    const pump = p.locator(".mealPump[data-rect]");
+    for (const amino of [false, true]) {
+      const trace = amino ? "proteinCirculating" : "mealCirculating";
+      await p.goto(
+        url +
+          "?case=meal&dose=75&food=mixed&t=120&trace=" +
+          trace +
+          "&angle=meal-route&bloodAt=.430&still=1&full=1",
+      );
+      await ready();
+      await pump.waitFor();
+      assert.equal(await pump.getAttribute("data-protein"), String(amino));
+      const enter = amino ? "aortic" : "tricuspid";
+      for (const [at, valve, side, action] of [
+        [430, "tricuspid", "Right", "Filling"],
+        [515, "pulmonary", "Right", "Ejecting"],
+        [640, "mitral", "Left", "Filling"],
+        [758, "aortic", "Left", "Ejecting"],
+      ] as const) {
+        await rail.fill(String(at));
+        const stop = p.locator("canvas[data-food-valve=" + valve + "]");
+        await stop.waitFor();
+        const caption = pump.locator(".insideGlass");
+        await caption.filter({ hasText: action }).waitFor();
+        assert.match(await caption.innerText(), new RegExp(side + " heart.*\\s+" + action + " · \\d+ mL"));
+        if (valve !== enter) continue;
+        await p.waitForTimeout(300);
+        const beat = Number(await cv.getAttribute("data-beat"));
+        assert.ok(beat > 0 && beat < 1);
+        for (const tag of await p.locator(".tag[data-meal-pin=blood]:visible").all()) {
+          const a = (await tag.boundingBox())!;
+          for (const part of [pump, caption]) {
+            const b = (await part.boundingBox())!;
+            assert.ok(
+              a.x + a.width <= b.x || a.y + a.height <= b.y || a.x >= b.x + b.width || a.y >= b.y + b.height,
+              "blood sample hidden by heart",
+            );
+          }
+        }
+        await click("Enter the " + valve + " valve");
+        await p.locator("canvas[data-tissue=chambers][data-target=" + valve + "]").waitFor();
+        assert.ok(Math.abs(Number(await cv.getAttribute("data-beat")) - beat) < 0.001);
+        assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+        if (amino) {
+          await click("Link to this view");
+          const link = await p.getByLabel("View link", { exact: true }).inputValue();
+          assert.equal(new URL(link).searchParams.get("bloodAt"), String(at / 1000));
+          assert.equal(new URL(link).searchParams.get("trace"), trace);
+          await p.goto(link);
+          await ready();
+          await p.locator("canvas[data-tissue=chambers][data-target=" + valve + "]").waitFor();
+          assert.ok(Math.abs(Number(await cv.getAttribute("data-beat")) - beat) < 0.002);
+        }
+        await click("Back to blood map");
+        await stop.waitFor();
+        await pump.waitFor();
+        assert.equal(await rail.inputValue(), String(at));
+        assert.equal(new URL(p.url()).searchParams.get("trace"), trace);
+        assert.ok(Math.abs(Number(await cv.getAttribute("data-beat")) - beat) < 0.001);
+      }
+      await rail.fill("905");
+      await p.locator('canvas[data-blood-at="0.90500"]').waitFor();
+      assert.equal(await pump.count(), 0);
+      assert.equal(await cv.getAttribute("data-food-valve"), null);
+    }
+  }
 }

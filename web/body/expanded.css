@@ -4967,3 +4967,38 @@ dialog.circuitList {
     max-width: 7em;
   }
 }
+
+.whole .liveTissue.mealPump {
+  position: absolute;
+  pointer-events: none;
+  z-index: 1;
+  color: #ffda89;
+  &[data-protein="true"] {
+    color: #ffa4b4;
+  }
+  & .insideGlass {
+    background: #081420c9;
+    border-radius: 8px;
+    margin-top: 1px;
+    padding: 2px 5px;
+  }
+  & strong {
+    font-weight: inherit;
+  }
+}
+@media (max-width: 740px), (max-height: 570px) {
+  .whole .liveTissue.mealPump .insideGlass {
+    font-size: 10px;
+    & span {
+      font-size: 11px;
+    }
+  }
+}
+
+.whole .liveTissue.mealPump[data-tight] .insideGlass {
+  padding: 1px 3px;
+  font-size: 9px;
+  & span {
+    display: none;
+  }
+}

@@ -38,6 +38,7 @@ ${lighting}
 ${pickGLSL}
 uniform vec3 centre,entry,exitValve;
 uniform vec2 side,oxygenShade,tracerKeys;
+uniform vec3 tracerTint;
 uniform vec4 through;
 uniform vec3 cycle;
 uniform float keyId;
@@ -125,7 +126,7 @@ void main(){
       float stream=field(vec3(gap*.34,course*4.3,1.6*large)+.33*curl);
       float signal=exp(-.0067*gap*gap)*max(openIn,openOut);
       float transport=signal*(.58+.41*smoothstep(.22,.74,stream));
-      blood=mix(blood,vec3(.13,.91,.83)+vec3(.29,.12,.18)*gloss,transport);
+      blood=mix(blood,tracerTint+vec3(.29,.12,.18)*gloss,transport);
     }
     gl_FragColor=vec4(blood,strength*emphasis(keyId));
 }
