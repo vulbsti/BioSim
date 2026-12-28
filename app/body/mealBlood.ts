@@ -41,7 +41,7 @@ export const foodLight = `
 #ifdef CIRCULATION
 uniform vec4 foodBlood;
 vec4 mealStream(vec3 baseColor,float edge,vec3 normal){
-  float segment=floor(onPath+.5);
+  float segment=bloodRoute(1.);
   if(segment<.5||circulation.w<=0.)return vec4(.37*baseColor,.005);
   bool protein=transit.w>.5;
   float level=segment==1.?foodBlood.x:segment==2.?foodBlood.y:segment==3.?foodBlood.z:foodBlood.w;

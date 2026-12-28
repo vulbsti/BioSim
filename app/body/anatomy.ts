@@ -296,6 +296,14 @@ mainSupply=coronaryPath;
    } else if(transit.x==1. && traffic.y>.5) {
        float lung=abs(channel.y-channel.z);
        p+=normal*mix(1.24+1.56*(1.-smoothstep(640.,1180.,p.y))+.79*(1.-channel.y),.42,lung);
+    } else if(transit.x==3.) {
+       // The pancreatic tributaries are subpixel at whole-body scale.
+       // Expand the mapped wall itself. Its branch points and route
+       // order are shared with the anatomical flow scene.
+       float small=1.-smoothstep(1.,5.,traffic.z);
+       float portal=1.-smoothstep(1.,1.49,traffic.y);
+       float hepatic=smoothstep(5.3,6.,traffic.y);
+       p+=normal*mix(.6+.72*(1.-smoothstep(742.,1220.,p.y)),1.32+1.28*small,max(portal,hepatic));
     } else p+=normal*(.51+.82*(1.-smoothstep(742.,1220.,p.y)))*width;
  }
  #endif
@@ -2660,13 +2668,19 @@ export function paint(
       // vessels. It does not change any simulated level or organ motion.
       const near = (at: number, span: number) => 1 - T.MathUtils.smoothstep(Math.abs(signalAt - at), 0, span);
       let strength = 0;
-      if (k === "pancreas") strength = near(0.036, 0.126);
+      if (k === "pancreas") {
+        strength = near(0.036, 0.111);
+        // Show the source as the transfer begins. Release in the model
+        // is unchanged after the replay moves downstream.
+        u.transfer.value.y *= strength;
+        u.transfer.value.z *= strength;
+      }
       if (k === "liver") strength = near(0.222, 0.156);
       if (k === "heart") strength = near(0.39, 0.065) + near(0.584, 0.065);
       if (k === "lungs") strength = near(0.49, 0.084);
       if (k === "muscle") cue.x = 0.095 + 0.905 * T.MathUtils.smoothstep(signalAt, 0.738, 0.84);
       else if (k === "liver" || k === "pancreas" || k === "heart" || k === "lungs")
-        cue.set(0.34 + 0.66 * strength, strength);
+        cue.set(0.29 + 0.71 * strength, strength);
     }
     if (k === "cerebral")
       u.transfer.value.set(

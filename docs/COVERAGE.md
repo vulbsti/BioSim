@@ -56,7 +56,7 @@ The outer heart, brain and other selected organs remain clear through translucen
 
 **What to check next**
 
-In **Meal → Insulin response**, compare the same minute at usual and half sensitivity. Follow teal vessels to purple muscle. Select **Response**, then **Stored**. Compare how each layer changes with the numbers and the two tissue samples. Reset to minute zero.
+In **Meal → Insulin response**, compare the same minute at usual and half sensitivity. Select **In arteries** and compare teal at minute zero and minute 60. In **Play route**, track the band against the underlying walls. Check the short return above the liver in **Torso**. Select **Response**, then **Stored**. Compare how each layer changes with the numbers and the two tissue samples. Reset to minute zero.
 
 From the blood map, compare the glucose remaining in muscle blood with the amount from this meal stored across all muscles. Keep the same site through a change in sensitivity. Check the gold ring at the surface, its membrane crossing and whether storage is offered. Repeat with a second site where the two responses agree. Ten numbered examples illustrate the response to the meal. They do not estimate the number of carriers in a biopsy.
 
