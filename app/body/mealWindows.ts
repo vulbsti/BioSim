@@ -386,7 +386,13 @@ export function pairedLayout(w: number, h: number, compact: boolean, digestion =
   // The abdominal view fills more of a portrait canvas than the whole
   // figure. Keep the projecting bowel turns and stomach rim reachable.
   const flank = digestion ? Math.max(w * 0.19, w * 0.5 - h * 0.228 - 3) : w;
-  const side = Math.round(Math.min(flank, w * 0.318, h * 0.327, 184, Math.max(42, h - 154 - margin)));
+  // On a short phone the caption and its scrubber share a single
+  // compact column. Leave 108 px below the first sample for both,
+  // including the second reading when a comparison is active.
+  const portrait = w <= 474;
+  const byHeight = portrait ? Math.max(h * 0.327, Math.min(86, h * 0.42)) : h * 0.327;
+  const below = portrait ? 108 : 154;
+  const side = Math.round(Math.min(flank, w * 0.318, byHeight, 184, Math.max(42, h - below - margin)));
   const left = Math.min(w * 0.22, Math.max(42, side * 0.5 + 3));
   return {
     side,

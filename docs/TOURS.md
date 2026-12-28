@@ -23,6 +23,8 @@ These links open the [local development server](../README.md#run-locally). To fo
 
 ## How to explore
 
+[Watch two stages of a meal on a small screen](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&live=1&still=1) · Tap the stomach picture and read what the wall does. Tap the villus on the opposite side. Both samples stay in reach and the abdomen stays put. The controls under the pictures replay local actions. The lower timeline moves the entire meal.
+
 [Open a beating heart on a phone](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&live=1&still=1&back=body) · Turn the phone sideways. Drag the top heartbeat slider until ejection, open the wall and watch the chamber labels. Drag the bottom timeline from exercise into recovery. The beat stays at the point you chose. **Body** takes you back to the experiment.
 
 [Turn the phone with an air sac selected](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1) · Tap the round lung sample and turn the phone sideways. The lungs stay in the chest. The two tissues move toward opposite edges and the clock stays at eight minutes. Try **Enter**, then **Body** to get back. **All controls** opens the larger settings view.

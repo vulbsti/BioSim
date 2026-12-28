@@ -33902,4 +33902,75 @@ async function followEventsFromBody(
     await p.setViewportSize(prior);
     await ready();
   }
+  {
+    const prior = p.viewportSize()!;
+    await p.setViewportSize({ width: 320, height: 560 });
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=48&live=1&still=1");
+    const canvas = p.locator(".watchHome canvas[data-camera]"),
+      clock = p.getByLabel("Experiment time");
+    for (const [scene, name] of [
+      ["Meal", "Stomach"],
+      ["Water", "Kidney tubule"],
+      ["Heat", "Sweat gland"],
+      ["Exercise", "Air sac"],
+    ]) {
+      // Heat switches from the abdomen to the standing body. Its buttons
+      // can already be present while the last water frame remains on screen.
+      const last = scene === "Heat" ? await canvas.getAttribute("data-camera") : null;
+      if (scene !== "Meal") await click(scene);
+      const sample = p.getByRole("button", { name: "Select in place · " + name, exact: true });
+      await ready();
+      await canvas.waitFor();
+      await sample.waitFor();
+      if (last)
+        await p.waitForFunction((previous) => {
+          const current = document.querySelector(".watchHome canvas")?.getAttribute("data-camera");
+          return !!current && current !== previous;
+        }, last);
+      await p.evaluate(
+        () =>
+          new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+      );
+      const compact = async () => {
+        await p.waitForFunction(() => {
+          const canvas = document.querySelector(".watchHome canvas")?.getBoundingClientRect();
+          const windows = [...document.querySelectorAll(".fieldGlass button.glass")];
+          return (
+            !!canvas &&
+            canvas.height >= 190 &&
+            windows.length === 2 &&
+            windows.every((e) => {
+              const r = e.getBoundingClientRect();
+              return (
+                r.width >= 72 &&
+                r.left >= canvas.left &&
+                r.right <= canvas.right &&
+                e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+              );
+            })
+          );
+        });
+        assert.ok(
+          await p.evaluate(
+            () =>
+              document.documentElement.scrollHeight <= innerHeight + 1 &&
+              document.documentElement.scrollWidth <= innerWidth + 1,
+          ),
+        );
+        return [
+          await canvas.boundingBox(),
+          await canvas.getAttribute("data-camera"),
+          await clock.inputValue(),
+        ];
+      };
+      const held = await compact();
+      await sample.click();
+      await p.getByRole("button", { name: "Enter · " + name, exact: true }).waitFor();
+      await ready();
+      await p.waitForTimeout(410);
+      assert.deepEqual(await compact(), held);
+    }
+    await p.setViewportSize(prior);
+    await ready();
+  }
 }
