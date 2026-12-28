@@ -16493,6 +16493,45 @@ test("Foam cell uptake wraps before transport, releases before storage and rewin
     scene.dispose();
   }
 });
+test("Ventricular flow follows both valve integrals without reversing at closure", () => {
+  const blood = valveBlood({});
+  try {
+    const fluid = (id: "lv" | "rv") => blood.group.getObjectByName(id + " turning blood")!;
+    for (const heartRate of [72, 138]) {
+      const c = heartCycle({ heartRate, strokeVolume: 77, map: 92, sympathetic: 0.5 });
+      for (const room of ["lv", "rv"] as const) {
+        const inlet = room === "lv" ? "mitral" : "tricuspid",
+          outlet = room === "lv" ? "aortic" : "pulmonary";
+        const stream = fluid(room);
+        const sample = stream.children[0] as T.Mesh<T.BufferGeometry, T.ShaderMaterial>;
+        const state = sample.material.uniforms.transported.value as T.Vector3;
+        const stroke = c.passed[outlet][c.samples];
+        let lastIn = 0,
+          lastOut = 0;
+        for (let i = 0; i < c.samples; i += 2) {
+          const t = i / c.samples;
+          blood.update(c, t, undefined, "", false, undefined, true);
+          assert.ok(stream.visible && state.y > 0);
+          assert.ok(Math.abs(state.x - transport(c, inlet, t).progress) < 1e-8);
+          const out = c.volume[room][0] / stroke + state.x - state.y;
+          assert.ok(Math.abs(out - transport(c, outlet, t).progress) < 1e-8);
+          assert.ok(state.x >= lastIn - 1e-8 && out >= lastOut - 1e-8);
+          lastIn = state.x;
+          lastOut = out;
+        }
+        blood.update(c, 0, room, "");
+        const start = state.clone();
+        assert.ok(stream.visible && !fluid(room === "lv" ? "rv" : "lv").visible);
+        blood.update(c, 1, room, "");
+        assert.ok(state.equals(start));
+        blood.update(c, 0.68, room, inlet);
+        assert.equal(stream.visible, false);
+      }
+    }
+  } finally {
+    blood.dispose();
+  }
+});
 test("In section each crossing uses its own valve, and blood turns on both sides after it shuts", () => {
   const blood = valveBlood({});
   const sample = (id: string) => blood.group.getObjectByName(id) as T.InstancedMesh;

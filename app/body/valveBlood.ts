@@ -2,6 +2,7 @@ import * as T from "three";
 import { VALVES, type Chamber, type HeartCycle, type Valve } from "../simulation/heart";
 import { motion } from "../surfaces/light";
 import { atrialCurrent, atrialCount } from "./atrialBlood";
+import { turningBlood } from "./turningBlood";
 import { valveRoute } from "../pulse/streams";
 import {
   retainedBlood,
@@ -73,9 +74,9 @@ function cellPaint(shared: Record<string, T.IUniform>, k: Valve | Ventricle) {
       }
       #endif
       #ifdef ATRIUM
-      delta*=weight*(1.+sectionCells*.55);
+      delta*=weight*(1.+sectionCells*.4);
       #else
-      delta*=weight*(1.+sectionCells*.61);
+      delta*=weight*(1.+sectionCells*.49);
       #endif
       local=centre+delta;
       vec4 p=eye+modelViewMatrix*vec4(delta,0.);
@@ -128,12 +129,13 @@ function cellPaint(shared: Record<string, T.IUniform>, k: Valve | Ventricle) {
       #endif
       if(sectionCells<.5)c=inBlood(c,E,mix(5.,3.,left));
       if(sectionCells>.5) {
+        // At body scale let the current show behind the enlarged cells.
         float front=1.-smoothstep(5.,27.,-acrossCut(local));
-        vec3 edgeLight=mix(vec3(.96,.39,.475),vec3(1.,.64,.39),oxygen);
-        c=c*(.54+.52*front)+edgeLight*((.14+.36*front)*soft+.4*glint+.23*grazing);
+        vec3 edgeLight=mix(vec3(.85,.24,.36),vec3(1.,.42,.29),oxygen);
+        c=c*(.5+.32*front)+edgeLight*((.12+.24*front)*soft+.21*glint+.13*grazing);
     #ifndef RETAINED
     // The nearer rim catches light as the disc tilts through the seat.
-    c+=edgeLight*front*(.17*soft+.26*glint);
+    c+=edgeLight*front*(.12*soft+.18*glint);
     #endif
       }
       #ifdef LEAD_CELL
@@ -190,6 +192,8 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
   shared = { ...shared, onRide, nearCell, sectionCells };
   const group = new T.Group();
   group.name = "Flow through the valves";
+  const fluid = { lv: turningBlood(shared, "lv"), rv: turningBlood(shared, "rv") };
+  group.add(fluid.lv.group, fluid.rv.group);
   const outlet = outletBlood(shared);
   group.add(outlet.group);
   const cells = disc(18),
@@ -317,14 +321,15 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
       if (trace) focus = trace;
       const height = sectionCells.value ? cutHeight : 100;
       pool.visible = current.visible = returning.visible = false;
+      fluid.lv.group.visible = fluid.rv.group.visible = false;
       if (sectionCells.value) {
         current.visible = !focus || focus === "lv" || focus === "lv-blood";
         returning.visible = !focus || focus === "rv" || focus === "rv-blood";
         if (current.visible) {
           sample.uniforms.left.value = 1;
-          ventricularCurrent(current, c, "lv", t, scratch);
+          fluid.lv.show(ventricularCurrent(current, c, "lv", t, scratch));
         }
-        if (returning.visible) ventricularCurrent(returning, c, "rv", t, scratch);
+        if (returning.visible) fluid.rv.show(ventricularCurrent(returning, c, "rv", t, scratch));
       }
       const inside = room === "lv" || room === "rv";
       const bloodId = room ? chamberPartId(`${room}-blood`) : undefined;
@@ -398,7 +403,7 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
         current.visible = true;
         sample.uniforms.left.value = +(room === "lv");
         sample.uniforms.keyId.value = bloodId;
-        ventricularCurrent(current, c, room, t, scratch);
+        fluid[room].show(ventricularCurrent(current, c, room, t, scratch));
         if (tip) retainedBlood(pool, c, room, t, scratch);
       }
       group.visible = !!room || !!sectionCells.value;
@@ -410,6 +415,8 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
         paint.dispose();
       }
       outlet.dispose();
+      fluid.lv.dispose();
+      fluid.rv.dispose();
       ahead.dispose();
       tracked.dispose();
       tracked.geometry.dispose();
