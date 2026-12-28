@@ -4,6 +4,8 @@ import type { Region } from "./organs";
 import { rateLabel, readings, alternateDose, type Frame, type Case, type Metric, type Series } from "./model";
 import { usualEvaporation, reducedEvaporation } from "../simulation/thermal";
 import { additions } from "./recipe";
+import { gastricState, showsOutflow } from "./gastric";
+import { bendLength, crossSection, pylorusAt } from "./inletGeometry";
 import type { Portion } from "./balance";
 import { usePreviews } from "./gallery";
 import { oxygenWindows, placePreviews, widePhone } from "./mealWindows";
@@ -82,6 +84,7 @@ const heat = [
     direction: [0.12, 1.03, 1],
   },
 ] as const;
+const stomachOutlet = crossSection(pylorusAt / bendLength).p.toArray();
 const meals = {
   Carbs: ["Carbs", "stomach", "absorption"],
   Protein: ["Protein", "stomachProtein", "proteinUptake"],
@@ -106,9 +109,13 @@ export function liveSections(
     name: "Stomach",
     action: food + " remaining",
     metric: stomach,
-    point: [81, 1180, 54],
-    scale: 163,
-    offset: [12, -13, 0],
+    // Anchor the link to the pylorus on the atlas. This section has its
+    // own wall coordinates. A fixed eye keeps the ring, the returning
+    // piece and the flake crossing the ring in the same frame.
+    point: stomachOutlet,
+    scale: 47,
+    offset: [-35, -38, 0],
+    direction: [0, 0.035, 1],
   } as const;
   const protein = portion === "Protein";
   const inlet = {
@@ -175,8 +182,8 @@ export function sectionInfo(s: LiveSection) {
     ],
     mix: [
       s.metric === "water"
-        ? "Water leaves the stomach through a small outlet. The intestine absorbs it into the blood."
-        : "The wall squeezes the meal back through the liquid. When the outlet opens, some of the mixture can enter the small intestine.",
+        ? "This ring of muscle is the pylorus, the stomach’s outlet. When it opens, water can pass to the left into the first bend of the small intestine."
+        : "This ring of muscle is the pylorus. During emptying, a small flake passes through to the left into the intestine. A larger piece rolls back into the stomach for more mixing.",
       "Amount left in the whole stomach",
     ],
     absorb: [
@@ -382,12 +389,16 @@ export function sectionCue(s: LiveSection, f: Frame) {
             : "Glucose enters with blood from the gut.";
     case "mix":
       if (s.metric === "water")
-        return f.water > 0 ? "Water leaves through the outlet." : "The drink has left the stomach.";
+        return f.water <= 0
+          ? "The drink has left the stomach."
+          : showsOutflow(gastricState(f))
+            ? "Water passes through the ring."
+            : "Water is still in the stomach.";
       return f[s.metric] <= 0
         ? "None of this nutrient remains here."
-        : !f.time
-          ? "Food has reached the stomach."
-          : "Muscle pushes food to the outlet.";
+        : !showsOutflow(gastricState(f))
+          ? "No food is passing now."
+          : "Watch the larger piece turn back.";
     case "absorb":
       return f[s.metric] <= 0
         ? "No uptake at this instant."

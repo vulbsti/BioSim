@@ -55,7 +55,7 @@ function tornSurface(g: T.BufferGeometry, paint: T.MeshStandardMaterial, large: 
     // The flake is on the back, upper side of the rolling piece when
     // joined. As the piece turns, the paler torn face comes into view.
     const cut = large
-      ? smooth(0.01, 0.54, 0.84 * y - 0.54 * z - 0.26 * x + 0.126 * warp)
+      ? smooth(-0.16, 0.54, 0.84 * y - 0.34 * z - 0.26 * x + 0.126 * warp)
       : 0.49 + 0.51 * smooth(-0.08, 0.33, y + 0.48 * z + 0.116 * warp);
     const toasted = large
       ? smooth(0.18, 0.57, -y + 0.21 * x + 0.064 * warp)
@@ -175,7 +175,7 @@ export function morselShape(large: boolean, detail = large ? 39 : 28) {
   age.value = large ? 0.62 : 0.19;
   // Retain the dark crust on the rolling piece even when the wet face
   // points into the light. The thinnest side of the flake stays pale.
-  if (large) paint.color.setHex(0x9a664a);
+  if (large) paint.color.setHex(0xd39460);
   else paint.emissive.setHex(0xaf7b32);
   return { g, paint, age };
 }
