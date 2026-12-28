@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Follow water into plasma](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=120&organ=gut&view=colon-wall~colon-wall!colon%2521%2521water~~cross&later=360&still=1&cut=21&angle=one-crossing&pose=0,0,1,0,0,0&full=1) · [PR 753](https://github.com/vulbsti/BioSim/pull/753). Slide from Salt to Blood. Follow blue past the red cells. Select the tip through the vessel wall.
+**Current work.** [Watch the wet crossing](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=120&organ=gut&view=colon-wall~colon-wall!colon%2521%2521water~~cross&later=360&still=1&cut=21&angle=one-crossing&pose=0,0,1,0,0,0&full=1) · [PR 754](https://github.com/vulbsti/BioSim/pull/754). Play beside Glands. Tap Water to pause, finish the crossing, choose Watch again and switch transit time.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Play this crossing without dragging the slider. Hold the meal hour, pause on direct inspection and verify return at both transit settings.
+**Next visible work.** Make Explore handle ordinary questions and locations. Verify the first scene and how to get back on desktop and phone, including This experiment and a deliberately unavailable case.
 
-**Verification so far.** Build 751 passed 555 Body and 15 Pulse checks. The full browser walk is running on a separate copy of 743. Checked separation from the cell nucleus, continuity of the path, plasma alignment, direct taps and loss of the sample signal. Checked the crossing, bookmark and parent section at 1366, 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Build 751 passed 555 Body and 15 Pulse checks. The full browser walk is running on a separate copy of 743. Tested start, pause, inspection, automatic finish, replay, share while playing, transit and sample changes and the return from Glands at desktop and two mobile widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Play a local water crossing at a held meal hour · [PR 754](https://github.com/vulbsti/BioSim/pull/754)
+
+Keep the sample and camera still while the salt and water markers advance. Pause the slider on selection, manual drag, link capture or a change of sample. Keep the tissue readable after the last visible ion clears the cell.
 
 ### 28 December · Carry a water marker along the cell seam to capillary plasma · [PR 753](https://github.com/vulbsti/BioSim/pull/753)
 

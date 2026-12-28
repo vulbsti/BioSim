@@ -109,6 +109,52 @@ export function useColon(
   };
 }
 type Later = ReturnType<typeof useColon>;
+
+// Advance only the local slider. A change of sample, target or scale leaves
+// the crossed fraction intact and ends automatic movement.
+export function useWaterPlayback(s: Later | undefined, view: string, at: number, write: (q: number) => void) {
+  const [run, setRun] = useState<{ from: number; write: (q: number) => void; key: string }>();
+  const key = s?.f.uptake ? view + ":" + s.minute + ":" + s.f.fast : "";
+  const playing = !!run && !s?.playing && run.key === key;
+  useEffect(() => {
+    if (!run) return;
+    if (!playing) {
+      setRun(undefined);
+      return;
+    }
+    let frame = 0,
+      last = performance.now(),
+      position = run.from,
+      display = position;
+    const advance = (now: number) => {
+      position = Math.min(100, position + Math.max(0, Math.min(105, now - last)) / 81);
+      last = now;
+      const value = Math.floor(position * 2) / 2;
+      if (value !== display) {
+        display = value;
+        run.write(value);
+      }
+      if (position === 100) setRun(undefined);
+      else frame = requestAnimationFrame(advance);
+    };
+    frame = requestAnimationFrame(advance);
+    return () => cancelAnimationFrame(frame);
+  }, [run, playing]);
+  function pause() {
+    setRun(undefined);
+  }
+  function toggle() {
+    if (playing || !s?.f.uptake) {
+      pause();
+      return;
+    }
+    s.seek(s.minute);
+    const from = at === 100 ? 0 : at;
+    write(from);
+    setRun({ from, write, key });
+  }
+  return { playing, pause, toggle };
+}
 function progress(f: ColonState) {
   if (!f.filled) return "Before arrival";
   if (f.filled < 0.99999) return "Entering colon";

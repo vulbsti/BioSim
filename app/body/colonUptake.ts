@@ -235,5 +235,6 @@ export function uptakeSection(d: Section) {
       }
     ions.end();
     shell.end();
+    return ions.mesh.count > 0;
   };
 }
