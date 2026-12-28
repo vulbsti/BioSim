@@ -7,7 +7,7 @@ import { sarcomereAt, type Band } from "./contraction";
 
 // The discs end one repeat. The springs join each half of the stationary
 // thick filaments to the sliding boundary on the same side.
-function supports(scene: Section) {
+export function supports(scene: Section) {
   const wires: T.BufferGeometry[] = [];
   for (let j = 0; j < 8; j++) {
     const points = Array.from({ length: 51 }, (_, k) => {
@@ -82,7 +82,7 @@ function supports(scene: Section) {
     knobs.end();
   };
 }
-function calcium(scene: Section) {
+export function calcium(scene: Section) {
   const glints = scatter(scene, "calcium", smallBall(), spot(0x72ffcd, 0.76), 84);
   return (b: Band) => {
     const h = b.calcium ?? 0;

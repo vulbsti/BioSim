@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Open one heart muscle cell](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=myocyte~chambers!!wall&beat=.775&cut=88&still=1&full=1) · [PR 812](https://github.com/vulbsti/BioSim/pull/812). Tap the nucleus, close the membrane, then tap the same place again. Compare **Stretched** and **Shortened**. Follow the small vessel above the cell.
+**Current work.** [What makes a heart muscle cell pull?](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=heart-band~myocyte!chambers%2521%2521wall&beat=.128&cut=88&still=1&full=1) · [PR 813](https://github.com/vulbsti/BioSim/pull/813). Step through **Signal**, **Release**, **Pull** and **Recover**. Tap the pumps. Go back to the cell and compare the stripes on the same beat.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Show what triggers shortening. Watch the membrane signal reach an internal store, see calcium released beside contracting strands and compare reuptake. Keep this an illustrative local replay distinct from a measured calcium level. Then return to whole-body inspection and prepared inputs.
+**Next visible work.** Start on the whole body with no saved link. Check whether the first controls lead naturally to a working structure or a prepared input. Find where a visitor needs to guess. Use the same biological moment when moving between scales.
 
-**Verification so far.** The 808 run passed 582 Body checks. The 811 run passed 16 Pulse checks. The wider 808 browser walk is in progress. Checked 3D hits, preserved shape volume, side choice and reduced delivery. Entered from the exterior cut and narrowed artery, tapped the same point at two depths and restored both routes at 1366, 390 and 320 px. Reviewed playback and selection with panels open. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 812 run passed 583 Body checks and 16 Pulse checks. The wider 808 browser walk is in progress. Checked actual 3D hits, activation order, fixed filament lengths and consistency with each ventricle. Checked four stops, selection in place, return to the same cell, opening, camera and time at 1366, 390 and 320 px. Reviewed the live cues and active structures at those sizes. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Follow activation and shortening inside a heart muscle cell · [PR 813](https://github.com/vulbsti/BioSim/pull/813)
+
+Open How it pulls on a heart muscle cell. Watch an electrical signal reach calcium release sites, see the thin and thick filaments slide, then see calcium reuptake. Select any of twelve structures or molecules without changing the time or camera. Geometry follows the parent cell on the same side of the heart. The activation sequence is illustrative.
 
 ### 28 December · Enter a contracting cell from the muscle wall or its blood supply · [PR 812](https://github.com/vulbsti/BioSim/pull/812)
 

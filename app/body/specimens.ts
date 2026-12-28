@@ -4,6 +4,7 @@ import { pulmonaryOutlet } from "./pulmonaryOutlet";
 import { fromAtrium } from "./leftAtrium";
 import { lungCircuit } from "./pulmonaryCircuit";
 import { headSupply } from "./headSupply";
+import { heartBand } from "./heartBand";
 import { cardiomyocyte } from "./cardiomyocyte";
 import { coronaryDelivery } from "./coronaryDelivery";
 import { coronarySection } from "./coronarySection";
@@ -176,6 +177,7 @@ export const specimens: Record<
   rhythm: pacemakerScene,
   aorta: aorticArch,
   myocyte: cardiomyocyte,
+  "heart-band": heartBand,
   "coronary-bed": coronaryDelivery,
   "coronary-slice": coronarySection,
   "head-supply": headSupply,
