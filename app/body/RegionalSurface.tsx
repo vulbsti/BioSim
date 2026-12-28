@@ -45,6 +45,7 @@ export function RegionalSurface({
   esophagus,
   changeFrame,
   landing,
+  bites,
   clear,
 }: {
   organ: Region;
@@ -57,6 +58,7 @@ export function RegionalSurface({
   esophagus?: boolean;
   changeFrame: () => void;
   landing?: { active: boolean; change: () => void };
+  bites?: { selected: number; present: number; trackBite: (name: string) => void };
   clear: () => void;
 }) {
   return (
@@ -65,10 +67,26 @@ export function RegionalSurface({
       role="group"
       aria-label={organs[organ][0] + " in the body"}
     >
-      {esophagus !== undefined && (
-        <button aria-pressed={esophagus} onClick={() => choose(esophagus ? "" : "surface~esophagus")}>
-          Esophagus
-        </button>
+      {bites ? (
+        <select
+          className="inPool"
+          aria-label="Inspect a bite on the body"
+          value={bites.selected ? "bite-" + bites.selected : ""}
+          onChange={(e) => bites.trackBite(e.target.value)}
+        >
+          <option value="">{bites.selected ? "All bites" : "Pick a bite"}</option>
+          {Array.from({ length: bites.present }, (_, i) => (
+            <option key={i} value={"bite-" + (i + 1)}>
+              Bite {i + 1}
+            </option>
+          ))}
+        </select>
+      ) : (
+        esophagus !== undefined && (
+          <button aria-pressed={esophagus} onClick={() => choose(esophagus ? "" : "surface~esophagus")}>
+            Esophagus
+          </button>
+        )
       )}
       {section ? (
         <SectionPicker section={section} choose={choose} />
@@ -79,7 +97,7 @@ export function RegionalSurface({
       <button onClick={changeFrame}>
         {framed ? "Step back" : area === "thymus" ? "Frame chest" : "Frame " + area}
       </button>
-      <button onClick={clear}>Clear</button>
+      <button onClick={bites?.selected ? () => bites.trackBite("") : clear}>Clear</button>
     </div>
   );
 }

@@ -34762,4 +34762,61 @@ async function followEventsFromBody(
     assert.ok(restored[2] > 800);
     await p.setViewportSize(previous);
   }
+  {
+    const viewport = p.viewportSize()!;
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&live=1&still=1&t=48&organ=stomach&scope=body&view=surface~esophagus&angle=body-landing&pose=0,0,1,0,0,0&swallow=265&filling=165&fillFrom=route&arrival=1",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas"),
+      menu = p.getByLabel("Inspect a bite on the body"),
+      seq = p.getByLabel("First swallow through filling");
+    await menu.waitFor();
+    const at = (n: number) => p.locator("canvas[data-mouthful=bite-" + n + "]").waitFor();
+    const pose = () => cv.getAttribute("data-camera");
+    const held = await pose();
+    assert.equal(await menu.locator("option").count(), 8);
+    // The seventh bite is falling between the open inlet and the six
+    // already in the pool. Tap the food itself on a phone screen.
+    if (viewport.width === 390 && viewport.height === 844) await p.touchscreen.tap(209, 346);
+    else if (viewport.width === 1366 && viewport.height === 768) await p.mouse.click(708, 328);
+    else await menu.selectOption("bite-7");
+    await at(7);
+    assert.equal(await pose(), held);
+    await seq.fill("398");
+    await p.locator("canvas[data-gullet=fill-189]").waitFor();
+    await at(7);
+    assert.equal(await pose(), held);
+    await click("Watch inside");
+    await p.locator("canvas[data-extent=inside-filling][data-target=bite-7]").waitFor();
+    const amount = p.getByLabel("Received before minute zero");
+    assert.match((await amount.textContent())!, /43.8 of 75 g/);
+    const inside = p.getByLabel("Track a bite");
+    assert.equal(await inside.inputValue(), "bite-7");
+    await inside.selectOption("bite-3");
+    await p.locator("canvas[data-target=bite-3]").waitFor();
+    await click("Back to body");
+    await at(3);
+    assert.equal(await pose(), held);
+    assert.equal(await seq.inputValue(), "398");
+    await menu.selectOption("bite-7");
+    await at(7);
+    await click("Link to this view");
+    const href = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.match(href, /mouthful=bite-7/);
+    await p.goto(href);
+    await ready();
+    await at(7);
+    assert.equal(await menu.inputValue(), "bite-7");
+    await seq.fill("315");
+    await p.locator("canvas[data-gullet=fill-106]:not([data-mouthful])").waitFor();
+    assert.equal(await menu.inputValue(), "");
+    assert.equal(await menu.locator('option[value="bite-7"]').count(), 0);
+    await menu.selectOption("bite-1");
+    await at(1);
+    await click("Show outer wall");
+    await menu.waitFor({ state: "hidden" });
+    assert.equal(await cv.getAttribute("data-mouthful"), null);
+  }
 }

@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { timeLabel } from "./model";
-import { batches, receiving } from "./receiving";
+import { batches, biteId, receiving } from "./receiving";
+import { visibleBites } from "./bodyIntake";
 import { RotateCcw, Play, Pause } from "lucide-react";
 import {
   lastSwallowFrame as end,
@@ -55,6 +56,23 @@ export function useSwallow(
   // of the filling replay. Share this instant at the join in both directions.
   const [arrival, setArrival] = useState(active && params.get("arrival") === "1");
   const arrivalHere = arrival && inBody;
+  const [tracked, track] = useState(() =>
+    beginFilling && inBody ? biteId(params.get("mouthful") ?? "") : 0,
+  );
+  const { present, settled } =
+    active && filling && !drink ? visibleBites(frame, late) : { present: 0, settled: 0 };
+  const onBody = inBody && present > 0;
+  const selected = onBody && tracked <= present ? tracked : 0;
+  const held = selected ? "bite-" + selected : "";
+  // Stop highlighting a bite that has not yet arrived. Never let
+  // its old instance slot migrate to an earlier one on rewind.
+  useEffect(() => {
+    if (tracked && (!active || (inBody && !selected))) track(0);
+  }, [tracked, active, inBody, selected]);
+  function trackBite(name: string) {
+    seek(frame);
+    track(biteId(name));
+  }
   const entryFrame = 56,
     landedFrame = late ? 325 : 265;
   const join = landedFrame - entryFrame;
@@ -189,6 +207,10 @@ export function useSwallow(
   return {
     frame,
     filling,
+    trackBite,
+    received: active && filling ? receiving(frame / end) : undefined,
+    held,
+    bites: onBody ? { selected, present, settled, trackBite } : undefined,
     playArrival() {
       setArrival(true);
       setAnchor(undefined);
@@ -257,6 +279,7 @@ export function useSwallow(
     setReady,
     query: active
       ? (arrival ? "&arrival=1" : "") +
+        (held ? "&mouthful=" + held : "") +
         "&swallow=" +
         (filling ? prior.current.frame + "&filling=" + frame + "&fillFrom=" + prior.current.zone : frame) +
         (late ? "&inlet=late" : "") +
@@ -278,21 +301,25 @@ export function FirstMouthful({
   finish: (play: boolean) => void;
 }) {
   const seq = s.sequence!;
-  const count = s.filling ? Math.floor(receiving(s.frame / end).landed) + 1 : 0;
+  const count = s.received ? Math.floor(s.received.landed) + 1 : 0;
   const name = water ? "sip" : "bite";
-  const label = s.filling
-    ? seq.at === seq.end
-      ? "All " + batches + " received"
-      : count + " of " + batches + " received"
-    : s.phase.place < 14
-      ? "First " + name
-      : s.phase.place < 244
-        ? "Squeezing"
-        : s.phase.place < 279
-          ? "Opening"
-          : s.phase.place < 317
-            ? "Landing"
-            : "First " + name + " in";
+  const label = s.bites?.selected
+    ? s.bites.selected > s.bites.settled
+      ? "Bite " + s.bites.selected + " arriving"
+      : "Bite " + s.bites.selected + " in pool"
+    : s.filling
+      ? seq.at === seq.end
+        ? "All " + batches + " received"
+        : count + " of " + batches + " received"
+      : s.phase.place < 14
+        ? "First " + name
+        : s.phase.place < 244
+          ? "Squeezing"
+          : s.phase.place < 279
+            ? "Opening"
+            : s.phase.place < 317
+              ? "Landing"
+              : "First " + name + " in";
   return (
     <div className="firstMouthful" role="group" aria-label="Before minute zero">
       <div className="arrivalControls">

@@ -790,6 +790,7 @@ export function bodyEsophagus(stomach: T.BufferGeometry) {
     late = false,
     initial?: Frame,
     filling = !!initial,
+    target = "",
   ) {
     group.visible = true;
     const key = [
@@ -798,6 +799,7 @@ export function bodyEsophagus(stomach: T.BufferGeometry) {
       drink,
       late,
       filling,
+      target,
       initial?.water,
       initial?.stomach,
       initial?.stomachProtein,
@@ -828,6 +830,7 @@ export function bodyEsophagus(stomach: T.BufferGeometry) {
         first ? s : undefined,
       );
     } else if (intake) intake.root.visible = false;
+    intake?.focus(filling && opening > 0 ? target : "");
     const inView = frame !== null && s + length > 0 && (drink || !initial || s < 281);
     food.visible = inView && !drink;
     sip.visible = inView && drink;
@@ -882,6 +885,9 @@ export function bodyEsophagus(stomach: T.BufferGeometry) {
       horizontal?.dispose();
       receiver?.dispose();
       dispose();
+    },
+    pickIntake(ray: T.Raycaster) {
+      if (group.visible && pocket.visible) return intake?.pick(ray);
     },
     pick(ray: T.Raycaster) {
       if (!group.visible) return;

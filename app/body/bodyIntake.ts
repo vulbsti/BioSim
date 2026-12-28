@@ -2,7 +2,7 @@ import * as T from "three";
 import { boluses } from "./bolus";
 import { contour, section } from "./incision";
 import { gastricState } from "./gastric";
-import { receiving, batches } from "./receiving";
+import { biteId, receiving, batches } from "./receiving";
 import { lastSwallowFrame, swallowAt } from "./swallow";
 import { atlasField } from "./atlasField";
 import { type diorama, v3, smooth, sin, tissuePigment } from "./tissue";
@@ -25,6 +25,14 @@ export function fillingPass(frame: number, late: boolean) {
   return { ...batch, progress, seconds, phase: swallowAt(seconds, late) };
 }
 
+// A newly swallowed bite first resolves into individual fragments
+// below the ring. Use the same instant for the menu and the geometry.
+const separated = 268;
+export function visibleBites(frame: number, late: boolean) {
+  const path = fillingPass(frame, late);
+  const present = path.batch + 1 + (path.phase.place > separated + 1 ? 1 : 0);
+  return { present, settled: Math.floor(path.landed) + 1 };
+}
 type Pass = ReturnType<typeof fillingPass>;
 type Scene = ReturnType<typeof diorama>;
 
@@ -40,7 +48,7 @@ function suspension(
   surface: boolean,
 ) {
   const material = new T.ShaderMaterial({
-    uniforms: { level, time, pulse, bites },
+    uniforms: { level, time, pulse, bites, veil: { value: 1 } },
     defines: { ...(water ? { WATER: 1 } : {}), ...(surface ? { SURFACE: 1 } : {}) },
     side: surface ? T.DoubleSide : T.FrontSide,
     transparent: true,
@@ -55,7 +63,7 @@ function suspension(
       }`,
     fragmentShader: `
       ${atlasField}
-      uniform float level,time;
+      uniform float level,time,veil;
       uniform vec4 pulse;
       #ifndef WATER
         uniform vec4 bites[${batches}];
@@ -144,7 +152,7 @@ function suspension(
         #ifdef SURFACE
           alpha*=.73;
         #endif
-        gl_FragColor=vec4(color,min(.965,alpha+.25*glint+.18*bead));
+        gl_FragColor=vec4(color,veil*min(.965,alpha+.25*glint+.18*bead));
       }`,
   });
   material.onBeforeCompile = (shader, renderer) => {
@@ -229,7 +237,7 @@ export function bodyIntake(scene: Scene, cavity: T.BufferGeometry) {
       food(load, 0, progress, (index, rank, pos, size) => {
         if (single !== undefined && rank !== 0) return 0;
         const travel = single ?? (rank === batch + 1 ? path.phase.place : undefined);
-        if (travel !== undefined && travel < 268) return 0;
+        if (travel !== undefined && travel < separated) return 0;
         const spread = smooth(0, 2.8, landed);
         const { x: along, y: lane } = pos;
         const height = 0.14 + 0.83 * ((rank * 0.618034 + 0.18) % 1);
@@ -253,7 +261,7 @@ export function bodyIntake(scene: Scene, cavity: T.BufferGeometry) {
           pos.x += Math.max(0, 47 - pos.x) * smooth(1203, 1181, pos.y) * smooth(1145, 1168, pos.y);
         }
         const scale = 9.1 + (width - 9.1) * spread;
-        const radius = scale * (travel === undefined ? 1 : smooth(268, 281, travel));
+        const radius = scale * (travel === undefined ? 1 : smooth(separated, 281, travel));
         bites.value[rank].set(pos.x, pos.y, pos.z, radius);
         return radius;
       });
@@ -263,6 +271,19 @@ export function bodyIntake(scene: Scene, cavity: T.BufferGeometry) {
   return {
     root,
     move,
+    pick(ray: T.Raycaster) {
+      if (!root.visible) return;
+      const hit = pieces.visible && food ? food.pick(ray) : scene.pick(ray);
+      if (hit && biteId(hit)) return hit;
+      if (hit === "stomach" || hit === "folds" || hit === "bolus") return "stomach";
+    },
+    focus(target: string) {
+      const id = biteId(target);
+      const see = root.visible && pieces.visible && id > 0 && bites.value[id - 1].w > 0.17;
+      food?.focus(see ? target : "");
+      for (const { sleeve, top } of pools)
+        sleeve.material.uniforms.veil.value = top.material.uniforms.veil.value = see ? 0.15 : 1;
+    },
     dispose() {
       for (const p of pools) {
         p.top.geometry.dispose();
