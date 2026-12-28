@@ -48,6 +48,11 @@ export function tipCrossings(f: Frame, d: Study) {
     return flow === "lymph" ? k === "fat" : flow === "blood" ? k !== "fat" : true;
   });
 }
+// The rate belongs to the model's entire intestine. The chosen
+// projection only anchors an enlarged crossing at the same instant.
+export function gutUptake(f: Frame, k: Crossing) {
+  return rateLabel(f, uptakeKinds[k].metric) + (k === "water" ? " mL/min" : " g/min");
+}
 export const firstContact = 0.075;
 export const crossingSeconds = 9;
 export function crossingSteps(k: Crossing, edge = false): Moment[] {
@@ -243,9 +248,7 @@ export function withCrossing(d: Study, id: Case, mixed: boolean, sample?: string
               cue +
               " to pause and isolate this enlarged example. Drag the replay to follow each stage.",
     reading: (f) =>
-      rateLabel(f, metric) +
-      (k === "water" ? " mL/min" : " g/min") +
-      " across the whole intestine. The replay illustrates one route at this minute.",
+      gutUptake(f, k) + " across the whole intestine. The replay illustrates one route at this minute.",
     sites: d.sites.map((s) =>
       s.id === "uptake" || (selectedTip && s.id === d.targetGroup) ? { ...s, trace: metric } : s,
     ),

@@ -147,18 +147,18 @@ export function nearbyTissue(body: T.Group, anchor: T.Vector3) {
           // Keep the neighbouring tissue in the same 3D patch as a
           // distant selection visible through the foreground crests.
           vec3 root=mat3(viewMatrix)*selectedFold;
-          float extent=clamp(.23*length(root+viewMatrix[3].xyz),6.,21.);
+          float extent=clamp(.32*length(root+viewMatrix[3].xyz),9.,34.);
           float foldNear=1.-smoothstep(.23*extent,extent,length(root-nearPoint));
           diffuseColor.a*=.27+front*front*.73;
-          diffuseColor.a+=foldNear*.34;
+          diffuseColor.a+=foldNear*.47;
           ${
             mesh.name === "contents"
               ? `
           if(wetEdgeSite.w>.5){
             float local=length(nearPoint-mat3(viewMatrix)*wetEdgeSite.xyz);
             float rim=1.-smoothstep(.97,3.1,local);
-            diffuseColor.a = max(diffuseColor.a,.22+.73*(1.-smoothstep(5.,19.,local)));
-            diffuseColor.rgb+=vec3(1.45,1.18,.82)*rim;
+            diffuseColor.a = max(diffuseColor.a,.51+.43*(1.-smoothstep(3.5,14.,local)));
+            diffuseColor.rgb+=vec3(.44,.32,.16)*rim;
           }
           `
               : ""
@@ -166,10 +166,9 @@ export function nearbyTissue(body: T.Group, anchor: T.Vector3) {
           ${
             mesh.name === "villi"
               ? `
-            float light=.35+.62*max(0.,dot(normalize(vNormal),vec3(-.44,.54,.71)));
-            diffuseColor.a+=foldNear*.17;
-            gl_FragColor=vec4(sqrt(max(vec3(0.),diffuseColor.rgb))*vec3(.81,.89,.93)*light,diffuseColor.a);
-            return;
+            // Carry the real wet meniscus and tissue finish through
+            // the fade, including the folds outside the selected patch.
+            diffuseColor.a=.16+.15*front+.29*foldNear;
           `
               : ""
           }
