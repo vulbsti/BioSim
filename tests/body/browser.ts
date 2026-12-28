@@ -35113,4 +35113,47 @@ async function followEventsFromBody(
     await p.getByLabel("About Papilla", { exact: true }).waitFor();
     assert.equal(await minute.inputValue(), "48");
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&live=1&still=1");
+    await ready();
+    const flow = p.getByRole("group", { name: "Muscle blood flow", includeHidden: true });
+    const clock = p.getByLabel("Experiment time");
+    const pair = p.locator('.fieldGlass[data-loupe="use"]');
+    await pair.locator("b").waitFor();
+    assert.equal(await flow.locator(".now > span:last-child").textContent(), "7.68 L/min");
+    assert.equal(await pair.locator("b").textContent(), "880 mL/min");
+    const camera = () => p.locator(".bodyScene canvas").getAttribute("data-camera");
+    await p.locator(".bodyScene canvas[data-camera]").waitFor();
+    await pair.locator(".sampleStill").waitFor({ state: "hidden" });
+    const at = await camera();
+    await click("Effort · 30%");
+    await ready();
+    await flow.locator(".then").waitFor({ state: "attached" });
+    assert.equal(await clock.inputValue(), "48");
+    assert.equal(await camera(), at);
+    assert.equal(await flow.locator(".then > span:last-child").textContent(), "7.68 L/min");
+    assert.equal(await flow.locator(".now > span:last-child").textContent(), "4.12 L/min");
+    assert.equal(await pair.locator("b").textContent(), "446 mL/min");
+    const screen = p.viewportSize()!;
+    if (screen.height > 800 || (screen.width > 1190 && screen.height > 650)) {
+      const bar = flow.locator(".flowTrack > span");
+      assert.ok((await bar.nth(0).boundingBox())!.width > (await bar.nth(1).boundingBox())!.width);
+      const box = (await flow.boundingBox())!;
+      assert.ok(box.x > 0 && box.x + box.width <= screen.width + 1);
+    }
+    await click("Select in place · Muscle fibres");
+    await p.getByText("Gold folds show oxygen use.", { exact: true }).first().waitFor();
+    assert.equal(await clock.inputValue(), "48");
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=muscle&view=fibres~leg~carrier-1&angle=fibre-wall&pose=.0583,.1384,.9887,0,0,0&cut=100&still=1&phase=.66&full=1",
+    );
+    await ready();
+    const cell = p.getByLabel("Slide red cell along the muscle", { exact: true });
+    assert.equal(await cell.inputValue(), "66");
+    await cell.fill("54");
+    await cell.fill("70");
+    assert.equal(await cell.inputValue(), "70");
+    assert.equal(await clock.inputValue(), "48");
+  }
 }

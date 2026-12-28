@@ -11,6 +11,7 @@ import {
   transitFraction,
   passageSeconds,
   oxygenShares,
+  muscleActivity,
 } from "./fibreExchange";
 import { scatter, smallBall, type Section } from "./cells";
 import { v3, sin, cos, pi, sat, smooth, tissue } from "./tissue";
@@ -31,7 +32,12 @@ function channels(scene: Section) {
   const lower = track((x) => v3(x, axis(x) - 1.85 + 0.094 * sin(x * 3.37), 0.39 + 0.29 * cos(1.3 * x)));
   scene.add("vessel", new T.Mesh(new T.TubeGeometry(lower, 142, 0.143, 14), border));
 }
-export function capillary(scene: Section, sites: T.Vector3[], receivers: Set<T.Material>[]) {
+export function capillary(
+  scene: Section,
+  sites: T.Vector3[],
+  receivers: Set<T.Material>[],
+  work: T.Vector3[],
+) {
   const channel = track(muscleStream);
   const cover = muscleVessel(scene),
     ride = rideInMuscle(scene.group, channel);
@@ -137,6 +143,8 @@ export function capillary(scene: Section, sites: T.Vector3[], receivers: Set<T.M
     ride(seat ? transitFraction(fallback, seat - 1) : undefined);
     const { bound, offload, step } = oxygenShares(f);
     const count = bound.length + offload.length;
+    const use = muscleActivity(f.muscleUse);
+    for (const w of work) w.set(use, 0, 0);
     const focus = target === "oxygen" ? 1.22 : 1;
     for (const [i, m] of cells.entries()) {
       const t = transitFraction(fallback, i);
@@ -144,6 +152,15 @@ export function capillary(scene: Section, sites: T.Vector3[], receivers: Set<T.M
       const goal = sites[destinations[lane]];
       const release = leavingAt(lane);
       const active = selected === i + 1;
+      if (offload.length && use > 0 && (!selected || active)) {
+        // A new cell reaches this lane only after the previous handoff
+        // has faded. Recompute directly on a backwards seek.
+        const q = (t - release) / transferSpan;
+        if (q > 0.85 && q < 1.54) {
+          const arriving = smooth(0.85, 1, q) * (1 - smooth(1.29, 1.54, q));
+          work[1 + lane].set(use, (q - 0.89) * 1.85, arriving * Math.min(1, offload[0]));
+        }
+      }
       position(m, t, lane);
       if (active) {
         // On a deliberate ride keep both the cell and its landing site in sight.

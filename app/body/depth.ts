@@ -1551,7 +1551,7 @@ export function studyFor(
         name: "Mitochondria",
         color: "#ffbe6f",
         trace: "muscleUse",
-        note: "These gold structures help convert fuel into ATP for contraction. Muscle uses oxygen and releases carbon dioxide. The readings cover all skeletal muscles.",
+        note: "Oxygen helps these folded membranes make ATP, which powers contraction. The folds brighten with oxygen use across all skeletal muscles. A flash marks oxygen arriving.",
       },
       {
         id: "nucleus",

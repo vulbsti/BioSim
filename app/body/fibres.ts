@@ -31,8 +31,8 @@ export function fibreScene(): InteriorScene {
   nearby(scene);
   contractile(scene);
   const open = sheath(scene),
-    { sites, receivers } = contents(scene);
-  const blood = capillary(scene, sites, receivers);
+    { sites, receivers, work } = contents(scene);
+  const blood = capillary(scene, sites, receivers, work);
   const follow = new T.Vector3();
   const { group, dispose } = scene;
   let clock = 0;

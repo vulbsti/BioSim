@@ -7452,9 +7452,10 @@ export default function Body() {
             In Deliver or Vessels → O₂ route, the arteries and veins of the thighs locate one example. The
             blood samples show the combined skeletal muscle bed. Each sample averages the oxygen in blood that
             actually crossed its boundary during the preceding interval. At the start both samples use the
-            initial pools. Cell color reflects saturation. The cells, speed and sizes are illustrations. A
-            hemoglobin input changes the carrying capacity per litre. It does not specify the number or shape
-            of red cells.
+            initial pools. Cell color reflects saturation. Gold folds in the mitochondria brighten with total
+            muscle oxygen use. A passing flash shows oxygen reaching a fold. The cells, speed and sizes are
+            illustrations. A hemoglobin input changes the carrying capacity per litre. It does not specify the
+            number or shape of red cells.
           </p>
           <p>
             Deliver shows amounts in mL for the last ten seconds. Blood within the muscle can gain or lose

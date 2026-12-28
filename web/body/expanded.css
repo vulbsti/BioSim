@@ -6103,6 +6103,18 @@ dialog.circuitList {
           & > div {
             white-space: normal;
           }
+          & .sameTime {
+            display: grid;
+            gap: 0;
+            & > span {
+              justify-content: space-between;
+              gap: 2px;
+            }
+            & .chosen {
+              border: 0;
+              padding: 0;
+            }
+          }
         }
         & + .fieldGlass .fieldCaption {
           left: auto;
@@ -6944,6 +6956,94 @@ dialog.circuitList {
     }
     & input[type="range"] {
       height: 21px;
+    }
+  }
+}
+
+.whole .bodyScene.maximized .fieldGlass[data-loupe="use"] .fieldCaption .muscleFlow {
+  &,
+  & span {
+    font-size: inherit;
+  }
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #acbecd;
+  gap: 8px;
+  & > :is(.now, .then) {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    & > span:last-child {
+      color: white;
+      font-weight: 550;
+    }
+  }
+  & .flowTrack {
+    display: block;
+    height: 4px;
+    width: 40px;
+    background: #c675672b;
+    border-radius: 5px;
+    overflow: hidden;
+    & > span {
+      display: block;
+      height: 100%;
+      background: #fb8978;
+      border-radius: 5px;
+    }
+  }
+  & .then {
+    opacity: 0.78;
+  }
+  & .now > span:first-child:not(.flowTrack) {
+    color: #80ddc7;
+  }
+  @media (min-width: 791px) and (max-width: 1450px) and (min-height: 651px) {
+    &:has(.then) {
+      display: grid;
+      gap: 2px 10px;
+      grid-template-columns: auto auto;
+      & > span:first-child {
+        grid-column: 1/-1;
+        justify-content: center;
+      }
+    }
+  }
+  @media (max-width: 790px) {
+    display: grid;
+    gap: 0;
+    margin: 0 4px 3px;
+    line-height: 1.18;
+    & > span:first-child {
+      justify-content: center;
+    }
+    & > :is(.now, .then) {
+      gap: 3px;
+      justify-content: space-between;
+    }
+    & .flowTrack {
+      width: auto;
+      min-width: 16px;
+      flex: 1;
+    }
+  }
+  @media (max-width: 790px) and (max-height: 779px), (max-height: 650px) and (orientation: landscape) {
+    display: none;
+  }
+}
+
+@media (min-width: 791px) and (max-width: 1450px) and (min-height: 651px) {
+  .whole .bodyScene.maximized .fieldGlass[data-loupe="air"] .fieldCaption .sameTime {
+    display: grid;
+    gap: 0;
+    & > span {
+      justify-content: space-between;
+      gap: 12px;
+    }
+    & .chosen {
+      border: 0;
+      padding: 0;
     }
   }
 }

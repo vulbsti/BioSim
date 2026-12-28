@@ -19402,3 +19402,52 @@ test("Each papilla drains over its own receiving surfaces, across both shared ri
   assert.equal(studyFor("kidneys", example, "drink")!.renalTrip!.example, true);
   assert.equal(ureterDestination(studyFor("kidneys", address("ureter", example), "drink")!), "ureters");
 });
+
+test("Muscle folds brighten with demand and respond locally on oxygen arrival, including a backward scrub", async () => {
+  const { phaseAtCell, leavingAt, transferSpan, muscleActivity } =
+    await import("../../app/body/fibreExchange");
+  const { fibreScene } = await import("../../app/body/fibres");
+  const { timeline } = await import("../../app/body/model");
+  const view = fibreScene(),
+    run = timeline("run", 60),
+    easy = timeline("run", 30)[48];
+  const work: T.Vector3[] = [];
+  view.group.traverse((obj) => {
+    if (!(obj instanceof T.Mesh) || !obj.geometry.getAttribute("foldSeat")) return;
+    const m = obj.material as T.MeshStandardMaterial;
+    const s = {
+      uniforms: {} as Record<string, T.IUniform>,
+      vertexShader: T.ShaderLib.standard.vertexShader,
+      fragmentShader: T.ShaderLib.standard.fragmentShader,
+    };
+    m.onBeforeCompile(s as Parameters<typeof m.onBeforeCompile>[0], {} as T.WebGLRenderer);
+    assert.equal(obj.geometry.getAttribute("foldSeat").count, obj.geometry.getAttribute("position").count);
+    work.push(s.uniforms.foldWork.value);
+  });
+  assert.equal(work.length, 5);
+  assert.ok(muscleActivity(run[48].muscleUse) > muscleActivity(easy.muscleUse));
+  assert.ok(muscleActivity(easy.muscleUse) > muscleActivity(run[0].muscleUse));
+  for (let id = 1; id <= 12; id++) {
+    const lane = (id - 1) % 4;
+    const move = (q: number, f = run[48]) => {
+      view.update(f, 0, 0, "carrier-" + id, 1, phaseAtCell(id, leavingAt(lane) + q * transferSpan));
+      for (const w of work) assert.equal(w.x, muscleActivity(f.muscleUse));
+      return work.map((w) => w.z > 0);
+    };
+    const none = work.map(() => false);
+    assert.deepEqual(move(0.45), none);
+    assert.deepEqual(
+      move(1.04),
+      work.map((_, i) => i === lane + 1),
+    );
+    const at = work[lane + 1].clone();
+    move(1.24);
+    assert.ok(work[lane + 1].y > at.y);
+    assert.deepEqual(move(1.62), none);
+    move(1.04);
+    assert.ok(at.equals(work[lane + 1]));
+    assert.deepEqual(move(1.04, { ...run[48], muscleOutlet: run[48].content }), none);
+    assert.deepEqual(move(1.04, { ...run[48], muscleUse: 0 }), none);
+  }
+  view.dispose();
+});
