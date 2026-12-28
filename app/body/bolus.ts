@@ -370,7 +370,7 @@ export function biteWindow(group: T.Group) {
 
 // Pigment stays in passage coordinates. A surge toward the ring, a wider
 // return current and streaks of oil make the motion of the surface visible.
-export function mixingPool(inside: boolean) {
+export function mixingPool(inside: boolean, wallTracks?: T.Vector4[]) {
   const state = new T.Vector4(),
     wake = new T.Vector4(),
     spots = Array.from({ length: 19 }, () => new T.Vector4()),
@@ -508,6 +508,20 @@ ${
          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.80,.53)*shade,.67*breaking);
          bumpHeight=crest+.36*stain+.21*fine+.30*swirl+.22*grain+.19*sin(1.8*stir.x+1.33*stir.y+3.*fine);
          roughnessFactor=.13+.10*grain+.036*fine;
+         ${
+           inside
+             ? `
+         // At eye level the reflected lining hides the mixing edge.
+         // Coarser islands of pulp separate into streaks in its wake.
+         float pulp=tissueField(1.47*drift+vec3(.39*grain,.87*stain,.23*fine));
+         float island=smoothstep(.34,.73,.63*pulp+.37*fine);
+         diffuseColor.rgb*=.68+.51*island+.18*oil;
+         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.94,.55,.24)*(.61+.42*island),.84*breaking);
+         roughnessFactor+=.13*island;
+         bumpHeight+=.37*island+.21*fine;
+         `
+             : ""
+         }
        #endif
       ${
         !surface && !inside
@@ -564,7 +578,16 @@ ${
         float secondary=smoothstep(.60,1.,dot(bounce,normalize(vec3(.82,.39,-.22))));
         vec3 reflection=vec3(.52,.18,.087)*(.3+.67*fresnel)+vec3(1.,.82,.63)*(.55*strip*strip+.3*secondary);
         float light=pow(max(0.,dot(bounce,normalize(vec3(.07,.94,.36)))),39.);
-          outgoingLight+=reflection*(.18+.64*fresnel)+vec3(1.,.83,.61)*(.31+.47*breaking)*light;
+          outgoingLight+=reflection*(${inside ? ".12+.36*fresnel" : ".18+.64*fresnel"})+vec3(1.,.83,.61)*(.31+.47*breaking)*light;
+        ${
+          inside
+            ? `
+        float breakingEdge=smoothstep(.03,.6,foam);
+        vec3 mixed=vec3(.27,.113,.04)+vec3(.79,.53,.24)*smoothstep(.09,.72,breaking+.17*island);
+        outgoingLight=mix(outgoingLight, mixed*(.72+.85*fine)+.5*light, .76*breakingEdge);
+        `
+            : ""
+        }
         #include <opaque_fragment>
       `,
         );
@@ -572,7 +595,7 @@ ${
     return coat;
   }
   return {
-    coat: mixturePaint(),
+    coat: mixturePaint(wallTracks),
     topCoat: (tracks: T.Vector4[]) => mixturePaint(tracks),
     wake,
     spots,

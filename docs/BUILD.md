@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Stand beside a secreting pit](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=antrum~cutaway!!juice~pit-1&phase=.3&still=1&angle=gastric-pits&pose=-.92358,.29555,.24937,0,0,0&full=1) · [PR 833](https://github.com/vulbsti/BioSim/pull/833). Watch the release, turn a phone and enter through the gland preview. Back inside returns to the moving fold. Try [riding a bite](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=26&organ=stomach&view=antrum~cutaway!!bite-1~bite-1&phase=.52&still=1&angle=at-bite-1&pose=0,.605,.796,0,0,0&full=1) and hide the controls.
+**Current work.** [Watch juice meet the food](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=antrum~cutaway!!juice~pit-1&phase=.75&still=1&angle=gastric-pits&pose=-.92358,.29555,.24937,0,0,0&full=1) · [PR 834](https://github.com/vulbsti/BioSim/pull/834). Move from 52% to 89% along the release. The film comes down the fold and fans out through the food. Fragments separate as the front reaches them. Change pit to see another release at that same instant.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Compare juice leaving one gastric pit, running down its fold and spreading over a moving meal. Check the appearance of the liquid at contact, then follow the smaller contents through the outlet and into the intestinal folds.
+**Next visible work.** Ride the outgoing portion into the duodenum. Check whether the flake is recognisable on both sides of the ring, then follow a nutrient from the moving contents into a villus.
 
-**Verification so far.** The full 830 run passed 589 Body and 16 Pulse checks. The 832 run passed 17 Pulse checks. The 808 walkthrough passed Body, WebGL fallback, Pulse and oxygen journeys. The 823 run stopped at an outdated outlet cue. The affected sequence now passes with the revised cue. Checked cameras from 320 to 1366 pixels. Tested hiding tools, rotating a phone, entering and returning from a gland, and the four overview sample pairs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 830 run passed 589 Body and 16 Pulse checks. The 832 run passed 17 Pulse checks. The 808 walkthrough passed Body, WebGL fallback, Pulse and oxygen journeys. The 823 run stopped at an outdated outlet cue. The affected sequence now passes with the revised cue. The 833 walkthrough is under way. Checked 31 gastric, pit and meal cases including all 14 contacts, water, empty contents and changing selection. Reviewed six moments of one release. Tested scrubbing, the gland and return at 1366 and 390 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Carry a release down the fold and into the moving meal · [PR 834](https://github.com/vulbsti/BioSim/pull/834)
+
+The surface shader and the small food pieces use the contact point, bend and front of the visible sheet in the stomach passage. The meal moves independently of which pit is being inspected. A drink keeps its own clear surface. The motion illustrates mixing and leaves the amount of food, acid and protein breakdown unchanged.
 
 ### 28 December · Keep the pit, bite and gland trip inside the expanded stomach · [PR 833](https://github.com/vulbsti/BioSim/pull/833)
 
