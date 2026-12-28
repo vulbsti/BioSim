@@ -5383,3 +5383,18 @@ dialog.circuitList {
     linear-gradient(transparent, #000 8%, #000 92%, transparent);
   mask-composite: intersect;
 }
+
+.whole .bandView .bandCue {
+  flex: 1 0 100%;
+  pointer-events: none;
+  text-align: center;
+  line-height: 1.3;
+  font-size: clamp(12px, 1.2vw, 15px);
+  font-weight: 520;
+  color: var(--text, #deecec);
+  text-shadow: 0 1px 5px #071016;
+}
+.whole .bandView .depthTop button[data-band-step][aria-pressed="true"] {
+  background: #8be1d1;
+  color: #142532;
+}

@@ -33441,4 +33441,48 @@ async function followEventsFromBody(
       "true",
     );
   }
+  {
+    await p.goto(
+      url + "?case=run&dose=60&t=48&organ=heart&view=myocyte~chambers!!wall&beat=.775&cut=88&still=1",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas[data-camera]");
+    await p.locator('canvas[data-tissue="myocyte"]').waitFor();
+    const beat = p.getByLabel("Scrub one heartbeat");
+    const angle = () => cv.getAttribute("data-camera");
+    await p.getByLabel("Inspect a heart muscle cell").selectOption("fibrils");
+    await p.getByLabel("Open the heart muscle cell").fill("74");
+    await p.waitForTimeout(400);
+    const original = await angle();
+    await click("How it pulls");
+    await p.locator('canvas[data-tissue="heart-band"][data-beat="0.775"]').waitFor();
+    const parts = p.getByLabel("Inspect a sarcomere in the heart");
+    await parts.waitFor();
+    await p.waitForTimeout(400);
+    const initial = await angle();
+    let last = 0;
+    for (const [name, part] of [
+      ["Signal", "trigger"],
+      ["Release", "gate"],
+      ["Pull", "myosin"],
+      ["Recover", "pump"],
+    ]) {
+      await click(name);
+      await p.locator('[data-band-step="' + name + '"][aria-pressed=true]').waitFor();
+      assert.match((await beat.getAttribute("aria-valuetext"))!, new RegExp(name));
+      const time = +(await beat.inputValue());
+      assert.ok(time > last);
+      await parts.selectOption(part);
+      await p.locator('canvas[data-target="' + part + '"]').waitFor();
+      assert.equal(+(await beat.inputValue()), time);
+      assert.equal(await angle(), initial);
+      last = time;
+    }
+    await click("Back to cell");
+    await p.locator("canvas[data-tissue=myocyte][data-target=fibrils]").waitFor();
+    await p.waitForTimeout(300);
+    assert.equal(await angle(), original);
+    assert.equal(await p.getByLabel("Open the heart muscle cell").inputValue(), "74");
+    assert.equal(+(await beat.inputValue()), last);
+  }
 }

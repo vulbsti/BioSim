@@ -10,6 +10,7 @@ export const usesHeartbeat = (k?: string | null) =>
   k === "chambers" ||
   k === "aorta" ||
   k === "myocyte" ||
+  k === "heart-band" ||
   k === "coronary-bed" ||
   k === "coronary-slice" ||
   k === "caval-return" ||

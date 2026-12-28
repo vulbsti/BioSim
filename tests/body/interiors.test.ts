@@ -18618,3 +18618,56 @@ test("one beating heart cell opens over its nucleus, with separate muscle, joint
     scene.dispose();
   }
 });
+
+import { heartBand } from "../../app/body/heartBand";
+import { bandSteps, bandStop, heartBandAt } from "../../app/body/heartBandStudy";
+
+test("a heart sarcomere receives the signal before shortening, pumps calcium back and preserves its parent cell", () => {
+  const wall = address("myocyte", "chambers~~wall", "fibrils");
+  const d = studyFor("heart", address("heart-band", wall, "pump"), "run")!;
+  assert.equal(d.parent, wall);
+  assert.equal(d.target, "pump");
+  const rightWall = address(
+    "myocyte",
+    address("coronary-bed", "coronary-slice~surface!right-coronary"),
+    "junction",
+  );
+  const rightBand = studyFor("heart", address("heart-band", rightWall), "run")!;
+  assert.match(rightBand.scope, /Right ventricle/);
+  assert.equal(rightBand.parent, rightWall);
+  const scene = heartBand();
+  const frame = timeline("run", 60)[48];
+  try {
+    for (const heartRate of [65, 138]) {
+      const pulse = heartCycle({ heartRate, strokeVolume: 84, map: 87, sympathetic: 0.63 });
+      for (const right of [false, true]) {
+        const times = bandSteps.map((s) => bandStop(pulse, s, right));
+        assert.ok(times.every((t, i) => t > 0 && t < 1 && (!i || times[i - 1] < t)));
+        const [a, b, c, e] = times.map((t) => heartBandAt(pulse, t, right));
+        assert.ok(a.entry > 0.4 && a.release === 0 && a.calcium === 0);
+        assert.ok(b.release > 0.92 && b.calcium > 0 && b.calcium < 0.8);
+        assert.ok(c.span < b.span && c.calcium > 0.93 && c.overlap > b.overlap);
+        assert.ok(e.uptake > 0.93 && e.calcium < c.calcium);
+        for (const t of [...times, 0, 1]) {
+          const band = heartBandAt(pulse, t, right);
+          assert.equal(band.span, 2.85 * myocyteShape(pulse, t, right).length);
+          assert.equal(band.thick, a.thick);
+          assert.equal(band.thin, a.thin);
+        }
+      }
+      scene.update(frame, 0, 0, "", 1, bandStop(pulse, "Signal"), false, { ...d, pulse });
+      scene.group.updateMatrixWorld(true);
+      const x = 5 * heartBandAt(pulse, bandStop(pulse, "Signal")).span;
+      const pick = (x: number, y: number) =>
+        scene.pick(new T.Raycaster(new T.Vector3(x, y, 10), new T.Vector3(0, 0, -1)));
+      assert.equal(pick(x + 2.45, 0), "tubule");
+      assert.equal(pick(x + 1.65, 1.5), "trigger");
+      assert.equal(pick(x + 0.53, 1.5), "gate");
+      assert.equal(pick(x, -4.2), "store");
+      assert.equal(pick(6, 0), "myosin");
+      assert.equal(pick(5, -1.4), "actin");
+    }
+  } finally {
+    scene.dispose();
+  }
+});

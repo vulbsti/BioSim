@@ -1,3 +1,4 @@
+import { heartBandAt } from "./heartBandStudy";
 import { myocyteLabel } from "./myocyteStudy";
 import { leafletGroup } from "../pulse/valveParts";
 import { isHead, heads, supportedLeaves, type Head } from "../pulse/supports";
@@ -190,7 +191,46 @@ export function updateChamberControl(
     slider.value = String(Math.round(phase * 1000));
     return;
   }
-  const { label: name, stage, detail, amount } = localHeartReading(cycle, phase, key);
+  const { label: name, stage: cycleStage, detail, amount } = localHeartReading(cycle, phase, key);
+  let stage: string = cycleStage;
+  if (label.dataset.beatMode === "heart-band") {
+    const b = heartBandAt(cycle, phase, key === "rv");
+    const action =
+      b.early < 0.49
+        ? "Signal"
+        : b.early < 1.09
+          ? "Release"
+          : b.e < 0.84
+            ? "Pull"
+            : b.uptake > 0.09
+              ? "Recover"
+              : "Rest";
+    stage = action;
+    const scene = label.closest(".bodyScene");
+    const cue = scene?.querySelector(".bandCue");
+    if (cue) {
+      const captions = {
+        Signal: "A signal travels down the blue tubes.",
+        Release: "Calcium pours out of the green stores.",
+        Pull: "Blue heads draw coral strands inward.",
+        Recover: "Yellow pumps take calcium back.",
+        Rest: "The strands slide apart as the heart fills.",
+      };
+      const target = label.dataset.bandTarget;
+      const text =
+        target === "atp" && action !== "Pull"
+          ? "Choose Pull to find ATP on the heads."
+          : target === "calcium" && (action === "Rest" || action === "Signal")
+            ? "Choose Release to see calcium move."
+            : captions[action];
+      if (cue.textContent !== text) {
+        cue.textContent = text;
+        scene
+          ?.querySelectorAll<HTMLElement>("[data-band-step]")
+          .forEach((el) => el.setAttribute("aria-pressed", String(el.dataset.bandStep === action)));
+      }
+    }
+  }
   const status = name + " · " + stage + " · " + amount + " · " + detail + passing;
   if (slider.getAttribute("aria-valuetext") !== status) {
     label.dataset.stage = stage;
@@ -335,6 +375,7 @@ export function ChamberControls({
       data-ride={ride ? "cell-" + ride : undefined}
       data-tracing={tracing || undefined}
       data-beat-mode={depth.kind}
+      data-band-target={depth.kind === "heart-band" ? depth.target : undefined}
       data-valve={balance ? undefined : valve}
       data-supply={depth.kind === "head-supply" ? true : undefined}
       ref={panel}
@@ -544,21 +585,23 @@ export function ChamberControls({
             )
           }
           aria-label={
-            depth.kind === "myocyte"
-              ? "Inspect a heart muscle cell"
-              : depth.kind === "aorta"
-                ? "Inspect the aorta"
-                : depth.kind === "head-supply"
-                  ? "Inspect head and arm supply"
-                  : depth.kind === "lung-outlet"
-                    ? "Inspect the pulmonary trunk"
-                    : depth.kind === "lung-loop"
-                      ? "Inspect pulmonary circulation"
-                      : depth.kind === "vein-mouths" || depth.kind === "caval-mouths"
-                        ? "Inspect the atrium"
-                        : depth.kind === "caval-return"
-                          ? "Inspect venous return"
-                          : "Inspect a heart structure"
+            depth.kind === "heart-band"
+              ? "Inspect a sarcomere in the heart"
+              : depth.kind === "myocyte"
+                ? "Inspect a heart muscle cell"
+                : depth.kind === "aorta"
+                  ? "Inspect the aorta"
+                  : depth.kind === "head-supply"
+                    ? "Inspect head and arm supply"
+                    : depth.kind === "lung-outlet"
+                      ? "Inspect the pulmonary trunk"
+                      : depth.kind === "lung-loop"
+                        ? "Inspect pulmonary circulation"
+                        : depth.kind === "vein-mouths" || depth.kind === "caval-mouths"
+                          ? "Inspect the atrium"
+                          : depth.kind === "caval-return"
+                            ? "Inspect venous return"
+                            : "Inspect a heart structure"
           }
         >
           <option value="">All structures</option>
@@ -621,7 +664,10 @@ export function ChamberControls({
                 ? "Arterial pressure"
                 : depth.kind === "caval-return"
                   ? "Right atrium"
-                  : "Left ventricle"}
+                  : (depth.kind === "myocyte" || depth.kind === "heart-band") &&
+                      depth.parent.includes("right-coronary")
+                    ? "Right ventricle"
+                    : "Left ventricle"}
         </small>
         <strong>One beat</strong>
         <span className="beatTrace">
