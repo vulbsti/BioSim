@@ -1,7 +1,8 @@
 import * as T from "three";
 import { smooth, cos, sin, pi, sheet, tissue, v3, noise } from "./tissue";
 import type { Section } from "./cells";
-import { cutSites, releaseAt, cutPit } from "./gastricPits";
+import { cutSites, releaseAt, cutPit, edgeAtRelease } from "./gastricPits";
+import { fragment } from "./mealBreak";
 import type { gastricState } from "./gastric";
 
 type Grid = ReturnType<typeof sheet>;
@@ -203,6 +204,11 @@ export function gastricFilm(scene: Section, wall: Grid, tracks: T.Vector4[]) {
     coat.renderOrder = 2;
     return coat;
   });
+  // A representative piece in the path of the selected stream. Its torn
+  // faces, loose chips and motion come from the enlarged current itself.
+  const landing = new T.Group();
+  scene.group.add(landing);
+  let movePiece: ReturnType<typeof fragment> | undefined;
   const tint = new T.Color();
   const sample = new T.Object3D(),
     out = v3(),
@@ -216,6 +222,8 @@ export function gastricFilm(scene: Section, wall: Grid, tracks: T.Vector4[]) {
     pool:
       | {
           first: number[];
+          wake: T.Vector4;
+          spots: T.Vector4[];
           coordinate: (u: number) => number;
           sample: (u: number, v: number, out: T.Vector3) => T.Vector3;
         }
@@ -226,10 +234,13 @@ export function gastricFilm(scene: Section, wall: Grid, tracks: T.Vector4[]) {
   ) => {
     let front: { aim: T.Vector3; cycle: number; landed: boolean } | undefined;
     const fed = load.amountVisible && !load.water;
-    const chosen = cutPit(target);
+    const inspecting = target === "wet-piece";
+    const chosen = inspecting ? riding : cutPit(target);
+    const foodHere = !!riding && !!pool && fed;
+    if (!foodHere) movePiece?.(load, 0, false);
     const selected = !!chosen || target === "juice";
     if (selected) {
-      paint.opacity = chosen ? 0.97 : 0.8;
+      paint.opacity = inspecting ? 0.52 : chosen ? 0.97 : 0.8;
       lining.opacity = chosen ? 0.94 : 1;
       bead.material.opacity = 0.97;
     }
@@ -417,6 +428,35 @@ export function gastricFilm(scene: Section, wall: Grid, tracks: T.Vector4[]) {
         }
       }
       if (riding === i + 1) {
+        if (foodHere && pool) {
+          movePiece ??= fragment(scene, landing);
+          const moment = edgeAtRelease(cycle);
+          const flake = movePiece(load, moment)!;
+          // Intersect the moving sheet in the same coordinates as the
+          // spreading film. The eddy starts to turn the piece on contact.
+          const drag = smooth(0.68, 0.91, cycle);
+          const distance = 0.35 + 0.3 * drag;
+          const turn = (seed * 2 - 1) * 0.11;
+          const eddy = 9 * distance + i - 5 * smooth(0.615, 0.975, cycle);
+          const drift = (turn * distance + 0.042 * sin(eddy)) * distance;
+          pool.sample(
+            T.MathUtils.clamp(u + drift + 0.011, 0.02, 0.98),
+            T.MathUtils.clamp(edge - distance * (0.32 + 0.23 * seed), 0.02, 0.98),
+            landing.position,
+          );
+          landing.rotation.set(0.17 + 0.18 * drag, 0.27 - 0.62 * drag, -0.16 + 0.32 * drag);
+          landing.scale.setScalar(0.216);
+          landing.position.sub(out.copy(flake).multiply(landing.scale).applyQuaternion(landing.quaternion));
+          landing.position.y += 0.22;
+          movePiece.contact(pool.wake, pool.spots);
+          for (const child of landing.children) {
+            if (!(child instanceof T.Mesh)) continue;
+            const visible = !target || inspecting || chosen === riding;
+            child.material.opacity = inspecting ? 1 : visible ? 0.94 : 0.18;
+            child.material.transparent = true;
+            child.material.depthWrite = visible;
+          }
+        }
         // Ride just behind the leading bead. Keep the address even
         // if another part of the lining is selected during the ride.
         const row = landed ? wallRows + 14 : field.rows - 3;

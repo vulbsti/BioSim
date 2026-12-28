@@ -10152,6 +10152,7 @@ import {
   pitNumber,
   pitSites,
   releaseAt as pitReleaseAt,
+  edgeAtRelease,
   emergingPit,
   nextRelease,
   contractionAt,
@@ -14382,6 +14383,64 @@ test("A view above the pool enters at a swelling pit even as earlier releases di
   }
 });
 
+test("A release meets the same moving fragment that opens under the surface", () => {
+  const cut = stomachScene(),
+    sample = juiceScene();
+  const meal = timeline("meal", 75, false, null, "mixed")[48],
+    water = timeline("drink", 600)[14];
+  const phone = new T.PerspectiveCamera(passageEye.fov, 390 / 743, 0.024, 500);
+  phone.position.z = passageEye.radius;
+  phone.updateMatrixWorld(true);
+  const ray = new T.Raycaster();
+  const surface = () => cut.group.getObjectByName("wet-piece")!.parent!;
+  try {
+    for (let pit = 1; pit <= cutSites.length; pit++) {
+      const source = "cutaway~cutaway~pit-" + pit + "~along-" + pit;
+      const ride = studyFor("stomach", source, "meal", true)!;
+      const picked = studyFor("stomach", targetAddress(ride, "wet-piece"), "meal", true)!;
+      assert.equal(picked.followPit, pit);
+      assert.equal(picked.target, "wet-piece");
+      assert.equal(studyFor("stomach", source.replace("pit-" + pit, "wet-piece"), "drink")?.target, "");
+      for (const cycle of [0.76, 0.88]) {
+        const seconds = contractionAt(pit, cycle) * squeezeSeconds;
+        cut.update(meal, 0, 0, ride.target, 0.95, seconds, false, ride);
+        cut.group.updateMatrixWorld(true);
+        const pose = cut.group.matrix.clone();
+        const edgeAtPool = surface()
+          .children.filter((p) => !(p instanceof T.InstancedMesh))
+          .sort((a, b) => b.position.x - a.position.x)[0];
+        assert.ok(edgeAtPool.visible);
+        if (cycle === 0.88) {
+          const p = edgeAtPool.getWorldPosition(new T.Vector3()).project(phone);
+          assert.ok(Math.hypot(p.x, p.y) < 0.17);
+          ray.setFromCamera(new T.Vector2(p.x, p.y), phone);
+          assert.equal(cut.pick!(ray), "wet-piece");
+        }
+        const at = edgeAtRelease(cycle);
+        sample.update(meal, 0, 0, "flake", 0, at);
+        sample.group.updateMatrixWorld(true);
+        const enlarged = sample.group.getObjectByName("flake")!;
+        assert.ok(
+          edgeAtPool.matrix.elements.every((x, i) => Math.abs(x - enlarged.matrix.elements[i]) < 1e-9),
+        );
+        cut.update(meal, 0, 0, picked.target, 0.95, seconds, false, picked);
+        cut.group.updateMatrixWorld(true);
+        assert.deepEqual(cut.group.matrix, pose);
+      }
+    }
+    const path = "cutaway~cutaway~pit-4~along-4";
+    for (const frame of [water, timeline("run", 60)[48]]) {
+      const d = studyFor("stomach", path, "drink")!;
+      cut.update(frame, 0, 0, d.target, 0.95, 0.27 * squeezeSeconds, false, d);
+      assert.ok(surface().children.every((p) => !p.visible));
+    }
+    cut.update(meal, 0, 0, "", 1, 0);
+    assert.ok(surface().children.every((p) => !p.visible));
+  } finally {
+    sample.dispose();
+    cut.dispose();
+  }
+});
 test("The juice ride keeps the rendered bead in view from each pit through the fold and onto the meal", () => {
   const scene = stomachScene(),
     meal = timeline("meal", 75, false, null, "mixed"),

@@ -35740,6 +35740,31 @@ async function followEventsFromBody(
       () => document.querySelector<HTMLInputElement>(".gastricCycle input")?.value === "88",
     );
     await p.getByRole("button", { name: "Play secretion" }).waitFor();
+    const heldFilm = await film.getAttribute("data-camera");
+    const box = (await film.boundingBox())!;
+    const spot: [number, number] = [box.x + box.width / 2 + box.height * 0.01, box.y + box.height * 0.495];
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(...spot);
+    else await p.mouse.click(...spot);
+    const edge = p.locator("canvas[data-extent=along-pit-4][data-target=wet-piece]");
+    await edge.waitFor();
+    assert.equal(await edge.getAttribute("data-camera"), heldFilm);
+    assert.equal(await release.inputValue(), "88");
+    await click("Follow edge");
+    const sample = p.locator("canvas[data-extent=with-flake]"),
+      tear = p.getByLabel("Scrub the current");
+    await sample.waitFor();
+    assert.equal(await tear.inputValue(), "40");
+    await tear.fill("90");
+    await click("Back to stream");
+    await edge.waitFor();
+    assert.equal(await release.inputValue(), "88");
+    await click("Juice reaches the meal");
+    await click("Follow edge");
+    await sample.waitFor();
+    assert.equal(await tear.inputValue(), "22");
+    await click("Back to stream");
+    await edge.waitFor();
+    await release.fill("88");
     await click("Back inside");
     await room.waitFor();
     await p.waitForTimeout(520);
@@ -35747,5 +35772,18 @@ async function followEventsFromBody(
     assert.equal(await position.inputValue(), "95");
     assert.equal(await phase.inputValue(), "28");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await p.goto(
+      url +
+        "?case=drink&dose=600&t=14&organ=stomach&view=cutaway~cutaway!cutaway!juice!inside~pit-4~along-4&angle=along-pit-4&phase=.276177&pose=0,0,1,0,0,0&still=1&cut=95&full=1",
+    );
+    await ready();
+    await film.waitFor();
+    assert.equal(await p.getByRole("button", { name: "Meal fragment" }).count(), 0);
+    assert.equal(await p.getByRole("button", { name: "Follow edge" }).count(), 0);
+    await click("In the juice");
+    await p.locator("canvas[data-tissue=gastric-fluid]").waitFor();
+    await click("Back to stream");
+    await film.waitFor();
+    assert.equal(await release.inputValue(), "88");
   }
 }

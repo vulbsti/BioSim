@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [See the drop on a fold](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~cutaway!cutaway!juice!inside~pit-4~along-4&angle=along-pit-4&phase=.49&pose=0,0,1,0,0,0&still=1&cut=95&full=1) · [PR 878](https://github.com/vulbsti/BioSim/pull/878). Drag the secretion slider from At pit through Fold. Watch the thicker head of the drop leave a wet trail and flatten over the meal.
+**Current work.** [At the wet edge](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~cutaway!cutaway!juice!inside~pit-4~along-4&angle=along-pit-4&phase=.276177&pose=0,0,1,0,0,0&still=1&cut=95&full=1) · [PR 879](https://github.com/vulbsti/BioSim/pull/879). At the pool, tap the piece in the wet trail. Follow its edge under the surface. Rewind to see how the broken faces fit and return to the same pit.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Stay with the liquid at the end of its path. Make a food edge in the path of the release directly inspectable and carry that location into the current. Keep the physical tear distinct from protein chemistry. Do not show solid food in water or an empty stomach.
+**Next visible work.** Let visitors find this piece naturally as it comes into view. Keep both faces visible in the close-up until the separation is clear. Then check whether a first visit to the insulin experiment shows what changes at the muscle.
 
-**Verification so far.** The 874 suite passed 607 Body and 17 Pulse checks. The 808 browser walk passed. The 873 walk hit the capillary wall at the old red cell location. Both the wall and compressed cell passed as separate targets in the updated test. Compared two releases at six instants and checked the attachment, moving tip and pool. Tested the release, gland return, red cell and hemoglobin trips at 1366 and 390 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 874 suite passed 607 Body and 17 Pulse checks. The 808 browser walk passed. The 873 walk hit the capillary wall at the old red cell location. Both the wall and compressed cell passed as separate targets in the updated test. The 878 browser walk is running. Ten targeted checks passed, including surface contact at every pit and empty and water controls. Tested the trip through a gland, the fragment and back at 1366, 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Carry a food edge from the pool into the moving contents · [PR 879](https://github.com/vulbsti/BioSim/pull/879)
+
+Let the spreading liquid touch a representative meal fragment. Move that fragment, the reflections around it and the chips at the seam together. Carry the same two pieces and tear position into the close view. Preserve the pit, the release phase and the experiment clock on return. Water and empty examples have no solid to follow.
 
 ### 28 December · Show the changing shape and reflections of liquid on a gastric fold · [PR 878](https://github.com/vulbsti/BioSim/pull/878)
 
