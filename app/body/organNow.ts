@@ -96,30 +96,37 @@ export function organNow(
       note: `Skin releases ${value("sweat")} mL of sweat per minute. Evaporation carries away ${value("cooling")} W of heat.`,
       next: id === "heat" ? "kidneys" : "heart",
     };
-  if (organ === "heart" && (id === "run" || id === "heat"))
+  if (organ === "heart") {
+    const flow =
+      id === "meal"
+        ? "The gut receives " + value("gutFlow") + " L/min."
+        : id === "drink"
+          ? "The kidneys receive " + value("kidneyFlow") + " L/min."
+          : "";
     return {
       cue: value("strokeVolume") + " mL per beat",
-      note: `Each beat moves about ${value("strokeVolume")} mL. At ${value("heartRate")} beats a minute, the heart pumps ${value("output")} L/min.`,
-      next: id === "run" ? "muscle" : "skin",
+      note: flow
+        ? `At ${value("heartRate")} beats a minute the heart pumps ${value("output")} L/min. ${flow}`
+        : `Each beat moves about ${value("strokeVolume")} mL. At ${value("heartRate")} beats a minute, the heart pumps ${value("output")} L/min.`,
+      next: id === "run" ? "muscle" : id === "heat" ? "skin" : id === "drink" ? "kidneys" : "gut",
     };
-  if (id === "run") {
-    if (organ === "lungs")
-      return {
-        cue: value("tidal") + " mL per breath",
-        note: `Together the lungs draw in ${value("tidal")} mL per breath. Blood picks up ${value("uptake")} mL of oxygen per minute on its way to the heart.`,
-        next: "heart",
-      };
-    if (organ === "muscle")
-      return {
-        cue: value("muscleUse") + " mL O₂ used/min",
-        note: `All skeletal muscles together receive ${value("muscleFlow")} L of blood and use ${value("muscleUse")} mL of oxygen per minute.`,
-        next: "lungs",
-      };
-    if (organ === "brain")
-      return {
-        cue: value("brainFlow") + " L/min to the brain",
-        note: `Blood supplies the whole brain at ${value("brainFlow")} L/min out of the heart’s ${value("output")} L/min.`,
-        next: "heart",
-      };
   }
+  if (organ === "lungs")
+    return {
+      cue: value("tidal") + " mL per breath",
+      note: `Together the lungs draw in ${value("tidal")} mL per breath. Blood picks up ${value("uptake")} mL of oxygen per minute on its way to the heart.`,
+      next: "heart",
+    };
+  if (id === "run" && organ === "muscle")
+    return {
+      cue: value("muscleUse") + " mL O₂ used/min",
+      note: `All skeletal muscles together receive ${value("muscleFlow")} L of blood and use ${value("muscleUse")} mL of oxygen per minute.`,
+      next: "lungs",
+    };
+  if (organ === "brain")
+    return {
+      cue: value("brainFlow") + " L/min to the brain",
+      note: `Blood supplies the whole brain at ${value("brainFlow")} L/min out of the heart’s ${value("output")} L/min.`,
+      next: "heart",
+    };
 }

@@ -9672,6 +9672,12 @@
   background: #0b1a24f2;
   box-shadow: 0 4px 18px #0005;
 }
+.whole .bodyScene:has(.offscreenOrgan:not([hidden])) .tag:not(.marked, :hover, :focus-visible) {
+  opacity: 0.46;
+  & :is(small, .level) {
+    visibility: hidden;
+  }
+}
 .whole .offscreenOrgan span {
   transform: rotate(var(--toward, 0rad));
   font-size: 18px;
