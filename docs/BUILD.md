@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Stand over the meal](http://localhost:3016/body/?case=meal&dose=75&t=48&food=mixed&organ=stomach&view=cutaway~cutaway~~inside&angle=gastric-cavity&phase=.38&pose=0,0,1,0,0,0&full=1&still=1&cut=100) · [PR 830](https://github.com/vulbsti/BioSim/pull/830). Turn a phone sideways. Use the eye control to look around from the same spot. Return to By folds and Over pool before leaving through Back to cutaway. In a narrow view swipe across the row of parts or actions.
+**Current work.** [Follow filling from the left ventricle](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.775&cut=93&still=1&full=1&angle=in-lv-mitral&pose=.498348,-.496996,.710383,0,0,0) · [PR 831](https://github.com/vulbsti/BioSim/pull/831). Compare Filling and Ejection. Watch the stream narrow, stop at the inlet and turn in the chamber. Choose Outlet and look for a second stream as the aortic valve opens. Tap a leaflet to clear the surrounding light.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review what flows through a heart chamber from inside it. Enlarged cells can look like isolated objects hanging in air. Improve how the movement of the fluid explains filling, turning and ejection, then recheck the cut surface, closed valves and the ride on both sides.
+**Next visible work.** Follow one branching cord from leaflet to muscle in the heart. Inspect slack, tension and the join at each end on both sides. Address the flat bands and gaps that are still visible at close range. Then follow food through the stomach and gut to review how the living surfaces handle it.
 
-**Verification so far.** The full 825 run passed 588 Body and 16 Pulse checks. The 808 walkthrough passed Body, WebGL fallback, Pulse and oxygen journeys. A later run timed out selecting a forearm. The 823 walkthrough passed that step and is continuing. A full run through 830 has started. Inspected interior layouts from 320 to 844 pixels and checked hiding and restoring tools without moving the camera. Tested turning a phone above an open stomach, reaching the folds and meal surface at the held minute, and returning to the cut wall. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 830 run passed 589 Body and 16 Pulse checks. The 808 walkthrough passed Body, WebGL fallback, Pulse and oxygen journeys. The ongoing 823 run passed the forearm selection that timed out in an earlier walkthrough. Checked the same view at seven phases, compared the cut and chamber interiors, and tested all four crossings, both cell rides, selection and return on wide and narrow screens. Passed 34 related Body tests and 16 Pulse tests. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Keep the blood visible around the cells in each heart chamber · [PR 831](https://github.com/vulbsti/BioSim/pull/831)
+
+Near discs use a lighter version of the curved cell on the ride. Farther samples merge into the surrounding blood. Their positions also carry the moving light through the valve and around the chamber, so the crossing stops when the opening closes. The tracked cell remains distinct. The transparent fluid is an illustration.
 
 ### 28 December · Give working interiors room above the timeline when a phone turns · [PR 830](https://github.com/vulbsti/BioSim/pull/830)
 

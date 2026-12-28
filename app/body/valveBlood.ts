@@ -18,7 +18,7 @@ import { outletBlood } from "./outletBlood";
 import { outflowAt } from "./arterialCycle";
 import { followHeartCell, heartCellAt, traceSide } from "./ventricularPassage";
 import { transport } from "./beat";
-import { disc } from "./cells";
+import { bloodLight } from "./bloodLight";
 import { closeDisc } from "./bloodSpace";
 import { noise } from "./tissue";
 import { pulmonaryCells, branchSamples, streamSpin } from "./pulmonaryCells";
@@ -56,8 +56,16 @@ function cellPaint(shared: Record<string, T.IUniform>, k: Valve | Ventricle) {
       // The instances tilt and flex. Correct the normal for the
       // non-uniform axes before reflecting light from either face.
       vec3 lengths=vec3(dot(shape[0],shape[0]),dot(shape[1],shape[1]),dot(shape[2],shape[2]));
-      vec3 n=shape*(normal/max(lengths,vec3(.000001)));
-      vec3 delta=mat3(instanceMatrix)*position;
+      vec3 bent=position,axis=normal;
+      #ifndef LEAD_CELL
+      // Vary the flex as the disc turns. Shear about the mid-plane
+      // leaves its centre and volume fixed. Warp the normal with it.
+      float bend=.19*shape[1].z*inversesqrt(max(lengths.y,.000001))*(1.-sectionCells);
+      bent.y+=bend*position.x*position.z;
+      axis.xz-=bend*position.zx*normal.y;
+      #endif
+      vec3 n=shape*(axis/max(lengths,vec3(.000001)));
+      vec3 delta=shape*bent;
       deform(centre,n,squeeze,atrium);
       vec4 eye=modelViewMatrix*vec4(centre,1.);
       #ifdef RETAINED
@@ -78,7 +86,7 @@ function cellPaint(shared: Record<string, T.IUniform>, k: Valve | Ventricle) {
       #ifdef LEAD_CELL
       delta*=weight*(1.+sectionCells*.49);
       #else
-      delta*=weight*(1.+.12*sectionCells);
+      delta*=weight*mix(.78,1.12,sectionCells);
       #endif
       local=centre+delta;
       vec4 p=eye+modelViewMatrix*vec4(delta,0.);
@@ -121,13 +129,26 @@ function cellPaint(shared: Record<string, T.IUniform>, k: Valve | Ventricle) {
       c*=soft*(.60+.4*smoothstep(.04,.66,edge));
       c+=vec3(.76,.29,.14)*grazing*.26+vec3(1.,.79,.6)*glint*.34;
       c+=vec3(.92,.53,.45)*pow(max(0.,dot(normalize(v+vec3(.53,.2,.76)),n)),29.)*.305;
-      #ifdef RETAINED
-      c=mix(c,vec3(.31,.022,.029),.45*(1.-sectionCells)*smoothstep(8.,25.,length(E)));
-      #else
-      c=mix(c,vec3(.23,.017,.027),.66*(1.-sectionCells)*smoothstep(20.,65.,length(E)));
-      #endif
+      #ifndef LEAD_CELL
+      if(sectionCells<.5) {
+        // Transmitted light softens the shallow centre. The curved
+        // rim catches a narrow reflection against the darker fluid.
+        float through=(1.-smoothstep(.07,.73,edge))*max(0.,dot(v,n));
+        float back=pow(max(0.,dot(n,normalize(vec3(.58,.57,-.29)))),3.);
+        float gloss=pow(max(0.,dot(n,normalize(v+vec3(.65,.57,-.34)))),46.);
+        vec3 pigment=mix(vec3(.51,.021,.082),vec3(.855,.097,.067),oxygen);
+        c=pigment*(.16+.89*soft+.24*back);
+        c+=vec3(.48,.136,.083)*through+vec3(.4,.116,.057)*(grazing+.45*back);
+        c+=vec3(1.,.57,.43)*(.21*glint+.3*glint*glint*glint)+vec3(.88,.73,.63)*.42*gloss;
+        // Hold the nearest reflections in focus. Further into the
+        // chamber the sample recedes into its own blood colour.
+        float distanceInBlood=max(length(E)-4.,0.);
+        vec3 medium=mix(vec3(.245,.009,.045),vec3(.412,.026,.018),oxygen);
+        c=mix(medium,c,exp(-distanceInBlood*.019));
+      }
       #ifdef ATRIUM
-      c=mix(c,vec3(.24,.016,.027),sectionCells>.5?.32:.16+.42*smoothstep(9.,28.,length(E)));
+      if(sectionCells>.5)c=mix(c,vec3(.24,.016,.027),.32);
+      #endif
       #endif
       if(sectionCells<.5)c=inBlood(c,E,mix(5.,3.,left));
       if(sectionCells>.5) {
@@ -198,7 +219,8 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
   group.add(fluid.lv.group, fluid.rv.group);
   const outlet = outletBlood(shared);
   group.add(outlet.group);
-  const cells = disc(18),
+  // Use the ride profile at a lower tessellation for the surrounding sample.
+  const cells = closeDisc(14, 20),
     scratch = new T.Object3D();
   const layers = VALVES.map((k) => {
     const turns = k === "pulmonary" ? pulmonaryCells() : null;
@@ -306,6 +328,7 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
   tracked.frustumCulled = false;
   tracked.instanceMatrix.setUsage(T.DynamicDrawUsage);
   group.add(pool, current, returning, atrial, rightAtrial, tracked, ahead);
+  const scattering = [pool, current, atrial, ahead, ...layers.map((l) => l.mesh)].map(bloodLight);
   return {
     group,
     update(
@@ -410,12 +433,14 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
       }
       group.visible = !!room || !!sectionCells.value;
       if (group.visible) for (const layer of layers) layer.update(c, t, room, focus, height, bloodId);
+      for (const light of scattering) light.update(!!room && (!focus || focus === room));
     },
     dispose() {
       for (const { mesh, paint } of layers) {
         mesh.dispose();
         paint.dispose();
       }
+      for (const light of scattering) light.dispose();
       outlet.dispose();
       fluid.lv.dispose();
       fluid.rv.dispose();
