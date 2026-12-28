@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Stay with an air sac through rotation](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1) · [PR 819](https://github.com/vulbsti/BioSim/pull/819). On a phone choose the air sac, turn the phone sideways and check the clock. The body stays between both tissue samples. Try Enter, then Body.
+**Current work.** [Open the beating heart on a phone](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&live=1&still=1&back=body) · [PR 820](https://github.com/vulbsti/BioSim/pull/820). Turn sideways. Stop the beat in ejection and open the wall. Move the bottom clock to recovery and check what changes. Use Body to go back.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** When opening the lung from the sideways overview the organ view still uses a 590 px page. Fit opened organs, their depth controls and the return action. Then reclaim space for the anatomy on short upright screens.
+**Next visible work.** Reclaim anatomy space on a short upright phone. Then follow a meal across the whole body and inspect what makes its path and uptake visible without reading the labels.
 
-**Verification so far.** The full 816 run passed 585 Body and 16 Pulse checks. The longer 808 browser run is still in progress. Four layout checks passed. Reviewed Exercise, Meal, Water and Heat at 844 × 390, 667 × 375 and 568 × 320. Repeated rotation between 390 × 844 and the landscape sizes on the deployed app while checking the selected organ, camera, time and controls. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 816 run passed 585 Body and 16 Pulse checks. The longer 808 browser walk passed Body, fallback and Pulse. Oxygen is still running. Reviewed all eight exteriors and all six first tissue views at 568 × 320 and 844 × 390. On the deployed app checked framing across both wall sliders, local beat versus experiment time, rotation and return. Also checked the stomach on 920 × 532 and 1024 × 480. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Keep anatomy in place while opening an organ on a sideways phone · [PR 820](https://github.com/vulbsti/BioSim/pull/820)
+
+The first eight organ views and six tissue views from a live experiment now put the model on the left and the local controls on the right on short landscape screens. The main clock stays below both. Opening the heart or stomach leaves the camera and viewport in place. Immersive trips retain their own controls.
 
 ### 28 December · Keep the four whole-body experiments available on a phone turned sideways · [PR 819](https://github.com/vulbsti/BioSim/pull/819)
 
