@@ -26,6 +26,7 @@ import {
 import { traceOrganVessels } from "./organVessels";
 import { openKidneys } from "./kidneySurface";
 import { urinaryArrival } from "./urinaryArrival";
+import { livingUreter } from "./ureterRide";
 import { renalWall, renalLinks } from "./renalConnections";
 import {
   hepaticTree,
@@ -1536,6 +1537,7 @@ export function BodyView(props: Props) {
   const [rideTube, followTube] = useState(mark?.zone === "urine-ride" ? props.view : returningRide);
   const ridePhase = useRef(mark?.zone === "urine-ride" ? (mark.moment ?? 0.18) : returningRide ? 1 : 0.18);
   const rideBar = useRef<HTMLInputElement>(null);
+  const [tubeCut, openTube] = useState(mark?.zone === "urine-ride" ? (mark.cut ?? 0) : 0);
   const bodyWave = useRef<HTMLInputElement>(null);
   const bodyTube =
     tubeOnBody && selection?.key === "ureters" && props.frame.urine > 0
@@ -3685,15 +3687,17 @@ export function BodyView(props: Props) {
     archAt,
     veinAt,
     trunkAt,
-    opening: inDuct
-      ? ductTravel
-      : bodySection
-        ? bodyCut
-        : stomachSurface
-          ? 0
-          : swallowing && !props.swallow?.filling
-            ? swallowCut
-            : opening,
+    opening: onTube
+      ? tubeCut
+      : inDuct
+        ? ductTravel
+        : bodySection
+          ? bodyCut
+          : stomachSurface
+            ? 0
+            : swallowing && !props.swallow?.filling
+              ? swallowCut
+              : opening,
     openOnSurface,
     renalPanel,
     brainPanel,
@@ -3905,6 +3909,7 @@ export function BodyView(props: Props) {
     let pancreaticOutlet: InteriorScene | undefined;
     let oneCoil: InteriorScene | undefined;
     let arrival: ReturnType<typeof urinaryArrival> | undefined;
+    let tubeWall: ReturnType<typeof livingUreter> | undefined;
     let skullBase: ReturnType<typeof cranialBase> | undefined;
     let brainRoute: ReturnType<typeof brainInPlace> | undefined;
     let coronal: ReturnType<typeof brainSection> | undefined;
@@ -9291,6 +9296,12 @@ export function BodyView(props: Props) {
         else pathTime.x = 0;
       }
       if (arrival) arrival.group.visible = false;
+      if (tubeWall) tubeWall.group.visible = false;
+      const openWall = zone === "urine-ride" && selection?.key === "ureters";
+      const tubeMesh = meshes.get("ureters");
+      if (tubeMesh) tubeMesh.material.uniforms.openShaft.value = openWall;
+      if (enlarged?.material.uniforms.openShaft) enlarged.material.uniforms.openShaft.value = openWall;
+      if (!openWall && canvas.dataset.tubeCut) delete canvas.dataset.tubeCut;
       if (zone === "urine-ride" && selection?.key === "ureters") {
         if (moving) {
           if (ridePhase.current >= 1) ridePhase.current = 0;
@@ -9306,6 +9317,15 @@ export function BodyView(props: Props) {
         const path = tube.geometry.userData.tubes[side] as T.CatmullRomCurve3;
         const u = tube.material.uniforms;
         tubeOffset = timeForWave(oldRide, side) - travel;
+        if (openWall) {
+          if (!tubeWall) {
+            tubeWall = livingUreter(tube.geometry);
+            scene.add(tubeWall.group);
+          }
+          tubeWall.group.visible = true;
+          tubeWall.update(side, oldRide, f.urine, f.bladder, live.current.opening / 100);
+          canvas.dataset.tubeCut = String(live.current.opening);
+        }
         const bladder = meshes.get("bladder");
         if (bladder && oldRide > 0.7) {
           if (!arrival) {
@@ -10951,6 +10971,7 @@ export function BodyView(props: Props) {
       joins?.dispose();
       pancreaticOutlet?.dispose();
       arrival?.dispose();
+      tubeWall?.dispose();
       skullBase?.dispose();
       brainRoute?.dispose();
       coronal?.dispose();
@@ -21354,6 +21375,24 @@ export function BodyView(props: Props) {
         );
       })}
       {state !== "loading" && onTube && (
+        <div className="tubeSection" role="group" aria-label="Wall around urine">
+          <button type="button" aria-pressed={tubeCut === 0} onClick={() => openTube(0)}>
+            Wall
+          </button>
+          <input
+            aria-label="Open wall around urine"
+            type="range"
+            min="0"
+            max="100"
+            value={tubeCut}
+            onChange={(e) => openTube(+e.target.value)}
+          />
+          <button type="button" aria-pressed={tubeCut === 100} onClick={() => openTube(100)}>
+            Lining
+          </button>
+        </div>
+      )}
+      {state !== "loading" && onTube && (
         <div className="balance riding">
           <button className="depthBack" onClick={props.moving ? props.freeze : props.toggleMotion}>
             {props.moving ? "Pause wave" : "Play wave"}
@@ -21901,23 +21940,25 @@ export function BodyView(props: Props) {
                   csf: cast && close,
                   waterline: waterline && depth?.kind === "tunnel",
                   normalCSF: cast && normalPulse,
-                  cut: brainPanel
-                    ? brainAt
-                    : renalPanel
-                      ? kidneyAt
-                      : lungWall
-                        ? lungAt
-                        : airDuct
-                          ? opening
-                          : bodySection
-                            ? bodyCut
-                            : tractOpen || openInPlace || bowelOpen
-                              ? reveal
-                              : depth?.atTip && depth.transfer && openingKey
-                                ? (openings[openingKey] ?? startingDepth)
-                                : depth?.opening || onTip || downTube
-                                  ? live.current.opening
-                                  : undefined,
+                  cut: onTube
+                    ? tubeCut
+                    : brainPanel
+                      ? brainAt
+                      : renalPanel
+                        ? kidneyAt
+                        : lungWall
+                          ? lungAt
+                          : airDuct
+                            ? opening
+                            : bodySection
+                              ? bodyCut
+                              : tractOpen || openInPlace || bowelOpen
+                                ? reveal
+                                : depth?.atTip && depth.transfer && openingKey
+                                  ? (openings[openingKey] ?? startingDepth)
+                                  : depth?.opening || onTip || downTube
+                                    ? live.current.opening
+                                    : undefined,
                   fade: bodySection || tractOpen || openInPlace || bowelOpen ? undefined : reveal,
                   moment,
                   wide: wide === props.id,

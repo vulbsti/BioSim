@@ -46,7 +46,7 @@ function surfaceSkin() {
   };
   return m;
 }
-function fluidPaint() {
+export function fluidPaint() {
   const m = tissue(0xf9ab22, "fluid", 0.164, 1.55, 0.026);
   m.emissive.set(0x713201);
   m.emissiveIntensity = 0.53;

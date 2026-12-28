@@ -32531,4 +32531,48 @@ async function followEventsFromBody(
     await click("Ride wave");
     assert.equal(await bar.inputValue(), "90");
   }
+  {
+    const side = p.viewportSize()!.width === 390 ? "left" : "right";
+    await p.goto(
+      url +
+        "?case=drink&dose=600&t=48&organ=kidneys&still=1&view=surface~ureter-" +
+        side +
+        "~activity&angle=urine-ride&pose=" +
+        (side === "right" ? "-" : "") +
+        ".228,-.029,.483,0,0,0&phase=.36&cut=100&full=1",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas[data-camera]");
+    const wall = p.getByLabel("Open wall around urine"),
+      wave = p.getByLabel("Travel down ureter");
+    const cut = (n: number) => p.locator('canvas[data-tube-cut="' + n + '"]').waitFor();
+    await cut(100);
+    const pose = await cv.getAttribute("data-camera");
+    await p.locator(".tubeSection button").first().click();
+    await cut(0);
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await wave.inputValue(), "36");
+    await wall.fill("67");
+    await cut(67);
+    await wave.fill("62");
+    await p.locator('input[data-position="62"]').waitFor();
+    await click("Link to this view");
+    const href = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(href);
+    await ready();
+    await cut(67);
+    assert.equal(await wave.inputValue(), "62");
+    await click("At inlet");
+    await p.locator('canvas[data-extent=inlet-view][data-target="' + side + '-inlet"]').waitFor();
+    await click("Back to wave");
+    await cut(67);
+    assert.equal(await wave.inputValue(), "62");
+    await p.locator(".tubeSection button").last().click();
+    await cut(100);
+    await click("Play wave");
+    await p.locator('input[data-position]:not([data-position="62"])').first().waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await click("Full tract");
+    await wall.waitFor({ state: "hidden" });
+  }
 }

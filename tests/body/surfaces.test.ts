@@ -585,6 +585,47 @@ test("the assembled body retains every selectable range, group and connection", 
       }
     },
   );
+  await t.test(
+    "The opened ureter follows the wave and holds its pocket inside the folds on either side",
+    async () => {
+      const { livingUreter } = await import("../../app/body/ureterRide");
+      const source = body.get("ureters")!.geometry;
+      const view = livingUreter(source);
+      try {
+        const [coat, lining, water] = view.group.children.filter((m): m is T.Mesh => m instanceof T.Mesh);
+        const uv = coat.geometry.getAttribute("uv");
+        const middle = Array.from({ length: uv.count }, (_, k) => k).filter((k) => uv.getX(k) === 0.5);
+        assert.ok(middle.length > 12);
+        for (const side of ["left", "right"] as const) {
+          const center = (source.userData.tubes[side] as T.CatmullRomCurve3).getPointAt(0.5);
+          const radii = (mesh: T.Mesh) =>
+            middle.map((k) =>
+              new T.Vector3()
+                .fromBufferAttribute(mesh.geometry.getAttribute("position"), k)
+                .distanceTo(center),
+            );
+          for (const opening of [0, 0.5, 1]) {
+            view.update(side, 0.5, 3.39, 42, opening);
+            const wall = radii(coat),
+              inner = radii(lining),
+              fluid = radii(water);
+            assert.ok(inner.every((r, k) => r < wall[k]));
+            assert.ok(Math.min(...inner) > Math.max(...fluid));
+            assert.ok(Math.min(...fluid) > 1);
+            view.update(side, 0.59, 3.39, 42, opening);
+            assert.ok(Math.max(...radii(coat)) < Math.min(...wall) * 0.6);
+            assert.ok(Math.max(...radii(water)) < 0.001);
+            view.update(side, 0.5, 0, 42, opening);
+            assert.equal(water.visible, false);
+            assert.ok(Math.max(...radii(water)) < 0.001);
+          }
+        }
+      } finally {
+        view.dispose();
+      }
+    },
+  );
+
   await t.test("Both renal walls cover their own collecting branches before a cut reveals them", async () => {
     const { openKidneys, cupTips } = await import("../../app/body/kidneySurface");
     const shell = body.get("kidneys")!,
