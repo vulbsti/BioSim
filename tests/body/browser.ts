@@ -32018,4 +32018,88 @@ async function traceMaterialsAcrossScales(
     assert.equal(await cv.getAttribute("data-camera"), pose);
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    // Sample the actual thighs below the pelvis, away from both tissue windows.
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=120&watch=insulin&live=1&still=1&trace=insulin");
+    const cv = p.locator('canvas[data-extent="insulin"]');
+    const chain = p.getByRole("group", { name: "Follow insulin", exact: true });
+    const choice = p.getByRole("group", { name: "Insulin sensitivity", exact: true });
+    await cv.waitFor();
+    const camera = await cv.getAttribute("data-camera");
+    const read = async () => {
+      await ready();
+      await p.waitForTimeout(330);
+      assert.equal(await cv.getAttribute("data-camera"), camera);
+      return p.evaluate(
+        async (src) => {
+          const img = new Image();
+          img.src = "data:image/png;base64," + src;
+          await img.decode();
+          const c = document.createElement("canvas");
+          c.width = 90;
+          c.height = 128;
+          const ctx = c.getContext("2d")!;
+          const h = img.height,
+            w = img.width;
+          ctx.drawImage(img, w / 2 - 0.12 * h, h * 0.545, h * 0.24, h * 0.302, 0, 0, 90, 128);
+          const data = ctx.getImageData(0, 0, 90, 128).data;
+          let purple = 0,
+            gold = 0;
+          for (let i = 0; i < data.length; i += 4) {
+            const r = data[i],
+              g = data[i + 1],
+              b = data[i + 2];
+            if (r > 47 && b > g + 25 && b > r + 12 && r > g + 6) purple++;
+            if (r > 85 && r > g + 20 && g > b + 14) gold++;
+          }
+          return { purple, gold };
+        },
+        (await cv.screenshot()).toString("base64"),
+      );
+    };
+    const set = async (half: boolean) => {
+      const name = half ? "Half sensitivity" : "Usual";
+      await choice.getByRole("button", { name, exact: true }).click();
+      await choice.getByRole("button", { name, pressed: true, exact: true }).waitFor();
+      await ready();
+    };
+    const arterial = await read();
+    await set(true);
+    const reduced = await read();
+    assert.deepEqual(await chain.locator("b").allTextContents(), [
+      "10.64×",
+      "5.32×",
+      "3.71×",
+      "2.35×",
+      "2.87 g",
+    ]);
+    assert.deepEqual(await chain.locator("b").evaluateAll((list) => list.map((n) => n.dataset.change)), [
+      "up",
+      "up",
+      "up",
+      "down",
+      "down",
+    ]);
+    await click("Trace insulin action");
+    const weak = await read();
+    await set(false);
+    const typical = await read();
+    assert.equal(await chain.locator("[data-change]").count(), 0);
+    await click("Trace muscle storage");
+    const store = await read();
+    await set(true);
+    const less = await read();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+    await p.getByLabel("Experiment time").fill("0");
+    const start = await read();
+    // The art is an encoding of one common muscle compartment. Check
+    // direction against the same crop, allowing for small screen labels.
+    assert.ok(arterial.purple > reduced.purple * 1.15);
+    assert.ok(typical.purple > weak.purple * 1.15 && weak.purple > 100);
+    assert.ok(store.gold > less.gold * 1.1 && less.gold > 2 * start.gold);
+    assert.ok(typical.purple > 4 * store.purple);
+    assert.ok(store.gold > 2 * typical.gold);
+    assert.equal(await chain.locator('[data-stage="mealMuscle"] b').innerText(), "0.00 g");
+    assert.equal(await chain.locator('[data-stage="mealMuscle"] [data-change]').count(), 0);
+  }
 }

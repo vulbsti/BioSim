@@ -83,34 +83,42 @@ varying float squeeze;
 uniform float travel;
 // The response view is shaded once. Its two translucent layers do not
 // need the stomach, bowel, bladder or liver programs.
-vec3 hormoneLayer(vec3 c,vec3 p,float edge,vec3 axis,inout float alpha){
+vec3 hormoneLayer(vec3 c,vec3 p,float edge,vec3 axis,float shadow,inout float alpha){
  float role=transfer.x,amount=transfer.y,rate=transfer.z;
  vec3 gold=vec3(1.,.66,.16),aqua=vec3(.27,.97,.89);
  #ifdef MUSCLE
-   float limb=1.-smoothstep(774.,970.,p.y);
-   float arms=smoothstep(183.,264.,abs(p.x));
-   float show=max(arms,limb);
-   if(show<.002){alpha=.014;return c;}
-   vec3 transverse=p-axis*dot(p,axis);
-   float band=field(.071*transverse+.009*p);
-   float fibrils=field(.31*transverse+.021*p+.65*band);
-   float grain=field(.72*transverse+.027*p+.4*fibrils);
-   float stores=field(transverse*.144+.036*p+.55*fibrils);
-   float storage=smoothstep(.89-.58*sqrt(amount),.96-.42*sqrt(amount),.7*stores+.3*grain)*smoothstep(0.,.16,amount);
-   // Keep both signals on the fibres. Insulin action changes carrier
-   // recruitment across the tissue, not a wave moving down the leg.
-   float activation=sqrt(rate)*smoothstep(.69-.5*rate,.9-.39*rate,.55*band+.45*fibrils);
-   bool effect=transfer.w==4.;
-   bool saving=transfer.w==5.;
-   float cue=effect?activation:storage;
-   alpha=(.097+.42*edge)*show+.008;
-   if(transfer.w==1.||transfer.w==3.)alpha*=.37;
-   if(effect||saving)alpha+=show*(.11+.37*cue);
-   vec3 tissue=c*(.53+.3*band+.22*grain);
-   vec3 purple=vec3(.79,.53,1.)*(.62+.24*fibrils+.35*grain);
-   tissue=mix(tissue,purple,min(1.,(effect?1.38:saving?.12:.56)*activation));
-   return mix(tissue,gold*(.79+.37*grain),storage*(effect?.05:saving?1.:.78));
- #else
+  // The pancreas, liver and arterial tree stay in view through the
+  // trunk. Reveal striated tissue across the limbs even at rest.
+  float limb=1.-smoothstep(755.,954.,p.y);
+  float arms=smoothstep(140.,214.,abs(p.x))*(1.-smoothstep(1300.,1410.,p.y));
+  float show=max(arms,limb);
+  if(show<.002){alpha=.014;return c;}
+  vec3 transverse=p-axis*dot(p,axis);
+  float band=field(.043*transverse+.006*p);
+  float fibrils=field(.29*transverse+.017*p+.68*band);
+  float grain=field(.72*transverse+.027*p+.4*fibrils);
+  float stores=field(transverse*.144+.036*p+.55*fibrils);
+  // The same fibres grow brighter with the whole-muscle response.
+  // The independent gold area tracks how much of the meal is stored.
+  float recruitment=.74*band+.26*fibrils;
+  float storeAt=.57*stores+.43*band;
+  float response=smoothstep(.75-.47*rate,.83-.47*rate,recruitment)*smoothstep(0.,.16,rate);
+  float saved=smoothstep(.82-.51*sqrt(amount),.91-.51*sqrt(amount),storeAt)*smoothstep(0.,.044,amount);
+  bool effect=transfer.w==4.;
+  bool saving=transfer.w==5.;
+  bool upstream=transfer.w==1.||transfer.w==2.;
+  float activated=response*(effect?1.:saving?0.:.84);
+  float held=saved*(saving?1.:0.);
+  vec3 tissue=c*(.78+.49*band+.39*fibrils);
+  float sheath=smoothstep(.67,.82,grain+.11*(fibrils-.5));
+  tissue=mix(tissue,vec3(.92,.63,.54),.38*sheath);
+  vec3 purple=mix(vec3(.36,.129,.81),vec3(.94,.71,1.),.46*fibrils+.42*grain);
+  vec3 tint=mix(mix(tissue,purple,activated),gold*(.91+.37*grain),held);
+  float shine=.76+.38*grain+.19*edge;
+  float emphasis=max(activated,held);
+  alpha=(.39+.22*edge+.21*emphasis)*show*(upstream?.27:effect||saving?1.:.57)+.008;
+  return tint*shine*(1.-.54*shadow)+vec3(.18,.14,.19)*edge;
+#else
    float vessel=role<9.5?1.:0.;
    float venous=role>10.5?1.:0.;
    // While the vessel graph is unavailable only show the pool level.
