@@ -91,7 +91,7 @@ import { alternateBranch, branchTo, segmentEntry } from "./bronchialRoutes";
 import { BronchialMap, BronchialRoutes, BranchStops } from "./BronchialMap";
 import { atAirway, airLandmarks } from "./nasalStudy";
 import { StomachLocator } from "./StomachLocator";
-import { sampleReading } from "./colonStudy";
+import { sampleReading, strandNumber, strandsPresent } from "./colonStudy";
 import { ColonLocator } from "./ColonPlayer";
 import { passageEye, onPortion, withinBend, villusWindow, wallSeat } from "./insideBend";
 import {
@@ -1896,6 +1896,7 @@ export function BodyView(props: Props) {
   const contactPin = useRef<HTMLDivElement>(null);
   const [missedEdge, offerExample] = useState(false);
   useEffect(() => offerExample(false), [props.view, props.frame]);
+  const nearestStrand = useRef<() => string | undefined>(() => undefined);
   const nearestVillus = useRef<() => string | undefined>(() => undefined);
   const findContact = useRef<() => { key: string; stamp: string } | undefined>(() => undefined);
   const sourceAtWall =
@@ -6081,6 +6082,7 @@ export function BodyView(props: Props) {
           "wet-" + Math.round(1000 * site.seconds) + (live.current.zone === "gut-passage" ? "-" + from : ""),
       };
     };
+    nearestStrand.current = () => details.get("colon-path")?.visibleStrand?.(camera);
     nearestVillus.current = () => {
       const bend = live.current.depth?.kind === "bend";
       const scene = details.get(
@@ -6130,6 +6132,7 @@ export function BodyView(props: Props) {
       const place = (key: Piece) => (key in interior ? interior[key as Interior][2] : organs[region(key)][0]);
       const tissueName = (d: Study | null, hit: string | undefined) => {
         if (!hit || !d) return "";
+        if (d.kind === "colon-path" && hit.startsWith("strand-")) return "Fibre strand";
         const label = d.sites.find((s) => s.id === hit)?.name;
         if (label) return label;
         // A few views generate local targets on demand (e.g. a single villus).
@@ -6422,6 +6425,8 @@ export function BodyView(props: Props) {
             live.current.moving = false;
             live.current.freeze();
           }
+          if (d.kind === "colon-path" && d.lumen && target && live.current.colon?.playing)
+            live.current.colon.seek(live.current.colon.minute);
           if (d.kind === "villus" && d.transfer && target) live.current.clip?.pause();
           if (d.kind === "swallow" && target && live.current.swallow?.playing)
             live.current.swallow.seek(live.current.swallow.frame);
@@ -6436,6 +6441,7 @@ export function BodyView(props: Props) {
                 !!cutPit(target ?? ""))) ||
             (d.kind === "adipose" && target && lipaseTarget(target)) ||
             (d.kind === "bend" && target?.startsWith("leaf-")) ||
+            (d.kind === "colon-path" && target?.startsWith("strand-")) ||
             (d.kind === "passage" && target?.startsWith("villus-")) ||
             (d.kind === "fibres" && carrierId(target ?? ""))
           ) {
@@ -8022,7 +8028,8 @@ export function BodyView(props: Props) {
           fluidPhase.current = (fluidPhase.current + (dt * speed * f.heartRate) / 60) % 1;
         }
         travel += dt;
-        if ((mode === "passage" || mode === "tunnel") && !depth?.transfer) mixAt.current += dt;
+        if ((mode === "passage" || mode === "tunnel" || mode === "colon-path") && !depth?.transfer)
+          mixAt.current += dt;
         if (onPortion(zone) && zone !== "bend-tip") {
           if (gastricTime.current >= portionSeconds) gastricTime.current = 0;
           gastricTime.current = Math.min(portionSeconds, gastricTime.current + dt);
@@ -8607,56 +8614,58 @@ export function BodyView(props: Props) {
                                 ? { ...depth, followBite: biteId(zone.slice(3)) }
                                 : mode === "chew" && depth
                                   ? { ...depth, lumen: zone === "above-jaw" }
-                                  : (mode === "tunnel" || mode === "passage") && depth
-                                    ? {
-                                        ...depth,
-                                        mixAt: lastMix,
-                                        waterlineEye: lastLowered ? camera.position : undefined,
-                                        tunnelDistance:
-                                          zone === "gut-passage" ? orbit.getDistance() : undefined,
-                                        atTip: depth.atTip || zone.startsWith("gut-tip-"),
-                                      }
-                                    : mode === "bend" && depth
+                                  : mode === "colon-path" && depth
+                                    ? { ...depth, mixAt: lastMix }
+                                    : (mode === "tunnel" || mode === "passage") && depth
                                       ? {
                                           ...depth,
-                                          atOpening: zone === "face-ducts",
-                                          wallSeat: wallSeat(zone),
-                                          atPylorus: zone === "pylorus",
-                                          tipPhase: tipPhase.current,
-                                          followPortion: onPortion(zone) || zone.startsWith("gut-contact"),
-                                          lumen:
-                                            withinBend(zone) ||
-                                            zone === "bend-tip" ||
-                                            zone.startsWith("gut-contact"),
-                                          atTip: zone === "bend-tip" || zone.startsWith("gut-contact"),
+                                          mixAt: lastMix,
+                                          waterlineEye: lastLowered ? camera.position : undefined,
+                                          tunnelDistance:
+                                            zone === "gut-passage" ? orbit.getDistance() : undefined,
+                                          atTip: depth.atTip || zone.startsWith("gut-tip-"),
                                         }
-                                      : mode === "bile-route" && depth
-                                        ? { ...depth, lumen: zone === "with-bile" }
-                                        : mode === "juice-path" && depth
-                                          ? { ...depth, lumen: zone === "with-juice" }
-                                          : mode === "acid-gate" && depth
-                                            ? { ...depth, lumen: zone === "potassium-site" }
-                                            : mode === "reservoir" && depth && bladderSeat(zone)
-                                              ? { ...depth, bladderSeat: bladderSeat(zone) }
-                                              : mode === "reflux" && depth
-                                                ? { ...depth, lumen: zone === "down-inlet" }
-                                                : mode === "alveoli" && depth
-                                                  ? {
-                                                      ...depth,
-                                                      lumen: zone === "down-duct",
-                                                      pocket: pocketId(
-                                                        zone.replace(/^at-rim-(?:end|side)-/, "pocket-"),
-                                                      ),
-                                                    }
-                                                  : mode === "bronchiole" && depth
+                                      : mode === "bend" && depth
+                                        ? {
+                                            ...depth,
+                                            atOpening: zone === "face-ducts",
+                                            wallSeat: wallSeat(zone),
+                                            atPylorus: zone === "pylorus",
+                                            tipPhase: tipPhase.current,
+                                            followPortion: onPortion(zone) || zone.startsWith("gut-contact"),
+                                            lumen:
+                                              withinBend(zone) ||
+                                              zone === "bend-tip" ||
+                                              zone.startsWith("gut-contact"),
+                                            atTip: zone === "bend-tip" || zone.startsWith("gut-contact"),
+                                          }
+                                        : mode === "bile-route" && depth
+                                          ? { ...depth, lumen: zone === "with-bile" }
+                                          : mode === "juice-path" && depth
+                                            ? { ...depth, lumen: zone === "with-juice" }
+                                            : mode === "acid-gate" && depth
+                                              ? { ...depth, lumen: zone === "potassium-site" }
+                                              : mode === "reservoir" && depth && bladderSeat(zone)
+                                                ? { ...depth, bladderSeat: bladderSeat(zone) }
+                                                : mode === "reflux" && depth
+                                                  ? { ...depth, lumen: zone === "down-inlet" }
+                                                  : mode === "alveoli" && depth
                                                     ? {
                                                         ...depth,
-                                                        lumen: zone === "bore",
-                                                        atLining: zone === "lining" || !!fleckId(zone),
-                                                        ridingDust: fleckId(zone),
-                                                        filmAt: filmFleck(zone),
+                                                        lumen: zone === "down-duct",
+                                                        pocket: pocketId(
+                                                          zone.replace(/^at-rim-(?:end|side)-/, "pocket-"),
+                                                        ),
                                                       }
-                                                    : (depth ?? undefined),
+                                                    : mode === "bronchiole" && depth
+                                                      ? {
+                                                          ...depth,
+                                                          lumen: zone === "bore",
+                                                          atLining: zone === "lining" || !!fleckId(zone),
+                                                          ridingDust: fleckId(zone),
+                                                          filmAt: filmFleck(zone),
+                                                        }
+                                                      : (depth ?? undefined),
           cycle,
         );
         // Look back through the arch's moving cusps into the real
@@ -17520,6 +17529,7 @@ export function BodyView(props: Props) {
                   (s) =>
                     !inColon ||
                     s.id === depth.target ||
+                    s.id === depth.targetGroup ||
                     ((s.id !== "gas" || !!props.colon?.f.breakdown) &&
                       (s.id !== "fibre" || (props.colon?.f.withFibre && props.colon.f.filled)) &&
                       ((s.id !== "sample" && s.id !== "fluid") || props.colon?.f.filled) &&
@@ -17850,6 +17860,17 @@ export function BodyView(props: Props) {
                         ) {
                           live.current.moving = false;
                           props.freeze();
+                        }
+                        if (inColon && s.id === "fibre") {
+                          if (props.colon?.playing) props.colon.seek(props.colon.minute);
+                          live.current.moving = false;
+                          props.freeze();
+                          const key =
+                            depth.targetGroup || depth.target === "fibre"
+                              ? s.id
+                              : (nearestStrand.current() ?? s.id);
+                          study(targetAddress(depth, key));
+                          return;
                         }
                         const find =
                           (depth.kind === "tunnel" || depth.kind === "passage" || depth.kind === "bend") &&
@@ -19323,11 +19344,30 @@ export function BodyView(props: Props) {
       {inColon && props.colon && (
         <>
           <ColonLocator f={props.colon.f} back={() => study(depth.parent)} />
-          {(depth.target === "gas" || depth.target === "fibre" || !props.colon.f.withFibre) && (
+          {(depth.target === "gas" ||
+            depth.target === "fibre" ||
+            depth.targetGroup === "fibre" ||
+            !props.colon.f.withFibre) && (
             <div className="sampleTag">
               <button onClick={props.colon.tag}>
                 {props.colon.f.withFibre ? "Remove fibre" : "Add fibre"}
               </button>
+              {depth.targetGroup === "fibre" &&
+                props.colon.f.withFibre &&
+                ((strandNumber(depth.target) ?? Infinity) < strandsPresent(props.colon.f) &&
+                props.colon.f.breakdown > 0 ? (
+                  <button onClick={() => study(address("flora", props.view) + "~~product")}>
+                    At the edge
+                  </button>
+                ) : (
+                  <span>
+                    {!props.colon.f.filled
+                      ? "Before arrival"
+                      : !props.colon.f.breakdown
+                        ? "In rectum"
+                        : "Strand gone"}
+                  </span>
+                ))}
               {depth.target === "gas" && (
                 <span>
                   {!props.colon.f.withFibre
@@ -21092,7 +21132,10 @@ export function BodyView(props: Props) {
                       ? across.current
                       : undefined,
                   ring,
-                  mixAt: depth?.kind === "tunnel" || depth?.kind === "passage" ? mixAt.current : undefined,
+                  mixAt:
+                    depth?.kind === "tunnel" || depth?.kind === "passage" || !!depth?.colon
+                      ? mixAt.current
+                      : undefined,
                   waveAt:
                     (props.id === "meal" || drinking) &&
                     (depth?.kind === "villus" || depth?.kind === "tunnel" || depth?.kind === "passage")

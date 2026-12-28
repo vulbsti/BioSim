@@ -20166,7 +20166,9 @@ async function inspectWorkingStructures(
     if (p.viewportSize()!.width < 711) await p.touchscreen.tap(...xy);
     else await p.mouse.click(...xy);
     await p
-      .locator('canvas:is([data-target="sample"],[data-target="fibre"],[data-target="fluid"])')
+      .locator(
+        'canvas:is([data-target="sample"],[data-target="fibre"],[data-target^="strand-"],[data-target="fluid"])',
+      )
       .waitFor({ timeout: 6000 });
     assert.equal(await cv.getAttribute("data-camera"), pose);
     await click("Folds");
@@ -30830,5 +30832,57 @@ async function traceMaterialsAcrossScales(
     await p.locator('canvas[data-target="gas"][data-extent="in-colon"]').waitFor();
     assert.equal(await at(), pose);
     assert.equal(await time.inputValue(), "720");
+  }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=120&organ=gut&view=colon-path~colon-path!large!transverse~~inside&later=720&still=1&cut=23&angle=in-colon&pose=0,0,1,0,0,0&full=1",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-extent=in-colon]");
+    await cv.waitFor();
+    await p.waitForTimeout(455);
+    const pose = await cv.getAttribute("data-camera");
+    const part = p.locator('canvas[data-target^="strand-"][data-extent="in-colon"]');
+    const timing = p.getByLabel("Time after meal");
+    const travel = p.getByLabel("Travel along the sample");
+    await click("Fibre");
+    await part.waitFor();
+    const key = await part.getAttribute("data-target");
+    const held = async () => {
+      await part.waitFor();
+      assert.equal(await part.getAttribute("data-target"), key);
+      assert.equal(await part.getAttribute("data-camera"), pose);
+      assert.equal(await travel.inputValue(), "23");
+      assert.equal(await timing.inputValue(), "720");
+    };
+    await held();
+    await click("At the edge");
+    const phase = p.getByLabel("Follow fibre to fuel");
+    await p.locator('canvas[data-extent="with-butyrate"]').waitFor();
+    assert.equal(await phase.inputValue(), "12");
+    await phase.fill("65");
+    await p.locator(".stepCaption .currentStep").filter({ hasText: "Through mucus" }).waitFor();
+    await click("See cell");
+    await click("Mitochondria");
+    await click("Inside colon");
+    await held();
+    await click("Remove fibre");
+    assert.equal(await p.getByRole("button", { name: "At the edge", exact: true }).count(), 0);
+    await click("Add fibre");
+    await held();
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.ok(new URL(link).searchParams.get("view")?.includes(key!));
+    await p.goto(link);
+    await ready();
+    await held();
+    await click("At the edge");
+    await p.locator('canvas[data-extent="with-butyrate"]').waitFor();
+    assert.equal(await phase.inputValue(), "12");
+    await click("Inside colon");
+    await held();
+    await click("Fibre");
+    await p.locator('canvas[data-target=""][data-extent="in-colon"]').waitFor();
   }
 }

@@ -1593,6 +1593,42 @@ test("the assembled body retains every selectable range, group and connection", 
       assert.equal(showAt(26, false, true), 0);
       assert.equal(showAt(4, false, true), 0);
       assert.ok(!water.visible);
+      inside.mixAt = 0;
+      showAt(12, false, true);
+      const lens = new T.PerspectiveCamera(passageEye.fov, 1.94, 0.01, 400);
+      lens.position.copy(eye);
+      lens.updateMatrixWorld();
+      const chosen = d.visibleStrand!(lens);
+      assert.match(chosen ?? "", /^strand-\d+$/);
+      const fibre = d.group.getObjectByName("fibre") as T.Mesh<T.BufferGeometry, T.Material>;
+      const band = fibre.children[0] as T.Mesh<T.BufferGeometry, T.Material>;
+      d.update(frame, 0, 0, chosen ?? "", 0.23, 0, false, inside);
+      assert.ok(band.visible && band.geometry.drawRange.count > 0 && fibre.material.opacity < 0.3);
+      assert.equal(band.geometry.getAttribute("position"), fibre.geometry.getAttribute("position"));
+      const origins = new T.Vector3();
+      const screen = new T.Vector3();
+      const probe = new T.Raycaster();
+      const first = band.geometry.drawRange.start;
+      let picked = 0;
+      if (band.visible)
+        for (let j = 1; j < 16; j++) {
+          const k = band.geometry.index!.getX(first + j * 24 + 9);
+          origins
+            .fromBufferAttribute(band.geometry.getAttribute("position"), k)
+            .applyMatrix4(band.matrixWorld);
+          screen.copy(origins).project(lens);
+          probe.setFromCamera(new T.Vector2(screen.x, screen.y), lens);
+          if (d.pick(probe) === chosen) {
+            picked++;
+          }
+        }
+      assert.ok(picked > 0, "a click on the original geometry selects the marked strand");
+      const before = band.geometry.drawRange.start;
+      showAt(12, false, false);
+      assert.ok(!band.visible && !d.visibleStrand!(lens));
+      showAt(12, false, true);
+      d.update(frame, 0, 0, chosen ?? "", 0.23, 0, false, inside);
+      assert.ok(band.visible && band.geometry.drawRange.start === before);
       // Outside again, near-wall clipping and raycasts must be restored.
       d.update(frame, 0, 0, "", 1, 0, false, view);
       d.group.updateMatrixWorld(true);

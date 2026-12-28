@@ -1,7 +1,7 @@
 import * as T from "three";
 import { carrier, fibreDose, type ColonState } from "../simulation/colon";
 import type { BodyMeshes } from "./anatomy";
-import { stretchAt, sampleStation } from "./colonStudy";
+import { stretchAt, sampleStation, strandNumber } from "./colonStudy";
 import { colonWall } from "./colonWall";
 import { colonPool, plantStrands, poolDepth } from "./colonContents";
 import { insideColon, lowSide } from "./insideColon";
@@ -130,6 +130,9 @@ export function largeIntestine(body?: BodyMeshes): InteriorScene {
     inside = false;
   return {
     ...d,
+    visibleStrand(camera) {
+      if (inside && ride) return strands.find(camera, ride.pick);
+    },
     pick(ray) {
       if (inside) return ride?.pick(ray);
       const part = wall.pick(ray);
@@ -139,17 +142,20 @@ export function largeIntestine(body?: BodyMeshes): InteriorScene {
         : part?.object.name;
     },
     update(_frame, dt, _breath, target, opening, _phase, _delay, study) {
-      t += dt;
+      t = study?.mixAt ?? t + dt;
       const state = study?.colon;
       inside = !!study?.lumen;
-      if (inside) ride ??= insideColon(d, wall.passage, material, strands.mesh, pool.mesh, pool.gas.mesh);
+      if (inside) ride ??= insideColon(d, wall.passage, material, strands, pool.mesh, pool.gas.mesh);
       material.visible = !!state?.filled;
       strands.mesh.visible = pool.mesh.visible = false;
       if (state?.filled) place(state);
+      const active = strands.inspect(inside ? strandNumber(target) : undefined);
+      if (inside && target.startsWith("strand-") && !active) target = "";
       pool.gas.form(t, inside && pool.mesh.visible ? (state?.breakdown ?? 0) : 0, target === "gas");
       if (state) ride?.pose(inside, sampleShape(state), opening, t, state.uptake, target);
       if (!inside) wall.update(opening, t, state?.filled ? sampleStation(state) : -2, state?.uptake ?? 0);
       d.focus(inside ? "" : target, samples);
+      pool.gas.mesh.material.opacity = inside && target && target !== "gas" ? 0.19 : 1;
       strands.mesh.material.emissive.setHex(inside && target === "fibre" ? 0xdc8c23 : 0x1b0b02);
       pool.mesh.material.emissive.setHex(inside && target === "fluid" ? 0x248885 : 0x000000);
       for (const m of samples) {

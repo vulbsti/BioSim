@@ -203,10 +203,11 @@ export function insideColon(
   d: Stage,
   wall: Wall,
   packet: T.Mesh,
-  strands: T.Mesh,
+  strips: ReturnType<typeof import("./colonContents").plantStrands>,
   pool: T.Mesh,
   bubbles: T.InstancedMesh,
 ) {
+  const strands = strips.mesh;
   const scene = d.group;
   const outside = scene.children.filter(
     (c) => c instanceof T.Mesh && c !== packet && c !== strands && c !== pool && c !== bubbles,
@@ -229,7 +230,7 @@ export function insideColon(
       )[0];
       if (!hit) return;
       if (hit.object === bubbles) return "gas";
-      if (hit.object === strands) return "fibre";
+      if (hit.object === strands) return strips.address(hit.faceIndex ?? 0);
       if (hit.object === pool) return "fluid";
       if (hit.object === packet) return "sample";
       return hit.uv && fold(hit.uv.x, hit.uv.y * Math.PI * 2) > 0.1 ? "folds" : "lining";
