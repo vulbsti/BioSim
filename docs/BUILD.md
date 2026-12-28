@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Find the heart from the meal](http://localhost:3016/body/?case=meal&food=mixed&t=48&dose=75&live=1&still=1&organ=heart&scope=body) · [PR 801](https://github.com/vulbsti/BioSim/pull/801). Select the lungs or brain. Read the current activity, follow the heart link and choose Show heart to move. Step back returns to the same meal.
+**Current work.** [Two views into the pancreas](http://localhost:3016/body/?case=meal&food=mixed&t=48&dose=75&live=1&still=1&organ=pancreas&scope=body) · [PR 802](https://github.com/vulbsti/BioSim/pull/802). Tap Views if the pictures are folded away. Open Insulin release, come back to this spot and open Enzyme release. Compare what goes into blood with what leaves by a duct.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Bring the existing illustrated entrances to the selected organ on the full stage. Make inside views available without searching an experiment catalogue. Protect the camera, time, mobile controls and return to the selection.
+**Next visible work.** Review a split from inside the small airway. Preserve the enclosing tissue when selecting one branch. Check whether the downstream geometry agrees with the alveolar duct before moving between the views.
 
-**Verification so far.** The full browser walk passed on 785 including fallback, Pulse and oxygen. The wider suite passed 578 Body and 15 Pulse checks on 797. Two organ-link checks passed. At 1366, 390 and 320 pixels, selected the lungs and brain without moving the camera, framed the head and chest deliberately and stepped back to the same meal before following the intestine. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full browser walk passed on 785 including fallback, Pulse and oxygen. The wider suite passed 578 Body and 15 Pulse checks on 797. In a mixed meal at 1366, 390 and 320 pixels, checked the label and button bounds and returned to the same camera and minute after the mitral valve, stomach mixing and both pancreatic views. Also visually checked the tablet layout. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Open working tissue directly from the selected organ · [PR 802](https://github.com/vulbsti/BioSim/pull/802)
+
+Bring the same illustrated choices to the full stage and the controls panel. A compact disclosure on phones keeps selection separate from entering a view. Preserve the original camera and meal clock through both pancreas entries, the stomach and a look inside the heart. Keep the related-organ button clear of the wall and camera on a short phone.
 
 ### 28 December · Point to a cropped selection and explain what it is doing · [PR 801](https://github.com/vulbsti/BioSim/pull/801)
 

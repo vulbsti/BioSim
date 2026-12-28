@@ -414,6 +414,7 @@ import {
   useState,
   useMemo,
   useImperativeHandle,
+  type ReactNode,
   type Ref,
   useSyncExternalStore,
 } from "react";
@@ -509,6 +510,7 @@ type Props = {
   constrict: (value: number) => void;
   depth: Study | null;
   bodySection?: Study;
+  selectionViews?: ReactNode;
   selectionInfo?: { title: string; note: string; scope?: string; protein?: number };
   activeSample?: NonNullable<ReturnType<typeof activitySample>> & {
     pick: (target: string) => void;
@@ -11486,7 +11488,14 @@ export function BodyView(props: Props) {
                   <b data-liquid-line="">Villus</b>
                 ) : props.preview &&
                   (props.selectedSection || props.selectionInfo.title === organs[props.preview][0]) ? (
-                  "About"
+                  props.selectionViews ? (
+                    <>
+                      <em className="aboutViews">Views</em>
+                      <em className="aboutWord">About</em>
+                    </>
+                  ) : (
+                    "About"
+                  )
                 ) : (
                   props.selectionInfo.title
                 )}
@@ -11539,6 +11548,7 @@ export function BodyView(props: Props) {
                   </div>
                 )}
                 {!slimContext && nextTissue}
+                {props.selectionViews}
                 {props.preview && props.siteAction && (
                   <button className="toBody" onClick={props.enter}>
                     Enter {organs[props.preview][0].toLowerCase()} <ChevronRight size={14} />
