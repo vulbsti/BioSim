@@ -863,10 +863,12 @@ if(context<0.){
   float side=clamp(dot(n,normalize(vec3(-.34,.58,.87))),0.,1.);
   float a=0.;
   vec3 fibreAxis=vec3(0.,1.,0.);
+  float shade=0.;
   #ifdef MUSCLE
     fibreAxis=normalize(along);
+    shade=ao;
   #endif
-  vec3 c=hormoneLayer(base*(.52+.47*side),P,edge,fibreAxis,a);
+  vec3 c=hormoneLayer(base*(.52+.47*side),P,edge,fibreAxis,shade,a);
   gl_FragColor=vec4(c,a*signalCue.x);
   return;
  }
@@ -2122,7 +2124,10 @@ export function paint(
         obj.visible = true;
         ghost = 1;
         shell = 1;
-        obj.renderOrder = 2;
+        // A signal map shows incoming blood through the muscle wall.
+        // Keep its vessels over the responding fibres until a visitor
+        // chooses to isolate the response or the resulting storage.
+        obj.renderOrder = !preview && insulinStep(signalMetric) < 4 ? 4 : 2;
       } else if (k === "muscle") {
         obj.visible = true;
         ghost = 1;
@@ -2697,7 +2702,7 @@ export function paint(
     m.transparent = !!ghost;
     m.depthWrite =
       !ghost ||
-      (stored && k === "muscle") ||
+      ((stored || (insulinView && !preview && insulinStep(signalMetric) >= 4)) && k === "muscle") ||
       arriving ||
       (renalWall(k) && shell === 1 && !dim) ||
       (k === "skin" && (u.skinHeat.value.x >= 0 || portrait)) ||

@@ -4963,14 +4963,19 @@ test("Meal-derived branches grow in place at one scale and delivery stops withou
     const units: number[][] = [],
       gates: number[][] = [];
     scene.group.traverseVisible((m) => {
+      // A carrier now has its own selectable site. The glycogen
+      // units still share one instanced draw.
+      if (m instanceof T.Mesh && m.name === "action" && m.userData.sample) {
+        gates.push(m.position.toArray());
+        return;
+      }
       if (!(m instanceof T.InstancedMesh)) return;
       assert.ok(m.count <= m.instanceMatrix.count);
-      const list = m.name === "glycogen" ? units : m.name === "action" ? gates : null;
-      if (!list) return;
+      if (m.name !== "glycogen") return;
       for (let i = 0; i < m.count; i++) {
         const matrix = new T.Matrix4();
         m.getMatrixAt(i, matrix);
-        list.push(matrix.toArray().slice(12, 15));
+        units.push(matrix.toArray().slice(12, 15));
       }
     });
     return { units, gates };
@@ -4979,6 +4984,8 @@ test("Meal-derived branches grow in place at one scale and delivery stops withou
   const full = render(ordinary[120]);
   assert.equal(weaker.gates.length, 5);
   assert.equal(full.gates.length, 8);
+  assert.equal(new Set(full.gates.map((p) => p.join())).size, 8);
+  assert.deepEqual(weaker.gates, full.gates.slice(0, 5));
   assert.equal(weaker.units.length, Math.ceil(weak[120].mealMuscle * unitsPerGram));
   assert.equal(full.units.length, Math.ceil(ordinary[120].mealMuscle * unitsPerGram));
   assert.ok(full.units.length > weaker.units.length);

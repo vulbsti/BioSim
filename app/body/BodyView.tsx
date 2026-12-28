@@ -20594,6 +20594,7 @@ export function BodyView(props: Props) {
                 <RoutePlayer replay={props.signalReplay} frame={props.frame} inspect={props.inspect} />
               ) : (
                 <InsulinControls
+                  reference={props.series.trial === "sensitivity" ? props.reference : undefined}
                   s={props.sensitivity}
                   frame={props.frame}
                   trace={props.trace}

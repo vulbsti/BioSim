@@ -128,6 +128,7 @@ export function ResponseWindows({
                 <ArrowUpRight size={13} />
               </span>
               <b
+                data-entry={kind === "uptake" ? "" : undefined}
                 data-capture-step={id === "receptor" ? "" : undefined}
                 data-packet-step={kind === "beta-release" ? "" : undefined}
                 data-sugar-join={kind === "branch-tip" ? "" : undefined}
@@ -261,12 +262,14 @@ export function SensitivityControls({ s, onRoute = false }: { s: SensitivityChoi
   );
 }
 export function InsulinControls({
+  reference,
   s,
   frame,
   trace,
   metric,
 }: {
   s?: SensitivityChoice;
+  reference?: Frame;
   frame: Frame;
   metric: Metric;
   trace: (m: Metric) => void;
@@ -281,38 +284,50 @@ export function InsulinControls({
               ["portalInsulin", "Portal vein"],
               ["liverInsulin", "Liver out"],
               ["insulin", "In arteries"],
-              ["action", "Effect"],
-              ["mealMuscle", "In muscle"],
+              ["action", "Response"],
+              ["mealMuscle", "Stored"],
             ] as const
-          ).map(([key, label], j) => (
-            <button
-              key={key}
-              aria-label={
-                [
-                  "Trace portal insulin",
-                  "Trace insulin leaving the liver",
-                  "Trace arterial insulin",
-                  "Trace insulin action",
-                  "Trace muscle storage",
-                ][j]
-              }
-              onClick={() => trace(key)}
-              aria-pressed={metric === key}
-              title={
-                j < 3
-                  ? "Relative to resting arterial insulin"
-                  : j === 3
-                    ? "Relative to baseline action"
-                    : "This meal stored in all skeletal muscles"
-              }
-            >
-              <span>{label}</span>
-              <b>
-                {display(frame, key)}
-                {j < 4 ? "×" : " g"}
-              </b>
-            </button>
-          ))}
+          ).map(([key, label], j) => {
+            const value = display(frame, key) + (j < 4 ? "×" : " g");
+            const delta = reference ? changeAgainstUsual(frame[key], reference[key]) : undefined;
+            const diff =
+              reference && delta !== "Same as usual" && display(reference, key) !== display(frame, key)
+                ? delta
+                : undefined;
+            const note =
+              j < 3
+                ? "Insulin relative to resting arterial blood"
+                : j === 3
+                  ? "Purple muscle response relative to rest"
+                  : "Gold glucose from this meal stored in all skeletal muscles";
+            const reading = value + " · " + note + (diff ? " · " + diff : "");
+            return (
+              <button
+                key={key}
+                aria-description={reading}
+                data-stage={key}
+                aria-label={
+                  [
+                    "Trace portal insulin",
+                    "Trace insulin leaving the liver",
+                    "Trace arterial insulin",
+                    "Trace insulin action",
+                    "Trace muscle storage",
+                  ][j]
+                }
+                onClick={() => trace(key)}
+                aria-pressed={metric === key}
+                title={reading}
+              >
+                <span>{label}</span>
+                <b
+                  data-change={diff && reference ? (frame[key] > reference[key] ? "up" : "down") : undefined}
+                >
+                  {value}
+                </b>
+              </button>
+            );
+          })}
         </div>
       )}
     </div>

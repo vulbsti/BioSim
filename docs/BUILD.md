@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Watch a breath enter a branch](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&still=1&phase=.18&angle=surface&pose=0,0,1,0,0,0&view=activity~FJ2458~wall&cut=77) · [PR 777](https://github.com/vulbsti/BioSim/pull/777). Trace the route from the windpipe, scrub across the reversal and choose another branch. Pink marks the surrounding lobe. Enter the branch and come back to the same cut.
+**Current work.** [Watch the muscle answer insulin](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&live=1&still=1&trace=insulin) · [PR 778](https://github.com/vulbsti/BioSim/pull/778). Choose Half sensitivity, then compare In arteries, Response and Stored at the same meal minute. Look at the thighs and the three readings. Go to minute zero to check the starting point.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Check the normal Insulin response view. At the same minute and camera, compare the change in blood insulin, the response of the muscle and the amount stored. Make the effect on the whole body as legible as the change in the tissue window.
+**Next visible work.** Check where the windpipe ends in the usual whole body running view. Connect the nose and throat to the chest in the same breath and let the viewer enter that route without losing their place.
 
-**Verification so far.** 566 Body checks and 15 Pulse checks passed on 770. The full 743 browser walk passed. The heat tap which stopped 760 was fixed in 769. Remaining cases on 767 passed, including fallback, Pulse and oxygen. A new full walk is running on 771. 30 surface checks passed, including upstream selection and clearance across all twenty named trees. Switched through five lobes on a held breath at 1366, 390 and 320 pixels. Ran through reversal, branch entry and return. Reviewed both lungs from the front, side and back. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** 566 Body checks and 15 Pulse checks passed on 770. The full 743 browser walk passed. The heat tap which stopped 760 was fixed in 769. Remaining cases on 767 passed, including fallback, Pulse and oxygen. A new full walk is running on 771. One obsolete carrier count failed in 776 (569 of 570 passed). Updated the count in 778. The full suite is running again. 13 targeted checks passed. Compared the thigh surfaces and numbers at the same minute and camera at 1366, 390 and 320 pixels. Checked arterial signal, response and storage and minute zero. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Tell circulating insulin, muscle response and glucose storage apart · [PR 778](https://github.com/vulbsti/BioSim/pull/778)
+
+Use the held meal time and the same camera to compare arterial insulin, response and glucose stored in muscle. Colour the fibres by the current response or storage, match the detail window and compare each measure with usual sensitivity. Keep resting muscle free of meal storage. The tint represents the model’s overall muscle response, without inferring local uptake from a person's lab data. Updated the carrier test to count the individually selectable carriers.
 
 ### 28 December · Keep the windpipe and receiving lobe visible through an airway selection · [PR 777](https://github.com/vulbsti/BioSim/pull/777)
 
