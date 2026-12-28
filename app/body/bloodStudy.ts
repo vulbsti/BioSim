@@ -1,6 +1,9 @@
 import type { Site, Study } from "./depth";
 import type { Frame } from "./model";
 
+import { cellId, cellTransit } from "./oxygenCarrier";
+import { bloodLoad } from "./micro";
+import { unpackStudy } from "./studyAddress";
 import { runSample } from "./circuitStudy";
 import { oxygenFraction, oxygenPressure, referenceHemoglobin } from "../simulation/transport";
 
@@ -21,13 +24,30 @@ export function sampleOxygen(f: Frame, sample: BloodSample = "arterial", tripAt?
   if (sample === "venous") return { content: f.venousContent, saturation: f.venousSaturation };
   return { content: f.content, saturation: f.saturation };
 }
+// The cell carries a blood volume reading. At molecular scale only the
+// bound fraction contributes to occupancy. Preserve the calculated endpoints
+// and use the model's curve between them.
+export function lungProtein(f: Frame, cell: number, phase: number) {
+  const t = cellTransit(cell, phase);
+  const { content } = bloodLoad(f, false, t);
+  const saturation =
+    t <= 0.22
+      ? f.venousSaturation
+      : t >= 0.78
+        ? f.saturation
+        : 100 * oxygenFraction(oxygenPressure(content / 1000, f.hemoglobin / referenceHemoglobin));
+  return { content, saturation, sites: siteCount(saturation) };
+}
+function siteCount(saturation: number) {
+  return Math.max(0, Math.min(4, Math.round(saturation / 25)));
+}
 export function bloodSaturation(f: Frame, sample: BloodSample = "arterial", tripAt?: number) {
   return sampleOxygen(f, sample, tripAt).saturation;
 }
 // One illustrative tetramer. Keep the continuous population value in the
 // readings and chart, even when two fractions round to the same four sites.
 export function boundSites(f: Frame, sample: BloodSample = "arterial") {
-  return Math.max(0, Math.min(4, Math.round(bloodSaturation(f, sample) / 25)));
+  return siteCount(bloodSaturation(f, sample));
 }
 
 const globin: Site[] = [
@@ -72,15 +92,42 @@ export function hemoglobinStudy(
   parent: string,
   target: string,
   returning: boolean,
+  atCell = false,
 ): Study {
   const site = globin.find((s) => s.id === target),
     muscle = focus === "muscle";
+  const from = unpackStudy(parent);
+  const lungCell = focus === "lungs" && from.name === "air-sac" ? cellId(from.target) : 0;
+  if (atCell && lungCell) {
+    const oxygen =
+      "Each blue pair is an oxygen molecule on one iron site. The four sites illustrate the average filling of the blood sample, rounded to a whole number.";
+    return {
+      kind: "hemoglobin",
+      opening: "Fade protein surface",
+      parent,
+      lungCell,
+      target: site?.id ?? "",
+      sites: globin.map((s) => (s.id === "oxygen" ? { ...s, note: oxygen } : s)),
+      title: site?.name ?? "Hemoglobin",
+      note:
+        site?.id === "oxygen"
+          ? oxygen
+          : (site?.note ??
+            "Drag Passage to move this red cell through the lung. Watch oxygen bind to the four iron sites. The value per litre covers the moving blood sample."),
+      scope: "Red cell " + lungCell + " · blood sample",
+      metrics: ["hemoglobin", "capacity", "content"],
+      back: "Back to air sac",
+      reading: () =>
+        "One enlarged protein illustrates how full the sample is. The number of sites on each protein stays the same when the hemoglobin concentration changes.",
+    };
+  }
   const sample: BloodSample = returning ? (muscle ? "muscle" : "venous") : "arterial";
   return {
     kind: "hemoglobin",
     opening: "Fade protein surface",
     parent: parent || (focus === "lungs" ? "air-sac~~cells" : muscle ? "fibres~~cells" : ""),
     sample,
+    ...(lungCell ? { lungCell } : {}),
     target: site?.id ?? "",
     sites: globin,
     title: site?.name ?? "Hemoglobin",

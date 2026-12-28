@@ -35508,4 +35508,76 @@ async function followEventsFromBody(
       assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
     }
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=lungs&narrow=40&view=air-sac~alveoli!bronchiole%2521air-entry%252521activity%25252521FJ2458%252521%252521to-FJ2458%2521lower!pocket-17-red-2~red-2&pose=0,0,1,0,0,0&angle=aboard-wall-2&cut=91&phase=0.45&airwayAt=94&ductAt=28&rimAt=17&fibreAt=0.512&full=1&still=1&compare=hemoglobin",
+    );
+    await ready();
+    const camera = p.locator(".bodyScene canvas"),
+      cell = p.locator(".cellLoad"),
+      step = p.getByLabel("Red cell passage", { exact: true }),
+      protein = p.locator(".proteinPassage");
+    await step.waitFor();
+    const amount = await cell.getAttribute("data-content");
+    assert.ok(Number(amount) > 0);
+    await click("Hemoglobin");
+    await p.getByRole("button", { name: "Cell 2", exact: true, pressed: true }).waitFor();
+    await protein
+      .locator("strong")
+      .filter({ hasText: amount + " mL/L" })
+      .waitFor();
+    await click("Iron");
+    await p.locator("canvas[data-target=iron]").waitFor();
+    await p.waitForTimeout(390);
+    const angle = await camera.getAttribute("data-camera");
+    for (const [position, count] of [
+      [0, 1],
+      [100, 4],
+      [50, 2],
+    ]) {
+      await step.fill(String(position));
+      await protein
+        .locator("output")
+        .filter({ hasText: position + "%" })
+        .waitFor();
+      assert.equal(await protein.locator("b").innerText(), count + " of 4 sites");
+      assert.equal(await camera.getAttribute("data-camera"), angle);
+    }
+    const held = await protein.locator("strong").innerText();
+    await click("Inlet");
+    await protein.getByText("Entering the lungs").waitFor();
+    const inlet = parseInt(await protein.locator("strong").innerText());
+    await click("Outlet");
+    await protein.getByText("Leaving the lungs").waitFor();
+    const outlet = parseInt(await protein.locator("strong").innerText());
+    assert.ok(inlet < parseInt(held) && parseInt(held) < outlet);
+    assert.equal(await camera.getAttribute("data-camera"), angle);
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    const saved = new URL(link).searchParams;
+    assert.equal(saved.get("sacView"), "aboard-wall-2");
+    assert.equal(saved.get("sacCut"), "91");
+    assert.equal(saved.get("airwayAt"), "94");
+    assert.equal(saved.get("ductAt"), "28");
+    assert.equal(saved.get("rimAt"), "17");
+    await p.goto(link);
+    await ready();
+    await protein.getByText("Leaving the lungs").waitFor();
+    await click("Back to cell");
+    await p.locator("canvas[data-tissue=hemoglobin][data-target=iron]").waitFor();
+    await protein.locator("strong").filter({ hasText: held }).waitFor();
+    assert.equal(await step.inputValue(), "50");
+    await click("Back to air sac");
+    await p.locator("canvas[data-extent=aboard-wall-2][data-target=red-2]").waitFor();
+    await cell.locator("output").filter({ hasText: held }).waitFor();
+    assert.equal(await step.inputValue(), "50");
+    await click("Back to duct");
+    await p.locator("canvas[data-target=pocket-17-red-2][data-extent=at-rim-end-17]").waitFor();
+    await cell.locator("output").filter({ hasText: held }).waitFor();
+    await click("Back out");
+    assert.equal(await p.getByLabel("Travel along the alveolar duct").inputValue(), "28");
+    await click("Back to airway");
+    assert.equal(await p.getByLabel("Travel through the small airway").inputValue(), "94");
+  }
 }

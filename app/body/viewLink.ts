@@ -39,6 +39,8 @@ export function readView(params: URLSearchParams) {
     airwayAt = bounded(params, "airwayAt", 100),
     ductAt = bounded(params, "ductAt", 100),
     rimAt = bounded(params, "rimAt", 48);
+  const sacView = params.get("sacView");
+  const sacCut = bounded(params, "sacCut", 100);
   const arm = params.get("arm");
   const armAt = bounded(params, "armAt", 100);
   return {
@@ -60,6 +62,8 @@ export function readView(params: URLSearchParams) {
     ...(across !== undefined ? { across } : {}),
     ...(airAt !== undefined ? { airAt } : {}),
     ...(fibreAt !== undefined ? { fibreAt } : {}),
+    ...(sacView && /^(?:gas-wall|aboard-(wall|sac)-(?:[1-9]|10|11))$/.test(sacView) ? { sacView } : {}),
+    ...(sacCut !== undefined ? { sacCut } : {}),
     ...(kneeCut !== undefined ? { kneeCut } : {}),
     ...(branchAt !== undefined ? { branchAt } : {}),
     ...(airwayAt !== undefined ? { airwayAt } : {}),
@@ -98,6 +102,8 @@ export function viewLink(url: string, mark: ViewMark) {
   }
   if (mark.pose) q.set("pose", mark.pose.map((x) => Number(x.toFixed(8))).join(","));
   if (mark.zone) q.set("angle", mark.zone);
+  if (mark.sacView) q.set("sacView", mark.sacView);
+  else q.delete("sacView");
   if (mark.tubeSite) q.set("tubeSite", mark.tubeSite);
   else q.delete("tubeSite");
   if (mark.waterline) q.set("waterline", "1");
@@ -105,7 +111,7 @@ export function viewLink(url: string, mark: ViewMark) {
   if (mark.cut !== undefined) q.set("cut", String(mark.cut));
   if (mark.fade !== undefined && mark.fade !== 75) q.set("fade", String(mark.fade));
   if (mark.moment !== undefined) q.set("phase", String(Number(mark.moment.toFixed(6))));
-  for (const name of ["kneeCut", "branchAt", "airwayAt", "ductAt", "rimAt"] as const) {
+  for (const name of ["kneeCut", "sacCut", "branchAt", "airwayAt", "ductAt", "rimAt"] as const) {
     if (mark[name] !== undefined) q.set(name, String(mark[name]));
   }
   for (const name of [

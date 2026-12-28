@@ -408,6 +408,7 @@ import {
 import { drinkIntake, mealLocation, type Portion, type Share } from "./balance";
 import { WaterSplit, waterSteps, waterRate, capacityChoice, type WaterRate } from "./WaterSplit";
 import { pocketId, pocketCell, wallSample, fleckId, filmFleck } from "./airwayStudy";
+import { ProteinPassage, paintPassage } from "./ProteinPassage";
 import { advanceGas, crossingAt, gasProgress, gasMoment, type Gas } from "./gasPassage";
 import { span as capillarySpan, axis as capillaryHeight } from "./septum";
 import {
@@ -787,6 +788,7 @@ export function BodyView(props: Props) {
       props.depth && mark?.cut !== undefined
         ? {
             ...(props.depth.refill && mark.kneeCut !== undefined ? { joint: mark.kneeCut } : {}),
+            ...(props.depth.lungCell && mark.sacCut !== undefined ? { "air-sac": mark.sacCut } : {}),
             ...(mark.branchAt !== undefined ? { "branch-travel": mark.branchAt } : {}),
             ...(mark.airwayAt !== undefined ? { bronchiole: mark.airwayAt } : {}),
             ...((props.depth.bronchus && props.depth.parent.startsWith("air-entry~")) ||
@@ -2578,6 +2580,8 @@ export function BodyView(props: Props) {
       study(variant(depth, depth.blocked ? "still" : "", next));
   }
   const atSac = depth?.kind === "air-sac";
+  const lungSource = depth?.lungCell;
+  const proteinBar = useRef<HTMLDivElement>(null);
   const [byFibre, seeFibre] = useState(
     mark?.zone === "fibre-wall" || mark?.zone === "along-wall" || !!mark?.zone.startsWith("behind-wall-"),
   );
@@ -2647,12 +2651,11 @@ export function BodyView(props: Props) {
   const inPocket = airDuct && airPocket > 0 && mouth === airPocket;
   const wallCell = inPocket ? pocketCell(depth.target) : 0;
   const [compareFilling, showFilling] = useState(mark?.zone === "paired-filling");
+  const sacView = lungSource ? mark?.sacView : mark?.zone;
   const [wallClose, seeWall] = useState(
-    mark?.zone === "gas-wall" ||
-      mark?.zone === "cross-wall" ||
-      mark?.zone.startsWith("aboard-wall-") === true,
+    sacView === "gas-wall" || sacView === "cross-wall" || sacView?.startsWith("aboard-wall-") === true,
   );
-  const [seat, boardCell] = useState(rideId(mark?.zone ?? ""));
+  const [seat, boardCell] = useState(rideId(sacView ?? ""));
   const redCell = atSac ? cellId(depth.target) : 0;
   const cellBar = useRef<HTMLDivElement>(null);
   const juiceSites = useRef<HTMLDivElement>(null);
@@ -3855,6 +3858,7 @@ export function BodyView(props: Props) {
         airway ||
         airDuct ||
         atSac ||
+        lungSource ||
         (monitoring && oxygenResponse)
         ? (mark?.moment ?? 0.16)
         : (mark?.airAt ?? 0.16),
@@ -8963,6 +8967,7 @@ export function BodyView(props: Props) {
       else if (canvas.dataset.inset) delete canvas.dataset.inset;
       canvas.dataset.camera = [...camera.position, ...orbit.target].map((v) => v.toFixed(3)).join(",");
       const rider = mode === "air-sac" ? rideId(zone) : 0;
+      const onProtein = depth?.lungCell && !depth.sample ? depth.lungCell : 0;
       const crossingLens = mode === "air-sac" && (zone === "cross-wall" || zone === "cross-sac");
       const gas: Gas | undefined =
         crossingLens && ((target === "oxygen" && f.uptake) || (target === "carbon" && f.clearance))
@@ -9015,16 +9020,16 @@ export function BodyView(props: Props) {
           }
         } else if (mode !== "gastric-fluid" && zone !== "bend-tip" && !depth?.parent.includes("leaf-"))
           gastricTime.current += dt;
-        if (rider || gas) {
+        if (rider || gas || onProtein) {
           const transit = gas
             ? advanceGas(gas, airPhase.current, dt)
-            : nextCellPhase(rider, airPhase.current, dt / 7);
+            : nextCellPhase(rider || onProtein, airPhase.current, dt / 7);
           airPhase.current = transit.phase;
           if (transit.finished) {
             live.current.moving = false;
             live.current.freeze();
           }
-        } else
+        } else if (!depth?.lungCell)
           airPhase.current =
             (airPhase.current +
               (depth?.airPair ? breathDuringBeat(dt, f.breaths, f.heartRate) : (dt * f.breaths) / 60)) %
@@ -9565,105 +9570,108 @@ export function BodyView(props: Props) {
                   ? { ...depth, pairedFilling: true }
                   : gas && depth
                     ? { ...depth, gasPassage: true }
-                    : rider && depth
-                      ? { ...depth, carrier: rider }
-                      : mode === "stride" && depth
-                        ? { ...depth, calfLens: zone === "calf-view" }
-                        : mode === "ovarian" && depth
-                          ? { ...depth, cycleView: zone }
-                          : (mode === "oxygen-loop" || mode === "rhythm" || usesHeartbeat(mode)) && depth
-                            ? {
-                                ...depth,
-                                branchFrame:
-                                  mode === "oxygen-loop" && zone.startsWith("vessel-")
-                                    ? zone.slice(7)
-                                    : undefined,
-                                pulse: beatCycle.current ?? undefined,
-                                airPair: depth.airPair ? { ...depth.airPair, cycle } : undefined,
-                                outletView: inTrunk(zone)
-                                  ? { side: zone, position: live.current.trunkAt }
-                                  : undefined,
-                                atrialView: atVeins(zone)
-                                  ? { side: zone, position: live.current.veinAt }
-                                  : undefined,
-                                aboveCusps: rootLook(zone) ? zone : undefined,
-                                archPosition: zone === "in-aorta" ? live.current.archAt : undefined,
-                                withHeartCell: !!rideRoom(zone),
-                                ventricularTip: zone === "in-lv-apex" || zone === "in-rv-apex",
-                                inRoom:
-                                  zone === "aortic-root"
-                                    ? "lv"
-                                    : mode === "chambers"
-                                      ? heartSeat(zone)?.from
-                                      : undefined,
-                              }
-                            : mode === "swallow" && depth
+                    : onProtein && depth
+                      ? { ...depth, loadedSites: paintPassage(proteinBar.current, f, onProtein, oldResp) }
+                      : rider && depth
+                        ? { ...depth, carrier: rider }
+                        : mode === "stride" && depth
+                          ? { ...depth, calfLens: zone === "calf-view" }
+                          : mode === "ovarian" && depth
+                            ? { ...depth, cycleView: zone }
+                            : (mode === "oxygen-loop" || mode === "rhythm" || usesHeartbeat(mode)) && depth
                               ? {
                                   ...depth,
-                                  lumen: zone === "under-folds",
-                                  swallowView: zone,
-                                  wallLevel:
-                                    zone === "at-wall" || depth.target === "tube"
-                                      ? live.current.swallow?.level
+                                  branchFrame:
+                                    mode === "oxygen-loop" && zone.startsWith("vessel-")
+                                      ? zone.slice(7)
                                       : undefined,
+                                  pulse: beatCycle.current ?? undefined,
+                                  airPair: depth.airPair ? { ...depth.airPair, cycle } : undefined,
+                                  outletView: inTrunk(zone)
+                                    ? { side: zone, position: live.current.trunkAt }
+                                    : undefined,
+                                  atrialView: atVeins(zone)
+                                    ? { side: zone, position: live.current.veinAt }
+                                    : undefined,
+                                  aboveCusps: rootLook(zone) ? zone : undefined,
+                                  archPosition: zone === "in-aorta" ? live.current.archAt : undefined,
+                                  withHeartCell: !!rideRoom(zone),
+                                  ventricularTip: zone === "in-lv-apex" || zone === "in-rv-apex",
+                                  inRoom:
+                                    zone === "aortic-root"
+                                      ? "lv"
+                                      : mode === "chambers"
+                                        ? heartSeat(zone)?.from
+                                        : undefined,
                                 }
-                              : mode === "antrum" && depth && zone.startsWith("at-bite-")
-                                ? { ...depth, followBite: biteId(zone.slice(3)) }
-                                : mode === "chew" && depth
-                                  ? { ...depth, lumen: zone === "above-jaw" }
-                                  : mode === "colon-path" && depth
-                                    ? { ...depth, mixAt: lastMix }
-                                    : (mode === "tunnel" || mode === "passage") && depth
-                                      ? {
-                                          ...depth,
-                                          mixAt: lastMix,
-                                          waterlineEye: lastLowered ? camera.position : undefined,
-                                          tunnelDistance:
-                                            zone === "gut-passage" ? orbit.getDistance() : undefined,
-                                          atTip: depth.atTip || zone.startsWith("gut-tip-"),
-                                        }
-                                      : mode === "bend" && depth
+                              : mode === "swallow" && depth
+                                ? {
+                                    ...depth,
+                                    lumen: zone === "under-folds",
+                                    swallowView: zone,
+                                    wallLevel:
+                                      zone === "at-wall" || depth.target === "tube"
+                                        ? live.current.swallow?.level
+                                        : undefined,
+                                  }
+                                : mode === "antrum" && depth && zone.startsWith("at-bite-")
+                                  ? { ...depth, followBite: biteId(zone.slice(3)) }
+                                  : mode === "chew" && depth
+                                    ? { ...depth, lumen: zone === "above-jaw" }
+                                    : mode === "colon-path" && depth
+                                      ? { ...depth, mixAt: lastMix }
+                                      : (mode === "tunnel" || mode === "passage") && depth
                                         ? {
                                             ...depth,
-                                            atOpening: zone === "face-ducts",
-                                            wallSeat: wallSeat(zone),
-                                            atPylorus: zone === "pylorus",
-                                            tipPhase: tipPhase.current,
-                                            followPortion: onPortion(zone) || zone.startsWith("gut-contact"),
-                                            lumen:
-                                              withinBend(zone) ||
-                                              zone === "bend-tip" ||
-                                              zone.startsWith("gut-contact"),
-                                            atTip: zone === "bend-tip" || zone.startsWith("gut-contact"),
+                                            mixAt: lastMix,
+                                            waterlineEye: lastLowered ? camera.position : undefined,
+                                            tunnelDistance:
+                                              zone === "gut-passage" ? orbit.getDistance() : undefined,
+                                            atTip: depth.atTip || zone.startsWith("gut-tip-"),
                                           }
-                                        : mode === "bile-route" && depth
-                                          ? { ...depth, lumen: zone === "with-bile" }
-                                          : mode === "juice-path" && depth
-                                            ? { ...depth, lumen: zone === "with-juice" }
-                                            : mode === "acid-gate" && depth
-                                              ? { ...depth, lumen: zone === "potassium-site" }
-                                              : mode === "reservoir" && depth && bladderSeat(zone)
-                                                ? { ...depth, bladderSeat: bladderSeat(zone) }
-                                                : mode === "reflux" && depth
-                                                  ? { ...depth, lumen: zone === "down-inlet" }
-                                                  : mode === "alveoli" && depth
-                                                    ? {
-                                                        ...depth,
-                                                        lumen: zone === "down-duct",
-                                                        pocket: pocketId(
-                                                          zone.replace(/^at-rim-(?:end|side)-/, "pocket-"),
-                                                        ),
-                                                      }
-                                                    : mode === "bronchiole" && depth
+                                        : mode === "bend" && depth
+                                          ? {
+                                              ...depth,
+                                              atOpening: zone === "face-ducts",
+                                              wallSeat: wallSeat(zone),
+                                              atPylorus: zone === "pylorus",
+                                              tipPhase: tipPhase.current,
+                                              followPortion:
+                                                onPortion(zone) || zone.startsWith("gut-contact"),
+                                              lumen:
+                                                withinBend(zone) ||
+                                                zone === "bend-tip" ||
+                                                zone.startsWith("gut-contact"),
+                                              atTip: zone === "bend-tip" || zone.startsWith("gut-contact"),
+                                            }
+                                          : mode === "bile-route" && depth
+                                            ? { ...depth, lumen: zone === "with-bile" }
+                                            : mode === "juice-path" && depth
+                                              ? { ...depth, lumen: zone === "with-juice" }
+                                              : mode === "acid-gate" && depth
+                                                ? { ...depth, lumen: zone === "potassium-site" }
+                                                : mode === "reservoir" && depth && bladderSeat(zone)
+                                                  ? { ...depth, bladderSeat: bladderSeat(zone) }
+                                                  : mode === "reflux" && depth
+                                                    ? { ...depth, lumen: zone === "down-inlet" }
+                                                    : mode === "alveoli" && depth
                                                       ? {
                                                           ...depth,
-                                                          lumen: zone === "bore",
-                                                          through: live.current.through,
-                                                          atLining: zone === "lining" || !!fleckId(zone),
-                                                          ridingDust: fleckId(zone),
-                                                          filmAt: filmFleck(zone),
+                                                          lumen: zone === "down-duct",
+                                                          pocket: pocketId(
+                                                            zone.replace(/^at-rim-(?:end|side)-/, "pocket-"),
+                                                          ),
                                                         }
-                                                      : (depth ?? undefined),
+                                                      : mode === "bronchiole" && depth
+                                                        ? {
+                                                            ...depth,
+                                                            lumen: zone === "bore",
+                                                            through: live.current.through,
+                                                            atLining: zone === "lining" || !!fleckId(zone),
+                                                            ridingDust: fleckId(zone),
+                                                            filmAt: filmFleck(zone),
+                                                          }
+                                                        : (depth ?? undefined),
           cycle,
         );
         // Look back through the arch's moving cusps into the real
@@ -11852,7 +11860,7 @@ export function BodyView(props: Props) {
         (depth?.kind === "capacity"
           ? " capacityRoom fittedRows"
           : depth?.kind === "hemoglobin"
-            ? " fittedRows"
+            ? " fittedRows" + (lungSource ? " proteinRoom" : "")
             : "") +
         (organ === "skin" && !depth && lens !== "Inside" ? " skinField" : "") +
         (maximized && (state === "ready" || openingHome || openingRoute || openingAirway)
@@ -12223,9 +12231,12 @@ export function BodyView(props: Props) {
                   <div>{depth.reading(props.frame, props.metric)}</div>
                 ) : (
                   <div>
-                    {depth?.kind === "bend" && props.metric === "absorption"
-                      ? "Carb uptake"
-                      : readings[props.metric][0]}{" "}
+                    {(depth?.kind === "air-sac" || depth?.kind === "alveoli" || lungSource) &&
+                    props.metric === "content"
+                      ? "O₂ leaving lungs"
+                      : depth?.kind === "bend" && props.metric === "absorption"
+                        ? "Carb uptake"
+                        : readings[props.metric][0]}{" "}
                     <LiveReading
                       frame={props.frame}
                       metric={props.metric}
@@ -16816,7 +16827,12 @@ export function BodyView(props: Props) {
                   <button
                     className="depthBack"
                     aria-label="Hemoglobin"
-                    onClick={() => study(address("hemoglobin", props.view))}
+                    onClick={() => {
+                      if (redCell) {
+                        scrubBreath(airPhase.current);
+                        study(address("hemoglobin", props.view) + "~~here");
+                      } else study(address("hemoglobin", props.view));
+                    }}
                   >
                     {depth.kind === "fibres" ? (
                       <>
@@ -16869,17 +16885,50 @@ export function BodyView(props: Props) {
             ) : depth.kind === "hemoglobin" && depth.tripAt !== undefined ? (
               <span className="scaleCell">{depth.scope}</span>
             ) : depth.kind === "hemoglobin" ? (
-              <div className="responseChoice heatChoice" role="group" aria-label="Blood sample">
-                {[false, true].map((back) => (
-                  <button
-                    key={String(back)}
-                    type="button"
-                    aria-pressed={back === (depth.sample !== "arterial")}
-                    onClick={() => study(sampleAddress(depth, back))}
-                  >
-                    {!back ? "From lungs" : props.focus === "muscle" ? "After muscle" : "After tissues"}
-                  </button>
-                ))}
+              <div
+                className={"responseChoice heatChoice" + (lungSource ? " lungSamples" : "")}
+                role="group"
+                aria-label="Blood sample"
+              >
+                {(lungSource ? [true, null, false] : [false, true]).map((back) =>
+                  back === null ? (
+                    <button
+                      key="here"
+                      type="button"
+                      aria-pressed={!depth.sample}
+                      onClick={() => study(variant(depth, "here", depth.target))}
+                    >
+                      Cell {lungSource}
+                    </button>
+                  ) : (
+                    <button
+                      key={String(back)}
+                      type="button"
+                      aria-pressed={!!depth.sample && back === (depth.sample !== "arterial")}
+                      title={
+                        lungSource
+                          ? back
+                            ? "After tissues · entering the lungs"
+                            : "From lungs · leaving the lungs"
+                          : undefined
+                      }
+                      onClick={() => {
+                        if (lungSource) scrubBreath(airPhase.current);
+                        study(sampleAddress(depth, back));
+                      }}
+                    >
+                      {lungSource
+                        ? back
+                          ? "Inlet"
+                          : "Outlet"
+                        : !back
+                          ? "From lungs"
+                          : props.focus === "muscle"
+                            ? "After muscle"
+                            : "After tissues"}
+                    </button>
+                  ),
+                )}
               </div>
             ) : submerged ? (
               <>
@@ -18102,6 +18151,18 @@ export function BodyView(props: Props) {
                 props.freeze();
                 nervePhase.current = t;
               }}
+            />
+          )}
+          {lungSource && (
+            <ProteinPassage
+              key={depth.sample ?? "here"}
+              compare={depth.sample}
+              frame={props.frame}
+              restore={() => study(variant(depth, "here", depth.target))}
+              control={proteinBar}
+              seek={(step) => scrubBreath(passagePhase(lungSource, step))}
+              moving={props.moving}
+              toggle={props.moving ? props.freeze : props.toggleMotion}
             />
           )}
           {atSac && !fillingPair && gasChoice && !seat && (
@@ -23334,6 +23395,7 @@ export function BodyView(props: Props) {
                                                     airway ||
                                                     airDuct ||
                                                     atSac ||
+                                                    lungSource ||
                                                     depth?.kind === "pleural-film" ||
                                                     depth?.kind === "pleura" ||
                                                     depth?.airPair ||
@@ -23394,12 +23456,22 @@ export function BodyView(props: Props) {
                       : undefined,
                   bloodFrom: fromLobule,
                   kneeCut: fromKnee ? (openings.joint ?? 0) : undefined,
-                  branchAt: airway || airDuct || atSac ? openings["branch-travel"] : undefined,
+                  sacView: lungSource
+                    ? seat
+                      ? "aboard-" + (wallClose ? "wall-" : "sac-") + seat
+                      : wallClose
+                        ? "gas-wall"
+                        : undefined
+                    : undefined,
+                  sacCut: lungSource ? (openings["air-sac"] ?? 100) : undefined,
+                  branchAt: airway || airDuct || atSac || lungSource ? openings["branch-travel"] : undefined,
                   airwayAt:
-                    (airDuct || atSac) && tubeView === "bore" ? (openings.bronchiole ?? 0) : undefined,
+                    (airDuct || atSac || lungSource) && tubeView === "bore"
+                      ? (openings.bronchiole ?? 0)
+                      : undefined,
                   through: inFork ? through : undefined,
-                  ductAt: (airDuct || atSac) && lookDuct ? ductTravel : undefined,
-                  rimAt: atSac && mouth ? mouth : undefined,
+                  ductAt: (airDuct || atSac || lungSource) && lookDuct ? ductTravel : undefined,
+                  rimAt: (atSac || lungSource) && mouth ? mouth : undefined,
                   pose,
                   zone,
                   csf: cast && close,
