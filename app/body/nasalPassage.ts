@@ -16,12 +16,12 @@ export const prepareNose = () =>
 // larger nasal section retains its fitted camera and surface materials.
 export const nerveSurfaces = () => source!.olfactory.map((part) => packedSurface(part, 1));
 
+export const nasalCast = () => packedSurface(source!.airway, 0);
 export const panelZ = (open: number) => 57 - 113 * open;
 // Inward-facing wall from a standardized air space. Open the medial
 // side of that space from the nostril back toward the throat.
 export function nasalPassage(s: Section, g: T.Group, ending?: (sheet: ReturnType<typeof pharynx>) => void) {
-  const ref = source!;
-  const wall = packedSurface(ref.airway, 0);
+  const wall = nasalCast();
   const pos = wall.getAttribute("position"),
     idx = wall.index!;
   const color = new T.BufferAttribute(new Float32Array(3 * pos.count), 3);
@@ -98,6 +98,12 @@ export function nasalPassage(s: Section, g: T.Group, ending?: (sheet: ReturnType
 // The air cast ends on a plane. Extend its actual rim down the
 // posterior throat. Leave the medial side open for the cutaway.
 function pharynx(s: Section, root: T.Group, p: T.BufferAttribute | T.InterleavedBufferAttribute) {
+  const wall = pharynxWall(p);
+  const mesh = s.add("throat", new T.Mesh(wall.g, tissue(0xc97468, "mucosa", 0.36, 1.1, 0.14)), root);
+  mesh.userData.rim = wall.columns + 1;
+  return wall;
+}
+export function pharynxWall(p: T.BufferAttribute | T.InterleavedBufferAttribute) {
   const rim: T.Vector3[] = [];
   for (let i = 0; i < p.count; i++)
     if (p.getZ(i) < -53.95 && p.getX(i) < -1.9) rim.push(v3().fromBufferAttribute(p, i));
@@ -121,7 +127,5 @@ function pharynx(s: Section, root: T.Group, p: T.BufferAttribute | T.Interleaved
     }
   }
   wall.finish();
-  const mesh = s.add("throat", new T.Mesh(wall.g, tissue(0xc97468, "mucosa", 0.36, 1.1, 0.14)), root);
-  mesh.userData.rim = rim.length;
   return wall;
 }

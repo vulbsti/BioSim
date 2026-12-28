@@ -18204,3 +18204,48 @@ test("the fibre and membrane agree on which numbered samples cross and where the
     scene.dispose();
   }
 });
+
+import { upperBreath } from "../../app/body/upperBreath";
+test("The upper airway follows the head and trachea through a stride and reverses with the common breath", async () => {
+  await loadBulb();
+  const face = new T.Mesh(),
+    windpipe = new T.Mesh();
+  const body = Object.assign(
+    new Map([
+      ["face", face],
+      ["airway", windpipe],
+    ]),
+    { structures: new Map() },
+  );
+  const upper = upperBreath(body as unknown as Parameters<typeof upperBreath>[0]);
+  const parts = upper.group.children as T.Mesh<T.BufferGeometry, T.ShaderMaterial>[];
+  const [right, left, throat, other, voice] = parts.map((p) => p.geometry.getAttribute("position"));
+  const f = { breaths: 23, tidal: 992 };
+  const incoming = breathAt(f, 0.18);
+  upper.update(incoming, false);
+  assert.ok(right.count > 1000);
+  assert.equal(left.count, right.count);
+  assert.ok(Math.abs(left.getX(10) + right.getX(10) + 1.2) < 0.001);
+  assert.ok(upper.pick(new T.Raycaster(new T.Vector3(-6, 1530, 200), new T.Vector3(0, 0, -1))));
+  assert.ok(Math.abs(throat.getX(throat.count - 1) - other.getX(other.count - 1)) < 0.001);
+  const top = new T.Vector3().fromBufferAttribute(right, 14);
+  const base = new T.Vector3().fromBufferAttribute(voice, voice.count - 1);
+  assert.equal(base.y, 1471);
+  assert.equal(parts[0].material.uniforms.pulse.value.y, incoming.flow);
+  face.matrix.makeTranslation(5, 9, 7);
+  windpipe.matrix.makeTranslation(1, -2, 3);
+  upper.update(breathAt(f, 0.71), false);
+  assert.ok(parts[0].material.uniforms.pulse.value.y < 0);
+  const landmark = new T.Vector3().fromBufferAttribute(right, 14);
+  assert.ok(landmark.distanceTo(top.applyMatrix4(face.matrix)) < 0.001);
+  assert.ok(
+    landmark.fromBufferAttribute(voice, voice.count - 1).distanceTo(base.applyMatrix4(windpipe.matrix)) <
+      0.001,
+  );
+  face.matrix.identity();
+  windpipe.matrix.identity();
+  upper.update(breathAt(f, 0), false);
+  assert.equal(voice.getY(voice.count - 1), 1471);
+  assert.equal(parts[0].material.uniforms.pulse.value.y, 0);
+  upper.dispose();
+});
