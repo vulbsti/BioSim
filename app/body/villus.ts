@@ -211,9 +211,18 @@ export function villusScene(): InteriorScene {
   const bloodFocus = new Set<T.Material>(),
     lymphFocus = new Set<T.Material>();
   const subjects: T.Mesh[] = [];
+  const openCell: T.Mesh[] = [];
+  const parts = new Map<string, Set<T.Material>>();
   group.traverse((part) => {
     if (part instanceof T.Mesh) {
       if (part.name === "uptake") subjects.push(part);
+      if (part.userData.cellPart) {
+        openCell.push(part);
+        for (const key of ["cell", part.name]) {
+          if (!parts.has(key)) parts.set(key, new Set());
+          parts.get(key)!.add(part.material);
+        }
+      }
       if (part.name === "blood" || part.name === "uptake" || part.userData.enterocyte)
         bloodFocus.add(part.material);
       if (part.name === "lymph" || part.name === "uptake" || part.userData.enterocyte)
@@ -235,6 +244,12 @@ export function villusScene(): InteriorScene {
         ).length)
     )
       return "uptake";
+    if (showSample) {
+      // The membrane is transparent at the cut. Let a hit on the visible
+      // nucleus, either face or the brush win over that outer skin.
+      const hits = ray.intersectObjects(openCell, false);
+      if (hits.length) return (hits.find((h) => h.object.name !== "cell") ?? hits[0]).object.name;
+    }
     return pick(ray);
   }
   let time = 0;
@@ -257,7 +272,8 @@ export function villusScene(): InteriorScene {
     showSample = !!route;
     if (route && !target) {
       focus(route === "fat" ? "lymph-crossing" : "blood-crossing", route === "fat" ? lymphFocus : bloodFocus);
-    } else focus(target);
+    } else if (route && parts.has(target)) focus("cell-" + target, parts.get(target));
+    else focus(target);
     fillLacteal(f, local, cut);
     if (route) {
       lipid.visible = false;

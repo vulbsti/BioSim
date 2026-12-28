@@ -180,7 +180,7 @@ export function ReplayPlayer({ d, clock, continueSugar }: Clip & { continueSugar
     index = stepAt(event, clock.current);
   const previous = event[index - 1],
     next = event[index + 1];
-  const atLining = d.transfer && (d.kind === "tunnel" || d.kind === "bend");
+  const atLining = d.transfer && (d.kind === "tunnel" || d.kind === "bend" || d.kind === "villus");
   const selected = atLining ? d.crossingPart : undefined;
   const sideBranch = d.kind === "oxygen-loop" && d.branches?.has(d.target);
   const wall = d.kind === "vessel-wall" && !!d.target;

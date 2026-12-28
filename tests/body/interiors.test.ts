@@ -6467,6 +6467,19 @@ test("Available uptake follows the run and only a mixed meal offers the lymph ex
     ],
   );
   assert.equal(targetAddress(d, "lymph"), "villus~tunnel!!villus-6218~lymph~fat");
+  for (const part of ["base", "cell", "nucleus", "brush", "blood", "lymph"]) {
+    const link = targetAddress(d, part);
+    const held = studyFor("gut", link, "meal", true)!;
+    assert.equal(held.crossingPart, part);
+    assert.equal(held.transfer, "fat");
+    assert.equal(held.parent, d.parent);
+    assert.equal(targetAddress(held, part), "villus~tunnel!!villus-6218~~fat");
+    if (["base", "cell", "nucleus"].includes(part)) {
+      assert.equal(studyFor("gut", link, "run")!.target, "");
+      assert.equal(studyFor("gut", link, "meal", false)!.target, "");
+      assert.equal(studyFor("gut", "villus~passage~" + part, "meal", true)!.target, "");
+    }
+  }
 });
 import { absorptionEye } from "../../app/body/absorptionStudy";
 test("The chosen lining cell, tissue space and both destinations remain connected when scrubbing", () => {
@@ -6527,6 +6540,20 @@ test("The chosen lining cell, tissue space and both destinations remain connecte
   assert.ok(anchor.p.distanceTo(anchor.cell.p) > 15);
   // At the tissue stop, leave enough space to see the receiving blood
   // vessel. In blood the enlarged sugar rides between the red cells.
+  const captured = scene.follow!.clone();
+  const center = nucleus.getWorldPosition(new T.Vector3());
+  const eye = center.clone().add(new T.Vector3().fromArray(absorptionEye).multiplyScalar(45));
+  const tap = () => scene.pick(new T.Raycaster(eye, center.clone().sub(eye).normalize()));
+  assert.equal(tap(), "nucleus");
+  const opacity = (o: T.Object3D) => ((o as T.Mesh).material as T.Material).opacity;
+  for (const part of ["nucleus", "cell", "base", "brush"]) {
+    const inspect = studyFor("gut", targetAddress(route, part), "meal", true)!;
+    scene.update(f, 0, 0, part, 1, 0.33, false, inspect);
+    assert.ok(captured.distanceTo(scene.follow!) < 1e-6);
+    assert.equal(tap(), "nucleus");
+    assert.equal(opacity(nucleus) === 1, part === "nucleus" || part === "cell");
+    assert.equal(opacity(openCell) === 1, part === "cell");
+  }
   const cells = scene.group.children.find(
     (o) => o.name === "blood" && o instanceof T.InstancedMesh,
   ) as T.InstancedMesh;

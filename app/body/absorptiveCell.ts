@@ -13,9 +13,10 @@ export function absorptiveCell(scene: Section) {
   const basis = new T.Matrix4().makeBasis(n, across, tangent.clone().negate());
   const point = (x: number, y: number, z: number) => v3(x, y, z).applyMatrix4(basis).add(p);
   const parts: T.Mesh[] = [];
-  function detail<M extends T.Mesh>(m: M, kind = "epithelium") {
+  function detail<M extends T.Mesh>(m: M, kind = "cell") {
     parts.push(m);
     m.userData.enterocyte = true;
+    m.userData.cellPart = kind;
     m.visible = false;
     scene.add(kind, m);
     return m;
@@ -30,15 +31,13 @@ export function absorptiveCell(scene: Section) {
   membrane.scale.set(0.622 * width, height, 2.84);
   membrane.renderOrder = 3;
   const shape = new T.SphereGeometry(1, 24, 18);
-  const nucleus = detail(new T.Mesh(shape, tissue(0x872f58, "fluid", 0.3, 8.2, 0.024)));
+  const nucleus = detail(new T.Mesh(shape, tissue(0x872f58, "fluid", 0.3, 8.2, 0.024)), "nucleus");
   nucleus.position.copy(point(-1.84, 1.19, 0.21));
   nucleus.quaternion.setFromRotationMatrix(basis);
   nucleus.scale.set(1.48, 0.88, 1.02);
-  nucleus.userData.cellPart = "nucleus";
-  const speck = detail(new T.Mesh(shape, tissue(0x512947, "fluid", 0.39, 5, 0.02)));
+  const speck = detail(new T.Mesh(shape, tissue(0x512947, "fluid", 0.39, 5, 0.02)), "nucleus");
   speck.position.copy(point(-1.59, 1.07, 1.08));
   speck.scale.set(0.36, 0.32, 0.22);
-  speck.userData.cellPart = "nucleus";
 
   // The lip remains visible where the membrane turns toward tissue.
   const basePaint = tissue(0xe68878, "vessel", 0.3, 7, 0.013);
@@ -50,11 +49,19 @@ export function absorptiveCell(scene: Section) {
     });
     return detail(
       new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(path, true), 96, thickness, 8, true), material),
-      x > 0 ? "brush" : "epithelium",
+      x > 0 ? "brush" : "base",
     );
   }
-  const lip = border(-height * 0.882, 1.53, 0.093, basePaint);
-  lip.userData.cellPart = "base";
+  border(-height * 0.882, 1.53, 0.093, basePaint);
+  const basal = tissue(0xed8e5b, "fluid", 0.32, 4.1, 0.021);
+  basal.transparent = true;
+  basal.depthWrite = false;
+  basal.opacity = 0.33;
+  const exit = detail(new T.Mesh(shape, basal), "base");
+  exit.position.copy(point(-height * 0.9, 0, 0));
+  exit.scale.set(0.365, 1.54, 1.53);
+  exit.quaternion.setFromRotationMatrix(basis);
+  exit.renderOrder = 3;
 
   const tips = tissue(0xffdba2, "vessel", 0.34, 5.1, 0.027);
   border(height * 0.83, 2.02, 0.16, tissue(0xf19960, "vessel", 0.32, 6, 0.025));

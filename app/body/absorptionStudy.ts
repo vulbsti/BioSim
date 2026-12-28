@@ -206,7 +206,7 @@ export function crossingCaption(part: CrossingPart, k: Crossing, t: number) {
   }
 }
 
-export function withCrossing(d: Study, id: Case, mixed: boolean, sample?: string): Study {
+export function withCrossing(d: Study, id: Case, mixed: boolean, sample?: string, picked = d.target): Study {
   const selectedTip = (d.kind === "bend" || d.kind === "tunnel") && d.atTip;
   const edge =
     selectedTip || (d.kind === "tunnel" && d.target === "uptake" && d.parent.split("~")[0] === "tunnel");
@@ -219,11 +219,32 @@ export function withCrossing(d: Study, id: Case, mixed: boolean, sample?: string
   const { name, metric, cue } = uptakeKinds[k],
     fat = k === "fat",
     steps = crossingSteps(k, edge);
+  // Only the active replay opens a cell. Validate the transfer before
+  // accepting a link to its contents or its tissue-facing edge.
+  if (d.kind === "villus") {
+    const extra = (["cell", "nucleus", "base"] as const).map((id) => ({
+      id,
+      name: id === "base" ? "Exit face" : liningChoices[id],
+      note: crossingCaption(id, k, 0),
+    }));
+    const sites = [...d.sites, ...extra];
+    const active = sites.find((s) => s.id === picked);
+    const inspection = crossingPart(active?.id);
+    d = {
+      ...d,
+      sites,
+      ...(inspection && {
+        target: inspection,
+        title: crossingParts[inspection],
+        note: crossingCaption(inspection, k, 0),
+      }),
+    };
+  }
   const metrics: Metric[] = [metric, ...d.metrics.filter((key) => key !== metric)];
   return {
     ...d,
     transfer: k,
-    crossingPart: part,
+    crossingPart: d.kind === "villus" ? crossingPart(d.target) : part,
     back: selectedTip ? "Back to selected villus" : edge ? "Back to folds" : d.back,
     metrics,
     opening: undefined,
