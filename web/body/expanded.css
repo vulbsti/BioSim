@@ -901,6 +901,9 @@
     }
   }
 }
+.whole .bodyScene .airwayFlow[data-flow="turn"] strong {
+  color: #f3f7fa;
+}
 .whole :is(.ductBranch, .fillingPair) .airwayFlow:has(.openFlow) {
   gap: 8px;
   & strong,

@@ -1,4 +1,5 @@
 import * as T from "three";
+import { airStrokes } from "./bronchialCurrent";
 import { brush } from "./ciliaryStroke";
 export { sweep } from "./ciliaryStroke";
 import { type Section, scatter, spot } from "./cells";
@@ -115,7 +116,49 @@ export function lining(scene: Section, point: Surface, include?: (u: number, a: 
 
 // Tapered streaks show the direction of air in the open space.
 // Their travel reverses with regional filling and slows near a turn.
+// Inside the small airway, one current divides between two visible
+// openings. Confine each run to one side of the ridge all the way from
+// the narrowed parent into its expanding daughter.
+function dividingCurrent(scene: Section, point: Surface, fork: Surface) {
+  const runs = 10,
+    steps = 90;
+  const { mesh, g, air } = airStrokes(scene, scene.group, runs, steps, 4.4);
+  mesh.userData.current = "bronchiole";
+  const xyz = g.getAttribute("position"),
+    uv = g.getAttribute("passage");
+  const p = v3();
+  return (fill: number, flow: number, r: Inside, target: string) => {
+    mesh.visible = Math.abs(flow) > 0.001;
+    if (!mesh.visible) return;
+    const split = target === "upper" || target === "lower";
+    const strength = target === "stream" ? 1.32 : !target || split || target === "sacs" ? 1 : 0.13;
+    air.set(fill * 10, flow < 0 ? 1 : 0, strength * Math.sqrt(smooth(0, 0.76, Math.abs(flow))));
+    for (let i = 0; i < runs; i++) {
+      const side = i % 2 ? 1 : -1,
+        arm = side > 0 ? "upper" : "lower";
+      const gain = split && target !== arm ? 0.13 : 1;
+      for (let j = 0; j <= steps; j++) {
+        const u = (j * 1.5) / steps;
+        const a = side * (pi * (0.15 + 0.175 * Math.floor(i / 2)) + 0.13 * sin(7 * Math.min(u, 1) + i));
+        const room = r(Math.min(1, u), a) - 2;
+        const d = (0.38 + 0.28 * noise(i * 3 + 15)) * room;
+        if (u > 1) fork(2 * (u - 1), a, d, p);
+        else point(u, a, d, p);
+        const width = Math.min(0.168 * room, 3.07 - 1.81 * smooth(1, 1.21, u));
+        const fade = smooth(0, 0.046, u) * (1 - smooth(1.32, 1.49, u)) * gain;
+        for (let l = 0; l < 2; l++) {
+          const k = 2 * (i * (steps + 1) + j) + l;
+          const offset = (2 * l - 1) * width;
+          xyz.setXYZ(k, p.x, p.y + offset * cos(a), p.z + offset * sin(a));
+          uv.setXYZ(k, 13.6 * u + i * 1.71, 2 * l - 1, fade);
+        }
+      }
+    }
+    xyz.needsUpdate = uv.needsUpdate = true;
+  };
+}
 export function air(scene: Section, point: Surface, fork: Surface) {
+  const inside = dividingCurrent(scene, point, fork);
   const data = Array.from({ length: 26 }, (_, i) => {
     const g = sheet(23, 3);
     const m = new T.MeshBasicMaterial({
@@ -131,26 +174,28 @@ export function air(scene: Section, point: Surface, fork: Surface) {
   });
   const p = v3();
   return (fill: number, flow: number, r: Inside, bore: boolean, selected: string) => {
+    inside(fill, bore ? flow : 0, r, selected);
     // The cutaway also appears inside a small circular lens. Keep
     // directional streaks legible at this scale as the current wanes.
     // Scale the streaks down in the throat and again in the fork.
-    const strength = Math.min(1, Math.abs(flow) * 0.33);
+    const strength = bore ? 0 : Math.min(1, Math.abs(flow) * 0.33);
     for (const { o, g, m, i } of data) {
       const peak = (fill * 1.23 + noise(i + 369)) % 1;
       m.color.set(flow > 0 ? 0x86efff : 0xffbf6b);
       m.opacity =
-        (bore ? 0.23 * strength : 0.83 * Math.pow(strength, 0.37)) *
+        0.83 *
+        Math.pow(strength, 0.37) *
         (0.46 + 0.54 * noise(170 + i)) *
         (selected && selected !== "stream" ? 0.1 : 1);
       o.visible = strength > 0.008;
       if (!o.visible) continue;
       for (let j = 0; j <= g.rows; j++) {
         const t = j / g.rows;
-        const u = 1.5 * peak + (t - 0.73) * (bore ? 0.224 : 0.33) * Math.sign(flow);
+        const u = 1.5 * peak + (t - 0.73) * 0.33 * Math.sign(flow);
         const a = i * 2.37 + 0.38 * sin(i + Math.min(1, u) * 6);
         const space = r(Math.max(0, Math.min(1, u)), a) - 2;
         const d = (0.29 + 0.39 * noise(i * 5 + 239)) * space;
-        const width = bore ? 0.52 : Math.min(space * 0.18, 2.1 - 1.53 * smooth(1, 1.28, u));
+        const width = Math.min(space * 0.18, 2.1 - 1.53 * smooth(1, 1.28, u));
         const v = Math.min(1, smooth(0, 0.055, u), smooth(0, 0.068, 1.5 - u));
         const k = Math.pow(sin(pi * t), 0.82) * (0.12 + 0.88 * t) * v * (selected === "stream" ? 1.35 : 1);
         if (u > 1) fork(Math.min(1, 2 * (u - 1)), a, d, p);

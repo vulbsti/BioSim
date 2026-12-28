@@ -9288,7 +9288,7 @@ export function BodyView(props: Props) {
         }
         const fill = Math.round(oldResp * 100) + "%";
         const other = el.querySelector<HTMLElement>(".openFlow");
-        const direction = local && Math.abs(local.flow) < 0.001 ? "turn" : inward ? "in" : "out";
+        const direction = Math.abs(local?.flow ?? cycle.flow) < 0.001 ? "turn" : inward ? "in" : "out";
         const open = Math.abs(cycle.flow) < 0.0001 ? "turn" : cycle.flow > 0 ? "in" : "out";
         if (other) {
           other.textContent = "Open · " + open;
@@ -9304,7 +9304,7 @@ export function BodyView(props: Props) {
             Math.round(oldResp * 100) +
             "% of breath",
         );
-        el.dataset.flow = inward ? "in" : "out";
+        el.dataset.flow = direction;
         el.dataset.phase = String(oldResp);
         el.querySelector("output")!.textContent = mode === "air-entry" ? Math.round(cycle.air) + " mL" : fill;
         if (mode === "alveoli" && cellBar.current && pocketCell(target))

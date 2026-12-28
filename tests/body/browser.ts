@@ -14258,7 +14258,14 @@ async function inspectSharedControls(
     await room.locator(".airwayFlow[data-flow=out] .openFlow[data-flow=out]").waitFor();
     assert.equal(await cv.getAttribute("data-camera"), start);
     assert.ok(!image.equals(await cv.screenshot()));
+    // At the chest turn the open current stops. A narrowed one can
+    // still be moving in with the same held experiment and camera.
+    await breath.fill("42");
+    await room.locator(".airwayFlow[data-flow=turn] .openFlow[data-flow=turn]").waitFor();
     await narrow.fill("40");
+    await room.locator(".airwayFlow[data-flow=in] .openFlow[data-flow=turn]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), start);
+    await breath.fill("45");
     await click("Travel forward");
     await p.waitForFunction(
       () => Number(document.querySelector<HTMLInputElement>(".boreTravel input")?.value) > 3,

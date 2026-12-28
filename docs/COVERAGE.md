@@ -230,6 +230,8 @@ Follow the supply to one liver branch. The feeder stays in view during selection
 
 ## Lungs
 
+Look down a small airway during the turn of one breath. Both openings show the direction of the local current. Compare open and narrowed at fixed phase, then touch each opening through the current. Stop at the film to see cilia without a foreground overlay.
+
 Choose **Branches**, select a lobe, then a named airway. The supplying wall, highlighted tree and lobe should all remain visible in the body and after **Enter lungs**. The same airway must be legible past the layered skin and lobe, including on exhalation. Pick another lobe to check what fades.
 
 **[Which part of a breath reaches blood?](TOURS.md#lungs-and-oxygen)** Select a branch without moving the camera. Enter the airway, cross a fork and find an air pocket. Reverse the breath and inspect exchange at the wall.
