@@ -2013,6 +2013,29 @@
   color: #a2f8e9;
   background: #173638;
 }
+.whole .dissection > .opening.surfaceWall:has(.heartAngle) {
+  width: min(96%, 486px);
+  flex-wrap: nowrap;
+}
+.whole .dissection .surfaceWall > button.heartAngle {
+  width: 106px;
+  background: #194042;
+  color: #aff5e7;
+  white-space: nowrap;
+}
+@media (max-width: 480px) {
+  .whole .dissection > .opening.surfaceWall:has(.heartAngle) {
+    gap: 4px;
+    width: 100%;
+  }
+  .whole .dissection .surfaceWall:has(.heartAngle) > button {
+    padding-inline: 2px;
+    width: 46px;
+  }
+  .whole .dissection .surfaceWall > button.heartAngle {
+    width: 98px;
+  }
+}
 .whole .dissection > .opening.surfaceWall > input {
   flex: 1;
   height: 34px;

@@ -1721,7 +1721,10 @@ export function BodyView(props: Props) {
           ? sectionFor(organ)
           : undefined
       : undefined;
-  const faceSection = useRef(() => {});
+  type HeartAngle = { position: T.Vector3; target: T.Vector3 };
+  const [heartAngle, setHeartAngle] = useState<HeartAngle>();
+  const faceSection = useRef((_back?: HeartAngle) => {});
+  useEffect(() => setHeartAngle(undefined), [organ, props.experiment]);
   const framePulmonary = useRef(() => {});
   function moveWall(n: number) {
     if (!wallKind) return;
@@ -6309,8 +6312,16 @@ export function BodyView(props: Props) {
       orbit.update();
       dirty = true;
     };
-    faceSection.current = () => {
-      if (live.current.depth?.kind !== "chambers" || !live.current.openOnSurface) return;
+    faceSection.current = (back) => {
+      if (live.current.focus !== "heart" || !distance) return;
+      if (back) {
+        restore(back);
+        setHeartAngle(undefined);
+        return;
+      }
+      // The exterior and its wall share a fit. Save the visitor's
+      // direction and distance, including any manual orbit and zoom.
+      setHeartAngle(pose());
       orbit.target.copy(heartOrigin).add(new T.Vector3(4, -16, 5));
       const framed = Math.max(154, 150 / camera.aspect) / (2 * Math.tan((camera.fov * Math.PI) / 360));
       camera.position.set(0.37, 0.88, 0.39).setLength(framed).add(orbit.target);
@@ -15955,17 +15966,6 @@ export function BodyView(props: Props) {
               </>
             ) : cardiac ? (
               <>
-                {openOnSurface && (
-                  <button
-                    className="depthBack"
-                    onClick={() => {
-                      if (opening < 74) cut(93);
-                      faceSection.current();
-                    }}
-                  >
-                    Four chambers
-                  </button>
-                )}
                 <button className="depthBack" onClick={() => inspectValve(true)}>
                   Filling
                 </button>
@@ -19482,6 +19482,20 @@ export function BodyView(props: Props) {
           >
             {organ === "heart" ? "Open" : organ === "liver" ? "Vessels" : "Ducts"}
           </button>
+          {wallKind === "chambers" && (
+            <button
+              className="heartAngle"
+              title={
+                heartAngle ? "Restore your view without moving the wall" : "Look straight into the open heart"
+              }
+              onClick={() => {
+                if (!heartAngle && (!depth || opening < 74)) moveWall(93);
+                faceSection.current(heartAngle);
+              }}
+            >
+              {heartAngle ? "Return angle" : "Four chambers"}
+            </button>
+          )}
         </div>
       )}
       {!immersed && stomachLocator}

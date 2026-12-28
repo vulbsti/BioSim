@@ -207,7 +207,7 @@ Two distinct layouts carried from the small airway into their 48 pockets, the se
 
 **What to check next**
 
-Check the stream through each open inlet, then select Ejection. Look for blood turning in both lower chambers even as the inlets shut. Enter from the section and check the two faces of a leaflet at the same beat. The shared fluid and enlarged cell positions are illustrative.
+Open **Four chambers** directly from the surface. Compare **Return angle** with dragging the wall partway. Dragging preserves your view. Check the stream through each open inlet, then select Ejection. Look for blood turning in both lower chambers even as the inlets shut. Enter from the section and check the two faces of a leaflet at the same beat. The shared fluid and enlarged cell positions are illustrative.
 
 The nutrient dial shows a moving heart from venous return through ejection into the aorta. Watch the changing volume under the cut. Enter each valve from the moving window and check whether a closed valve interrupts the coloured current. **Blood map** should return to the same sample. Gold follows meal glucose, pink follows amino acids and teal follows insulin. The colours identify the current. The readings around the body sample larger blood pools.
 

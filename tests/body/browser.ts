@@ -26331,6 +26331,33 @@ async function traceMaterialsAcrossScales(
     await click("Back to section");
     await rooms.waitFor();
     assert.equal(await wall.inputValue(), "93");
+    await click("Return angle");
+    await p.waitForFunction(
+      (from) => document.querySelector(".bodyScene canvas")?.getAttribute("data-camera") === from,
+      pose,
+    );
+    assert.equal(await wall.inputValue(), "93");
+    await click("Close heart wall");
+    await p.getByLabel("Inspect a heart structure").waitFor({ state: "hidden" });
+    await p.locator(".bodyScene button[title='Zoom in']").click();
+    await p.waitForFunction(
+      (from) => document.querySelector(".bodyScene canvas")?.getAttribute("data-camera") !== from,
+      pose,
+    );
+    const nearer = await cv.getAttribute("data-camera");
+    await click("Four chambers");
+    await rooms.waitFor();
+    await p.waitForTimeout(420);
+    assert.equal(await wall.inputValue(), "93");
+    assert.equal(await beat.inputValue(), "715");
+    assert.notEqual(await cv.getAttribute("data-camera"), nearer);
+    assert.deepEqual(await wall.boundingBox(), bar);
+    await click("Return angle");
+    await p.waitForFunction(
+      (from) => document.querySelector(".bodyScene canvas")?.getAttribute("data-camera") === from,
+      nearer,
+    );
+    assert.equal(await wall.inputValue(), "93");
   }
   {
     for (const [id, zone, side] of [

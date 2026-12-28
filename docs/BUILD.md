@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Compare patch and input](http://localhost:3016/body/?case=run&dose=60&t=48&organ=brain&view=cochlea~ear~partition&hz=4000&siteHz=500&deg=90&still=1&chain=off) · [PR 808](https://github.com/vulbsti/BioSim/pull/808). Reconnect the last joint and watch the wave return. The blue band stays at 500 Hz while the tone remains 4000 Hz. Unpin to read the peak of the entire spiral.
+**Current work.** [Open the four chambers](http://localhost:3016/body/?case=run&dose=60&t=48&still=1&organ=heart&beat=.715&full=1) · [PR 809](https://github.com/vulbsti/BioSim/pull/809). Turn the heart, choose **Four chambers** next to the slider, then **Return angle**. The section stays open on the same beat. Dragging the wall alone preserves your view.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Compare the surface cut through the heart with the isolated four-chamber view. Check orientation and look for abrupt changes in framing or isolated streams when opening the wall. Repeat the wider walk.
+**Next visible work.** Watch both inlets open and shut. Replace the narrow streaks at the valves with a visible transition from atrial blood to rolling ventricular contents. Keep tissue and individual discs legible up close.
 
-**Verification so far.** The 804 run passed 580 Body and 15 Pulse checks. The 806 browser walk stopped in hearing. Its check assumed the patch was unpinned after returning from a hair cell. Repeated the trip through a stirrup, spiral and hair cell at 1366, 390 and 320 px, compared the two readouts at the same input and checked preserved angle, joint and pitch. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 804 run passed 580 Body and 15 Pulse checks. The 808 browser walk includes the corrected hearing journey. Compared six depths and camera angles. Checked wall position, camera, chamber entry and return from a manual zoom at 1366, 390 and 320 px. Also inspected with panels visible at 1152 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Face all four chambers from the exterior, then restore the chosen angle · [PR 809](https://github.com/vulbsti/BioSim/pull/809)
+
+The first cut looked shallow from the front. Place the explicit straight-on view beside the wall slider, including when closed. Remember the previous orbit and distance independently of wall depth, heartbeat, chamber and leaflet selection.
 
 ### 28 December · Keep the chosen cochlear location legible when the wave disappears · [PR 808](https://github.com/vulbsti/BioSim/pull/808)
 
