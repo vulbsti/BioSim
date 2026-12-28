@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [From the lining into blood](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&live=1&still=1&phase=.7&across=.55&angle=surface&pose=0,0,1,0,0,0) · [PR 823](https://github.com/vulbsti/BioSim/pull/823). Look at the right window. Slide the gold ring back through the cell to the brush, then follow it into the gap and down between the red cells. Enter the villus to see the same transfer up close.
+**Current work.** [Inside a lining cell](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=villus~~~glucose&phase=.33&angle=with-nutrient&full=1&still=1) · [PR 824](https://github.com/vulbsti/BioSim/pull/824). The contact with the meal is on the right. Drag the ring back to the brush and then through the cell, past the purple nucleus. Hold it inside and switch to Food fat. Notice what forms before the exit.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Open the absorptive cell in the villus replay. The translucent lining currently hides its contents, the brush reads like a separate object and the tissue-facing side has no clear exit. Make the two faces and the nucleus identifiable from the held view.
+**Next visible work.** Make the nucleus, the two faces and the open cell independently inspectable in this ride. Holding a visible structure should pause the local replay in place, explain its role, work at touch sizes and preserve a link back to the same event.
 
-**Verification so far.** The full 820 run passed 587 Body and 16 Pulse checks. The 808 browser walkthrough passed Body, WebGL fallback, Pulse and oxygen journeys. A later run timed out selecting the forearm during Heat. That sequence passed separately and needs another complete run. 39 related checks passed, including screen space between glucose, red cells and the vessel. Checked glucose and fat visually. Verified entering and leaving at the same instant at 1366 and 390 px on the deployed build. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 820 run passed 587 Body and 16 Pulse checks. The 808 walkthrough passed Body, WebGL fallback, Pulse and oxygen journeys. A later run timed out tapping a forearm. That sequence passed in isolation and a new walkthrough through 823 is running. 41 related checks passed. Compared sections and a rotated view. Verified switching from glucose to fat and amino acid in place at 320, 390 and 1366 px. Checked water and an inactive meal. The deployed build passed the 390 and 1366 px route. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Open an absorptive cell in its own row and compare the two faces · [PR 824](https://github.com/vulbsti/BioSim/pull/824)
+
+The replay opens one cell in the lining. Its neighbours remain attached above and below. The material travels beside the nucleus. The brush and the folded tissue-facing lip brighten in turn as the sample passes. The villus section shares its membrane with the cell on the moving intestinal fold. Both the membrane and the route are illustrative. At phone widths the camera is closer and the tray reserves the same space when comparing materials.
 
 ### 28 December · Follow glucose out of the lining into a gap between red cells · [PR 823](https://github.com/vulbsti/BioSim/pull/823)
 

@@ -114,10 +114,23 @@ export function epithelium(s: Section) {
     lamina = tissue(0xd27455, "edge", 0.29, 0.9, 0.051);
   const rimMesh = s.add("epithelium", new T.Mesh(rim.g, lamina));
   const col = new T.Color();
-  let old = -1;
-  function rebuild(cut: number) {
-    if (old === cut) return;
+  const selected = absorptionCell();
+  // Keep one translucent row on the exposed side of the same lining.
+  // Without it the detailed cell can look suspended in the lumen.
+  const adjacentPaint = tissue(0xe58162, "mucosa", 0.31, 2.7, 0.027);
+  adjacentPaint.transparent = true;
+  adjacentPaint.depthWrite = false;
+  adjacentPaint.opacity = 0.42;
+  adjacentPaint.side = T.FrontSide;
+  const neighbours = s.add("epithelium", new T.InstancedMesh(column(true), adjacentPaint, rows));
+  neighbours.userData.enterocyte = true;
+  neighbours.renderOrder = 1;
+  let old = -1,
+    wasOpen = false;
+  function rebuild(cut: number, open = false) {
+    if (old === cut && wasOpen === open) return;
     old = cut;
+    wasOpen = open;
     rimMesh.visible = cut > 0.01;
     for (let i = 0; i <= base.rows; i++)
       for (let j = 0; j <= base.columns; j++) {
@@ -146,9 +159,23 @@ export function epithelium(s: Section) {
       }
     }
     rim.finish();
+    let nearby = 0,
+      previousRow = -1;
     let active = 0,
       gobs = 0;
     for (const { p, n, theta, width, goblet: secretory, key } of columnPositions(cut)) {
+      // The detailed cell takes this slot, including its nucleus and brush.
+      if (open && key === selected.key) continue;
+      const row = Math.floor(key / 120);
+      const near =
+        open &&
+        !secretory &&
+        p.x > 0 &&
+        Math.abs(p.z) < 5.35 &&
+        Math.abs(p.y - selected.p.y) < 14 &&
+        row !== Math.floor(selected.key / 120) &&
+        row !== previousRow;
+      if (near) previousRow = row;
       const len = 4.27 + 0.45 * noise(3 * key);
       const tangent = v3(cos(theta), 0, -sin(theta));
       const across = v3().crossVectors(tangent, n).normalize();
@@ -156,8 +183,8 @@ export function epithelium(s: Section) {
       scale.position.copy(p);
       scale.scale.set(0.622 * width, len, 2.84);
       scale.updateMatrix();
-      const dest = secretory ? goblet : lining;
-      const k = secretory ? gobs++ : active++;
+      const dest = secretory ? goblet : near ? neighbours : lining;
+      const k = secretory ? gobs++ : near ? nearby++ : active++;
       dest.setMatrixAt(k, scale.matrix);
       const tone = 0.83 + 0.155 * noise(key * 0.71 + 0.93);
       dest.setColorAt(k, col.setRGB(tone, tone * (0.81 + 0.19 * noise(key + 0.13)), tone * 0.89));
@@ -200,6 +227,9 @@ export function epithelium(s: Section) {
         nuclei.put(q.x, q.y, q.z, 0.89, 1.47, 0.86, rot.z, rot.x, rot.y);
       }
     }
+    instancedEnd(neighbours, nearby);
+    neighbours.visible = nearby > 0;
+    if (neighbours.instanceColor) neighbours.instanceColor.needsUpdate = true;
     instancedEnd(lining, active);
     instancedEnd(goblet, gobs);
     lining.instanceColor!.needsUpdate = goblet.instanceColor!.needsUpdate = true;

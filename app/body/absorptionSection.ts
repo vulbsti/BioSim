@@ -38,7 +38,8 @@ export function trajectory(vein: Path, lacteal: Path) {
     const centre = cell.p.clone().addScaledVector(cell.n, 5.2 - 10.05 * smooth(0.21, leaveCell, t));
     const drift = 1 - smooth(0, 0.21, t);
     centre.addScaledVector(cell.n, 17 * drift);
-    centre.y += 3.9 * drift;
+    // Curve past the nucleus on the basal side of the open column.
+    centre.y += 3.9 * drift + 0.82 * smooth(0.265, 0.354, t) * smooth(0.448, 0.387, t);
     // Hold the sample in the space outside the vessel for the tissue
     // stop. Show the short passage across its wall at the end.
     const through = 0.53 * smooth(leaveCell, 0.653, t) + 0.47 * smooth(0.64, joinVessel, t);

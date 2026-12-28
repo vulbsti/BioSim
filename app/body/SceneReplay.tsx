@@ -9,7 +9,7 @@ import { CalciumNow } from "./CalciumTrace";
 import { ThyroidNow } from "./ThyroidTrace";
 import { useSyncExternalStore } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw } from "lucide-react";
-import { crossingParts, crossingCaption, type CrossingPart } from "./absorptionStudy";
+import { crossingParts, crossingCaption, crossingSteps, type CrossingPart } from "./absorptionStudy";
 import { filterSteps } from "./filterStudy";
 import type { Study, StudyKind } from "./depth";
 import { stepsOf, stepAt } from "./replaySteps";
@@ -163,6 +163,17 @@ const filterCaptions = ["", "albumin", "glucose"].flatMap((id) =>
     </div>
   )),
 );
+// A change of nutrient should keep the cell steady on a narrow screen.
+// Size this grid for the other meal routes before the switch.
+const villusCaptions = (["glucose", "fat", "amino"] as const).map((kind) => ({
+  kind,
+  labels: crossingSteps(kind).map((segment) => (
+    <div aria-hidden="true" key={kind + "-" + segment.start}>
+      <strong>{segment.name}</strong>
+      <p>{segment.what}</p>
+    </div>
+  )),
+}));
 export function ReplayPlayer({ d, clock, continueSugar }: Clip & { continueSugar?: () => void }) {
   useSyncExternalStore(clock.watch, clock.tick);
   const event = stepsOf(d),
@@ -255,6 +266,10 @@ export function ReplayPlayer({ d, clock, continueSugar }: Clip & { continueSugar
           never move the rail or resize the camera. */}
       <div className="stepCaption" aria-live={clock.playing ? "off" : "polite"} aria-atomic="true">
         {d.kind === "filter-wall" && filterCaptions}
+        {d.kind === "villus" &&
+          d.transfer &&
+          d.transfer !== "water" &&
+          villusCaptions.map(({ kind, labels }) => kind !== d.transfer && labels)}
         {atLining &&
           (Object.keys(crossingParts) as CrossingPart[]).map((part) => (
             <div

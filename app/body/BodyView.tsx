@@ -5322,7 +5322,7 @@ export function BodyView(props: Props) {
             : Math.max(3.54, (atContact ? 4.11 : 3.03) / camera.aspect);
           center.set(0, 0, 0);
         } else if (mode === "villus" && live.current.zone === "with-nutrient") {
-          size = Math.max(27, 36 / camera.aspect);
+          size = Math.max(23.5, 27 / camera.aspect);
           center.set(0, 0, 0);
         } else if (atWall) center.set(-21, -7.15, 34);
         else center.set(0, mode === "passage" ? -3 : inBowel ? 4.8 : 0, 0);

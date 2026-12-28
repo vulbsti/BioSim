@@ -1,10 +1,11 @@
 import * as T from "three";
-import { column, absorptionCell } from "./villusWall";
+import { absorptionCell } from "./villusWall";
+import { cellSectionPaint, sectionedColumn } from "./absorbingCell";
 import { sin, cos, v3, tissue, noise, smooth } from "./tissue";
 import type { Section } from "./cells";
 
-// Enlarge the detail on the same cell that was cut at the villus edge.
-// Short local x points toward the meal. z faces out of the section.
+// Occupy the lining slot left open by epithelium. In this frame x points
+// toward the meal, y down the wall and z out of the section.
 export function absorptiveCell(scene: Section) {
   const { p, n, theta, key, width } = absorptionCell();
   const tangent = v3(cos(theta), 0, -sin(theta));
@@ -20,35 +21,60 @@ export function absorptiveCell(scene: Section) {
     return m;
   }
   const height = 4.27 + 0.45 * noise(3 * key);
-  const paint = tissue(0xffc284, "mucosa", 0.36, 3.7, 0.016);
-  paint.transparent = true;
-  paint.opacity = 0.56;
-  paint.depthWrite = false;
-  paint.side = T.FrontSide;
-  const membrane = detail(new T.Mesh(column(), paint));
+  const paint = cellSectionPaint();
+  const membrane = detail(new T.Mesh(sectionedColumn(), paint));
   membrane.position.copy(p);
-  membrane.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(tangent, n, across));
-  membrane.scale.set(0.622 * width, height, 2.84);
-  membrane.renderOrder = 2;
-  const shape = new T.SphereGeometry(1, 19, 12);
-  const nucleus = detail(new T.Mesh(shape, tissue(0x8b3044, "fluid", 0.34, 7, 0.011)));
-  nucleus.position.copy(point(-2.32, 1.06, 0.19));
-  nucleus.scale.set(1.33, 0.96, 1.03);
-  const strands = detail(
-    new T.InstancedMesh(
-      new T.CapsuleGeometry(0.082, 0.92, 3, 7),
-      tissue(0xffc184, "vessel", 0.38, 6.9, 0.013),
-      110,
-    ),
-    "brush",
+  membrane.quaternion.setFromRotationMatrix(
+    new T.Matrix4().makeBasis(tangent.clone().negate(), n, across.clone().negate()),
   );
-  const islands = detail(new T.InstancedMesh(shape, tissue(0xad5141, "vessel", 0.38, 8, 0.013), 36));
+  membrane.scale.set(0.622 * width, height, 2.84);
+  membrane.renderOrder = 3;
+  const shape = new T.SphereGeometry(1, 24, 18);
+  const nucleus = detail(new T.Mesh(shape, tissue(0x872f58, "fluid", 0.3, 8.2, 0.024)));
+  nucleus.position.copy(point(-1.84, 1.19, 0.21));
+  nucleus.quaternion.setFromRotationMatrix(basis);
+  nucleus.scale.set(1.48, 0.88, 1.02);
+  nucleus.userData.cellPart = "nucleus";
+  const speck = detail(new T.Mesh(shape, tissue(0x512947, "fluid", 0.39, 5, 0.02)));
+  speck.position.copy(point(-1.59, 1.07, 1.08));
+  speck.scale.set(0.36, 0.32, 0.22);
+  speck.userData.cellPart = "nucleus";
+
+  // The lip remains visible where the membrane turns toward tissue.
+  const basePaint = tissue(0xe68878, "vessel", 0.3, 7, 0.013);
+  function border(x: number, r: number, thickness: number, material: T.Material) {
+    const path = Array.from({ length: 64 }, (_, j) => {
+      const a = (Math.PI * j) / 32;
+      const y = r * (1 + 0.071 * sin(5 * a) + 0.04 * cos(11 * a));
+      return point(x + 0.088 * sin(a * 6) + 0.042 * cos(15 * a), y * sin(a), y * cos(a));
+    });
+    return detail(
+      new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(path, true), 96, thickness, 8, true), material),
+      x > 0 ? "brush" : "epithelium",
+    );
+  }
+  const lip = border(-height * 0.882, 1.53, 0.093, basePaint);
+  lip.userData.cellPart = "base";
+
+  const tips = tissue(0xffdba2, "vessel", 0.34, 5.1, 0.027);
+  border(height * 0.83, 2.02, 0.16, tissue(0xf19960, "vessel", 0.32, 6, 0.025));
+  const strands = detail(new T.InstancedMesh(new T.CapsuleGeometry(0.091, 1.06, 3, 8), tips, 151), "brush");
+  const islands = detail(
+    new T.InstancedMesh(
+      new T.CapsuleGeometry(0.16, 0.47, 4, 8),
+      tissue(0xd37858, "vessel", 0.32, 8, 0.041),
+      24,
+    ),
+  );
+  const grains = detail(
+    new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), tissue(0xffc081, "fluid", 0.37, 6, 0.021), 176),
+  );
   const m = new T.Object3D(),
     up = v3(0, 1, 0);
   for (let i = 0; i < strands.count; i++) {
     const a = 2.4 * i,
       r = Math.sqrt((i + 0.5) / strands.count);
-    const x = height + 0.38 - 0.35 * r ** 5;
+    const x = height + 0.38 - 0.63 * r ** 5 + 0.073 * sin(a * 3);
     m.position.copy(point(x, r * 2.15 * sin(a), r * 2.11 * cos(a)));
     m.scale.set(1, 0.78 + 0.54 * noise(14.2 + i), 1);
     m.quaternion.setFromUnitVectors(
@@ -63,19 +89,31 @@ export function absorptiveCell(scene: Section) {
     strands.setMatrixAt(i, m.matrix);
   }
   for (let i = 0; i < islands.count; i++) {
-    const a = 2.4 * i,
-      r = 1.37 + 0.5 * noise(i * 9.32);
-    m.position.copy(point(-3.49 + 6.84 * noise(i + 9.38), r * sin(a), r * cos(a)));
-    m.scale.set(0.18 + 0.43 * noise(i * 4.21), 0.12 + 0.11 * noise(5 * i), 0.18);
-    m.rotation.set(0.2 * sin(a), 0.31 * cos(a), 0.6 * sin(a * 2.5));
+    const a = 3.4 * i;
+    const x = -3.15 + 6.2 * noise(i + 9.38);
+    const y = (x < 0 ? -1 : Math.sign(sin(a))) * (0.97 + 0.58 * noise(i * 9.32));
+    m.position.copy(point(x, y, 1.22 * cos(a)));
+    m.scale.set(0.75 + noise(i) * 0.35, 0.66 + noise(i + 41) * 0.84, 0.99);
+    m.rotation.set(0.21 * sin(a), 0.31 * cos(a), 1.3 + 0.81 * sin(a * 2.5));
     m.updateMatrix();
     islands.setMatrixAt(i, m.matrix);
+  }
+  for (let i = 0; i < grains.count; i++) {
+    const a = i * 2.39996,
+      r = 0.81 + noise(i + 11) * 1.13;
+    m.position.copy(point(-3.53 + 7.3 * noise(i * 0.28), r * sin(a), -r * Math.abs(cos(a))));
+    m.scale.setScalar(0.027 + noise(i + 3.9) * 0.072);
+    m.updateMatrix();
+    grains.setMatrixAt(i, m.matrix);
   }
   return (phase?: number) => {
     parts.forEach((m) => (m.visible = phase !== undefined));
     if (phase !== undefined) {
-      paint.emissive.setHex(0xd84d18);
-      paint.emissiveIntensity = 0.18 + 0.42 * smooth(0.12, 0.22, phase) * smooth(0.57, 0.44, phase);
+      paint.emissiveIntensity = 0.06 + 0.13 * smooth(0.12, 0.22, phase) * smooth(0.54, 0.44, phase);
+      tips.emissive.setHex(0xffaf68);
+      tips.emissiveIntensity = 0.08 + 0.56 * smooth(0.135, 0.2, phase) * smooth(0.32, 0.224, phase);
+      basePaint.emissive.setHex(0xff9a57);
+      basePaint.emissiveIntensity = 0.1 + 0.81 * smooth(0.355, 0.422, phase) * smooth(0.534, 0.46, phase);
     }
   };
 }

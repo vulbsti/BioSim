@@ -252,7 +252,7 @@ export function villusScene(): InteriorScene {
     if (!route) time += dt;
     const local = route ? elapsed * 3.25 : time;
     const cut = route ? 1 : sat(opening);
-    wall(cut);
+    wall(cut, !!route);
     capillaryActivity(local * (2.05 + 1.25 * sqrt(f.gutFlow)));
     showSample = !!route;
     if (route && !target) {
