@@ -33523,4 +33523,62 @@ async function followEventsFromBody(
     assert.equal(await p.getByLabel("Open the heart muscle cell").inputValue(), "74");
     assert.equal(+(await beat.inputValue()), last);
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&live=1&still=1&compare=hemoglobin");
+    await ready();
+    const cv = p.locator("canvas[data-camera]");
+    const left = p.locator('[data-loupe="oxygen-reference"]'),
+      right = p.locator('[data-loupe="oxygen-current"]');
+    await right.waitFor();
+    await p.waitForTimeout(600);
+    const pose = await cv.getAttribute("data-camera");
+    const same = async () => {
+      await ready();
+      await p.waitForTimeout(385);
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    };
+    assert.match(await left.innerText(), /10 Hb symbols/);
+    assert.match(await right.innerText(), /7 Hb symbols/);
+    assert.match(await left.innerText(), /193 mL/);
+    assert.match(await right.innerText(), /134 mL/);
+    await click("After tissues");
+    await p.locator("canvas[data-oxygen-blood=return]").waitFor();
+    await same();
+    assert.match(await left.innerText(), /100 mL/);
+    assert.match(await right.innerText(), /42 mL/);
+    const probe = right.locator(".glass");
+    if (p.viewportSize()!.width < 711) await probe.tap();
+    else await probe.click();
+    await p.locator('canvas[data-oxygen-part="current-0"]').waitFor();
+    await same();
+    assert.match(await right.innerText(), /1 of 4/);
+    await click("Enter · This run blood");
+    await p.locator("canvas[data-tissue=capacity][data-target=current-0]").waitFor();
+    await p.getByRole("button", { name: "After tissues", exact: true, pressed: true }).waitFor();
+    await click("Open protein");
+    await p.locator("canvas[data-tissue=hemoglobin]").waitFor();
+    await click("Back to samples");
+    await p.locator("canvas[data-tissue=capacity][data-target=current-0]").waitFor();
+    await click("Back to body");
+    await p
+      .locator('canvas[data-together=hemoglobin][data-oxygen-part="current-0"][data-oxygen-blood=return]')
+      .waitFor();
+    await same();
+    await click("Clear blood selection");
+    await click("Ferritin alone");
+    await p.locator("canvas[data-together=ferritin]").waitFor();
+    await same();
+    assert.match(await right.innerText(), /Hb unknown/);
+    assert.equal(
+      await left.locator(".perVolume").textContent(),
+      await right.locator(".perVolume").textContent(),
+    );
+    assert.match(await right.innerText(), /100 mL/);
+    await click("From lungs");
+    await click("Add Hb result");
+    await p.locator("canvas[data-together=hemoglobin][data-oxygen-blood=out]").waitFor();
+    await same();
+    assert.match(await right.innerText(), /134 mL/);
+  }
 }

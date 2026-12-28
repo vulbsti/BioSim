@@ -5476,3 +5476,73 @@ dialog.circuitList {
     }
   }
 }
+
+.whole .maximized .volumeCue {
+  position: absolute;
+  left: 28%;
+  bottom: 62px;
+  z-index: 2;
+  padding: 8px 11px;
+  background: #0a1724cf;
+  border-left: 2px solid #77dccd;
+  margin: 0;
+  display: grid;
+  gap: 3px;
+  pointer-events: none;
+  font-size: 13px;
+  color: #adc0cf;
+  & strong {
+    color: #fff;
+    font-weight: 580;
+  }
+}
+.whole .maximized .oxygenGlass .fieldCaption {
+  & .perVolume {
+    display: block;
+  }
+  & div > b {
+    font-size: 15px;
+    margin: 0;
+  }
+}
+@media (max-width: 1119px) {
+  .whole .bodyScene.maximized .oxygenGlass .fieldCaption div {
+    & .perVolume {
+      font-size: 10px;
+      line-height: 1.27;
+      display: block;
+      white-space: normal;
+    }
+    & > b {
+      font-size: 12px;
+    }
+  }
+  .whole .maximized .volumeCue {
+    bottom: 60px;
+    left: 16px;
+    font-size: 11px;
+    padding: 5px 6px;
+    line-height: 1.32;
+  }
+}
+
+@media (max-width: 1119px) and (max-height: 763px), (min-width: 741px) and (max-width: 1119px) {
+  .whole .maximized .volumeCue {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    left: 12px;
+    right: 12px;
+    bottom: 47px;
+    margin: 0 auto;
+    width: max-content;
+    border: 0;
+    border-radius: 12px;
+    font-size: 10.5px;
+    padding: 4px 8px;
+    & span:before {
+      content: "·";
+      margin-right: 3px;
+    }
+  }
+}
