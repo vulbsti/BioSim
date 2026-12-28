@@ -134,6 +134,7 @@ const local: Partial<Record<StudyKind, Site>> = {
 };
 const regional = { face: "mouth", muscle: "thighs", bones: "limbs", vessels: "arteries" } as const;
 export function locateSite(focus: Region, kind: StudyKind, target?: string): Site {
+  if (focus === "gut" && (kind === "synthase" || kind === "crista")) return "colon";
   if (kind === "lymph" && (target === "angle" || target === "vein")) return "leftVeins";
   if (kind === "lymph" && target !== "intestinal") return "thoracic";
   return local[kind] ?? (focus in regional ? regional[focus as keyof typeof regional] : (focus as MapKey));

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Look into the receiving cell](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=120&organ=gut&view=flora~flora!colon~~product&later=720&still=1&full=1&phase=.976) · [PR 751](https://github.com/vulbsti/BioSim/pull/751). Tap the folds, the nucleus or the green goblet cells. Rewind until the section closes.
+**Current work.** [Inspect the gold folds](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=120&organ=gut&view=flora~flora!colon~mitochondria~product&later=720&still=1&full=1&phase=.94) · [PR 752](https://github.com/vulbsti/BioSim/pull/752). Choose One fold, scrub across the proteins and open ATP motor. Remove the gradient. Restore it, go Back to fold and return to the Lining cell.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Let a visitor select the gold folds and enter one of them. Connect the local proton gradient and motor to a replay that is independent of skeletal muscle demand.
+**Next visible work.** Show a continuous route through the surface lining into capillary plasma at the water crossing. Keep red cells in motion when the sample has passed.
 
-**Verification so far.** The 743 build passed 554 Body and 15 Pulse checks. A browser walk from the start is running on a separate copy of that build. Inspected the moving section, grain and brush at several scales. Rechecked the fold and nucleus taps through the cut, the strand to cell route and the return on desktop and both mobile layouts. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 743 build passed 554 Body and 15 Pulse checks. A browser walk from the start is running on a separate copy of that build. Compared rotor angles at zero and high muscle demand. Tested a bookmarked stopped motor, restoring the gradient, returning to a held cell and reopening with no substrate on desktop and both mobile layouts. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Enter the machinery inside a fold from the colon cell · [PR 752](https://github.com/vulbsti/BioSim/pull/752)
+
+Share the same turn across two protein views. Show oxygen reduced to water at complex IV and ATP released by the motor. Stop the motor at the chosen angle when the gradient is removed. Preserve the source cell, sample and location on return. This illustration never reads a skeletal muscle demand as a colon rate.
 
 ### 28 December · Show a cut through one cell while its neighbours stay intact · [PR 751](https://github.com/vulbsti/BioSim/pull/751)
 

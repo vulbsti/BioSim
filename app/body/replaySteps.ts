@@ -1,3 +1,4 @@
+import { powerSteps } from "./energy";
 import { fibreSteps } from "./colonStudy";
 import { neckSteps } from "./gallbladderStudy";
 import { bileSteps, inflowSteps } from "./lobuleStudy";
@@ -75,6 +76,7 @@ import type { Study } from "./depth";
 // replay. The experiment clock and the scale of a particular clip differ.
 export type Moment = { start: number; at: number; name: string; what: string };
 export function stepsOf(d: Study): Moment[] {
+  if (d.cellFuel) return powerSteps(d);
   if (d.fuelStep) return fibreSteps;
   if (d.iliac) return iliacSteps(d.iliac);
   if (d.kind === "gas-cell") return shiftSteps(d.gasToAir);

@@ -96,7 +96,8 @@ export function atpScene(): InteriorScene {
     dispose,
     update(f, dt, _breath, target, _opening, _elapsed, _late, study) {
       const halted = !!study?.noGradient;
-      if (!halted) turns = (turns + dt * tempo(f.muscleUse) * 0.26) % 1;
+      if (study?.cellFuel) turns = _elapsed ?? 0;
+      else if (!halted) turns = (turns + dt * tempo(f.muscleUse) * 0.26) % 1;
       scene.focus(target);
       step(turns, halted);
     },

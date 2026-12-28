@@ -4789,7 +4789,13 @@
   place-items: center;
   color: #dce3ea;
 }
-.localKeys button:last-child:hover {
+.localKeys button:disabled,
+.localTrack input:disabled {
+  cursor: default;
+  opacity: 0.38;
+  filter: grayscale(1);
+}
+.localKeys button:last-child:hover:enabled {
   color: var(--green);
   border-color: var(--green);
 }

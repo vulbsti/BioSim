@@ -72,6 +72,7 @@ export function sampleReading(d: Study, f: ColonState) {
   );
 }
 export function atSample(d: Study, f: ColonState) {
+  if (d.cellFuel) return;
   d.colon = f;
   if (d.kind === "colon-path") {
     if (d.lumen) {

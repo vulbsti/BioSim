@@ -874,7 +874,7 @@ export function BodyView(props: Props) {
   const actualPlace = props.swallow
     ? swallowLocation(props.swallow.zone, props.swallow.phase)
     : !props.preview
-      ? viewedAt(depth?.elbow?.turn !== undefined ? "palm" : depth?.kind)
+      ? viewedAt(depth?.cellFuel ? "flora" : depth?.elbow?.turn !== undefined ? "palm" : depth?.kind)
       : undefined;
   const nutrients =
     depth?.kind === "villus" || depth?.kind === "tunnel" || depth?.kind === "bend"
@@ -14311,7 +14311,17 @@ export function BodyView(props: Props) {
                 </button>
               </>
             ) : props.colon ? (
-              depth.kind === "flora" ? (
+              depth.cellFuel ? (
+                depth.kind === "crista" ? (
+                  <button className="depthBack" onClick={() => study(address("synthase", props.view))}>
+                    ATP motor
+                  </button>
+                ) : (
+                  <button className="depthBack" onClick={() => study(motorAddress(depth, !depth.noGradient))}>
+                    {depth.noGradient ? "Restore gradient" : "Remove gradient"}
+                  </button>
+                )
+              ) : depth.kind === "flora" ? (
                 <>
                   {depth.fuelStep ? (
                     <>
@@ -14324,10 +14334,23 @@ export function BodyView(props: Props) {
                       >
                         {atColonocyte ? "Food edge" : "See cell"}
                       </button>
-                      <span className="waterStage">
-                        {Math.floor(props.colon.minute / 60)}h{" "}
-                        {String(props.colon.minute % 60).padStart(2, "0")}m · held
-                      </span>
+                      {atColonocyte && depth.target === "mitochondria" ? (
+                        <button
+                          className="depthBack"
+                          onClick={() =>
+                            study(
+                              address("crista", props.view + "~" + (props.clip?.current ?? 0.976).toFixed(5)),
+                            )
+                          }
+                        >
+                          One fold
+                        </button>
+                      ) : (
+                        <span className="waterStage">
+                          {Math.floor(props.colon.minute / 60)}h{" "}
+                          {String(props.colon.minute % 60).padStart(2, "0")}m · held
+                        </span>
+                      )}
                     </>
                   ) : (
                     <>

@@ -67,26 +67,28 @@ export function clockFor(
 ) {
   if (!d?.replay) return;
   // One replay can be viewed at two scales or from adjacent sites.
-  const key = d.insulinInflow
-    ? "insulin-inflow"
-    : d.kind === "bsep"
-      ? "canaliculus"
-      : d.canal !== undefined
-        ? "bile-path"
-        : d.kind === "salivary"
-          ? "chew"
-          : d.evening
-            ? "night"
-            : d.turn
-              ? "balance"
-              : d.thyroid
-                ? "thyroid"
-                : d.calcium
-                  ? "parathyroid"
-                  : d.kind;
+  const key = d.cellFuel
+    ? "crista"
+    : d.insulinInflow
+      ? "insulin-inflow"
+      : d.kind === "bsep"
+        ? "canaliculus"
+        : d.canal !== undefined
+          ? "bile-path"
+          : d.kind === "salivary"
+            ? "chew"
+            : d.evening
+              ? "night"
+              : d.turn
+                ? "balance"
+                : d.thyroid
+                  ? "thyroid"
+                  : d.calcium
+                    ? "parathyroid"
+                    : d.kind;
   const cached = cache.get(key);
   if (cached) return cached;
-  const clock = new SceneClock(d.replay, auto);
+  const clock = new SceneClock(d.replay, auto && !(d.cellFuel && d.noGradient));
   cache.set(key, clock);
   return clock;
 }
@@ -113,6 +115,7 @@ export function ReplaySteps({
         {events.map((s, j) => (
           <li key={j}>
             <button
+              disabled={!!d.cellFuel && d.noGradient}
               aria-current={n === j ? "step" : undefined}
               onClick={() => {
                 clock.seek(s.at);
@@ -171,17 +174,19 @@ export function ReplayPlayer({ d, clock, continueSugar }: Clip & { continueSugar
   const sideBranch = d.kind === "oxygen-loop" && d.branches?.has(d.target);
   const label = selected ? crossingParts[selected] : d.replay!.label(clock.current);
   const position = clock.current * 100;
+  const stopped = !!d.cellFuel && d.noGradient;
   return (
     <footer className="scenePlayer" aria-label="Local replay">
       <div className="localKeys">
         <button
           className="pause"
+          disabled={stopped}
           aria-label={clock.playing ? "Pause replay" : "Play replay"}
           onClick={clock.toggle}
         >
           {clock.playing ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
         </button>
-        <button aria-label="Replay" title="Restart replay" onClick={clock.replay}>
+        <button disabled={stopped} aria-label="Replay" title="Restart replay" onClick={clock.replay}>
           <RotateCcw size={19} />
         </button>
       </div>
@@ -213,6 +218,7 @@ export function ReplayPlayer({ d, clock, continueSugar }: Clip & { continueSugar
             min={0}
             max={d.evening ? 1440 : 100}
             step={d.motion || d.kind === "ovarian" ? 0.1 : 1}
+            disabled={stopped}
             aria-label={d.replay!.name}
             aria-valuetext={label}
             value={

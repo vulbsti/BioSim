@@ -113,8 +113,8 @@ export function cristaScene(): InteriorScene {
     group,
     pick,
     dispose,
-    update(f, dt, _breath, target) {
-      clock = (clock + dt * tempo(f.muscleUse) * 0.32) % 1;
+    update(f, dt, _breath, target, _open, phase = 0, _late, study) {
+      clock = study?.cellFuel ? phase : (clock + dt * tempo(f.muscleUse) * 0.32) % 1;
       scene.focus(target);
       couple(clock);
       turn(clock);
