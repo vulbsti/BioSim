@@ -35429,4 +35429,35 @@ async function followEventsFromBody(
     await bar.waitFor();
     assert.equal(await bar.inputValue(), "27");
   }
+  {
+    for (const [query, description] of [
+      ["case=meal&dose=75&food=mixed&t=48&organ=gut&view=villus&cut=100&full=1&still=1", "Amber liquid"],
+      ["case=drink&dose=600&t=48&organ=gut&view=villus&cut=100&full=1&still=1", "Blue marks water"],
+    ] as const) {
+      await p.goto(url + "?" + query);
+      await ready();
+      const scene = p.locator(".bodyScene[data-state=ready] canvas[data-tissue=villus][data-camera]");
+      await scene.waitFor();
+      const pose = () => scene.getAttribute("data-camera"),
+        held = await pose(),
+        box = (await scene.boundingBox())!;
+      // In the current outside the right brush, between mouthfuls.
+      const scale = Math.min(box.height * 0.0068, box.width * 0.0058);
+      await scene.click({ position: { x: box.width / 2 + 33 * scale, y: box.height / 2 - 16 * scale } });
+      await p.locator('canvas[data-target="contents"]').waitFor();
+      const about = p.locator(".bodyScene .spotInfo");
+      await about.locator('summary[aria-label="About Contents"]').waitFor();
+      if (!(await about.evaluate((el) => el.hasAttribute("open")))) await about.locator("summary").click();
+      await about.getByText(description, { exact: false }).first().waitFor();
+      assert.equal(await pose(), held);
+      await click("Brush border");
+      await p.locator('canvas[data-target="brush"]').waitFor();
+      assert.equal(await pose(), held);
+      await click("Follow uptake");
+      await p.getByLabel("Scrub absorption").fill("35");
+      assert.equal(await p.getByLabel("Scrub absorption").inputValue(), "35");
+      await click("End replay");
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    }
+  }
 }

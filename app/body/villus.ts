@@ -223,6 +223,10 @@ export function villusScene(): InteriorScene {
           parts.get(key)!.add(part.material);
         }
       }
+      if (part.userData.lumen) {
+        bloodFocus.add(part.material);
+        lymphFocus.add(part.material);
+      }
       if (part.name === "blood" || part.name === "uptake" || part.userData.enterocyte)
         bloodFocus.add(part.material);
       if (part.name === "lymph" || part.name === "uptake" || part.userData.enterocyte)

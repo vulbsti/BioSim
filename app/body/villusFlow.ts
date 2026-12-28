@@ -1,6 +1,7 @@
 import * as T from "three";
 import { type Section, scatter, spot } from "./cells";
 import { noise, v3, smooth, sat, pi, sin, cos, min, tissue } from "./tissue";
+import { villusLiquid, surfaceStream, fluidDrift } from "./villusLiquid";
 import { edgePoint } from "./villusWall";
 import { intestinalState } from "./intestine";
 import type { Frame } from "./model";
@@ -37,6 +38,7 @@ function disc() {
 }
 export function fluidExchange(s: Section, a: T.Curve<T.Vector3>, v: T.Curve<T.Vector3>) {
   const axis = v3(0, 1, 0);
+  const lumen = villusLiquid(s);
   const endings = destinationsOn(a, v);
   const red = scatter(s, "blood", disc(), tissue(0xdb4135, "fluid", 0.31), 48);
   const sugar = scatter(s, "uptake", new T.TorusGeometry(0.77, 0.234, 5, 6), spot(0xffce52, 0.53), 108);
@@ -48,6 +50,7 @@ export function fluidExchange(s: Section, a: T.Curve<T.Vector3>, v: T.Curve<T.Ve
   const locus = (u: number) => bloodPath(u).getPointAt(u < 1 ? u : u - 1);
   return (f: Frame, time: number, cut: number, tracing = false, plasma?: number) => {
     const state = intestinalState(f);
+    lumen(state, time, cut);
     const pace = 0.064 + 0.047 * Math.sqrt(Math.max(0, f.gutFlow));
     const sample = Array.from({ length: 53 }, (_, i) => edgePoint(i, cut));
     for (let i = 0; i < 33; i++) {
@@ -99,20 +102,12 @@ export function fluidExchange(s: Section, a: T.Curve<T.Vector3>, v: T.Curve<T.Ve
     const circulating = state.visible ? Math.ceil(32 * state.load) : 0;
     food.color.set(state.water ? 0x91c9fb : 0xd08648);
     for (let i = 0; i < circulating; i++) {
-      const u = (noise(i + 0.8) + time * (0.063 + 0.047 * state.source)) % 1;
+      const v = 0.12 + 0.41 * noise(i * 5 + 9);
+      const speed = 0.64 + 0.45 * smooth(0, 0.4, v);
+      const u = (noise(i + 0.8) + (fluidDrift(time, state.source) * speed) / 23.1) % 1;
       const w = (0.38 + 0.94 * noise(i + 2)) * sat(14 * min(u, 1 - u));
-      const sign = i % 2 ? -1 : 1;
-      carrier.put(
-        sign * (34 + 17 * noise(i * 5 + 9)) + 2 * sin(11 * u + i),
-        -38 + 91 * u,
-        3 + 6 * cos(21 * u + i),
-        w,
-        w * 1.46,
-        w * 0.83,
-        time + i,
-        u,
-        i,
-      );
+      const p = surfaceStream(u, v + 0.03 * sin(42 * u + i));
+      carrier.put(p.x, p.y, p.z + 1.7 + 2.8 * cos(25 * u + i), w, w * 1.46, w * 0.83, time + i, u, i);
     }
     carrier.end();
   };
