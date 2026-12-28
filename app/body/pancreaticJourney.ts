@@ -1,6 +1,7 @@
 import * as T from "three";
+import { smallDucts } from "./ductules";
 import { refine } from "../pulse/refine";
-import { ductWalls, juiceSignal } from "./pancreaticDuct";
+import { ductInlet, ductWalls, juiceSignal } from "./pancreaticDuct";
 import { outerPaint, ductState } from "./biliary";
 import { bileCurrent, bileDistance, fromPouch } from "./bileRoute";
 import { duodenalPapilla } from "./duodenalLining";
@@ -12,7 +13,7 @@ import { diorama, tissue, v3, smooth, sat, type InteriorScene } from "./tissue";
 // Atlas millimetres. Section centres through a small tributary of
 // FJ1896 and its main channel. Use the same final join as the bowel.
 export const juiceStations: Point[] = [
-  [5.12, 1132, 34.86],
+  ductInlet,
   [4.73, 1131.45, 34.83],
   [4.68, 1131, 34.87],
   [5.2, 1130, 35.18],
@@ -230,6 +231,11 @@ function journey(meshes: BodyMeshes | undefined, stored: boolean): InteriorScene
   walls.push(add("gut", papilla));
   const sample = stored ? bileCurrent() : core(),
     fluid = add("sample", new T.Mesh(sample.g, sample.paint));
+  const tick = { value: 0 };
+  if (!stored && pancreatic) {
+    smallDucts(stage, tick, sample.supply, true);
+    for (const m of group.children) if (m.name === "ductule" && m instanceof T.Mesh) walls.push(m);
+  }
   return {
     group,
     follow,
@@ -255,6 +261,9 @@ function journey(meshes: BodyMeshes | undefined, stored: boolean): InteriorScene
     update(f, _dt, _breath, target, _opening, t = 0, _delayed, study) {
       const at = stored ? bileDistance(t) : fluidDistance(sat(t));
       sample.front.value = at;
+      // Arrival at the atlas inlet and the last crest at the fork
+      // coincide. Scrubbing and rewinding use exactly the same clock.
+      tick.value = t * 18 - 5.07 / 4.4;
       sample.supply.value = stored ? ductState(f).bile : juiceSignal(f);
       (stored ? fromPouch : line).getPointAt(at, follow);
       stage.focus(target);

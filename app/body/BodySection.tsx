@@ -2,6 +2,7 @@ import { address, studyFor, type Study, type StudyKind } from "./depth";
 import type { Region } from "./organs";
 import type { Case } from "./model";
 import { samples, isletAt } from "./pancreasSites";
+import { ductInlet } from "./pancreaticDuct";
 import { depthAt } from "./pancreaticSlice";
 import { hepaticBranches, namedBranch } from "./hepaticBranches";
 import type { InteriorScene } from "./tissue";
@@ -48,6 +49,7 @@ export function bodySection(organ: Region | null, view: string, id: Case) {
     } else {
       const area: Record<string, string> = {
         juice: "pancreaticDuct",
+        ductule: "pancreaticDuct",
         accessory: "pancreaticDuct",
         tissue: "body",
         hormone: "tail",
@@ -157,7 +159,11 @@ export function sectionLens(section: Study, drawing?: InteriorScene, selected?: 
     };
   }
   const example = isletAt(section.target);
-  const mark = example ? [example.x, example.y, depthAt(example.x) - 0.93] : undefined;
+  const mark = example
+    ? [example.x, example.y, depthAt(example.x) - 0.93]
+    : section.target === "ductule"
+      ? ductInlet
+      : undefined;
   const offset = [9, 1120, 19];
   return {
     key: "section",

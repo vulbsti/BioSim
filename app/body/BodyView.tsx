@@ -1,3 +1,4 @@
+import { fromSmallDuct } from "./pancreaticJourneyStudy";
 import { BowelRing, drawRing, inspectTurn, inTurn, ringWindow } from "./BowelRing";
 import { dischargePeak } from "./gallbladderStudy";
 import { LungGuide, lungGuide, branchCue, lobeWindow } from "./LungGuide";
@@ -10468,6 +10469,7 @@ export function BodyView(props: Props) {
     <div
       className={
         "bodyScene" +
+        (depth?.kind === "pancreas-cut" ? " pancreaticCut" : "") +
         (depth?.kind === "oxygen-loop" ? " circuitRoom" : "") +
         (showSurface ? " outerInspection" : "") +
         (lungPanel ? " dissection lungWall fittedRows" : "") +
@@ -12728,8 +12730,15 @@ export function BodyView(props: Props) {
             {props.id === "meal" &&
               props.digestion?.mixed &&
               ((depth.kind === "biliary" && depth.target === "juice") ||
-                (depth.kind === "pancreas-cut" && depth.target === "juice")) && (
-                <button className="depthBack" onClick={() => study(address("juice-path", props.view))}>
+                (depth.kind === "pancreas-cut" &&
+                  (depth.target === "juice" || depth.target === "ductule"))) && (
+                <button
+                  className="depthBack"
+                  onClick={() => {
+                    if (depth.target === "ductule") travelDuct(true);
+                    study(address("juice-path", props.view));
+                  }}
+                >
                   Follow duct
                 </button>
               )}
@@ -12787,6 +12796,11 @@ export function BodyView(props: Props) {
                 <button className="depthBack" onClick={() => travelDuct((v) => !v)}>
                   {withJuice ? "Whole duct" : "With juice"}
                 </button>
+                {depth.target === "ductule" && !depth.parent.startsWith("acinus") && (
+                  <button className="depthBack" onClick={() => study(address("acinus", props.view))}>
+                    Acinus
+                  </button>
+                )}
                 <button className="depthBack" onClick={props.follow}>
                   At opening
                 </button>
@@ -13105,9 +13119,19 @@ export function BodyView(props: Props) {
                 >
                   {depth.blocked ? "Allow fusion" : "Hold fusion"}
                 </button>
-                <button className="depthBack" onClick={() => study(address("biliary", props.view, "juice"))}>
-                  Follow juice
-                </button>
+                {!depth.parent.startsWith("juice-path") && (
+                  <button
+                    className="depthBack"
+                    onClick={() => {
+                      if (props.id === "meal" && props.digestion?.mixed && fromSmallDuct(depth.parent)) {
+                        travelDuct(true);
+                        study(address("juice-path", props.view));
+                      } else study(address("biliary", props.view, "juice"));
+                    }}
+                  >
+                    Follow juice
+                  </button>
+                )}
               </>
             )}
             {(depth.kind === "beta-release" || depth.kind === "adh-release") && (

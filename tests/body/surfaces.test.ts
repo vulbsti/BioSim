@@ -658,6 +658,27 @@ test("the assembled body retains every selectable range, group and connection", 
       const frame = snapshot(createBody());
       try {
         assert.equal(view.parent, "biliary~~juice");
+        const parent = address("pancreas-cut", "", "ductule");
+        const entry = studyFor("pancreas", address("juice-path", parent), "meal", true)!;
+        assert.ok(entry.replay!.start < 0.1);
+        assert.equal(entry.parent, parent);
+        const fork = (room: { group: T.Group }) =>
+          (room.group.children as T.Mesh[]).find((m) => m.userData.feedsReplay)!.geometry;
+        const gland = pancreasSection(body);
+        try {
+          const a = fork(gland).getAttribute("position"),
+            b = fork(room).getAttribute("position");
+          assert.ok(a.count > 0);
+          assert.equal(a.count, b.count);
+          for (let i = 0; i < a.count; i++)
+            assert.ok(
+              new T.Vector3()
+                .fromBufferAttribute(a, i)
+                .distanceToSquared(new T.Vector3().fromBufferAttribute(b, i)) < 1e-8,
+            );
+        } finally {
+          gland.dispose();
+        }
         assert.equal(studyFor("pancreas", "juice-path", "drink"), null);
         assert.equal(studyFor("gut", "juice-path", "meal", false), null);
         let previous = -1;

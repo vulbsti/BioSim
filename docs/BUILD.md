@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Watch insulin leave an islet](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&organ=pancreas&view=pancreas-cut~~cluster-12&full=1&cut=100) · [PR 757](https://github.com/vulbsti/BioSim/pull/757). Switch from 12 to 3. Follow gold into the larger vein, choose Main duct and look for the other exit from the pancreas.
+**Current work.** [Enter the small collecting ducts](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&organ=pancreas&view=pancreas-cut~~ductule&still=1&full=1&cut=100) · [PR 758](https://github.com/vulbsti/BioSim/pull/758). Choose Follow duct. Watch the sample reach the main channel, select Small ducts and open an acinus. Go back to the held junction.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make the cut face distinguishable from the capsule and show where digestive juice from small branches reaches the duct. Keep zooming a separate choice.
+**Next visible work.** Preserve the type of vessel or duct chosen in a liver section on entry to the lobule. Show the surface area reached by a branch without placing bright interior planes over flowing blood.
 
-**Verification so far.** Build 751 passed 555 Body and 15 Pulse checks. The full browser walk is running on a separate copy of 743. Checked all 14 selections on the open section, downstream vein masks, clearing and switching, plus the return from inside the islet and selection at body scale on desktop and two phone widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Build 751 passed 555 Body and 15 Pulse checks. The full browser walk is running on a separate copy of 743. Compared the open gland with the moving fork, tested both directions between the section, cells and duct and checked stable in-place selection on desktop and phone widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Recognize the same fork at three scales in the pancreas · [PR 758](https://github.com/vulbsti/BioSim/pull/758)
+
+Give the cut surface a separate granular finish and contact shadows tied to exposed structures. Place collecting branches on the larger duct. The central fork is shared with the fluid replay. From that fork inspect the cells that release enzymes and come back to the same replay position. Keep the pancreatic section in place when naming islets on a phone.
 
 ### 28 December · Connect the islets to the veins that receive their release · [PR 757](https://github.com/vulbsti/BioSim/pull/757)
 

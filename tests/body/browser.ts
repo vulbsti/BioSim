@@ -31079,4 +31079,59 @@ async function traceMaterialsAcrossScales(
     await ready();
     await heading("ferritin");
   }
+  {
+    await p.goto(
+      url + "?case=meal&dose=75&food=mixed&t=120&organ=pancreas&view=pancreas-cut&still=1&full=1&cut=100",
+    );
+    await ready();
+    const section = p.locator("canvas[data-tissue=pancreas-cut][data-camera]");
+    await section.waitFor();
+    await p.waitForSelector(".bodyScene[data-state=ready]");
+    await p.waitForTimeout(460);
+    const origin = (await section.boundingBox())!;
+    const pose = await section.getAttribute("data-camera");
+    const group = p.locator("canvas[data-tissue=pancreas-cut][data-target=ductule]");
+    const duct = p.locator("canvas[data-tissue=juice-path][data-camera]");
+    const bar = p.getByLabel("Pancreatic juice journey");
+    await click("Islets");
+    await p.getByLabel("Illustrative islet").waitFor();
+    await p.waitForTimeout(350);
+    assert.equal(await section.getAttribute("data-camera"), pose);
+    assert.deepEqual(await section.boundingBox(), origin);
+    await click("Small ducts");
+    await group.waitFor();
+    await p.waitForTimeout(340);
+    const camera = (await p.locator(".bodyScene .camera").first().boundingBox())!;
+    const time = (await p.getByLabel("Experiment time").boundingBox())!;
+    assert.ok(camera.y + camera.height <= time.y + 1, "Clock covers camera");
+    assert.deepEqual(await group.boundingBox(), origin);
+    assert.equal(await group.getAttribute("data-camera"), pose);
+    await click("Follow duct");
+    await duct.waitFor();
+    await p.getByRole("button", { name: "Whole duct", exact: true }).waitFor();
+    assert.equal(await bar.inputValue(), "3");
+    await bar.fill("19");
+    await p.waitForTimeout(350);
+    const near = await duct.getAttribute("data-camera");
+    await click("Small ducts");
+    await p.locator("canvas[data-tissue=juice-path][data-target=ductule]").waitFor();
+    assert.equal(await duct.getAttribute("data-camera"), near);
+    await click("Acinus");
+    await p.locator("canvas[data-tissue=acinus]").waitFor();
+    await click("Back to duct");
+    await duct.waitFor();
+    assert.equal(await bar.inputValue(), "19");
+    await click("Back to section");
+    await group.waitFor();
+    assert.equal(await p.getByLabel("Dissect the pancreas").inputValue(), "100");
+    await click("Acinus");
+    await p.locator("canvas[data-tissue=acinus]").waitFor();
+    await click("Follow juice");
+    await duct.waitFor();
+    await click("Back to acinus");
+    await p.locator("canvas[data-tissue=acinus]").waitFor();
+    await click("Back to section");
+    await group.waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+  }
 }

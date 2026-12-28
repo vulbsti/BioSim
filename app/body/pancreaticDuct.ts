@@ -4,6 +4,9 @@ import { tissue, v3 } from "./tissue";
 export { juiceSignal } from "./pancreasConnections";
 import type { Section } from "./cells";
 
+// The cut surface and the travelling view meet at this side branch.
+export const ductInlet: [number, number, number] = [5.12, 1132, 34.86];
+
 // FJ1896 has a branch to a second, higher opening in the duodenum.
 // The split below follows the branch point in this anatomy. Do not
 // superimpose FJ2630, an alternative rendering of the same duct system.

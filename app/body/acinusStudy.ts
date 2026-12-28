@@ -51,7 +51,11 @@ export function acinusStudy(parent: string, target: string, held: boolean): Stud
   return {
     kind: "acinus",
     parent,
-    back: parent.startsWith("pancreas-cut") ? "Back to section" : "Back to pancreas",
+    back: parent.startsWith("juice-path")
+      ? "Back to duct"
+      : parent.startsWith("pancreas-cut")
+        ? "Back to section"
+        : "Back to pancreas",
     target: part?.id ?? "",
     sites,
     blocked: held,

@@ -1,3 +1,4 @@
+import { smallDucts } from "./ductules";
 import { ductEnds, taperToOpening } from "./inlet";
 import { conduit, current } from "./ducts";
 import * as T from "three";
@@ -58,10 +59,10 @@ function clusters(s: Section) {
 export function pancreasSection(body?: BodyMeshes): InteriorScene {
   const s = diorama(),
     b = body!;
-  const wall = pancreasWall(s, b.get("pancreas")!.geometry);
   const clock = { value: 0 },
     supply = { value: 0 };
   pancreaticDuct(s, b.structures.get("FJ1896")!, true, clock, supply);
+  const ductules = smallDucts(s, clock, supply);
   const hormone = clusters(s);
   const walls: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>[] = [];
   const beyondTail = new T.Plane(v3(-1, 0, 0), 71);
@@ -91,6 +92,7 @@ export function pancreasSection(body?: BodyMeshes): InteriorScene {
   s.add("juice", new T.Mesh(conduit(ductEnds.juice, taperToOpening(0.82), 22), terminal.paint));
   const shared = current(0xb6ce43, 0xecff8d, 1.24);
   s.add("bile", new T.Mesh(conduit(ductEnds.bile, taperToOpening(1.16), 22), shared.paint));
+  const wall = pancreasWall(s, b.get("pancreas")!.geometry);
   let through = false;
   return {
     ...s,
@@ -119,6 +121,7 @@ export function pancreasSection(body?: BodyMeshes): InteriorScene {
     update(f, dt, _breath, target, opening) {
       clock.value += dt;
       supply.value = juiceSignal(f);
+      ductules(target);
       terminal.update(dt, supply.value, 1.3);
       shared.update(dt, sat(f.bileRelease / 1.45), 1.3);
       hormone.update(clock.value, f.release, target);
