@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Slow the wave beside a villus](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~leaf-27321&pose=0,0,1,0,0,0&angle=beside-leaf-27321&cut=0&phase=1&full=1&still=1) · [PR 864](https://github.com/vulbsti/BioSim/pull/864). Tap **Slow wave**, pause, then drag from **Start** to **End**. Keep the moment at the edge and reveal the vessels. **Full trip** places the wave on the long route.
+**Current work.** [Hold one cell in the meal overview](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&angle=surface&pose=0,0,1,0,0,0&live=1&still=1&organ=gut&scope=body&across=.35) · [PR 865](https://github.com/vulbsti/BioSim/pull/865). Scrub from the surface into blood. Switch to **Fat** and watch a new package form inside the cell before it passes to lymph. Set experiment time to zero to see how the window changes.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Inspect the landing view of Meal. Keep the villus, selected cell and receiving vessel readable together, with an explanation that follows the visible crossing. Compare a held minute with no uptake.
+**Next visible work.** Let people see liquid at the brush border and select it in the cutaway. Compare the meal and the drink with an empty intestine, then check a second body system.
 
-**Verification so far.** The 860 run passed 600 Body and 17 Pulse checks. The full 808 browser walk passed. The 858 walk stopped on a tap beside the kidney loop after the camera was reframed for the longer collecting duct. The reframed loop, head artery and returns passed separately. The full 863 walk is running. Checked the timing curve in both directions and at three step sizes. Ran the slow wave, pause, scrub, vessel selection, return to the full trip and camera hold for both a meal and a drink. Checked the controls in portrait and landscape. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 860 run passed 600 Body and 17 Pulse checks. The full 808 browser walk passed. The 858 walk stopped on a tap beside the kidney loop after the camera was reframed for the longer collecting duct. The reframed loop, head artery and returns passed separately. The full 863 walk is running. Compared eight frames of the crossing for glucose and fat. Tested glucose, amino acids, fat, water, no uptake, the held camera, entry and return on desktop and in a narrow phone viewport. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Keep the cell still as a sample crosses into blood or lymph · [PR 865](https://github.com/vulbsti/BioSim/pull/865)
+
+Hold the open brush, nucleus and exit in view through the transfer. Ease after the sample down its receiving vessel. Match the selected caption to its replay stage and hide the slider when there is no uptake.
 
 ### 28 December · Let the observer study contact before following absorption · [PR 864](https://github.com/vulbsti/BioSim/pull/864)
 

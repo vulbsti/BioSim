@@ -14769,7 +14769,50 @@ test("Absorption keeps the villus in place and reads the same nutrient at each l
   assert.ok(frames[120][vein.metric] > 0);
   assert.equal(frames[0][vein.metric], 0);
 });
-import { pairedLayout, heartLayout } from "../../app/body/mealWindows";
+import { pairedLayout, heartLayout, frameAbsorption } from "../../app/body/mealWindows";
+test("The absorption glass holds the cell while the visible sample moves to either vessel", () => {
+  const scene = villusScene(),
+    f = timeline("meal", 75, false, null, "mixed")[48];
+  const lens = new T.PerspectiveCamera(27, 1, 0.1, 1000);
+  try {
+    for (const [part, kind] of [
+      ["Carbs", "glucose"],
+      ["Protein", "amino"],
+      ["Fat", "fat"],
+      ["Water", "water"],
+    ] as const) {
+      const drink = part === "Water",
+        sample = liveSections(drink ? "drink" : "meal", drink ? "Carbs" : part, true, false, drink)[1];
+      assert.ok(sample.key === "absorb" && sample.direction);
+      const d = studyFor("gut", "villus~~~" + kind, drink ? "drink" : "meal", true)!;
+      const frame = drink ? timeline("drink", 600)[48] : f;
+      const held = new T.Vector3();
+      let right = 0,
+        left = 0;
+      for (const n of [0, 13, 21, 31, 45, 51, 60, 69, 73, 75, 77, 81, 90, 100, 32]) {
+        scene.update(frame, 0, 0, "", 1, n / 100, false, d);
+        const cargo = scene.follow!.clone(),
+          target = frameAbsorption(new T.Vector3(), scene.follow!);
+        assert.ok(scene.follow!.equals(cargo));
+        if (n === 21) held.copy(target);
+        if (n >= 21 && n <= 69) assert.ok(held.distanceTo(target) < 1e-6);
+        lens.position
+          .fromArray(sample.direction)
+          .setLength(sample.scale / (2 * Math.tan((27 * Math.PI) / 360)))
+          .add(target);
+        lens.lookAt(target);
+        lens.updateMatrixWorld(true);
+        cargo.project(lens);
+        assert.ok(Math.hypot(cargo.x, cargo.y) < 0.78, kind + " clipped at " + n);
+        if (n === 21) right = cargo.x;
+        if (n === 69) left = cargo.x;
+      }
+      assert.ok(right > 0.2 && left < -0.2);
+    }
+  } finally {
+    scene.dispose();
+  }
+});
 test("Sideways phone lenses leave space beside each caption and above the controls", () => {
   for (const [w, h] of [
     [548, 175],

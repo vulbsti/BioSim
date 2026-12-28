@@ -2679,6 +2679,10 @@
   font-size: clamp(12px, 0.94vw, 15px);
   color: #e1ebf2;
   pointer-events: none;
+  & > span {
+    display: inline;
+    font-size: inherit;
+  }
 }
 .whole .maximized .fieldGlass.focused .fieldCaption button {
   background: color-mix(in srgb, currentColor 14%, #0e1924);

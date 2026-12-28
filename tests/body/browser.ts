@@ -35382,4 +35382,51 @@ async function followEventsFromBody(
       assert.equal(await p.getByLabel("Experiment time").inputValue(), time);
     }
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=48&angle=surface&pose=0,0,1,0,0,0&live=1&still=1");
+    await ready();
+    const bar = p.getByLabel("Absorption in the villus window"),
+      glass = p.locator('.fieldGlass[data-loupe="absorb"][data-rect]'),
+      label = glass.locator(".sampleCue"),
+      scene = p.locator(".bodyScene canvas[data-camera]"),
+      time = p.getByLabel("Experiment time");
+    async function through(name: string, lymph = false) {
+      await bar.waitFor();
+      const pose = await scene.getAttribute("data-camera");
+      if (!(await glass.evaluate((el) => el.classList.contains("focused"))))
+        await click("Select in place · Intestinal villus");
+      for (const [n, stage] of [
+        [0, lymph ? "Mixed micelle" : "At the surface"],
+        [35, lymph ? "Pack inside a cell" : "Across the lining"],
+        [57, "Into tissue fluid"],
+        [79, lymph ? "Into lymph" : "Into blood"],
+        [27, lymph ? "Pack inside a cell" : "Across the lining"],
+      ] as const) {
+        await bar.fill(String(n));
+        await label.filter({ hasText: name + " · " + stage }).waitFor();
+        assert.equal(await bar.getAttribute("aria-valuetext"), stage);
+        assert.equal(await scene.getAttribute("data-camera"), pose);
+        assert.equal(await time.inputValue(), "48");
+      }
+    }
+    await through("Glucose");
+    await click("Protein");
+    await through("Amino acid");
+    await click("Fat");
+    await through("Food fat", true);
+    await time.fill("0");
+    await glass.getByText("No uptake now").waitFor();
+    assert.equal(await bar.count(), 0);
+    assert.doesNotMatch(await glass.innerText(), /Into lymph|Pack inside a cell/);
+    await p.goto(url + "?case=drink&dose=600&t=48&live=1&still=1");
+    await ready();
+    await p.locator(".shares button").filter({ hasText: "Intestine" }).click();
+    await through("Water");
+    await click("Enter · Intestinal villus");
+    await p.locator("canvas[data-crossing=water]").waitFor();
+    assert.equal(await p.getByLabel("Scrub absorption").inputValue(), "27");
+    await click("Back to body");
+    await bar.waitFor();
+    assert.equal(await bar.inputValue(), "27");
+  }
 }
