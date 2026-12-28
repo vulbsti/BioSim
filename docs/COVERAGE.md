@@ -35,7 +35,7 @@ Turn to the side on the Exercise overview. There is a limited cutaway through th
 
 On the Exercise overview, look through the soles and palms. The long bones, heel, toes, wrists and fingers below the muscle should follow the same step. The skin is intentionally more visible at the ends of the limbs. Select a thigh and check that the rest of the skeleton recedes.
 
-Rotate the translucent figure in Exercise or in the insulin route. The visible side of the skin should remain continuous across the hands and limbs, including over the walking pose. Check the face from the side and select the thigh through the transparent layer.
+Rotate the translucent figure in Exercise or in the insulin route. The visible side of the skin should remain continuous across the hands and limbs, including over the walking pose. Check the face from the side and select the thigh through the transparent layer. The skin in the full-body portrait fits around the outer ear and the neck muscles. The same fit governs shading and picking. The original surfaces remain available in Face & throat. The opening follows the slope of the shoulders, with a clearer view through the throat.
 
 Switch experiments while one is preparing. Check that the highlighted tab, timeline, volumes and sample names change together. Choose Water immediately after Meal and wait. The bladder and kidney should stay in view even when the earlier request finishes late.
 

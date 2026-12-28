@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Look where the legs cross](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1&windows=off&beat=.72&angle=surface&airAt=.35&full=1&pose=-0.45837,-0.05816,-0.02402,0,-0.06504,0&phase=0.28) · [PR 873](https://github.com/vulbsti/BioSim/pull/873). Select the nearer calf. Clear it and touch the visible vessel in the other leg. The highlighted path now shows its full course.
+**Current work.** [Touch the outer ear](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1&windows=off&beat=.72&angle=surface&airAt=.35&full=1&pose=-0.263,0.18358,0.00051,0,0.17963,0.00051&phase=0.08) · [PR 874](https://github.com/vulbsti/BioSim/pull/874). Select its inner fold in place. Open Sound path and choose Stirrup. Return to the same side of the head.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Check how the face meets the working body from the side. Keep the throat visible and avoid a hard change in color or transparency at the base of the neck. Then reassess how the four experiments show their effect without a saved view.
+**Next visible work.** Start without a saved link on a phone and desktop. Open an experiment, tap an organ, and follow a visible activity into the wall. Fix the first place where the labels, control positions or camera make that path hard to find.
 
-**Verification so far.** The 871 run passed 606 Body and 17 Pulse checks. The 808 full browser walk passed. The 863 walk stopped on a paused ureter image. On repeat one of 275,647 pixels differed by one intensity step at 1366 px. The pose and travel value were stable. The phone replay matched exactly. Tapped the foreground soleus and the exposed artery without moving the camera at 1366, 390 and 320 pixels wide. Checked the route switch, saved wall and ureter replay on the deployed desktop and phone layouts. The blood sample comparison and assembled anatomy also passed. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 871 run passed 606 Body and 17 Pulse checks. The 808 browser walk passed. The paused ureter frame from 863 passed after the pixel-rounding adjustment. The 873 browser walk is running. Compared the two ears before and after, the turn through both shoulders and the breathing window. Tested the ear, middle ear, return and the forehead-to-thigh journey at 1366, 390 and 320 pixels wide. The assembled anatomy check passed. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Fit the visible skin around the ears and shoulders · [PR 874](https://github.com/vulbsti/BioSim/pull/874)
+
+Fit the portrait coat around the pinnae and neck before posing it. Use the same offsets for rendering, the front surface and the pointer. Follow the shoulders with the fade into the working body, leave the central airway open and bring the outer face surfaces into the same lighting. Keep the original mesh positions for anatomy studies.
 
 ### 28 December · Make the moving foreground govern which vessel can be picked · [PR 873](https://github.com/vulbsti/BioSim/pull/873)
 
