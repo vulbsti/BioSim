@@ -122,6 +122,10 @@ export function sheet(rows: number, columns: number) {
 // Sampling the eight neighbours in hardware keeps the fine surface relief
 // without inlining eight hash calls at each scale in every material.
 const pigments = new WeakMap<T.WebGLRenderer, T.Data3DTexture>();
+export function tissuePigment(renderer: T.WebGLRenderer) {
+  if (!pigments.has(renderer)) pigments.set(renderer, pigmentVolume());
+  return pigments.get(renderer)!;
+}
 export function releasePigment(renderer: T.WebGLRenderer) {
   pigments.get(renderer)?.dispose();
   pigments.delete(renderer);
@@ -169,8 +173,7 @@ export function tissue(
   });
   m.customProgramCacheKey = () => "tissue";
   m.onBeforeCompile = (shader, renderer) => {
-    if (!pigments.has(renderer)) pigments.set(renderer, pigmentVolume());
-    shader.uniforms.tissueCells = { value: pigments.get(renderer)! };
+    shader.uniforms.tissueCells = { value: tissuePigment(renderer) };
     shader.uniforms.finishStyle = { value: finishCode[kind] };
     shader.uniforms.surfaceScale = { value: scale };
     shader.uniforms.reliefScale = { value: microrelief };

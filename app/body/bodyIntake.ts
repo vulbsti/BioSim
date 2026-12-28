@@ -4,8 +4,8 @@ import { contour, section } from "./incision";
 import { gastricState } from "./gastric";
 import { receiving, batches } from "./receiving";
 import { lastSwallowFrame, swallowAt } from "./swallow";
-import { waterSurface } from "./swallowWater";
-import { type diorama, v3, smooth, sin, cos } from "./tissue";
+import { atlasField } from "./atlasField";
+import { type diorama, v3, smooth, sin, tissuePigment } from "./tissue";
 import type { Frame } from "./model";
 
 // The first mouthful is already in the stomach. The other eleven share
@@ -28,43 +28,129 @@ export function fillingPass(frame: number, late: boolean) {
 type Pass = ReturnType<typeof fillingPass>;
 type Scene = ReturnType<typeof diorama>;
 
-// A side-on section shows the suspended contents between the
-// fragments. Keep the surface reflection at the meniscus. Reflecting
-// the light off every submerged fold makes a liquid look corrugated.
-function suspension(level: { value: number }, time: { value: number }, water: boolean) {
-  return new T.ShaderMaterial({
-    uniforms: { level, time },
-    side: T.FrontSide,
+// Use the same atlas space for the fluid behind the opening and its
+// upper surface. Keep bubbles, patches of broth and falling crumbs
+// anchored in the stomach when the viewer changes the angle.
+function suspension(
+  level: { value: number },
+  time: { value: number },
+  pulse: { value: T.Vector4 },
+  bites: { value: T.Vector4[] },
+  water: boolean,
+  surface: boolean,
+) {
+  const material = new T.ShaderMaterial({
+    uniforms: { level, time, pulse, bites },
+    defines: { ...(water ? { WATER: 1 } : {}), ...(surface ? { SURFACE: 1 } : {}) },
+    side: surface ? T.DoubleSide : T.FrontSide,
     transparent: true,
     depthWrite: false,
     vertexShader: `
-     varying vec3 p;
-     void main(){
-      p=position;
-      gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-     }`,
+      varying vec3 p, eye;
+      void main(){
+        p=position;
+        vec4 q=modelViewMatrix*vec4(position,1.);
+        eye=-q.xyz*mat3(modelViewMatrix);
+        gl_Position=projectionMatrix*q;
+      }`,
     fragmentShader: `
-    uniform float level,time;
-    varying vec3 p;
-    float hash(vec3 q){return fract(sin(dot(q,vec3(13.31,57.7,91.114)))*1237.21);}
-    void main() {
-      float depth=level-p.y;
-      if (depth<0.)discard;
-      float rim=1.-smoothstep(.0,1.65,depth);
-      float below=smoothstep(.0,45.,depth);
-      float ripple=sin(p.x*.28+1.2*sin(.36*p.y)+time*.38)*cos(.119*p.z+.133*p.y);
-      vec3 q=p*.38+vec3(.13*ripple,-time*.19,0.);
-      float phase=hash(floor(q));
-      float flake=(1.-smoothstep(.013,.128,length(fract(q)-.5)-.12*phase))*step(.74,phase);
-      ${
-        water
-          ? "vec3 color=mix(vec3(.32,.77,.91),vec3(.1,.48,.69),below); float alpha=.53;"
-          : "vec3 color=mix(vec3(.76,.48,.20),vec3(.42,.203,.075),below); float alpha=.35;"
+      ${atlasField}
+      uniform float level,time;
+      uniform vec4 pulse;
+      #ifndef WATER
+        uniform vec4 bites[${batches}];
+        // How much liquid separates this face and the nearest bite?
+        // Leave the actual fragments visible through a short column.
+        float throughBroth(vec3 at, vec3 direction){
+          float nearest=0.;
+          for(int i=0;i<${batches};i++){
+            vec4 bite=bites[i];
+            if(bite.w<.4) continue;
+            vec3 from=at-bite.xyz;
+            float deep=dot(from,direction);
+            if(deep< -bite.w*1.4) continue;
+            vec3 local=(from-direction*deep)/bite.w;
+            float r=dot(local,local);
+            float cover=1.-smoothstep(.73,1.98,r);
+            nearest=max(nearest,cover*(1.-.74*smoothstep(15.,56.,deep)));
+          }
+          return nearest;
+        }
+      #endif
+      varying vec3 p,eye;
+      float swell(vec2 v){
+        float r=distance(v,pulse.xy);
+        float d=(r-pulse.z)*.23;
+        float dip=d+1.03;
+        return pulse.w*(exp(-d*d)-.83*exp(-dip*dip)-.64*exp(-r*r*.026));
       }
-      color+=ripple*.061+rim*vec3(.24,.26,.19)+flake*.39;
-      gl_FragColor=vec4(color,alpha+.22*rim+.34*flake);
-    }`,
+      void main(){
+        float depth=level-p.y;
+        vec2 location=p.xz;
+        #ifndef SURFACE
+          // At the open face the liner turns away from the actual
+          // section. Project the crest onto this end of the pool.
+          location.y=mix(location.y,pulse.y,.62);
+        #endif
+        float swellHere=swell(location);
+        float ripple=sin(p.x*.26+.68*sin(p.z*.21)+time*2.37)*sin(.143*p.z-time*2.93);
+        float h=swellHere+.62*ripple;
+        #ifndef SURFACE
+          if(depth+h<0.)discard;
+        #endif
+        vec3 v=normalize(eye);
+        float submerged=smoothstep(0.,52.,depth);
+        float skin=1.-smoothstep(.0,5.2,depth+h);
+        vec3 q=p+vec3(.63*ripple,h,.48*ripple)-vec3(0.,1120.,0.);
+        q.xz+=vec2(-.54,.36)*time;
+        float cloud=field(.083*q+.54*field(.17*q));
+        float bits=field(q*vec3(.24,.32,.26)+cloud*.77);
+        float pores=field(.55*q+.4*bits);
+        vec3 a=q*.31;
+        float cell=field(floor(a)*2.75);
+        float bubble=length(fract(a)-.5);
+        float bead=step(.66,cell)*(1.-smoothstep(.06,.185,abs(bubble-.24*cell)));
+        float glint=(.48+.57*pores)*(1.-smoothstep(.0,1.48,abs(depth+h)));
+        #ifdef SURFACE
+          float dx=swell(location+vec2(1.,0.))-swellHere+.14*cos(.28*q.x+2.4*time);
+          float dz=swell(location+vec2(0.,1.))-swellHere+.18*sin(.34*q.z+.88*ripple+time);
+          vec3 n=normalize(vec3(-dx+.35*(bits-.5),1.,-dz+.48*(pores-.5)));
+          vec3 key=normalize(vec3(-.34,.76,-.53));
+          float light=max(0.,dot(n,normalize(key+v)));
+          glint=.064+.85*pow(light,47.)+.32*pow(1.-abs(dot(n,v)),4.);
+          skin=1.;
+        #endif
+        #ifdef WATER
+          vec3 color=mix(vec3(.235,.711,.81),vec3(.055,.286,.49),submerged);
+          color+=.123*ripple+.124*(bits-.5)+.08*cloud;
+          float alpha=.49+.19*submerged;
+        #else
+          vec3 color=mix(vec3(.72,.36,.093),vec3(.354,.126,.044),submerged);
+          float crumb=smoothstep(.595,.84,.56*bits+.33*cloud+.24*pores);
+          color*=.79+.58*cloud+.24*(bits-.5);
+          color=mix(color,vec3(.96,.674,.317)*(.67+.44*pores),crumb*.68);
+          color+=.133*(pores-.46);
+          float seen=throughBroth(p,v);
+          float alpha=mix(.685+.11*submerged+.131*crumb,.146+.1*cloud,seen);
+          color*=1.-.25*seen;
+          #ifdef SURFACE
+            float lit=max(0.,dot(n,key));
+            color*=.46+.63*lit;
+            // Darker wet patches form at the edge of a partly immersed bite.
+            color*=1.-.34*throughBroth(p,-key);
+          #endif
+        #endif
+        color+=vec3(1.,.97,.82)*(.62*glint+.58*bead*(.28+.6*skin)+.077*skin);
+        #ifdef SURFACE
+          alpha*=.73;
+        #endif
+        gl_FragColor=vec4(color,min(.965,alpha+.25*glint+.18*bead));
+      }`,
   });
+  material.onBeforeCompile = (shader, renderer) => {
+    shader.uniforms.tissueCells = { value: tissuePigment(renderer) };
+  };
+  return material;
 }
 
 // Keep a stationary sleeve against the atlas folds. Only the upper
@@ -73,20 +159,13 @@ function suspension(level: { value: number }, time: { value: number }, water: bo
 export function bodyIntake(scene: Scene, cavity: T.BufferGeometry) {
   const root = new T.Group();
   scene.group.add(root);
-  const wet = waterSurface(true);
-  const broth = new T.MeshPhongMaterial({
-    color: 0xb97732,
-    side: T.DoubleSide,
-    shininess: 49,
-    specular: 0xffce83,
-    transparent: true,
-    opacity: 0.55,
-  });
-  const level = { value: 0 };
-  const time = { value: 0 };
-  const pools = [wet.material, broth].map((m, i) => {
-    const sleeve = new T.Mesh(cavity, suspension(level, time, i === 0)),
-      top = new T.Mesh(new T.BufferGeometry(), m);
+  const level = { value: 0 },
+    time = { value: 0 },
+    pulse = { value: new T.Vector4() };
+  const bites = { value: Array.from({ length: batches }, () => new T.Vector4(0, 0, 0, 0)) };
+  const pools = [true, false].map((water) => {
+    const sleeve = new T.Mesh(cavity, suspension(level, time, pulse, bites, water, false)),
+      top = new T.Mesh(new T.BufferGeometry(), suspension(level, time, pulse, bites, water, true));
     root.add(sleeve, top);
     return { sleeve, top };
   });
@@ -99,17 +178,26 @@ export function bodyIntake(scene: Scene, cavity: T.BufferGeometry) {
     const load = gastricState(initial);
     const { batch, landed, through, progress } = path;
     const fraction = (Math.sqrt(landed + 1) - 1) / (Math.sqrt(batches) - 1);
-    const base = load.water ? 1131 : 1121.7;
+    const base = single !== undefined ? 1121.7 + 9.3 * smooth(295, 319, single) : 1131;
     // Match the atlas meal display, leaving space under the open inlet.
     const finish = Math.min(1198, 1120 + 91 * load.fill * (0.65 + 0.35 * load.fill));
     const h = base + Math.max(0, finish - base) * fraction;
     level.value = h;
     time.value = progress * batches;
-    wet.time.value = 7.41 + through * 1.18;
+    // The landing moves back as the surface rises toward the inlet.
+    // Hold its position after contact and let the crest reach the wall.
+    const rise = smooth(1132, 1198, h);
+    const impact = smooth(0.62 - 0.16 * rise, 1, through);
+    pulse.value.set(
+      25 + 27 * rise,
+      71 - 29 * rise,
+      3 + 32 * impact,
+      impact >= 1 ? 0 : 5.6 * sin(Math.PI * impact),
+    );
     const selected = load.water ? 0 : 1;
     root.visible = load.amountVisible;
     for (const [i, pool] of pools.entries()) {
-      pool.sleeve.visible = pool.top.visible = i === selected && (load.water || landed > 0);
+      pool.sleeve.visible = pool.top.visible = i === selected && h > 1122;
     }
     const { top } = pools[selected];
     if (top.visible && (last !== h || top.userData.height !== h)) {
@@ -137,6 +225,7 @@ export function bodyIntake(scene: Scene, cavity: T.BufferGeometry) {
       // Keep each group of 19 fragments in the same order as the
       // section. The first rests low, then earlier bites move out of the
       // landing area. The atlas bends back away from the observer.
+      for (const spot of bites.value) spot.w = 0;
       food(load, 0, progress, (index, rank, pos, size) => {
         if (single !== undefined && rank !== 0) return 0;
         const travel = single ?? (rank === batch + 1 ? path.phase.place : undefined);
@@ -164,7 +253,9 @@ export function bodyIntake(scene: Scene, cavity: T.BufferGeometry) {
           pos.x += Math.max(0, 47 - pos.x) * smooth(1203, 1181, pos.y) * smooth(1145, 1168, pos.y);
         }
         const scale = 9.1 + (width - 9.1) * spread;
-        return scale * (travel === undefined ? 1 : smooth(268, 281, travel));
+        const radius = scale * (travel === undefined ? 1 : smooth(268, 281, travel));
+        bites.value[rank].set(pos.x, pos.y, pos.z, radius);
+        return radius;
       });
     }
     return h;

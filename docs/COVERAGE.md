@@ -85,6 +85,8 @@ Eight front and seven rear selections on the body and in Parts, action cues for 
 
 **What to check next**
 
+Watch the surface as a mouthful lands, first from the front and then from above. Try water and a mixed meal at the same stage. Check that a submerged fragment can still be distinguished from its surroundings. Scrub back to one bite. Later pieces and their influence on the liquid should disappear together.
+
 Choose **First bite** in Meal or **First sip** in Water. Pause just as the first mouthful lands, then move the slider a little past it. The same mouthful should stay there while another approaches. Try **Watch inside**, advance the filling and return. **Back to** restores the minute you left. **Play from 0:00** starts the experiment with the full amount. The twelve arrivals illustrate how the contents build up. Their size and timing are illustrative.
 
 Inside the stomach, turn a narrow phone sideways. Check that the travel slider, mixing wave and camera controls remain usable above the meal timeline. Swipe the row of structures to find oil or a particular bite. Close the controls, pick the lining and check the camera on return.
