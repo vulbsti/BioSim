@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Look across the mitral cords](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers~~mitral-outer&beat=.775&still=1&angle=cord-mitral-outer&cut=93&full=1) · [PR 832](https://github.com/vulbsti/BioSim/pull/832). Switch between Filling and Ejection. Trace the division of a trunk into finer branches and follow them to the flaps. Choose Posterior to inspect one flap in place. Try [the smaller head on the right](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers~~tricuspid-septal&beat=.775&still=1&angle=cord-tricuspid-septal&cut=93&full=1).
+**Current work.** [Stand beside a secreting pit](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=antrum~cutaway!!juice~pit-1&phase=.3&still=1&angle=gastric-pits&pose=-.92358,.29555,.24937,0,0,0&full=1) · [PR 833](https://github.com/vulbsti/BioSim/pull/833). Watch the release, turn a phone and enter through the gland preview. Back inside returns to the moving fold. Try [riding a bite](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=26&organ=stomach&view=antrum~cutaway!!bite-1~bite-1&phase=.52&still=1&angle=at-bite-1&pose=0,.605,.796,0,0,0&full=1) and hide the controls.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow the mixed meal from the stomach into the small intestine. Look for what happens when contents meet wet tissue, which direction different pieces move and where absorption begins. Compare normal and slowed processing at the same time. Prioritize material and action that are hard to distinguish with controls hidden.
+**Next visible work.** Compare juice leaving one gastric pit, running down its fold and spreading over a moving meal. Check the appearance of the liquid at contact, then follow the smaller contents through the outlet and into the intestinal folds.
 
-**Verification so far.** The full 830 run passed 589 Body and 16 Pulse checks. The 808 walkthrough passed Body, WebGL fallback, Pulse and oxygen journeys. The ongoing 823 run passed the forearm selection that timed out in an earlier walkthrough. Verified 30 origins and 90 moving insertions. Inspected the five attachments during filling and ejection. Tested tapping the two mitral fans, changing viewpoint and tracing flaps on both sides down to 320 pixels. All 17 Pulse checks passed. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 830 run passed 589 Body and 16 Pulse checks. The 832 run passed 17 Pulse checks. The 808 walkthrough passed Body, WebGL fallback, Pulse and oxygen journeys. The 823 run stopped at an outdated outlet cue. The affected sequence now passes with the revised cue. Checked cameras from 320 to 1366 pixels. Tested hiding tools, rotating a phone, entering and returning from a gland, and the four overview sample pairs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Keep the pit, bite and gland trip inside the expanded stomach · [PR 833](https://github.com/vulbsti/BioSim/pull/833)
+
+Approaching a pit or a bite keeps the expanded view. A narrow lens adjustment keeps the eye inside the cavity in portrait. The gland preview sits above the release controls in landscape. The walkthrough checks the current cue about the returning piece of food.
 
 ### 28 December · Seat the branches of both inlet valves in their muscles · [PR 832](https://github.com/vulbsti/BioSim/pull/832)
 
