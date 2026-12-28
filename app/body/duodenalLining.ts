@@ -283,7 +283,11 @@ export function mucosalLeaves(scene: Scene, rows: Ring[], lining: ReturnType<typ
   // A leaf grows from one wall triangle, so test its axis against the top
   // of the stream in that row and its two neighbours. Use the same two
   // triangles per quad as sheet() so that ripples count as contact.
-  function atLiquid(surface: ReturnType<typeof sheet>, camera: T.PerspectiveCamera) {
+  function atLiquid(
+    surface: ReturnType<typeof sheet>,
+    camera: T.PerspectiveCamera,
+    projectedTip?: T.Vector2,
+  ) {
     if (!leaves.visible) return;
     const width = cols + 1;
     const stride = surface.columns + 1,
@@ -362,7 +366,12 @@ export function mucosalLeaves(scene: Scene, rows: Ring[], lining: ReturnType<typ
     for (const p of options.sort((a, b) => a.score - b.score).slice(0, 6)) {
       check.setFromCamera(new T.Vector2(p.x, p.y), camera);
       const hit = scene.firstHit(check);
-      if (hit && site(hit) === "leaf-" + p.id) return "leaf-" + p.id;
+      if (hit && site(hit) === "leaf-" + p.id) {
+        // Return the verified visible point on the leaf. The liquid
+        // intersection itself can be hidden below the waterline.
+        projectedTip?.set(p.x, p.y);
+        return "leaf-" + p.id;
+      }
     }
   }
   return { site, move, pinned, leaves, ids, atLiquid };

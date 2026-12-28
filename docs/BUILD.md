@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [What happens to this mouthful at the inlet?](http://localhost:3016/body/?case=meal&dose=75&t=48&organ=stomach&scope=body&view=surface~esophagus&live=1&still=1&arrival=1&swallow=217&angle=body-passage&pose=0,0,1,0,0,0&food=mixed) · [PR 860](https://github.com/vulbsti/BioSim/pull/860). Follow one torn face through **Opening** into the stomach. Reverse the arrivals slider. At **Filling**, pick an earlier bite and watch the next one arrive.
+**Current work.** [Which villus touches the meal?](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway!flake~flake&angle=in-bend&pose=0,0,1,0,0,0&phase=1&still=1&cut=100&full=1) · [PR 861](https://github.com/vulbsti/BioSim/pull/861). Select **Villus** where the passing liquid meets the wall. Look through the glass. Choose **Stay at wall** to see the same tissue in the wave or open the magnified tip for a section.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Ride the passing flake into the intestine. Look at what actually changed along the route and where the observer can next touch a working structure. Improve the passage or contact point if the link breaks visually.
+**Next visible work.** Look alongside the marked tip as the wave washes over it. Resolve the size jump from the whole stream to one villus. Keep the liquid, the contact line and the tissue section together when time is reversed.
 
-**Verification so far.** The 854 run passed 597 Body and 17 Pulse checks. The full 808 browser walk passed. The 852 walk stopped on the former name of the air sac slider. After returning, the same phase is now on the shared control for both lungs. The corrected return passed at both viewport sizes. The 858 walk is running. Verified continuity of every transferred vertex at both usual and delayed inlet timing, including a reverse seek. Rechecked the paired cameras, picking from the window, the water route and the return to meal time on two screens. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 854 run passed 597 Body and 17 Pulse checks. The full 808 browser walk passed. The 852 walk stopped on the former name of the air sac slider. After returning, the same phase is now on the shared control for both lungs. The corrected return passed at both viewport sizes. The 858 walk is running. Verified a visible tip with a ray through the ring for food and water. On two layouts selected it, went to the wall, returned to the flake, opened that section and came back at the same time. Also checked touch access to the glass with the note open in both orientations. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Meet a villus from the passing meal · [PR 861](https://github.com/vulbsti/BioSim/pull/861)
+
+Mark an exposed tip touching this wave after testing what the camera can actually see. Select it without changing the pose or the food position. Keep its glass accessible with the description open, then let the observer choose how close to get. Rewinding towards the ducts removes the marker.
 
 ### 28 December · Keep the chewed surfaces together through the squeeze and release · [PR 860](https://github.com/vulbsti/BioSim/pull/860)
 
