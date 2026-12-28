@@ -171,7 +171,7 @@ export function Paths({
   watch: boolean;
   pause: () => void;
   position?: PathPosition;
-  open: (where: PathPosition, alreadyHere?: boolean) => void;
+  open: (where: PathPosition, alreadyHere?: boolean, ride?: boolean) => void;
   pending: boolean;
 }) {
   const modal = useRef<HTMLDialogElement>(null),
@@ -202,6 +202,7 @@ export function Paths({
     const same = path.label === "Flavor" ? s.view.split("~")[0] === view.split("~")[0] : s.view === view;
     open({ path, index: n }, s.region === focus && same && current === n);
   }
+  const delivery = path.stops.findIndex((s) => s.key === "delivery");
   const setsTime = path.stops.filter((s) => !!s.metric).length > 1;
   return (
     <>
@@ -256,12 +257,36 @@ export function Paths({
                 </button>
               ))}
             </div>
-            <p className="pathHint">
-              {path.hint}
-              {path.stops.some((s) => s.metric && readings[s.metric][1].startsWith("×"))
-                ? " Multiples compare with rest."
-                : ""}
-            </p>
+            {delivery >= 0 ? (
+              <button
+                className="travelBlood"
+                type="button"
+                aria-label={
+                  path.label === "Protein" ? "Follow amino acids to muscle" : "Follow glucose to muscle"
+                }
+                disabled={pending}
+                onClick={() => {
+                  modal.current?.close();
+                  open({ path, index: delivery }, false, true);
+                }}
+              >
+                <Route size={17} aria-hidden="true" />
+                <span>
+                  <b>
+                    {path.label === "Protein" ? "Follow amino acids to muscle" : "Follow glucose to muscle"}
+                  </b>
+                  <small>From the gut through the heart and lungs</small>
+                </span>
+                <ChevronRight size={17} aria-hidden="true" />
+              </button>
+            ) : (
+              <p className="pathHint">
+                {path.hint}
+                {path.stops.some((s) => s.metric && readings[s.metric][1].startsWith("×"))
+                  ? " Multiples compare with rest."
+                  : ""}
+              </p>
+            )}
             <div className={"pathRows" + (previews.some(Boolean) ? " withPictures" : "")}>
               {flavorMap ? (
                 <MouthMap

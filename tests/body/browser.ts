@@ -31832,4 +31832,92 @@ async function traceMaterialsAcrossScales(
     await bar.filter({ hasText: "No sample" }).waitFor();
     assert.equal(await p.getByRole("button", { name: "Follow glucose in", exact: true }).count(), 0);
   }
+  {
+    // From the ordinary controls, with no saved camera or secret replay link.
+    await p.goto(url);
+    await ready();
+    await click("Meal");
+    await ready();
+    const bar = p.getByRole("navigation", { name: "Following a path" });
+    const rail = p.getByLabel("Scrub nutrient route");
+    const time = p.getByLabel("Experiment time");
+    await click("Paths");
+    const ride = p.getByRole("button", { name: "Follow glucose to muscle", exact: true });
+    await ride.waitFor();
+    await ride.click();
+    await rail.waitFor();
+    await p.waitForFunction(
+      () =>
+        Number(document.querySelector<HTMLInputElement>("input[aria-label='Scrub nutrient route']")?.value) >
+        0,
+    );
+    await click("Pause nutrient route");
+    assert.match(await bar.innerText(), /Beyond the liver/);
+    await rail.fill("430");
+    await p.locator("canvas[data-food-valve=tricuspid]").waitFor();
+    await click("Enter the tricuspid valve");
+    await p.locator("canvas[data-tissue=chambers][data-target=tricuspid]").waitFor();
+    assert.match(await bar.innerText(), /Resume here/);
+    await click("Link to this view");
+    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(saved).searchParams.get("path"), "Carbs.delivery");
+    await p.goto(saved);
+    await ready();
+    await p.locator("canvas[data-tissue=chambers][data-target=tricuspid]").waitFor();
+    await click("Resume here");
+    await rail.waitFor();
+    assert.equal(await rail.inputValue(), "430");
+    await click("Next stop");
+    await p.locator("canvas[data-tissue=reserve]").waitFor();
+    const sample = p.getByLabel("Inspect glucose at the fibre");
+    await sample.waitFor();
+    const spot = await sample.inputValue();
+    await p.locator(".fibreArrival").filter({ hasText: "GLUT4 here" }).waitFor();
+    await p
+      .getByRole("group", { name: "Insulin sensitivity" })
+      .getByRole("button", { name: "Half sensitivity" })
+      .click();
+    await ready();
+    await p.locator(".fibreArrival").filter({ hasText: "Stays outside" }).waitFor();
+    assert.equal(await sample.inputValue(), spot);
+    await click("Back to blood map");
+    await rail.waitFor();
+    assert.equal(await rail.inputValue(), "430");
+    assert.equal(await time.inputValue(), "48");
+    assert.match(await bar.innerText(), /Beyond the liver/);
+    await p.emulateMedia({ reducedMotion: "reduce" });
+    try {
+      await p.goto(url + "?case=meal&food=mixed&dose=75&t=120&live=1");
+      await ready();
+      await click("Paths");
+      await p
+        .getByRole("group", { name: "Follow a process" })
+        .getByRole("button", { name: "Protein", exact: true })
+        .click();
+      await click("Follow amino acids to muscle");
+      await rail.waitFor();
+      await p.waitForTimeout(390);
+      assert.equal(await rail.inputValue(), "0");
+      assert.match(await p.locator(".tripReadout").innerText(), /Amino acids/);
+      await rail.fill("973");
+      await click("Enter muscle");
+      await p.locator("canvas[data-tissue=muscle-amino]").waitFor();
+      assert.match(await bar.innerText(), /Reach muscle/);
+      await click("Previous stop");
+      await rail.waitFor();
+      assert.equal(await rail.inputValue(), "973");
+      assert.equal(await time.inputValue(), "120");
+      await p.goto(url + "?case=meal&food=mixed&dose=75&t=120&path=Protein.delivery");
+      await ready();
+      await rail.waitFor();
+      assert.equal(await rail.inputValue(), "285");
+      assert.match(await p.locator(".tripReadout").innerText(), /Amino acids/);
+      await time.fill("0");
+      await p.locator(".tripReadout").filter({ hasText: "No meal tracer in blood" }).waitFor();
+      await click("Leave path");
+      await bar.waitFor({ state: "hidden" });
+    } finally {
+      await p.emulateMedia({ reducedMotion: "no-preference" });
+    }
+  }
 }
