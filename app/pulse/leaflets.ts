@@ -131,6 +131,7 @@ export function leaflets(
     }),
   );
   const surfaces: T.Mesh<T.BufferGeometry, T.ShaderMaterial>[] = [];
+  const supports: T.Mesh<T.BufferGeometry, T.ShaderMaterial>[] = [];
   for (const set of sets.values()) group.add(set);
   function add(id: string) {
     const k = leafletGroup(id);
@@ -222,11 +223,17 @@ ${throughBlood}
      // Anchor the grain to each fibre from the muscle into the flap.
      float t=cordFrame.x;
      float angle=atan(cordFrame.z,cordFrame.y);
-     float threads=.5+.5*sin(8.*angle+5.*t+.6*sin(3.*angle-11.*t));
-     float endBand=smoothstep(.75,1.,t);
-     float strength=smoothstep(.0,.14,t)*(1.-.47*endBand);
-     vec3 cord=mix(vec3(.62,.29,.18),vec3(.95,.778,.563),strength);
-     c=cord*(.38+.51*diffuse+.21*fiber+.12*threads)+vec3(.49,.36,.289)*(.65*edge+.58*spec);
+     float width=length(fwidth(cordFrame.yz));
+     float plait=3.*angle+1.4*sin(8.*t+angle);
+     float streak=texture2D(grain,vec2(cos(angle)*.08+sin(angle)*.11,t*.07)).r;
+     float threads=.5+(1.-smoothstep(.23,.97,width))*(.31*cos(plait)+.16*sin(6.*angle+9.*t));
+     float foot=1.-smoothstep(.012,.24,t+.044*(streak-.5));
+     float insertion=smoothstep(.78,1.,t);
+     float sheen=pow(max(0.,dot(n,normalize(v+vec3(.79,.18,.18)))),39.);
+     vec3 cord=mix(vec3(.86,.665,.50),vec3(.98,.824,.694),.68*streak+.32*threads);
+     cord=mix(cord,vec3(.53,.164,.13)*(.74+.49*streak),.92*foot+.29*insertion);
+     c=cord*(.33+.47*diffuse+.13*streak+.17*threads+.08*fiber);
+     c+=vec3(.91,.755,.638)*(.21*edge+.38*spec+.26*sheen)*(.6+.4*threads);
    }
    c*=1.-.65*smoothstep(32.,74.,length(E));
  }
@@ -329,10 +336,13 @@ ${throughBlood}
         }
    float activeLink=focus==2.?support:focus==muscles.x?linkWeight.x:focus==muscles.y?linkWeight.y:0.;
    if(activeLink>0.){
-     c+=vec3(.28,.17,.084)*activeLink*(contact<0.?.64:1.);
-     alpha=max(alpha,mix(.17,1.,smoothstep(.0,.81,activeLink)));
+     // Keep the insertion in the fabric of the flap instead of
+     // painting a luminous round spot on the other side.
+     if(contact<0.) c*=vec3(1.15,1.1,1.04);
+     else c+=vec3(.104,.075,.052)*activeLink;
+     alpha=max(alpha,contact<0.?1.:.47+.31*activeLink);
    }
-   if(focus>0.&&(focus==2.||focus==muscles.x||focus==muscles.y)&&contact>=0.&&muscles.x>0.)alpha=max(alpha,.39);
+   if(focus>0.&&(focus==2.||focus==muscles.x||focus==muscles.y)&&contact>=0.&&muscles.x>0.)alpha=max(alpha,.5);
  }
  gl_FragColor=vec4(c,alpha);
  }`,
@@ -341,6 +351,35 @@ ${throughBlood}
     m.frustumCulled = false;
     m.name = k;
     m.userData.part = id;
+    if (ids[0] > 0) {
+      // A selected cord is opaque even though the other branches
+      // and leaflet share a transparent draw. Resolve the nearest
+      // strand first. Otherwise the back of every ring shines through.
+      const depth = new T.ShaderMaterial({
+        uniforms: material.uniforms,
+        vertexShader: material.vertexShader,
+        side: T.DoubleSide,
+        colorWrite: false,
+        fragmentShader: `
+          ${cutGLSL}
+          uniform float focus;
+          uniform vec2 muscles;
+          varying float contact;
+          varying vec3 local;
+          varying vec2 linkWeight;
+          void main(){
+            float id=linkWeight.x>linkWeight.y?muscles.x:muscles.y;
+            if(contact>=0. || acrossCut(local)>0. || (focus!=2. && id!=focus)) discard;
+            gl_FragColor=vec4(0.);
+          }`,
+      });
+      const solid = new T.Mesh(g, depth);
+      solid.visible = false;
+      solid.frustumCulled = false;
+      solid.name = "Cord depth " + id;
+      m.add(solid);
+      supports.push(solid);
+    }
     sets.get(k)!.add(m);
     surfaces.push(m);
   }
@@ -350,6 +389,12 @@ ${throughBlood}
     sets,
     surfaces,
     lining,
+    resolveSupports(id: number) {
+      for (const solid of supports) {
+        const { x, y } = solid.material.uniforms.muscles.value;
+        solid.visible = id === 2 || id === x || id === y;
+      }
+    },
     inHeart(
       cycle: HeartCycle,
       phase: number,
@@ -389,6 +434,7 @@ ${throughBlood}
     dispose() {
       for (const m of collars.values()) m.geometry.dispose();
       for (const m of currents.values()) m.geometry.dispose();
+      for (const solid of supports) solid.material.dispose();
       fluid.dispose();
       lining.dispose();
       for (const m of surfaces) {

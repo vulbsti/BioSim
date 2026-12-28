@@ -11437,11 +11437,13 @@ try {
       if (p.viewportSize()!.width < 711) await p.touchscreen.tap(px, py);
       else await p.mouse.click(px, py);
     };
-    await tap(-0.337, -0.017);
+    // Tap the trunk crossing the left of the inlet, then the bowed
+    // support at the opposite end of the open mitral valve.
+    await tap(-0.337, 0.023);
     await p.locator('canvas[data-target="mitral-outer"]').waitFor();
     await heading("Mitral cords · head B");
     assert.equal(await pose(), start);
-    await tap(0.266, -0.241);
+    await tap(0.266, -0.294);
     await p.locator('canvas[data-target="mitral-inner"]').waitFor();
     assert.equal(await menu.inputValue(), "mitral-inner");
     assert.equal(await pose(), start);

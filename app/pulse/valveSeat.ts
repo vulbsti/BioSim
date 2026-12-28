@@ -9,6 +9,9 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 // package. Radius and depth were sampled around the actual valve roots
 // in 22.5 degree steps, starting at world up crossed with the axis.
 // These are display guides. They do not determine pressure or flow.
+// Each head has six illustrative starts, three for either leaflet.
+// Coordinates in the valve frame sit just within the refined atlas
+// mesh. The geometry test checks every start against its own muscle.
 const roots = {
   mitral: {
     origin: [8.95, -35.62, -21.64],
@@ -18,8 +21,22 @@ const roots = {
     boundaries: [45, 225, 405],
     ids: idsFor("mitral"),
     muscles: [
-      [10.2, 6.4, 17],
-      [-13.5, 2.8, 24],
+      [
+        [10, 8, 17.17],
+        [9.1, 7.2, 17.4],
+        [8.1, 6.3, 18.54],
+        [9.4, 5.3, 17.14],
+        [10.6, 5.8, 16.87],
+        [11.4, 7.2, 16.9],
+      ],
+      [
+        [-14.6, 1.8, 24.11],
+        [-13.7, 1.6, 23.92],
+        [-12.95, 2.25, 24.13],
+        [-13.12, 3.4, 24.48],
+        [-14.1, 3.6, 24.54],
+        [-14.95, 2.9, 24.82],
+      ],
     ],
   },
   tricuspid: {
@@ -32,9 +49,30 @@ const roots = {
     boundaries: [91, 224, 326, 451],
     ids: idsFor("tricuspid"),
     muscles: [
-      [11, 10, 9],
-      [-6, -8, 29],
-      [8.9, -20, 21],
+      [
+        [10.75, 11.7, 11.71],
+        [10.18, 11.27, 11.26],
+        [10.17, 10.44, 11.32],
+        [10.85, 10.27, 12.19],
+        [11.47, 10.47, 12.67],
+        [11.55, 11.32, 12.38],
+      ],
+      [
+        [-6.43, -8.7, 29.16],
+        [-5.75, -8.89, 29.21],
+        [-5.06, -8.45, 29.2],
+        [-5.53, -7.25, 29.12],
+        [-6.16, -7.15, 28.99],
+        [-6.58, -7.81, 28.94],
+      ],
+      [
+        [9.8, -19.53, 21.76],
+        [8.96, -19.33, 21.47],
+        [8.11, -19.59, 21.59],
+        [8.1, -20.37, 21.28],
+        [8.96, -20.77, 21.02],
+        [9.82, -20.43, 21.33],
+      ],
     ],
   },
   aortic: {
@@ -221,7 +259,8 @@ function support(
       for (let col = Math.max(0, x - 5); col <= Math.min(segments, x + 5); col++) {
         const offset = row * (segments + 1) + col;
         const distance =
-          ((col - x) / (1.48 + 0.13 * Math.max(0, y - row))) ** 2 + ((row - y) / (row < y ? 3.5 : 1.65)) ** 2;
+          ((col - x) / (0.68 + 0.088 * Math.max(0, y - row))) ** 2 +
+          ((row - y) / (row < y ? 3.9 : 0.86)) ** 2;
         const fade = Math.exp(-0.5 * distance);
         contact.setComponent(offset, side, Math.max(contact.getComponent(offset, side), fade));
       }
@@ -252,14 +291,16 @@ function support(
       // insertion. Match the same ring vertices through the full beat.
       const width =
         radius *
-        (1.05 - 0.34 * t + (terminal ? 0.45 : 0.72) * (1 - t) ** 4 + (terminal ? 0.83 : 0.21) * t ** 5) *
-        (terminal ? 1 - T.MathUtils.smoothstep(t, 0.79, 1) : 1);
+        (1.02 - 0.22 * t + (terminal ? 0.15 : 0.71) * (1 - t) ** 4 + (terminal ? 0.86 : 0.06) * t ** 6) *
+        (terminal ? 1 - T.MathUtils.smoothstep(t, 0.875, 1) : 1);
       for (let j = 0; j < sides; j++) {
         const q = (j * 2 * pi) / sides;
+        const flare = terminal ? T.MathUtils.smoothstep(t, 0.61, 1) : 0;
+        const fibre = 1 + 0.036 * Math.cos(3 * q + 1.7 * t) + 0.024 * Math.sin(5 * q - 2 * t);
         const v = p
           .clone()
-          .addScaledVector(x, width * Math.cos(q))
-          .addScaledVector(y, width * 0.88 * Math.sin(q));
+          .addScaledVector(x, width * (1 + 0.32 * flare) * fibre * Math.cos(q))
+          .addScaledVector(y, width * (0.94 - 0.38 * flare) * fibre * Math.sin(q));
         pts.push(v.x, v.y, v.z);
         // Intrinsic coordinates survive the opening and closing poses.
         cordUV.push(terminal ? 0.52 + 0.48 * t : 0.52 * t, Math.cos(q), Math.sin(q));
@@ -286,22 +327,24 @@ function support(
     const seed = i * 13 + j * 7.23;
     const s = (j + 0.5 + 0.12 * Math.cos(seed)) / 6;
     const side = +(j >= 3);
-    const start = new V().fromArray(muscles[(i + side) % muscles.length]);
-    start.x += 0.53 * Math.cos(seed);
-    start.y += 0.48 * Math.sin(3 * seed);
+    const start = new V().fromArray(muscles[(i + side) % muscles.length][j]);
     const mid = start.clone().lerp(point(s, 0.89), 0.53 + 0.119 * Math.sin(seed));
     mid.x += 0.64 * Math.sin(2 * j + i);
-    const curve = open ? 1.87 + 0.52 * Math.sin(seed) : 0.12;
-    const width = 0.31 + 0.068 * Math.cos(3 * seed + 0.27);
+    // Slightly different bows separate the fans during filling.
+    const curve = open ? 2.86 + 1.35 * Math.sin(seed) : 0.22 + 0.1 * Math.cos(seed);
+    const width = 0.272 + 0.063 * Math.cos(3 * seed + 0.27);
+    // Seat each fork within the parent so that the open ends of
+    // the three rings stay inside the fibre in both poses.
+    const fork = mid.clone().lerp(start, 0.022);
     cord(start, mid, width * 1.29, curve, false, side);
     for (let m = 0; m < 3; m++) {
       const x = Math.round((s + 0.054 * (m - 1)) * segments),
         y = m === 1 ? 17 + (j % 3) : 23;
       insert(x, y, side);
       cord(
-        mid,
+        fork,
         point(x / segments, y / rows),
-        width * (m === 1 ? 0.72 : 0.55),
+        width * (m === 1 ? 0.84 : 0.52),
         curve * (0.18 + 0.16 * m),
         true,
         side,

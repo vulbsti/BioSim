@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Follow filling from the left ventricle](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.775&cut=93&still=1&full=1&angle=in-lv-mitral&pose=.498348,-.496996,.710383,0,0,0) · [PR 831](https://github.com/vulbsti/BioSim/pull/831). Compare Filling and Ejection. Watch the stream narrow, stop at the inlet and turn in the chamber. Choose Outlet and look for a second stream as the aortic valve opens. Tap a leaflet to clear the surrounding light.
+**Current work.** [Look across the mitral cords](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers~~mitral-outer&beat=.775&still=1&angle=cord-mitral-outer&cut=93&full=1) · [PR 832](https://github.com/vulbsti/BioSim/pull/832). Switch between Filling and Ejection. Trace the division of a trunk into finer branches and follow them to the flaps. Choose Posterior to inspect one flap in place. Try [the smaller head on the right](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers~~tricuspid-septal&beat=.775&still=1&angle=cord-tricuspid-septal&cut=93&full=1).
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow one branching cord from leaflet to muscle in the heart. Inspect slack, tension and the join at each end on both sides. Address the flat bands and gaps that are still visible at close range. Then follow food through the stomach and gut to review how the living surfaces handle it.
+**Next visible work.** Follow the mixed meal from the stomach into the small intestine. Look for what happens when contents meet wet tissue, which direction different pieces move and where absorption begins. Compare normal and slowed processing at the same time. Prioritize material and action that are hard to distinguish with controls hidden.
 
-**Verification so far.** The full 830 run passed 589 Body and 16 Pulse checks. The 808 walkthrough passed Body, WebGL fallback, Pulse and oxygen journeys. The ongoing 823 run passed the forearm selection that timed out in an earlier walkthrough. Checked the same view at seven phases, compared the cut and chamber interiors, and tested all four crossings, both cell rides, selection and return on wide and narrow screens. Passed 34 related Body tests and 16 Pulse tests. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 830 run passed 589 Body and 16 Pulse checks. The 808 walkthrough passed Body, WebGL fallback, Pulse and oxygen journeys. The ongoing 823 run passed the forearm selection that timed out in an earlier walkthrough. Verified 30 origins and 90 moving insertions. Inspected the five attachments during filling and ejection. Tested tapping the two mitral fans, changing viewpoint and tracing flaps on both sides down to 320 pixels. All 17 Pulse checks passed. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Seat the branches of both inlet valves in their muscles · [PR 832](https://github.com/vulbsti/BioSim/pull/832)
+
+The five illustrated sets of cords now start at separate points inside the corresponding atlas muscles. Origins darken into muscle and finer branches open onto the flap. Selected branches obscure one another at crossings. In a ventricle a small tolerance for taps on the wall behind a cord leaves direct taps on leaflets, blood and muscle intact.
 
 ### 28 December · Keep the blood visible around the cells in each heart chamber · [PR 831](https://github.com/vulbsti/BioSim/pull/831)
 

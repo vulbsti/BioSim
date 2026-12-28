@@ -47,6 +47,30 @@ export const arteryRoom = (key: string) =>
   key === "aorta-lining" ? "lv" : key === "trunk-lining" ? "rv" : undefined;
 export type ChamberPart = (typeof chamberParts)[number];
 export const chamberPartId = (id: ChamberPart) => chamberParts.indexOf(id);
+const supportRooms = new Map(headKeys.map((k) => [partId(k), partId(heads[k].room)]));
+// In a ventricle the fine branches can be less than a pixel wide.
+// Only a tap on the wall behind a visible bundle gets any tolerance.
+// Use the nearest branch of this side. A cell or a leaflet at the
+// centre stays selectable even when cords cross the same small tile.
+export function supportHit(pixels: Uint8Array, radius: number, room: number) {
+  const size = radius * 2 + 1;
+  const center = pixels[4 * radius * (size + 1)];
+  if (center !== partId("wall")) return center;
+  let best = radius * radius + 1,
+    hit = center;
+  for (let y = -radius; y <= radius; y++) {
+    for (let x = -radius; x <= radius; x++) {
+      const d = x * x + y * y;
+      if (d >= best) continue;
+      const id = pixels[4 * ((y + radius) * size + x + radius)];
+      if (supportRooms.get(id) === room) {
+        best = d;
+        hit = id;
+      }
+    }
+  }
+  return hit;
+}
 export const pickGLSL = `
  uniform float focus,picking;
  vec4 idColor(float key){return vec4(key/255.,0.,0.,1.);}

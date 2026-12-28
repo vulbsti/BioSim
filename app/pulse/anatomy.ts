@@ -12,6 +12,7 @@ import {
   partId,
   type ChamberPart,
   chamberPartId,
+  supportHit,
   contraction,
   cutAt,
   cutSurface,
@@ -519,6 +520,7 @@ function prepareHeart(surface: T.BufferGeometry | null) {
   }
   function emphasize(id: number) {
     uniforms.focus.value = id;
+    valves.resolveSupports(uniforms.lensOn.value ? 0 : id);
     if (uniforms.lensOn.value) {
       for (const material of [tissue, ...muscleMaterials.values(), bundle])
         fade(material, id > 0 && id !== 6);
@@ -556,7 +558,9 @@ function prepareHeart(surface: T.BufferGeometry | null) {
       emphasize(0);
       uniforms.focus.value = focus;
       uniforms.picking.value = 1;
-      const radius = uniforms.lensOn.value ? Math.ceil(2.5 * renderer.getPixelRatio()) : 0;
+      const room = uniforms.roomKey.value;
+      const support = !uniforms.lensOn.value && (room === partId("lv") || room === partId("rv"));
+      const radius = Math.ceil((support ? 4 : uniforms.lensOn.value ? 2.5 : 0) * renderer.getPixelRatio());
       const size = 2 * radius + 1;
       if (selectionTarget.width !== size) {
         selectionTarget.setSize(size, size);
@@ -581,7 +585,7 @@ function prepareHeart(surface: T.BufferGeometry | null) {
       renderer.setRenderTarget(selectionTarget);
       renderer.render(scene, camera);
       renderer.readRenderTargetPixels(selectionTarget, 0, 0, size, size, partPixels);
-      return valveHit(partPixels, radius);
+      return support ? supportHit(partPixels, radius, room) : valveHit(partPixels, radius);
     } finally {
       renderer.setRenderTarget(target);
       camera.aspect = aspect;
