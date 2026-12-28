@@ -4,7 +4,7 @@ import { column } from "./villusWall";
 import { columnFrame } from "./absorbingCell";
 import type { Section } from "./cells";
 import { villusSurface } from "./selectedVillus";
-import { passageGrid, type TipCell } from "./villusSite";
+import { passageGrid, type TipCell, epithelialBase } from "./villusSite";
 import { instancedEnd } from "./intestine";
 
 // Use the actual neighbours of this site. Reusing the full field at this
@@ -164,14 +164,15 @@ export function entryCell() {
   }
   return contactCell;
 }
-export function surfaceCells(s: Section, body: T.Group) {
+export function surfaceCells(s: Section, body: T.Object3D, capOnly = false) {
   const marks = liningLayout();
   const shell = new T.Group();
   shell.matrixAutoUpdate = false;
   shell.visible = false;
   shell.name = "epithelial layer";
   body.add(shell);
-  const { section, lip } = base(s, shell);
+  const fold = capOnly ? undefined : base(s, shell);
+  const section = fold?.section ?? { value: 0 };
   const cut = { value: new T.Matrix4() };
   const make = (g: T.BufferGeometry, m: T.MeshStandardMaterial, limit: number, id: string) => {
     const part = s.add("selectedVillus", new T.InstancedMesh(g, m, limit), shell);
@@ -204,11 +205,21 @@ export function surfaceCells(s: Section, body: T.Group) {
     part.raycast = () => {};
     return part;
   };
-  const cells = make(column(true), tissue(0xf49781, "mucosa", 0.33, 9.4, 0.019), marks.length, "epithelium");
-  const gobs = make(column(true), tissue(0xc95a52, "mucosa", 0.3, 8.3, 0.018), marks.length, "goblet");
+  const cells = make(
+    column(true, capOnly),
+    tissue(0xf49781, "mucosa", 0.33, capOnly ? 0.52 : 9.4, capOnly ? 0.00023 : 0.019),
+    marks.length,
+    "epithelium",
+  );
+  const gobs = make(
+    column(true, capOnly),
+    tissue(0xc95a52, "mucosa", 0.3, capOnly ? 0.58 : 8.3, capOnly ? 0.00021 : 0.018),
+    marks.length,
+    "goblet",
+  );
   const mucus = make(
     new T.IcosahedronGeometry(1, 1),
-    tissue(0xffdaa4, "fluid", 0.14, 0.45, 0.04),
+    tissue(0xffdaa4, "fluid", 0.14, 0.45, capOnly ? 0.00014 : 0.04),
     marks.length,
     "goblet",
   );
@@ -234,7 +245,7 @@ export function surfaceCells(s: Section, body: T.Group) {
       bases = 0;
     for (const { pose, a, scale, goblet, k, y, cap, out, around, down } of marks) {
       const cut = 1.73 * open * (exchange ? 1 : smooth(-0.02, 0.205, y));
-      if (k === skip || y < 0.032 || a + 0.3 * scale < cut) continue;
+      if (k === skip || y < epithelialBase || a + 0.3 * scale < cut) continue;
       const dest = goblet ? gobs : cells;
       const index = goblet ? n++ : count++;
       dest.setMatrixAt(index, pose);
@@ -331,8 +342,10 @@ export function surfaceCells(s: Section, body: T.Group) {
       section.value = Number(exchange);
       // The lip of the opening fades into the deeper tissue. Its
       // translucent edge must not cut a hard hole in the draining vein.
-      lip.depthWrite = !exchange;
-      lip.roughness = exchange ? 0.59 : 0.3;
+      if (fold) {
+        fold.lip.depthWrite = !exchange;
+        fold.lip.roughness = exchange ? 0.59 : 0.3;
+      }
       if (border) border.visible = exchange;
       shell.visible = true;
       shell.matrix.copy(m);

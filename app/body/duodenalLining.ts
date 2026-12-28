@@ -1,4 +1,6 @@
 import * as T from "three";
+import { epithelialBase } from "./villusSite";
+import { villusSurface } from "./selectedVillus";
 import { bump, cos, sin, noise, pi, smooth, v3, sheet, tissue, type diorama } from "./tissue";
 import { papillaAt, pylorusAt, type Ring } from "./inlet";
 
@@ -92,7 +94,7 @@ function epithelium(selected = false) {
         ? `
     float edge=airGap+.016*(medium-.5);
     float gloss=1.-smoothstep(.005,.089,edge);
-    float film=1.-smoothstep(.001,.012,abs(edge-.009));
+    float film=(1.-smoothstep(.001,.012,abs(edge-.009)))*smoothstep(${epithelialBase},.064,along);
     // The grid winds toward the core. Dim the line on the far side
     // as the surface becomes transparent, leaving the near rim clear.
     if(gl_FrontFacing) film*=opacity;
@@ -114,26 +116,19 @@ function epithelium(selected = false) {
   return m;
 }
 
-function projection(refined = 0) {
-  const levels = [
-    [1.35, -0.31],
-    [0.87, 0.22],
-    [0.79, 0.61],
-    [0.65, 0.84],
-    [0.44, 0.96],
-    [0.048, 1],
-  ];
-  const curve = refined ? new T.CatmullRomCurve3(levels.map(([w, t]) => v3(w, t, 0))) : undefined;
-  const g = sheet(refined || levels.length - 1, refined || 8);
-  for (let i = 0; i <= g.rows; i++) {
-    const [w, t] = curve ? curve.getPoint(i / g.rows).toArray() : levels[i];
-    for (let j = 0; j <= g.columns; j++) {
-      const a = (2 * pi * j) / g.columns,
-        k = i * (g.columns + 1) + j;
-      const rim = w * (1 + 0.052 * sin(3 * a + t * 2) + 0.032 * cos(5 * a - 4 * t));
-      g.points.setXYZ(k, rim * cos(a) + 0.21 * t * t, 0.56 * rim * sin(a), t);
-      const brightness = 0.49 + 0.53 * smooth(-0.12, 0.96, t);
-      g.color.setXYZ(k, brightness, 0.95 * brightness, 0.84 * brightness);
+// Passage axes are +Z towards the tip. Keep the selected wall,
+// vessel bed and cell layer in the same frame as the open section.
+export const wallFrame = new T.Matrix4().makeBasis(v3(1.72, 0, 0), v3(0, 0, 1), v3(0, -1.24, 0));
+function projection(rows = 5, cols = rows) {
+  // Resolve the same surface more finely at the wall. Selecting a
+  // neighbouring villus keeps its attachment and orientation.
+  const g = sheet(rows, cols);
+  for (let i = 0, k = 0; i <= rows; i++) {
+    for (let j = 0; j <= cols; j++, k++) {
+      const p = villusSurface(i / rows, pi / 2 + (2 * pi * j) / cols).applyMatrix4(wallFrame);
+      g.points.setXYZ(k, p.x, p.y, p.z);
+      const value = 0.49 + 0.53 * smooth(-0.12, 0.96, p.z);
+      g.color.setXYZ(k, value, 0.95 * value, 0.84 * value);
     }
   }
   g.finish();
@@ -148,7 +143,7 @@ export function mucosalLeaves(scene: Scene, rows: Ring[], lining: ReturnType<typ
   const leaves = scene.add(
     "folds",
     new T.InstancedMesh(
-      projection(),
+      projection(5, 8),
       new T.MeshStandardMaterial({
         color: 0xffffff,
         vertexColors: true,
@@ -173,7 +168,7 @@ export function mucosalLeaves(scene: Scene, rows: Ring[], lining: ReturnType<typ
   const close = scene.add("folds", new T.InstancedMesh(projection(18), epithelium(), 26 * 26));
   const localIds = new Uint32Array(close.count);
   close.visible = false;
-  const pinned = scene.add("selected-villus", new T.Mesh(projection(32), epithelium(true)));
+  const pinned = scene.add("selected-villus", new T.Mesh(projection(40), epithelium(true)));
   pinned.matrixAutoUpdate = false;
   pinned.visible = false;
   let chosen: number | undefined;

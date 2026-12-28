@@ -742,7 +742,8 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
       const lead = portionRing(time / squeezeSeconds).s;
       const angle = leaves?.move(row?.s ?? lead, aboard, site, observer);
       if (row && !angle) leaves?.move(lead, aboard, site);
-      vessels?.draw(angle && leaves?.pinned.visible ? opening : 0, f, time, info?.tipFlow);
+      const closeWall = !!(angle && leaves?.pinned.visible && !info?.atTip);
+      vessels?.draw(closeWall ? opening : 0, f, time, info?.tipFlow, closeWall);
       scene.group.userData.contact = wash?.(angle && stream.visible ? site : undefined);
       if (angle && stream.visible && leaves?.pinned.visible) inverseTip.copy(leaves.pinned.matrix).invert();
       else inverseTip.elements[15] = 0;

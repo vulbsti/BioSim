@@ -6,14 +6,12 @@ import { firstContact, tipCrossings } from "./absorptionStudy";
 import { columnFrame } from "./absorbingCell";
 import { tipContact } from "./villusContact";
 import { surfaceCells, entryCell } from "./villusPatch";
-import type { mucosalLeaves } from "./duodenalLining";
+import { type mucosalLeaves, wallFrame as local } from "./duodenalLining";
 import type { Frame } from "./model";
 import type { Study } from "./depth";
 
 // Share the section's axes and vessels with a transparent view at the
 // living wall. The parent tip already carries all the motion of the fold.
-const local = new T.Matrix4().makeBasis(v3(1.72, 0, 0), v3(0, 0, 1), v3(0, -1.24, 0));
-
 export function wallVessels(
   scene: ReturnType<typeof diorama>,
   pinned: ReturnType<typeof mucosalLeaves>["pinned"],
@@ -22,8 +20,26 @@ export function wallVessels(
   pinned.add(under);
   let vessels: ReturnType<typeof villusCore> | undefined;
   let visible = 0;
+  let layer: ReturnType<typeof surfaceCells> | undefined;
   return {
-    draw(amount: number, f: Frame, time: number, flow?: Study["tipFlow"]) {
+    draw(amount: number, f: Frame, time: number, flow?: Study["tipFlow"], beside = false) {
+      // Only resolve the row of cell tops from the close camera.
+      // Picking and contact use the continuous surface underneath.
+      if (beside && amount < 0.72) {
+        if (!layer) {
+          layer = surfaceCells(scene, pinned, true);
+          layer.draw(local, 0);
+        }
+        layer.shell.visible = true;
+        for (const part of layer.meshes) {
+          part.material.transparent = true;
+          part.material.depthWrite = false;
+          part.material.side = T.FrontSide;
+          if (part.userData.lining === "goblet") part.material.emissive.setHex(0x9e4b1c);
+          part.material.opacity = (part.userData.lining === "goblet" ? 0.37 : 0.31) * (1 - amount / 0.72);
+          part.renderOrder = 5;
+        }
+      } else if (layer) layer.shell.visible = false;
       visible = amount;
       under.visible = amount > 0;
       const paint = pinned.material;

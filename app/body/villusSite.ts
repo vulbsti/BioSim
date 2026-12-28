@@ -1,5 +1,7 @@
 // The same index identifies one projection in cutaway and from inside.
 export const passageGrid = { across: 108, along: 154 };
+// Local height at which the exposed columns start above the fold.
+export const epithelialBase = 0.032;
 export type TipCell = "epithelium" | "goblet";
 export function villusPart(site: string) {
   const parts = /^((?:villus|leaf)-\d+)-(blood|lymph|epithelium|goblet)$/.exec(site);

@@ -6391,7 +6391,8 @@ test("Gastric juice follows the moving fold and reaches the pool at a shared poi
   assert.ok(!v.group.children.some((m) => m.visible && m.userData.contact !== undefined));
   v.dispose();
 });
-import { wallIndex } from "../../app/body/villusSite";
+import { wallIndex, epithelialBase } from "../../app/body/villusSite";
+import { liningLayout } from "../../app/body/villusPatch";
 test("A ray selects one rooted villus and its detail stays with the contracting fold", () => {
   assert.equal(wallIndex("villus-0"), 0);
   assert.equal(wallIndex("villus-16631"), 16631);
@@ -15955,9 +15956,25 @@ test("Staying at the wall keeps a moving villus in place while the wash advances
     });
     s.group.updateMatrixWorld(true);
     assert.equal(s.pick(visibleRay), "leaf-27321");
+    // The visible tops are the same epithelial and goblet cells as
+    // the ones lining this site when its full section is opened.
+    const skin = pin.getObjectByName("epithelial layer")!;
+    assert.ok(skin.visible);
+    for (const goblet of [false, true]) {
+      const kind = goblet ? "goblet" : "epithelium";
+      const caps = skin.children.find((o) => o.userData.lining === kind) as T.InstancedMesh;
+      const cells = liningLayout().filter((cell) => cell.y >= epithelialBase && cell.goblet === goblet);
+      assert.ok(caps.count > 0);
+      assert.equal(caps.count, cells.length);
+      const mid = Math.floor(caps.count / 2),
+        pose = new T.Matrix4();
+      caps.getMatrixAt(mid, pose);
+      assert.ok(pose.elements.every((x, i) => Math.abs(x - cells[mid].pose.elements[i]) < 1e-6));
+    }
     assert.ok(pin.matrixWorld.equals(contact));
     assert.deepEqual(marks(), surface);
     assert.equal(at(0.58), "above");
+    assert.ok(!skin.visible);
     assert.notDeepEqual(blood.instanceMatrix.array, before);
     at(1);
     assert.ok(pin.matrixWorld.equals(contact));
@@ -15967,6 +15984,10 @@ test("Staying at the wall keeps a moving villus in place while the wash advances
     assert.equal(fat.count, 0);
     assert.ok(blood.count > 0);
     assert.equal(at(0.5, "leaf-27469", 27469, drink), "above");
+    // A wave can still intersect a buried triangle at the foot.
+    assert.equal(at(0.58, "leaf-27469", 27469, drink), "above");
+    const xyz = pin.geometry.getAttribute("position");
+    assert.ok(marks().every((d, i) => xyz.getZ(i) < epithelialBase || d > 0));
     s.update(f, 0, 0, "leaf-27321", 1, portionSeconds, false, { ...view, lumen: true, followPortion: true });
     assert.equal(s.group.userData.contact, undefined);
     assert.equal(Math.min(...marks()), 1);
