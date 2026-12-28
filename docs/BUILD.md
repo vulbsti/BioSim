@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Compare the muscle walls](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers~~wall&beat=.775&cut=93&still=1&full=1) · [PR 811](https://github.com/vulbsti/BioSim/pull/811). Play the beat. Follow the cut bundles along the partition between the ventricles and back around each cavity.
+**Current work.** [Open one heart muscle cell](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=myocyte~chambers!!wall&beat=.775&cut=88&still=1&full=1) · [PR 812](https://github.com/vulbsti/BioSim/pull/812). Tap the nucleus, close the membrane, then tap the same place again. Compare **Stretched** and **Shortened**. Follow the small vessel above the cell.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Trace Enter from Muscle wall, including from a surface cut. Let the visitor inspect working heart muscle at the same beat, and return to the exact selected section. Keep this connected to coronary delivery.
+**Next visible work.** Show what triggers shortening. Watch the membrane signal reach an internal store, see calcium released beside contracting strands and compare reuptake. Keep this an illustrative local replay distinct from a measured calcium level. Then return to whole-body inspection and prepared inputs.
 
-**Verification so far.** The 808 run passed 582 Body and 15 Pulse checks. Its longer browser walk is still running. Compared six wall positions, relaxed and contracted chambers, a selected mitral valve and muscle alone. Verified the shared material across cut positions and beats with 16 Pulse checks. Tested the wall, chamber entry and angle return at 1366, 390 and 320 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 808 run passed 582 Body checks. The 811 run passed 16 Pulse checks. The wider 808 browser walk is in progress. Checked 3D hits, preserved shape volume, side choice and reduced delivery. Entered from the exterior cut and narrowed artery, tapped the same point at two depths and restored both routes at 1366, 390 and 320 px. Reviewed playback and selection with panels open. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Enter a contracting cell from the muscle wall or its blood supply · [PR 812](https://github.com/vulbsti/BioSim/pull/812)
+
+Give Muscle wall its own destination instead of the default valve seat. Open a 3D cell between two stepped joints. Select the membrane, neighbouring cells, joint, nucleus, myofibrils, mitochondria, capillary and passing red cells. Scale the contraction with the volume in the relevant ventricle. Carry the example narrowing from the coronary study while keeping cell motion fixed. Return to the same beat and selection.
 
 ### 28 December · Wrap cut muscle around both moving ventricles · [PR 811](https://github.com/vulbsti/BioSim/pull/811)
 

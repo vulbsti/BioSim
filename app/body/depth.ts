@@ -11,6 +11,7 @@ import { headSupplyStudy } from "./headSupplyStudy";
 import { address, unpackStudy } from "./studyAddress";
 export { address } from "./studyAddress";
 import { sectionView } from "./coronaryLink";
+import { myocyteStudy } from "./myocyteStudy";
 import { coronaryStudy, deliveryStudy } from "./coronaryStudy";
 import { aorticStudy } from "./aorticStudy";
 import { cavalStudy, insideCavae } from "./cavalStudy";
@@ -145,6 +146,7 @@ export type StudyKind =
   | "adh-release"
   | "rhythm"
   | "aorta"
+  | "myocyte"
   | "coronary-bed"
   | "coronary-slice"
   | "head-supply"
@@ -402,6 +404,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   "branch-tip": "Glycogen · one enlarged end",
   "beta-release": "Islet · one enlarged granule",
   aorta: "Aorta · one beat",
+  myocyte: "One heart muscle cell",
   "coronary-bed": "Heart muscle · one beat",
   "coronary-slice": "Coronary artery · one beat",
   "head-supply": "Head and arms · one beat",
@@ -1054,6 +1057,12 @@ export function studyFor(
   if (focus === "heart" && name === "vein-mouths") return inletStudy(parent, target);
   if (focus === "heart" && name === "lung-loop") return lungStudy(parent, target, sample);
   if (focus === "heart" && name === "head-supply") return headSupplyStudy(parent, target);
+  if (focus === "heart" && name === "myocyte")
+    return myocyteStudy(
+      parent,
+      target,
+      parent.startsWith("coronary-bed~") && studyFor("heart", parent, id)?.coronaryExample,
+    );
   if (focus === "heart" && name === "coronary-bed") {
     const section = studyFor(
       "heart",

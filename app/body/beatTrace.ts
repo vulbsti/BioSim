@@ -9,6 +9,7 @@ import { chamberIn, valveIn, localHeartReading } from "./chamberSection";
 export const usesHeartbeat = (k?: string | null) =>
   k === "chambers" ||
   k === "aorta" ||
+  k === "myocyte" ||
   k === "coronary-bed" ||
   k === "coronary-slice" ||
   k === "caval-return" ||

@@ -1,3 +1,4 @@
+import { myocyteLabel } from "./myocyteStudy";
 import { leafletGroup } from "../pulse/valveParts";
 import { isHead, heads, supportedLeaves, type Head } from "../pulse/supports";
 import { Play, Pause, ChevronDown } from "lucide-react";
@@ -543,19 +544,21 @@ export function ChamberControls({
             )
           }
           aria-label={
-            depth.kind === "aorta"
-              ? "Inspect the aorta"
-              : depth.kind === "head-supply"
-                ? "Inspect head and arm supply"
-                : depth.kind === "lung-outlet"
-                  ? "Inspect the pulmonary trunk"
-                  : depth.kind === "lung-loop"
-                    ? "Inspect pulmonary circulation"
-                    : depth.kind === "vein-mouths" || depth.kind === "caval-mouths"
-                      ? "Inspect the atrium"
-                      : depth.kind === "caval-return"
-                        ? "Inspect venous return"
-                        : "Inspect a heart structure"
+            depth.kind === "myocyte"
+              ? "Inspect a heart muscle cell"
+              : depth.kind === "aorta"
+                ? "Inspect the aorta"
+                : depth.kind === "head-supply"
+                  ? "Inspect head and arm supply"
+                  : depth.kind === "lung-outlet"
+                    ? "Inspect the pulmonary trunk"
+                    : depth.kind === "lung-loop"
+                      ? "Inspect pulmonary circulation"
+                      : depth.kind === "vein-mouths" || depth.kind === "caval-mouths"
+                        ? "Inspect the atrium"
+                        : depth.kind === "caval-return"
+                          ? "Inspect venous return"
+                          : "Inspect a heart structure"
           }
         >
           <option value="">All structures</option>
@@ -588,7 +591,13 @@ export function ChamberControls({
                 })
             : depth.sites.map((part) => (
                 <option key={part.id} value={part.id}>
-                  {part.id === tip ? "Blood here" : isHead(part.id) ? heads[part.id].short : part.name}
+                  {depth.kind === "myocyte"
+                    ? myocyteLabel(part.id, part.name)
+                    : part.id === tip
+                      ? "Blood here"
+                      : isHead(part.id)
+                        ? heads[part.id].short
+                        : part.name}
                 </option>
               ))}
         </select>
