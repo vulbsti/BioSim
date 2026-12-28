@@ -6,7 +6,9 @@ import { refine } from "../pulse/refine";
 import { atPhase } from "../simulation/heart";
 import { headRoute } from "./cerebralArteries";
 import { stations, alongRoute, perfusion, highlight } from "./vascular";
-import { headArteries, onSupplyPath } from "./headSupplyStudy";
+import type { VesselGraph } from "../physical/vessel-flow";
+import type { HeartCycle } from "../simulation/heart";
+import { headArteries, onSupplyPath, fromBrainInlet } from "./headSupplyStudy";
 import { outflowAt } from "./arterialCycle";
 
 function silhouette(g: T.BufferGeometry) {
@@ -41,6 +43,75 @@ function silhouette(g: T.BufferGeometry) {
   return skin;
 }
 
+function arterialTree(body: BodyMeshes, group: T.Group, overview: boolean) {
+  const meshIds = new Map(
+    Object.entries(headArteries).flatMap(([id, parts]) => parts.map((p) => [p, id] as const)),
+  );
+  const walls = new Map<string, ReturnType<typeof perfusion>>();
+  for (const [id, source] of body.structures) {
+    const route = meshIds.get(id) ?? headRoute(id);
+    if (!route || (overview && (!meshIds.has(id) || route === "rightArm" || route === "leftArm"))) continue;
+    const g = neckInlets.some((n) => n[0] === id)
+      ? neckWall(body, id)
+      : refine(source, meshIds.has(id) ? 2 : 1);
+    const p = g.attributes.position;
+    g.setAttribute("station", new T.BufferAttribute(new Float32Array(p.count), 1));
+    const mesh = perfusion(g, true, 88, true);
+    mesh.name = route;
+    mesh.userData.atlas = id;
+    // Fade the lower ends into the rest of the body. Allow the descending
+    // aorta to turn down behind the heart before it leaves this view.
+    mesh.material.uniforms.lower.value = id === "FJ3427" ? 1284 : 1195;
+    group.add(mesh);
+    walls.set(id, mesh);
+  }
+  const parts = [...walls.values()];
+
+  return {
+    parts,
+    connect(graph: VesselGraph) {
+      const paths = stations(graph),
+        v = new T.Vector3();
+      for (const [id, mesh] of walls) {
+        const route = paths.get(id);
+        if (!route?.length) continue;
+        const { position, station } = mesh.geometry.attributes;
+        for (let i = 0; i < position.count; i++)
+          station.setX(i, alongRoute(v.fromBufferAttribute(position, i), route));
+        station.needsUpdate = true;
+        mesh.userData.supplied = true;
+      }
+    },
+
+    paint(flow: ReturnType<typeof outflowAt> | undefined, target: string, delivery: number, faint = false) {
+      const speed = flow ? Math.min(1, Math.sqrt(flow.beds.flux / 215)) : 0;
+      for (const [id, m] of walls) {
+        const active = !faint && onSupplyPath(target, m.name);
+        const u = m.material.uniforms;
+        const origin = id === "FJ3413";
+        const rate = origin && flow ? Math.min(1, Math.sqrt(flow.valve.flux / 350)) : speed;
+        u.speed.value = m.userData.supplied ? rate : 0;
+        u.course.value = m.userData.supplied && flow ? flow.beds.progress : 0;
+        u.sweep.value = flow ? (origin ? flow.valve.progress : flow.beds.progress) : 0;
+        u.oxygen.value = Math.min(1.3, delivery / 155);
+        const select = m.name === target;
+        highlight(m.material, select, !active);
+        u.accent.value = select ? 1.4 : active && (target || overview) ? 0.52 : 0;
+        if (id === "FJ3427" || id === "FJ2271" || id === "FJ2219") {
+          m.material.transparent = true;
+          m.material.depthWrite = false;
+        }
+      }
+    },
+    dispose() {
+      for (const m of parts) {
+        m.geometry.dispose();
+        m.material.dispose();
+      }
+    },
+  };
+}
+
 export function headSupply(body?: BodyMeshes): InteriorScene {
   if (!body) throw Error("Missing head and neck atlas");
   const group = new T.Group(),
@@ -57,43 +128,11 @@ export function headSupply(body?: BodyMeshes): InteriorScene {
     group.add(part);
     return part;
   });
-  const meshIds = new Map(
-    Object.entries(headArteries).flatMap(([id, parts]) => parts.map((p) => [p, id] as const)),
-  );
-  const walls = new Map<string, ReturnType<typeof perfusion>>();
-  for (const [id, source] of body.structures) {
-    const route = meshIds.get(id) ?? headRoute(id);
-    if (!route) continue;
-    const g = neckInlets.some((n) => n[0] === id)
-      ? neckWall(body, id)
-      : refine(source, meshIds.has(id) ? 2 : 1);
-    const p = g.attributes.position;
-    g.setAttribute("station", new T.BufferAttribute(new Float32Array(p.count), 1));
-    const mesh = perfusion(g, true, 88, true);
-    mesh.name = route;
-    mesh.userData.atlas = id;
-    // Fade the lower ends into the rest of the body. Allow the descending
-    // aorta to turn down behind the heart before it leaves this view.
-    mesh.material.uniforms.lower.value = id === "FJ3427" ? 1284 : 1195;
-    group.add(mesh);
-    walls.set(id, mesh);
-  }
-  const parts = [...walls.values()];
+  const tree = arterialTree(body, group, false);
+  const parts = tree.parts;
   return {
     group,
-    connect(graph) {
-      const paths = stations(graph),
-        v = new T.Vector3();
-      for (const [id, mesh] of walls) {
-        const route = paths.get(id);
-        if (!route?.length) continue;
-        const { position, station } = mesh.geometry.attributes;
-        for (let i = 0; i < position.count; i++)
-          station.setX(i, alongRoute(v.fromBufferAttribute(position, i), route));
-        station.needsUpdate = true;
-        mesh.userData.supplied = true;
-      }
-    },
+    connect: tree.connect,
     pick(ray) {
       const outer = context.filter((m) => m.name !== "lungs");
       const hit = ray
@@ -105,24 +144,7 @@ export function headSupply(body?: BodyMeshes): InteriorScene {
     update(f, _time, _breath, target, opening, phase = 0.25, _late, study) {
       const c = study?.pulse;
       const flow = c ? outflowAt(c, phase) : undefined;
-      const speed = flow ? Math.min(1, Math.sqrt(flow.beds.flux / 215)) : 0;
-      for (const [id, m] of walls) {
-        const active = onSupplyPath(target, m.name);
-        const u = m.material.uniforms;
-        const origin = id === "FJ3413";
-        const rate = origin && flow ? Math.min(1, Math.sqrt(flow.valve.flux / 350)) : speed;
-        u.speed.value = m.userData.supplied ? rate : 0;
-        u.course.value = m.userData.supplied && flow ? flow.beds.progress : 0;
-        u.sweep.value = flow ? (origin ? flow.valve.progress : flow.beds.progress) : 0;
-        u.oxygen.value = Math.min(1.3, f.brainDelivery / 155);
-        const select = m.name === target;
-        highlight(m.material, select, !active);
-        u.accent.value = select ? 1.4 : active && target ? 0.52 : 0;
-        if (id === "FJ3427" || id === "FJ2271" || id === "FJ2219") {
-          m.material.transparent = true;
-          m.material.depthWrite = false;
-        }
-      }
+      tree.paint(flow, target, f.brainDelivery);
       for (const m of context) {
         const u = m.material.uniforms;
         const use = m.name === target,
@@ -140,12 +162,76 @@ export function headSupply(body?: BodyMeshes): InteriorScene {
       skin.material.uniforms.strength.value = (target ? 0.2 : 0.32) + 0.38 * (1 - opening);
     },
     dispose() {
-      for (const m of parts) {
-        m.geometry.dispose();
-        m.material.dispose();
-      }
+      tree.dispose();
       skin.material.dispose();
       for (const m of context) m.material.dispose();
+    },
+  };
+}
+
+// The arch moves with the chest, each top ring with the receiving
+// artery in the head. Pose the intervening walls once per change in
+// stance so the raycaster sees exactly the geometry on screen.
+export function brainInPlace(body: BodyMeshes) {
+  const group = new T.Group(),
+    tree = arterialTree(body, group, true);
+  const trunk = new T.Matrix4(),
+    head = new T.Matrix4(),
+    transition = new T.Matrix4();
+  group.matrixAutoUpdate = false;
+  const necks = neckInlets.map(([key, name]) => {
+    const m = tree.parts.find((p) => p.userData.atlas === key)!;
+    const g = m.geometry;
+    g.computeBoundingBox();
+    return {
+      m,
+      id: "surface~" + name,
+      rest: g.getAttribute("position").clone(),
+      y0: g.boundingBox!.min.y + 1,
+      y1: g.boundingBox!.max.y - 6,
+    };
+  });
+  const low = new T.Vector3(),
+    high = new T.Vector3();
+  function pose() {
+    const chest = body.get("heart")!.matrix,
+      brain = body.get("brain")!.matrix;
+    if (trunk.equals(chest) && head.equals(brain)) return;
+    trunk.copy(chest);
+    head.copy(brain);
+    group.matrix.copy(trunk);
+    group.matrixWorldNeedsUpdate = true;
+    transition.copy(trunk).invert().multiply(head);
+    for (const { m, rest, y0, y1 } of necks) {
+      const g = m.geometry,
+        p = g.getAttribute("position");
+      for (let i = 0; i < p.count; i++) {
+        low.fromBufferAttribute(rest, i);
+        high.copy(low).applyMatrix4(transition);
+        low.lerp(high, T.MathUtils.smoothstep(low.y, y0, y1));
+        p.setXYZ(i, low.x, low.y, low.z);
+      }
+      p.needsUpdate = true;
+      g.computeBoundingBox();
+      g.computeBoundingSphere();
+      g.computeVertexNormals();
+    }
+  }
+  const targets = necks.map((n) => n.m);
+  return {
+    group,
+    connect: tree.connect,
+    dispose: tree.dispose,
+    update(c: HeartCycle | null, phase: number, delivery: number, view: string) {
+      group.visible = true;
+      pose();
+      const source = fromBrainInlet(view);
+      tree.paint(c ? outflowAt(c, phase) : undefined, source ?? "", delivery, !!view && !source);
+    },
+    pick(ray: T.Raycaster) {
+      if (!group.visible) return;
+      const hit = ray.intersectObjects(targets, false)[0];
+      if (hit) return necks.find((n) => n.m === hit.object)?.id;
     },
   };
 }

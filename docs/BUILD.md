@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Choose the left internal carotid](http://localhost:3016/body/?case=run&dose=60&t=48&organ=brain&view=surface~carotidLeft~activity&angle=surface&pose=0,0,1,0,0,0&still=1) · [PR 781](https://github.com/vulbsti/BioSim/pull/781). Follow **From arch**, scrub the heartbeat and use **Back to brain**. Compare the vertebral artery alongside the upper spine.
+**Current work.** [Select the brain in place](http://localhost:3016/body/?case=run&dose=60&t=48&organ=brain&still=1&scope=body&live=1) · [PR 782](https://github.com/vulbsti/BioSim/pull/782). Look above the heart. Frame the head and tap a neck vessel. Follow **From arch**, change the heartbeat and use **Back to brain**. Choose a different vessel and step back.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Check how clearly the running body shows blood leaving the heart and entering the head before opening the brain. Keep the choice of vessel attached to the same body.
+**Next visible work.** Watch a meal from the ordinary body. Trace where the food came from before it starts mixing. Make the passage into the stomach easy to see and inspect without losing the organ context or advancing the meal twice.
 
-**Verification so far.** 571 Body and 15 Pulse checks passed on 778. The full 743 browser walk passed. The heat tap which stopped 760 was fixed in 769. Remaining cases on 767 passed, including fallback, Pulse and oxygen. A full walk is running on 771. 45 surface tests passed, including section fit and picking. Followed the four inlets in Activity and a fifth trip in Surface, checked the cut and returned with the camera and experiment time at 1366, 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** 571 Body and 15 Pulse checks passed on 778. The full 743 browser walk passed. The heat tap which stopped 760 was fixed in 769. Remaining cases on 767 passed, including fallback, Pulse and oxygen. A full walk is running on 771. The wider suite is running on 782. Checked the four fitted inlets at both ends across four stride positions. Tapped the visible carotid, followed the arch, returned to the same pose and switched to the opposite vertebral artery at 1366, 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Keep the route from the heart to the brain visible on the runner · [PR 782](https://github.com/vulbsti/BioSim/pull/782)
+
+Keep the aortic arch and the same four neck connections on the moving body, with light timed to modeled outflow. Fit the inlets between chest and skull at the held step. Selecting one keeps its source visible and fades the other three. Preserve the way back to the same spot after following the artery to the arch.
 
 ### 28 December · Trace either internal carotid or vertebral artery back to its source · [PR 781](https://github.com/vulbsti/BioSim/pull/781)
 

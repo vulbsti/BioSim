@@ -64,6 +64,7 @@ import { viewAxon, nerveZoom } from "./axon";
 import { NerveTools, NerveSelect } from "./NerveTools";
 import { validZone, prepareNerves, frameNerves, nervesReady } from "./nerveGeometry";
 import { cranialBase } from "./cranialBase";
+import { brainInPlace } from "./headSupply";
 import { prepareTouch, touchReady } from "./touchPath";
 import { nephronSegments, ductRows, aqp2Sites, surfaceLabel, waterSite } from "./water";
 import { cellX as ductCellX } from "./ductWall";
@@ -3135,6 +3136,7 @@ export function BodyView(props: Props) {
     runningLabels ||
     !!legTrace ||
     heartWindow ||
+    (props.preview === "brain" && !props.watch?.active) ||
     pumping ||
     conduction ||
     heartSurface ||
@@ -3859,6 +3861,7 @@ export function BodyView(props: Props) {
     let oneCoil: InteriorScene | undefined;
     let arrival: ReturnType<typeof urinaryArrival> | undefined;
     let skullBase: ReturnType<typeof cranialBase> | undefined;
+    let brainRoute: ReturnType<typeof brainInPlace> | undefined;
     let coronal: ReturnType<typeof brainSection> | undefined;
     let csf: ReturnType<typeof ventricularCast> | undefined;
     let renalFace: ReturnType<typeof openKidneys> | undefined;
@@ -6583,6 +6586,33 @@ export function BodyView(props: Props) {
           return path(tissueName(slice, site), targetAddress(slice, site));
         }
       }
+      if (live.current.preview === "brain" && !live.current.watch?.active && brainRoute?.group.visible) {
+        let inlet = brainRoute.pick(ray);
+        if (!inlet) {
+          // A vertebral artery spans only a few pixels in the body.
+          // Keep the original ray for the next organ if all samples miss.
+          const sample = new T.Raycaster(),
+            at = new T.Vector2();
+          search: for (const radius of e.pointerType === "touch" ? [2, 4, 7] : [2, 4]) {
+            for (let i = 0; i < 8; i++) {
+              const a = (i * Math.PI) / 4;
+              sample.setFromCamera(
+                at.set(
+                  (2 * (e.clientX - b.left + radius * Math.cos(a))) / b.width - 1,
+                  1 - (2 * (e.clientY - b.top + radius * Math.sin(a))) / b.height,
+                ),
+                camera,
+              );
+              inlet = brainRoute.pick(sample);
+              if (inlet) break search;
+            }
+          }
+        }
+        if (inlet) {
+          const vessel = detailsFor(meshes.get("cerebral")!.geometry).find((p) => p.id === inlet);
+          if (vessel) return path(title(vessel), selection?.id === inlet ? "" : inlet);
+        }
+      }
       if (live.current.localArea && live.current.preview) {
         const r = live.current.preview;
         // Test the selected organ before its translucent neighbors.
@@ -7173,6 +7203,7 @@ export function BodyView(props: Props) {
           if (!ctl.signal.aborted) {
             vessels = graph;
             mealField?.connect(graph);
+            brainRoute?.connect(graph);
             for (const detail of details.values()) {
               detail.connect?.(graph);
               if (detail.branches) live.current.onBranches(detail.branches);
@@ -7538,6 +7569,8 @@ export function BodyView(props: Props) {
       const pumping = zone === "pump" || inChest;
       const onHeart =
         (focus === "heart" && !mode && lens === "Surface") || (live.current.heartWindow && !pumping);
+      const perfusing = live.current.preview === "brain" && !live.current.watch?.active && !mode && !focus;
+      const chestPulse = onHeart || perfusing;
       const coronary = onHeart && selection?.key === "heart" && supplySelected(selection.id);
       if (coronary && vessels && !supply && meshes.has("heart")) {
         supply = connectSupply(meshes.get("heart")!.geometry, vessels);
@@ -8000,7 +8033,7 @@ export function BodyView(props: Props) {
         (zone !== "calf-view" || !!board.querySelector("[data-loupe=sinus][data-rect]")) &&
         (zone !== "delivery" || !!board.querySelector("[data-loupe=feed][data-rect]")) &&
         (!slice || !!board.querySelector("[data-loupe=section][data-rect]")) &&
-        (!onHeart || (oldBeat === beatPhase.current && oldCycle === beatCycle.current)) &&
+        (!chestPulse || (oldBeat === beatPhase.current && oldCycle === beatCycle.current)) &&
         (!usesHeartbeat(mode) ||
           (oldBeat === beatPhase.current &&
             oldCycle === beatCycle.current &&
@@ -8592,13 +8625,15 @@ export function BodyView(props: Props) {
           );
         canvas.dataset.wallOpening = String(live.current.opening);
         canvas.dataset.beat = String(oldBeat);
-      } else if (onHeart || tracedRoom || lungPanelStudy || runningBody || beatOnRoute !== undefined) {
+      } else if (chestPulse || tracedRoom || lungPanelStudy || runningBody || beatOnRoute !== undefined) {
         const c = beatCycle.current;
         if (beatOnRoute !== undefined) beatPhase.current = beatOnRoute;
         else if (moving)
           beatPhase.current =
             (beatPhase.current +
-              (onHeart || tracedRoom || lungPanelStudy || runningBody ? dt / 4 : (dt * f.heartRate) / 60)) %
+              (chestPulse || tracedRoom || lungPanelStudy || runningBody
+                ? dt / 4
+                : (dt * f.heartRate) / 60)) %
             1;
         if (c && live.current.heartWindow) {
           const key = surfaceReading(selection?.id);
@@ -8981,7 +9016,7 @@ export function BodyView(props: Props) {
             : undefined,
           live.current.territory,
           inChest,
-          phase,
+          perfusing ? beatPhase.current : phase,
           focus === "liver" ? liverMode(live.current.view) : "activity",
           atNeck ? "lymphFat" : live.current.metric,
           journeyAt,
@@ -9492,6 +9527,18 @@ export function BodyView(props: Props) {
         oldStride = strideAt.current;
         if (stepping) canvas.dataset.stride = String(strideAt.current);
         else if (canvas.dataset.stride) delete canvas.dataset.stride;
+      }
+      if (perfusing && meshes.has("heart") && meshes.has("brain") && meshes.has("cerebral")) {
+        if (!brainRoute) {
+          brainRoute = brainInPlace(meshes);
+          scene.add(brainRoute.group);
+          if (vessels) brainRoute.connect(vessels);
+        }
+        brainRoute.update(beatCycle.current, beatPhase.current, f.brainDelivery, selection?.id ?? "");
+        canvas.dataset.brainSupply = fromBrainInlet(selection?.id ?? "") ?? (selection ? "quiet" : "both");
+      } else if (brainRoute) {
+        brainRoute.group.visible = false;
+        delete canvas.dataset.brainSupply;
       }
       if (
         live.current.preview === "lungs" &&
@@ -10726,6 +10773,7 @@ export function BodyView(props: Props) {
       pancreaticOutlet?.dispose();
       arrival?.dispose();
       skullBase?.dispose();
+      brainRoute?.dispose();
       coronal?.dispose();
       csf?.dispose();
       renalFace?.dispose();

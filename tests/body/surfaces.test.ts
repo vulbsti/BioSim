@@ -20,7 +20,7 @@ import { largeIntestine } from "../../app/body/largeIntestine";
 import { bladderJoin } from "../../app/body/urinaryTransit";
 import { lungCircuit } from "../../app/body/pulmonaryCircuit";
 import { cranialBase, neckInlets } from "../../app/body/cranialBase";
-import { headSupply } from "../../app/body/headSupply";
+import { headSupply, brainInPlace } from "../../app/body/headSupply";
 import { cavalReturn } from "../../app/body/cavalReturn";
 import { renalContext, renalLinks } from "../../app/body/renalConnections";
 import { traceOrganVessels } from "../../app/body/organVessels";
@@ -4740,6 +4740,14 @@ test("the assembled body retains every selectable range, group and connection", 
     }
     {
       const upper = headSupply(body);
+      const cycleAtArch = a;
+      const outside = brainInPlace(body);
+      outside.connect(graph);
+      const supplyAt = (id: string) =>
+        outside.group.children.find((m) => m.userData.atlas === id) as T.Mesh<
+          T.BufferGeometry,
+          T.ShaderMaterial
+        >;
       await prepareTouch();
       const neck = cranialBase(body);
       upper.connect!(graph);
@@ -4774,12 +4782,55 @@ test("the assembled body retains every selectable range, group and connection", 
         const ray = new T.Raycaster(new T.Vector3(point.x, level, point.y + 4), new T.Vector3(0, 0, -1));
         neck.update(200, wall.name + "~activity");
         assert.equal(neck.hit(ray), wall.name);
+        outside.update(cycleAtArch, 0.22, f.brainDelivery, wall.name);
+        assert.equal(outside.pick(ray), wall.name);
+        const visible = supplyAt(id);
+        assert.ok(visible.userData.supplied);
+        assert.equal(visible.material.uniforms.alpha.value, 1);
+        assert.equal(supplyAt("FJ3411").material.uniforms.alpha.value, 1);
+        for (const [source] of neckInlets)
+          if (source !== id) assert.ok(supplyAt(source).material.uniforms.alpha.value < 0.1);
+        const start = visible.material.uniforms.course.value;
+        outside.update(cycleAtArch, 0.73, f.brainDelivery, wall.name);
+        assert.notEqual(visible.material.uniforms.course.value, start);
+
         assert.equal(wall.material.uniforms.neckOpacity.value, 1);
         neck.update(-94, "");
         assert.equal(neck.hit(ray), undefined);
         far.dispose();
       }
       neck.dispose();
+      const walk = exercisePose(body, new T.Scene());
+      for (const at of [0, 0.24, 0.51, 0.79]) {
+        walk.show(true, at);
+        outside.update(cycleAtArch, at, f.brainDelivery, "");
+        outside.group.updateMatrixWorld(true);
+        for (const [id] of neckInlets) {
+          const rest = part(id).geometry.getAttribute("position");
+          const posed = supplyAt(id);
+          const p = posed.geometry.getAttribute("position");
+          // Refinement inserts extra vertices after the cap centres.
+          let base = 0,
+            top = 0;
+          for (let i = 1; i < rest.count; i++) {
+            if (rest.getY(i) < rest.getY(base)) base = i;
+            if (rest.getY(i) > rest.getY(top)) top = i;
+          }
+          for (const [index, landmark] of [
+            [base, "heart"],
+            [top, "brain"],
+          ] as const) {
+            const anchor = new T.Vector3()
+              .fromBufferAttribute(rest, index)
+              .applyMatrix4(body.get(landmark)!.matrix);
+            const point = new T.Vector3().fromBufferAttribute(p, index).applyMatrix4(posed.matrixWorld);
+            assert.ok(point.distanceTo(anchor) < 0.05, id + " at " + at + " near " + landmark);
+          }
+        }
+      }
+      walk.show(false, 0);
+      walk.dispose();
+      outside.dispose();
       const frame = (phase: number, name: string) => {
         const d = studyFor("heart", "head-supply~aorta!chambers~" + name, "run")!;
         assert.equal(d.target, name);

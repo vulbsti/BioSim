@@ -32233,4 +32233,43 @@ async function traceMaterialsAcrossScales(
     assert.equal(await cut.inputValue(), "0");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    // Start in the ordinary runner. Touch the left internal carotid on
+    // the screen, follow its origin and return to the held pose.
+    await p.goto(url + "?case=run&dose=60&t=48&organ=brain&still=1&scope=body&live=1");
+    await ready();
+    const cv = p.locator(".bodyScene canvas"),
+      width = p.viewportSize()!.width;
+    await p.locator('canvas[data-brain-supply="both"][data-beat]').waitFor();
+    await click("Frame head");
+    await p.locator('canvas[data-extent="body-head"][data-camera]').waitFor();
+    await p.waitForTimeout(850);
+    const pose = await cv.getAttribute("data-camera");
+    const left =
+      'canvas[data-extent="body-head"][data-brain-supply="leftHead"][data-part="surface~carotidLeft"]';
+    if (width === 390) await p.touchscreen.tap(246, 585);
+    else if (width === 320) await p.touchscreen.tap(187, 375);
+    else await p.mouse.click(748, 551);
+    await p.locator(left).waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("From arch");
+    await p
+      .locator("canvas[data-extent=head-supply][data-target=leftHead]:not([data-brain-supply])")
+      .waitFor();
+    await p.getByLabel("Scrub one heartbeat").fill("385");
+    await click("Back to brain");
+    await p.locator(left).waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    const menu = p.getByLabel("Brain regions");
+    await menu.selectOption("surface~vertebralRight");
+    await p.locator('canvas[data-brain-supply="rightBack"]').waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Step back");
+    await p.locator('canvas[data-brain-supply="rightBack"]:not([data-extent="body-head"])').waitFor();
+    await click("Clear");
+    await p.locator('canvas[data-brain-supply="both"]').waitFor();
+    await click("Enter brain");
+    await p.locator("canvas[data-skull-base]:not([data-brain-supply])").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }
