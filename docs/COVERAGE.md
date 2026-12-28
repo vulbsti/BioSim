@@ -25,6 +25,8 @@ Track **anatomy → motion → inspection → connected response → reviewed** 
 
 ## Whole body
 
+The first experiment switch can still stall on a cold graphics context. In a loaded browser on integrated graphics the first visit to Meal spent several seconds waiting for new GPU programs. A repeat switch reused them. Early preparation of the esophagus and batching programs at draw time did not yield a consistent improvement. Keep these separate from the time to compute the experiment.
+
 All experiment selectors mark the body currently on screen. While a new run is being prepared the current choice holds. The highlighted tab changes with the experiment and its readings, including when another choice overtakes a slow request.
 
 **[Can I identify a part, see it work and stay oriented?](TOURS.md#how-to-explore)** Ask “Where is my liver?” to locate it, or “How do muscles use sugar?” to enter a working process. In **Examples**, try LDL, ferritin or insulin resistance. The first link identifies the observation or comparison that the example introduces. A lab result alone leaves the arterial opening or oxygen capacity unresolved. Select a thigh muscle, turn the body and switch to a neighbour. Enter the tissue and check that the way back restores the same event.
@@ -92,6 +94,8 @@ Eight front and seven rear selections on the body and in Parts, action cues for 
 </details>
 
 ## Mouth, esophagus and stomach
+
+**Watch release** is available directly from Gastric juice in the opening and inside the cavity. If the pool hides the sources it follows one of the ten pits now releasing or about to start again. The camera rides down a real fold in the moving mesh, then follows the film as it fans out over the liquid. One gland keeps the same pit number. A selected pit still opens at its own exact phase. The film tint, opening size, release timing and microbe are explanatory illustrations.
 
 In the Meal overview the front of the liver leaves a window over the stomach. Touching those exposed folds selects the stomach. Turn toward the liver or touch it beside the opening to inspect it instead. The same cutout applies to the contents view. The intact body and liver study keep their own overlapping anatomy.
 

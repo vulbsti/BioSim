@@ -372,6 +372,8 @@ Choose **Outlet view** to [look toward the outlet](http://localhost:3016/body/?c
 
 ## Acid and the protective lining
 
+[Follow a release over the food](http://localhost:3016/body/?case=meal&dose=75&t=48&food=mixed&organ=stomach&view=cutaway~cutaway~juice~inside&angle=gastric-cavity&pose=0,0,1,0,0,0&full=1&still=1&cut=95&phase=.38) · Select **Watch release**. See a bead emerge from a pit, round a fold and spread over the meal. Pause and open **One gland**. The pit number and the release phase stay the same. **Back to stream** and **Back inside** return you to the pool. The short replay leaves the meal clock alone. You can also choose a particular pit and use **Follow juice** to enter at its current phase.
+
 [Find a bite under the liquid](http://localhost:3016/body/?case=meal&dose=75&t=48&food=mixed&organ=stomach&view=cutaway~cutaway~bite-2~inside&angle=gastric-cavity&phase=.38&pose=0,0,1,0,0,0&full=1&still=1&cut=100). Compare **Bite 2** with **Bite 7** in the list. The circle shows the actual pieces, including when the liquid hides them. Tap the circle for a closer look and choose **Back inside**. Move the meal to two hours and compare again. Which bite still has visible pieces?
 
 [Drift beside the mucus](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=gastric-fluid~cutaway!cutaway!juice!inside~near&phase=.4&angle=with-pair&pose=0,.305,.952,0,0,0&still=1&cut=100) · Slide back to **Juice**. Move time and watch the pair ride above the moving film. Pull the slider toward **Wall** to see where the amber acid meets the turquoise buffer. Tap the surface cells. **Whole sample** shows where the pair is in relation to the faster drifter. The local replay leaves the meal clock untouched.

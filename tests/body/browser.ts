@@ -35692,4 +35692,52 @@ async function followEventsFromBody(
     assert.equal(await cv.getAttribute("data-camera"), pose);
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    // Start over the pool with all the openings above the phone's field of view.
+    await p.goto(
+      url +
+        "?case=meal&dose=75&t=48&food=mixed&organ=stomach&view=cutaway~cutaway~juice~inside&angle=gastric-cavity&pose=0,0,1,0,0,0&full=1&still=1&cut=95&phase=.38",
+    );
+    await ready();
+    const room = p.locator('canvas[data-extent="gastric-cavity"][data-target="juice"]'),
+      position = p.getByLabel("Travel inside stomach"),
+      phase = p.getByLabel("Scrub stomach contraction"),
+      release = p.getByLabel("Scrub gastric secretion");
+    await room.waitFor();
+    await position.waitFor();
+    await p.waitForTimeout(530);
+    const pose = await room.getAttribute("data-camera");
+    assert.equal(await position.inputValue(), "95");
+    assert.equal(await phase.inputValue(), "38");
+    await click("Watch release");
+    const film = p.locator('canvas[data-extent="along-pit-4"][data-target="pit-4"]');
+    await film.waitFor();
+    await p.getByRole("button", { name: "Pause secretion" }).waitFor();
+    await p.waitForFunction(
+      () => Number(document.querySelector<HTMLInputElement>(".gastricCycle input")?.value) > 26,
+    );
+    await click("Pause secretion");
+    const held = await release.inputValue();
+    assert.ok(Number(held) < 88);
+    await click("One gland");
+    await p.locator("canvas[data-tissue=gland]").waitFor();
+    assert.equal(await p.locator("h1").textContent(), "Gastric gland · Pit 4");
+    assert.equal(await release.inputValue(), held);
+    await click("Back to stream");
+    await film.waitFor();
+    assert.equal(await release.inputValue(), held);
+    await click("Juice reaches the meal");
+    await click("Play secretion");
+    await p.waitForFunction(
+      () => document.querySelector<HTMLInputElement>(".gastricCycle input")?.value === "88",
+    );
+    await p.getByRole("button", { name: "Play secretion" }).waitFor();
+    await click("Back inside");
+    await room.waitFor();
+    await p.waitForTimeout(520);
+    assert.equal(await room.getAttribute("data-camera"), pose);
+    assert.equal(await position.inputValue(), "95");
+    assert.equal(await phase.inputValue(), "28");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }

@@ -44,6 +44,25 @@ export function contractionAt(pit: number, release: number) {
   return (release - releaseAt(pit, 0) + 1) % 1;
 }
 
+// The pool can fill the entire view, leaving every source out of sight.
+// Find a dome that is swelling now or a finished trace about to replay.
+// Only the explicit Watch release action uses this. Picking a pit keeps
+// its identity and exact phase even where its film has already dispersed.
+const holdRelease = 0.88;
+export function emergingPit(phase: number) {
+  let pit = 1,
+    nearest = Infinity;
+  for (let n = 1; n <= cutSites.length; n++) {
+    const at = releaseAt(n, phase);
+    const distance = at >= holdRelease ? 1 - at : Math.abs(at - 0.055);
+    if (distance < nearest) {
+      nearest = distance;
+      pit = n;
+    }
+  }
+  return pit;
+}
+
 export function trackedPit(sample = "") {
   return sample.startsWith("along-") ? cutPit("pit-" + sample.slice(6)) : 0;
 }
@@ -52,7 +71,7 @@ export function trackedPit(sample = "") {
 // the leading edge is still visible. Resume from the pit after the hold.
 export function nextRelease(pit: number, phase: number, seconds: number) {
   const current = releaseAt(pit, phase);
-  const stop = 0.88;
+  const stop = holdRelease;
   const next = (current >= stop - 1e-6 ? 0.045 : current) + seconds / 11;
   return { phase: contractionAt(pit, Math.min(stop, next)), hold: next >= stop };
 }

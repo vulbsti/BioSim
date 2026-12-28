@@ -1457,7 +1457,7 @@ export function studyFor(
       cut.followPit = follow;
       cut.back = parent.startsWith("antrum~")
         ? "Back to pits"
-        : parent.endsWith("~inside")
+        : parent.endsWith("~inside") || parent.endsWith("~pool")
           ? "Back inside"
           : "Back to cutaway";
       cut.opening = undefined;
@@ -1476,7 +1476,7 @@ export function studyFor(
         title: "Juice · Pit " + pit,
         note:
           follow === pit
-            ? "Juice emerges from a gland below this opening. Press play to follow the pale film down the fold. Its colour makes clear juice visible."
+            ? "Juice emerges from glands below the pit. The pale film traces it down the fold. Open One gland to see where it comes from."
             : follow
               ? "This pit is on the same wall. Follow juice switches the camera to this release."
               : "This enlarged opening receives juice from glands below the lining. Move from At pit to Fold to follow the film. The pale colour makes clear liquid visible.",
@@ -1683,8 +1683,8 @@ function gastricStudy(id: Case, parent: string, target: string, mixed: boolean, 
       name: "Gastric juice",
       color: "#ffdf9a",
       note: inside
-        ? "Pale streams trace juice leaving the folds. Choose a pit to find its gland or open the enlarged example of a microbe drifting in the liquid."
-        : "The pale tint makes clear juice visible. Select a pit to follow liquid down the fold. In the juice shows a separate example of a swallowed microbe.",
+        ? "Watch release follows clear juice from a pit down the fold. The pale tint makes it visible. Open the microbe to see a swallowed passenger in the liquid."
+        : "The pale tint makes clear juice visible. Watch release follows one stream. In the juice shows a separate example of a swallowed microbe.",
     },
     {
       id: "gate",
