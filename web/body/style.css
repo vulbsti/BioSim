@@ -3030,6 +3030,43 @@
 .destination:hover strong {
   color: #91eede;
 }
+.explorer .destination.questionExample {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  margin-bottom: 10px;
+  color: #e9fff9;
+  border: 1px solid #386967;
+  border-radius: 14px;
+  background: linear-gradient(106deg, #173939, #142830);
+}
+.questionExample > div {
+  flex: 1;
+  min-width: 0;
+}
+.explorer .questionExample svg {
+  color: var(--green);
+  flex: none;
+}
+.explorer .questionExample span {
+  line-height: 1.38;
+  color: #c2dcd9;
+  max-width: 62ch;
+}
+.explorer .destination.questionExample:hover {
+  border-color: var(--green);
+}
+@media (max-width: 480px) {
+  .explorer .destination.questionExample {
+    padding: 12px;
+    gap: 9px;
+    font-size: 14px;
+  }
+  .explorer .questionExample svg:first-child {
+    width: 20px;
+  }
+}
 .noActivity {
   padding: 28px 10px;
 }

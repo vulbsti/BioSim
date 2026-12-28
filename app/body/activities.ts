@@ -537,7 +537,7 @@ export const destinations: Destination[] = [
     region: "vessels",
     view: "capacity~body",
     preset: "blood",
-    words: "hemoglobin haemoglobin ferritin oxygen saturation carrying capacity bound protein amount",
+    words: "hemoglobin haemoglobin oxygen saturation carrying capacity bound protein amount",
   },
   {
     subject: "Blood",
@@ -1442,7 +1442,7 @@ export const destinations: Destination[] = [
     region: "heart",
     view: "#artery/60/cross",
     preset: "artery",
-    words: "scan coronary plaque LDL cholesterol atherosclerosis vessel flow",
+    words: "scan coronary plaque cholesterol atherosclerosis vessel flow",
   },
   {
     subject: "Blood",

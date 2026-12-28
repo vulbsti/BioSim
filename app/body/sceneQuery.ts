@@ -102,5 +102,53 @@ export function sceneQuery(value: string) {
   const asking = words.length !== terms.length || raw.endsWith("?");
   const key = [...new Set(terms.map((w) => (Object.hasOwn(language, w) ? language[w] : w)))].sort().join(" ");
   const suggested = Object.hasOwn(examples, key) ? examples[key] : [];
-  return { raw, locating, asking, terms: terms.join(" "), suggested };
+  return { raw, locating, asking, terms: terms.join(" "), suggested, key };
+}
+
+// Some questions need a whole experiment before an isolated structure.
+// Only example searches can switch the body or introduce observations.
+export function questionExample(query: ReturnType<typeof sceneQuery>) {
+  const words = query.terms.split(" ");
+  const lipid = words.includes("ldl") || words.includes("cholesterol");
+  if (lipid || words.includes("ferritin")) {
+    const related = new Set(
+      "ldl c cholesterol artery plaque blockage arteries narrow narrowing blocked ferritin iron hemoglobin haemoglobin higher high low lower elevated normal blood level levels result report test like look mean means tell us alone if".split(
+        " ",
+      ),
+    );
+    if (!words.every((w) => related.has(w)) || lipid === words.includes("ferritin")) return;
+    if (lipid)
+      return {
+        kind: "blood",
+        title: "Can LDL show a blockage?",
+        detail: "Start with LDL alone. Add a separate scan to see the artery opening.",
+        href: "/body/?case=run&dose=60&t=48&compare=ldl&still=1",
+      };
+    return {
+      kind: "blood",
+      title: "What can ferritin tell us?",
+      detail: "Start with ferritin alone. Compare with a separate hemoglobin measurement.",
+      href: "/body/?case=run&dose=60&t=48&compare=ferritin&still=1",
+    };
+  }
+  if (["drink", "drink water", "water"].includes(query.key)) {
+    return {
+      kind: "water",
+      title: "Where does a drink go?",
+      detail: "Follow 600 mL from the gut. See what the kidneys and bladder do over time.",
+      href: "/body/?case=drink&dose=600&t=56&live=1",
+    };
+  }
+  if (
+    ["insulin resistance", "insulin sensitivity", "insulin response", "blood insulin sugar"].includes(
+      query.key,
+    )
+  ) {
+    return {
+      kind: "insulin",
+      title: "More insulin, less sugar stored?",
+      detail: "Compare the same meal at two levels of insulin sensitivity.",
+      href: "/body/?case=meal&food=mixed&dose=75&t=120&compare=sensitivity&watch=insulin&pair=1",
+    };
+  }
 }

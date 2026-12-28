@@ -25,7 +25,7 @@ Track **anatomy → motion → inspection → connected response → reviewed** 
 
 ## Whole body
 
-**[Can I identify a part, see it work and stay oriented?](TOURS.md#how-to-explore)** Ask “Where is my liver?” to locate it, or “How do muscles use sugar?” to enter a working process. Select a thigh muscle, turn the body and switch to a neighbour. Enter the tissue and check that the way back restores the same event.
+**[Can I identify a part, see it work and stay oriented?](TOURS.md#how-to-explore)** Ask “Where is my liver?” to locate it, or “How do muscles use sugar?” to enter a working process. In **Examples**, try LDL, ferritin or insulin resistance. The first link identifies the observation or comparison that the example introduces. A lab result alone leaves the arterial opening or oxygen capacity unresolved. Select a thigh muscle, turn the body and switch to a neighbour. Enter the tissue and check that the way back restores the same event.
 
 **What to check next**
 

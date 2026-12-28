@@ -31041,4 +31041,42 @@ async function traceMaterialsAcrossScales(
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
     assert.equal(new URL(p.url()).searchParams.get("food"), "mixed");
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=48&live=1&still=1");
+    await ready();
+    await click("Explore");
+    const q = p.getByLabel("Search activities");
+    const card = p.locator("a.questionExample");
+    for (const [query, term] of [
+      ["Where does water go?", "case=drink"],
+      ["insulin resistance", "compare=sensitivity"],
+      ["low ferritin", "compare=ferritin"],
+    ]) {
+      await q.fill(query);
+      assert.ok((await card.getAttribute("href"))!.includes(term));
+    }
+    await click("This experiment");
+    await p.getByText("Available as an example").waitFor();
+    assert.equal(await card.count(), 0);
+    await click("Show this example");
+    assert.equal(await q.inputValue(), "low ferritin");
+    assert.equal(new URL(p.url()).searchParams.get("case"), "meal");
+    await q.fill("What does high LDL look like?");
+    await q.press("Enter");
+    await p.waitForURL(/compare=ldl/);
+    await ready();
+    await heading("Can LDL");
+    await p.getByText("Opening unknown", { exact: true }).first().waitFor();
+    await click("Add example scan");
+    await ready();
+    await p.waitForURL(/compare=scan/);
+    await click("Use LDL only");
+    await p.waitForURL(/compare=ldl/);
+    await click("Explore");
+    await q.fill("ferritin");
+    await q.press("Enter");
+    await p.waitForURL(/compare=ferritin/);
+    await ready();
+    await heading("ferritin");
+  }
 }

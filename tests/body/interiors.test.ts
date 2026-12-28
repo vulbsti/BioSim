@@ -4799,6 +4799,27 @@ test("The browser shows each activity once in its anatomical area with a distinc
     assert.match(previewId(d), /^[a-z0-9-]+$/);
   }
 });
+import { sceneQuery, questionExample } from "../../app/body/sceneQuery";
+test("input searches start with the reported signal, without adding an artery scan or a hemoglobin result", () => {
+  const href = (s: string) => questionExample(sceneQuery(s))?.href;
+  const example = (q: string) => new URL(href(q)!, "http://localhost").searchParams;
+  for (const s of [
+    "LDL",
+    "What if my LDL-C is high?",
+    "What does high LDL look like?",
+    "Can cholesterol show a blockage?",
+  ]) {
+    assert.equal(example(s).get("compare"), "ldl");
+    assert.ok(!href(s)!.includes("scan"));
+  }
+  assert.equal(example("low ferritin").get("compare"), "ferritin");
+  assert.ok(!findScenes("ferritin", null).some((d) => d.preset === "blood"));
+  assert.equal(href("high LDL and unusual fatigue"), undefined);
+  assert.equal(href("LDL ferritin"), undefined);
+  assert.equal(example("Where does water go?").get("case"), "drink");
+  assert.equal(example("insulin resistance").get("compare"), "sensitivity");
+  assert.equal(href("water in the colon"), undefined);
+});
 test("questions lead to the relevant process without dropping an unknown qualifier or changing the active experiment", () => {
   const find = (q: string) => findScenes(q, null).map(sceneKey);
   for (const [q, first] of [

@@ -1,8 +1,18 @@
-import { sceneQuery } from "./sceneQuery";
+import { questionExample, sceneQuery } from "./sceneQuery";
 import { createPortal } from "react-dom";
 import { firstLook, insideViews, usePreviews, PictureLink, previewId, localPicture } from "./gallery";
 import { type Ref, useImperativeHandle, useEffect, useRef, useState } from "react";
-import { ChevronRight, Compass, Grid2x2, DoorOpen, Search, X } from "lucide-react";
+import {
+  FlaskConical,
+  Droplets,
+  GitCompare,
+  ChevronRight,
+  Compass,
+  Grid2x2,
+  DoorOpen,
+  Search,
+  X,
+} from "lucide-react";
 import {
   activeAt,
   subjects,
@@ -126,7 +136,12 @@ export function Explore({
       ? withinArea.filter((d) => insideViews.includes(previewId(d)))
       : insideViews.flatMap((k) => withinArea.filter((d) => previewId(d) === k));
   const query = sceneQuery(q);
-  const count = visible.length + (visible.length === 1 ? " scene" : " scenes");
+  const example = !mapping && !inside && !place && !category ? questionExample(query) : undefined;
+  const featured = local ? undefined : example;
+  const ExampleIcon =
+    featured?.kind === "water" ? Droplets : featured?.kind === "insulin" ? GitCompare : FlaskConical;
+  const total = visible.length + Number(!!featured);
+  const count = total + (total === 1 ? " scene" : " scenes");
   const gallery = shown && !mapping && !local && !q.trim() && !place && !category;
   const pics = usePreviews(shown && !mapping);
   const highlights = inside
@@ -345,6 +360,21 @@ export function Explore({
                   )
                 )}
                 <div className="discoveries" ref={results}>
+                  {featured && (
+                    <a
+                      className="destination questionExample"
+                      href={featured.href}
+                      onClick={() => modal.current?.close()}
+                    >
+                      <ExampleIcon size={26} aria-hidden />
+                      <div>
+                        <strong>{featured.title}</strong>
+                        <span>{featured.detail}</span>
+                      </div>
+                      <ChevronRight size={18} aria-hidden />
+                    </a>
+                  )}
+                  {featured && visible.length > 0 && <div className="mapHeading">Related scenes</div>}
                   {locationFirst && locations}
                   {!mapping && locationFirst && visible.length > 0 && (
                     <div className="mapHeading">Explore its activity</div>
@@ -429,29 +459,43 @@ export function Explore({
                     </div>
                   )}
                   {!locationFirst && locations}
-                  {!sites.length && !visible.length && (
+                  {!sites.length && !visible.length && !featured && (
                     <div className="noActivity">
-                      <b>{mapping ? "No matching organs" : "No matching scenes"}</b>
+                      <b>
+                        {mapping
+                          ? "No matching organs"
+                          : example && local
+                            ? "Available as an example"
+                            : "No matching scenes"}
+                      </b>
                       <p>
                         {mapping
                           ? "Try another name or browse all locations."
                           : inside
                             ? "Switch off Step inside to see all matching views."
                             : local
-                              ? "Try the examples or change your search."
+                              ? example
+                                ? "Switch to Examples to see this comparison. Your current body stays the same until you open it."
+                                : "Try the examples or change your search."
                               : "Try another word such as blood, knee or acid."}
                       </p>
-                      <button
-                        onClick={() => {
-                          search("");
-                          filter(null);
-                          chooseArea("");
-                          showInside(false);
-                          stay(false);
-                        }}
-                      >
-                        {mapping ? "Show all locations" : "Show all examples"}
-                      </button>
+                      {example && local ? (
+                        <button type="button" onClick={() => stay(false)}>
+                          Show this example
+                        </button>
+                      ) : (
+                        <button
+                          onClick={() => {
+                            search("");
+                            filter(null);
+                            chooseArea("");
+                            showInside(false);
+                            stay(false);
+                          }}
+                        >
+                          {mapping ? "Show all locations" : "Show all examples"}
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>

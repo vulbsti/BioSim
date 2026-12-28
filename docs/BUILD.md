@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Start with a meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&live=1&still=1) · [PR 755](https://github.com/vulbsti/BioSim/pull/755). Open Explore and try “Where is my liver?” or “What happens to food in my stomach?” Try This experiment and use Enter.
+**Current work.** [Start from a report question](http://localhost:3016/body/?case=run&dose=60&t=48&compare=ldl&still=1) · [PR 756](https://github.com/vulbsti/BioSim/pull/756). Add the example scan, select Plaque and remove the scan. In Explore try ferritin, insulin resistance or Where does water go?
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Give questions about a whole drink or an input uncertainty a direct way into the matching experiment. Keep a separate scan or blood measurement out of lab-only examples.
+**Next visible work.** Give the gold islets in the pancreas a visible connection to blood. Keep the two exits for insulin and digestive secretions clear when a visitor selects a cluster.
 
-**Verification so far.** Build 751 passed 555 Body and 15 Pulse checks. The full browser walk is running on a separate copy of 743. Tested broad and specialised words, unmatched questions, the location shortcut, keyboard selection and keeping the current meal and its time on desktop and two phone widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Build 751 passed 555 Body and 15 Pulse checks. The full browser walk is running on a separate copy of 743. Checked the new search terms, keyboard entry, preserving the current meal until explicit navigation, adding and removing the example scan, and opening ferritin on desktop and two phone widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Use the whole experiment before an isolated result for questions about inputs · [PR 756](https://github.com/vulbsti/BioSim/pull/756)
+
+Offer LDL alone before an explicit scan and ferritin before a separate hemoglobin example. Show the whole drink or matched insulin settings for a broad question. A search in This experiment never imports a different experiment.
 
 ### 28 December · Find a location or a working process in everyday words · [PR 755](https://github.com/vulbsti/BioSim/pull/755)
 
