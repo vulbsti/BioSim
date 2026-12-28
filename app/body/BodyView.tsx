@@ -81,7 +81,15 @@ import { tissueBlock } from "./liverSurface";
 import { namedBranch } from "./hepaticBranches";
 import { BarrierProbe } from "./BarrierProbe";
 import { tractAt } from "./lobularPaths";
-import { tractNumber, TractLabels, trackTract, trackInsulin, trackLiverCell } from "./TractLabels";
+import {
+  LobuleSamples,
+  trackLobuleSamples,
+  tractNumber,
+  TractLabels,
+  trackTract,
+  trackInsulin,
+  trackLiverCell,
+} from "./TractLabels";
 import { CuffMeasure, trackCuff } from "./CuffMeasure";
 import { PumpLabels, trackIons } from "./PumpLabels";
 import { HeatProgress, heatRead, SignalSites, signalSites } from "./SweatSignal";
@@ -9671,6 +9679,8 @@ export function BodyView(props: Props) {
         trackLiverCell(board, canvas, camera, details.get(mode)?.follow);
       else if (mode === "sinusoids" && zone.startsWith("portal-tract"))
         trackTract(board, canvas, camera, tractNumber(zone));
+      else if (mode === "sinusoids" && zone === "lobule-map" && depth?.portalCargo)
+        trackLobuleSamples(board, canvas, camera);
       if (mode === "acid-gate") trackIons(board, canvas, details.get("acid-gate")?.group, camera);
       if (mode === "principal" && zone === "principal-cell") {
         for (const tag of board.querySelectorAll<HTMLElement>("[data-principal-side]")) {
@@ -16371,7 +16381,11 @@ export function BodyView(props: Props) {
                 />
               )
             : depth.kind === "sinusoids" &&
-              atTract && <TractLabels depth={depth} study={study} frame={props.frame} />}
+              (atTract ? (
+                <TractLabels depth={depth} study={study} frame={props.frame} />
+              ) : (
+                <LobuleSamples depth={depth} study={study} frame={props.frame} />
+              ))}
           {depth.kind === "knee" && !!depth.knee?.cuff && (!depth.target || depth.target === "cuff") && (
             <CuffMeasure pose={depth.knee} />
           )}

@@ -101,6 +101,8 @@
               .liveTissue[data-loupe="gland"],
               .liveTissue[data-loupe="gastric-fluid"],
               .lobularMarker,
+              [data-lobule-sample],
+              [data-tract],
               [data-villus-pin],
               .supplyMarks
             )
@@ -4933,5 +4935,35 @@ dialog.circuitList {
   }
   .whole .bodyScene.study.fittedRows.pancreaticCut.maximized {
     grid-template-rows: auto minmax(145px, 1fr) auto auto auto;
+  }
+}
+
+/* The explanation floats over the top of the phone scene. */
+@media (max-width: 1119px), (max-height: 599px) {
+  .whole .bodyScene.maximized:has(.spotInfo[open]) :is([data-lobule-sample], [data-tract]) {
+    visibility: hidden;
+  }
+}
+.whole .bodyScene [data-lobule-sample] {
+  z-index: 3;
+  gap: 0;
+  padding: 5px 8px;
+  line-height: 1.24;
+  white-space: nowrap;
+}
+@media (max-width: 740px), (max-height: 520px) {
+  .whole .bodyScene [data-lobule-sample] {
+    padding: 3px 5px;
+    font-size: 11px;
+  }
+}
+@media (max-width: 380px) and (max-height: 665px) {
+  .whole .bodyScene [data-lobule-sample] {
+    padding: 2px 3px;
+    font-size: 10.5px;
+  }
+  .whole .bodyScene [data-lobule-sample] span:first-of-type {
+    white-space: normal;
+    max-width: 7em;
   }
 }

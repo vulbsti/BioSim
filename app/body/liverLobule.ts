@@ -463,11 +463,11 @@ export function liverLobule(): InteriorScene {
   const flow = perfusion(s, paths, signal, levels, dye);
   let stream: ReturnType<typeof insideSinusoid> | undefined;
   const section = s.group.children.slice();
-  const vessels = new Set(
-    section
-      .filter((o) => o instanceof T.Mesh && ["blood", "artery", "central", "portal"].includes(o.name))
-      .map((o) => (o as T.Mesh<T.BufferGeometry, T.Material>).material),
+  const bloodParts = section.filter(
+    (o): o is T.Mesh<T.BufferGeometry, T.Material> =>
+      o instanceof T.Mesh && ["blood", "artery", "central", "portal"].includes(o.name),
   );
+  const vessels = new Set(bloodParts.map((m) => m.material));
   let riding = false;
   let time = 0,
     epoch: number | undefined;
@@ -568,6 +568,22 @@ export function liverLobule(): InteriorScene {
             ? vessels
             : undefined,
       );
+      // Selection gives the inlet or outlet full contrast. Carry the
+      // blood through the cut even when the surrounding plates fade.
+      const inspectFlow =
+        !riding &&
+        track === undefined &&
+        study?.canal === undefined &&
+        ["portal", "artery", "central", "blood"].includes(target);
+      if (inspectFlow && !study?.insulinInflow)
+        for (const mesh of bloodParts) {
+          if (mesh.name === target) continue;
+          const stream = mesh.name === "blood";
+          const portal = mesh.name === "portal",
+            arterial = mesh.name === "artery";
+          const other = (target === "artery" && portal) || (target === "portal" && arterial);
+          mesh.material.opacity = stream ? 0.62 : other ? 0.28 : 0.46;
+        }
       if (!riding && study?.lobularCell) {
         const inlet = study.lobularCell.arterial ? "artery" : "portal";
         for (const port of ports)

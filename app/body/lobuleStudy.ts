@@ -126,6 +126,12 @@ function cellRoute(target: string): LobularCell | undefined {
   };
 }
 
+// These three samples use tenths of a mg/dL. Keep a small nonzero
+// reading distinct from a sample with no material from this meal.
+export function sampleReading(f: import("./model").Frame, key: Metric) {
+  const n = display(f, key);
+  return f[key] > 0 && Number(n) === 0 ? "<0.1" : n;
+}
 export function lobularStudy(parent: string, target: string, id: Case, sample?: string): Study {
   const meal = id === "meal";
   const signal = parent === "body" && meal;
@@ -210,13 +216,13 @@ export function lobularStudy(parent: string, target: string, id: Case, sample?: 
     const notes: Record<string, [Metric, string]> = {
       portal: [
         incoming,
-        "The large opening at each corner brings " +
-          solute +
-          " from the intestine in portal blood. Look for the smaller arterial opening beside it.",
+        "Blood from the gut enters through the larger openings. Look for " +
+          (amino ? "coral" : "gold") +
+          " in the channels leading to the centre. Select one to follow a red cell.",
       ],
       artery: [
         artery,
-        "Arterial blood brings oxygen. It can also bring back " +
+        "The smaller opening supplies oxygenated blood. It can also bring back " +
           solute +
           " from the meal after a trip around the body.",
       ],
@@ -224,7 +230,12 @@ export function lobularStudy(parent: string, target: string, id: Case, sample?: 
         outgoing,
         "The two supplies mix in these narrow channels. Follow the blood between rows of liver cells toward the centre.",
       ],
-      central: [outgoing, "The central vein collects the mixture. Larger veins carry it toward the heart."],
+      central: [
+        outgoing,
+        "The central vein collects blood from both supplies. Some " +
+          solute +
+          " can leave the blood along the way. Larger veins carry the rest toward the heart.",
+      ],
       tissue: [
         tissue,
         amino
@@ -370,18 +381,18 @@ export function lobularStudy(parent: string, target: string, id: Case, sample?: 
           : inlet
             ? f[incoming] === 0 && f[outgoing] === 0 && f[artery] === 0
               ? "All three blood samples show " +
-                display(f, incoming) +
+                sampleReading(f, incoming) +
                 " mg/dL of " +
                 solute +
                 " from this meal. Advance the meal clock to see the colour arrive."
               : "Portal blood brings " +
-                display(f, incoming) +
+                sampleReading(f, incoming) +
                 " mg/dL of " +
                 solute +
                 " from this meal. Arterial blood adds a second supply at " +
-                display(f, artery) +
+                sampleReading(f, artery) +
                 " mg/dL. The mixture leaving the liver carries " +
-                display(f, outgoing) +
+                sampleReading(f, outgoing) +
                 " mg/dL. Colour follows the three samples. Its spread inside the lobule is illustrative."
             : signal
               ? insulinReading(f, m)

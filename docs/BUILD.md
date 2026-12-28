@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Ride down the villus in plasma](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&angle=gut-contact-track&pose=-.108,.121,.986,0,0,0&phase=.7&still=1&full=1&organ=gut&view=tunnel~tunnel!!villus-5680!wet-0~villus-5680~glucose) · [PR 770](https://github.com/vulbsti/BioSim/pull/770). Follow the gold ring between the discs and around the bend. At the end tap the ring, choose **To portal vein** and **Back to uptake**. Look for the same ring, selection and time. Switch to **Fat** and watch the separate pale lymph channel.
+**Current work.** [Follow glucose through the liver](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&trace=taggedPortal&organ=liver&still=1&full=1&view=sinusoids~liver-cut!sugar-body!portal~portal) · [PR 771](https://github.com/vulbsti/BioSim/pull/771). Look for the two inlets on the right. Select each reading and compare the mixture leaving at the centre. Choose **At the edge** to find each mouth beside the bile duct. Try **Full lobule**, then **Track glucose**.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow both glucose and amino acids through the portal route into liver branches. Check the handoff from a liver cell to the insulin response and compare what reaches muscle at the same minute. Try the journey without a saved link on a narrow screen.
+**Next visible work.** Follow what stays in the blood from the liver outlet into the heart, lungs and muscle. Start at the same value and minute. Keep a way back to the selected liver section from the route and compare muscle response at the receiving fibre.
 
-**Verification so far.** The 765 suite passed 562 Body and 15 Pulse checks. The full 743 browser walk passed. The walk on 760 stopped at the sweat tap fixed in 769. Its remaining steps are running on 767. 19 focused checks passed. Checked the lining, red cells, turn and draining vein in desktop and phone layouts. Replayed glucose, amino acids and fat after the meal and water after a drink. Tested selecting the ring at the end and returning from the portal route at 1366, 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** 566 Body checks and 15 Pulse checks passed on 770. The full 743 browser walk passed. A walk on 760 stopped at the sweat tap fixed in 769. A separate run of the remaining cases on 767 is in progress. 24 focused checks passed. Compared the full section and close view, then selected all three samples for glucose and amino acids. Checked 1366, 390 and 320 pixels, zero, a small positive amount, camera, time, and return with the explanation visible on desktop. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Read both liver supplies and the outflow on one moving section · [PR 771](https://github.com/vulbsti/BioSim/pull/771)
+
+The incoming route used to leave six isolated bright openings on a barely visible lobule. Hold the selection at full contrast, fade its neighbours and keep the channels carrying blood visible. Use projected samples of the same meal at the portal, arterial and outlet ends. Keep tiny amounts distinct from a true zero. Give the explanation its own space alongside the close view so it cannot block the way back.
 
 ### 28 December · Stay with glucose below the cut edge of the fold · [PR 770](https://github.com/vulbsti/BioSim/pull/770)
 
