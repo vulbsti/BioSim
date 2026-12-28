@@ -31134,4 +31134,38 @@ async function traceMaterialsAcrossScales(
     await group.waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
   }
+  {
+    await p.goto(
+      url + "?case=meal&dose=75&food=mixed&t=120&organ=liver&view=liver-cut~~FJ3074&cut=100&full=1&still=1",
+    );
+    await ready();
+    const section = p.locator("canvas[data-tissue=liver-cut][data-camera]");
+    await section.waitFor();
+    const choices = p.getByLabel("Inspect liver branch");
+    await p.waitForTimeout(450);
+    const area = choices.locator("optgroup").first();
+    assert.deepEqual(
+      await area.locator("option").evaluateAll((list) => list.map((o) => o.getAttribute("value"))),
+      ["FJ3074", "FJ3075", "FJ3072"],
+    );
+    const pose = await section.getAttribute("data-camera");
+    for (const [id, part] of [
+      ["FJ3075", "artery"],
+      ["FJ3072", "bile"],
+      ["FJ3074", "portal"],
+      ["FJ2414", "central"],
+    ]) {
+      await choices.selectOption(id);
+      await p.locator("canvas[data-target=" + id + "]").waitFor();
+      await p.waitForTimeout(260);
+      assert.equal(await section.getAttribute("data-camera"), pose);
+      await click("One lobule");
+      await p.locator("canvas[data-tissue=sinusoids][data-target=" + part + "]").waitFor();
+      await click("Back to section");
+      await section.waitFor();
+      assert.equal(await choices.inputValue(), id);
+      assert.equal(await p.getByLabel("Dissect the liver").inputValue(), "100");
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+    }
+  }
 }

@@ -11802,7 +11802,51 @@ test("A cavity visit keeps its origin while offering one illustrated fold. A sel
   assert.equal(pitOnFold(other), specific);
   assert.equal(studyFor("stomach", "gland~cutaway", "meal", true)!.gastricPit, undefined);
 });
-import { activitySample, bodySection, fromSection, sectionLens } from "../../app/body/BodySection";
+import {
+  activitySample,
+  bodySection,
+  fromSection,
+  sectionLens,
+  lobuleFromSection,
+} from "../../app/body/BodySection";
+import { portalGroup, portalGroups } from "../../app/body/hepaticBranches";
+test("Corresponding liver branches lead to their own opening and keep readings at the appropriate scale", () => {
+  const unique = new Set<string>();
+  for (const group of portalGroups) {
+    assert.deepEqual([...new Set(group.entries.map((e) => e[1]))], ["portal", "supply", "ducts"]);
+    for (const [id, role, name] of group.entries) {
+      assert.equal(portalGroup(id)?.name, group.name);
+      assert.ok(name.startsWith(group.name));
+      assert.ok(!unique.has(id));
+      unique.add(id);
+    }
+  }
+  for (const [branch, role, metric] of [
+    ["FJ3074", "portal", "portal"],
+    ["FJ3075", "artery", "hepaticArtery"],
+    ["FJ3072", "bile", "bileStore"],
+    ["FJ2414", "central", "hepaticOut"],
+  ]) {
+    const route = address("liver-cut", "", branch),
+      source = studyFor("liver", route, "meal", true)!;
+    const next = studyFor("liver", lobuleFromSection(source, route), "meal", true)!;
+    assert.equal(next.target, role);
+    assert.equal(next.parent, route);
+    assert.equal(source.metrics[0], metric);
+    assert.equal(next.metrics[0], metric);
+    for (const [origin, solute] of [
+      ["sugar-body", "taggedPortal"],
+      ["protein-body", "proteinPortal"],
+    ]) {
+      const path = address("liver-cut", origin, branch),
+        entry = studyFor("liver", path, "meal", true)!;
+      const focused = studyFor("liver", lobuleFromSection(entry, path), "meal", true)!;
+      assert.equal(entry.metrics[0], solute);
+      assert.equal(focused.metrics[0], solute);
+      assert.equal(focused.target, role);
+    }
+  }
+});
 
 test("The organ beside the body uses the same structure IDs as the entered section", () => {
   const heart = activitySample("heart", "run", true, "chambers.lv")!;

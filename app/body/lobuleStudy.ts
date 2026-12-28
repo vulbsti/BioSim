@@ -1,3 +1,4 @@
+import { branchContext } from "./liverConnections";
 import { display, type Case, type Metric } from "./model";
 import type { Site, Study } from "./depth";
 import { bloodTrails, lobularPaths } from "./lobularPaths";
@@ -241,6 +242,9 @@ export function lobularStudy(parent: string, target: string, id: Case, sample?: 
   // Blood measurements in this view do not measure the release of bile.
   for (const s of sites) if (s.id === "bile") delete s.trace;
   const site = sites.find((s) => s.id === (canal !== undefined ? "bile" : target));
+  const role =
+    target === "artery" ? "supply" : target === "central" ? "hepatic" : target === "bile" ? "ducts" : "";
+  const context = meal && !inlet && !signal ? branchContext(role) : undefined;
   const cell = cellRoute(target);
   const inflow = signal && sample === "inflow" && !cell && canal === undefined;
   const inside =
@@ -341,46 +345,51 @@ export function lobularStudy(parent: string, target: string, id: Case, sample?: 
                   ? "Follow the teal signal inward. It fades as liver cells take up insulin. Select a blood channel, a cell or the central vein to inspect that step."
                   : "Red blood cells travel toward the central vein. Green bile travels the other way. Zoom to the edge to see two blood vessels beside a bile duct.")),
     scope:
-      canal !== undefined
+      context?.scope ??
+      (canal !== undefined
         ? "One illustrated route"
         : inlet
           ? "From this meal · whole liver"
           : signal
             ? "Whole liver · insulin"
-            : "Whole liver",
-    metrics: inlet
-      ? [incoming, artery, outgoing, tissue]
-      : signal
-        ? ["portalInsulin", "liverIn", "liverInsulin", "removedInsulin"]
-        : meal
-          ? ["portal", "mealLiver", "stored"]
-          : ["portal", "glucose", "stored"],
+            : "Whole liver"),
+    metrics:
+      context?.metrics ??
+      (inlet
+        ? [incoming, artery, outgoing, tissue]
+        : signal
+          ? ["portalInsulin", "liverIn", "liverInsulin", "removedInsulin"]
+          : meal
+            ? ["portal", "mealLiver", "stored"]
+            : ["portal", "glucose", "stored"]),
     reading: (f, m) =>
-      canal !== undefined
-        ? "The glow traces a release of bile salts. Its timing and brightness are illustrative. The gallbladder holds a separate store further along."
-        : inlet
-          ? f[incoming] === 0 && f[outgoing] === 0 && f[artery] === 0
-            ? "All three blood samples show " +
-              display(f, incoming) +
-              " mg/dL of " +
-              solute +
-              " from this meal. Advance the meal clock to see the colour arrive."
-            : "Portal blood brings " +
-              display(f, incoming) +
-              " mg/dL of " +
-              solute +
-              " from this meal. Arterial blood adds a second supply at " +
-              display(f, artery) +
-              " mg/dL. The mixture leaving the liver carries " +
-              display(f, outgoing) +
-              " mg/dL. Colour follows the three samples. Its spread inside the lobule is illustrative."
-          : signal
-            ? insulinReading(f, m)
-            : (meal
-                ? display(f, "mealLiver") +
-                  " g from this meal is stored across the liver. Gold in the blood marks incoming sugar. "
-                : "No meal is arriving. ") +
-              "Sizes, colours and speeds are exaggerated. Bile here is made by the liver. Its flow is separate from gallbladder emptying.",
+      context?.note
+        ? context.note
+        : canal !== undefined
+          ? "The glow traces a release of bile salts. Its timing and brightness are illustrative. The gallbladder holds a separate store further along."
+          : inlet
+            ? f[incoming] === 0 && f[outgoing] === 0 && f[artery] === 0
+              ? "All three blood samples show " +
+                display(f, incoming) +
+                " mg/dL of " +
+                solute +
+                " from this meal. Advance the meal clock to see the colour arrive."
+              : "Portal blood brings " +
+                display(f, incoming) +
+                " mg/dL of " +
+                solute +
+                " from this meal. Arterial blood adds a second supply at " +
+                display(f, artery) +
+                " mg/dL. The mixture leaving the liver carries " +
+                display(f, outgoing) +
+                " mg/dL. Colour follows the three samples. Its spread inside the lobule is illustrative."
+            : signal
+              ? insulinReading(f, m)
+              : (meal
+                  ? display(f, "mealLiver") +
+                    " g from this meal is stored across the liver. Gold in the blood marks incoming sugar. "
+                  : "No meal is arriving. ") +
+                "Sizes, colours and speeds are exaggerated. Bile here is made by the liver. Its flow is separate from gallbladder emptying.",
   };
 }
 function insulinReading(f: import("./model").Frame, m?: Metric) {

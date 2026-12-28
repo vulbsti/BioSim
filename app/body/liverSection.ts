@@ -4,7 +4,7 @@ import { diorama, tissue, sat, v3, type InteriorScene } from "./tissue";
 import { type BodyMeshes } from "./anatomy";
 import { hepaticFlow } from "./hepaticFlow";
 import { regionOverlay } from "./liverSurface";
-import { namedBranch } from "./hepaticBranches";
+import { namedBranch, portalGroup } from "./hepaticBranches";
 import { contour, section } from "./incision";
 
 // A frontal dissection in atlas mm. Parenchyma is removed from the
@@ -136,7 +136,7 @@ export function liverSection(body?: BodyMeshes): InteriorScene {
   bed.material.clippingPlanes = [removed];
   bed.userData.bed = true;
   bed.renderOrder = -2;
-  const mapped = regionOverlay(copy, body!.structures);
+  const mapped = regionOverlay(copy);
   d.group.add(mapped.shell);
   const materials = new Map<string, Set<T.Material>>();
   for (const { id, role, branch } of trees.routes) {
@@ -235,10 +235,18 @@ export function liverSection(body?: BodyMeshes): InteriorScene {
       if (changed) {
         anchor = wallPoint(target);
         mapped.show(target);
+        const nearby = portalGroup(target);
+        const accent = { portal: 0x046767, supply: 0xb41f17, ducts: 0x83b000, hepatic: 0x2e478c };
         for (const { branch, id, role } of trees.routes) {
           const mat = branch.material;
-          mat.emissive.set(mapped.shell.visible && id === target ? 0x025f56 : 0);
-          if (mapped.shell.visible && id !== target) mat.opacity = role === "portal" ? 0.18 : 0.046;
+          mat.emissive.set(id === target ? accent[role] : 0);
+          if (mapped.shell.visible && id !== target) {
+            mat.opacity = nearby?.entries.some((e) => e[0] === id)
+              ? 0.156
+              : role === "portal"
+                ? 0.064
+                : 0.022;
+          }
         }
       }
     },

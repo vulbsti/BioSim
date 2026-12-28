@@ -4,7 +4,7 @@ import type { Case } from "./model";
 import { samples, isletAt } from "./pancreasSites";
 import { ductInlet } from "./pancreaticDuct";
 import { depthAt } from "./pancreaticSlice";
-import { hepaticBranches, namedBranch } from "./hepaticBranches";
+import { hepaticBranches, namedBranch, portalGroup } from "./hepaticBranches";
 import type { InteriorScene } from "./tissue";
 import { liverReadings } from "./liverConnections";
 import { pancreasReadings } from "./pancreasConnections";
@@ -64,6 +64,19 @@ export function bodySection(organ: Region | null, view: string, id: Case) {
   }
   return scene;
 }
+// Match the role at the next scale. This is a representative lobule,
+// not a sampled fragment of the selected atlas segment.
+export function lobuleFromSection(scene: Study, view: string) {
+  const role = scene.targetGroup ?? scene.target;
+  const at: Record<string, string> = {
+    portal: "portal",
+    supply: "artery",
+    ducts: "bile",
+    hepatic: "central",
+    tissue: "tissue",
+  };
+  return address("sinusoids", view, at[role] ?? "");
+}
 export function fromSection(scene: Study, view: string) {
   if (scene.kind === "reservoir") {
     if (scene.target.endsWith("-inlet"))
@@ -83,17 +96,7 @@ export function fromSection(scene: Study, view: string) {
     const tree = scene.targetGroup ?? scene.target;
     if (tree === "ducts")
       return { label: "Follow the bile", short: "Follow bile", view: address("biliary", view, "bile") };
-    const target =
-      tree === "portal"
-        ? "portal"
-        : tree === "supply"
-          ? "artery"
-          : tree === "hepatic"
-            ? "central"
-            : tree === "tissue"
-              ? "tissue"
-              : "";
-    return { label: "Explore a lobule", short: "One lobule", view: address("sinusoids", view, target) };
+    return { label: "Explore a lobule", short: "One lobule", view: lobuleFromSection(scene, view) };
   }
   if (scene.kind === "pancreas-cut") {
     if (["hormone", "vein", "artery"].includes(scene.targetGroup ?? scene.target))
@@ -185,12 +188,22 @@ export function sectionHint(section: Study) {
 }
 
 export function BranchChoices({ section, compact }: { section: Study; compact?: boolean }) {
+  const group = portalGroup(section.target);
   return (
     <>
+      {group && (
+        <optgroup label={"Same area · " + group.name}>
+          {group.entries.map(([id, tree]) => (
+            <option value={id} key={id}>
+              {section.sites.find((x) => x.id === tree)?.name} · {id.slice(2)}
+            </option>
+          ))}
+        </optgroup>
+      )}
       {section.sites.slice(2).map((s) => (
         <optgroup key={s.id} label={s.name}>
           {hepaticBranches
-            .filter((x) => x[1] === s.id)
+            .filter((x) => x[1] === s.id && !group?.entries.includes(x))
             .map(([key, , name]) => (
               <option key={key} value={key}>
                 {compact ? key.slice(2) + " · " + name : name + " · " + key.slice(2)}

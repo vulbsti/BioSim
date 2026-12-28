@@ -132,3 +132,17 @@ export function onTree(k: Piece, mode: LiverMode) {
       ? k === "hepatic"
       : k === "portal" || k === "supply" || k === "mesenteric";
 }
+
+// Link an example channel to what is known at organ scale. No branch
+// has an independent flow estimate, and the bile store is downstream.
+export function branchContext(role?: string) {
+  const metrics = role ? liverReadings(role) : undefined;
+  if (!metrics) return;
+  const note =
+    role === "ducts"
+      ? "The readings track the gallbladder and intestine downstream. Flow in this bile duct is unknown."
+      : role === "supply" || role === "hepatic"
+        ? "Flow covers the whole liver. The contribution of any one branch is unknown."
+        : undefined;
+  return { metrics, note, scope: role === "ducts" ? "Gallbladder and intestine" : undefined };
+}

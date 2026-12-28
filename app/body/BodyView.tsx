@@ -220,6 +220,7 @@ import {
   sectionLens,
   sectionHint,
   BranchChoices,
+  lobuleFromSection,
   inAtlas,
 } from "./BodySection";
 import {
@@ -13337,7 +13338,7 @@ export function BodyView(props: Props) {
                   <option value="">All branches</option>
                   <BranchChoices section={depth} />
                 </select>
-                <button className="depthBack" onClick={() => study(address("sinusoids", props.view))}>
+                <button className="depthBack" onClick={() => study(lobuleFromSection(depth, props.view))}>
                   One lobule
                 </button>
               </>
