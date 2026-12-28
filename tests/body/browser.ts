@@ -33253,4 +33253,44 @@ async function followEventsFromBody(
     await click("Back to fork");
     assert.equal(await start.inputValue(), "95");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&t=48&food=mixed&organ=stomach&view=cutaway&angle=surface&pose=0,0,1,0,0,0&full=1&still=1&cut=100&phase=.38",
+    );
+    await ready();
+    const scene = p.locator("canvas[data-tissue=cutaway][data-camera]");
+    await scene.waitFor();
+    const at = p.getByLabel("Travel inside stomach");
+    const wall = p.getByLabel("Open stomach wall");
+    await wall.fill("82");
+    await p.waitForTimeout(510);
+    const pose = await scene.getAttribute("data-camera");
+    await click("Ride inside");
+    await p.locator("canvas[data-extent=gastric-cavity]").waitFor();
+    await p.waitForFunction(
+      () =>
+        Number(document.querySelector<HTMLInputElement>('[aria-label="Travel inside stomach"]')?.value) > 3,
+    );
+    await click("Stop travel");
+    const t = await at.inputValue();
+    assert.ok(Number(t) < 100);
+    await p.waitForTimeout(350);
+    assert.equal(await at.inputValue(), t);
+    await at.fill("70");
+    await click("Back to cutaway");
+    await wall.waitFor();
+    await p.waitForTimeout(560);
+    assert.equal(await scene.getAttribute("data-camera"), pose);
+    assert.equal(await wall.inputValue(), "82");
+    await click("Through inlet");
+    await at.waitFor();
+    await p.waitForTimeout(600);
+    assert.equal(await at.inputValue(), "70");
+    await click("Over pool");
+    await click("Gastric juice");
+    assert.equal(await at.inputValue(), "95");
+    assert.equal(await p.getByLabel("Scrub stomach contraction").inputValue(), "38");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }
