@@ -192,7 +192,7 @@ export function fermentation(d: Section, cell: T.Vector3) {
           ? 0
           : (reaction * 6 + scale * 4.38 + arrival * 31) * size;
       follow.copy(microbe.position).lerp(p, smooth(0.342, 0.462, phase));
-      if (local) follow.y -= 2.26 * smooth(0.898, 0.986, phase);
+      if (local) follow.y -= 4.41 * smooth(0.857, 0.975, phase);
     },
   };
 }

@@ -8721,6 +8721,12 @@ export function BodyView(props: Props) {
         }
       }
       let lensZoom = kidneyFrame?.zoom ?? 1;
+      if (mode === "flora" && depth?.fuelStep && replay) {
+        // Keep the brush and the base together when the cell opens.
+        // Narrow views already fit the whole column at this point.
+        const span = Math.max(20.8, 27.3 / camera.aspect);
+        lensZoom = 1 - (1 - Math.min(1, span / 26.64)) * T.MathUtils.smoothstep(replay.current, 0.849, 0.975);
+      }
       if ((mode === "tunnel" || mode === "bend") && zone.startsWith("gut-contact-track") && replay) {
         const t = replay.current;
         // A cell is much thinner than a villus. Narrow the field while

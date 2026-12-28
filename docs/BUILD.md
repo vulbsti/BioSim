@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Pick a plant strand](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=120&organ=gut&view=colon-path~colon-path!large!transverse~strand-28~inside&later=720&still=1&cut=23&angle=in-colon&pose=0,0,1,0,0,0&full=1) · [PR 750](https://github.com/vulbsti/BioSim/pull/750). Choose At the edge, See cell and Inside colon to return to this strip. Try Remove fibre.
+**Current work.** [Look into the receiving cell](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=120&organ=gut&view=flora~flora!colon~~product&later=720&still=1&full=1&phase=.976) · [PR 751](https://github.com/vulbsti/BioSim/pull/751). Tap the folds, the nucleus or the green goblet cells. Rewind until the section closes.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Improve the receiving cell and surrounding tissue at high magnification. Check whether the brush, nucleus, mucus and mitochondria read as distinct structures without labels.
+**Next visible work.** Let a visitor select the gold folds and enter one of them. Connect the local proton gradient and motor to a replay that is independent of skeletal muscle demand.
 
-**Verification so far.** The 743 build passed 554 Body and 15 Pulse checks. A browser walk from the start is running on a separate copy of that build. Checked ray selection and shared geometry, finding different strips at three positions, scrubbing into the receiving cell, restoring the same strand, removing the tag and reopening a saved link on desktop and two simulated phones. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 743 build passed 554 Body and 15 Pulse checks. A browser walk from the start is running on a separate copy of that build. Inspected the moving section, grain and brush at several scales. Rechecked the fold and nucleus taps through the cut, the strand to cell route and the return on desktop and both mobile layouts. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Show a cut through one cell while its neighbours stay intact · [PR 751](https://github.com/vulbsti/BioSim/pull/751)
+
+Resolve the fine brush tips and their roots, a junction below the brush, folds around the basal nucleus and the adjacent cup packed with granules. Pull back just enough for both ends of the cut to remain in frame. Document the human and rodent references and their limits.
 
 ### 28 December · Select a single plant strand on the moving contents · [PR 750](https://github.com/vulbsti/BioSim/pull/750)
 
