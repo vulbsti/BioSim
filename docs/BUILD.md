@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Select the brain in place](http://localhost:3016/body/?case=run&dose=60&t=48&organ=brain&still=1&scope=body&live=1) · [PR 782](https://github.com/vulbsti/BioSim/pull/782). Look above the heart. Frame the head and tap a neck vessel. Follow **From arch**, change the heartbeat and use **Back to brain**. Choose a different vessel and step back.
+**Current work.** [Frame a swallow](http://localhost:3016/body/?case=meal&food=mixed&dose=75&live=1&still=1&t=48&organ=stomach&scope=body&view=surface~esophagus&angle=body-passage&pose=0,0,1,0,0,0&swallow=184) · [PR 783](https://github.com/vulbsti/BioSim/pull/783). Scrub the bite through the ring into the stomach. Enter **Follow swallow**, move the mouthful, then go back to the body. Try Water and compare the landing of a sip.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Watch a meal from the ordinary body. Trace where the food came from before it starts mixing. Make the passage into the stomach easy to see and inspect without losing the organ context or advancing the meal twice.
+**Next visible work.** Try Heat from a fresh visit. Follow something visible on the skin all the way to the pore. Check that a strand of mist or a wet trail is selectable and that its fate stays consistent across scales.
 
-**Verification so far.** 571 Body and 15 Pulse checks passed on 778. The full 743 browser walk passed. The heat tap which stopped 760 was fixed in 769. Remaining cases on 767 passed, including fallback, Pulse and oxygen. A full walk is running on 771. The wider suite is running on 782. Checked the four fitted inlets at both ends across four stride positions. Tapped the visible carotid, followed the arch, returned to the same pose and switched to the opposite vertebral artery at 1366, 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full browser walk passed on 771 including fallback, Pulse and both oxygen journeys. The wider suite passed 572 Body and 15 Pulse checks on 782. Checked 30 surface and 25 interior cases plus usual and delayed entry against the geometry. Used the rendered tube at 1366, 390 and 320 pixels. Checked selection, wall, seek, entry, return and a shared sip. Compared direct and manual framing at 320 × 560. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Watch the food arrive while looking at the body · [PR 783](https://github.com/vulbsti/BioSim/pull/783)
+
+Join the esophagus to the stomach in the Meal and Water views. A tap reveals one earlier bite or sip in place. Follow the squeezing wall, lower ring and actual landing in the stomach. Carry the same sample and time into the close-up and back. Keep the meal clock and totals unchanged. Reserve room for the controls before framing a shared view on narrow screens.
 
 ### 28 December · Keep the route from the heart to the brain visible on the runner · [PR 782](https://github.com/vulbsti/BioSim/pull/782)
 

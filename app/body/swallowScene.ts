@@ -147,12 +147,12 @@ export function bolusEye(place: number, water: boolean, open = 1) {
 function swallowTurn(place: number) {
   return -0.934 * smooth(145, 253, place);
 }
-function axes(s: number) {
+function axes(s: number, whole = false) {
   const center = point(s),
     dir = point(s + 0.45)
       .sub(point(s - 0.45))
       .normalize();
-  const angle = 1.07 + swallowTurn(s);
+  const angle = whole ? 0 : 1.07 + swallowTurn(s);
   const across = v3(sin(angle), 0, cos(angle)).cross(dir).normalize(),
     out = dir.clone().cross(across).normalize();
   return { center, dir, across, out };
@@ -201,6 +201,165 @@ function poolBelow(g: T.BufferGeometry, horizontal: T.BufferGeometry, height: nu
   surface.computeVertexNormals();
   return surface;
 }
+
+// A flattened opening leaves room in front for the moving larynx.
+function flatten(v: T.Vector3, p: T.Vector3, u: number) {
+  const f = smooth(-66, -26, u) * (1 - smooth(47, 101, u));
+  v.z += (p.z - v.z) * 0.28 * f;
+  v.x *= 1 + 0.19 * f;
+}
+function passageLayers(add: ReturnType<typeof diorama>["add"], root: T.Group, whole = false) {
+  // Tissue from the throat through the lower sphincter. The cut edge,
+  // mucosa and outer coat use the same cross sections at every time.
+  const spans = [
+    [-78, -12, "tube"],
+    [-12, 14, "upper"],
+    [14, 246, "tube"],
+    [246, 268, "inlet"],
+  ] as const;
+  const marker = { value: -1 };
+
+  const layers = spans
+    .filter(([a]) => !whole || a >= -12)
+    .map(([start, b, name]) => {
+      const a = start;
+      const n = Math.ceil((b - a) / (whole ? 2.3 : 1.05));
+      const rings = Array.from({ length: n + 1 }, (_, i) => {
+        const s = a + ((b - a) * i) / n;
+        return { s, ...axes(s, whole) };
+      });
+      const make = (m: T.MeshStandardMaterial, segs = whole ? 32 : 56) => {
+        const surface = sheet(n, segs);
+        if (a === 14) markLevel(m, marker);
+        const mesh = add(name, new T.Mesh(surface.g, m), root);
+        if (a === 14) mesh.userData.wallSpan = [a, b];
+        return { ...surface, mesh };
+      };
+      const { lining, frame } = swallowLining(a, b);
+      const inside = make(lining);
+      inside.mesh.userData.lining = true;
+      const outside = make(tissue(name === "inlet" ? 0xb85446 : 0x99413c, "muscle", 0.39, 1.4));
+      const edges = [make(sectionThroughWall(), 10), make(sectionThroughWall(), 10)];
+      return { rings, inside, outside, edges, frame };
+    });
+  const loc = v3();
+  function move(
+    opening: number,
+    q: ReturnType<typeof swallowAt>,
+    drink: boolean,
+    shape: ReturnType<typeof mouthful>,
+  ) {
+    const { center: s, length, radius: extent } = shape;
+    const closed = opening < 0.005;
+    const cut = opening * 1.58;
+    for (const { rings, inside, outside, edges, frame } of layers) {
+      frame.z = cut;
+      for (let i = 0; i < rings.length; i++) {
+        const { s: u, center, across, out } = rings[i];
+        const squeeze = bump((u - s + length + 11) / 13),
+          around = bump((u - s) / (length * 1.06));
+        const lower = smooth(242, 254, u);
+        const rise = smooth(257, 268, u);
+        const relax = lower * q.open + bump(u / 11) * q.upper;
+        const pharynx = 1 - smooth(-41, -7, u);
+        const resting = 1.52 + 2.6 * pharynx + 5.03 * relax - 0.94 * squeeze;
+        const pressure = around * (1 - lower * (1 - q.open));
+        const stretch = 1.74 + (drink ? 5.87 : 6.78) * pressure - 0.67 * squeeze;
+        const contact = 1.19 + extent((u - s) / length) * (drink ? 1.052 : 1.095);
+        // Flare the upper pharynx into the sides of the mouth. Start
+        // inside the lining so an open tube never hangs above the tongue.
+        const join = smooth(-48, -78, u);
+        const openRadius = (1 - rise) * Math.max(resting, stretch, contact) + rise * mouthRadius;
+        const inner = openRadius + join * (30.8 - openRadius);
+        const outer =
+          inner +
+          (4.59 + 1.87 * squeeze + 2.43 * lower + 0.38 * lower * cos(u * 1.14)) * (1 - rise) +
+          (coatRadius - mouthRadius) * rise;
+        const pleat = foldsAt(u, inner, rise);
+        const insert = (surface: typeof inside, j: number, a: number, r: number, light: number) => {
+          const k = i * (surface.columns + 1) + j;
+          loc
+            .copy(center)
+            .addScaledVector(across, r * sin(a))
+            .addScaledVector(out, r * cos(a));
+          flatten(loc, center, u);
+          if (join > 0) {
+            loc.y += (center.y - loc.y) * join * 0.41;
+            light *= 1 - 0.31 * join;
+          }
+          surface.points.setXYZ(k, loc.x, loc.y, loc.z);
+          if (whole && u < 6) light *= 0.29 + 0.71 * smooth(-12, 6, u);
+          surface.color.setXYZ(k, light, light * (1 - 0.31 * squeeze), light * (1 - 0.31 * squeeze));
+        };
+        for (let j = 0; j <= inside.columns; j++) {
+          const a = cut + ((2 * pi - 2 * cut) * j) / inside.columns;
+          const ridge = pleat(a);
+          insert(inside, j, a, inner + ridge, 0.94 + 0.24 * ridge);
+          insert(
+            outside,
+            j,
+            a,
+            outer + 0.1 * (1 - rise) * cos(a * 4 + u * 0.32),
+            0.95 + 0.12 * sin(0.63 * u + a),
+          );
+        }
+        edges.forEach((edge, j) => {
+          edge.mesh.visible = !closed;
+          const a = j ? -cut : cut;
+          const radius = inner + pleat(a);
+          for (let t = 0; t <= edge.columns; t++)
+            insert(edge, t, a, radius + ((outer - radius) * t) / edge.columns, 1);
+        });
+      }
+      inside.finish();
+      outside.finish();
+      edges.forEach((e) => e.finish());
+    }
+  }
+  return { marker, move };
+}
+
+function landing(
+  s: number,
+  drink: boolean,
+  end: number,
+  fillHeight: number,
+  pooled: number,
+  elapsed: number,
+) {
+  // Leave the tubular shape behind as the mouthful settles against the
+  // lower wall. A sip spreads into a shallow basin, a bite stays cohesive.
+  const settled = v3(),
+    base = settlement(drink);
+  const restAtBottom = (v: T.Vector3, r: number, a: number, t: number) => {
+    if (!drink && !end) {
+      aroundCurve(v);
+      return;
+    }
+    const wave = (1 - t * t) * sin(t * 9 + 3 * cos(a) - 15 * elapsed);
+    if (drink) {
+      // The leading end lands first. As the rest pours in, shorten
+      // the jet into the rising surface instead of flattening a ball.
+      const fall = smooth(271 + (1 - t) * 10, 298 + (1 - t) * 11, s);
+      const spread = 0.49 * r;
+      settled.set(
+        25 + spread * sin(a),
+        fillHeight - 0.37 + (1 - t) * (1 - pooled) * 5 + 0.6 * wave,
+        71 + spread * cos(a),
+      );
+      aroundCurve(v.lerp(settled, fall));
+      return;
+    }
+    settled.set(
+      1.28 * r * sin(a) - 2.7 * t,
+      -8.6 * t + 0.26 * (1 - end) * wave + 0.3 * sin(a * 3 + 4 * t) * (1 - t * t),
+      0.97 * r * cos(a) + 1.1 * t,
+    );
+    aroundCurve(v.lerp(settled.add(base), end));
+  };
+  return restAtBottom;
+}
+
 export function swallowScene(meshes?: BodyMeshes): InteriorScene {
   const scene = diorama();
   const { add, focus, dispose, group, firstHit } = scene;
@@ -318,36 +477,8 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
     nearCheek.push(add("", new T.Mesh(g.g, tissue(0xdb7969, "mucosa", 0.35, 2.7, 0.12)), root));
   }
   const protect = voiceBox(add, atlas, root);
-  // Tissue from the throat through the lower sphincter. The cut edge,
-  // mucosa and outer coat use the same cross sections at every time.
-  const spans = [
-    [-78, -12, "tube"],
-    [-12, 14, "upper"],
-    [14, 246, "tube"],
-    [246, 268, "inlet"],
-  ] as const;
-  const marker = { value: -1 };
+  const { marker, move } = passageLayers(add, root);
   let atWall = false;
-  const layers = spans.map(([a, b, name]) => {
-    const n = Math.ceil((b - a) / 1.05);
-    const rings = Array.from({ length: n + 1 }, (_, i) => {
-      const s = a + ((b - a) * i) / n;
-      return { s, ...axes(s) };
-    });
-    const make = (m: T.MeshStandardMaterial, segs = 56) => {
-      const surface = sheet(n, segs);
-      if (a === 14) markLevel(m, marker);
-      const mesh = add(name, new T.Mesh(surface.g, m), root);
-      if (a === 14) mesh.userData.wallSpan = [a, b];
-      return { ...surface, mesh };
-    };
-    const { lining, frame } = swallowLining(a, b);
-    const inside = make(lining);
-    inside.mesh.userData.lining = true;
-    const outside = make(tissue(name === "inlet" ? 0xb85446 : 0x99413c, "muscle", 0.39, 1.4));
-    const edges = [make(sectionThroughWall(), 10), make(sectionThroughWall(), 10)];
-    return { rings, inside, outside, edges, frame };
-  });
   const lights = group.children.filter((m): m is T.Light => m instanceof T.Light);
   const normal = lights.map((m) => m.intensity);
   const beam = new T.PointLight(0xffdcc6, 19, 57, 1.57);
@@ -523,76 +654,7 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
       actual.geometry.boundingSphere = null;
     }
     basin?.move(opening);
-    // A flattened opening leaves room in front for the moving larynx.
-    function flatten(v: T.Vector3, p: T.Vector3, u: number) {
-      const f = smooth(-66, -26, u) * (1 - smooth(47, 101, u));
-      v.z += (p.z - v.z) * 0.28 * f;
-      v.x *= 1 + 0.19 * f;
-    }
-    const closed = opening < 0.005;
-    const cut = opening * 1.58;
-    for (const { rings, inside, outside, edges, frame } of layers) {
-      frame.z = cut;
-      for (let i = 0; i < rings.length; i++) {
-        const { s: u, center, across, out } = rings[i];
-        const squeeze = bump((u - s + length + 11) / 13),
-          around = bump((u - s) / (length * 1.06));
-        const lower = smooth(242, 254, u);
-        const rise = smooth(257, 268, u);
-        const relax = lower * q.open + bump(u / 11) * q.upper;
-        const pharynx = 1 - smooth(-41, -7, u);
-        const resting = 1.52 + 2.6 * pharynx + 5.03 * relax - 0.94 * squeeze;
-        const pressure = around * (1 - lower * (1 - q.open));
-        const stretch = 1.74 + (drink ? 5.87 : 6.78) * pressure - 0.67 * squeeze;
-        const contact = 1.19 + extent((u - s) / length) * (drink ? 1.052 : 1.095);
-        // Flare the upper pharynx into the sides of the mouth. Start
-        // inside the lining so an open tube never hangs above the tongue.
-        const join = smooth(-48, -78, u);
-        const openRadius = (1 - rise) * Math.max(resting, stretch, contact) + rise * mouthRadius;
-        const inner = openRadius + join * (30.8 - openRadius);
-        const outer =
-          inner +
-          (4.59 + 1.87 * squeeze + 2.43 * lower + 0.38 * lower * cos(u * 1.14)) * (1 - rise) +
-          (coatRadius - mouthRadius) * rise;
-        const pleat = foldsAt(u, inner, rise);
-        const insert = (surface: typeof inside, j: number, a: number, r: number, light: number) => {
-          const k = i * (surface.columns + 1) + j;
-          loc
-            .copy(center)
-            .addScaledVector(across, r * sin(a))
-            .addScaledVector(out, r * cos(a));
-          flatten(loc, center, u);
-          if (join > 0) {
-            loc.y += (center.y - loc.y) * join * 0.41;
-            light *= 1 - 0.31 * join;
-          }
-          surface.points.setXYZ(k, loc.x, loc.y, loc.z);
-          surface.color.setXYZ(k, light, light * (1 - 0.31 * squeeze), light * (1 - 0.31 * squeeze));
-        };
-        for (let j = 0; j <= inside.columns; j++) {
-          const a = cut + ((2 * pi - 2 * cut) * j) / inside.columns;
-          const ridge = pleat(a);
-          insert(inside, j, a, inner + ridge, 0.94 + 0.24 * ridge);
-          insert(
-            outside,
-            j,
-            a,
-            outer + 0.1 * (1 - rise) * cos(a * 4 + u * 0.32),
-            0.95 + 0.12 * sin(0.63 * u + a),
-          );
-        }
-        edges.forEach((edge, j) => {
-          edge.mesh.visible = !closed;
-          const a = j ? -cut : cut;
-          const radius = inner + pleat(a);
-          for (let t = 0; t <= edge.columns; t++)
-            insert(edge, t, a, radius + ((outer - radius) * t) / edge.columns, 1);
-        });
-      }
-      inside.finish();
-      outside.finish();
-      edges.forEach((e) => e.finish());
-    }
+    move(opening, q, drink, { center: s, length, radius: extent });
     crumbs?.show(!drink);
     food.visible = flecks.visible = !drink && (!crumbs || elapsed > 0.12);
     const end = smooth(285, 319, s);
@@ -605,36 +667,7 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
       pool.geometry.dispose();
       pool.geometry = poolBelow(g, horizontal, fillHeight);
     }
-    // Leave the tubular shape behind as the mouthful settles against the
-    // lower wall. A sip spreads into a shallow basin, a bite stays cohesive.
-    const settled = v3(),
-      base = settlement(drink);
-    const restAtBottom = (v: T.Vector3, r: number, a: number, t: number) => {
-      if (!drink && !end) {
-        aroundCurve(v);
-        return;
-      }
-      const wave = (1 - t * t) * sin(t * 9 + 3 * cos(a) - 15 * elapsed);
-      if (drink) {
-        // The leading end lands first. As the rest pours in, shorten
-        // the jet into the rising surface instead of flattening a ball.
-        const fall = smooth(271 + (1 - t) * 10, 298 + (1 - t) * 11, s);
-        const spread = 0.49 * r;
-        settled.set(
-          25 + spread * sin(a),
-          fillHeight - 0.37 + (1 - t) * (1 - pooled) * 5 + 0.6 * wave,
-          71 + spread * cos(a),
-        );
-        aroundCurve(v.lerp(settled, fall));
-        return;
-      }
-      settled.set(
-        1.28 * r * sin(a) - 2.7 * t,
-        -8.6 * t + 0.26 * (1 - end) * wave + 0.3 * sin(a * 3 + 4 * t) * (1 - t * t),
-        0.97 * r * cos(a) + 1.1 * t,
-      );
-      aroundCurve(v.lerp(settled.add(base), end));
-    };
+    const restAtBottom = landing(s, drink, end, fillHeight, pooled, elapsed);
     if (drink) {
       const clock = late ? elapsed - Math.min(2, Math.max(0, elapsed - 6.95)) : elapsed;
       film.time.value = basinSurface.time.value = clock;
@@ -720,6 +753,103 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
       horizontal?.dispose();
       basin?.dispose();
       shared.forEach((m) => m.dispose());
+    },
+  };
+}
+
+// The same wall in the body's coordinates. Turn the cut to the front,
+// along with the stomach cut. A single example runs only while selected.
+// Keep the meal totals independent of this local replay.
+export function bodyEsophagus(stomach: T.BufferGeometry) {
+  const { add, group, hits, dispose } = diorama();
+  const wall = passageLayers(add, group, true);
+  let receiver: ReturnType<typeof swallowBasin> | undefined, horizontal: T.BufferGeometry | undefined;
+  const pocket = new T.Group();
+  group.add(pocket);
+  const surface = waterSurface(true);
+  const pool = add("bolus", new T.Mesh(new T.BufferGeometry(), surface.material), pocket);
+  pool.userData.pool = true;
+  let level = -1;
+  const bolus = sheet(28, 26),
+    skin = tissue(0xeabb65, "chyme", 0.32, 1.6, 0.085);
+  const food = add("bolus", new T.Mesh(bolus.g, skin));
+  const water = liquidSip(),
+    film = waterSurface();
+  const sip = add("bolus", new T.Mesh(water.geometry, film.material));
+  const loc = v3();
+  let last = "";
+  function update(opening: number, frame: number | null, drink: boolean, late = false) {
+    group.visible = true;
+    const key = [opening, frame, drink, late].join("/");
+    if (last === key) return;
+    last = key;
+    const seconds = (frame ?? 0) / 30,
+      phase = swallowAt(seconds, late);
+    const shape = mouthful(phase.place, drink, phase.open);
+    wall.move(opening, phase, drink, shape);
+    const { center: s, length, radius } = shape;
+    pocket.visible = frame !== null;
+    if (pocket.visible && !receiver) {
+      receiver = swallowBasin({ add }, pocket, stomach, axes(268, true), 1);
+      horizontal = receiver.bowl.clone().rotateX(Math.PI / 2);
+    }
+    if (pocket.visible) receiver!.move(opening);
+    const inView = frame !== null && s + length > 0;
+    food.visible = inView && !drink;
+    sip.visible = inView && drink;
+    if (!inView) {
+      pool.visible = false;
+      return;
+    }
+    const width = (t: number) => radius(t) * smooth(-3, 3, s + length * t);
+    const end = smooth(285, 319, s),
+      pooled = drink ? smooth(298, 320, s) : 0;
+    const fillHeight = 1121.7 + 9.3 * Math.sqrt(pooled);
+    const settle = landing(s, drink, end, fillHeight, pooled, seconds);
+    pool.visible = pooled > 0;
+    if (drink) {
+      const flowTime = late ? seconds - Math.min(2, Math.max(0, seconds - 6.95)) : seconds;
+      surface.time.value = film.time.value = flowTime;
+      if (pool.visible && horizontal && level !== pooled) {
+        level = pooled;
+        pool.geometry.dispose();
+        pool.geometry = poolBelow(receiver!.bowl, horizontal, fillHeight);
+      }
+      sip.visible = pooled < 0.999;
+      if (sip.visible) water.move(s, length, width, flowTime, axes, flatten, settle);
+      return;
+    }
+    for (let i = 0, k = 0; i <= bolus.rows; i++) {
+      const t = -cos((pi * i) / bolus.rows),
+        u = s + length * t * (1 - 0.34 * end);
+      const { center, across, out } = axes(u);
+      for (let j = 0; j <= bolus.columns; j++, k++) {
+        const a = (2 * pi * j) / bolus.columns;
+        const grain = sin(8 * t + 5 * a + 0.6 * sin(4 * a));
+        const r = width(t) * (1 + 0.064 * grain + 0.047 * sin(2 * a - 9 * t)) * (1 + 0.3 * end);
+        loc
+          .copy(center)
+          .addScaledVector(across, r * sin(a))
+          .addScaledVector(out, r * cos(a));
+        flatten(loc, center, u);
+        settle(loc, r, a, t);
+        bolus.points.setXYZ(k, loc.x, loc.y, loc.z);
+        bolus.color.setXYZ(k, 1 + 0.16 * grain, 0.94 + 0.13 * grain, 0.82 + 0.14 * grain);
+      }
+    }
+    bolus.finish();
+  }
+  return {
+    group,
+    update,
+    dispose() {
+      horizontal?.dispose();
+      receiver?.dispose();
+      dispose();
+    },
+    pick(ray: T.Raycaster) {
+      if (!group.visible) return;
+      return hits(ray).find((h) => h.object.parent !== pocket);
     },
   };
 }

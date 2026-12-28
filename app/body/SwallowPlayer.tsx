@@ -11,8 +11,14 @@ import {
 } from "./swallow";
 
 const oralEnd = 60;
-export function useSwallow(active: boolean, params: URLSearchParams, motion: boolean, drink: boolean) {
-  const number = Number(params.get("swallow"));
+export function useSwallow(
+  active: boolean,
+  params: URLSearchParams,
+  motion: boolean,
+  drink: boolean,
+  inBody = false,
+) {
+  const number = Number(params.get("swallow") ?? (inBody ? 184 : 0));
   const views = ["throat", "oral", "entrance", "follow", "under-folds", "chest", "with-bite", "at-wall"];
   const origin = params.get("wallFrom");
   const wallFrom = useRef(origin && origin !== "at-wall" && views.includes(origin) ? origin : "route");
@@ -36,7 +42,7 @@ export function useSwallow(active: boolean, params: URLSearchParams, motion: boo
     setAnchor(next);
   }
   const [late, delay] = useState(params.get("inlet") === "late");
-  const [playing, play] = useState(active && motion && !params.has("swallow") && !beginFilling);
+  const [playing, play] = useState(active && !inBody && motion && !params.has("swallow") && !beginFilling);
   const [ready, setReady] = useState(false);
   const [zone, setZone] = useState(() => {
     if (beginFilling) return "filling";
@@ -115,8 +121,8 @@ export function useSwallow(active: boolean, params: URLSearchParams, motion: boo
   }, [active]);
   useEffect(() => {
     if (!playing || !active || !ready) return;
-    const fps = oral ? 12 : brief ? (fixed ? 10 : 15) : filling ? 22 : 30,
-      last = steps?.after ?? (oral ? oralEnd : brief ? 84 : end);
+    const fps = inBody ? 21 : oral ? 12 : brief ? (fixed ? 10 : 15) : filling ? 22 : 30,
+      last = inBody ? (late ? 325 : 265) : (steps?.after ?? (oral ? oralEnd : brief ? 84 : end));
     const start = performance.now() - (frame * 1000) / fps;
     let req = requestAnimationFrame(tick);
     function tick(t: number) {
@@ -128,9 +134,19 @@ export function useSwallow(active: boolean, params: URLSearchParams, motion: boo
       } else req = requestAnimationFrame(tick);
     }
     return () => cancelAnimationFrame(req);
-  }, [active, playing, ready, brief, filling, steps, oral]);
+  }, [active, playing, ready, brief, filling, steps, oral, inBody, late]);
+  const wasActive = useRef(active);
+  useEffect(() => {
+    if (inBody && !wasActive.current) {
+      seek(184);
+      delay(false);
+      lookAt("route");
+    }
+    wasActive.current = active;
+  }, [active, inBody]);
   function toggle() {
-    if (steps && frame >= steps.after) setFrame(steps.before);
+    if (inBody && (frame >= (late ? 325 : 265) || frame < 50)) setFrame(56);
+    else if (steps && frame >= steps.after) setFrame(steps.before);
     else if (frame === end || (oral && frame === oralEnd)) setFrame(0);
     play(!playing);
   }
@@ -197,6 +213,38 @@ export function useSwallow(active: boolean, params: URLSearchParams, motion: boo
   };
 }
 type Replay = ReturnType<typeof useSwallow>;
+export function BodySwallow({ s, water }: { s: Replay; water: boolean }) {
+  const where = s.phase.waiting
+    ? "Waiting"
+    : s.phase.place < 14
+      ? "Throat"
+      : s.phase.place < 244
+        ? "Squeezing"
+        : s.phase.place < 279
+          ? "Entry"
+          : s.phase.place < 317
+            ? "Settling"
+            : "Received";
+  return (
+    <div role="group" aria-label="Before minute zero" className="sampleSwallow">
+      <button onClick={s.toggle} aria-label={s.playing ? "Pause swallow" : "Play swallow"}>
+        {s.playing ? <Pause size={14} /> : <Play size={14} />} {water ? "Sip" : "Bite"}
+      </button>
+      <input
+        type="range"
+        min={Math.min(56, s.frame)}
+        max={Math.max(s.late ? 325 : 265, s.frame)}
+        value={s.frame}
+        aria-label="One swallow in the body"
+        aria-valuetext={(s.frame / 30).toFixed(1) + " seconds, " + where}
+        onChange={(e) => s.seek(+e.target.value)}
+      />
+      <output>
+        {(s.frame / 30).toFixed(1)} s <small>{where}</small>
+      </output>
+    </div>
+  );
+}
 export function SwallowPlayer({ s, water, collect }: { s: Replay; water: boolean; collect: () => void }) {
   const ride = water && s.zone === "with-bite";
   const byGate = ride && s.frame >= 36 && s.frame <= 84;

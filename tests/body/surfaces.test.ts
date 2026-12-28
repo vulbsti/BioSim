@@ -73,7 +73,7 @@ import { pacemakerScene } from "../../app/body/pacemaker";
 import { thyroidScene } from "../../app/body/thyroid";
 import { adrenalScene } from "../../app/body/adrenal";
 import { pituitaryScene, sagittal } from "../../app/body/pituitary";
-import { bolusEye, followSwallow, swallowScene } from "../../app/body/swallowScene";
+import { bolusEye, followSwallow, swallowScene, bodyEsophagus } from "../../app/body/swallowScene";
 import { swallowAt } from "../../app/body/swallow";
 import { aromaRoute, flavorScene } from "../../app/body/flavor";
 import { prepareNose } from "../../app/body/nasalPassage";
@@ -2289,6 +2289,45 @@ test("the assembled body retains every selectable range, group and connection", 
     view.dispose();
   }
 
+  {
+    const passage = bodyEsophagus(body.get("stomach")!.geometry);
+    const active = () =>
+      passage.group.children.find((m) => m.name === "bolus" && m.visible) as T.Mesh | undefined;
+    const bounds = () => {
+      const mesh = active()!;
+      mesh.geometry.computeBoundingBox();
+      return mesh.geometry.boundingBox!;
+    };
+    passage.update(1, null, false);
+    assert.equal(active(), undefined, "An ordinary meal carries no repeated swallow");
+    for (const drink of [false, true]) {
+      let y = 1500;
+      for (const frame of [77, 100, 132, 184, 205, 221]) {
+        passage.update(1, frame, drink);
+        passage.group.updateMatrixWorld(true);
+        const point = bounds().getCenter(new T.Vector3());
+        assert.ok(point.y < y);
+        y = point.y;
+        const ray = new T.Raycaster(new T.Vector3(point.x, point.y, 400), new T.Vector3(0, 0, -1));
+        assert.equal(passage.pick(ray)?.object.name, "bolus");
+        passage.update(0, frame, drink);
+        assert.notEqual(passage.pick(ray)?.object.name, "bolus", "The closed coat hides the contents");
+      }
+      passage.update(1, 239, drink, true);
+      assert.ok(bounds().min.y > 1207, "A late opening holds the contents above the entry");
+      passage.update(1, 239, drink);
+      assert.ok(bounds().min.y < 1200, "From the same height, the usual swallow has entered");
+      passage.update(1, 265, drink);
+      if (drink) {
+        assert.equal(active(), undefined);
+        const pool = passage.group
+          .getObjectsByProperty("name", "bolus")
+          .find((m) => m.userData.pool && m.visible) as T.Mesh;
+        assert.ok(pool.geometry.getAttribute("position").count > 60);
+      } else assert.ok(bounds().max.y < 1145);
+    }
+    passage.dispose();
+  }
   {
     const view = swallowScene(body),
       water = { ...snapshot(createBody()), water: 600 };

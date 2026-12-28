@@ -1006,7 +1006,14 @@ export default function Body() {
     /^(?:air-sac~|hemoglobin~air-sac!)(bronchiole|alveoli)/.test(view);
   const breathDot = useRef<SVGCircleElement>(null);
   const branch = useSmallAirway(inTube || fromTube, params, data?.frames[i]?.breaths ?? 12);
-  const replay = useSwallow(swallowing, params, moving, id === "drink");
+  const swallowSample =
+    preview &&
+    focus === "stomach" &&
+    view === "surface~esophagus" &&
+    !watch &&
+    !step &&
+    (id === "meal" || id === "drink");
+  const replay = useSwallow(swallowing || swallowSample, params, moving, id === "drink", swallowSample);
   // Keep the experiment switcher across selections and responses.
   // Entering tissue gives that space to the scene, with a way back.
   const liveStage = showHome && layout !== "small" && !maximized && !step && !position;
@@ -2174,6 +2181,15 @@ export default function Body() {
     backTo(next);
   }
   function backTo(next: string) {
+    if (depth?.kind === "swallow" && next === "surface~esophagus~body") {
+      replay.seek(replay.frame);
+      replay.lookAt("route");
+      previewAt(true);
+      rememberEntry(null);
+      pick(wholeMetric);
+      study("surface~esophagus");
+      return;
+    }
     if (depth?.kind === "air-entry" && next === depth.parent && next.endsWith("~FJ2541~body")) {
       previewAt(true);
       rememberEntry(null);
@@ -3146,7 +3162,7 @@ export default function Body() {
     run(false);
     enterInside.current?.pauseRoute();
     clip?.pause();
-    if (swallowing) replay.seek(replay.frame);
+    if (swallowing || swallowSample) replay.seek(replay.frame);
     if (hearing) sound.run(false);
     if (sight) light.seek(light.f.time);
     if (involuntary) tap.seek(tap.f.time);
@@ -3461,38 +3477,55 @@ export default function Body() {
   function returnToBody() {
     if (!entered || entered === "body" || !focus) return returnToBodyOnOverview();
     if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
+    if (entered === "stomach" && swallowing && enteredPatch.current === "surface~esophagus") {
+      replay.seek(replay.frame);
+      replay.lookAt("route");
+    }
     inspect(entered, true);
     pinSection(pin);
   }
-  const siteAction = direct
+  const siteAction = swallowSample
     ? {
-        label: direct.label,
+        label: "Follow swallow",
         open: () => {
-          enter();
-          navigateStudy(direct.destination);
+          run(false);
+          replay.seek(replay.frame);
+          replay.lookAt("route");
+          enteredPatch.current = view;
+          rememberEntry("stomach");
+          previewAt(false);
+          study(address("swallow", view + "~body"));
         },
       }
-    : currentPart && facial
-      ? { label: facial.label, open: enterActivity }
-      : currentPart && focus === "muscle" && !watch && (foodAt === "glycogen" || foodAt === "proteinStore")
-        ? {
-            label: foodAt === "glycogen" ? "See glycogen" : "Build protein",
-            open: () => {
-              enter();
-              study(address(foodAt === "glycogen" ? "reserve" : "muscle-amino", view));
-              pick(foodAt === "glycogen" ? "mealMuscle" : "proteinGain");
-            },
-          }
-        : currentPart && focus === "muscle" && id === "run"
+    : direct
+      ? {
+          label: direct.label,
+          open: () => {
+            enter();
+            navigateStudy(direct.destination);
+          },
+        }
+      : currentPart && facial
+        ? { label: facial.label, open: enterActivity }
+        : currentPart && focus === "muscle" && !watch && (foodAt === "glycogen" || foodAt === "proteinStore")
           ? {
-              label: "See oxygen",
+              label: foodAt === "glycogen" ? "See glycogen" : "Build protein",
               open: () => {
                 enter();
-                study(address("fibres", view));
-                pick("muscleUse");
+                study(address(foodAt === "glycogen" ? "reserve" : "muscle-amino", view));
+                pick(foodAt === "glycogen" ? "mealMuscle" : "proteinGain");
               },
             }
-          : undefined;
+          : currentPart && focus === "muscle" && id === "run"
+            ? {
+                label: "See oxygen",
+                open: () => {
+                  enter();
+                  study(address("fibres", view));
+                  pick("muscleUse");
+                },
+              }
+            : undefined;
   const bodySelection =
     inPlace ||
     (focus === "skin" && aboutSkin(view)) ||
@@ -3510,15 +3543,22 @@ export default function Body() {
     view.split("~")[0] === "activity" &&
     (id === "meal" || id === "drink");
   const skinSite = focus === "skin" && !depth ? aboutSkin(view) : undefined;
-  const localInfo =
-    skinSite ??
-    (draining
-      ? emptyingNote(view, id === "drink")
-      : carrying
-        ? passageText(view.split("~")[1], frame)
-        : pumping
-          ? pumpName(view.split("~")[1])
-          : whatIsSelected(focus, displayView));
+  const localInfo = swallowSample
+    ? {
+        name: "Esophagus",
+        text:
+          "A squeeze follows the " +
+          (id === "drink" ? "sip" : "bite") +
+          " down. The folds flatten ahead of it. The lower ring opens to receive it. Scrub this single swallow before minute zero. Your experiment stays at the selected minute.",
+      }
+    : (skinSite ??
+      (draining
+        ? emptyingNote(view, id === "drink")
+        : carrying
+          ? passageText(view.split("~")[1], frame)
+          : pumping
+            ? pumpName(view.split("~")[1])
+            : whatIsSelected(focus, displayView)));
   const activeView =
     preview || stage >= 0
       ? ""
@@ -3663,9 +3703,11 @@ export default function Body() {
                 : wallTarget !== undefined
                   ? ribWork("", wallTarget)
                   : preview && focus === "stomach" && !watch && (id === "drink" || id === "meal")
-                    ? "Open the wall and watch the stomach squeeze. Tap the bend at its exit to follow " +
-                      (id === "drink" ? "the water" : "a portion of food") +
-                      " into the intestine."
+                    ? swallowSample
+                      ? localInfo!.text
+                      : "Open the wall and watch the stomach squeeze. Tap the bend at its exit to follow " +
+                        (id === "drink" ? "the water" : "a portion of food") +
+                        " into the intestine."
                     : focus === "gut" && (preview || view === "activity") && (id === "drink" || id === "meal")
                       ? !frame.time
                         ? "The stomach still holds this " +
@@ -5291,7 +5333,7 @@ export default function Body() {
                       : "gut",
               );
           }}
-          swallow={swallowing ? replay : undefined}
+          swallow={swallowing || swallowSample ? replay : undefined}
           bodySection={inPlace}
           depth={depth}
           follow={follow}
