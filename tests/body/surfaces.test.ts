@@ -2559,6 +2559,27 @@ test("the assembled body retains every selectable range, group and connection", 
     assert.deepEqual(optics(75), early);
     assert.deepEqual(optics(171), splash);
     assert.deepEqual(optics(330), finished);
+    // Pick the group that is falling, then use the very same ray
+    // with the wall closed. The identity follows arrival order even
+    // though the renderer packs instances by their final seats.
+    const [bx, by] = optics(165).centres[6];
+    const fromFront = new T.Raycaster(new T.Vector3(bx, by, 320), new T.Vector3(0, 0, -1));
+    passage.group.updateMatrixWorld(true);
+    assert.equal(passage.pickIntake(fromFront), "bite-7");
+    const focused = (target: string) => {
+      passage.update(1, 165, false, false, first, true, target);
+      const seen: T.InstancedMesh[] = [];
+      passage.group.traverseVisible((m) => {
+        if (m instanceof T.InstancedMesh && m.name === "chosen-bite") seen.push(m);
+      });
+      return pose(seen);
+    };
+    const held = focused("bite-7");
+    assert.equal(held.length, 19);
+    assert.equal(focused("").length, 0);
+    assert.deepEqual(focused("bite-7"), held);
+    passage.update(0, 165, false, false, first, true);
+    assert.equal(passage.pickIntake(fromFront), "stomach");
     const heightAt = (t: number, water: number) => {
       passage.update(1, t, true, false, { ...first, water, stomach: 0, stomachFat: 0, stomachProtein: 0 });
       let y = 0;

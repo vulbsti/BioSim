@@ -2306,7 +2306,7 @@ export default function Body() {
   }
   function backTo(next: string) {
     if (depth?.kind === "swallow" && next === "surface~esophagus~body") {
-      replay.seek(replay.frame);
+      replay.trackBite(depth.target);
       if (replay.filling) replay.seeInside(false);
       else replay.lookAt("route");
       previewAt(true);
@@ -3609,7 +3609,7 @@ export default function Body() {
     if (!entered || entered === "body" || !focus) return returnToBodyOnOverview();
     if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
     if (entered === "stomach" && swallowing && enteredPatch.current === "surface~esophagus") {
-      replay.seek(replay.frame);
+      replay.trackBite(depth?.target ?? "");
       if (replay.filling) replay.seeInside(false);
       else replay.lookAt("route");
     }
@@ -3637,7 +3637,7 @@ export default function Body() {
               enteredPatch.current = view;
               rememberEntry("stomach");
               previewAt(false);
-              study(address("swallow", view + "~body"));
+              study(address("swallow", view + "~body", replay.held));
             },
           }
         : preview &&
@@ -3706,14 +3706,23 @@ export default function Body() {
     (id === "meal" || id === "drink");
   const skinSite = focus === "skin" && !depth ? aboutSkin(view) : undefined;
   const localInfo = swallowSample
-    ? {
-        name: "Esophagus",
-        text: replay.filling
-          ? "Each arrival adds to the contents. The replay compresses the intervals between 12 example mouthfuls. It runs before minute zero, keeping your experiment at the selected minute. Choose Watch inside to follow the same arrival at the surface."
-          : "A squeeze follows the " +
-            (id === "drink" ? "sip" : "bite") +
-            " down. The folds flatten ahead of it. The lower ring opens to receive it. Scrub this single swallow before minute zero. Your experiment stays at the selected minute.",
-      }
+    ? replay.bites?.selected
+      ? {
+          name: "Bite " + replay.bites.selected,
+          text:
+            (replay.bites.selected > replay.bites.settled
+              ? "These pieces are arriving together through the inlet. Move the slider forward to see where they settle. "
+              : "The highlighted pieces arrived in the same mouthful. Watch them shift as another bite joins the pool. ") +
+            "Choose Watch inside to inspect this group from the lining. The number marks its order in this example.",
+        }
+      : {
+          name: replay.filling ? "Stomach" : "Esophagus",
+          text: replay.filling
+            ? "Each arrival adds to the contents. The replay compresses the intervals between 12 example mouthfuls. It runs before minute zero, keeping your experiment at the selected minute. Choose Watch inside to follow the same arrival at the surface."
+            : "A squeeze follows the " +
+              (id === "drink" ? "sip" : "bite") +
+              " down. The folds flatten ahead of it. The lower ring opens to receive it. Scrub this single swallow before minute zero. Your experiment stays at the selected minute.",
+        }
     : (skinSite ??
       (draining
         ? emptyingNote(view, id === "drink")

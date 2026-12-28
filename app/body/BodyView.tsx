@@ -862,6 +862,7 @@ export function BodyView(props: Props) {
           ? (fades[props.focus] ?? 75)
           : 75;
   const openDigestiveWall = (amount: number) => {
+    if (!amount && props.swallow?.held) props.swallow.trackBite("");
     if (sectionKind) {
       setBodyCut(amount);
       if (amount > 0 && !bodySection) {
@@ -3966,6 +3967,9 @@ export function BodyView(props: Props) {
     enterWall,
   };
   const bloodMap = inBlood;
+  const fullAmount = props.id === "drink" ? props.series.frames[0].water : props.series.frames[0].stomach;
+  const intake = props.swallow?.received;
+  const receivedSoFar = intake ? Math.round(fullAmount * intake.share * 10) / 10 : undefined;
   const total = props.shares.reduce((a, [key]) => a + props.frame[key], 0);
   const showBar =
     !props.swallow?.sequence &&
@@ -7028,6 +7032,14 @@ export function BodyView(props: Props) {
         });
       }
       if (swallowTube?.group.visible) {
+        const s = live.current.swallow;
+        if (s?.filling && live.current.openInPlace) {
+          const bite = swallowTube.pickIntake(ray);
+          // The atlas wall is replaced for this replay. The visible
+          // lining must catch the touch before any deeper organ.
+          if (bite === "stomach") return choice("Stomach", () => s.trackBite(""));
+          if (bite) return choice("Bite " + biteId(bite), () => s.trackBite(s.held === bite ? "" : bite));
+        }
         const hit = swallowTube.pick(ray);
         if (hit && hit.point.y > 1200) {
           return choice("Esophagus", () => {
@@ -7837,6 +7849,7 @@ export function BodyView(props: Props) {
       previousLanding = "",
       previousEdgeSite = "",
       oldMouthful = -1,
+      heldMouthful = "",
       fillingBody = false,
       oldBranch: Study["branch"],
       oldColon: Study["colon"],
@@ -8674,6 +8687,7 @@ export function BodyView(props: Props) {
         (!deliveryNow || deliveryAt.current === oldDrop) &&
         (swallow?.frame ?? -1) === oldMouthful &&
         !!swallow?.filling === fillingBody &&
+        (swallow?.held ?? "") === heldMouthful &&
         (swallow?.late ?? false) === oldDelay &&
         (depth?.transfer ?? "") === (canvas.dataset.crossing ?? "") &&
         (depth?.crossingPart ?? "") === (canvas.dataset.crossingPart ?? "") &&
@@ -8768,6 +8782,7 @@ export function BodyView(props: Props) {
       oldThrough = live.current.through;
       oldMouthful = swallow?.frame ?? -1;
       fillingBody = !!swallow?.filling;
+      heldMouthful = swallow?.held ?? "";
       oldDelay = swallow?.late ?? false;
       oldBranch = depth?.branch ?? live.current.airwayTip?.unit;
       oldColon = depth?.colon;
@@ -9974,7 +9989,10 @@ export function BodyView(props: Props) {
           sample ? sample.late : false,
           sample ? live.current.series.frames[0] : undefined,
           !!sample && sample.filling,
+          sample ? sample.held : "",
         );
+        if (sample && sample.held) canvas.dataset.mouthful = sample.held;
+        else delete canvas.dataset.mouthful;
         canvas.dataset.gullet = sample ? (sample.filling ? "fill-" : "") + String(sample.frame) : "wall";
         if (sample) {
           meshes.get("stomach")!.visible = false;
@@ -9986,6 +10004,7 @@ export function BodyView(props: Props) {
       } else if (swallowTube) {
         swallowTube.group.visible = false;
         delete canvas.dataset.gullet;
+        delete canvas.dataset.mouthful;
       }
       if (pancreaticOutlet) pancreaticOutlet.group.visible = false;
       const connecting =
@@ -12005,6 +12024,13 @@ export function BodyView(props: Props) {
                 )}
                 {props.selectionInfo.protein !== undefined ? (
                   <ChainShare long={props.selectionInfo.protein} />
+                ) : intake ? (
+                  <div aria-label="Received before minute zero">
+                    {receivedSoFar} of {fullAmount} {props.id === "drink" ? "mL water" : "g carbs"} ·
+                    illustrated
+                  </div>
+                ) : props.swallow?.sequence ? (
+                  <div>Single {props.id === "drink" ? "sip" : "bite"} · before minute zero</div>
                 ) : depth?.colon ? (
                   <div>{sampleReading(depth, depth.colon)}</div>
                 ) : (depth?.replay && props.clip) || depth?.canal !== undefined ? (
@@ -12242,7 +12268,7 @@ export function BodyView(props: Props) {
         </div>
       )}
       {!bodyTube &&
-        (state === "ready" || survey === "passage") &&
+        (state === "ready" || survey === "passage" || survey === "landing") &&
         (tractOpen || openInPlace || bowelOpen || bowelPanel || sectionKind) &&
         selectedPlace !== "portal" &&
         !samplesHere &&
@@ -20675,6 +20701,7 @@ export function BodyView(props: Props) {
           organ={props.preview}
           area={localArea}
           esophagus={openInPlace ? !!props.swallow : undefined}
+          bites={openInPlace && wallAmount > 0 ? props.swallow?.bites : undefined}
           landing={
             localArea === "passage"
               ? {

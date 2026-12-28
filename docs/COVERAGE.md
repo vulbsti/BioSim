@@ -85,6 +85,8 @@ Eight front and seven rear selections on the body and in Parts, action cues for 
 
 **What to check next**
 
+In **At stomach**, select a falling piece before it meets the surface. Watch the surrounding wall and other pieces fade. Follow that one group through the landing and choose **Watch inside**. Check the same bite number and the amount received so far. Choose another bite inside, come back and rewind to before its arrival. A bite number identifies a group of illustrated fragments by arrival order, without assigning it a separate lab measurement. Closing the wall should hide all picks inside. The amount received uses the same illustrated share as the pool.
+
 Switch between **Full passage** and **At stomach**. Pan toward the inlet, save a link and open it on a short, wide screen. The inlet should stay in view. After entering the stomach and returning, go back to the meal timeline. Look for the full digestive system again.
 
 Watch the surface as a mouthful lands, first from the front and then from above. Try water and a mixed meal at the same stage. Check that a submerged fragment can still be distinguished from its surroundings. Scrub back to one bite. Later pieces and their influence on the liquid should disappear together.

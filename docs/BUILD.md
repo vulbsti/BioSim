@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [See a bite land up close](http://localhost:3016/body/?case=meal&food=mixed&dose=75&live=1&still=1&t=48&organ=stomach&scope=body&view=surface~esophagus&angle=body-landing&pose=0,0,1,0,0,0&swallow=265&filling=165&fillFrom=route&arrival=1) · [PR 849](https://github.com/vulbsti/BioSim/pull/849). Scrub across the liquid surface. Choose **Full passage**, then **At stomach**. Watch inside and come back at the same point. Try turning the phone.
+**Current work.** [Hold Bite 7 in place](http://localhost:3016/body/?case=meal&food=mixed&dose=75&live=1&still=1&t=48&organ=stomach&scope=body&view=surface~esophagus&angle=body-landing&pose=0,0,1,0,0,0&swallow=265&filling=165&fillFrom=route&arrival=1&mouthful=bite-7) · [PR 850](https://github.com/vulbsti/BioSim/pull/850). Move forward until it lands. Open **Watch inside** and choose another bite. Go back to the body and check the number. Rewind past its arrival. Try tapping the food itself.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Let someone select one arrived bite on the body, see its neighbours fade in place and carry that same bite into the interior. Check how it looks on rewind and on return. Keep water and the ordinary wall distinct.
+**Next visible work.** Keep the way from filling into digestion in view on phones. From a selected group that has broken apart, let a visitor investigate what can leave through the outlet at that minute. Preserve the distinction between the representative outgoing flake and the bitten group. Then review the overview across the four experiments.
 
-**Verification so far.** The 844 run passed 594 Body and 17 Pulse checks. The 808 browser walkthrough passed. The 842 walk is running with the revised ventricular target. Checked the entry and return at 390, 568 and 1366 pixels. Reopened a panned view on a short landscape screen, checked the same target and tested entering and leaving the stomach. Repeated the separate swallow and filling replays as well. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 849 run passed 595 Body and 17 Pulse checks. The 808 walkthrough passed. The 842 walk is running with the revised ventricular target. Selected a falling piece by touch and mouse. Checked the same bite inside, switched to an earlier group, came back, reopened a link, scrubbed back and closed the wall. Checked the 320, 390, 568 and 1366 pixel views and re-ran the assembled body checks. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Keep one bite in view across the landing and the inner surface · [PR 850](https://github.com/vulbsti/BioSim/pull/850)
+
+Tap a group of pieces or choose its arrival number. The neighbours fade, and the same group stays in focus as it settles. The interior and body now exchange the selection. The amount shown in the filling study uses the share received so far. Rewinding clears unavailable groups. The visible lining catches taps before deeper organs.
 
 ### 28 December · Keep the landing in view when you turn the phone or share a close-up · [PR 849](https://github.com/vulbsti/BioSim/pull/849)
 
