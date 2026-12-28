@@ -30939,4 +30939,75 @@ async function traceMaterialsAcrossScales(
     await p.getByRole("button", { name: "Add fibre", exact: true }).waitFor();
     assert.equal(await dial.count(), 0);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=120&organ=gut&view=colon-wall~colon-wall!colon%2521%2521water~~cross&later=360&still=1&cut=21&angle=one-crossing&pose=0,0,1,0,0,0&full=1",
+    );
+    await ready();
+    const track = p.getByLabel("Trace water across the lining", { exact: true });
+    const time = p.getByLabel("Time after meal");
+    const button = (name: string) => p.getByRole("button", { name, exact: true });
+    const play = "Play water crossing",
+      pause = "Pause water crossing";
+    const waitPast = (q: number) =>
+      p.waitForFunction(
+        (min: number) =>
+          Number(
+            document.querySelector<HTMLInputElement>('input[aria-label="Trace water across the lining"]')
+              ?.value,
+          ) > min,
+        q,
+      );
+    await track.waitFor();
+    assert.equal(await track.inputValue(), "21");
+    await click(play);
+    await waitPast(25);
+    await click(pause);
+    const hold = await track.inputValue();
+    await p.waitForTimeout(210);
+    assert.equal(await track.inputValue(), hold);
+    assert.equal(await time.inputValue(), "360");
+    await click(play);
+    await click("Surface cells");
+    await button(play).waitFor();
+    await click("Surface cells");
+    await track.fill("84");
+    await click(play);
+    await button("Replay water crossing").waitFor();
+    assert.equal(await time.inputValue(), "360");
+    assert.equal(await track.inputValue(), "100");
+    await click("Replay water crossing");
+    await button(pause).waitFor();
+    await waitPast(2);
+    assert.ok(Number(await track.inputValue()) < 65);
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    const at = new URL(link).searchParams.get("cut");
+    await p.waitForTimeout(132);
+    assert.equal(await track.inputValue(), at);
+    await p.goto(link);
+    await ready();
+    await button(play).waitFor();
+    assert.equal(await track.inputValue(), at);
+    await click(play);
+    await button(pause).waitFor();
+    await track.fill("52");
+    await button(play).waitFor();
+    assert.equal(await track.inputValue(), "52");
+    await click(play);
+    await click("8 hours");
+    await button(play).waitFor();
+    await click(play);
+    await time.fill("960");
+    await p.getByRole("button", { name: "Go to 6h", exact: true }).waitFor();
+    assert.equal(await button(pause).count(), 0);
+    assert.ok(await track.isDisabled());
+    await click("Go to 6h");
+    await click(play);
+    await click("Glands");
+    await click("One crossing");
+    await button(play).waitFor();
+    assert.equal(await time.inputValue(), "360");
+  }
 }

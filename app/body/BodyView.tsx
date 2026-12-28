@@ -92,7 +92,7 @@ import { BronchialMap, BronchialRoutes, BranchStops } from "./BronchialMap";
 import { atAirway, airLandmarks } from "./nasalStudy";
 import { StomachLocator } from "./StomachLocator";
 import { sampleReading, strandNumber, strandsPresent } from "./colonStudy";
-import { ColonLocator } from "./ColonPlayer";
+import { ColonLocator, useWaterPlayback } from "./ColonPlayer";
 import { passageEye, onPortion, withinBend, villusWindow, wallSeat } from "./insideBend";
 import {
   followingAllowed,
@@ -1183,7 +1183,7 @@ export function BodyView(props: Props) {
           depth?.kind === "bronchiole"
         ? 0
         : depth?.waterStep
-          ? 38
+          ? 11
           : submerged
             ? 72
             : atFolds
@@ -1268,6 +1268,12 @@ export function BodyView(props: Props) {
   const cut = (n: number) => {
     if (openingKey) setOpenings((prev) => ({ ...prev, [openingKey]: n }));
   };
+  const waterPlayback = useWaterPlayback(
+    depth?.waterStep ? props.colon : undefined,
+    props.view,
+    opening,
+    cut,
+  );
   const takeAirway = (id: string, start = 0) => {
     setOpenings((prev) => ({ ...prev, "branch-travel": start }));
     study(address("air-entry", alongBranch ? depth!.parent : props.view || "surface") + "~~to-" + id);
@@ -3470,6 +3476,7 @@ export function BodyView(props: Props) {
     zoom = useRef((n: number) => {}),
     live = useRef({
       ...props,
+      moving: props.moving || waterPlayback.playing,
       admittedSugar,
       ring,
       ringSection,
@@ -3534,6 +3541,7 @@ export function BodyView(props: Props) {
     (props.id === "meal" || props.id === "drink");
   live.current = {
     ...props,
+    moving: props.moving || waterPlayback.playing,
     admittedSugar,
     ring,
     ringSection,
@@ -14404,13 +14412,32 @@ export function BodyView(props: Props) {
                       )}
                       {!!props.colon.f.uptake &&
                         (depth.waterStep ? (
-                          <span className={"waterStage" + (opening < 36 ? " saltStage" : "")}>
-                            {opening < 36
-                              ? "Salt moves in"
-                              : opening < 72
-                                ? "Water follows"
-                                : "Into the vessel"}
-                          </span>
+                          <button
+                            className={"depthBack waterStage crossPlay" + (opening < 36 ? " saltStage" : "")}
+                            type="button"
+                            onClick={waterPlayback.toggle}
+                            aria-label={
+                              waterPlayback.playing
+                                ? "Pause water crossing"
+                                : opening === 100
+                                  ? "Replay water crossing"
+                                  : "Play water crossing"
+                            }
+                            title={waterPlayback.playing ? "Pause here" : "Watch the crossing at this hour"}
+                          >
+                            {waterPlayback.playing ? (
+                              <Pause size={12} fill="currentColor" aria-hidden />
+                            ) : (
+                              <Play size={12} fill="currentColor" aria-hidden />
+                            )}
+                            {opening === 100
+                              ? "Watch again"
+                              : opening < 36
+                                ? "Salt moves in"
+                                : opening < 72
+                                  ? "Water follows"
+                                  : "Into the vessel"}
+                          </button>
                         ) : (
                           <button
                             className="depthBack waterWay"
@@ -16916,6 +16943,8 @@ export function BodyView(props: Props) {
                 <input
                   type="range"
                   aria-label={depth.opening}
+                  step={depth.waterStep ? 0.5 : 1}
+                  onPointerDown={depth.waterStep ? waterPlayback.pause : undefined}
                   disabled={depth.waterStep && !props.colon?.f.uptake}
                   aria-valuetext={
                     depth.waterStep
@@ -16933,6 +16962,7 @@ export function BodyView(props: Props) {
                   max={100}
                   onChange={(e) => {
                     const n = Number(e.target.value);
+                    if (depth.waterStep) waterPlayback.pause();
                     (inAirway ? travelAir : swallowing && !props.swallow?.filling ? setSwallowCut : cut)(n);
                     if (
                       !n &&
@@ -20992,6 +21022,7 @@ export function BodyView(props: Props) {
           {state === "ready" && (
             <ViewLinkButton
               capture={() => {
+                if (depth?.waterStep) waterPlayback.pause();
                 const local = new URLSearchParams(props.bookmark.current?.());
                 const pose = local.get("orbit")!.split(",").map(Number);
                 const url = new URL("/body/?" + props.share.query, location.origin);

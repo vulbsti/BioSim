@@ -13616,6 +13616,14 @@ body:has(.whereAtlas[open]) {
   color: #8adef5;
   font-size: 12px;
 }
+.whole .depthTop .waterStage.crossPlay {
+  min-width: min(129px, 35vw);
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
 .whole .depthTop .waterStage.saltStage {
   color: #f9c96a;
 }

@@ -293,7 +293,7 @@ export function colonExchangeScene(): InteriorScene {
       // In the enlarged cut the two visible paths replace the broad
       // colour cue. The meal still controls whether there is any uptake.
       single = !!study.waterStep && uptake > 0;
-      surface(opening, single ? uptake : 0);
+      const hasIons = surface(opening, single ? uptake : 0);
       frontCue(t, single ? 0 : uptake, target);
       if (uptake && !single) {
         for (const [i, x] of betweenCrypts.entries()) {
@@ -314,7 +314,8 @@ export function colonExchangeScene(): InteriorScene {
         }
       }
       salt.end();
-      d.focus((target === "salt" || target === "water") && !uptake ? "" : target);
+      const absent = target === "salt" ? (single ? !hasIons : !uptake) : target === "water" && !uptake;
+      d.focus(absent ? "" : target);
     },
   };
 }
