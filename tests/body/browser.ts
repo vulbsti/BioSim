@@ -30785,4 +30785,50 @@ async function traceMaterialsAcrossScales(
     assert.equal(await stage("skin-near"), held);
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "192");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=120&organ=gut&view=colon-path~colon-path!large!transverse~~inside&later=355&still=1&cut=23&angle=in-colon&pose=0,0,1,0,0,0&full=1",
+    );
+    await ready();
+    const cv = p.locator('canvas[data-extent="in-colon"]');
+    await cv.waitFor();
+    await p.waitForTimeout(550);
+    const at = () => cv.getAttribute("data-camera");
+    const pose = await at();
+    const time = p.getByLabel("Time after meal");
+    const readout = p.locator(".laterTime .readout strong");
+    const absorbed = await readout.innerText();
+    await click("Gas");
+    await p.locator('canvas[data-target="gas"]').waitFor();
+    await p.locator(".sampleTag span").filter({ hasText: "g/h" }).waitFor();
+    await click("Remove fibre");
+    await p.locator(".sampleTag span").filter({ hasText: "No tagged fibre" }).waitFor();
+    assert.equal(await time.inputValue(), "355");
+    assert.equal(await at(), pose);
+    await click("Fluid");
+    await p.locator('canvas[data-target="fluid"]').waitFor();
+    assert.equal(await readout.innerText(), absorbed);
+    const hasGas = () => p.getByRole("button", { name: "Gas", exact: true }).count();
+    assert.equal(await hasGas(), 0);
+    await click("Add fibre");
+    await p.getByRole("button", { name: "Gas", exact: true }).waitFor();
+    await click("8 hours");
+    await time.fill("910");
+    await p.waitForTimeout(300);
+    assert.equal(await hasGas(), 0);
+    await click("20 hours");
+    await p.getByRole("button", { name: "Gas", exact: true }).waitFor();
+    await time.fill("240");
+    assert.equal(await hasGas(), 0);
+    await time.fill("720");
+    assert.equal(await at(), pose);
+    await click("Gas");
+    await click("Microbes");
+    await p.locator('canvas[data-tissue="flora"]').waitFor();
+    await click("Inside colon");
+    await p.locator('canvas[data-target="gas"][data-extent="in-colon"]').waitFor();
+    assert.equal(await at(), pose);
+    assert.equal(await time.inputValue(), "720");
+  }
 }

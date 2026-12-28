@@ -5844,7 +5844,12 @@ export default function Body() {
         <KneePlayer s={knee} />
       ) : later ? (
         <ColonPlayer
-          fermentation={depth?.kind === "flora"}
+          fermentation={
+            depth?.kind === "flora" ||
+            (depth?.kind === "colon-path" &&
+              !!depth.lumen &&
+              (depth.target === "gas" || depth.target === "fibre"))
+          }
           s={passage}
           moving={moving}
           freeze={() => animate(!moving)}

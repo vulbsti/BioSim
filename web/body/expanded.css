@@ -653,7 +653,20 @@
       gap: 3px;
     }
     & > .colonLocator {
-      top: 132px;
+      top: 100px;
+    }
+    &.ridingColon > .depthTop .responseChoice button {
+      gap: 1px;
+      min-width: 30px;
+    }
+    @media (max-width: 382px) {
+      &.ridingColon > .sites {
+        gap: 3px;
+      }
+      &.ridingColon > .sites button {
+        font-size: 11px;
+        padding-inline: 4px;
+      }
     }
     @media (max-width: 340px) {
       & > .depthTop button {

@@ -12325,6 +12325,69 @@ body:has(.whereAtlas[open]) {
   border-radius: 15px;
   padding: 5px;
 }
+.whole .bodyScene .sampleTag {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  top: 57px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 12px;
+  background: #0c1926df;
+  color: #d9ede8;
+  padding: 4px 10px 4px 4px;
+  border-radius: 22px;
+  white-space: nowrap;
+}
+.whole .bodyScene .sampleTag button {
+  border: 1px solid #77d8c9;
+  background: #183138;
+  color: #97efde;
+  border-radius: 20px;
+  min-height: 30px;
+  padding: 3px 9px;
+  font-weight: 500;
+}
+.whole .bodyScene .sampleTag:not(:has(span)) {
+  padding-right: 4px;
+}
+@media (max-width: 740px) {
+  .whole .bodyScene.ridingColon.maximized.immersed > .spot .spotInfo {
+    --room-for-detail: 0;
+  }
+  .whole .bodyScene.ridingColon .sampleTag {
+    gap: 4px;
+  }
+}
+@media (max-width: 362px) {
+  .whole .bodyScene.ridingColon:not(.maximized) .sampleTag {
+    left: 5px;
+    padding-right: 5px;
+  }
+  .whole .bodyScene.ridingColon:not(.maximized) .sampleTag button {
+    padding-inline: 6px;
+  }
+  .whole .bodyScene.ridingColon:not(.maximized) > .sites {
+    gap: 3px;
+  }
+  .whole .bodyScene.ridingColon:not(.maximized) > .sites button {
+    font-size: 11px;
+    padding-inline: 4px;
+  }
+}
+@media (max-width: 960px) {
+  .whole .bodyScene .sampleTag {
+    left: 12px;
+    top: 56px;
+    transform: none;
+    font-size: 11px;
+  }
+  .whole .bodyScene.maximized .sampleTag {
+    top: 92px;
+  }
+}
 .whole .bodyScene .colonLocator:hover {
   background: #101c22;
   border-color: #7ae9d5;

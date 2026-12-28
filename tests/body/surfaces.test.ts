@@ -1563,6 +1563,36 @@ test("the assembled body retains every selectable range, group and connection", 
         }
       }
       for (const key of ["lining", "folds", "fluid", "sample"]) assert.ok(targets.has(key), key);
+      const caps = d.group.getObjectByName("gas") as T.InstancedMesh;
+      const water = d.group.getObjectByName("fluid") as T.Mesh<T.BufferGeometry, T.Material>;
+      const showAt = (hour: number, fast: boolean, fibre: boolean) => {
+        inside.colon = colonAt([{ hour: 5, share: 1 }], hour, fast, fibre);
+        d.update(frame, 0, 0, "", 0.23, 0, false, inside);
+        d.group.updateMatrixWorld(true);
+        return caps.count;
+      };
+      const early = showAt(6, false, true);
+      assert.ok(early > 20 && caps.visible && water.material.transparent && !water.material.depthWrite);
+      const hit = new T.Vector3(),
+        matrix = new T.Matrix4();
+      let gas = false;
+      for (let i = 0; i < caps.count; i++) {
+        caps.getMatrixAt(i, matrix);
+        assert.ok(matrix.elements.every(Number.isFinite));
+        hit.set(0, 0.54, 0).applyMatrix4(matrix).applyMatrix4(caps.matrixWorld);
+        if (!gas) gas = d.pick(new T.Raycaster(eye, hit.sub(eye).normalize())) === "gas";
+      }
+      assert.ok(gas, "at least one cap can be selected in the passage");
+      const waterBalance = () => [inside.colon!.water, inside.colon!.recovered, inside.colon!.uptake];
+      const content = waterBalance();
+      assert.equal(showAt(6, false, false), 0);
+      assert.ok(!caps.visible && water.visible);
+      assert.deepEqual(waterBalance(), content);
+      assert.ok(showAt(16, false, true) < early && caps.count > 0);
+      assert.equal(showAt(16, true, true), 0);
+      assert.equal(showAt(26, false, true), 0);
+      assert.equal(showAt(4, false, true), 0);
+      assert.ok(!water.visible);
       // Outside again, near-wall clipping and raycasts must be restored.
       d.update(frame, 0, 0, "", 1, 0, false, view);
       d.group.updateMatrixWorld(true);
