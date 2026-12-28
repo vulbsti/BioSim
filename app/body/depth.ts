@@ -114,6 +114,7 @@ import { juicePathStudy, bilePathStudy } from "./pancreaticJourneyStudy";
 import { pouchStudy } from "./gallbladderStudy";
 import { biliaryStudy } from "./biliaryStudy";
 import { fatStudy } from "./lipids";
+import { wallStudy } from "./wallStudy";
 import { iliacStudy, iliacAddress, type IliacView } from "./iliacStudy";
 import { circuitStudy } from "./circuitStudy";
 import { gasCellStudy } from "./carbonCellStudy";
@@ -213,6 +214,7 @@ export type StudyKind =
   | "biliary"
   | "adipose"
   | "lymph"
+  | "vessel-wall"
   | "iliac"
   | "gas-cell"
   | "oxygen-loop"
@@ -319,6 +321,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   crista: "Inner membrane · two proteins",
   synthase: "Human ATP synthase · 8H9S",
   mitochondrion: "Muscle cell · slow illustration",
+  "vessel-wall": "Atlas wall · enlarged blood cells",
   iliac: "Pelvis · illustrated vessel lining",
   "gas-cell": "Red cell · molecular view",
   "oxygen-loop": "Lung to thigh · illustrated timing",
@@ -430,6 +433,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
 };
 export type Site = { id: string; name: string; note: string; color?: string; trace?: Metric };
 export type Study = {
+  wallSample?: import("./wallSample").WallSample;
   branches?: import("./circuitNetwork").CircuitAtlas;
   branchFrame?: string;
   iliac?: IliacView;
@@ -904,6 +908,7 @@ export function studyFor(
   volume = 0,
 ): Study | null {
   const { name, parent, target, sample, encoded } = unpackStudy(view);
+  if (focus === "vessels" && id === "run" && name === "vessel-wall") return wallStudy(parent, target);
   if (focus === "vessels" && id === "run" && name === "iliac") return iliacStudy(parent, target, sample);
   if (focus === "vessels" && id === "run" && name === "gas-cell")
     return gasCellStudy(parent, target, sample === "lung");

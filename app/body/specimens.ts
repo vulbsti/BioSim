@@ -7,6 +7,7 @@ import { headSupply } from "./headSupply";
 import { coronaryDelivery } from "./coronaryDelivery";
 import { coronarySection } from "./coronarySection";
 import { aorticArch } from "./aorta";
+import { wallWindow } from "./wallWindow";
 import { iliacScene } from "./iliac";
 import { oxygenCircuit } from "./oxygenCircuit";
 import { cavalReturn } from "./cavalReturn";
@@ -179,6 +180,7 @@ export const specimens: Record<
   "vein-mouths": () => fromAtrium(),
   "caval-mouths": () => fromAtrium(true),
   "lung-outlet": pulmonaryOutlet,
+  "vessel-wall": wallWindow,
   iliac: iliacScene,
   "oxygen-loop": oxygenCircuit,
   "caval-return": cavalReturn,
@@ -330,6 +332,7 @@ const anatomical = new Set<StudyKind>([
   "coronary-slice",
   "head-supply",
   "lung-loop",
+  "vessel-wall",
   "oxygen-loop",
   "caval-return",
   "chambers",

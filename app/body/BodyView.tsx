@@ -1179,38 +1179,40 @@ export function BodyView(props: Props) {
   const receivingView = !!props.swallow?.inside || !!depth?.facingInlet;
   const atFolds = !!depth?.esophagus?.wall;
   const startingDepth =
-    depth?.kind === "bile-pouch"
-      ? 76
-      : (depth?.kind === "gastric-fluid" && depth.target !== "lining" && depth.target !== "blood") ||
-          depth?.elbow ||
-          depth?.kind === "cones" ||
-          depth?.kind === "bronchiole"
-        ? 0
-        : depth?.waterStep
-          ? 11
-          : submerged
-            ? 72
-            : atFolds
-              ? 24
-              : throughCoronary
-                ? 28
-                : inColon
-                  ? 23
-                  : receivingView
-                    ? props.swallow?.previous === "with-bite"
-                      ? 78
-                      : 58
-                    : inStomach
-                      ? 26
-                      : alongBranch
-                        ? 0
-                        : inAirway
-                          ? 3
-                          : depth?.kind === "chambers"
-                            ? 93
-                            : depth?.kind === "hemoglobin" && depth.parent.startsWith("capacity~")
-                              ? 0
-                              : 100;
+    depth?.kind === "vessel-wall"
+      ? 82
+      : depth?.kind === "bile-pouch"
+        ? 76
+        : (depth?.kind === "gastric-fluid" && depth.target !== "lining" && depth.target !== "blood") ||
+            depth?.elbow ||
+            depth?.kind === "cones" ||
+            depth?.kind === "bronchiole"
+          ? 0
+          : depth?.waterStep
+            ? 11
+            : submerged
+              ? 72
+              : atFolds
+                ? 24
+                : throughCoronary
+                  ? 28
+                  : inColon
+                    ? 23
+                    : receivingView
+                      ? props.swallow?.previous === "with-bite"
+                        ? 78
+                        : 58
+                      : inStomach
+                        ? 26
+                        : alongBranch
+                          ? 0
+                          : inAirway
+                            ? 3
+                            : depth?.kind === "chambers"
+                              ? 93
+                              : depth?.kind === "hemoglobin" && depth.parent.startsWith("capacity~")
+                                ? 0
+                                : 100;
   const canFollowPortion = depth?.kind === "bend" && followingAllowed(entryAt(props.frame, 0));
   const [bendView, seeBend] = useState(
     mark?.zone === "papilla" ||
@@ -4287,6 +4289,11 @@ export function BodyView(props: Props) {
         center.set(0, 0, 0);
         size = 2 * passageEye.radius * Math.tan((passageEye.fov * Math.PI) / 360);
         camera.near = 0.038;
+      } else if (mode === "vessel-wall") {
+        size =
+          camera.aspect < 0.94 ? Math.max(9.6, 5.85 / camera.aspect) : Math.max(4.95, 9.85 / camera.aspect);
+        center.set(0, 0, 0);
+        camera.near = 0.025;
       } else if (mode === "oxygen-loop") {
         size = Math.max(851, 551 / camera.aspect);
         center.set(camera.aspect < 1 ? 73 : 12, 1098, -5);
@@ -5629,6 +5636,11 @@ export function BodyView(props: Props) {
       else if (mode === "water-crossing")
         camera.position.set(-0.046, 0.068, 1).setLength(distance).add(center);
       else if (mode === "collecting") camera.position.set(-0.13, 0.145, 1).setLength(distance).add(center);
+      else if (mode === "vessel-wall")
+        camera.position
+          .copy(camera.aspect < 0.94 ? new T.Vector3(-0.18, 0.57, 1) : new T.Vector3(-0.63, 0.14, 1))
+          .setLength(distance)
+          .add(center);
       else if (mode === "oxygen-loop") camera.position.set(-0.177, 0.082, 1).setLength(distance).add(center);
       else if (mode === "lung-loop")
         camera.position
@@ -8547,7 +8559,7 @@ export function BodyView(props: Props) {
           mode === "nephron"
         )
           details.get(mode)!.group.userData.zone = zone.split("~")[0];
-        if (mode === "antrum" || mode === "bile-pouch")
+        if (mode === "antrum" || mode === "bile-pouch" || mode === "vessel-wall")
           details.get(mode)!.group.userData.viewportAspect = camera.aspect;
         details.get(mode)!.update(
           f,
@@ -11125,10 +11137,16 @@ export function BodyView(props: Props) {
               (heldCircuit(depth.parent) ? (
                 <button
                   className="depthBack"
-                  aria-label={depth.kind === "gas-cell" ? "Back to CO₂ trip" : "Back to oxygen trip"}
+                  aria-label={
+                    depth.kind === "vessel-wall"
+                      ? "Back to vessel"
+                      : depth.kind === "gas-cell"
+                        ? "Back to CO₂ trip"
+                        : "Back to oxygen trip"
+                  }
                   onClick={() => study(depth.parent)}
                 >
-                  ‹ Trip
+                  {depth.kind === "vessel-wall" ? "‹ Back to vessel" : "‹ Trip"}
                 </button>
               ) : fromCell ? (
                 <button
@@ -12518,6 +12536,14 @@ export function BodyView(props: Props) {
                   : depth.target
                     ? "Enter " + stopName(depth.target)
                     : "Inspect this step"}
+              </button>
+            )}
+            {depth.kind === "oxygen-loop" && depth.branches?.get(depth.target)?.section?.() && props.clip && (
+              <button
+                className="depthBack primaryVisit"
+                onClick={() => study(address("vessel-wall", holdCircuit(depth, props.clip!.current)))}
+              >
+                Open wall
               </button>
             )}
             {depth.kind === "oxygen-loop" && (atBranch || depth.branches?.has(depth.target)) && (

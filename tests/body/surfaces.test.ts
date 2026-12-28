@@ -4283,6 +4283,72 @@ test("the assembled body retains every selectable range, group and connection", 
     }
     const circuit = heartReturn(body.structures, graph);
     const a = heartCycle({ heartRate: 72, strokeVolume: 70, map: 92, sympathetic: 0.15 });
+    await t.test("the same named branch supplies the window, opening and replay", async () => {
+      const { wallWindow } = await import("../../app/body/wallWindow");
+      const { showWall } = await import("../../app/body/wallStudy");
+      const { heldCircuit, holdCircuit } = await import("../../app/body/circuitStops");
+      const { stepsOf } = await import("../../app/body/replaySteps");
+      const scene = wallWindow(body),
+        f = snapshot(createBody());
+      scene.connect!(graph);
+      try {
+        const map = scene.branches!;
+        assert.ok(!map.has("FJ2063"));
+        assert.equal(
+          map.get("FJ5222")?.section?.(),
+          undefined,
+          "a dural sinus cannot use the arterial section",
+        );
+        for (const [id, vein, dir] of [
+          ["FJ2143", false, -1],
+          ["FJ3567", false, -1],
+          ["FJ3480", true, -1],
+        ] as const) {
+          const route = address("oxygen-loop", "exercise", id);
+          const parent = holdCircuit(studyFor("vessels", route, "run")!, 0.45);
+          const d = studyFor("vessels", address("vessel-wall", parent), "run")!;
+          assert.deepEqual(heldCircuit(d.parent), { view: route, at: 0.45 });
+          assert.equal(stepsOf(d).length, 3);
+          assert.ok(showWall(d, map));
+          const window = d.wallSample!;
+          assert.equal(window.id, id);
+          assert.equal(window.name, d.title);
+          assert.equal(window.vein, vein);
+          assert.equal(Math.sign(window.axis.y), dir);
+          assert.ok(
+            window.rings.every((r) => r.length === 20 && r.every((v) => Number.isFinite(v) && v > 0)),
+          );
+          const enter = (open: number, at: number, focus = "") => {
+            scene.update(f, 0, 0, focus, open, at, false, d);
+            scene.group.updateMatrixWorld(true);
+            const cell = scene.group.getObjectByName("traveller")!;
+            return cell.getWorldPosition(new T.Vector3());
+          };
+          const start = enter(1, 0),
+            mid = enter(1, 0.5),
+            end = enter(1, 1);
+          assert.ok(start.distanceTo(end) > 2.8);
+          assert.ok(enter(0.8, 0.5, "media").distanceTo(mid) < 1e-6);
+          const through = new T.Raycaster(mid.clone().add(new T.Vector3(0, 0, 7)), new T.Vector3(0, 0, -1));
+          enter(0, 0.5);
+          assert.equal(scene.pick(through), "outer");
+          enter(1, 0.5);
+          assert.equal(scene.pick(through), "traveller");
+          enter(1, 0.5, "lining");
+          assert.ok(
+            (scene.group.getObjectByName("outer") as T.Mesh<T.BufferGeometry, T.Material>).material.opacity <
+              0.3,
+          );
+          assert.equal(
+            (scene.group.getObjectByName("lining") as T.Mesh<T.BufferGeometry, T.Material>).material.opacity,
+            1,
+          );
+        }
+        assert.equal(studyFor("vessels", "vessel-wall~oxygen-loop!exercise!muscle!held-370000", "run"), null);
+      } finally {
+        scene.dispose();
+      }
+    });
     await t.test(
       "The oxygen path excludes its own walls from the surrounding tree and uses the four pulse traces",
       async () => {
@@ -4334,6 +4400,10 @@ test("the assembled body retains every selectable range, group and connection", 
             detailsFor(selected[0].geometry)[selected[0].material.uniforms.chosen.value - 1].id,
             thigh.id,
           );
+          const patch = thigh.section!()!;
+          assert.ok(patch && patch === thigh.section!());
+          const band = selected[0].material.uniforms.segment.value;
+          assert.deepEqual(band.toArray(), [...patch.center.toArray(), patch.half]);
           assert.ok(scene.follow!.distanceTo(path.point(0.45)) < 0.001);
           scene.update(f, 0, 0, thigh.id, 1, 0.45, false, { ...study, pulse: a, branchFrame: thigh.id });
           for (const key of ["muscle", "bones"] as const) {

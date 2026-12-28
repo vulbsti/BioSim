@@ -5,6 +5,8 @@ import type { InteriorScene } from "./tissue";
 import { chamberCasts } from "./pump";
 import { seatAorta, joinVessel } from "./heartJoints";
 import { moveCast } from "../pulse/chambers";
+import { fitWall, type WallSample } from "./wallSample";
+import type { VesselGraph } from "../physical/vessel-flow";
 import { circuitAtlas } from "./circuitNetwork";
 import { detailsFor, picked } from "./explore";
 import { atPhase, transport } from "../simulation/heart";
@@ -56,6 +58,8 @@ function circuitBranches(
       chosen: { value: 0 },
       closeWall: { value: 0 },
       slice: { value: new T.Vector4() },
+      segment: { value: new T.Vector4() },
+      direction: { value: new T.Vector4() },
     },
     vertexShader: `
   attribute vec2 rich;
@@ -73,7 +77,7 @@ function circuitBranches(
   varying vec3 normalHere,place,view;
   varying float red;
   uniform float fade,closeWall;
-  uniform vec4 slice;
+  uniform vec4 slice,segment,direction;
   varying float selected;
   void main(){
    vec3 n=normalize(normalHere);
@@ -95,7 +99,15 @@ function circuitBranches(
    vec3 deep=mix(vec3(.058,.19,.34),vec3(.466,.068,.051),red);
    vec3 wall=deep*(.48+.82*light+.105*fiber+.12*variation)+glow*(.24+.46*rim+.18*light)+vec3(.49,.52,.56)*glint;
    vec3 focus=mix(c+glow*(.38+.32*rim),wall,closeWall);
-   gl_FragColor=vec4(mix(c,focus,selected),mix(opacity,1.,selected));
+   if(selected>.5&&segment.w>0.){
+      vec3 delta=place-segment.xyz;
+      float along=dot(delta,direction.xyz);
+      float edge=abs(along)/segment.w;
+      float inside=1.-smoothstep(1.65,2.1,length(delta-along*direction.xyz)/direction.w);
+      float band=(1.-smoothstep(.96,1.06,edge))*.33+.59*(1.-smoothstep(.0,.105,abs(1.-edge)));
+      focus=mix(focus,vec3(1.,.83,.41)*(.64+.56*light),inside*band);
+    }
+    gl_FragColor=vec4(mix(c,focus,selected),mix(opacity,1.,selected));
   }`,
   });
   const branches = new T.Mesh(g, material);
@@ -180,6 +192,24 @@ function nearbyTissue(body: BodyMeshes, bounds: T.Box3) {
   return context;
 }
 
+// A direct link to a wall and the main circuit use exactly the same
+// set of branches. Fit just the selected segment and reuse that result.
+export function circuitWalls(body: BodyMeshes, graph: VesselGraph, route?: ReadonlySet<string>) {
+  const main = route ?? new Set(Object.values(oxygenPath(graph).tracks).flatMap((t) => t.parts));
+  const parts = (["vessels", "veins"] as const).flatMap((k) => {
+    const m = body.get(k);
+    return m ? detailsFor(m.geometry).filter((d) => !main.has(d.id)) : [];
+  });
+  const atlas = circuitAtlas(graph, parts);
+  for (const branch of atlas.values()) {
+    let result: WallSample | null | undefined;
+    branch.section = () => {
+      if (result === undefined) result = fitWall(body, graph, branch.id) ?? null;
+      return result ?? undefined;
+    };
+  }
+  return atlas;
+}
 export function oxygenCircuit(body?: BodyMeshes): InteriorScene {
   if (!body) throw Error("Missing atlas for oxygen route");
   const group = new T.Group(),
@@ -240,10 +270,7 @@ export function oxygenCircuit(body?: BodyMeshes): InteriorScene {
           group.add(m);
         }
       }
-      this.branches = circuitAtlas(
-        graph,
-        branches.flatMap((m) => detailsFor(m.geometry)),
-      );
+      this.branches = circuitWalls(atlas, graph, onRoute);
       for (const [k, line] of Object.entries(path.tracks)) {
         const g = wallsOn(map, assets, line.parts);
         if (!g) continue;
@@ -304,9 +331,15 @@ export function oxygenCircuit(body?: BodyMeshes): InteriorScene {
         }
       }
       follow.copy(path.point(t));
+      const section = this.branches?.get(target)?.section?.();
       const drive = Math.min(1, Math.sqrt(Math.max(0, f.muscleFlow - 0.85) / 10));
       for (const m of branches) {
         const u = m.material.uniforms;
+        if (section) {
+          const { axis, center, half, radius } = section;
+          u.segment.value.set(center.x, center.y, center.z, half);
+          u.direction.value.set(axis.x, axis.y, axis.z, radius);
+        } else u.segment.value.w = 0;
         u.closeWall.value = +!!frame;
         u.fade.value = target ? (frame ? 0.24 : 0.092) : 0.48;
         u.chosen.value = target ? 1 + detailsFor(m.geometry).findIndex((detail) => detail.id === target) : 0;
