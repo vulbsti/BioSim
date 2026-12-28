@@ -25026,7 +25026,7 @@ async function traceMaterialsAcrossScales(
     await p.goto(url + "?case=run&dose=60&t=48&still=1");
     await ready();
     await click("Oxygen transfer");
-    await click("One circuit");
+    await click("Follow O₂");
     await heading("Lung to thigh and back");
     const cv = p.locator('canvas[data-tissue="oxygen-loop"][data-camera]');
     await cv.waitFor();
@@ -25066,7 +25066,7 @@ async function traceMaterialsAcrossScales(
     await lens.filter({ hasText: "78 mL/L" }).waitFor();
     await click("Back to oxygen");
     await heading("How much oxygen reaches muscle?");
-    await p.getByRole("button", { name: "One circuit", exact: true }).waitFor();
+    await p.getByRole("button", { name: "Follow O₂", exact: true }).waitFor();
     await p.goto(
       url +
         "?case=run&dose=60&t=48&compare=hemoglobin&organ=vessels&view=oxygen-loop~oxygen-map&phase=.35&still=1",
@@ -30395,7 +30395,7 @@ async function followEventsFromBody(
       trip = p.getByLabel("One oxygen circuit"),
       lens = p.getByRole("button", { name: "Enter at red cell" });
     await cv.waitFor();
-    await click("One circuit");
+    await click("Follow O₂");
     await trip.fill("54");
     await p.locator(".bodyScene.maximized canvas[data-tissue=oxygen-loop]").waitFor();
     await lens.filter({ hasText: "Muscle" }).waitFor();
@@ -30439,7 +30439,7 @@ async function followEventsFromBody(
     await p.locator(".circuitLevels").filter({ hasText: "Mixed return" }).waitFor({ state: "attached" });
     assert.equal(await bars.nth(1).textContent(), "100 mL");
     await click("Back to exercise");
-    await p.getByRole("button", { name: "One circuit", exact: true }).waitFor();
+    await p.getByRole("button", { name: "Follow O₂", exact: true }).waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
   {
@@ -32693,5 +32693,45 @@ async function followEventsFromBody(
     await click("Back to body");
     await bar.waitFor();
     assert.equal(await bar.inputValue(), "79");
+  }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&live=1&still=1");
+    await ready();
+    const button = p.getByRole("button", { name: "Follow O₂", exact: true }),
+      field = p.locator(".legChoice.withExchange"),
+      numbers = field.locator("em");
+    await button.waitFor();
+    const cv = p.locator("canvas[data-camera][data-together=air]");
+    await cv.waitFor();
+    const pos = await cv.getAttribute("data-camera");
+    assert.deepEqual(await numbers.allTextContents(), ["mL/L", "mL/L"]);
+    assert.equal(await button.locator("strong").textContent(), "60% less");
+    const time = p.getByLabel("Experiment time");
+    await time.fill("123");
+    await button.locator("strong").filter({ hasText: "5% less" }).waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pos);
+    await time.fill("48");
+    await button.locator("strong").filter({ hasText: "60% less" }).waitFor();
+    await p.waitForTimeout(420);
+    for (const choice of await field.locator("button").all())
+      assert.ok(
+        await choice.evaluate((el) => {
+          const b = el.getBoundingClientRect();
+          return (
+            el.scrollWidth <= el.clientWidth + 1 &&
+            [0.2, 0.5, 0.8].every((t) =>
+              el.contains(document.elementFromPoint(b.x + b.width * 0.5, b.y + b.height * t)),
+            )
+          );
+        }),
+        "Both directions and the round trip are readable and reachable",
+      );
+    await button.click();
+    await p.locator("canvas[data-tissue=oxygen-loop]").waitFor();
+    await p.getByLabel("One oxygen circuit").fill("54");
+    await click("Back to exercise");
+    await cv.waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pos);
+    assert.equal(await time.inputValue(), "48");
   }
 }

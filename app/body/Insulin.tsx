@@ -531,7 +531,7 @@ export function OxygenControls({
           </button>
         )}
         <button className="inspectBladder" onClick={loop}>
-          One circuit <ArrowUpRight size={13} />
+          Follow O₂ <ArrowUpRight size={13} />
         </button>
         <button className="inspectBladder" onClick={open}>
           See blood route <ArrowUpRight size={13} />

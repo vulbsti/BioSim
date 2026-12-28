@@ -304,6 +304,7 @@ import { TargetDistance } from "./FocusPanel";
 import { walkRead, WalkControl, Signals } from "./StrideControls";
 import { calfMoment, legSample, legWall, heartEnd, lungEnd, routeChamber, type LegTrace } from "./legTrace";
 import {
+  LegChoice,
   LegInspection,
   LegTissue,
   PumpWindow,
@@ -419,8 +420,6 @@ import * as T from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import {
   ArrowLeft,
-  ArrowUp,
-  ArrowDown,
   ChevronLeft,
   ChevronRight,
   Grid2x2,
@@ -3178,7 +3177,6 @@ export function BodyView(props: Props) {
     zone === "surface" &&
     props.stage < 0;
   // Compare the paired muscle samples on the same scale, including when pumping changes.
-  const legScale = Math.max(1, props.frame.muscleInlet, props.frame.muscleOutlet);
   const legTrace = runningLabels && !allLabels ? traceLeg : undefined;
   const legSite = legWall(legTrace, chosenLegWall)?.id ?? "";
   const tracedRoom = routeChamber(legTrace, legSite);
@@ -21280,78 +21278,13 @@ export function BodyView(props: Props) {
         </div>
       )}
       {runningLabels && state === "ready" && !allLabels && (
-        <div
-          className={"legChoice" + (together ? " withExchange" : "")}
-          role="group"
-          aria-label="Follow blood in the legs"
-        >
-          <button
-            aria-label="To legs"
-            aria-description={
-              together
-                ? "Before muscle, " + Math.round(props.frame.muscleInlet) + " mL of oxygen per litre of blood"
-                : undefined
-            }
-            aria-pressed={legTrace === "supply"}
-            onClick={() => followLeg("supply")}
-            title="Oxygen arriving at leg muscle · follow arteries from the heart"
-          >
-            <ArrowDown aria-hidden size={15} />
-            To legs{" "}
-            {together && (
-              <>
-                <span>Before</span>
-                <b>{Math.round(props.frame.muscleInlet)}</b>
-                <i aria-hidden>
-                  <i style={{ width: (100 * props.frame.muscleInlet) / legScale + "%" }} />
-                </i>
-              </>
-            )}
-          </button>
-          <button
-            aria-label="To heart"
-            aria-description={
-              together
-                ? "After muscle, " + Math.round(props.frame.muscleOutlet) + " mL of oxygen per litre of blood"
-                : undefined
-            }
-            aria-pressed={legTrace === "return"}
-            onClick={() => followLeg("return")}
-            title="Oxygen leaving leg muscle · follow veins back to the heart"
-          >
-            <ArrowUp aria-hidden size={15} />
-            To heart{" "}
-            {together && (
-              <>
-                <span>After</span>
-                <b>{Math.round(props.frame.muscleOutlet)}</b>
-                <i aria-hidden>
-                  <i style={{ width: (100 * props.frame.muscleOutlet) / legScale + "%" }} />
-                </i>
-              </>
-            )}
-          </button>
-          {together && (
-            <button
-              className="tripStart"
-              aria-label="One circuit"
-              onClick={() => study("oxygen-loop~exercise")}
-              title={
-                props.frame.passage
-                  ? "Follow oxygen through the body. These samples cover the last " +
-                    props.frame.passage.seconds +
-                    " seconds before and after skeletal muscle."
-                  : "Follow the path from lung to working muscle and back."
-              }
-            >
-              <span>
-                One circuit <ChevronRight size={13} />
-              </span>
-              <small>O₂ at muscle · mL/L</small>
-            </button>
-          )}
-          {legTrace && !together && <small>{legTrace === "supply" ? "Arteries" : "Veins"} enlarged</small>}
-        </div>
+        <LegChoice
+          frame={props.frame}
+          paired={!!together}
+          trace={legTrace}
+          follow={followLeg}
+          enter={() => study("oxygen-loop~exercise")}
+        />
       )}
       {runningLabels && state === "ready" && !legTrace && (
         <button

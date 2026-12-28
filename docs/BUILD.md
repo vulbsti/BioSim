@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Hold a step and follow oxygen into the calf](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1&organ=muscle&scope=body&view=FJ1394&fibreAt=.23&phase=.66&pose=.10,.015,.995,0,0,0&angle=surface) · [PR 791](https://github.com/vulbsti/BioSim/pull/791). The vertical slider moves the leg. The slider under the circle moves oxygen from blood into a fibre. **See O₂** opens the capillary and **Closer** approaches the whole muscle.
+**Current work.** [Follow O₂ from the start of Exercise](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1) · [PR 792](https://github.com/vulbsti/BioSim/pull/792). Follow a litre of blood past muscle, then scrub from minute 8 to 20:30. Follow O₂ opens the journey from lung to thigh and back. To legs and To heart trace the vessels on the figure.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make the path from the lung through the heart to the active limb easier to discover at the start. Explain what changes between arriving and returning blood without asking a visitor to do the arithmetic.
+**Next visible work.** Improve the sense of liquid moving through the heart. Review filling, closure and ejection through the same cut and in a ventricular close-up. Keep the valve edges and their supports visible.
 
-**Verification so far.** The full browser walk passed on 771 including fallback, Pulse and oxygen. The wider suite passed 574 Body and 15 Pulse checks on 789. Inspected the selected thigh and calf on the moving figure and checked the controls at seven widths. Confirmed independent stride and flow, a saved view, capillary entry and the trip back from both close-ups at 1366, 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full browser walk passed on 771 including fallback, Pulse and oxygen. The wider suite passed 574 Body and 15 Pulse checks on 789. Checked the interpretation at effort and in recovery, tested the seven-stop trip and return at 1366, 390 and 320 pixels and reviewed narrow controls down to 320 × 560 alongside Ride a cell. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Explain the oxygen change on the body · [PR 792](https://github.com/vulbsti/BioSim/pull/792)
+
+Make the circuit discoverable as Follow O₂ in both exercise views. Show the relative decrease per litre across muscle beside the paired readings and put the units on each direction. Use the same blood interval for both measurements. Keep the separate oxygen use rate on the tissue sample.
 
 ### 28 December · Bring muscle oxygen transfer into the walking body · [PR 791](https://github.com/vulbsti/BioSim/pull/791)
 
