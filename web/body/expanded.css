@@ -7291,3 +7291,53 @@ dialog.circuitList {
     }
   }
 }
+
+.whole .liveTissue.arrivalGlass {
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  box-shadow: 0 4px 18px #040a1170;
+  &[data-water="true"] {
+    color: #6cdffa;
+  }
+  & > button {
+    position: absolute;
+    pointer-events: auto;
+    top: calc(100% + 9px);
+    left: 50%;
+    transform: translateX(-50%);
+    display: grid;
+    gap: 2px;
+    text-align: center;
+    color: #d8e0e4;
+    white-space: nowrap;
+    line-height: 1.28;
+    font-size: 13px;
+    padding: 6px 14px;
+    background: #09151edd;
+    border: 1px solid #85becc54;
+    border-radius: 14px;
+    &:hover,
+    &:focus-visible {
+      border-color: #82dfc4;
+    }
+    & strong {
+      font-weight: 550;
+      color: white;
+      font-size: 15px;
+    }
+    & span {
+      color: #9ce8da;
+    }
+  }
+  @media (max-width: 760px), (max-height: 580px) {
+    & > button {
+      top: calc(100% + 4px);
+      padding: 4px 6px;
+      gap: 1px;
+      font-size: 10px;
+      & strong {
+        font-size: 11px;
+      }
+    }
+  }
+}

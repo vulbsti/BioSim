@@ -35209,4 +35209,54 @@ async function followEventsFromBody(
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
     assert.equal(await p.getByRole("button", { name: "Effort · 30%" }).getAttribute("aria-pressed"), "true");
   }
+  {
+    for (const water of [false, true]) {
+      await p.goto(url + "?case=" + (water ? "drink&dose=600" : "meal&dose=75") + "&t=48&live=1&still=1");
+      await ready();
+      await click(water ? "First sip" : "First bite");
+      const seq = p.getByLabel("First swallow through filling");
+      const lens = p.locator(".arrivalGlass[data-rect]");
+      const canvas = p.locator(".bodyScene canvas");
+      await seq.fill("80");
+      await lens.waitFor();
+      await p.locator("canvas[data-gullet='136']").waitFor();
+      await p.waitForTimeout(450);
+      const pose = () => canvas.getAttribute("data-camera");
+      const camera = await pose();
+      const site = (await lens.boundingBox())!;
+      assert.ok(site.x >= 0 && site.x + site.width <= p.viewportSize()!.width + 1);
+      assert.equal(await lens.locator("strong").innerText(), "Wall squeezes");
+      const tap = async (x: number, y: number) => {
+        const u = site.x + site.width * x,
+          v = site.y + site.height * y;
+        assert.ok(
+          await p.evaluate(([a, b]) => document.elementFromPoint(a, b)?.tagName === "CANVAS", [u, v]),
+        );
+        if (p.viewportSize()!.width < 690) await p.touchscreen.tap(u, v);
+        else await p.mouse.click(u, v);
+      };
+      await seq.fill("215");
+      await p.locator("canvas[data-gullet=fill-6]").waitFor();
+      await p.waitForTimeout(340);
+      assert.equal(await pose(), camera);
+      assert.deepEqual(await lens.boundingBox(), site);
+      if (!water) {
+        await tap(0.5, 0.59);
+        await p.locator("canvas[data-mouthful=bite-1]").waitFor();
+        assert.equal(await seq.inputValue(), "215");
+        assert.equal(await lens.locator("strong").innerText(), "Bite 1");
+        assert.equal(await pose(), camera);
+        await click("Clear bite 1");
+        await p.locator("canvas[data-mouthful]").waitFor({ state: "detached" });
+        await seq.fill("389");
+        await p.locator("canvas[data-gullet=fill-180]").waitFor();
+        await click("Select latest bite");
+        await p.locator("canvas[data-mouthful=bite-7]").waitFor();
+      } else assert.equal(await lens.locator("strong").innerText(), "Water collects");
+      await seq.fill("96");
+      await p.locator("canvas[data-gullet='152']").waitFor();
+      assert.equal(await canvas.getAttribute("data-mouthful"), null);
+      assert.equal(await pose(), camera);
+    }
+  }
 }
