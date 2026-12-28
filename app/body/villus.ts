@@ -89,6 +89,8 @@ export function villusScene(): InteriorScene {
   const lymphPath = tube(
     "lymph",
     [
+      [-7, -96, -13],
+      [-2, -77, -3],
       [1, -60, 2],
       [1, -39, 2],
       [0.4, -18, 1],
@@ -105,6 +107,8 @@ export function villusScene(): InteriorScene {
   const a = tube(
     "blood",
     [
+      [-81, -78, -12],
+      [-58, -62, 1],
       [-38, -56, 5],
       [-12, -47, 6],
       [-10, -29, 5],
@@ -123,13 +127,15 @@ export function villusScene(): InteriorScene {
     [
       [2, 37, 5],
       [9, 33, 5],
-      [13, 21, 6],
-      [12, 5, 5],
+      [9.8, 21, 6.6],
+      [10.5, 5, 5],
       [14, -7, 5],
       [11, -27, 6],
       [15, -40, 5],
       [26, -47, 6],
       [46, -52, 4],
+      [70, -61, -2],
+      [94, -82, -16],
     ],
     2.8,
     blood,
@@ -257,9 +263,9 @@ export function villusScene(): InteriorScene {
       lipid.visible = false;
       column.visible = false;
     }
-    exchange(f, local, cut, !!route);
-    const p = crossing(route, elapsed);
-    if (p) group.localToWorld(follow.copy(p));
+    const traced = crossing(route, elapsed);
+    exchange(f, local, cut, !!route, traced?.plasma);
+    if (traced) group.localToWorld(follow.copy(traced.p));
   }
   group.rotation.set(0.005, -0.09, 0);
   return { group, update, pick: hit, dispose, follow };

@@ -6468,6 +6468,7 @@ test("Available uptake follows the run and only a mixed meal offers the lymph ex
   );
   assert.equal(targetAddress(d, "lymph"), "villus~tunnel!!villus-6218~lymph~fat");
 });
+import { absorptionEye } from "../../app/body/absorptionStudy";
 test("The chosen lining cell, tissue space and both destinations remain connected when scrubbing", () => {
   const scene = villusScene(),
     f = timeline("meal", 75, false, null, "mixed")[48];
@@ -6487,6 +6488,41 @@ test("The chosen lining cell, tissue space and both destinations remain connecte
   const anchor = go("glucose", 0);
   assert.ok(!anchor.cell.goblet);
   assert.ok(anchor.p.distanceTo(anchor.cell.p) > 15);
+  // At the tissue stop, leave enough space to see the receiving blood
+  // vessel. In blood the enlarged sugar rides between the red cells.
+  const cells = scene.group.children.find(
+    (o) => o.name === "blood" && o instanceof T.InstancedMesh,
+  ) as T.InstancedMesh;
+  const camera = new T.PerspectiveCamera(27, 1, 0.01, 1000);
+  const matrix = new T.Matrix4();
+  const replay = studyFor("gut", "villus~~~glucose", "meal", true)!;
+  for (const j of [45, 58, 69, 73, 78, 84, 91, 97, 100, 73]) {
+    const t = j / 100;
+    const q = go("glucose", t);
+    scene.update(f, 0, 0, "", 1, t, false, replay);
+    scene.group.updateMatrixWorld(true);
+    camera.position
+      .fromArray(absorptionEye)
+      .setLength(15 / Math.tan((27 * Math.PI) / 360))
+      .add(scene.follow!);
+    camera.lookAt(scene.follow!);
+    camera.updateMatrixWorld(true);
+    const gap = (v: T.Vector3) => {
+      const { x, y } = v.clone().applyMatrix4(scene.group.matrixWorld).project(camera);
+      return Math.hypot(x, y) * 15;
+    };
+    if (j < 69) assert.ok(gap(q.vessel) > (j === 45 ? 7 : 4.6));
+    else {
+      assert.ok(cells.count > 20);
+      for (let i = 0; i < cells.count; i++) {
+        cells.getMatrixAt(i, matrix);
+        const p = new T.Vector3().setFromMatrixPosition(matrix);
+        assert.ok(q.p.distanceTo(p) > 4.94 && gap(p) > 3.55);
+      }
+    }
+  }
+  assert.ok(go("glucose", 1).p.distanceTo(blood.getPointAt(1)) > 25);
+  assert.ok(go("fat", 1).p.distanceTo(lymph.getPointAt(0)) > 25);
   for (const k of ["glucose", "amino", "water", "fat"] as const) {
     assert.ok(go(k, 0.33).p.distanceTo(anchor.cell.p) < 1);
     const at = go(k, 0.685),

@@ -1001,16 +1001,13 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
               );
             }
             const [x, y, z] = item.offset ?? [0, 0, 0];
-            if (item.follow && detail.follow) {
-              lens.position.copy(detail.follow);
-              lens.position.z += range;
-              lens.quaternion.identity();
-            } else if (item.direction) {
-              spot.set(x, y, z);
-              lens.position.fromArray(item.direction).setLength(range).add(spot);
-              lens.lookAt(spot);
+            const at = item.follow && detail.follow ? detail.follow : spot.set(x, y, z);
+            if (item.direction) {
+              lens.position.fromArray(item.direction).setLength(range).add(at);
+              lens.lookAt(at);
             } else {
-              lens.position.set(x, y, z + range);
+              lens.position.copy(at);
+              lens.position.z += range;
               lens.quaternion.identity();
             }
           }

@@ -46,12 +46,17 @@ export function fluidExchange(s: Section, a: T.Curve<T.Vector3>, v: T.Curve<T.Ve
   const carrier = scatter(s, "contents", new T.IcosahedronGeometry(1, 1), food, 38);
   const bloodPath = (u: number) => (u < 1 ? a : v);
   const locus = (u: number) => bloodPath(u).getPointAt(u < 1 ? u : u - 1);
-  return (f: Frame, time: number, cut: number, tracing = false) => {
+  return (f: Frame, time: number, cut: number, tracing = false, plasma?: number) => {
     const state = intestinalState(f);
     const pace = 0.064 + 0.047 * Math.sqrt(Math.max(0, f.gutFlow));
     const sample = Array.from({ length: 53 }, (_, i) => edgePoint(i, cut));
     for (let i = 0; i < 33; i++) {
-      const u = ((2 * (i + 0.19 * sin(i * 2.83))) / 33 + time * pace) % 2;
+      // A traced solute travels between erythrocytes. Keep one open
+      // space in that moving train for the enlarged sample.
+      const u =
+        plasma === undefined
+          ? ((2 * (i + 0.19 * sin(i * 2.83))) / 33 + time * pace) % 2
+          : (1 + plasma + (2 * (i + 0.5 + 0.06 * sin(i * 2.83))) / 33) % 2;
       const p = locus(u);
       const direction = bloodPath(u).getTangentAt(u % 1);
       const q = new T.Quaternion().setFromUnitVectors(axis, direction);

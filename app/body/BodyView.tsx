@@ -51,6 +51,7 @@ import {
   mealCrossing,
   inTransit,
   type Crossing,
+  absorptionEye,
 } from "./absorptionStudy";
 import { BladderControls, InletReplay, showInletPhase, BladderBearings } from "./BladderControls";
 import { bladderSeat } from "./bladderRoom";
@@ -5897,7 +5898,7 @@ export function BodyView(props: Props) {
           .setLength(distance)
           .add(center);
       else if (live.current.zone === "with-nutrient")
-        camera.position.set(0.4, 0.18, 1).setLength(distance).add(center);
+        camera.position.fromArray(absorptionEye).setLength(distance).add(center);
       else if (contactLens) camera.position.set(-0.11, 0.123, 1).setLength(distance).add(center);
       else if (atTip) camera.position.set(0.22, 0.21, 1).setLength(distance).add(center);
       else if (atWall) camera.position.set(0.89, 0.71, 0.49).setLength(distance).add(center);

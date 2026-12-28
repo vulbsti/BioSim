@@ -53,6 +53,11 @@ export function tipCrossings(f: Frame, d: Study) {
 export function gutUptake(f: Frame, k: Crossing) {
   return rateLabel(f, uptakeKinds[k].metric) + (k === "water" ? " mL/min" : " g/min");
 }
+// Local replay fractions. The illustration reaches the vessel wall
+// just before the handover to flowing blood or lymph.
+export const leaveCell = 0.45;
+export const joinVessel = 0.685;
+export const absorptionEye = [0.79, 0.15, 1] as const;
 export const firstContact = 0.075;
 export const crossingSeconds = 9;
 export function crossingSteps(k: Crossing, edge = false): Moment[] {
@@ -104,7 +109,7 @@ export function crossingSteps(k: Crossing, edge = false): Moment[] {
             " passes through the lining cell. Surface transport is condensed here.",
     },
     {
-      start: 0.45,
+      start: leaveCell,
       at: 0.585,
       name: "Into tissue fluid",
       what: fat
@@ -112,7 +117,7 @@ export function crossingSteps(k: Crossing, edge = false): Moment[] {
         : "The cell releases material on the tissue side. It still has to enter a tiny blood vessel.",
     },
     {
-      start: 0.685,
+      start: joinVessel,
       at: 0.76,
       name: fat ? "Into lymph" : "Into blood",
       what: fat

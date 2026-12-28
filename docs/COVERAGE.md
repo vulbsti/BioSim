@@ -108,7 +108,7 @@ Meal type, amount, time, emptying and supported secretion state → changing con
 
 ## Small intestine
 
-**[What passes through the wall and where does it go?](TOURS.md#intestines-and-digestion)** Choose a nutrient on the live body. Enter the passage from **Inside gut** and use **Find a wet villus**, or tap a projection yourself. Follow glucose through one cell into blood. As it travels around the turn, watch the discs either side. Select the ring at the base, follow the portal route and come back to the same load at the same point. Follow fat from the same lining into lymph. Return through the portal route and check the same selected part. Change nutrient and check the same projection. Recheck at a minute with no uptake.
+**[What passes through the wall and where does it go?](TOURS.md#intestines-and-digestion)** Choose a nutrient on the live body. Enter the passage from **Inside gut** and use **Find a wet villus**, or tap a projection yourself. Follow glucose through one cell into blood. Check the space between the gold ring and the vessel while it is in tissue fluid. As it travels around the turn, watch the discs either side. Select the ring at the base, follow the portal route and come back to the same load at the same point. Follow fat from the same lining into lymph. Return through the portal route and check the same selected part. Change nutrient and check the same projection. Recheck at a minute with no uptake.
 
 **What to check next**
 

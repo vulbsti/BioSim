@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Watch the outlet of the stomach](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&live=1&still=1&phase=.7&across=.45&angle=surface&pose=0,0,1,0,0,0) · [PR 822](https://github.com/vulbsti/BioSim/pull/822). Move the slider beneath Stomach. Watch the small flake cross the narrow ring to the left and the bigger piece roll back. Compare with the same squeeze at the beginning of the meal.
+**Current work.** [From the lining into blood](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&live=1&still=1&phase=.7&across=.55&angle=surface&pose=0,0,1,0,0,0) · [PR 823](https://github.com/vulbsti/BioSim/pull/823). Look at the right window. Slide the gold ring back through the cell to the brush, then follow it into the gap and down between the red cells. Enter the villus to see the same transfer up close.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Separate the brush border, cell, tissue fluid and blood in the intestinal replay. At the moment the front view can put a sugar symbol on top of a blood cell even before the vessel crossing. Keep the receiving vessel in view as its contents leave the villus.
+**Next visible work.** Open the absorptive cell in the villus replay. The translucent lining currently hides its contents, the brush reads like a separate object and the tissue-facing side has no clear exit. Make the two faces and the nucleus identifiable from the held view.
 
-**Verification so far.** The full 820 run passed 587 Body and 16 Pulse checks. The 808 browser walkthrough passed Body, WebGL fallback, Pulse and oxygen journeys. A new walk through 821 is running. 27 related checks passed, including the sample projection before and after the crossing. Compared body and magnifier at multiple meal times. Opened the first bend and returned to the same contraction at 1366 and 390 px on the deployed app. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 820 run passed 587 Body and 16 Pulse checks. The 808 browser walkthrough passed Body, WebGL fallback, Pulse and oxygen journeys. A later run timed out selecting the forearm during Heat. That sequence passed separately and needs another complete run. 39 related checks passed, including screen space between glucose, red cells and the vessel. Checked glucose and fat visually. Verified entering and leaving at the same instant at 1366 and 390 px on the deployed build. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Follow glucose out of the lining into a gap between red cells · [PR 823](https://github.com/vulbsti/BioSim/pull/823)
+
+Both the small window and the ride with the nutrient now look across the space between the lining and the vessel. The crossing pauses in that gap before the example enters blood. The blood and lymph paths continue out of the projection. The enlarged solute keeps its own space between the moving discs in the replay. The fat parcel approaches the separate central lacteal. The positions and timing are illustrative and do not set the whole-gut uptake rate.
 
 ### 28 December · Watch the same outlet open in the abdomen and in the magnified section · [PR 822](https://github.com/vulbsti/BioSim/pull/822)
 
