@@ -14104,6 +14104,67 @@ test("The juice ride keeps the rendered bead in view from each pit through the f
     scene.dispose();
   }
 });
+test("Inside the stomach the visible front stirs the food it touches, even as selection changes", () => {
+  const s = gastricVista();
+  const top = s.group.children.find(
+    (o) => o instanceof T.Mesh && o.material.customProgramCacheKey().startsWith("antral-surface"),
+  ) as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>;
+  const m = top.material;
+  const shader = {
+    uniforms: {} as Record<string, T.IUniform>,
+    vertexShader: T.ShaderLib.standard.vertexShader,
+    fragmentShader: T.ShaderLib.standard.fragmentShader,
+  };
+  m.onBeforeCompile(shader as Parameters<typeof m.onBeforeCompile>[0], {} as T.WebGLRenderer);
+  const tracks = shader.uniforms.wash.value as T.Vector4[];
+  const meal = timeline("meal", 75, false, null, "mixed")[48];
+  const step = (id: number, t: number, target = "pit-" + id, f = meal) => {
+    s.update(f, 0, 0, target, 1, contractionAt(id, t) * squeezeSeconds);
+    return tracks[2 * (id - 1)].toArray();
+  };
+  const none = [0, 0, 0, 0];
+  try {
+    assert.equal(tracks.length, 2 * pitSites.length);
+    for (let id = 1; id <= pitSites.length; id++) {
+      assert.deepEqual(step(id, 0.61), none);
+      const first = step(id, 0.62);
+      const path = step(id, 0.77);
+      const [x, z, a, b] = first;
+      assert.ok(
+        (a - x) * (path[2] - path[0]) + (b - z) * (path[3] - path[1]) > 0,
+        "start towards the pool at pit " + id,
+      );
+      const spread = s.group.children.find((o) => o.userData.contact === id - 1) as T.Mesh;
+      assert.ok(spread.visible);
+      const pts = spread.geometry.getAttribute("position"),
+        uv = spread.geometry.getAttribute("uv");
+      const mid = [];
+      for (let i = 0; i < pts.count; i++)
+        if (Math.abs(uv.getY(i) - 0.5) < 1e-6) mid.push([pts.getX(i), pts.getZ(i)]);
+      assert.deepEqual(path, [...mid[0], ...mid.at(-1)!]);
+      const turn = tracks[2 * id - 1];
+      assert.deepEqual([turn.x, turn.y], mid[Math.floor(mid.length / 2)]);
+      assert.equal(turn.w, 1);
+      const chunks = s.group.children.find(
+        (o) => o.name === "meal" && o instanceof T.InstancedMesh && o.count > 150 && o.material.depthWrite,
+      ) as T.InstancedMesh;
+      assert.ok(chunks.renderOrder > top.renderOrder);
+      assert.ok(chunks.count <= chunks.instanceMatrix.count);
+      const before = chunks.instanceMatrix.array.slice();
+      assert.deepEqual(step(id, 0.77, "juice"), path);
+      assert.deepEqual(chunks.instanceMatrix.array, before);
+      assert.deepEqual(step(id, 0.77, "pit-" + ((id % pitSites.length) + 1)), path);
+      assert.deepEqual(chunks.instanceMatrix.array, before);
+      assert.ok(turn.w < 0.2);
+    }
+    for (const f of [timeline("drink", 600)[4], timeline("run", 60)[4]]) {
+      step(1, 0.77, "pit-1", f);
+      assert.ok(tracks.every((t) => t.toArray().every((n) => n === 0)));
+    }
+  } finally {
+    s.dispose();
+  }
+});
 test("The meal receives a trail only after juice reaches its actual surface", () => {
   const s = stomachScene(),
     meal = timeline("meal", 75, false, null, "mixed");

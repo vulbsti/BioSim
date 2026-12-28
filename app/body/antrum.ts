@@ -113,7 +113,7 @@ const panels = [
   ["duodenum", -55, -7, 50, 0xe18859],
   ["gate", -7, 12, 42, 0xe48271],
   ["wall", 12, 43, 52, 0xe48069],
-  ["lining", 43, 124, 94, 0xdf7566],
+  ["lining", 43, 172, 150, 0xdf7566],
 ] as const;
 
 // A wet edge appears only where the surface reaches a fold. Sample the
@@ -190,9 +190,10 @@ function gastricFilm(wash: boolean) {
         ? `
       float curl=u+.135*sin(3.74*x+6.*u)+x*x*.29+.043*wobble;
       float ripple=pow(.5+.5*cos(24.*curl),3.);
-      float cover=rim*(1.-smoothstep(.17,1.,u));
-      diffuseColor.a*=cover*(.39+.49*ripple+.17*medium);
-      outgoingLight+=vec3(1.,.85,.52)*(.31+.91*ripple+.42*glare+.16*sheen);
+      float front=exp(-73.*(curl-.89)*(curl-.89));
+       float cover=rim*(1.-smoothstep(.28,1.,u));
+      diffuseColor.a*=cover*(.23+.42*ripple+.14*medium+.48*front);
+      outgoingLight+=vec3(1.,.85,.58)*(.27+.83*ripple+.52*glare+.21*sheen+.6*front);
       `
         : `
       float core=1.-smoothstep(.18,.74,abs(x+veinlet));
@@ -200,8 +201,8 @@ function gastricFilm(wash: boolean) {
       float glint=pow(max(0.,dot(normal,normalize(vec3(.17,.63,.77)))),46.);
       float bulge=smoothstep(.2,.72,wobble+.17*medium);
       float wet=glare+.66*sheen+.49*bulge*lip;
-      diffuseColor.a*=rim*(.08+.164*core+.141*bulge+.41*wet+.20*lens);
-      outgoingLight=outgoingLight*.41+vec3(1.,.94,.77)*(silver+1.8*glint+.45*wet+.45*lens*bulge);
+      diffuseColor.a*=rim*(.092+.19*core+.146*bulge+.47*wet+.34*lens);
+      outgoingLight=outgoingLight*.41+vec3(1.,.94,.77)*(silver+1.8*glint+.59*wet+.93*lens*bulge);
       `
     }
     #include <opaque_fragment>
@@ -211,11 +212,13 @@ function gastricFilm(wash: boolean) {
   return material;
 }
 
-function streak(scene: ReturnType<typeof diorama>, j: number) {
+function streak(scene: ReturnType<typeof diorama>, j: number, tracks: T.Vector4[]) {
+  const ends = tracks[2 * j],
+    turn = tracks[2 * j + 1];
   const [z0, a0, scale, side = 1] = pitSites[j];
   const rim = sheet(24, 52),
     strand = sheet(43, 10),
-    pool = sheet(23, 12);
+    pool = sheet(24, 12);
   const lips = scene.add("juice", new T.Mesh(rim.g, gastricLining(0xdf7468, true)));
   lips.userData.pit = j;
   const landing = v3();
@@ -342,18 +345,20 @@ function streak(scene: ReturnType<typeof diorama>, j: number) {
       strand.finish();
     }
     const spreading = smooth(0.615, 0.686, t) * (1 - smooth(0.803, 1, t));
+    ends.set(0, 0, 0, 0);
+    turn.set(0, 0, 0, 0);
     contact.visible = load.amountVisible && spreading > 0.003;
     if (contact.visible) {
-      wash.opacity = 0.93 * spreading * liquid.opacity;
+      wash.opacity = spreading * liquid.opacity;
       for (let i = 0, k = 0; i <= pool.rows; i++) {
         const along = i / pool.rows;
         const w = along * (t - 0.615) * 2.82;
         for (let c = 0; c <= pool.columns; c++, k++) {
           const cross = (2 * c) / pool.columns - 1;
           const drift = sin(7 * along + 1.5 * j + cross);
-          const x = edge.u * (1 - 0.72 * w + 0.046 * drift * along + 0.041 * cross * along);
+          const x = edge.u * (1 - w * (0.72 - 0.046 * drift - 0.041 * cross));
           const z =
-            z1 - 8.7 * w + cross * (0.81 + 8.4 * w) * scale + 1.63 * w * drift + 1.9 * cross * cross * along;
+            z1 - 8.7 * w + cross * (0.81 + 8.4 * w) * scale + 1.63 * w * drift + 1.9 * cross * cross * w;
           const s = section(z, m);
           surface(s, x, load, m, p);
           const v = (1 - cross * cross) * (1 - along);
@@ -370,6 +375,17 @@ function streak(scene: ReturnType<typeof diorama>, j: number) {
         }
       }
       pool.finish();
+      // Feed the same curved contact into the food shader as the
+      // cutaway does. Use the moving sheet in this view, since the
+      // two views straighten the stomach differently.
+      if (!load.water) {
+        const a = pool.columns / 2,
+          b = pool.rows * (pool.columns + 1) + a,
+          mid = (a + b) / 2;
+        const p = pool.points;
+        ends.set(p.getX(a), p.getZ(a), p.getX(b), p.getZ(b));
+        turn.set(p.getX(mid), p.getZ(mid), t - 0.615, spreading * liquid.opacity);
+      }
     }
   };
 }
@@ -432,7 +448,8 @@ export function gastricVista(): InteriorScene {
   end.position.set(-24, 0, -66);
   const pool = sheet(158, 95);
   const wetEdge = (group.userData.wetEdge = { lining: v3(), juice: v3() });
-  const { coat: sauce, move, wake, spots } = mixingPool(true),
+  const tracks = pitSites.flatMap(() => [new T.Vector4(), new T.Vector4()]);
+  const { coat: sauce, move, wake, spots } = mixingPool(true, tracks),
     water = tissue(0x65b9c7, "fluid", 0.132, 0.54, 0.062);
   const immersed = { value: 0 };
   const finish = sauce.onBeforeCompile;
@@ -539,7 +556,7 @@ export function gastricVista(): InteriorScene {
     points.setXYZ(i, tmp.x, tmp.y, tmp.z);
   }
   seed.computeVertexNormals();
-  const chunks = add("meal", new T.InstancedMesh(seed, tissue(0xffedd7, "morsel", 0.42, 5, 0.07), 224));
+  const chunks = add("meal", new T.InstancedMesh(seed, tissue(0xffedd7, "morsel", 0.42, 5, 0.07), 276));
   const palette = [0xffd486, 0xd38b3b, 0xe8b96b, 0xe3c698, 0xbc6831, 0x9c471d, 0xf59470, 0xd88777].map(
     (c) => new T.Color(c),
   );
@@ -547,7 +564,47 @@ export function gastricVista(): InteriorScene {
   const foam = add("meal", new T.InstancedMesh(sphere, tissue(0xffdc98, "fluid", 0.17, 3), 282));
   const liquid = add("meal", new T.InstancedMesh(sphere, tissue(0xacedef, "fluid", 0.14), 280));
   const oil = add("meal", new T.InstancedMesh(sphere, tissue(0xffb22c, "fluid", 0.16), 112));
-  const glands = pitSites.map((_, i) => streak(scene, i));
+  const glands = pitSites.map((_, i) => streak(scene, i, tracks));
+  // Project a piece on the surface into each approaching wash. The
+  // curved front can carry it towards the centre or part it to
+  // either side. Follow the same path when another pit is selected.
+  function carry(load: Load, m: Motion, s: Ring, u: number) {
+    surface(s, u, load, m, tmp);
+    let dx = 0,
+      dz = 0;
+    for (let j = 0; j < tracks.length; j += 2) {
+      const ends = tracks[j],
+        turn = tracks[j + 1];
+      if (turn.z <= 0) continue;
+      const vx = ends.z - ends.x,
+        vz = ends.w - ends.y;
+      const length = sqrt(vx * vx + vz * vz);
+      if (length < 0.01) continue;
+      const x = tmp.x - ends.x,
+        z = tmp.z - ends.y;
+      const span = (vx * x + vz * z) / length;
+      if (span < -1 || span > length + 3) continue;
+      const t = sat(span / length),
+        k = 4 * t * (1 - t);
+      const bendX = turn.x - 0.5 * (ends.x + ends.z);
+      const bendZ = turn.y - 0.5 * (ends.y + ends.w);
+      const side = ((z - k * bendZ) * vx - (x - k * bendX) * vz) / length;
+      const across = side / (1 + min(5.4, length * 0.24) * (0.35 + 0.65 * t));
+      const weight =
+        bump(across / 1.27) *
+        smooth(-1, 2, span) *
+        smooth(-3, 4, length - span) *
+        smooth(0, 0.071, turn.z) *
+        (1 - smooth(0.188, 0.385, turn.z));
+      dx += (weight * (5.6 * vx - 3.7 * across * vz)) / length;
+      dz += (weight * (5.6 * vz + 3.7 * across * vx)) / length;
+    }
+    if (dx || dz) {
+      const at = section(s.z + dz, m);
+      const width = poolHeight(at, u, load, m).half;
+      surface(at, max(-0.95, min(0.95, (tmp.x + dx - at.x) / max(0.1, width))), load, m, tmp);
+    }
+  }
   function churn(load: Load, m: Motion) {
     const { water: clear, amountVisible: visible, fill, particles, mix, protein, fat, amount } = load;
     let n = 0,
@@ -557,30 +614,37 @@ export function gastricVista(): InteriorScene {
     if (visible) {
       const floating = min(176, Math.round(particles * 1.66));
       const small = min(266, Math.round((clear ? 94 : 251) * sqrt(fill)));
-      for (let i = 0; i < floating + small; i++) {
+      // Small scraps trapped near the wet edge make the current
+      // visible where the folds meet the churning contents.
+      const scraps = min(64, Math.round(0.93 * particles));
+      for (let i = -scraps; i < floating + small; i++) {
         const solid = i < floating;
         const sizeSeed = noise(i + 275);
         // Pull material toward a narrowing outlet. The larger pieces return
         // instead of passing through. Small fragments cross during opening.
-        const z0 = 18 + 55 * noise(i * 3 + 33);
+        const z0 = i < 0 ? 43 + 55 * noise(479 - i) : 18 + 55 * noise(i * 3 + 33);
         const angle = TAU * (m.phase + 0.0091 * z0 - 0.15) + 0.56 * sin(i * 53);
-        const z = z0 + (clear ? 6 : 11) * sin(angle) + 2.4 * cos(2 * angle + i);
+        const z = z0 + (i < 0 ? 2.6 : clear ? 6 : 11) * sin(angle) + 2.4 * cos(2 * angle + i);
         const s = section(z, m);
-        const u = (noise(i + 442) - 0.5) * 1.57 + 0.098 * sin(angle + i * 0.71);
-        surface(s, u, load, m, tmp);
+        const u =
+          i < 0
+            ? (i % 3 ? 1 : -1) * (0.48 + 0.43 * noise(930 - i) + 0.025 * sin(angle + i))
+            : (noise(i + 442) - 0.5) * 1.57 + 0.098 * sin(angle + i * 0.71);
+        if (clear) surface(s, u, load, m, tmp);
+        else carry(load, m, s, u);
         const size = solid
           ? (0.26 + 1.44 * sizeSeed ** 2) * (1.22 - 0.63 * mix)
           : 0.09 + 0.76 * sizeSeed ** 3;
-        const w = size * (0.5 + 0.61 * fill) * min(1, 0.23 + 0.026 * z);
+        const w = (i < 0 ? 0.58 * size + 0.15 : size) * (0.5 + 0.61 * fill) * min(1, 0.23 + 0.026 * z);
         obj.position.copy(tmp);
-        obj.position.y += w * (0.065 + 0.18 * sin(angle + i)) + 0.5 * s.wave;
+        obj.position.y += w * ((i < 0 ? -0.135 : 0.065) + 0.18 * sin(angle + i)) + 0.5 * s.wave;
         obj.rotation.set(0.18 + sin(i + angle) * 0.56, i + angle, cos(angle + 4 * i) * 0.36);
         const oily = !solid && fat > 0 && noise(i + 159) < fat / amount;
         obj.scale.set(w * (oily ? 2.15 : 1.16), w * (solid ? 0.72 : 0.75), w * (oily ? 1.57 : 0.98));
         obj.updateMatrix();
         if (solid) {
           const p = protein > 0 && noise(i + 216) < protein / amount;
-          chunks.setColorAt(n, palette[p ? 6 + (i % 2) : i % 6]);
+          chunks.setColorAt(n, palette[p ? 6 + Math.abs(i % 2) : Math.abs(i % 6)]);
           chunks.setMatrixAt(n++, obj.matrix);
         } else if (oily && film < 112) oil.setMatrixAt(film++, obj.matrix);
         else air.setMatrixAt(froth++, obj.matrix);
@@ -653,6 +717,7 @@ export function gastricVista(): InteriorScene {
     if (dive >= 0 && target === "flake" && !flowing) target = "";
     const pit = pitNumber(target),
       juice = pit > 0 || target === "juice";
+    chunks.renderOrder = pit ? 2 : 0;
     const picked = bites.focus(pit ? "juice" : target) || pit !== lastPit;
     lastPit = pit;
     if (picked || lastDive < 0 !== dive < 0) {
@@ -683,6 +748,10 @@ export function gastricVista(): InteriorScene {
         if (part instanceof T.Mesh && part.userData.pitNumber) part.material.emissive.setHex(0);
       }
     if (picked && juice) {
+      // Draw the exposed tips after the translucent surface has
+      // written depth. Submerged faces stay behind the meal.
+      chunks.material.opacity = pit ? 0.77 : 0.43;
+      chunks.material.depthWrite = !!pit;
       for (const { skin } of layers)
         if (skin.name === "gate" || skin.name === "duodenum") {
           skin.material.opacity = 0.6;
@@ -752,8 +821,8 @@ export function gastricVista(): InteriorScene {
       surface(section(b.z, wave), b.u, load, wave, follow);
       follow.y += b.scale * (0.13 + 0.09 * sin(b.spin));
     }
-    churn(load, m);
     for (const secrete of glands) secrete(load, m);
+    churn(load, m);
     below(
       dive >= 0,
       dive,
