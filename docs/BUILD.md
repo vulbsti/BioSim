@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [One tube still filling](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&scope=body&live=1&still=1&phase=.47&tip=1&narrow=40&angle=chest&pose=0,.015,1,0,0,0&view=activity~FJ2458) · [PR 845](https://github.com/vulbsti/BioSim/pull/845). The chest is exhaling. Reopen the illustrated downstream tube. Watch the current reverse at the same volume. Choose **Inspect tube** and change the diameter. Return to this branch, then look at its neighbour.
+**Current work.** [Switch from Exercise to Meal](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1) · [PR 846](https://github.com/vulbsti/BioSim/pull/846). Choose Meal, then Water before it finishes. Both tissue samples, the experiment clock and its readings should change together.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Start again from Meal without a saved link. Check what people can see on the body between the detailed samples, whether the first mouthful is easy to find and what actually changes in the visible organs when food arrives. Keep the clock and camera stable when inspecting one part.
+**Next visible work.** Make the first mouthful or sip easy to follow from Meal or Water. The current three-step route to the filling replay is hard to discover. Keep it distinct from the minute on the experiment clock. Show where an arrival lands, what remains after mixing and how to continue from there.
 
-**Verification so far.** The 844 run passed 594 Body and 17 Pulse checks. The 808 browser walkthrough passed. The 842 walk is running with the revised ventricular target. 21 targeted respiratory checks passed. Reopened, entered, adjusted, returned and restored the sample on 390, 568, 844 and 1366 pixel layouts. Checked that the neighbour did not inherit the narrowing. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 844 run passed 594 Body and 17 Pulse checks. The 808 browser walkthrough passed. The 842 walk is running with the revised ventricular target. At 390 and 1366 pixels held a Meal request across a Water selection and released it out of order. The Water samples, link and time held. Checked the four experiments, stomach selection, entry, return, saved view and expanded controls. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Keep the displayed experiment together while the next one loads · [PR 846](https://github.com/vulbsti/BioSim/pull/846)
+
+The runner could stay on screen under a glucose chart with a water-loss label during a switch. Wait for the matching simulation before changing the entire experiment, keep the previous display visible and let the latest choice supersede a slow request. The body stays visible alongside its samples when the new camera settles.
 
 ### 28 December · Follow a local delay from the chest into a small airway · [PR 845](https://github.com/vulbsti/BioSim/pull/845)
 

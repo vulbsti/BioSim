@@ -34611,4 +34611,52 @@ async function followEventsFromBody(
     assert.equal(await glass.getAttribute("data-tip"), null);
     assert.equal(await bar.inputValue(), "71");
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&live=1&still=1");
+    await ready();
+    const lab = p.locator(".whole"),
+      clock = p.getByLabel("Experiment time"),
+      pairs = p.locator(".bodyScene[data-state=ready] .fieldGlass[data-rect]"),
+      labels = p.locator(".timeline");
+
+    await pairs.filter({ hasText: "Air sac" }).waitFor();
+    await clock.fill("82");
+    // Hold a request across a second choice, then release it in the
+    // wrong order. No fractional-second race with the worker is needed.
+    await p.evaluate(() => {
+      const send = Worker.prototype.postMessage;
+      Worker.prototype.postMessage = function (message: unknown, ...args: unknown[]) {
+        if ((message as { id: string })?.id !== "meal") return Reflect.apply(send, this, [message, ...args]);
+        Worker.prototype.postMessage = send;
+        window.addEventListener("release-meal", () => Reflect.apply(send, this, [message, ...args]), {
+          once: true,
+        });
+        document.body.dataset.requestHeld = "true";
+      };
+    });
+    await click("Meal");
+    await p.locator("body[data-request-held]").waitFor();
+    assert.equal(await lab.getAttribute("data-switching"), "meal");
+    assert.equal(await lab.getAttribute("data-experiment"), "run");
+    assert.equal(await clock.inputValue(), "82");
+    assert.match(await labels.innerText(), /Effort/);
+    assert.match(await lab.innerText(), /Muscle flow/i);
+    assert.doesNotMatch(await lab.innerText(), /Water lost|Blood glucose/i);
+    assert.ok(await pairs.filter({ hasText: "Air sac" }).isVisible());
+    await click("Water");
+    await ready();
+    await pairs.filter({ hasText: "Bladder" }).waitFor();
+    await p.evaluate(() => window.dispatchEvent(new Event("release-meal")));
+    await p.waitForTimeout(680);
+    assert.equal(await lab.getAttribute("data-experiment"), "drink");
+    assert.equal(await lab.getAttribute("data-switching"), null);
+    assert.equal(await clock.inputValue(), "48");
+    assert.equal(new URL(p.url()).searchParams.get("case"), "drink");
+    assert.ok(await pairs.filter({ hasText: "Bladder" }).isVisible());
+    await click("Meal");
+    await ready();
+    await pairs.filter({ hasText: "Intestinal villus" }).waitFor();
+    assert.match(await lab.innerText(), /Blood glucose/i);
+    assert.equal(await lab.getAttribute("data-experiment"), "meal");
+  }
 }
