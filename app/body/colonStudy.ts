@@ -160,7 +160,7 @@ export function atSample(d: Study, f: ColonState) {
         : "The tagged sample is still upstream. Go to 6h to watch water cross into the tissue.";
     } else if (d.waterStep && !d.target) {
       d.note =
-        "Drag from salt to blood. Gold shows ions entering the tissue. Water follows in blue and reaches the loop of blood vessels. This enlarged replay holds the meal at the same hour.";
+        "Follow gold ions through a cell. Blue marks water moving between two cells into the fluid around red blood cells. This is one possible route. The total below covers the whole sample.";
     } else if (!d.target && f.uptake) {
       d.note =
         "Gold marks salt absorption. Water follows by osmosis in blue. The whole sample is losing " +
@@ -481,7 +481,7 @@ const uptakeSites: Site[] = [
     id: "water",
     name: "Water",
     color: "#70e6ff",
-    note: "Water follows the gradient created as the lining absorbs salts. Blue tracks one possible path through the tissue toward small blood vessels.",
+    note: "Water follows the gradient created as the lining absorbs salts. Blue shows one path between cells, into tissue fluid and then the plasma around red blood cells.",
   },
   {
     id: "salt",

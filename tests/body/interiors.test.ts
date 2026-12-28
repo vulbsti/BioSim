@@ -12616,6 +12616,46 @@ test("The crypt field opens into circulation. Tagged water stops at exit and per
     }
   scene.dispose();
 });
+import { capillaryLoop, loopRadius } from "../../app/body/colonPerfusion";
+import { saltPoint, waterPoint } from "../../app/body/colonUptake";
+test("the crossing separates salt in a surface cell from water passing between cells into plasma", () => {
+  const path = capillaryLoop(1);
+  const t = timeline("meal", 75);
+  const study = studyFor("gut", address("colon-wall", "colon-wall~colon!!water") + "~~cross", "meal", true)!;
+  atSample(study, colonAt(arrivals(t), 6, false, true));
+  const scene = colonExchangeScene();
+  const trace = (p: T.Vector3) =>
+    scene.pick(new T.Raycaster(new T.Vector3(p.x, p.y, 70), new T.Vector3(0, 0, -1)));
+  try {
+    for (let i = 0; i <= 100; i++) {
+      const q = i / 100,
+        p = waterPoint(q);
+      if (i) assert.ok(p.distanceTo(waterPoint(q - 0.01)) < 1.07, "no jump at a junction");
+      for (let j = 0; j < 18; j++) {
+        const a = saltPoint(q, j);
+        assert.ok(Math.hypot((a.x - 26.34) / 1.34, (a.y - 15.38) / 1.95) > 1.16, "outside nucleus");
+      }
+      if (q >= 0.38 && q <= 0.586) assert.ok(Math.abs(p.x - 29.28) < 0.42);
+      if (q >= 0.74) {
+        let gap = Infinity;
+        for (let j = 0; j <= 150; j++) gap = Math.min(gap, p.distanceTo(path.getPoint(0.45 + j * 0.002)));
+        assert.ok(gap < loopRadius && gap > 1.99, "near plasma margin");
+      }
+      if (i % 5) continue;
+      scene.update(t[120], 0, 0, "", q, 0, false, study);
+      scene.group.updateMatrixWorld();
+      assert.equal(trace(p), "water", "front at " + i);
+      if (i <= 25) assert.equal(trace(saltPoint((q + 0.052) / 0.355, 0)), "salt");
+    }
+    atSample(study, colonAt(arrivals(t), 16, true, true));
+    scene.update(t[120], 0, 0, "", 0.95, 1, false, study);
+    assert.ok(
+      scene.group.children.filter((o) => o.name === "water" || o.name === "salt").every((o) => !o.visible),
+    );
+  } finally {
+    scene.dispose();
+  }
+});
 test("One water crossing holds the section open and keeps the selected parent", () => {
   const parent = address("colon-wall", address("colon", "", "water"), "cells");
   const at = address("colon-wall", parent) + "~~cross";

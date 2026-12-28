@@ -4913,8 +4913,8 @@ export function BodyView(props: Props) {
         camera.near = 1;
       } else if (mode === "colon-wall") {
         const single = live.current.zone === "one-crossing";
-        size = single ? Math.max(49, 54 / camera.aspect) : Math.max(124, 186 / camera.aspect);
-        if (single) center.set(26, 17, 0);
+        size = single ? Math.max(42.2, 34 / camera.aspect) : Math.max(124, 186 / camera.aspect);
+        if (single) center.set(26.7, 17, 0);
         else center.set(0, -3, -2);
         camera.near = 0.1;
       } else if (mode === "flora") {
