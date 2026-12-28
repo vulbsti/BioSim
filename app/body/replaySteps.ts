@@ -78,6 +78,27 @@ export type Moment = { start: number; at: number; name: string; what: string };
 export function stepsOf(d: Study): Moment[] {
   if (d.cellFuel) return powerSteps(d);
   if (d.fuelStep) return fibreSteps;
+  if (d.kind === "vessel-wall" && d.lumen)
+    return [
+      {
+        start: 0,
+        at: 0.09,
+        name: "Inside the vessel",
+        what: "Ride behind the gold rim. The other red cells pass at different speeds.",
+      },
+      {
+        start: 0.33,
+        at: 0.5,
+        name: "Along the lining",
+        what: "Drag to see the wall slip by. Tap the lining to find the cells that touch the blood.",
+      },
+      {
+        start: 0.67,
+        at: 0.94,
+        name: "Far end of the cut",
+        what: "Return to the cut to find the same cell near the far end of this stretch.",
+      },
+    ];
   if (d.kind === "vessel-wall")
     return [
       {

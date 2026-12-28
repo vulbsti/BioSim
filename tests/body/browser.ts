@@ -31406,4 +31406,62 @@ async function traceMaterialsAcrossScales(
     await p.locator('.branchBrief[data-wall="FJ3567"]').waitFor();
     assert.equal(await trip.inputValue(), "45");
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=vessels&view=vessel-wall~oxygen-loop!exercise!FJ2143!held-450000&live=1&back=body&still=1&phase=.45&full=1",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas");
+    const phase = p.getByLabel("Blood in the section"),
+      opening = p.getByLabel("Open vessel wall");
+    await phase.fill("50");
+    await opening.fill("62");
+    await click("Muscle layer");
+    await p.locator('canvas[data-target="media"]').waitFor();
+    await p.waitForTimeout(330);
+    const pose = await cv.getAttribute("data-camera");
+    await click("Ride inside");
+    await p.locator('canvas[data-extent="wall-current"]').waitFor();
+    assert.equal(await opening.count(), 0);
+    assert.equal(await phase.inputValue(), "50");
+    const inside = await cv.getAttribute("data-camera");
+    assert.notEqual(inside, pose);
+    await p.waitForTimeout(330);
+    const box = (await cv.boundingBox())!,
+      x = box.x + box.width * 0.5,
+      y = box.y + box.height * 0.5;
+    const tap = async (u: number, v: number) => {
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(u, v);
+      else await p.mouse.click(u, v);
+    };
+    await tap(x, y);
+    await p.locator('canvas[data-extent="wall-current"][data-target="traveller"]').waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), inside);
+    await tap(x + box.width * 0.348, y);
+    await p.locator('canvas[data-extent="wall-current"][data-target="lining"]').waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), inside);
+    assert.equal(await phase.inputValue(), "50");
+    await p.mouse.move(x, y);
+    await p.mouse.down();
+    await p.mouse.move(x - box.width * 0.21, y + 16, { steps: 8 });
+    await p.mouse.up();
+    await p.waitForTimeout(300);
+    const turned = await cv.getAttribute("data-camera");
+    assert.notEqual(turned, inside);
+    await phase.fill("80");
+    await p.waitForTimeout(280);
+    assert.equal(await cv.getAttribute("data-camera"), turned);
+    await click("Back to cut");
+    await p.locator('canvas[data-extent="surface"][data-target="media"]').waitFor();
+    assert.equal(await phase.inputValue(), "80");
+    assert.equal(await opening.inputValue(), "62");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Ride inside");
+    await p.locator('canvas[data-extent="wall-current"]').waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), turned);
+    await click("Back to vessel");
+    await p.locator('.branchBrief[data-wall="FJ2143"]').waitFor();
+    assert.equal(await p.getByLabel("One oxygen circuit").inputValue(), "45");
+  }
 }

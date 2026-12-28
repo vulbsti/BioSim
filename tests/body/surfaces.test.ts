@@ -4343,6 +4343,30 @@ test("the assembled body retains every selectable range, group and connection", 
             (scene.group.getObjectByName("lining") as T.Mesh<T.BufferGeometry, T.Material>).material.opacity,
             1,
           );
+          const { targetAddress, variant } = await import("../../app/body/depth");
+          const { passageEye } = await import("../../app/body/insideBend");
+          const ride = studyFor("vessels", variant(d, "inside-media", ""), "run")!;
+          assert.ok(ride.lumen && showWall(ride, map));
+          assert.equal(ride.wallSample, window);
+          assert.equal(ride.opening, undefined);
+          assert.deepEqual(
+            ride.sites.map((s) => s.id),
+            ["lining", "traveller", "blood"],
+          );
+          const inspect = studyFor("vessels", targetAddress(ride, "lining"), "run")!;
+          assert.ok(inspect.lumen && inspect.wallReturn === "media");
+          const sight = new T.Raycaster(new T.Vector3(0, 0, passageEye.radius), new T.Vector3(0, 0, -1));
+          const cell = scene.group.getObjectByName("traveller")!;
+          const position = new T.Vector3();
+          for (let step = 0; step <= 16; step++) {
+            scene.update(f, 0, 0, "", 1, step / 16, false, ride);
+            scene.group.updateMatrixWorld(true);
+            cell.getWorldPosition(position);
+            assert.ok(sight.ray.distanceToPoint(position) < 1e-6);
+            assert.equal(scene.pick(sight), "traveller", id + " step " + step);
+          }
+          assert.ok(enter(0.8, 0.5, "media").distanceTo(mid) < 1e-6);
+          assert.equal(scene.pick(through), "traveller");
         }
         assert.equal(studyFor("vessels", "vessel-wall~oxygen-loop!exercise!muscle!held-370000", "run"), null);
       } finally {
