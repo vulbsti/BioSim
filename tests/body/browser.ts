@@ -27209,7 +27209,7 @@ async function traceMaterialsAcrossScales(
     await p.waitForTimeout(525);
     const pose = await cv.getAttribute("data-camera"),
       box = (await cv.boundingBox())!;
-    const k = Math.min(box.width / 27.3, box.height / 20.8);
+    const k = Math.min(box.width / 27.3, box.height / 26.64);
     const pick = async (x: number, y: number, key: string) => {
       const a = box.x + box.width / 2 + x * k,
         b = box.y + box.height / 2 - y * k;
@@ -27218,8 +27218,8 @@ async function traceMaterialsAcrossScales(
       await p.locator("canvas[data-target=" + key + "]").waitFor();
       assert.equal(await cv.getAttribute("data-camera"), pose);
     };
-    await pick(0.39, 2.4, "mitochondria");
-    await pick(0, -6, "nucleus");
+    await pick(0.39, 4.4, "mitochondria");
+    await pick(0, -4, "nucleus");
     await click("Food edge");
     await p.locator('canvas[data-target=""]').waitFor();
     await folds.waitFor({ state: "detached" });

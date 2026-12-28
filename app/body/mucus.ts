@@ -59,22 +59,33 @@ function columnProfile() {
     [0.98, 0.48],
     [0.98, 0.93],
     [1, 1.4],
-    [1, 1.87],
-    [0.992, 2.04],
+    [1, 1.72],
+    [1.036, 1.87],
+    [0.986, 1.92],
+    [1.021, 1.969],
+    [0.993, 2.04],
     [0.885, 2.16],
     [0.68, 2.21],
     [0.26, 2.24],
     [0.001, 2.26],
   ];
-  const h = sheet(rings.length - 1, 22);
+  const h = sheet(rings.length - 1, 52);
   for (const [i, [r, y]] of rings.entries())
     for (let j = 0; j <= h.columns; j++) {
       const k = i * (h.columns + 1) + j,
         a = (j * 2 * pi) / h.columns;
-      const radius = r * (1 + 0.025 * cos(6 * a + 0.53 * y) + 0.024 * sin(9 * a + 0.46 * sin(y * 1.65)));
-      const c = 0.83 + 0.1 * cos(a * 6 + 0.44 * y) + 0.05 * sin(14 * a + 0.46 * y);
-      h.points.setXYZ(k, radius * cos(a) + 0.035 * sin(y * 2.13), y, 0.97 * radius * sin(a));
-      h.color.setXYZ(k, c, 0.96 * c, 0.89 * c);
+      const interlock =
+        (1 - smooth(1.46, 2.09, y)) *
+        (0.053 * cos(12 * a + 1.22 * y) + 0.023 * sin(22 * a + 0.74 * sin(y * 3)));
+      const radius =
+        r * (1 + 0.027 * cos(6 * a + 0.91 * y) + 0.026 * sin(9 * a + 0.54 * sin(y * 2.61)) + interlock);
+      const basal = (y + 0.72) ** 2 + 6.4 * (cos(a) + 0.13) ** 2;
+      const light = 0.83 + 0.13 * cos(6 * a + 0.91 * y) + 0.08 * sin(14 * a + 0.46 * y) + interlock * 2.45;
+      // A muted basal shadow seen through the neighbouring intact cell.
+      const shadow = Math.exp(-basal * 2.4);
+      const c = light * (1 - 0.41 * shadow) * (1 - 0.42 * bump((y - 1.922) / 0.036));
+      h.points.setXYZ(k, radius * cos(a) + 0.051 * sin(y * 2.51), y, 0.97 * radius * sin(a));
+      h.color.setXYZ(k, c, 0.91 * c, (0.83 + 0.9 * shadow) * c);
     }
   h.finish();
   return h.g;
@@ -101,23 +112,49 @@ function epithelium(d: ReturnType<typeof diorama>) {
     990,
   );
   const foreground = scatter(d, "cells", columnProfile(), tissue(0xcf7665, "mucosa", 0.39, 2.51, 0.053), 130);
-  const nuclei = scatter(
-    d,
-    "cells",
-    new T.SphereGeometry(1, 18, 13),
-    tissue(0x813b5a, "vessel", 0.45, 1.22, 0.04),
-    990,
-  );
+
   const goblet = scatter(
     d,
     "goblet",
-    new T.SphereGeometry(1, 22, 17),
-    tissue(0x9cc1b4, "vessel", 0.32, 2),
+    new T.SphereGeometry(1, 30, 22),
+    tissue(0x70a198, "vessel", 0.48, 5.6, 0.09),
     240,
   );
-  const necks = scatter(d, "goblet", smallBall(), spot(0x7da5a4, 0.01), 240);
-  const packets = scatter(d, "goblet", smallBall(), spot(0xcaf1d7, 0.1), 3400);
-  const brush = scatter(d, "cells", new T.SphereGeometry(1, 7, 6), tissue(0xe09885, "vessel", 0.32, 2), 6700);
+  const necks = scatter(
+    d,
+    "goblet",
+    new T.SphereGeometry(1, 18, 16),
+    tissue(0x70988e, "vessel", 0.52, 4.8, 0.19),
+    240,
+  );
+  const packets = scatter(d, "goblet", smallBall(), tissue(0xa9d6ba, "vessel", 0.25, 2.22, 0.07), 3400);
+  const mucin = scatter(
+    d,
+    "goblet",
+    new T.SphereGeometry(1, 10, 8),
+    tissue(0x90beac, "vessel", 0.29, 3.67, 0.09),
+    3400,
+  );
+  const film = tissue(0xccebd9, "vessel", 0.26, 3.3, 0.061);
+  film.transparent = true;
+  film.opacity = 0.265;
+  film.depthWrite = false;
+  film.side = T.FrontSide;
+  const coat = scatter(d, "goblet", new T.SphereGeometry(1, 28, 22), film, 26);
+  const brush = scatter(
+    d,
+    "cells",
+    new T.SphereGeometry(1, 7, 6),
+    tissue(0xdf8a72, "vessel", 0.38, 1.3, 0.035),
+    6700,
+  );
+  const tufts = scatter(
+    d,
+    "cells",
+    new T.CapsuleGeometry(1, 7.8, 3, 7),
+    tissue(0xf7a37c, "vessel", 0.31, 1.46, 0.028),
+    4200,
+  );
   const rear = scatter(
     d,
     "cells",
@@ -146,8 +183,30 @@ function epithelium(d: ReturnType<typeof diorama>) {
       const shade = 0.67 + 0.38 * noise(k + 39);
       if (noise(k + 175) < 0.185) {
         const mouth = y + 1.1;
-        goblet.put(x, y - 6, z, r, 7.8, r);
-        necks.put(x, y - 15.6, z, 2.8, 8.4, 2.8);
+        const packed = j >= 3 && Math.abs(i) <= 6;
+        const radius = r * (packed ? 0.812 : 0.96);
+        goblet.put(x, y - 6.1, z, radius, packed ? 6.76 : 7.12, radius);
+        necks.put(x, y - 14.2, z, 2.97, 9.6, 3.04, 0.08 * sin(k));
+        if (packed) {
+          coat.put(x, y - 6.1, z, r * 1.038, 7.53, r * 1.047);
+          // Pack the expanded cup with mucin granules. Keep a continuous
+          // underlying cell between granules and at the base of the cup.
+          for (let n = 0; n < 129; n++) {
+            const h = ((n + 0.5) / 129) * 1.86 - 0.93 + 0.041 * (noise(k + 91 + n) - 0.5),
+              phi = n * 2.4 + 0.27 * noise(k + 237 + n),
+              rr = Math.sqrt(1 - h * h) * r * (0.721 + 0.088 * noise(k + n));
+            const size = 0.72 + 0.399 * noise(k + 320 + n);
+            mucin.put(
+              x + rr * cos(phi),
+              y - 6.1 + 6.44 * h,
+              z + rr * sin(phi),
+              size,
+              size * 1.16,
+              size * 0.953,
+              0.41 * sin(n),
+            );
+          }
+        }
         sources.push(v3(x, mouth, z));
         for (let n = 0; n < 14; n++) {
           const phi = 2.4 * n,
@@ -156,7 +215,7 @@ function epithelium(d: ReturnType<typeof diorama>) {
             x + rr * cos(phi),
             mouth - (4 * rr * rr) / 16 + 0.38 * noise(k + n),
             z + rr * sin(phi),
-            0.97,
+            0.71 + 0.36 * noise(k + 61 + n),
           );
         }
       } else {
@@ -166,26 +225,40 @@ function epithelium(d: ReturnType<typeof diorama>) {
         } else {
           const model = j >= 2 ? foreground : column;
           model.mesh.setColorAt(j >= 2 ? front++ : nc++, tint.setRGB(shade, shade, shade));
-          model.put(x, y - 11.6, z, r - 0.53 * shift, 5.15, r, 0.031 * sin(i + j));
-          nuclei.put(x, y - 15, z + 3.26, 1.99, 3.28, 1.38, 0.21 * sin(k));
+          model.put(x, y - 11.6, z, r - 0.53 * shift, 5.15, r, 0.031 * sin(i + j), 0, 0.167 * sin(k));
         }
-        const tips = j >= 2 ? 56 : 17;
+        const close = j >= 3 && i >= -5 && i <= 1;
+        const tips = close ? 279 : j >= 2 ? 56 : 17;
         for (let n = 0; n < tips; n++) {
           const phi = 2.4 * n,
             rr = Math.sqrt(n / tips) * 3.73;
-          (j >= 2 ? brush : rear).put(
-            x + rr * cos(phi),
-            j >= 2 ? y + 0.43 - rr * rr * 0.046 : y + 0.5 - rr * rr * 0.16,
-            z + rr * sin(phi),
-            j >= 2 ? 0.32 : 0.48,
-            (j >= 2 ? 0.72 : 0.87) + 0.42 * noise(n + k),
-            j >= 2 ? 0.32 : 0.47,
-            0.03,
-          );
+          if (close) {
+            const tilt = 0.05 + 0.04 * sin(k + n) + (0.16 * rr) / 3.73;
+            tufts.put(
+              x + rr * cos(phi),
+              y + 0.435 - rr * rr * 0.047,
+              z + rr * sin(phi),
+              0.142,
+              0.151 + 0.04 * noise(k + n),
+              0.143,
+              -tilt * cos(phi),
+              tilt * sin(phi),
+            );
+          } else
+            (j >= 2 ? brush : rear).put(
+              x + rr * cos(phi),
+              j >= 2 ? y + 0.43 - rr * rr * 0.046 : y + 0.5 - rr * rr * 0.16,
+              z + rr * sin(phi),
+              j >= 2 ? 0.32 : 0.48,
+              (j >= 2 ? 0.72 : 0.87) + 0.42 * noise(n + k),
+              j >= 2 ? 0.32 : 0.47,
+              0.03,
+            );
         }
       }
     }
-  for (const parts of [column, foreground, nuclei, goblet, necks, packets, brush, rear]) parts.end();
+  for (const parts of [column, foreground, goblet, necks, packets, mucin, coat, tufts, brush, rear])
+    parts.end();
   const crypt = scatter(
     d,
     "crypt",

@@ -810,14 +810,14 @@ test("the cut follows the receiving colonocyte and clipped surfaces cannot inter
     const ray = (x: number, y: number) =>
       new T.Raycaster(new T.Vector3(center.x + x, center.y + y, 116), new T.Vector3(0, 0, -1));
     assert.ok(organelles.length >= 5 && organelles.every((o) => o.visible));
-    assert.equal(s.pick(ray(0.39, 2.2)), "mitochondria");
-    assert.equal(s.pick(ray(0, -6)), "nucleus");
+    assert.equal(s.pick(ray(0.39, 4.4)), "mitochondria");
+    assert.equal(s.pick(ray(0, -4)), "nucleus");
     show(0.66);
     assert.ok(organelles.every((o) => !o.visible));
-    assert.equal(s.pick(ray(0.39, 2.2)), "cells");
+    assert.equal(s.pick(ray(0.39, 4.4)), "cells");
     show(0.976);
     assert.ok(s.follow!.distanceTo(center) < 1e-8);
-    assert.equal(s.pick(ray(0, -6)), "nucleus");
+    assert.equal(s.pick(ray(0, -4)), "nucleus");
   } finally {
     s.dispose();
   }
