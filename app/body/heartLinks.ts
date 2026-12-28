@@ -26,7 +26,6 @@ const branches: End[] = [
 ];
 
 const vertexShader = `
-  attribute float clarity;
   varying vec3 P,N,E;
   varying float show;
   void main(){
@@ -34,7 +33,7 @@ const vertexShader = `
     P=position-vec3(20.,1332.,22.);
     N=normalMatrix*normal;
     E=-mv.xyz;
-    show=clarity;
+    show=uv.x;
     gl_Position=projectionMatrix*mv;
   }
 `;
@@ -62,7 +61,9 @@ const fragmentShader =
 // attachments at rest. A single posed mesh serves rendering and picking.
 function tether(g: T.BufferGeometry, span: End[3], near: number, far: number) {
   const p = g.getAttribute("position") as T.BufferAttribute;
-  const clarity = new T.BufferAttribute(new Float32Array(p.count), 1);
+  // Three interpolates UVs at a ray hit. Reuse that coordinate for the
+  // visible weight so the shader and tap agree within a triangle.
+  const clarity = new T.BufferAttribute(new Float32Array(p.count * 2), 2);
   const v = new T.Vector3(),
     moving: number[] = [],
     base: number[] = [],
@@ -81,7 +82,7 @@ function tether(g: T.BufferGeometry, span: End[3], near: number, far: number) {
     base.push(a.x, a.y, a.z);
     shift.push(d.x, d.y, d.z);
   }
-  g.setAttribute("clarity", clarity);
+  g.setAttribute("uv", clarity);
   g.computeBoundingBox();
   g.boundingBox!.expandByScalar(12);
   g.boundingSphere = g.boundingBox!.getBoundingSphere(new T.Sphere());
@@ -149,11 +150,8 @@ export function heartLinks(body: BodyMeshes) {
       let result: { distance: number; name: string; tag: string } | undefined;
       for (const { m, tag, name } of layers) {
         if (!ray.ray.intersectsBox(m.geometry.boundingBox!)) continue;
-        const hit = ray.intersectObject(m, false).find((h) => {
-          const a = m.geometry.getAttribute("clarity"),
-            f = h.face!;
-          return a.getX(f.a) + a.getX(f.b) + a.getX(f.c) > 0.9;
-        });
+        // Ignore only the wispy end of the fade.
+        const hit = ray.intersectObject(m, false).find((h) => (h.uv?.x ?? 0) > 0.16);
         if (hit && (!result || hit.distance < result.distance))
           result = { name, tag, distance: hit.distance };
       }
