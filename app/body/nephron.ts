@@ -67,7 +67,9 @@ export function nephronScene(): InteriorScene {
       ["descending", "ascending", "proximal", "distal", "interstitium"].includes(m.name)
     )
       region.add(m.material as T.Material);
-  const follow = new T.Vector3();
+  const follow = new T.Vector3(),
+    outlet = new T.Vector3(-49.5, 24, 1.5),
+    recovery = new T.Vector3(-14.7, -31, -0.5);
   const observer = rideLoop(scene.group, tubule.path);
   const exchange = scene.group.children.filter((o) => o.userData.exchange);
   return {
@@ -110,6 +112,17 @@ export function nephronScene(): InteriorScene {
       if (phase !== undefined) {
         const pos = filtratePosition(phase);
         (pos.duct ? duct : tubule).path.getPoint(pos.t, follow);
+        // Leave space for the capillary knot when the marked water
+        // first reaches the tubule. The amount and route are unchanged.
+        if ((zone === "tracking" || zone === "with-filtrate") && phase < 0.05)
+          follow.lerp(outlet, 1 - T.MathUtils.smoothstep(phase, 0.005, 0.05));
+        // Keep the exchange and receiving vessels in view while the
+        // front of the marked fluid rounds the bottom of the loop.
+        if (zone === "tracking" || zone === "with-filtrate") {
+          const near =
+            T.MathUtils.smoothstep(phase, 0.276, 0.337) * (1 - T.MathUtils.smoothstep(phase, 0.41, 0.468));
+          follow.lerp(recovery, near);
+        }
         scene.group.localToWorld(follow);
       }
     },

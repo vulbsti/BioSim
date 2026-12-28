@@ -388,6 +388,7 @@ import {
   conditionFor,
 } from "./WatchTogether";
 import { drinkIntake, mealLocation, type Portion, type Share } from "./balance";
+import { WaterSplit, waterSteps, waterRate, capacityChoice, type WaterRate } from "./WaterSplit";
 import { pocketId, pocketCell, wallSample, fleckId, filmFleck } from "./airwayStudy";
 import { advanceGas, crossingAt, gasProgress, gasMoment, type Gas } from "./gasPassage";
 import { span as capillarySpan, axis as capillaryHeight } from "./septum";
@@ -513,6 +514,8 @@ type Props = {
   openBloodSample: (view: string) => void;
   changeBlood: (known: boolean) => void;
   changeArtery: (key: "scan" | "ldl") => void;
+  waterBalance: "kidneys" | "drink" | null;
+  changeFilter: (lower: boolean) => void;
   related?: { count: number; label: string; open: () => void };
   share: { mark?: ViewMark; query: string; pause: () => void };
   bookmark: { current: (() => string) | null };
@@ -3901,6 +3904,17 @@ export function BodyView(props: Props) {
   const showBar =
     onTube || (props.shares.length > 0 && (!inside || (inspectingMuscle && storedInMuscle)) && !monitoring);
   const renalSplit = props.id === "drink" && renalSection;
+  const lowFilter = props.series.trial === "filtration";
+  const offerRates = props.waterBalance !== null;
+  const rateSplit = props.waterBalance === "kidneys";
+  const inspectRate = (rate: WaterRate, phase: number) => {
+    live.current.moving = false;
+    props.freeze();
+    if (!depth && !props.windows) props.showWindows(true);
+    waterAt.current = phase;
+    showFiltrate(nephronBar.current, phase);
+    props.trace(rate);
+  };
   const heading = bladderSection
     ? "Urine made"
     : props.focus || renalSplit
@@ -11805,7 +11819,13 @@ export function BodyView(props: Props) {
                       frame={props.frame}
                       metric={props.metric}
                       reference={props.reference}
-                      choice={props.selectedSection ? pairChoice : undefined}
+                      choice={
+                        props.selectedSection
+                          ? lowFilter && !drinking
+                            ? capacityChoice
+                            : pairChoice
+                          : undefined
+                      }
                     />
                     {props.selectedSection && pairChoice && props.changeCondition && (
                       <CompareSections
@@ -20744,15 +20764,21 @@ export function BodyView(props: Props) {
             </div>
           ) : (
             <div className="kidneySplit" title="Both kidneys together in mL per minute">
-              <span>
-                Filtered <b>{props.frame.gfr.toFixed(1)}</b>
-              </span>
-              <span>
-                Back to blood <b>{props.frame.reclaimed.toFixed(1)}</b>
-              </span>
-              <span>
-                Urine <b>{props.frame.urine.toFixed(1)}</b>
-              </span>
+              {waterSteps.map((step) => (
+                <button
+                  key={step.metric}
+                  type="button"
+                  aria-label={"Follow · " + step.label}
+                  onClick={() => {
+                    if (depth.target) study(address("nephron", depth.parent));
+                    setWaterView("with-filtrate");
+                    cut(100);
+                    inspectRate(step.metric, step.at);
+                  }}
+                >
+                  {step.label} <b>{props.frame[step.metric].toFixed(1)}</b>
+                </button>
+              ))}
               <small>mL/min</small>
             </div>
           )}
@@ -21492,7 +21518,8 @@ export function BodyView(props: Props) {
           }}
           frame={props.frame}
           reference={props.reference}
-          choice={pairChoice}
+          choice={lowFilter && !drinking ? capacityChoice : pairChoice}
+          renalRate={rateSplit && waterRate(storeTrace) ? storeTrace : undefined}
           selected={props.preview}
           pinned={props.selectedSection}
           inspect={props.inspectWindow}
@@ -22199,7 +22226,19 @@ export function BodyView(props: Props) {
       {state === "ready" && trip.active && (
         <FoodJourney trip={trip} blood={mealBlood} protein={portion === "Protein"} />
       )}
-      {state !== "loading" && showBar && !onTube && !trip.active && (
+      {state !== "loading" && showBar && !onTube && !trip.active && rateSplit && (
+        <WaterSplit
+          f={props.frame}
+          reference={props.reference}
+          lower={lowFilter}
+          busy={props.digestion.pending}
+          metric={storeTrace}
+          observe={inspectRate}
+          change={props.changeFilter}
+          intake={() => props.trace("absorbed")}
+        />
+      )}
+      {state !== "loading" && showBar && !onTube && !trip.active && !rateSplit && (
         <div className="balance">
           <div className="sum">
             {!bladderSection && props.id === "meal" && props.frame.fatIn > 0 ? (
@@ -22226,6 +22265,15 @@ export function BodyView(props: Props) {
                   </button>
                 ))}
               </div>
+            ) : offerRates && !drinking ? (
+              <button
+                type="button"
+                className="switchKidneys"
+                aria-label="See kidney flow"
+                onClick={() => inspectRate("gfr", 0)}
+              >
+                {total.toFixed(0)} mL · Kidney flow <ChevronRight size={13} />
+              </button>
             ) : (
               <b>
                 {heading} · {total.toFixed(props.focus || renalSplit || bladderSection ? 1 : 0)}{" "}

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Why can sugar stay outside a muscle cell when more insulin is present?](http://localhost:3016/body/?case=meal&food=mixed&dose=75&live=1&still=1&t=120&compare=sensitivity) · [PR 816](https://github.com/vulbsti/BioSim/pull/816). Try **Replay entry**. Tap the gold glucose, then a sensitivity label to follow it through five steps. Tap the small patch of muscle where the lines meet to identify the whole external oblique.
+**Current work.** [Where does the filtered water go?](http://localhost:3016/body/?case=drink&dose=600&t=94&live=1&still=1&compare=filtration) · [PR 817](https://github.com/vulbsti/BioSim/pull/817). Switch between **Usual** and **70%**. Follow **Back to blood**, open the tubule and follow **Urine**. Use **Body** to compare the rate with the amount stored and **Drink** to return to the gut.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** In Water, show where the filtered volume goes. Keep the same drink and time while switching filtration capacity. Connect the measured split in the model to the filter, return to blood and urine leaving a representative tubule.
+**Next visible work.** In the Water comparison show how a slower start can leave less urine stored even when production later runs faster. Let a visitor compare the two peaks against both rate and volume. Then review entry from the whole body without links.
 
-**Verification so far.** The 812 run passed 583 Body checks and 16 Pulse checks. The full 816 suite and 808 browser walk are running. Three focused checks passed. On the deployed build at 1366, 390 and 320 px, checked applying the sensitivity example, stationary camera, replay, picking a ring, following it, returning to digestion and the minute with no added sugar. Also checked the muscle selection at desktop width. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 816 run passed 585 Body and 16 Pulse checks. The longer 808 browser run is still in progress. The transfer test follows a red cell at the actual receiver, checks arrival timing at the wall and lumen and seeks backwards. The deployed comparison passed at 1366, 390 and 320 px, including capacity, the three stops, return to body and return to digestion. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Follow the split between filtered water, return to blood and urine · [PR 817](https://github.com/vulbsti/BioSim/pull/817)
+
+Water now links the three rates through both kidneys to the corresponding sites on a single unfolded nephron. At the loop a blue tint moves from the descending limb through the tissue into a vessel carrying red cells back up. A change of capacity keeps the same drink, time and camera. Returning from the tubule keeps the selected flow.
 
 ### 28 December · Follow one glucose at the same site in two muscle membranes · [PR 816](https://github.com/vulbsti/BioSim/pull/816)
 

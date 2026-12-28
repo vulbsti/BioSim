@@ -1041,6 +1041,8 @@ These short replays pause the experiment. Use the player to move through the eve
 
 ## Water, heat and salt
 
+[Where did the filtered water go?](http://localhost:3016/body/?case=drink&dose=600&t=94&live=1&still=1&compare=filtration) · The blue and gold lengths show how much water goes back to blood and how much leaves as urine each minute. Switch between **Usual** and **70%**. Tap **Filtered** to see fluid leaving the filter. **Back to blood** shows blue spreading from one side of the loop into a returning red vessel. **Urine** takes you to the outlet. Open **Kidney tubule** to follow the fluid close up. Use **Body** to return to both rates and the volume held in the bladder, then **Drink** to see how much has reached the intestine.
+
 [Pick out the amber pocket](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=kidneys&still=1&view=surface~ureter-right~activity&angle=urine-ride&pose=-.228,-.029,.483,0,0,0&phase=.36&cut=100&tubeSite=urine) · **Clear** restores the wall. Tap a cut edge, a fold or the liquid. The part menu works for a narrow target. **Enlarge** brings up the same layer in a local study. Try **Hold muscle**, then go back to the same side and position.
 
 [Look through a ureter as it fills](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=kidneys&still=1&view=surface~ureter-right~activity&angle=urine-ride&pose=-.228,-.029,.483,0,0,0&phase=.36&cut=100&full=1) · Drag **Lining** back to **Wall** to close the tube. Open it again, then choose **Play wave**. Watch the hollow narrow just behind the amber liquid. Move to **At inlet**, then **Back to wave** to return to the same opening.

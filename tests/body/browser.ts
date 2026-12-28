@@ -33657,4 +33657,60 @@ async function followEventsFromBody(
     await click("See at 60 min");
     await right.getByText("Sugar stays out").waitFor();
   }
+  {
+    await p.goto(url + "?case=drink&dose=600&t=94&live=1&still=1");
+    await ready();
+    const canvas = p.locator(".bodyScene canvas"),
+      time = p.getByLabel("Experiment time");
+    await p.locator("canvas[data-camera][data-together=filter]").waitFor();
+    await p.waitForTimeout(430);
+    const from = await canvas.getAttribute("data-camera");
+    const unchanged = async () => {
+      await ready();
+      await p.waitForTimeout(400);
+      assert.equal(await canvas.getAttribute("data-camera"), from);
+      assert.equal(await time.inputValue(), "94");
+    };
+    const bar = p.getByLabel("Filtrate in the kidney window");
+    const rates = p.locator(".waterSplit .shares button b");
+    const first = p.locator("[data-loupe=filter]"),
+      second = p.locator("[data-loupe=filling]");
+    await click("See kidney flow");
+    await bar.waitFor();
+    await unchanged();
+    assert.equal(await bar.inputValue(), "0");
+    assert.deepEqual(await rates.allTextContents(), ["122.0", "113.04", "8.93"]);
+    await click("Follow · Back to blood");
+    await click("70% filtration");
+    await p.getByRole("button", { name: "70% filtration", pressed: true }).waitFor();
+    await unchanged();
+    assert.equal(await bar.inputValue(), "38");
+    assert.deepEqual(await rates.allTextContents(), ["85.9", "79.51", "6.37"]);
+    assert.match(await first.innerText(), /Back to blood/);
+    assert.match(await first.innerText(), /113\.04 mL\/min/);
+    assert.match(await first.innerText(), /79\.51 mL\/min/);
+    assert.match(await second.innerText(), /130\.7 mL/);
+    await click("Enter · Kidney tubule");
+    await p.locator('canvas[data-extent="with-filtrate"]').waitFor();
+    const local = p.getByLabel("Filtrate along the tubule");
+    assert.equal(await local.inputValue(), "38");
+    await click("Follow · Filtered");
+    assert.equal(await local.inputValue(), "0");
+    await click("Follow · Urine");
+    assert.equal(await local.inputValue(), "99");
+    await click("Back to body");
+    await bar.waitFor();
+    await unchanged();
+    assert.equal(await bar.inputValue(), "99");
+    await p.getByRole("button", { name: "Follow · Urine", pressed: true }).waitFor();
+    assert.match(await first.innerText(), /6\.37 mL\/min/);
+    await click("Usual filtration");
+    await p.getByRole("button", { name: "Usual filtration", pressed: true }).waitFor();
+    await unchanged();
+    assert.equal(await bar.inputValue(), "99");
+    assert.deepEqual(await rates.allTextContents(), ["122.0", "113.04", "8.93"]);
+    await click("Back to this drink");
+    await p.locator("canvas[data-together=mix]").waitFor();
+    await unchanged();
+  }
 }
