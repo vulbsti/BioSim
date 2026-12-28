@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Two views into the pancreas](http://localhost:3016/body/?case=meal&food=mixed&t=48&dose=75&live=1&still=1&organ=pancreas&scope=body) · [PR 802](https://github.com/vulbsti/BioSim/pull/802). Tap Views if the pictures are folded away. Open Insulin release, come back to this spot and open Enzyme release. Compare what goes into blood with what leaves by a duct.
+**Current work.** [Open the cochlea in cross section](http://localhost:3016/body/?case=run&dose=60&t=48&organ=brain&view=cochlear-duct~cochlea!ear!partition&hz=500&siteHz=500&deg=147&still=1) · [PR 803](https://github.com/vulbsti/BioSim/pull/803). Explore now offers four views in Hearing. Choose This experiment and search for cochlear duct to keep the active body and time.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review a split from inside the small airway. Preserve the enclosing tissue when selecting one branch. Check whether the downstream geometry agrees with the alveolar duct before moving between the views.
+**Next visible work.** Inspect the split from inside a small airway. Keep the surrounding lining in view during selection and match the smaller openings in the next duct.
 
-**Verification so far.** The full browser walk passed on 785 including fallback, Pulse and oxygen. The wider suite passed 578 Body and 15 Pulse checks on 797. In a mixed meal at 1366, 390 and 320 pixels, checked the label and button bounds and returned to the same camera and minute after the mitral valve, stomach mixing and both pancreatic views. Also visually checked the tablet layout. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full browser walk passed on 785 including fallback, Pulse and oxygen. The wider suite passed 578 Body and 15 Pulse checks on 797. The 802 run exposed a missing activity. The catalogue and 21 related checks passed after the repair. Visually checked four rendered previews and verified the search, current meal time and return at 1366, 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Include the cochlear section in Explore and in-place search · [PR 803](https://github.com/vulbsti/BioSim/pull/803)
+
+Add the missing catalogue entry between the spiral and the hair cell. Provide a 500 Hz example, search terms for the fluid and lining and an entry from the current experiment. Capture its section directly from the running viewer.
 
 ### 28 December · Open working tissue directly from the selected organ · [PR 802](https://github.com/vulbsti/BioSim/pull/802)
 
