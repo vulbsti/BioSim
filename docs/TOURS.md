@@ -1107,6 +1107,8 @@ At the duct choose [Salt pump](http://localhost:3016/body/?case=heat&dose=36&t=1
 
 ## Nerves and touch
 
+[See where blood enters the head](http://localhost:3016/body/?case=run&dose=60&t=48&organ=brain&still=1&scope=body&live=1). Use **Frame head**, tap the artery on your right near the jaw and check whose left it is. **From arch** opens the branching vessels above the heart. **Back to brain** returns to the same spot on the runner. Select **Right vertebral artery** in the list. Step back and find the turn above the shoulder. Resume motion to watch the pulse.
+
 [Follow an artery back to the heart](http://localhost:3016/body/?case=run&dose=60&t=48&organ=brain&view=surface~carotidLeft~activity&angle=surface&pose=0,0,1,0,0,0&still=1). Start with the left internal carotid. Choose **From arch**. Compare its origin with the one on the right. Use **Back to brain**, select a vertebral artery in **Brain regions** and follow the same steps. Look for the turn behind the neck. The skull base and the spine stay faint so you can see the approach from below.
 
 [Explore the fluid spaces](http://localhost:3016/body/?case=run&dose=60&t=48&organ=brain&still=1&angle=ventricles&cut=52&phase=.26). Select **Channel**, then **Close-up**. Move **Pulse** from 18% to 62% and watch the direction reverse. The aqueduct button toggles between a quarter of the model heart rate and the full rate. Choose **Back to position**, **Plexus**, then **Back to cut** to see where that tissue lies in the brain.

@@ -1801,7 +1801,7 @@ const neighbors: Partial<Record<Region, readonly Piece[]>> = {
   pancreas: ["stomach", "liver", "gut", "spleen"],
   kidneys: ["bladder", "adrenals", "liver", "spleen"],
   bladder: ["kidneys", "ureters", "gut"],
-  brain: ["face"],
+  brain: ["face", "heart"],
 };
 const neighborsWithPortrait: readonly Region[] = [
   "lungs",
@@ -2330,19 +2330,24 @@ export function paint(
         dim = true;
         // Short connections read through the surrounding walls. Nested
         // surfaces (the heart and bowel in particular) accumulate opacity.
-        const strength = portal
-          ? 0.36
-          : k === "heart"
-            ? 0.21
-            : k === "gut"
-              ? 0.28
-              : k === "pancreas"
-                ? 0.76
-                : k === "lungs"
-                  ? 0.39
-                  : k in interior || k === "ureters"
-                    ? 0.6
-                    : 0.51;
+        const strength =
+          preview === "brain"
+            ? k === "heart"
+              ? 0.42
+              : 0.21
+            : portal
+              ? 0.36
+              : k === "heart"
+                ? 0.21
+                : k === "gut"
+                  ? 0.28
+                  : k === "pancreas"
+                    ? 0.76
+                    : k === "lungs"
+                      ? 0.39
+                      : k in interior || k === "ureters"
+                        ? 0.6
+                        : 0.51;
         u.nearby.value = (selection?.site ? 0.63 : 1) * strength;
         obj.renderOrder = portal ? 0 : k === "pancreas" ? -1 : -2;
       } else if (dim && r !== preview) {
@@ -2620,7 +2625,12 @@ export function paint(
         cue.set(0.34 + 0.66 * strength, strength);
     }
     if (k === "cerebral")
-      u.transfer.value.set(lens === "Activity" ? 1 : 0, Math.min(1.5, f.brainDelivery / 160), pulsePhase, 0);
+      u.transfer.value.set(
+        lens === "Activity" || preview === "brain" ? 1 : 0,
+        Math.min(1.5, f.brainDelivery / 160),
+        pulsePhase,
+        0,
+      );
     // The full-body comparison still shows the hormone signal. In
     // the organ, keep the tissue visible around the two real outlets.
     if (focus === "pancreas" && k === "pancreas" && stage < 0) u.transfer.value.set(0, 0, 0, 0);

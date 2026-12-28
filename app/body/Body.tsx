@@ -38,6 +38,7 @@ import { cargoAt, crossingStudy } from "./sinusoidCargo";
 import { routeChamber, legWall } from "./legTrace";
 import { fromBronchus } from "./lungNeighbours";
 import { airwayNote, partEntry } from "./surfaceParts";
+import { fromBrainInlet } from "./headSupplyStudy";
 import { activitySample, bodySection, fromSection } from "./BodySection";
 import { ureterDestination } from "./ureterStudy";
 import { aboutSkin } from "./skinSite";
@@ -2230,6 +2231,14 @@ export default function Body() {
       pick("venousContent");
     }
     if (depth?.kind === "head-supply" && (next.startsWith("surface~") || next === "activity")) {
+      if (next === depth.parent && next.endsWith("~body") && fromBrainInlet(next)) {
+        select("brain");
+        previewAt(true);
+        rememberEntry(null);
+        pick(wholeMetric);
+        study(next.slice(0, -5));
+        return;
+      }
       fromSupply.current = next === depth.parent ? "" : view;
       select("brain");
       pick("brainDelivery");
@@ -3437,11 +3446,14 @@ export default function Body() {
       : undefined;
   const nextSection =
     inPlace?.target || inPlace?.kind === "reservoir" ? fromSection(inPlace, view) : undefined;
-  const direct = nextSection
-    ? { label: nextSection.short, destination: nextSection.view }
-    : preview && currentPart
-      ? partEntry(focus, currentPart, id, mixed)
-      : undefined;
+  const brainInlet = preview && focus === "brain" && currentPart ? fromBrainInlet(currentPart.id) : undefined;
+  const direct = brainInlet
+    ? { label: "From arch", destination: address("head-supply", view + "~body", brainInlet) }
+    : nextSection
+      ? { label: nextSection.short, destination: nextSection.view }
+      : preview && currentPart
+        ? partEntry(focus, currentPart, id, mixed)
+        : undefined;
   function returnToBodyOnOverview() {
     if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
     choose(null);
