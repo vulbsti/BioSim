@@ -118,6 +118,7 @@ const examples = {
   calcium: ["60-minute illustration", run],
   remodel: ["150 days · example", run],
   hair: ["500 Hz · open channels", run + "&hz=500&deg=147&siteHz=500"],
+  sectionTone: ["500 Hz · one turn", run + "&hz=500&deg=147&siteHz=500&still=1"],
   ear: ["500 Hz tone", run + "&hz=500"],
   spiral: ["Low tone · 250 Hz", run + "&hz=250&deg=90"],
   fundus: ["Inside the right eye", run + "&light=0&object=near&lens=0&still=1"],
@@ -844,6 +845,15 @@ export const destinations: Destination[] = [
     view: "cochlea~ear",
     preset: "spiral",
     words: "ear hearing cochlea inner ear frequency high low fluid basilar membrane",
+  },
+  {
+    subject: "Senses",
+    title: "Open the cochlea in cross section",
+    region: "brain",
+    view: "cochlear-duct~cochlea!ear!partition",
+    preset: "sectionTone",
+    words:
+      "hearing pitch cochlear duct inner ear organ of corti scala media basilar membrane sound nerve fibres fluid vibration stria vascularis",
   },
   {
     subject: "Senses",

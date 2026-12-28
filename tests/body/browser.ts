@@ -33183,4 +33183,25 @@ async function followEventsFromBody(
     await fromHere("pancreas", "Insulin release", "[data-tissue=islet]");
     await fromHere("pancreas", "Enzyme release", "[data-tissue=acinus]");
   }
+  {
+    await p.goto(url + "?case=meal&food=mixed&t=75&dose=60&still=1");
+    await ready();
+    await click("Explore");
+    await click("This experiment");
+    await p.getByLabel("Browse by area").selectOption("Hearing");
+    const list = p.locator(".explorer .destination");
+    assert.equal(await list.count(), 4);
+    await p.getByLabel("Search activities").fill("cochlear duct");
+    const card = list.filter({ hasText: "Open the cochlea in cross section" });
+    await card.waitFor();
+    await card.click();
+    await p.locator("canvas[data-tissue=cochlear-duct]").waitFor();
+    await p.getByLabel("Input tone", { exact: true }).waitFor();
+    await p.waitForTimeout(540);
+    const at = new URL(p.url()).searchParams;
+    assert.equal(at.get("case"), "meal");
+    assert.equal(at.get("t"), "75");
+    await click("Back to cochlea");
+    await p.locator("canvas[data-tissue=cochlea]").waitFor();
+  }
 }
