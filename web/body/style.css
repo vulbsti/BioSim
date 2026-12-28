@@ -16341,3 +16341,52 @@ body:has(.whereAtlas[open]) {
     content: none;
   }
 }
+
+.whole .sampleSwallow {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: 7px;
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  border: 1px solid #55584f;
+  background: #0b1822ee;
+  border-radius: 19px;
+  padding: 2px 8px 2px 3px;
+  color: #f3d3a0;
+  white-space: nowrap;
+}
+.whole .sampleSwallow output {
+  font-variant-numeric: tabular-nums;
+  min-width: 58px;
+  text-align: center;
+}
+.whole .sampleSwallow small {
+  display: block;
+  color: #d2dddd;
+  font-size: 11px;
+}
+.whole .bodyScene .sampleSwallow button,
+.whole .bodyScene .regionChoice button[aria-pressed="true"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #b0efde;
+  background: #21403f;
+}
+
+@media (max-width: 600px) {
+  .whole .bodyScene .digestivePeek .sampleSwallow {
+    left: 0;
+    transform: none;
+    gap: 5px;
+  }
+  .whole .bodyScene .sampleSwallow input[type="range"] {
+    width: 98px;
+  }
+  .whole .bodyScene .sampleSwallow output {
+    min-width: 54px;
+  }
+}

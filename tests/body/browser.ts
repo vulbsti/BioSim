@@ -32272,4 +32272,54 @@ async function traceMaterialsAcrossScales(
     await p.locator("canvas[data-skull-base]:not([data-brain-supply])").waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(url + "?case=meal&food=mixed&dose=75&live=1&still=1&t=48");
+    await ready();
+    const cv = p.locator(".bodyScene canvas"),
+      w = p.viewportSize()!.width;
+    await p.locator("canvas[data-gullet=wall][data-camera]").waitFor();
+    await p.waitForTimeout(650);
+    const pose = await cv.getAttribute("data-camera");
+    if (w === 320) await p.touchscreen.tap(160, 196);
+    else if (w === 390) await p.touchscreen.tap(195, 219);
+    else await p.mouse.click(683, 116);
+    await p.locator('canvas[data-gullet="184"]').waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Frame passage");
+    await p.locator("canvas[data-extent=body-passage][data-camera]").waitFor();
+    const pose2 = await cv.getAttribute("data-camera"),
+      rail = p.getByLabel("One swallow in the body"),
+      wall = p.getByLabel("Open stomach in place");
+    await wall.fill("0");
+    await rail.fill("212");
+    await wall.fill("92");
+    await p.locator('canvas[data-gullet="212"]').waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose2);
+    await click("Follow swallow");
+    await p.locator("canvas[data-tissue=swallow]:not([data-gullet])").waitFor();
+    assert.equal(await p.getByLabel("Swallow time").inputValue(), "212");
+    await p.getByLabel("Swallow time").fill("241");
+    await click("Back to body");
+    await p.locator('canvas[data-extent=body-passage][data-gullet="241"]').waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose2);
+    assert.equal(await wall.inputValue(), "92");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await rail.fill("265");
+    await click("Play swallow");
+    await p.locator('canvas[data-gullet="265"]').waitFor({ state: "hidden" });
+    await click("Pause swallow");
+    await p.goto(
+      url +
+        "?case=drink&dose=500&live=1&still=1&t=48&organ=stomach&scope=body&view=surface~esophagus&swallow=217&angle=body-passage&pose=0,0,1,0,0,0",
+    );
+    await ready();
+    await p.locator('canvas[data-gullet="217"]').waitFor();
+    const target = () => cv.getAttribute("data-camera").then((value) => value?.split(",").slice(3));
+    const framed = await target();
+    await click("Step back");
+    await click("Frame passage");
+    await rail.fill("265");
+    await p.locator('canvas[data-extent=body-passage][data-gullet="265"]').waitFor();
+    assert.deepEqual(await target(), framed);
+  }
 }

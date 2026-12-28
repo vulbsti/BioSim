@@ -261,7 +261,8 @@ import {
 } from "./recruitment";
 import { turnMode } from "../simulation/headTurn";
 import { Gaze, NervePair } from "./Gaze";
-import { followSwallow, swallowWindows, wallPoint } from "./swallowScene";
+import { BodySwallow } from "./SwallowPlayer";
+import { bodyEsophagus, followSwallow, swallowWindows, wallPoint } from "./swallowScene";
 import { swallowPart, swallowLocation } from "./swallow";
 import { calfPhase } from "./calf";
 import { sinusWindow } from "./calfSection";
@@ -1413,7 +1414,11 @@ export function BodyView(props: Props) {
   );
   const airwayWindow = lungWindow && view.split("~")[0] === "activity";
   const localArea =
-    !props.watch?.active && props.stage < 0 && props.preview ? areaOf(props.preview) : undefined;
+    openInPlace && props.swallow
+      ? "passage"
+      : !props.watch?.active && props.stage < 0 && props.preview
+        ? areaOf(props.preview)
+        : undefined;
   const [framed, setFrame] = useState<Area | undefined>(() =>
     localArea && mark?.zone === "body-" + localArea ? localArea : undefined,
   );
@@ -1421,8 +1426,8 @@ export function BodyView(props: Props) {
   const faceAction = organ === "face" ? faceActivity(view, props.id) : undefined;
   const surfaceRegion = lungWindow || heartWindow || localArea ? props.preview : organ;
   useEffect(() => {
-    if (framed && !depth && areaOf(props.preview ?? props.focus) !== framed) setFrame(undefined);
-  }, [framed, props.preview, props.focus, depth]);
+    if (framed && !depth && (localArea ?? areaOf(props.focus)) !== framed) setFrame(undefined);
+  }, [framed, localArea, props.focus, depth]);
   const airTarget = breathing || airwayWindow ? (view.split("~")[1] ?? "") : "";
   const active = organ ? activityKey(organ, props.id) : null;
   const keys = (Object.keys(interior) as Interior[]).filter(
@@ -3869,6 +3874,7 @@ export function BodyView(props: Props) {
     let upperAir: ReturnType<typeof upperBreath> | undefined;
     let lungFace: ReturnType<typeof lungSection> | undefined;
     let firstBend: InteriorScene | undefined;
+    let swallowTube: ReturnType<typeof bodyEsophagus> | undefined;
     const details = new Map<StudyKind, InteriorScene>();
     let loupes: ReturnType<typeof mealWindows> | undefined;
     let pumpLens: ReturnType<typeof mealWindows> | undefined,
@@ -5508,6 +5514,15 @@ export function BodyView(props: Props) {
           const bounds = regionFrames[live.current.survey];
           center.fromArray(bounds.center);
           size = Math.max(bounds.height, bounds.width / camera.aspect);
+          if (live.current.survey === "passage") {
+            const bar = board.querySelector(".sampleSwallow")?.getBoundingClientRect(),
+              area = canvas.getBoundingClientRect();
+            if (bar && area.height) {
+              const share = Math.max(0.52, Math.min(1, (bar.top - area.top - 4) / area.height));
+              size = Math.max(bounds.height / share, bounds.width / camera.aspect);
+              center.y -= 0.5 * (1 - share) * size;
+            }
+          }
         }
         if (live.current.zone === "chest") {
           center.set(0, 1268, 0);
@@ -6549,6 +6564,17 @@ export function BodyView(props: Props) {
           if (target) study(targetAddress(d, target));
           else if (d.target) study(targetAddress(d, d.target));
         });
+      }
+      if (swallowTube?.group.visible) {
+        const hit = swallowTube.pick(ray);
+        if (hit && hit.point.y > 1200) {
+          return choice("Esophagus", () => {
+            if (live.current.openInPlace) {
+              if (live.current.swallow?.playing) live.current.swallow.seek(live.current.swallow.frame);
+              else live.current.study(live.current.view === "surface~esophagus" ? "" : "surface~esophagus");
+            } else live.current.inspect("stomach", "surface~esophagus");
+          });
+        }
       }
       const bendHit = firstBend?.group.visible && live.current.preview && firstBend.pick(ray);
       // A neighbor's label may end on a fold of the selected organ.
@@ -9304,6 +9330,30 @@ export function BodyView(props: Props) {
             slice,
           );
       }
+      const seeTube =
+        live.current.openInPlace || (tracking && !onRoute && !atNeck && !foodPlace && !drinkPlace);
+      if (seeTube && meshes.has("stomach")) {
+        if (!swallowTube) {
+          swallowTube = bodyEsophagus(meshes.get("stomach")!.geometry);
+          scene.add(swallowTube.group);
+        }
+        const tube = meshes.get("esophagus");
+        if (tube) tube.visible = false;
+        const sample = live.current.openInPlace && swallow;
+        const cut = live.current.openInPlace || live.current.tractOpen ? reveal / 100 : 0;
+        swallowTube.update(cut, sample ? sample.frame : null, id === "drink", sample ? sample.late : false);
+        canvas.dataset.gullet = sample ? String(sample.frame) : "wall";
+        if (sample) {
+          meshes.get("stomach")!.visible = false;
+          for (const k of ["portal", "mesenteric", "pancreas", "liver", "gut"] as const) {
+            const m = meshes.get(k);
+            if (m) m.material.uniforms.nearby.value = k === "portal" || k === "mesenteric" ? 0.043 : 0.109;
+          }
+        }
+      } else if (swallowTube) {
+        swallowTube.group.visible = false;
+        delete canvas.dataset.gullet;
+      }
       if (pancreaticOutlet) pancreaticOutlet.group.visible = false;
       const connecting =
         (focus === "pancreas" || (focus === "liver" && liverMode(live.current.view) === "secreting")) &&
@@ -9313,7 +9363,7 @@ export function BodyView(props: Props) {
         stage < 0;
       if (connecting && selection?.key === "pancreaticBend" && enlarged) enlarged.visible = false;
       if (firstBend) firstBend.group.visible = false;
-      if (besideStomach) {
+      if (besideStomach && !(live.current.openInPlace && swallow)) {
         if (!firstBend) {
           firstBend = bodyBend();
           scene.add(firstBend.group);
@@ -10671,6 +10721,7 @@ export function BodyView(props: Props) {
                           : undefined,
             mesh = meshes!.get(k);
           button.hidden =
+            !!(live.current.openInPlace && swallow) ||
             !!host ||
             live.current.preview === "lungs" ||
             (live.current.preview === "muscle" && !!pair) ||
@@ -10780,6 +10831,7 @@ export function BodyView(props: Props) {
       upperAir?.dispose();
       lungFace?.dispose();
       firstBend?.dispose();
+      swallowTube?.dispose();
 
       tracks?.dispose();
       carrierLens?.dispose();
@@ -11298,13 +11350,15 @@ export function BodyView(props: Props) {
           )}
         </div>
       )}
-      {state === "ready" &&
+      {(state === "ready" || survey === "passage") &&
         (tractOpen || openInPlace || bowelOpen || bowelPanel || sectionKind) &&
         selectedPlace !== "portal" &&
         !samplesHere &&
         !fuel &&
         (!(bowelPanel || bowelOpen) || !selection?.id.includes("~large")) && (
           <div
+            // Measure the transport controls before restoring a shared view.
+            style={state === "ready" ? undefined : { visibility: "hidden" }}
             role="group"
             aria-label={
               sectionKind === "reservoir"
@@ -11319,6 +11373,7 @@ export function BodyView(props: Props) {
                 : "mealPeek digestivePeek" + (bowelOpen && showSurface ? " deeperPeek" : "")
             }
           >
+            {openInPlace && props.swallow && <BodySwallow s={props.swallow} water={props.id === "drink"} />}
             <button
               type="button"
               aria-label="Show outer wall"
@@ -19444,6 +19499,7 @@ export function BodyView(props: Props) {
         <RegionalSurface
           organ={props.preview}
           area={localArea}
+          esophagus={openInPlace ? !!props.swallow : undefined}
           section={bodySection}
           framed={!!survey || (localArea === "abdomen" && detail)}
           parts={surfaces}
@@ -19457,7 +19513,7 @@ export function BodyView(props: Props) {
           clear={() =>
             bodySection
               ? study(bodySection.target ? address(bodySection.kind, bodySection.parent) : bodySection.parent)
-              : outside
+              : outside || (openInPlace && props.swallow)
                 ? study("")
                 : props.inspect(props.preview!)
           }

@@ -10,8 +10,8 @@ const collar = 8.9;
 // Retain the atlas curvature away from the cardia. Its upper mouth was
 // capped for the exterior view. Flare it back into a common ring with
 // the esophagus and cut a second, folded surface inside the same skin.
-function receiver(g: T.BufferGeometry, { center, dir, out }: Inlet) {
-  const outer = refine(g, 2);
+function receiver(g: T.BufferGeometry, { center, dir, out }: Inlet, passes: number) {
+  const outer = refine(g, passes);
   const shell = outer.attributes.position,
     normals = outer.attributes.normal;
   const inner = outer.clone(),
@@ -86,8 +86,14 @@ function receiver(g: T.BufferGeometry, { center, dir, out }: Inlet) {
 }
 
 type Scene = ReturnType<typeof diorama>;
-export function swallowBasin(scene: Pick<Scene, "add">, root: T.Group, g: T.BufferGeometry, entry: Inlet) {
-  const { outer, inner, slice } = receiver(g, entry);
+export function swallowBasin(
+  scene: Pick<Scene, "add">,
+  root: T.Group,
+  g: T.BufferGeometry,
+  entry: Inlet,
+  passes = 2,
+) {
+  const { outer, inner, slice } = receiver(g, entry, passes);
   const a = outer.attributes,
     b = inner.attributes;
   const indices = outer.index!.array;

@@ -73,6 +73,8 @@ Eight front and seven rear selections on the body and in Parts, action cues for 
 
 **What to check next**
 
+Tap the tube above the stomach. Is it clear which way the squeeze moves and when the lower ring admits the food? Check that the meal clock stays still. Compare the landing of a bite and a sip. Open the swallow, move it a little and come back. Is the *new* instant visible in the same place?
+
 From a paused meal on the live body, visit Chew, Swallow and Emptying. Can you return to the same two windows without losing the wall setting, camera or contraction? On the body, follow a coarse piece as the outlet opens and closes. Compare its return with the fine food in the zoomed view. From the pool, tilt towards a bite at the end of filling, start digestion and check that neither the bite nor the surface jumps. Return to the previous wall opening. At a narrow width select a bite and drag time while watching the stomach. Compare **Contents** changing with meal time against the squeeze repeating at fixed stomach mass. Inspect a piece and replay the tear below the moving liquid. Follow the lighter part to the bend and the heavier part back upstream. In the expanded view check the protein bar at the start and after twelve minutes. Compare the current beside the lining with a drink at the same replay position. Check that the food clears while the pair by the mucus keeps moving. At the probe, compare surface secretion with less bicarbonate while the food above stays the same. Keep the local buffer example distinct from whole-meal pH. Separate mechanical mixing, secretion, chemical change and release.
 
 **How inputs should carry through**

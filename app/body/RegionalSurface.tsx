@@ -7,6 +7,7 @@ import type { Study } from "./depth";
 // Atlas millimetres. A single frame covers a neighborhood. Selecting a
 // different part within it must never move the camera.
 export const regionFrames = {
+  passage: { center: [12, 1289, 4], height: 407, width: 224 },
   head: { center: [0, 1615, -12], height: 325, width: 260 },
   neck: { center: [0, 1475, 0], height: 155, width: 178 },
   thymus: { center: [0, 1372, 24], height: 244, width: 291 },
@@ -40,6 +41,7 @@ export function RegionalSurface({
   section,
   value,
   choose,
+  esophagus,
   changeFrame,
   clear,
 }: {
@@ -50,6 +52,7 @@ export function RegionalSurface({
   section?: Study;
   value: string;
   choose: (id: string) => void;
+  esophagus?: boolean;
   changeFrame: () => void;
   clear: () => void;
 }) {
@@ -59,6 +62,11 @@ export function RegionalSurface({
       role="group"
       aria-label={organs[organ][0] + " in the body"}
     >
+      {esophagus !== undefined && (
+        <button aria-pressed={esophagus} onClick={() => choose(esophagus ? "" : "surface~esophagus")}>
+          Esophagus
+        </button>
+      )}
       {section ? (
         <SectionPicker section={section} choose={choose} />
       ) : (
