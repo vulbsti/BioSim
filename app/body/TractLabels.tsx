@@ -1,7 +1,8 @@
 import type { Camera } from "three";
 import { targetAddress, type Study } from "./depth";
 import { display, type Frame } from "./model";
-import { openings } from "./lobularPaths";
+import { sampleReading } from "./lobuleStudy";
+import { openings, tractAt } from "./lobularPaths";
 
 export function tractNumber(zone: string) {
   return /^portal-tract-[1-5]$/.test(zone) ? Number(zone.at(-1)) : 0;
@@ -39,6 +40,12 @@ export function TractLabels({
               {id === "portal" ? "Portal" : "Artery"}
               <span>{display(frame, id === "portal" ? "portalInsulin" : "insulin")}×</span>
             </>
+          ) : depth.portalCargo && id !== "bile" ? (
+            <>
+              {l}
+              <span>{depth.portalCargo === "glucose" ? "Meal sugar" : "Meal amino acids"}</span>
+              <span>{sampleReading(frame, tracer[depth.portalCargo][id])} mg/dL</span>
+            </>
           ) : (
             l
           )}
@@ -46,6 +53,113 @@ export function TractLabels({
       ))}
     </>
   );
+}
+const bloodSites = [
+  ["portal", "Portal in", "#ffcf9f"],
+  ["artery", "Artery in", "#ff9e8a"],
+  ["central", "Liver out", "#d2b1ff"],
+] as const;
+const tracer = {
+  glucose: { portal: "taggedPortal", artery: "taggedArterial", central: "liverTracer" },
+  amino: { portal: "proteinPortal", artery: "proteinArterial", central: "proteinHepatic" },
+} as const;
+
+export function LobuleSamples({
+  depth,
+  study,
+  frame,
+}: {
+  depth: Study;
+  study: (s: string) => void;
+  frame: Frame;
+}) {
+  const cargo = depth.portalCargo;
+  if (
+    !cargo ||
+    depth.canal !== undefined ||
+    depth.lobularCell ||
+    depth.target === "bile" ||
+    depth.target === "tissue"
+  )
+    return null;
+  const what = cargo === "glucose" ? "Meal sugar" : "Meal amino acids";
+  return (
+    <>
+      {bloodSites.map(([id, name, color]) => {
+        const key = tracer[cargo][id];
+        const value = sampleReading(frame, key) + " mg/dL";
+        return (
+          <button
+            key={id}
+            type="button"
+            className="axisSource"
+            style={{ color }}
+            data-lobule-sample={id}
+            aria-label={name + ", " + what + ", " + value}
+            aria-pressed={depth.target === id}
+            onClick={() => study(targetAddress(depth, id))}
+            hidden
+          >
+            <i />
+            {name}
+            <span>{what}</span>
+            <span>{value}</span>
+          </button>
+        );
+      })}
+    </>
+  );
+}
+// Values come from the two whole-liver supplies and the mixed outflow.
+// The two inlet leaders meet separate mouths of a single illustrated tract.
+export function trackLobuleSamples(board: HTMLElement, canvas: HTMLCanvasElement, camera: Camera) {
+  const tags = board.querySelectorAll<HTMLElement>("[data-lobule-sample]");
+  if (!tags.length) return;
+  const w = canvas.clientWidth,
+    h = canvas.clientHeight,
+    wide = w > 1.4 * h && w >= 660;
+  // Use the same pair as At the edge and One red cell.
+  const tract = openings(0);
+  const points = {
+    portal: tract.portal.project(camera),
+    artery: tract.artery.project(camera),
+    central: tractAt(0, 0, 0).project(camera),
+  };
+  for (const tag of tags) {
+    const id = tag.dataset.lobuleSample as keyof typeof points;
+    const p = points[id],
+      out = id === "central",
+      upper = id === "portal";
+    tag.hidden =
+      w < 260 ||
+      h < 208 ||
+      Math.abs(p.x) > 0.96 ||
+      Math.abs(p.y) > 0.95 ||
+      Math.abs(p.z) > 1 ||
+      camera.matrixWorld.elements[10] < 0.45;
+    if (tag.hidden) continue;
+    const width = tag.offsetWidth,
+      height = tag.offsetHeight;
+    const margin = Math.max(5, wide ? (w - h) / 2 - width - 8 : 6);
+    const x = out ? margin : w - margin - width;
+    const y = wide ? (out ? 0.52 : upper ? 0.21 : 0.79) * h : upper ? height / 2 + 5 : h - height / 2 - 5;
+    const start = wide || out ? (out ? width : 0) : width * 0.5;
+    const from = wide || out ? 0 : (upper ? 1 : -1) * height * 0.5;
+    const dx = 0.5 * (1 + p.x) * w - x - start,
+      dy = 0.5 * (1 - p.y) * h - y - from;
+    const length = Math.hypot(dx, dy);
+    if (length < 15 || (start === 0 ? dx > 0 : start === width ? dx < 0 : upper ? dy < 0 : dy > 0)) {
+      tag.hidden = true;
+      continue;
+    }
+    tag.style.left = canvas.offsetLeft + x + "px";
+    tag.style.top = canvas.offsetTop + y + "px";
+    const line = tag.firstElementChild as HTMLElement;
+    line.style.left = start + "px";
+    line.style.top = height * 0.5 + from + "px";
+    line.style.width = Math.max(1, length - 3) + "px";
+    line.style.transform = "rotate(" + Math.atan2(dy, dx) + "rad)";
+  }
 }
 export function trackTract(board: HTMLElement, canvas: HTMLCanvasElement, camera: Camera, sector = 0) {
   const tract = openings(sector);

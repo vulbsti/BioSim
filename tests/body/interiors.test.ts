@@ -4396,6 +4396,45 @@ test("The view inside each hepatic sinusoid keeps its joins, clock and inlet", a
   s.dispose();
 });
 
+test("Lobule focus preserves blood between the two inlets and the drain without moving any disc", () => {
+  const s = liverLobule(),
+    f = timeline("meal", 75, false, null, "mixed")[120];
+  const parts = (name: string) =>
+    s.group.children.filter(
+      (m): m is T.Mesh<T.BufferGeometry, T.Material> => m instanceof T.Mesh && m.name === name,
+    );
+  const discs = parts("blood").find((m) => m instanceof T.InstancedMesh) as T.InstancedMesh;
+  const show = (target: string, path = "sinusoids~liver-cut!sugar-body!portal") => {
+    const d = studyFor("liver", path + "~" + target, "meal", true)!;
+    s.update(f, 0, 0, d.target, 1, 0, false, d);
+  };
+  const level = (k: string) => Math.min(...parts(k).map((m) => m.material.opacity));
+  try {
+    show("portal");
+    const position = discs.instanceMatrix.array.slice(0, 16 * 8);
+    for (const name of ["portal", "artery", "blood", "central"]) {
+      show(name);
+      assert.equal(level(name), 1);
+      assert.ok(level("blood") > level("tissue") * 3);
+      assert.ok(level("central") > level("tissue") * 2);
+      assert.deepEqual(position, discs.instanceMatrix.array.slice(0, 16 * 8));
+    }
+    show("bile");
+    assert.ok(level("blood") < 0.2 && level("portal") < 0.2);
+    show("portal~inflow", "sinusoids~body");
+    assert.equal(level("blood"), 1);
+    show("portal", "sinusoids~body");
+    assert.ok(level("blood") < 1 && level("blood") > 0.4);
+    show("portal~inflow", "sinusoids~body");
+    assert.equal(level("blood"), 1);
+    show("");
+    for (const k of ["blood", "portal", "artery", "central"])
+      assert.ok(parts(k).every((m) => m.material.depthWrite && !m.material.transparent));
+  } finally {
+    s.dispose();
+  }
+});
+
 test("Travel keeps a visible cell at the confluence, a tappable neighbour, and the original section on return", () => {
   const s = liverLobule(),
     f = timeline("meal", 75, false, null, "mixed")[48];

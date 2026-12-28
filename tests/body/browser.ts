@@ -31544,4 +31544,65 @@ async function traceMaterialsAcrossScales(
     await p.waitForTimeout(450);
     assert.notEqual(await cv.getAttribute("data-camera"), before);
   }
+  {
+    // These are simultaneous samples from this meal at the two supplies and outlet.
+    const cv = p.locator("canvas[data-extent=lobule-map]");
+    for (const amino of [false, true]) {
+      await p.goto(
+        url +
+          (amino
+            ? "?case=meal&dose=75&food=mixed&t=120&trace=proteinPortal&organ=liver&still=1&full=1&view=sinusoids~liver-cut!protein-body!portal~portal"
+            : "?case=meal&dose=75&food=mixed&t=120&trace=taggedPortal&organ=liver&still=1&full=1&view=sinusoids~liver-cut!sugar-body!portal~portal"),
+      );
+      await ready();
+      await cv.waitFor();
+      await p.waitForTimeout(530);
+      const camera = await cv.getAttribute("data-camera"),
+        box = await cv.boundingBox();
+      const sample = (k: string) => p.locator("[data-lobule-sample=" + k + "]");
+      const check = async (k: string, n: string) => {
+        const l = sample(k);
+        await l.waitFor();
+        assert.ok((await l.innerText()).includes(amino ? "Meal amino acids" : "Meal sugar"));
+        assert.ok((await l.innerText()).includes(n + " mg/dL"));
+        assert.ok(
+          await l.evaluate((e) => {
+            const r = e.getBoundingClientRect();
+            return e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+          }),
+        );
+      };
+      await check("portal", amino ? "44.7" : "104.3");
+      await check("artery", amino ? "34.0" : "67.1");
+      await check("central", amino ? "42.4" : "84.1");
+      for (const k of ["artery", "central", "portal"]) {
+        const l = sample(k);
+        if (await p.evaluate(() => navigator.maxTouchPoints > 0)) await l.tap();
+        else await l.click();
+        await cv.and(p.locator("[data-target=" + k + "]")).waitFor();
+        assert.equal(await l.getAttribute("aria-pressed"), "true");
+        assert.equal(await cv.getAttribute("data-camera"), camera);
+        assert.deepEqual(await cv.boundingBox(), box);
+        assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+      }
+      await click("At the edge");
+      await p.locator("[data-tract=portal]").waitFor();
+      assert.equal(await p.locator("[data-lobule-sample]").count(), 0);
+      assert.ok((await p.locator("[data-tract=portal]").innerText()).includes(amino ? "44.7" : "104.3"));
+      assert.ok((await p.locator("[data-tract=artery]").innerText()).includes(amino ? "34.0" : "67.1"));
+      await click("Full lobule");
+      await cv.waitFor();
+      const time = p.getByLabel("Experiment time");
+      if (amino) {
+        await time.fill("8");
+        await ready();
+        await check("portal", "<0.1");
+      }
+      await time.fill("0");
+      await ready();
+      await check("portal", "0.0");
+      await check("artery", "0.0");
+      await check("central", "0.0");
+    }
+  }
 }

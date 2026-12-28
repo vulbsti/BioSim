@@ -250,6 +250,7 @@ export function diorama() {
     { opacity: number; transparent: boolean; depthWrite: boolean; name: string }
   >();
   let last = "";
+  let previousGroup: ReadonlySet<T.Material> | undefined;
   function add<TMesh extends T.Mesh>(name: string, mesh: TMesh, parent: T.Object3D = group) {
     mesh.name = name;
     mesh.frustumCulled = false;
@@ -260,7 +261,8 @@ export function diorama() {
     return mesh;
   }
   function focus(name: string, included?: ReadonlySet<T.Material>) {
-    if (name === last) return;
+    if (name === last && previousGroup === included) return;
+    previousGroup = included;
     last = name;
     for (const [m, orig] of paints) {
       const dim = !!name && name !== orig.name && !included?.has(m);
