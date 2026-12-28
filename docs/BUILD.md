@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Switch between living tissues](http://localhost:3016/body/?case=meal&dose=75&t=48&live=1&still=1) · [PR 852](https://github.com/vulbsti/BioSim/pull/852). Let the Meal samples start, switch to Water, then switch back. Open the bladder from Water and check the time when you return.
+**Current work.** [Inside the bladder](http://localhost:3016/body/?case=drink&dose=600&t=120&organ=bladder&view=reservoir&angle=bladder-right&pose=0,0,1,0,0,0&cut=100&still=1&phase=.25&full=1) · [PR 853](https://github.com/vulbsti/BioSim/pull/853). Tap the right jet. Move the slider ahead until **Right jet mixes** appears, then select the liquid again. Inspect the stored urine without moving the camera or advancing the experiment.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make the first sight of Water easier to understand. Check where the incoming stream appears from inside the bladder, how it mixes and how the tubule window follows its contents. Review the moving and paused windows at phone and desktop sizes.
+**Next visible work.** Check the paired kidney window during each stage. At present the final run of the collecting duct looks like a flat strip and the highlighted water can disappear off the lower end. Show what the wall and its contents do before and after water returns to blood. Keep the handoff to a deeper view legible.
 
-**Verification so far.** The 849 run passed 595 Body and 17 Pulse checks. The 808 browser walk passed. The 842 run stopped on a stale expectation for the return from kidney rates to amounts in a drink. The corrected path passed separately. Verified switching experiments, entering the bladder and returning on 390 and 1366 pixel layouts. Watched for preview frames on repeat visits. Reopened a Water link after inspecting a villus and recovered the 199 mL in the intestine using Drink from the kidney rates. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 849 run passed 595 Body and 17 Pulse checks. The 808 browser walkthrough passed. The corrected 852 walkthrough is running. Ran 26 interior checks and the two-sided arrival test. Checked inlet and stored liquid selection, a reopened link and reversal on the 390 and 1366 pixel layouts. Compared consecutive images of both the opening and the body window and checked the zero-flow and low-volume cases. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Follow a pulse into the stored liquid · [PR 853](https://github.com/vulbsti/BioSim/pull/853)
+
+Show the pulse moving away from the opening and mixing while the slit closes. Keep the ureter behind a softer transition into the wall. Change what a tap selects when the incoming liquid separates. Share the same pulse on the body, inside the bladder and at the end of the ureter ride. Keep replay time separate from urine production.
 
 ### 28 December · Keep tissue windows live when you return · [PR 852](https://github.com/vulbsti/BioSim/pull/852)
 

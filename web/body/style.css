@@ -13596,6 +13596,18 @@ body:has(.whereAtlas[open]) {
   font-size: 12px;
   max-width: calc(100% - 10px);
 }
+.whole .inletReplay .inletAction {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: calc(100% + 5px);
+  pointer-events: none;
+  background: #0f1924df;
+  padding: 3px 10px;
+  color: #ffe1a5;
+  border-radius: 12px;
+  font-variant-numeric: tabular-nums;
+}
 .whole .inletReplay span {
   padding: 6px 11px;
 }

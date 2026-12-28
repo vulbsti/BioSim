@@ -106,11 +106,11 @@ export function urinaryArrival(bladder: T.BufferGeometry, tubes: T.BufferGeometr
       end.lip.visible = end.cap.visible = end.mouth.visible = s === side;
     }
     tip.join(at.x, at.y, at.z);
-    tip.update(phase, state.outflow, state.stored, 1);
+    const gate = tip.update(phase, state.outflow, state.stored, 1);
     wet.uniforms.reveal.value = reveal;
     wet.uniforms.fill.value = fill;
     wet.uniforms.outlet.value.copy(at);
-    wet.uniforms.pulse.value = tip.jet.visible ? tip.jet.scale.y : 0;
+    wet.uniforms.pulse.value = gate;
     return tip;
   }
   function pick(ray: T.Raycaster) {

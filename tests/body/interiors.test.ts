@@ -12575,6 +12575,53 @@ test("A travelling pocket reaches its own opening and pauses without adding volu
     scene.dispose();
   }
 });
+test("A jet leaves a closed inlet and disperses without changing the stored volume", () => {
+  const scene = bladderScene(),
+    f = timeline("drink", 600)[120],
+    volume = f.bladder;
+  try {
+    for (const side of ["right", "left"] as const) {
+      const jet = scene.group.children.find(
+        (m) => m.name === side + "-inlet" && m.renderOrder === 3,
+      ) as T.Mesh<T.TubeGeometry>;
+      const peak = side === "right" ? 0.25 : 0.75;
+      const read = (phase: number) => {
+        scene.update(f, 0, 0, "", 1, inletTime(phase));
+        assert.ok(jet.visible);
+        const dye = jet.geometry.getAttribute("dye"),
+          u = jet.geometry.getAttribute("uv");
+        let total = 0,
+          dist = 0,
+          near = 0;
+        for (let i = 0; i < dye.count; i++) {
+          const strength = dye.getX(i);
+          total += strength;
+          dist += strength * u.getX(i);
+          if (u.getX(i) < 0.1) near += strength;
+        }
+        assert.ok(total > 0);
+        return { center: dist / total, near };
+      };
+      const at = read(peak),
+        mix = read(peak + 0.11);
+      assert.ok(at.near > 0 && mix.near === 0);
+      assert.ok(mix.center > at.center + 0.26);
+      assert.deepEqual(read(peak), at);
+      scene.update(f, 0, 0, "", 1, inletTime(peak + 0.38));
+      assert.equal(jet.visible, false);
+      for (const inactive of [
+        { ...f, bladder: 6 },
+        { ...f, urine: 0 },
+      ]) {
+        scene.update(inactive, 0, 0, "", 1, inletTime(peak + 0.11));
+        assert.equal(jet.visible, false);
+      }
+    }
+    assert.equal(f.bladder, volume);
+  } finally {
+    scene.dispose();
+  }
+});
 import { entryPictures } from "../../app/body/gallery";
 test("The default and signal views of each experiment have two distinct renderable examples", () => {
   const canDraw = new Set<string>(entryPictures);

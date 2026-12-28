@@ -342,6 +342,8 @@ export function bladderScene(neck?: { radius: number; squeeze: number }): Interi
       );
       const first = hits[0],
         back = first?.object === water ? hits.find((h) => h.object !== water) : first;
+      // Once the jet has separated it belongs to the stored liquid.
+      if (back?.object.userData.dispersed) return "urine";
       if (back?.object === mucosa && back.uv) {
         if (!stem.visible && !neck) {
           if (back.uv.x <= 7.5 / lining.rows) return "outlet";
