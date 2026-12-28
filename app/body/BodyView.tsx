@@ -1752,6 +1752,21 @@ export function BodyView(props: Props) {
         : (mark?.waveAt ?? 0) * squeezeSeconds,
   );
   const slowSplit = useRef(false);
+  // A new visit can start a ride. Re-entry restores the exact spot
+  // without sending the visitor down the passage again.
+  const gastricLaunch = useRef(false);
+  const offerDescent =
+    maximized && depth?.kind === "cutaway" && !inStomach && !depth.target && depth.arrival === undefined;
+  const firstDescent = offerDescent && openings["gastric-travel"] === undefined;
+  function visitInlet(ride = false) {
+    gastricLaunch.current = ride;
+    if (ride) setOpenings((prev) => ({ ...prev, "gastric-travel": 0 }));
+    study(
+      depth
+        ? variant({ ...depth, parent: props.view }, "inside", depth.target)
+        : "cutaway~cutaway!surface~~inside",
+    );
+  }
   const canSplit =
     (submerged || (depth?.kind === "cutaway" && !depth.target && depth.arrival === undefined)) &&
     props.id === "meal" &&
@@ -16191,8 +16206,24 @@ export function BodyView(props: Props) {
                       Reflux
                     </button>
                   )}
+                {offerDescent && (
+                  <button
+                    className="depthBack primaryVisit"
+                    onClick={() => visitInlet(firstDescent)}
+                    title={
+                      firstDescent
+                        ? "Travel past the folds and stop above the contents"
+                        : "Return to the last position in the stomach"
+                    }
+                  >
+                    {firstDescent ? "Ride inside" : "Through inlet"} <ChevronRight size={13} aria-hidden />
+                  </button>
+                )}
                 {canSplit && (
-                  <button className="depthBack primaryVisit" onClick={watchSplit}>
+                  <button
+                    className={offerDescent ? "depthBack" : "depthBack primaryVisit"}
+                    onClick={watchSplit}
+                  >
                     Watch food split
                   </button>
                 )}
@@ -16329,7 +16360,7 @@ export function BodyView(props: Props) {
                   <button className="depthBack" onClick={() => study(address("pepsin", props.view))}>
                     One protein cut
                   </button>
-                ) : depth.target === "meal-oil" && props.frame.gutFat > 0.05 ? null : (
+                ) : offerDescent || (depth.target === "meal-oil" && props.frame.gutFat > 0.05) ? null : (
                   <button className="depthBack" onClick={() => study(address("gland", props.view))}>
                     One gland
                   </button>
@@ -19451,7 +19482,7 @@ export function BodyView(props: Props) {
         <div className={"opening stomachTravel" + (inStomach ? " travelling" : "")}>
           {immersed && stomachLocator}
           {inStomach && !receivingView && immersed && (
-            <PassageTravel read={() => opening} move={cut} view={props.view} />
+            <PassageTravel read={() => opening} move={cut} view={props.view} launch={gastricLaunch} />
           )}
           {inStomach ? (
             <button onClick={() => cut(0)}>{receivingView ? "Inlet" : "At top"}</button>
@@ -19490,17 +19521,11 @@ export function BodyView(props: Props) {
           ) : (
             <>
               <span>Open</span>
-              <button
-                onClick={() => {
-                  study(
-                    depth
-                      ? variant({ ...depth, parent: props.view }, "inside", depth.target)
-                      : "cutaway~cutaway!surface~~inside",
-                  );
-                }}
-              >
-                Through inlet
-              </button>
+              {offerDescent ? (
+                <button onClick={() => study(address("gland", props.view))}>One gland</button>
+              ) : (
+                <button onClick={() => visitInlet()}>Through inlet</button>
+              )}
             </>
           )}
         </div>

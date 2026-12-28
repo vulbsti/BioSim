@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Take the lower airway](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=bronchiole~activity!FJ2458~lower&narrow=40&angle=bore&phase=.35&cut=95&still=1&full=1) · [PR 805](https://github.com/vulbsti/BioSim/pull/805). Choose Enter lower. Stop beside the ridge and continue to the duct. Back to airway restores the same place. Fork lets you try the other opening.
+**Current work.** [Ride into the stomach](http://localhost:3016/body/?case=meal&dose=75&t=48&food=mixed&organ=stomach&view=cutaway&angle=surface&pose=0,0,1,0,0,0&full=1&still=1&cut=100) · [PR 806](https://github.com/vulbsti/BioSim/pull/806). Choose Ride inside and stop by a fold or continue over the meal. Tap Gastric juice to look at the moving sample. A return through the inlet resumes at the held position.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Check a first visit on desktop and phone. Can someone find a meal moving inside the stomach from the whole body, see what is happening and reach the next opening without a saved link?
+**Next visible work.** Inspect the food on the pool from the end of the ride. Can a visitor tell which piece comes from a tracked bite, isolate it, see how it is breaking up and follow it closer? Check water and a late meal too.
 
-**Verification so far.** All 580 Body and 15 Pulse checks passed on 804. The last full browser walk on 785 included fallback, Pulse and oxygen. Checked both branches at 21 positions during two breath phases. Tested picking, entry from the exercise, changes to narrowing and phase, and the trip back through a saved duct on 1366, 390 and 320 px screens. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** All 580 Body and 15 Pulse checks passed on 804. The last full browser walk on 785 included fallback, Pulse and oxygen. Rode from the opening screen to the liquid sample at 390 px. Tested stopping, switching back to the cutaway and restoring the same position, angle, wall, contraction and meal clock at 1366, 390 and 320 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Make the route inside the stomach visible on entry · [PR 806](https://github.com/vulbsti/BioSim/pull/806)
+
+Offer a single deliberate ride from the inlet past the lining to the meal. Put the gland beside the wall slider on this first view. Leave the movement controls visible and restore the exact location on a return trip. A tap on a structure still inspects in place.
 
 ### 28 December · Travel from either side of the airway fork to the next duct · [PR 805](https://github.com/vulbsti/BioSim/pull/805)
 
