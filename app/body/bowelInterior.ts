@@ -145,13 +145,21 @@ vec3 pocketContents(vec3 p,vec3 eye,vec3 wall,float depth,float t,out float thro
  float shine=(.083+.31*pow(ripple,6.))*(1.-exp(-1.35*film.y));
  return color+remaining*wall+vec3(1.,.97,.885)*shine;
 }
+// Fade only rays that continue towards a kidney or bladder. The soft
+// bounds follow the atlas in mm, so the window moves as the body turns.
+float clearance(vec3 q,vec3 eye,vec3 halfSize) {
+  vec3 a=q/halfSize, d=normalize(eye/halfSize);
+  return length(a-d*max(0.,dot(a,d)));
+}
 vec3 alongCoil(vec3 p,vec3 eye,vec3 outer,float edge,inout float alpha){
- // See through the upper coils toward the kidneys. Keep enough wall
- // below them for the blue pockets to read as liquid inside a tube.
- // In the urinary overview keep the inlet and renal silhouettes legible.
- // Selecting Intestine restores every pocket and the full wall.
- float mid=smoothstep(910.,970.,p.y)*(1.-smoothstep(1005.,1065.,p.y));
- if(showKidneys)alpha=.067+.35*mid+.078*edge;
+ float clear=1.;
+ if(showKidneys){
+   float lower=clearance(p-vec3(0.,889.,-8.),eye,vec3(34.,20.,36.));
+   float right=clearance(p-vec3(-58.,1097.,-12.),eye,vec3(31.,54.,26.));
+   float left=clearance(p-vec3(61.,1112.,-20.),eye,vec3(30.,56.,24.));
+   clear=smoothstep(.9,1.33,min(lower,min(left,right)));
+   alpha=.052+.69*clear+.091*edge;
+ }
  float opening=smoothstep(-3.,3.,bowelCut*213.-96.-p.x);
  float cut=opening*(1.-smoothstep(.104,.586,edge));
  if(cut<.001)return outer;
@@ -183,7 +191,7 @@ vec3 alongCoil(vec3 p,vec3 eye,vec3 outer,float edge,inout float alpha){
  vec3 color=mucosaIn(q,eye,hi);
  if(pocket.w>.5)color=pocketContents(p,eye,color,hi,t,throughDrink);
  float rim=smoothstep(.774,.965,best);
- if(showKidneys)alpha=mix(alpha,.112+.64*mid,rim*cut*throughDrink);
+ if(showKidneys)alpha=mix(alpha,.10+.876*clear,rim*cut*throughDrink);
  float lip=opening*(1.-rim)*.198;
  return mix(outer+lip*vec3(.95,.467,.323),color*(1.-.47*motility.y),rim*cut);
 }

@@ -13664,6 +13664,7 @@ try {
   }
   await inspectTransfersAndMovement(p, click, ready, heading);
   await traceMaterialsAcrossScales(p, click, ready, heading);
+  await followEventsFromBody(p, click, ready, heading);
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
@@ -29756,6 +29757,14 @@ async function traceMaterialsAcrossScales(
     await p.getByRole("button", { name: "Enter pituitary", exact: true }).waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "96");
   }
+}
+
+async function followEventsFromBody(
+  p: import("@playwright/test").Page,
+  click: (name: string) => Promise<void>,
+  ready: () => Promise<unknown>,
+  heading: (name: string) => Promise<void>,
+) {
   {
     await p.goto(url + "?case=meal&dose=75&food=mixed&t=48&live=1&still=1");
     await ready();
@@ -32434,5 +32443,42 @@ async function traceMaterialsAcrossScales(
     assert.ok(+(await rail.inputValue()) < 330);
     await click("Back to one sip");
     await p.locator('canvas[data-gullet="265"]').waitFor();
+  }
+  {
+    await p.goto(url + "?case=drink&dose=600&t=48&live=1&still=1&phase=.7");
+    await ready();
+    const cv = p.locator(".bodyScene[data-state=ready] canvas[data-camera]"),
+      cut = p.getByLabel("Open stomach and intestine together");
+    await cut.waitFor();
+    const box = (await cv.boundingBox())!,
+      pose = await cv.getAttribute("data-camera");
+    const x = box.x + box.width / 2 - 0.096 * box.height,
+      y = box.y + 0.397 * box.height;
+    await p.waitForTimeout(380);
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.locator('canvas[data-preview=gut][data-part="surface~duodenum~activity"]').waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Open bend");
+    await p.locator("canvas[data-tissue=bend]").waitFor();
+    const ring = p.getByLabel("Scrub stomach contraction");
+    assert.equal(await ring.inputValue(), "70");
+    await ring.fill("33");
+    await click("Back to body");
+    await p.locator('canvas[data-preview=gut][data-part="surface~duodenum~activity"]').waitFor();
+    await click("Clear");
+    await p.getByLabel("Open intestine in place").waitFor();
+    await p.locator('canvas[data-preview=gut][data-part=""]').waitFor();
+    await click("Clear");
+    await cut.waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await click("Show outer wall");
+    assert.equal(await cut.inputValue(), "0");
+    await click("Show contents");
+    assert.equal(await cut.inputValue(), "100");
+    await click("Link to this view");
+    const link = new URL(await p.getByLabel("View link", { exact: true }).inputValue());
+    assert.equal(Number(link.searchParams.get("phase")), 0.33);
   }
 }

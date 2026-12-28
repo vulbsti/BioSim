@@ -96,6 +96,8 @@ Meal type, amount, time, emptying and supported secretion state → changing con
 
 **What to check next**
 
+In Water, compare the empty coils with the same view near peak filling. Can you see the blue pockets and the bladder at once? Rotate the body. Choose the blue curve just after the stomach and enter the bend. Return to the body, clear the bend and the intestine, then see if the gut and urinary tract can still be distinguished.
+
 Seek a wave with Current. Check the same bend, moving meal and liquid in cutaway, above the channel and at the waterline. Check the wakes of moving fragments against a drink, a shallow pool and a time with no added contents. Check that a ripple by itself never opens an uptake route. Turn toward a wet villus, follow the selected material and return to the wave. Compare [fat and protein](TOURS.md#intestines-and-digestion) at the same fold. The chosen nutrient sets the displayed rate, material on the lining and default crossing. A named vessel can change the route. Check for no crossing when only the chosen rate is zero. Open and close the wall around one wave. Select a villus directly or with Villi. Open the same projection, follow uptake and come back to its mark. Check exposed folds and fragments for sideways movement. Check movement and absorption across different segments before assigning regional measurements.
 
 **How inputs should carry through**

@@ -8757,7 +8757,7 @@ export function BodyView(props: Props) {
         lens === "Activity" &&
         (id === "meal"
           ? !foodPlace || foodPlace === "digesting"
-          : drinkPlace === "water" || drinkPlace === "intestinalWater");
+          : !drinkPlace || drinkPlace === "water" || drinkPlace === "intestinalWater");
       const besideStomach =
         onTract ||
         live.current.openInPlace ||
