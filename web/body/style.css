@@ -3525,6 +3525,36 @@
 .compareInsulin .liveTissue[data-response="action"] {
   color: #d2a1ff;
 }
+.whole .liveTissue button.windowRing:not([hidden]) {
+  position: absolute;
+  width: clamp(23px, 22%, 31px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  z-index: 2;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: none;
+  color: #ffe4a2;
+  cursor: pointer;
+  & span {
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    box-shadow:
+      0 0 0 1.5px currentColor,
+      0 0 0 3px #46251488,
+      inset 0 0 3px #422408a8;
+  }
+  &:hover,
+  &:focus-visible,
+  &[aria-pressed="true"] {
+    color: white;
+    box-shadow: 0 0 0 2px #ffc439ad;
+  }
+}
 .entryClock {
   position: absolute;
   display: grid;
@@ -3873,6 +3903,7 @@
   background: transparent;
   cursor: pointer;
 }
+.whole .entryClock input[type="range"]:focus-visible,
 .whole .signalDial input[type="range"]:focus-visible {
   outline: 2px solid #92e6da;
   outline-offset: -3px;

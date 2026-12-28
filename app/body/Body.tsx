@@ -10,7 +10,7 @@ import { fibreOutcome, sampleAtSite } from "./recruitment";
 import { canStoreLiverSugar, reachesStorage } from "./storageStudy";
 import { liverCells } from "./liverSites";
 import { unpackStudy } from "./studyAddress";
-import { matchTissue } from "./pairedMeal";
+import { matchTissue, pairedRing } from "./pairedMeal";
 import { useSignalReplay, signalBookmark, signalIndex, signalStops, signalPart } from "./InsulinJourney";
 import { faceActivity, fromFace } from "./faceActivity";
 import { followingAllowed } from "./outletPortion";
@@ -596,7 +596,9 @@ export default function Body() {
   const [pairLens, setPairLens] = useState(() =>
     paired ? (sampleAtSite(params.get("site") ?? "")?.id ?? "") : "",
   );
-  const [matching, selectPair] = useState(() => (paired ? (params.get("match") ?? "") : ""));
+  const [matching, selectPair] = useState(() =>
+    paired || (watch && start.id === "meal" && launchMetric === "action") ? (params.get("match") ?? "") : "",
+  );
   const [play, run] = useState(false),
     [moving, animate] = useState(
       !markedView?.frozen &&
@@ -732,10 +734,11 @@ export default function Body() {
     run(false);
     animate(false);
     choose("muscle");
-    const part = tissueMatch?.kind === "uptake" ? tissueMatch.id : pairSite;
+    const part = tissueMatch?.kind === "uptake" ? tissueMatch.id : ringHere ? muscleRing!.id : pairSite;
     const next = address("uptake", "reserve~inside", part);
     study(next);
     if (pairSite && sampleAtSite(part)) enterInside.current?.prepare(next, false, "glucose-crossing");
+    else if (ringHere) enterInside.current?.prepare(next, false, "at-glucose");
     pick("action");
   }
   function enter() {
@@ -804,12 +807,6 @@ export default function Body() {
   const pairMode = paired && compareInsulin;
   const pairSite = pairMode && !focus && metric === "action" ? pairLens : "";
   const tissueMatch = pairMode && !focus ? matchTissue(matching, metric === "action") : undefined;
-  useEffect(() => {
-    if (!pairMode) {
-      selectPair("");
-      setPairLens("");
-    }
-  }, [pairMode]);
   const signalReplay = useSignalReplay(
     initialSignal,
     watch && config.id === "meal",
@@ -829,6 +826,17 @@ export default function Body() {
     params.get("signalWall"),
   );
   const showingEffect = watch && config.id === "meal" && !signalReplay.active && wholeMetric === "action";
+  // A glucose picked on the body and its match in the paired
+  // membranes are the same site. Keep it when switching runs.
+  const onMuscle = showingEffect && compareInsulin;
+  const heldGlucose =
+    onMuscle && matching.startsWith("uptake.ring-") ? matchTissue(matching, true) : undefined;
+  useEffect(() => {
+    if (!pairMode) {
+      if (!onMuscle || !matching.startsWith("uptake.ring-")) selectPair("");
+      setPairLens("");
+    }
+  }, [pairMode, onMuscle, matching]);
   const showingStores = watch && config.id === "meal" && !signalReplay.active && wholeMetric === "mealMuscle";
   const selectedMuscle = preview && focus === "muscle" && (showingEffect || showingStores);
   const shown = pairMode && !focus ? { ...config, trial: "sensitivity" as const } : config;
@@ -1123,7 +1131,11 @@ export default function Body() {
       : "") +
     (pairMode ? "&pair=1" : "") +
     (pairSite ? "&site=" + pairSite : "") +
-    (tissueMatch ? "&match=" + encodeURIComponent(tissueMatch.key) : "") +
+    (tissueMatch
+      ? "&match=" + encodeURIComponent(tissueMatch.key)
+      : heldGlucose && !pairMode && (!focus || preview)
+        ? "&match=" + encodeURIComponent(heldGlucose.key)
+        : "") +
     (position ? "&path=" + encodeURIComponent(pathAt(position)) : "") +
     (emptyAt ? "&empty=" + emptyAt + (emptyMode === "open" ? "" : "&void=" + emptyMode) : "") +
     (trial !== null ? "&compare=" + trial : "") +
@@ -3253,6 +3265,8 @@ export default function Body() {
     normal = usual ? frame : ref,
     reduced = usual ? ref : frame,
     desc = readings[k];
+  const muscleRing = onMuscle && !pairMode ? pairedRing(normal, reduced, heldGlucose) : undefined;
+  const ringHere = !!muscleRing && heldGlucose?.id === muscleRing.id;
   const urineCharts =
     waterBalance === "kidneys" && data.trial === "filtration" && (k === "urine" || k === "bladder");
   const waterRates = !urineCharts && !step && !focus && !watch && id === "drink" && k === "urine";
@@ -3863,7 +3877,8 @@ export default function Body() {
         : waterOverview
           ? regulationNote(frame, k)
           : selectedMuscle
-            ? muscleResponseNote(frame, showingStores)
+            ? muscleResponseNote(frame, showingStores) +
+              (ringHere ? " " + muscleRing!.name + " · " + fibreOutcome(frame, muscleRing!).note : "")
             : hormoneOverview
               ? signalReplay.active
                 ? signalReplay.stage.metric === "mealMuscle" && frame.mealMuscle < 0.005
@@ -5402,6 +5417,18 @@ export default function Body() {
                       : undefined,
                   replay: signalReplay.active ? signalReplay : undefined,
                   effect: showingEffect,
+                  glucose: muscleRing
+                    ? {
+                        sample: muscleRing,
+                        picked: ringHere,
+                        pick() {
+                          animate(false);
+                          run(false);
+                          if (!ringHere) inspect("muscle", true);
+                          selectPair(ringHere ? "" : "uptake." + muscleRing.id);
+                        },
+                      }
+                    : undefined,
                   liver:
                     id !== "meal"
                       ? undefined

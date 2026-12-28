@@ -673,6 +673,8 @@ Try [a meal after 90 minutes](http://localhost:3016/body/?case=meal&dose=75&t=18
 
 ## Insulin and storage
 
+[Pick the sugar at the thigh](http://localhost:3016/body/?case=meal&food=mixed&dose=75&live=1&still=1&t=120&watch=insulin&trace=action&phase=.97) · In the small window by the thigh, tap the gold circle. Change **Usual** to **Half sensitivity**. The selected glucose stays above the membrane in this run. Choose **Enter** and switch back to **Usual**. Watch where the other end of the opening faces as you move the delivery slider. Go back and choose **Compare both** for a wider view.
+
 [Watch one sugar in two muscles](http://localhost:3016/body/?case=meal&food=mixed&dose=75&live=1&still=1&t=120&watch=insulin&trace=action&phase=.97&pair=1&compare=sensitivity) · Start at the end of the replay. The gold circle marks one glucose inside the usual muscle and outside the other. Rewind until the purple carriers are still on the vesicle. Advance slowly. Tap the circled glucose to pick it in both samples. Choose **Follow sugar** to inspect its passage. Set the meal time to zero to see when a comparison is unavailable.
 
 [Why can muscle take up less glucose when there’s more insulin?](http://localhost:3016/body/?case=meal&food=mixed&dose=75&live=1&still=1&t=120&compare=sensitivity) Start with the two circles beside the abdomen. They show the same spot on a muscle cell in two simulations of the same meal. The gold ring is glucose. The purple protein helps it cross. **Replay entry** moves both rings while the meal stays at 60 minutes. Watch where each one ends up.

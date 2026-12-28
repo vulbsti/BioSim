@@ -17,6 +17,7 @@ export type WatchResponse = {
   active: boolean;
   liver?: "in" | "out";
   effect?: boolean;
+  glucose?: { sample: import("./recruitment").GlucoseSample; picked: boolean; pick: () => void };
   replay?: import("./InsulinJourney").SignalReplay;
   signal: "insulin" | "adh" | "oxygen";
   switch: (show: boolean) => void;
@@ -81,6 +82,19 @@ export function ResponseWindows({
           >
             <i />
             {kind === "uptake" && crossing}
+            {kind === "uptake" && watch.glucose && (
+              <button
+                type="button"
+                className="windowRing"
+                hidden
+                data-window-ring={watch.glucose.sample.id}
+                aria-pressed={watch.glucose.picked}
+                aria-label={"Select " + watch.glucose.sample.name.toLowerCase() + " at muscle"}
+                onClick={watch.glucose.pick}
+              >
+                <span aria-hidden="true" />
+              </button>
+            )}
             <button
               className="glass"
               aria-label={kind === "pancreas-cut" ? "Select pancreas" : "Select " + name.toLowerCase()}
