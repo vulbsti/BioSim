@@ -1134,6 +1134,8 @@ At the duct choose [Salt pump](http://localhost:3016/body/?case=heat&dose=36&t=1
 
 ## Eyes, ears and balance
 
+[Hold one place with the joint apart](http://localhost:3016/body/?case=run&dose=60&t=48&organ=brain&view=cochlea~ear~partition&hz=4000&siteHz=500&deg=90&still=1&chain=off). Compare the 4000 Hz input with the blue marker on a patch tuned near 500 Hz. Choose **Joint apart** to reconnect. Does the marker follow the strongest vibration? Try **Unpin** and repeat.
+
 [Open a turn](http://localhost:3016/body/?case=run&dose=60&t=48&organ=brain&view=cochlear-duct~cochlea!ear!partition&hz=500&siteHz=500&deg=147&still=1) or choose **Explore → Hearing → Open the cochlea in cross section**. Use **This experiment** before choosing the view to keep the current body and minute. Tap **At floor**. Step between **Lift phase** and **Drop phase**. Watch the cells move above the blue space. Touch one. Try **Hair cells → Release on** to turn release off, then return to the section. The floor still moves, but the nerve no longer lights up. Now separate the last joint. Which movement disappears? Reconnect it and drag from base to tip to find the strongest vibration for a different tone.
 
 [Pin a place on the spiral](http://localhost:3016/body/?case=run&dose=60&t=48&organ=brain&view=cochlea~ear&hz=500&deg=118&still=1). Tap the ribbon or use **Pin pitch**. Move the pitch slider. The blue marker stays at the selected place while the gold band moves. In [this example](http://localhost:3016/body/?case=run&dose=60&t=48&organ=brain&view=cochlea~ear~partition&hz=2000&siteHz=500&deg=118&still=1) the input is 2,000 Hz and the pin is at 500 Hz. Try **Hair cells** and **Move to peak**. Compare with the joint apart.

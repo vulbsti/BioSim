@@ -1537,6 +1537,9 @@ try {
     assert.equal(await canvas.getAttribute("data-camera"), spiralPose);
   }
   await click("Joint intact");
+  assert.equal(await p.locator(".soundTime .readout strong").innerText(), "No wave · 500 Hz patch");
+  assert.equal(new URL(p.url()).searchParams.get("siteHz"), "500");
+  await click("Unpin");
   assert.equal(await p.locator(".soundTime .readout strong").innerText(), "No transmitted wave");
   await click("Back to ear");
   await p.locator("canvas[data-tissue=ear][data-target=stapes]").waitFor();
