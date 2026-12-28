@@ -34721,4 +34721,45 @@ async function followEventsFromBody(
     assert.ok(+(await time.inputValue()) < 48);
     assert.equal(await seq.count(), 0);
   }
+  {
+    // Follow a piece close to the pool, then turn the screen. The
+    // target belongs to the stomach even when the replay tray moves.
+    const previous = p.viewportSize()!;
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&live=1&still=1&t=48&organ=stomach&scope=body&view=surface~esophagus&angle=body-passage&pose=.035,-.14,.477,.041,-.128,0&swallow=265&filling=165&fillFrom=route&arrival=1",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-gullet=fill-165][data-camera]"),
+      aim = async () => (await cv.getAttribute("data-camera"))!.split(",").map(Number).slice(3);
+    await p.locator("canvas[data-extent=body-passage][data-gullet=fill-165]").waitFor();
+    const initial = await aim();
+    assert.ok(initial[1] > 1145 && initial[1] < 1205);
+    await click("At stomach");
+    await p.locator("canvas[data-extent=body-landing]").waitFor();
+    assert.deepEqual(await aim(), [38, 1180, 43]);
+    await click("Full passage");
+    await p.locator("canvas[data-extent=body-passage]").waitFor();
+    assert.deepEqual(await aim(), initial);
+    await click("Link to this view");
+    const href = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.setViewportSize({ width: 568, height: 320 });
+    await p.goto(href);
+    await ready();
+    await p.locator("canvas[data-extent=body-passage][data-gullet=fill-165]").waitFor();
+    assert.deepEqual(await aim(), initial);
+    await click("At stomach");
+    await p.locator("canvas[data-extent=body-landing]").waitFor();
+    await click("Watch inside");
+    await p.locator("canvas[data-extent=inside-filling]").waitFor();
+    await click("Back to body");
+    await p.locator("canvas[data-extent=body-landing][data-gullet=fill-165]").waitFor();
+    await click("Back to 24:00");
+    const meal = p.locator("canvas[data-gullet=wall][data-camera]");
+    await meal.waitFor();
+    const restored = (await meal.getAttribute("data-camera"))!.split(",").map(Number);
+    assert.deepEqual(restored.slice(3), [0, 1053, 10]);
+    assert.ok(restored[2] > 800);
+    await p.setViewportSize(previous);
+  }
 }

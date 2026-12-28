@@ -7,6 +7,7 @@ import type { Study } from "./depth";
 // Atlas millimetres. A single frame covers a neighborhood. Selecting a
 // different part within it must never move the camera.
 export const regionFrames = {
+  landing: { center: [38, 1180, 43], height: 197, width: 199 },
   passage: { center: [12, 1289, 4], height: 407, width: 224 },
   head: { center: [0, 1615, -12], height: 325, width: 260 },
   neck: { center: [0, 1475, 0], height: 155, width: 178 },
@@ -43,6 +44,7 @@ export function RegionalSurface({
   choose,
   esophagus,
   changeFrame,
+  landing,
   clear,
 }: {
   organ: Region;
@@ -54,6 +56,7 @@ export function RegionalSurface({
   choose: (id: string) => void;
   esophagus?: boolean;
   changeFrame: () => void;
+  landing?: { active: boolean; change: () => void };
   clear: () => void;
 }) {
   return (
@@ -72,6 +75,7 @@ export function RegionalSurface({
       ) : (
         parts.length > 0 && <SurfaceMenu organ={organ} value={value} parts={parts} choose={choose} />
       )}
+      {landing && <button onClick={landing.change}>{landing.active ? "Full passage" : "At stomach"}</button>}
       <button onClick={changeFrame}>
         {framed ? "Step back" : area === "thymus" ? "Frame chest" : "Frame " + area}
       </button>
