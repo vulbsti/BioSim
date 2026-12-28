@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [At the wet edge](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~cutaway!cutaway!juice!inside~pit-4~along-4&angle=along-pit-4&phase=.276177&pose=0,0,1,0,0,0&still=1&cut=95&full=1) · [PR 879](https://github.com/vulbsti/BioSim/pull/879). At the pool, tap the piece in the wet trail. Follow its edge under the surface. Rewind to see how the broken faces fit and return to the same pit.
+**Current work.** [When the liquid reaches food](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~cutaway!cutaway!juice!inside~pit-4~along-4&angle=along-pit-4&phase=.276177&pose=0,0,1,0,0,0&still=1&cut=95&full=1) · [PR 880](https://github.com/vulbsti/BioSim/pull/880). Tap Food edge and choose Follow edge. The two faces stay together in the frame as crumbs pull free. Reverse the current to see where they came from.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Let visitors find this piece naturally as it comes into view. Keep both faces visible in the close-up until the separation is clear. Then check whether a first visit to the insulin experiment shows what changes at the muscle.
+**Next visible work.** Review insulin from Meal on a first visit. Look for the visible difference between more insulin in blood and less sugar entering a muscle. Make the tissue change easy to see on a phone as well as on a large display.
 
-**Verification so far.** The 874 suite passed 607 Body and 17 Pulse checks. The 808 browser walk passed. The 873 walk hit the capillary wall at the old red cell location. Both the wall and compressed cell passed as separate targets in the updated test. The 878 browser walk is running. Ten targeted checks passed, including surface contact at every pit and empty and water controls. Tested the trip through a gland, the fragment and back at 1366, 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 874 suite passed 607 Body and 17 Pulse checks. The 808 browser walk passed. The 873 walk hit the capillary wall at the old red cell location. Both the wall and compressed cell passed as separate targets in the updated test. The 878 browser walk is running. Checked every pit, looking away, water alone and movement of both faces. Camera and canvas stayed fixed when selecting the edge at nine widths from 320 to 1366 pixels. Checked the trips through the release, protein cut and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Keep the opening seam in view from the first turn to two separate pieces · [PR 880](https://github.com/vulbsti/BioSim/pull/880)
+
+Anchor Food edge to a real piece in view and withhold the action until the film reaches it. In the current, frame both halves using their changing separation. Leave the moving liquid visible. Let chips drift off the freshly exposed faces as the shadow in the gap clears. Reserve space for the actions on small screens so a tap does not resize the sample.
 
 ### 28 December · Carry a food edge from the pool into the moving contents · [PR 879](https://github.com/vulbsti/BioSim/pull/879)
 

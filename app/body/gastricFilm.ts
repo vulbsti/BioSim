@@ -232,7 +232,7 @@ export function gastricFilm(scene: Section, wall: Grid, tracks: T.Vector4[]) {
     target: string,
     riding = 0,
   ) => {
-    let front: { aim: T.Vector3; cycle: number; landed: boolean } | undefined;
+    let front: { aim: T.Vector3; cycle: number; landed: boolean; food?: T.Vector3 } | undefined;
     const fed = load.amountVisible && !load.water;
     const inspecting = target === "wet-piece";
     const chosen = inspecting ? riding : cutPit(target);
@@ -428,6 +428,7 @@ export function gastricFilm(scene: Section, wall: Grid, tracks: T.Vector4[]) {
         }
       }
       if (riding === i + 1) {
+        let food: T.Vector3 | undefined;
         if (foodHere && pool) {
           movePiece ??= fragment(scene, landing);
           const moment = edgeAtRelease(cycle);
@@ -449,6 +450,10 @@ export function gastricFilm(scene: Section, wall: Grid, tracks: T.Vector4[]) {
           landing.position.sub(out.copy(flake).multiply(landing.scale).applyQuaternion(landing.quaternion));
           landing.position.y += 0.22;
           movePiece.contact(pool.wake, pool.spots);
+          if (cycle >= 0.685) {
+            landing.updateMatrix();
+            food = flake.clone().applyMatrix4(landing.matrix);
+          }
           for (const child of landing.children) {
             if (!(child instanceof T.Mesh)) continue;
             const visible = !target || inspecting || chosen === riding;
@@ -461,7 +466,7 @@ export function gastricFilm(scene: Section, wall: Grid, tracks: T.Vector4[]) {
         // if another part of the lining is selected during the ride.
         const row = landed ? wallRows + 14 : field.rows - 3;
         const index = row * (field.columns + 1) + field.columns / 2;
-        front = { aim: v3().fromBufferAttribute(field.points, index), cycle, landed: !!landed };
+        front = { aim: v3().fromBufferAttribute(field.points, index), cycle, landed: !!landed, food };
       }
       field.finish();
     }

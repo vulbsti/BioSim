@@ -35740,10 +35740,18 @@ async function followEventsFromBody(
       () => document.querySelector<HTMLInputElement>(".gastricCycle input")?.value === "88",
     );
     await p.getByRole("button", { name: "Play secretion" }).waitFor();
+    const edgeTag = p.getByRole("button", { name: "Food edge", exact: true });
+    await edgeTag.waitFor();
     const heldFilm = await film.getAttribute("data-camera");
+    await release.fill("23");
+    await edgeTag.waitFor({ state: "hidden" });
+    assert.equal(await p.getByRole("button", { name: "Follow edge" }).isVisible(), false);
+    await release.fill("88");
+    await edgeTag.waitFor();
     const box = (await film.boundingBox())!;
     const spot: [number, number] = [box.x + box.width / 2 + box.height * 0.01, box.y + box.height * 0.495];
-    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(...spot);
+    if (p.viewportSize()!.width < 360) await edgeTag.tap();
+    else if (p.viewportSize()!.width < 711) await p.touchscreen.tap(...spot);
     else await p.mouse.click(...spot);
     const edge = p.locator("canvas[data-extent=along-pit-4][data-target=wet-piece]");
     await edge.waitFor();
@@ -35779,6 +35787,7 @@ async function followEventsFromBody(
     await ready();
     await film.waitFor();
     assert.equal(await p.getByRole("button", { name: "Meal fragment" }).count(), 0);
+    assert.equal(await edgeTag.count(), 0);
     assert.equal(await p.getByRole("button", { name: "Follow edge" }).count(), 0);
     await click("In the juice");
     await p.locator("canvas[data-tissue=gastric-fluid]").waitFor();

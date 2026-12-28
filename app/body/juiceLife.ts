@@ -155,6 +155,10 @@ export function juiceScene(): InteriorScene {
   s.group.traverse((m) => {
     if (m instanceof T.Mesh && ["gel", "juice", "lining"].includes(m.name)) surface.add(m.material);
   });
+  const seam = new Set(surface);
+  s.group.traverse((m) => {
+    if (m instanceof T.Mesh && m.name === "crumb") seam.add(m.material);
+  });
   const key = new T.PointLight(0xffc78d, 2100, 164, 1.84);
   key.position.set(-27, 38, 10);
   s.group.add(key);
@@ -169,10 +173,14 @@ export function juiceScene(): InteriorScene {
     update(f, dt, breath, target, opening, t = 0.39, _, study) {
       const low = !!study?.blocked,
         byGel = !!study?.byGel,
+        withFood = s.group.userData.zone === "with-flake",
         withPair = s.group.userData.zone === "with-pair";
       if (byGel) opening = 1;
       const state = gastricState(f);
-      s.focus(target, withPair && target === "near" ? surface : undefined);
+      s.focus(
+        target,
+        withFood && target === "flake" ? seam : withPair && target === "near" ? surface : undefined,
+      );
       const show = smooth(0, 1, opening),
         edge = 18 + (withPair ? 51 : 147) * (1 - opening) ** 3;
       s.group.position.set(0, show * 24, -show * 9);
@@ -184,8 +192,16 @@ export function juiceScene(): InteriorScene {
       if (byGel || withPair) {
         follow.copy(nearAt(t)).add(s.group.position);
         follow.y -= byGel ? 13.4 : pairWindow(opening, 1).below;
-      } else
-        follow.copy(s.group.userData.zone === "with-flake" && piece ? piece : drifter).add(s.group.position);
+      } else if (withFood && piece) {
+        // Keep both matching faces in the film. Widen from their
+        // actual separation rather than the time on the replay.
+        const core = food.core.position;
+        follow.copy(piece).lerp(core, 0.51).add(s.group.position);
+        s.group.userData.tearSpan = 19 + 1.1 * core.distanceTo(piece);
+      } else {
+        follow.copy(drifter).add(s.group.position);
+        s.group.userData.tearSpan = 0;
+      }
     },
     dispose() {
       fluid.dispose();
