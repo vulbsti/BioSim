@@ -34936,4 +34936,71 @@ async function followEventsFromBody(
     await slider.fill("86");
     await p.locator(".inletAction").filter({ hasText: "Left jet mixes" }).waitFor();
   }
+  {
+    await p.goto(
+      url +
+        "?case=drink&dose=600&t=48&organ=kidneys&view=nephron~kidney&still=1&full=1&cut=100&phase=.895&angle=with-filtrate&pose=0,0,1,0,0,0",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-extent=with-filtrate]"),
+      time = p.getByLabel("Experiment time"),
+      edge = p.getByLabel("Channel on the duct wall"),
+      site = p.getByLabel("Inspect AQP2 site"),
+      cross = p.locator("canvas[data-extent=water-site-19]"),
+      slot = p.getByLabel("Water at one duct site");
+    await cv.waitFor();
+    await p.waitForTimeout(470);
+    const from = await cv.getAttribute("data-camera"),
+      box = (await cv.boundingBox())!;
+    // Touch the opening at the right cut edge next to the moving wash.
+    const x = box.x + box.width / 2 + Math.min(box.width / 81, box.height / 62) * 6.55,
+      y = box.y + 0.498 * box.height;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await edge.waitFor();
+    assert.equal(await edge.inputValue(), "aqp2-20");
+    const value = async () => (await edge.locator("option:checked").innerText()).trim();
+    assert.match(await value(), /20 · Surface/);
+    await time.fill("90");
+    await ready();
+    await p.waitForTimeout(420);
+    assert.match(await value(), /20 · Stored/);
+    assert.equal(await cv.getAttribute("data-camera"), from);
+    await click("Open collecting duct");
+    await p.locator("canvas[data-extent=across][data-target=aqp2-20]").waitFor();
+    assert.match(await site.locator("option:checked").innerText(), /20 · Stored/);
+    await click("Follow water");
+    await cross.waitFor();
+    await slot.fill("80");
+    await p.waitForTimeout(310);
+    assert.equal(await p.getByRole("button", { name: "Inside AQP2", exact: true }).count(), 0);
+    await click("Back to duct");
+    await time.fill("48");
+    await ready();
+    await p.getByRole("button", { name: "Inside AQP2", exact: true }).waitFor();
+    assert.match(await site.locator("option:checked").innerText(), /20 · Surface/);
+    await click("Follow water");
+    await cross.waitFor();
+    await slot.fill("22");
+    await click("Inside AQP2");
+    await p.locator("canvas[data-tissue=pore]").waitFor();
+    await click("Back to water");
+    await cross.waitFor();
+    assert.equal(await slot.inputValue(), "22");
+    await click("Back to duct");
+    await click("Back to nephron");
+    await edge.waitFor();
+    await p.waitForTimeout(450);
+    assert.equal(await cv.getAttribute("data-camera"), from);
+    assert.equal(await time.inputValue(), "48");
+    assert.equal(await edge.inputValue(), "aqp2-20");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await edge.waitFor();
+    await p.waitForTimeout(480);
+    assert.equal(await edge.inputValue(), "aqp2-20");
+    assert.equal(await cv.getAttribute("data-camera"), from);
+  }
 }

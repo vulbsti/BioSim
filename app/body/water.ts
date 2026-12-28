@@ -12,6 +12,18 @@ export const aqp2Sites = Array.from({ length: ductRows * 4 }, (_, i) => {
   return { id: "aqp2-" + (i + 1), i, cell, across, threshold };
 });
 export const waterSite = (id: string) => aqp2Sites.find((s) => s.id === id);
+
+// One address on either cut edge for each row. The enlarged wall
+// resolves four sites along that same row. The address is independent
+// of which channels happen to be at the surface at this instant.
+export const ductEdges = Array.from({ length: ductRows }, (_, cell) => [
+  aqp2Sites[4 * cell + (cell % 2)],
+  aqp2Sites[4 * cell + 2 + (1 - (cell % 2))],
+]);
+export function edgeSite(target: string) {
+  const site = waterSite(target);
+  return site && ductEdges[site.cell].includes(site) ? site : undefined;
+}
 export function surfaceLabel(site: (typeof aqp2Sites)[number], f: Frame) {
   return site.threshold < waterState(f).surface ? "Surface" : "Stored";
 }
@@ -143,7 +155,7 @@ const nephron: Site[] = [
     trace: "adh",
     name: "ADH",
     color: "#a2f0f8",
-    note: "The hormone ADH helps water channels reach the surface of collecting duct cells. More blue rings illustrate a stronger signal.",
+    note: "The hormone ADH helps water channels reach the surface of collecting duct cells. Tap a blue ring to inspect a site. More rings at the surface illustrate a stronger signal.",
   },
   {
     id: "duct",
@@ -181,37 +193,46 @@ export const nephronSegments: Site[] = [
 ];
 export function nephronStudy(parent: string, target: string): Study {
   const site = [...nephron, ...nephronSegments].find((s) => s.id === target);
+  const gate = edgeSite(target);
   return {
     kind: "nephron",
     opening: "Open nephron",
     sites: nephron,
     parent: parent || "kidney",
-    target: site?.id ?? "",
-    title: site?.name ?? "One nephron",
-    scope: "Both kidneys",
+    target: gate?.id ?? site?.id ?? "",
+    targetGroup: gate ? "gate" : undefined,
+    title: gate ? "AQP2 " + (gate.i + 1) : (site?.name ?? "One nephron"),
+    scope: gate ? "Duct cell " + (gate.cell + 1) + " · illustrated site" : "Both kidneys",
     back: parent.startsWith("adrenal")
       ? "Back to salt layer"
       : parent.split("~")[0] === "pituitary"
         ? "Back to water signal"
         : "Back to section",
-    note:
-      site?.note ??
-      "Drag the slider to follow a bright band of filtered fluid. Where blue spreads out toward red vessels, water returns to blood. The gold duct carries what remains. Rates cover both kidneys.",
+    note: gate
+      ? "This ring marks a water channel on the collecting duct. Open the duct to inspect this same site. A channel at the surface can admit water. A stored one cannot."
+      : (site?.note ??
+        "Drag the slider to follow a bright band of filtered fluid. Where blue spreads out toward red vessels, water returns to blood. The gold duct carries what remains. Rates cover both kidneys."),
     metrics:
       target === "duct"
         ? ["urine", "urinarySodium", "saltResponse", "kidneySodium"]
         : ["adh", "gfr", "reclaimed", "urine"],
     reading: (f) =>
-      target === "duct"
-        ? "Both kidneys filter " +
-          display(f, "filteredSodium") +
-          " mg of sodium per minute. Only " +
-          display(f, "kidneySodium") +
-          " mg/min escapes in urine. More water can dilute the sodium without a large change in the amount lost."
-        : ((100 * f.reclaimed) / f.gfr).toFixed(1) +
-          "% of filtered water returns to blood. " +
+      gate
+        ? (surfaceLabel(gate, f) === "Surface"
+            ? "At the surface. Water can cross here. "
+            : "Stored inside the cell. Water passes this site. ") +
           display(f, "urine") +
-          " mL/min continues to the bladder.",
+          " mL/min leaves both kidneys."
+        : target === "duct"
+          ? "Both kidneys filter " +
+            display(f, "filteredSodium") +
+            " mg of sodium per minute. Only " +
+            display(f, "kidneySodium") +
+            " mg/min escapes in urine. More water can dilute the sodium without a large change in the amount lost."
+          : ((100 * f.reclaimed) / f.gfr).toFixed(1) +
+            "% of filtered water returns to blood. " +
+            display(f, "urine") +
+            " mL/min continues to the bladder.",
   };
 }
 const bladder: Site[] = [

@@ -89,7 +89,7 @@ import { validZone, prepareNerves, frameNerves, nervesReady } from "./nerveGeome
 import { cranialBase } from "./cranialBase";
 import { brainInPlace } from "./headSupply";
 import { prepareTouch, touchReady } from "./touchPath";
-import { nephronSegments, ductRows, aqp2Sites, surfaceLabel, waterSite } from "./water";
+import { nephronSegments, ductRows, ductEdges, aqp2Sites, surfaceLabel, waterSite } from "./water";
 import { cellX as ductCellX } from "./ductWall";
 import { firing, signalState, waterNeurons } from "./vasopressin";
 import { endingView } from "./adhGranule";
@@ -14896,6 +14896,26 @@ export function BodyView(props: Props) {
                   Calcium
                 </button>
               )}
+            {depth.kind === "nephron" &&
+              !atLoop &&
+              (depth.target === "gate" || depth.targetGroup === "gate") && (
+                <select
+                  className="kneeParts renalParts"
+                  aria-label="Channel on the duct wall"
+                  value={depth.target}
+                  onChange={(e) => {
+                    props.freeze();
+                    study(address("nephron", depth.parent, e.target.value));
+                  }}
+                >
+                  <option value="gate">All sites</option>
+                  {ductEdges.flat().map((site) => (
+                    <option key={site.id} value={site.id}>
+                      {site.i + 1} · {surfaceLabel(site, props.frame)}
+                    </option>
+                  ))}
+                </select>
+              )}
             {depth.kind === "nephron" && depth.target === "duct" && (
               <button className="depthBack" onClick={() => study(address("principal", props.view))}>
                 Salt pump
@@ -17511,11 +17531,19 @@ export function BodyView(props: Props) {
                       )}
                     </>
                   )}
-                  {["", "filter", "blood", "recovery", "gate", "duct"].includes(depth.target) && (
+                  {(["", "filter", "blood", "recovery", "gate", "duct"].includes(depth.target) ||
+                    depth.targetGroup === "gate") && (
                     <button
                       className="depthBack"
                       aria-label="Open collecting duct"
-                      onClick={() => study(address("collecting", props.view))}
+                      onClick={() => {
+                        const gate = waterSite(depth.target);
+                        if (gate) {
+                          setOpenings((prev) => ({ ...prev, collecting: 100 }));
+                          setAcrossDuct(gate.cell === 4 ? "across" : "across-" + (gate.cell + 1));
+                        }
+                        study(address("collecting", props.view, gate?.id ?? ""));
+                      }}
                     >
                       <span className="ductLong">Open collecting duct</span>
                       <span className="ductShort">Duct</span>

@@ -1,4 +1,5 @@
 import * as T from "three";
+import { collectingWall, ductCurrent, ductCell, ductSize, ductLumen } from "./nephronDuct";
 import { loopCell, loopWall, permeableTint } from "./loopWall";
 import { filtrateSeconds, tintAt, tintLumen, tintOn } from "./filtrate";
 import { pi, cos, sin, smooth, tissue, sheet, v3 } from "./tissue";
@@ -87,7 +88,7 @@ function thinWall(t: number, duct: boolean) {
   return duct ? 0 : smooth(9, 10.7, t) * (1 - smooth(15, 16.35, t));
 }
 function profile(t: number, duct: boolean) {
-  if (duct) return 8.2 + 0.73 * t;
+  if (duct) return ductSize(t);
   const thin = smooth(9, 11, t),
     thick = smooth(15, 17, t);
   return (
@@ -107,14 +108,25 @@ export function transport(scene: Section, duct: boolean, parts: Set<T.Material>)
     ? [{ name: "duct" as const, start: 0, end: last }]
     : tubularSites.map((name, i) => ({ name, start: [0, 10, 13, 18][i], end: [10, 13, 18, last][i] }));
   const clock = { value: -1 },
+    signal = { value: 0 },
+    site = { value: new T.Vector2(-10, -10) },
     immersed = { value: false };
   const sections = pieces.map(({ name, start, end }) => {
     const limb = name === "ascending" || name === "descending";
-    const wall = limb ? loopWall(clock, immersed) : epithelium(name);
-    const arc = limb ? 64 : 26,
-      rim = limb ? 10 : 3;
-    const g = sheet((end - start) * (limb ? 34 : 11), 2 * (arc + rim));
+    const wall = limb
+      ? loopWall(clock, immersed)
+      : duct
+        ? collectingWall(clock, signal, site)
+        : epithelium(name);
+    const arc = limb ? 64 : duct ? 60 : 26,
+      rim = limb || duct ? 10 : 3;
+    const g = sheet((end - start) * (limb ? 34 : duct ? 44 : 11), 2 * (arc + rim));
     const layer = limb ? new T.BufferAttribute(new Float32Array(g.points.count * 2), 2) : null;
+    const radial = duct ? new T.BufferAttribute(new Float32Array(g.points.count), 1) : null;
+    if (radial) {
+      g.g.setAttribute("wallDepth", radial);
+      tintOn(g.g, (i) => tintAt(Math.floor(i / (g.columns + 1)) / g.rows, true));
+    }
     if (layer) {
       g.g.setAttribute("layer", layer);
       tintOn(g.g, (i) => tintAt((start + (Math.floor(i / (g.columns + 1)) * (end - start)) / g.rows) / last));
@@ -137,6 +149,7 @@ export function transport(scene: Section, duct: boolean, parts: Set<T.Material>)
 
     tintLumen(stream.paint, clock, duct);
     if (!duct) permeableTint(stream.paint);
+    else ductCurrent(stream.paint);
     const core = scene.add(name, new T.Mesh(tube, stream.paint));
     if (!duct) core.renderOrder = 1;
     const { position, normal, uv } = tube.attributes;
@@ -146,7 +159,7 @@ export function transport(scene: Section, duct: boolean, parts: Set<T.Material>)
         d = path.getTangent(t / last);
       const left = v3(-d.y, d.x, 0).normalize(),
         out = d.clone().cross(left);
-      const radius = profile(t, duct) * (0.607 + 0.18 * thinWall(t, duct));
+      const radius = profile(t, duct) * (duct ? ductLumen(t) - 0.016 : 0.607 + 0.18 * thinWall(t, duct));
       const m = Math.floor(t * 12),
         w = t * 12 - m;
       const arc = (sampled[m] + w * ((sampled[m + 1] ?? sampled[m]) - sampled[m])) / sampled[last * 12];
@@ -163,15 +176,16 @@ export function transport(scene: Section, duct: boolean, parts: Set<T.Material>)
     tintOn(tube, (i) => tintAt((start + (Math.floor(i / (ring + 1)) * (end - start)) / g.rows) / last, duct));
 
     const base = position.array.slice();
-    return { name, start, end, stream, g, base, core, centers, layer, arc, rim };
+    return { name, start, end, stream, g, base, core, centers, layer, radial, arc, rim };
   });
   let previous = -1,
     prevSize = -1;
   function update(opening: number, state: Water, dt: number, phase?: number, inside = false) {
     immersed.value = inside;
+    signal.value = state.recovered > 0 ? state.surface : 0;
     clock.value = phase === undefined || state.filtered <= 0 || (duct && state.leaving <= 0) ? -1 : phase;
-    const side = duct ? 0.4 + 0.64 * state.outflow : 0.89 + (0.11 * state.filtered) / 120;
-    for (const { g, start, end, stream, core, base, centers, layer, arc, rim } of sections) {
+    const side = duct ? 0.83 + 0.17 * state.outflow : 0.89 + (0.11 * state.filtered) / 120;
+    for (const { g, start, end, stream, core, base, centers, layer, radial, arc, rim } of sections) {
       core.visible = !inside;
       (phase === undefined ? stream.update : stream.seek)(
         phase === undefined ? dt : phase * filtrateSeconds,
@@ -202,7 +216,10 @@ export function transport(scene: Section, duct: boolean, parts: Set<T.Material>)
         const left = v3(-d.y, d.x, 0).normalize(),
           out = d.clone().cross(left);
         const opened = smooth(0, 0.18, opening * 1.18 - (duct ? 0.78 + 0.22 * u : 0.78 * u));
-        const angle = 1.24 * opened;
+        const angle = (duct ? 1.09 : 1.24) * opened;
+        // Open the near edge where the final coil joins this duct.
+        // A continuous rim here would put a wall across the incoming fluid.
+        const join = duct ? 1.61 * (1 - smooth(2.3, 10.6, Math.abs(c.y - 28.1))) * opened : 0;
         const radius = profile(t, duct),
           thin = thinWall(t, duct);
         for (let j = 0; j <= g.columns; j++) {
@@ -210,15 +227,18 @@ export function transport(scene: Section, duct: boolean, parts: Set<T.Material>)
           const h = j <= arc ? j / arc : j <= back ? 1 : j <= back + arc ? 1 - (j - back) / arc : 0;
           const outer =
             j <= arc ? 0 : j <= back ? (j - arc) / rim : j <= back + arc ? 1 : 1 - (j - back - arc) / rim;
-          const theta = angle + h * (2 * pi - 2 * angle);
+          const theta = angle + h * (2 * pi - 2 * angle - join);
           const cellX = t * (duct ? 4 : 2.54),
             cellY = theta * (duct ? 2.65 : 2.14);
           const dome = sin(pi * (cellX + 0.128 * sin(cellY * 2.11))) ** 2 * sin(pi * cellY) ** 2;
-          const lining = 0.634 + 0.18 * thin;
+          const lining = duct ? ductLumen(t) : 0.634 + 0.18 * thin;
           const k = i * (g.columns + 1) + j;
           const cell = layer ? loopCell(t, theta, thin) : undefined;
           const fade = smooth(10, 10.3, t) * (1 - smooth(17.61, 18, t));
-          const regular = 0.048 * outer * dome * smooth(0, 0.4, t);
+          const column = duct ? ductCell(t, theta) : undefined;
+          const regular = column
+            ? column.cap * (0.086 * outer - 0.036)
+            : 0.048 * outer * dome * smooth(0, 0.4, t);
           const nucleus = cell ? cell.pad * (0.041 * outer - (0.054 + 0.092 * thin) * (1 - outer)) : regular;
           const r = radius * (lining + (1 - lining) * outer + regular + (nucleus - regular) * fade);
           const point = c
@@ -228,7 +248,10 @@ export function transport(scene: Section, duct: boolean, parts: Set<T.Material>)
           const shade = (0.81 + 0.19 * outer) * (1 - 0.06 * cos(theta * 7 + u * 41));
           g.points.setXYZ(k, point.x, point.y, point.z);
           g.color.setXYZ(k, shade, shade, shade);
-          if (layer && cell) {
+          if (column && radial) {
+            radial.setX(k, outer);
+            g.g.getAttribute("uv").setXY(k, column.x, column.y);
+          } else if (layer && cell) {
             layer.setXY(k, outer, thin);
             g.g.getAttribute("uv").setXY(k, cell.x, cell.y);
           } else g.g.getAttribute("uv").setXY(k, cellX, cellY + outer);
@@ -238,6 +261,7 @@ export function transport(scene: Section, duct: boolean, parts: Set<T.Material>)
       if (previous !== opening) {
         g.g.getAttribute("uv").needsUpdate = true;
         if (layer) layer.needsUpdate = true;
+        if (radial) radial.needsUpdate = true;
         g.finish();
       }
     }
@@ -290,5 +314,5 @@ export function transport(scene: Section, duct: boolean, parts: Set<T.Material>)
         .applyMatrix4(toLocal);
     };
   }
-  return { path, update, mouth };
+  return { path, update, mouth, site: site.value };
 }

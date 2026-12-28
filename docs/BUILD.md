@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Inside the bladder](http://localhost:3016/body/?case=drink&dose=600&t=120&organ=bladder&view=reservoir&angle=bladder-right&pose=0,0,1,0,0,0&cut=100&still=1&phase=.25&full=1) · [PR 853](https://github.com/vulbsti/BioSim/pull/853). Tap the right jet. Move the slider ahead until **Right jet mixes** appears, then select the liquid again. Inspect the stored urine without moving the camera or advancing the experiment.
+**Current work.** [What happens at channel 20?](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=kidneys&view=nephron~kidney&still=1&full=1&cut=100&phase=.895&angle=with-filtrate&pose=0,0,1,0,0,0) · [PR 854](https://github.com/vulbsti/BioSim/pull/854). Select the blue ring at the middle of the right edge on the open gold duct. Try 45:00, then open the duct and follow the water. Return to the duct and repeat at 24:00.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Check the paired kidney window during each stage. At present the final run of the collecting duct looks like a flat strip and the highlighted water can disappear off the lower end. Show what the wall and its contents do before and after water returns to blood. Keep the handoff to a deeper view legible.
+**Next visible work.** The gold flow still stops at a flat edge when it reaches the lower end of the unfolded tube. Show the tip of a pyramid and its small collecting cup. Let a visitor select the destination, see urine arrive and continue toward the larger drainage system while keeping the model’s scale change explicit.
 
-**Verification so far.** The 849 run passed 595 Body and 17 Pulse checks. The 808 browser walkthrough passed. The corrected 852 walkthrough is running. Ran 26 interior checks and the two-sided arrival test. Checked inlet and stored liquid selection, a reopened link and reversal on the 390 and 1366 pixel layouts. Compared consecutive images of both the opening and the body window and checked the zero-flow and low-volume cases. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 849 run passed 595 Body and 17 Pulse checks. The 808 browser walk passed. The 852 walk is in progress. Checked all exposed sites at three times. The 390 and 1366 pixel walkthroughs select channel 20, hold the camera, open the stored site, restore it to the surface, enter a pore and reopen the original view. Rechecked the cut and the band against the denser duct geometry. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Hold a water channel across the nephron, duct and cell · [PR 854](https://github.com/vulbsti/BioSim/pull/854)
+
+Join the final blue coil to the open collecting duct. Show the changing lining, the gold current and water reaching blood through the wall. Attach the channel sites to the cells and keep the picked one visible as the signal falls. Open the same site in the enlarged lining. Compare a stored channel with an available one, including the pore and the way back.
 
 ### 28 December · Follow a pulse into the stored liquid · [PR 853](https://github.com/vulbsti/BioSim/pull/853)
 
