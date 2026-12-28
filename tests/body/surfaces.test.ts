@@ -2371,6 +2371,72 @@ test("the assembled body retains every selectable range, group and connection", 
         assert.ok(pool.geometry.getAttribute("position").count > 60);
       } else assert.ok(bounds().max.y < 1145);
     }
+    const first = {
+      ...snapshot(createBody()),
+      time: 0,
+      water: 0,
+      stomach: 75,
+      stomachProtein: 24,
+      stomachFat: 18,
+      mixing: 0,
+    };
+    const arrived = (frame: number, filling = true) => {
+      passage.update(1, frame, false, false, first, filling);
+      const pieces: T.InstancedMesh[] = [];
+      passage.group.traverseVisible((m) => {
+        if (m instanceof T.InstancedMesh && m.name === "meal") pieces.push(m);
+      });
+      assert.equal(pieces.length, 19);
+      return pieces;
+    };
+    const pose = (pieces: T.InstancedMesh[]) =>
+      pieces.map((m) => Array.from(m.instanceMatrix.array.slice(0, m.count * 16)));
+    const one = pose(arrived(265, false));
+    assert.deepEqual(pose(arrived(0)), one, "the first bite does not change when filling starts");
+    const matrix = new T.Matrix4(),
+      p = new T.Vector3();
+    const map = body.get("stomach")!.material.uniforms.gastricMap.value;
+    assert.ok(map instanceof T.Data3DTexture);
+    const { origin, pitch } = stomachGrid;
+    const { data, width, height } = map.image;
+    const contained = (pos: T.Vector3) =>
+      data[
+        Math.floor((pos.x - origin[0]) / pitch) +
+          width * (Math.floor((pos.y - origin[1]) / pitch) + height * Math.floor((pos.z - origin[2]) / pitch))
+      ];
+    for (const frame of [0, 16, 18, 30, 70, 135, 153, 240, 252, 310, 330]) {
+      const pieces = arrived(frame);
+      if (frame % 30 === 0) assert.equal(pieces[0].count, 1 + frame / 30);
+      for (const m of pieces) {
+        for (let k = 0; k < m.count; k++) {
+          m.getMatrixAt(k, matrix);
+          p.setFromMatrixPosition(matrix);
+          assert.ok(contained(p) > 98, "each settled fragment lies in the atlas stomach at " + frame);
+        }
+      }
+    }
+    const full = pose(arrived(330));
+    arrived(75);
+    assert.deepEqual(pose(arrived(330)), full);
+    const heightAt = (t: number, water: number) => {
+      passage.update(1, t, true, false, { ...first, water, stomach: 0, stomachFat: 0, stomachProtein: 0 });
+      let y = 0;
+      passage.group.traverseVisible((m) => {
+        if (!m.userData.height) return;
+        assert.ok(m instanceof T.Mesh && m.geometry.index.count > 12);
+        y = m.userData.height;
+      });
+      return y;
+    };
+    const sip = heightAt(0, 600),
+      half = heightAt(150, 600),
+      large = heightAt(330, 600);
+    assert.equal(sip, 1131);
+    assert.ok(large > half && half > sip);
+    assert.ok(heightAt(330, 300) < large);
+    assert.equal(heightAt(150, 600), half);
+    passage.update(1, null, false);
+    passage.group.traverseVisible((m) => assert.ok(!m.userData.height && m.name !== "meal"));
     passage.dispose();
   }
   {

@@ -196,7 +196,12 @@ export function boluses(
     }
     return hit.object.name;
   }
-  function draw(load: Load, phase: number, arrival?: number) {
+  function draw(
+    load: Load,
+    phase: number,
+    arrival?: number,
+    seat?: (index: number, rank: number, pos: T.Vector3, size: number) => number,
+  ) {
     slots.length = 0;
     loose?.start();
     if (wake) wake.w = 0;
@@ -218,7 +223,8 @@ export function boluses(
       const visible = mouthfulAt(i, load, 0).scale >= 0.39;
       if (!visible && !intake) continue;
       let size = project(b, i, site) * b.scale;
-      if (intake) {
+      if (seat) size = seat(i, rank, site, size);
+      else if (intake) {
         const fresh = 1 - smooth(0.1, 0.82, intake.landed / (batches - 1));
         const y = -63 + 52 * load.fill;
         site.x *= 1 - 0.51 * fresh;
@@ -227,7 +233,7 @@ export function boluses(
         size += (8.4 + 1.3 * sin(i * 1.24) - size) * fresh;
         if (!visible) size *= 1 - smooth(0.85, 0.99, intake.landed / (batches - 1));
       }
-      if (incoming !== undefined && incoming < 1) {
+      if (!seat && incoming !== undefined && incoming < 1) {
         // Take this same group of nineteen pieces from the open inlet
         // down to its seat in the pool, where digestion will continue.
         const y = -63 + 52 * load.fill;
