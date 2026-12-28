@@ -1,3 +1,5 @@
+import { address } from "./studyAddress";
+import { fromBrainInlet } from "./headSupplyStudy";
 import type { Detail } from "./explore";
 import type { Region } from "./organs";
 function title(organ: Region) {
@@ -102,10 +104,20 @@ export function SurfacePicker({
   pulse: string;
 }) {
   const action = part?.site?.action ?? sample;
+  const origin = organ === "brain" && part?.key === "cerebral" ? fromBrainInlet(part.id) : undefined;
   return (
     <div className="partPick outerPick" role="group" aria-label="Inspect the surface">
       <SurfaceMenu organ={organ} value={part?.id ?? ""} parts={parts} choose={choose} />
       {!part && reading && <span className="tintKey outerTint">{reading}</span>}
+      {origin && part && (
+        <button
+          className="near archOrigin"
+          aria-label="From arch"
+          onClick={() => choose(address("head-supply", part.id, origin))}
+        >
+          <span>{part.name}</span>From arch
+        </button>
+      )}
       {action?.[1].startsWith("#") ? (
         <a className="near surfaceLink" href={pulse + action[1]}>
           {action[0]}

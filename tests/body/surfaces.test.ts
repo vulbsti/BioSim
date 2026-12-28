@@ -19,6 +19,7 @@ import { colonAt } from "../../app/simulation/colon";
 import { largeIntestine } from "../../app/body/largeIntestine";
 import { bladderJoin } from "../../app/body/urinaryTransit";
 import { lungCircuit } from "../../app/body/pulmonaryCircuit";
+import { cranialBase, neckInlets } from "../../app/body/cranialBase";
 import { headSupply } from "../../app/body/headSupply";
 import { cavalReturn } from "../../app/body/cavalReturn";
 import { renalContext, renalLinks } from "../../app/body/renalConnections";
@@ -4739,6 +4740,8 @@ test("the assembled body retains every selectable range, group and connection", 
     }
     {
       const upper = headSupply(body);
+      await prepareTouch();
+      const neck = cranialBase(body);
       upper.connect!(graph);
       const f = snapshot(createBody());
       const meshes = upper.group.children.filter((p) => p.userData.atlas) as T.Mesh<
@@ -4746,6 +4749,37 @@ test("the assembled body retains every selectable range, group and connection", 
         T.ShaderMaterial
       >[];
       const part = (key: string) => meshes.find((m) => m.userData.atlas === key)!;
+      assert.ok(neck.group.getObjectByName("cord"));
+      for (const [id, name, receiver] of neckInlets) {
+        const wall = neck.group.getObjectByName("surface~" + name) as T.Mesh<
+          T.BufferGeometry,
+          T.ShaderMaterial
+        >;
+        assert.ok(wall?.geometry);
+        const g = part(id).geometry;
+        assert.deepEqual(wall.geometry.getAttribute("position").array, g.getAttribute("position").array);
+        const far = refine(body.structures.get(receiver)!, 1);
+        far.computeBoundingBox();
+        // Compare two complete contours above the rounded cap of the
+        // receiving atlas artery. Its trim plane differs on each side.
+        const y = far.boundingBox!.min.y + 1.8;
+        const a = contour(g, "y", y)[0],
+          b = contour(far, "y", y)[0];
+        const middle = (loop: T.Vector2[]) => new T.Box2().setFromPoints(loop).getCenter(new T.Vector2());
+        assert.ok(middle(a).distanceTo(middle(b)) < 0.34, id);
+        const ratio = Math.sqrt(Math.abs(T.ShapeUtils.area(a) / T.ShapeUtils.area(b)));
+        assert.ok(ratio > 0.65 && ratio < 1.17, id);
+        const level = y - 8,
+          point = middle(contour(g, "y", level)[0]);
+        const ray = new T.Raycaster(new T.Vector3(point.x, level, point.y + 4), new T.Vector3(0, 0, -1));
+        neck.update(200, wall.name + "~activity");
+        assert.equal(neck.hit(ray), wall.name);
+        assert.equal(wall.material.uniforms.neckOpacity.value, 1);
+        neck.update(-94, "");
+        assert.equal(neck.hit(ray), undefined);
+        far.dispose();
+      }
+      neck.dispose();
       const frame = (phase: number, name: string) => {
         const d = studyFor("heart", "head-supply~aorta!chambers~" + name, "run")!;
         assert.equal(d.target, name);

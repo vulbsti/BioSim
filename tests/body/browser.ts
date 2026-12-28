@@ -32185,4 +32185,52 @@ async function traceMaterialsAcrossScales(
     await click("Back to windpipe");
     await p.locator('canvas[data-upper-air="Exhale"][data-part="surface~FJ2541"]').waitFor();
   }
+  {
+    // Check both sides against the visible route to the heart. A
+    // deliberate cut through the brain follows the supporting anatomy.
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=brain&view=surface~carotidLeft~activity&angle=surface&pose=0,0,1,0,0,0&still=1",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas"),
+      menu = p.getByLabel("Brain regions");
+    await p.locator('canvas[data-skull-base="200"][data-camera]').waitFor();
+    const pose = await cv.getAttribute("data-camera");
+    for (const [site, route] of [
+      ["carotidLeft", "leftHead"],
+      ["carotidRight", "rightHead"],
+      ["vertebralLeft", "leftBack"],
+      ["vertebralRight", "rightBack"],
+    ]) {
+      const id = "surface~" + site + "~activity";
+      await menu.selectOption(id);
+      await p.locator('canvas[data-part="' + id + '"]').waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      await click("From arch");
+      await p
+        .locator('canvas[data-extent=head-supply][data-target="' + route + '"]:not([data-skull-base])')
+        .waitFor();
+      await p.getByLabel("Scrub one heartbeat").fill("611");
+      await click("Back to brain");
+      await p.locator('canvas[data-skull-base="200"][data-part="' + id + '"]').waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      await p.getByRole("button", { name: "Capillary", exact: true }).waitFor();
+    }
+    await click("Surface");
+    const cut = p.getByLabel("Slice through the brain");
+    await cut.fill("52");
+    await p.waitForFunction(
+      () =>
+        Number(document.querySelector<HTMLCanvasElement>("canvas[data-skull-base]")?.dataset.skullBase) < -17,
+    );
+    await cut.fill("0");
+    await menu.selectOption("surface~carotidRight");
+    await click("From arch");
+    await p.locator("canvas[data-extent=head-supply][data-target=rightHead]").waitFor();
+    await click("Back to brain");
+    await p.locator('canvas[data-skull-base="200"][data-part="surface~carotidRight"]').waitFor();
+    assert.equal(await cut.inputValue(), "0");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }

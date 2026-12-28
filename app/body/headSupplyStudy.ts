@@ -98,6 +98,21 @@ export function onSupplyPath(target: string, id: string) {
   if (target === "brain") return id !== "leftArm" && id !== "rightArm";
   return routes.some((route) => route.includes(target) && route.includes(id));
 }
+// An incoming brain artery and the same vessel in the arch view.
+export function fromBrainInlet(view: string) {
+  const [surface, inlet] = view.split("~");
+  if (surface !== "surface") return;
+  switch (inlet) {
+    case "carotidLeft":
+      return "leftHead";
+    case "carotidRight":
+      return "rightHead";
+    case "vertebralLeft":
+      return "leftBack";
+    case "vertebralRight":
+      return "rightBack";
+  }
+}
 export function toBrainArtery(id: string) {
   if (["trunk", "rightHead", "rightNeck"].includes(id)) return "surface~carotidRight~activity";
   if (["carotid", "leftHead"].includes(id)) return "surface~carotidLeft~activity";
@@ -118,7 +133,7 @@ export function headSupplyStudy(parent: string, target: string): Study {
       "Tap each opening above. The first leads to the right arm and head. Follow the other two to the left side. The person faces you.",
     metrics: ["brainDelivery", "brainFlow", "output"],
     scope: "Whole brain and total pump output",
-    back: "Back to aorta",
+    back: fromBrainInlet(parent) ? "Back to brain" : "Back to aorta",
     opening: "Reveal arteries",
     reading: () =>
       "Light shows direction on the artery wall. One sweep per beat is illustrative. The neck includes reconstructed segments. Readings cover the entire brain.",
