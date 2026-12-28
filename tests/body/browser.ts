@@ -33129,4 +33129,58 @@ async function followEventsFromBody(
     assert.equal(await time.inputValue(), "48");
     assert.equal(await scene.getAttribute("data-camera"), origin);
   }
+  {
+    await p.goto(url + "?case=meal&food=mixed&t=48&dose=75&live=1&still=1");
+    await ready();
+    const cv = p.locator(".maximized canvas[data-camera]"),
+      pick = p.getByLabel("Change anatomy", { exact: true }),
+      time = p.getByLabel("Experiment time"),
+      info = p.locator(".spot .spotInfo"),
+      views = info.getByRole("group", { name: "Look inside", exact: true });
+    await cv.waitFor();
+    await p.waitForTimeout(510);
+    const original = await cv.getAttribute("data-camera");
+    const fromHere = async (id: string, label: string, selector: string) => {
+      if ((await pick.inputValue()) !== id) await pick.selectOption(id);
+      await p.locator("canvas[data-preview=" + id + "]").waitFor();
+      if (id === "pancreas") {
+        const link = p.locator(".camera > button.followBody");
+        if (await link.count()) assert.ok(await link.evaluate((b) => b.scrollWidth <= b.clientWidth + 1));
+      }
+      if (!(await info.evaluate((s) => s.hasAttribute("open")))) await info.locator("summary").click();
+      await views.waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), original);
+      const door = views.getByRole("button", { name: "Go inside · " + label, exact: true });
+      await door.waitFor();
+      assert.ok(
+        await views.locator("button").evaluateAll((buttons) =>
+          buttons.every((b) => {
+            const r = b.getBoundingClientRect(),
+              label = b.querySelector("strong")!.getBoundingClientRect();
+            return label.left >= r.left - 1 && label.right <= r.right + 1 && label.bottom <= r.bottom + 1;
+          }),
+        ),
+      );
+      if (p.viewportSize()!.width <= 710) {
+        const m = await views.boundingBox(),
+          tracker = await p.locator(".balance").boundingBox();
+        assert.ok(m && tracker && m.y + m.height <= tracker.y && m.x >= 0);
+      }
+      await door.click();
+      await p.locator("canvas" + selector).waitFor();
+      if (label === "Enzyme release") {
+        await p.getByLabel("Acinar release", { exact: true }).waitFor();
+        assert.equal(new URL(p.url()).searchParams.get("t"), "48");
+      } else assert.equal(await time.inputValue(), "48");
+      await click("Back to body");
+      await p.locator("canvas[data-preview=" + id + "]").waitFor();
+      await p.waitForTimeout(590);
+      assert.equal(await cv.getAttribute("data-camera"), original);
+      assert.equal(await time.inputValue(), "48");
+    };
+    await fromHere("heart", "Mitral valve", "[data-tissue=chambers]");
+    await fromHere("stomach", "Mixing", "[data-extent=gastric-cavity]");
+    await fromHere("pancreas", "Insulin release", "[data-tissue=islet]");
+    await fromHere("pancreas", "Enzyme release", "[data-tissue=acinus]");
+  }
 }

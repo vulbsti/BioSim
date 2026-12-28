@@ -9893,7 +9893,7 @@
     width: 100%;
     height: 100%;
   }
-  .whole .entryViews button strong {
+  .whole .intro .entryViews button strong {
     position: absolute;
     inset: auto 0 0;
     background: linear-gradient(transparent, #08111ade 50%, #070e17ed);

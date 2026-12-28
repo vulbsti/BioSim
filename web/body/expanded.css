@@ -4060,6 +4060,16 @@
         width: 29px;
       }
     }
+    & > .camera > button.followBody {
+      /* The compact control row has room for the wall and camera only. */
+      position: absolute;
+      right: calc(50vw - 14px);
+      transform: translateX(50%);
+      bottom: calc(100% + 4px);
+      width: max-content;
+      max-width: min(180px, 55vw);
+      margin: 0;
+    }
     &:has(.viewHistory) {
       & > .digestivePeek {
         width: calc(100% - 169px);
@@ -4076,7 +4086,7 @@
           margin: 0;
           padding: 0;
         }
-        & button {
+        & button:not(.followBody) {
           width: 26px;
           min-width: 0;
         }
@@ -5208,6 +5218,119 @@ dialog.circuitList {
     }
     & button[aria-pressed] svg {
       width: 10px;
+    }
+  }
+}
+
+/* The default whole-body stage shares the same shortcuts and return
+   point as the control panel. Limit the menu to the free side space. */
+.whole .bodyScene.maximized > .spot > .spotInfo {
+  & summary em {
+    font: inherit;
+  }
+  & .aboutViews,
+  &:has(.organEntries) .aboutWord {
+    display: none;
+  }
+  &:has(.organEntries) .aboutViews {
+    display: inline;
+  }
+  & section:has(.organEntries) {
+    padding: 11px 12px;
+    overflow: auto;
+    scrollbar-width: thin;
+    & > strong {
+      display: none;
+    }
+    & > p {
+      margin: 0 0 7px;
+      font-size: 13px;
+      line-height: 1.36;
+    }
+  }
+  & section .organEntries {
+    grid-template-columns: 1fr;
+    gap: 6px;
+    margin: 10px 0 0;
+    & button {
+      flex-direction: row;
+      align-items: center;
+      text-align: left;
+      width: 100%;
+      & span {
+        width: 60px;
+        flex: none;
+        height: 38px;
+      }
+      & strong {
+        flex: 1;
+        font-size: 12px;
+        white-space: normal;
+        line-height: 1.25;
+        background: none;
+        padding: 4px 7px 4px 9px;
+        & svg {
+          flex: none;
+        }
+      }
+    }
+  }
+}
+@media (min-width: 1120px) and (min-height: 600px) {
+  .whole .bodyScene.maximized > .spot:has(.spotInfo .organEntries) {
+    & .enterOrgan {
+      position: absolute;
+      top: 44px;
+      left: 82px;
+      white-space: nowrap;
+    }
+    & .spotInfo section {
+      margin-top: 12px;
+      max-height: max(160px, calc(100svh - 454px));
+    }
+  }
+}
+@media (max-width: 1119px) {
+  .whole .bodyScene.maximized > .spot > .spotInfo section:has(.organEntries) {
+    background: #0d1d2b;
+    width: min(335px, calc(100vw - 32px));
+    max-height: clamp(158px, calc(100svh - 332px), 300px);
+    & .organEntries {
+      grid-template-columns: 1fr 1fr;
+      & button {
+        flex-direction: column;
+        & span {
+          width: 100%;
+          height: 50px;
+        }
+        & strong {
+          width: 100%;
+          padding: 6px 8px;
+          font-size: 11.5px;
+        }
+      }
+      & button:only-child {
+        grid-column: 1/-1;
+        flex-direction: row;
+        & span {
+          width: 88px;
+        }
+      }
+    }
+  }
+  .whole .bodyScene.maximized:has(> .showSections) > .spot > .spotInfo section:has(.organEntries) {
+    left: 0;
+    transform: none;
+  }
+}
+@media (max-width: 365px) {
+  .whole .bodyScene.maximized > .spot > .spotInfo section:has(.organEntries) {
+    padding: 8px 10px;
+    & .organEntries {
+      margin-top: 7px;
+    }
+    & .organEntries button span {
+      height: 40px;
     }
   }
 }

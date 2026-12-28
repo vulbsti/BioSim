@@ -23,6 +23,8 @@ These links open the [local development server](../README.md#run-locally). To fo
 
 ## How to explore
 
+[Two views into the pancreas](http://localhost:3016/body/?case=meal&food=mixed&t=48&dose=75&live=1&still=1&organ=pancreas&scope=body). Open **Views** if the pictures are folded away. Choose **Insulin release**, return with **Back to body**, then try **Enzyme release**. Use the same minute. Compare what reaches blood with what leaves through a duct. Try **Stomach → Views → Mixing** to look along the stomach or **Heart → Views → Mitral valve** to inspect a beat. **Bite arriving** replays the start of the meal.
+
 [Select a distant organ](http://localhost:3016/body/?case=meal&food=mixed&t=48&dose=75&live=1&still=1&organ=heart&scope=body). The heart is at the top of this abdominal view. **Show heart** frames the chest. Choose **Step back** to return to the meal. Pick the brain. Compare what the brain receives with what the heart pumps in the same minute. **See heart** changes the selection in place.
 
 [Follow a meal from the body](http://localhost:3016/body/?case=meal&dose=75&t=48&live=1). Open **Paths** and choose **Follow glucose to muscle**. Tap the heart when it appears. Use **Resume here** to return to the same part of the replay. Move to the thigh and enter the muscle. Tap the circled carrier or choose a glucose number. Hold the meal time and change sensitivity. Repeat with **Mixed → Paths → Protein → Follow amino acids to muscle**. Reduced motion keeps each route paused until you start it.

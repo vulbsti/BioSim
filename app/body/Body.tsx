@@ -4341,6 +4341,30 @@ export default function Body() {
       }}
     />
   );
+  const onStage = !!(maximized || watchHome || visitingFromHome);
+  const organDoors = preview &&
+    focus &&
+    wallTarget === undefined &&
+    !inPlace &&
+    !currentPart &&
+    !skinSite &&
+    !transfer &&
+    !position &&
+    !step && (
+      <EntryViews
+        selected={focus}
+        frame={frame}
+        nutrient={nutrient}
+        mixed={mixed}
+        id={id}
+        trial={trial}
+        watch={watch}
+        enter={(d) => {
+          pauseClocks();
+          visitScene(d, true);
+        }}
+      />
+    );
   const revealControls = () => {
     setShowHome(false);
     maximize(false);
@@ -4773,29 +4797,7 @@ export default function Body() {
               )}
             </div>
           )}
-          {preview &&
-            focus &&
-            wallTarget === undefined &&
-            !inPlace &&
-            !currentPart &&
-            !skinSite &&
-            !transfer &&
-            !position &&
-            !step && (
-              <EntryViews
-                selected={focus}
-                frame={frame}
-                nutrient={nutrient}
-                mixed={mixed}
-                id={id}
-                trial={trial}
-                watch={watch}
-                enter={(d) => {
-                  pauseClocks();
-                  visitScene(d, true);
-                }}
-              />
-            )}
+          {!onStage && organDoors}
           {clip && restore}
           {clip && depth?.kind === "proximal" && (
             <div
@@ -5042,7 +5044,10 @@ export default function Body() {
                 }
               : undefined
           }
-          maximized={maximized || watchHome || visitingFromHome}
+          maximized={onStage}
+          selectionViews={
+            onStage && !watch && !selectedSection && !sample?.study.target && !view ? organDoors : null
+          }
           maximize={watchHome || visitingFromHome ? revealControls : maximize}
           windows={windows}
           showWindows={showWindows}
