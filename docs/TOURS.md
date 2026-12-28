@@ -1107,6 +1107,8 @@ These short replays pause the experiment. Use the player to move through the eve
 
 ## Water, heat and salt
 
+[Pick the blue loop and its red neighbour](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=kidneys&view=nephron~kidney&still=1&cut=100) · Tap the thin blue tube going down, the red vessel immediately on its left and the blue tube coming back up. Keep the loop in view while you compare the three jobs. Tap the empty middle to clear the choice.
+
 [How can I be making more urine with less in the bladder?](http://localhost:3016/body/?case=drink&dose=600&t=125&live=1&still=1&compare=filtration&trace=urine&filterAt=.99) · In this 600 mL example choose **Usual peak**, then **70% peak**. The second run starts more slowly. It briefly makes more each minute as the water-conserving signal stays lower. Select **Less held** by the graph and repeat. The bladder started empty and collects urine over time. The gap between the two amounts is still visible. With a smaller drink the two rates can stay in the same order.
 
 [Where did the filtered water go?](http://localhost:3016/body/?case=drink&dose=600&t=94&live=1&still=1&compare=filtration) · The blue and gold lengths show how much water goes back to blood and how much leaves as urine each minute. Switch between **Usual** and **70%**. Tap **Filtered** to see fluid leaving the filter. **Back to blood** shows blue spreading from one side of the loop into a returning red vessel. **Urine** takes you to the outlet. Open **Kidney tubule** to follow the fluid close up. Use **Body** to return to both rates and the volume held in the bladder, then **Drink** to see how much has reached the intestine.

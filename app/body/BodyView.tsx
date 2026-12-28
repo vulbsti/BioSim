@@ -6775,6 +6775,27 @@ export function BodyView(props: Props) {
       )
         return;
       const b = canvas.getBoundingClientRect();
+      // Small vessels and thin tubules can span only a few pixels.
+      // Never displace a direct hit. Use a fresh ray so that a miss
+      // leaves the original direction available to other structures.
+      function nearby(pick: (sample: T.Raycaster) => string | undefined, touchLimit = 7) {
+        const sample = new T.Raycaster(),
+          at = new T.Vector2();
+        for (const radius of e.pointerType === "touch" ? [2, 4, touchLimit] : [2, 4]) {
+          for (let i = 0; i < 8; i++) {
+            const a = (i * Math.PI) / 4;
+            sample.setFromCamera(
+              at.set(
+                (2 * (e.clientX - b.left + radius * Math.cos(a))) / b.width - 1,
+                1 - (2 * (e.clientY - b.top + radius * Math.sin(a))) / b.height,
+              ),
+              camera,
+            );
+            const hit = pick(sample);
+            if (hit) return hit;
+          }
+        }
+      }
       if (guideHost.current && muscleNames?.host === guideHost.current) {
         const part = muscleNames.hit(
           e.clientX - b.left,
@@ -6995,7 +7016,11 @@ export function BodyView(props: Props) {
                       (e.clientX - b.left) / b.width,
                       (e.clientY - b.top) / b.height,
                     )
-                  : section?.pick(ray);
+                  : (section?.pick(ray) ??
+                    (d.kind === "nephron" && section && (zone === "surface" || zone === "henle")
+                      ? // Leave the space between the two thin limbs clear on a phone.
+                        nearby((sample) => section.pick(sample), 5)
+                      : undefined));
         if (d.kind === "cochlea" && target === "partition" && section) {
           const hz = section.group.userData.siteHz;
           return choice("Membrane · about " + hz + " Hz", () => {
@@ -7176,27 +7201,8 @@ export function BodyView(props: Props) {
         }
       }
       if (live.current.preview === "brain" && !live.current.watch?.active && brainRoute?.group.visible) {
-        let inlet = brainRoute.pick(ray);
-        if (!inlet) {
-          // A vertebral artery spans only a few pixels in the body.
-          // Keep the original ray for the next organ if all samples miss.
-          const sample = new T.Raycaster(),
-            at = new T.Vector2();
-          search: for (const radius of e.pointerType === "touch" ? [2, 4, 7] : [2, 4]) {
-            for (let i = 0; i < 8; i++) {
-              const a = (i * Math.PI) / 4;
-              sample.setFromCamera(
-                at.set(
-                  (2 * (e.clientX - b.left + radius * Math.cos(a))) / b.width - 1,
-                  1 - (2 * (e.clientY - b.top + radius * Math.sin(a))) / b.height,
-                ),
-                camera,
-              );
-              inlet = brainRoute.pick(sample);
-              if (inlet) break search;
-            }
-          }
-        }
+        const route = brainRoute;
+        const inlet = route.pick(ray) ?? nearby((sample) => route.pick(sample));
         if (inlet) {
           const vessel = detailsFor(meshes.get("cerebral")!.geometry).find((p) => p.id === inlet);
           if (vessel) return path(title(vessel), selection?.id === inlet ? "" : inlet);
