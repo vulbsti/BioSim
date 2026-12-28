@@ -91,8 +91,14 @@ export function turningBlood(shared: Record<string, T.IUniform>, side: Ventricle
        c*=.46+1.21*wet;
        c+=mix(vec3(.71,.14,.21),vec3(1.,.35,.11),tint)*(.99*thread+.37*wet*wet);
        float end=smoothstep(0.,.28,u)*(1.-smoothstep(.73,1.,u));
-       float fade=sectionCells>.5?.55:.43*smoothstep(3.,18.,length(viewDir))*(1.-onRide*.42);
-       float alpha=(.062+.43*wet+.52*thread)*fade*end;
+       float alpha=(.062+.43*wet+.52*thread)*.55*end;
+       if(sectionCells<.5) {
+         vec3 shade=mix(vec3(.26,.004,.035),vec3(.455,.014,.02),tint);
+         vec3 glow=mix(vec3(.73,.094,.163),vec3(.99,.38,.157),tint);
+         c=shade*(.53+.83*wet)+glow*(.17*wet+.34*thread+.25*thread*fine);
+         float depth=smoothstep(1.2,9.,length(viewDir));
+         alpha=(.045+.14*wet+.18*thread)*depth*end*(1.-onRide*.34);
+       }
        gl_FragColor=vec4(c,alpha);
      }`,
     });

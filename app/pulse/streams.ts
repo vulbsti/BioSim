@@ -186,12 +186,26 @@ uniform vec3 tracerTint;
       alpha=plume*aperture*blend*(.62+.31*min(1.,gradient/4.))*(.51+.45*shine);
     }
     if(roomKey>0.){
-      // A softly moving core, with broken streaks of light travelling
-      // in the direction of the sample. Leave the valve edges visible.
-      float wet=field(vec3(v.xy*8.,v.z*2.4)+ribbon*.54);
-      float gleam=smoothstep(.51,.79,.6*wet+.4*eddy);
-      c+=vec3(.37,.135,.076)*gleam;
-      alpha*=smoothstep(4.,17.,length(eye))*(.2+.95*gleam+.3*wave);
+      // Unwind the valve sample's spin and travel. The angular and
+      // longitudinal coordinates meet again at each complete stroke.
+      float course=6.283185*travel;
+      vec2 run=vec2(cos(course),sin(course));
+      float a=st.y*6.283185-.89*st.x+.12*run.y;
+      vec2 width=vec2(cos(a),sin(a));
+      vec3 sheet=vec3(width*3.2+run*.92,run.x*1.26);
+      float base=field(sheet);
+      float turnLight=field(vec3(width*11.+run*1.84,run.y*2.7)+.84*base);
+      float gleam=smoothstep(.48,.78,.36*base+.64*turnLight);
+      float lit=abs(dot(normalize(eye),normalize(N)));
+      if(tracerKeys.x!=keyId){
+        vec3 deep=mix(vec3(.24,.005,.046),vec3(.4,.011,.021),dye);
+        vec3 pale=mix(vec3(.68,.16,.18),vec3(1.,.36,.18),dye);
+        c=deep*(.68+.66*base)+pale*(.14*turnLight+.55*gleam*gleam+.24*wave);
+        // Let the current break up towards its edge so the leaflet
+        // border remains visible through the moving blood.
+        alpha=plume*aperture*(.19+.52*lit)*(.37+.41*gleam+.14*base);
+      }
+      alpha*=smoothstep(1.,10.,length(eye))*(.86+.41*gleam);
     }
      // Keep a selected chamber connected through its open valve.
      float connected=max(emphasis(keyId),max(emphasis(linked.x),emphasis(linked.y)));

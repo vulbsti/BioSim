@@ -15910,6 +15910,46 @@ test("The split replay holds both pieces at the same phase across frame rates an
   }
 });
 
+test("Blood shading shares the live samples and leaves section and tissue inspection clear", () => {
+  const blood = valveBlood({});
+  const c = heartCycle({ heartRate: 138, strokeVolume: 90, map: 98, sympathetic: 0.55 });
+  try {
+    const field = (name: string) => {
+      const sample = blood.group.getObjectByName(name) as T.InstancedMesh;
+      const light = sample.getObjectByName("Light in " + name) as T.Mesh<
+        T.InstancedBufferGeometry,
+        T.ShaderMaterial
+      >;
+      assert.equal(light.parent, sample);
+      assert.equal(light.geometry.getAttribute("samplePose"), sample.instanceMatrix);
+      assert.equal(light.material.depthWrite, false);
+      return { sample, light };
+    };
+    const current = field("Ventricular current");
+    for (const side of ["lv", "rv"] as const) {
+      const inlet = side === "lv" ? "mitral" : "tricuspid";
+      const atValve = field("Passing " + inlet);
+      for (const phase of [0.06, 0.23, 0.5, 0.775, 0.96]) {
+        blood.update(c, phase, side, "");
+        assert.equal(atValve.sample.visible && atValve.light.visible, valveSample(c, inlet, phase).show);
+        assert.ok(current.light.visible);
+        assert.equal(current.light.geometry.instanceCount, current.sample.count);
+        blood.update(c, phase, side, inlet);
+        assert.equal(current.sample.visible, false);
+        assert.equal(atValve.light.visible, false);
+      }
+    }
+    blood.update(c, 0.35, "ra", "");
+    assert.ok(field("Atrial current").sample.visible);
+    blood.update(c, 0.35, undefined, "", false, undefined, true, 28);
+    assert.ok(current.sample.visible);
+    assert.equal(current.light.visible, false);
+    assert.equal(field("Atrial current").light.visible, false);
+  } finally {
+    blood.dispose();
+  }
+});
+
 test("A ventricle still holds moving blood when its two valves are shut", () => {
   const blood = valveBlood({});
   const stream = blood.group.getObjectByName("Ventricular current") as T.InstancedMesh;
