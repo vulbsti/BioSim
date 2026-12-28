@@ -2879,7 +2879,18 @@ export function BodyView(props: Props) {
   const routeChoice =
     props.id === "meal" && portion !== "Fat" && (props.routeActive || selectedPlace === "portal");
   const inBlood = selectedPlace === "portal" && (fitMeal || wide === props.id);
-  const trip = useFoodJourney(inBlood, mealBlood, mark?.bloodAt, props.freeze);
+  const trip = useFoodJourney(inBlood, mealBlood, mark?.bloodAt, props.freeze, mark?.bloodFrom);
+  const fromLobule = useMemo(() => {
+    if (!trip.origin || props.id !== "meal" || portion === "Fat") return;
+    const d = studyFor("liver", trip.origin, "meal", props.series.recipe === "mixed");
+    if (
+      d?.kind === "sinusoids" &&
+      !d.replay &&
+      d.canal === undefined &&
+      d.portalCargo === (portion === "Protein" ? "amino" : "glucose")
+    )
+      return trip.origin;
+  }, [trip.origin, props.id, props.series.recipe, portion]);
   const fitDuct = wide === "duct" && !props.focus && props.id === "meal" && !monitoring && !survey;
   // Selection belongs to the study. This anchor changes only when Frame is
   // pressed, so inspecting an adjacent wall never drags the camera after it.
@@ -11015,6 +11026,15 @@ export function BodyView(props: Props) {
           {trip.active ? (
             <FoodStop
               trip={trip}
+              lobule={
+                fromLobule
+                  ? () => {
+                      trip.close();
+                      showAll(null);
+                      study(fromLobule);
+                    }
+                  : undefined
+              }
               muscle={() => {
                 trip.pause();
                 study(portion === "Protein" ? "muscle-amino~blood-trip" : "reserve~blood-trip");
@@ -13454,6 +13474,23 @@ export function BodyView(props: Props) {
                 </button>
               </>
             )}
+            {depth.kind === "sinusoids" &&
+              depth.canal === undefined &&
+              depth.portalCargo &&
+              !depth.lobularCell && (
+                <button
+                  className="depthBack"
+                  type="button"
+                  data-tracer={depth.portalCargo}
+                  onClick={() => {
+                    trip.start(props.view);
+                    props.followBlood();
+                  }}
+                >
+                  Follow blood out
+                  <ChevronRight size={13} />
+                </button>
+              )}
             {depth.kind === "sinusoids" &&
               depth.canal === undefined &&
               !depth.insulinInflow &&
@@ -21293,6 +21330,7 @@ export function BodyView(props: Props) {
                 return viewLink(url.href, {
                   bloodAt:
                     trip.active || depth?.parent === "blood-trip" ? trip.clock.current / 1000 : undefined,
+                  bloodFrom: fromLobule,
                   branchAt: airway || airDuct || atSac ? openings["branch-travel"] : undefined,
                   airwayAt:
                     (airDuct || atSac) && tubeView === "bore" ? (openings.bronchiole ?? 0) : undefined,

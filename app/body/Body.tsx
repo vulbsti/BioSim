@@ -670,10 +670,16 @@ export default function Body() {
   // The local villus route and the whole-body circulation use different
   // quantities. Keep this meal and minute while switching to its tracer.
   function followBlood() {
-    if (id !== "meal" || nutrient === "Fat") return;
-    const metric = nutrient === "Protein" ? "proteinCirculating" : "mealCirculating";
+    const cargo = depth?.kind === "sinusoids" ? depth.portalCargo : undefined;
+    const part = cargo === "amino" ? "Protein" : cargo === "glucose" ? "Carbs" : nutrient;
+    if (id !== "meal" || part === "Fat") return;
+    const metric = part === "Protein" ? "proteinCirculating" : "mealCirculating";
     choose(null);
-    if (position?.path.label === nutrient) setPathTag(pathAt(position));
+    if (cargo) {
+      setWatch(false);
+      setPaired(false);
+    }
+    if (position?.path.label === part) setPathTag(pathAt(position));
     saveMetric(metric);
     pick(metric);
     enterInside.current?.prepare("meal-route");
@@ -1901,6 +1907,17 @@ export default function Body() {
     ) {
       returnToBodyOnOverview();
       return;
+    }
+    if (!focus && id === "meal" && next.startsWith("sinusoids~")) {
+      const back = studyFor("liver", next, id, mixed);
+      if (back?.portalCargo && back.portalCargo === (nutrient === "Protein" ? "amino" : "glucose")) {
+        const m = back.portalCargo === "amino" ? "proteinPortal" : "taggedPortal";
+        choose("liver");
+        study(next);
+        saveMetric(m);
+        pick(siteTrace(back) ?? m);
+        return;
+      }
     }
     if (!focus && id === "meal" && (next === "reserve~blood-trip" || next === "muscle-amino~blood-trip")) {
       run(false);

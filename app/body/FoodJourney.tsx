@@ -25,7 +25,9 @@ export function useFoodJourney(
   blood: MealBlood,
   initial: number | undefined,
   freeze: () => void,
+  bloodFrom?: string,
 ) {
+  const [origin, setOrigin] = useState(bloodFrom);
   const [open, setOpen] = useState(initial !== undefined);
   const [playing, play] = useState(false);
   const clock = useRef((initial ?? 0) * 1000);
@@ -48,14 +50,18 @@ export function useFoodJourney(
       slider.current.style.setProperty("--at", clock.current / 10 + "%");
     }
   }
-  function start() {
+  function start(fromLobule?: string) {
     freeze();
     setOpen(true);
-    locate(0);
-    play(available && !matchMedia("(prefers-reduced-motion: reduce)").matches);
+    setOrigin(fromLobule);
+    // A visitor leaving the lobule has already seen both inlets. Hold
+    // this very same outlet sample before following the venous return.
+    locate(fromLobule ? stops[2][0] : 0);
+    play(!fromLobule && available && !matchMedia("(prefers-reduced-motion: reduce)").matches);
   }
   return {
     active,
+    origin,
     playing,
     available,
     clock,
@@ -66,6 +72,7 @@ export function useFoodJourney(
     sample: stops[index][3],
     close() {
       play(false);
+      setOrigin(undefined);
       setOpen(false);
     },
     pause() {
@@ -144,18 +151,20 @@ export function FoodStop({
   trip,
   inspect,
   portal,
+  lobule,
   muscle,
 }: {
   trip: Trip;
   inspect: (organ: Region) => void;
   portal: () => void;
+  lobule?: () => void;
   muscle: () => void;
 }) {
   const organ = trip.region === "vessels" ? "liver" : trip.region;
   return (
     <>
-      <button type="button" className="toUptake" onClick={portal}>
-        Portal branches
+      <button type="button" className="toUptake" onClick={lobule ?? portal}>
+        {lobule ? "Back to lobule" : "Portal branches"}
       </button>
       <button
         type="button"

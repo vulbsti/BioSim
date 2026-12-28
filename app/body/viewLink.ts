@@ -13,6 +13,7 @@ export function readView(params: URLSearchParams) {
   const frozen = params.get("still") === "1";
   const jetAt = bounded(params, "jetAt", 1);
   const bloodAt = bounded(params, "bloodAt", 1);
+  const bloodFrom = bloodAt !== undefined ? params.get("bloodFrom") : undefined;
   const filterAt = bounded(params, "filterAt", 1);
   const moment = bounded(params, "phase", 1);
   const ring = bounded(params, "ring", 1999);
@@ -39,6 +40,7 @@ export function readView(params: URLSearchParams) {
   return {
     ...(jetAt !== undefined ? { jetAt } : {}),
     ...(bloodAt !== undefined ? { bloodAt } : {}),
+    ...(bloodFrom?.startsWith("sinusoids~") ? { bloodFrom } : {}),
     ...(filterAt !== undefined ? { filterAt } : {}),
     ...(ring && Number.isInteger(ring) ? { ring } : {}),
     ...(waveAt !== undefined ? { waveAt } : {}),
@@ -102,6 +104,8 @@ export function viewLink(url: string, mark: ViewMark) {
     if (value === undefined) q.delete(name);
     else q.set(name, String(Number(value.toFixed(6))));
   }
+  if (mark.bloodAt !== undefined && mark.bloodFrom) q.set("bloodFrom", mark.bloodFrom);
+  else q.delete("bloodFrom");
   if (mark.stride !== undefined) q.set("stride", String(Number(mark.stride.toFixed(6))));
   if (mark.csf) q.set("csf", "1");
   else q.delete("csf");

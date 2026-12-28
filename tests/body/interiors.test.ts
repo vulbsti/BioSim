@@ -4396,6 +4396,24 @@ test("The view inside each hepatic sinusoid keeps its joins, clock and inlet", a
   s.dispose();
 });
 
+test("A shared blood map only carries a liver return when it also carries a route position", async () => {
+  const { readView, viewLink } = await import("../../app/body/viewLink");
+  const source = "sinusoids~liver-cut!protein-body!FJ1893~central";
+  const params = new URLSearchParams({ still: "1", bloodAt: ".975", bloodFrom: source });
+  const mark = readView(params)!;
+  assert.equal(mark.bloodFrom, source);
+  assert.equal(mark.bloodAt, 0.975);
+  const url = new URL(viewLink("http://localhost/body/", mark));
+  assert.deepEqual(readView(url.searchParams), mark);
+  const closed = new URL(viewLink(url.href, { ...mark, bloodAt: undefined }));
+  assert.equal(closed.searchParams.has("bloodFrom"), false);
+  params.set("bloodAt", "1.2");
+  assert.equal(readView(params)!.bloodFrom, undefined);
+  params.set("bloodAt", ".285");
+  params.set("bloodFrom", "uptake~reserve");
+  assert.equal(readView(params)!.bloodFrom, undefined);
+});
+
 test("Lobule focus preserves blood between the two inlets and the drain without moving any disc", () => {
   const s = liverLobule(),
     f = timeline("meal", 75, false, null, "mixed")[120];
