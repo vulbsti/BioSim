@@ -240,11 +240,27 @@ export function insulinWindows(
   valve?: keyof typeof chestWindows,
   stop?: Metric,
   frame?: Frame,
+  source?: import("./InsulinJourney").SignalReplay["source"],
 ) {
   if (valve) return chestWindows[valve];
   if (stop === "release" && frame && frame.release > 0) return releaseWindows;
   if (stop === "action") return uptakeWindows;
   if (stop === "mealMuscle" && frame && addingMealSugar(frame)) return additionWindows;
+  if (stop === "portalInsulin" && source) {
+    const { x, y, number } = source;
+    return [
+      {
+        ...inflowWindows[0],
+        kind: "pancreas-cut",
+        name: "Islet " + number,
+        point: [x, y, 20],
+        offset: [x + (x > 0 ? -6 : 3), y + (x > 0 ? 0 : 5), x > 0 ? 16 : 28],
+        direction: [0.11, 0.13, 1],
+        scale: x > 0 ? 40 : 54,
+      },
+      inflowWindows[1],
+    ] as const;
+  }
   if (stop === "portalInsulin") return inflowWindows;
   if (stop === "liverInsulin") return captureWindows;
   return liver === "in" ? portalWindows : liver === "out" ? liverWindows : windows;

@@ -2,6 +2,7 @@ import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { VesselGraph } from "../physical/vessel-flow";
 import { locate, stations, wallIndex } from "./vascular";
+import { type IsletOutlet, releaseAt, veinAt, trunkAt } from "./insulinRoute";
 import { conduit } from "./ducts";
 import { depthAt } from "./pancreaticSlice";
 import { samples } from "./pancreasSites";
@@ -111,14 +112,36 @@ function bed(sample: Sample, walls: Wall[]) {
   return { artery: { g: artery, ...a }, vein: { g: vein, ...v } };
 }
 
-function vesselPaint(vein: boolean, clock: { value: number }, signal: { value: number }, x: number) {
+type Playback = { value: T.Vector2 };
+// The highlighted release crosses the small bed first and reaches the
+// same vein sample as the full figure at veinAt. Time is a replay fraction.
+const arrival = `
+  uniform vec2 replayAt;
+  float pulseAt(float at){
+    float age=replayAt.x-at;
+    return (1.-smoothstep(.002,.012,abs(age)))+.48*smoothstep(-.007,0.,age)*(1.-smoothstep(.012,.047,age));
+  }
+`;
+function vesselPaint(
+  vein: boolean,
+  clock: { value: number },
+  signal: { value: number },
+  x: number,
+  replayAt: Playback,
+) {
   const paint = tissue(vein ? 0x61507e : 0x9d2630, "vessel", 0.36, 1.32, 0.031);
   const base = paint.onBeforeCompile;
   paint.customProgramCacheKey = () => (vein ? "islet-out" : "islet-in");
   paint.onBeforeCompile = (s, r) => {
     base.call(paint, s, r);
-    Object.assign(s.uniforms, { bedTime: clock, bedSignal: signal, offsetPhase: { value: noise(x) * 6.28 } });
+    Object.assign(s.uniforms, {
+      bedTime: clock,
+      bedSignal: signal,
+      replayAt,
+      offsetPhase: { value: noise(x) * 6.28 },
+    });
     s.fragmentShader =
+      arrival +
       "uniform float bedTime,bedSignal,offsetPhase;\n" +
       s.fragmentShader.replace(
         "#include <emissivemap_fragment>",
@@ -129,8 +152,9 @@ function vesselPaint(vein: boolean, clock: { value: number }, signal: { value: n
         vein
           ? `
         float insulin=bedSignal*(.13+.87*crest);
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.94,.40,.055),insulin);
-        totalEmissiveRadiance+=vec3(1.,.55,.085)*insulin;
+        if(replayAt.x>=0.)insulin=bedSignal*pulseAt(mix(${releaseAt},${veinAt},surfaceUV.x/1.39));
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.06,.76,.74),min(1.,insulin));
+        totalEmissiveRadiance+=vec3(.16,1.,.80)*insulin;
       `
           : `
         diffuseColor.rgb*=.86+.42*crest;
@@ -143,7 +167,7 @@ function vesselPaint(vein: boolean, clock: { value: number }, signal: { value: n
 }
 // Project a selected return onto the same centerline that drives flow
 // on the whole body. Never light the other limb at a venous fork.
-function collector(wall: Wall, clock: { value: number }, signal: { value: number }) {
+function collector(wall: Wall, clock: { value: number }, signal: { value: number }, replayAt: Playback) {
   const mat = wall.material,
     base = mat.onBeforeCompile;
   const p = wall.geometry.getAttribute("position");
@@ -153,20 +177,23 @@ function collector(wall: Wall, clock: { value: number }, signal: { value: number
   mat.customProgramCacheKey = () => "pancreatic-outflow";
   mat.onBeforeCompile = (s, r) => {
     base.call(mat, s, r);
-    Object.assign(s.uniforms, { bedTime: clock, bedSignal: signal, offsetPhase: phase });
+    Object.assign(s.uniforms, { bedTime: clock, bedSignal: signal, replayAt, offsetPhase: phase });
     s.vertexShader =
       "attribute vec2 outflow;varying vec2 drain;\n" +
       s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\ndrain=outflow;");
     s.fragmentShader =
+      arrival +
       "varying vec2 drain;uniform float bedTime,bedSignal,offsetPhase;\n" +
       s.fragmentShader.replace(
         "#include <emissivemap_fragment>",
         `
       #include <emissivemap_fragment>
       float crest=pow(max(0.,.5+.5*cos(1.39*5.8+drain.x*.29-bedTime*3.+offsetPhase)),3.);
-      float insulin=bedSignal*(.15+.85*crest)*smoothstep(.1,.97,drain.y);
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.91,.39,.08),insulin);
-      totalEmissiveRadiance+=vec3(.91,.44,.06)*insulin;
+      float wave=.15+.85*crest;
+      if(replayAt.x>=0.)wave=pulseAt(mix(${veinAt},${trunkAt},drain.x/max(1.,-replayAt.y)));
+      float insulin=bedSignal*wave*smoothstep(.1,.97,drain.y);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.06,.76,.74),min(1.,insulin));
+      totalEmissiveRadiance+=vec3(.16,1.,.80)*insulin;
     `,
       );
   };
@@ -202,8 +229,10 @@ function collector(wall: Wall, clock: { value: number }, signal: { value: number
 }
 export function isletBranches(s: Section, walls: Wall[], clock: { value: number }, group: Set<T.Material>) {
   const signal = { value: 0 };
+  const replayAt = { value: new T.Vector2(-1, 0) };
+  const outlets = new Map<string, IsletOutlet>();
   const collectors = new Map(
-    walls.filter((w) => w.name === "vein").map((w) => [w, collector(w, clock, signal)]),
+    walls.filter((w) => w.name === "vein").map((w) => [w, collector(w, clock, signal, replayAt)]),
   );
   const paths = new Map<string, { materials: Set<T.Material>; at: T.Vector3; wall: Wall; x: number }>();
   for (const sample of samples) {
@@ -211,7 +240,7 @@ export function isletBranches(s: Section, walls: Wall[], clock: { value: number 
       piece = bed(sample, walls);
     for (const side of ["artery", "vein"] as const) {
       const { g, wall, at } = piece[side];
-      const paint = vesselPaint(side === "vein", clock, signal, sample.x);
+      const paint = vesselPaint(side === "vein", clock, signal, sample.x, replayAt);
       const m = s.add(side, new T.Mesh(g, paint));
       m.userData = { islet: sample.id, contact: at, wall: wall.userData.branch };
       group.add(paint);
@@ -225,13 +254,24 @@ export function isletBranches(s: Section, walls: Wall[], clock: { value: number 
   return {
     connect(graph: VesselGraph) {
       const lines = stations(graph);
+      outlets.clear();
+      for (const [id, { wall, at }] of paths) {
+        const line = lines.get(wall.userData.branch);
+        if (line?.length) outlets.set(id, locate(at, line));
+      }
       for (const [wall, prepare] of collectors) {
         const show = prepare(graph, lines);
         if (show) routes.set(wall, show);
       }
       last = undefined;
     },
+    traceIslet(id: string, at: number) {
+      const outlet = outlets.get(id);
+      if (outlet) replayAt.value.set(at, outlet.mm);
+      return outlet;
+    },
     update(release: number, target: string) {
+      replayAt.value.x = -1;
       signal.value = sampleSignal(release);
       const here = paths.get(target);
       if (last !== target) {

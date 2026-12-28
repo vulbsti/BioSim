@@ -31168,4 +31168,78 @@ async function traceMaterialsAcrossScales(
       assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
     }
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=120&organ=pancreas&view=pancreas-cut~~cluster-12&full=1&cut=79&still=1",
+    );
+    await ready();
+    const sample = p.getByLabel("Illustrative islet");
+    const wall = p.getByLabel("Dissect the pancreas");
+    const cv = p.locator("canvas[data-tissue=pancreas-cut][data-camera]");
+    const rail = p.getByLabel("Follow insulin through blood");
+    await cv.waitFor();
+    await p.waitForTimeout(420);
+    const box = (await cv.boundingBox())!;
+    const x = box.x + box.width * 0.46,
+      y = box.y + box.height * 0.43;
+    const before = await cv.getAttribute("data-camera");
+    await p.mouse.move(x, y);
+    await p.mouse.down();
+    await p.mouse.move(x + 36, y + 14, { steps: 6 });
+    await p.mouse.up();
+    // The last drag continues to turn the scene until orbit damping settles.
+    const pose = await cv.evaluate(async (el) => {
+      let previous = "",
+        count = 0;
+      for (let i = 0; i < 420; i++) {
+        await new Promise(requestAnimationFrame);
+        const here = el.getAttribute("data-camera")!;
+        count = previous === here ? count + 1 : 0;
+        if (count >= 10) return here;
+        previous = here;
+      }
+      throw Error("Still rotating");
+    });
+    assert.notEqual(pose, before);
+    await click("Follow insulin");
+    await rail.waitFor();
+    await rail.fill("104");
+    await p.locator('canvas[data-signal-at="0.104"]').waitFor();
+    const tail = p.locator('[data-loupe="pancreas"]');
+    assert.match(await tail.innerText(), /Splenic vein/i);
+    const player = (await p.locator(".signalReplay").boundingBox())!;
+    const arrows = (await p.locator(".camera .viewHistory").boundingBox())!;
+    assert.ok(
+      arrows.y >= player.y + player.height - 1 ||
+        arrows.y + arrows.height <= player.y + 1 ||
+        arrows.x >= player.x + player.width - 1,
+    );
+    await click("Return to islet 12");
+    await cv.waitFor();
+    await p.waitForTimeout(500);
+    assert.equal(await sample.inputValue(), "cluster-12");
+    assert.equal(await wall.inputValue(), "79");
+    const restored = (await cv.getAttribute("data-camera"))!.split(",").map(Number);
+    const saved = pose.split(",").map(Number);
+    assert.equal(restored.length, 6);
+    assert.ok(
+      restored.every((v, i) => Math.abs(v - saved[i]) <= 0.00101),
+      pose + " -> " + restored,
+    );
+    await sample.selectOption("cluster-3");
+    await click("Follow insulin");
+    await rail.fill("105");
+    await p.locator('canvas[data-signal-at="0.105"]').waitFor();
+    assert.match(await tail.innerText(), /Pancreatic vein/i);
+    await click("Enter liver inflow");
+    await p.getByLabel("Insulin in liver blood", { exact: true }).waitFor();
+    await click("Back to insulin route");
+    await rail.waitFor();
+    assert.equal(await rail.inputValue(), "105");
+    assert.match(await tail.innerText(), /Pancreatic vein/i);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+    await click("Close insulin route");
+    await p.getByRole("button", { name: "Play insulin route" }).waitFor();
+  }
 }

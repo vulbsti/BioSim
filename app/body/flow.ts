@@ -8,7 +8,7 @@ import type { routeBeat } from "./beat";
 import { pulmonaryBranch } from "./pulmonaryBranches";
 import { legSegments, lungSide, type LegTrace } from "./legTrace";
 import { bloodSection } from "./mealBlood";
-import { insulinSections, insulinStep, signalStation } from "./insulinRoute";
+import { type IsletOutlet, insulinSections, insulinStep, signalStation } from "./insulinRoute";
 
 // Fade two atlas walls where the heart sits in front of them in the
 // overview. The dedicated blood routes expose their entire length.
@@ -90,7 +90,10 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
     liverOut = { value: 0 },
     lungLevel = { value: 0 },
     signalTime = { value: -1 };
-  const sections = insulinSections(graph, valid);
+  const entryMm = { value: 0 };
+  const pancreaticHead = insulinSections(graph, valid);
+  let sections = pancreaticHead,
+    source: IsletOutlet | undefined;
   const mealSections = graph.segments.map(bloodSection);
   const foodBlood = new T.Vector4();
   const mapped = new Uint8Array(valid.length);
@@ -138,8 +141,9 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
     wall.material.uniforms.liverOut = liverOut;
     wall.material.uniforms.lungLevel = lungLevel;
     wall.material.uniforms.signalTime = signalTime;
+    wall.material.uniforms.entryMm = entryMm;
     wall.material.needsUpdate = true;
-    return [{ part, traffic }];
+    return [{ part, traffic, channel }];
   });
   const levels = new Float32Array(valid.length);
   const onPath = new Float32Array(valid.length),
@@ -229,6 +233,7 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
       chosen = "",
       timing?: ReturnType<typeof routeBeat>,
       returning?: ReturnType<typeof routeBeat>,
+      outlet?: IsletOutlet,
     ) {
       // In food mode the cursor covers gut to muscle only. The same
       // registered walls continue through to 0.85 in signalStation.
@@ -243,6 +248,7 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
       if (fibre) fibre.value = direction;
       if (!mode) return 0;
       const insulin = mode === 3;
+      const via = insulin ? outlet : undefined;
       if (insulin) {
         liverOut.value = f.liverInsulin;
         lungLevel.value = f.lungInsulin;
@@ -255,12 +261,18 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
       }
       if (
         previous !== f ||
+        via !== source ||
         route !== key ||
         signal !== mode ||
         direction !== leg ||
         selected !== pickedWall ||
         includeBoth !== paired
       ) {
+        if (source !== via) {
+          source = via;
+          entryMm.value = via?.mm ?? 0;
+          sections = via ? insulinSections(graph, valid, via) : pancreaticHead;
+        }
         pickedWall = selected;
         paired = includeBoth;
         leg = direction;
@@ -307,10 +319,14 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
             if (onPath[i] && (id === selected || group?.includes(id))) onPath[i] += 2;
           }
         }
-        for (const { part, traffic } of walls) {
+        for (const { part, traffic, channel } of walls) {
           for (let i = 0; i < part.length; i++) {
             const segment = part[i];
-            if (segment >= 0) traffic.setXY(i, levels[segment], onPath[segment]);
+            if (segment < 0) continue;
+            // A selected islet can join halfway down a long splenic
+            // segment. Keep all upstream vertices dark on this replay.
+            const before = via && segment === via.segment && channel.getX(i) < via.mm - 0.001;
+            traffic.setXY(i, levels[segment], before ? 0 : onPath[segment]);
           }
           traffic.needsUpdate = true;
         }

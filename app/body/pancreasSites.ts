@@ -85,6 +85,8 @@ export const samples = [
 ].map(([x, y], index) => ({
   id: "cluster-" + (index + 1),
   label: "Islet " + (index + 1) + " · " + pancreasRegion(x),
+  number: index + 1,
+  vein: x > 0 ? "Splenic vein" : "Pancreatic vein",
   x,
   y,
 }));

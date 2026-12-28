@@ -8,10 +8,16 @@ const source = new Set(["FJ3545", "FJ3646", "FJ3655"]); // pancreaticoduodenal v
 // A pancreatic tributary can join a much longer vessel. Only the
 // portion downstream of that junction carries this illustrated release.
 // Follow the same contact-checked parents used to orient the flow map.
-export function insulinSections({ segments }: VesselGraph, connected: Uint8Array) {
+export type IsletOutlet = { segment: number; mm: number };
+// Fractions of the explanatory replay. The same interval crosses
+// the junction in the magnified islet and on the whole-body wall.
+export const releaseAt = 0.076,
+  veinAt = 0.094,
+  trunkAt = 0.15;
+export function insulinSections({ segments }: VesselGraph, connected: Uint8Array, outlet?: IsletOutlet) {
   const marks = segments.map(section);
   for (const [index, s] of segments.entries()) {
-    if (!source.has(s.part) || !connected[index]) continue;
+    if (!connected[index] || (outlet ? index !== outlet.segment : !source.has(s.part))) continue;
     let j: number | null = index;
     while (j !== null && !marks[j] && segments[j].circuit === "portal") {
       marks[j] = 1;
@@ -82,7 +88,7 @@ export function insulinStep(metric?: Metric) {
 export const insulinLight = `
 #ifdef CIRCULATION
 uniform vec4 hormoneLevels;
-uniform float liverOut,lungLevel,signalTime;
+uniform float liverOut,lungLevel,signalTime,entryMm;
 varying float signalPosition;
 vec4 insulinVessel(vec3 baseColor, float edge, vec3 normal){
  float segment=floor(onPath+.5);
@@ -99,7 +105,10 @@ vec4 insulinVessel(vec3 baseColor, float edge, vec3 normal){
  // On a held picture only the leading band and the trail on the
  // connected walls are bright. Small vessels in a different bed stay dim.
  if(signalTime>=0.){
-   float age=signalTime-signalPosition;
+   float arrival=signalPosition;
+   if(portal && entryMm<0. && circulation.x<0.)
+     arrival=mix(${veinAt},${trunkAt},clamp(1.-circulation.x/entryMm,0.,1.));
+   float age=signalTime-arrival;
    float width=portal?.018:returning?.021:.027;
    float front=1.-smoothstep(0.,width,abs(age));
    float trail=smoothstep(-width,0.,age)*(1.-smoothstep(.014,.115,age));

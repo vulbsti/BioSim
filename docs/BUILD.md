@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [See how a liver region receives blood](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&organ=liver&view=liver-cut~~FJ3074&cut=100&full=1) · [PR 760](https://github.com/vulbsti/BioSim/pull/760). Follow the bright feeder back to the wide trunk. Choose Portal vein to see the full spread. Tap a fine branch and open One lobule.
+**Current work.** [Follow a release from the pancreatic tail](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&organ=pancreas&view=pancreas-cut~~cluster-12&full=1&cut=100) · [PR 761](https://github.com/vulbsti/BioSim/pull/761). Choose Follow insulin. Compare the close-up with the receiving vessel on the body. Use Torso and scrub through the first part of the replay. Select the left caption and try islet 3 in the head.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Start an insulin journey at the selected pancreatic islet. Check whether the route can carry a release into the same receiving vein at body scale and return to the original cut and meal minute.
+**Next visible work.** Improve in-place selection at full body scale. A marker and a stack of faded tissue currently obscure the heart. Check that the target reads clearly on both a phone and desktop, including when it moves.
 
-**Verification so far.** The full 743 browser walk passed Body, Pulse and oxygen journeys. Build 759 passed 560 Body and 15 Pulse checks. Checked the 47 connected small ends, exclusion of the detached wall, branch picking, inlet and duct paths and restored views on desktop and two phone widths. Reviewed the closed, partly open and open liver and the airway tree. The shared generator produced identical lung outputs before and after refactoring in the same environment. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** Build 759 passed 560 Body and 15 Pulse checks. The full 743 browser walk passed. A separate copy of 760 is running the next walk. Checked all 14 starting junctions and the upstream cutoff on the rendered vein data. Tested switching the source, opening the liver inlet and returning to a rotated 79% cut with meal time held on desktop and two phone widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Start the whole-body insulin route at the selected islet · [PR 761](https://github.com/vulbsti/BioSim/pull/761)
+
+Use the same contact with the receiving vein for the open gland, the magnifier and the full route. A selected tail islet travels via the splenic vein. Keep upstream branches quiet and the release visible through the replay. The general route from Meal retains its previous starting point. An islet has an illustrative position and shares the whole-gland estimate.
 
 ### 28 December · Show what feeds a liver region and where the meal color goes next · [PR 760](https://github.com/vulbsti/BioSim/pull/760)
 
