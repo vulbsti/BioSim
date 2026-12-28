@@ -16,6 +16,7 @@ import {
   type InteriorScene,
 } from "./tissue";
 import { legMuscles, movementFocus } from "./legMuscles";
+import { kneeSection, capLayer, loopGrid } from "./jointSection";
 import type { KneePose } from "../simulation/knee";
 
 // BodyParts3D millimetres. The transverse knee axis is near (−80,466,−26).
@@ -89,6 +90,7 @@ export function legScene(parts?: BodyMeshes): InteriorScene {
     medial = strap(d, "medial", 12),
     anterior = strap(d, "acl", 10),
     posterior = strap(d, "pcl", 11);
+  const slice = kneeSection(d);
   const { focus, pick } = movementFocus(d);
   const upper = v3(),
     lowerTip = v3(),
@@ -133,6 +135,7 @@ export function legScene(parts?: BodyMeshes): InteriorScene {
       medial(v3(-3, 4, -40), tibial(65, 5, -26), 0.2, -7.5, 13);
       anterior(v3(1, 1, 12), tibial(19, 18, -4), -1, 1, 9);
       posterior(v3(1, 10, -19), tibial(23, -7, -6), 1, -1, 10);
+      slice(study.kind === "joint" ? _opening : 0, k.flexion, k.cuff, target);
       focus(target === "cuff" && !k.cuff ? "" : target);
     },
   };
@@ -235,7 +238,11 @@ function muscle(d: Section, source: T.BufferGeometry | undefined, name: string, 
 function strap(d: Section, name: string, width: number) {
   const band = sheet(40, 60);
   const material = tissue(name === "side" ? 0xbfa183 : 0xf4ddbd, "edge", 0.38, 0.42, 0.1);
-  d.add(name, new T.Mesh(band.g, material));
+  d.add(name, new T.Mesh(band.g, material)).userData.sectionGeometry = loopGrid(
+    band.g,
+    band.rows,
+    band.columns,
+  );
   const axis = v3(),
     a = v3(),
     b = v3(),
@@ -296,7 +303,11 @@ function cartilage(d: Section, bone: T.Mesh, tibia: boolean, cap = false) {
   }
   g.setIndex(faces);
   g.computeVertexNormals();
-  d.add("cartilage", new T.Mesh(g, tissue(0xe4e6d8, "vessel", 0.27, 0.33, 0.04)), bone.parent!);
+  d.add(
+    "cartilage",
+    new T.Mesh(g, tissue(0xe4e6d8, "vessel", 0.27, 0.33, 0.04)),
+    bone.parent!,
+  ).userData.sectionGeometry = capLayer(g, bone.geometry);
 }
 function menisci(d: Section, shin: T.Mesh) {
   // Trace the tibial plateau in its local frame before rotating the leg.
@@ -328,7 +339,11 @@ function menisci(d: Section, shin: T.Mesh) {
       }
     }
     s.finish();
-    d.add("meniscus", new T.Mesh(s.g, pad), shin.parent!);
+    d.add("meniscus", new T.Mesh(s.g, pad), shin.parent!).userData.sectionGeometry = loopGrid(
+      s.g,
+      s.rows,
+      s.columns,
+    );
   }
 }
 // A lateral tendon tap from in front of the flexed knee. Use the ligament

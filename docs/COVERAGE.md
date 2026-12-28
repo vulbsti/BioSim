@@ -56,7 +56,7 @@ From the blood map, compare the glucose remaining in muscle blood with the amoun
 
 In the full-screen Exercise body select a working muscle, then switch from the thigh to the calf. The tissue view follows the moving muscle. Change the oxygen crossing and stride independently. Check the phase when entering the capillary, opening a link and returning from the detail. The local illustration uses the same whole-muscle exchange model for every selection. Recruitment by muscle would require additional inputs.
 
-Review joint contact, marrow detail and other supported movements.
+Open **Knee → Joint view**. Sweep across the two pads and the crossing ligaments. Hold the depth and change the bend. Taps on the cut identify the correct bone. The pale edge and spongy interior illustrate bone structure. Check the gap and overlap between the opposing cartilage surfaces at each bend. Pad movement and deformation remain simplified. Review marrow detail and other supported movements.
 
 **How inputs should carry through**
 

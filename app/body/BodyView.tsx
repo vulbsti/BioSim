@@ -1211,6 +1211,7 @@ export function BodyView(props: Props) {
         ? 76
         : (depth?.kind === "gastric-fluid" && depth.target !== "lining" && depth.target !== "blood") ||
             depth?.elbow ||
+            depth?.kind === "joint" ||
             depth?.kind === "cones" ||
             depth?.kind === "bronchiole"
           ? 0
@@ -9730,6 +9731,7 @@ export function BodyView(props: Props) {
         );
       }
       renderer.localClippingEnabled =
+        mode === "joint" ||
         !!slice ||
         mode === "gland" ||
         mode === "taste-path" ||
@@ -17719,41 +17721,43 @@ export function BodyView(props: Props) {
                 }
               >
                 <span>
-                  {depth.kind === "cones"
-                    ? "Face"
-                    : depth.elbow
-                      ? "Muscles"
-                      : depth.waterStep
-                        ? "Salt"
-                        : submerged
-                          ? "Above"
-                          : atFolds
-                            ? "Film"
-                            : throughCoronary
-                              ? "Inlet"
-                              : inColon
-                                ? "Behind"
-                                : receivingView
-                                  ? "Inlet"
-                                  : alongBranch
-                                    ? "Fork"
-                                    : inAirway
-                                      ? "Nose"
-                                      : nasal || depth.kind === "flavor" || depth.kind === "bend"
-                                        ? "Wall"
-                                        : depth.kind === "gas-cell"
-                                          ? "Intact"
-                                          : depth.kind === "capacity"
-                                            ? "Cells"
-                                            : depth.kind === "hemoglobin"
-                                              ? "Surface"
-                                              : depth.kind === "pelvis"
-                                                ? "Surroundings"
-                                                : depth.kind === "barrier" || depth.kind === "gastric-fluid"
-                                                  ? "Juice"
-                                                  : returning || branchMap || lungLoop
-                                                    ? "Tissue"
-                                                    : "Closed"}
+                  {depth.kind === "joint"
+                    ? "Outside"
+                    : depth.kind === "cones"
+                      ? "Face"
+                      : depth.elbow
+                        ? "Muscles"
+                        : depth.waterStep
+                          ? "Salt"
+                          : submerged
+                            ? "Above"
+                            : atFolds
+                              ? "Film"
+                              : throughCoronary
+                                ? "Inlet"
+                                : inColon
+                                  ? "Behind"
+                                  : receivingView
+                                    ? "Inlet"
+                                    : alongBranch
+                                      ? "Fork"
+                                      : inAirway
+                                        ? "Nose"
+                                        : nasal || depth.kind === "flavor" || depth.kind === "bend"
+                                          ? "Wall"
+                                          : depth.kind === "gas-cell"
+                                            ? "Intact"
+                                            : depth.kind === "capacity"
+                                              ? "Cells"
+                                              : depth.kind === "hemoglobin"
+                                                ? "Surface"
+                                                : depth.kind === "pelvis"
+                                                  ? "Surroundings"
+                                                  : depth.kind === "barrier" || depth.kind === "gastric-fluid"
+                                                    ? "Juice"
+                                                    : returning || branchMap || lungLoop
+                                                      ? "Tissue"
+                                                      : "Closed"}
                 </span>
                 <input
                   type="range"
@@ -17789,47 +17793,49 @@ export function BodyView(props: Props) {
                   }}
                 />
                 <span>
-                  {depth.kind === "cones"
-                    ? "Side"
-                    : depth.elbow
-                      ? "Bones"
-                      : depth.waterStep
-                        ? "Blood"
-                        : submerged
-                          ? "Below"
-                          : atFolds
-                            ? "Tissue"
-                            : throughCoronary
-                              ? "Outlet"
-                              : inColon
-                                ? "Ahead"
-                                : receivingView
-                                  ? "Pool"
-                                  : alongBranch
-                                    ? "Branch"
-                                    : inAirway
-                                      ? "Fork"
-                                      : nasal || depth.kind === "flavor" || depth.kind === "bend"
-                                        ? "Section"
-                                        : depth.kind === "gas-cell"
-                                          ? "Pocket"
-                                          : depth.kind === "capacity"
-                                            ? "Proteins"
-                                            : depth.kind === "hemoglobin"
-                                              ? "Ribbons"
-                                              : depth.kind === "pelvis"
-                                                ? "Organs"
-                                                : depth.kind === "gastric-fluid"
-                                                  ? "Wall"
-                                                  : depth.kind === "barrier"
-                                                    ? "Cells"
-                                                    : lungLoop
-                                                      ? "Vessels"
-                                                      : branchMap
-                                                        ? "Arteries"
-                                                        : returning
-                                                          ? "Veins"
-                                                          : "Open"}
+                  {depth.kind === "joint"
+                    ? "Inner pad"
+                    : depth.kind === "cones"
+                      ? "Side"
+                      : depth.elbow
+                        ? "Bones"
+                        : depth.waterStep
+                          ? "Blood"
+                          : submerged
+                            ? "Below"
+                            : atFolds
+                              ? "Tissue"
+                              : throughCoronary
+                                ? "Outlet"
+                                : inColon
+                                  ? "Ahead"
+                                  : receivingView
+                                    ? "Pool"
+                                    : alongBranch
+                                      ? "Branch"
+                                      : inAirway
+                                        ? "Fork"
+                                        : nasal || depth.kind === "flavor" || depth.kind === "bend"
+                                          ? "Section"
+                                          : depth.kind === "gas-cell"
+                                            ? "Pocket"
+                                            : depth.kind === "capacity"
+                                              ? "Proteins"
+                                              : depth.kind === "hemoglobin"
+                                                ? "Ribbons"
+                                                : depth.kind === "pelvis"
+                                                  ? "Organs"
+                                                  : depth.kind === "gastric-fluid"
+                                                    ? "Wall"
+                                                    : depth.kind === "barrier"
+                                                      ? "Cells"
+                                                      : lungLoop
+                                                        ? "Vessels"
+                                                        : branchMap
+                                                          ? "Arteries"
+                                                          : returning
+                                                            ? "Veins"
+                                                            : "Open"}
                 </span>
                 {canTrace && (
                   <button type="button" className="cordAction" aria-pressed={!!tracing} onClick={traceCell}>

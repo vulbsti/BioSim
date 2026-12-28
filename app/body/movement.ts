@@ -189,15 +189,21 @@ export function kneeStudy(zoom: boolean, fromBone: boolean, parent: string, targ
   const s = sites.find((s) => s.id === target);
   return {
     kind: zoom ? "joint" : "knee",
+    opening: zoom ? "Open the knee" : undefined,
     parent: parent || "inside",
     target: s?.id ?? "",
     sites,
     back: fromBone ? "Back to bones" : bodyMuscle(parent) ? "Back to body" : "Back to muscles",
     title: s?.name ?? (zoom ? "Inside the knee" : "Straighten the knee"),
     note:
-      s?.note ??
+      (zoom && (target === "tibia" || target === "femur")
+        ? (target === "tibia"
+            ? "The shin turns beneath the thigh. "
+            : "The thigh bone stays still as the knee bends. ") +
+          "Open the side. A dense rim surrounds fine struts with marrow in the spaces between them."
+        : s?.note) ??
       (zoom
-        ? "The quadriceps pulls the kneecap upward. The pale band below it pulls on the shin. Scrub slowly to follow both attachments."
+        ? "Slide from Outside toward the inner pad, then bend the knee. The faint outline shows what was cut away. The bone interior is illustrated."
         : "Watch the right thigh pull the lower leg forward. Add an ankle weight, then stop at two angles. Where is the weight hardest to hold?"),
     metrics: ["muscleFlow", "muscleUse", "glucose"],
     scope: "All skeletal muscles",
