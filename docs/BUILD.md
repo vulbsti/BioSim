@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Frame a swallow](http://localhost:3016/body/?case=meal&food=mixed&dose=75&live=1&still=1&t=48&organ=stomach&scope=body&view=surface~esophagus&angle=body-passage&pose=0,0,1,0,0,0&swallow=184) · [PR 783](https://github.com/vulbsti/BioSim/pull/783). Scrub the bite through the ring into the stomach. Enter **Follow swallow**, move the mouthful, then go back to the body. Try Water and compare the landing of a sip.
+**Current work.** [Follow a bead on the right hand](http://localhost:3016/body/?case=heat&dose=36&t=48&live=1&still=1&organ=skin&scope=body&view=surface~-315,846,58~~~site-35&angle=surface&phase=.66&pose=0,.015,1,0,0,0) · [PR 784](https://github.com/vulbsti/BioSim/pull/784). Choose **Follow bead**. Hold the time, change 75% to 25% and look along the skin. Use **Gland** and scrub back to the pore. Return to skin and then to the body. From a fresh Heat view you can touch mist in midair or choose **Pick a part → Sweat bead**.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Try Heat from a fresh visit. Follow something visible on the skin all the way to the pore. Check that a strand of mist or a wet trail is selectable and that its fate stays consistent across scales.
+**Next visible work.** Close the gap between one swallow and the whole meal on the body. Show material building up after each arrival. Carry that position into the stomach, then check where the meal clock starts.
 
-**Verification so far.** The full browser walk passed on 771 including fallback, Pulse and both oxygen journeys. The wider suite passed 572 Body and 15 Pulse checks on 782. Checked 30 surface and 25 interior cases plus usual and delayed entry against the geometry. Used the rendered tube at 1366, 390 and 320 pixels. Checked selection, wall, seek, entry, return and a shared sip. Compared direct and manual framing at 320 × 560. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full browser walk passed on 771 including fallback, Pulse and oxygen. The wider suite passed 572 Body and 15 Pulse checks on 782. The 30 assembled-body checks passed. Verified the hand plume and hip trail, visibility filters and the 780 sample addresses. Checked selection, change of fate, pore, two returns, link and keyboard entry at 1366, 390 and 320 pixels. Replayed ordinary skin selection at desktop width. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Connect a visible plume of mist with the pore where it started · [PR 784](https://github.com/vulbsti/BioSim/pull/784)
+
+Pick a moving bead, downhill trail or curl of mist on the body. Use the rendered trail segments and the actual bend of the plume to identify the source. Carry its stage and assumed fate through the patch and gland. Preserve time, camera and evaporation comparison on return. Keep the surrounding skin visible and the replay clear of the water balance.
 
 ### 28 December · Watch the food arrive while looking at the body · [PR 783](https://github.com/vulbsti/BioSim/pull/783)
 

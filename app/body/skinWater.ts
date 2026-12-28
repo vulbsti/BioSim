@@ -1,8 +1,8 @@
 import * as T from "three";
-import type { exteriorSkin } from "./skinSurface";
+import { type exteriorSkin, emissionCount, beadProfile, evaporates as turnsToMist } from "./skinSurface";
 
+import { surfaceSamples as capacity } from "./skinSite";
 type Surface = ReturnType<typeof exteriorSkin>;
-const capacity = 780;
 const steps = 11;
 
 // A visual key for the whole-body heat balance. Each sample represents
@@ -70,7 +70,7 @@ export function skinWater(outer: Surface) {
         float curl=sin(a+7.*dist-t*2.)+sin(a*.65+12.*dist);
         float width=6.+dist*(41.+39.*seed);
         eye.xy+=side*(position.x*2.*width+curl*dist*12.);
-        strength=instanceMatrix[1].z*smoothstep(-.6,.23,n.z)*smoothstep(.12,.4,t)*(1.-smoothstep(.6,1.,t));
+        strength=instanceMatrix[1].z*smoothstep(-.6,.23,n.z)*smoothstep(.31,.47,t)*(1.-smoothstep(.6,1.,t));
         V=vec2(uv.x*2.-1.,u);
         gl_Position=projectionMatrix*eye;
       }
@@ -106,17 +106,106 @@ export function skinWater(outer: Surface) {
   const here = new T.Vector3(),
     next = new T.Vector3(),
     dir = new T.Vector3();
-  function update(elapsed: number, sweat: number, efficiency: number, selected?: T.Vector3, only?: string) {
+  // Instances are packed again for every filter. Keep the emitting pore
+  // beside each visible instance, including every short stretch of a trail.
+  const emitted = new Uint16Array(capacity);
+  const runoff = new Uint16Array(capacity * steps);
+  const mist = new Uint16Array(capacity);
+  const ages = new Float32Array(capacity);
+  const marker = new T.Vector3();
+  const sample = new T.Vector3(),
+    dirY = new T.Vector3();
+  const start = new T.Vector3(),
+    end = new T.Vector3(),
+    nearest = new T.Vector3();
+  const axes = new T.Matrix4();
+  // The shader bends a plane into a plume. Raycasting that flat plane
+  // would pick its placeholder at the origin. Trace the visible curl in
+  // view space with a little tolerance around its bright central ribbon.
+  function pick(ray: T.Ray, camera: T.PerspectiveCamera, height: number, pad: number, skinDepth = Infinity) {
+    if (!group.visible || !drops.visible || !height) return;
+    const pixel = (2 * Math.tan((camera.fov * Math.PI) / 360)) / height;
+    let best = Infinity;
+    let found:
+      { source: number; point: T.Vector3; age: number; kind: "Mist" | "Runoff" | "Bead" } | undefined;
+    function offer(id: number, kind: NonNullable<typeof found>["kind"], r: number) {
+      const depth = ray.origin.distanceTo(sample);
+      if (depth > skinDepth + 2.8 || depth < camera.near || r < 0.2) return;
+      const distance = Math.sqrt(ray.distanceSqToPoint(sample));
+      if (distance > r + pad * pixel * depth) return;
+      const rank = distance / (pixel * depth) - Math.min(1.2, r / (pixel * depth)) + 0.006 * depth;
+      if (rank >= best) return;
+      best = rank;
+      found = { source: id, point: sites[id].point, age: ages[id], kind };
+    }
+    for (let i = 0; i < drops.count; i++) {
+      drops.getMatrixAt(i, axes);
+      sample.setFromMatrixPosition(axes);
+      offer(emitted[i], "Bead", dirY.setFromMatrixColumn(axes, 0).length());
+    }
+    for (let i = 0; i < trails.count; i++) {
+      trails.getMatrixAt(i, axes);
+      sample.setFromMatrixPosition(axes);
+      dirY.setFromMatrixColumn(axes, 1);
+      start.subVectors(sample, dirY);
+      end.addVectors(sample, dirY);
+      ray.distanceSqToSegment(start, end, nearest, sample);
+      offer(runoff[i], "Runoff", dirY.setFromMatrixColumn(axes, 0).length());
+    }
+    for (let i = 0; i < vapor.count; i++) {
+      vapor.getMatrixAt(i, axes);
+      const id = mist[i],
+        { point, normal } = sites[id],
+        t = ages[id];
+      if (t < 0.36 || t > 0.9 || axes.elements[6] < 0.25) continue;
+      const n = dirY.copy(normal).transformDirection(camera.matrixWorldInverse);
+      if (n.z < -0.25) continue;
+      const seed = axes.elements[5],
+        a = 2 * Math.PI * seed;
+      const age = T.MathUtils.smoothstep(t, 0.09, 1);
+      for (let j = 1; j <= 8; j++) {
+        const d = age * (0.05 + 0.095 * j);
+        sample.copy(point).addScaledVector(normal, 3 + d * (94 + 84 * seed));
+        sample.y += d * d * (105 + 54 * Math.cos(a));
+        sample.applyMatrix4(camera.matrixWorldInverse);
+        const curl = Math.sin(a + 7 * d - t * 2) + Math.sin(0.65 * a + 12 * d);
+        const side = n.y + d * 0.76 + 0.0001;
+        const sway = (curl * d * 12) / (Math.hypot(n.x, side) || 1);
+        sample.x += side * sway;
+        sample.y -= n.x * sway;
+        sample.applyMatrix4(camera.matrixWorld);
+        offer(id, "Mist", 0.34 * (6 + d * (41 + 39 * seed)));
+      }
+    }
+    return found;
+  }
+  function update(
+    elapsed: number,
+    sweat: number,
+    efficiency: number,
+    selected?: T.Vector3,
+    only?: string,
+    source?: number,
+  ) {
     drops.count = trails.count = vapor.count = 0;
-    const total = Math.min(capacity, Math.round(91 * sweat));
+    const total = emissionCount(sweat);
     for (let i = 0; i < total; i++) {
-      const evaporates = (i * 0.754877666) % 1 < efficiency;
+      const evaporates = turnsToMist(0, efficiency, i);
       if (only === "runoff" ? evaporates : (only === "vapor" || only === "cooling") && !evaporates) continue;
       const t = (elapsed + i * 0.3917) % 1;
+      ages[i] = t;
       const site = sites[i],
         { point, normal } = site;
-      const weight = selected && point.distanceToSquared(selected) > 65 ** 2 ? 0.23 : 1;
-      const radius = weight * 5.2 * Math.sin((Math.min(1, t * 3.2) * Math.PI) / 2);
+      const weight =
+        source !== undefined
+          ? i === source
+            ? 1.38
+            : 0.16
+          : selected && point.distanceToSquared(selected) > 65 ** 2
+            ? 0.23
+            : 1;
+      const profile = beadProfile(t, evaporates);
+      const radius = weight * 5.2 * profile.span;
       m.quaternion.identity();
       if (evaporates) {
         const seed = (i * 0.56984029) % 1;
@@ -138,13 +227,14 @@ export function skinWater(outer: Surface) {
           0,
           1,
         );
+        mist[vapor.count] = i;
         vapor.setMatrixAt(vapor.count++, m.matrix);
-        const r = radius * (1 - T.MathUtils.smoothstep(t, 0.24, 0.83));
+        const r = radius;
         m.position.copy(point).addScaledVector(normal, r * 0.54);
         m.scale.setScalar(r);
       } else {
         const path = (paths[i] ??= outer.downhill(site, steps));
-        const u = steps * T.MathUtils.smoothstep(t, 0.125, 0.97);
+        const u = steps * profile.downhill;
         const fade = 1 - T.MathUtils.smoothstep(t, 0.81, 1);
         here.copy(point).addScaledVector(normal, 2.1);
         for (let j = 1; j <= Math.ceil(u); j++) {
@@ -159,20 +249,23 @@ export function skinWater(outer: Surface) {
             m.quaternion.setFromUnitVectors(lift, dir.normalize());
             m.scale.set(w, len * 0.69 + w * 0.53, w);
             m.updateMatrix();
+            runoff[trails.count] = i;
             trails.setMatrixAt(trails.count++, m.matrix);
           }
           here.copy(next);
         }
-        const r = radius * fade * 1.26;
+        const r = radius * 1.26;
         m.position.copy(here);
         m.scale.set(r, r * (1 + 0.58 * Math.sin(t * Math.PI)), r);
       }
       m.updateMatrix();
+      emitted[drops.count] = i;
+      if (i === source) marker.copy(m.position);
       drops.setMatrixAt(drops.count++, m.matrix);
     }
     for (const o of [drops, trails, vapor]) {
       o.instanceMatrix.needsUpdate = true;
     }
   }
-  return { group, update, drops, trails, vapor };
+  return { group, update, drops, trails, vapor, pick, marker, sites };
 }

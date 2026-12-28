@@ -344,8 +344,8 @@ import { ParotidChoice } from "./ParotidRecord";
 import { bloodInput } from "../simulation/prepared";
 import { links, showPump, muscleShare } from "./explanation";
 import { SkinControls } from "./SkinControls";
-import { beadAge, beadCount, beadStage, evaporates, skinClock } from "./skinSurface";
-import { chosenSkin, pickSkin, skinName, studyBead } from "./skinSite";
+import { beadAge, beadPresent, beadStage, evaporates, skinClock } from "./skinSurface";
+import { atEmission, chosenSkin, pickSkin, skinName, studyBead } from "./skinSite";
 import { transfers } from "./transfers";
 import { absorptionField } from "./absorbed";
 import { mealRoute, regionsOfBowel, sectionName, type Territory } from "./mealRoute";
@@ -1577,7 +1577,15 @@ export function BodyView(props: Props) {
     view.split("~")[0] === "activity" &&
     (props.id === "meal" || props.id === "drink");
   const skinDetail = organ === "skin" && !depth ? chosenSkin(view) : undefined;
-  const skinAt = useRef(skinDetail?.anchor ? (mark?.moment ?? 0) : 0);
+  const tracedSkin = props.preview === "skin" && !depth ? chosenSkin(view) : skinDetail;
+  const inBodyDrop = props.preview === "skin" ? tracedSkin?.source : undefined;
+  const onSkin = !!skinDetail?.anchor || tracedSkin?.source !== undefined;
+  const skinAt = useRef(onSkin ? (mark?.moment ?? 0) : 0);
+  const dropStage = useRef<HTMLSpanElement>(null);
+  // A keyboard alternative to catching a plume in the air. This sample
+  // on the outer right hand switches fate between the two heat settings.
+  const handSite = 35;
+  const handDrop = useRef("");
   const beadBar = useRef<HTMLInputElement>(null);
   const beadMarker = useRef<HTMLSpanElement>(null);
   const lens: Lens =
@@ -6752,6 +6760,32 @@ export function BodyView(props: Props) {
           }
         }
       }
+      if (
+        !focus &&
+        stage < 0 &&
+        live.current.id === "heat" &&
+        zone !== "adh" &&
+        (!live.current.preview || live.current.preview === "skin") &&
+        effects?.drops.visible
+      ) {
+        const coat = meshes.get("skin");
+        const depth = coat && ray.intersectObject(coat)[0]?.distance;
+        const event = effects.water.pick(
+          ray.ray,
+          camera,
+          b.height,
+          e.pointerType === "touch" ? 4 : 1.9,
+          depth,
+        );
+        if (event) {
+          return choice(event.kind + " · " + skinName(event.point), () => {
+            live.current.moving = false;
+            live.current.freeze();
+            skinAt.current = event.age;
+            live.current.skinPreview(atEmission(event.point, event.source));
+          });
+        }
+      }
       if (focus === "skin" && lens !== "Inside") {
         const skin = meshes.get("skin");
         if (skin) {
@@ -7253,6 +7287,7 @@ export function BodyView(props: Props) {
             return;
           }
           effects = transfers(data);
+          handDrop.current = atEmission(effects.water.sites[handSite].point, handSite);
           scene.add(effects.root);
           meshes = data;
           dirty = true;
@@ -8033,7 +8068,7 @@ export function BodyView(props: Props) {
         inflowSeek.current === null &&
         (!exercisingPair || lastUse === passage.current) &&
         (!wet || lastFilm === filmAt.current) &&
-        (!skin?.anchor || lastBead === skinAt.current) &&
+        ((!skin?.anchor && skin?.source === undefined) || lastBead === skinAt.current) &&
         (!filtrate || (lastFiltrate === waterAt.current && !!nephronBar.current?.title)) &&
         lastFood === pairedUptake &&
         (!pairedUptake || lastAcross === across.current) &&
@@ -8343,9 +8378,9 @@ export function BodyView(props: Props) {
         const label =
           i === undefined
             ? wettingLabel(lastFilm)
-            : i >= beadCount(f.sweat)
+            : !beadPresent(i, f.sweat, depth?.skinSource)
               ? "Bead absent"
-              : beadStage(lastFilm, evaporates(i, f.efficiency));
+              : beadStage(lastFilm, evaporates(i, f.efficiency, depth?.skinSource));
         fieldProgress(surfaceTime.current, lastFilm, label);
         const stage = surfaceTime.current?.nextElementSibling;
         if (stage && stage.textContent !== label) stage.textContent = label;
@@ -9401,7 +9436,8 @@ export function BodyView(props: Props) {
           );
         }
       }
-      if (skin?.anchor && moving) skinAt.current = wrap(skinAt.current + dt / 6);
+      if ((skin?.anchor || skin?.source !== undefined) && moving)
+        skinAt.current = wrap(skinAt.current + dt / 6);
       lastBead = skinAt.current;
       effects?.update(
         id,
@@ -9414,13 +9450,36 @@ export function BodyView(props: Props) {
         sweatMetric,
         skinAt.current,
         skin?.bead,
+        skin?.source,
       );
+      if (skin?.source !== undefined && effects) {
+        const present = beadPresent(0, f.sweat, skin.source),
+          vapor = evaporates(0, f.efficiency, skin.source);
+        canvas.dataset.emission = skin.source + "-" + (!present ? "absent" : vapor ? "mist" : "runoff");
+        if (!skin.anchor && beadMarker.current) {
+          const pin = beadMarker.current;
+          const site = effects.water.sites[skin.source];
+          const back = anchor.subVectors(camera.position, site.point).dot(site.normal) <= 0;
+          const point = anchor.copy(effects.water.marker).project(camera);
+          pin.hidden =
+            !present ||
+            !effects.drops.visible ||
+            back ||
+            Math.max(Math.abs(point.x), Math.abs(point.y), Math.abs(point.z)) > 1;
+          pin.style.left = canvas.offsetLeft + ((point.x + 1) * canvas.clientWidth) / 2 + "px";
+          pin.style.top = canvas.offsetTop + ((1 - point.y) * canvas.clientHeight) / 2 + "px";
+          const name = present ? beadStage(skinAt.current, vapor) : "Bead absent";
+          if (dropStage.current && dropStage.current.textContent !== name)
+            dropStage.current.textContent = name;
+          fieldProgress(beadBar.current, skinAt.current, name);
+        }
+      } else if (canvas.dataset.emission) delete canvas.dataset.emission;
       if (skin?.bead !== undefined && effects && beadMarker.current) {
         const near = effects.near;
         const pin = beadMarker.current;
         const i = skin.bead;
         const age = beadAge(i, skinAt.current);
-        const label = beadStage(age, evaporates(i, f.efficiency));
+        const label = beadStage(age, evaporates(i, f.efficiency, skin.source));
         const input = beadBar.current;
         fieldProgress(input, age, label);
         if (input?.nextElementSibling && input.nextElementSibling.textContent !== label)
@@ -9429,7 +9488,7 @@ export function BodyView(props: Props) {
         const point = anchor.copy(near.marker).project(camera);
         pin.hidden =
           !near.group.visible ||
-          i >= near.water.count ||
+          !beadPresent(i, f.sweat, skin.source) ||
           back ||
           Math.max(Math.abs(point.x), Math.abs(point.y), Math.abs(point.z)) > 1;
         pin.style.left = canvas.offsetLeft + ((point.x + 1) * canvas.clientWidth) / 2 + "px";
@@ -11046,6 +11105,13 @@ export function BodyView(props: Props) {
               aria-label="Change anatomy"
               value={actualPlace ? "location" : (props.preview ?? props.focus ?? "")}
               onChange={(e) => {
+                if (e.target.value === "sweat-bead") {
+                  live.current.moving = false;
+                  props.freeze();
+                  skinAt.current = 0.66;
+                  props.skinPreview(handDrop.current);
+                  return;
+                }
                 const next = (e.target.value as Region) || null;
                 if (!next || (isLayer(next) && !(next === "muscle" && props.id === "run")))
                   props.select(next);
@@ -11055,6 +11121,11 @@ export function BodyView(props: Props) {
               <option value="">
                 {offerPair && !props.preview ? "Pick a part" : atStores ? "Body" : "Whole body"}
               </option>
+              {props.id === "heat" &&
+                !organ &&
+                !depth &&
+                !props.watch?.active &&
+                beadPresent(0, props.frame.sweat, handSite) && <option value="sweat-bead">Sweat bead</option>}
               {actualPlace && (
                 <option value="location" disabled>
                   {actualPlace}
@@ -18932,6 +19003,30 @@ export function BodyView(props: Props) {
           )}
         </div>
       )}
+      {state === "ready" && inBodyDrop !== undefined && (
+        <>
+          <span ref={beadMarker} className="beadMarker emissionMarker" aria-hidden="true" />
+          <div role="group" aria-label="Sweat on the skin" className="mealSwitch skinTrail">
+            <span ref={dropStage}>
+              {beadStage(skinAt.current, evaporates(0, props.frame.efficiency, inBodyDrop))}
+            </span>
+            <input
+              type="range"
+              aria-label="One bead on the body"
+              min={0}
+              max={100}
+              ref={beadBar}
+              defaultValue={Math.round(skinAt.current * 100)}
+              onInput={(e) => {
+                live.current.moving = false;
+                props.freeze();
+                skinAt.current = skinClock(0, Number(e.currentTarget.value) / 100);
+              }}
+            />
+            <button onClick={() => props.skinPreview("")}>Clear</button>
+          </div>
+        </>
+      )}
       {state === "ready" && organ === "skin" && !depth && lens !== "Inside" && (
         <>
           {skinDetail?.bead !== undefined && (
@@ -19856,7 +19951,10 @@ export function BodyView(props: Props) {
           <span>
             {atPore
               ? depth.skinBead !== undefined
-                ? beadStage(filmAt.current, evaporates(depth.skinBead, props.frame.efficiency))
+                ? beadStage(
+                    filmAt.current,
+                    evaporates(depth.skinBead, props.frame.efficiency, depth.skinSource),
+                  )
                 : wettingLabel(filmAt.current)
               : glandLabel(glandTravel(filmAt.current))}
           </span>
@@ -20528,6 +20626,7 @@ export function BodyView(props: Props) {
             !inspectingMuscle &&
             !lungWindow &&
             !heartWindow &&
+            inBodyDrop === undefined &&
             !localArea && (
               <div
                 className={arteryExample ? "mealSwitch arteryMenu" : "mealSwitch"}
@@ -21576,7 +21675,7 @@ export function BodyView(props: Props) {
                   cardiac
                 )
                   url.searchParams.set("beat", String(beatPhase.current));
-                const phase = skinDetail?.anchor
+                const phase = onSkin
                   ? skinAt.current
                   : brainPanel
                     ? fluidPhase.current
@@ -21644,7 +21743,7 @@ export function BodyView(props: Props) {
                             ? archAt
                             : (props.clip?.current ?? phase);
                 if (
-                  skinDetail?.anchor ||
+                  onSkin ||
                   together ||
                   depth?.kind === "sweat" ||
                   depth?.kind === "nephron" ||

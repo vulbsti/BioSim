@@ -16390,3 +16390,34 @@ body:has(.whereAtlas[open]) {
     min-width: 54px;
   }
 }
+
+.whole .bodyScene .beadMarker.emissionMarker {
+  width: 24px;
+  height: 24px;
+}
+.whole .bodyScene .skinTrail {
+  background: #0b1b28e8;
+  border: 1px solid #435b61;
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 7px 4px 13px;
+  color: #bcf7ec;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.whole .skinTrail span {
+  width: 82px;
+}
+.whole .skinTrail input[type="range"] {
+  width: clamp(90px, 21vw, 158px);
+  margin: 0;
+}
+.whole .skinTrail button {
+  font-size: 12px;
+  min-height: 30px;
+  border-radius: 15px;
+  padding: 0 9px;
+  color: #b7d5d4;
+}

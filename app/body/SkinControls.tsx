@@ -1,5 +1,5 @@
 import type { RefObject } from "react";
-import { beadAge, beadCount, beadStage, evaporates } from "./skinSurface";
+import { beadAge, beadCount, beadStage, beadPresent, evaporates } from "./skinSurface";
 import { studyBead, landmarksOnSkin, skinName, chosenSkin, pickSkin, showSkin } from "./skinSite";
 import { address } from "./depth";
 import type { Frame } from "./model";
@@ -26,9 +26,9 @@ export function SkinControls({
   const name = p ? skinName(p) : "";
   const i = where?.bead;
   if (i !== undefined) {
-    const visible = i < beadCount(f.sweat);
+    const visible = beadPresent(i, f.sweat, where?.source);
     const age = beadAge(i, clock);
-    const vapor = evaporates(i, f.efficiency);
+    const vapor = evaporates(i, f.efficiency, where?.source);
     return (
       <div className="dermalSites beadStudy">
         <div className="siteReadout">

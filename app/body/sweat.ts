@@ -62,10 +62,12 @@ const parts: Site[] = [
 ];
 export function sweatStudy(parent: string, target: string): Study {
   const site = parts.find((s) => s.id === target);
-  const skinBead = chosenSkin(parent)?.bead;
+  const patch = chosenSkin(parent);
+  const skinBead = patch?.bead;
   return {
     kind: "sweat",
     skinBead,
+    skinSource: patch?.source,
     sites: parts,
     parent,
     target: site?.id ?? "",

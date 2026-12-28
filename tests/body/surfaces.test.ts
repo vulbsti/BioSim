@@ -33,8 +33,9 @@ import { touchScene } from "../../app/body/touch";
 import { brainBlock } from "../../app/body/brainSurface";
 import { branchFamily, exteriorList, lobeView, partEntry } from "../../app/body/surfaceParts";
 import { transfers } from "../../app/body/transfers";
-import { beadAge, skinClock, evaporates } from "../../app/body/skinSurface";
+import { beadAge, skinClock, evaporates, beadPresent } from "../../app/body/skinSurface";
 import {
+  atEmission,
   landmarksOnSkin,
   studyBead,
   chosenSkin,
@@ -1298,6 +1299,50 @@ test("the assembled body retains every selectable range, group and connection", 
       assert.ok(Math.abs(vapor.count / n - 0.25) < 0.01 && trails.count > tracks * 2);
       run(0.75);
       assert.deepEqual(state(), at);
+      const lens = new T.PerspectiveCamera(27, 1306 / 580, 1, 11000);
+      lens.position.set(0, 914.036, 3935.766);
+      lens.lookAt(0, 855, 0);
+      lens.updateMatrixWorld();
+      const ray = new T.Raycaster();
+      const hit = (x: number, y: number, limit?: number) => {
+        ray.setFromCamera(new T.Vector2((x - 30) / 653 - 1, 1 - (y - 73) / 290), lens);
+        return effects.water.pick(
+          ray.ray,
+          lens,
+          580,
+          1.9,
+          limit ?? ray.intersectObject(body.get("skin")!)[0]?.distance,
+        );
+      };
+      const picked = hit(572, 353)!;
+      assert.equal(picked.kind, "Mist");
+      assert.equal(picked.source, 35);
+      assert.equal(hit(572, 353, 120), undefined, "no plumes through the foreground");
+      assert.equal(hit(642, 347)?.kind, "Runoff");
+      assert.equal(hit(642, 355)?.source, hit(642, 347)?.source);
+      run(0.75, "vapor");
+      assert.equal(hit(642, 347), undefined);
+      assert.equal(hit(572, 353)?.source, picked.source);
+      run(0.75, "runoff");
+      assert.equal(hit(572, 353), undefined);
+      assert.equal(hit(642, 347)?.source, 45);
+      for (const [id, spot] of effects.water.sites.entries()) {
+        const patch = atEmission(spot.point, id, true);
+        const selected = chosenSkin(studyBead(studyBead(patch), 0));
+        assert.equal(selected?.source, id);
+        assert.equal(selected?.bead, 0);
+        assert.ok(selected!.point!.distanceTo(spot.point) < 0.87);
+        for (const fraction of [0.25, 0.75]) {
+          assert.equal(evaporates(0, fraction, id), (id * 0.754877666) % 1 < fraction);
+        }
+      }
+      assert.equal(chosenSkin(atEmission(picked.point, 780))?.source, undefined);
+      assert.ok(beadPresent(0, f.sweat, picked.source) && !beadPresent(0, 0.3, picked.source));
+      assert.ok(evaporates(0, 0.75, picked.source) && !evaporates(0, 0.25, picked.source));
+      // The second trail remains a trail in the patch,
+      // even though the unlinked example at pore zero evaporates.
+      assert.ok(!evaporates(0, 0.75, 45) && evaporates(0, 0.75));
+      run(0.75);
       run(0.75, undefined, 0.25);
       assert.notDeepEqual(state(), at);
     } finally {

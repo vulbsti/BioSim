@@ -252,7 +252,7 @@ Following glucose and albumin at the same instant, opening both kidneys in place
 
 **What to check next**
 
-Check local variation, convection and the time course of the thermal response.
+Start in Heat. Tap the plume beside the right hand or use **Pick a part → Sweat bead**. Follow the bead, compare 75% and 25%, and inspect the pore. Return in two steps. Does the trail start on the same hand without a change of pose? Try a second trail that remains liquid at both settings. Local variation, convection and the time course of the thermal response remain open.
 
 **How inputs should carry through**
 
