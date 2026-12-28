@@ -291,7 +291,7 @@ A ridged fingertip with two types of touch ending, selectable skin and individua
 
 **What to check next**
 
-Start at **Exercise → Brain** on the runner. The arch branches are visible before you open the organ. Frame the head and touch either side of the neck. Check the shift from two bright paths per side to one highlighted route, then follow it down to the heart. The isolated brain uses the same four fitted inlets. Select either internal carotid or either vertebral artery, choose **From arch**, then **Back to brain**. The translucent bones and cord mark the entrance to the skull. The neck connections are reconstructed. Review the inner ears and illustrated branch paths.
+Start at **Exercise → Brain** on the runner. The arch branches are visible before you open the organ. Frame the head and touch either side of the neck. Check the shift from two bright paths per side to one highlighted route, then follow it down to the heart. The isolated brain uses the same four fitted inlets. Select either internal carotid or either vertebral artery, choose **From arch**, then **Back to brain**. The translucent bones and cord mark the entrance to the skull. The neck connections are reconstructed. In **Hearing → Cochlea**, touch a place on the spiral. Confirm the blue crossbar rides that site while the gold peak moves with pitch. Carry it to the hair cells. Check the jump between the whole spiral and a single patch. Review the other inner ear pathways and illustrated branch paths.
 
 **How inputs should carry through**
 

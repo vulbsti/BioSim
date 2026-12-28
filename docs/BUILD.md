@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Look past a cut in the thigh bone](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=joint~FJ1433~femur&bend=54&cuff=2&still=1&cut=45) · [PR 798](https://github.com/vulbsti/BioSim/pull/798). Choose Bone tissue. Compare the surrounding struts and fat cells. Inspect the working surface. Slide to day 150, compare partial refill and return to the same bend.
+**Current work.** [Hold a place while the pitch changes](http://localhost:3016/body/?case=run&dose=60&t=48&organ=brain&view=cochlea~ear&hz=500&deg=118&still=1) · [PR 799](https://github.com/vulbsti/BioSim/pull/799). Tap anywhere on the coiled membrane. Change pitch. Compare the blue marker with the gold peak. Enter Hair cells at the same place, then move to the peak.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Bridge the space between the whole cochlea and one hair cell. Identify where a visitor is on the spiral. Open that place into the two fluid spaces, cochlear duct, moving partition and sensory cells. Check whether changing pitch or separating the last joint changes what is felt at the selected place.
+**Next visible work.** Open the selected place into a cochlear cross section. Show the two perilymph spaces and the duct, the moving partition, sensory cells and nerve fibres. Hold the selected place as pitch changes. Compare with no transmission through the final joint.
 
-**Verification so far.** The full browser walk passed on 771 including fallback, Pulse and oxygen. The wider suite passed 578 Body and 15 Pulse checks on 797. Tested both faces of the network, sample picks, clearance of the active hollow, zoom and reversible refill. Verified direct taps, saved partial refill and independent return depth, bend, cuff and both entry routes at 1366, 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full browser walk passed on 771 including fallback, Pulse and oxygen. The wider suite passed 578 Body and 15 Pulse checks on 797. Four hearing checks passed including local displacement, a stationary marker when disconnected and an off-peak response. Picked a place near 3 kHz with a 500 Hz input. Checked the hair cell, saved location, changing pitch, moving to peak and separating the joint at 1366, 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Pick a place on the moving cochlear membrane · [PR 799](https://github.com/vulbsti/BioSim/pull/799)
+
+Read fractional distance directly from the moving ribbon. Hold this position independently of input frequency. Show local vibration relative to the peak, keep the marker on its surface and retain the place through the sensory cell, a saved link and a change in transmission. Use fitted rows for the sound controls on phones.
 
 ### 28 December · Open a cut bone into an active surface surrounded by marrow · [PR 798](https://github.com/vulbsti/BioSim/pull/798)
 

@@ -19,7 +19,7 @@ export function earScene(coil: boolean): InteriorScene {
       pick: fluid.pick,
       dispose: d.dispose,
       update(_, dt, b, target, opening, t, delayed, study) {
-        fluid.update(study?.ear ?? hearAt(500, 0.25, true));
+        fluid.update(study?.ear ?? hearAt(500, 0.25, true), !!study?.earPinned);
         d.focus(target);
       },
     };

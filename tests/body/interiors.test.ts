@@ -1047,7 +1047,7 @@ test("Opening the globe exposes its interior and accommodation thickens the visi
   assert.ok(Math.abs(thick.width - flat.width - 0.74) < 0.001);
   scene.dispose();
 });
-import { hearAt, pitches, fromBase, tunedTo } from "../../app/simulation/hearing";
+import { hearAt, pitches, fromBase, tunedTo, placeHz, readSite } from "../../app/simulation/hearing";
 import { earScene } from "../../app/body/ear";
 test("Moving up in pitch shifts the active region toward the basal end", () => {
   let previous = 1;
@@ -1128,6 +1128,36 @@ test("The visible partition is pickable and its moving crest shifts with frequen
     quiet = sample(4000, false);
   assert.ok(low.place - high.place > 0.33);
   assert.ok(Math.min(low.light, high.light) > quiet.light * 3);
+  for (const hz of [20, 137, 859, 3067, 12672, 20000]) {
+    assert.equal(placeHz(fromBase(hz)), hz);
+    assert.equal(readSite(String(hz)), hz);
+  }
+  for (const bad of [null, "", "-250", "1.2", "21000", "Infinity"]) assert.equal(readSite(bad), undefined);
+  const select = studyFor("brain", "cochlea~ear~partition", "run")!;
+  select.earPinned = true;
+  const track = (pitch: number, phase: number, linked = true) => {
+    select.ear = hearAt(pitch, phase, linked, 3067);
+    s.update({} as Parameters<typeof s.update>[0], 0, 0, "partition", 1, 0, false, select);
+    s.group.updateMatrixWorld(true);
+    const pin = s.group.getObjectsByProperty("name", "partition")[1] as T.Mesh;
+    assert.ok(pin.visible);
+    const tip = pin.geometry.getAttribute("position");
+    return new T.Vector3().fromBufferAttribute(tip, (tip.count - 1) / 2);
+  };
+  const start = track(500, 0),
+    middle = track(500, 0.5),
+    off = track(4000, 0.5, false);
+  const weak = hearAt(500, 0, true, 3067);
+  // Even an off-peak place can move slightly. The marker rides that
+  // local displacement, returning to the same centre across phases.
+  assert.ok(Math.abs(off.distanceTo(start) - 0.69 * Math.abs(weak.displacement(weak.site))) < 0.00001);
+  assert.ok(start.clone().lerp(middle, 0.5).distanceTo(off) < 0.00001);
+  assert.ok(track(4000, 0).distanceTo(track(4000, 0.5)) > 4 * start.distanceTo(middle));
+  track(4000, 0.5, false);
+  assert.equal(
+    s.pick(new T.Raycaster(off.clone().add(new T.Vector3(0, 0, 40)), new T.Vector3(0, 0, -1))),
+    "partition",
+  );
   s.dispose();
 });
 

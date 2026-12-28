@@ -48,7 +48,7 @@ const spiral: Site[] = [
     id: "partition",
     name: "Membrane",
     color: "#f6c45c",
-    note: "The basilar membrane varies in stiffness and width. High tones peak closer to its base. Lower tones travel farther around the spiral before peaking.",
+    note: "The basilar membrane is stiffer and narrower near the base. High tones peak there. Tap a spot on the ribbon and change pitch. Gold moves while the blue marker stays.",
   },
   {
     id: "nerve",
@@ -81,7 +81,7 @@ export function earStudy(coil: boolean, parent: string, target: string): Study {
     note:
       s?.note ??
       (coil
-        ? "A wave runs along the coiled partition. Gold shows the strongest vibration. Move from a low tone to a high one. The peak moves toward the entrance."
+        ? "Gold shows where this tone vibrates most. Tap the ribbon to hold a place, then raise the pitch. Does your place still vibrate?"
         : "Follow pressure from the canal on the left into three tiny bones. Watch the last one push on the fluid of the inner ear. Compare the same cycle with a gap in the chain."),
     scope: "One illustrative vibration",
     reading: () => "",

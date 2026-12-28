@@ -975,7 +975,13 @@ export default function Body() {
     !step;
   const hearing =
     focus === "brain" && ["ear", "cochlea", "hair"].includes(view.split("~")[0]) && !preview && !step;
-  const sound = useEar(hearing, params, moving, hearing && view.split("~")[0] === "hair");
+  const sound = useEar(
+    hearing,
+    params,
+    moving,
+    hearing && view.split("~")[0] === "hair",
+    hearing && view.split("~")[0] === "cochlea",
+  );
   const light = usePupils(sight, params, moving);
   const focusing = sight && ["focus", "fundus", "cones", "cone-signal"].includes(view.split("~")[0]);
   const lens = useLens(light.f.right.diameter, params);
@@ -1421,7 +1427,10 @@ export default function Body() {
     depth.reading = () =>
       "Teal in the cut marks the path of blood carrying insulin. The insulin readings compare whole blood pools with rest. They do not measure a single chamber.";
   }
-  if (hearing && depth) depth.ear = sound.f;
+  if (hearing && depth) {
+    depth.ear = sound.f;
+    depth.earPinned = sound.site !== undefined;
+  }
   if (focusing && depth) depth.optics = lens.f;
   else if (sight && depth) setLight(depth, light.f);
   if (bending && depth?.elbow) {

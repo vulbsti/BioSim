@@ -32982,4 +32982,54 @@ async function followEventsFromBody(
     assert.equal(await p.getByLabel("Inspect leg structure").inputValue(), "tibia");
     assert.equal(await cut.inputValue(), "92");
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=brain&view=cochlea~ear&hz=500&deg=118&still=1");
+    await ready();
+    const coil = p.locator("canvas[data-tissue=cochlea][data-camera]"),
+      pitch = p.getByLabel("Pitch", { exact: true });
+    await coil.waitFor();
+    await p.waitForTimeout(480);
+    const initial = await coil.getAttribute("data-camera");
+    const tapPlace = async () => {
+      const b = (await coil.boundingBox())!,
+        h = Math.min(b.height, (b.width * 11.3) / 13.7);
+      const x = b.x + b.width * 0.5 + 0.29708 * h,
+        y = b.y + b.height * 0.5 + 0.02767 * h;
+      if (p.viewportSize()!.width <= 710) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+    };
+    const sites = (await p.getByRole("group", { name: "Inspect the tissue", exact: true }).boundingBox())!;
+    assert.ok(sites.y + sites.height <= (await pitch.boundingBox())!.y + 1);
+    await tapPlace();
+    await p.locator("canvas[data-tissue=cochlea][data-target=partition]").waitFor();
+    assert.equal(await coil.getAttribute("data-camera"), initial);
+    const held = Number(new URL(p.url()).searchParams.get("siteHz"));
+    assert.ok(held > 2850 && held < 3450, "Picked an off-peak place near 3 kHz, got " + held);
+    await pitch.fill("4");
+    await p.waitForTimeout(420);
+    assert.equal(new URL(p.url()).searchParams.get("siteHz"), String(held));
+    assert.equal(await coil.getAttribute("data-camera"), initial);
+    await click("Hair cells");
+    await p.locator("canvas[data-tissue=hair]").waitFor();
+    assert.equal(new URL(p.url()).searchParams.get("siteHz"), String(held));
+    await click("Back to cochlea");
+    await coil.waitFor();
+    assert.equal(await coil.getAttribute("data-camera"), initial);
+    await click("Link to this view");
+    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(saved);
+    await ready();
+    await coil.waitFor();
+    await p.waitForTimeout(380);
+    assert.equal(new URL(p.url()).searchParams.get("siteHz"), String(held));
+    await click("Move to peak");
+    await p.waitForTimeout(350);
+    assert.equal(new URL(p.url()).searchParams.get("siteHz"), "2000");
+    await click("Joint intact");
+    await p.getByRole("button", { name: "Joint apart", exact: true }).waitFor();
+    assert.ok((await p.locator(".soundTime .readout").innerText()).includes("No wave"));
+    await click("Unpin");
+    await p.getByRole("button", { name: "Pin pitch", exact: true }).waitFor();
+    assert.ok(!new URL(p.url()).searchParams.has("siteHz"));
+  }
 }

@@ -570,6 +570,7 @@ export type Study = {
   gasPassage?: boolean;
   esophagus?: import("../simulation/reflux").EsophagealInput & { wall?: boolean };
   ear?: import("../simulation/hearing").Hearing;
+  earPinned?: boolean;
   optics?: import("../simulation/focus").Optics;
   light?: import("../simulation/lightResponse").LightResponse;
   reflex?: import("../simulation/stretchReflex").Reflex;

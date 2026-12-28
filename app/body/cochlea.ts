@@ -1,6 +1,6 @@
 import * as T from "three";
-import type { Hearing } from "../simulation/hearing";
-import { diorama, sheet, v3, tissue } from "./tissue";
+import { placeHz, type Hearing } from "../simulation/hearing";
+import { diorama, sheet, v3, tissue, smooth } from "./tissue";
 
 // Fit an illustrative ribbon to the interface of the two segmented fluid
 // spaces in OpenEar ZETA. Samples were traced along scala tympani vertices
@@ -80,8 +80,8 @@ export function cochlea(
   const nerve = d.add(coil ? "nerve" : "coil", new T.Mesh(mesh("auditory"), sensor));
   layers.push(nerve);
   const path = new T.CatmullRomCurve3(seam);
-  const n = 224,
-    col = 6,
+  const n = coil ? 392 : 224,
+    col = coil ? 14 : 6,
     partition = sheet(n, col);
   const paint = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide });
   const wall = d.add(coil ? "partition" : "coil", new T.Mesh(partition.g, paint));
@@ -96,19 +96,75 @@ export function cochlea(
   const base = new T.Color(0x986465),
     quiet = new T.Color(0x8a5f48),
     hot = new T.Color(0xffdc46);
-  const patch = new T.Color(0x55fff1);
+  // The pin is a crossbar attached to the local membrane, so it rides
+  // that place even when the gold peak moves round another turn.
+  const patch = sheet(16, 10);
+  const tag = coil
+    ? d.add(
+        "partition",
+        new T.Mesh(
+          patch.g,
+          new T.MeshBasicMaterial({
+            side: T.DoubleSide,
+            vertexColors: true,
+            depthTest: false,
+            depthWrite: false,
+          }),
+        ),
+      )
+    : undefined;
+  if (tag) {
+    tag.visible = false;
+    tag.renderOrder = 4;
+  }
+  const pin = (f: Hearing) => {
+    const origin = path.getPointAt(f.site),
+      along = path.getTangentAt(f.site);
+    const width = along.clone().cross(axis).normalize();
+    for (let i = 0, k = 0; i <= patch.rows; i++)
+      for (let j = 0; j <= patch.columns; j++, k++) {
+        const u = (i / patch.rows) * 2 - 1,
+          v = (j / patch.columns) * 2 - 1;
+        const h = 1.88 * u;
+        const rib = 0.115 + 0.106 * smooth(0.55, 0.93, Math.abs(u));
+        p.copy(origin)
+          .addScaledVector(along, rib * v)
+          .addScaledVector(width, (0.205 + 0.185 * f.site) * h)
+          .addScaledVector(axis, 0.69 * f.displacement(f.site) * Math.max(0, 1 - h * h) + 0.052);
+        patch.points.setXYZ(k, p.x, p.y, p.z);
+        const cap = Math.abs(u) > 0.77 || Math.abs(v) > 0.73;
+        patch.color.setXYZ(k, cap ? 0.32 : 0.008, cap ? 1.7 : 0.49, cap ? 1.95 : 1.45);
+      }
+    patch.finish();
+  };
   const c = new T.Color(),
     p = v3();
   let current: Hearing | undefined;
+  let wasPinned = false;
   return {
     pick(ray: T.Raycaster) {
       const solid = ray.intersectObject(wall, false);
-      if (solid.length) return wall.name;
+      if (tag?.visible && ray.intersectObject(tag, false)[0]) {
+        d.group.userData.siteHz = current?.siteHz;
+        return "partition";
+      }
+      if (solid.length) {
+        const u = solid[0].uv?.x;
+        if (coil && current && u !== undefined) {
+          d.group.userData.siteHz = Math.abs(u - current.peak) < 0.012 ? current.hz : placeHz(u);
+        }
+        return wall.name;
+      }
       return ray.intersectObjects(layers, false).find((hit) => hit.object !== nerve || hit.point.x < 13.7)
         ?.object.name;
     },
-    update(f: Hearing) {
-      if (current === f) return;
+    update(f: Hearing, pinned = false) {
+      if (current === f && wasPinned === pinned) return;
+      wasPinned = pinned;
+      if (tag) {
+        tag.visible = pinned;
+        if (pinned) pin(f);
+      }
       current = f;
       // Alternating pressures at the two windows drive the membrane.
       high.emissive.setRGB(0.022, 0.18, 0.28).multiplyScalar(Math.max(0, f.piston));
@@ -127,7 +183,12 @@ export function cochlea(
           c.multiplyScalar(
             (0.87 + 0.32 * s + 0.5 * env) * (1 - 0.42 * v * v) * (1 + 0.085 * Math.cos(i * 2.5)),
           );
-          if (coil && f.siteHz !== f.hz && Math.abs(f.site - u) < 0.009) c.lerp(patch, 0.92);
+          if (coil) {
+            // Fine radial bands and two long margins make the motion legible on a tight turn.
+            const ridge = Math.pow(Math.abs(Math.cos(0.096 * i + 2.7 * v)), 10);
+            c.multiplyScalar(0.84 + 0.17 * Math.cos(i * 2.96) + 0.24 * ridge);
+            if (j === 0 || j === col) c.multiplyScalar(1.52);
+          }
           partition.color.setXYZ(k, c.r, c.g, c.b);
         }
       }
