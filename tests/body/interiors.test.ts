@@ -10152,6 +10152,7 @@ import {
   pitNumber,
   pitSites,
   releaseAt as pitReleaseAt,
+  emergingPit,
   nextRelease,
   contractionAt,
 } from "../../app/body/gastricPits";
@@ -14355,6 +14356,29 @@ test("The window follows the wet tip while its pointer stays at the opening on t
     }
   } finally {
     scene.dispose();
+  }
+});
+
+test("A view above the pool enters at a swelling pit even as earlier releases disperse", () => {
+  const sources = new Set<number>();
+  for (let k = 0; k <= 1000; k++) {
+    const phase = k / 1000;
+    const pit = emergingPit(phase);
+    sources.add(pit);
+    const first = nextRelease(pit, phase, 0.016);
+    const local = pitReleaseAt(pit, first.phase);
+    assert.ok(local >= 0 && local < 0.16, "already down the fold at " + phase);
+    assert.ok(Math.abs(pitReleaseAt(pit, contractionAt(pit, local)) - local) < 1e-6);
+  }
+  assert.equal(sources.size, cutSites.length);
+  for (const side of ["pool", "inside"]) {
+    const origin = "cutaway~cutaway~juice~" + side;
+    const view = studyFor("stomach", origin, "meal", true)!;
+    const path = variant({ ...view, parent: origin }, "along-8", "pit-8");
+    const ride = studyFor("stomach", path, "meal", true)!;
+    assert.equal(ride.followPit, 8);
+    assert.equal(ride.parent, origin);
+    assert.equal(ride.back, "Back inside");
   }
 });
 

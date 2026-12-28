@@ -162,7 +162,7 @@ import { intestinalState, mixSpan } from "./intestine";
 import { sampleLens, isolatedCoil } from "./foodProtein";
 import { pitOnFold, cutShare, portionNumber, splitAt, samples as proteinSamples } from "./glandStudy";
 import { glandWindow, pitWindow, releaseWindow } from "./glandJuice";
-import { cutPit, cutSites, nextRelease, pitNumber, pitSites } from "./gastricPits";
+import { cutPit, cutSites, emergingPit, nextRelease, pitNumber, pitSites } from "./gastricPits";
 import { parathyroids } from "./calciumStudy";
 import { ThyroidSites } from "./ThyroidSites";
 import { InspectionHistory, type Visits } from "./InspectionHistory";
@@ -17012,6 +17012,22 @@ export function BodyView(props: Props) {
                     {firstDescent ? "Ride inside" : "Through inlet"} <ChevronRight size={13} aria-hidden />
                   </button>
                 )}
+                {depth.kind === "cutaway" &&
+                  depth.target === "juice" &&
+                  !travelPit &&
+                  depth.arrival === undefined && (
+                    <button
+                      className="depthBack primaryVisit"
+                      title="Follow juice from a pit down the fold"
+                      onClick={() => {
+                        const source = emergingPit(gastricTime.current / squeezeSeconds);
+                        study(variant({ ...depth, parent: props.view }, "along-" + source, "pit-" + source));
+                        props.localMotion.start();
+                      }}
+                    >
+                      Watch release <ChevronRight size={13} aria-hidden />
+                    </button>
+                  )}
                 {canSplit && (
                   <button
                     className={offerDescent ? "depthBack" : "depthBack primaryVisit"}

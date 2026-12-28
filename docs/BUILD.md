@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Switch experiments](http://localhost:3016/body/) · [PR 876](https://github.com/vulbsti/BioSim/pull/876). Choose Meal, then Water. The selected tab and the visible experiment now switch together.
+**Current work.** [Follow a release over the food](http://localhost:3016/body/?case=meal&dose=75&t=48&food=mixed&organ=stomach&view=cutaway~cutaway~juice~inside&angle=gastric-cavity&pose=0,0,1,0,0,0&full=1&still=1&cut=95&phase=.38) · [PR 877](https://github.com/vulbsti/BioSim/pull/877). Choose Watch release above the pool. Follow the film from its source, enter One gland and return at the same meal minute.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Reduce stalls on the first switch to Meal or Water. Measure the time spent waiting for GPU programs separately from simulation and steady motion. Keep the full-resolution tissue in use.
+**Next visible work.** Inspect the moving juice against the wall from the close camera. Watch for edges that read as hard plastic, gaps at contact and a lost trail after the film meets the food. Compare before and after from the cutaway and over the same bite.
 
-**Verification so far.** The 871 run passed 606 Body and 17 Pulse checks. The 808 browser walk passed. The paused ureter frame from 863 passed after the pixel-rounding adjustment. The 873 browser walk is running. Reproduced the active tab waiting across several frames. Held a Meal result across a Water request, checked the first color change and released the late result at 1366 and 390 pixels on the preview. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 874 run passed 607 Body and 17 Pulse checks. The 808 browser walk passed. The paused ureter frame from 863 passed after the pixel-rounding adjustment. The 873 browser walk is running. Swept the release choice over a full wave and tested placement, returns and pool contact. Visually followed the bead, fold, pool and matching gland at phone width. Checked pauses and round trips at 1366 and 390 pixels and the full replay at 320. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Enter a gastric release from above the pool · [PR 877](https://github.com/vulbsti/BioSim/pull/877)
+
+Bring a releasing pit within reach when the food fills the view. Use the same ten sites and organ wave to catch a starting release, then ride to the pool. Allow entry to the same gland and return to the original view. Direct picks of specific pits still hold their current phase. Document the unresolved first-switch delay.
 
 ### 28 December · Switch the active tab with the experiment on screen · [PR 876](https://github.com/vulbsti/BioSim/pull/876)
 
