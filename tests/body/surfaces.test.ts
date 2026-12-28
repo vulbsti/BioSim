@@ -2519,6 +2519,50 @@ test("the assembled body retains every selectable range, group and connection", 
     };
     const pose = (pieces: T.InstancedMesh[]) =>
       pieces.map((m) => Array.from(m.instanceMatrix.array.slice(0, m.count * 16)));
+    // At the inlet the same surfaces move from the flexible tube into
+    // the stomach's instanced pieces. Match every vertex at the transfer.
+    const fragments = (t: number, late = false, water = false) => {
+      passage.update(1, t, water, late, first, false);
+      const travelling: T.InstancedMesh[] = [],
+        pool: T.InstancedMesh[] = [];
+      passage.group.traverseVisible((o) => {
+        if (!(o instanceof T.InstancedMesh) || o.count === 0) return;
+        if (o.name === "bolus") travelling.push(o);
+        if (o.name === "meal") pool.push(o);
+      });
+      const points: T.Vector3[] = [],
+        matrix = new T.Matrix4();
+      for (const part of travelling.concat(pool)) {
+        const pos = part.geometry.getAttribute("position");
+        part.getMatrixAt(0, matrix);
+        for (let i = 0; i < pos.count; i++)
+          points.push(new T.Vector3().fromBufferAttribute(pos, i).applyMatrix4(matrix));
+      }
+      return { travelling, pool, points };
+    };
+    const moving = fragments(135);
+    assert.equal(moving.travelling.length, 19);
+    assert.equal(moving.pool.length, 0);
+    assert.ok(moving.points.length > 3000);
+    for (const late of [false, true]) {
+      let left = late ? 274 : 214,
+        right = late ? 302 : 242;
+      for (let j = 0; j < 24; j++) {
+        const t = 0.5 * (left + right);
+        if (swallowAt(t / 30, late).place < 268) left = t;
+        else right = t;
+      }
+      const before = fragments(left, late),
+        after = fragments(right, late);
+      assert.equal(before.travelling.length, 19);
+      assert.equal(before.pool.length, 0);
+      assert.equal(after.pool.length, 19);
+      assert.equal(after.travelling.length, 0);
+      assert.equal(before.points.length, after.points.length);
+      for (const [k, p] of before.points.entries()) assert.ok(p.distanceTo(after.points[k]) < 0.001);
+    }
+    assert.deepEqual(fragments(135).points, moving.points);
+    assert.equal(fragments(140, false, true).points.length, 0);
     const one = pose(arrived(265, false));
     const landed = windowNow().center.clone();
     arrived(0);

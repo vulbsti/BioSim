@@ -70,6 +70,19 @@ type Project = (bite: Mouthful, k: number, out: T.Vector3) => number;
 // the fracture ordering or the vertex used to release each small flake.
 // The two cameras face different sides of the same load. Their surfaces
 // are fitted separately. Longitudinal order, mixing and phase are shared.
+// Before it reaches the stomach, keep one group of pieces out of
+// the pool and let its owner press the same geometry into the tube.
+export type TravellingBite = {
+  rank: number;
+  carry: (
+    index: number,
+    source: T.InstancedMesh,
+    pose: T.Matrix4,
+    site: T.Vector3,
+    size: number,
+    colour: T.Color,
+  ) => void;
+};
 export function boluses(
   scene: ReturnType<typeof diorama>,
   inside: boolean,
@@ -204,6 +217,7 @@ export function boluses(
     phase: number,
     arrival?: number,
     seat?: (index: number, rank: number, pos: T.Vector3, size: number) => number,
+    travelling?: TravellingBite,
   ) {
     slots.length = 0;
     loose?.start();
@@ -296,14 +310,20 @@ export function boluses(
           if (selected === rank + 1) contactLayer.spots[j].set(center.x, center.y, center.z, r);
           contactLayer.touch?.(center, r);
         }
-        m.setMatrixAt(count, motion.matrix);
         if (selected === rank + 1 && loose)
           loose.release(b, i, j, load.broken, size, m.geometry, motion.matrix);
         color
           .copy(chip ? inclusion : dry[(j + i) % dry.length])
           .lerp(hydrated, load.broken * (chip ? 0.37 : 0.54));
-        m.setColorAt(count, color.multiplyScalar((inside ? 0.89 : 1.08) * (0.86 + 0.2 * noise(seed + 51))));
+        color.multiplyScalar((inside ? 0.89 : 1.08) * (0.86 + 0.2 * noise(seed + 51)));
+        if (travelling?.rank === rank) {
+          travelling.carry(j, m, motion.matrix, site, size, color);
+          continue;
+        }
+        m.setMatrixAt(count, motion.matrix);
+        m.setColorAt(count, color);
       }
+      if (travelling?.rank === rank) continue;
       slots.push(rank + 1);
       count++;
     }
