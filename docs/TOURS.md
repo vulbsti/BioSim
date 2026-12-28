@@ -25,6 +25,8 @@ These links open the [local development server](../README.md#run-locally). To fo
 
 [Turn the translucent body](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&live=1&still=1&trace=insulin&signalAt=143) · Choose **Torso** and turn from the hands to the shoulder. Watch how the forearm stays visible through a thin skin surface. Return to **Full** and turn past the side of the head. Scrub the signal down into the legs.
 
+[Look over the meal](http://localhost:3016/body/?case=meal&dose=75&t=48&food=mixed&organ=stomach&view=cutaway~cutaway~~inside&angle=gastric-cavity&phase=.38&pose=0,0,1,0,0,0&full=1&still=1&cut=100) · On a narrow phone, swipe along the top row for the gland or outlet and the bottom row for parts to inspect. Turn the phone sideways. Use **Hide controls** and **Show controls** to look around from the same spot. Choose **By folds**, then **Over pool**. The minute below the view stays fixed. **Back to cutaway** shows where you were.
+
 [Watch two stages of a meal on a small screen](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&live=1&still=1) · Tap the stomach picture and read what the wall does. Tap the villus on the opposite side. Both samples stay in reach and the abdomen stays put. The controls under the pictures replay local actions. The lower timeline moves the entire meal.
 
 [Open a beating heart on a phone](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&live=1&still=1&back=body) · Turn the phone sideways. Drag the top heartbeat slider until ejection, open the wall and watch the chamber labels. Drag the bottom timeline from exercise into recovery. The beat stays at the point you chose. **Body** takes you back to the experiment.

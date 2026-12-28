@@ -33906,6 +33906,26 @@ async function followEventsFromBody(
     await back.click();
     await ready();
     assert.equal(await clock.inputValue(), "48");
+    await p.goto(
+      url +
+        "?case=meal&dose=75&t=48&food=mixed&organ=stomach&view=cutaway~cutaway~~inside&angle=gastric-cavity&phase=.38&pose=0,0,1,0,0,0&full=1&still=1&cut=100",
+    );
+    const interior = await fit();
+    const hide = p.getByRole("button", { name: "Hide controls", exact: true });
+    for (const item of [hide, clock, p.getByRole("button", { name: "Travel backward", exact: true })])
+      await exposed(item);
+    await hide.click();
+    await click("Show controls");
+    assert.deepEqual(await fit(), interior);
+    await click("By folds");
+    assert.equal(await clock.inputValue(), "48");
+    await p.setViewportSize({ width: 320, height: 600 });
+    await fit();
+    await exposed(hide);
+    await click("Over pool");
+    await click("Back to cutaway");
+    await p.getByLabel("Open stomach wall").waitFor();
+    assert.equal(await clock.inputValue(), "48");
     await p.setViewportSize(prior);
     await ready();
   }
