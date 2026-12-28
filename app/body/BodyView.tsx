@@ -248,7 +248,7 @@ import { Narrow, BreathStrip, BoreTravel, AirwaySection } from "./Airway";
 import { regionAt } from "../simulation/smallAirway";
 import { viewForValve, arteryRoom } from "../pulse/section";
 import { lungSection, lungPlane, lungView, lobeBeforeCut } from "./lungSection";
-import { BreathRange, BreathControls, breathingView, updateBreath, LungsInPlace } from "./Breath";
+import { BreathRange, BreathControls, breathingView, updateBreath, LungsInPlace, LungVolume } from "./Breath";
 import { RegionalSurface, areaOf, regionFrames, type Area } from "./RegionalSurface";
 import { SurfacePicker } from "./SurfacePicker";
 import {
@@ -3415,6 +3415,15 @@ export function BodyView(props: Props) {
     together && livePump && (props.series.trial === "hemoglobin" || props.series.trial === "ferritin")
       ? props.series.trial
       : null;
+  // The whole lungs and the magnified wall share one breath. Move its
+  // volume control next to the air sac when the sample is present.
+  const breathAtSac =
+    lungWindow && together?.[0].key === "air" && sectionsShown > 0 && !branchExample && !bloodTrial;
+  function scrubBreath(phase: number) {
+    live.current.moving = false;
+    props.freeze();
+    airPhase.current = phase;
+  }
   const returnedBlood = props.metric === "venousContent";
   const selectedBlood = bloodTrial === "hemoglobin" && /^current-[789]$/.test(bloodPart) ? "" : bloodPart;
   useEffect(() => {
@@ -12567,13 +12576,7 @@ export function BodyView(props: Props) {
             )}
             {(depth.kind === "pleura" || depth.kind === "pleural-film") && (
               <div className="lungPhase pleuralBreath" ref={respiratoryBar}>
-                <BreathRange
-                  onInput={(phase) => {
-                    live.current.moving = false;
-                    props.freeze();
-                    airPhase.current = phase;
-                  }}
-                />
+                <BreathRange onInput={scrubBreath} />
               </div>
             )}
             {depth.kind === "axon" && (
@@ -20700,7 +20703,7 @@ export function BodyView(props: Props) {
         )}
       {lungWindow && state === "ready" && (
         <LungsInPlace
-          panel={respiratoryBar}
+          panel={breathAtSac ? undefined : respiratoryBar}
           wall={wallPart}
           ribs={ribs}
           branches={airwayWindow}
@@ -20713,11 +20716,7 @@ export function BodyView(props: Props) {
           }
           choose={study}
           leave={() => props.inspect("lungs")}
-          onInput={(phase) => {
-            live.current.moving = false;
-            props.freeze();
-            airPhase.current = phase;
-          }}
+          onInput={scrubBreath}
         />
       )}
       {(breathing || lungPanel) && state === "ready" && (
@@ -20727,11 +20726,7 @@ export function BodyView(props: Props) {
           target={selection?.id ?? (airTarget === "diaphragm" ? "diaphragm" : "")}
           parts={tree ? [tree, ...options] : options}
           onChoose={(id) => study(lungWall ? lungView(view, id) : breathingView(id))}
-          onInput={(phase) => {
-            live.current.moving = false;
-            props.freeze();
-            airPhase.current = phase;
-          }}
+          onInput={scrubBreath}
         />
       )}
       {props.preview &&
@@ -21511,6 +21506,8 @@ export function BodyView(props: Props) {
           shown={openingHome ? 0 : sectionsShown}
           pair={together}
           motion={(s) => {
+            if (s.key === "air" && breathAtSac)
+              return <LungVolume panel={respiratoryBar} onInput={scrubBreath} />;
             if (s.kind === "reservoir" && (props.frame.bladder <= 6 || props.frame.urine <= 0))
               return (
                 <span className="notCrossing">

@@ -34464,4 +34464,84 @@ async function followEventsFromBody(
     assert.equal(await drag.inputValue(), "86");
     await p.setViewportSize(previous);
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&live=1&still=1&airAt=.32&fibreAt=.57");
+    await ready();
+    const sac = p.locator(".fieldGlass[data-loupe=air]"),
+      fibre = p.locator(".fieldGlass[data-loupe=use]");
+    const cv = p.locator(".bodyScene canvas[data-camera]");
+    const breath = p.getByLabel("Scrub one breath", { exact: true });
+    const oxygen = p.getByLabel("Oxygen in the muscle window");
+    const time = p.getByLabel("Experiment time");
+    const gas = p.getByLabel("Breath in the air sac window");
+    await gas.waitFor();
+    await oxygen.waitFor();
+    const pos = await cv.getAttribute("data-camera");
+    const original = p.viewportSize()!;
+    await click("Select in place · Air sac");
+    await sac.locator(".lungPhase").waitFor();
+    await sac.locator('.lungPhase[data-phase="0.32"]').waitFor();
+    assert.equal(await breath.inputValue(), "32");
+    const label = await breath.getAttribute("aria-valuetext");
+    assert.match(label ?? "", /Inhale.*mL/);
+    const check = async () => {
+      await p.waitForTimeout(410);
+      assert.equal(await gas.count(), 0);
+      assert.equal(await breath.count(), 1);
+      assert.equal(await oxygen.inputValue(), "57");
+      assert.equal(await cv.getAttribute("data-camera"), pos);
+      assert.equal(await time.inputValue(), "48");
+      for (const range of [breath, oxygen]) {
+        assert.ok(
+          await range.evaluate((el) => {
+            const b = el.getBoundingClientRect();
+            return [0.12, 0.5, 0.88].every(
+              (t) => document.elementFromPoint(b.x + b.width * t, b.y + b.height * 0.5) === el,
+            );
+          }),
+        );
+      }
+    };
+    await check();
+    await breath.fill("64");
+    await sac.locator('.lungPhase[data-phase="0.64"]').waitFor();
+    await check();
+    assert.match((await breath.getAttribute("aria-valuetext")) ?? "", /Exhale.*mL/);
+    await oxygen.fill("58");
+    await p.waitForTimeout(260);
+    assert.equal(await breath.inputValue(), "64");
+    await oxygen.fill("57");
+    if (original.width < 700) {
+      await p.setViewportSize({ width: 844, height: 390 });
+      await check();
+      await p.setViewportSize(original);
+      await check();
+    }
+    await fibre.locator("button.glass").click();
+    await gas.waitFor();
+    await p.waitForFunction(
+      () =>
+        document.querySelector<HTMLInputElement>('[aria-label="Breath in the air sac window"]')?.value ===
+        "64",
+    );
+    assert.equal(await gas.inputValue(), "64");
+    assert.equal(await cv.getAttribute("data-camera"), pos);
+    await click("Enter · Muscle fibres");
+    const crossing = p.getByLabel("Follow oxygen from blood into the fibre");
+    await crossing.waitFor();
+    assert.equal(await crossing.inputValue(), "57");
+    await click("Back to body");
+    await gas.waitFor();
+    await sac.locator("button.glass").click();
+    await breath.waitFor();
+    await sac.locator('.lungPhase[data-phase="0.64"]').waitFor();
+    assert.equal(await breath.inputValue(), "64");
+    assert.equal(await cv.getAttribute("data-camera"), pos);
+    await click("Enter · Air sac");
+    const alveolus = p.getByLabel("Air sac breath phase");
+    await alveolus.waitFor();
+    await p.waitForTimeout(260);
+    assert.equal(await alveolus.inputValue(), "64");
+    assert.equal(await time.inputValue(), "48");
+  }
 }

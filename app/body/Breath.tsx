@@ -17,7 +17,9 @@ export function updateBreath(control: HTMLDivElement | null, b: Breath) {
   }
   control.dataset.phase = String(b.phase);
   control.dataset.direction = b.flow < 0 ? "out" : "in";
-  range.value = String(Math.round(100 * b.phase));
+  const percent = String(Math.round(100 * b.phase));
+  range.value = percent;
+  if (range.style.getPropertyValue("--at") !== percent + "%") range.style.setProperty("--at", percent + "%");
 }
 export function BreathControls({
   wall,
@@ -73,6 +75,20 @@ export function BreathRange({ onInput }: { onInput: (phase: number) => void }) {
     </label>
   );
 }
+export function LungVolume({
+  panel,
+  onInput,
+}: {
+  panel: RefObject<HTMLDivElement | null>;
+  onInput: (phase: number) => void;
+}) {
+  return (
+    <div ref={panel} className="lungPhase">
+      <small>Both lungs</small>
+      <BreathRange onInput={onInput} />
+    </div>
+  );
+}
 /** Switch between a lobe and its conducting airways in body coordinates. */
 export function LungsInPlace({
   panel,
@@ -86,7 +102,7 @@ export function LungsInPlace({
   onInput,
   leave,
 }: {
-  panel: RefObject<HTMLDivElement | null>;
+  panel?: RefObject<HTMLDivElement | null>;
   branches: boolean;
   wall?: string;
   ribs: Detail[];
@@ -159,10 +175,7 @@ export function LungsInPlace({
           Full body
         </button>
       </div>
-      <div ref={panel} className="lungPhase">
-        <small>Both lungs</small>
-        <BreathRange onInput={onInput} />
-      </div>
+      {panel && <LungVolume panel={panel} onInput={onInput} />}
     </div>
   );
 }

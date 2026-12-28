@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Tap through a beating ventricle](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.775&still=1&angle=in-lv-apex&pose=-.365,.764,-.531,0,0,0&cut=93&full=1) · [PR 842](https://github.com/vulbsti/BioSim/pull/842). Touch the broad cell just above and left of centre. Tap a ridge between the cells, scrub the beat and touch a faded disc. Compare the right side during ejection. A touch holds the view.
+**Current work.** [Air sac to muscle](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1&airAt=.32&fibreAt=.57) · [PR 843](https://github.com/vulbsti/BioSim/pull/843). Tap the air sac. Scrub one breath and look at the volume for both lungs. The muscle slider is separate. Enter each study and come back to the same breath and muscle replay.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Check what a new visitor sees in Exercise on a phone. In particular, pick the air sac and try the muscle sample. Two breathing controls compete for space and one can obscure the muscle caption. Check both alongside the route into a named branch and back.
+**Next visible work.** Stay with a selected airway from body scale into a small branch. The detached tree in the magnifier makes it difficult to identify the receiving tissue. Make that relationship visible through the breath without claiming to have measured how much air reaches one branch.
 
-**Verification so far.** The full 839 run passed 592 Body and 17 Pulse checks. The 808 browser walk passed. Walk 833 got through the revised stomach outlet and exposed the stale ventricular cell target. The affected journey now passes on three screen sizes. Compared ventricular tissue and faded cells on both sides. Passed 37 focused checks and the cell, ridge, wall, valve and return sequence at 350, 390 and 1366 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 839 run passed 592 Body and 17 Pulse checks. The 808 browser walkthrough passed. The 842 walk is running with the revised ventricular target. Verified separate breath and muscle replays, held camera and time, entry into both sites and screen rotation at 320, 390 and 1366 pixels. Also checked all four experiments after turning the screen. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Use one breath for the body and magnified air sac · [PR 843](https://github.com/vulbsti/BioSim/pull/843)
+
+Selecting the lung in the paired Exercise view used to put a second breath control over the muscle caption. The inhaled volume now sits beside the air sac with one slider. Branch and chest views keep their own control when the paired samples leave. Landscape captions mask connecting lines behind text.
 
 ### 28 December · Keep the ventricular blood with the muscle during inspection · [PR 842](https://github.com/vulbsti/BioSim/pull/842)
 
