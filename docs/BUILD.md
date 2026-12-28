@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Catch glucose crossing](http://localhost:3016/body/?case=meal&dose=75&t=48&live=1&still=1) · [PR 840](https://github.com/vulbsti/BioSim/pull/840). Choose Insulin response and drag the local control above the right sample. Compare minute 3 with minute 24 near the end of the replay. Swap sensitivity and enter the muscle without losing the event.
+**Current work.** [Open the meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&live=1&t=48&still=1) · [PR 841](https://github.com/vulbsti/BioSim/pull/841). Watch the pyloric ring on the left and the absorbing surface on the right. The same cameras show the previews and the live tissue. Each circle selects in place. Open takes you inside.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review a fresh meal before any part is selected. The first stomach sample can be hard to read. Check how the exterior, sample and the way inside relate while the contents are moving. Bring the same standard to the other first visits, especially the lungs and the heart.
+**Next visible work.** Keep chamber structures in context when picking them from inside. Tap a moving red cell and then the neighbouring muscle without moving the camera, and make the reverse path work too. Revisit the first exercise view and how people find the branch and the pump.
 
-**Verification so far.** The full 839 run passed 592 Body and 17 Pulse checks. The 808 walkthrough passed Body, WebGL fallback, Pulse and oxygen journeys. The 833 walkthrough is under way with the updated outlet cue. Checked five stages, the absence of a crossing, sensitivity, tissue entry and return on desktop and phone viewports. Checked the control positions in portrait and landscape and tested the slider by keyboard across a rotation. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 839 run passed 592 Body and 17 Pulse checks. The 808 walkthrough passed Body, WebGL fallback, Pulse and oxygen journeys. The 833 run passed the outlet cue and stopped on a ventricular cell target that has moved. Rebuilt 256 examples. Compared opening and live views of meal, water and exercise, then delayed the atlas and checked entry and return on desktop and phone. Five focused tests passed. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Preview the same tissue through the actual body cameras · [PR 841](https://github.com/vulbsti/BioSim/pull/841)
+
+The gallery builder renders the sixteen round close-ups from live cameras. The stomach shows the right material, including a drink or an empty cavity. The intestinal view distinguishes the three nutrients, water and an idle surface. Each optional still is marked Preview and yields to the moving model. Cold openings no longer enlarge a small Explore card.
 
 ### 28 December · Bring the glucose crossing into the ordinary meal controls · [PR 840](https://github.com/vulbsti/BioSim/pull/840)
 

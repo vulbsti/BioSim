@@ -71,6 +71,26 @@ function captures() {
         });
       }
   }
+  // The round close-ups have different framing from the Explore cards.
+  // Render those exact lenses with the built-in examples, including the
+  // different material entering the villus. The live key is checked below.
+  function pair(query: string, ...keys: string[]) {
+    for (const key of keys)
+      entries.push({ key: "live-" + key, view: "#live", href: "/body/?case=" + query + "&live=1&still=1" });
+  }
+  pair("run&" + samples.run, "air", "use");
+  pair("heat&" + samples.heat, "gland", "evaporation");
+  pair("drink&" + samples.drink, "filter", "filling");
+  pair("drink&" + samples.drink + "&trace=intestinalWater", "mix-water", "absorb-waterUptake");
+  pair("meal&" + samples.meal + "&phase=.66&across=.37", "mix", "absorb-absorption");
+  pair("meal&dose=75&food=mixed&t=0", "absorb-idle");
+  pair("drink&dose=100&t=200&trace=intestinalWater", "mix-empty");
+  pair("meal&" + samples.meal + "&trace=proteinCirculating&across=.37", "lobule", "absorb-proteinUptake");
+  pair(
+    "meal&dose=75&food=mixed&t=120&trace=lymphFat&across=.37&junctionAt=.47",
+    "junction",
+    "absorb-fatUptake",
+  );
   return entries;
 }
 
@@ -115,51 +135,90 @@ try {
     }
     failures.length = 0;
     const url = new URL(d.href, base);
+    const live = d.view === "#live";
     try {
+      if (live && page.viewportSize()?.width !== 1920)
+        await page.setViewportSize({ width: 1920, height: 1120 });
       await page.goto(url.href, { waitUntil: "domcontentloaded" });
-      const target = d.view.startsWith("#")
-        ? 'canvas[data-view="' + (d.view === "#chambers" ? "Chambers" : "Artery") + '"]'
-        : ".whole[data-updating=false] .bodyScene[data-state=ready] canvas[data-camera]";
+      const target =
+        !live && d.view.startsWith("#")
+          ? 'canvas[data-view="' + (d.view === "#chambers" ? "Chambers" : "Artery") + '"]'
+          : ".whole[data-updating=false] .bodyScene[data-state=ready] canvas[data-camera]";
       const canvas = page.locator(target);
       await canvas.waitFor({ timeout: 60000 });
+      if (live)
+        await page
+          .locator('.fieldGlass[data-rect][data-preview="' + key + '"]:not(:has(.sampleStill))')
+          .waitFor({ timeout: 17000 });
       await page.waitForTimeout(360);
-      const picture = await canvas.evaluate((node) => {
-        const c = node as HTMLCanvasElement,
-          read = document.createElement("canvas");
-        const width = (read.width = c.width),
-          height = (read.height = c.height);
-        const r = read.getContext("2d")!;
-        r.drawImage(c, 0, 0);
-        const data = r.getImageData(0, 0, width, height).data;
-        let left = width,
-          right = 0,
-          top = height,
-          bottom = 0;
-        for (let y = 0; y < height; y += 2)
-          for (let x = 0; x < width; x += 2) {
-            const k = 4 * (width * y + x);
-            if (data[k + 3] < 54) continue;
-            left = Math.min(left, x);
-            right = Math.max(right, x);
-            top = Math.min(top, y);
-            bottom = Math.max(bottom, y);
+      const picture = await canvas.evaluate(
+        (node, section) => {
+          const c = node as HTMLCanvasElement,
+            read = document.createElement("canvas");
+          const width = (read.width = c.width),
+            height = (read.height = c.height);
+          const r = read.getContext("2d")!;
+          if (section) {
+            const box = c.getBoundingClientRect();
+            const bounds = document
+              .querySelector('.fieldGlass[data-preview="' + section + '"]')!
+              .getBoundingClientRect();
+            const sx = width / box.width,
+              sy = height / box.height;
+            const size = Math.round(bounds.width * sx);
+            if (size < 240 || Math.abs(bounds.height * sy - size) > 2)
+              throw Error("Unexpected close-up size");
+            read.width = read.height = size;
+            r.beginPath();
+            r.arc(size / 2, size / 2, size * 0.495, 0, 2 * Math.PI);
+            r.clip();
+            r.drawImage(
+              c,
+              (bounds.x - box.x) * sx,
+              (bounds.y - box.y) * sy,
+              bounds.width * sx,
+              bounds.height * sy,
+              0,
+              0,
+              size,
+              size,
+            );
+            if (r.getImageData(size / 2, size / 2, 1, 1).data[3] < 245) throw Error("Missing close-up");
+            return read.toDataURL("image/webp", 0.94);
           }
-        if (bottom - top < 22 || right - left < 22) throw Error("Empty scene");
-        const card = document.createElement("canvas");
-        const w = (card.width = 416),
-          h = (card.height = 232);
-        const paint = card.getContext("2d")!;
-        paint.imageSmoothingQuality = "high";
-        const s = Math.min((w - 16) / (right - left), (h - 10) / (bottom - top));
-        paint.drawImage(
-          read,
-          (w - s * (left + right)) / 2,
-          (h - s * (top + bottom)) / 2,
-          s * width,
-          s * height,
-        );
-        return card.toDataURL("image/webp", 0.83);
-      });
+          r.drawImage(c, 0, 0);
+          const data = r.getImageData(0, 0, width, height).data;
+          let left = width,
+            right = 0,
+            top = height,
+            bottom = 0;
+          for (let y = 0; y < height; y += 2)
+            for (let x = 0; x < width; x += 2) {
+              const k = 4 * (width * y + x);
+              if (data[k + 3] < 54) continue;
+              left = Math.min(left, x);
+              right = Math.max(right, x);
+              top = Math.min(top, y);
+              bottom = Math.max(bottom, y);
+            }
+          if (bottom - top < 22 || right - left < 22) throw Error("Empty scene");
+          const card = document.createElement("canvas");
+          const w = (card.width = 416),
+            h = (card.height = 232);
+          const paint = card.getContext("2d")!;
+          paint.imageSmoothingQuality = "high";
+          const s = Math.min((w - 16) / (right - left), (h - 10) / (bottom - top));
+          paint.drawImage(
+            read,
+            (w - s * (left + right)) / 2,
+            (h - s * (top + bottom)) / 2,
+            s * width,
+            s * height,
+          );
+          return card.toDataURL("image/webp", 0.83);
+        },
+        live ? key : null,
+      );
       if (failures.length) throw Error(failures[0]);
       if (!picture.startsWith("data:image/webp;base64,") || picture.length < 950) throw Error("No WebP");
       await writeFile(path, Buffer.from(picture.split(",")[1], "base64"));
