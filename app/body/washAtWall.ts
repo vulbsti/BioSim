@@ -1,5 +1,6 @@
 import * as T from "three";
 import { v3, type sheet } from "./tissue";
+import { epithelialBase } from "./villusSite";
 import type { Ring } from "./inlet";
 
 // Measure clearance on the rendered, rippled sheet. Positive is
@@ -77,7 +78,11 @@ export function washAtWall(tip: T.Mesh, rows: Ring[], surface: ReturnType<typeof
     }
     let low = Infinity,
       high = -Infinity;
-    for (const h of heights.array) {
+    // The skirt is embedded in the fold. Keep its signed distances for
+    // interpolation but classify only exposed epithelium.
+    for (let i = 0; i < pos.count; i++) {
+      if (pos.getZ(i) < epithelialBase) continue;
+      const h = heights.getX(i);
       low = Math.min(low, h);
       high = Math.max(high, h);
     }

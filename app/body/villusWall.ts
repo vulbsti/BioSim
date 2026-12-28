@@ -24,11 +24,13 @@ export const edgePoint = (i: number, opening: number) => {
   const left = i < rows;
   return liningPoint(left ? i / (rows - 1) : 2 - i / (rows - 1), (left ? -1 : 1) * opening * pi * 0.5);
 };
-export function column(detail = false) {
+export function column(detail = false, capOnly = false) {
   // Rounded corners, broader cap, narrowed base and shallow nucleus bulge.
-  const form = detail ? sheet(16, 18) : sheet(12, 10);
+  // At the still-closed wall the deeper part of each cell is hidden.
+  // Sample only the top four bands of the same rounded column.
+  const form = capOnly ? sheet(4, 9) : detail ? sheet(16, 18) : sheet(12, 10);
   for (let i = 0; i <= form.rows; i++) {
-    const u = i / form.rows;
+    const u = capOnly ? 0.75 + i / 16 : i / form.rows;
     const r = (0.78 + 0.22 * smooth(0.06, 0.47, u)) * (0.015 + 0.984 * Math.pow(sin(pi * u), 0.084));
     for (let j = 0; j <= form.columns; j++) {
       const a = (j / form.columns) * 2 * pi;
