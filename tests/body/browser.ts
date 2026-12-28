@@ -20026,7 +20026,14 @@ async function inspectWorkingStructures(
       assert.equal(await cv.getAttribute("data-highlight"), metric);
       assert.equal(await val.innerText(), value);
     }
+    await at(143);
+    await click("Inspect lit vessel");
+    await p.locator('canvas[data-signal-wall="FJ1853"]').waitFor();
+    assert.equal(await p.locator(".signalWall strong").innerText(), "Hepatic portal vein");
+    assert.equal(await rail.inputValue(), "143");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
     await at(658);
+    await p.locator(".signalWall").waitFor({ state: "detached" });
     const trunk = await cv.screenshot();
     await at(742);
     assert.ok(!trunk.equals(await cv.screenshot()), "blood reaches more distal vessels");

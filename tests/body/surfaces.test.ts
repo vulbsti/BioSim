@@ -4514,6 +4514,23 @@ test("the assembled body retains every selectable range, group and connection", 
       assert.equal(toward("FJ3641").length, 0);
       assert.equal(vessels.material.uniforms.entryMm.value, 0);
     }
+    // Pointing through the pancreas must find the illustrated portal
+    // trunk only while its surface is part of the visible route.
+    const fromTorso = new T.Vector3(0, 1143, 1560);
+    const portalRay = new T.Ray(fromTorso, paths.get("FJ1853")![5].from.clone().sub(fromTorso).normalize());
+    net.draw(f, 0, 0, 3, "all", "portalInsulin", 0.143);
+    const portalWall = net.pickSignal(portalRay, 0.002);
+    assert.equal(portalWall?.id, "FJ1853");
+    assert.equal(net.pickSignal()?.name, "Hepatic portal vein");
+    net.draw(f, 0, 0, 3, "all", "portalInsulin", 0.143, undefined, portalWall?.id);
+    assert.equal(circulation.w, -1);
+    direction("veins", "FJ1853", 1, -1);
+    net.draw(f, 0, 0, 3, "all", "venousInsulin", 0.375);
+    assert.equal(net.pickSignal(portalRay, 0.002), undefined);
+    assert.equal(net.pickSignal()?.id, "FJ3441");
+    assert.equal(circulation.w, 0);
+    net.draw(f, 0, 0, 3, "all", "action", 0.829);
+    assert.equal(net.pickSignal(), undefined);
     net.draw(f, 0, 0, 3, "all", "liverInsulin");
     assert.equal(vessels.material.uniforms.liverOut.value, f.liverInsulin);
     assert.equal(signals.w, 2);

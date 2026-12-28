@@ -817,6 +817,7 @@ export default function Body() {
     },
     pairMode,
     params.get("islet"),
+    params.get("signalWall"),
   );
   const showingEffect = watch && config.id === "meal" && !signalReplay.active && wholeMetric === "action";
   const shown = pairMode && !focus ? { ...config, trial: "sensitivity" as const } : config;
@@ -1082,7 +1083,10 @@ export default function Body() {
     (signalReplay.active
       ? (focus ? "&signalFrom=" : "&signalAt=") +
         Math.floor(signalReplay.clock.current) +
-        (signalReplay.source ? "&islet=" + signalReplay.source.number : "")
+        (signalReplay.source ? "&islet=" + signalReplay.source.number : "") +
+        (signalReplay.wall && !focus && !preview
+          ? "&signalWall=" + encodeURIComponent(signalReplay.wall.id)
+          : "")
       : "") +
     (pairMode ? "&pair=1" : "") +
     (pairSite ? "&site=" + pairSite : "") +
