@@ -34188,4 +34188,42 @@ async function followEventsFromBody(
     await click("Face outlet");
     await p.getByLabel("Approach the stomach outlet").waitFor();
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=antrum~cutaway&pose=0,0,0.253,0,0,0&angle=surface&phase=0.68&still=1&full=1",
+    );
+    await ready();
+    const cv = p.locator('.bodyScene canvas[data-tissue="antrum"]');
+    const bar = p.getByLabel("Scrub stomach contraction"),
+      clock = p.getByLabel("Experiment time");
+    await p.waitForTimeout(630);
+    const eye = await cv.getAttribute("data-camera"),
+      minute = await clock.inputValue();
+    const b = (await cv.boundingBox())!;
+    const pos = { position: { x: b.width * 0.5 + 0.18 * b.height, y: b.height * 0.583 } };
+    if (p.viewportSize()!.width < 711) await cv.tap(pos);
+    else await cv.click(pos);
+    await p.locator("canvas[data-target=flake]").waitFor({ timeout: 4500 });
+    assert.equal(await cv.getAttribute("data-camera"), eye);
+    assert.equal(await bar.inputValue(), "68");
+    await click("Ride flake");
+    await p.locator("canvas[data-extent=in-bend][data-target=flake]").waitFor();
+    assert.match((await p.getByLabel("Follow one portion").getAttribute("aria-valuetext"))!, /open pylorus/);
+    await click("Back inside stomach");
+    await cv.waitFor();
+    await p.waitForTimeout(610);
+    assert.equal(await cv.getAttribute("data-target"), "flake");
+    assert.equal(await cv.getAttribute("data-camera"), eye);
+    assert.equal(await bar.inputValue(), "68");
+    assert.equal(await clock.inputValue(), minute);
+    await clock.fill("0");
+    await ready();
+    await p.locator('summary[aria-label="About No food crossing"]').waitFor();
+    assert.equal(await p.getByRole("button", { name: "Ride flake", exact: true }).count(), 0);
+    await click("Pale flake");
+    await p.locator('summary[aria-label="About Inside the stomach"]').waitFor();
+    assert.equal(await p.getByRole("button", { name: "Pale flake", exact: true }).count(), 0);
+    assert.equal(await p.getByRole("button", { name: "Ride flake", exact: true }).count(), 0);
+  }
 }

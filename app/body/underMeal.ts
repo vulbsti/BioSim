@@ -42,7 +42,7 @@ function anchor(g: T.BufferGeometry, x: number, y: number, z: number) {
   return p;
 }
 
-export function underMeal(s: Section, scope: T.PointLight) {
+export function underMeal(s: Section, scope: T.PointLight, contact: T.Vector4) {
   const p = v3(),
     q = v3(),
     behind = v3(),
@@ -184,6 +184,37 @@ export function underMeal(s: Section, scope: T.PointLight) {
     aspect = 1,
   ) => {
     const group = s.group;
+    // Both sides of the meal see the same flake. Carry the torn
+    // edge up to the meniscus as the outgoing current catches it.
+    const visible = l.amountVisible;
+    const portion = smooth(0.06, 0.68, l.fill);
+    const path = coarsePath(f);
+    const height = place(path.z, path.u, path.d, point.position);
+    const size = Math.min(3.37 * (1 - 0.34 * l.broken) * portion, 0.27 * height);
+    const pull = smooth(0.098, 0.334, f),
+      strain = smooth(0.04, 0.233, f) * (1 - smooth(0.23, 0.45, f));
+    const join = smooth(0.41, 0.52, l.fill);
+    strands.visible = flake.visible = false;
+    contact.set(0, 0, 0, 0);
+    if (through) {
+      // Negative z runs downstream from the ring. The ring is at z=0
+      // in this view and at pylorusAt along the reconstructed bend.
+      const z = -portionDistance(f);
+      const bank = flakeAcross(f) * (1 - 1.48 * smooth(0, 23, z));
+      const span = place(z, bank, 0.32 - 0.359 * smooth(0.216, 0.545, f), flake.position);
+      rollFlake(flake, f, Math.min(1.78, 0.326 * span));
+      // As the wave begins the pale piece sits against the cooked edge.
+      // Leave the axial path shared with the bend unchanged. The current
+      // pulls the two pieces apart laterally before the gate opens.
+      const edge = (1 - pull) * join;
+      const separate = join * smooth(0.21, 0.323, f) * (1 - smooth(0.337, 0.49, f));
+      flake.position.x += (point.position.x - 1.07 * size - flake.position.x) * edge - 2.1 * separate;
+      flake.position.y += (point.position.y + (0.42 + 0.16 * strain) * size - flake.position.y) * edge;
+      flake.material.emissive.setHex(active ? 0xaf7b32 : 0x714415);
+      if (flake.visible)
+        contact.set(flake.position.x, flake.position.y, flake.position.z, flake.scale.x * 0.86);
+      flake.updateMatrix();
+    }
     if (!active) {
       if (!group.matrixAutoUpdate) {
         suspension.update(l, f, 0);
@@ -192,15 +223,11 @@ export function underMeal(s: Section, scope: T.PointLight) {
         scope.position.copy(start);
         scope.intensity = intensity;
         scope.decay = decay;
-        strands.visible = flake.visible = piece.visible = fines.visible = dark.visible = false;
+        piece.visible = fines.visible = dark.visible = false;
       }
       return;
     }
-    const visible = l.amountVisible;
-    const portion = smooth(0.06, 0.68, l.fill);
-    const path = coarsePath(f);
-    const height = place(path.z, path.u, path.d, point.position);
-    const size = Math.min(3.37 * (1 - 0.34 * l.broken) * portion, 0.27 * height);
+
     let eyeZ = 54 - 7 * smooth(0.25, 1, depth);
     const dive = smooth(0, 1, depth);
     const under = (dive - 0.38) * 0.69;
@@ -256,8 +283,7 @@ export function underMeal(s: Section, scope: T.PointLight) {
       .invert();
     group.matrixWorldNeedsUpdate = true;
     suspension.update(l, f, near ? 1 : smooth(0.38, 0.55, dive));
-    const pull = smooth(0.098, 0.334, f),
-      strain = smooth(0.04, 0.233, f) * (1 - smooth(0.23, 0.45, f));
+
     age.value = 0.2 + 0.61 * l.broken + 0.084 * strain;
     point.rotation.set(-0.34 + 0.31 * sin(tau * f), path.spin + 0.31, 0.18 + path.spin);
     point.scale.set(1.25 * size * (1 + 0.08 * strain), size * (1 - 0.116 * strain), 0.94 * size);
@@ -295,25 +321,7 @@ export function underMeal(s: Section, scope: T.PointLight) {
       tmp.updateMatrix();
       fines.setMatrixAt(count++, tmp.matrix);
     }
-    flake.visible = strands.visible = false;
-    if (through) {
-      // Negative z runs downstream from the ring. The ring is at z=0
-      // in this view and at pylorusAt along the reconstructed bend.
-      const z = -portionDistance(f);
-      const bank = flakeAcross(f) * (1 - 1.48 * smooth(0, 23, z));
-      const span = place(z, bank, 0.32, flake.position);
-      rollFlake(flake, f, Math.min(1.78, 0.22 * span));
-      // As the wave begins the pale piece sits against the cooked edge.
-      // Leave the axial path shared with the bend unchanged. The current
-      // pulls the two pieces apart laterally before the gate opens.
-      const join = smooth(0.41, 0.52, l.fill),
-        edge = (1 - pull) * join;
-      const separate = join * smooth(0.21, 0.323, f) * (1 - smooth(0.337, 0.49, f));
-      flake.position.x += (point.position.x - 1.07 * size - flake.position.x) * edge - 2.1 * separate;
-      flake.position.y += (point.position.y + (0.42 + 0.16 * strain) * size - flake.position.y) * edge;
-      flake.updateMatrix();
-      count = drawEdge(size, f, join, count);
-    }
+    if (through) count = drawEdge(size, f, join, count);
     show(fines, count);
   };
 }

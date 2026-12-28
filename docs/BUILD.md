@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Watch juice meet the food](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=antrum~cutaway!!juice~pit-1&phase=.75&still=1&angle=gastric-pits&pose=-.92358,.29555,.24937,0,0,0&full=1) · [PR 834](https://github.com/vulbsti/BioSim/pull/834). Move from 52% to 89% along the release. The film comes down the fold and fans out through the food. Fragments separate as the front reaches them. Change pit to see another release at that same instant.
+**Current work.** [Pick the flake at the open ring](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=antrum~cutaway&pose=0,0,0.253,0,0,0&angle=surface&phase=0.68&still=1&full=1) · [PR 835](https://github.com/vulbsti/BioSim/pull/835). Tap the pale piece just to the right of centre or select Pale flake. Move between Squeeze and Open. Ride flake follows it into the bend. Back inside stomach keeps the same camera and opening.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Ride the outgoing portion into the duodenum. Check whether the flake is recognisable on both sides of the ring, then follow a nutrient from the moving contents into a villus.
+**Next visible work.** Compare the last turn of the bend with the close view of a wet villus. Keep its surface and the edge of the moving pool recognisable when revealing the vessels, opening the villus and following uptake.
 
-**Verification so far.** The full 830 run passed 589 Body and 16 Pulse checks. The 832 run passed 17 Pulse checks. The 808 walkthrough passed Body, WebGL fallback, Pulse and oxygen journeys. The 823 run stopped at an outdated outlet cue. The affected sequence now passes with the revised cue. The 833 walkthrough is under way. Checked 31 gastric, pit and meal cases including all 14 contacts, water, empty contents and changing selection. Reviewed six moments of one release. Tested scrubbing, the gland and return at 1366 and 390 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 830 run passed 589 Body and 16 Pulse checks. The 832 run passed 17 Pulse checks. The 808 walkthrough passed Body, WebGL fallback, Pulse and oxygen journeys. The 823 run stopped at an outdated outlet cue. The affected sequence now passes with the revised cue. The 833 walkthrough is under way. Checked 16 targeted tests including geometry, picking from three distances, the submerged tear and no food crossing. Tested a direct tap, ride, return and minute zero at 1366 and 390 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Connect the submerged tear to a visible, selectable crossing above the liquid · [PR 835](https://github.com/vulbsti/BioSim/pull/835)
+
+One fragment rises from the torn edge and passes the ring on the same pulse seen from the bend. The exposed tip, contact shadow and motion are shared across the two sides of the meal. A tap holds the action in place before the visitor chooses to ride. The early meal, water and no-food states have no crossing flake.
 
 ### 28 December · Carry a release down the fold and into the moving meal · [PR 834](https://github.com/vulbsti/BioSim/pull/834)
 

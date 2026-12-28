@@ -1302,6 +1302,13 @@ export function studyFor(
                 }
               : s,
       );
+    if (id === "meal")
+      sites.push({
+        id: "flake",
+        name: "Pale flake",
+        color: "#ffe296",
+        note: "The torn edge rises with the outgoing liquid. Choose Open to catch it at the ring. Ride flake follows it into the small intestine.",
+      });
     const site = sites.find((s) => s.id === target);
     return {
       ...cut,

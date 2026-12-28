@@ -449,7 +449,7 @@ export function gastricVista(): InteriorScene {
   const pool = sheet(158, 95);
   const wetEdge = (group.userData.wetEdge = { lining: v3(), juice: v3() });
   const tracks = pitSites.flatMap(() => [new T.Vector4(), new T.Vector4()]);
-  const { coat: sauce, move, wake, spots } = mixingPool(true, tracks),
+  const { coat: sauce, move, wake, spots, outlet } = mixingPool(true, tracks),
     water = tissue(0x65b9c7, "fluid", 0.132, 0.54, 0.062);
   const immersed = { value: 0 };
   const finish = sauce.onBeforeCompile;
@@ -654,10 +654,12 @@ export function gastricVista(): InteriorScene {
           const u = (m.phase + 0.5 - 0.67 + 0.12 * (noise(8 + j) - 0.5) + 1) % 1;
           const z = pulseSpan * (0.5 - u);
           const s = section(z, m);
-          const v = 0.79 * (noise(62 + j) - 0.5);
+          // A broad scatter of finer debris goes with the liquid.
+          // Avoid stacking it over the larger pale edge at the gate.
+          const v = 1.29 * (noise(62 + j) - 0.5);
           surface(s, v, load, m, obj.position);
           const size =
-            (0.16 + 0.53 * noise(j + 5)) * sat(load.out * 8) * smooth(0.94, 0.69, u) * smooth(0.02, 0.19, u);
+            (0.08 + 0.31 * noise(j + 5)) * sat(load.out * 8) * smooth(0.94, 0.69, u) * smooth(0.02, 0.19, u);
           obj.scale.set(size * 0.85, size * 0.64, size * 1.6);
           obj.rotation.set(0, j, u);
           obj.updateMatrix();
@@ -695,7 +697,7 @@ export function gastricVista(): InteriorScene {
       },
     },
   );
-  const below = underMeal(scene, scope);
+  const below = underMeal(scene, scope, outlet[0]);
   let lastDive = -1,
     lastCrust = false,
     lastAspect = 1;
@@ -713,8 +715,9 @@ export function gastricVista(): InteriorScene {
     study?: import("./depth").Study,
   ) {
     const dive = study?.submerged ? _opening : -1;
-    const flowing = dive >= 0 && followingAllowed(entryAt(f, elapsed ?? time + dt));
-    if (dive >= 0 && target === "flake" && !flowing) target = "";
+    const inlet = entryAt(f, elapsed ?? time + dt);
+    const flowing = !inlet.water && followingAllowed(inlet);
+    if (target === "flake" && !flowing) target = "";
     const pit = pitNumber(target),
       juice = pit > 0 || target === "juice";
     chunks.renderOrder = pit ? 2 : 0;
@@ -784,6 +787,17 @@ export function gastricVista(): InteriorScene {
         }
       }
     }
+    if (picked && dive < 0 && target === "flake") {
+      // Keep the open ring and liquid visible around the flake.
+      // Earlier in the squeeze it is still beneath the surface.
+      for (const { skin } of layers) {
+        skin.material.opacity = skin.name === "gate" ? 0.92 : skin.name === "duodenum" ? 0.76 : 0.68;
+        skin.material.depthWrite = true;
+      }
+      food.material.opacity = 0.51;
+      food.material.depthWrite = true;
+      chunks.material.opacity = 0.23;
+    }
     if (picked && dive >= 0 && ["flake", "suspension", "returning"].includes(target)) {
       for (const o of group.children) {
         if (!(o instanceof T.Mesh) || o instanceof T.InstancedMesh) continue;
@@ -809,8 +823,7 @@ export function gastricVista(): InteriorScene {
     lastAspect = group.userData.viewportAspect ?? 1;
     previous = f;
     clock = time;
-    const load = gastricState(f),
-      m = gastricMotion(load, time);
+    const { load, motion: m } = inlet;
     move(load, m.phase);
     shape(load, m);
     current = load;

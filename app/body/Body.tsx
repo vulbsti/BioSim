@@ -1278,7 +1278,7 @@ export default function Body() {
     depth.note =
       "Move the meal clock to a time when fat is arriving in the intestine to see how lipase changes the drop.";
   const inPlace = preview && !watch && stage < 0 ? bodySection(focus, view, id) : undefined;
-  if (depth?.submerged) {
+  if (depth?.submerged || (depth?.kind === "antrum" && depth.target === "flake")) {
     const a = entryAt(data.frames[i], 0);
     if (depth.target === "flake" && !followingAllowed(a)) {
       depth.title = "No food crossing";

@@ -11905,10 +11905,14 @@ test("The coarse fragment turns before the outlet and stays pickable through one
   }
 });
 import { portionDistance } from "../../app/body/outletPortion";
-test("The submerged pale flake reaches the same ring on the same pulse as the fitted bend", () => {
+test("The same flake rises from below the meal to the surface and reaches the ring on the bend pulse", () => {
   const s = gastricVista(),
     meal = timeline("meal", 75, false, null, "mixed");
   const view = studyFor("stomach", "antrum~antrum!cutaway~flake~below", "meal", true)!;
+  const above = studyFor("stomach", "antrum~cutaway~flake", "meal", true)!;
+  assert.equal(above.target, "flake");
+  assert.ok(!above.submerged);
+  assert.equal(targetAddress(above, "flake"), "antrum~cutaway");
   const flake = s.group.getObjectByName("flake") as T.Mesh;
   try {
     s.update(meal[0], 0, 0, "flake", 0.72, 0, false, view);
@@ -11922,8 +11926,23 @@ test("The submerged pale flake reaches the same ring on the same pulse as the fi
       assert.ok(Math.abs(flake.position.z + portionDistance(t)) < 1e-6);
       assert.equal(flake.position.z > 0, at.flake.s < pylorusAt - 1e-5);
       assert.ok(Math.abs(flake.rotation.z - 4.1 * t) < 1e-6);
-      if (t === releasePhase)
+      const pose = flake.matrix.clone();
+      s.update(f, 0, 0, "flake", 1, time, false, above);
+      assert.equal(flake.visible, at.visible);
+      assert.ok(pose.equals(flake.matrix));
+      if (t === releasePhase) {
         assert.ok(Math.abs(at.flake.s - pylorusAt) < 1e-6 && Math.abs(flake.position.z) < 1e-6);
+        s.update(f, 0, 0, "", 1, time);
+        s.group.updateMatrixWorld(true);
+        for (const z of [22.635, 43.748, 67.72]) {
+          const eye = new T.Vector3(0, 2.8, z);
+          assert.equal(s.pick(new T.Raycaster(eye, flake.position.clone().sub(eye).normalize())), "flake");
+        }
+      }
+    }
+    for (const f of [meal[0], timeline("drink", 600)[10], timeline("run", 60)[4]]) {
+      s.update(f, 0, 0, "flake", 1, releasePhase * squeezeSeconds, false, above);
+      assert.equal(flake.visible, false);
     }
   } finally {
     s.dispose();

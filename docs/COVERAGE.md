@@ -89,6 +89,8 @@ On the live **Meal** page watch the pylorus. The ring stays in the left window. 
 
 From **Meal → Stomach → Enter stomach**, try **Ride inside** in the expanded view. Stop by a fold. Return to the cutaway and choose **Through inlet**. The route should stay where you paused. On an initial visit with no selection, **One gland** sits beside the wall control.
 
+From inside the stomach, choose **Open**. Tap the pale flake on the liquid at the outlet. Confirm the camera holds and the surrounding food fades. Choose **Ride flake**, then **Back inside stomach**. Check the flake, distance, opening and meal minute. Go back to minute zero with the flake selected and check the cue about no food crossing.
+
 Over the pool, tap **Contents** and choose a bite. The close-up isolates the same pieces and follows them even if they are out of view or submerged. Check the last moment with a 75 g mixed meal. Bite 2 is gone and traces of Bite 7 remain. The locations are illustrative.
 
 Expand **At the pits** or ride a selected bite. Turn a phone and use **Hide controls**. The wall opposite the camera should stay behind you. Follow a release down its fold and watch the moving edge part the food. Switch pits and check the pieces stay in place at the same moment. Open the gland from the circular preview, move the secretion and check **Back inside** at the new instant.
