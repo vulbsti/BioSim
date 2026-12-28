@@ -86,6 +86,7 @@ import outline from "../../app/body/locations.json" with { type: "json" };
 import { flowVolume, flowLayer, traceRegion } from "../../app/body/flow";
 import { legBlood, deliveryIds } from "../../app/body/trails";
 import { connectSupply, forkView } from "../../app/body/coronarySurface";
+import { heartLinks } from "../../app/body/heartLinks";
 import { heartHit, heartNetwork, onHeart, pumpLink } from "../../app/body/heartSurface";
 import { valveOrigin, valveNormal } from "../../app/pulse/valveSeat";
 import { heartReturn, thoraxIds } from "../../app/body/pump";
@@ -2871,6 +2872,46 @@ test("the assembled body retains every selectable range, group and connection", 
       assert.equal(m.stencilWrite, false);
       assert.equal(skin.stencilWrite, false);
     }
+    await t.test("the great vessels carry the same surface selection across a moving crop", () => {
+      const joins = heartLinks(body);
+      assert.equal(joins.group.children.length, 28);
+      const cast = (x: number, y: number) =>
+        joins.pick(new T.Raycaster(new T.Vector3(x, y, 180), new T.Vector3(0, 0, -1)));
+      joins.update(0);
+      assert.equal(cast(-16, 1238)?.tag, "surface~ivc");
+      assert.equal(cast(12, 1235)?.name, "Descending aorta");
+      assert.equal(cast(-13, 1415)?.tag, "surface~aortic");
+      assert.equal(cast(16, 1416)?.tag, "surface~svc");
+      const member = (name: string) =>
+        joins.group.getObjectByName(name) as T.Mesh<T.BufferGeometry, T.ShaderMaterial>;
+      const cava = member("FJ3441"),
+        other = member("FJ3427");
+      const p = cava.geometry.getAttribute("position"),
+        q = p.clone(),
+        alpha = cava.geometry.getAttribute("clarity");
+      joins.update(1, "surface~ivc");
+      let bound = 0,
+        fixed = 0;
+      for (let i = 0; i < p.count; i++) {
+        const v = new T.Vector3().fromBufferAttribute(q, i),
+          next = new T.Vector3().fromBufferAttribute(p, i);
+        if (alpha.getX(i) < 0.3) continue;
+        if (Math.abs(v.y - 1254) < 2) {
+          assert.ok(next.distanceTo(onHeart(v, 1)) < 0.001);
+          bound++;
+        } else if (v.y < 1210) {
+          assert.ok(v.equals(next));
+          fixed++;
+        }
+      }
+      assert.ok(bound && fixed);
+      assert.ok(cava.material.depthWrite && !other.material.depthWrite);
+      assert.ok(cava.material.uniforms.strength.value > other.material.uniforms.strength.value);
+      assert.equal(cast(-16, 1242)?.tag, "surface~ivc");
+      joins.group.visible = false;
+      assert.equal(cast(-16, 1242), undefined);
+      joins.dispose();
+    });
     assert.equal(findLocations("adrenal")[0], "adrenals");
     assert.equal(findLocations("parathyroid")[0], "parathyroids");
     assert.equal(findLocations("thyroid")[0], "thyroid");
