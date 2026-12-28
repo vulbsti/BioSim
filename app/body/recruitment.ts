@@ -62,13 +62,26 @@ export function relayStep(t: number, active: boolean) {
 export function sampleStage(f: Frame, phase: number, target: string) {
   const s = sampleAtSite(target),
     state = recruitment(f, phase);
-  if (!s) return deliveryStage(phase, state.active);
+  if (!s) {
+    if (state.active && phase >= 0.83 && !state.sugar) return "Carriers ready";
+    return deliveryStage(phase, state.active);
+  }
   if (!state.sugar) return "No sample";
   if (s.index >= state.recruited) return "Stays outside";
   const progress = sugarTravel(s.index, phase);
   if (progress < 0.175) return "Outside";
   if (progress < 0.82) return "Crossing";
   return "Inside cell";
+}
+// At body scale the first hand-offs are too small to distinguish.
+export function windowStep(f: Frame, phase: number) {
+  const step = sampleStage(f, phase, "");
+  if (step === "At rest") return "At rest";
+  if (phase < 0.27) return "Insulin signal";
+  if (phase < 0.47) return "Carriers rise";
+  if (phase < 0.75) return "Membranes join";
+  if (phase < 0.83) return "Carriers arrive";
+  return step;
 }
 export function crossingStage(f: Frame, phase: number, ring: GlucoseSample) {
   const state = recruitment(f, phase);

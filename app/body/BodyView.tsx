@@ -281,6 +281,7 @@ import {
   trackedGlucose,
   crossingStage,
   sampleStage,
+  windowStep,
   crossingStops,
 } from "./recruitment";
 import { turnMode } from "../simulation/headTurn";
@@ -3666,14 +3667,15 @@ export function BodyView(props: Props) {
   const mealReachingCell = samples.some((r) => r.sugar);
   const hasTransfer = atRing && samples.some((r) => r.sugar && atRing.index < r.recruited);
   const compareRing = pairedDelivery && pairedRing(props.reference, props.frame, props.sensitivity?.match);
+  const entryStart = props.watchingHome && !depth ? 0.89 : 0.27;
   const deliveryAt = useRef(
     depth?.storeRing
       ? 1
       : pairedDelivery
         ? Math.max(closeSite ? 0.76 : 0, mark?.moment ?? 0.88)
         : uptakeWindow
-          ? (mark?.moment ?? 0.2)
-          : Math.max(trackedGlucose(sampleZoom) ? 0.76 : 0, resumePhase("uptake", 0.27)),
+          ? (mark?.moment ?? (props.watchingHome ? entryStart : 0.2))
+          : Math.max(trackedGlucose(sampleZoom) ? 0.76 : 0, resumePhase("uptake", entryStart)),
   );
   const delivery = depth?.kind === "uptake";
   const sugarRide = delivery ? trackedGlucose(sampleZoom) : undefined;
@@ -8968,14 +8970,17 @@ export function BodyView(props: Props) {
             : mode === "sarcomere"
               ? pullLabel(oldDrop)
               : deliveryNow
-                ? ridingGlucose
-                  ? crossingStage(f, oldDrop, ridingGlucose)
-                  : sampleStage(f, oldDrop, mode === "uptake" ? target : "")
+                ? uptakeWindowActive
+                  ? windowStep(f, oldDrop)
+                  : ridingGlucose
+                    ? crossingStage(f, oldDrop, ridingGlucose)
+                    : sampleStage(f, oldDrop, mode === "uptake" ? target : "")
                 : mode === "proteolysis"
                   ? proteaseLabel(oldDrop, f)
                   : mixingLabel(oldDrop);
         if (dropBar.current) {
           dropBar.current.value = String(Math.round(scrub * 100));
+          if (uptakeWindowActive) dropBar.current.style.setProperty("--phase", dropBar.current.value + "%");
           const site = showPair && deliveryNow && live.current.sensitivity?.site;
           const description = site
             ? "Usual: " +
@@ -21924,6 +21929,28 @@ export function BodyView(props: Props) {
                 </TissueComparison>
               ) : (
                 <ResponseWindows
+                  crossing={
+                    uptakeWindow &&
+                    !props.signalReplay?.active && (
+                      <label className="entryClock">
+                        <span ref={dropLabel}>{windowStep(props.frame, deliveryAt.current)}</span>
+                        <input
+                          type="range"
+                          min={0}
+                          max={100}
+                          ref={dropBar}
+                          aria-label="Scrub glucose entry at muscle"
+                          disabled={!recruitment(props.frame, deliveryAt.current).active}
+                          defaultValue={Math.round(100 * deliveryAt.current)}
+                          onInput={(e) => {
+                            live.current.moving = false;
+                            props.freeze();
+                            deliveryAt.current = Number(e.currentTarget.value) / 100;
+                          }}
+                        />
+                      </label>
+                    )
+                  }
                   capture={(follow) => {
                     seeCapture(follow ? "follow-receptor" : "whole-bud");
                     props.watch!.open("liver");

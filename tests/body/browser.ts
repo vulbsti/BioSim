@@ -34367,4 +34367,88 @@ async function followEventsFromBody(
     await p.locator("canvas[data-tissue=uptake]").waitFor();
     assert.equal(await p.getByLabel("Scrub transporter delivery").inputValue(), "89");
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&t=48&live=1&still=1");
+    await ready();
+    await click("Insulin response");
+    const pulse = p.getByLabel("Scrub glucose entry at muscle");
+    const at = p.locator("canvas[data-highlight=action][data-extent=insulin]");
+    const minute = p.getByLabel("Experiment time");
+    await at.waitFor();
+    await pulse.waitFor();
+    const pose = await at.getAttribute("data-camera");
+    for (const [phase, step] of [
+      ["8", "Insulin signal"],
+      ["34", "Carriers rise"],
+      ["59", "Membranes join"],
+      ["77", "Carriers arrive"],
+      ["92", "Sugar crosses"],
+    ]) {
+      await pulse.fill(phase);
+      await pulse.and(p.locator('[aria-valuetext="' + step + '"]')).waitFor();
+      assert.equal(await minute.inputValue(), "48");
+      assert.equal(await at.getAttribute("data-camera"), pose);
+    }
+    await minute.fill("6");
+    await pulse.and(p.locator('[aria-valuetext="Carriers ready"]')).waitFor();
+    await minute.fill("48");
+    await click("Half sensitivity");
+    await ready();
+    assert.equal(await pulse.inputValue(), "92");
+    await click("Select muscle");
+    await click("Enter muscles");
+    await p.locator("canvas[data-tissue=uptake]").waitFor();
+    assert.equal(await p.getByLabel("Scrub transporter delivery").inputValue(), "92");
+    await click("Previous view");
+    await pulse.waitFor();
+    assert.equal(await pulse.inputValue(), "92");
+    await minute.fill("0");
+    await p.locator('.entryClock input[disabled][aria-valuetext="At rest"]').waitFor({ state: "attached" });
+    await p.locator(".entryClock span").filter({ hasText: "At rest" }).waitFor();
+    await minute.fill("48");
+    await pulse.and(p.locator('[aria-valuetext="Sugar crosses"]')).waitFor();
+    await click("Trace arterial insulin");
+    await p.locator("canvas[data-highlight=insulin]").waitFor();
+    assert.equal(await pulse.count(), 0);
+  }
+  {
+    const previous = p.viewportSize()!;
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&live=1&still=1&t=120&compare=sensitivity&watch=insulin&trace=action&phase=.89",
+    );
+    await ready();
+    const drag = p.getByLabel("Scrub glucose entry at muscle");
+    for (const [width, height] of [
+      [568, 320],
+      [844, 390],
+      [1024, 730],
+    ]) {
+      await p.setViewportSize({ width, height });
+      await p.waitForFunction(
+        (width) => {
+          if (window.innerWidth !== width) return false;
+          const controls = [
+            ...document.querySelectorAll<HTMLElement>(
+              ".entryClock input, .comparisonChain button, .camera button:not([disabled]), .responseChoice button, [data-insulin-window] .insideGlass, [data-insulin-window] .glass",
+            ),
+          ];
+          const visible = controls.filter((el) => el.offsetWidth);
+          return (
+            visible.length >= 16 &&
+            visible.every((el) => {
+              const b = el.getBoundingClientRect(),
+                hit = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2);
+              return hit && el.contains(hit);
+            })
+          );
+        },
+        width,
+        { timeout: 6500 },
+      );
+      await drag.press("ArrowLeft");
+    }
+    assert.equal(await drag.inputValue(), "86");
+    await p.setViewportSize(previous);
+  }
 }

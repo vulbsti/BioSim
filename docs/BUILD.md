@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Where does more insulin lead to less storage?](http://localhost:3016/body/?case=meal&food=mixed&dose=75&live=1&still=1&t=120&compare=sensitivity&watch=insulin&trace=action&phase=.89) · [PR 839](https://github.com/vulbsti/BioSim/pull/839). Tap the circle by the thigh. Switch between Usual and Half sensitivity. Choose Stored, then Response. The muscle group stays in place. About explains the active layer. Enter opens the matching process.
+**Current work.** [Catch glucose crossing](http://localhost:3016/body/?case=meal&dose=75&t=48&live=1&still=1) · [PR 840](https://github.com/vulbsti/BioSim/pull/840). Choose Insulin response and drag the local control above the right sample. Compare minute 3 with minute 24 near the end of the replay. Swap sensitivity and enter the muscle without losing the event.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Try entering from a fresh visit, without a hand-picked link. Make the relation between insulin, muscle and the fate of glucose visible when using the ordinary meal controls. Verify that a visitor can find the comparison and get back to the same minute and location. Then follow another working organ from outside to inside.
+**Next visible work.** Review a fresh meal before any part is selected. The first stomach sample can be hard to read. Check how the exterior, sample and the way inside relate while the contents are moving. Bring the same standard to the other first visits, especially the lungs and the heart.
 
-**Verification so far.** The full 834 run passed 591 Body and 17 Pulse checks. The 808 walkthrough passed Body, WebGL fallback, Pulse and oxygen journeys. The 833 walkthrough is under way after a fix to the outlet cue. Reviewed resting, usual and half sensitivity, comparing response and glycogen in place. All 49 surface checks passed. Entered storage, returned to the same highlighted muscles and entered uptake with the paused crossing intact at 390 and 1366 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 839 run passed 592 Body and 17 Pulse checks. The 808 walkthrough passed Body, WebGL fallback, Pulse and oxygen journeys. The 833 walkthrough is under way with the updated outlet cue. Checked five stages, the absence of a crossing, sensitivity, tissue entry and return on desktop and phone viewports. Checked the control positions in portrait and landscape and tested the slider by keyboard across a rotation. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Bring the glucose crossing into the ordinary meal controls · [PR 840](https://github.com/vulbsti/BioSim/pull/840)
+
+Opening Insulin response from the live meal now shows the membrane first unless an earlier choice identifies a blood pool or store. The control by the sample uses the same crossing clock as the tissue. It holds the meal time, and changing sensitivity holds the local step. The caption distinguishes a recruited carrier without a visible transfer. In landscape the samples use the space at both sides, with the five readings separate from the camera.
 
 ### 28 December · See muscle response and storage change on one body · [PR 839](https://github.com/vulbsti/BioSim/pull/839)
 
