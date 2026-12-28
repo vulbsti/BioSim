@@ -202,6 +202,8 @@ Follow the supply to one liver branch. The feeder stays in view during selection
 
 **What to check next**
 
+Select the air sac in Exercise. Move one breath and read its volume for both lungs. Keep the muscle replay at the same point. Touch the other sample, enter it, return and check the held breath again. Try the same on a phone after rotating it.
+
 Compare the air path above the palate with the teeth and tongue below. Find the muscle floor and the arch of the jaw. Follow the turn from inside. Verify the selection after returning to the section.
 
 Turn the runner to see the route from nose to throat. Select the passage in place, follow air into the section, change the phase, and return to the windpipe with that breath held. The nasal shape is mirrored in the overview. The section follows one nasal breath, including during exercise.
