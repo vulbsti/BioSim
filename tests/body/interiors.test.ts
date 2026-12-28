@@ -4799,6 +4799,28 @@ test("The browser shows each activity once in its anatomical area with a distinc
     assert.match(previewId(d), /^[a-z0-9-]+$/);
   }
 });
+test("questions lead to the relevant process without dropping an unknown qualifier or changing the active experiment", () => {
+  const find = (q: string) => findScenes(q, null).map(sceneKey);
+  for (const [q, first] of [
+    ["What's happening to food in my stomach?", "cavity"],
+    ["how do my kidneys filter blood", "nephron"],
+    ["Why am I sweating?", "heat-path"],
+    ["What does insulin do?", "islet"],
+    ["How do muscles use sugar?", "glucose-crossing"],
+    ["When I eat what happens?", "chew"],
+    ["How are fats absorbed?", "fat-uptake"],
+    ["Where does water go?", "water-crossing"],
+    ["How do lungs work?", "pleura"],
+    ["How does my heart beat?", "heart-activity"],
+  ])
+    assert.equal(find(q)[0], first, q);
+  assert.deepEqual(findLocations("Where is my liver?"), ["liver"]);
+  assert.deepEqual(findLocations("where are my kidneys located?"), ["kidneys"]);
+  assert.deepEqual(find("why is my stomach aching?"), []);
+  assert.deepEqual(findScenes("What happens to the fat in my stomach?", null, "run"), []);
+  assert.ok(findScenes("Where does water go?", null, "drink").every((d) => d.preset !== "crossing"));
+  assert.deepEqual(findScenes("What happens to food in my stomach?", "Senses"), []);
+});
 test("An anatomical search matches the visible location even if the entry belongs to another route", () => {
   const find = (q: string) => findScenes(q, null).map(sceneKey);
   assert.ok(find("ear").includes("cochlea"));

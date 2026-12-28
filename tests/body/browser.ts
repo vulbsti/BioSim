@@ -31010,4 +31010,35 @@ async function traceMaterialsAcrossScales(
     await button(play).waitFor();
     assert.equal(await time.inputValue(), "360");
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=48&live=1&still=1");
+    await ready();
+    const open = p.getByRole("button", { name: "Explore", exact: true });
+    const q = p.getByLabel("Search activities");
+    const first = p.locator(".explorer .destination").first();
+    await open.click();
+    await q.fill("Why am I sweating?");
+    await first.filter({ hasText: "What starts sweating?" }).waitFor();
+    await q.fill("What happens to food in my stomach?");
+    await first.filter({ hasText: "See food break apart" }).waitFor();
+    await q.fill("What happens to unknownstuff in my stomach?");
+    await p.locator(".explorer .noActivity").waitFor();
+    await q.fill("Where is my liver?");
+    await first.filter({ hasText: "Liver" }).waitFor();
+    assert.ok((await first.getAttribute("class"))?.includes("locationRow"));
+    await q.press("Enter");
+    await p.waitForURL(/organ=liver/);
+    await ready();
+    assert.equal(new URL(p.url()).searchParams.get("scope"), "body");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await open.click();
+    await click("This experiment");
+    await q.fill("What happens to food in my stomach?");
+    await p.locator("button.destination").first().waitFor();
+    await q.press("Enter");
+    await p.waitForURL(/organ=stomach/);
+    await ready();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    assert.equal(new URL(p.url()).searchParams.get("food"), "mixed");
+  }
 }

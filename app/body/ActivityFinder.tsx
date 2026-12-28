@@ -1,3 +1,4 @@
+import { sceneQuery } from "./sceneQuery";
 import { createPortal } from "react-dom";
 import { firstLook, insideViews, usePreviews, PictureLink, previewId, localPicture } from "./gallery";
 import { type Ref, useImperativeHandle, useEffect, useRef, useState } from "react";
@@ -124,6 +125,7 @@ export function Explore({
     : q.trim()
       ? withinArea.filter((d) => insideViews.includes(previewId(d)))
       : insideViews.flatMap((k) => withinArea.filter((d) => previewId(d) === k));
+  const query = sceneQuery(q);
   const count = visible.length + (visible.length === 1 ? " scene" : " scenes");
   const gallery = shown && !mapping && !local && !q.trim() && !place && !category;
   const pics = usePreviews(shown && !mapping);
@@ -161,12 +163,22 @@ export function Explore({
     others.sort((a, b) => (a === current ? -1 : b === current ? 1 : home(a) - home(b)));
   }
   const sites = mapping || (!inside && !place && !category && q.trim()) ? findLocations(q) : [];
+  const locationFirst = !mapping && query.locating && sites.length > 0;
   const ordered = areas.slice().sort((a, b) => a.name.localeCompare(b.name));
   const here = target && sites.includes(target) ? target : sites[0];
   const selectSite = (key: MapKey) => {
     modal.current?.close();
     locate(key);
   };
+  const locations = (
+    <>
+      {!!sites.length && !mapping && <div className="mapHeading">Locate on this body</div>}
+      {sites.map((site) => (
+        <LocationRow key={site} site={site} locate={selectSite} highlight={highlight} />
+      ))}
+    </>
+  );
+
   return (
     <>
       <button
@@ -236,7 +248,7 @@ export function Explore({
                     type="search"
                     ref={input}
                     aria-label="Search activities"
-                    placeholder={inside ? "Search inside views" : "Search for an organ or process"}
+                    placeholder={inside ? "Search inside views" : "Organ or question, e.g. “Why do I sweat?”"}
                     onChange={(e) => {
                       search(e.target.value);
                       highlight(undefined);
@@ -333,6 +345,10 @@ export function Explore({
                   )
                 )}
                 <div className="discoveries" ref={results}>
+                  {locationFirst && locations}
+                  {!mapping && locationFirst && visible.length > 0 && (
+                    <div className="mapHeading">Explore its activity</div>
+                  )}
                   {highlights.length > 0 && (
                     <>
                       <div className="sceneShelf">
@@ -412,10 +428,7 @@ export function Explore({
                       })}
                     </div>
                   )}
-                  {!!sites.length && !mapping && <div className="mapHeading">Locate on this body</div>}
-                  {sites.map((site) => (
-                    <LocationRow key={site} site={site} locate={selectSite} highlight={highlight} />
-                  ))}
+                  {!locationFirst && locations}
                   {!sites.length && !visible.length && (
                     <div className="noActivity">
                       <b>{mapping ? "No matching organs" : "No matching scenes"}</b>

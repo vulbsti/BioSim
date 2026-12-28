@@ -1,6 +1,7 @@
 import type { Region } from "./organs";
 import { wordMatch } from "./wordSearch";
-import { areaOf } from "./activityAreas";
+import { sceneQuery } from "./sceneQuery";
+import { areaOf, sceneKey } from "./activityAreas";
 import { addingMealSugar, type Frame, type Case } from "./model";
 import type { StudyKind } from "./depth";
 
@@ -2008,15 +2009,26 @@ export function findScenes(
   comparingLipase = false,
   fermenting = false,
 ) {
-  const q = query.trim().toLowerCase();
-  const found = destinations.filter(
+  const { raw, asking, terms, suggested } = sceneQuery(query);
+  const pool = destinations.filter(
     (d) =>
       (!category || d.subject === category) &&
-      matches(d, q) &&
       (!current || available(d, current, mixed, comparingLipase, fermenting)),
   );
-  // Typing "red cell" should open that cell before other scenes that mention it.
-  const score = (d: Destination) =>
-    wordMatch(q, d.title) ? 3 : wordMatch(q, areaOf(d)?.name ?? "") ? 2 : d.words?.includes(q) ? 1 : 0;
-  return q ? found.sort((a, b) => score(b) - score(a)) : found;
+  if (!raw) return pool;
+  const q = asking && terms ? terms : raw;
+  const order = (d: Destination) => suggested.indexOf(sceneKey(d));
+  const found = pool.filter((d) => matches(d, q) || (asking && order(d) >= 0));
+  const score = (d: Destination) => {
+    if (d.title.toLowerCase() === raw) return 100;
+    if (order(d) >= 0) return 20 - order(d);
+    return wordMatch(q, d.title)
+      ? 3
+      : wordMatch(q, areaOf(d)?.name ?? "")
+        ? 2
+        : d.words.toLowerCase().includes(q)
+          ? 1
+          : 0;
+  };
+  return found.sort((a, b) => score(b) - score(a));
 }
