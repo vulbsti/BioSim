@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Which villus touches the meal?](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway!flake~flake&angle=in-bend&pose=0,0,1,0,0,0&phase=1&still=1&cut=100&full=1) · [PR 861](https://github.com/vulbsti/BioSim/pull/861). Select **Villus** where the passing liquid meets the wall. Look through the glass. Choose **Stay at wall** to see the same tissue in the wave or open the magnified tip for a section.
+**Current work.** [Alongside the wave](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~leaf-27321&pose=0,0,1,0,0,0&angle=beside-leaf-27321&cut=0&phase=1&full=1&still=1) · [PR 862](https://github.com/vulbsti/BioSim/pull/862). Follow the liquid edge over the villus. At the same instant uncover the vessels. [Compare the water film](http://localhost:3016/body/?case=drink&dose=600&t=24&organ=gut&view=bend~cutaway~leaf-27469&angle=beside-leaf-27469&phase=1&still=1&pose=0,0,1,0,0,0&cut=0&full=1).
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Look alongside the marked tip as the wave washes over it. Resolve the size jump from the whole stream to one villus. Keep the liquid, the contact line and the tissue section together when time is reversed.
+**Next visible work.** Restore reliable loop selection at the reframed nephron. Then give the very brief arrival of the wave at the selected villus an easy slow replay without moving the experiment clock.
 
-**Verification so far.** The 854 run passed 597 Body and 17 Pulse checks. The full 808 browser walk passed. The 852 walk stopped on the former name of the air sac slider. After returning, the same phase is now on the shared control for both lungs. The corrected return passed at both viewport sizes. The 858 walk is running. Verified a visible tip with a ray through the ring for food and water. On two layouts selected it, went to the wall, returned to the flake, opened that section and came back at the same time. Also checked touch access to the glass with the note open in both orientations. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 860 run passed 600 Body and 17 Pulse checks. The full 808 browser walk passed. The 858 walk stopped on a tap beside the kidney loop after the camera was reframed for the longer collecting duct. Checked all four edges against the wider stream, the moving contact on meals and drinks, repeatable geometry on rewind, and restoration after leaving. Retested the wall camera, vessel reveal, uptake and returns at two sizes. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Follow the liquid at cell scale beside the bend · [PR 862](https://github.com/vulbsti/BioSim/pull/862)
+
+Replace the broad triangles near the close camera with a continuously joined surface. Curve the liquid at the tip and carry streaks, flecks and small crests down the channel. The tip reads its wet edge from the new geometry. Rejoining the flow restores the wide surface.
 
 ### 28 December · Meet a villus from the passing meal · [PR 861](https://github.com/vulbsti/BioSim/pull/861)
 
