@@ -33032,4 +33032,59 @@ async function followEventsFromBody(
     await p.getByRole("button", { name: "Pin pitch", exact: true }).waitFor();
     assert.ok(!new URL(p.url()).searchParams.has("siteHz"));
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=brain&view=cochlea~ear&hz=500&deg=118&still=1");
+    await ready();
+    await click("Pin pitch");
+    await p.getByLabel("Pitch", { exact: true }).fill("4");
+    await click("Open turn");
+    const duct = p.locator("canvas[data-tissue=cochlear-duct][data-camera]"),
+      place = p.getByLabel("Place on the spiral", { exact: true }),
+      tone = p.getByLabel("Input tone", { exact: true }),
+      site = () => new URL(p.url()).searchParams.get("siteHz");
+    await duct.waitFor();
+    await p.waitForTimeout(470);
+    assert.equal(site(), "500");
+    assert.equal(await tone.inputValue(), "4");
+    await place.fill("180");
+    await p.waitForTimeout(320);
+    assert.ok(Number(site()) > 3000);
+    await tone.selectOption("2");
+    await place.fill("718");
+    await p.getByLabel("Sound cycle", { exact: true }).fill("147");
+    await p.waitForTimeout(360);
+    assert.equal(site(), "500");
+    await click("At floor");
+    await p.locator("canvas[data-extent=cochlear-floor]").waitFor();
+    await p.waitForTimeout(570);
+    const initial = await duct.getAttribute("data-camera");
+    const b = (await duct.boundingBox())!,
+      h = Math.min(b.height, (b.width * 104) / 158);
+    const x = b.x + b.width * 0.5 - 0.1732 * h,
+      y = b.y + b.height * 0.5;
+    if (p.viewportSize()!.width <= 710) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.locator("canvas[data-tissue=cochlear-duct][data-target=organ]").waitFor();
+    assert.equal(await duct.getAttribute("data-camera"), initial);
+    await click("Joint intact");
+    assert.ok((await p.locator(".soundTime .readout").innerText()).includes("No wave"));
+    await click("Joint apart");
+    await click("Link to this view");
+    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(saved);
+    await ready();
+    await p
+      .locator("canvas[data-tissue=cochlear-duct][data-extent=cochlear-floor][data-target=organ]")
+      .waitFor();
+    assert.equal(site(), "500");
+    await click("Hair cells");
+    await p.locator("canvas[data-tissue=hair]").waitFor();
+    await click("Release on");
+    await click("Back to section");
+    await duct.waitFor();
+    assert.equal(site(), "500");
+    await click("Back to cochlea");
+    await p.locator("canvas[data-tissue=cochlea]").waitFor();
+    assert.equal(site(), "500");
+  }
 }

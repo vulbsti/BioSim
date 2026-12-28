@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Hold a place while the pitch changes](http://localhost:3016/body/?case=run&dose=60&t=48&organ=brain&view=cochlea~ear&hz=500&deg=118&still=1) · [PR 799](https://github.com/vulbsti/BioSim/pull/799). Tap anywhere on the coiled membrane. Change pitch. Compare the blue marker with the gold peak. Enter Hair cells at the same place, then move to the peak.
+**Current work.** [Open a turn where you touched the cochlea](http://localhost:3016/body/?case=run&dose=60&t=48&organ=brain&view=cochlear-duct~cochlea!ear!partition&hz=500&siteHz=500&deg=147&still=1) · [PR 800](https://github.com/vulbsti/BioSim/pull/800). Choose At floor. Step between Lift and Drop. Tap a sensory cell. Switch off release in Hair cells and come back to the section. Compare this with opening the last joint.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Open the selected place into a cochlear cross section. Show the two perilymph spaces and the duct, the moving partition, sensory cells and nerve fibres. Hold the selected place as pitch changes. Compare with no transmission through the final joint.
+**Next visible work.** Review the whole body and the entrances to working anatomy without a saved link. Check how someone finds what is active now, selects it, and opens a structure without losing the experiment.
 
-**Verification so far.** The full browser walk passed on 771 including fallback, Pulse and oxygen. The wider suite passed 578 Body and 15 Pulse checks on 797. Four hearing checks passed including local displacement, a stationary marker when disconnected and an off-peak response. Picked a place near 3 kHz with a 500 Hz input. Checked the hair cell, saved location, changing pitch, moving to peak and separating the joint at 1366, 390 and 320 pixels. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full browser walk passed on 785 including fallback, Pulse and oxygen. The wider suite passed 578 Body and 15 Pulse checks on 797. Four hearing checks passed, including fluid contact through the moving cycle, ray picks and nerve output. At 1366, 390 and 320 pixels, opened a different place, changed tone, tapped a cell, reopened the saved close view and returned through the section to the spiral. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Open one turn of the cochlea at the same place · [PR 800](https://github.com/vulbsti/BioSim/pull/800)
+
+Keep the selected place, tone and sound cycle through a radial cut. The fluid boundaries and the same patch of cells move with the floor. Inspect the two perilymph spaces, the endolymph duct, its roof and outer wall, the sensory organ and the nerve bundle. Switch off release or disconnect the joint and compare the consequences. Motion and cell sizes are enlarged. The fluid colours identify spaces.
 
 ### 28 December · Pick a place on the moving cochlear membrane · [PR 799](https://github.com/vulbsti/BioSim/pull/799)
 

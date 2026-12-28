@@ -974,13 +974,17 @@ export default function Body() {
     !preview &&
     !step;
   const hearing =
-    focus === "brain" && ["ear", "cochlea", "hair"].includes(view.split("~")[0]) && !preview && !step;
+    focus === "brain" &&
+    ["ear", "cochlea", "hair", "cochlear-duct"].includes(view.split("~")[0]) &&
+    !preview &&
+    !step;
   const sound = useEar(
     hearing,
     params,
     moving,
     hearing && view.split("~")[0] === "hair",
     hearing && view.split("~")[0] === "cochlea",
+    hearing && view.split("~")[0] === "cochlear-duct",
   );
   const light = usePupils(sight, params, moving);
   const focusing = sight && ["focus", "fundus", "cones", "cone-signal"].includes(view.split("~")[0]);
@@ -4585,6 +4589,8 @@ export default function Body() {
               ) : hearing ? (
                 sound.micro ? (
                   "Organ of Corti · " + sound.f.siteHz + " Hz patch"
+                ) : sound.duct ? (
+                  "Cochlea · " + Math.round(sound.f.site * 100) + "% from base"
                 ) : depth.kind === "cochlea" ? (
                   "Cochlea · enlarged response"
                 ) : (
@@ -5666,11 +5672,7 @@ export default function Body() {
               {offer?.label ??
                 locateAction ??
                 (hearing
-                  ? sound.micro
-                    ? "Back to cochlea"
-                    : depth?.kind === "cochlea"
-                      ? "Back to ear"
-                      : "Back to brain"
+                  ? (depth?.back ?? "Back to brain")
                   : focusing
                     ? (depth?.back ?? "Back to pupils")
                     : sight
@@ -5893,7 +5895,9 @@ export default function Body() {
                 <EarCompare
                   s={sound}
                   coil={depth.kind === "cochlea"}
-                  view={() => study(address(depth.kind === "cochlea" ? "hair" : "cochlea", view))}
+                  view={() =>
+                    study(address(depth.kind === "cochlea" || sound.duct ? "hair" : "cochlea", view))
+                  }
                 />
               ) : focusing ? (
                 <FocusCompare s={lens} cones={depth?.kind === "cones"} />

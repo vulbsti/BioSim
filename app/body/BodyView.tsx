@@ -2350,6 +2350,7 @@ export function BodyView(props: Props) {
     mark?.zone === "peptide-pocket" || mark?.zone === "peptide-release" ? mark.zone : "peptide-cell",
   );
   const [poreView, seePore] = useState(mark?.zone === "pores" ? "pores" : "file");
+  const [atFloor, zoomFloor] = useState(mark?.zone === "cochlear-floor");
   const [closerBone, boneZoom] = useState(mark?.zone === "bone-cell");
   const onLegBone = depth?.kind === "joint" && (depth.target === "tibia" || depth.target === "femur");
   const fromKnee = !!depth?.refill && depth.parent.startsWith("joint~");
@@ -2714,25 +2715,30 @@ export function BodyView(props: Props) {
                                                                                                                 ? "inside-filling"
                                                                                                                 : zoomAt
                                                                                                               : depth?.kind ===
-                                                                                                                  "hair"
-                                                                                                                ? (props
-                                                                                                                    .sound
-                                                                                                                    ?.detail ??
-                                                                                                                  "patch")
+                                                                                                                  "cochlear-duct"
+                                                                                                                ? atFloor
+                                                                                                                  ? "cochlear-floor"
+                                                                                                                  : "cochlear-section"
                                                                                                                 : depth?.kind ===
-                                                                                                                    "lymph"
-                                                                                                                  ? neck
-                                                                                                                    ? "junction"
-                                                                                                                    : "chest"
-                                                                                                                  : close
-                                                                                                                    ? "close"
-                                                                                                                    : nearRoute
-                                                                                                                      ? "route:" +
-                                                                                                                        bed
-                                                                                                                      : extent(
-                                                                                                                          organ,
-                                                                                                                          lens,
-                                                                                                                        );
+                                                                                                                    "hair"
+                                                                                                                  ? (props
+                                                                                                                      .sound
+                                                                                                                      ?.detail ??
+                                                                                                                    "patch")
+                                                                                                                  : depth?.kind ===
+                                                                                                                      "lymph"
+                                                                                                                    ? neck
+                                                                                                                      ? "junction"
+                                                                                                                      : "chest"
+                                                                                                                    : close
+                                                                                                                      ? "close"
+                                                                                                                      : nearRoute
+                                                                                                                        ? "route:" +
+                                                                                                                          bed
+                                                                                                                        : extent(
+                                                                                                                            organ,
+                                                                                                                            lens,
+                                                                                                                          );
   const fromWalk = props.focus === "muscle" && !depth && mark?.moment !== undefined;
   const [heldStride, holdStride] = useState(fromWalk);
   const strideAt = useRef(
@@ -5000,6 +5006,11 @@ export function BodyView(props: Props) {
         size = Math.max(145, 282 / camera.aspect);
         center.set(3, 4, 0);
         camera.near = 0.25;
+      } else if (mode === "cochlear-duct") {
+        const close = live.current.zone === "cochlear-floor";
+        size = close ? Math.max(104, 158 / camera.aspect) : Math.max(293, 391 / camera.aspect);
+        center.set(close ? 29 : 0, close ? 1 : 0, close ? -9 : -31);
+        camera.near = 0.36;
       } else if (mode === "hair") {
         const inner = live.current.zone === "inner";
         size = inner ? Math.max(55.8, 43 / camera.aspect) : Math.max(83, 128 / camera.aspect);
@@ -5822,6 +5833,11 @@ export function BodyView(props: Props) {
           camera.position.set(0.045, 1, 0.15).setLength(distance).add(center);
         else camera.position.set(1, 0.117, 0.44).setLength(distance).add(center);
       } else if (mode === "heme") camera.position.set(0.015, 0.112, 1).setLength(distance).add(center);
+      else if (mode === "cochlear-duct")
+        camera.position
+          .set(live.current.zone === "cochlear-floor" ? -0.089 : 0.17, 0.085, 1)
+          .setLength(distance)
+          .add(center);
       else if (mode === "island") camera.position.set(0.024, 0.092, 1).setLength(distance).add(center);
       else if (mode === "remodel")
         camera.position
@@ -12068,11 +12084,18 @@ export function BodyView(props: Props) {
                                                                                 ? "Branch"
                                                                                 : "Lungs"
                                                                               : props.sound
-                                                                                ? depth.kind === "hair"
-                                                                                  ? "Cochlea"
-                                                                                  : depth.kind === "cochlea"
-                                                                                    ? "Ear"
-                                                                                    : "Brain"
+                                                                                ? depth.kind === "hair" &&
+                                                                                  depth.parent.startsWith(
+                                                                                    "cochlear-duct",
+                                                                                  )
+                                                                                  ? "Section"
+                                                                                  : depth.kind === "hair" ||
+                                                                                      depth.kind ===
+                                                                                        "cochlear-duct"
+                                                                                    ? "Cochlea"
+                                                                                    : depth.kind === "cochlea"
+                                                                                      ? "Ear"
+                                                                                      : "Brain"
                                                                                 : props.lensControl
                                                                                   ? depth.back.replace(
                                                                                       "Back to ",
@@ -14952,7 +14975,17 @@ export function BodyView(props: Props) {
                     {props.sound.site === undefined ? "Pin pitch" : "Unpin"}
                   </button>
                 )}
+                {props.sound.duct && (
+                  <button className="depthBack" onClick={() => zoomFloor(!atFloor)}>
+                    {atFloor ? "Whole turn" : "At floor"}
+                  </button>
+                )}
                 {depth.kind === "cochlea" && (
+                  <button className="depthBack" onClick={() => study(address("cochlear-duct", props.view))}>
+                    Open turn
+                  </button>
+                )}
+                {(depth.kind === "cochlea" || props.sound.duct) && (
                   <button className="depthBack" onClick={() => study(address("hair", props.view))}>
                     Hair cells
                   </button>
@@ -18455,6 +18488,38 @@ export function BodyView(props: Props) {
                   )}
                 </>
               )
+            ) : props.sound?.duct ? (
+              <>
+                <select
+                  className="kneeParts"
+                  aria-label="Inspect cochlear section"
+                  value={depth.target}
+                  onChange={(e) => study(address(depth.kind, depth.parent, e.target.value))}
+                >
+                  <option value="">All structures</option>
+                  {depth.sites.map((s) => (
+                    <option value={s.id} key={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+                {depth.target && (
+                  <button onClick={() => study(targetAddress(depth, depth.target))}>Clear</button>
+                )}
+                {sectionLayout === "wide" &&
+                  depth.sites
+                    .filter((s) => ["partition", "organ", "nerve"].includes(s.id))
+                    .map((s) => (
+                      <button
+                        key={s.id}
+                        aria-pressed={depth.target === s.id}
+                        onClick={() => study(targetAddress(depth, s.id))}
+                      >
+                        <i style={{ background: s.color }} />
+                        {s.name}
+                      </button>
+                    ))}
+              </>
             ) : (fromKnee && sectionLayout !== "wide") ||
               depth.elbow ||
               (props.knee && !band) ||
