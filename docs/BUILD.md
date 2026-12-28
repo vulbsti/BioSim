@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Hold Bite 7 in place](http://localhost:3016/body/?case=meal&food=mixed&dose=75&live=1&still=1&t=48&organ=stomach&scope=body&view=surface~esophagus&angle=body-landing&pose=0,0,1,0,0,0&swallow=265&filling=165&fillFrom=route&arrival=1&mouthful=bite-7) · [PR 850](https://github.com/vulbsti/BioSim/pull/850). Move forward until it lands. Open **Watch inside** and choose another bite. Go back to the body and check the number. Rewind past its arrival. Try tapping the food itself.
+**Current work.** [Follow Bite 7 into digestion](http://localhost:3016/body/?case=meal&food=mixed&dose=75&live=1&still=1&t=48&organ=stomach&scope=body&view=surface~esophagus&angle=body-landing&pose=0,0,1,0,0,0&swallow=265&filling=213&fillFrom=route&arrival=1&mouthful=bite-7) · [PR 851](https://github.com/vulbsti/BioSim/pull/851). Choose **Watch inside** and **Digestion at 0:00**. Move the clock to **Apart**, then use **What gets through?**. Return to your bite or follow the pale flake into the intestine.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Keep the way from filling into digestion in view on phones. From a selected group that has broken apart, let a visitor investigate what can leave through the outlet at that minute. Preserve the distinction between the representative outgoing flake and the bitten group. Then review the overview across the four experiments.
+**Next visible work.** Watch the four whole-body experiments after starting and switching. Improve how the tissue views appear and respond. Check that returning to scenes that are already running never drops back to a preview. Then investigate the least readable live window.
 
-**Verification so far.** The 849 run passed 595 Body and 17 Pulse checks. The 808 walkthrough passed. The 842 walk is running with the revised ventricular target. Selected a falling piece by touch and mouse. Checked the same bite inside, switched to an earlier group, came back, reopened a link, scrubbed back and closed the wall. Checked the 320, 390, 568 and 1366 pixel views and re-ran the assembled body checks. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 849 run passed 595 Body and 17 Pulse checks. The 808 walkthrough passed. The 842 walk is running with the revised ventricular target. Checked the digestion action and full trip on 320, 390 and 1366 pixel layouts. At minute zero the outlet trip was absent. A minute with transfer opened the same squeeze, showed the flake pass and restored the chosen bite with the new phase. Re-ran the older sorting and food passage on the served build. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Connect breakdown of one group to sorting at the stomach outlet · [PR 851](https://github.com/vulbsti/BioSim/pull/851)
+
+Keep the start of digestion reachable on a narrow phone. Offer a direct trip from the selected bite to outlet sorting while the meal is leaving. Compare an example flake and larger fragment. Their origin within the meal is unknown. Return to the chosen group at the same meal time with the squeeze you just saw.
 
 ### 28 December · Keep one bite in view across the landing and the inner surface · [PR 850](https://github.com/vulbsti/BioSim/pull/850)
 

@@ -2054,9 +2054,10 @@ export function BodyView(props: Props) {
     depth.arrival === undefined &&
     followingAllowed(entryAt(props.frame, 0));
   const showOutlet = atMealOutlet && (cutPiece || depth.target === "gate") && opening >= 65;
+  const fromBite = depth?.kind === "cutaway" && depth.targetGroup === "meal" && depth.arrival === undefined;
   const canSeeSorting = cutPiece
     ? atMealOutlet
-    : depth?.kind === "antrum" &&
+    : (fromBite || depth?.kind === "antrum") &&
       !submerged &&
       props.id === "meal" &&
       (depth.targetGroup === "meal" || depth.target === "gate") &&
@@ -16048,13 +16049,13 @@ export function BodyView(props: Props) {
                   </>
                 ) : zoomAt === "filling" ? (
                   <>
-                    <button onClick={() => lookAt(props.swallow?.previous ?? "route")}>‹ One swallow</button>
+                    <button className="depthBack primaryVisit" onClick={props.follow}>
+                      Digestion at 0:00 →
+                    </button>
                     <button onClick={() => props.swallow?.seeInside(!receivingView)}>
                       {receivingView ? "Cutaway" : "Watch inside"}
                     </button>
-                    <button className="replayThroat" onClick={props.follow}>
-                      Digestion at 0:00 →
-                    </button>
+                    <button onClick={() => lookAt(props.swallow?.previous ?? "route")}>‹ One swallow</button>
                   </>
                 ) : (
                   <>
@@ -16749,14 +16750,14 @@ export function BodyView(props: Props) {
                 )}
                 {canSeeSorting && (
                   <button
-                    className={cutPiece ? "depthBack primaryVisit" : "depthBack"}
+                    className={cutPiece || fromBite ? "depthBack primaryVisit" : "depthBack"}
                     onClick={() => {
                       setOpenings((prev) => ({ ...prev, bend: 100 }));
                       moveInBend("pylorus");
                       study(address("bend", props.view, cutPiece ? depth.target : "sorting"));
                     }}
                   >
-                    Watch sorting
+                    {fromBite ? "What gets through?" : "Watch sorting"}
                   </button>
                 )}
                 {liquidSample && depth.kind === "cutaway" ? (
