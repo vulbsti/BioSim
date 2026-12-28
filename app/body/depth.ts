@@ -1592,7 +1592,7 @@ export function studyFor(
       : chosen && muscle
         ? "Follow this cell as it bends. Blue pairs stay on it. Gold pairs cross the wall to a mitochondrion. The amounts describe a litre of blood across muscle, illustrated on one cell."
         : chosen
-          ? "Follow this cell as it squeezes through the capillary. Blue pairs show the changing oxygen load of a blood sample. The passage repeats once per illustrated breath."
+          ? "The cell folds where the vessel narrows. Blue pairs show oxygen in this moving blood sample. Compare it with the blood leaving the lungs. One pass per illustrated breath."
           : (site?.note ??
             (muscle
               ? "Watch red cells bend in the capillary. Tap one to follow its oxygen to a gold mitochondrion. Scrub O₂ crossing to slow the transfer."

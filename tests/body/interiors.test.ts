@@ -13781,6 +13781,62 @@ test("An enlarged air space remembers the earlier positions, rejecting invalid s
   }
   assert.equal(readView(new URLSearchParams("still=1&rimAt=2.1"))!.rimAt, undefined);
 });
+function cellDimensions(cell: T.Mesh) {
+  const g = cell.geometry;
+  const vertices = Array.from({ length: g.getAttribute("position").count }, () => new T.Vector3());
+  const idx = g.index!,
+    cross = new T.Vector3(),
+    ab = new T.Vector3(),
+    ac = new T.Vector3();
+  function measures() {
+    for (let j = 0; j < vertices.length; j++) cell.getVertexPosition(j, vertices[j]);
+    let volume = 0,
+      area = 0;
+    for (let k = 0; k < idx.count; k += 3) {
+      const a = vertices[idx.getX(k)],
+        b = vertices[idx.getX(k + 1)],
+        c = vertices[idx.getX(k + 2)];
+      volume += a.dot(cross.crossVectors(b, c));
+      area += cross.crossVectors(ab.subVectors(a, b), ac.subVectors(a, c)).length();
+    }
+    return { volume: Math.abs(volume) / 6, area: area / 2 };
+  }
+  return { vertices, measures };
+}
+
+test("A lung red cell folds in the narrow reaches with its volume and membrane area intact", () => {
+  const d = exchangeScene(),
+    f = timeline("run", 60)[48];
+  const cell = d.group.getObjectByName("cells") as T.Mesh;
+  const { vertices, measures } = cellDimensions(cell),
+    initial = measures();
+  let largest = 0,
+    smallest = 1;
+  const startScale = new T.Vector3();
+  try {
+    for (let k = 0; k <= 48; k++) {
+      const phase = passagePhase(1, k / 48);
+      d.update(f, 0, 0, "red-1", 1, 0, false, undefined, sacBreath(f, phase));
+      const now = measures();
+      assert.ok(Math.abs(now.volume / initial.volume - 1) < 0.004);
+      assert.ok(Math.abs(now.area / initial.area - 1) < 0.012);
+      if (!k) startScale.copy(cell.scale);
+      assert.ok(cell.scale.distanceTo(startScale) < 1e-6);
+      cell.updateMatrix();
+      let widest = 0;
+      for (const p of vertices) {
+        p.applyMatrix4(cell.matrix);
+        widest = Math.max(widest, Math.hypot(p.y - sacAxis(p.x), p.z));
+      }
+      if (bore(cell.position.x) < 0.39) smallest = Math.min(smallest, widest);
+      if (bore(cell.position.x) > 0.47) largest = Math.max(largest, widest);
+    }
+    assert.ok(largest - smallest > 0.05);
+  } finally {
+    d.dispose();
+  }
+});
+
 test("The disc has two thin wells and clears the curved capillary as it bends", () => {
   const d = exchangeScene(),
     f = timeline("run", 60)[48];
@@ -15098,24 +15154,8 @@ test("Muscle red cells bend into the changing bore, keep their volume and carry 
     cell = new T.Mesh(g, new T.MeshBasicMaterial()),
     pose = cellInStream(path),
     seat = oxygenOnCup(g);
-  const vertices = Array.from({ length: g.getAttribute("position").count }, () => new T.Vector3());
-  const idx = g.index!,
-    cross = new T.Vector3(),
-    ab = new T.Vector3(),
-    ac = new T.Vector3();
-  function measures() {
-    for (let j = 0; j < vertices.length; j++) cell.getVertexPosition(j, vertices[j]);
-    let volume = 0,
-      area = 0;
-    for (let k = 0; k < idx.count; k += 3) {
-      const a = vertices[idx.getX(k)],
-        b = vertices[idx.getX(k + 1)],
-        c = vertices[idx.getX(k + 2)];
-      volume += a.dot(cross.crossVectors(b, c));
-      area += cross.crossVectors(ab.subVectors(a, b), ac.subVectors(a, c)).length();
-    }
-    return { volume: Math.abs(volume) / 6, area: area / 2 };
-  }
+  const { vertices, measures } = cellDimensions(cell);
+  const cross = new T.Vector3();
   const initial = measures();
   cell.scale.setScalar(0.765);
   let minimum = 1,

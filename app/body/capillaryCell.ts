@@ -1,5 +1,5 @@
 import * as T from "three";
-import { cellGeometry } from "./micro";
+import { cellGeometry, markerVertices } from "./micro";
 
 // A representative capillary. Its uneven bore is fixed in the vessel,
 // independent of the blood count, the dose and which cell is selected.
@@ -50,6 +50,15 @@ export function flexibleCell() {
   return g;
 }
 
+export function cupAt(m: T.Mesh, amount: number) {
+  const u = stages * (0.105 + 0.895 * amount);
+  const a = Math.floor(u),
+    weights = m.morphTargetInfluences!;
+  weights.fill(0);
+  if (a > 0) weights[a - 1] = 1 - (u - a);
+  if (a < stages) weights[a] = u - a;
+}
+
 // Use the same pose at release when scrubbing in either direction.
 // The common face follows the vessel tangent. Small differences between
 // cells repeat on the same four lanes as the existing passage clock.
@@ -61,12 +70,7 @@ export function cellInStream(path: T.CatmullRomCurve3) {
   return (m: T.Mesh, t: number, lane: number) => {
     path.getPointAt(t, m.position);
     const amount = squeeze(m.position.x);
-    const u = stages * (0.105 + 0.895 * amount);
-    const a = Math.floor(u),
-      weights = m.morphTargetInfluences!;
-    weights.fill(0);
-    if (a > 0) weights[a - 1] = 1 - (u - a);
-    if (a < stages) weights[a] = u - a;
+    cupAt(m, amount);
     path.getTangentAt(t, tangent);
     align.setFromUnitVectors(forward, tangent);
     const loose = 1 - amount;
@@ -84,26 +88,14 @@ export function cellInStream(path: T.CatmullRomCurve3) {
 // section and the view from behind. Both attached gas and its release
 // point use the same deforming vertex, even when switching views.
 export function oxygenOnCup(g: T.BufferGeometry) {
-  const uv = g.getAttribute("uv");
-  const anchors = [
+  const anchors = markerVertices(g, [
     [0.917, 0.475],
     [0.083, 0.475],
     [0.979, 0.4],
     [0.854, 0.5],
     [0.146, 0.5],
     [0, 0.65],
-  ].map(([u, v]) => {
-    let error = Infinity,
-      best = 0;
-    for (let i = 0; i < uv.count; i++) {
-      const d = Math.abs(uv.getX(i) - u) + Math.abs(uv.getY(i) - v);
-      if (d < error) {
-        error = d;
-        best = i;
-      }
-    }
-    return best;
-  });
+  ]);
   return (cell: T.Mesh, index: number, point: T.Vector3) => {
     cell.getVertexPosition(anchors[index], point);
     point.z += 0.013;

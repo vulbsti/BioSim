@@ -37,22 +37,26 @@ export function cellGeometry() {
 
 // A display key stays at the same material point as the cell bends or
 // turns. The face is easier to read than the hemoglobin inside the disc.
-export function oxygenSites(profile: T.BufferGeometry) {
-  const anchors: number[] = [];
+export function markerVertices(profile: T.BufferGeometry, seats: number[][]) {
   const uv = profile.getAttribute("uv");
-  // Six seats include a possible split between retained and released oxygen.
-  for (const u of [0.085, 0.59, 0.285, 0.79, 0.45, 0.95]) {
+  return seats.map(([u, v]) => {
     let best = Infinity,
       chosen = 0;
     for (let i = 0; i < uv.count; i++) {
-      const err = Math.abs(uv.getX(i) - u) + Math.abs(uv.getY(i) - 0.795);
+      const err = Math.abs(uv.getX(i) - u) + Math.abs(uv.getY(i) - v);
       if (err < best) {
         best = err;
         chosen = i;
       }
     }
-    anchors.push(chosen);
-  }
+    return chosen;
+  });
+}
+export function oxygenSites(
+  profile: T.BufferGeometry,
+  seats = [0.085, 0.59, 0.285, 0.79, 0.45, 0.95].map((u) => [u, 0.795]),
+) {
+  const anchors = markerVertices(profile, seats);
   return (cell: T.Mesh, j: number, site: T.Vector3) => {
     cell.getVertexPosition(anchors[j], site);
     site.y += 0.019;

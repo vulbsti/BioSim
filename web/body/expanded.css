@@ -10,6 +10,26 @@
     --edge: clamp(20px, 2.2vw, 56px);
     grid-template-rows: minmax(0, 1fr) auto;
   }
+  /* With the side readings closed, keep the value beside the dashed
+     reference key. Leave the multi-series legends and local clocks alone. */
+  .whole:has(.bodyScene.maximized) > footer > .readout:has(> strong + span + .bodyMotion) {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 2px 8px;
+    align-items: center;
+    justify-items: start;
+    & > b,
+    & > button {
+      grid-column: 1 / -1;
+    }
+    & > strong {
+      display: inline;
+      color: var(--green);
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+  }
   .whole:has(.bodyScene.maximized) > header {
     display: none;
   }

@@ -7,8 +7,12 @@ export const span = 4.87;
 export function axis(x: number) {
   return -0.58 + 0.105 * sin(x * 1.28) + 0.039 * cos(3.6 * x + 0.56);
 }
+// Make the change in available space legible over about four cell lengths.
+export function confinement(x: number) {
+  return 0.5 + 0.5 * cos(1.77 * (x - 0.38) + 0.19 * sin(2 * x));
+}
 export function bore(x: number) {
-  return 0.466 + 0.029 * cos(2.7 * x + 1) + 0.021 * sin(5 * x);
+  return 0.483 - 0.1 * confinement(x);
 }
 export const barrier = 0.177;
 export function surfaceHeight(x: number, side = 1) {
@@ -20,7 +24,8 @@ export function surfaceHeight(x: number, side = 1) {
 // the layers of the exposed rim lie on the same plane as the air spaces.
 export function septum(d: Scene, parent: T.Group) {
   const lumen = sheet(192, 60);
-  d.add("vessel", new T.Mesh(lumen.g, tissue(0xffffff, "edge", 0.29, 16, 0.007)), parent);
+  const inner = tissue(0xffffff, "edge", 0.46, 16, 0.002);
+  d.add("vessel", new T.Mesh(lumen.g, inner), parent);
   const edge = tissue(0xffffff, "edge", 0.36, 23, 0.006);
   const segments = [
     { id: "vessel", a: 0, b: 0.069, rgb: [0.72, 0.219, 0.163] },
@@ -58,7 +63,10 @@ export function septum(d: Scene, parent: T.Group) {
     return { x, side, mesh, isLining };
   });
   const wallDepth = 1.7;
-  return (cut: number) => {
+  // Keep the reference wall visible as a translucent section while a
+  // single cell is in focus. The surrounding air spaces still recede.
+  const wall = new Set([inner, blood, lining, ...lips.map(({ obj }) => obj.material)]);
+  function section(cut: number) {
     const cross = (smooth(0.28, 1, cut) * pi) / 2;
     const shoulder = Math.acos(sat((1.97 * (1 - cut)) / wallDepth));
     // The outer faces broaden behind the cut into a sheet of tissue.
@@ -72,8 +80,16 @@ export function septum(d: Scene, parent: T.Group) {
         const a = cross + ((tau - 2 * cross) * j) / 60;
         const k = i * 61 + j;
         lumen.points.setXYZ(k, x, y - r * sin(a), r * cos(a));
-        const shade = 0.8 + 0.12 * cos(a + 1.22) + 0.07 * cos(28 * x + a) + 0.055 * sin(8 * a - x * 0.43);
-        lumen.color.setXYZ(k, 0.27 * shade, 0.019 * shade, 0.042 * shade);
+        // Follow the same elongated lining around both sides of the cut.
+        const seam = weave(
+          0.74 * x + 0.05 * sin(4 * a + x),
+          1.42 * sin(a + 0.25 * x),
+          1.42 * cos(a + 0.25 * x),
+        );
+        const ripple = sin(17 * a + 3 * cos(4 * x + a)) + 0.63 * cos(9 * a - 7 * x);
+        const shade =
+          (0.78 + 0.13 * cos(a + 1.22) + 0.08 * ripple + 0.05 * cos(24 * x + a)) * (1 - 0.46 * seam);
+        lumen.color.setXYZ(k, 0.25 * shade, 0.026 * shade, 0.046 * shade);
         if (i === 0 || i === 192) {
           const cap = ends[Number(i > 0)].cap;
           for (let b = 0; b <= 6; b++) {
@@ -109,7 +125,8 @@ export function septum(d: Scene, parent: T.Group) {
             0.79 +
             0.094 * sin(36 * x + depth * 42) +
             0.054 * cos(18 * x + depth * 25) +
-            0.105 * cos(41 * depth);
+            0.105 * cos(41 * depth) -
+            0.265 * weave(1.34 * x, 4 * depth + side, 0.086 * cos(12 * x + 10 * depth));
           const t = smooth(0.091, barrier, depth);
           strip.points.setXYZ(
             k,
@@ -132,7 +149,8 @@ export function septum(d: Scene, parent: T.Group) {
     back.finish();
     for (const { strip } of lips) strip.finish();
     for (const { cap } of ends) cap.finish();
-  };
+  }
+  return { section, wall };
 }
 
 // The pattern of small vessels underneath the surface is fixed in tissue

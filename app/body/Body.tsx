@@ -3284,27 +3284,29 @@ export default function Body() {
         : [];
   const momentNote = !insideBeat && !play ? moments.find((m) => m.at === i)?.note : undefined;
   const readingName = (m: Metric) =>
-    delivery && (m === "taggedPortal" || m === "proteinPortal")
-      ? "Portal vein"
-      : transfer && m === "mealLiver"
-        ? "Stored in liver"
-        : transfer && m === "mealMuscle"
-          ? "Stored in muscle"
-          : m === bowel?.incoming
-            ? "From stomach"
-            : m === bowel?.crossing
-              ? m === "fatUptake"
-                ? "Into lymph"
-                : "Across lining"
-              : hormoneOverview && m === "mealMuscle"
-                ? "Meal sugar in muscle"
-                : mixed && m === "emptying"
-                  ? "Carbs leaving"
-                  : mixed && m === "absorption"
-                    ? "Carb uptake"
-                    : depth && focus === "gut" && (m === "drinkOutflow" || m === "emptying")
-                      ? "From stomach"
-                      : readings[m][0];
+    m === "content" && (depth?.kind === "air-sac" || depth?.kind === "alveoli")
+      ? "O₂ leaving lungs"
+      : delivery && (m === "taggedPortal" || m === "proteinPortal")
+        ? "Portal vein"
+        : transfer && m === "mealLiver"
+          ? "Stored in liver"
+          : transfer && m === "mealMuscle"
+            ? "Stored in muscle"
+            : m === bowel?.incoming
+              ? "From stomach"
+              : m === bowel?.crossing
+                ? m === "fatUptake"
+                  ? "Into lymph"
+                  : "Across lining"
+                : hormoneOverview && m === "mealMuscle"
+                  ? "Meal sugar in muscle"
+                  : mixed && m === "emptying"
+                    ? "Carbs leaving"
+                    : mixed && m === "absorption"
+                      ? "Carb uptake"
+                      : depth && focus === "gut" && (m === "drinkOutflow" || m === "emptying")
+                        ? "From stomach"
+                        : readings[m][0];
   const noInterval = intervalMetric(k) && i === 0;
   const delta = Number(display(frame, k)) - Number(display(ref, k)),
     n = Number(delta.toFixed(desc[2]));
