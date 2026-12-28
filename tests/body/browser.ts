@@ -33581,4 +33581,80 @@ async function followEventsFromBody(
     await same();
     assert.match(await right.innerText(), /134 mL/);
   }
+  {
+    await p.goto(url + "?case=meal&food=mixed&dose=75&live=1&still=1&t=120");
+    await ready();
+    const cv = p.locator("canvas[data-camera]");
+    await p.locator("canvas[data-together=mix]").waitFor();
+    await p.waitForTimeout(450);
+    const before = await cv.getAttribute("data-camera");
+    const same = async () => {
+      await ready();
+      await p.waitForTimeout(330);
+      assert.equal(await cv.getAttribute("data-camera"), before);
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+    };
+    await click("Body inputs");
+    await click("Insulin inputs");
+    await click("Apply here");
+    const left = p.locator("[data-loupe=sugar-usual]"),
+      right = p.locator("[data-loupe=sugar-half]");
+    await p
+      .locator('canvas[data-together=sensitivity][data-sugar-site=ring-6][data-sugar-phase="100"]')
+      .waitFor();
+    await same();
+    assert.match(await left.innerText(), /Insulin 2\.90×/);
+    assert.match(await right.innerText(), /Insulin 3\.71×/);
+    assert.match(await left.innerText(), /Sugar inside/);
+    assert.match(await right.innerText(), /Sugar stays out/);
+    if (p.viewportSize()!.width >= 1120) {
+      const point = await left.evaluate((el) => {
+        const link = el.querySelector("i")!,
+          matrix = new DOMMatrix(getComputedStyle(link).transform);
+        const { x, y, width, height } = el.querySelector(".glass")!.getBoundingClientRect();
+        return [
+          x + width / 2 + matrix.e + matrix.a * parseFloat(link.style.width),
+          y + height / 2 + matrix.f + matrix.b * parseFloat(link.style.width),
+        ];
+      });
+      await p.mouse.click(point[0], point[1]);
+      await p.locator('canvas[data-part="FJ1452M"]').waitFor();
+      await same();
+      assert.equal(await p.getByLabel("Choose a muscle").inputValue(), "FJ1452M");
+      await click("Full body");
+      await p.locator("canvas[data-together=sensitivity]").waitFor();
+      await same();
+    }
+    await click("Replay entry");
+    await left.getByText("Sugar above").waitFor();
+    await left.getByText("Sugar entering").waitFor();
+    assert.match(await right.innerText(), /Sugar stays out/);
+    await p.locator('canvas[data-sugar-phase="100"]').waitFor();
+    await same();
+    const box = (await left.locator(".glass").boundingBox())!;
+    const x = box.x + box.width / 2,
+      y = box.y + box.height * 0.82;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.locator("canvas[data-sugar-part=ring-6]").waitFor();
+    await same();
+    assert.match(await left.innerText(), /Purple GLUT4/);
+    assert.match(await right.innerText(), /No new carrier at this spot/);
+    await click("Follow glucose · Half sensitivity");
+    await p.locator('canvas[data-paired-site=ring-6][data-match="uptake.ring-6"]').waitFor();
+    await p.getByRole("button", { name: "Result", exact: true, pressed: true }).waitFor();
+    await click("Digestion");
+    await p.locator("canvas[data-together=mix]").waitFor();
+    await same();
+    await click("Full body");
+    await p.locator("canvas[data-together=sensitivity]").waitFor();
+    await click("See digestion");
+    await p.locator("canvas[data-together=mix]").waitFor();
+    await p.goto(url + "?case=meal&food=mixed&dose=75&live=1&still=1&t=0&compare=sensitivity");
+    await ready();
+    await right.getByText("No meal sugar").waitFor();
+    assert.equal(await p.getByRole("button", { name: "Replay entry", exact: true }).count(), 0);
+    await click("See at 60 min");
+    await right.getByText("Sugar stays out").waitFor();
+  }
 }

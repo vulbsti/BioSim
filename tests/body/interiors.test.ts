@@ -1409,6 +1409,21 @@ test("One ring honors the chosen site and only proposes differences supported by
   assert.equal(pairedRing(ordinary, { ...weak, taggedArterial: 0 }), undefined);
   assert.equal(pairedRing({ ...ordinary, muscleChange: 0 }, weak), undefined);
 });
+import { mealSite, sugarPosition as muscleSugar } from "../../app/body/SugarOverview";
+test("The muscle windows keep a chosen site across time, including absent and shared responses", () => {
+  const ref = timeline("meal", 75),
+    half = timeline("meal", 75, false, "sensitivity");
+  const site = mealSite(ref[120], half[120], "");
+  assert.equal(site.id, "ring-6");
+  assert.equal(muscleSugar(ref[120], 0.76, site.id), "Sugar above");
+  assert.equal(muscleSugar(ref[120], 1, site.id), "Sugar inside");
+  assert.equal(muscleSugar(half[120], 1, site.id), "Sugar stays out");
+  assert.equal(mealSite(ref[0], half[0], site.id), site);
+  assert.equal(muscleSugar(ref[0], 1, site.id), "At this spot");
+  const common = mealSite(ref[120], half[120], "ring-1");
+  assert.equal(common.id, "ring-1");
+  for (const f of [ref[120], half[120]]) assert.equal(muscleSugar(f, 1, common.id), "Sugar inside");
+});
 import { carrierStep } from "../../app/body/glutCycle";
 test("The pocket closes on glucose before the carrier exposes it to the cell", () => {
   for (let j = 0; j <= 100; j++) {

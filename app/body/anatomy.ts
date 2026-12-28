@@ -381,6 +381,9 @@ uniform vec4 skinSpot;
 uniform vec3 skinHeat;
 #endif
 uniform vec3 base;
+#ifdef MUSCLE
+uniform vec4 mealPatch;
+#endif
 #ifdef FACIAL
 varying float facial;
 #endif
@@ -865,6 +868,8 @@ if(context<0.){
  }
  #endif
  #ifdef MUSCLE
+ float muscleDistance=mealPatch.w>0.?distance(P,mealPatch.xyz)/mealPatch.w:0.;
+ if(muscleDistance>=1.)discard;
  if(workload>0.){
    float exposed=smoothstep(.0,1.,max(openingUV.x,openingUV.y));
    if(exposed<.06&&context<=0.)discard;
@@ -1100,6 +1105,12 @@ if(context<0.){
  if(air.x>0.){c=mix(c,vec3(.31,.65,.78),.29*air.y); alpha*=.78+.28*edge;}
  #endif
  #ifdef MUSCLE
+ if(mealPatch.w>0.){
+   float coverage=1.-smoothstep(.56,1.,muscleDistance);
+   vec3 tissue=c*vec3(1.19,1.03,.98)+vec3(.134,.052,.036);
+   gl_FragColor=vec4(tissue+.06*edge,coverage*.96);
+   return;
+ }
  // Warm the visible fibre bundles with the same envelope as the
  // example trace. This is a timing cue, not contraction strength.
  if(walkSignal>0.){
@@ -1763,6 +1774,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
         context: { value: 0 },
         vesselNow: { value: new T.Vector4() },
         workload: { value: 0 },
+        ...(k === "muscle" ? { mealPatch: { value: new T.Vector4(0, 0, 0, 0) } } : {}),
         showPortrait: { value: false },
         quietPortrait: { value: false },
         showInlet: { value: false },
@@ -1874,6 +1886,7 @@ export function paint(
   delivery = false,
   bloodAt = -1,
   source?: { x: number; y: number },
+  musclePatch?: T.Vector4,
 ) {
   const heatMap = lens === "Activity" && id === "heat" && !focus && !preview && !waterResponse && stage < 0;
   const lungWindow = preview === "lungs" && !oxygenResponse;
@@ -2455,6 +2468,16 @@ export function paint(
       if (k === "bones") u.nearby.value = 0.28;
       if (k === "muscle") u.nearby.value = 0.13;
     }
+    if (k === "muscle") {
+      if (musclePatch) {
+        obj.visible = true;
+        dim = false;
+        ghost = 1;
+        shell = 1;
+        obj.renderOrder = 3;
+        u.mealPatch.value.copy(musclePatch);
+      } else if (u.mealPatch) u.mealPatch.value.w = 0;
+    }
     if (dim) {
       ghost = 1;
       shell = -1;
@@ -2762,7 +2785,8 @@ export function paint(
     m.transparent = !!ghost;
     m.depthWrite =
       !ghost ||
-      ((stored || (insulinView && !preview && insulinStep(signalMetric) >= 4)) && k === "muscle") ||
+      ((!!musclePatch || stored || (insulinView && !preview && insulinStep(signalMetric) >= 4)) &&
+        k === "muscle") ||
       arriving ||
       (renalWall(k) && shell === 1 && !dim) ||
       (k === "skin" && (u.skinHeat.value.x >= 0 || portrait)) ||

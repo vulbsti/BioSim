@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 28 December 2026
 
-**Current work.** [Does a similar saturation mean the same oxygen supply?](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1&compare=hemoglobin) · [PR 815](https://github.com/vulbsti/BioSim/pull/815). Compare the two blood volumes, then **After tissues**. Tap a protein, open **This run → Open protein** and come back. Remove the hemoglobin result with **Ferritin alone**.
+**Current work.** [Why can sugar stay outside a muscle cell when more insulin is present?](http://localhost:3016/body/?case=meal&food=mixed&dose=75&live=1&still=1&t=120&compare=sensitivity) · [PR 816](https://github.com/vulbsti/BioSim/pull/816). Try **Replay entry**. Tap the gold glucose, then a sensitivity label to follow it through five steps. Tap the small patch of muscle where the lines meet to identify the whole external oblique.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow the applied insulin sensitivity example from the meal overview. Show the different response of muscle at the same time as the pancreas, retain explicit travel to digestion and distinguish insulin from glucose at a glance.
+**Next visible work.** In Water, show where the filtered volume goes. Keep the same drink and time while switching filtration capacity. Connect the measured split in the model to the filter, return to blood and urine leaving a representative tubule.
 
-**Verification so far.** The 812 run passed 583 Body checks and 16 Pulse checks. The wider 808 browser walk is in progress. Checked 10 versus 7 model proteins, the change from arterial to mixed venous samples, selected sites, camera, time and the return from one molecule. Restored matching amounts with ferritin alone at 1366, 390 and 320 px. Reviewed layouts at two additional widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 812 run passed 583 Body checks and 16 Pulse checks. The full 816 suite and 808 browser walk are running. Three focused checks passed. On the deployed build at 1366, 390 and 320 px, checked applying the sensitivity example, stationary camera, replay, picking a ring, following it, returning to digestion and the minute with no added sugar. Also checked the muscle selection at desktop width. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 28 December · Follow one glucose at the same site in two muscle membranes · [PR 816](https://github.com/vulbsti/BioSim/pull/816)
+
+The sensitivity example keeps the abdomen, meal and time in place. The two sections on the external oblique share one glucose site and use the existing transporter response. The replay holds the meal still. A selection can continue into the comparison with the pancreatic cells. Selecting the patch itself reveals the muscle in its original position. Digestion returns to the stomach and villus.
 
 ### 28 December · Compare oxygen content and binding sites on the whole body · [PR 815](https://github.com/vulbsti/BioSim/pull/815)
 
