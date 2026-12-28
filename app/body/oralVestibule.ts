@@ -7,7 +7,7 @@ import { tissue, sheet, smooth, bump, sin, cos, pi } from "./tissue";
 // Local illustration of the vestibule. Follow the turn of the gingiva
 // toward each premolar. Retain the far lining and a short return around
 // the duct, with a rolled cut on the working side to expose the food.
-export function oralVestibule(s: Section, group: T.Group, outlet: T.Vector3) {
+export function oralVestibule(s: Section, group: T.Group, outlet: T.Vector3, section = false) {
   function lining(left: boolean, continuation = false) {
     const wall = sheet(64, 64);
     const sign = left ? 1 : -1;
@@ -52,14 +52,19 @@ export function oralVestibule(s: Section, group: T.Group, outlet: T.Vector3) {
       paint.transparent = true;
       paint.depthWrite = false;
     }
-    const m = s.add("buccal", new T.Mesh(wall.g, paint), group);
+    const m = s.add(section ? "jaw" : "buccal", new T.Mesh(wall.g, paint), group);
     m.userData.passThrough = continuation;
     m.userData.reference = continuation ? "cheek-window" : left ? "working-cheek" : "far-cheek";
+    if (section) return () => {};
     const move = moveWithJaw(wall.g, "cheek");
     return (q: Chewing, visible: boolean) => {
       m.visible = visible;
       if (visible) move(q);
     };
+  }
+  if (section) {
+    lining(false);
+    return () => {};
   }
   const near = lining(true),
     far = lining(false),

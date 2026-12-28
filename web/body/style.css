@@ -11741,9 +11741,15 @@
     height: calc(100% - 210px);
   }
 }
+@media (max-width: 424px) {
+  /* Reserve all three rows before the profile landmarks mount. */
+  .whole .study.nasalView.nasalProfile canvas {
+    height: calc(100% - 240px);
+  }
+}
 @media (max-width: 363px) {
   .whole .study.nasalView .depthTop.jawTools .depthBack {
-    padding-inline: 4px;
+    padding-inline: 3px;
     font-size: 10.5px;
   }
 }

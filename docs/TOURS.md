@@ -642,6 +642,8 @@ At minute 60, compare the [pancreatic islet](http://localhost:3016/body/?case=me
 
 ## Lungs and oxygen
 
+[See what supports the mouth](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=air-entry~surface!FJ2541!body&still=1&phase=.18&full=1). Select **Jaws & teeth**, **Tongue** and **Mouth floor**. Watch the breath pass above them. Choose **Travel inside** to see where the passage turns behind the palate. Return to the section and look for the same selected part.
+
 [Follow air from the body](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&scope=body&live=1&still=1&phase=.18). Turn the runner sideways. Watch the colour turn behind the mouth and travel down to the chest. Touch the coloured passage or select **Trachea**. Choose **Follow air**. Open the wall at **Voice box**, scrub until air moves out and use **Windpipe** to return. Compare the direction and the volume in both lungs.
 
 [Change hemoglobin at one effort](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&watch=oxygen&still=1). Choose **O₂ arriving** and switch hemoglobin from 15 to 10.5 g/dL. Look for the change at the lung and the much smaller amount left after the working muscle. **Equal samples** shows how full the binding sites are and how much the same volume of blood carries. Use **Oxygen** to come back to the same graph. Choose **Ferritin only**. Hemoglobin is missing, so the model keeps its 15 g/dL assumption and the samples match again.

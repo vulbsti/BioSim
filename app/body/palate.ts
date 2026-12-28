@@ -3,22 +3,30 @@ import { type BodyMeshes } from "./anatomy";
 import { type Section, scatter, smallBall } from "./cells";
 import { refine } from "../pulse/refine";
 import { bite } from "./bite";
-import { chewingAt, readyTongue } from "./jaw";
+import { chewingAt, readyTongue, enamel as shadeCrown, rightHalf, sectionMaxilla } from "./jaw";
+import { oralVestibule } from "./oralVestibule";
 import { tissue, sheet, smooth, sin, cos, pi, bump, noise, v3 } from "./tissue";
 import type { FlavorState } from "./flavorReplay";
 
 // Share the open side of the dental arch between the two nasal sections.
-export function oralSection(s: Section, meshes: BodyMeshes, root: T.Group) {
+export function oralSection(s: Section, meshes: BodyMeshes, root: T.Group, section = false) {
   const group = new T.Group();
   root.add(group);
   group.position.set(0.6, -1590, -47);
   const enamel = tissue(0xffecd6, "vessel", 0.28, 1, 0.035);
   const gum = tissue(0xb85451, "vessel", 0.34, 1.6, 0.065);
+  if (section) {
+    enamel.vertexColors = true;
+    oralSupport(s, group, meshes);
+  }
   for (const num of [1252, 1253, ...Array.from({ length: 14 }, (_, i) => 1268 + i)]) {
     const src = meshes.structures.get("FJ" + num);
     if (!src) continue;
     const g = refine(src, 1);
-    if (num <= 1253) {
+    if (section) {
+      if (num <= 1253) rightHalf(g);
+      else shadeCrown(g, num < 1275);
+    } else if (num <= 1253) {
       const p = g.getAttribute("position"),
         idx = g.index!,
         tris = [];
@@ -26,12 +34,86 @@ export function oralSection(s: Section, meshes: BodyMeshes, root: T.Group) {
         if (p.getX(idx.getX(i)) < -0.6) tris.push(idx.getX(i), idx.getX(i + 1), idx.getX(i + 2));
       g.setIndex(tris);
     }
-    s.add("palate", new T.Mesh(g, num <= 1253 ? gum : enamel), group);
+    s.add(section ? "jaw" : "palate", new T.Mesh(g, num <= 1253 ? gum : enamel), group).userData.reference =
+      "FJ" + num;
   }
   const muscle = refine(meshes.structures.get("FJ2761")!, 2);
   const red = tissue(0xd6656a, "vessel", 0.35, 2.7, 0.15);
+  if (section) {
+    rightHalf(muscle);
+    red.vertexColors = true;
+    const p = muscle.getAttribute("position"),
+      n = muscle.getAttribute("normal");
+    const c = new T.Float32BufferAttribute(new Float32Array(3 * p.count), 3);
+    for (let i = 0; i < p.count; i++) {
+      const cut = n.getX(i) > 0.999 && Math.abs(p.getX(i) + 0.6) < 0.01;
+      const shade = cut ? 0.7 + 0.16 * noise(i) + 0.09 * sin(2.5 * p.getY(i) + 0.64 * p.getZ(i)) : 1;
+      c.setXYZ(i, shade, shade * (cut ? 0.77 : 1), shade * (cut ? 0.68 : 1));
+    }
+    muscle.setAttribute("color", c);
+  }
   s.add("tongue", new T.Mesh(muscle, red), group);
   return { group, muscle };
+}
+
+// Cut the mandible at the same midline as the gingiva. The upper arch
+// ends at the bone plane used in the chewing scene, below the nasal cast.
+function oralSupport(s: Section, parent: T.Group, meshes: BodyMeshes) {
+  const mineral = tissue(0xe1af80, "vessel", 0.53, 1.2, 0.18);
+  mineral.vertexColors = true;
+  for (const id of [3375, 3289]) {
+    const source = meshes.structures.get("FJ" + id);
+    if (!source) continue;
+    const g = refine(source, 2);
+    if (id === 3375) sectionMaxilla(g);
+    else rightHalf(g);
+    const p = g.getAttribute("position"),
+      colors = new T.Float32BufferAttribute(new Float32Array(3 * p.count), 3);
+    for (let j = 0; j < p.count; j++) {
+      const shade = 0.97 - 0.73 * smooth(6, 35, -p.getX(j));
+      colors.setXYZ(j, shade, shade ** 1.51, shade ** 1.67);
+    }
+    g.setAttribute("color", colors);
+    s.add("jaw", new T.Mesh(g, mineral), parent).userData.reference = "FJ" + id;
+  }
+  oralVestibule(s, parent, v3(), true);
+  // The nasal cast and the swallowing atlas have different lumen
+  // shapes. Leave the medial tissue to the fitted lining of the cast.
+  for (const id of [2759, 2754]) {
+    const side = meshes.structures.get("FJ" + id);
+    if (!side) continue;
+    const wall = refine(side, 2);
+    rightHalf(wall, -13.2);
+    s.add(
+      "throat",
+      new T.Mesh(wall, tissue(0x8f3d36, "vessel", 0.44, 1.85, 0.08)),
+      parent,
+    ).userData.reference = "FJ" + id;
+  }
+  for (const [id, shade] of [
+    [1556, 0xaa4e47],
+    [1583, 0xaf5144],
+    [1580, 0xce6753],
+    [2750, 0xc75555],
+    [2751, 0x9b4b45],
+  ]) {
+    const source = meshes.structures.get("FJ" + id);
+    if (!source) continue;
+    const g = refine(source, 2),
+      p = g.getAttribute("position");
+    const colors = new T.Float32BufferAttribute(new Float32Array(3 * p.count), 3);
+    for (let i = 0; i < p.count; i++) {
+      const y = p.getY(i),
+        z = p.getZ(i),
+        x = p.getX(i);
+      const line = id === 2750 ? Math.atan2(y - 1512, 62 - z) * 41 : y * 2.3 - 0.61 * z + x * 0.28;
+      const stripe = 0.82 + 0.083 * sin(line) + 0.08 * sin(2.3 * line + sin(0.6 * z));
+      colors.setXYZ(i, stripe, stripe * 0.87, stripe * 0.85);
+    }
+    g.setAttribute("color", colors);
+    const paint = tissue(shade, "muscle", 0.39, 1.58, 0.126);
+    s.add("floor", new T.Mesh(g, paint), parent).userData.reference = "FJ" + id;
+  }
 }
 
 // The tongue and the bolus share the final pose of chewing.
@@ -101,7 +183,7 @@ export function softPalate(s: Section, g: T.Group) {
 // Rounded section margins, drawn to the sagittal profile of atlas skin
 // FJ2810. The lips part around the bite. Only the right side is shown.
 // Separate the skin, the oral mucosa and the thin bony roof visually.
-export function facialMargins(s: Section, g: T.Group) {
+export function facialMargins(s: Section, g: T.Group, resting = false) {
   function margin(pairs: number[][], tone: number, width: number, lat: number, peak: number) {
     const outer = new T.CatmullRomCurve3(pairs.map(([a, b]) => v3(0, a, b)));
     const inner = new T.CatmullRomCurve3(pairs.map(([, , c, d]) => v3(0, c, d)));
@@ -155,7 +237,7 @@ export function facialMargins(s: Section, g: T.Group) {
       [-39, 43, -35, 31],
       [-45, 46, -42, 33],
       [-50, 44, -48, 31],
-      [-51, 39, -51, 38],
+      resting ? [-53.5, 39, -52, 35] : [-51, 39, -51, 38],
     ],
     0xdd997f,
     9,
@@ -165,13 +247,22 @@ export function facialMargins(s: Section, g: T.Group) {
   margin(
     [
       [-55, 36, -55, 34],
-      [-55, 43, -57, 29],
+      resting ? [-53, 43, -55, 27] : [-55, 43, -57, 29],
       [-60, 42, -61, 24],
       [-67, 37, -65, 21],
       [-75, 38, -71, 16],
-      [-81, 36, -74, 8],
-      [-86, 30, -78, 0],
-      [-83, 17, -83, 10],
+      resting ? [-83, 36, -74, 8] : [-81, 36, -74, 8],
+      ...(resting
+        ? [
+            [-90, 27, -80, -1],
+            [-91, 14, -78, 3],
+            [-88, -4, -77, -6],
+            [-87, -20, -86, -20],
+          ]
+        : [
+            [-86, 30, -78, 0],
+            [-83, 17, -83, 10],
+          ]),
     ],
     0xd58e71,
     10,

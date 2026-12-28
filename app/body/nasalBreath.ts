@@ -49,6 +49,31 @@ function lowerThroat(s: Section, root: T.Group, top: T.Vector3[]) {
   };
   return { join, surface };
 }
+// The far side of the throat joins the cut edge of the oral
+// lining. Start each row on the reference wall so that the bend stays
+// closed when the visitor looks past the palate from above.
+function lateralWall(s: Section, parent: T.Group, rim: ReturnType<typeof sheet>) {
+  const side = sheet(rim.rows, 34),
+    a = v3();
+  for (let i = 0; i <= side.rows; i++) {
+    const u = i / side.rows;
+    a.fromBufferAttribute(rim.points, i * (rim.columns + 1) + Math.floor(rim.columns * 0.5));
+    const span = 21 + 6 * smooth(0.2, 0.45, u);
+    for (let j = 0; j <= side.columns; j++) {
+      const v = j / side.columns,
+        k = i * (side.columns + 1) + j;
+      const z = a.z + v * (span - 47 - a.z);
+      const fold = sin(15 * v - 5 * u + 0.53 * sin(19 * u)) + sin(26 * v + 4 * u) * 0.32;
+      const x = a.x + (-20 - a.x) * v + sin(pi * v) * (1.1 * fold + 1.9 * sin(13 * u));
+      const y = a.y + v * (2 * sin(8 * u) - 5 * (1 - smooth(0.02, 0.42, u)));
+      side.points.setXYZ(k, x, y, z);
+      const light = 0.46 + 0.19 * cos(pi * v) + 0.07 * fold;
+      side.color.setXYZ(k, light, light * 0.91, light * 0.87);
+    }
+  }
+  side.finish();
+  s.add("throat", new T.Mesh(side.g, tissue(0xb1534e, "mucosa", 0.34, 1.35, 0.105)), parent);
+}
 export function nasalBreath(meshes?: BodyMeshes): InteriorScene {
   const s = diorama(),
     root = new T.Group(),
@@ -68,8 +93,11 @@ export function nasalBreath(meshes?: BodyMeshes): InteriorScene {
       );
   });
   softPalate(s, upper);
-  facialMargins(s, upper);
-  if (meshes) oralSection(s, meshes, upper);
+  facialMargins(s, upper, true);
+  if (meshes) {
+    oralSection(s, meshes, upper, true);
+    lateralWall(s, upper, top);
+  }
   const { join, surface } = lowerThroat(s, root, end);
   let following = false;
   const inlet = vestibule(s, root, top, noseOffset);

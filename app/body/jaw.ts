@@ -28,8 +28,15 @@ const backIds = [
 
 // Cut across both maxillae just above the roots. Clip the boundary
 // triangles to the very same plane used to fill each open ring.
-const archPlane = 1563.8;
 export function sectionMaxilla(g: T.BufferGeometry) {
+  keepBelow(g, 1563.8);
+}
+export function rightHalf(g: T.BufferGeometry, x = -0.6) {
+  g.rotateZ(Math.PI / 2);
+  keepBelow(g, x);
+  g.rotateZ(-Math.PI / 2);
+}
+function keepBelow(g: T.BufferGeometry, archPlane: number) {
   const loops = contour(g, "y", archPlane);
   const idx = g.index!.array,
     p = g.getAttribute("position"),
