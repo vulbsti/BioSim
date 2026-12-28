@@ -30,16 +30,17 @@ export type Breath = ReturnType<typeof breathAt>;
 export function airwaySurface(raw: T.BufferGeometry, id: string) {
   const g = extendTree(refine(raw, 1), id);
   const points = g.getAttribute("position");
-  const distance = new Float32Array(points.count);
+  // Keep the travel coordinate and selection mask on the same vertices.
+  const distance = new Float32Array(2 * points.count);
   // A continuous travel coordinate on the airway wall. The atlas has
   // distinct trees without a single measured centreline. Reference the
   // windpipe, main bifurcation and approximate hilar regions in atlas mm.
-  for (let i = 0; i < distance.length; i++) {
+  for (let i = 0; i < points.count; i++) {
     const x = points.getX(i),
       y = points.getY(i),
       z = points.getZ(i);
     if (id === "FJ2541") {
-      distance[i] = 1474 - y;
+      distance[2 * i] = 1474 - y;
       continue;
     }
     const left = x > 0;
@@ -50,9 +51,9 @@ export function airwaySurface(raw: T.BufferGeometry, id: string) {
     const hilum = 105 + Math.hypot(hx, hy - 1369, hz + 13);
     const branch = hilum + Math.hypot(x - hx, y - hy, z - hz);
     const weight = id === "FJ2450" || id === "FJ2539" ? smooth(hilum - 4, hilum + 21, root) : 1;
-    distance[i] = root * (1 - weight) + weight * branch;
+    distance[2 * i] = root * (1 - weight) + weight * branch;
   }
-  g.setAttribute("airPath", new T.BufferAttribute(distance, 1));
+  g.setAttribute("airPath", new T.BufferAttribute(distance, 2));
   return g;
 }
 

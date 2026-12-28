@@ -31969,4 +31969,53 @@ async function traceMaterialsAcrossScales(
     await link.waitFor({ state: "detached" });
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    // Keep the supplying airway, its destination and one phase together.
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=lungs&still=1&phase=.18&angle=surface&pose=0,0,1,0,0,0&view=activity~FJ2458~wall&cut=77",
+    );
+    const cv = p.locator(".bodyScene canvas[data-camera]"),
+      branch = p.getByLabel("Inspect breathing structure"),
+      phase = p.getByLabel("Scrub one breath"),
+      cut = p.getByLabel("Open the lungs");
+    const route = (id: string, lobe: number) =>
+      p
+        .locator('canvas[data-air-link="' + id + '"][data-air-lobe="surface~BP3D3-FMA' + lobe + '"]')
+        .waitFor();
+    await route("FJ2458", 7333);
+    const pose = await cv.getAttribute("data-camera");
+    await p.locator('.branchLens[data-flow="Air in"]').waitFor();
+    const first = await cv.screenshot();
+    await phase.fill("0");
+    await p.locator('.branchLens[data-flow="Still"]').waitFor();
+    await phase.fill("64");
+    await p.locator('.branchLens[data-flow="Air out"]').waitFor();
+    assert.ok(!first.equals(await cv.screenshot()));
+    for (const [id, lobe] of [
+      ["FJ2451", 7383],
+      ["FJ2457", 7337],
+      ["FJ2444", 7370],
+      ["FJ2446", 7371],
+    ] as const) {
+      await branch.selectOption(id);
+      await route(id, lobe);
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      assert.equal(await cut.inputValue(), "77");
+    }
+    await click("Enter branch");
+    await p.locator(".bronchialMap[data-bronchus=FJ2446]").waitFor();
+    assert.equal(await p.getByLabel("Upper airway breath phase").inputValue(), "64");
+    await click("Back to lungs");
+    await route("FJ2446", 7371);
+    assert.equal(await phase.inputValue(), "64");
+    assert.equal(await cut.inputValue(), "77");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await branch.selectOption("FJ2541");
+    await p.locator("canvas[data-air-link=FJ2541]:not([data-air-lobe])").waitFor();
+    await branch.selectOption("");
+    await p.locator("canvas:not([data-air-link]):not([data-air-lobe])").first().waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
 }

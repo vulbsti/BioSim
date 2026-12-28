@@ -5,7 +5,8 @@ import {
   juicePosition,
 } from "../../app/body/pancreaticJourney";
 import { ductEnds } from "../../app/body/inletGeometry";
-import { prepareCast, onBranch, splitStops } from "../../app/body/bronchialCast";
+import { followAirway, suppliedLobe } from "../../app/body/LungGuide";
+import { prepareCast, onBranch, splitStops, bearings } from "../../app/body/bronchialCast";
 import { branches, segmentEntry } from "../../app/body/bronchialRoutes";
 import { alongAirway } from "../../app/body/insideBreath";
 import { passageEye } from "../../app/body/insideBend";
@@ -3332,6 +3333,43 @@ test("the assembled body retains every selectable range, group and connection", 
   assert.ok(br.visible && body.get("diaphragm")!.visible);
   assert.equal(body.get("airway")!.visible, false);
   assert.ok(br.geometry.attributes.airPath.array.every(Number.isFinite));
+  await t.test("Each breath keeps only the upstream wall and the supplied atlas lobe in focus", async () => {
+    await prepareCast();
+    const lung = body.get("lungs")!.geometry;
+    const lit = (id: string) => {
+      const piece = parts.find((p) => p.id === id)!;
+      let sum = 0;
+      for (let i = piece.start; i < piece.start + piece.count; i++) {
+        const j = airway.index!.getX(i);
+        sum += airway.attributes.airPath.getY(j);
+      }
+      return sum / piece.count;
+    };
+    const supplied = new Map<number, string>();
+    const totals = new Set<string>();
+    for (const b of branches) {
+      const branch = selectedPart(options, b.id)!;
+      followAirway(airway, b.id, bearings());
+      assert.equal(lit("FJ2541"), 1);
+      const main = lit(b.main);
+      assert.ok(main > 0.04 && main < 1, b.id + " " + main);
+      assert.equal(lit(b.main === "FJ2450" ? "FJ2539" : "FJ2450"), 0);
+      assert.equal(lit(b.id), 0);
+      const region = suppliedLobe(lung, branch)!;
+      assert.equal(region.id, "surface~BP3D3-FMA" + b.group.slice(5));
+      assert.equal(Math.sign(region.code), b.main === "FJ2450" ? 1 : -1);
+      assert.deepEqual(region, suppliedLobe(lung, branchFamily(options, b.group)!));
+      supplied.set(region.code, region.id);
+      totals.add(main.toFixed(4));
+    }
+    assert.equal(supplied.size, 5);
+    assert.ok(totals.size > 9);
+    followAirway(airway, "FJ2541", bearings());
+    assert.equal(lit("FJ2541"), 0);
+    assert.equal(lit("FJ2450") + lit("FJ2539"), 2);
+    followAirway(airway, "", bearings());
+    assert.equal(lit("FJ2541") + lit("FJ2450") + lit("FJ2539"), 0);
+  });
   const offset = parts.find((p) => p.id === "FJ2458")!;
   // Last triangles of this segment belong to a fitted branch tip.
   const vertex = br.geometry.index!.getX(offset.start + offset.count - 1);

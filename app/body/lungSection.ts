@@ -63,6 +63,10 @@ const tissueMaterial = () =>
 export function lungSection(surface: T.BufferGeometry) {
   const lobes = surface.userData.details as Detail[];
   const material = tissueMaterial();
+  const supplied = material.clone();
+  supplied.transparent = true;
+  supplied.depthWrite = false;
+  supplied.uniforms.dim.value = 0.62;
   const group = new T.Group();
   const v = new T.Vector3();
   group.name = "Opened lung lobes";
@@ -78,10 +82,12 @@ export function lungSection(surface: T.BufferGeometry) {
   });
   let last = -1,
     old = -1;
-  function update(amount: number, scale: number, selected: boolean) {
+  function update(amount: number, scale: number, selected: boolean, target?: string) {
     const z = lungPlane(amount);
     material.uniforms.dim.value = +selected;
     material.uniforms.expansion.value = scale;
+    supplied.uniforms.expansion.value = scale;
+    for (const { mesh } of cuts) mesh.material = target === mesh.name ? supplied : material;
     material.transparent = selected;
     material.depthWrite = !selected;
     group.visible = amount > 0 && amount < 100;
@@ -149,6 +155,7 @@ export function lungSection(surface: T.BufferGeometry) {
     dispose() {
       for (const { mesh } of cuts) mesh.geometry.dispose();
       material.dispose();
+      supplied.dispose();
     },
   };
 }

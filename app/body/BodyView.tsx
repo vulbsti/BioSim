@@ -1,7 +1,7 @@
 import { fromSmallDuct } from "./pancreaticJourneyStudy";
 import { BowelRing, drawRing, inspectTurn, inTurn, ringWindow } from "./BowelRing";
 import { dischargePeak } from "./gallbladderStudy";
-import { LungGuide, lungGuide, branchCue, lobeWindow } from "./LungGuide";
+import { LungGuide, lungGuide, branchCue, lobeWindow, followAirway, suppliedLobe } from "./LungGuide";
 import { MuscleGuide, muscleGuide, muscleCue } from "./MuscleGuide";
 import { enzymeSite, lipaseTarget } from "./lipids";
 import { lymphValveStudy } from "./lymphValveStudy";
@@ -95,7 +95,7 @@ import { PumpLabels, trackIons } from "./PumpLabels";
 import { HeatProgress, heatRead, SignalSites, signalSites } from "./SweatSignal";
 import { NightSites } from "./EveningTrace";
 import { entryAt, outletAction } from "./inlet";
-import { prepareCast, castReady, splitStops } from "./bronchialCast";
+import { prepareCast, castReady, splitStops, bearings } from "./bronchialCast";
 import { alternateBranch, branchTo, segmentEntry } from "./bronchialRoutes";
 import { BronchialMap, BronchialRoutes, BranchStops } from "./BronchialMap";
 import { atAirway, airLandmarks } from "./nasalStudy";
@@ -3678,8 +3678,8 @@ export function BodyView(props: Props) {
   // The airway screen handles any load error when it opens.
   const showCompanion = !!depth?.airPair;
   useEffect(() => {
-    if (showCompanion) void prepareCast().catch(() => {});
-  }, [showCompanion]);
+    if (showCompanion || branchId) void prepareCast().catch(() => {});
+  }, [showCompanion, branchId]);
   const [nasalState, setNasalState] = useState(noseReady() ? "ready" : "loading");
   useEffect(() => {
     if (depth?.kind !== "flavor" && depth?.kind !== "air-entry" && depth?.kind !== "smell-bulb") return;
@@ -3872,6 +3872,8 @@ export function BodyView(props: Props) {
     let flow: ReturnType<typeof flowLayer> | undefined;
     let vessels: VesselGraph | undefined;
     let tracedVessels = false;
+    let airLink = "";
+    let served: ReturnType<typeof suppliedLobe>;
     let supply: BranchMark[] | undefined;
     let pump: ReturnType<typeof heartReturn> | undefined;
     turn.current = () => {
@@ -7473,6 +7475,27 @@ export function BodyView(props: Props) {
         tracedVessels = true;
         dirty = true;
       }
+      // Keep the interior route on the wall from which it was opened,
+      // even when the cast finishes loading during a paused breath.
+      const link =
+        !mode &&
+        zone !== "close" &&
+        selection?.key === "bronchi" &&
+        (focus === "lungs" || live.current.preview === "lungs") &&
+        castReady()
+          ? selection.id.replace(/^surface~/, "").split("~")[0]
+          : "";
+      if (link !== airLink && meshes.has("bronchi")) {
+        followAirway(meshes.get("bronchi")!.geometry, link, bearings());
+        served =
+          link && meshes.has("lungs") ? suppliedLobe(meshes.get("lungs")!.geometry, selection) : undefined;
+        if (served) canvas.dataset.airLobe = served.id;
+        else delete canvas.dataset.airLobe;
+        airLink = link;
+        if (link) canvas.dataset.airLink = link;
+        else delete canvas.dataset.airLink;
+        dirty = true;
+      }
       const inChest = live.current.pumpWindow;
       const pumping = zone === "pump" || inChest;
       const onHeart =
@@ -9008,13 +9031,14 @@ export function BodyView(props: Props) {
       const lungSurface = meshes.get("lungs");
       if (lungSurface) {
         const u = lungSurface.material.uniforms;
+        u.servedLobe.value = served?.code ?? 0;
         u.lungCut.value = 200;
         if (live.current.lungWall) {
           if (!lungFace) {
             lungFace = lungSection(lungSurface.geometry);
             scene.add(lungFace.group);
           }
-          lungFace.update(reveal, u.breath.value, !!selection);
+          lungFace.update(reveal, u.breath.value, !!selection, served?.id);
           if (meshes.has("diaphragm")) meshes.get("diaphragm")!.visible = false;
           u.lungCut.value = lungPlane(reveal);
           if (!selection) {

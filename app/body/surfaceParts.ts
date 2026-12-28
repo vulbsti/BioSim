@@ -280,9 +280,9 @@ export function airwayNote(p: Detail, breathing: boolean) {
   if (!name) return;
   if (breathing)
     return (
-      "Blue moves in and gold moves out. The bands show direction in branches of the " +
+      (p.id.startsWith("tree-") ? "These branches serve the " : "This branch serves part of the ") +
       name +
-      ". The volume is for both lungs."
+      " shown in pink. Blue moves in and gold moves out. The volume is for both lungs."
     );
   return (
     p.site?.text ??
