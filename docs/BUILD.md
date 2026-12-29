@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Meet the receiving cell](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~bend!antrum%2521cutaway!leaf-27321!open~leaf-27321~glucose-1000000&angle=gut-contact-track-bend&cut=100&phase=.075&full=1&still=1) · [PR 956](https://github.com/vulbsti/BioSim/pull/956). Tap the gold ring on the film and then the green carrier on the bristled surface. The same view holds both. Play to see the ring cross the column and pass the blue exit.
+**Current work.** [Start at the right vastus medialis](http://localhost:3016/body/?case=run&dose=50&t=37&organ=muscle&scope=body&view=FJ1443&still=1) · [PR 957](https://github.com/vulbsti/BioSim/pull/957). In the views grid try **Turn ATP synthase**, then **Ride behind a red cell**. Choose **Step outside** and **Back to muscles**. Compare [glucose entering the other thigh](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=muscle&scope=body&view=FJ1433M&still=1) after a meal.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Restore the selected muscle when opening a local activity. The longer browser check moved from right vastus medialis to rectus femoris. Check other entry points and the return path. Then make the separate roles of glucose and sodium visible at the absorbing cell.
+**Next visible work.** Return to glucose uptake at the intestinal villus. Make the two sodium ions visible beside glucose at entry. Show where their paths diverge, with enough room to inspect the sodium pump and the glucose exit separately.
 
-**Verification so far.** The full 954 suite passed 653 Body and 18 Pulse checks. The 946 browser walk stopped at the muscle activity handoff. The first experiment switch can still take several seconds on integrated graphics. At 1366 and 390 px the first frame accepts both sugar and brush picks with the same camera, canvas and clock. Also tested the 320 px case on the preview and reviewed the full approach and the view halfway through the cell. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 954 suite passed 653 Body and 18 Pulse checks. The 946 browser walk stopped at the muscle activity handoff. Its remaining groups are running on 957. The first experiment switch can still take several seconds on integrated graphics. Checked muscle routes and both sides in the model. At 1366 and 390 px replayed the failing activity, verified the related airway sequence, then held the atlas download while opening the motor and returned via the red cell to the original thigh and exercise time. Also checked entry and storage for a left thigh after a meal. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Keep the selected muscle when looking inside it, even on a cold start · [PR 957](https://github.com/vulbsti/BioSim/pull/957)
+
+A shared muscle could open the example thigh while its atlas label was still loading. Carry the selected address through fibre, energy and glucose activities independently of mesh readiness. Keep the requested carrier and the way back through the same muscle. Joint and stride examples have separate attachment rules. The magnified tissues remain representative.
 
 ### 30 December · Frame both sides of the handoff at the first intestinal bend · [PR 956](https://github.com/vulbsti/BioSim/pull/956)
 

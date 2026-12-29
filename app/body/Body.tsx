@@ -88,7 +88,7 @@ import { LiverTurnover } from "./LiverTurnover";
 import { EntryViews } from "./EntryViews";
 import { nearOrgan, viewedAt, sceneKey } from "./activityAreas";
 import { useReflex, ReflexPlayer, ReflexStatus, ReflexCompare } from "./ReflexPlayer";
-import { bodyMuscle } from "./movement";
+import { bodyMuscle, muscleSource, muscleAddress, muscleDestination } from "./movement";
 import { ElbowPlayer, ElbowStatus, ElbowCompare, useElbow } from "./ElbowPlayer";
 import { inArm } from "./elbowStudy";
 import { KneePlayer, KneeCompare, KneeStatus, useKnee } from "./KneePlayer";
@@ -3630,13 +3630,16 @@ export default function Body() {
       const from = depth?.kind === "liver-cut" ? view : id === "meal" ? "portal-glucose" : "liver-cut";
       return address("sinusoids", from, "cell-0") + "~inside";
     }
-    if (focus === "muscle" && d.region === "muscle" && d.view.startsWith("fibres~")) {
-      const source = depth?.kind === "fibres" ? depth.parent : currentPart?.key === "muscle" ? view : "";
-      if (source) {
+    if (focus === "muscle" && d.region === "muscle") {
+      const source = muscleSource(view);
+      if (d.view.startsWith("fibres~")) {
+        const from = depth?.kind === "fibres" ? depth.parent : source;
         const target =
           d.preset === "muscle-passage" ? "carrier-" + (carrierId(depth?.target ?? "") || 1) : "";
-        return address("fibres", source, target);
+        if (from) return address("fibres", from, target);
       }
+      const local = muscleDestination(d.view, source);
+      if (local) return local;
     }
     if (focus === "lungs" && d.region === "lungs" && /^(bronchiole|alveoli)(~|$)/.test(d.view)) {
       // Keep the chosen side of the bronchial tree and the existing
@@ -3927,6 +3930,7 @@ export default function Body() {
   const bodySelection =
     inPlace ||
     (focus === "skin" && aboutSkin(view)) ||
+    (focus === "muscle" && muscleAddress(view)) ||
     (currentPart && (isLayer(focus) || currentPart.site)) ||
     ((focus === "lungs" || focus === "heart") && !watch && (currentPart || view.split("~")[0] === "activity"))
       ? view

@@ -1,5 +1,48 @@
 import type { Site, Study } from "./depth";
 import { attachments } from "./legAttachments";
+import { address, unpackStudy } from "./studyAddress";
+
+// A saved selection is available before the first geometry download.
+// Only the atlas can supply its label and pickable surfaces. The address
+// is sufficient to keep a way back while a local activity opens.
+export function muscleAddress(view: string) {
+  return /^FJ\d{4}M?$/.test(view) ? view : "";
+}
+
+function withinMuscle(name: string) {
+  return (
+    name === "sarcomere" ||
+    name === "mitochondrion" ||
+    name === "crista" ||
+    name === "synthase" ||
+    name === "insulin-arrival" ||
+    name === "uptake" ||
+    name === "branch-tip" ||
+    name === "store-glucose"
+  );
+}
+
+export function muscleSource(view: string) {
+  while (view.includes("~")) {
+    const { name, parent } = unpackStudy(view);
+    if (name === "fibres" || name === "reserve") return muscleAddress(parent);
+    if (!withinMuscle(name)) return "";
+    view = parent;
+  }
+  return muscleAddress(view);
+}
+
+// Rebuild the example around the chosen muscle, keeping the part the
+// visitor asked to see at each scale. This does not apply to a specific
+// joint, tendon or stride, which have their own attachment rules.
+export function muscleDestination(example: string, muscle: string): string | undefined {
+  if (!muscleAddress(muscle)) return;
+  const { name, parent, target, sample } = unpackStudy(example);
+  if (name === "fibres" || name === "reserve") return address(name, muscle, target);
+  if (!withinMuscle(name)) return;
+  const source = muscleDestination(parent, muscle);
+  if (source) return address(name, source, target) + (sample ? "~" + sample : "");
+}
 
 export const rightLegIds = [
   ...attachments.map((s) => "FJ" + s.source),

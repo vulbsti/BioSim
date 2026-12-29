@@ -21519,3 +21519,38 @@ test("The digestive overview shares its wall finishes while a close-up still mar
     g.dispose();
   }
 });
+
+test("Muscle views keep the chosen side through energy and sugar activities before geometry loads", async () => {
+  const { muscleSource, muscleDestination } = await import("../../app/body/movement");
+  const { sceneKey } = await import("../../app/body/activityAreas");
+  const route = (key: string, from: string) => {
+    const example = destinations.find((d) => sceneKey(d) === key)!;
+    return muscleDestination(example.view, muscleSource(from));
+  };
+  for (const id of ["FJ1443", "FJ1433M"]) {
+    const place = route("muscle-passage", id)!;
+    assert.equal(place, "fibres~" + id + "~carrier-1");
+    const motor = route("synthase", place)!;
+    assert.equal(
+      studyFor("muscle", motor, "run")!.parent,
+      address("mitochondrion", address("fibres", id), "motor"),
+    );
+    assert.equal(route("sarcomere", motor), address("sarcomere", address("fibres", id, "contractile")));
+    const ring = route("glucose-crossing", id)!;
+    assert.equal(studyFor("muscle", ring, "meal")!.target, "ring-6");
+    assert.equal(route("muscle-sugar", ring), address("branch-tip", address("reserve", id)));
+    assert.equal(route("insulin-arrival", ring), address("insulin-arrival", address("reserve", id)));
+    assert.equal(route("knee", ring), undefined);
+  }
+  for (const invalid of [
+    "",
+    "surface",
+    "FJ143",
+    "FJ999999",
+    "leg",
+    "fibres~leg",
+    "other~FJ1443",
+    "FJ1443!bad",
+  ])
+    assert.equal(muscleSource(invalid), "");
+});
