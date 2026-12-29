@@ -38429,4 +38429,85 @@ async function inspectLocalReplays(
     await ready();
     assert.equal(await start.count(), 0);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=48&organ=stomach&view=antrum~cutaway~bite-7&phase=.45&still=1&full=1&angle=at-bite-7",
+    );
+    const cv = p.locator("canvas[data-extent=at-bite-7][data-target=bite-7]");
+    await cv.waitFor({ timeout: 60000 });
+    await ready();
+    const sample = p.getByLabel("Inspect a protein sample");
+    const clock = p.getByLabel("Experiment time"),
+      wave = p.getByLabel("Scrub stomach contraction");
+    const left = p.locator(".coilGlass[data-loupe=coil2]"),
+      right = p.locator(".coilGlass[data-loupe=coil4]");
+    const back = p.getByRole("button", { name: "Back to bite", exact: true });
+    await p.waitForTimeout(480);
+    const camera = await cv.getAttribute("data-camera");
+    const here = async () => {
+      await cv.waitFor();
+      await ready();
+      await p.waitForTimeout(430);
+      assert.equal(await cv.getAttribute("data-camera"), camera);
+      assert.equal(await clock.inputValue(), "48");
+      assert.equal(await wave.inputValue(), "45");
+    };
+    await click("Meal protein");
+    await left.waitFor();
+    assert.equal(await sample.inputValue(), "5");
+    assert.equal(await right.count(), 0);
+    await here();
+    await click("pH 4");
+    await right.waitFor({ timeout: 40000 });
+    await here();
+    const paired = async () => {
+      await left.getByText(/Split/).waitFor();
+      await right.getByText(/Joined/).waitFor();
+      const wave = await p.locator(".gastricCycle").boundingBox();
+      const title = await p
+        .locator(".spotInfo[open] section")
+        .first()
+        .boundingBox({ timeout: 400 })
+        .catch(() => null);
+      for (const lens of [left, right]) {
+        const glass = await lens.boundingBox(),
+          tag = await lens.locator(".insideGlass").boundingBox();
+        assert.ok(glass && tag && wave && tag.y + tag.height < wave.y);
+        assert.ok(!title || glass.y > title.y + title.height);
+      }
+    };
+    await paired();
+    await click("Start");
+    await left.getByText(/Joined/).waitFor();
+    await right.getByText(/Joined/).waitFor();
+    await click("24 min");
+    await paired();
+    await sample.selectOption("10");
+    await right.getByText(/Split/).waitFor();
+    await sample.selectOption("5");
+    await paired();
+    await right.getByRole("button").click();
+    const meal = p.getByLabel("Protein remaining in the stomach");
+    await meal.getByText(/Sample 5/).waitFor();
+    assert.match(await meal.innerText(), /4\.63 g/);
+    await click("See the link");
+    await p.locator("canvas[data-extent=peptide-bond]").waitFor();
+    await click("Back inside");
+    await here();
+    await paired();
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.match(new URL(link).searchParams.get("view")!, /bite-7~coil-5$/);
+    await p.goto(link);
+    await cv.waitFor({ timeout: 45000 });
+    await here();
+    await paired();
+    await back.click();
+    await here();
+    assert.equal(await sample.count(), 0);
+    await p.getByRole("button", { name: "Watch breakup", exact: true }).waitFor();
+    await p.getByLabel("Track a bite").selectOption("bite-8");
+    assert.equal(await p.getByRole("button", { name: "Meal protein", exact: true }).count(), 0);
+  }
 }

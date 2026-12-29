@@ -876,6 +876,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         besidePit?: boolean;
         follow?: boolean;
         below?: boolean;
+        overMeal?: boolean;
         mark?: readonly number[];
         context?: (draw: () => void) => void;
         saveLens?: T.PerspectiveCamera;
@@ -960,6 +961,14 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         ? controls.offsetTop + (note ? note.offsetHeight + 45 : controls.offsetHeight + 4)
         : 0;
       const bite = items[0]?.key === "bite";
+      const overMeal = items[0]?.overMeal;
+      const flankFood = w > 0.95 * h && w > 540;
+      const squeeze = overMeal && container.querySelector<HTMLElement>(".gastricCycle");
+      const mealFloor = (squeeze ? squeeze.offsetTop - canvas.offsetTop : h - 44) - 34;
+      const label = overMeal && container.querySelector<HTMLElement>(".spotInfo[open] section");
+      const mealTop = label
+        ? label.getBoundingClientRect().bottom - canvas.getBoundingClientRect().top + 8
+        : 0;
       const outlet = items[0]?.key === "pylorus";
       const release = items[0]?.key === "release";
       const storage =
@@ -1007,19 +1016,26 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
                                     )
                                   : section
                                     ? Math.min(w * 0.36, h * 0.58, 320)
-                                    : items[0]?.below
-                                      ? Math.min(w * 0.347, h * 0.418, 242)
-                                      : swallow
-                                        ? Math.min(w * 0.267, h * 0.374, 246)
-                                        : blood
-                                          ? Math.min(w * 0.226, h * 0.317, 184)
-                                          : storage
-                                            ? Math.min(w * 0.283, h * 0.39, 252)
-                                            : flatResponse
-                                              ? Math.min(w * 0.18, Math.max(51, h - 88), 185)
-                                              : flatTrace
-                                                ? Math.max(42, Math.min(w * 0.235, h * 0.425, h - 119))
-                                                : Math.min(w * 0.295, h * 0.432, 268),
+                                    : overMeal
+                                      ? Math.min(
+                                          w * (flankFood ? 0.238 : 0.37),
+                                          h * (flankFood ? 0.36 : 0.255),
+                                          244,
+                                          Math.max(76, mealFloor - mealTop),
+                                        )
+                                      : items[0]?.below
+                                        ? Math.min(w * 0.347, h * 0.418, 242)
+                                        : swallow
+                                          ? Math.min(w * 0.267, h * 0.374, 246)
+                                          : blood
+                                            ? Math.min(w * 0.226, h * 0.317, 184)
+                                            : storage
+                                              ? Math.min(w * 0.283, h * 0.39, 252)
+                                              : flatResponse
+                                                ? Math.min(w * 0.18, Math.max(51, h - 88), 185)
+                                                : flatTrace
+                                                  ? Math.max(42, Math.min(w * 0.235, h * 0.425, h - 119))
+                                                  : Math.min(w * 0.295, h * 0.432, 268),
       );
       diameter = section || mouth ? side : 0;
       const res = Math.round(
@@ -1102,16 +1118,20 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
                                             ? inset
                                             : section
                                               ? Math.min(w - side / 2 - 6, w * 0.68 + side * 0.33)
-                                              : item.below
+                                              : overMeal
                                                 ? w * 0.5 +
-                                                  (items.length < 2 ? 0 : (i ? 1 : -1) * side * 0.75)
-                                                : w / 2 +
                                                   (i ? 1 : -1) *
-                                                    (swallow
-                                                      ? Math.min(w * 0.32, w * 0.17 + side * 0.65)
-                                                      : blood
-                                                        ? w * 0.305
-                                                        : Math.min(w * 0.322, side * 0.65 + w * 0.152)),
+                                                    (w * 0.5 - Math.max(side * 0.5 + 20, w * 0.165))
+                                                : item.below
+                                                  ? w * 0.5 +
+                                                    (items.length < 2 ? 0 : (i ? 1 : -1) * side * 0.75)
+                                                  : w / 2 +
+                                                    (i ? 1 : -1) *
+                                                      (swallow
+                                                        ? Math.min(w * 0.32, w * 0.17 + side * 0.65)
+                                                        : blood
+                                                          ? w * 0.305
+                                                          : Math.min(w * 0.322, side * 0.65 + w * 0.152)),
           ),
           cy = Math.round(
             leaf
@@ -1161,19 +1181,24 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
                                       ? side * 0.5 + Math.max(5, h * 0.055)
                                       : section
                                         ? h * 0.384
-                                        : item.below
-                                          ? h * 0.63
-                                          : swallow
-                                            ? h * (i ? 0.64 : 0.305)
-                                            : blood
-                                              ? h * (i ? 0.566 : 0.38)
-                                              : flatResponse
-                                                ? Math.max(side * 0.5 + 3, (h - 75) * 0.48)
-                                                : flatTrace
-                                                  ? Math.max(side * 0.5 + 3, (h - 118) * 0.5)
-                                                  : i
-                                                    ? Math.min(h * 0.573, h - 60 - side * 0.5)
-                                                    : h * 0.306,
+                                        : overMeal
+                                          ? Math.min(
+                                              mealFloor - side / 2,
+                                              Math.max(mealTop + side / 2, h * (flankFood ? 0.523 : 0.66)),
+                                            )
+                                          : item.below
+                                            ? h * 0.63
+                                            : swallow
+                                              ? h * (i ? 0.64 : 0.305)
+                                              : blood
+                                                ? h * (i ? 0.566 : 0.38)
+                                                : flatResponse
+                                                  ? Math.max(side * 0.5 + 3, (h - 75) * 0.48)
+                                                  : flatTrace
+                                                    ? Math.max(side * 0.5 + 3, (h - 118) * 0.5)
+                                                    : i
+                                                      ? Math.min(h * 0.573, h - 60 - side * 0.5)
+                                                      : h * 0.306,
           );
         const x = Math.round(cx - side / 2),
           y = Math.round(cy - side / 2);

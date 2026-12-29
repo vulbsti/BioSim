@@ -804,7 +804,12 @@ export function ChainShare({ long }: { long: number }) {
 // continue to read the stomach pools at the held minute, never the clip.
 function StomachProtein({ frame, reference, parent }: { frame: Frame; reference?: Frame; parent: string }) {
   const source = unpackStudy(parent);
-  const selected = source.name === "gland" ? portionNumber(source.target) : 0;
+  const selected =
+    source.name === "gland"
+      ? portionNumber(source.target)
+      : source.name === "antrum"
+        ? portionNumber(source.sample ?? "")
+        : 0;
   function portions(f: Frame, ph: number) {
     const share = cutShare(f);
     const present = f.stomachProtein > 0.025;
@@ -2191,7 +2196,8 @@ export function BodyView(props: Props) {
   );
   const atPitRim = pitAngle === "gland-mouth";
   const atFood = depth?.kind === "gland" && props.digestion.mixed && pitAngle === "food-level";
-  const selectedCoil = depth?.kind === "gland" ? portionNumber(depth.target) : 0;
+  const mealLens = depth?.biteProtein;
+  const selectedCoil = depth?.kind === "gland" ? portionNumber(depth.target) : (mealLens ?? 0);
   const [atPole, seePole] = useState(mark?.zone === "filter-blood");
   const [atCoil, seeCoil] = useState(mark?.zone === "brush-crossing");
   const [atSlit, seeSlit] = useState(mark?.zone === "renal-slit" || !!depth?.filterTrack);
@@ -2216,7 +2222,12 @@ export function BodyView(props: Props) {
       : mark?.zone === "with-nutrient" || (!!heldCell?.close && heldCell.view.startsWith("villus~")),
   );
   const [pitView, facePits] = useState(mark?.zone === "gastric-pits" || !!depth?.gastricPit);
-  const [tracedBite, traceBite] = useState(biteId(mark?.zone.replace(/^at-/, "") ?? ""));
+  const [tracedBite, traceBite] = useState(
+    mealLens && depth ? biteId(depth.target) : biteId(mark?.zone.replace(/^at-/, "") ?? ""),
+  );
+  useEffect(() => {
+    if (depth?.biteProtein) traceBite(biteId(depth.target));
+  }, [depth?.biteProtein, depth?.target]);
   function goToOutlet() {
     if (!depth) return;
     traceBite(biteId(depth.target));
@@ -4519,6 +4530,16 @@ export function BodyView(props: Props) {
     if (!maximized || !depth?.target || depth.kind === "oxygen-loop" || depth.cellPair || state !== "ready")
       return;
     const info = root.current?.querySelector<HTMLDetailsElement>(".spotInfo");
+    if (info && depth.biteProtein) {
+      // Both molecule captions need to remain clear in a short landscape view.
+      const room = matchMedia("(min-height: 740px)");
+      const fit = () => {
+        info.open = room.matches;
+      };
+      fit();
+      room.addEventListener("change", fit);
+      return () => room.removeEventListener("change", fit);
+    }
     if (info && getComputedStyle(info).getPropertyValue("--room-for-detail").trim() === "1") info.open = true;
   }, [maximized, depth?.target, props.view, state]);
   useEffect(() => {
@@ -11306,14 +11327,21 @@ export function BodyView(props: Props) {
           }
         }
       }
-      if (mode === "gland" && zone === "food-level" && portionNumber(target)) {
+      const proteinPortion =
+        mode === "gland" && zone === "food-level" ? portionNumber(target) : depth?.biteProtein;
+      if (proteinPortion && mode && f.stomachProtein > 0.025) {
         const compare = live.current.series.trial === "acidity";
-        const offsets = sampleLens(lastWave, portionNumber(target), details.get("gland")!.group, compare);
+        const samples = sampleLens(lastWave, proteinPortion, details.get(mode)!.group, compare);
+        // The example represents the whole meal, not a molecule tracked
+        // to a particular crumb. Keep the selected bite between the views.
+        const offsets = depth?.biteProtein
+          ? samples.map((s) => ({ ...s, overMeal: true, point: orbit.target.toArray() }))
+          : samples;
         oneCoil ??= isolatedCoil();
         loupes ??= mealWindows(renderer, canvas);
         loupes.draw(camera, board, f, 0, null, offsets, (kind) => {
           const sample = compare && kind === "coil2" ? live.current.reference : f;
-          oneCoil!.update(sample, 0, 0, target, 1, lastWave);
+          oneCoil!.update(sample, 0, 0, "coil-" + proteinPortion, 1, lastWave);
           return oneCoil!;
         });
       }
@@ -12738,30 +12766,32 @@ export function BodyView(props: Props) {
               className="spotInfo"
               open={
                 showContext ||
-                (pressureAt
-                  ? false
-                  : pickedInlet
-                    ? window.matchMedia("(min-width: 810px)").matches
-                    : immersed
-                      ? !cellAtWork &&
-                        !!depth?.target &&
-                        !depth.insulinInflow &&
-                        window.matchMedia(
-                          bendTip ||
-                            (depth.kind === "tunnel" &&
-                              (atContact || (onTip && !depth.tipCell && !depth.tipFlow)))
-                            ? "(min-width: 900px) and (min-height:560px)"
-                            : (inStomach && (pit > 0 || travelPit > 0)) ||
-                                submerged ||
-                                inColon ||
-                                downTube ||
-                                airDuct ||
-                                (withinBend(zone) && (depth?.target === "flake" || besideLeaf))
-                              ? "(min-width:741px)"
-                              : "(min-width:741px), (min-height:740px)",
-                        ).matches
-                      : !!tissueRoom &&
-                        window.matchMedia("(min-width:1120px) and (min-height:740px)").matches)
+                (mealLens
+                  ? window.matchMedia("(min-height:740px)").matches
+                  : pressureAt
+                    ? false
+                    : pickedInlet
+                      ? window.matchMedia("(min-width: 810px)").matches
+                      : immersed
+                        ? !cellAtWork &&
+                          !!depth?.target &&
+                          !depth.insulinInflow &&
+                          window.matchMedia(
+                            bendTip ||
+                              (depth.kind === "tunnel" &&
+                                (atContact || (onTip && !depth.tipCell && !depth.tipFlow)))
+                              ? "(min-width: 900px) and (min-height:560px)"
+                              : (inStomach && (pit > 0 || travelPit > 0)) ||
+                                  submerged ||
+                                  inColon ||
+                                  downTube ||
+                                  airDuct ||
+                                  (withinBend(zone) && (depth?.target === "flake" || besideLeaf))
+                                ? "(min-width:741px)"
+                                : "(min-width:741px), (min-height:740px)",
+                          ).matches
+                        : !!tissueRoom &&
+                          window.matchMedia("(min-width:1120px) and (min-height:740px)").matches)
               }
             >
               <summary
@@ -13338,6 +13368,14 @@ export function BodyView(props: Props) {
                   }}
                 >
                   ‹ Section
+                </button>
+              ) : mealLens ? (
+                <button
+                  className="depthBack"
+                  aria-label="Back to bite"
+                  onClick={() => study(variant(depth, "", depth.target))}
+                >
+                  ‹ Bite
                 </button>
               ) : depth.insulinInflow && props.returnSignal ? null : (
                 <button
@@ -14590,6 +14628,7 @@ export function BodyView(props: Props) {
               </>
             )}
             {withBite &&
+              !mealLens &&
               depth.targetGroup === "meal" &&
               tracedBite === biteId(depth.target) &&
               props.breakup && (
@@ -14612,26 +14651,42 @@ export function BodyView(props: Props) {
                   {props.breakup.next ? "Pause breakup" : "Watch breakup"}
                 </button>
               )}
-            {(depth.kind === "antrum" ||
-              (depth.kind === "barrier" && !depth.parent.startsWith("gastric-fluid"))) && (
-              <button
-                className={
-                  depth.kind === "antrum" && patch ? "depthBack inJuice primaryVisit" : "depthBack inJuice"
-                }
-                onClick={
-                  patch
-                    ? openCurrent
-                    : () => {
-                        passed?.pause();
-                        props.freeze();
-                        withCurrent("");
-                        study(address("gastric-fluid", props.view));
-                      }
-                }
-              >
-                {patch === "lining" ? "Acid in mucus" : "In the juice"}
-              </button>
-            )}
+            {withBite &&
+              !mealLens &&
+              props.digestion.mixed &&
+              tracedBite === biteId(depth.target) &&
+              props.frame.stomachProtein > 0.025 && (
+                <button
+                  className="depthBack"
+                  onClick={() => {
+                    props.freeze();
+                    study(variant(depth, "coil-5", depth.target));
+                  }}
+                >
+                  Meal protein
+                </button>
+              )}
+            {!mealLens &&
+              (depth.kind === "antrum" ||
+                (depth.kind === "barrier" && !depth.parent.startsWith("gastric-fluid"))) && (
+                <button
+                  className={
+                    depth.kind === "antrum" && patch ? "depthBack inJuice primaryVisit" : "depthBack inJuice"
+                  }
+                  onClick={
+                    patch
+                      ? openCurrent
+                      : () => {
+                          passed?.pause();
+                          props.freeze();
+                          withCurrent("");
+                          study(address("gastric-fluid", props.view));
+                        }
+                  }
+                >
+                  {patch === "lining" ? "Acid in mucus" : "In the juice"}
+                </button>
+              )}
             {depth.kind === "sinusoid-wall" && (
               <>
                 <button
@@ -14976,6 +15031,7 @@ export function BodyView(props: Props) {
               </button>
             )}
             {!inStomach &&
+              !mealLens &&
               props.digestion.mixed &&
               (atCrumb ||
                 depth.kind === "gland" ||
@@ -17760,7 +17816,7 @@ export function BodyView(props: Props) {
                   </button>
                 )}
               </>
-            ) : depth.kind === "cutaway" || depth.kind === "antrum" ? (
+            ) : depth.kind === "cutaway" || (depth.kind === "antrum" && !mealLens) ? (
               <>
                 {!inStomach &&
                   depth.kind === "cutaway" &&
@@ -17963,9 +18019,22 @@ export function BodyView(props: Props) {
                   </button>
                 )}
               </>
-            ) : (depth.kind === "gland" || depth.kind === "pepsin") && props.acid ? (
+            ) : (depth.kind === "gland" || depth.kind === "pepsin" || mealLens) && props.acid ? (
               <div className="responseChoice heatChoice" role="group" aria-label="Assumed stomach pH">
-                {depth.kind === "pepsin" ? (
+                {mealLens ? (
+                  <select
+                    className="airPocketPicker"
+                    aria-label="Inspect a protein sample"
+                    value={selectedCoil}
+                    onChange={(e) => study(variant(depth, "coil-" + e.target.value, depth.target))}
+                  >
+                    {Array.from({ length: proteinSamples }, (_, i) => (
+                      <option key={i} value={i + 1}>
+                        Sample {i + 1}
+                      </option>
+                    ))}
+                  </select>
+                ) : depth.kind === "pepsin" ? (
                   <select
                     className="airPocketPicker"
                     aria-label="Meal minute"
@@ -22690,7 +22759,8 @@ export function BodyView(props: Props) {
           </button>
         </div>
       )}
-      {atFood &&
+      {(atFood || !!mealLens) &&
+        props.frame.stomachProtein > 0.025 &&
         selectedCoil > 0 &&
         state === "ready" &&
         (props.series.trial === "acidity" ? [2, 4] : [2]).map((ph) => {
