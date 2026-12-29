@@ -20260,3 +20260,41 @@ test("In the red cell ride the visible surface picks the part in place and other
     ride.dispose();
   }
 });
+
+test("With the red cell on the carbon return, the marker and visits follow the same route back", () => {
+  const origin = studyFor("vessels", "oxygen-loop~exercise", "run")!;
+  const trip = address("oxygen-loop", holdCircuit(origin, 0.54));
+  const ride = address("blood-ride", trip, "carbon");
+  const d = studyFor("vessels", ride, "run")!;
+  assert.equal(d.parent, trip);
+  assert.equal(d.target, "carbon");
+  assert.ok(d.carbonLoop);
+  assert.equal(stepsOf(d).length, 8);
+  assert.equal(studyFor("vessels", targetAddress(d, "oxygen"), "run")!.target, "");
+  assert.equal(
+    studyFor("vessels", address("blood-ride", "oxygen-loop~exercise", "carbon"), "run")!.target,
+    "",
+  );
+  const tissue = circuitCell();
+  const frame = timeline("run", 60)[48];
+  try {
+    for (const step of stepsOf(d)) {
+      const stop = visitStop(d, step.at, false);
+      assert.equal(stop.t, returnTime(step.at));
+      assert.deepEqual(heldCircuit(studyFor(stop.organ, stop.view, "run")!.parent), {
+        at: step.at,
+        view: ride,
+      });
+      tissue.update(frame, 0, 0, "carbon", 1, step.at, false, d);
+      tissue.group.updateMatrixWorld(true);
+      const atom = tissue.group.getObjectByName("carbon") as T.Mesh<T.BufferGeometry, T.Material>;
+      assert.equal(atom.material.opacity, 1);
+      const point = atom.getWorldPosition(new T.Vector3());
+      point.z = 3.5;
+      assert.equal(tissue.pick(new T.Raycaster(point, new T.Vector3(0, 0, -1))), "carbon");
+      assert.ok(tissue.group.getObjectsByProperty("name", "oxygen").every((o) => !o.parent!.visible));
+    }
+  } finally {
+    tissue.dispose();
+  }
+});

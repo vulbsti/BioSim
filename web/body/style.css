@@ -17530,3 +17530,94 @@ body:has(.whereAtlas[open]) {
     }
   }
 }
+
+.whole .bodyScene .bloodLocator {
+  position: absolute;
+  top: 54px;
+  left: 5.5%;
+  width: clamp(64px, 10.6svh, 100px);
+  cursor: pointer;
+  z-index: 2;
+  display: grid;
+  justify-items: center;
+  padding: 0;
+  overflow: hidden;
+  background: #0a1721de;
+  color: #c5ede8;
+  border: 1px solid #91bcbe85;
+  border-radius: 14px;
+  svg {
+    width: 100%;
+    display: block;
+  }
+  span {
+    display: block;
+    width: 100%;
+    padding: 4px 0;
+    font-weight: 650;
+    font-size: 12px;
+    background: #172b34;
+  }
+  &:is(:hover, :focus-visible) {
+    border-color: #9cf1dc;
+    color: white;
+  }
+}
+@media (max-width: 710px), (max-height: 520px) {
+  .whole .bodyScene.study .bloodLocator {
+    grid-area: 2/1/3/2;
+    top: 6px;
+    left: auto;
+    right: 6px;
+    width: clamp(44px, 6svh, 55px);
+    border-radius: 10px;
+    span {
+      font-size: 10px;
+      padding: 2px 0;
+    }
+  }
+}
+
+.whole .rideOxygen[data-gas="carbon"] {
+  color: #ffcc83;
+}
+.whole .rideOxygen > span {
+  min-width: 9.4em;
+  text-align: center;
+}
+.whole .rideOxygen > button {
+  min-width: 8.2em;
+}
+@media (min-width: 711px) and (max-width: 960px) and (min-height: 521px) {
+  .whole .bodyScene .bloodLocator {
+    width: 62px;
+    top: 60px;
+    left: auto;
+    right: 5%;
+  }
+}
+@media (max-width: 960px) {
+  /* A longer formula or vessel name must not move the cell while
+     the visitor is following a transfer with the replay slider. */
+  .whole.localScene .bodyScene.study.depthStudy > .depthTop:has(.rideOxygen) {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-items: center;
+    justify-content: center;
+    &:has([data-gas="carbon"]) {
+      grid-template-columns: auto auto auto;
+    }
+    .rideOxygen {
+      display: contents;
+    }
+    .rideOxygen > span {
+      grid-area: 2/1/3/2;
+      min-width: 0;
+      font-size: 11px;
+    }
+    > span:last-child {
+      grid-area: 2/2/3/-1;
+      font-size: 11px;
+    }
+  }
+}

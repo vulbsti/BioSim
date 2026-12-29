@@ -177,6 +177,7 @@ import { parathyroids } from "./calciumStudy";
 import { ThyroidSites } from "./ThyroidSites";
 import { InspectionHistory, type Visits } from "./InspectionHistory";
 import { BodyLocation } from "./BodyLocation";
+import { BloodLocator } from "./BloodLocator";
 import { releasingAt } from "./glycogenStudy";
 import { liverCellNumber, liverCells } from "./liverSites";
 import { bloodMapCargo, cargoAt, crossingStudy } from "./sinusoidCargo";
@@ -4199,6 +4200,7 @@ export function BodyView(props: Props) {
           ? "This drink"
           : "Water lost";
   const [lungSurface, setLungSurface] = useState<T.BufferGeometry>();
+  const [routeGraph, setRouteGraph] = useState<VesselGraph>();
   const [atlasState, setAtlasState] = useState("loading"),
     [context, setContext] = useState("loading"),
     [percent, progress] = useState(0);
@@ -8041,13 +8043,16 @@ export function BodyView(props: Props) {
       loupes ??= mealWindows(renderer, canvas);
       return loupes.prepare(detail.group);
     };
-    function requestAtlas() {
-      requested = true;
+    let requestedVessels = false;
+    function requestVessels() {
+      if (requestedVessels) return;
+      requestedVessels = true;
       fetch("/models/vessel-graph.json", { signal: ctl.signal })
         .then((r) => r.json())
         .then((graph) => {
           if (!ctl.signal.aborted) {
             vessels = graph;
+            setRouteGraph(graph);
             mealField?.connect(graph);
             brainRoute?.connect(graph);
             for (const detail of details.values()) {
@@ -8061,6 +8066,10 @@ export function BodyView(props: Props) {
         .catch(() => {
           board.dataset.flow = "unavailable";
         });
+    }
+    function requestAtlas() {
+      requested = true;
+      requestVessels();
       loadBody(ctl.signal, progress)
         .then((data) => {
           if (ctl.signal.aborted) {
@@ -8205,6 +8214,7 @@ export function BodyView(props: Props) {
       )
         return;
       if (live.current.depth?.kind === "touch" && !touchReady()) return;
+      if (live.current.depth?.kind === "blood-ride" && !requestedVessels) requestVessels();
       if (!meshes.size && live.current.requiresAtlas) {
         if (!requested) requestAtlas();
         return;
@@ -14373,7 +14383,7 @@ export function BodyView(props: Props) {
                 </div>
               </>
             )}
-            {depth.carbonLoop && (
+            {depth.carbonLoop && depth.kind === "oxygen-loop" && (
               <div className="responseChoice heatChoice" role="group" aria-label="Exercise time">
                 {(
                   [
@@ -14395,7 +14405,12 @@ export function BodyView(props: Props) {
               </div>
             )}
             {depth.kind === "blood-ride" && props.clip && (
-              <RideProgress clock={props.clip} f={props.frame} enter={props.inspectCircuit} />
+              <RideProgress
+                clock={props.clip}
+                carbon={depth.carbonLoop}
+                f={props.frame}
+                enter={props.inspectCircuit}
+              />
             )}
             {maximized && depth.kind === "oxygen-loop" && (
               <button type="button" className="depthBack circuitEntry" onClick={props.follow}>
@@ -21434,6 +21449,14 @@ export function BodyView(props: Props) {
       )}
       {depth?.kind === "bile-pouch" && depth.lumen && state === "ready" && props.clip && (
         <BileGuide clock={props.clip} reserve={props.frame.bileStore} />
+      )}
+      {depth?.kind === "blood-ride" && routeGraph && state === "ready" && props.clip && (
+        <BloodLocator
+          clock={props.clip}
+          carbon={depth.carbonLoop}
+          graph={routeGraph}
+          back={() => study(depth.parent)}
+        />
       )}
       {depth?.kind === "oxygen-loop" && !atBranch && state === "ready" && props.clip && (
         <>

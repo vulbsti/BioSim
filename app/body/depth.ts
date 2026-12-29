@@ -941,7 +941,12 @@ export function studyFor(
   if (focus === "vessels" && id === "run" && name === "iliac") return iliacStudy(parent, target, sample);
   if (focus === "vessels" && id === "run" && name === "gas-cell")
     return gasCellStudy(parent, target, sample === "lung");
-  if (focus === "vessels" && id === "run" && name === "blood-ride") return rideStudy(parent, target);
+  if (focus === "vessels" && id === "run" && name === "blood-ride") {
+    const trip = unpackStudy(parent);
+    const carbon =
+      trip.name === "oxygen-loop" && heldCircuit(trip.parent) ? carbonStudy(trip.parent, "") : undefined;
+    return rideStudy(parent, target, carbon);
+  }
   if (focus === "vessels" && id === "run" && name === "oxygen-loop")
     return heldCircuit(parent) ? carbonStudy(parent, target) : circuitStudy(parent, target);
   if (focus === "vessels" && id === "run" && name === "capacity")
