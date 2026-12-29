@@ -397,6 +397,9 @@ export function gastricVista(): InteriorScene {
   for (const l of group.children) if (l instanceof T.Light) l.intensity *= 0.34;
   const scope = new T.PointLight(0xffe9d8, 1250, 162, 1.85);
   scope.position.set(-9, 8, 56);
+  const homeLight = scope.position.clone(),
+    homePower = scope.intensity;
+  const keyOffset = v3(-9, 15, 8);
   const glow = new T.PointLight(0xffded1, 151, 66, 1.88);
   glow.position.set(2, 7, 15);
   const far = new T.PointLight(0xffccba, 33, 47, 1.93);
@@ -854,6 +857,17 @@ export function gastricVista(): InteriorScene {
       lastCrust,
       lastAspect,
     );
+    // In Follow this bite the observer moves with the fragment. A fixed
+    // scope would flare as it passed and then leave the food in shadow.
+    if (dive < 0) {
+      if (tracked) {
+        scope.position.copy(follow).add(keyOffset);
+        scope.intensity = 380;
+      } else {
+        scope.position.copy(homeLight);
+        scope.intensity = homePower;
+      }
+    }
   }
   return { group, update, follow, dispose, pick: bites.pick };
 }

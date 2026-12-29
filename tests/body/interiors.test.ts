@@ -14492,7 +14492,7 @@ test("The two colored bands cross their duct ends at the papilla and move in a f
     room.dispose();
   }
 });
-import { biteWindow } from "../../app/body/bolus";
+import { biteSight, biteWindow } from "../../app/body/bolus";
 test("The stomach lens follows the chosen pieces on the liquid and vanishes with them", () => {
   const s = stomachScene(),
     meal = timeline("meal", 75, false, null, "mixed");
@@ -20985,5 +20985,62 @@ test("Air follows the moving water and food surface inside the dimmed stomach", 
   } finally {
     probe.dispose();
     s.dispose();
+  }
+});
+
+test("A followed mouthful keeps the layout and viewing angle of the moving stomach lens", () => {
+  const meal = timeline("meal", 75, false, null, "mixed");
+  const outer = stomachScene(),
+    inner = gastricVista();
+  const lamp = inner.group.children.find((o) => o instanceof T.PointLight) as T.PointLight;
+  const home = lamp.position.clone(),
+    power = lamp.intensity;
+  const arrangement = (group: T.Group) => {
+    const chosen = group.children.filter((o) => o.name === "chosen-bite" && o.visible) as T.InstancedMesh[];
+    assert.equal(chosen.length, 19);
+    // Ignore the difference between the two pool scales and let each
+    // wave seat the pieces at its own height.
+    const mat = new T.Matrix4();
+    const layout = chosen.flatMap((o) => {
+      o.getMatrixAt(0, mat);
+      return [mat.elements[12], mat.elements[14]];
+    });
+    return layout.map((x, i) => (x - layout[i % 2]) / mat.getMaxScaleOnAxis());
+  };
+  let offset: T.Vector3 | undefined;
+  try {
+    for (const [id, t, phase] of [
+      [7, 0, 0.45],
+      [7, 24, 0.65],
+      [7, 48, 0.34],
+      [2, 24, 0.86],
+      [4, 36, 0.17],
+      [9, 70, 0.4],
+      [1, 0, 0.2],
+      [11, 0, 0.83],
+    ]) {
+      const target = "bite-" + id,
+        at = phase * squeezeSeconds;
+      const s = studyFor("stomach", "cutaway~cutaway~" + target + "~inside", "meal", true)!;
+      const v = studyFor("stomach", "antrum~cutaway~" + target, "meal", true)!;
+      outer.update(meal[t], 0, 0, target, 0.95, at, false, s);
+      inner.update(meal[t], 0, 0, target, 1, at, false, { ...v, followBite: id });
+      outer.group.updateMatrixWorld(true);
+      const a = arrangement(outer.group),
+        b = arrangement(inner.group);
+      assert.ok(a.every((x, i) => Math.abs(x - b[i]) < 1e-5));
+      const lens = biteWindow(outer.group)!;
+      const view = lens.axis.clone().transformDirection(outer.group.matrixWorld.clone().invert());
+      assert.ok(view.dot(biteSight().normalize()) > 0.9999);
+      const light = lamp.position.clone().sub(inner.follow!);
+      offset ??= light;
+      assert.ok(offset.distanceTo(light) < 1e-5);
+    }
+    inner.update(meal[2], 0, 0, "", 1, 0);
+    assert.deepEqual(lamp.position, home);
+    assert.equal(lamp.intensity, power);
+  } finally {
+    outer.dispose();
+    inner.dispose();
   }
 });

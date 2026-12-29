@@ -154,7 +154,7 @@ import {
   OutletWindows,
 } from "./GastricCycle";
 import { batches, biteId } from "./receiving";
-import { biteState, biteWindow } from "./bolus";
+import { biteSight, biteState, biteWindow } from "./bolus";
 import { bodyBend } from "./bend";
 import { currentSpan, stomachSample, wetSample } from "./juiceStudy";
 import { currentWindow, pairWindow } from "./juiceLife";
@@ -6423,7 +6423,7 @@ export function BodyView(props: Props) {
         const pos = chosenSkin(live.current.view)!.anchor!;
         const orientation = effects.outer.nearest(pos).normal;
         camera.position.copy(orientation).setLength(distance).add(center);
-      } else if (inMeal) camera.position.set(0, 0.76, 1).setLength(distance).add(center);
+      } else if (inMeal) camera.position.copy(biteSight()).setLength(distance).add(center);
       else if (sideWall) camera.position.set(-1, 0.32, 0.27).setLength(distance).add(center);
       else if (live.current.zone === "urine-ride")
         camera.position

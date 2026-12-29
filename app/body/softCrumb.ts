@@ -194,3 +194,96 @@ export function looseCrumb(
   }
   return { start, release, finish, coat };
 }
+
+// A magnified bite keeps the grain of the original food. Track the
+// moving waterline separately for each of its nineteen fragments.
+// Neighbouring pieces block light in the joined bite. Once a piece
+// comes free, the exposed side catches the scope again.
+export function wetBite(paint: T.MeshStandardMaterial, spots: T.Vector4[]) {
+  const lit = paint.clone(),
+    finish = paint.onBeforeCompile;
+  const planes = spots.map(() => new T.Vector4(0, 1, 0, 1000));
+  lit.customProgramCacheKey = () => "soaked-bite";
+  lit.onBeforeCompile = function (sh, r) {
+    finish.call(this, sh, r);
+    sh.uniforms.foodPlanes = { value: planes };
+    sh.uniforms.foodSpots = { value: spots };
+    sh.vertexShader =
+      "attribute float morsel;uniform vec4 foodPlanes[19], foodSpots[19]; varying float shelter;\n" +
+      sh.vertexShader.replace(
+        "#include <project_vertex>",
+        `
+      vec4 place=instanceMatrix*vec4(position,1.);
+      int piece=int(morsel+.5);
+      abovePool=dot(place,foodPlanes[piece]);
+      vec3 facing=normalize(mat3(instanceMatrix)*normal);
+      float shadow=0.;
+      for(int k=0;k<19;k++){
+        vec4 neighbour=foodSpots[k];
+        if(k==piece || neighbour.w<.01)continue;
+        vec3 delta=(neighbour.xyz-place.xyz)/neighbour.w;
+        float d2=dot(delta,delta);
+        float cover=clamp(.54+.62*dot(facing,delta)*inversesqrt(.01+d2),0.,1.);
+        shadow+=cover*(1.-smoothstep(.26,4.,d2));
+      }
+      shelter=.22+.78*exp(-.79*shadow);
+      #include <project_vertex>
+      `,
+      );
+    sh.fragmentShader =
+      "varying float shelter;\n" +
+      sh.fragmentShader
+        .replace(
+          "#include <roughnessmap_fragment>",
+          `
+      // Coarse holes and soft rims sit in the grain coordinates baked
+      // before chewing, so a moving flake retains its own markings.
+      vec3 bread=posLocal*vec3(3.6,5.4,4.2);
+      float rough=tissueField(bread*2.73);
+      float strands=tissueField(bread+vec3(rough*.41));
+      float pits=.47*strands+.30*rough+.23*tissueField(8.6*bread);
+      float hole=smoothstep(.52,.72,pits);
+      float rim=smoothstep(.47,.54,pits)-smoothstep(.54,.61,pits);
+      float pulp=1.-.56*soaked;
+      float exposure=smoothstep(-.14,1.3,abovePool-.32*rough);
+      vec3 pale=vec3(.94,.68,.365)*(.77+.45*crust);
+      diffuseColor.rgb=mix(diffuseColor.rgb,pale,.43*exposure*pulp);
+      diffuseColor.rgb*=(1.+.24*rim*pulp)*(1.-.82*hole*pulp);
+      bumpHeight=.52*bumpHeight+pulp*(.22*rim-1.48*hole+.23*rough);
+      #include <roughnessmap_fragment>
+      `,
+        )
+        .replace(
+          "#include <opaque_fragment>",
+          `
+      float soak=abovePool+.33*(crust-.52)+.18*(pores-.5);
+      float damp=1.-smoothstep(-.18,1.18,soak);
+      float glazeLine=exp(-22.*soak*soak);
+      vec3 eye=normalize(vViewPosition);
+      vec3 wetNormal=normalize(mix(normal,normalize(vNormal)*faceDirection,.76));
+      vec3 shine=reflect(-eye,wetNormal);
+      float glint=smoothstep(.8,.99,dot(shine,normalize(vec3(-.5,.62,.8))));
+      float edge=pow(1.-clamp(dot(eye,wetNormal),0.,1.),3.);
+      outgoingLight*=shelter*mix(vec3(1.),vec3(.48,.32,.19),.87*damp);
+      outgoingLight+=vec3(.96,.83,.64)*(.53*glint+.27*edge+.13*glazeLine)*(.09+.61*damp+.48*glazeLine+.27*soaked);
+      #include <opaque_fragment>
+      `,
+        );
+  };
+  const tmp = v3();
+  function reset() {
+    for (const p of planes) p.set(0, 1, 0, 1000);
+    for (const spot of spots) spot.w = 0;
+  }
+  function wet(j: number, p: T.Vector3, height: (q: T.Vector3) => number) {
+    const y = height(p);
+    tmp.copy(p);
+    tmp.x += 0.24;
+    const dx = (height(tmp) - y) / 0.24;
+    tmp.copy(p);
+    tmp.z += 0.24;
+    const dz = (height(tmp) - y) / 0.24;
+    planes[j].set(-dx, 1, -dz, dx * p.x + dz * p.z - y);
+  }
+  return { lit, reset, wet };
+}
