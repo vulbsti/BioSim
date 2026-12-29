@@ -1,4 +1,5 @@
 import { useRef, useState, useEffect } from "react";
+import { recruitment } from "./recruitment";
 import type { SignalWall } from "./insulinRoute";
 import { ChevronLeft, ChevronRight, Crosshair, Pause, Play, RotateCcw, X } from "lucide-react";
 import { display, type Frame, type Metric } from "./model";
@@ -86,7 +87,7 @@ export const signalStops = [
     metric: "action",
     organ: "muscle",
     title: "Muscle takes up sugar",
-    note: "Insulin signals at the surface. A small sac brings purple carriers to the membrane, where they let glucose through. The number shows the response relative to rest.",
+    note: "On the left, teal insulin binds outside the muscle cell. The inner ends of the receptor move. On the right, a sac brings purple carriers to the surface. Watch the gold glucose rings pass through. The reading compares muscle response with rest.",
   },
   {
     at: 911,
@@ -152,6 +153,7 @@ export function signalBookmark(params: URLSearchParams) {
   return Number(raw);
 }
 
+type SignalSite = "receptor" | "carrier";
 export function useSignalReplay(
   initial: number | undefined,
   enabled: boolean,
@@ -163,6 +165,7 @@ export function useSignalReplay(
   comparing = false,
   initialIslet?: string | null,
   initialWall?: string | null,
+  initialSite?: string | null,
 ) {
   const [source, from] = useState(() => {
     const sample = initial === undefined ? undefined : isletAt("cluster-" + initialIslet);
@@ -170,6 +173,11 @@ export function useSignalReplay(
   });
   const [index, show] = useState(initial === undefined ? -1 : signalIndex(initial));
   const [running, play] = useState(false);
+  const [site, selectSite] = useState<SignalSite | undefined>(
+    signalStops[index]?.metric === "action" && (initialSite === "receptor" || initialSite === "carrier")
+      ? initialSite
+      : undefined,
+  );
   const [wall, setWall] = useState<SignalWall>();
   const restore = useRef(initial !== undefined && visible && initialWall ? initialWall : "");
   const nearest = useRef<(() => SignalWall | undefined) | null>(null);
@@ -198,11 +206,13 @@ export function useSignalReplay(
     }
     if (!visible) play(false);
     if (!active || !visible) setWall(undefined);
+    if (!enabled || stage?.metric !== "action") selectSite(undefined);
   }, [visible, enabled, metric, stage?.metric]);
 
   const place = (at: number) => {
     clock.current = Math.max(0, Math.min(1000, at));
     const next = signalIndex(clock.current);
+    if (next !== index) selectSite(undefined);
     if (next !== index) {
       show(next);
       select(signalStops[next].metric);
@@ -222,6 +232,12 @@ export function useSignalReplay(
   };
   return {
     active,
+    site: active && stage?.metric === "action" ? site : undefined,
+    chooseSite(next?: SignalSite) {
+      motion(false);
+      play(false);
+      selectSite(next === site ? undefined : next);
+    },
     wall,
     nearest,
     restore,
@@ -276,11 +292,13 @@ export function useSignalReplay(
                 ? 22
                 : stage?.metric === "release"
                   ? 13
-                  : stage?.metric === "liverInsulin" ||
-                      stage?.metric === "action" ||
-                      stage?.metric === "mealMuscle"
-                    ? 16
-                    : 41),
+                  : stage?.metric === "action" && signalProgress(index, clock.current) < 0.27
+                    ? 7
+                    : stage?.metric === "liverInsulin" ||
+                        stage?.metric === "action" ||
+                        stage?.metric === "mealMuscle"
+                      ? 16
+                      : 41),
         );
         if (clock.current >= 1000) play(false);
       }
@@ -313,6 +331,15 @@ export function RoutePlayer({
   inspect: (r: Region) => void;
 }) {
   const { stage, index, playing, dial, clock, seek, toggle } = replay;
+  const state = stage.metric === "action" ? recruitment(frame, 1) : undefined;
+  const title =
+    stage.metric === "mealMuscle" && frame.mealMuscle < 0.005
+      ? "Waiting for meal sugar"
+      : state && !state.active
+        ? "No extra carriers"
+        : state && !state.sugar
+          ? "Carriers without meal sugar"
+          : stage.title;
   const done = index === signalStops.length - 1 && !playing && clock.current >= 1000;
   return (
     <div
@@ -321,6 +348,25 @@ export function RoutePlayer({
       aria-label="Insulin route"
       data-stop={stage.metric}
     >
+      {replay.site && (
+        <div className="signalWall" role="status">
+          <div>
+            <strong>{replay.site === "receptor" ? "Insulin receptor" : "GLUT4 carriers"}</strong>
+            <span>
+              {replay.site === "receptor"
+                ? !state?.active
+                  ? "The receptor spans the membrane. This minute shows no extra insulin response."
+                  : "Teal insulin stays outside. The receptor passes its signal into the muscle cell."
+                : !state?.active
+                  ? "Only background carriers are shown. Move the meal clock forward to check for a response."
+                  : "A sac delivers purple carriers to the surface. Each lets glucose through the membrane."}
+            </span>
+          </div>
+          <button aria-label="Clear membrane selection" onClick={() => replay.chooseSite()}>
+            <X size={16} />
+          </button>
+        </div>
+      )}
       {replay.wall && (
         <div className="signalWall" role="status">
           <div>
@@ -357,11 +403,7 @@ export function RoutePlayer({
           <small>
             {index + 1} of {signalStops.length} · Illustrated sequence
           </small>
-          <strong>
-            {stage.metric === "mealMuscle" && frame.mealMuscle < 0.005
-              ? "Waiting for meal sugar"
-              : stage.title}
-          </strong>
+          <strong>{title}</strong>
         </button>
         <b>
           {display(frame, stage.metric)}
@@ -392,7 +434,7 @@ export function RoutePlayer({
           max={1000}
           step={1}
           aria-label="Follow insulin through blood"
-          aria-valuetext={stage.title}
+          aria-valuetext={title}
           ref={dial}
           style={{ "--position": clock.current / 10 + "%" } as React.CSSProperties}
           defaultValue={Math.floor(clock.current)}

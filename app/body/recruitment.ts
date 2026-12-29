@@ -95,6 +95,23 @@ export function crossingStage(f: Frame, phase: number, ring: GlucoseSample) {
   if (u < 0.975) return "Opens";
   return "Inside cell";
 }
+// Label both sights on the same membrane at the held route time.
+export function membraneSteps(f: Frame, phase: number) {
+  const { active, sugar } = recruitment(f, phase);
+  if (!active) return ["At rest", "No extra carriers"] as const;
+  return [
+    phase < 0.13 ? "Insulin binds" : phase < 0.245 ? "Signal inside" : "Insulin bound",
+    phase < 0.235
+      ? "Waiting"
+      : phase < 0.47
+        ? "Sac rises"
+        : phase < 0.75
+          ? "Membranes join"
+          : phase < 0.83 || !sugar
+            ? "Carriers added"
+            : "Sugar crosses",
+  ] as const;
+}
 export function deliveryStage(phase: number, active: boolean) {
   if (!active) return "At rest";
   if (phase < 0.13) return "Binding insulin";

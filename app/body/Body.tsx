@@ -7,7 +7,7 @@ import { SlidersHorizontal } from "lucide-react";
 import { bloodInspection } from "./mealBlood";
 import { organNow } from "./organNow";
 import { exchangeStudy, showsExchange } from "./exchangeStudy";
-import { fibreOutcome, sampleAtSite } from "./recruitment";
+import { fibreOutcome, sampleAtSite, recruitment } from "./recruitment";
 import { canStoreLiverSugar, reachesStorage } from "./storageStudy";
 import { liverCells } from "./liverSites";
 import { unpackStudy } from "./studyAddress";
@@ -830,6 +830,7 @@ export default function Body() {
     pairMode,
     params.get("islet"),
     params.get("signalWall"),
+    params.get("signalSite"),
   );
   const showingEffect = watch && config.id === "meal" && !signalReplay.active && wholeMetric === "action";
   // A glucose picked on the body and its match in the paired
@@ -1143,6 +1144,7 @@ export default function Body() {
       ? (focus ? "&signalFrom=" : "&signalAt=") +
         Math.floor(signalReplay.clock.current) +
         (signalReplay.source ? "&islet=" + signalReplay.source.number : "") +
+        (signalReplay.site ? "&signalSite=" + signalReplay.site : "") +
         (signalReplay.wall && !focus && !preview
           ? "&signalWall=" + encodeURIComponent(signalReplay.wall.id)
           : "")
@@ -4001,7 +4003,11 @@ export default function Body() {
               ? signalReplay.active
                 ? signalReplay.stage.metric === "mealMuscle" && frame.mealMuscle < 0.005
                   ? "The model shows less than 0.01 g stored from this meal. Move the meal clock forward to see how a muscle stores sugar. The route slider only moves through the illustrated steps."
-                  : signalReplay.stage.note
+                  : signalReplay.stage.metric === "action" && !recruitment(frame, 1).active
+                    ? "The purple carriers already at the surface can work at rest. Move the meal clock forward to check when an additional response begins."
+                    : signalReplay.stage.metric === "action" && !recruitment(frame, 1).sugar
+                      ? "A signal can bring more carriers to the surface before the model shows meal sugar going into muscle storage. The extra gold rings are absent at this minute."
+                      : signalReplay.stage.note
                 : compareInsulin
                   ? responseNote(normal, reduced, k, pairMode)
                   : k === "action"

@@ -44,6 +44,7 @@ export function ResponseWindows({
   preview,
   inspect,
   capture,
+  atMuscle,
   watch,
 }: {
   frame: Frame;
@@ -51,6 +52,7 @@ export function ResponseWindows({
   preview: Region | null;
   inspect: (r: Region) => void;
   capture: (follow: boolean) => void;
+  atMuscle: (binding: boolean) => void;
   watch: WatchResponse;
   crossing?: import("react").ReactNode;
 }) {
@@ -63,22 +65,41 @@ export function ResponseWindows({
       : insulinWindows(
           watch.liver,
           watch.replay?.chest,
-          watch.effect ? "action" : watch.replay?.stage.metric,
+          watch.effect ? "response" : watch.replay?.stage.metric,
           frame,
           watch.replay?.source,
         );
   return (
     <>
       {items.map(({ key: id, name, kind }, i) => {
+        const binding = id === "muscle-receptor";
+        const onMembrane = kind === "uptake" && watch.replay?.stage.metric === "action";
+        const site = binding ? "receptor" : "carrier";
+        const selected = onMembrane ? watch.replay?.site === site : undefined;
         const key =
-          id === "packet" ? "pancreas" : id === "addition" ? "muscle" : id === "receptor" ? "liver" : id;
+          id === "muscle-receptor"
+            ? "muscle"
+            : id === "packet"
+              ? "pancreas"
+              : id === "addition"
+                ? "muscle"
+                : id === "receptor"
+                  ? "liver"
+                  : id;
         return (
           <div
             key={id}
             data-loupe={id}
             data-insulin-window={watch.signal === "insulin" ? (i ? "right" : "left") : undefined}
             data-response={kind === "uptake" ? "action" : undefined}
-            className={"liveTissue " + (preview === key ? "focused" : preview ? "muted" : "")}
+            className={
+              "liveTissue " +
+              (selected || preview === key
+                ? "focused"
+                : preview || (onMembrane && watch.replay?.site)
+                  ? "muted"
+                  : "")
+            }
           >
             <i />
             {kind === "uptake" && crossing}
@@ -97,9 +118,15 @@ export function ResponseWindows({
             )}
             <button
               className="glass"
-              aria-label={kind === "pancreas-cut" ? "Select pancreas" : "Select " + name.toLowerCase()}
-              aria-pressed={preview === key}
-              onClick={() => inspect(key)}
+              aria-label={
+                onMembrane && !binding
+                  ? "Select glucose carriers"
+                  : kind === "pancreas-cut"
+                    ? "Select pancreas"
+                    : "Select " + name.toLowerCase()
+              }
+              aria-pressed={selected ?? preview === key}
+              onClick={() => (onMembrane ? watch.replay?.chooseSite(site) : inspect(key))}
             />
             <button
               className="insideGlass"
@@ -114,45 +141,56 @@ export function ResponseWindows({
                       : "Enter pituitary"
                     : kind === "caval-return" || kind === "chambers" || kind === "lung-loop"
                       ? "Enter " + name.toLowerCase()
-                      : id === "receptor"
-                        ? "Follow liver receptor"
-                        : kind === "pancreas-cut"
-                          ? "Return to " + name.toLowerCase()
-                          : kind === "beta-release"
-                            ? "Enter one insulin release"
-                            : kind === "branch-tip"
-                              ? "Enter one glycogen branch"
-                              : watch.replay?.active && watch.replay.stage.organ === key
-                                ? "Enter " + watch.replay.stage.inside.label.toLowerCase()
-                                : kind === "uptake"
-                                  ? "Enter glucose uptake"
-                                  : key === "muscle"
-                                    ? "Enter muscle storage"
-                                    : key === "liver"
-                                      ? "Enter liver lobule"
-                                      : "Enter pancreatic islet"
+                      : binding
+                        ? "Inspect insulin binding"
+                        : id === "receptor"
+                          ? "Follow liver receptor"
+                          : kind === "pancreas-cut"
+                            ? "Return to " + name.toLowerCase()
+                            : kind === "beta-release"
+                              ? "Enter one insulin release"
+                              : kind === "branch-tip"
+                                ? "Enter one glycogen branch"
+                                : watch.replay?.active && watch.replay.stage.organ === key
+                                  ? "Enter " + watch.replay.stage.inside.label.toLowerCase()
+                                  : kind === "uptake"
+                                    ? "Enter glucose uptake"
+                                    : key === "muscle"
+                                      ? "Enter muscle storage"
+                                      : key === "liver"
+                                        ? "Enter liver lobule"
+                                        : "Enter pancreatic islet"
               }
               onClick={
-                kind === "insulin-capture"
-                  ? () => capture(id === "receptor")
-                  : kind === "beta-release"
-                    ? watch.releasePacket
-                    : kind === "branch-tip"
-                      ? watch.addSugar
-                      : () => watch.open(key, undefined, kind === "uptake")
+                onMembrane
+                  ? () => atMuscle(binding)
+                  : kind === "insulin-capture"
+                    ? () => capture(id === "receptor")
+                    : kind === "beta-release"
+                      ? watch.releasePacket
+                      : kind === "branch-tip"
+                        ? watch.addSugar
+                        : () => watch.open(key, undefined, kind === "uptake")
               }
             >
               <span>
-                {kind === "uptake" ? "Glucose entry" : name}
+                {binding ? name : kind === "uptake" ? "Glucose entry" : name}
                 <ArrowUpRight size={13} />
               </span>
               <b
-                data-entry={kind === "uptake" ? "" : undefined}
+                data-entry={kind === "uptake" && !binding ? "" : undefined}
+                data-muscle-step={onMembrane ? (binding ? "receptor" : "entry") : undefined}
                 data-capture-step={id === "receptor" ? "" : undefined}
                 data-packet-step={kind === "beta-release" ? "" : undefined}
                 data-sugar-join={kind === "branch-tip" ? "" : undefined}
               >
-                {kind === "pancreas-cut" ? (
+                {onMembrane ? (
+                  binding ? (
+                    "Receptor"
+                  ) : (
+                    "Carriers"
+                  )
+                ) : kind === "pancreas-cut" ? (
                   watch.replay?.source?.vein
                 ) : id === "receptor" ? (
                   "Binding"
@@ -219,6 +257,7 @@ export function ResponseWindows({
                 </span>
               )}
               {reference &&
+                !binding &&
                 kind !== "beta-release" &&
                 !(kind === "islet" && watch.replay?.stage.metric === "release") &&
                 kind !== "branch-tip" &&

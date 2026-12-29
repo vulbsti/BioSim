@@ -299,6 +299,7 @@ import { muscleLayers, relaySites } from "./uptakeStudy";
 import {
   deliverySeconds,
   deliveryStage,
+  membraneSteps,
   recruitment,
   glucoseSamples,
   finalSite,
@@ -9048,6 +9049,7 @@ export function BodyView(props: Props) {
             (!showPair || canvas.dataset.pairedSite === (live.current.sensitivity?.site ?? "")) &&
             (!routeClock?.chest || oldCycle === beatCycle.current) &&
             (canvas.dataset.signalWall ?? "") === (routeInsulin ? (routeClock?.wall?.id ?? "") : "") &&
+            (canvas.dataset.signalSite ?? "") === (routeInsulin ? (routeClock?.site ?? "") : "") &&
             canvas.dataset.signalAt === String(journeyAt))) &&
         (!sweatMetric || branch || canvas.dataset.highlight === sweatMetric) &&
         inflowSeek.current === null &&
@@ -10716,6 +10718,8 @@ export function BodyView(props: Props) {
         routeClock.restore.current = "";
         if (saved) routeClock.chooseWall(saved);
       }
+      if (routeInsulin && routeClock?.site) canvas.dataset.signalSite = routeClock.site;
+      else if (canvas.dataset.signalSite) delete canvas.dataset.signalSite;
       if (routeInsulin && routeClock?.wall) canvas.dataset.signalWall = routeClock.wall.id;
       else if (canvas.dataset.signalWall) delete canvas.dataset.signalWall;
       if (zone === "insulin") canvas.dataset.signalAt = String(journeyAt);
@@ -11860,7 +11864,22 @@ export function BodyView(props: Props) {
           ) {
             const u = signalProgress(routeClock.index, routeClock.clock.current);
             if (kind === "islet") q.update(f, 0, breath, releaseCell.target, 1, u, false, releaseCell);
-            else q.update(f, 0, breath, "", 1, kind === "uptake" ? u * deliverySeconds : u);
+            else
+              q.update(
+                f,
+                0,
+                breath,
+                kind === "uptake" && routeClock.site ? "pair-" + routeClock.site : "",
+                1,
+                kind === "uptake" ? u * deliverySeconds : u,
+              );
+            if (kind === "uptake") {
+              const [left, right] = membraneSteps(f, u);
+              const receptor = board.querySelector('[data-muscle-step="receptor"]');
+              const entry = board.querySelector('[data-muscle-step="entry"]');
+              if (receptor && receptor.textContent !== left) receptor.textContent = left;
+              if (entry && entry.textContent !== right) entry.textContent = right;
+            }
             if (kind === "insulin-capture") {
               const label = board.querySelector("[data-capture-step]");
               const step = captureMoments.findLast((s) => s.start <= u)!.name;
@@ -11962,7 +11981,7 @@ export function BodyView(props: Props) {
                 : insulinWindows(
                     live.current.watch?.liver,
                     routeClock?.chest,
-                    uptakeWindowActive ? "action" : routeClock?.stage.metric,
+                    uptakeWindowActive ? "response" : routeClock?.stage.metric,
                     f,
                     routeClock?.source,
                     live.current.watch?.glucose?.sample,
@@ -23151,6 +23170,10 @@ export function BodyView(props: Props) {
                       </label>
                     )
                   }
+                  atMuscle={(binding) => {
+                    setSampleZoom(binding ? "binding" : "cycle");
+                    props.watch!.open("muscle", undefined, true);
+                  }}
                   capture={(follow) => {
                     seeCapture(follow ? "follow-receptor" : "whole-bud");
                     props.watch!.open("liver");
