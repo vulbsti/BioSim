@@ -103,7 +103,7 @@ export function uptakeStudy(parent: string, target: string): Study {
   const site = relay ?? layer ?? sites.find((s) => s.id === target);
   return {
     kind: "uptake",
-    parent: parent.split("~")[0] === "reserve" ? parent : "reserve",
+    parent: parent === "blood-trip" || parent.split("~")[0] === "reserve" ? parent : "reserve",
     sites,
     targetGroup: sample ? "glucose" : layer ? "membrane" : relay ? "signal" : undefined,
     target: sample?.id ?? site?.id ?? "",
@@ -113,7 +113,7 @@ export function uptakeStudy(parent: string, target: string): Study {
       : (site?.note ??
         "Insulin binds on the left. Inside, a signal lets a small sac rise and add purple transporters to the surface. Watch the gold glucose rings cross."),
     scope: "Blood and all skeletal muscles",
-    back: "Back to storage",
+    back: parent === "blood-trip" ? "Back to blood map" : "Back to storage",
     metrics: ["action", "insulin", "mealMuscle"],
     reading(f) {
       const state = recruitment(f, 0);

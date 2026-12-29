@@ -68,6 +68,8 @@ The outer heart, brain and other selected organs remain clear through translucen
 
 ## Movement
 
+**[From the blood map into a carrier](TOURS.md#muscle-and-movement).** On the glucose route, the last two stops bring up the selected site in the muscle membrane. Enter the moving section to inspect that same ring or use **Enter muscle** to look across the fibre. Compare the usual response and half sensitivity at that site. The local sample only appears when the frame supports an added delivery.
+
 Following a glucose removes the layers in front of that exact site. The cut shows head groups and paired tails, with a gap for each carrier that actually arrived. A site without a recruited carrier keeps its two layers across the opening. The gold and orange sugar uses a magnified [glucose structure](PHYSIOLOGY_MODEL.md). The same section works in both panes. Return to the overview to see the uncut patch.
 
 In **Insulin response**, the window at the thigh follows a vesicle up to the surface. The gold circle marks the same example in the two runs. Selecting the ring holds it in place. **Enter** opens that site, **Compare both** shows it in both membranes. A selected glucose carries back to the body when leaving the comparison. If either run lacks meal glucose the aid disappears. The experiment time and replay are independent.

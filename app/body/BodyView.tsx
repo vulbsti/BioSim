@@ -320,6 +320,7 @@ import {
   widePhone,
   mealSamples,
   mealHeartWindow,
+  muscleEntryWindow,
   mealLiverWindow,
   insulinWindows,
   waterWindows,
@@ -406,7 +407,15 @@ import { unpackStudy } from "./studyAddress";
 import { drainageAddress } from "./renalDrain";
 import { FibreArrival, alignFibreSite } from "./FibreArrival";
 import { throughValve } from "../pulse/valveTiming";
-import { foodPassage, liverMoment, FoodJourney, FoodStop, useFoodJourney } from "./FoodJourney";
+import {
+  arrivalSite,
+  muscleMoment,
+  foodPassage,
+  liverMoment,
+  FoodJourney,
+  FoodStop,
+  useFoodJourney,
+} from "./FoodJourney";
 import { amount as mealAmount, mappedBed, mealFuel, used } from "./mealUse";
 import {
   liveSections,
@@ -3472,6 +3481,12 @@ export function BodyView(props: Props) {
   const warmSection = useRef<((n: number) => (() => boolean) | undefined) | null>(null);
   const livePump = runningLabels && !legTrace && !allLabels && offerPair && props.windows;
   const mealPump = trip.active && trip.available && props.windows;
+  const arrival = arrivalSite(sensitivity?.half ? props.reference : props.frame);
+  const foodRing =
+    mealPump &&
+    portion !== "Protein" &&
+    muscleMoment(trip.clock.current, arrival) !== undefined &&
+    recruitment(props.frame, 1).sugar;
   const foodHeart = mealPump ? foodPassage(trip.clock.current) : undefined;
   const foodLiver =
     mealPump && liverMoment(trip.clock.current) !== undefined
@@ -3852,11 +3867,7 @@ export function BodyView(props: Props) {
   const fibreSample = enteringMuscle ? sampleAtSite(depth?.target ?? "") : undefined;
   // Start at a site which actually receives a carrier in the usual
   // example. Use that same example for the address on either setting.
-  const usualSites =
-    enteringMuscle && sensitivity?.half
-      ? recruitment(props.reference, 1).recruited
-      : enteringMuscle?.recruited;
-  const fibreProbe = fibreSample ?? glucoseSamples[Math.min(5, Math.max(0, (usualSites ?? 1) - 1))];
+  const fibreProbe = fibreSample ?? arrival;
   const atFibre =
     !!enteringMuscle && (depth?.parent === "blood-trip" || !!fibreSample || depth?.target === "action");
   const sugarLens = sugarRide ?? sampleAtSite(sampleZoom);
@@ -8198,6 +8209,17 @@ export function BodyView(props: Props) {
         foodAt >= 0 && live.current.trip.available && live.current.windows
           ? foodPassage(live.current.trip.clock.current)
           : undefined;
+      const muscleRing =
+        foodAt >= 0 &&
+        live.current.trip.available &&
+        live.current.windows &&
+        live.current.nutrient !== "Protein" &&
+        recruitment(f, 1).sugar
+          ? arrivalSite(live.current.sensitivity?.half ? live.current.reference : f)
+          : undefined;
+      const muscleAt = muscleRing && muscleMoment(live.current.trip.clock.current, muscleRing);
+      if (muscleAt !== undefined && !board.querySelector('[data-loupe="food-muscle"][data-rect]'))
+        dirty = true;
       const liverAt =
         foodAt >= 0 && live.current.trip.available && live.current.windows
           ? liverMoment(live.current.trip.clock.current)
@@ -10461,6 +10483,7 @@ export function BodyView(props: Props) {
         : zone === "insulin"
           ? live.current.metric
           : (sweatMetric ?? "");
+      if (canvas.dataset.muscleAt && muscleAt === undefined) delete canvas.dataset.muscleAt;
       if (canvas.dataset.liverAt && !exchange?.direction) delete canvas.dataset.liverAt;
       if (canvas.dataset.foodValve && !pumpPass) delete canvas.dataset.foodValve;
       if (foodAt >= 0) canvas.dataset.bloodAt = foodAt.toFixed(5);
@@ -11456,6 +11479,20 @@ export function BodyView(props: Props) {
           cellClock?.value,
           lumenAt,
         );
+      } else if (muscleRing && muscleAt !== undefined && board.querySelector('[data-loupe="food-muscle"]')) {
+        const q = responseSection("uptake");
+        const view = studyFor("muscle", address("uptake", "blood-trip", muscleRing.id), "meal")!;
+        q.update(f, 0, breath, muscleRing.id, 1, muscleAt * deliverySeconds, false, {
+          ...view,
+          ridingGlucose: muscleRing.id,
+        });
+        q.group.visible = false;
+        loupes ??= mealWindows(renderer, canvas);
+        loupes.draw(camera, board, f, 0, null, [muscleEntryWindow], () => q);
+        canvas.dataset.muscleAt = muscleAt.toFixed(4);
+        const stage = board.querySelector("[data-muscle-entry]");
+        const label = windowStep(f, muscleAt, muscleRing);
+        if (stage && stage.textContent !== label) stage.textContent = label;
       } else if (
         exchange?.direction &&
         liverAt !== undefined &&
@@ -23105,6 +23142,29 @@ export function BodyView(props: Props) {
             title="See this wave arrive inside the bladder"
           >
             At inlet
+          </button>
+        </div>
+      )}
+      {state === "ready" && foodRing && (
+        <div className="liveTissue mealPump" data-loupe="food-muscle" data-sample={arrival.id}>
+          <i aria-hidden="true" />
+          <button
+            type="button"
+            className="glass"
+            aria-label="Enter muscle glucose transport"
+            onClick={() => {
+              const phase = muscleMoment(trip.clock.current, arrival);
+              if (phase === undefined) return;
+              trip.pause();
+              deliveryAt.current = phase;
+              setSampleZoom("track-" + arrival.id);
+              study(address("uptake", "blood-trip", arrival.id));
+            }}
+          >
+            <span className="insideGlass">
+              <span>Muscle · {arrival.name} ↗</span>
+              <b data-muscle-entry="" />
+            </span>
           </button>
         </div>
       )}

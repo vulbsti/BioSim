@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, X } from "lucide-react";
+import type { Frame } from "./model";
+import { recruitment, glucoseSamples, crossingStops, type GlucoseSample } from "./recruitment";
 import type { MealBlood } from "./mealBlood";
 import type { Region } from "./organs";
 
@@ -27,6 +29,21 @@ export function liverMoment(value: number) {
     heart = stops[3][0];
   if (!(value >= inlet && value < heart)) return;
   return 0.08 + (0.9 * (value - inlet)) / (heart - inlet);
+}
+
+// The trip and the membrane use different clocks. During the last
+// arterial run and the stop at muscle expose one representative
+// GLUT4 passage. Match a site in the usual run before changing the
+// response so the half-sensitivity example cannot silently pick another.
+export function arrivalSite(usual: Frame) {
+  const { recruited } = recruitment(usual, 1);
+  return glucoseSamples[Math.min(5, Math.max(0, recruited - 1))];
+}
+export function muscleMoment(value: number, ring: GlucoseSample) {
+  const start = stops[7][0];
+  if (value < start || value > 1000) return;
+  const end = crossingStops(ring.id).at(-1)! / 100;
+  return 0.76 + ((Math.min(1, end + 0.024) - 0.76) * (value - start)) / (1000 - start);
 }
 
 // These are representative beats along the same illustrated trip.

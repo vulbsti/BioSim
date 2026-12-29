@@ -182,6 +182,15 @@ export const mealLiverWindow = {
   posed: true,
   direction: [0.035, 0.086, 1],
 } as const;
+export const muscleEntryWindow = {
+  key: "food-muscle",
+  kind: "uptake",
+  point: windows[1].point,
+  scale: 16.3,
+  follow: true,
+  posed: true,
+  direction: [0.022, 0.08, 1],
+} as const;
 export function mealHeartWindow(side: "rv" | "lv") {
   return { ...(side === "rv" ? rightHeart : leftHeart), key: "food-pump" } as const;
 }
@@ -827,7 +836,8 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       const work = items[0]?.companion;
       // Reserve the beat control and the caption on short viewports.
       const footer = items[0]?.kind === "chambers" ? (w < 711 ? 157 : 184) : w < 711 ? 100 : 124;
-      const mealPump = items[0]?.key === "food-pump" || items[0]?.key === "food-liver";
+      const mealPump =
+        items[0]?.key === "food-pump" || items[0]?.key === "food-liver" || items[0]?.key === "food-muscle";
       const leg = items[0]?.key === "leg-tissue";
       const pump = leg && (items[0]?.kind === "chambers" || items[0]?.kind === "lung-loop");
       // The sweat overview and gastric inset both have a "gland"
