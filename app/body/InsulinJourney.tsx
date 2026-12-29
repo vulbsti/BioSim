@@ -79,7 +79,7 @@ export const signalStops = [
     metric: "insulin",
     organ: "muscle",
     title: "Arteries reach the limbs",
-    note: "Blood crosses the aortic valve as it leaves the left ventricle. Follow the branches into the arms and thighs. The number is the level in arterial blood.",
+    note: "Blood leaves the left ventricle through the aortic valve. Follow the arteries toward the thighs. In the right window, teal insulin leaves a capillary and reaches the muscle surface. The reading is for arterial blood.",
   },
   {
     at: 816,

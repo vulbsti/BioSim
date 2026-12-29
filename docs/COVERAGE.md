@@ -82,6 +82,8 @@ In **Insulin response**, the window at the thigh follows a vesicle up to the sur
 
 **What to check next**
 
+**[Between blood and muscle](TOURS.md#insulin-and-storage).** Use the capillary at the arterial stop to find the vessel lining and step into the tissue fluid. Select the muscle receptor and enter the binding view. The crossing itself stays hidden because the mechanism is uncertain.
+
 **[Insulin at muscle](TOURS.md#insulin-and-storage).** Stop at the muscle response. The two windows cover the same membrane at the same moment. Select the receptor or the glucose carriers without leaving the route. Each caption opens its corresponding close-up. At rest there should be no extra carriers or example of meal sugar entering.
 
 In **Meal → Insulin response**, compare the same minute at usual and half sensitivity. Select **In arteries** and compare teal at minute zero and minute 60. In **Play route**, track the band against the underlying walls. Check the short return above the liver in **Torso**. Pick the lit wall or use the crosshair. Selection should keep the same view and minute while the branch is named. Move the slider and check that it clears. Scrub a crossing in the body view, compare sensitivity and check the sample against the glucose in the receiving tissue. The clock should stay put while you scrub. Turn a phone sideways and check both samples, the five blood and tissue readings and the camera controls. Select **Response**, tap the muscle and then choose **Stored**. Verify the purple response and gold store layers keep the same muscle selected, both at usual and at half sensitivity. Enter glucose delivery or glycogen storage and come back. Compare how each layer changes with the numbers and the two tissue samples. Reset to minute zero.

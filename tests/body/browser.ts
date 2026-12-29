@@ -37342,4 +37342,54 @@ async function inspectLocalReplays(
     }
     await p.setViewportSize(prior);
   }
+  {
+    await p.goto(url + "?case=meal&food=mixed&dose=75&t=48&watch=insulin&still=1&signalAt=682&live=1");
+    await ready();
+    await p.locator('canvas[data-signal-at="0.682"]').waitFor({ timeout: 60000 });
+    const rail = p.getByLabel("Follow insulin through blood");
+    const cv = p.locator(".bodyScene canvas");
+    const local = p.getByLabel("Insulin arriving at muscle");
+    const at = async (t: number, site = "") => {
+      await p
+        .locator('canvas[data-tissue="insulin-arrival"]' + (site ? '[data-target="' + site + '"]' : ""))
+        .waitFor();
+      assert.equal(await local.inputValue(), String(t));
+    };
+    await click("Enter muscle capillary");
+    await at(40);
+    const pose = await cv.getAttribute("data-camera");
+    await click("Vessel lining");
+    await at(40, "lining");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Next replay step");
+    await at(54, "lining");
+    await p.locator(".currentStep").filter({ hasText: "Across the wall" }).waitFor({ state: "attached" });
+    await click("Next replay step");
+    await at(72, "lining");
+    await click("Next replay step");
+    await at(96, "lining");
+    await click("Receptor");
+    await at(96, "receptor");
+    await click("See binding");
+    await p.locator("canvas[data-tissue=uptake]").waitFor();
+    assert.equal(await p.getByLabel("Magnify muscle membrane").inputValue(), "binding");
+    assert.equal(await p.getByLabel("Scrub transporter delivery").inputValue(), "5");
+    await click("Next delivery step");
+    await click("Back to capillary");
+    await at(96, "receptor");
+    await click("Back to insulin route");
+    await p.locator('canvas[data-signal-at="0.682"]').waitFor();
+    assert.equal(await rail.inputValue(), "682");
+    assert.equal(new URL(p.url()).searchParams.get("t"), "48");
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=48&organ=muscle&view=insulin-arrival~reserve!inside&phase=.416&still=1&full=1",
+    );
+    await ready();
+    await p.locator('canvas[data-tissue="insulin-arrival"]').waitFor({ timeout: 60000 });
+    await at(42);
+    await click("Back to storage");
+    await click("Insulin arrival");
+    await p.locator("canvas[data-tissue=insulin-arrival]").waitFor();
+  }
 }

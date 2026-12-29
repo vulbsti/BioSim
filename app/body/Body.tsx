@@ -5642,6 +5642,12 @@ export default function Body() {
                       animate(false);
                       if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
                     }
+                    if (valve === "aortic" && organ === "muscle") {
+                      choose("muscle");
+                      study("insulin-arrival~reserve!inside");
+                      pick("insulin");
+                      return;
+                    }
                     if (valve && (organ === "heart" || organ === "lungs" || organ === "liver")) {
                       choose(organ === "liver" ? "liver" : "heart");
                       if (organ === "heart") study(address("chambers", "", signalPart(valve, organ)));

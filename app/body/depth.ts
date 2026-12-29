@@ -103,6 +103,7 @@ import { splenicStudy } from "./splenicStudy";
 import { airwayStudy, ductStudy } from "./airwayStudy";
 import { bloodMapCargo, crossingStudy, type LiverPass } from "./sinusoidCargo";
 import { sinusoidStudy } from "./sinusoidStudy";
+import { arrivalStudy } from "./insulinArrivalStudy";
 import { captureStudy } from "./insulinCaptureStudy";
 import { uptakeStudy } from "./uptakeStudy";
 import { earStudy, hairStudy, cochlearStudy } from "./earStudy";
@@ -287,6 +288,7 @@ export type StudyKind =
   | "beta-release"
   | "sinusoid-wall"
   | "insulin-capture"
+  | "insulin-arrival"
   | "sinusoids"
   | "acinus"
   | "pancreas-cut"
@@ -431,6 +433,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   "liver-cut": "Liver · atlas section",
   "sinusoid-wall": "Liver · sinusoid wall",
   "insulin-capture": "Liver cell · illustrated uptake",
+  "insulin-arrival": "Muscle · insulin arrival",
   sinusoids: "Liver · representative lobule",
   barrier: "Gastric mucus · local challenge",
   parietal: "Parietal cell · enlarged section",
@@ -971,6 +974,7 @@ export function studyFor(
     return ovarianStudy(parent.split("~")[0] === "pelvis" ? parent : "pelvis", target, sample === "absent");
   if (focus === "bladder" && name === "pelvis")
     return pelvisStudy(parent.split("~")[0] === "reservoir" ? parent : "", target);
+  if (focus === "muscle" && id === "meal" && name === "insulin-arrival") return arrivalStudy(parent, target);
   if (focus === "liver" && id === "meal" && name === "insulin-capture") return captureStudy(parent, target);
   if (focus === "liver" && id === "meal" && name === "store-glucose") {
     const crossing = unpackStudy(parent);
