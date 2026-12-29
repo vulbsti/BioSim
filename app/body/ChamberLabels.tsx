@@ -25,6 +25,40 @@ export function sectionValve(selected: string, opening: number) {
   return match(outlet) ? outlet : undefined;
 }
 
+// The observer sits just behind the moving cell. Show the same position
+// through the four-chamber plane, including shortening of the heart wall.
+export function cellSection(cycle: HeartCycle, side: "lv" | "rv", phase: number) {
+  const p = new Vector3();
+  heartCellAt(p, cycle, side, phase);
+  return {
+    key: "cell-section",
+    kind: "chambers",
+    point: [0, 0, 0],
+    mark: inMovingHeart(p, cycle, phase).toArray(),
+    scale: 158,
+    offset: [-2, -16, 3],
+    direction: fourChamberNormal.toArray(),
+    posed: true,
+  } as const;
+}
+
+export function CellSection({ select }: { select: () => void }) {
+  return (
+    <button
+      type="button"
+      className="cellSection"
+      data-loupe="cell-section"
+      aria-label="Locate cell in the heart"
+      title="Pause and see this cell in the four chambers"
+      onClick={select}
+    >
+      <i hidden />
+      <span aria-hidden data-crosshair="" />
+      <b>Show path ›</b>
+    </button>
+  );
+}
+
 export function HeartCellLabel({ side, enter }: { side: "lv" | "rv"; enter: () => void }) {
   return (
     <div className="heartCellPin" data-side={side} hidden>

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [Both ends of the lymph duct](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&live=1&still=1&trace=lymphFat&angle=duct-route&pose=0,0,1,0,0,0&organ=vessels&scope=body&view=absorption-route&junctionAt=.47&across=.74) · [PR 896](https://github.com/vulbsti/BioSim/pull/896). Pick **Jejunum**. Tap a window to inspect in place, its caption to enter. Scrub either sample and come back to the branch. **Back to meal** keeps the nutrient and minute.
+**Current work.** [Ride a cell at the mitral valve](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers~exercise&beat=.7006193&still=1&cut=93&full=1&angle=cell-lv) · [PR 897](https://github.com/vulbsti/BioSim/pull/897). Tap the small heart to see the position on the full section. **Ride inside** brings you back at that beat. Compare [the right side](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers~exercise&beat=.2618363&still=1&cut=93&full=1&angle=cell-rv).
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Return to the first Exercise view, including the lungs and beating heart. Check what a new visitor sees without a bookmark and how easily they get from the working body to moving chambers and branch interiors. Prioritize the gaps visible in those journeys.
+**Next visible work.** Walk from the lung lobes into the branches and an air sac without a saved URL. Check whether a person can see the part supplied by a branch, tell what the airway wall is doing and explore the change when it narrows.
 
-**Verification so far.** The 894 suite failed one catalogue check out of 618 Body checks. The missing exchange was added and all 11 focused tests passed. The 895 suite and the 888 browser walk are running. Checked independent movement at minute 24, branch and camera stability, both local entries, shared positions after reopening, zero transfer at the start and return to Meal on desktop and in a phone viewport. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 895 suite passed 618 Body and 18 Pulse checks. The full 888 browser walk is still running. Reviewed the two paths at seven positions each. Checked the control layout from 320 to 1366 pixels, including short landscape. Verified entry and exit, phase, flow and reverse scrubbing on phone and desktop viewports. The prior exercise, atrial, arterial and section traces also passed. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Keep the whole heart visible on a red cell ride · [PR 897](https://github.com/vulbsti/BioSim/pull/897)
+
+A second moving cut through the same heart shows the cell’s projected position. Shortening, valve movement and the outlet lining use the same heartbeat as the ride. Tap the map to hold the sample in the full tracing view, then return at the same flow and position. The ordinary section and local step-off remain available. The locator disappears with Hide controls.
 
 ### 29 December · Show uptake and the valve at the same meal minute · [PR 896](https://github.com/vulbsti/BioSim/pull/896)
 
