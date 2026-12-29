@@ -2059,9 +2059,10 @@ export default function Body() {
       const near = inlets.find((j) => Math.abs(j.at - at) < 0.025);
       contactAt = near ? at : (inlets.find((j) => j.at > at) ?? inlets[0]).at;
     }
-    if (depth?.kind === "sinusoids" && contactAt !== undefined) {
+    if ((depth?.kind === "sinusoids" || depth?.kind === "sinusoid-wall") && contactAt !== undefined) {
       const entry = studyFor("liver", next, id, mixed);
-      if (entry?.lobularCell) {
+      if (entry?.lobularCell || entry?.kind === "sinusoid-wall" || entry?.kind === "insulin-capture") {
+        clip?.pause();
         run(false);
         animate(false);
         clockFor(replays, entry, false)?.seek(contactAt);
@@ -6520,8 +6521,23 @@ export default function Body() {
           clock={clip}
           followInsulin={
             id === "meal" && !position && !step && depth.kind === "beta-release" && !depth.blocked
-              ? followFromPancreas
-              : undefined
+              ? { open: followFromPancreas, label: "Follow to liver", note: "Insulin is in the blood." }
+              : depth.kind === "insulin-capture" &&
+                  signalReplay.active &&
+                  (signalReplay.stage.metric === "portalInsulin" ||
+                    signalReplay.stage.metric === "liverInsulin")
+                ? {
+                    label: "Follow blood out",
+                    note: frame.insulinBalance
+                      ? "Liver removed " + display(frame, "removedInsulin") + "% of inflow."
+                      : "This insulin stays in the cell.",
+                    open: () => {
+                      clip.pause();
+                      returnToBodyOnOverview();
+                      signalReplay.jump("venousInsulin");
+                    },
+                  }
+                : undefined
           }
           continueSugar={
             depth.liverPass?.kind === "glucose" && canStoreLiverSugar(frame)

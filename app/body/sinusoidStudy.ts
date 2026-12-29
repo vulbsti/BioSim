@@ -72,7 +72,7 @@ export function sinusoidStudy(parent: string, target: string): Study {
       name: "Binding site",
       color: "#ff9358",
       trace: "removedInsulin",
-      note: "This receptor sits on a projection of the liver cell. Its arms face the gap. Inspect Insulin uptake to see the next step at higher magnification.",
+      note: "This receptor sits on a projection of a liver cell. The bright insulin joins three already bound here. This shows one possible arrangement. Choose Insulin uptake to see the surface fold.",
     },
     {
       id: "cell",

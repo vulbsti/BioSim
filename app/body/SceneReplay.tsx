@@ -182,7 +182,7 @@ export function ReplayPlayer({
   clock,
   continueSugar,
   followInsulin,
-}: Clip & { continueSugar?: () => void; followInsulin?: () => void }) {
+}: Clip & { continueSugar?: () => void; followInsulin?: { note: string; label: string; open: () => void } }) {
   useSyncExternalStore(clock.watch, clock.tick);
   const event = stepsOf(d),
     index = stepAt(event, clock.current);
@@ -319,7 +319,7 @@ export function ReplayPlayer({
               <div className="sugarHandoff">
                 <p>
                   {followInsulin
-                    ? "Insulin is in the blood."
+                    ? followInsulin.note
                     : d.liverSugar || d.storeRing
                       ? "UDP leaves. The sugar stays on the chain."
                       : "The ring is inside. It could join glycogen."}
@@ -327,10 +327,10 @@ export function ReplayPlayer({
                 <button
                   type="button"
                   tabIndex={i === index ? 0 : -1}
-                  onClick={followInsulin ?? continueSugar}
+                  onClick={followInsulin?.open ?? continueSugar}
                 >
                   {followInsulin
-                    ? "Follow to liver"
+                    ? followInsulin.label
                     : d.liverSugar || d.storeRing
                       ? "See stores"
                       : "Store this sugar"}

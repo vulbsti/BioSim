@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [Follow a release from the pancreas](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=pancreas&view=pancreas-cut~surface~cluster-12~wall&cut=79&still=1&full=1) · [PR 923](https://github.com/vulbsti/BioSim/pull/923). Choose **Islet** and pick a beta cell. Open **One release** and move to **To the liver**. Compare **Hold this sac** and **Allow fusion**. Choose **Follow to liver** and enter the right window. Come back through **Back to insulin route** and **Back to release**. Look for the same cell at the same point in its release.
+**Current work.** [Follow insulin across a liver vessel](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&watch=insulin&still=1&signalAt=118&full=1) · [PR 924](https://github.com/vulbsti/BioSim/pull/924). Enter the liver window. Choose **Track insulin**. Move through the pore and down among the projections of a liver cell. Stop at the two coloured arms. Choose **Insulin uptake**. Scrub to see the surface fold around the receptor. **Follow blood out** switches to the insulin still in circulation.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Open the blood channel from the illustrated liver inflow. In the large view the uptake action skips over the lining and starts with a half-formed vesicle. Show how insulin reaches a receptor, distinguish captured insulin from what continues downstream and preserve the parent view on return.
+**Next visible work.** Check the first visit and the cost of showing the whole working body. Measure time until it responds, including on a slower renderer. Keep the full details available when inspecting a part. Check the ordinary meal route again after any change.
 
-**Verification so far.** The 906 browser walk passed Body, fallback, Pulse and both oxygen routes. The 922 full run passed 634 Body and 18 Pulse checks. Exercised release, hold, restored fusion, the selected islet, cut depth, a fresh link, liver inflow and the return on desktop and 390 px. Replayed five earlier section and release journeys, including the single channel on a 568 × 320 stage. Origin and bookmark checks passed. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 906 browser walk passed Body, fallback, Pulse and both oxygen routes. The 922 full run passed 634 Body and 18 Pulse checks. The 922 browser walk is separate. Eight related scene checks passed, including alignment of the receptor and occupied sites. Replayed four earlier blood and binding journeys at 1366 and 390 px. Checked the portal and wall cameras, the held receptor, link reopening and the trip onward at 1366, 390 and 320 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Keep the same binding site across the liver vessel and membrane views · [PR 924](https://github.com/vulbsti/BioSim/pull/924)
+
+The blood route now opens a close inspection of a molecule crossing from plasma through a window in the liver lining. The two receptor halves and four occupied sites match between views at binding. At the end, a whole-liver interval reading accompanies the next step toward the right heart. The captured example stays inside the cell. The circulating pool supplies the next stop.
 
 ### 29 December · Follow an insulin release from the selected islet to the liver · [PR 923](https://github.com/vulbsti/BioSim/pull/923)
 
