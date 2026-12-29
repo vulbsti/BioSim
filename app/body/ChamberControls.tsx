@@ -17,12 +17,62 @@ import { variant } from "./depth";
 import { atrialFlow } from "./atrialView";
 import { lungFlowAt } from "./pulmonaryFlow";
 import { outflowAt } from "./arterialCycle";
-import { localHeartReading, valveIn } from "./chamberSection";
+import { across } from "../pulse/valveTiming";
+import { localHeartReading, valveIn, valvePressure } from "./chamberSection";
 import { atPhase } from "../simulation/heart";
 import { bloodRoom, volumeStop, type Ventricle } from "./ventricularBlood";
 import { transport } from "./beat";
 import type { Valve } from "../simulation/heart";
 
+export function ValvePressure({ valve }: { valve: Valve }) {
+  const [, , before, after] = across[valve];
+  return (
+    <div
+      className="valvePressure"
+      data-pressure-at={valve}
+      role="group"
+      aria-label={"Pressure on either side of the " + valve + " valve in mmHg"}
+    >
+      <div>
+        <span>{before}</span>
+        <b>–</b>
+        <i aria-hidden="true" />
+      </div>
+      <div className="pressureState">
+        <span>mmHg</span>
+        <strong />
+      </div>
+      <div>
+        <span>{after}</span>
+        <b>–</b>
+        <i aria-hidden="true" />
+      </div>
+    </div>
+  );
+}
+function updatePressures(el: HTMLElement, c: HeartCycle, t: number, k: Valve) {
+  const { before, after, open } = valvePressure(c, t, k);
+  const digits = Math.abs(before - after) < 0.1 ? 2 : 1;
+  const peak = c.summary.peak;
+  const full =
+    k === "mitral" || k === "aortic"
+      ? Math.max(peak.lv, peak.aorta)
+      : Math.max(peak.rv, peak.pulmonaryArtery);
+  const stage = open ? "Open" : "Closed";
+  if (el.dataset.state !== stage) {
+    el.dataset.state = stage;
+    el.querySelector("strong")!.textContent = stage;
+  }
+  el.querySelectorAll("b").forEach((b, i) => {
+    const v = i ? after : before;
+    const text = v.toFixed(digits);
+    if (b.textContent !== text) b.textContent = text;
+    const style = b.parentElement!.style;
+    const fraction = String(Math.min(1, Math.max(0, v / full)));
+    if (style.getPropertyValue("--pressure-fill") !== fraction)
+      style.setProperty("--pressure-fill", fraction);
+  });
+}
 export function updateChamberControl(
   label: HTMLDivElement | null,
   cycle: HeartCycle,
@@ -58,6 +108,8 @@ export function updateChamberControl(
   const sample = valveIn(label.dataset.valve ?? "");
   let passing = "";
   if (sample) {
+    const meter = label.closest(".bodyScene")?.querySelector<HTMLElement>(".valvePressure");
+    if (meter && meter.dataset.pressureAt === sample) updatePressures(meter, cycle, phase, sample);
     const rate = Math.round(transport(cycle, sample, phase).flux);
     const num = label.querySelector(".valveRates b")!;
     if (num.textContent !== String(rate)) num.textContent = String(rate);

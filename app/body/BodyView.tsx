@@ -262,7 +262,7 @@ import { rootLook, mouths as coronaryMouths } from "./coronaryPaths";
 import { rootEye } from "./archPath";
 import { chestArch } from "./chestArch";
 import { outflowAt, recoilPhase } from "./arterialCycle";
-import { ChamberControls, updateChamberControl, HeartViewpoint } from "./ChamberControls";
+import { ChamberControls, updateChamberControl, HeartViewpoint, ValvePressure } from "./ChamberControls";
 import { Heartbeat, HeartInPlace, readBeat, useCycle } from "./Heartbeat";
 import { heartLinks } from "./heartLinks";
 import { heartHit, heartNetwork, pumpLink, surfaceReading } from "./heartSurface";
@@ -1198,6 +1198,10 @@ export function BodyView(props: Props) {
   const heartVisit = depth?.kind === "chambers" ? heartSeat(whereInHeart) : undefined;
   const riding = heartVisit && rideRoom(heartVisit.zone);
   const pickedInlet = heartVisit && inletRoom(depth?.target) === heartVisit.from;
+  const pressureAt =
+    heartVisit?.to && !riding && !heartVisit.fan && depth?.target === heartVisit.to
+      ? heartVisit.to
+      : undefined;
   const towardVeins = heartVisit && !heartVisit.to && heartVisit.from.endsWith("a");
   const canTrace = depth?.kind === "chambers" && !heartVisit && !depth.surfaceWall;
   const tracing = canTrace ? traceSide(depth.target) : undefined;
@@ -12624,6 +12628,7 @@ export function BodyView(props: Props) {
               ))}
             </select>
           )}
+          {pressureAt && <ValvePressure valve={pressureAt} />}
           {props.selectionInfo ? (
             <details
               key={
@@ -12632,27 +12637,30 @@ export function BodyView(props: Props) {
               className="spotInfo"
               open={
                 showContext ||
-                (pickedInlet
-                  ? window.matchMedia("(min-width: 810px)").matches
-                  : immersed
-                    ? !cellAtWork &&
-                      !!depth?.target &&
-                      !depth.insulinInflow &&
-                      window.matchMedia(
-                        bendTip ||
-                          (depth.kind === "tunnel" &&
-                            (atContact || (onTip && !depth.tipCell && !depth.tipFlow)))
-                          ? "(min-width: 900px) and (min-height:560px)"
-                          : (inStomach && (pit > 0 || travelPit > 0)) ||
-                              submerged ||
-                              inColon ||
-                              downTube ||
-                              airDuct ||
-                              (withinBend(zone) && (depth?.target === "flake" || besideLeaf))
-                            ? "(min-width:741px)"
-                            : "(min-width:741px), (min-height:740px)",
-                      ).matches
-                    : !!tissueRoom && window.matchMedia("(min-width:1120px) and (min-height:740px)").matches)
+                (pressureAt
+                  ? false
+                  : pickedInlet
+                    ? window.matchMedia("(min-width: 810px)").matches
+                    : immersed
+                      ? !cellAtWork &&
+                        !!depth?.target &&
+                        !depth.insulinInflow &&
+                        window.matchMedia(
+                          bendTip ||
+                            (depth.kind === "tunnel" &&
+                              (atContact || (onTip && !depth.tipCell && !depth.tipFlow)))
+                            ? "(min-width: 900px) and (min-height:560px)"
+                            : (inStomach && (pit > 0 || travelPit > 0)) ||
+                                submerged ||
+                                inColon ||
+                                downTube ||
+                                airDuct ||
+                                (withinBend(zone) && (depth?.target === "flake" || besideLeaf))
+                              ? "(min-width:741px)"
+                              : "(min-width:741px), (min-height:740px)",
+                        ).matches
+                      : !!tissueRoom &&
+                        window.matchMedia("(min-width:1120px) and (min-height:740px)").matches)
               }
             >
               <summary
@@ -12719,12 +12727,16 @@ export function BodyView(props: Props) {
                           " Both branches share this breath. The illustration skips several smaller forks."
                         : props.selectionInfo.note}
                 </p>
-                {props.selectionInfo.protein !== undefined ? (
+                {pressureAt ? (
+                  <small>
+                    Both bars use the same scale. The beat trace shows the first pressure minus the second.
+                  </small>
+                ) : props.selectionInfo.protein !== undefined ? (
                   <small>Protein in stomach · {display(props.frame, "stomachProtein")} g</small>
                 ) : (
                   props.selectionInfo.scope && <small>{props.selectionInfo.scope}</small>
                 )}
-                {props.selectionInfo.protein !== undefined ? (
+                {pressureAt ? null : props.selectionInfo.protein !== undefined ? (
                   <ChainShare long={props.selectionInfo.protein} />
                 ) : intake ? (
                   <div aria-label="Received before minute zero">

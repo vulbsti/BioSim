@@ -20816,3 +20816,34 @@ test("The outlet section keeps the meeting point of the moving cusps and the lin
     walls.dispose();
   }
 });
+
+test("Both pressure readings, the sign and the moving valve come from the same beat sample", async () => {
+  const { valvePressure } = await import("../../app/body/chamberSection");
+  const { across } = await import("../../app/pulse/valveTiming");
+  for (const heartRate of [72, 138]) {
+    const c = heartCycle({
+      heartRate,
+      strokeVolume: heartRate > 100 ? 90 : 70,
+      map: 97,
+      sympathetic: heartRate > 100 ? 0.73 : 0.15,
+    });
+    for (const k of ["mitral", "tricuspid", "aortic", "pulmonary"] as const) {
+      const [up, down] = across[k];
+      const states = new Set<boolean>();
+      for (let j = 0; j < c.samples; j++) {
+        const t = (j + 0.5) / c.samples;
+        const { before, after, open, difference } = valvePressure(c, t, k);
+        assert.equal(before, c.pressure[up][j]);
+        assert.equal(after, c.pressure[down][j]);
+        assert.equal(before - after, difference);
+        assert.equal(open, before > after);
+        assert.equal(swing(c, k, t) > 0, open);
+        const d = localHeartReading(c, t, k);
+        assert.equal(d.stage, open ? "Open" : "Closed");
+        states.add(open);
+      }
+      assert.equal(states.size, 2);
+      assert.deepEqual(valvePressure(c, 1, k), valvePressure(c, (c.samples - 0.5) / c.samples, k));
+    }
+  }
+});
