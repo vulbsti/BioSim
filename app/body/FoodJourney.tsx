@@ -35,6 +35,13 @@ const stops = [
 function foodStop(value: number) {
   return stops.reduce((best, [at], i) => (value >= at ? i : best), 0);
 }
+// Keep the same blood pool when a visitor picks the active organ.
+// Other pins still describe their own sites, even halfway through a trip.
+export function inspectedPool(organ: Region, bloodAt: number | undefined) {
+  if (bloodAt === undefined) return;
+  const [, , region, pool] = stops[foodStop(bloodAt * 1000)];
+  return region === organ ? pool : undefined;
+}
 // The first stretch bridges an absorbing villus and the portal vein.
 // It ends inside the descending vessel before the liver window opens.
 export function gutMoment(value: number) {
@@ -280,6 +287,39 @@ export function FoodJourney({ trip, blood, protein }: { trip: Trip; blood: MealB
     </div>
   );
 }
+export type BloodVisit = { at: number; brief: string; sample: keyof MealBlood };
+
+export function HeldSample({
+  visit,
+  blood,
+  protein,
+  leave,
+}: {
+  visit: BloodVisit;
+  blood: MealBlood;
+  protein: boolean;
+  leave: () => void;
+}) {
+  return (
+    <div
+      className="balance heldSample"
+      role="group"
+      aria-label="Selected blood sample"
+      data-protein={protein}
+    >
+      <div>
+        <button type="button" aria-label="Back to blood map" onClick={leave}>
+          <ChevronLeft size={15} aria-hidden /> Blood map
+        </button>
+        <span>
+          {protein ? "Amino acids" : "Glucose"} <b>{tracerReading(blood[visit.sample])}</b>
+        </span>
+      </div>
+      <p>{visit.brief}</p>
+    </div>
+  );
+}
+
 export function FoodStop({
   trip,
   inspect,
