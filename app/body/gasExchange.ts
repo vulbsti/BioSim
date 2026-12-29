@@ -145,7 +145,18 @@ export function exchangeScene(): InteriorScene {
       // Keep the contact surface registered throughout the breath.
       // The paired section uses one axis to display the same illustrative
       // volume law as the duct. Do not rescale the blood cells with it.
-      const height = compare ? (0.83 + 0.72 * breath * Math.min(1.19, f.tidal / 930)) / 1.55 : 1;
+      const scale = (fill: number) => (0.83 + 0.72 * fill * Math.min(1.19, f.tidal / 930)) / 1.55;
+      const height = compare ? scale(breath) : 1;
+      const selected = spaceId(target);
+      open.reference(
+        compare &&
+          cycle &&
+          Math.abs(cycle.full - breath) > 0.00001 &&
+          (!target || selected || target === "tissue")
+          ? scale(cycle.full)
+          : 0,
+        selected,
+      );
       for (const pocket of open.pockets) pocket.fill(height);
       const full = compare ? 0 : breath * Math.min(1.47, f.tidal / 760);
       parent.scale.set(1 + 0.027 * full, 1 + 0.068 * full, 1 + 0.055 * full);
