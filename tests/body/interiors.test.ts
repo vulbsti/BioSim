@@ -19911,3 +19911,40 @@ test("The free glucose ring clears the liver pore in either direction", async ()
   assert.equal(liverZoom(incoming, 0.84), liverZoom(outgoing, 0.16));
   assert.ok(liverZoom(incoming, 0.84) > liverZoom(incoming, 0.49));
 });
+
+test("The two faces of a wet villus meet their own glucose sample and separate from fat", () => {
+  const gut = intestineScene(true);
+  const meal = timeline("meal", 75, false, null, "mixed")[48];
+  const replay = (kind: string, t: number) => {
+    const d = studyFor("gut", "tunnel~tunnel!!villus-5680!wet-0~villus-5680~" + kind, "meal", true)!;
+    gut.update(meal, 0, 0, d.target, 1, t, false, d);
+    gut.group.updateMatrixWorld(true);
+    return d.replay!;
+  };
+  try {
+    const a = replay("glucose", 0.21);
+    const cell = gut.group.getObjectByName("absorbing-cell")!;
+    const find = (name: string) => cell.children.find((m) => m.userData.transport === name) as T.Mesh;
+    const entry = find("SGLT1"),
+      exit = find("GLUT2");
+    assert.equal(a.label(0.21), "Through the brush");
+    assert.ok(entry.visible && exit.visible);
+    assert.ok(entry.getWorldPosition(new T.Vector3()).distanceTo(gut.follow!) < 1e-6);
+    const opening = entry.morphTargetInfluences!.slice();
+    replay("glucose", 0.257);
+    assert.notDeepEqual(entry.morphTargetInfluences, opening);
+    const b = replay("glucose", 0.45);
+    assert.equal(b.label(0.45), "Out of the cell");
+    assert.ok(exit.getWorldPosition(new T.Vector3()).distanceTo(gut.follow!) < 1e-6);
+    for (const kind of ["fat", "amino"]) {
+      const c = replay(kind, 0.21);
+      assert.equal(entry.visible || exit.visible, false);
+      assert.notEqual(c.label(0.21), a.label(0.21));
+    }
+    replay("glucose", 0.21);
+    assert.ok(entry.visible && exit.visible);
+    assert.deepEqual(entry.morphTargetInfluences, opening);
+  } finally {
+    gut.dispose();
+  }
+});

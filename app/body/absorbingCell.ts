@@ -1,5 +1,7 @@
 import * as T from "three";
 
+import { carrierPose, carrierTrace } from "./cotransport";
+import { transporter } from "./hepaticCrossing";
 import type { Crossing, CrossingPart } from "./absorptionStudy";
 import type { Section } from "./cells";
 import { v3, noise, sin, cos, pi, smooth, tissue, sheet } from "./tissue";
@@ -77,6 +79,127 @@ export function cellSectionPaint() {
   return paint;
 }
 
+// Lateral walls curve around the open column and meet the surrounding
+// lining. The inside of a section needs a cut surface even when no
+// neighbouring nucleus lies behind it. Fade its far edges into the fold.
+function cutFace() {
+  const skin = sheet(68, 64);
+  for (let i = 0; i <= skin.rows; i++) {
+    const u = i / skin.rows,
+      y = 2 * u - 1;
+    const taper = 0.78 + 0.21 * smooth(0, 0.58, u);
+    for (let j = 0; j <= skin.columns; j++) {
+      const d = (j / skin.columns) * 2 - 1;
+      const k = i * (skin.columns + 1) + j;
+      const side = 2.16 * d;
+      const seam = Math.abs(side) - 1.035 - 0.053 * sin(7 * y + side * 2) - 0.029 * cos(15 * y - side);
+      const ridge = Math.exp(-seam * seam * 28);
+      const x =
+        -0.57 +
+        0.65 * ridge -
+        0.11 * Math.cos(4 * side) +
+        0.034 * sin(27 * side + 3 * y) +
+        0.029 * sin(23 * y + side * 7);
+      const z = side * taper * (1 + 0.02 * cos(10 * y + side) + 0.021 * sin(21 * y + side * 4));
+      skin.points.setXYZ(k, x, y * (0.93 + 0.086 * ridge) + 0.028 * cos(7 * side + 2 * y), z);
+      const tone =
+        0.82 +
+        0.15 * sin(18 * side + 3 * sin(3 * y + 2 * side)) +
+        0.063 * cos(43 * y + 3 * side) +
+        0.22 * ridge;
+      skin.color.setXYZ(k, tone, 0.74 * tone + 0.25 * ridge, 0.68 * tone + 0.19 * ridge);
+    }
+  }
+  skin.finish();
+  const cut = tissue(0xe58564, "mucosa", 0.32, 5.72, 0.032);
+  cut.vertexColors = true;
+  cut.transparent = true;
+  cut.depthWrite = false;
+  cut.forceSinglePass = true;
+  const finish = cut.onBeforeCompile;
+  cut.customProgramCacheKey = () => "villus-cut-surface";
+  cut.onBeforeCompile = (shader, renderer) => {
+    finish.call(cut, shader, renderer);
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <roughnessmap_fragment>",
+      `
+      float dist = abs(2.*surfaceUV.y-1.);
+      float ends = abs(2.*surfaceUV.x-1.);
+      diffuseColor.a*=.96*(1.-smoothstep(.55,.99,dist))*(1.-smoothstep(.81,.995,ends));
+      diffuseColor.rgb*=.68+.52*medium+.25*speck;
+      #include <roughnessmap_fragment>
+    `,
+    );
+  };
+  const m = new T.Mesh(skin.g, cut);
+  m.renderOrder = 2;
+  return m;
+}
+
+// The glucose sample crosses y=+1 and -1. Both proteins sit in the
+// section plane, using the same shapes as the close transport studies.
+// Retain the far half so the path remains visible in the opened cell.
+function glucoseFaces(add: <M extends T.Mesh>(m: M) => M) {
+  function protein(g: T.BufferGeometry, y: number, r: number, tag: string) {
+    const apical = y > 0;
+    const material = new T.MeshStandardMaterial({
+      color: apical ? 0x129761 : 0xadf2ff,
+      vertexColors: !apical,
+      roughness: 0.31,
+      side: T.DoubleSide,
+      transparent: true,
+      forceSinglePass: true,
+      emissive: apical ? 0x5ce29c : 0x59bbef,
+    });
+    material.customProgramCacheKey = () => "glucose-faces";
+    material.onBeforeCompile = (s) => {
+      s.vertexShader =
+        "varying float sectionX;\n" +
+        s.vertexShader.replace(
+          "#include <project_vertex>",
+          "#include <project_vertex>\nsectionX=transformed.x;",
+        );
+      s.fragmentShader =
+        "varying float sectionX;\n" +
+        s.fragmentShader.replace(
+          "#include <roughnessmap_fragment>",
+          "if(sectionX>0.)discard;\n#include <roughnessmap_fragment>",
+        );
+    };
+    const mesh = add(new T.Mesh(g, material));
+    mesh.userData.transport = tag;
+    mesh.position.y = y;
+    mesh.renderOrder = 3;
+    mesh.scale.set(r, 0.395 * r, r);
+    return mesh;
+  }
+  const entry = protein(carrierTrace(), 1, 0.224, "SGLT1");
+  const exit = protein(transporter(), -1, 0.44, "GLUT2");
+  // GLUT2's outward face points into tissue here.
+  exit.rotation.x = pi;
+  return {
+    entry,
+    exit,
+    update(visible: boolean, t: number, part?: CrossingPart) {
+      entry.visible = exit.visible = visible;
+      if (!visible) return;
+      const q = carrierPose(0.44 + 0.56 * smooth(0.167, 0.306, t), false);
+      entry.morphTargetInfluences![0] = q.outer;
+      entry.morphTargetInfluences![1] = q.inner;
+      for (const [protein, key, at] of [
+        [entry, "brush", 0.21],
+        [exit, "base", 0.45],
+      ] as const) {
+        const muted = !!part && part !== key && part !== "cell";
+        const contact = 1 - smooth(0.009, 0.082, Math.abs(t - at));
+        protein.material.emissiveIntensity = part === key ? 0.62 : 0.065 + 0.41 * contact;
+        protein.material.opacity = muted ? 0.21 : 1;
+        protein.material.depthWrite = !muted;
+      }
+    },
+  };
+}
+
 // The ordinary column changes to a transparent section in the same pose.
 // The brush and nucleus stay fixed while the tracer travels through it.
 export function exchangeLens(scene: Section, parent: T.Group, cell: T.Matrix4) {
@@ -89,6 +212,7 @@ export function exchangeLens(scene: Section, parent: T.Group, cell: T.Matrix4) {
     mesh.raycast = () => {};
     return mesh;
   }
+  const bed = add(cutFace());
   const paint = cellSectionPaint();
   const membrane = add(new T.Mesh(sectionedColumn(), paint));
   membrane.renderOrder = 4;
@@ -159,9 +283,17 @@ export function exchangeLens(scene: Section, parent: T.Group, cell: T.Matrix4) {
     rim.setMatrixAt(edges++, pose.matrix);
   }
   rim.count = edges;
+  let gates: ReturnType<typeof glucoseFaces> | undefined;
   function pick(ray: T.Raycaster): CrossingPart | undefined {
     // Test solid structures before the viewing window around them.
     const hits: T.Intersection[] = [];
+    if (gates?.entry.visible) {
+      for (const m of [gates.entry, gates.exit]) {
+        T.Mesh.prototype.raycast.call(m, ray, hits);
+        if (hits.some((h) => m.worldToLocal(h.point).x <= 0)) return m === gates.entry ? "brush" : "base";
+        hits.length = 0;
+      }
+    }
     T.Mesh.prototype.raycast.call(nucleus, ray, hits);
     if (hits.length) return "nucleus";
     T.InstancedMesh.prototype.raycast.call(fringe, ray, hits);
@@ -176,6 +308,8 @@ export function exchangeLens(scene: Section, parent: T.Group, cell: T.Matrix4) {
   function draw(m: T.Matrix4, t: number, k: Crossing, part?: CrossingPart) {
     columnFrame(group.matrix, m, cell);
     group.matrixWorldNeedsUpdate = true;
+    if (k === "glucose") gates ??= glucoseFaces(add);
+    gates?.update(k === "glucose", t, part);
     const intake = smooth(0.136, 0.217, t) * smooth(0.323, 0.25, t);
     const exit = smooth(0.373, 0.457, t) * smooth(0.545, 0.48, t);
     const color = k === "water" ? 0x51c8ed : k === "fat" ? 0xffebaa : k === "amino" ? 0xff7c53 : 0xffc754;
@@ -186,6 +320,7 @@ export function exchangeLens(scene: Section, parent: T.Group, cell: T.Matrix4) {
     envelope.emissive.setHex(color);
     envelope.emissiveIntensity = 0.12 + 0.47 * exit;
     const muted = part && part !== "cell";
+    bed.material.opacity = muted ? 0.21 : 1;
     paint.opacity = muted ? 0.27 : 1;
     if (part === "cell") paint.emissiveIntensity = 0.49;
     highlight.opacity = muted && part !== "brush" ? 0.16 : 0.94;

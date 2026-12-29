@@ -443,7 +443,11 @@ export function washContact(
     light.intensity = (0.23 - 0.195 * wall) * size * (surface ? 1 : 0.31);
     sugar.visible = k === "glucose" && size > 0.001;
     sugar.position.copy(cursor);
-    sugar.scale.setScalar(size);
+    // Keep the enlarged ring inside the brush and away from the
+    // nucleus. A contact can sit on differently scaled villi.
+    const inCell = smooth(0.113, 0.199, t) * smooth(0.552, 0.466, t);
+    const inSection = (cellHeight * 0.395 * (0.42 - 0.07 * smooth(0.21, 0.44, t))) / 0.119;
+    sugar.scale.setScalar(size + (inSection - size) * inCell);
     sugar.rotation.set(0.28 * sin(17 * t), 0.25 * sin(9 * t) - 0.11, t * 4);
     if (fat) {
       const d = 1 - 0.165 / 0.21;
