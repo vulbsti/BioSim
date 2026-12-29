@@ -102,6 +102,8 @@ Follow O₂, pause over muscle and open **Muscle · Last 10 s**. Compare a litre
 
 At eight minutes of Exercise change 60% to 30%. Compare the blood reaching muscle per minute, oxygen use and the gold folds in the muscle window. Then open a fibre and watch one red cell. Keep the amount left in each litre separate from the amount used across all muscles. The pulse on one group of folds should follow arrival, fade, and reappear on a backward scrub. The small layout keeps the oxygen reading first when space is tight.
 
+Compare the brow and cheeks at rest, during effort and in recovery with the walking pose switched off. The drops and skin colour follow two separate whole-skin estimates. Hold the clock and resume motion. Small drops move against the skin while the head turns. Verify the ears and brow remain selectable from the same views.
+
 At a held step, turn from the front to a side view. Check that the palms face the thighs, the arm opposite the forward leg comes forward and the hand clears the hip through mid-stride. Tap the left forearm once on a phone. The muscle should stay selected until a separate tap on **Radius**. Hold to identify, drag to turn and pinch to change scale.
 
 In the full-screen Exercise body select a working muscle, then switch from the thigh to the calf. The tissue view follows the moving muscle. Change the oxygen crossing and stride independently. Check the phase when entering the capillary, opening a link and returning from the detail. The local illustration uses the same whole-muscle exchange model for every selection. Recruitment by muscle would require additional inputs.

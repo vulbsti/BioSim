@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Inspect the passing forearm](http://localhost:3016/body/?case=run&dose=60&t=48&angle=surface&pose=.062,.037,.257,.062,.037,0&phase=.28&still=1&windows=off&full=1) · [PR 973](https://github.com/vulbsti/BioSim/pull/973). Tap the muscle in the middle. A separate tap on **Radius** selects the attachment. Tap again, then compare standing and walking with the footprints.
+**Current work.** [Compare the face at rest and during effort](http://localhost:3016/body/?case=run&dose=60&t=48&angle=surface&pose=0,.185,.234,0,.185,0&phase=.08&still=1&live=1&windows=off&full=1) · [PR 974](https://github.com/vulbsti/BioSim/pull/974). Switch off the walking example with the footprints. Move from rest to eight minutes. Compare the forehead and cheeks. Turn motion on to see drops form and clear.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Check the default Exercise head from the front, side and at arm’s length. It can still look like a mannequin. Inspect facial detail at both scales while keeping eye, lid and ear selection aligned.
+**Next visible work.** Connect the visible forehead response to the magnified skin and gland. Preserve the ability to identify the frontalis, eye and ear. Can a visitor inspect sweat from the Exercise body and return to the same minute and pose?
 
-**Verification so far.** The 970 suite passed 659 Body and 18 Pulse tests. The long browser walk resumed after the body input correction and is still running. Initial digestive switches can still take seconds. The first arm pass put the biceps tendon 8.25 mm from its fixed radial landmark. Corrected both sides and sampled 96 phases, keeping all 14 arm attachment pairs below the existing 3 mm tolerance. Inspected front, side, wrist and thigh at multiple phases. Checked palm direction against the step, held selection, attachment, return and recovery at 1366 and 390 px. Verified a single tap, a deliberate second tap, hold, drag and pinch in a touch browser. Upper limb angles are illustrative. Local tissue intersections remain possible. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 970 suite passed 659 Body and 18 Pulse tests. The long browser walk resumed after the body input correction. First views of a new system can take seconds. Reviewed the front, both sides, full figure and narrow screens. Tested identical forehead crops without walking, ear to stirrup and back, and forehead to thigh and back at 1366 and 390 px. The two surface signals were checked independently. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · See effort on the same moving face as the body turns · [PR 974](https://github.com/vulbsti/BioSim/pull/974)
+
+Keep the atlas skin and its pickable structures. Give the exterior a short crop, soften the mouth and add detail to the brows, sockets and highlights. The change in skin perfusion controls the warmth of the face. Sweat controls the coverage of small drops. No local measurement or second loss of fluid is inferred.
 
 ### 30 December · Relax the hands during walking and keep one tap to one selection · [PR 973](https://github.com/vulbsti/BioSim/pull/973)
 

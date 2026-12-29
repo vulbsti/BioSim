@@ -39824,4 +39824,39 @@ async function inspectLocalReplays(
     await cv.waitFor();
     assert.equal(await view(), pose);
   }
+  {
+    // Compare the same patch of forehead without a stride or a graph in the crop.
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&angle=surface&pose=0,.185,.234,0,.185,0&phase=.08&still=1&live=1&windows=off&full=1",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene[data-state=ready] canvas[data-camera]");
+    await cv.waitFor();
+    await click("Show walking example");
+    await p.locator("canvas[data-camera]:not([data-stride])").waitFor();
+    const pose = await cv.getAttribute("data-camera");
+    const at = async (name: string) => {
+      await click(name);
+      await ready();
+      await p.waitForTimeout(580);
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      assert.equal(await cv.getAttribute("data-stride"), null);
+      const box = (await cv.boundingBox())!,
+        h = box.height;
+      return p.screenshot({
+        clip: {
+          x: box.x + box.width / 2 - 0.08 * h,
+          y: box.y + 0.348 * h,
+          width: 0.16 * h,
+          height: 0.072 * h,
+        },
+      });
+    };
+    const exercise = await at("Exercise at 8:00");
+    const rest = await at("Rest before exercise");
+    assert.ok(await frameChanged(exercise, rest, 10));
+    const back = await at("Exercise at 8:00");
+    assert.ok(await frameChanged(rest, back, 10));
+  }
 }
