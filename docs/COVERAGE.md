@@ -25,6 +25,8 @@ Track **anatomy → motion → inspection → connected response → reviewed** 
 
 ## Whole body
 
+**[Choose a nutrient](TOURS.md#how-to-explore).** From Meal, follow glucose, amino acids or fat. Come back to the same minute and switch to another material. The mixed meal adds the last two choices. In Explore, search **LAT1** for the exchange at the muscle membrane.
+
 **[Move one stop at a time on the blood map](TOURS.md#how-to-explore).** For glucose and amino acids, choose either neighbour of the displayed stop. A trip holds the meal minute and supports continuous scrubbing. Turning a phone sideways keeps both sliders available and moves the organ actions beside the body.
 
 The first experiment switch can still stall on a cold graphics context. In a loaded browser on integrated graphics the first visit to Meal spent several seconds waiting for new GPU programs. A repeat switch reused them. Early preparation of the esophagus and batching programs at draw time did not yield a consistent improvement. Keep these separate from the time to compute the experiment.

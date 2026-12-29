@@ -199,6 +199,10 @@ const examples = {
     "One smell signal",
     meal + "&t=48&cut=100&phase=.75&angle=smell-cells&pose=.213,-.125,.969,0,0,0&still=1",
   ],
+  exchange: [
+    "Mixed meal · 24 min",
+    meal + "&t=48&trace=proteinCirculating&still=1&angle=surface&pose=0,0,1,0,0,0&cut=100&phase=.205",
+  ],
   toMuscle: ["Mixed meal · 90 min", meal + "&t=180&still=1&angle=surface&pose=0,0,1,0,0,0"],
   proteinLink: [
     "Protein · 90 min",
@@ -1309,6 +1313,14 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Fuel",
+    title: "Exchange two amino acids",
+    region: "muscle",
+    view: "amino-exchange~muscle-amino!protein-body",
+    preset: "exchange",
+    words: "LAT1 carrier protein muscle fibre fiber transport membrane amino acid phenylalanine histidine",
+  },
+  {
+    subject: "Fuel",
     title: "Add an amino acid to a protein",
     region: "muscle",
     view: "ribosome~protein-body",
@@ -1962,7 +1974,7 @@ export function available(
     return id === "meal";
   if (d.preset === "juicePath" || d.preset === "bileRoute") return id === "meal" && mixed;
   if (d.preset === "drops") return id === "meal" && mixed && comparingLipase;
-  if (["toMuscle", "proteinLink", "activate", "split", "packet", "valveJoin"].includes(d.preset))
+  if (["toMuscle", "exchange", "proteinLink", "activate", "split", "packet", "valveJoin"].includes(d.preset))
     return id === "meal" && mixed;
   if (d.preset === "colonWall" || d.preset === "crossing") return id === "meal";
   if (d.preset === "submerged") return id === "meal";

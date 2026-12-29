@@ -3259,9 +3259,15 @@ export function BodyView(props: Props) {
   const oilPair = !!depth?.oilPair && props.digestion.half && props.series.trial === "lipase";
   const fitMeal = wide === "meal-route" && !props.focus && props.id === "meal" && !monitoring && !survey;
   const mealBlood = props.frame.mealBlood[portion === "Protein" ? "aminoAcids" : "glucose"];
+  const startBloodRoute = () => {
+    trip.start();
+    props.followBlood();
+  };
   const routeChoice =
     props.id === "meal" && portion !== "Fat" && (props.routeActive || selectedPlace === "portal");
   const inBlood = selectedPlace === "portal" && (fitMeal || wide === props.id);
+  const backToMeal =
+    props.watchingHome && props.id === "meal" && (props.routeActive || selectedPlace === "portal");
   const trip = useFoodJourney(inBlood, mealBlood, mark?.bloodAt, props.freeze, mark?.bloodFrom);
   const fromLobule = useMemo(() => {
     if (!trip.origin || props.id !== "meal" || portion === "Fat") return;
@@ -12737,18 +12743,49 @@ export function BodyView(props: Props) {
             }
           >
             {tractOpen && props.watchingHome && !selectedPlace && !rateSplit && !monitoring && (
-              <button
-                className="firstReplay"
-                type="button"
-                onClick={() => {
-                  setMealCut(100);
-                  setFrame("passage");
-                  props.firstMouthful();
-                }}
-              >
-                <Play size={13} aria-hidden />
-                {props.id === "drink" ? "First sip" : "First bite"}
-              </button>
+              <div className={props.id === "meal" ? "mealStarts" : "sipStart"}>
+                <button
+                  className="firstReplay"
+                  type="button"
+                  onClick={() => {
+                    setMealCut(100);
+                    setFrame("passage");
+                    props.firstMouthful();
+                  }}
+                >
+                  <Play size={13} aria-hidden />
+                  {props.id === "drink" ? "First sip" : "First bite"}
+                </button>
+                {props.id === "meal" && (
+                  <button
+                    type="button"
+                    className="routeReplay"
+                    data-material={portion}
+                    title={
+                      portion === "Fat"
+                        ? "From the gut through lymph"
+                        : "From a villus through the heart to muscle"
+                    }
+                    onClick={
+                      portion === "Fat"
+                        ? () => {
+                            props.freeze();
+                            setFrame(undefined);
+                            showAll("duct");
+                            props.inspectRoute();
+                          }
+                        : startBloodRoute
+                    }
+                  >
+                    {portion === "Protein"
+                      ? "Track amino acids"
+                      : portion === "Fat"
+                        ? "Track fat"
+                        : "Track glucose"}{" "}
+                    <ChevronRight size={14} />
+                  </button>
+                )}
+              </div>
             )}
             {openInPlace && props.swallow && !props.swallow.sequence && (
               <BodySwallow s={props.swallow} water={props.id === "drink"} />
@@ -22617,25 +22654,47 @@ export function BodyView(props: Props) {
                     Artery
                   </button>
                 )}
-                {props.id !== "heat" && !oxygenResponse && (
+                {backToMeal ? (
                   <button
+                    type="button"
+                    className="backToMeal"
                     onClick={() => {
+                      trip.close();
                       showAll(null);
-                      if (atStores && !mealResponse)
-                        props.trace(
-                          portion === "Carbs"
-                            ? "glucose"
-                            : portion === "Protein"
-                              ? "stomachProtein"
-                              : "stomachFat",
-                        );
-                      props.watch?.switch(false);
-                      if (mealResponse) props.trace("mealDigest");
+                      props.select(null);
+                      props.trace(
+                        portion === "Fat"
+                          ? "stomachFat"
+                          : portion === "Protein"
+                            ? "stomachProtein"
+                            : "glucose",
+                      );
                     }}
-                    aria-pressed={detail && !fitDuct && !atStores && !sugarSite}
                   >
-                    {props.id === "drink" ? "Zoom to organs" : "Digestion"}
+                    Back to meal
                   </button>
+                ) : (
+                  props.id !== "heat" &&
+                  !oxygenResponse && (
+                    <button
+                      onClick={() => {
+                        showAll(null);
+                        if (atStores && !mealResponse)
+                          props.trace(
+                            portion === "Carbs"
+                              ? "glucose"
+                              : portion === "Protein"
+                                ? "stomachProtein"
+                                : "stomachFat",
+                          );
+                        props.watch?.switch(false);
+                        if (mealResponse) props.trace("mealDigest");
+                      }}
+                      aria-pressed={detail && !fitDuct && !atStores && !sugarSite}
+                    >
+                      {props.id === "drink" ? "Zoom to organs" : "Digestion"}
+                    </button>
+                  )
                 )}
                 {props.id === "meal" &&
                   !monitoring &&
@@ -23469,14 +23528,7 @@ export function BodyView(props: Props) {
                 ))}
               </div>
             ) : state === "ready" && routeChoice ? (
-              <button
-                className="toBlood"
-                type="button"
-                onClick={() => {
-                  trip.start();
-                  props.followBlood();
-                }}
-              >
+              <button className="toBlood" type="button" onClick={startBloodRoute}>
                 {portion === "Protein" ? "Track amino acids" : "Track glucose"} <ChevronRight size={14} />
               </button>
             ) : (
