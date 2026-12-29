@@ -56,6 +56,7 @@ export function gutUptake(f: Frame, k: Crossing) {
 // Local replay fractions. The illustration reaches the vessel wall
 // just before the handover to flowing blood or lymph.
 export const leaveCell = 0.45;
+export const lactealEntry = 0.625;
 export const joinVessel = 0.685;
 export const absorptionEye = [0.79, 0.15, 1] as const;
 export const firstContact = 0.075;
@@ -136,6 +137,16 @@ export function crossingSteps(k: Crossing, edge = false): Moment[] {
         ? "The new package leaves the cell and crosses the tissue toward the central lymph vessel."
         : "The cell releases material on the tissue side. It still has to enter a tiny blood vessel.",
     },
+    ...(fat && !edge
+      ? [
+          {
+            start: 0.595,
+            at: lactealEntry,
+            name: "Between cells",
+            what: "One possible route into lymph. The gold package slips between overlapping cells in the vessel wall. The joining points at the sides stay attached.",
+          },
+        ]
+      : []),
     {
       start: joinVessel,
       at: 0.76,
@@ -213,7 +224,7 @@ export function crossingCaption(part: CrossingPart, k: Crossing, t: number) {
         : "Material enters the plasma between red cells. The blood heads to the liver.";
     case "lymph":
       return fat
-        ? "This lymph vessel carries the new fat package away from the lining."
+        ? "The edges of neighbouring cells overlap here. The replay shows one possible way for a fat package to enter this lymph vessel."
         : "This lymph vessel carries large fat packages. This example takes the red loop.";
     case "cargo":
       return fat
@@ -259,12 +270,24 @@ export function withCrossing(d: Study, id: Case, mixed: boolean, sample?: string
       name: id === "base" ? "Exit face" : liningChoices[id],
       note: info[id],
     }));
-    const sites = [...d.sites, ...extra];
+    const sites: Study["sites"] = [...d.sites, ...extra];
+    if (fat)
+      sites.push({
+        id: "junction",
+        name: "Entry flaps",
+        color: "#a6ead0",
+        note: "Overlapping edges of the cells lining the lacteal can let fluid and fat packages enter. The brighter patches show where the edges remain attached. This is one illustrated route.",
+      });
     const active = sites.find((s) => s.id === picked);
     const inspection = crossingPart(active?.id);
     d = {
       ...d,
       sites,
+      ...(active?.id === "junction" && {
+        target: active.id,
+        title: "Lacteal entry flaps",
+        note: active.note,
+      }),
       ...(inspection &&
         active && {
           target: inspection,

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [What is passing above the gland?](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=gland~antrum!cutaway!pit-1~juice&angle=surface&phase=.12&still=1&pose=0,0,1,0,0,0&cut=100&full=1) · [PR 910](https://github.com/vulbsti/BioSim/pull/910). Choose **Juice** and open **In liquid**. Move the current, then **Follow acid**. Try **Less bicarbonate**. Choose **Whole sample** and **Back to gland**. Open the liquid again.
+**Current work.** [Watch fat enter lymph](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=villus~~~fat&phase=.585&angle=with-nutrient&full=1&still=1) · [PR 911](https://github.com/vulbsti/BioSim/pull/911). Pick the green rim or **Entry flaps**. Use **Next replay step** twice to see the package pass through and the edges come together. Rewind. Choose **Lacteal** and switch to glucose.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** At the intestinal lymph vessel, establish what the selected fat package crosses. Check that the rest of the tissue fades but the package stays visible. The current tube gives little indication of how it enters.
+**Next visible work.** At the blue exit on the gut cell, follow glucose to the red vessel. The ring currently appears to pass straight through an unbroken cylinder. Establish the route through the wall and where it joins the moving blood. Then review the whole-body insulin journey.
 
-**Verification so far.** The 908 full run passed 625 of 626 Body checks. The remaining assertion expects the package to fade while the lacteal is selected. The traced sample was deliberately kept visible in 906. Review against the on-screen behaviour, update this check with a control for unrelated vessels, and rerun the full suites. Six focused checks passed. Entered the liquid from the gland, changed a local pulse, reopened at 69% with the secretion still at 12% and checked both water and no contents on desktop and phone. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The previous full run reached 625 of 626 Body checks. The outstanding test now checks that the tracked package stays visible with the selected receiving vessel and the other vessel fades. The full rerun is in progress. Fourteen focused checks passed. Checked clearance against the two moving edges, the closed tip and the fixed ends. On desktop and phone, tapped the rim, stepped forward and back, restored the shared view and switched to glucose. Retested picking a moving fat package. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Pass a fat package between the cells of the lymph vessel · [PR 911](https://github.com/vulbsti/BioSim/pull/911)
+
+Two overlapping edges move apart while their ends stay attached. Pick either edge to keep the package visible as surrounding tissue fades. The package is visible through the near wall once it has passed inside. This illustrates one possible entry route, with an enlarged opening and sample.
 
 ### 29 December · Connect the gland to the current above it · [PR 910](https://github.com/vulbsti/BioSim/pull/910)
 

@@ -37137,4 +37137,46 @@ async function inspectLocalReplays(
     await tube.waitFor();
     assert.equal(await liquid.count(), 0);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=gut&view=villus~~~fat&phase=.585&angle=with-nutrient&full=1&still=1",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-extent=with-nutrient][data-crossing=fat]");
+    const bar = p.getByLabel("Scrub absorption");
+    const edge = p.getByRole("button", { name: "Entry flaps" });
+    const material = p.getByLabel("Material to follow");
+    await cv.waitFor();
+    await p.waitForTimeout(620);
+    const b = (await cv.boundingBox())!;
+    const pose = await cv.getAttribute("data-camera");
+    const span = Math.min(b.height, (b.width * 23.5) / 27);
+    const hit = { position: { x: b.width / 2 - 0.3 * span, y: b.height / 2 - 0.06 * span } };
+    if (p.viewportSize()!.width < 711) await cv.tap(hit);
+    else await cv.click(hit);
+    await cv.and(p.locator("canvas[data-target=junction]")).waitFor();
+    assert.equal(await bar.inputValue(), "59");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await edge.getAttribute("aria-pressed"), "true");
+    await click("Next replay step");
+    assert.equal(await bar.inputValue(), "63");
+    await p.locator(".currentStep").filter({ hasText: "Between cells" }).waitFor({ state: "attached" });
+    await click("Next replay step");
+    assert.equal(await bar.inputValue(), "76");
+    await click("Previous replay step");
+    assert.equal(await bar.inputValue(), "63");
+    await click("Link to this view");
+    const url2 = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(url2);
+    await ready();
+    await cv.and(p.locator("canvas[data-target=junction]")).waitFor();
+    assert.equal(await bar.inputValue(), "63");
+    await click("Lacteal");
+    await cv.and(p.locator("canvas[data-target=lymph]")).waitFor();
+    await material.selectOption("glucose");
+    await p.locator("canvas[data-crossing=glucose]").waitFor();
+    assert.equal(await edge.count(), 0);
+    assert.equal(new URL(p.url()).searchParams.get("t"), "48");
+  }
 }
