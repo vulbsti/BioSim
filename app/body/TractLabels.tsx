@@ -131,8 +131,8 @@ export function trackLobuleSamples(board: HTMLElement, canvas: HTMLCanvasElement
       out = id === "central",
       upper = id === "portal";
     tag.hidden =
-      w < 260 ||
-      h < 208 ||
+      w < 244 ||
+      h < 166 ||
       Math.abs(p.x) > 0.96 ||
       Math.abs(p.y) > 0.95 ||
       Math.abs(p.z) > 1 ||
