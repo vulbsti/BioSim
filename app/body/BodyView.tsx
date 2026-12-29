@@ -494,6 +494,7 @@ import {
   Plus,
   Crosshair,
   Footprints,
+  Search,
   Play,
   Pause,
   Rotate3D,
@@ -1665,14 +1666,7 @@ export function BodyView(props: Props) {
   );
   const storeTrace = props.visits.here.wholeMetric;
   const mealResponse = props.id === "meal" && props.series.trial === "sensitivity" && portion === "Carbs";
-  const storedInMuscle =
-    props.id === "meal" &&
-    !props.watch?.active &&
-    (storeTrace === "mealStored" || storeTrace === "proteinStored");
-  const inspectingMuscle =
-    props.preview === "muscle" &&
-    (props.id === "run" || storedInMuscle || mealResponse) &&
-    !props.watch?.active;
+  const inspectingMuscle = props.preview === "muscle" && !props.watch?.active;
   const options = useMemo(
     () =>
       layer || inspectingMuscle
@@ -4284,7 +4278,7 @@ export function BodyView(props: Props) {
   const total = props.shares.reduce((a, [key]) => a + props.frame[key], 0);
   const showBar =
     !props.swallow?.sequence &&
-    (onTube || (props.shares.length > 0 && (!inside || (inspectingMuscle && storedInMuscle)) && !monitoring));
+    (onTube || (props.shares.length > 0 && (!inside || inspectingMuscle) && !monitoring));
   const renalSplit = props.id === "drink" && renalSection;
   const lowFilter = props.series.trial === "filtration";
   const offerRates = props.waterBalance !== null;
@@ -7838,10 +7832,7 @@ export function BodyView(props: Props) {
           : undefined;
       const storing = reserve === "glycogen" || reserve === "proteinStore";
       const muscleSample =
-        !!live.current.sugarSite ||
-        (live.current.preview === "muscle" &&
-          live.current.series.trial === "sensitivity" &&
-          zone !== "insulin");
+        !!live.current.sugarSite || (live.current.preview === "muscle" && !live.current.watch?.active);
       // An organ preview dims the limbs but leaves them available for
       // the next pick. Keep the chest wall from intercepting the organs.
       const headSkin =
@@ -12131,7 +12122,11 @@ export function BodyView(props: Props) {
         // The atlas centre can still be on screen when the upper
         // half of the heart is cropped by the abdominal view.
         organProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-        organBounds.copy(reference.geometry.boundingBox!).applyMatrix4(organProjection);
+        if (where === "muscle" && selection?.key === "muscle") {
+          if (stepping && walker) walker.fitMuscle(selection, strideAt.current, organBounds);
+          else organBounds.copy(selection.bounds);
+        } else organBounds.copy(reference.geometry.boundingBox!);
+        organBounds.applyMatrix4(organProjection);
         organBounds.getCenter(p);
         const { min, max } = organBounds;
         const xMargin = Math.min(0.12, 0.12 * (max.x - min.x)),
@@ -12144,7 +12139,14 @@ export function BodyView(props: Props) {
           p.z <= 1;
         if (!cue.hidden) {
           const cropped = Math.abs(p.y) < 1.12;
-          const top = p.y > 0 && cropped ? Math.min(0.4, 0.5 * (1 - min.y) + 0.09) : 0.17;
+          const top =
+            where === "muscle"
+              ? p.y < 0
+                ? 0.72
+                : 0.24
+              : p.y > 0 && cropped
+                ? Math.min(0.4, 0.5 * (1 - min.y) + 0.09)
+                : 0.17;
           cue.style.top = canvas.offsetTop + Math.max(40, canvas.clientHeight * top) + "px";
           cue.style.setProperty("--toward", Math.atan2(p.x * camera.aspect, p.y) + "rad");
         }
@@ -12618,8 +12620,7 @@ export function BodyView(props: Props) {
                   return;
                 }
                 const next = (e.target.value as Region) || null;
-                if (!next || (isLayer(next) && !(next === "muscle" && props.id === "run")))
-                  props.select(next);
+                if (!next || (isLayer(next) && next !== "muscle")) props.select(next);
                 else props.locate(next);
               }}
             >
@@ -12905,6 +12906,15 @@ export function BodyView(props: Props) {
         )}
       {state === "ready" && inspectingMuscle && (
         <div className="mealSwitch muscleChoice" role="group" aria-label="Inspect a muscle in place">
+          <button
+            className="partSearch"
+            title="Find a muscle"
+            aria-label="Find a muscle"
+            aria-haspopup="dialog"
+            onClick={props.openMap}
+          >
+            <Search size={15} />
+          </button>
           <select
             aria-label="Choose a muscle"
             value={selection?.id ?? ""}
@@ -21994,18 +22004,25 @@ export function BodyView(props: Props) {
       {props.preview &&
         !survey &&
         !depth &&
-        ((localArea && !(localArea === "abdomen" && detail)) || ((heartWindow || lungWindow) && !chest)) && (
+        ((localArea && !(localArea === "abdomen" && detail)) ||
+          ((heartWindow || lungWindow) && !chest) ||
+          (inspectingMuscle && selection?.key === "muscle")) && (
           <button
             ref={beyond}
             className="offscreenOrgan"
             hidden
             onClick={() => {
-              if (localArea === "abdomen" && (props.id === "meal" || props.id === "drink")) showAll(null);
+              if (inspectingMuscle) {
+                if (detail) showAll(props.id);
+                else zoom.current(0);
+              } else if (localArea === "abdomen" && (props.id === "meal" || props.id === "drink"))
+                showAll(null);
               else if (localArea) setFrame(localArea);
               else frameChest(true);
             }}
           >
-            <span aria-hidden="true">↑</span>Show {organs[props.preview][0].toLowerCase()}
+            <span aria-hidden="true">↑</span>
+            {inspectingMuscle ? "Show on body" : "Show " + organs[props.preview][0].toLowerCase()}
           </button>
         )}
       {!lungWindow &&

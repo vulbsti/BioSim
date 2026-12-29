@@ -72,6 +72,8 @@ The outer heart, brain and other selected organs remain clear through translucen
 
 ## Movement
 
+**[Find a specific muscle](TOURS.md#muscle-and-movement).** Locate includes 461 selectable entries from the current atlas, including facial muscles. Front and back projections share the same figure and reverse the drawing order. Small, overlapping and deep parts are easier to select from the list. A selection keeps the current clock and camera in Exercise, Meal, Water and Heat. Choose **Show on body** if a part falls outside the current picture. Activity and oxygen signals are specific to their experiments.
+
 **[One in, one out](TOURS.md#muscle-and-movement).** The amino acid route ends at the same fibre. Watch the gold ring enter and the blue ring leave through a single pocket. Tap either molecule or the green carrier. The wider fibre still leads to a ribosome. The pair illustrates a change of composition. The model pools amino acids.
 
 **[From the blood map into a carrier](TOURS.md#muscle-and-movement).** On the glucose route, the last two stops bring up the selected site in the muscle membrane. Enter the moving section to inspect that same ring or use **Enter muscle** to look across the fibre. Compare the usual response and half sensitivity at that site. The local sample only appears when the frame supports an added delivery.

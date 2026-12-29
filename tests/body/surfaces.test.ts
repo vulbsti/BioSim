@@ -323,6 +323,29 @@ test("the assembled body retains every selectable range, group and connection", 
       scene.dispose();
     }
   });
+  await t.test("muscle search resolves to the same named and sided parts as the rendered body", async () => {
+    const { muscleIndex, searchParts } = await import("../../app/body/layerPicker");
+    const muscles = await muscleIndex();
+    const actual = detailsFor(body.get("muscle")!.geometry);
+    assert.equal(muscles.length, actual.length);
+    assert.equal(new Set(muscles.map((p) => p.label)).size, muscles.length);
+    for (const part of actual) {
+      const map = muscles.find((p) => p.id === part.id)!;
+      assert.equal(map.name, part.name);
+      assert.ok(map.width > 0 && map.height > 0, part.name);
+      const c = part.bounds.getCenter(new T.Vector3());
+      assert.ok(Math.hypot(map.x - 450 - c.x, map.y - 1735 + c.y) < 4, part.name);
+    }
+    const matches = (q: string) => searchParts(muscles, q);
+    assert.equal(matches("Where is my right biceps?")[0].id, "FJ1478");
+    assert.equal(matches("left frontalis")[0].id, "ZA-left-frontalis");
+    assert.equal(matches("calves").length, 6);
+    assert.equal(matches("left calf").length, 3);
+    assert.ok(matches("right quad").every((p) => p.part === "Legs" && /right/i.test(p.name)));
+    assert.equal(matches("right quad").length, 4);
+    assert.equal(matches("right biceps femoris").length, 2);
+    assert.equal(matches("right adrenal gland").length, 0);
+  });
   await t.test("the muscle layer explains its visible entries without confusing similar labels", async () => {
     const { muscleActions } = await import("../../app/body/muscleActions");
     const layer = detailsFor(body.get("muscle")!.geometry);

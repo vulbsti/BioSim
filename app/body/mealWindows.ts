@@ -772,13 +772,22 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         inspector.offsetWidth < w * 0.4
           ? inspector.offsetLeft + inspector.offsetWidth + 16 - canvas.offsetLeft
           : 0;
-      const x = Math.round(
+      let x = Math.round(
         airway
           ? opposite
             ? w * 0.814 - size * 0.5
             : w * 0.186 - size * 0.5
           : Math.max(4, (w - size) * 0.028, margin),
       );
+      // In a cropped view an upper arm can lie under its own magnifier.
+      // Move the inset, keeping both the camera and the selected part still.
+      if (!airway && !sample && el.classList.contains("muscleLens") && w < 750) {
+        bounds.getCenter(spot).project(camera);
+        const px = ((1 + spot.x) * w) / 2,
+          py = ((1 - spot.y) * h) / 2;
+        if (px >= 0 && px < w / 2 && px < x + size + 12 && py > 0 && py < y + size + 30)
+          x = Math.round(w - size - 8);
+      }
       el.hidden = false;
       const frame = [canvas.offsetLeft + x, canvas.offsetTop + y, size].join();
       if (el.dataset.rect !== frame) {
