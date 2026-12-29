@@ -48,21 +48,28 @@ export function duodenalPapilla() {
   return new T.Mesh(g.g, tissue(0xffffff, "mucosa", 0.235, 3.46, 0.059));
 }
 
+// Measured along the chosen leaf's own axis. A transverse reveal exposes
+// the tip first, leaving the cells nearer the fold in front of their vessels.
+export function villusPeel(reveal: number) {
+  return 1.044 - 0.952 * Math.max(0, Math.min(1, reveal));
+}
+
 // A wet epithelial surface with subtle capillary loops under the
 // translucent tips. These markings stay on the villus as the fold
 // moves. Only the opened villus exposes actual vessel geometry.
-function epithelium(selected = false) {
+function epithelium(selected?: T.Uniform<number>) {
   const m = tissue(selected ? 0xffad82 : 0xffffff, "mucosa", 0.32, 2.84, 0.0034);
-  if (selected) m.emissive.setHex(0x651d07);
+  if (selected) m.emissive.setHex(0x4a1209);
   const base = m.onBeforeCompile;
-  m.customProgramCacheKey = () => (selected ? "wet-duodenal-tip" : "duodenal-epithelium");
+  m.customProgramCacheKey = () => (selected ? "wet-duodenal-section" : "duodenal-epithelium");
   m.onBeforeCompile = function (shader, renderer) {
     base.call(this, shader, renderer);
     if (selected) {
+      shader.uniforms.peelLimit = selected;
       shader.vertexShader =
         "attribute float clearance; varying float airGap;\n" +
         shader.vertexShader.replace("posLocal=position;", "posLocal=position;airGap=clearance;");
-      shader.fragmentShader = "varying float airGap;\n" + shader.fragmentShader;
+      shader.fragmentShader = "varying float airGap; uniform float peelLimit;\n" + shader.fragmentShader;
     }
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <roughnessmap_fragment>",
@@ -92,12 +99,30 @@ function epithelium(selected = false) {
     ${
       selected
         ? `
-    float edge=airGap+.016*(medium-.5);
+    // The boundary stays in the same tissue coordinates as the cells.
+        // Show a moist, pale edge and a fine vessel blush below the surface.
+        float stepWidth=max(.005,1.15*fwidth(along));
+        float margin=along-peelLimit;
+        float opening=smoothstep(-stepWidth,stepWidth,margin);
+        float rim=(1.-smoothstep(.004,.027,abs(margin+.016))) * (1.-opening);
+        float facing=abs(dot(normalize(vNormal),normalize(vViewPosition)));
+        float scatter=pow(1.-facing,1.85);
+        float blush=(1.-smoothstep(.006,.037,d))*visible;
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.37,.017,.025),.39*blush);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.99,.522,.282),.82*rim);
+        totalEmissiveRadiance+=vec3(.19,.048,.033)*scatter+vec3(.26,.101,.032)*rim;
+        // The far lining is drawn *behind* the capillaries as stroma.
+        // This near layer never masks the vessels through the open face.
+        // Retain more support around the buried ends of the vessels.
+        float stroma=(1.-smoothstep(.08,.42,along))*.42;
+        diffuseColor.a=mix(1.,.047+.17*scatter+stroma,opening);
+        if(gl_FrontFacing && opacity<1.) diffuseColor.a=0.;
+        float edge=airGap+.016*(medium-.5);
     float gloss=1.-smoothstep(.005,.089,edge);
     float film=(1.-smoothstep(.001,.012,abs(edge-.009)))*smoothstep(${epithelialBase},.064,along);
     // The grid winds toward the core. Dim the line on the far side
     // as the surface becomes transparent, leaving the near rim clear.
-    if(gl_FrontFacing) film*=opacity;
+    if(gl_FrontFacing) film*=.2*opacity;
     diffuseColor.rgb*=1.-vec3(.27,.39,.52)*gloss;
     bumpHeight-=.32*gloss;
     roughnessFactor-=gloss*.097;
@@ -168,7 +193,8 @@ export function mucosalLeaves(scene: Scene, rows: Ring[], lining: ReturnType<typ
   const close = scene.add("folds", new T.InstancedMesh(projection(18), epithelium(), 26 * 26));
   const localIds = new Uint32Array(close.count);
   close.visible = false;
-  const pinned = scene.add("selected-villus", new T.Mesh(projection(40), epithelium(true)));
+  const peel = new T.Uniform(villusPeel(0));
+  const pinned = scene.add("selected-villus", new T.Mesh(projection(56, 64), epithelium(peel)));
   pinned.matrixAutoUpdate = false;
   pinned.visible = false;
   let chosen: number | undefined;
@@ -374,5 +400,5 @@ export function mucosalLeaves(scene: Scene, rows: Ring[], lining: ReturnType<typ
       }
     }
   }
-  return { site, move, pinned, leaves, ids, atLiquid };
+  return { site, move, pinned, peel, leaves, ids, atLiquid };
 }

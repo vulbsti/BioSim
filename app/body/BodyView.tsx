@@ -12884,7 +12884,7 @@ export function BodyView(props: Props) {
                   {wallVillus && !depth.tipFlow
                     ? slowWave
                       ? "Scrub through the rise. The rim moves where liquid touches this villus. Full trip keeps this instant on the longer journey."
-                      : "Choose Slow wave to watch liquid touch these cells. Drag toward Vessels to see blood and lymph beneath them. Open the villus to inspect individual cells."
+                      : "Choose Slow wave to see liquid meet the lining. Slide toward Vessels to uncover the tip first. Tap a red blood vessel or the green lymph vessel beneath the cells."
                     : props.selectionInfo.protein !== undefined
                       ? props.frame.emptying > 0
                         ? "Small flakes pass. Larger pieces turn back."

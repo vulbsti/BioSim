@@ -6,7 +6,7 @@ import { firstContact, tipCrossings } from "./absorptionStudy";
 import { columnFrame } from "./absorbingCell";
 import { tipContact } from "./villusContact";
 import { surfaceCells, entryCell } from "./villusPatch";
-import { type mucosalLeaves, wallFrame as local } from "./duodenalLining";
+import { type mucosalLeaves, villusPeel, wallFrame as local } from "./duodenalLining";
 import type { Frame } from "./model";
 import type { Study } from "./depth";
 
@@ -14,10 +14,20 @@ import type { Study } from "./depth";
 // living wall. The parent tip already carries all the motion of the fold.
 export function wallVessels(
   scene: ReturnType<typeof diorama>,
-  pinned: ReturnType<typeof mucosalLeaves>["pinned"],
+  { pinned, peel }: ReturnType<typeof mucosalLeaves>,
 ) {
   const under = new T.Group();
   pinned.add(under);
+  // Draw the back of the projection behind its capillary bed. Leaving
+  // this layer in place gives a cut edge and keeps the vessels seated
+  // in tissue as the near epithelium is progressively lifted away.
+  const lining = tissue(0xb15b4b, "mucosa", 0.5, 11, 0.0018);
+  lining.side = T.FrontSide;
+  lining.transparent = true;
+  lining.depthWrite = false;
+  lining.emissive.setHex(0x571e1d);
+  const backing = scene.add("villus interior", new T.Mesh(pinned.geometry, lining), under);
+  backing.raycast = () => {};
   let vessels: ReturnType<typeof villusCore> | undefined;
   let visible = 0;
   let layer: ReturnType<typeof surfaceCells> | undefined;
@@ -25,9 +35,10 @@ export function wallVessels(
     draw(amount: number, f: Frame, time: number, flow?: Study["tipFlow"], beside = false) {
       // Only resolve the row of cell tops from the close camera.
       // Picking and contact use the continuous surface underneath.
-      if (beside && amount < 0.72) {
+      peel.value = villusPeel(amount);
+      if (beside && amount < 0.995) {
         if (!layer) {
-          layer = surfaceCells(scene, pinned, true);
+          layer = surfaceCells(scene, pinned, true, peel);
           layer.draw(local, 0);
         }
         layer.shell.visible = true;
@@ -36,23 +47,32 @@ export function wallVessels(
           part.material.depthWrite = false;
           part.material.side = T.FrontSide;
           if (part.userData.lining === "goblet") part.material.emissive.setHex(0x9e4b1c);
-          part.material.opacity = (part.userData.lining === "goblet" ? 0.37 : 0.31) * (1 - amount / 0.72);
+          part.material.opacity =
+            (part.userData.lining === "goblet" ? 0.65 : 0.43) * Math.min(1, (1 - amount) * 12);
           part.renderOrder = 5;
         }
       } else if (layer) layer.shell.visible = false;
       visible = amount;
       under.visible = amount > 0;
       const paint = pinned.material;
+      // Retain geometric winding in the transparent pass so that
+      // gl_FrontFacing can distinguish the two sides of this surface.
+      paint.forceSinglePass = true;
+      lining.opacity = 0.96;
       paint.opacity = 1 - 0.91 * amount;
-      paint.transparent = amount > 0;
+      const opening = amount > 0;
+      if (paint.transparent !== opening) {
+        paint.transparent = opening;
+        paint.needsUpdate = true;
+      }
       paint.depthWrite = !amount;
       pinned.renderOrder = amount > 0 ? 4 : 0;
       if (!amount) return;
       vessels ??= villusCore(scene, under);
       vessels.move(local, f, time, flow);
     },
-    pick(ray: T.Raycaster) {
-      if (visible >= 0.3) return vessels?.pick(ray);
+    pick(ray: T.Raycaster, hit: T.Vector3) {
+      if (visible > 0 && pinned.worldToLocal(hit.clone()).z > peel.value) return vessels?.pick(ray);
     },
   };
 }

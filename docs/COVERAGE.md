@@ -194,6 +194,8 @@ Meal type, amount, time, emptying and supported secretion state → changing con
 
 ## Small intestine
 
+**[Under a villus](TOURS.md#intestines-and-digestion).** Beside a selected villus move from Surface to Vessels. The cell tops recede from the tip, exposing the capillaries and central lymph channel. The rear tissue and the position of the liquid remain visible. Try the same spot with its lining closed and open.
+
 **[Entry to blood](TOURS.md#intestines-and-digestion).** Step through the red capillary wall with glucose, amino acid or water. Pick the opening before the sample arrives. Watch the sample enter the space between passing red cells. The pore stays in place through the replay.
 
 **[Entry to the lymph vessel](TOURS.md#intestines-and-digestion).** Follow the gold fat package through an opening between two overlapping cells. Pick either edge to keep the opening and package in view. Compare with glucose entering blood.

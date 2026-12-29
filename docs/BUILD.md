@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [Ride a flake from the stomach to an absorbing cell](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=24&organ=stomach&view=antrum~cutaway~bite-7&phase=.45&still=1&full=1&angle=at-bite-7) · [PR 935](https://github.com/vulbsti/BioSim/pull/935). Choose **Ride flake** beside the bite selector. The sample travels through the ring and past the ducts. At the folds, choose **Meet the lining**, then **Follow uptake**. **Back to selected villus → Back to folds → Back inside stomach** returns to Bite 7 at the original squeeze.
+**Current work.** [Open one wet villus from the tip](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~leaf-27321&angle=beside-leaf-27321&pose=0,0,1,0,0,0&phase=1&still=1&cut=49&full=1) · [PR 936](https://github.com/vulbsti/BioSim/pull/936). Slide to **Surface**, then slowly toward **Vessels**. The lining opens first near the tip. Tap a red capillary or choose **Lymph**. **Slow wave** moves the contact edge.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Improve the wall at the end of the ride. The current villus reads like a smooth piece of tissue with a fade to vessels. Show how its wet surface, lining cells, capillaries and lymph channel sit together. Preserve identity, the moving liquid edge and inspection in place. Then review who can find this experience from the opening screen.
+**Next visible work.** Restore the missing whole-body route labels. A repeatable regression hides Portal vein or Lymph duct when previewing a nutrient route on the vessels layer. Keep the standalone vessel atlas uncluttered. Then separate flow through the open villus from movement of the wave, and check discoverability from the opening screen.
 
-**Verification so far.** The 906 browser walk passed Body, fallback, Pulse and oxygen routes. The 925 suite passed 635 Body and 18 Pulse checks. The 933 walk has passed the forearm selection that interrupted the earlier run and is still running. 91 focused checks passed. The production build and desktop and phone checks covered the moving flake, its stop at a wet villus, the glucose crossing and the same camera, bite and wave on return, including a reopened link. At minute zero there is no outgoing ride. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The last complete 906 browser walk passed Body, fallback, Pulse and the oxygen routes. The 925 suite passed 635 Body and 18 Pulse checks. The 933 walk cleared the forearm tap and stopped on a missing Lymph duct label in Full body. 12 focused tests passed, including three touch points with concealed and exposed vessels. Compared desktop and phone views at multiple depths. Production build and desktop and phone checks covered the visible food contact, opening in place, blood and lymph selection, return and water with no fat uptake. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Open the tip of a wet villus before the base · [PR 936](https://github.com/vulbsti/BioSim/pull/936)
+
+The previous slider faded the entire lining at once. Its cell caps, covered tissue, exposed vessel paths and picking now use the same local position. The far wall stays behind the moving capillary bed. The liquid edge, neighboring tissue and camera remain in place.
 
 ### 29 December · Go from a bite to the intestinal lining in one ride · [PR 935](https://github.com/vulbsti/BioSim/pull/935)
 

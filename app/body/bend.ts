@@ -313,7 +313,7 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
     tone = new T.Color();
   const anchor = rows.findIndex((r) => r.s >= papillaAt);
   const leaves = atBodyScale ? undefined : mucosalLeaves(scene, rows, lining);
-  const vessels = leaves ? wallVessels(scene, leaves.pinned) : undefined;
+  const vessels = leaves ? wallVessels(scene, leaves) : undefined;
   const film = leaves ? wallCurrent(scene, stream, liquid, rows) : undefined;
   const wash = leaves ? washAtWall(leaves.pinned, rows, liquid, lining.columns + 1) : undefined;
   const travel = { value: 0 },
@@ -589,7 +589,7 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
       if (patch?.group.visible) return patch.pick(ray);
       const hit = scene.firstHit(ray);
       if (hit && hit.object === leaves?.pinned) {
-        const part = vessels?.pick(ray);
+        const part = vessels?.pick(ray, hit.point);
         if (part) return part;
       }
       return hit ? (leaves?.site(hit) ?? hit.object.name) : undefined;

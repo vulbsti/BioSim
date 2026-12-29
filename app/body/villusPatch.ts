@@ -164,7 +164,7 @@ export function entryCell() {
   }
   return contactCell;
 }
-export function surfaceCells(s: Section, body: T.Object3D, capOnly = false) {
+export function surfaceCells(s: Section, body: T.Object3D, capOnly = false, peel?: T.Uniform<number>) {
   const marks = liningLayout();
   const shell = new T.Group();
   shell.matrixAutoUpdate = false;
@@ -179,9 +179,10 @@ export function surfaceCells(s: Section, body: T.Object3D, capOnly = false) {
     // The wall is curved. Trim any neighbour crossing the open column
     // in the same space as its shell, including nuclei and brush tips.
     const previous = m.onBeforeCompile;
-    m.customProgramCacheKey = () => "lining-edge";
+    m.customProgramCacheKey = () => (peel ? "wall-cell-caps" : "lining-edge");
     m.onBeforeCompile = (shader, renderer) => {
       previous.call(m, shader, renderer);
+      if (peel) shader.uniforms.peelLimit = peel;
       shader.uniforms.cutColumn = cut;
       shader.uniforms.showColumn = section;
       shader.vertexShader =
@@ -193,11 +194,13 @@ export function surfaceCells(s: Section, body: T.Object3D, capOnly = false) {
         inColumn=(cutColumn*instanceMatrix*vec4(position,1.)).xyz;`,
         );
       shader.fragmentShader =
+        (peel ? "uniform float peelLimit;\n" : "") +
         "uniform float showColumn; varying vec3 inColumn;\n" +
         shader.fragmentShader.replace(
           "#include <roughnessmap_fragment>",
           `
-        if(showColumn>.5) {
+        ${peel ? "if(inColumn.y>peelLimit) discard;" : ""}
+          if(showColumn>.5) {
           float edge = abs(inColumn.z)-(.86+.093*inColumn.y+.33*max(0.,inColumn.x)+.03*sin(11.*inColumn.y));
           if(inColumn.x>-.82 && abs(inColumn.y)<1.28 && edge<0.)discard;
           float lip=(1.-smoothstep(.02,.24,abs(edge)))*smoothstep(-1.,-.4,inColumn.x)*(1.-smoothstep(1.,1.28,abs(inColumn.y)));
