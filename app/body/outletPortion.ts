@@ -4,7 +4,7 @@ import type { Inlet } from "./inlet";
 import { crossSection, papillaAt, pylorusAt, bendLength } from "./inletGeometry";
 import { pulseSpan, squeezeSeconds } from "./gastricTiming";
 import { sat } from "./tissue";
-import { bendGrid } from "./villusSite";
+import { bendGrid, bendRoot } from "./villusSite";
 
 // One visual pulse. This follows the crest used by the gastric cut and
 // the facing view. The distance across the bend is from the atlas curve.
@@ -21,7 +21,7 @@ export const onWave = (seconds: number) => ((seconds / squeezeSeconds) % 1) * sq
 // same pulse as gatePulse at the seated row. The last seats can be a
 // few rows ahead of the flake. Stop at the real end of this trip.
 export function waveAtWall(seat: number) {
-  const row = Math.floor(seat / (bendGrid.across + 1)) - bendGrid.extension;
+  const row = Math.floor(bendRoot(seat) / (bendGrid.across + 1)) - bendGrid.extension;
   const distance = length * sat((row + 0.5) / bendGrid.along) - pylorusAt;
   const crest = (releasePhase + distance / pulseSpan) * squeezeSeconds;
   const end = Math.min(portionSeconds, crest + 0.03 * squeezeSeconds);

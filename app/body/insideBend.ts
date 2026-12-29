@@ -5,6 +5,7 @@ import { crossSection, passing, ductOpening, papillaAt, type Inlet } from "./inl
 import { followingAllowed, portionRing } from "./outletPortion";
 import { squeezeSeconds } from "./gastric";
 import { bendIndex } from "./villusSite";
+import { smooth } from "./tissue";
 export const wallSeat = (zone?: string) =>
   zone?.startsWith("beside-leaf-") ? bendIndex(zone.slice(7)) : undefined;
 export const withinBend = (zone: string | undefined) =>
@@ -76,7 +77,9 @@ export function besideVillus(a: Inlet, r: ReturnType<typeof crossSection>, basis
   inward.addScaledVector(r.along, -inward.dot(r.along)).normalize();
   // Look across the film from just outside the tips. A longer view down
   // the bend puts the previous row of villi in front of this contact.
-  const back = inward.clone().multiplyScalar(0.65).addScaledVector(r.along, -0.65);
+  const height = new T.Vector3().setFromMatrixColumn(basis, 2).length();
+  const distance = 0.69 + 0.33 * smooth(0.27, 0.64, height);
+  const back = inward.clone().multiplyScalar(0.49).addScaledVector(r.along, -0.69).multiplyScalar(distance);
   const h = passing(r, a);
   const dorsal = tip.clone().sub(r.p).dot(r.front);
   const ceiling = meniscus(h, 0.87)[1];

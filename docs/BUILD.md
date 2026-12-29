@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Catch the stream](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=stomach&arrival=1&swallow=265&filling=165&fillFrom=route&view=swallow~surface!esophagus!body&pose=0,0,1,0,0,0&angle=inside-filling&cut=8&full=1&still=1&followArrival=7) · [PR 954](https://github.com/vulbsti/BioSim/pull/954). Tap the water. Press Play to watch it enter the surface and lift a ring, then rewind slowly over the same contact. Compare [a bite](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&arrival=1&swallow=265&filling=162&fillFrom=route&view=swallow~surface!esophagus!body&pose=0,0,1,0,0,0&angle=inside-filling&cut=8&full=1&still=1&followArrival=7) landing on the earlier pieces.
+**Current work.** [Between the villi](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~leaf-27321&angle=beside-leaf-27321&pose=0,0,1,0,0,0&phase=.58&still=1&cut=0&full=1) · [PR 955](https://github.com/vulbsti/BioSim/pull/955). Tap the smaller villus just above the bright one. Open it and return to the same spot. Compare [the same wall when the meal reaches it](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~leaf-27321&angle=beside-leaf-27321&pose=0,0,1,0,0,0&phase=1&still=1&cut=0&full=1). Open the surface slider and press Flow to look underneath.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Ride a flake to the wall and meet the lining. At the first bend the close view can look like a lone flattened flap. Check the angle, neighbouring villi and surface detail against human duodenum references. Make the way from the moving contents to an absorbing cell visually continuous.
+**Next visible work.** Follow uptake from this wall. The switch from a wet villus to a molecular replay still hides the location of the receiving cell. Let a visitor spot and inspect that cell in context before travelling through the brush border. Preserve an honest separation between the passing wave and a representative nutrient crossing.
 
-**Verification so far.** The full suite on 951 passed 650 Body and 18 Pulse checks. The separate 946 browser walk is in progress. The first experiment switch can still take several seconds on integrated graphics. Six tests passed for the filling surface, moving and settling food, submerged stream, air, camera and handoff into digestion. At 1366 and 390 px picked the stream, followed impact, changed to the cutaway and checked the explanation at landing. The earlier falling bite still accepts a direct pick. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 954 suite passed 653 Body and 18 Pulse checks. The separate 946 browser walk is in progress. The first experiment switch can still take several seconds on integrated graphics. Fourteen tests covered villus position, moving wet edges, selection, vessels and rewind. At 1366 and 390 px tested the older meal and water routes, selected a new neighbour directly, opened and closed it, shared and reloaded with the same camera and replay time. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Inspect the smaller villi growing beside a passing meal · [PR 955](https://github.com/vulbsti/BioSim/pull/955)
+
+Use a side view to expose the lengths of the villi. Resolve more of the lining at close range on the same folding surface and keep the original sites and wave timing. Every new neighbour can be selected, opened, shared and revisited. Keep the neighbours translucent so the vessels remain visible when the surface opens. The model notes explain how duodenal imaging informs shape and where the illustration takes liberties.
 
 ### 30 December · See water join the pool and chewed fragments settle separately · [PR 954](https://github.com/vulbsti/BioSim/pull/954)
 

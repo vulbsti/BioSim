@@ -6,6 +6,7 @@ import { firstContact, tipCrossings } from "./absorptionStudy";
 import { columnFrame } from "./absorbingCell";
 import { tipContact } from "./villusContact";
 import { surfaceCells, entryCell } from "./villusPatch";
+import { bendRoot } from "./villusSite";
 import { type mucosalLeaves, villusPeel, wallFrame as local } from "./duodenalLining";
 import type { Frame } from "./model";
 import type { Study } from "./depth";
@@ -81,7 +82,7 @@ export function wallVessels(
 // with it. The passage uses +Z for height, the cellular detail uses +Y.
 // The taper, root, local width and depth constrain the illustrated section.
 export function bendVillus(source: ReturnType<typeof mucosalLeaves>, lining: ReturnType<typeof sheet>) {
-  const { pinned, leaves, ids } = source;
+  const { pinned, close: leaves, localIds: ids } = source;
   const scene = diorama();
   const body = new T.Group();
   body.name = "bend-tissue";
@@ -108,7 +109,11 @@ export function bendVillus(source: ReturnType<typeof mucosalLeaves>, lining: Ret
   shade.opacity = 0.27;
   shade.depthWrite = false;
   shade.side = T.FrontSide;
-  const around = scene.add("adjacent villi", new T.InstancedMesh(pinned.geometry.clone(), shade, 81), body);
+  const around = scene.add(
+    "adjacent villi",
+    new T.InstancedMesh(leaves.geometry.clone(), shade, 4 * 13),
+    body,
+  );
   around.raycast = () => {};
 
   const m = new T.Matrix4();
@@ -116,8 +121,9 @@ export function bendVillus(source: ReturnType<typeof mucosalLeaves>, lining: Ret
     n = new T.Matrix4(),
     color = new T.Color();
   function fit(site: number) {
-    const row = Math.floor(site / (width + 1)),
-      col = site % (width + 1);
+    const rootIndex = bendRoot(site),
+      row = Math.floor(rootIndex / (width + 1)),
+      col = rootIndex % (width + 1);
     const root = pinned.matrix;
     const x = v3().setFromMatrixColumn(root, 0);
     const y = v3().setFromMatrixColumn(root, 2);
@@ -147,8 +153,12 @@ export function bendVillus(source: ReturnType<typeof mucosalLeaves>, lining: Ret
     base.finish();
     let count = 0;
     for (let i = 0; i < leaves.count; i++) {
-      const d = Math.abs((ids[i] % (width + 1)) - col);
-      if (Math.abs(Math.floor(ids[i] / (width + 1)) - row) > 4 || Math.min(d, width - d) > 4) continue;
+      const index = bendRoot(ids[i]);
+      const d = Math.abs((index % (width + 1)) - col);
+      // Keep the nearest two rows around the magnified cell.
+      // The close field contains four physical roots per patch.
+      const di = Math.floor(index / (width + 1)) - row;
+      if (di * di + Math.min(d, width - d) ** 2 > 4) continue;
       leaves.getMatrixAt(i, n);
       leaves.getColorAt(i, color);
       around.setMatrixAt(count, n);

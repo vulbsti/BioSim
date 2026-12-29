@@ -16,16 +16,27 @@ export function wallIndex(key: string) {
   if (i < passageGrid.across * passageGrid.along) return i;
 }
 
-// On the duodenum each address belongs to a cell of the lining mesh.
+// Keep the original address for the first villus in each patch.
+// The close view resolves another three roots on those same triangles.
+// A separate range lets a visitor select and share each one.
+export const leafStride = 100000;
+export const bendRoot = (site: number) => site % leafStride;
 // Only a moving window of this grid exists on the GPU at any one time.
 export const bendGrid = { across: 72, along: 332, extension: 66 };
 export function bendIndex(key: string) {
   key = villusPart(key).key;
-  if (!/^leaf-[1-9]\d{0,4}$/.test(key)) return;
-  const i = Number(key.slice(5)),
+  if (!/^leaf-[1-9]\d{0,5}$/.test(key)) return;
+  const site = Number(key.slice(5)),
+    i = bendRoot(site),
     width = bendGrid.across + 1,
     row = Math.floor(i / width);
-  if (row > 0 && row < bendGrid.along + 2 * bendGrid.extension - 1 && i % width < bendGrid.across) return i;
+  if (
+    site < 4 * leafStride &&
+    row > 0 &&
+    row < bendGrid.along + 2 * bendGrid.extension - 1 &&
+    i % width < bendGrid.across
+  )
+    return site;
 }
 
 // Both levels of the intestinal passage open into the same illustration.

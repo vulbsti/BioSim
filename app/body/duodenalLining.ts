@@ -1,5 +1,5 @@
 import * as T from "three";
-import { epithelialBase } from "./villusSite";
+import { epithelialBase, bendRoot, leafStride } from "./villusSite";
 import { villusSurface } from "./selectedVillus";
 import { bump, cos, sin, noise, pi, smooth, v3, sheet, tissue, type diorama } from "./tissue";
 import { papillaAt, pylorusAt, type Ring } from "./inlet";
@@ -132,7 +132,7 @@ function epithelium(selected?: T.Uniform<number>) {
     `
         : `
     // Recede smoothly when a nearer, unselected tip crosses the lens.
-    if(opacity < .99) diffuseColor.a*=mix(.16,1.,smoothstep(.24,.93,vViewPosition.z));
+    if(opacity < .99) diffuseColor.a*=mix(.09,1.,smoothstep(.47,1.07,vViewPosition.z));
     `
     }
   `,
@@ -189,7 +189,8 @@ export function mucosalLeaves(scene: Scene, rows: Ring[], lining: ReturnType<typ
   const red = new T.Color(0xc9654d),
     light = new T.Color(0xffb590);
   const ids = new Uint32Array(leaves.instanceMatrix.count);
-  // Refine the immediate neighbours only in the wall view.
+  // Resolve 17×17 neighbouring leaves plus 3 more per patch in
+  // the central 11×11, within the same instance budget.
   const close = scene.add("folds", new T.InstancedMesh(projection(18), epithelium(), 26 * 26));
   const localIds = new Uint32Array(close.count);
   close.visible = false;
@@ -204,15 +205,18 @@ export function mucosalLeaves(scene: Scene, rows: Ring[], lining: ReturnType<typ
     if (hit.object === leaves && hit.instanceId !== undefined) return "leaf-" + ids[hit.instanceId];
   }
   const anchor = new T.Matrix4();
+  const normal = v3(),
+    wallNormals = lining.g.getAttribute("normal");
   function move(s: number, active: boolean, selected?: number, observer?: number) {
     let atWall = false,
       fine = 0;
-    const where = observer ?? -100000;
+    const where = observer === undefined ? -100000 : bendRoot(observer);
     const row = Math.floor(where / (cols + 1)),
       col = where % (cols + 1);
     close.visible = false;
-    close.material.opacity = selected !== undefined ? 0.57 : 1;
-    close.material.depthWrite = true;
+    close.material.opacity = selected !== undefined ? 0.72 : 1;
+    close.material.depthWrite = selected === undefined;
+    close.material.side = T.BackSide;
     close.material.transparent = selected !== undefined;
     leaves.material.color.setHex(selected !== undefined ? 0xb39088 : 0xffffff);
     if (selected !== undefined) {
@@ -230,66 +234,99 @@ export function mucosalLeaves(scene: Scene, rows: Ring[], lining: ReturnType<typ
       const r = rows[i];
       if (r.s < s - 28 || r.s > s + 44 || r.s < pylorusAt + 3) continue;
       const near = smooth(4, 18, r.s - pylorusAt) * (1 - smooth(27, 44, Math.abs(r.s - s)));
-      const k = i * (cols + 1);
+      const start = i * (cols + 1);
       for (let j = 0; j < cols; j++) {
-        const id = k + j;
+        const root = start + j;
         if (Math.abs(r.s - papillaAt) < 5.4 && j >= cols * 0.197 && j < cols * 0.34) continue;
-        if (noise(id * 5) < 0.06) continue;
-        // Barycentric coordinates in one of the two moving triangles.
-        // A tangential offset in space can lift the root off a steep fold.
-        const w0 = 0.14 + 0.72 * noise(id + 46),
-          w1 = 0.14 + 0.72 * noise(id + 827);
-        const flip = w0 + w1 > 1,
-          origin = flip ? id + cols + 2 : id;
-        const u = flip ? 1 - w0 : w0,
-          v = flip ? 1 - w1 : w1,
-          step = flip ? -1 : 1;
-        p.fromBufferAttribute(lining.points, origin)
-          .multiplyScalar(1 - u - v)
-          .addScaledVector(q.fromBufferAttribute(lining.points, origin + step), u)
-          .addScaledVector(q.fromBufferAttribute(lining.points, origin + step * (cols + 1)), v);
-        inward
-          .copy(r.p)
-          .lerp(rows[i + 1].p, w1)
-          .sub(p)
-          .normalize();
-        const x = 0.25 + 0.15 * noise(712 + id);
-        local.crossVectors(r.along, inward).normalize();
-        inward
-          .addScaledVector(local, 0.4 * (w1 - 0.5))
-          .addScaledVector(r.along, 0.33 * (w0 - 0.48))
-          .normalize();
-        local
-          .crossVectors(r.along, inward)
-          .normalize()
-          .applyAxisAngle(inward, 1.8 * (noise(id + 631) - 0.5));
-        tangent.crossVectors(inward, local);
-        m.makeBasis(
-          local.multiplyScalar(x),
-          tangent.multiplyScalar(x),
-          inward.multiplyScalar(0.017 + near * (0.29 + 0.48 * noise(id + 16))),
-        ).setPosition(p);
-        // The isolated mesh uses the very same transform and geometry.
-        if (id === observer) {
-          anchor.copy(m);
-          atWall = true;
-        }
-        if (id === selected) {
-          pinned.matrix.copy(m);
-          pinned.matrixWorldNeedsUpdate = true;
-          pinned.visible = true;
-          continue;
-        }
+        if (noise(root * 5) < 0.06) continue;
         const offset = Math.abs(j - col);
-        if (Math.abs(i - row) <= 12 && Math.min(offset, cols - offset) <= 12) {
-          localIds[fine] = id;
-          close.setMatrixAt(fine, m);
-          close.setColorAt(fine++, color.copy(red).lerp(light, 0.2 + 0.59 * w0));
-          continue;
+        const distance = Math.max(Math.abs(i - row), Math.min(offset, cols - offset));
+        const more = distance <= 5;
+        // Keep a selected neighbour present after returning to the
+        // wider passage even if its patch has left the close field.
+        const held =
+          selected !== undefined && bendRoot(selected) === root ? Math.floor(selected / leafStride) : 0;
+        const x0 = 0.14 + 0.72 * noise(root + 46),
+          y0 = 0.14 + 0.72 * noise(root + 827);
+        const count = more ? 4 : held ? 2 : 1;
+        for (let k = 0; k < count; k++) {
+          const slot = more ? k : k * held;
+          const id = root + slot * leafStride;
+          const offsetX = slot & 1,
+            offsetY = slot & 2;
+          // Barycentric coordinates in one of the two moving triangles.
+          // A tangential offset in space can lift the root off a steep fold.
+          const w0 = offsetX ? (x0 < 0.5 ? 0.83 : 0.17) + 0.12 * (noise(id + 778) - 0.5) : x0;
+          const w1 = offsetY ? (y0 < 0.5 ? 0.83 : 0.17) + 0.12 * (noise(id + 87) - 0.5) : y0;
+          const flip = w0 + w1 > 1,
+            origin = flip ? root + cols + 2 : root;
+          const u = flip ? 1 - w0 : w0,
+            v = flip ? 1 - w1 : w1,
+            step = flip ? -1 : 1;
+          p.fromBufferAttribute(lining.points, origin)
+            .multiplyScalar(1 - u - v)
+            .addScaledVector(q.fromBufferAttribute(lining.points, origin + step), u)
+            .addScaledVector(q.fromBufferAttribute(lining.points, origin + step * (cols + 1)), v);
+          inward
+            .copy(r.p)
+            .lerp(rows[i + 1].p, w1)
+            .sub(p)
+            .normalize();
+          // Tilt with the slope under the roots. A radial direction alone
+          // can send a villus through the side of a steep fold.
+          if (slot) {
+            normal
+              .fromBufferAttribute(wallNormals, origin)
+              .multiplyScalar(1 - u - v)
+              .addScaledVector(q.fromBufferAttribute(wallNormals, origin + step), u)
+              .addScaledVector(q.fromBufferAttribute(wallNormals, origin + step * (cols + 1)), v)
+              .normalize();
+            if (normal.dot(inward) < 0) normal.negate();
+            inward.lerp(normal, 0.76).normalize();
+          }
+          // The lateral span of wallFrame is 1.72. Keep even the short
+          // leaves longer than their exposed width. Their rooted height
+          // determines contact with the moving contents.
+          const height = 0.017 + near * (slot ? 0.31 + 0.27 * noise(id + 16) : 0.29 + 0.48 * noise(id + 16));
+          const x = slot
+            ? Math.min(0.105 + 0.055 * noise(712 + id), 0.349 * height)
+            : Math.min(0.193 + 0.081 * noise(712 + id), 0.431 * height);
+          local.crossVectors(r.along, inward).normalize();
+          inward
+            .addScaledVector(local, 0.4 * (w1 - 0.5))
+            .addScaledVector(r.along, 0.33 * (w0 - 0.48))
+            .normalize();
+          local
+            .crossVectors(r.along, inward)
+            .normalize()
+            .applyAxisAngle(inward, 1.8 * (noise(id + 631) - 0.5));
+          tangent.crossVectors(inward, local);
+          m.makeBasis(
+            local.multiplyScalar(x),
+            tangent.multiplyScalar(x),
+            inward.multiplyScalar(height),
+          ).setPosition(p);
+          // The isolated mesh uses the very same transform and geometry.
+          if (id === observer) {
+            anchor.copy(m);
+            atWall = true;
+          }
+          if (id === selected) {
+            pinned.matrix.copy(m);
+            pinned.matrixWorldNeedsUpdate = true;
+            pinned.visible = true;
+            continue;
+          }
+          if (distance <= 8) {
+            localIds[fine] = id;
+            close.setMatrixAt(fine, m);
+            close.setColorAt(fine++, color.copy(red).lerp(light, 0.2 + 0.59 * w0));
+            continue;
+          }
+          ids[n] = id;
+          leaves.setMatrixAt(n, m);
+          leaves.setColorAt(n++, color.copy(red).lerp(light, 0.15 + 0.65 * w0));
         }
-        ids[n] = id;
-        leaves.setMatrixAt(n, m);
-        leaves.setColorAt(n++, color.copy(red).lerp(light, 0.15 + 0.65 * w0));
       }
     }
     close.count = fine;
@@ -400,5 +437,5 @@ export function mucosalLeaves(scene: Scene, rows: Ring[], lining: ReturnType<typ
       }
     }
   }
-  return { site, move, pinned, peel, leaves, ids, atLiquid };
+  return { site, move, pinned, peel, leaves, ids, close, localIds, atLiquid };
 }
