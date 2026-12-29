@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [Begin at the portal branch](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=liver&view=liver-cut~surface~FJ3074~wall&cut=88&still=1&full=1) · [PR 921](https://github.com/vulbsti/BioSim/pull/921). Choose **One lobule** and **At the edge**. Change from minute zero to minute 24. Follow the gold into **Track glucose**, then **Follow glucose**, or choose **Follow blood out** on the lobule to find the same outflow on the body.
+**Current work.** [Compare deposits in one liver cell](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=liver&view=lobule~lobule!!hepatocyte-4~glycogen~pair&still=1&full=1&compare=sensitivity&angle=hepatocyte-4-granules&pose=0,0,1,0,0,0) · [PR 922](https://github.com/vulbsti/BioSim/pull/922). These are two runs of the same illustrated cell. Move the clock from zero to 24 minutes. Tap the gold patch on one side, then a violet patch on the other. Both whole-liver amounts follow the selection. Choose **One branch** inside a cluster, then return and choose **Whole cell**.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Take a crossing all the way to Store this sugar. Check the handoff to the receiving cell and what a visitor can see when changing the minute, comparing sensitivity or returning to the same opening. Compare that to the visible signal at the pancreatic source.
+**Next visible work.** Check the pancreatic signal at its source. Enter an islet from the open pancreas and from a saved view. The camera currently depends on where you entered. Keep the selected beta cell across the switch to one channel and make its release legible as insulin leaves the pancreas.
 
-**Verification so far.** The latest completed full run passed 633 Body and 18 Pulse checks. The 906 browser walk passed the aqueduct rewind and continued through the meal, hormone and pulmonary routes. Replayed the wall and named branch, the labelled inlets, an inactive and active channel, return to the same cut, an islet and a single pancreatic channel. Checked desktop and phone views, the 568 × 320 sideways layout and the handoff from a lobule to blood and back. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 906 desktop browser walk passed all Body journeys and fallback, Pulse and the oxygen route at 1366 and 390. The 921 full run passed 634 Body and 18 Pulse checks. Checked all 14 cell windows for a meal site and a reserve. Picked deposits on opposite sides, confirmed the amounts and the fixed camera, compared minute zero with minute 24, returned from a branch and reopened a link on desktop, 390 and 320 px. Replayed four adjacent cell and transfer journeys on desktop and phone. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Keep the same patch of liver in view as the meal enters storage · [PR 922](https://github.com/vulbsti/BioSim/pull/922)
+
+See granules enlarges a pair of deposit sites inside the selected liver cell. Rough clusters grow with meal storage. Compare both keeps the same sites and camera across sensitivity settings. Tapping a violet cluster now reads glycogen from other sources, computed as total minus the meal portion. A waiting sample holds its place at minute zero and the desktop explanation leaves the branch button clear.
 
 ### 29 December · Keep the meal visible from the open liver to a cell · [PR 921](https://github.com/vulbsti/BioSim/pull/921)
 

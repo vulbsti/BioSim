@@ -120,6 +120,7 @@ export function snapshot(
 ) {
   const flow = (id: Organ) => s.flows.find((f) => f.id === id)!;
   const a = sample(s);
+  const mealLiver = s.transport.mark.pools["hepatic glycogen"].glucose;
   const nutrients = s.transport.mark.eaten.glucose > 0 ? mealFate(s) : undefined;
   const fate = nutrients?.glucose,
     protein = nutrients?.aminoAcids,
@@ -230,7 +231,8 @@ export function snapshot(
     liverTracer: mealBlood.glucose.liver,
     liverChange: 0,
     muscleChange: 0,
-    mealLiver: s.transport.mark.pools["hepatic glycogen"].glucose,
+    mealLiver,
+    otherLiver: Math.max(0, s.glycogen - mealLiver),
     mealMuscle: s.transport.mark.pools["muscle glycogen"].glucose,
     stored: s.glycogen,
     muscleStore: s.muscleGlycogen,
@@ -540,6 +542,7 @@ export const readings = {
   release: ["Insulin release", "× baseline", 2],
   action: ["Insulin action", "× baseline", 2],
   mealLiver: ["From this meal", "g", 2],
+  otherLiver: ["Other stores", "g", 2],
   mealMuscle: ["From this meal", "g", 2],
   stored: ["Liver glycogen", "g", 1],
   mealDigest: ["Still digesting", "g", 1],

@@ -99,14 +99,16 @@ export function metabolicStudy(
           color: "#f6aa3d",
           note: muscle
             ? "The fibre links glucose into branches of glycogen. Gold shows fuel retained from this meal. Move the timeline to see how much has accumulated."
-            : "Gold clusters trace glycogen from this meal. Compare their growth with the amount being stored this instant. The clusters are enlarged.",
+            : "Gold marks sugar from this meal stored as glycogen. Move the clock to watch the clusters grow. Each cluster contains many branched chains. The amounts cover the whole liver.",
         },
         {
           id: "reserve",
-          trace: meal ? stored : muscle ? "muscleStore" : "stored",
-          name: "Other",
+          trace: meal ? (muscle ? stored : "otherLiver") : muscle ? "muscleStore" : "stored",
+          name: muscle ? "Other" : "Other stores",
           color: "#ae8eae",
-          note: "Muted clusters show the remaining glycogen from other sources. The gold and muted clusters have different magnifications. Compare the amounts in grams.",
+          note: muscle
+            ? "Muted clusters show the remaining glycogen from other sources. The gold and muted clusters have different magnifications. Compare the amounts in grams."
+            : "Violet marks glycogen from other sources. Gold marks this meal. The two colours use different magnifications. Use the grams to compare amounts across the whole liver.",
         },
       ];
   const inside = kind === "lobule" ? storedCell(parent) : undefined;
@@ -233,7 +235,9 @@ export function metabolicStudy(
     metrics: islet
       ? ["glucose", "release", "insulin"]
       : meal
-        ? [stored, muscle ? "glucose" : "portal", "action"]
+        ? !muscle && target === "reserve"
+          ? ["otherLiver", "mealLiver", "stored"]
+          : [stored, muscle ? "glucose" : "portal", "action"]
         : muscle
           ? ["muscleStore", "glucose", "action"]
           : ["stored", "portal", "action"],
@@ -249,6 +253,13 @@ export function metabolicStudy(
         );
       if (kind === "lobule") {
         const fuel = f.liverFuel;
+        if (target === "reserve" && meal)
+          return (
+            display(f, "otherLiver") +
+            " g from other sources, plus " +
+            display(f, "mealLiver") +
+            " g from this meal."
+          );
         if (!fuel) return "Move time forward to compare storage with breakdown.";
         if (target === "breaking" && !fuel.split)
           return "This interval has no breakdown. Violet clusters still show glycogen from other sources.";

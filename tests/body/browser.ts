@@ -37775,4 +37775,73 @@ async function inspectLocalReplays(
     assert.equal(await section.inputValue(), "94");
     await p.setViewportSize(original);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=liver&view=lobule~lobule!!hepatocyte-4~glycogen&still=1&full=1",
+    );
+    await p.locator(".whole[data-updating=false] .bodyScene[data-state=ready]").waitFor({ timeout: 60000 });
+    const cv = p.locator(".bodyScene canvas");
+    const pose = async () => {
+      await p.waitForTimeout(430);
+      return cv.getAttribute("data-camera");
+    };
+    const cell = await pose();
+    await click("See granules");
+    const close = p.locator('canvas[data-extent="hepatocyte-4-granules"]');
+    await close.waitFor();
+    const near = await pose();
+    assert.notEqual(near, cell);
+    await click("Compare both");
+    await p.locator("canvas[data-cell-comparison=both]").waitFor({ timeout: 60000 });
+    await ready();
+    const group = p.locator(".liverCellLabels");
+    const values = () => group.locator("b").allTextContents();
+    await group.waitFor();
+    const aim = await pose();
+    assert.deepEqual(await values(), ["0.91 g · whole liver", "0.56 g · whole liver"]);
+    const at = await close.boundingBox();
+    assert.ok(at);
+    const top = Math.min(73, Math.floor(at.height * 0.25));
+    const side = Math.min(at.width / 2, at.height - top);
+    // Pick the neighbouring violet deposit on the left, then the gold
+    // one in the other run. Neither selection should move the camera.
+    for (const [x, sign] of [
+      [0.25, -1],
+      [0.75, 1],
+    ]) {
+      const tx = at.x + at.width * x + sign * 0.08 * side;
+      const ty = at.y + top + (at.height - top) * 0.5 - sign * 0.2 * side;
+      if (await p.evaluate(() => navigator.maxTouchPoints > 0)) await p.touchscreen.tap(tx, ty);
+      else await p.mouse.click(tx, ty);
+      assert.equal(await pose(), aim);
+      assert.equal(await cv.getAttribute("data-target"), sign < 0 ? "reserve" : "glycogen");
+      assert.deepEqual(
+        await values(),
+        sign < 0
+          ? ["109.88 g · whole liver", "109.54 g · whole liver"]
+          : ["0.91 g · whole liver", "0.56 g · whole liver"],
+      );
+    }
+    const time = p.getByLabel("Experiment time");
+    await time.fill("0");
+    assert.equal(await pose(), aim);
+    assert.deepEqual(await values(), ["0.00 g · whole liver", "0.00 g · whole liver"]);
+    await time.fill("48");
+    await click("One branch");
+    await p.locator("canvas[data-tissue=branch-tip]").waitFor();
+    await click("Back to storage");
+    await close.waitFor();
+    assert.equal(await pose(), aim);
+    await click("Link to this view");
+    const link = new URL(await p.getByLabel("View link", { exact: true }).inputValue());
+    assert.equal(link.searchParams.get("angle"), "hepatocyte-4-granules");
+    await p.goto(link.href);
+    await ready();
+    await close.waitFor();
+    await group.waitFor();
+    await click("Whole cell");
+    await p.locator('canvas[data-extent="hepatocyte-4"][data-target=glycogen]').waitFor();
+    assert.equal(await time.inputValue(), "48");
+  }
 }

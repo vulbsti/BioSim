@@ -69,10 +69,29 @@ export function plates() {
 
 export const plateTilt = new T.Euler(0.096, -0.088, -0.143);
 
+// Use the same local growth order for the illustrated deposit and the
+// camera. Its position stays fixed even at a minute with no meal stores.
+export const granuleOffset = (cell: number, site: number) => ((cell * 9 + site * 17) % 98) / 98;
+
 // Derive this view from the same bent plate as the selected cell.
 // Leave room for the blood channel and both sides of the cut face.
-export function hepaticWindow(id: string) {
+export function hepaticWindow(id: string, close = false) {
   const c = plates().find((c) => c.id === id)!;
+  if (close) {
+    const sites = granuleSites(c);
+    const i = liverCells.indexOf(id);
+    let first = 0;
+    for (let j = 1; j < 7; j++) if (granuleOffset(i, j) < granuleOffset(i, first)) first = j;
+    const a = sites[first * 2].point;
+    const b = sites
+      .filter((_, j) => j % 2)
+      .map((s) => s.point)
+      .sort((x, y) => x.distanceToSquared(a) - y.distanceToSquared(a))[0];
+    const center = a.clone().lerp(b, 0.5).applyEuler(plateTilt);
+    center.z += 1;
+    const span = a.distanceTo(b) + 7;
+    return { center, width: span, height: span };
+  }
   const bounds = new T.Box3();
   for (const p of c.boundary) bounds.expandByPoint(hepaticPoint(p.x, c.side, p.d).applyEuler(plateTilt));
   for (const x of c.contact!) bounds.expandByPoint(sinusoid(x / 224 + 0.5).applyEuler(plateTilt));
