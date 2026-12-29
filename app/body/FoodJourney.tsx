@@ -4,6 +4,18 @@ import type { Frame } from "./model";
 import { recruitment, glucoseSamples, crossingStops, type GlucoseSample } from "./recruitment";
 import type { MealBlood } from "./mealBlood";
 import type { Region } from "./organs";
+import { unpackStudy } from "./studyAddress";
+
+// A link from inside a cell can be several views below the map. Walk
+// the encoded parent chain, leaving names in targets and samples alone.
+export function fromBloodMap(parent?: string) {
+  while (parent) {
+    if (parent === "blood-trip" || parent === "blood-trip~glucose" || parent === "blood-trip~amino")
+      return true;
+    parent = unpackStudy(parent).parent;
+  }
+  return false;
+}
 
 // Distances on the signed vessel centerlines drive the light. The dial
 // stretches the ends of short runs for inspection. All the samples belong
@@ -22,6 +34,14 @@ const stops = [
 function foodStop(value: number) {
   return stops.reduce((best, [at], i) => (value >= at ? i : best), 0);
 }
+// The first stretch bridges an absorbing villus and the portal vein.
+// It ends inside the descending vessel before the liver window opens.
+export function gutMoment(value: number) {
+  const liver = stops[1][0];
+  if (!(value >= 0 && value < liver)) return;
+  return 0.125 + (0.855 * value) / liver;
+}
+
 // Stretch one representative crossing over the liver portion of the
 // blood replay. The two clocks express order, never transit seconds.
 export function liverMoment(value: number) {
@@ -251,15 +271,18 @@ export function FoodStop({
   trip,
   inspect,
   portal,
+  villus,
   lobule,
   muscle,
 }: {
   trip: Trip;
   inspect: (organ: Region) => void;
   portal: () => void;
+  villus?: () => void;
   lobule?: () => void;
   muscle: () => void;
 }) {
+  const gut = trip.region === "vessels" && villus;
   const organ = trip.region === "vessels" ? "liver" : trip.region;
   return (
     <>
@@ -269,9 +292,10 @@ export function FoodStop({
       <button
         type="button"
         className="inspectStop"
-        onClick={() => (organ === "muscle" ? muscle() : inspect(organ))}
+        onClick={gut || (() => (organ === "muscle" ? muscle() : inspect(organ)))}
       >
-        {organ === "muscle" ? "Enter muscle" : "Select " + organ} <ChevronRight size={13} />
+        {gut ? "Enter villus" : organ === "muscle" ? "Enter muscle" : "Select " + organ}{" "}
+        <ChevronRight size={13} />
       </button>
     </>
   );

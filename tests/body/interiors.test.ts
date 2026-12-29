@@ -20039,3 +20039,34 @@ test("The muscle exchanger takes turns with a single pocket and leaves the meal 
     s.dispose();
   }
 });
+
+test("A blood replay starts at the villus and a link from inside a cell keeps its origin", async () => {
+  const { gutMoment, fromBloodMap, liverMoment } = await import("../../app/body/FoodJourney");
+  const { brushEntry } = await import("../../app/body/brushStudy");
+  assert.equal(gutMoment(-1), undefined);
+  assert.equal(gutMoment(184), undefined);
+  for (let i = 0; i < 184; i++) {
+    assert.ok(gutMoment(i)! > 0 && gutMoment(i)! < 1);
+    if (i) assert.ok(gutMoment(i)! > gutMoment(i - 1)!);
+    assert.equal(liverMoment(i), undefined);
+  }
+  assert.equal(fromBloodMap("villus~passage~blood-trip"), false);
+  for (const kind of ["amino", "glucose"]) {
+    const parent = "blood-trip~" + kind;
+    const view = address("villus", parent) + "~~" + kind;
+    const d = studyFor("gut", view, "meal", true)!;
+    assert.equal(d.back, "Back to blood map");
+    assert.equal(d.transfer, kind);
+    assert.ok(fromBloodMap(d.parent));
+    const label = (at: number) => d.replay!.label(gutMoment(at)!);
+    assert.equal(label(0), "At the surface");
+    assert.equal(label(45), "Across the lining");
+    assert.equal(label(125), "Into blood");
+    assert.equal(label(180), "Out of the villus");
+    if (kind === "glucose") {
+      const cell = address("villus", parent, "brush") + "~glucose";
+      const held = studyFor("gut", brushEntry(cell, gutMoment(125)!, true), "meal", true)!;
+      assert.ok(fromBloodMap(held.parent));
+    }
+  }
+});

@@ -164,6 +164,8 @@ Meal type, amount, time, emptying and supported secretion state → changing con
 
 ## Small intestine
 
+**[Where the blood journey starts](TOURS.md#intestines-and-digestion).** On the first stretch of either blood route, the moving gut section uses the same cell and receiving vessel as **Enter villus**. Check the same minute before and after opening the cell. At zero uptake there should be no route into an active example here.
+
 **[Two faces of a lining cell](TOURS.md#intestines-and-digestion).** The arrows on the moving fold stop at the food-facing brush, in the cytoplasm and at the tissue-facing carrier. Select either carrier in place. The green and blue structures are specific to this example of glucose transport. Switch to fat and the same site instead shows assembly of a new particle bound for lymph.
 
 **Free glucose.** Follow the gold ring through the brush border and into the villus. It has the same atom positions when you inspect a sample in a liver channel or at muscle. These are examples at different scales. A liver releasing glucose can contribute from stores even while food is entering the gut.
