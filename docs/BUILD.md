@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [Where does each valve lead?](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.706&cut=62&still=1&full=1) · [PR 916](https://github.com/vulbsti/BioSim/pull/916). Select **Pulmonary** at 62%, then **Ejection**. Watch the three cusps separate and enter the outlet. Return, clear the selection and move the wall slider to 77% to find the aortic valve.
+**Current work.** [Look through the mitral valve](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers~~mitral&beat=.706&cut=93&angle=in-lv-mitral&still=1&full=1) · [PR 917](https://github.com/vulbsti/BioSim/pull/917). Read the pressure on either side. Choose **Other side**. The view turns but the numbers stay put. Try **Ejection** and watch the flaps meet as the ventricular pressure rises.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** When entering a valve, the large automatic note can cover the moving flaps. Show how pressure on the two sides changes as the valve opens and closes, while keeping the movement visible. Test both chambers and both sides of the heart.
+**Next visible work.** Find insulin delivery to muscle from Explore without a saved address. A first visit returned eleven scenes for “insulin” but none for “How does insulin reach a muscle?”. Give this scene a real picture, support the same question within a compatible meal and keep the distinction between examples and a held experiment.
 
-**Verification so far.** The latest full run passed 631 Body and 18 Pulse tests. The 906 desktop walk passed the aqueduct rewind, which had failed once on 902. That older walk is still running. All 49 focused tests passed. Checked the actual cusp meshes across a beat at rest and during exercise. Verified both outlet selections, the chamber view, the return angle, reopening at the held phase, four-valve pressure changes and the original papillary muscle picks. Checked phone and desktop layouts. On short landscape screens the scene and sliders can require scrolling. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The latest full run passed 631 Body and 18 Pulse tests. The 906 desktop walk passed the aqueduct rewind, which had failed once on 902. That older walk is still running. Compared the pressure, valve state and cusp movement at every sample of a resting and exercise beat. Verified both sides of the inflow valves on a phone viewport. The browser scenario checks opening, closure, returning to the same pressure pair, reading the explanation, holding the camera and leaving the section on desktop and phone. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Compare pressures where each valve moves · [PR 917](https://github.com/vulbsti/BioSim/pull/917)
+
+Inside a selected heart valve, a pair of pressure readings shares one scale and the same beat sample as the valve state. The two readings keep their order as you turn to the other side. The valve name opens a short explanation in place of the meters. The pressure difference and the interval flow remain on the beat control.
 
 ### 29 December · Expose the moving roots of both arteries in the heart cut · [PR 916](https://github.com/vulbsti/BioSim/pull/916)
 

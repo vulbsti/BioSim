@@ -17739,3 +17739,98 @@ body:has(.whereAtlas[open]) {
 .whole .mealPump[data-loupe="food-lung"] .insideGlass b {
   color: #8ae4ff;
 }
+
+/* Pressure on the two sides of the working valve. The longer bar
+   marks the higher pressure on a scale shared by both sides. */
+.whole .spot .valvePressure {
+  position: absolute;
+  top: 46px;
+  left: 0;
+  width: min(318px, calc(100vw - 22px));
+  display: grid;
+  grid-template-columns: 1fr 50px 1fr;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: linear-gradient(125deg, #071421e8, #151623db);
+  border: 1px solid #a9c0cc43;
+  border-radius: 14px;
+  box-shadow: 0 5px 16px #17000639;
+  pointer-events: none;
+  font-size: 12px;
+  line-height: 1.2;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+  color: #f0f6fa;
+  & > div {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+    --tone: #d8b0a4;
+  }
+  & > div:last-child {
+    text-align: right;
+  }
+  & b {
+    font-size: 15px;
+  }
+  & span {
+    white-space: nowrap;
+  }
+  & i {
+    background: #cadfe935;
+    height: 4px;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  & i::after {
+    content: "";
+    display: block;
+    background: var(--tone);
+    height: 100%;
+    transform: scaleX(var(--pressure-fill, 0));
+    transform-origin: left;
+  }
+  & > div:last-child i::after {
+    transform-origin: right;
+  }
+  & .pressureState {
+    color: #c0c4cc;
+    text-align: center;
+    font-size: 11px;
+  }
+  & strong {
+    font-size: 12px;
+    color: #e8d1c7;
+  }
+  &[data-state="Open"] > div:first-child,
+  &[data-state="Closed"] > div:last-child {
+    --tone: #ff9677;
+    color: #ffcebb;
+  }
+  &[data-state="Open"] strong {
+    color: var(--green);
+  }
+}
+.whole .spot:has(.spotInfo[open]) .valvePressure {
+  display: none;
+}
+@media (min-width: 741px) and (max-width: 1150px) and (min-height: 560px) {
+  .whole .spot .valvePressure {
+    top: 88px;
+  }
+}
+@media (max-width: 740px) and (min-height: 560px) {
+  .whole .spot .valvePressure {
+    left: 50%;
+    top: 40px;
+    transform: translateX(-50%);
+  }
+}
+@media (max-width: 369px), (max-height: 739px) {
+  .whole .spot .valvePressure {
+    font-size: 11px;
+    gap: 5px;
+    padding: 6px 9px;
+  }
+}

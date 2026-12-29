@@ -103,11 +103,11 @@ const sites: Site[] = [
       id,
       name: id[0].toUpperCase() + id.slice(1) + " valve",
       note:
-        "The pressure difference runs from the " +
+        "The valve opens when pressure in the " +
         source.toLowerCase() +
-        " to the " +
+        " rises above pressure in the " +
         end.toLowerCase() +
-        ". Positive pressure across the valve favors opening. " +
+        ". " +
         (inlet
           ? "Pale cords prevent the leaflets from flipping back as the ventricle contracts."
           : "The pockets fill and meet as blood starts to push back."),
@@ -229,6 +229,15 @@ export function sectionAt(cycle: HeartCycle, side: Chamber, fill: boolean) {
   const phase = midpoint(cycle, valve);
   return phase === null ? null : { valve, phase, opening: 100 - viewForValve(valve) };
 }
+// Pressures and the open/closed state are sampled together. At a
+// transition the surrounding interval can already contain some flow.
+export function valvePressure(c: HeartCycle, phase: number, key: Valve) {
+  const j = Math.min(c.samples - 1, Math.max(0, Math.floor(phase * c.samples)));
+  const [up, down] = across[key];
+  const before = c.pressure[up][j],
+    after = c.pressure[down][j];
+  return { before, after, open: !!c.open[key][j], difference: before - after };
+}
 export function localHeartReading(c: HeartCycle, phase: number, target: string) {
   const key = valveIn(target);
   if (!key) {
@@ -252,13 +261,11 @@ export function localHeartReading(c: HeartCycle, phase: number, target: string) 
       detail: info.detail,
     };
   }
-  const j = Math.min(c.samples - 1, Math.floor(phase * c.samples)),
-    [up, down] = across[key];
-  const pressure = c.pressure[up][j] - c.pressure[down][j];
+  const { difference: pressure, open } = valvePressure(c, phase, key);
   const name = sites.find((s) => s.id === key)!.name;
   return {
     label: name,
-    stage: c.open[key][j] ? "Open" : "Closed",
+    stage: open ? "Open" : "Closed",
     amount: (pressure > 0 ? "+" : "") + Math.round(pressure) + " mmHg",
     detail: "Upstream minus downstream pressure",
   };

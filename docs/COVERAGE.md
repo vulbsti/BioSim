@@ -325,6 +325,8 @@ Two distinct layouts carried from the small airway into their 48 pockets, the se
 
 ## Heart
 
+**[What opens a valve?](TOURS.md#heart-and-blood-vessels)** Enter a selected valve. Compare the two pressures as the beat moves, watch the flaps and check the amount passing. Turn to the other side of an inlet. The order of the readings stays the same when the camera turns. Press the valve name for an explanation.
+
 **[Two outlets at different depths](TOURS.md#heart-and-blood-vessels).** Open the heart near 62% or 77%. Follow **To lungs** or **To body**, then switch between filling and ejection. A root uses the same moving lining in the wall cut and in the view from the ventricle. The vessel cut, rotating camera and selection all share one beat.
 
 **[Find the cell in the whole heart](TOURS.md#heart-and-blood-vessels).** During **Ride a cell**, the corner section tracks the same cell through the same beat. Choose **Show path** and inspect where it is in the larger section. Use **Ride inside** to return. The ring gives its position in projection. The enlarged cell illustrates one direct passage.

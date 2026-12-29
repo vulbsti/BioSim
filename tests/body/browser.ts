@@ -37440,4 +37440,61 @@ async function inspectLocalReplays(
     await markers.waitFor({ state: "hidden" });
     await p.getByRole("group", { name: "Blood in the chambers" }).waitFor();
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=heart&view=chambers~~mitral&beat=.706&cut=93&angle=in-lv-mitral&still=1&full=1",
+    );
+    await ready();
+    const beat = p.getByLabel("Scrub one heartbeat");
+    const stage = p.locator(".valvePressure");
+    const cv = p.locator(".bodyScene canvas");
+    const verify = async (key: string, state: string, before: string, after: string) => {
+      await p
+        .locator('.valvePressure[data-pressure-at="' + key + '"][data-state="' + state + '"]')
+        .waitFor({ timeout: 60000 });
+      const names = await stage.locator("span").allTextContents();
+      assert.deepEqual(names, [before, "mmHg", after]);
+      const reading = await stage
+        .locator("b")
+        .evaluateAll((a) =>
+          a.map((b) => [
+            Number(b.textContent),
+            Number(b.parentElement!.style.getPropertyValue("--pressure-fill")),
+          ]),
+        );
+      assert.ok(reading.every(([n, w]) => n > 0 && w > 0 && w <= 1));
+      const [[up, u], [down, d]] = reading;
+      assert.equal(up > down, state === "Open");
+      assert.equal(u > d, state === "Open");
+      const diff = parseFloat(await p.locator(".chamberDial output").innerText());
+      assert.ok(Math.abs(diff - (up - down)) < 0.61);
+      return reading;
+    };
+    const left = await verify("mitral", "Open", "Left atrium", "Left ventricle");
+    await click("Other side");
+    await p.locator("canvas[data-target=mitral]").waitFor();
+    assert.deepEqual(await verify("mitral", "Open", "Left atrium", "Left ventricle"), left);
+    await beat.fill("275");
+    await verify("mitral", "Closed", "Left atrium", "Left ventricle");
+    await beat.fill("706");
+    assert.deepEqual(await verify("mitral", "Open", "Left atrium", "Left ventricle"), left);
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=heart&view=chambers~~aortic&beat=.706&cut=77&angle=in-lv-aortic&still=1&full=1",
+    );
+    await ready();
+    await verify("aortic", "Closed", "Left ventricle", "Aorta");
+    await p.locator(".spotInfo summary").click();
+    await stage.waitFor({ state: "hidden" });
+    await p.locator(".spotInfo section").filter({ hasText: "Both bars use the same scale" }).waitFor();
+    await p.locator(".spotInfo summary").click();
+    await stage.waitFor();
+    const pose = await cv.getAttribute("data-camera");
+    await beat.fill("260");
+    await verify("aortic", "Open", "Left ventricle", "Aorta");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Back to section");
+    await stage.waitFor({ state: "detached" });
+  }
 }
