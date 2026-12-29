@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [Above the mucus](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=gland~antrum!cutaway!pit-1&angle=surface&phase=.12&still=1&pose=0,0,1,0,0,0&cut=100&full=1) · [PR 908](https://github.com/vulbsti/BioSim/pull/908). From inside the stomach find **Juice source → Gland**. Tap the liquid between the coils and move the secretion slider. Choose **Food level**, **pH 4** and **Sample 5**. The two circles compare the same portion at the same meal minute. Pick either one for a successful pepsin cut.
+**Current work.** [Keep Sample 5](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=gland~antrum!cutaway!pit-1~coil-5&angle=food-level&phase=.12&still=1&pose=-.082,.131,.988,0,0,0&cut=100&full=1&compare=acidity) · [PR 909](https://github.com/vulbsti/BioSim/pull/909). Tap either circle, choose **See the link** and move the replay to **Release**. The outlined portion in each row still shows the meal at 24 min. Set the meal minute to 0 and compare them. **Back to gland** returns to the same numbered portion.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Carry the numbered portion and both pH outcomes into One protein cut. The replay currently looks like evidence of a cut on a portion still shown as joined. Make the distinction between a successful encounter and the state of the meal visible while the visitor watches.
+**Next visible work.** From the gland, stay with the liquid above the mucus. Enter its moving sample directly from Juice, make it clear which material came from the mouth, and verify the way back to the same pit, secretion and meal.
 
-**Verification so far.** The browser continuation after the villus passed on 906, including fallback, Pulse and both oxygen journeys. The full 908 unit run and the 906 desktop browser run are in progress. An older 902 walk predates the meal and villus corrections. Eight focused checks passed. Rays reached all ten portions through the liquid. The two pH settings changed the active enzyme cues and split share while keeping the same liquid geometry. Verified a direct liquid tap, pH changes, sample selection and the link back on desktop and phone layouts. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 908 unit run and desktop walks on 902 and 906 are in progress. The later browser continuation on 906 passed through the final oxygen journeys. Walked the selected portion and a bite through the enzyme, the pH comparison and back on desktop and phone. Checked that pH 2 and pH 4 agree at zero and differ at 24 min for Sample 5. Checked wide, tablet, portrait and landscape positions of the controls. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Keep the selected protein beside the molecular replay · [PR 909](https://github.com/vulbsti/BioSim/pull/909)
+
+One successful cut can now be watched beside the same ten portions shown above the gland. The chosen portion stays outlined and the pH 4 experiment includes both results. The portion states follow the meal clock even when the molecular view is rewound. The tablet layout leaves room for all five selectable parts.
 
 ### 29 December · Follow secretion into liquid above the stomach lining · [PR 908](https://github.com/vulbsti/BioSim/pull/908)
 

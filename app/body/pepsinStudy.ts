@@ -7,7 +7,7 @@ export const pepsinSteps: Moment[] = [
     start: 0,
     at: 0.04,
     name: "Approach",
-    what: "A section of food protein drifts toward the cleft in pepsin. The pink units are still linked.",
+    what: "A chain drifts toward pepsin. This replay shows a successful cut. The meal samples stay at the minute you chose.",
   },
   {
     start: 0.24,
@@ -25,7 +25,7 @@ export const pepsinSteps: Moment[] = [
     start: 0.66,
     at: 0.91,
     name: "Release",
-    what: "Two shorter chains move away. The enzyme can act again. All of this protein is still in the stomach.",
+    what: "Two shorter chains leave pepsin. Change the meal minute to see how much of the protein still here is in shorter chains.",
   },
 ];
 
@@ -82,10 +82,10 @@ export function pepsinStudy(parent: string, target: string): Study {
             : "Back to gland",
     target: chosen?.id ?? "",
     sites,
-    title: chosen?.name ?? "One protein cut",
+    title: chosen?.name ?? "One cut · replay",
     note:
       chosen?.note ??
-      "Watch the red link break. Change the fixed pH and compare the shorter chains in the whole stomach. The close-up replays one successful cut at either pH.",
+      "The replay shows how one cut works. The ten samples represent equal shares of the protein still in the stomach. Change the meal minute or pH to see how many are split.",
     scope: "Model · whole stomach",
     metrics: ["stomachPeptides", "intactProtein", "activePepsin", "stomachProtein"],
     reading: (f: Frame) =>
