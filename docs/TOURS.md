@@ -230,6 +230,8 @@ Choose **Paths** next to Explore. Open [a mixed meal](http://localhost:3016/body
 
 ## Mouth and stomach
 
+**[Open the stomach and step up to the lining](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=surface&phase=.45&still=1&full=1).** Drag **Closed → Open** to reveal the contents. **One wave** moves the wall while the meal clock stays put. Select **Folds**. The button beside the wall control now reads **By folds**. Choose it and look along the ridges. Return to the section and choose **Contents → Over pool**. Compare the same view in [Water](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=stomach&view=surface&phase=.45&still=1&full=1). Use **Back to cutaway** after each visit. The wall opening and the contraction should be exactly where you left them.
+
 [Touch the upper stomach folds](http://localhost:3016/body/?case=meal&dose=75&t=48&live=1&still=1) · Tap the ridges directly above the food on the right of the picture. Choose **Enter stomach**, then **Back to body**. Tap the liver on the left. Watch which tissue stays solid each time and check that the camera holds still until you choose to enter.
 
 [Track the rough face of a chewed bite](http://localhost:3016/body/?case=meal&dose=75&t=48&organ=stomach&scope=body&view=surface~esophagus&live=1&still=1&arrival=1&swallow=217&angle=body-passage&pose=0,0,1,0,0,0&food=mixed). Watch the same fragments lengthen in the narrow passage and open out as the stomach receives them. Move the arrivals slider slowly across **Opening**, then backwards. Watch again from **First bite**. When a later piece is in the pool, select it there or in the whole body.

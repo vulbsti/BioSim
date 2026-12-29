@@ -2002,9 +2002,18 @@ export function BodyView(props: Props) {
   const offerDescent =
     maximized && depth?.kind === "cutaway" && !inStomach && !depth.target && depth.arrival === undefined;
   const firstDescent = offerDescent && openings["gastric-travel"] === undefined;
-  function visitInlet(ride = false) {
+  // A selected fold or pool has a useful view of its own. The wall
+  // position, the wave and the camera inside are independent.
+  const atSurface = depth?.kind === "cutaway" && !inStomach && depth.arrival === undefined;
+  const gastricStop =
+    atSurface && depth.target === "lining"
+      ? 57
+      : atSurface && depth.target === "meal" && gastricState(props.frame).amountVisible
+        ? 95
+        : undefined;
+  function visitInlet(ride = false, at?: number) {
     gastricLaunch.current = ride;
-    if (ride) setOpenings((prev) => ({ ...prev, "gastric-travel": 0 }));
+    if (ride || at !== undefined) setOpenings((prev) => ({ ...prev, "gastric-travel": at ?? 0 }));
     study(
       depth
         ? variant({ ...depth, parent: props.view }, "inside", depth.target)
@@ -12455,6 +12464,7 @@ export function BodyView(props: Props) {
         (wallKind || (depth?.kind === "chambers" && !immersed) ? " wallStudy" : "") +
         (wallKind ? " dissection" + (wallKind === "chambers" ? " heartWall fittedRows" : "") : "") +
         (emptying ? " emptying" : stomachSurface ? " cavity" : "") +
+        (stomachSurface || (depth?.kind === "cutaway" && !inStomach) ? " stomachWall" : "") +
         (gastricPanel || (passagePanel && !immersed)
           ? " gastricPanel fittedRows" + (inStomach ? " gastricInside" : "")
           : !depth && (organ === "liver" || organ === "pancreas" || organ === "brain")
@@ -21178,11 +21188,25 @@ export function BodyView(props: Props) {
           {inStomach ? (
             <button onClick={() => cut(0)}>{receivingView ? "Inlet" : "At top"}</button>
           ) : (
-            <span>Closed</span>
+            <button
+              className="wallStop"
+              aria-label="Close the stomach wall"
+              onClick={() => cut(0)}
+              aria-pressed={stomachSurface || opening === 0}
+            >
+              Closed
+            </button>
           )}
           <input
             type="range"
             aria-label={inStomach ? depth?.opening : "Open stomach wall"}
+            style={
+              !inStomach
+                ? {
+                    background: `linear-gradient(90deg,#ff987e ${stomachSurface ? 0 : opening}%,#546476 0) center/100% 5px no-repeat`,
+                  }
+                : undefined
+            }
             min={0}
             max={100}
             value={stomachSurface ? 0 : opening}
@@ -21211,11 +21235,29 @@ export function BodyView(props: Props) {
             </>
           ) : (
             <>
-              <span>Open</span>
+              <button
+                className="wallStop"
+                aria-label="Expose the full lining"
+                onClick={() => (stomachSurface ? enterWall("", 100) : cut(100))}
+                aria-pressed={!stomachSurface && opening === 100}
+              >
+                Open
+              </button>
               {offerDescent ? (
                 <button onClick={() => study(address("gland", props.view))}>One gland</button>
               ) : (
-                <button onClick={() => visitInlet()}>Through inlet</button>
+                <button
+                  onClick={() => visitInlet(false, gastricStop)}
+                  aria-label={
+                    gastricStop === 57
+                      ? "Look along the folds"
+                      : gastricStop === 95
+                        ? "Look across the contents"
+                        : undefined
+                  }
+                >
+                  {gastricStop === 57 ? "By folds" : gastricStop === 95 ? "Over pool" : "Through inlet"}
+                </button>
               )}
             </>
           )}
