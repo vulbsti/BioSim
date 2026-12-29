@@ -174,6 +174,8 @@ Meal type, amount, time, emptying and supported secretion state → changing con
 
 ## Small intestine
 
+**[Entry to blood](TOURS.md#intestines-and-digestion).** Step through the red capillary wall with glucose, amino acid or water. Pick the opening before the sample arrives. Watch the sample enter the space between passing red cells. The pore stays in place through the replay.
+
 **[Entry to the lymph vessel](TOURS.md#intestines-and-digestion).** Follow the gold fat package through an opening between two overlapping cells. Pick either edge to keep the opening and package in view. Compare with glucose entering blood.
 
 **[Hold one absorbing cell](TOURS.md#intestines-and-digestion).** On the villus replay, switch between the entire villus, the moving nutrient and **Frame cell**. The fixed frame stays on the brush, nucleus and exit even as the nutrient reaches blood. Tap either carrier, the bristles or the nucleus. The outline of the cell and travelling sample stay visible while other tissue fades. Step through the crossing. The replay names the current stage even with a part selected. At the same minute, switch to protein or fat and check that neither glucose carrier remains in the illustration.

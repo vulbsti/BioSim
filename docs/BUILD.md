@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [Watch fat enter lymph](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=villus~~~fat&phase=.585&angle=with-nutrient&full=1&still=1) · [PR 911](https://github.com/vulbsti/BioSim/pull/911). Pick the green rim or **Entry flaps**. Use **Next replay step** twice to see the package pass through and the edges come together. Rewind. Choose **Lacteal** and switch to glucose.
+**Current work.** [Through a pore](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=villus~~~glucose&phase=.585&angle=with-nutrient&full=1&still=1) · [PR 912](https://github.com/vulbsti/BioSim/pull/912). Pick the opening next to the gold ring or choose **Blood pore**. Step ahead twice and rewind. Switch to amino acid and then to food fat. Which side of the villus receives it?
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** At the blue exit on the gut cell, follow glucose to the red vessel. The ring currently appears to pass straight through an unbroken cylinder. Establish the route through the wall and where it joins the moving blood. Then review the whole-body insulin journey.
+**Next visible work.** Review the whole-body insulin replay from the pancreas through the lungs to muscle. Check the picture at every handover, especially when the windows change scale or the signal moves to a new organ. Keep selection and camera travel separate.
 
-**Verification so far.** The previous full run reached 625 of 626 Body checks. The outstanding test now checks that the tracked package stays visible with the selected receiving vessel and the other vessel fades. The full rerun is in progress. Fourteen focused checks passed. Checked clearance against the two moving edges, the closed tip and the fixed ends. On desktop and phone, tapped the rim, stepped forward and back, restored the shared view and switched to glucose. Retested picking a moving fat package. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 911 suites passed 628 Body and 18 Pulse checks. On the older 902 browser walk the byte comparison after rewinding the cerebral aqueduct failed. Repeated that section in isolation and it passed. The 906 full browser walk is still running. Thirty-six focused checks passed. Measured the clearance of each enlarged sample against the wall and rim. On phone and desktop, picked the opening, scrubbed through it, restored its shared link and changed materials. Retested the lymph route on both. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Show the passage from tissue fluid to moving blood · [PR 912](https://github.com/vulbsti/BioSim/pull/912)
+
+Glucose, an amino acid or water crosses a fixed opening in the wall of the red capillary. The rim and centre are selectable. The near wall now covers the sample once it enters the bloodstream. Side branches meet the vessel wall and the red cells have a clearer double indentation. Sizes are enlarged, and only one possible path through the lining is illustrated.
 
 ### 29 December · Pass a fat package between the cells of the lymph vessel · [PR 911](https://github.com/vulbsti/BioSim/pull/911)
 

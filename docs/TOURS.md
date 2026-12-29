@@ -446,6 +446,8 @@ At the gland, choose [Protection](http://localhost:3016/body/?case=meal&dose=75&
 
 ## Intestines and digestion
 
+**[How does glucose get into blood?](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=villus~~~glucose&phase=.585&angle=with-nutrient&full=1&still=1).** Find the gold ring between the blue carrier and the red vessel. Tap the opening on the vessel or choose **Blood pore**. Step forward to **Through a pore** and then **Into blood**. Rewind with the opening still selected. Try the amino acid. Switch to food fat to see why this passage is missing on the other route.
+
 **[How does fat enter lymph?](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=villus~~~fat&phase=.585&angle=with-nutrient&full=1&still=1).** Tap the green lip beside the package or choose **Entry flaps**. Use **Next replay step** to see the package between the edges. Step once more to see the edges meet again. Rewind to watch where the ends stay attached. Choose **Lacteal** to see the whole vessel. Switch to glucose and check which vessel receives it. This shows one possible route for fat.
 
 **[Through one cell](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=mealCirculating&organ=gut&view=villus~blood-trip!glucose~~glucose&pose=0.175495,0.1364961,0.974972,0,0,0&angle=at-enterocyte&phase=0.33&bloodAt=0.125&full=1&still=1).** The camera holds the lining still. Step back once to the green entry carrier and forward twice to the blue exit. Tap one, then tap the nucleus. Try **Travel with it** as the ring leaves the cell. Use **Frame cell** to get back without rewinding the exchange. The sample is enlarged less at cell scale so both carriers remain visible.
