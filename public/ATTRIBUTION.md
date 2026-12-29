@@ -311,6 +311,8 @@ The adapted curves, directory, two conversion scripts and derived nerve illustra
 
 ## Muscles of the face, jaw and scalp
 
+The [muscle map](../app/body/muscleMap.json) uses simplified front projections of the selectable atlas meshes. [Triangle export](../scripts/surfaces/map-mesh.mts) and [mask conversion](../scripts/surfaces/part_map.py) retain the layer identifiers. FJ entries derive from BodyParts3D 4.0 credited above. ZA entries derive from the Z-Anatomy adaptation below. The combined muscle map is distributed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The [eight camera corrections](../app/body/muscleFit.json) use the retained outline to exclude remote fragments from framing.
+
 The Z-Anatomy credits and [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) license above apply to the adapted facial atlas, the conversion, its viewer code and derived illustrations. The script `scripts/surfaces/face_muscles.py` runs on the same December 2026 archive with Blender 4.4. It reads 24 muscle surfaces, one parotid gland and its duct on each side. It applies the wall modifiers on the gland, verifies the two sides mirror one another and packs one copy of the vertices and triangles into `app/body/expressionAtlas.json`. The viewer reconstructs the other side, refines contours, orients normals and adds illustrative colour and fibres. Placement is a shared scale and translation into the BodyParts3D reference pose. Neither the fit nor the illustrative tissue texture describes an individual.
 
 ## Glucose storage in the liver

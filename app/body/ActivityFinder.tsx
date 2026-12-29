@@ -1,7 +1,7 @@
 import { questionExample, sceneQuery } from "./sceneQuery";
 import { createPortal } from "react-dom";
 import { firstLook, insideViews, usePreviews, PictureLink, previewId, localPicture } from "./gallery";
-import { type Ref, useImperativeHandle, useEffect, useRef, useState } from "react";
+import { type Ref, useImperativeHandle, useEffect, useRef, useState, useMemo } from "react";
 import {
   FlaskConical,
   Droplets,
@@ -29,11 +29,14 @@ import { sceneKey, areaOf, areas, anatomicalOrder, nearOrgan, viewedAt } from ".
 import { AnatomyMap, LocationRow, findLocations, mapArea, type Area } from "./Locations";
 import { locationsList, type MapKey } from "./landmarks";
 import { SystemMark } from "./Systems";
+import { LayerMap } from "./LayerMap";
+import { muscleIndex, searchParts, type MapPart } from "./layerPicker";
 
 export type BrowseHere = { open: () => void; map: () => void };
 export function Explore({
   ref,
   selected,
+  partId,
   activeView,
   viewpoint,
   frame,
@@ -50,6 +53,7 @@ export function Explore({
   ref: Ref<BrowseHere>;
   frame: Frame;
   selected: Region | null;
+  partId?: string;
   activeView?: string;
   viewpoint: () => string | undefined;
   comparingLipase: boolean;
@@ -59,7 +63,7 @@ export function Explore({
   clock: string;
   pause: () => void;
   enter: (d: Destination, fromSelection: boolean) => void;
-  locate: (site: MapKey) => void;
+  locate: (site: MapKey | "muscle", partId?: string) => void;
   pulse: string;
 }) {
   const modal = useRef<HTMLDialogElement>(null),
@@ -72,6 +76,15 @@ export function Explore({
   const [place, chooseArea] = useState("");
   const [inside, showInside] = useState(false);
   const [local, stay] = useState(false);
+  const [muscles, showMuscles] = useState(false);
+  const [muscleList, setMuscleList] = useState<MapPart[]>();
+  const [indexError, showIndexError] = useState(false);
+  useEffect(() => {
+    if (shown && !muscleList)
+      muscleIndex()
+        .then(setMuscleList)
+        .catch(() => showIndexError(true));
+  }, [shown]);
   const [zone, chooseZone] = useState<Area>("Whole body");
   const [mapping, map] = useState(false),
     [target, highlight] = useState<MapKey>();
@@ -81,6 +94,7 @@ export function Explore({
   const origin = locationsList.find((k) => k === selected);
   function locateMode() {
     map(true);
+    showMuscles(!q.trim() && selected === "muscle");
     showInside(false);
     filter(null);
     chooseArea("");
@@ -98,6 +112,7 @@ export function Explore({
     stay(near);
     showInside(false);
     map(onMap);
+    showMuscles(onMap && selected === "muscle");
     chooseZone(onMap && origin ? mapArea(origin) : "Whole body");
     highlight(onMap ? origin : undefined);
     pause();
@@ -127,7 +142,7 @@ export function Explore({
   }, []);
   useEffect(() => {
     const list = results.current;
-    if (!list) return;
+    if (!list || list.closest(".partBrowse")) return;
     list.scrollTop = 0;
     // When opening from a selected part, reveal its row on short screens.
     // Moving the pointer across rows must never move the list.
@@ -204,6 +219,34 @@ export function Explore({
   const sites = (mapping || (!inside && !place && !category && q.trim()) ? findLocations(q) : []).filter(
     (k) => !mapping || zone === "Whole body" || mapArea(k) === zone,
   );
+  const named = useMemo(
+    () => (shown && muscleList && (mapping || q.trim()) ? searchParts(muscleList, q) : []),
+    [shown, muscleList, q, mapping],
+  );
+  // A specific name can be searched from either map. Keep the existing
+  // organ result first for ambiguous queries such as "chest".
+  const showLayer =
+    mapping &&
+    (muscles ? named.length > 0 || !sites.length : !!q.trim() && named.length > 0 && !sites.length);
+  const offerParts = !!(
+    !mapping &&
+    !place &&
+    !category &&
+    !inside &&
+    q.trim().length >= 3 &&
+    named.length &&
+    !sites.length &&
+    !featured &&
+    (!visible.length || query.locating || /\b(biceps|triceps|deltoid|frontalis|gastrocnemius)\b/i.test(q))
+  );
+  const chooseMuscle = (p: MapPart) => {
+    modal.current?.close();
+    locate("muscle", p.id);
+  };
+  function openMuscles() {
+    locateMode();
+    showMuscles(true);
+  }
   // Offer the same search in Examples before clearing the question. Merely
   // switching the list must never change a meal or introduce new inputs.
   const otherCount =
@@ -280,6 +323,32 @@ export function Explore({
                 <h2 id="explore-title">
                   Explore<span> the body</span>
                 </h2>
+                {mapping && (
+                  <div className="locateTypes" role="group" aria-label="Map layer">
+                    <button
+                      type="button"
+                      aria-pressed={!showLayer}
+                      onClick={() => {
+                        showMuscles(false);
+                        search("");
+                        chooseZone("Whole body");
+                        highlight(undefined);
+                      }}
+                    >
+                      Organs
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={showLayer}
+                      onClick={() => {
+                        showMuscles(true);
+                        if (!named.length) search("");
+                      }}
+                    >
+                      Muscles
+                    </button>
+                  </div>
+                )}
                 {!mapping && (
                   <select
                     className="areaList"
@@ -317,7 +386,9 @@ export function Explore({
                     aria-label="Search activities"
                     placeholder={
                       mapping
-                        ? "Find an organ or area"
+                        ? showLayer
+                          ? "Find a muscle, e.g. right biceps"
+                          : "Find an organ, muscle or area"
                         : inside
                           ? "Search inside views"
                           : "Organ or question, e.g. “Why do I sweat?”"
@@ -387,183 +458,221 @@ export function Explore({
                       : count + " · Example inputs"}
                 </span>
               </div>
-              <div className={mapping ? "browse mapBrowse" : inside ? "browse insideShelf" : "browse"}>
-                {mapping ? (
-                  <AnatomyMap
-                    highlight={here}
-                    area={crop}
-                    sites={sites}
-                    choose={selectSite}
-                    focus={highlight}
-                    setArea={(a) => {
-                      search("");
-                      chooseZone(a);
-                      highlight(undefined);
-                    }}
+              {shown && showLayer ? (
+                muscleList ? (
+                  <LayerMap
+                    key={partId}
+                    items={muscleList}
+                    matches={named}
+                    q={q.trim()}
+                    listRef={results}
+                    clear={() => search("")}
+                    current={selected === "muscle" ? partId : undefined}
+                    choose={chooseMuscle}
                   />
                 ) : (
-                  !scoped && (
-                    <div className="systems" role="group" aria-label="Filter activities">
-                      {([null, ...subjects] as const).map((s) => (
-                        <button
-                          key={s ?? "all"}
-                          aria-pressed={!place && s === category}
-                          onClick={() => {
-                            filter(s);
-                            chooseArea("");
-                            search("");
-                          }}
-                        >
-                          {s ? <SystemMark subject={s} /> : <Grid2x2 width={34} height={26} />}
-                          {s ?? (inside ? "All systems" : "All scenes")}
-                        </button>
-                      ))}
-                    </div>
-                  )
-                )}
-                <div className="discoveries" ref={results}>
-                  {featured && (
-                    <a
-                      className="destination questionExample"
-                      href={featured.href}
-                      onClick={() => modal.current?.close()}
-                    >
-                      <ExampleIcon size={26} aria-hidden />
-                      <div>
-                        <strong>{featured.title}</strong>
-                        <span>{featured.detail}</span>
-                      </div>
-                      <ChevronRight size={18} aria-hidden />
-                    </a>
-                  )}
-                  {featured && visible.length > 0 && <div className="mapHeading">Related scenes</div>}
-                  {locationFirst && locations}
-                  {!mapping && locationFirst && visible.length > 0 && (
-                    <div className="mapHeading">Explore its activity</div>
-                  )}
-                  {highlights.length > 0 && (
-                    <>
-                      <div className="sceneShelf">
-                        {highlights.map((d) => (
-                          <PictureLink
-                            key={d.title}
-                            entry={d}
-                            picture={pics[local ? localPicture(d, id) : previewId(d)]}
-                            visit={
-                              local
-                                ? {
-                                    id,
-                                    area: areaOf(d)?.name ?? organs[d.region][0],
-                                    enter: () => enter(d, false),
-                                  }
-                                : undefined
-                            }
-                            close={() => modal.current?.close()}
-                          />
+                  <div className="mapHeading" role="status">
+                    {indexError
+                      ? "Couldn’t load the muscle outlines. Choose Organs or reload to try again."
+                      : "Loading muscle outlines…"}
+                  </div>
+                )
+              ) : (
+                <div className={mapping ? "browse mapBrowse" : inside ? "browse insideShelf" : "browse"}>
+                  {mapping ? (
+                    <AnatomyMap
+                      highlight={here}
+                      area={crop}
+                      sites={sites}
+                      choose={selectSite}
+                      focus={highlight}
+                      setArea={(a) => {
+                        search("");
+                        chooseZone(a);
+                        highlight(undefined);
+                      }}
+                    />
+                  ) : (
+                    !scoped && (
+                      <div className="systems" role="group" aria-label="Filter activities">
+                        {([null, ...subjects] as const).map((s) => (
+                          <button
+                            key={s ?? "all"}
+                            aria-pressed={!place && s === category}
+                            onClick={() => {
+                              filter(s);
+                              chooseArea("");
+                              search("");
+                            }}
+                          >
+                            {s ? <SystemMark subject={s} /> : <Grid2x2 width={34} height={26} />}
+                            {s ?? (inside ? "All systems" : "All scenes")}
+                          </button>
                         ))}
                       </div>
-                    </>
+                    )
                   )}
-                  {others.length > 0 && (
-                    <div className="activityResults">
-                      {others.map((d, i) => {
-                        const area = areaOf(d)?.name ?? organs[d.region][0];
-                        const section = !place && !q.trim() && (!i || areaOf(others[i - 1]) !== areaOf(d));
-                        const src = pics[local ? localPicture(d, id) : previewId(d)];
-                        const { label, href } = sampleFor(d);
-                        const content = (
-                          <>
-                            <div className="resultPicture" data-scene={previewId(d)} aria-hidden="true">
-                              {src ? (
-                                <img src={src} alt="" loading="lazy" />
+                  <div className="discoveries" ref={results}>
+                    {featured && (
+                      <a
+                        className="destination questionExample"
+                        href={featured.href}
+                        onClick={() => modal.current?.close()}
+                      >
+                        <ExampleIcon size={26} aria-hidden />
+                        <div>
+                          <strong>{featured.title}</strong>
+                          <span>{featured.detail}</span>
+                        </div>
+                        <ChevronRight size={18} aria-hidden />
+                      </a>
+                    )}
+                    {featured && visible.length > 0 && <div className="mapHeading">Related scenes</div>}
+                    {offerParts && (
+                      <button className="destination locationRow" onClick={openMuscles}>
+                        <Search size={16} />
+                        <div>
+                          <strong>Find in muscles</strong>
+                          <span>
+                            {named[0].label}
+                            {named.length > 1 ? " · " + (named.length - 1) + " more" : ""}
+                          </span>
+                        </div>
+                        <ChevronRight size={16} />
+                      </button>
+                    )}
+                    {locationFirst && locations}
+                    {!mapping && locationFirst && visible.length > 0 && (
+                      <div className="mapHeading">Explore its activity</div>
+                    )}
+                    {highlights.length > 0 && (
+                      <>
+                        <div className="sceneShelf">
+                          {highlights.map((d) => (
+                            <PictureLink
+                              key={d.title}
+                              entry={d}
+                              picture={pics[local ? localPicture(d, id) : previewId(d)]}
+                              visit={
+                                local
+                                  ? {
+                                      id,
+                                      area: areaOf(d)?.name ?? organs[d.region][0],
+                                      enter: () => enter(d, false),
+                                    }
+                                  : undefined
+                              }
+                              close={() => modal.current?.close()}
+                            />
+                          ))}
+                        </div>
+                      </>
+                    )}
+                    {others.length > 0 && (
+                      <div className="activityResults">
+                        {others.map((d, i) => {
+                          const area = areaOf(d)?.name ?? organs[d.region][0];
+                          const section = !place && !q.trim() && (!i || areaOf(others[i - 1]) !== areaOf(d));
+                          const src = pics[local ? localPicture(d, id) : previewId(d)];
+                          const { label, href } = sampleFor(d);
+                          const content = (
+                            <>
+                              <div className="resultPicture" data-scene={previewId(d)} aria-hidden="true">
+                                {src ? (
+                                  <img src={src} alt="" loading="lazy" />
+                                ) : (
+                                  <SystemMark subject={d.subject} />
+                                )}
+                              </div>
+                              <div className="resultTitle">
+                                <strong>{local ? localTitle(d, id) : d.title}</strong>
+                                <span>
+                                  {d === current
+                                    ? "You’re here · " + area
+                                    : local
+                                      ? area
+                                      : q.trim()
+                                        ? area + " · " + label
+                                        : label}
+                                </span>
+                              </div>
+                              <ChevronRight size={16} />
+                            </>
+                          );
+                          const close = () => modal.current?.close();
+                          return (
+                            <div className="foundActivity" key={d.title}>
+                              {section && <h3>{area}</h3>}
+                              {!local || d.view.startsWith("#") ? (
+                                <a
+                                  className="destination"
+                                  href={local ? pulse + d.view : href}
+                                  onClick={close}
+                                >
+                                  {content}
+                                </a>
                               ) : (
-                                <SystemMark subject={d.subject} />
+                                <button
+                                  className="destination"
+                                  aria-current={d === current ? "location" : undefined}
+                                  onClick={() => {
+                                    close();
+                                    if (d !== current) enter(d, scoped);
+                                  }}
+                                >
+                                  {content}
+                                </button>
                               )}
                             </div>
-                            <div className="resultTitle">
-                              <strong>{local ? localTitle(d, id) : d.title}</strong>
-                              <span>
-                                {d === current
-                                  ? "You’re here · " + area
-                                  : local
-                                    ? area
-                                    : q.trim()
-                                      ? area + " · " + label
-                                      : label}
-                              </span>
-                            </div>
-                            <ChevronRight size={16} />
-                          </>
-                        );
-                        const close = () => modal.current?.close();
-                        return (
-                          <div className="foundActivity" key={d.title}>
-                            {section && <h3>{area}</h3>}
-                            {!local || d.view.startsWith("#") ? (
-                              <a className="destination" href={local ? pulse + d.view : href} onClick={close}>
-                                {content}
-                              </a>
-                            ) : (
-                              <button
-                                className="destination"
-                                aria-current={d === current ? "location" : undefined}
-                                onClick={() => {
-                                  close();
-                                  if (d !== current) enter(d, scoped);
-                                }}
-                              >
-                                {content}
-                              </button>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                  {!locationFirst && locations}
-                  {!sites.length && !visible.length && !featured && (
-                    <div className="noActivity">
-                      <b>
-                        {mapping
-                          ? "No matching organs"
-                          : canSwitch
-                            ? otherCount > 1
-                              ? "Available in Examples"
-                              : "Available as an example"
-                            : "No matching scenes"}
-                      </b>
-                      <p>
-                        {mapping
-                          ? "Try another name or browse all locations."
-                          : inside
-                            ? "Switch off Step inside to see all matching views."
-                            : local
-                              ? canSwitch
-                                ? "Your experiment stays the same until you open an example."
-                                : "Try the examples or change your search."
-                              : "Try another word such as blood, knee or acid."}
-                      </p>
-                      {canSwitch ? (
-                        <button type="button" onClick={() => stay(false)}>
-                          {otherCount > 1 ? "Show matching examples" : "Show this example"}
-                        </button>
-                      ) : (
-                        <button
-                          onClick={() => {
-                            search("");
-                            filter(null);
-                            chooseArea("");
-                            showInside(false);
-                            stay(false);
-                          }}
-                        >
-                          {mapping ? "Show all locations" : "Show all examples"}
-                        </button>
-                      )}
-                    </div>
-                  )}
+                          );
+                        })}
+                      </div>
+                    )}
+                    {!locationFirst && locations}
+                    {!sites.length && !visible.length && !featured && !offerParts && (
+                      <div className="noActivity">
+                        <b>
+                          {mapping
+                            ? "No matching organs"
+                            : canSwitch
+                              ? otherCount > 1
+                                ? "Available in Examples"
+                                : "Available as an example"
+                              : "No matching scenes"}
+                        </b>
+                        <p>
+                          {mapping
+                            ? "Try another name or browse all locations."
+                            : inside
+                              ? "Switch off Step inside to see all matching views."
+                              : local
+                                ? canSwitch
+                                  ? "Your experiment stays the same until you open an example."
+                                  : "Try the examples or change your search."
+                                : "Try another word such as blood, knee or acid."}
+                        </p>
+                        {canSwitch ? (
+                          <button type="button" onClick={() => stay(false)}>
+                            {otherCount > 1 ? "Show matching examples" : "Show this example"}
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => {
+                              search("");
+                              filter(null);
+                              chooseArea("");
+                              showInside(false);
+                              stay(false);
+                            }}
+                          >
+                            {mapping ? "Show all locations" : "Show all examples"}
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           </dialog>,
           document.body,

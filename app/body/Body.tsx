@@ -689,10 +689,11 @@ export default function Body() {
     patch: string;
     wholeMetric: Metric | null;
   }>();
-  function locate(r: Region) {
+  function locate(r: Region, partId?: string) {
     if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
     if (watch) setWatch(false);
     inspect(r, true);
+    if (partId) study(partId);
     // Looking up a landmark is a detour. Keep the return stop available.
     if (currentTag) setPathTag(currentTag);
   }
@@ -3749,8 +3750,7 @@ export default function Body() {
     (!step || breathing) &&
     focus &&
     (!preview ||
-      (focus === "muscle" &&
-        (id === "run" || (!watch && (foodAt === "glycogen" || foodAt === "proteinStore")))) ||
+      (focus === "muscle" && (id === "run" || !watch)) ||
       ((focus === "lungs" || focus === "heart" || !!part?.site) && !watch)) &&
     part &&
     (part.id === displayView || part.pieces?.some((p) => p.id === displayView))
@@ -4794,6 +4794,7 @@ export default function Body() {
           <Explore
             frame={frame}
             selected={focus}
+            partId={currentPart?.id}
             activeView={activeView}
             viewpoint={() => enterInside.current?.viewpoint()}
             comparingLipase={trial === "lipase"}

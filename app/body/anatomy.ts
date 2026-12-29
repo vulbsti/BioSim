@@ -1,3 +1,4 @@
+import muscleFits from "./muscleFit.json" with { type: "json" };
 import { sacScale } from "./gallbladderProfile";
 import { attachChestMotion, ribIndex, layerNumber } from "./chestWall";
 import { expressionParts } from "./expressionAtlas";
@@ -1767,6 +1768,16 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
     const g = mergeBodyParts(gs);
     if (sources.has(k)) {
       const groups = catalog(sources.get(k)!, k);
+      // Eight source bounds include unused vertices or detached specks.
+      // Fit the marker and magnifier to the visible body of the muscle.
+      // All original indices stay in the drawing and picking range.
+      if (k === "muscle")
+        for (const part of groups) {
+          const box = muscleFits[part.id as keyof typeof muscleFits];
+          if (!box) continue;
+          part.bounds.min.fromArray(box[0]);
+          part.bounds.max.fromArray(box[1]);
+        }
       if (hasOrganPath(k)) organPaths(g, groups);
       if (k === "bones") exerciseBones(g, groups);
       g.userData.details =

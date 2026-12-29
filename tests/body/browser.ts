@@ -38060,4 +38060,86 @@ async function inspectLocalReplays(
     await click("Close explorer");
     assert.equal(await cv.getAttribute("data-tissue"), "sinusoid-wall");
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=48&live=1&still=1");
+    await p
+      .locator(".whole[data-updating=false] .bodyScene[data-state=ready] canvas[data-camera]")
+      .waitFor({ timeout: 60000 });
+    const cv = p.locator(".bodyScene canvas");
+    await p.waitForTimeout(460);
+    const before = await cv.getAttribute("data-camera"),
+      rect = await cv.boundingBox();
+    const same = async () => {
+      await p.waitForTimeout(430);
+      assert.equal(await cv.getAttribute("data-camera"), before);
+      assert.deepEqual(await cv.boundingBox(), rect);
+      const q = new URL(p.url()).searchParams;
+      for (const [k, v] of new URLSearchParams("case=meal&food=mixed&dose=75&t=48"))
+        assert.equal(q.get(k), v, k);
+    };
+    const f = p.getByLabel("Search activities");
+    await click("Explore");
+    await f.fill("Where is my right biceps?");
+    await p.getByText("Find in muscles", { exact: true }).waitFor();
+    await f.press("Enter");
+    const rows = p.locator(".partBrowse .locationRow");
+    await rows.first().waitFor();
+    assert.equal(await rows.first().getAttribute("data-muscle-id"), "FJ1478");
+    await f.press("Enter");
+    await p.locator("canvas[data-part=FJ1478][data-preview=muscle]").waitFor();
+    await same();
+    await click("Find a muscle");
+    await p.locator('[data-highlighted="FJ1478"]').waitFor();
+    await f.fill("right calf");
+    await click("Turn the map around");
+    assert.equal(await rows.count(), 3);
+    const shape = p.locator('path[data-piece="FJ1394"]');
+    const pt = await shape.evaluate((node) => {
+      const path = node as SVGPathElement;
+      const r = path.getBBox();
+      for (const i of [0.5, 0.4, 0.6, 0.3, 0.7])
+        for (const j of [0.5, 0.45, 0.6, 0.3, 0.7]) {
+          const point = new DOMPoint(r.x + r.width * i, r.y + r.height * j);
+          if (!path.isPointInFill(point)) continue;
+          const { x, y } = point.matrixTransform(path.getScreenCTM()!);
+          if (document.elementFromPoint(x, y) === node) return { x, y };
+        }
+    });
+    assert.ok(pt, "the visible calf shape must be a real target");
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(pt.x, pt.y);
+    else await p.mouse.click(pt.x, pt.y);
+    await p.locator("canvas[data-part=FJ1394][data-preview=muscle]").waitFor();
+    await same();
+    await click("Show on body");
+    await p.waitForTimeout(620);
+    const wide = await cv.getAttribute("data-camera");
+    assert.notEqual(wide, before);
+    await click("Enter muscles");
+    await click("Close-up");
+    await p.locator("canvas[data-part=FJ1394][data-extent=close]").waitFor();
+    await click("Back to body");
+    await p.locator("canvas[data-part=FJ1394][data-preview=muscle]").waitFor();
+    await p.waitForTimeout(540);
+    assert.equal(await cv.getAttribute("data-camera"), wide);
+    assert.equal(await p.getByLabel("Choose a muscle").inputValue(), "FJ1394");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await p.goto(url + "?case=heat&dose=35&t=48&live=1&still=1&organ=muscle&scope=body&view=FJ1478");
+    await p.locator("canvas[data-part=FJ1478][data-preview=muscle]").waitFor({ timeout: 60000 });
+    await p.getByLabel("About Long head of right biceps brachii", { exact: true }).waitFor();
+    assert.equal(await p.getByLabel("Choose a muscle").inputValue(), "FJ1478");
+    await p.goto(url + "?case=drink&dose=600&t=48&live=1&still=1&organ=muscle&scope=body&view=FJ1595");
+    await p.locator("canvas[data-part=FJ1595]").waitFor({ timeout: 60000 });
+    await click("Find a muscle");
+    await p.locator('[data-highlighted="FJ1595"]').waitFor();
+    const row = p.locator('[data-muscle-id="FJ1595"]');
+    await p.waitForTimeout(350);
+    assert.ok(
+      await row.evaluate((el) => {
+        const rect = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(rect.x + rect.width * 0.5, rect.y + rect.height * 0.5));
+      }),
+      "The current neck muscle is visible without scrolling",
+    );
+    await click("Close explorer");
+  }
 }

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [Find a part in the current meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&live=1&still=1&organ=pancreas&scope=body) · [PR 926](https://github.com/vulbsti/BioSim/pull/926). Choose **Explore → Locate**. The map opens at the selected pancreas. Tap **Whole body**, enlarge the chest, then tap the heart. Use **Enter** when ready to go closer. From inside, the small body map now has **Find a part**.
+**Current work.** [Find a specific muscle in a meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&live=1&still=1) · [PR 927](https://github.com/vulbsti/BioSim/pull/927). Open **Explore** and type **Where is my right biceps?** Choose **Find in muscles**, then an upper arm entry. Use the magnifying glass beside its name to find **right calf**. Turn the figure and select the calf. **Show on body** widens the picture on request. Enter, choose **Close-up**, then go back.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Try finding a specific muscle, a bone or a vessel in the limbs from a whole-body view. Check how selections in the figure and the visible body correspond before adding any more destinations. Make the supported parts findable by familiar names while preserving the camera and a route back.
+**Next visible work.** Carry the same in-place workflow to named bones and blood vessels. Prioritise a useful next action from a selected structure, such as motion at the knee or following blood through the thigh. Do not infer branch-level flow, loading or disease from the location alone.
 
-**Verification so far.** The 925 full run passed 635 Body and 18 Pulse checks. The 922 browser run found the mitral entry regression. The full 906 browser walk passed Body, fallback, Pulse and both oxygen routes. Verified pancreas to chest to heart, an adrenal search, returning from the liver map and a throat to mitral search on desktop and mobile viewports. Checked the picker at 320, 390, 568, 844 and 1366 px. Retested lung entry, the gland and nephron maps and the inside gallery. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 925 full run passed 635 Body and 18 Pulse checks. The 926 browser rerun includes the repair for the mitral search. The last complete 906 walk passed Body, fallback, Pulse and both oxygen routes. The assembled-body group passed 37 checks including every muscle outline, name and selection centre. Verified selecting a calf on the reversed map, keeping the abdominal camera fixed until Show on body, entering and returning at the same minute, neck and biceps selection in Water and Heat, stride, elbow, glycogen and protein at 1366 and 390 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Find an individual muscle in place across all four experiments · [PR 927](https://github.com/vulbsti/BioSim/pull/927)
+
+Locate uses projections of all 461 selectable muscle entries. Each outline belongs to the same mesh as the three-dimensional selection. Search by common or atlas names, turn the figure, or filter by area. A selection keeps the current framing and the meal or water balance visible. The magnifier avoids the selected arm on a narrow screen. Eight camera bounds now exclude unused vertices or tiny remote fragments without changing the rendered or pickable triangles.
 
 ### 29 December · Choose an organ on an enlarged atlas projection · [PR 926](https://github.com/vulbsti/BioSim/pull/926)
 

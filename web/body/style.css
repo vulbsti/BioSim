@@ -18094,3 +18094,130 @@ body:has(.whereAtlas[open]) {
     padding: 2px;
   }
 }
+
+.whole .muscleChoice .partSearch {
+  min-width: 31px;
+  min-height: 31px;
+  padding: 5px;
+  color: #99ecde;
+  display: grid;
+  place-items: center;
+}
+.explorer .locateTypes {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  border: 1px solid #42566a;
+  background: #0c141e;
+  border-radius: 20px;
+  padding: 3px;
+  margin-left: auto;
+}
+.explorer .exploreTop .locateTypes button {
+  width: auto;
+  padding: 4px 13px;
+  min-height: 29px;
+  height: auto;
+  font-size: 13px;
+  border-radius: 16px;
+  color: #cce3ed;
+  border: none;
+}
+.explorer .exploreTop .locateTypes button[aria-pressed="true"] {
+  background: #204244;
+  color: #affaea;
+}
+.layerMap .mapTools {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.layerMap .mapTools :is(button, select) {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  border: 1px solid #3a5769;
+  border-radius: 17px;
+  min-height: 32px;
+  background: #18293a;
+  color: #d7eef6;
+  padding: 5px 10px;
+}
+.layerMap .mapTools :is(button, select):hover {
+  background: #193b42;
+  color: #a8f4e3;
+}
+.explorer .mapCount {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 39px;
+  padding: 5px 10px;
+  background: #132431;
+  border-bottom: 1px solid #34515e;
+  font-size: 12px;
+  color: #c5d9e5;
+  white-space: nowrap;
+}
+.mapCount strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #90f5d9;
+  margin-left: auto;
+  font-size: 13px;
+}
+.explorer .mapHeading button {
+  display: block;
+  border-radius: 14px;
+  padding: 8px 12px;
+  background: #284657;
+  color: #ddf6f7;
+  margin-top: 14px;
+}
+@media (max-width: 710px) {
+  .explorer .exploreTop:has(.locateTypes) {
+    gap: 5px;
+  }
+  .explorer .exploreTop .locateTypes button {
+    padding: 3px 8px;
+    font-size: 11px;
+    min-height: 25px;
+  }
+  .layerMap .mapTools {
+    flex-direction: column;
+    width: 100%;
+  }
+  .layerMap .mapTools :is(button, select) {
+    width: 100%;
+    font-size: 11px;
+    padding: 5px 3px;
+  }
+  .mapCount strong {
+    display: none;
+  }
+}
+@media (max-height: 560px) {
+  .explorer .anatomyMap.layerMap {
+    display: flex;
+    flex-direction: column;
+  }
+  .layerMap .mapTools {
+    flex-direction: row;
+    gap: 2px;
+    justify-content: center;
+  }
+  .layerMap .mapTools :is(button, select) {
+    width: auto;
+    min-height: 26px;
+    padding: 3px;
+    font-size: 10.5px;
+  }
+  .mapCount strong {
+    display: none;
+  }
+}
