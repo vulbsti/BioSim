@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [Stay with the selected bite](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=stomach&view=cutaway~cutaway!surface!meal~bite-7~inside&phase=.45&still=1&full=1&cut=95&angle=gastric-cavity&pose=0,0,1,0,0,0) · [PR 932](https://github.com/vulbsti/BioSim/pull/932). Open the round magnifier. Look for the same arrangement of small and large pieces. Try **Together**, **Splitting** and **Apart** on the experiment clock, then **Back inside**.
+**Current work.** [Watch a bite come apart](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=stomach&view=antrum~cutaway~bite-7&phase=.45&still=1&full=1&angle=at-bite-7) · [PR 933](https://github.com/vulbsti/BioSim/pull/933). Choose **Watch breakup**. Bite 7 splits while the contraction stays still. At 12 minutes, try **One wave** to see how the separated crumbs move at that moment. Compare with [a bite in a smaller meal](http://localhost:3016/body/?case=meal&dose=15&t=8&organ=stomach&view=antrum~cutaway~bite-3&phase=.45&still=1&full=1&angle=at-bite-3).
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Let a visitor watch a selected bite soften and break up without having to guess where to scrub a two-hour meal. Use its actual separation interval, keep the contraction distinct, make interruption and rewind obvious and check a portion too small to show the full sequence.
+**Next visible work.** Connect physical breakup to chemical digestion. From the followed bite inspect a representative protein and compare the assumed stomach pH at the same minute. Keep the food and the molecular scale distinct. Return to the same location, phase, camera and time. Then follow a passing flake into absorption.
 
-**Verification so far.** The last complete 906 browser walk passed Body, fallback, Pulse and the oxygen routes. The 925 suite passed 635 Body and 18 Pulse checks. The 931 walk is running with the muscle comparison fixed. 46 focused geometry and motion checks passed, including eight combinations of food group, time and contraction. Compared the lens and close-up, the start, breakup and separated frames, a return to the outlet and a switch to a different bite. The build and phone and desktop production tests passed, including an exact rewind of the held centre image. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The last complete 906 browser walk passed Body, fallback, Pulse and the oxygen routes. The 925 suite passed 635 Body and 18 Pulse checks. The 931 walk is running with the muscle comparison fixed. Checked all 12 bite intervals in the mixed example and the incomplete small-portion case. The production build and phone and desktop checks passed, including pause and resume, stopping on the first Apart frame, interruption on seek or selection, and no replay where a complete split is missing. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Watch breakup on the meal clock at the selected site · [PR 933](https://github.com/vulbsti/BioSim/pull/933)
+
+The two-hour scrubber made the short transition from one bite to many pieces easy to miss. Watch breakup takes the followed bite through just its separation interval. It holds the local wave still and stops at the first Apart frame. Seek or change selection to interrupt. Only the motion between recorded samples is interpolated.
 
 ### 29 December · Recognise a torn mouthful when opening its close-up · [PR 932](https://github.com/vulbsti/BioSim/pull/932)
 

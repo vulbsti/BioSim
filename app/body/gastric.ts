@@ -1017,6 +1017,47 @@ export function biteMoments(frames: readonly Frame[], target: string) {
     return [{ at, name, note, clock: timeLabel(frames[at].time) }];
   });
 }
+// The two-hour meal can spend just a few minutes separating this
+// particular bite. Stop on its first separated frame. Some portions
+// dwindle to traces before ever showing that state.
+export function breakupInterval(frames: readonly Frame[], target: string) {
+  const id = biteId(target);
+  if (!id) return;
+  let last = -1,
+    separating = false;
+  for (let i = 0; i < frames.length; i++) {
+    const state = biteState(gastricState(frames[i]), id);
+    if (state === "together") last = i;
+    else if (state === "separating") separating = true;
+    else if (state === "apart" && last >= 0 && separating) {
+      const from = Math.max(0, last - 2);
+      return { from, to: i, ms: Math.min(500, Math.round(6000 / (i - from))) };
+    }
+  }
+}
+
+// Only the moving stomach surface and its pieces need intermediate
+// positions. The clock, quantities and resting frame use the actual
+// samples. A pause or seek therefore always lands on a recorded state.
+export function blendBiteFrames(current: Frame, next: Frame, u: number): Frame {
+  if (u <= 0) return current;
+  if (u >= 1) return next;
+  const f = { ...current };
+  for (const key of [
+    "time",
+    "mixing",
+    "stomach",
+    "stomachFat",
+    "stomachProtein",
+    "emptying",
+    "fatOutflow",
+    "proteinOutflow",
+  ] as const) {
+    f[key] = current[key] + (next[key] - current[key]) * u;
+  }
+  return f;
+}
+
 export function describeBite(d: import("./depth").Study, f: Frame) {
   const id = biteId(d.target);
   if (!id) return;

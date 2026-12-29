@@ -158,7 +158,7 @@ import { biteSight, biteState, biteWindow } from "./bolus";
 import { bodyBend } from "./bend";
 import { currentSpan, stomachSample, wetSample } from "./juiceStudy";
 import { currentWindow, pairWindow } from "./juiceLife";
-import { gastricState, outletWindow, squeezeSeconds } from "./gastric";
+import { blendBiteFrames, gastricState, outletWindow, squeezeSeconds } from "./gastric";
 import { intestinalState, mixSpan } from "./intestine";
 import { sampleLens, isolatedCoil } from "./foodProtein";
 import { pitOnFold, cutShare, portionNumber, splitAt, samples as proteinSamples } from "./glandStudy";
@@ -655,6 +655,7 @@ type Props = {
     pending: boolean;
   };
   localMotion: { enabled: boolean; start: () => void };
+  breakup?: { next?: Frame; ms: number; end: string; toggle: () => void };
   freeze: () => void;
   toggleMotion: () => void;
   clip?: SceneClock;
@@ -8283,6 +8284,7 @@ export function BodyView(props: Props) {
       }
     }
     setContext("ready");
+    let breakupAt = -1;
     let previous: Frame | undefined,
       oldLens: Lens | undefined,
       oldReveal = -1,
@@ -9111,9 +9113,15 @@ export function BodyView(props: Props) {
         scene.fog.near = orbit.getDistance() - 14;
         scene.fog.far = scene.fog.near + 108;
       }
+      const softening = mode === "antrum" && zone.startsWith("at-bite-") ? live.current.breakup : undefined;
+      if (!softening?.next) {
+        if (breakupAt >= 0) dirty = true;
+        breakupAt = -1;
+      } else if (previous !== f || breakupAt < 0) breakupAt = now;
       if (
         !moving &&
         !dirty &&
+        !softening?.next &&
         previous === f &&
         (canvas.dataset.bloodAt ?? "") === (foodAt < 0 ? "" : foodAt.toFixed(5)) &&
         (canvas.dataset.paired === "true") === showPair &&
@@ -9911,7 +9919,7 @@ export function BodyView(props: Props) {
         if (mode === "antrum" || mode === "bile-pouch" || mode === "vessel-wall")
           details.get(mode)!.group.userData.viewportAspect = camera.aspect;
         details.get(mode)!.update(
-          f,
+          softening?.next ? blendBiteFrames(f, softening.next, (now - breakupAt) / softening.ms) : f,
           moving ? dt : 0,
           local?.fill ?? breath,
           target,
@@ -14581,6 +14589,29 @@ export function BodyView(props: Props) {
                 )}
               </>
             )}
+            {withBite &&
+              depth.targetGroup === "meal" &&
+              tracedBite === biteId(depth.target) &&
+              props.breakup && (
+                <button
+                  className="depthBack primaryVisit"
+                  title={
+                    props.breakup.next
+                      ? "Hold the meal at this moment"
+                      : "Watch these pieces separate until " +
+                        props.breakup.end +
+                        " on the meal clock. The contraction stays put."
+                  }
+                  onClick={props.breakup.toggle}
+                >
+                  {props.breakup.next ? (
+                    <Pause size={12} fill="currentColor" aria-hidden />
+                  ) : (
+                    <Play size={12} fill="currentColor" aria-hidden />
+                  )}
+                  {props.breakup.next ? "Pause breakup" : "Watch breakup"}
+                </button>
+              )}
             {(depth.kind === "antrum" ||
               (depth.kind === "barrier" && !depth.parent.startsWith("gastric-fluid"))) && (
               <button
@@ -17842,6 +17873,7 @@ export function BodyView(props: Props) {
                   <button
                     className="depthBack"
                     onClick={() => {
+                      if (props.breakup?.next) props.freeze();
                       traceBite(0);
                       facePits(false);
                     }}

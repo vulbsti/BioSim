@@ -117,6 +117,8 @@ Eight front and seven rear selections on the body and in Parts, action cues for 
 
 ## Mouth, esophagus and stomach
 
+**[Can I watch the pieces come apart?](TOURS.md#mouth-and-stomach)** While following one bite, Watch breakup slows down just that interval of the meal. The squeeze stays put until you move it. The replay stops at Apart and disappears for an incomplete interval. See how the timing changes with another group, and try holding a moment to inspect a fragment.
+
 **[Is it the same group of food?](TOURS.md#mouth-and-stomach)** From above the pool, select a torn piece or pick Bite 7. Its lens and the closer study show the same fracture pattern. Follow it as the large pieces separate and the liquid reaches the newly exposed faces. Switch to a different bite without moving the observer, then choose Follow this bite if you want to change the view.
 
 **[Where can I stand inside?](TOURS.md#mouth-and-stomach)** The first drag on the outer stomach opens the lining in the same frame. The wall and the wave have separate controls. Selecting Folds or visible Contents adds a direct view along the lining or across the surface. These are two stops on the same route from the inlet. The inside view preserves the selection and the wave, even when the meal is held.

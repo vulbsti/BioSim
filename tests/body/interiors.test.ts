@@ -231,7 +231,15 @@ test("Lacteal distinguishes new uptake from the amount in transit and clears on 
   }
   tissue.dispose();
 });
-import { gastricMotion, gastricState, stomachScene, biteMoments, outletWindow } from "../../app/body/gastric";
+import {
+  gastricMotion,
+  gastricState,
+  stomachScene,
+  biteMoments,
+  blendBiteFrames,
+  breakupInterval,
+  outletWindow,
+} from "../../app/body/gastric";
 import { gastricVista } from "../../app/body/antrum";
 test("The moving meal surface carries inspectable oil only with fat present", () => {
   const scene = stomachScene(),
@@ -21043,4 +21051,32 @@ test("A followed mouthful keeps the layout and viewing angle of the moving stoma
     outer.dispose();
     inner.dispose();
   }
+});
+
+test("Watch breakup follows only the interval this mouthful takes to come apart", () => {
+  const meal = timeline("meal", 75, false, null, "mixed");
+  const distinct = new Set<number>();
+  for (let id = 1; id <= 12; id++) {
+    const target = "bite-" + id,
+      interval = breakupInterval(meal, target)!;
+    const phase = (i: number) => biteState(gastricState(meal[i]), id);
+    assert.equal(phase(interval.from), "together");
+    assert.equal(phase(interval.to - 1), "separating");
+    assert.equal(phase(interval.to), "apart");
+    assert.ok(interval.ms > 100);
+    distinct.add(interval.to);
+  }
+  assert.ok(distinct.size > 4);
+  const a = meal[17],
+    b = meal[18];
+  assert.equal(blendBiteFrames(a, b, 0), a);
+  assert.equal(blendBiteFrames(a, b, 1), b);
+  const mid = blendBiteFrames(a, b, 0.5);
+  const first = gastricState(a),
+    last = gastricState(b);
+  assert.ok(gastricState(mid).broken > first.broken && gastricState(mid).broken < last.broken);
+  assert.ok(Math.abs(gastricState(mid).amount - (first.amount + last.amount) / 2) < 1e-6);
+  assert.equal(breakupInterval(meal, "meal"), undefined);
+  assert.equal(breakupInterval(timeline("meal", 15), "bite-3"), undefined);
+  assert.equal(breakupInterval(timeline("drink", 600), "bite-1"), undefined);
 });
