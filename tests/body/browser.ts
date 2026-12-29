@@ -38620,7 +38620,9 @@ async function inspectLocalReplays(
       right = p.locator(".coilGlass[data-loupe=coil4]");
     const back = p.getByRole("button", { name: "Back to bite", exact: true });
     await p.waitForTimeout(480);
-    const camera = await cv.getAttribute("data-camera");
+    const startCamera = await cv.getAttribute("data-camera");
+    assert.ok(startCamera);
+    let camera = startCamera;
     const here = async () => {
       await cv.waitFor();
       await ready();
@@ -38636,6 +38638,26 @@ async function inspectLocalReplays(
     await here();
     await click("pH 4");
     await right.waitFor({ timeout: 40000 });
+    await ready();
+    await p.waitForTimeout(430);
+    // Following a bite also follows the pool. The new digestion rate changes
+    // its height by less than one displayed camera unit (0.001) at 24 min.
+    const changed = await cv.getAttribute("data-camera");
+    assert.ok(changed);
+    const start = startCamera.split(",").map(Number);
+    const end = changed.split(",").map(Number);
+    assert.equal(start.length, 6);
+    assert.equal(end.length, 6);
+    end.forEach((value, i) => {
+      if (i === 1 || i === 4) assert.ok(Math.abs(value - start[i]) <= 0.001001);
+      else assert.equal(value, start[i]);
+    });
+    await click("pH 2");
+    await right.waitFor({ state: "hidden" });
+    await here();
+    await click("pH 4");
+    await right.waitFor();
+    camera = changed;
     await here();
     const paired = async () => {
       await left.getByText(/Split/).waitFor();
