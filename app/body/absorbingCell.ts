@@ -1,5 +1,6 @@
 import * as T from "three";
 
+import { intestinalPump } from "./intestinalPump";
 import { carrierPose, carrierTrace } from "./cotransport";
 import { transporter } from "./hepaticCrossing";
 import type { Crossing, CrossingPart } from "./absorptionStudy";
@@ -248,8 +249,8 @@ export function exchangeLens(scene: Section, parent: T.Group, cell: T.Matrix4) {
   fringe.count = n;
   const dark = tissue(0xb85661, "vessel", 0.39, 2, 0.023);
   const nucleus = add(new T.Mesh(new T.SphereGeometry(1, 20, 14), dark));
-  nucleus.position.set(-0.32, -0.43, 0.285);
-  nucleus.scale.set(0.415, 0.219, 0.386);
+  nucleus.position.set(-0.326, -0.446, 0.421);
+  nucleus.scale.set(0.39, 0.219, 0.34);
   const specks = add(
     new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), tissue(0xe98464, "vessel", 0.31, 3, 0.01), 148),
   );
@@ -286,6 +287,7 @@ export function exchangeLens(scene: Section, parent: T.Group, cell: T.Matrix4) {
   }
   rim.count = edges;
   let gates: ReturnType<typeof glucoseFaces> | undefined;
+  let pump: ReturnType<typeof intestinalPump> | undefined;
   function pick(ray: T.Raycaster): CrossingPart | undefined {
     // Test solid structures before the viewing window around them.
     const hits: T.Intersection[] = [];
@@ -296,6 +298,7 @@ export function exchangeLens(scene: Section, parent: T.Group, cell: T.Matrix4) {
         hits.length = 0;
       }
     }
+    if (pump?.pick(ray)) return "sodium";
     T.Mesh.prototype.raycast.call(nucleus, ray, hits);
     if (hits.length) return "nucleus";
     T.InstancedMesh.prototype.raycast.call(fringe, ray, hits);
@@ -310,8 +313,12 @@ export function exchangeLens(scene: Section, parent: T.Group, cell: T.Matrix4) {
   function draw(m: T.Matrix4, t: number, k: Crossing, part?: CrossingPart) {
     columnFrame(group.matrix, m, cell);
     group.matrixWorldNeedsUpdate = true;
-    if (k === "glucose") gates ??= glucoseFaces(add);
-    gates?.update(k === "glucose", t, part);
+    if (k === "glucose") {
+      gates ??= glucoseFaces(add);
+      pump ??= intestinalPump(add);
+    }
+    pump?.draw(t, k === "glucose", part);
+    gates?.update(k === "glucose", t, part === "sodium" && t <= 0.26 ? "brush" : part);
     const intake = smooth(0.136, 0.217, t) * smooth(0.323, 0.25, t);
     const exit = smooth(0.373, 0.457, t) * smooth(0.545, 0.48, t);
     const color = k === "water" ? 0x51c8ed : k === "fat" ? 0xffebaa : k === "amino" ? 0xff7c53 : 0xffc754;
@@ -322,8 +329,8 @@ export function exchangeLens(scene: Section, parent: T.Group, cell: T.Matrix4) {
     envelope.emissive.setHex(color);
     envelope.emissiveIntensity = 0.12 + 0.47 * exit;
     const muted = part && part !== "cell";
-    bed.material.opacity = muted ? 0.21 : 1;
-    paint.opacity = muted ? 0.27 : 1;
+    bed.material.opacity = muted ? 0.62 : 1;
+    paint.opacity = muted ? 0.41 : 1;
     if (part === "cell") paint.emissiveIntensity = 0.49;
     highlight.opacity = muted && part !== "brush" ? 0.16 : 0.94;
     if (part === "brush") highlight.emissiveIntensity = 0.82;
@@ -332,7 +339,7 @@ export function exchangeLens(scene: Section, parent: T.Group, cell: T.Matrix4) {
     dark.emissive.setHex(part === "nucleus" ? 0xff806e : 0);
     dark.emissiveIntensity = 0.55;
     dark.transparent = !!muted && part !== "nucleus";
-    dark.opacity = dark.transparent ? 0.19 : 1;
+    dark.opacity = dark.transparent ? 0.38 : 1;
     dark.depthWrite = !dark.transparent;
     specks.material.transparent = !!muted;
     specks.material.opacity = muted ? 0.13 : 1;

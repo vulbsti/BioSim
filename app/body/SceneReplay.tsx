@@ -177,6 +177,16 @@ const villusCaptions = (["glucose", "fat", "amino"] as const).map((kind) => ({
     </div>
   )),
 }));
+// The pump shares a clock with glucose but has different pause points.
+// Reserve the same space for either set before the first pick.
+const uptakeCaptions = ([undefined, "sodium"] as const).map((part) =>
+  crossingSteps("glucose", true, part).map(({ start, name, what }) => (
+    <div aria-hidden="true" key={`other-${start}`}>
+      <strong>{name}</strong>
+      <p>{what}</p>
+    </div>
+  )),
+);
 export function ReplayPlayer({
   d,
   clock,
@@ -281,16 +291,22 @@ export function ReplayPlayer({
           d.transfer !== "water" &&
           villusCaptions.map(({ kind, labels }) => kind !== d.transfer && labels)}
         {atLining &&
-          (Object.keys(crossingParts) as CrossingPart[]).map((part) => (
-            <div
-              key={part}
-              className={part === selected ? "currentStep" : undefined}
-              aria-hidden={part !== selected}
-            >
-              <strong>{crossingParts[part]}</strong>
-              <p>{crossingCaption(part, d.transfer!, clock.current)}</p>
-            </div>
-          ))}
+          d.transfer === "glucose" &&
+          d.kind !== "villus" &&
+          uptakeCaptions[selected === "sodium" ? 0 : 1]}
+        {atLining &&
+          (Object.keys(crossingParts) as CrossingPart[])
+            .filter((part) => part !== "sodium" || (d.transfer === "glucose" && d.kind !== "villus"))
+            .map((part) => (
+              <div
+                key={part}
+                className={part === selected ? "currentStep" : undefined}
+                aria-hidden={part !== selected}
+              >
+                <strong>{crossingParts[part]}</strong>
+                <p>{crossingCaption(part, d.transfer!, clock.current)}</p>
+              </div>
+            ))}
         {d.kind === "vessel-wall" &&
           d.sites.map((site) => (
             <div

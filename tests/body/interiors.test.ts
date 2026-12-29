@@ -21554,3 +21554,87 @@ test("Muscle views keep the chosen side through energy and sugar activities befo
   ])
     assert.equal(muscleSource(invalid), "");
 });
+
+test("Sodium and glucose enter together, then only the ions visit the lateral pump", async () => {
+  const { intestinalIons } = await import("../../app/body/intestinalPump");
+  const outside = intestinalIons(0.11),
+    enter = intestinalIons(0.21),
+    split = intestinalIons(0.27);
+  for (const i of [0, 1]) {
+    assert.ok(outside.na[i].y > 1);
+    assert.equal(enter.na[i].y, 1);
+    assert.ok(split.na[i].y < 0.5);
+  }
+  assert.deepEqual(outside.na[2], split.na[2]);
+  assert.ok(outside.na[2].y < 0);
+  const motor = intestinalIons(0.37),
+    out = intestinalIons(0.44),
+    back = intestinalIons(0.53);
+  const near = (p: T.Vector3) => p.distanceTo(new T.Vector3(-0.054, -0.225, -0.957)) < 0.1;
+  assert.equal(motor.na.filter(near).length, 3);
+  assert.ok(out.na.every((p) => p.z < -1.25));
+  assert.ok(out.k.length === 2 && out.k.every((p) => p.z < -1));
+  // Inside the column, clear of the membrane on every side.
+  assert.ok(back.k.every((p) => Math.hypot(p.x, p.z) < 0.5));
+  assert.ok(out.turn > 0.99 && back.turn === 0);
+  // Time runs both ways on the local replay. Check the path between
+  // the brush and the protein, including the join to the shared cycle.
+  let last = outside;
+  for (let i = 111; i < 560; i++) {
+    const cur = intestinalIons(i / 1000);
+    for (const k of ["na", "k"] as const)
+      cur[k].forEach((p, j) => {
+        assert.ok(last[k][j].distanceTo(p) < 0.05);
+        const r = Math.hypot((p.x + 0.326) / 0.39, (p.y + 0.446) / 0.219, (p.z - 0.421) / 0.34);
+        assert.ok(r > 1, "Ion inside the nucleus");
+      });
+    last = cur;
+  }
+  assert.deepEqual(intestinalIons(0.21), enter);
+  const s = bendScene(),
+    f = timeline("meal", 75, false, null, "mixed")[48];
+  try {
+    const origin = studyFor("gut", "bend~antrum!cutaway~leaf-27321~open", "meal", true)!;
+    const link = bendCrossing(origin, "glucose", 0.998);
+    const selected = studyFor("gut", link + "-sodium", "meal", true)!;
+    assert.equal(selected.crossingPart, "sodium");
+    assert.equal(selected.portionPhase, 0.998);
+    assert.equal(inspectCrossing(selected), link);
+    const beats = stepsOf(selected);
+    for (const e of beats) assert.equal(selected.replay!.label(e.at), e.name);
+    const draw = (t: number, d = selected) => {
+      s.update(f, 0, 0, d.target, 1, t, false, { ...d, followPortion: true, lumen: true });
+      s.group.updateMatrixWorld(true);
+    };
+    draw(0.21);
+    const cell = s.group.getObjectByName("absorbing-cell")!;
+    const gate = cell.children.find((o) => o.userData.transport === "NaK") as T.Mesh;
+    const ions = (id: string) => cell.children.filter((o) => o.userData.ion === id && o.visible);
+    assert.equal(ions("Na").length, 2);
+    assert.equal(ions("K").length, 0);
+    const eye = gate.getWorldPosition(new T.Vector3());
+    const first = gate.morphTargetInfluences!.slice();
+    draw(0.44);
+    assert.deepEqual(gate.getWorldPosition(new T.Vector3()), eye);
+    assert.notDeepEqual(gate.morphTargetInfluences, first);
+    assert.equal(ions("Na").length, 3);
+    assert.equal(ions("K").length, 2);
+    draw(0.53);
+    assert.equal(ions("Na").length, 0);
+    assert.equal(ions("K").length, 2);
+    for (const kind of ["fat", "amino"] as const) {
+      const other = studyFor("gut", bendCrossing(selected, kind) + "-sodium", "meal", true)!;
+      assert.equal(other.transfer, kind);
+      assert.equal(other.crossingPart, undefined);
+      draw(0.28, other);
+      assert.equal(gate.visible, false);
+      assert.equal(ions("Na").length, 0);
+      assert.equal(ions("K").length, 0);
+    }
+    draw(0.21);
+    assert.deepEqual(gate.morphTargetInfluences, first);
+    assert.equal(ions("Na").length, 2);
+  } finally {
+    s.dispose();
+  }
+});

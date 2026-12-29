@@ -34621,12 +34621,13 @@ async function inspectLocalReplays(
       if (at === "35") assert.equal(await cv.getAttribute("data-camera"), pose);
       assert.deepEqual(await cv.boundingBox(), box);
     };
-    await tap(0.15, 0.4, "brush");
-    await tap(0.6, 0.55, "nucleus");
-    await tap(0.65, 0.6, "base");
+    // Projected centres on the slender duodenal villus.
+    await tap(0.234, 0.38, "brush");
+    await tap(0.518, 0.533, "nucleus");
+    await tap(0.66, 0.573, "base");
     await bar.fill("76");
     await p.waitForTimeout(480);
-    await tap(0.6, 0.55, "blood", "76");
+    await tap(0.53, 0.58, "blood", "76");
     await click("Back to selected villus");
     await p.locator('.immersed canvas[data-extent="bend-tip"]').waitFor();
     await click("Back to folds");
@@ -39239,5 +39240,52 @@ async function inspectLocalReplays(
     await click("Back to muscles");
     await heading("Right vastus medialis");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "37");
+  }
+  {
+    // The purple lateral pump and the blue glucose exit occupy different
+    // surfaces. A tap changes the inspection and step stops in place.
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~bend!antrum%2521cutaway!leaf-27321!open~leaf-27321~glucose-1000000&angle=gut-contact-track-bend&cut=100&phase=.33&full=1&still=1",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-extent=gut-contact-track-bend]");
+    await cv.waitFor();
+    const bar = p.getByLabel("Scrub contact"),
+      part = p.getByLabel("Inspect at the lining");
+    const box = (await cv.boundingBox())!;
+    await p.waitForTimeout(480);
+    const eye = await cv.getAttribute("data-camera");
+    const span = Math.min(box.height, (box.width * 0.59) / 0.69);
+    const at = { position: { x: box.width / 2 + 0.137 * span, y: box.height / 2 - 0.043 * span } };
+    if (p.viewportSize()!.width < 711) await cv.tap(at);
+    else await cv.click(at);
+    const pump = cv.and(p.locator("[data-crossing-part=sodium]"));
+    await pump.waitFor({ timeout: 5000 });
+    assert.equal(await part.inputValue(), "sodium");
+    assert.equal(await bar.inputValue(), "33");
+    assert.equal(await cv.getAttribute("data-camera"), eye);
+    assert.deepEqual(await cv.boundingBox(), box);
+    for (const [t, step] of [
+      ["37", "Power the pump"],
+      ["44", "Three out"],
+      ["53", "Two in"],
+    ]) {
+      await click("Next replay step");
+      await bar.and(p.locator('[aria-valuetext="' + step + '"]')).waitFor();
+      assert.equal(await bar.inputValue(), t);
+    }
+    await click("Previous replay step");
+    await click("Link to this view");
+    const next = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(next);
+    await ready();
+    await pump.waitFor();
+    assert.equal(await bar.inputValue(), "44");
+    assert.equal(await bar.getAttribute("aria-valuetext"), "Three out");
+    await p.getByLabel("Follow at the lining").selectOption("fat");
+    await cv.and(p.locator("[data-crossing=fat]")).waitFor();
+    assert.equal(await part.locator("option[value=sodium]").count(), 0);
+    assert.equal(await part.inputValue(), "");
   }
 }
