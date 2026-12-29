@@ -1551,6 +1551,30 @@ test("the assembled body retains every selectable range, group and connection", 
       run(0.75);
       run(0.75, undefined, 0.25);
       assert.notDeepEqual(state(), at);
+
+      // The plume above the abdomen crosses the left forearm in front
+      // view. The same point must keep naming the arm through the motion.
+      lens.aspect = 737.65625 / 429;
+      lens.updateProjectionMatrix();
+      ray.setFromCamera(new T.Vector2((2 * 0.13) / lens.aspect, 1 - 2 * 0.415), lens);
+      const arm = ray.intersectObject(body.get("skin")!)[0];
+      assert.equal(skinName(arm.point), "Left forearm");
+      effects.water.update(0.4375, f.sweat, f.efficiency);
+      const passing = effects.water.pick(ray.ray, lens, 429, 1.9)!;
+      assert.equal(passing.kind, "Mist");
+      assert.equal(skinName(passing.point), "Abdomen");
+      for (const pad of [1.9, 4]) {
+        assert.equal(effects.water.pick(ray.ray, lens, 429, pad, arm.distance), undefined);
+      }
+      // At touch width, a distant trail is almost invisible while the
+      // arm is selected. Its padding must shrink with the visible water.
+      lens.aspect = 362 / 326;
+      lens.updateProjectionMatrix();
+      ray.setFromCamera(new T.Vector2(32 / 362, 1 - 506 / 326), lens);
+      const leg = ray.intersectObject(body.get("skin")!)[0];
+      assert.equal(skinName(leg.point), "Left lower leg");
+      effects.water.update(0.47, f.sweat, f.efficiency, arm.point);
+      assert.equal(effects.water.pick(ray.ray, lens, 326, 4, leg.distance), undefined);
     } finally {
       effects.dispose();
     }
