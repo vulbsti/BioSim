@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChevronRight, X } from "lucide-react";
+import { ChevronRight, Search, X } from "lucide-react";
 import type { Study } from "./depth";
 import type { Case } from "./model";
 import { Surroundings } from "./Surroundings";
@@ -11,35 +11,12 @@ import {
   referenceShapes,
   outletX,
   outletY,
+  locationPaths as paths,
   mapOutlines,
   type Site,
 } from "./locationGuide";
-import outlines from "./locations.json" with { type: "json" };
 import { organs, type Region } from "./organs";
 
-// Round the simplified survey polygons only for the enlargement. Each
-// segment remains inside the triangle formed by its adjacent vertices.
-function rounded(key: keyof typeof outlines) {
-  return outlines[key]
-    .split("Z")
-    .filter(Boolean)
-    .map((loop) => {
-      const points = loop
-        .slice(1)
-        .split(" ")
-        .map((s) => s.split(",").map(Number));
-      const mid = points.map(([x, y], i) => {
-        const [a, b] = points[(i + 1) % points.length];
-        return (x + a) / 2 + "," + (y + b) / 2;
-      });
-      return "M" + mid.at(-1) + "Q" + points.map(([x, y], i) => x + "," + y + " " + mid[i]).join(" ") + "Z";
-    })
-    .join("");
-}
-const paths = Object.fromEntries([
-  ...(Object.keys(outlines) as Array<keyof typeof outlines>).map((key) => [key, rounded(key)]),
-  ["thoracic", mapOutlines.thoracic],
-]);
 type Props = {
   focus: Region;
   depth: Study;
@@ -48,9 +25,10 @@ type Props = {
   step: (view: string) => void;
   name: string;
   locate: (region: Region) => void;
+  openMap: () => void;
   pause: () => void;
 };
-export function BodyLocation({ focus, depth, id, mixed, step, name, locate, pause }: Props) {
+export function BodyLocation({ focus, depth, id, mixed, step, name, locate, openMap, pause }: Props) {
   const { kind, target } = depth;
   const site = locateSite(focus, kind, target);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -108,6 +86,19 @@ export function BodyLocation({ focus, depth, id, mixed, step, name, locate, paus
                   <span>You’re exploring</span>
                   <h2>{name}</h2>
                 </div>
+                <button
+                  className="otherSite"
+                  aria-label="Find a part"
+                  title="Find a part"
+                  aria-haspopup="dialog"
+                  onClick={() => {
+                    dialog.current?.close();
+                    openMap();
+                  }}
+                >
+                  <Search aria-hidden size={15} />
+                  Find a part
+                </button>
                 <button aria-label="Close body map" onClick={() => dialog.current?.close()}>
                   <X size={19} />
                 </button>

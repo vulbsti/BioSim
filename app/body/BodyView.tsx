@@ -568,6 +568,7 @@ type Props = {
   enterInside: Ref<InsideView>;
   guidedPassage: boolean;
   locate: (region: Region) => void;
+  openMap: () => void;
   otherRun: string;
   seekExperiment: (index: number) => void;
   openBloodSample: (view: string) => void;
@@ -2657,7 +2658,12 @@ export function BodyView(props: Props) {
         showAll("duct");
       }
       if (viewpoint === "pleura" || viewpoint === "pleural-film") frameChest(true);
-      if (destination === "chambers") {
+      if (destination === "chambers~~mitral") {
+        // A local visit selects the leaflets as well as the viewpoint.
+        // Keep the current experiment and heartbeat.
+        goInHeart("in-lv-mitral");
+        setOpenings((prev) => ({ ...prev, chambers: 93 }));
+      } else if (destination === "chambers") {
         if (viewpoint === "cell-lv" || viewpoint === "cell-rv") {
           beforeCell.current = "";
           goInHeart(viewpoint);
@@ -12590,6 +12596,10 @@ export function BodyView(props: Props) {
               aria-label="Change anatomy"
               value={actualPlace ? "location" : (props.preview ?? props.focus ?? "")}
               onChange={(e) => {
+                if (e.target.value === "find-map") {
+                  props.openMap();
+                  return;
+                }
                 if (e.target.value.startsWith("ureter-")) {
                   live.current.moving = false;
                   props.freeze();
@@ -12616,6 +12626,7 @@ export function BodyView(props: Props) {
               <option value="">
                 {offerPair && !props.preview ? "Pick a part" : atStores ? "Body" : "Whole body"}
               </option>
+              <option value="find-map">Find on map…</option>
               {props.id === "heat" &&
                 !organ &&
                 !depth &&
@@ -24048,6 +24059,7 @@ export function BodyView(props: Props) {
               mixed={props.digestion.mixed}
               step={study}
               focus={props.focus}
+              openMap={props.openMap}
               locate={props.locate}
             />
           )}

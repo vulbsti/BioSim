@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [Start at the whole body](http://localhost:3016/body/) · [PR 925](https://github.com/vulbsti/BioSim/pull/925). Open an exercise window while the body is loading. Switch to Meal and try a section, or pick the heart without leaving the body. The default visit now starts loading anatomy alongside the experiment. Direct links to a microscopic crossing still skip the full atlas.
+**Current work.** [Find a part in the current meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&live=1&still=1&organ=pancreas&scope=body) · [PR 926](https://github.com/vulbsti/BioSim/pull/926). Choose **Explore → Locate**. The map opens at the selected pancreas. Tap **Whole body**, enlarge the chest, then tap the heart. Use **Enter** when ready to go closer. From inside, the small body map now has **Find a part**.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Try Exercise, Meal, Water and Heat from the first screen on a small phone and a full desktop. Watch for unexplained changes to the scene, the clock or selection as the tissue windows become live. Make the next step into the body easy to find from the ordinary opening.
+**Next visible work.** Try finding a specific muscle, a bone or a vessel in the limbs from a whole-body view. Check how selections in the figure and the visible body correspond before adding any more destinations. Make the supported parts findable by familiar names while preserving the camera and a route back.
 
-**Verification so far.** The 906 browser walk passed Body, fallback, Pulse and both oxygen routes. The 922 full run passed 634 Body and 18 Pulse checks. The 922 browser walk and 925 full run are separate checks. Compared all 57 body pieces and 1,013 stored structures with the previous build. The triangle indices and 2,249 vertex attributes matched. Confirmed one atlas request, no full atlas for the microscopic link, heart selection, exercise to meal, uptake to liver and return at 1366 and 390 px. Pulse and the WebGL fallback passed. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 925 full run passed 635 Body and 18 Pulse checks. The 922 browser run found the mitral entry regression. The full 906 browser walk passed Body, fallback, Pulse and both oxygen routes. Verified pancreas to chest to heart, an adrenal search, returning from the liver map and a throat to mitral search on desktop and mobile viewports. Checked the picker at 320, 390, 568, 844 and 1366 px. Retested lung entry, the gland and nephron maps and the inside gallery. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Choose an organ on an enlarged atlas projection · [PR 926](https://github.com/vulbsti/BioSim/pull/926)
+
+The picker starts around the selected organ. Tap an area, then a contour or its row. Search widens beyond the current area. Find the same map in the anatomy menu and in Where in the body. The locator keeps the experiment and selects in place. Also restored the view up through the mitral valve when visiting through This experiment after a throat inspection. The newly selected leaflets had changed the address, leaving the viewer outside the chamber.
 
 ### 29 December · Overlap the first exercise and anatomy load while keeping detailed meshes · [PR 925](https://github.com/vulbsti/BioSim/pull/925)
 

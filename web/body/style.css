@@ -17866,3 +17866,231 @@ body:has(.whereAtlas[open]) {
     padding: 6px 9px;
   }
 }
+
+/* The same front projection works as a region selector and as an
+   enlargement. The list remains usable for overlapping structures. */
+.explorer .browse.mapBrowse {
+  grid-template-columns: minmax(280px, 40%) minmax(0, 1fr);
+}
+.explorer .anatomyMap {
+  padding: 10px;
+  position: relative;
+  gap: 6px;
+}
+.wherePlate {
+  flex: 1 1 0;
+  width: 100%;
+  min-height: 0;
+  position: relative;
+}
+.wherePlate svg {
+  position: absolute;
+  height: 100%;
+  inset: 0;
+  display: block;
+}
+.figureBorder {
+  fill: #243c4d;
+  stroke: #507890;
+  stroke-width: 1.3;
+  vector-effect: non-scaling-stroke;
+}
+.bodyBand {
+  fill: #b2f2e6;
+  fill-opacity: 0;
+  cursor: zoom-in;
+}
+.bodyBand:hover {
+  fill-opacity: 0.09;
+  stroke: #91d7cc;
+  stroke-width: 4;
+}
+.organContour {
+  cursor: pointer;
+}
+.chosenShape {
+  filter: drop-shadow(0 0 7px #5ee4cc88);
+}
+.mapFocus {
+  font-size: 14px;
+  font-weight: 650;
+  color: #9bf1df;
+  text-align: center;
+}
+.areaKeys {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.areaKeys button {
+  font-size: 12px;
+  color: #d3e8f1;
+  border: 1px solid #8cb8cc41;
+  border-radius: 16px;
+  min-height: 33px;
+  padding: 5px 9px;
+  background: #192837;
+}
+.areaKeys button:hover,
+.areaKeys button[aria-pressed="true"] {
+  background: #1b4947;
+  color: #aff8e6;
+  border-color: #7accc4;
+}
+
+@media (max-width: 710px) {
+  .explorer .browse.mapBrowse {
+    grid-template-columns: min(33vw, 185px) minmax(0, 1fr);
+    gap: 8px;
+  }
+  .explorer .anatomyMap {
+    padding: 6px;
+    gap: 5px;
+  }
+  .areaKeys {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    width: 100%;
+  }
+  .areaKeys button {
+    width: 100%;
+    font-size: 11px;
+    min-height: 32px;
+    padding: 5px 3px;
+  }
+  .mapFocus {
+    font-size: 12px;
+  }
+  .explorer .mapBrowse .locationRow {
+    padding: 12px 6px;
+  }
+}
+@media (max-height: 560px) {
+  .explorer .anatomyMap {
+    display: grid;
+    grid-template-columns: 1fr 96px;
+    grid-template-rows: 1fr auto;
+    padding: 5px;
+  }
+  .explorer .browse.mapBrowse {
+    grid-template-columns: 40% minmax(0, 1fr);
+    gap: 7px;
+  }
+  .areaKeys {
+    grid-column: 2;
+    grid-row: 1/3;
+    display: flex;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    max-height: 100%;
+    overflow: auto;
+    align-self: flex-start;
+  }
+  .areaKeys button {
+    min-height: 26px;
+    padding: 4px 6px;
+    width: 100%;
+    font-size: 11px;
+  }
+  .wherePlate {
+    height: 100%;
+  }
+  .mapFocus {
+    font-size: 11px;
+  }
+}
+
+.explorer .siteMark {
+  width: 42px;
+  height: 38px;
+  flex: none;
+}
+.explorer .locationRow[data-near] {
+  background: #1f393e;
+  color: #a0ebdb;
+  box-shadow: inset 3px 0 #80dfce;
+}
+.explorer .mapBrowse .locationRow {
+  min-height: 59px;
+  padding: 10px 13px;
+}
+@media (max-height: 560px) and (max-width: 710px) {
+  .explorer .anatomyMap {
+    grid-template-columns: 1fr 78px;
+  }
+}
+@media (max-width: 710px) {
+  .explorer .locationRow > svg:last-child {
+    width: 12px;
+    flex: none;
+  }
+  .explorer .mapBrowse .locationRow {
+    gap: 3px;
+    min-height: 59px;
+    padding: 9px 6px 9px 9px;
+  }
+  .mapFocus {
+    min-height: 18px;
+    display: flex;
+    align-items: center;
+  }
+}
+
+.whereFrame .whereHeading {
+  gap: 8px;
+}
+.whereFrame .whereHeading button.otherSite {
+  margin-left: auto;
+  width: auto;
+  gap: 5px;
+  color: #b4f8e8;
+  padding: 0 11px;
+}
+.whereFrame .whereHeading button.otherSite:hover {
+  background: #204643;
+}
+@media (max-width: 510px) {
+  .whereFrame .whereHeading {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 5px;
+  }
+  .whereFrame .whereHeading > div {
+    display: contents;
+  }
+  .whereFrame .whereHeading h2 {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .whereFrame .whereHeading button.otherSite {
+    font-size: 12px;
+    padding-inline: 9px;
+  }
+}
+@media (max-height: 358px) and (min-width: 480px) {
+  .explorer:has(.mapBrowse) .exploreMode {
+    flex-direction: row;
+  }
+  .explorer:has(.mapBrowse) .exploreMode > div {
+    width: auto;
+    flex: 1;
+  }
+  .explorer:has(.mapBrowse) .exploreMode button {
+    white-space: nowrap;
+    padding: 5px;
+  }
+  .explorer .anatomyMap {
+    grid-template-columns: 1fr 88px;
+  }
+  .areaKeys {
+    gap: 3px;
+  }
+  .areaKeys button {
+    font-size: 10.5px;
+    min-height: 24px;
+    padding: 2px;
+  }
+}

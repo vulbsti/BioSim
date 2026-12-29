@@ -25,6 +25,8 @@ Track **anatomy → motion → inspection → connected response → reviewed** 
 
 ## Whole body
 
+**[Find a part on the body](TOURS.md#how-to-explore).** Enlarge a region and select the tissue in the front view. When organs overlap, use the matching shapes and names beside it. The map uses simplified projections of atlas surfaces. It can show a small gland behind its neighbour without estimating the depth or size of that gland in a particular person.
+
 **[Choose a nutrient](TOURS.md#how-to-explore).** From Meal, follow glucose, amino acids or fat. Come back to the same minute and switch to another material. The mixed meal adds the last two choices. In Explore, search **LAT1** for the exchange at the muscle membrane.
 
 **[Move one stop at a time on the blood map](TOURS.md#how-to-explore).** For glucose and amino acids, choose either neighbour of the displayed stop. A trip holds the meal minute and supports continuous scrubbing. Turning a phone sideways keeps both sliders available and moves the organ actions beside the body.
