@@ -98,11 +98,12 @@
   }
 
   /* Only move controls when the scene has a single viewport. Charts
-    attached to a second pane keep their own space. */
+    attached to a second pane keep their own space. An organ wall uses
+     the same grid on both sides of the first slider movement. */
   .whole:has(.maximized)
     .bodyScene.maximized:is(
       .mealStage:not(.study),
-      .depthStudy:not(.immersed):has(> .sites):not(
+      .depthStudy:not(.immersed, .wallStudy):has(> .sites):not(
           :has(
             > :not(
               .spot,
@@ -3915,7 +3916,7 @@
 /* Keep the exterior and the section in one frame throughout a drag.
    On a wide screen the two ends of each control row can share space. */
 @media (min-width: 1191px) and (min-height: 600px) {
-  .lab.whole .bodyScene.study.maximized.heartStudy:is(.dissection.heartWall, .cardiacWindow) {
+  .lab.whole .bodyScene.study.maximized.wallStudy:is(.dissection.heartWall, .cardiacWindow) {
     display: grid;
     inset: 0 var(--edge);
     grid-template-columns: minmax(0, 1fr);
@@ -5072,7 +5073,7 @@ dialog.circuitList {
     min-height: 70px;
     align-content: center;
   }
-  .whole .bodyScene.study.fittedRows.pancreaticCut.maximized {
+  .whole .bodyScene.study.fittedRows.pancreaticCut.maximized:not(.wallStudy) {
     grid-template-rows: auto minmax(145px, 1fr) auto auto auto;
   }
 }
@@ -5779,7 +5780,7 @@ dialog.circuitList {
   .whole.watchHome:has(.bodyScene.maximized),
   .whole:has(.bodyScene.maximized > .foodJourney),
   .lab.whole:has(.bodyScene.study.maximized.immersed),
-  .lab.whole:is([data-live-visit], :has(.heartStudy)):has(.bodyScene.study.maximized:not(.immersed)) {
+  .lab.whole:is([data-live-visit], :has(.wallStudy)):has(.bodyScene.study.maximized:not(.immersed)) {
     --edge: max(10px, env(safe-area-inset-left), env(safe-area-inset-right));
     --wing: 120px;
     min-height: 0;
@@ -6274,7 +6275,7 @@ dialog.circuitList {
 
   /* First views reached from the body share a fixed canvas on the left.
      The already fitted stomach interior keeps its own rows on the right. */
-  .lab.whole:is([data-live-visit], :has(.heartStudy)):has(.bodyScene.study.maximized:not(.immersed)) {
+  .lab.whole:is([data-live-visit], :has(.wallStudy)):has(.bodyScene.study.maximized:not(.immersed)) {
     --rail: clamp(288px, 44vw, 415px);
     grid-template-rows: minmax(0, 1fr) 67px;
     & > header {
@@ -6315,7 +6316,7 @@ dialog.circuitList {
   }
   /* Keep the same section and beat under the finger when a visitor
      restores the panels. The experiment and notes follow the picture. */
-  .lab.whole:not(.journey):has(.bodyScene.study.heartStudy:not(.maximized)) {
+  .lab.whole:not(.journey):has(.bodyScene.study.wallStudy:not(.maximized)) {
     --edge: max(10px, env(safe-area-inset-left), env(safe-area-inset-right));
     --rail: clamp(288px, 44vw, 415px);
     --nav-height: 66px;
@@ -6351,7 +6352,7 @@ dialog.circuitList {
     & .intro.selectedNote > * {
       margin-inline: 0;
     }
-    & .bodyScene.study.heartStudy {
+    & .bodyScene.study.wallStudy {
       grid-area: picture;
       position: relative;
       inset: auto;
@@ -6378,9 +6379,9 @@ dialog.circuitList {
     }
   }
   .lab.whole[data-live-visit]:has(.bodyScene.study.maximized:not(.immersed)),
-  .lab.whole:not(.journey):has(.bodyScene.study.heartStudy) {
+  .lab.whole:not(.journey):has(.bodyScene.study.wallStudy) {
     &
-      .bodyScene.study:is(.maximized, .heartStudy):not(
+      .bodyScene.study:is(.maximized, .wallStudy):not(
         .immersed,
         .gastricPanel:has(> canvas[data-tissue="cutaway"])
       ) {
@@ -6644,6 +6645,16 @@ dialog.circuitList {
         & button {
           font-size: 11px;
           padding: 7px 6px;
+        }
+      }
+      /* The duct and vessel lists wrap to different heights. Anchor
+         the range to the bottom of the column through the whole drag. */
+      &.dissection.wallStudy:not(.heartWall) {
+        padding-bottom: 44px;
+        & > .opening.surfaceWall {
+          position: absolute;
+          inset: auto 0 7px auto;
+          width: var(--rail);
         }
       }
       & > .opening.surfaceWall:has(.heartAngle) button {

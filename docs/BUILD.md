@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [Start at the runner’s heart](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1&organ=heart&scope=body) · [PR 919](https://github.com/vulbsti/BioSim/pull/919). Choose **Enter heart** and pull the slider to 62%. Pick the pulmonary valve and go inside. Turn a phone sideways and come **Back to section**. Try **Restore panels** and open the other outlet at 77%.
+**Current work.** [Enter the liver](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&live=1&still=1&organ=liver&scope=body) or [the pancreas](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&live=1&still=1&organ=pancreas&scope=body) · [PR 920](https://github.com/vulbsti/BioSim/pull/920). Drag from closed to open in one movement. Pick **Portal vein** in the liver or **Islets** in the pancreas. The organ and your slider stay in place.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Open the liver and pancreas from the meal with a pointer. In the wide liver view, the wall slider moved from the center to the far right when the tissue appeared. It covered the branch controls. Keep both ends of the drag in place, make the branch choices usable and test the same path on a phone.
+**Next visible work.** Stay with a selected branch from **One lobule** to **At the edge** and the blood channel, and try the corresponding pancreatic islet. In a short landscape view, the next scale puts the tissue below the controls. Check where the chosen inlet went and what is happening there, including what happens at a minute with no meal in the blood.
 
-**Verification so far.** The latest full run passed 633 Body and 18 Pulse tests. The 906 desktop walk passed the aqueduct rewind and continued through the meal and hormone routes. Checked the cut, slider, camera and controls at 844 × 390 and 568 × 320, restored panels, entered the aortic valve and returned. Verified the first exercise approach to the pulmonary valve from the body against the return camera. Replayed five neighboring desktop routes for the heart, stride and blood map. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The latest full run passed 633 Body and 18 Pulse tests. The 906 desktop walk passed the aqueduct rewind and continued through the meal and hormone routes. A mouse drag that used to close the liver at 14% now reaches the far end. Tested continuous mouse and touch gestures on both organs. Checked the slider and camera across branch selection, closure and a turn to 568 × 320. Also checked ordinary and narrow portrait layouts and wide screens. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Keep the wall under the pointer when the first tissue appears · [PR 920](https://github.com/vulbsti/BioSim/pull/920)
+
+The liver and pancreas wall controls now use the same layout for the surface and the open section. The branch and duct buttons are usable across the width of the stage. On phones turned sideways the slider stays fixed while the choices change above it.
 
 ### 29 December · Hold the heart still when you turn a phone or leave a valve · [PR 919](https://github.com/vulbsti/BioSim/pull/919)
 

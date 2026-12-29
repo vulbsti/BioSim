@@ -37627,4 +37627,71 @@ async function inspectLocalReplays(
     assert.equal(await cut.inputValue(), "62");
     await p.setViewportSize(original);
   }
+  {
+    // Setting a value misses a range that moves out from under the pointer.
+    const original = p.viewportSize()!;
+    const touch = original.width < 711;
+    const client = touch ? await p.context().newCDPSession(p) : undefined;
+    for (const [organ, part, target] of [
+      ["liver", "Portal vein", "portal"],
+      ["pancreas", "Islets", "hormone"],
+    ]) {
+      await p.goto(url + "?case=meal&dose=75&food=mixed&t=48&live=1&still=1&organ=" + organ + "&scope=body");
+      await p.locator(".whole[data-updating=false] .bodyScene[data-state=ready]").waitFor({ timeout: 60000 });
+      await click("Enter " + organ);
+      const cut = p.getByLabel("Dissect the " + organ);
+      const cv = p.locator(".bodyScene canvas[data-camera]");
+      await cut.waitFor();
+      const sizes = touch ? [original, { width: 568, height: 320 }] : [original];
+      for (const size of sizes) {
+        await p.setViewportSize(size);
+        await p.waitForTimeout(520);
+        const start = (await cut.boundingBox())!;
+        const scene = await cv.boundingBox();
+        const camera = await cv.getAttribute("data-camera");
+        const steady = async () => {
+          assert.deepEqual(await cut.boundingBox(), start);
+          assert.deepEqual(await cv.boundingBox(), scene);
+          assert.equal(await cv.getAttribute("data-camera"), camera);
+        };
+        assert.equal(await cut.inputValue(), "0");
+        const x = (f: number) => start.x + 8 + (start.width - 16) * f;
+        const y = start.y + start.height / 2;
+        if (client)
+          await client.send("Input.dispatchTouchEvent", {
+            type: "touchStart",
+            touchPoints: [{ x: x(0), y, id: 1 }],
+          });
+        else {
+          await p.mouse.move(x(0), y);
+          await p.mouse.down();
+        }
+        for (const at of [0.19, 0.64, 0.94]) {
+          if (client)
+            await client.send("Input.dispatchTouchEvent", {
+              type: "touchMove",
+              touchPoints: [{ x: x(at), y, id: 1 }],
+            });
+          else await p.mouse.move(x(at), y, { steps: 4 });
+          await p.locator('canvas[data-tissue="' + organ + '-cut"]').waitFor();
+          await p.waitForTimeout(240);
+          await steady();
+          assert.ok(
+            Math.abs(Number(await cut.inputValue()) - at * 100) < 5,
+            organ + " at " + at + " read " + (await cut.inputValue()),
+          );
+        }
+        if (client) await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+        else await p.mouse.up();
+        await click(part);
+        await p.locator('canvas[data-target="' + target + '"]').waitFor();
+        await steady();
+        await click("Close " + organ + " wall");
+        await p.locator('canvas[data-tissue="' + organ + '-cut"]').waitFor({ state: "detached" });
+        await steady();
+      }
+      await p.setViewportSize(original);
+    }
+    await client?.detach();
+  }
 }
