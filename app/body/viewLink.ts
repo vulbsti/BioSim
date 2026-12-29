@@ -19,6 +19,7 @@ export function readView(params: URLSearchParams) {
   const moment = bounded(params, "phase", 1);
   const ring = bounded(params, "ring", 1999);
   const mixAt = bounded(params, "mixAt", 1e7);
+  const wallFlow = bounded(params, "wallFlow", 1e7);
   const waveAt = bounded(params, "waveAt", 1),
     across = bounded(params, "across", 1),
     junctionAt = bounded(params, "junctionAt", 1);
@@ -57,6 +58,7 @@ export function readView(params: URLSearchParams) {
     ...(ring && Number.isInteger(ring) ? { ring } : {}),
     ...(waveAt !== undefined ? { waveAt } : {}),
     ...(mixAt !== undefined ? { mixAt } : {}),
+    ...(wallFlow !== undefined ? { wallFlow } : {}),
     ...(params.get("waterline") === "1" ? { waterline: true } : {}),
     ...(junctionAt !== undefined ? { junctionAt } : {}),
     ...(across !== undefined ? { across } : {}),
@@ -120,6 +122,7 @@ export function viewLink(url: string, mark: ViewMark) {
     "ring",
     "waveAt",
     "mixAt",
+    "wallFlow",
     "across",
     "junctionAt",
     "filterAt",

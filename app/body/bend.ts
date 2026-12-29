@@ -374,7 +374,7 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
   const pieces = atBodyScale ? undefined : pylorusPieces(scene, currentPaint);
   const turn = atBodyScale ? undefined : movingBend(scene.group);
   let patch: ReturnType<typeof bendVillus> | undefined;
-  let held: { site: number; time: number; frame: import("./model").Frame } | undefined;
+  let held: { site: number; time: number; frame: import("./model").Frame; atWall?: boolean } | undefined;
   let aboard = false;
   let time = 0;
   function contents(i: number, r: Ring, state: Inlet, h: ReturnType<typeof passing>) {
@@ -598,9 +598,15 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
       time = info?.portionPhase !== undefined ? info.portionPhase * portionSeconds : (elapsed ?? time + dt);
       const site = info?.lumen ? bendIndex(target) : undefined;
       // Hold the fold and passing meal still while the local circulation runs.
-      if (info?.atTip && patch && held && held.site === site && held.time === time && held.frame === f) {
-        patch.draw(f, dt, opening, info, elapsed ?? 0, follow);
-        return;
+      if (held && held.site === site && held.time === time && held.frame === f) {
+        if (info?.atTip && !held.atWall && patch) {
+          patch.draw(f, dt, opening, info, elapsed ?? 0, follow);
+          return;
+        }
+        if (held.atWall && info?.followPortion && !info.atTip && info.wallSeat === site) {
+          vessels?.draw(opening, f, time + (info.wallFlow ?? 0), info.tipFlow, true);
+          return;
+        }
       }
       held = undefined;
       if (patch) patch.group.visible = false;
@@ -759,7 +765,10 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
       const angle = leaves?.move(row?.s ?? lead, aboard, site, observer);
       if (row && !angle) leaves?.move(lead, aboard, site);
       const closeWall = !!(angle && leaves?.pinned.visible && !info?.atTip);
-      vessels?.draw(closeWall ? opening : 0, f, time, info?.tipFlow, closeWall);
+      // Replay circulation against the same wave, wet edge and lining.
+      vessels?.draw(closeWall ? opening : 0, f, time + (info?.wallFlow ?? 0), info?.tipFlow, closeWall);
+      if (closeWall && extended && site !== undefined && observer === site)
+        held = { site, time, frame: f, atWall: true };
       if (closeWall && stream.visible && leaves) inverseTip.copy(leaves.pinned.matrix).invert();
       else inverseTip.elements[15] = 0;
       const band = film?.(

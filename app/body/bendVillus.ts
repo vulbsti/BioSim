@@ -68,7 +68,7 @@ export function wallVessels(
       paint.depthWrite = !amount;
       pinned.renderOrder = amount > 0 ? 4 : 0;
       if (!amount) return;
-      vessels ??= villusCore(scene, under);
+      vessels ??= villusCore(scene, under, true);
       vessels.move(local, f, time, flow);
     },
     pick(ray: T.Raycaster, hit: T.Vector3) {

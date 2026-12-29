@@ -336,7 +336,7 @@ diffuseColor.a*=smoothstep(0.,.29,border.y)*smoothstep(0.,.44,surfaceUV.x)*(1.-s
   return new T.Mesh(grid.g, paint);
 }
 
-export function villusCore(scene: Section, body: T.Group) {
+export function villusCore(scene: Section, body: T.Group, atWall = false) {
   const core = new T.Group();
   core.matrixAutoUpdate = false;
   core.name = "villus-core";
@@ -350,7 +350,9 @@ export function villusCore(scene: Section, body: T.Group) {
     m.emissive.setHex(hex);
     m.emissiveIntensity = 0.085;
     m.transparent = true;
-    m.opacity = opacity;
+    // Seen across a fold the thin walls overlap several times. Let
+    // the passing cells show through those layers at that scale.
+    m.opacity = atWall ? opacity * 0.77 : opacity;
     m.depthWrite = false;
     // Separate the curved wall from its contents, even when the
     // camera is following material directly down one narrow branch.
@@ -461,12 +463,15 @@ export function villusCore(scene: Section, body: T.Group) {
     points.setZ(i, (z * (0.81 + q * (7.83 - 4.39 * q))) / 7.82);
   }
   disc.computeVertexNormals();
-  const red = scene.add("selectedVillus", new T.InstancedMesh(disc, spot(0xed3623, 0.16), 96));
+  const red = scene.add(
+    "selectedVillus",
+    new T.InstancedMesh(disc, atWall ? spot(0xff4826, 0.37) : spot(0xed3623, 0.16), 96),
+  );
   red.renderOrder = 3;
   red.userData.form = "erythrocyte";
   const lipid = tissue(0xffda83, "vessel", 0.31, 8.2, 0.024);
   lipid.emissive.setHex(0xf8b137);
-  lipid.emissiveIntensity = 0.19;
+  lipid.emissiveIntensity = atWall ? 0.55 : 0.19;
   const droplets = scene.add(
     "selectedVillus",
     new T.InstancedMesh(new T.SphereGeometry(1, 20, 14), lipid, 19),
@@ -559,7 +564,7 @@ export function villusCore(scene: Section, body: T.Group) {
     if (part === "blood" || part === "lymph") flow = part;
     const inLymph = tracing && flow === "lymph";
     milk.color.setHex(inLymph ? 0x38e4c1 : 0x72dbb5);
-    milk.emissiveIntensity = inLymph ? 0.295 : 0.085;
+    milk.emissiveIntensity = inLymph ? 0.295 : atWall ? 0.32 : 0.085;
     const receiving = tracing && flow === "blood" && phase !== undefined ? smooth(0.49, 0.68, phase) : 0;
     receiver.color.setHex(0xc83146).lerp(artery.color, receiving * 0.58);
     receiver.emissiveIntensity = 0.085 + 0.2 * receiving;

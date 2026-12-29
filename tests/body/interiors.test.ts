@@ -16922,7 +16922,28 @@ test("Staying at the wall keeps a moving villus in place while the wash advances
     const particles = core.children.filter((m): m is T.InstancedMesh => m instanceof T.InstancedMesh);
     const [blood, fat] = particles;
     assert.ok(blood.count > 0 && fat.count > 0);
-    const before = blood.instanceMatrix.array.slice();
+    const before = blood.instanceMatrix.array.slice(),
+      packets = fat.instanceMatrix.array.slice();
+    const liquid = stream.array.slice(),
+      rim = pts.array.slice();
+    s.update(f, 0.4, 0, view.target, 1, portionSeconds, false, {
+      ...view,
+      lumen: true,
+      followPortion: true,
+      wallSeat: seat,
+      wallFlow: 0.4,
+    });
+    s.group.updateMatrixWorld(true);
+    assert.notDeepEqual(blood.instanceMatrix.array, before);
+    assert.notDeepEqual(fat.instanceMatrix.array, packets);
+    assert.equal(s.group.userData.contact, "edge");
+    assert.deepEqual(stream.array, liquid);
+    assert.deepEqual(pts.array, rim);
+    assert.deepEqual(marks(), surface);
+    assert.ok(pin.matrixWorld.equals(contact));
+    assert.equal(at(1), "edge");
+    assert.deepEqual(blood.instanceMatrix.array, before);
+    assert.deepEqual(fat.instanceMatrix.array, packets);
     s.update(f, 0, 0, view.target, 0, portionSeconds, false, {
       ...view,
       lumen: true,
