@@ -55,7 +55,7 @@ import { atlasField, pigmentVolume } from "./atlasField";
 import { archLight } from "./chestArch";
 import { lightResponse, motion } from "../surfaces/light";
 import * as T from "three";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { mergeAttributes, mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { loadAtlas } from "../atlas-loader";
 import type { Part } from "../anatomy";
 import { createAnatomyIndex } from "../physical/anatomy-view";
@@ -1363,6 +1363,28 @@ export function startBodyPrograms(
     geometry.dispose();
   };
 }
+// These layers contain millions of indices. Keep the source order for
+// picking and concatenate directly into the final GPU buffer. Three's
+// general merge grows an intermediate number[] and scans it a second time.
+export function mergeBodyParts(parts: T.BufferGeometry[]) {
+  if (parts.length === 1) return parts[0];
+  if (parts.some((g) => !g.index)) return mergeGeometries(parts);
+  const size = parts.reduce((sum, g) => sum + g.index!.count, 0);
+  const vertices = parts.reduce((sum, g) => sum + g.attributes.position.count, 0);
+  const index = vertices < 65536 ? new Uint16Array(size) : new Uint32Array(size);
+  let base = 0,
+    offset = 0;
+  for (const g of parts) {
+    const src = g.index!.array;
+    for (let i = 0; i < src.length; i++) index[offset++] = base + src[i];
+    base += g.attributes.position.count;
+  }
+  const merged = new T.BufferGeometry().setIndex(new T.BufferAttribute(index, 1));
+  for (const name of Object.keys(parts[0].attributes)) {
+    merged.setAttribute(name, mergeAttributes(parts.map((g) => g.getAttribute(name) as T.BufferAttribute)));
+  }
+  return merged;
+}
 export async function loadBody(signal: AbortSignal, progress?: (n: number) => void) {
   const [a, display, shadows, faceAtlas] = await Promise.all([
       loadAtlas(signal),
@@ -1540,6 +1562,14 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
   }
   const needed = chunks.filter(({ parts }) => parts.length);
   const bytes = needed.reduce((sum, { ch }) => sum + ch.bytes, 0);
+  // Give the browser a turn between batches. An early visitor can
+  // enter an activity while the rest of the body is being assembled.
+  let resumeBy = typeof window === "undefined" ? Infinity : performance.now() + 36;
+  async function yieldBatch() {
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    signal.throwIfAborted();
+    resumeBy = performance.now() + 36;
+  }
   let done = 0;
   await Promise.all(
     needed.map(async ({ ch, parts }) => {
@@ -1552,6 +1582,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
       done += ch.bytes;
       if (!signal.aborted) progress?.(Math.round((done * 100) / bytes));
       for (const [p, k] of parts) {
+        if (performance.now() >= resumeBy) await yieldBatch();
         const g = new T.BufferGeometry();
         // Source metres to atlas mm. A positive uniform scale leaves
         // normals unchanged. Keep their packed source precision.
@@ -1731,8 +1762,9 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
   const pieces = new Map<Piece, T.Mesh<T.BufferGeometry, T.ShaderMaterial>>();
   const tissueCells = pigmentVolume();
   for (const [k, gs] of bins) {
+    if (performance.now() >= resumeBy) await yieldBatch();
     const special = !!replacements.get(k as Surface);
-    const g = gs.length === 1 ? gs[0] : mergeGeometries(gs);
+    const g = mergeBodyParts(gs);
     if (sources.has(k)) {
       const groups = catalog(sources.get(k)!, k);
       if (hasOrganPath(k)) organPaths(g, groups);
@@ -1927,6 +1959,43 @@ function outerSkin(skin?: T.Mesh<T.BufferGeometry, T.ShaderMaterial>) {
   return front;
 }
 export type BodyMeshes = Awaited<ReturnType<typeof loadBody>>;
+
+// The front door always opens on the whole body. Start this one request
+// while the first experiment is being calculated. Direct tissue links
+// keep using the on-demand path and need no surrounding anatomy.
+let opening: ReturnType<typeof beginOpening> | undefined;
+function beginOpening() {
+  const ctl = new AbortController();
+  const status = { value: 0, notify: undefined as ((n: number) => void) | undefined };
+  const promise = loadBody(ctl.signal, (n) => {
+    status.value = n;
+    status.notify?.(n);
+  });
+  // The component that will handle the result may not be mounted yet.
+  promise.catch(() => {});
+  return { ctl, status, promise };
+}
+export function warmBody() {
+  opening ??= beginOpening();
+}
+export function cancelWarmBody() {
+  opening?.ctl.abort();
+  opening = undefined;
+}
+export function loadStageBody(signal: AbortSignal, progress: (n: number) => void) {
+  if (!opening) return loadBody(signal, progress);
+  const { ctl, status, promise } = opening;
+  opening = undefined;
+  status.notify = progress;
+  progress(status.value);
+  const stop = () => ctl.abort();
+  if (signal.aborted) stop();
+  else signal.addEventListener("abort", stop, { once: true });
+  return promise.finally(() => {
+    status.notify = undefined;
+    signal.removeEventListener("abort", stop);
+  });
+}
 
 // Mark the actual silhouette of a selected wall, retaining the depth
 // between its own branches. Faded neighbours skip just these fragments.

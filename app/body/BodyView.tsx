@@ -503,7 +503,14 @@ import {
   Minimize2,
 } from "lucide-react";
 import { hiddenOverLiver, muscleDeposit, exposedInExercise } from "./perfusion";
-import { loadBody, paint, protectSelection, startBodyPrograms, type BodyMeshes } from "./anatomy";
+import {
+  loadStageBody,
+  cancelWarmBody,
+  paint,
+  protectSelection,
+  startBodyPrograms,
+  type BodyMeshes,
+} from "./anatomy";
 import {
   closeUp,
   groupBranches,
@@ -4479,6 +4486,7 @@ export function BodyView(props: Props) {
     try {
       renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, stencil: true });
     } catch {
+      cancelWarmBody();
       setContext("error");
       return;
     }
@@ -8171,7 +8179,7 @@ export function BodyView(props: Props) {
     function requestAtlas() {
       requested = true;
       requestVessels();
-      loadBody(ctl.signal, progress)
+      loadStageBody(ctl.signal, progress)
         .then((data) => {
           if (ctl.signal.aborted) {
             data.releaseField();

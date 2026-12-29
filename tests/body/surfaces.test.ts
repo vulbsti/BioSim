@@ -118,7 +118,7 @@ import test from "node:test";
 import { decodeLayers, decodeSurface, surfaces, type Surface } from "../../app/surfaces/data";
 
 import type { Atlas } from "../../app/anatomy";
-import { loadBody, paint } from "../../app/body/anatomy";
+import { loadBody, paint, mergeBodyParts } from "../../app/body/anatomy";
 import { snapshot, timeline } from "../../app/body/model";
 import { createBody } from "../../app/simulation/engine";
 import {
@@ -222,6 +222,28 @@ test("The displayed flow reverses and one inspiration adds exactly one tidal vol
   const origin = new T.Vector3(0, 1070, 0);
   assert.equal(respiratoryPose(origin.clone(), 1, true).y, origin.y);
 });
+test("body layers preserve parts and packed shading across the 16-bit index limit", () => {
+  function part(count: number, shade: number) {
+    const g = new T.BufferGeometry();
+    g.setAttribute("position", new T.BufferAttribute(new Float32Array(count * 3), 3));
+    g.setAttribute("contact", new T.BufferAttribute(new Uint8Array(count).fill(shade), 1, true));
+    return g.setIndex([1, 0, count - 1]);
+  }
+  const a = part(3, 27);
+  assert.equal(mergeBodyParts([a]), a);
+  for (const n of [10, 65532, 65533, 65536]) {
+    const mesh = mergeBodyParts([part(n, 190), a]);
+    const indices = mesh.index!.array;
+    assert.equal(indices.BYTES_PER_ELEMENT, n + 3 >= 65536 ? 4 : 2);
+    assert.deepEqual(Array.from(indices), [1, 0, n - 1, n + 1, n, n + 2]);
+    const shading = mesh.getAttribute("contact");
+    assert.ok(shading.normalized);
+    assert.equal(shading.array[n - 1], 190);
+    assert.equal(shading.array[n], 27);
+    assert.equal(mesh.getAttribute("position").count, n + 3);
+  }
+});
+
 test("the assembled body retains every selectable range, group and connection", async (t) => {
   t.mock.method(globalThis, "fetch", async (url: string) => {
     assert.ok(url.startsWith("/models/"));
