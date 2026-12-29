@@ -26,7 +26,8 @@ const stops = [
   [285, "Liver → heart", "liver", "liver", "Liver out"],
   [376, "Into the right heart", "heart", "returning", "Venous blood"],
   [462, "Heart → lungs", "lungs", "lungs", "Lung blood"],
-  [574, "Lungs → left heart", "heart", "lungs", "Lung blood"],
+  [532, "At the air sac", "lungs", "lungs", "Lung blood"],
+  [616, "Lungs → left heart", "heart", "lungs", "Lung blood"],
   [692, "Out through the aorta", "heart", "arterial", "Arterial blood"],
   [813, "Arteries → muscle", "muscle", "arterial", "Arterial blood"],
   [932, "At the muscle", "muscle", "muscle", "Muscle blood"],
@@ -53,8 +54,8 @@ export function liverMoment(value: number) {
 
 // Spend the arterial stretch on arrival and the final stop on the swap.
 export function exchangeMoment(value: number) {
-  const start = stops[7][0],
-    destination = stops[8][0];
+  const start = stops[8][0],
+    destination = stops[9][0];
   if (!(value >= start && value <= 1000)) return;
   return value < destination
     ? 0.04 + (0.2 * (value - start)) / (destination - start)
@@ -70,15 +71,25 @@ export function arrivalSite(usual: Frame) {
   return glucoseSamples[Math.min(5, Math.max(0, recruited - 1))];
 }
 export function muscleMoment(value: number, ring: GlucoseSample) {
-  const start = stops[7][0];
+  const start = stops[8][0];
   if (value < start || value > 1000) return;
   const end = crossingStops(ring.id).at(-1)! / 100;
   return 0.76 + ((Math.min(1, end + 0.024) - 0.76) * (value - start)) / (1000 - start);
 }
 
+// The vessel front reaches the lung at .574 on the existing route.
+// Use a local capillary view between ejection and the next filling.
+// The two halves of this view straddle that same arrival.
+export function lungMoment(value: number) {
+  const start = stops[5][0],
+    end = stops[6][0];
+  if (!(value >= start && value < end)) return;
+  return (value - start) / (end - start);
+}
+
 // These are representative beats along the same illustrated trip.
 // Stay on the heart's clock for the local opening, never advance meal time.
-const valves = ["tricuspid", "pulmonary", "mitral", "aortic"] as const;
+const valves = ["tricuspid", "pulmonary", undefined, "mitral", "aortic"] as const;
 export function foodPassage(value: number) {
   const stop = foodStop(value);
   const valve = valves[stop - 3];

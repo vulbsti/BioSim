@@ -322,6 +322,7 @@ import {
   mealSamples,
   mealHeartWindow,
   gutEntryWindow,
+  lungMealWindow,
   exchangeWindow,
   muscleEntryWindow,
   mealLiverWindow,
@@ -419,6 +420,7 @@ import {
   muscleMoment,
   foodPassage,
   liverMoment,
+  lungMoment,
   FoodJourney,
   FoodStop,
   useFoodJourney,
@@ -462,7 +464,8 @@ import { BileGuide } from "./BileGuide";
 import { exchangeSeat } from "./carbonCellStudy";
 import { CircuitBranches } from "./CircuitBranches";
 import { branchKey, type CircuitAtlas } from "./circuitNetwork";
-import { CircuitGlass, CircuitReading, CarbonRates, RideProgress } from "./CircuitPanel";
+import { mealLungStudy, mealGas, mealInLung } from "./mealLung";
+import { CircuitGlass, CircuitReading, CarbonRates, RideProgress, LungMealReading } from "./CircuitPanel";
 import { circuitCell } from "./circuitCell";
 import { bloodSample, bloodWindows } from "./bloodSample";
 import { Samples } from "./Delivery";
@@ -3543,6 +3546,7 @@ export function BodyView(props: Props) {
     portion !== "Protein" &&
     muscleMoment(trip.clock.current, arrival) !== undefined &&
     recruitment(props.frame, 1).sugar;
+  const foodLung = mealPump && lungMoment(trip.clock.current) !== undefined && mealBlood.lungs > 0;
   const foodHeart = mealPump ? foodPassage(trip.clock.current) : undefined;
   const foodLiver =
     mealPump && liverMoment(trip.clock.current) !== undefined
@@ -4945,7 +4949,7 @@ export function BodyView(props: Props) {
           camera.aspect < 0.94 ? Math.max(9.6, 5.85 / camera.aspect) : Math.max(4.95, 9.85 / camera.aspect);
         center.set(0, 0, 0);
         camera.near = 0.025;
-      } else if (mode === "blood-ride") {
+      } else if (mode === "blood-ride" || mode === "meal-lung") {
         center.set(0, 0, 0);
         size = Math.max(1.68, 1.57 / camera.aspect);
         camera.near = 0.009;
@@ -6397,7 +6401,7 @@ export function BodyView(props: Props) {
           .copy(camera.aspect < 0.94 ? new T.Vector3(-0.18, 0.57, 1) : new T.Vector3(-0.63, 0.14, 1))
           .setLength(distance)
           .add(center);
-      else if (mode === "blood-ride") camera.position.set(0, 0, distance).add(center);
+      else if (mode === "blood-ride" || mode === "meal-lung") camera.position.set(0, 0, distance).add(center);
       else if (mode === "oxygen-loop") camera.position.set(-0.177, 0.082, 1).setLength(distance).add(center);
       else if (mode === "lung-loop")
         camera.position
@@ -8327,6 +8331,13 @@ export function BodyView(props: Props) {
           ? gutMoment(live.current.trip.clock.current)
           : undefined;
       if (gutAt !== undefined && !board.querySelector('[data-loupe="food-gut"][data-rect]')) dirty = true;
+      const aminoMeal = live.current.nutrient === "Protein";
+      const mealAtLung =
+        foodAt >= 0 && live.current.windows && live.current.trip.available && mealInLung(f, aminoMeal) > 0
+          ? lungMoment(live.current.trip.clock.current)
+          : undefined;
+      if (mealAtLung !== undefined && !board.querySelector('[data-loupe="food-lung"][data-rect]'))
+        dirty = true;
       const liverAt =
         foodAt >= 0 && live.current.trip.available && live.current.windows
           ? liverMoment(live.current.trip.clock.current)
@@ -10612,6 +10623,7 @@ export function BodyView(props: Props) {
           : (sweatMetric ?? "");
       if (canvas.dataset.muscleAt && muscleAt === undefined) delete canvas.dataset.muscleAt;
       if (canvas.dataset.liverAt && !exchange?.direction) delete canvas.dataset.liverAt;
+      if (canvas.dataset.foodLung && mealAtLung === undefined) delete canvas.dataset.foodLung;
       if (canvas.dataset.foodValve && !pumpPass) delete canvas.dataset.foodValve;
       if (foodAt >= 0) canvas.dataset.bloodAt = foodAt.toFixed(5);
       else if (canvas.dataset.bloodAt) delete canvas.dataset.bloodAt;
@@ -11682,6 +11694,17 @@ export function BodyView(props: Props) {
         );
         renderer.localClippingEnabled = clipping;
         canvas.dataset.liverAt = liverAt.toFixed(4);
+      } else if (mealAtLung !== undefined && board.querySelector('[data-loupe="food-lung"]')) {
+        const q = responseSection("meal-lung");
+        const sample = mealLungStudy(aminoMeal ? "blood-trip~amino" : "blood-trip~glucose", "")!;
+        q.update(f, 0, 0, "", 1, mealAtLung, false, sample);
+        q.group.visible = false;
+        loupes ??= mealWindows(renderer, canvas);
+        loupes.draw(camera, board, f, 0, null, [lungMealWindow], () => q);
+        canvas.dataset.foodLung = mealAtLung.toFixed(4);
+        const amount = board.querySelector("[data-lung-oxygen]");
+        const here = String(mealGas(f, mealAtLung));
+        if (amount && amount.textContent !== here) amount.textContent = here;
       } else if (
         pumpPass &&
         beatCycle.current &&
@@ -13069,7 +13092,8 @@ export function BodyView(props: Props) {
                   {previousSide && inlets
                     ? "Atrium"
                     : depth.parent === "blood-trip" ||
-                        ((depth.liverPass || depth.kind === "villus") && bloodMapCargo(depth.parent))
+                        ((depth.liverPass || depth.kind === "villus" || depth.kind === "meal-lung") &&
+                          bloodMapCargo(depth.parent))
                       ? "Blood map"
                       : depth.kind === "chambers" && depth.parent === "exercise"
                         ? "Exercise"
@@ -14403,6 +14427,13 @@ export function BodyView(props: Props) {
                   </button>
                 ))}
               </div>
+            )}
+            {depth.kind === "meal-lung" && props.clip && (
+              <LungMealReading
+                clock={props.clip}
+                f={props.frame}
+                amino={depth.bloodNutrient === "aminoAcids"}
+              />
             )}
             {depth.kind === "blood-ride" && props.clip && (
               <RideProgress
@@ -23482,6 +23513,32 @@ export function BodyView(props: Props) {
                   : foodLiver.direction < 0
                     ? "Net release"
                     : "Net uptake"}
+              </b>
+            </span>
+          </button>
+        </div>
+      )}
+      {state === "ready" && foodLung && (
+        <div className="liveTissue mealPump" data-loupe="food-lung" data-protein={portion === "Protein"}>
+          <i aria-hidden="true" />
+          <button
+            type="button"
+            className="glass"
+            aria-label="Enter lung blood"
+            onClick={() => {
+              const phase = lungMoment(trip.clock.current);
+              if (phase === undefined) return;
+              trip.pause();
+              study(
+                address("meal-lung", portion === "Protein" ? "blood-trip~amino" : "blood-trip~glucose"),
+                phase,
+              );
+            }}
+          >
+            <span className="insideGlass">
+              <span>{portion === "Protein" ? "Amino acid" : "Glucose"} by air sac ↗</span>
+              <b>
+                O₂ <strong data-lung-oxygen="" /> mL/L
               </b>
             </span>
           </button>

@@ -122,6 +122,7 @@ import { fatStudy } from "./lipids";
 import { wallStudy } from "./wallStudy";
 import { iliacStudy, iliacAddress, type IliacView } from "./iliacStudy";
 import { circuitStudy, rideStudy } from "./circuitStudy";
+import { mealLungStudy } from "./mealLung";
 import { gasCellStudy } from "./carbonCellStudy";
 import { carbonStudy } from "./carbonStudy";
 import { heldCircuit } from "./circuitStops";
@@ -228,6 +229,7 @@ export type StudyKind =
   | "gas-cell"
   | "oxygen-loop"
   | "blood-ride"
+  | "meal-lung"
   | "capacity"
   | "hemoglobin"
   | "alveoli"
@@ -337,6 +339,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   "gas-cell": "Red cell · molecular view",
   "oxygen-loop": "Lung to thigh · illustrated timing",
   "blood-ride": "Red cell · magnified passage",
+  "meal-lung": "Lung · magnified sample",
   capacity: "Hemoglobin · relative amounts",
   hemoglobin: "Red cell · molecular scale",
   amylase: "Saliva · one starch chain",
@@ -941,6 +944,7 @@ export function studyFor(
   if (focus === "vessels" && id === "run" && name === "iliac") return iliacStudy(parent, target, sample);
   if (focus === "vessels" && id === "run" && name === "gas-cell")
     return gasCellStudy(parent, target, sample === "lung");
+  if (focus === "lungs" && id === "meal" && name === "meal-lung") return mealLungStudy(parent, target);
   if (focus === "vessels" && id === "run" && name === "blood-ride") {
     const trip = unpackStudy(parent);
     const carbon =

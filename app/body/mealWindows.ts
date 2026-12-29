@@ -207,6 +207,13 @@ export const exchangeWindow = {
   scale: 10.3,
   direction: [0, 0, 1],
 } as const;
+export const lungMealWindow = {
+  key: "food-lung",
+  kind: "meal-lung",
+  point: [-69, 1378, -27],
+  scale: 1.52,
+  posed: true,
+} as const;
 export function mealHeartWindow(side: "rv" | "lv") {
   return { ...(side === "rv" ? rightHeart : leftHeart), key: "food-pump" } as const;
 }
@@ -878,6 +885,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       const mealPump =
         items[0]?.key === "food-gut" ||
         items[0]?.key === "food-pump" ||
+        items[0]?.key === "food-lung" ||
         items[0]?.key === "food-liver" ||
         items[0]?.key === "food-muscle";
       const leg = items[0]?.key === "leg-tissue";

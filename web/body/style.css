@@ -17621,3 +17621,22 @@ body:has(.whereAtlas[open]) {
     }
   }
 }
+
+.whole .mealLungLevels {
+  display: flex;
+  color: #ffd571;
+  gap: 0.9em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(11px, 1.1vw, 14px);
+  &[data-amino="true"] {
+    color: #ff9c7e;
+  }
+  b {
+    font-weight: 600;
+    color: #86def9;
+  }
+}
+.whole .mealPump[data-loupe="food-lung"] .insideGlass b {
+  color: #8ae4ff;
+}

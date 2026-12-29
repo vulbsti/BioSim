@@ -125,6 +125,7 @@ const local: Partial<Record<StudyKind, Site>> = {
   iliac: "arteries",
   "oxygen-loop": "arteries",
   "blood-ride": "arteries",
+  "meal-lung": "lungs",
   capacity: "arteries",
   hemoglobin: "arteries",
   adipose: "skin",

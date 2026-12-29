@@ -191,6 +191,7 @@ export const specimens: Record<
   iliac: iliacScene,
   "oxygen-loop": oxygenCircuit,
   "blood-ride": circuitCell,
+  "meal-lung": circuitCell,
   "caval-return": cavalReturn,
   chambers: cardiacSection,
   adrenal: (m, side) => adrenalScene(m, side === "right"),

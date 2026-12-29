@@ -19403,8 +19403,8 @@ test("a meal crosses both sides of the pump only during the four solved openings
     const c = heartCycle({ heartRate, strokeVolume: 76, map: 90, sympathetic: heartRate > 90 ? 0.67 : 0.18 });
     for (const [start, end, key, room, filling] of [
       [376, 462, "tricuspid", "rv", true],
-      [462, 574, "pulmonary", "rv", false],
-      [574, 692, "mitral", "lv", true],
+      [462, 532, "pulmonary", "rv", false],
+      [616, 692, "mitral", "lv", true],
       [692, 813, "aortic", "lv", false],
     ] as const) {
       const volumes = [];
@@ -20296,5 +20296,62 @@ test("With the red cell on the carbon return, the marker and visits follow the s
     }
   } finally {
     tissue.dispose();
+  }
+});
+
+test("Lung blood on a meal trip takes up oxygen while its meal markers stay on the blood side", async () => {
+  const { lungMoment, foodPassage } = await import("../../app/body/FoodJourney");
+  const { mealGas } = await import("../../app/body/mealLung");
+  const frames = timeline("meal", 75, false, null, "mixed"),
+    f = frames[120];
+  assert.equal(lungMoment(531.999), undefined);
+  assert.equal(lungMoment(616), undefined);
+  assert.equal(lungMoment(574), 0.5);
+  assert.equal(mealGas(f, 0), Math.round(f.venousContent));
+  assert.equal(mealGas(f, 1), Math.round(f.content));
+  const trip = circuitCell();
+  const point = new T.Vector3();
+  const wall = trip.group.getObjectByName("air wall")!;
+  const here = (name: string) =>
+    trip.group.getObjectsByProperty("name", name).filter((m) => m.visible && m.parent!.visible) as T.Mesh[];
+  try {
+    for (const nutrient of ["glucose", "amino"]) {
+      const path = address("meal-lung", "blood-trip~" + nutrient);
+      const view = studyFor("lungs", path, "meal", true)!;
+      assert.equal(view.bloodNutrient, nutrient === "amino" ? "aminoAcids" : "glucose");
+      assert.equal(studyFor("lungs", targetAddress(view, "cargo"), "meal", true)!.target, "cargo");
+      assert.equal(stepsOf(view).length, 4);
+      for (let n = 532; n < 616; n++) {
+        const t = lungMoment(n)!;
+        assert.equal(foodPassage(n), undefined);
+        assert.ok(mealGas(f, t) <= mealGas(f, t + 0.001));
+        trip.update(f, 0, 0, "", 1, t, false, view);
+        trip.group.updateMatrixWorld(true);
+        const markers = here("cargo");
+        assert.ok(markers.length && wall.visible);
+        for (const marker of markers) {
+          const coords = marker.geometry.getAttribute("position");
+          for (let i = 0; i < coords.count; i++) {
+            point.fromBufferAttribute(coords, i).applyMatrix4(marker.matrixWorld);
+            assert.ok(
+              point.y < wall.position.y + exchangeBoundary(point.x - wall.position.x),
+              "meal marker in air",
+            );
+          }
+        }
+        const at = markers[0].getWorldPosition(point);
+        at.z = 2.5;
+        assert.equal(trip.pick(new T.Raycaster(at, new T.Vector3(0, 0, -1))), "cargo");
+      }
+      trip.update(f, 0, 0, "cargo", 1, 0.5, false, view);
+      assert.equal((here("cargo")[0].material as T.Material).opacity, 1);
+      assert.ok((here("cell")[0].material as T.Material).opacity < 0.2);
+      trip.update(frames[0], 0, 0, "", 1, 0.5, false, view);
+      assert.equal(here("cargo").length, 0);
+      assert.ok(here("oxygen").length);
+    }
+    assert.equal(studyFor("lungs", "meal-lung~blood-trip!fat", "meal"), null);
+  } finally {
+    trip.dispose();
   }
 });
