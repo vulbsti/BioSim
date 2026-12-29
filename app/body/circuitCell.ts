@@ -1,5 +1,5 @@
 import * as T from "three";
-import { diorama, tissue, v3, sin, cos, pi, smooth, noise, type InteriorScene } from "./tissue";
+import { diorama, sheet, tissue, v3, sin, cos, pi, smooth, noise, type InteriorScene } from "./tissue";
 import { cellGeometry, markerVertices, oxygenPerPair } from "./micro";
 import { flexibleCell, cupAt } from "./capillaryCell";
 import { exchangeTissue, exchangeWindow } from "./circuitExchange";
@@ -7,10 +7,54 @@ import { returnTime } from "./carbonStudy";
 import { carbonTracer } from "./carbonTrail";
 import { runSample } from "./circuitStudy";
 
+// A continuous inner surface. Irregular elongated territories share
+// their edges, so a tap sees one lining even when the cells fade.
+// Positions in the wall are fixed while the camera travels past.
+function vesselLining() {
+  const s = sheet(102, 288);
+  const seeds = Array.from({ length: 12 * 9 }, (_, k) => ({
+    x: (k % 12) - 5.5 + 0.67 * (noise(411 + k) - 0.5),
+    y: Math.floor(k / 12) - 4 + 0.59 * (noise(49 + k) - 0.5),
+    tone: 0.62 + 0.43 * noise(143 + k),
+    size: 0.19 + 0.085 * noise(175 + k),
+  }));
+  for (let i = 0, k = 0; i <= s.rows; i++) {
+    const a = (i / s.rows - 0.5) * (pi + 0.63);
+    for (let j = 0; j <= s.columns; j++, k++) {
+      const x = 12.8 * (0.5 - j / s.columns);
+      const u = x / 1.67 + 0.07 * sin(4.6 * a + 1.75 * x) + 0.035 * sin(x * 3.3 + a * 11.6);
+      const v = a * 1.41 + 0.103 * sin(x * 3.4 + 2.7 * a) + 0.026 * cos(x * 9.6 + 5 * a);
+      let near = 100,
+        next = 100,
+        nearest = seeds[0];
+      for (const seed of seeds) {
+        const distance = (u - seed.x) ** 2 + (v - seed.y) ** 2;
+        if (distance < near) {
+          next = near;
+          near = distance;
+          nearest = seed;
+        } else if (distance < next) next = distance;
+      }
+      const edge = smooth(0.01, 0.1, next - near);
+      const bulge = (1 - smooth(0, 0.44, near)) * edge;
+      const core = 1 - smooth(0.27, 1, ((u - nearest.x) / nearest.size) ** 2 + ((v - nearest.y) / 0.22) ** 2);
+      const r = 0.846 - 0.029 * bulge - 0.039 * core + 0.008 * (1 - edge) + 0.008 * sin(4 * x - a * 7);
+      s.points.setXYZ(k, x, r * sin(a), -r * cos(a));
+      const shade = nearest.tone * (0.6 + 0.29 * edge + 0.24 * bulge) * (0.44 + 0.43 * cos(a));
+      s.color.setXYZ(k, shade * (1 - 0.66 * core), shade * (1 - 0.75 * core), shade * (1 + 0.11 * core));
+    }
+  }
+  s.finish();
+  const lining = tissue(0xac3844, "vessel", 0.462, 9.16, 0.013);
+  lining.vertexColors = true;
+  lining.side = T.FrontSide;
+  return new T.Mesh(s.g, lining);
+}
+
 // A close camera travels with an illustrative red cell. Counts refer to
 // equal volumes of blood, not to molecules on a single membrane.
 export function circuitCell(): InteriorScene {
-  const d = diorama();
+  const d = diorama(0.1);
   const air = exchangeTissue(d, true),
     muscle = exchangeTissue(d, false);
   // Tilt the disc into the current as it enters a narrow reach. The
@@ -36,27 +80,11 @@ export function circuitCell(): InteriorScene {
   const cell = d.add("cell", new T.Mesh(profile, face));
   const arterial = new T.Color(0xcb2615),
     spent = new T.Color(0x540125);
-  const lumen = d.add(
-    "wall",
-    new T.Mesh(
-      new T.CylinderGeometry(0.84, 0.84, 6, 84, 1, true, 0, 2 * pi),
-      tissue(0x812039, "vessel", 0.43, 1.15, 0.06),
-    ),
-  );
-  lumen.rotation.z = pi / 2;
-  lumen.material.side = T.BackSide;
-  const oval = new T.SphereGeometry(1, 36, 20);
-  const endothelium = tissue(0xab3448, "vessel", 0.4, 11.7, 0.009);
-  const lining = Array.from({ length: 44 }, (_, i) => {
-    const m = d.add("wall", new T.Mesh(oval, endothelium));
-    const a = pi * (0.049 + 0.091 * (i % 11));
-    const r = 0.85 + 0.03 * noise(40 + i);
-    m.rotation.set(pi / 2 - a, 0, 0.07 * sin(6 * i));
-    m.scale.set(0.66 + 0.11 * noise(i + 70), 0.148 + 0.054 * noise(50 + i), 0.116 + 0.072 * noise(61 + i));
-    m.position.set(0, r * cos(a), -r * sin(a));
-    return m;
-  });
-  const others = [-1, 1].map(() => d.add("blood", new T.Mesh(profile, face)));
+  const lumen = d.add("wall", vesselLining());
+  const endothelium = lumen.material;
+  const nearby = tissue(0xcb2413, "vessel", 0.355, 9.3, 0.003);
+  nearby.vertexColors = true;
+
   const blue = new T.MeshStandardMaterial({
     color: 0x50e7ff,
     roughness: 0.21,
@@ -78,8 +106,9 @@ export function circuitCell(): InteriorScene {
   // a much wider lumen. The density of this field is illustrative.
   const behind = tissue(0x922317, "vessel", 0.46, 8.3, 0.006);
   const company = d.add("stream", new T.InstancedMesh(cellGeometry(), behind, 26));
+  const others = [-1, 1].map(() => d.add("stream", new T.Mesh(profile, nearby)));
   const drift = new T.Object3D();
-  const origins = lining.map((m) => m.position.clone());
+
   function surround(t: number, id: string, part: number) {
     const heart = id === "left" || id === "right";
     const passage = heart ? smooth(0, 0.23, part) * (1 - smooth(0.81, 1, part)) : 0;
@@ -87,14 +116,9 @@ export function circuitCell(): InteriorScene {
       smooth(0.115, 0.189, t) * (1 - smooth(0.404, 0.475, t)) +
       smooth(0.603, 0.679, t) * (1 - smooth(0.937, 1, t));
     const width = 1 + open * (2.8 + passage * 1.25);
-    lumen.scale.set(width, 1, width);
-    for (const [j, m] of lining.entries()) {
-      m.position.copy(origins[j]).multiplyScalar(width);
-      m.scale.x = 0.68 / width;
-      m.visible = width < 2;
-      m.position.x = ((Math.floor(j / 11) - t * 12 + noise(j % 11) * 2 + 16) % 4) - 2;
-    }
-    company.visible = open > 0.012;
+    lumen.scale.set(1, width, width);
+    lumen.position.x = (0.5 - t) * 5.3;
+    company.visible = open > 0.17;
     behind.color.copy(face.color).multiplyScalar(0.56);
     if (!company.visible) return;
     for (let i = 0; i < company.count; i++) {
@@ -116,7 +140,9 @@ export function circuitCell(): InteriorScene {
         0.21 * i + 0.24 * spin,
         0.42 * i + 0.39 * w,
       );
-      drift.scale.setScalar(0.78 + 0.09 * noise(i));
+      // Further rows only resolve once the lumen is wide enough.
+      const appears = row < 3 ? smooth(0.17, 0.48, open) : smooth(0.54, 0.93, open);
+      drift.scale.setScalar(appears * (0.78 + 0.09 * noise(i)));
       drift.updateMatrix();
       company.setMatrixAt(i, drift.matrix);
     }
@@ -134,9 +160,22 @@ export function circuitCell(): InteriorScene {
     );
     m.updateMatrix();
   }
+  const wall = new Set<T.Material>();
+  d.group.traverse((o) => {
+    if (o instanceof T.Mesh && !["cell", "oxygen", "stream"].includes(o.name)) wall.add(o.material);
+  });
+  const carrying = new Set<T.Material>([blue]);
   let tracer: ReturnType<typeof carbonTracer> | undefined;
   return {
     ...d,
+    pick(ray) {
+      for (const { object } of d.hits(ray)) {
+        // A section of the exchanging wall is present only at its stop.
+        // Hidden groups must not intercept the cells on the open route.
+        if (object.parent && !object.parent.visible) continue;
+        return ["cell", "oxygen", "stream"].includes(object.name) ? object.name : "wall";
+      }
+    },
     update(f, _, __, target, ___, t = 0, _late, study) {
       const carbon = study?.carbonLoop ? t : undefined;
       if (carbon !== undefined) t = returnTime(carbon);
@@ -150,7 +189,8 @@ export function circuitCell(): InteriorScene {
       air(part, load ? bend : 0);
       muscle(part, release ? bend : 0);
       face.color.copy(spent).lerp(arterial, tint);
-      endothelium.color.set(0x942336).lerp(new T.Color(load ? 0xe68d80 : 0xb34926), bend);
+      nearby.color.copy(face.color).multiplyScalar(0.78);
+      endothelium.color.set(0x942336).lerp(new T.Color(load ? 0xbe7465 : 0xac5137), bend);
       surround(t, id, part);
       for (const [i, m] of others.entries()) {
         m.position.set(
@@ -200,7 +240,7 @@ export function circuitCell(): InteriorScene {
         }
         pair.rotation.set(0.22 * sin(angle + j), 0.27 * cos(angle + 2 * j), angle * 2 + 0.7 * j + 4 * gap);
       }
-      d.focus(target);
+      d.focus(target, target === "wall" ? wall : target === "cell" ? carrying : undefined);
     },
   };
 }

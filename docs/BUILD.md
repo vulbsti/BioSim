@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [A red cell in the working thigh](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=oxygen-loop~oxygen-map&phase=.548&still=1) · [PR 901](https://github.com/vulbsti/BioSim/pull/901). Move from the large artery into the muscle and back out through the vein. The cell bends into a cup and recovers as the lumen opens. Try the [lung end](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=oxygen-loop~oxygen-map&phase=.09&still=1) too.
+**Current work.** [Ride with a red cell](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=blood-ride~oxygen-loop!oxygen-map&phase=.542&still=1) · [PR 902](https://github.com/vulbsti/BioSim/pull/902). Tap the cell, then oxygen, then the wall as you move through the lung and thigh. Choose the named structure above the cell to see the tissue on the other side. **Back to trip** returns to the [whole route](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=oxygen-loop~oxygen-map&phase=.548&still=1).
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Let someone travel with the cell, inspect the bending rim and the oxygen on it, then step back onto the same body route. Check the return through muscle and the lung with and without the hemoglobin example.
+**Next visible work.** Keep a person oriented while riding with a cell. Locate the current sample in the body using the same path as the larger circulation view. Check that the location travels in reverse when the visitor scrubs backwards, including a direct link.
 
-**Verification so far.** The 895 suite passed 618 Body and 18 Pulse checks. The 900 suite is running. The 888 browser walk reached the blood inputs where a click hit a control behind the open dialog. The remaining scenarios are running on 900 with the click scoped to the dialog. Checked 24 stops visually. Measured the mesh at 1,001 positions. Its volume varied by less than 0.33% and area by less than 1%. It stayed on the blood side of the exchange wall. Tested entry and return through nine sites on desktop and phone layouts. These checks cover the illustrative geometry. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 900 suite passed 619 Body and 18 Pulse checks. The 888 browser walk reached the blood inputs where an ambiguous button name targeted a control behind the open dialog. The remaining scenarios are running on 900 with that click scoped to the dialog. Nine focused checks passed. Tested a tap on the mesh, a trip into muscle with the lower hemoglobin example, a shared link, a return and a visit to the lung on desktop and phone layouts. Checked camera, clock, oxygen and selection. Reviewed the openings, the wider vessel and full-screen focus on the exchange. Checked the carbon departures and the return through muscle. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Travel with the cell from lung to working muscle · [PR 902](https://github.com/vulbsti/BioSim/pull/902)
+
+Ride cell opens the magnified blood sample directly from the body. Follow the rim as it folds, or select the oxygen, wall or neighbouring cells in place. Oxygen symbols cross a layered cut. A continuous curved lining replaces overlapping ovals. The route, selected part and oxygen reading survive a visit into an organ, including from a shared link. The CO₂ replay starts on the two central muscle mitochondria across screen widths.
 
 ### 29 December · Carry a folding red cell through both exchange beds · [PR 901](https://github.com/vulbsti/BioSim/pull/901)
 

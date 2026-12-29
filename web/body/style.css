@@ -15645,6 +15645,41 @@ body:has(.whereAtlas[open]) {
   display: flex;
   gap: 6px;
 }
+.whole .liveTissue.circuitGlass .rideCellStart {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: 0;
+  z-index: 4;
+  pointer-events: auto;
+  white-space: nowrap;
+  padding: 5px 10px;
+  min-height: 26px;
+  font-size: clamp(11px, 1vw, 14px);
+  font-weight: 650;
+  line-height: 1.13;
+  color: #e9fcfb;
+  background: #142630e8;
+  border: 1px solid #82cfbfce;
+  border-radius: 32px;
+}
+.whole .liveTissue.circuitGlass .rideCellStart:is(:focus-visible, :hover) {
+  color: #10322e;
+  background: #92efd9;
+}
+.whole .rideOxygen {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-transform: none;
+  color: #92eaff;
+  white-space: nowrap;
+  font-size: clamp(11px, 1.1vw, 14px);
+  font-variant-numeric: tabular-nums;
+}
+.whole .rideOxygen button {
+  text-transform: capitalize;
+}
 .liveTissue.circuitGlass {
   color: #87e4fd;
   border-radius: 50%;

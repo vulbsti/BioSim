@@ -67,25 +67,28 @@ export function clockFor(
 ) {
   if (!d?.replay) return;
   // One replay can be viewed at two scales or from adjacent sites.
-  const key = d.cellFuel
-    ? "crista"
-    : d.insulinInflow
-      ? "insulin-inflow"
-      : d.kind === "bsep"
-        ? "canaliculus"
-        : d.canal !== undefined
-          ? "bile-path"
-          : d.kind === "salivary"
-            ? "chew"
-            : d.evening
-              ? "night"
-              : d.turn
-                ? "balance"
-                : d.thyroid
-                  ? "thyroid"
-                  : d.calcium
-                    ? "parathyroid"
-                    : d.kind;
+  const key =
+    d.kind === "blood-ride"
+      ? "oxygen-loop"
+      : d.cellFuel
+        ? "crista"
+        : d.insulinInflow
+          ? "insulin-inflow"
+          : d.kind === "bsep"
+            ? "canaliculus"
+            : d.canal !== undefined
+              ? "bile-path"
+              : d.kind === "salivary"
+                ? "chew"
+                : d.evening
+                  ? "night"
+                  : d.turn
+                    ? "balance"
+                    : d.thyroid
+                      ? "thyroid"
+                      : d.calcium
+                        ? "parathyroid"
+                        : d.kind;
   const cached = cache.get(key);
   if (cached) return cached;
   const clock = new SceneClock(d.replay, auto && !(d.cellFuel && d.noGradient));

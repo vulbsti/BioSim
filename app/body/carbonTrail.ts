@@ -32,7 +32,12 @@ export function carbonTracer(d: Section) {
     const o = [atom(edge, 0.036), atom(edge, 0.036), atom(edge, 0.036)],
       h = atom(pale, 0.02);
     const sources = d.group.getObjectsByProperty("name", "mitochondrion");
-    const origin = sources[j ? 2 : 4];
+    // Anchor both departures to the visible centre of the cut. The
+    // wall extends beyond the camera, especially on a tall screen.
+    const localX = j ? -0.55 : 0;
+    const origin = sources.reduce((best, site) =>
+      Math.abs(site.position.x - localX) < Math.abs(best.position.x - localX) ? site : best,
+    );
     const start = v3(),
       end = v3(j ? -0.155 : 0.18, 0.554, 0.42);
     const inCell = v3(),

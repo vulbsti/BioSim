@@ -11,6 +11,7 @@ import { coronarySection } from "./coronarySection";
 import { aorticArch } from "./aorta";
 import { wallWindow } from "./wallWindow";
 import { iliacScene } from "./iliac";
+import { circuitCell } from "./circuitCell";
 import { oxygenCircuit } from "./oxygenCircuit";
 import { cavalReturn } from "./cavalReturn";
 import { cardiacSection } from "./chamberSection";
@@ -189,6 +190,7 @@ export const specimens: Record<
   "vessel-wall": wallWindow,
   iliac: iliacScene,
   "oxygen-loop": oxygenCircuit,
+  "blood-ride": circuitCell,
   "caval-return": cavalReturn,
   chambers: cardiacSection,
   adrenal: (m, side) => adrenalScene(m, side === "right"),
