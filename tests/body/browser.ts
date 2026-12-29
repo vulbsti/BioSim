@@ -36959,4 +36959,47 @@ async function inspectLocalReplays(
       assert.equal(await pop.count(), 0);
     }
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~cutaway~~inside&angle=gastric-cavity&pose=0,0,1,0,0,0&phase=.45&still=1&full=1&cut=57",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-extent=gastric-cavity]");
+    await cv.waitFor();
+    const distance = p.getByLabel("Travel inside stomach");
+    const source = p.getByRole("button", { name: "Inspect the source of gastric juice" });
+    const selection = cv.and(p.locator("canvas[data-target=pit-8]"));
+    const release = p.getByLabel("Scrub gastric secretion");
+    await source.waitFor();
+    const before = await cv.getAttribute("data-camera");
+    const area = await cv.boundingBox();
+    await click("Hide controls");
+    await source.waitFor({ state: "hidden" });
+    await click("Show controls");
+    await source.waitFor();
+    await click("Over pool");
+    await source.waitFor({ state: "hidden" });
+    await click("By folds");
+    const tag = source.locator("span");
+    if (await p.evaluate(() => navigator.maxTouchPoints > 0)) await tag.tap();
+    else await tag.click();
+    await selection.waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), before);
+    assert.deepEqual(await cv.boundingBox(), area);
+    assert.equal(await distance.inputValue(), "57");
+    assert.equal(await release.inputValue(), "31");
+    await p.getByRole("button", { name: "Open the gland beneath Pit 8" }).waitFor();
+    await click("Juice on the fold");
+    await click("Follow juice");
+    await p.locator("canvas[data-extent=along-pit-8]").waitFor();
+    assert.equal(await release.inputValue(), "42");
+    await click("Juice reaches the meal");
+    await p.getByRole("button", { name: "Food edge", exact: true }).waitFor();
+    await click("Back inside");
+    await selection.waitFor();
+    assert.equal(await distance.inputValue(), "57");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    assert.equal(await release.inputValue(), "76");
+  }
 }

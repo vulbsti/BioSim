@@ -1517,7 +1517,7 @@ export function studyFor(
             ? "Juice emerges from glands below the pit. The pale film traces it down the fold. Open One gland to see where it comes from."
             : follow
               ? "This pit is on the same wall. Follow juice switches the camera to this release."
-              : "This enlarged opening receives juice from glands below the lining. Move from At pit to Fold to follow the film. The pale colour makes clear liquid visible.",
+              : "Glands release clear gastric juice through this enlarged opening. Open Gland to look beneath the lining or Follow juice to travel with the pale film.",
       };
     if (id !== "meal" || cut.lumen || (target !== "coarse" && target !== "flake")) return cut;
     const big = target === "coarse";

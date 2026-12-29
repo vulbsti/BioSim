@@ -93,6 +93,18 @@ export function glandWindow(group: T.Group, pit: number) {
   } as const;
 }
 
+// Use one real opening as a landmark during the descent. Don't move
+// the cue to whichever secretion happens to be furthest along. This
+// section of the rail faces the same bank for meals of different sizes.
+export const foldPit = 8;
+export function juiceSource(group: T.Group, camera: T.PerspectiveCamera, travel: number) {
+  if (travel < 43 || travel > 64) return;
+  const mouth = glandWindow(group, foldPit);
+  if (!mouth) return;
+  const p = v3().fromArray(mouth.point).project(camera);
+  if (Math.abs(p.x) < 0.83 && p.y > -0.13 && p.y < 0.59 && Math.abs(p.z) <= 1) return p;
+}
+
 // A moving scope on the same rim and pool as the parent view.
 // Both landmarks move with the current squeeze. Keep the near wall
 // behind the eye including at the mouths on the opposite side.

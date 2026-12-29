@@ -162,7 +162,7 @@ import { gastricState, outletWindow, squeezeSeconds } from "./gastric";
 import { intestinalState, mixSpan } from "./intestine";
 import { sampleLens, isolatedCoil } from "./foodProtein";
 import { pitOnFold, cutShare, portionNumber, splitAt, samples as proteinSamples } from "./glandStudy";
-import { glandWindow, pitWindow, releaseWindow } from "./glandJuice";
+import { foldPit, glandWindow, juiceSource, pitWindow, releaseWindow } from "./glandJuice";
 import {
   cutPit,
   cutSites,
@@ -2192,6 +2192,7 @@ export function BodyView(props: Props) {
   const underPit = pit || travelPit ? gastricState(props.frame) : undefined;
   const [wetLanding, offerLanding] = useState("");
   const landingPin = useRef<HTMLButtonElement>(null);
+  const sourcePin = useRef<HTMLButtonElement>(null);
   const [edgeSite, markEdgeSite] = useState("");
   const contactPin = useRef<HTMLDivElement>(null);
   const [missedEdge, offerExample] = useState(false);
@@ -11040,6 +11041,17 @@ export function BodyView(props: Props) {
           tag.style.top = canvas.offsetTop + ((1 - p.y) * canvas.clientHeight) / 2 + "px";
         }
       }
+      if (sourcePin.current) {
+        const pin = sourcePin.current;
+        const cut = zone === "gastric-cavity" ? details.get("cutaway") : undefined;
+        const p = cut && juiceSource(cut.group, camera, live.current.opening);
+        pin.hidden = !p;
+        if (p) {
+          pin.style.left = canvas.offsetLeft + (1 + p.x) * canvas.clientWidth * 0.5 + "px";
+          pin.style.top = canvas.offsetTop + (1 - p.y) * canvas.clientHeight * 0.5 + "px";
+          pin.dataset.side = p.x > 0.16 ? "left" : "right";
+        }
+      }
       // At the end of either ride, offer a real contact only when it is
       // visible in the visitor's current view. The free Villi selection
       // still works anywhere, including above the liquid.
@@ -12355,6 +12367,22 @@ export function BodyView(props: Props) {
       {depth?.kind === "tunnel" && depth.washAt !== undefined && !onTip && !atContact && (
         <div ref={contactPin} className="locator glandPin" aria-hidden="true" data-contact-pin="" hidden />
       )}
+      {inStomach && !receivingView && !travelPit && (!depth.target || depth.target === "juice") && (
+        <button
+          ref={sourcePin}
+          className="wetVillus juiceSource"
+          type="button"
+          hidden
+          aria-label="Inspect the source of gastric juice"
+          onClick={() => {
+            live.current.moving = false;
+            props.freeze();
+            study(variant(depth, "inside", "pit-" + foldPit));
+          }}
+        >
+          <span>Juice source</span>
+        </button>
+      )}
       {depth &&
         ((depth.kind === "bend" && bendSeat === "in-bend" && !inspectingBend) ||
           (!!landingPit && props.id === "meal" && depth.target !== "wet-piece")) && (
@@ -12497,7 +12525,8 @@ export function BodyView(props: Props) {
                           (depth.kind === "tunnel" &&
                             (atContact || (onTip && !depth.tipCell && !depth.tipFlow)))
                           ? "(min-width: 900px) and (min-height:560px)"
-                          : submerged ||
+                          : (inStomach && (pit > 0 || travelPit > 0)) ||
+                              submerged ||
                               inColon ||
                               downTube ||
                               airDuct ||

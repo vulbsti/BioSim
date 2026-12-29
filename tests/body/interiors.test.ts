@@ -12275,7 +12275,7 @@ test("A held duodenal projection supplies one cell and two different exits durin
     s.dispose();
   }
 });
-import { pitWindow, releaseWindow } from "../../app/body/glandJuice";
+import { foldPit, juiceSource, pitWindow, releaseWindow } from "../../app/body/glandJuice";
 test("One pit keeps the phase of its gland, moving rim and meal contact in the paired views", () => {
   const v = gastricVista(),
     g = glandScene();
@@ -20381,5 +20381,39 @@ test("Lung blood on a meal trip takes up oxygen while its meal markers stay on t
     assert.equal(studyFor("lungs", "meal-lung~blood-trip!fat", "meal"), null);
   } finally {
     trip.dispose();
+  }
+});
+
+test("By folds keeps the labelled source on a visible gastric pit for meal and water", () => {
+  const s = stomachScene();
+  const ray = new T.Raycaster();
+  try {
+    for (const frame of [timeline("meal", 75, false, null, "mixed")[48], timeline("drink", 600)[16]]) {
+      const d = studyFor("stomach", "cutaway~cutaway~~inside", frame.water ? "drink" : "meal", true)!;
+      for (const phase of [0.17, 0.45, 0.91]) {
+        s.update(frame, 0, 0, "", 0.57, phase * squeezeSeconds, false, d);
+        s.group.updateMatrixWorld(true);
+        for (const [w, h] of [
+          [320, 499],
+          [568, 255],
+          [1366, 676],
+        ]) {
+          const eye = new T.PerspectiveCamera(passageEye.fov, w / h, 0.024, 500);
+          eye.position.z = passageEye.radius;
+          if (w === 320) eye.setViewOffset(w, h, 0, 104, w, h);
+          eye.updateMatrixWorld(true);
+          const p = juiceSource(s.group, eye, 57);
+          assert.ok(p);
+          ray.setFromCamera(new T.Vector2(p.x, p.y), eye);
+          assert.equal(s.pick(ray), "pit-" + foldPit);
+          assert.equal(juiceSource(s.group, eye, 95), undefined);
+          eye.rotateY(Math.PI);
+          eye.updateMatrixWorld(true);
+          assert.equal(juiceSource(s.group, eye, 57), undefined);
+        }
+      }
+    }
+  } finally {
+    s.dispose();
   }
 });
