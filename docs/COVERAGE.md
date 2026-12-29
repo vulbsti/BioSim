@@ -271,6 +271,8 @@ Follow the supply to one liver branch. The feeder stays in view during selection
 </details>
 
 ## Lungs
+**[Take a meal through the lung](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&trace=mealCirculating&angle=meal-route&bloodAt=.574&still=1&full=1).** Follow the blood past the pulmonary valve into the capillary and on to the mitral valve. The air sac window opens a local replay. Check that the meal marker stays in the blood while blue oxygen pairs cross. At zero meal time, the meal marker and the route window should be absent. The capillary is representative. It cannot track individual molecules through the atlas vessels.
+
 
 **Open Hemoglobin on a selected red cell.** Keep the sample’s position. Select **Iron** or **Heme** and drag **Passage** to see the enlarged protein load. Compare **Inlet** and **Outlet**, then return to the moving sample. A saved link keeps the comparison, section and path back through the duct. If no cell was selected, the two blood samples are available without the individual passage.
 

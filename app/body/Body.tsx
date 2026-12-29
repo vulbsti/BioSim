@@ -2167,6 +2167,18 @@ export default function Body() {
       pick(uptakeKinds[sample.transfer].metric);
       return;
     }
+    if (!focus && id === "meal" && next.startsWith("meal-lung~blood-trip!") && contactAt !== undefined) {
+      const sample = studyFor("lungs", next, id, mixed);
+      if (!sample?.bloodNutrient || !data?.frames[i].mealBlood[sample.bloodNutrient].lungs) return;
+      pauseClocks();
+      choose("lungs");
+      if (watchHome) rememberEntry("body");
+      if (currentTag) setPathTag(currentTag);
+      clockFor(replays, sample, false)?.seek(contactAt);
+      study(next);
+      pick(sample.bloodNutrient === "aminoAcids" ? "proteinPulmonary" : "taggedPulmonary");
+      return;
+    }
     if (!focus && id === "meal" && next.startsWith("sinusoid-wall~blood-trip!") && contactAt !== undefined) {
       const sample = studyFor("liver", next, id, mixed);
       const cargo = sample && bloodMapCargo(sample.parent);
@@ -2227,7 +2239,9 @@ export default function Body() {
           depth?.kind === "amino-exchange" ||
           depth?.kind === "chambers" ||
           (depth?.kind === "uptake" && depth.parent === "blood-trip"))) ||
-        ((depth?.liverPass || depth?.kind === "villus") && next === depth.parent && bloodMapCargo(next)))
+        ((depth?.liverPass || depth?.kind === "villus" || depth?.kind === "meal-lung") &&
+          next === depth.parent &&
+          bloodMapCargo(next)))
     ) {
       const m =
         depth.kind === "muscle-amino" ||

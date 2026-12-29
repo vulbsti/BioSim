@@ -31967,7 +31967,7 @@ async function followEventsFromBody(
   {
     const rail = p.getByLabel("Scrub nutrient route");
     const cv = p.locator(".bodyScene canvas");
-    const pump = p.locator(".mealPump[data-rect]");
+    const pump = p.locator('[data-loupe="food-pump"][data-rect]');
     for (const amino of [false, true]) {
       const trace = amino ? "proteinCirculating" : "mealCirculating";
       await p.goto(
@@ -32029,6 +32029,9 @@ async function followEventsFromBody(
       }
       await rail.fill("905");
       await p.locator('canvas[data-blood-at="0.90500"]').waitFor();
+      const muscle = p.locator('[data-loupe="food-muscle"][data-rect]');
+      await muscle.waitFor();
+      assert.equal(await muscle.getAttribute("data-sample"), amino ? "exchange" : "ring-6");
       assert.equal(await pump.count(), 0);
       assert.equal(await cv.getAttribute("data-food-valve"), null);
     }
@@ -36259,8 +36262,9 @@ async function inspectLocalReplays(
     await p.setViewportSize({ width: 568, height: 320 });
     await p.waitForTimeout(452);
     for (const [at, place] of [
-      ["518", "Lungs"],
-      ["633", "Lung veins"],
+      ["497", "Lungs"],
+      ["574", "Lungs"],
+      ["654", "Lung veins"],
       ["753", "Heart out"],
       ["873", "Arteries"],
       ["966", "Muscle"],
@@ -36852,5 +36856,75 @@ async function inspectLocalReplays(
     await oxygen.fill("6");
     await p.locator('.bloodLocator[data-stop="lung"]').waitFor();
     assert.equal(await ride.getAttribute("data-camera"), before);
+  }
+  {
+    const rail = p.getByLabel("Scrub nutrient route");
+    const pop = p.locator('[data-loupe="food-lung"][data-rect]');
+    const section = p.locator('canvas[data-tissue="meal-lung"][data-camera]');
+    const gas = p.getByLabel("Lung blood passage");
+    const readings = p.locator(".mealLungLevels");
+    for (const amino of [false, true]) {
+      const trace = amino ? "proteinCirculating" : "mealCirculating";
+      await p.goto(
+        url +
+          "?case=meal&dose=75&food=mixed&t=120&trace=" +
+          trace +
+          "&angle=meal-route&bloodAt=.497&still=1&full=1",
+      );
+      await ready();
+      await p.getByRole("button", { name: "Enter the pulmonary valve" }).waitFor();
+      await click("Next nutrient stop");
+      await pop.filter({ hasText: "174 mL/L" }).waitFor();
+      assert.equal(await rail.inputValue(), "574");
+      await click("Enter lung blood");
+      await section.waitFor();
+      await gas.waitFor();
+      assert.equal(await gas.inputValue(), "50");
+      const nutrient = amino ? "Amino acids 34.1" : "Glucose 67.1";
+      await readings.filter({ hasText: nutrient + " mg/dL" }).waitFor();
+      assert.match(await readings.innerText(), /174 mL\/L/);
+      const eye = await section.getAttribute("data-camera");
+      await p.waitForTimeout(365);
+      const box = (await section.boundingBox())!;
+      const short = Math.min(box.width, box.height);
+      const x = box.x + box.width * 0.5 - 0.341 * short,
+        y = box.y + box.height * 0.5 + 0.016 * short;
+      if (await p.evaluate(() => navigator.maxTouchPoints > 0)) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+      await p.locator('canvas[data-tissue="meal-lung"][data-target="cargo"]').waitFor();
+      assert.equal(await section.getAttribute("data-camera"), eye);
+      await gas.fill("0");
+      await readings.filter({ hasText: "148 mL/L" }).waitFor();
+      await gas.fill("100");
+      await readings.filter({ hasText: "198 mL/L" }).waitFor();
+      await readings.filter({ hasText: nutrient }).waitFor();
+      await gas.fill("35");
+      if (amino) {
+        await click("Link to this view");
+        const link = await p.getByLabel("View link", { exact: true }).inputValue();
+        assert.equal(new URL(link).searchParams.get("bloodAt"), "0.574");
+        assert.equal(new URL(link).searchParams.get("trace"), trace);
+        await p.goto(link);
+        await ready();
+        await section.waitFor();
+        await gas.waitFor();
+        assert.equal(await gas.inputValue(), "35");
+        assert.equal(await section.getAttribute("data-target"), "cargo");
+        await readings.filter({ hasText: nutrient }).waitFor();
+      }
+      await click("Back to blood map");
+      await pop.filter({ hasText: "174 mL/L" }).waitFor();
+      assert.equal(await rail.inputValue(), "574");
+      assert.equal(new URL(p.url()).searchParams.get("trace"), trace);
+      await click("Next nutrient stop");
+      await p.getByRole("button", { name: "Enter the mitral valve" }).waitFor();
+      assert.equal(await rail.inputValue(), "654");
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+      await rail.fill("574");
+      await pop.waitFor();
+      await p.getByLabel("Experiment time").fill("0");
+      await p.locator(".tripReadout").filter({ hasText: "No meal tracer in blood" }).waitFor();
+      assert.equal(await pop.count(), 0);
+    }
   }
 }

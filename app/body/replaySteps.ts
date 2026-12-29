@@ -5,6 +5,7 @@ import { bileSteps, inflowSteps } from "./lobuleStudy";
 import { iliacSteps } from "./iliacStudy";
 import { shiftSteps } from "./carbonCellStudy";
 import { carbonSteps } from "./carbonStudy";
+import { mealLungSteps } from "./mealLung";
 import { course } from "./circuitStudy";
 import { lipaseMoments } from "./lipids";
 import { salivaSteps } from "./salivaStudy";
@@ -124,6 +125,7 @@ export function stepsOf(d: Study): Moment[] {
     ];
   if (d.iliac) return iliacSteps(d.iliac);
   if (d.kind === "gas-cell") return shiftSteps(d.gasToAir);
+  if (d.kind === "meal-lung") return mealLungSteps;
   if (d.kind === "blood-ride" || d.kind === "oxygen-loop") return d.carbonLoop ? carbonSteps : course;
   if (d.kind === "cone-signal") return coneMoments(d);
   if (d.lipaseSite) return lipaseMoments;

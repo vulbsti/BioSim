@@ -6,6 +6,55 @@ import { exchangeTissue, exchangeWindow } from "./circuitExchange";
 import { returnTime } from "./carbonStudy";
 import { carbonTracer } from "./carbonTrail";
 import { runSample } from "./circuitStudy";
+import { airPass, mealInLung } from "./mealLung";
+import { glucose } from "./glucoseMolecule";
+import { includeRingCenter, solute } from "./plasmaSolute";
+import type { Section } from "./cells";
+
+// The first symbol is a representative meal marker. Smaller symbols
+// suggest the changing concentration on a common display scale.
+// They travel alongside the cells, outside the air space.
+function mealMarkers(d: Section) {
+  const markers = [false, true].map((amino) => {
+    const ink = new T.MeshStandardMaterial({
+      color: amino ? 0xff6444 : 0xffe278,
+      emissive: amino ? 0x902716 : 0x8c5004,
+      roughness: 0.39,
+      vertexColors: !amino,
+    });
+    const shape = amino ? solute(true) : glucose();
+    return Array.from({ length: 6 }, () => {
+      const atom = d.add("cargo", new T.Mesh(shape, ink));
+      if (!amino) includeRingCenter(atom);
+      return atom;
+    });
+  });
+  return (phase: number, amino: boolean, amount: number) => {
+    const wave = 2 * pi * phase;
+    markers.forEach((row, k) =>
+      row.forEach((m, i) => {
+        const fraction = i === 0 ? 1 : Math.min(1, Math.max(0, amount / 20 - (i - 1)));
+        m.visible = Boolean(k) === amino && amount > 0 && fraction > 0;
+        if (!m.visible) return;
+        const a = wave * (0.46 + 0.1 * i) + i * 2.3;
+        if (i === 0)
+          m.position.set(
+            -0.496 + 0.016 * cos(wave),
+            -0.079 + 0.074 * sin(wave - 0.82),
+            0.347 + 0.026 * sin(wave),
+          );
+        else
+          m.position.set(
+            (i % 2 ? 1 : -1) * (0.49 + 0.034 * cos(a)),
+            (i % 2 ? 0.036 - 0.129 * (i - 1) : -0.333 - 0.073 * (i - 2)) + 0.02 * sin(a),
+            0.278 + 0.046 * cos(2 * a),
+          );
+        m.rotation.set(0.27 * cos(a), 0.41 * sin(a * 1.6), 0.4 * i - 0.55 * wave);
+        m.scale.setScalar(i === 0 ? 0.098 : 0.037 * Math.sqrt(fraction));
+      }),
+    );
+  };
+}
 
 // A continuous inner surface. Irregular elongated territories share
 // their edges, so a tap sees one lining even when the cells fade.
@@ -19,7 +68,12 @@ function vesselLining() {
     size: 0.19 + 0.085 * noise(175 + k),
   }));
   for (let i = 0, k = 0; i <= s.rows; i++) {
-    const a = (i / s.rows - 0.5) * (pi + 0.63);
+    // Let the open margins of the cut recede into shadow. A rolled
+    // lip projecting in front would cut into the air space when
+    // the view is taller than the vessel.
+    const v = (i / s.rows - 0.5) * 3.46;
+    const a = Math.max(-1.29, Math.min(1.29, v));
+    const margin = Math.abs(v - a);
     for (let j = 0; j <= s.columns; j++, k++) {
       const x = 12.8 * (0.5 - j / s.columns);
       const u = x / 1.67 + 0.07 * sin(4.6 * a + 1.75 * x) + 0.035 * sin(x * 3.3 + a * 11.6);
@@ -39,8 +93,12 @@ function vesselLining() {
       const bulge = (1 - smooth(0, 0.44, near)) * edge;
       const core = 1 - smooth(0.27, 1, ((u - nearest.x) / nearest.size) ** 2 + ((v - nearest.y) / 0.22) ** 2);
       const r = 0.846 - 0.029 * bulge - 0.039 * core + 0.008 * (1 - edge) + 0.008 * sin(4 * x - a * 7);
-      s.points.setXYZ(k, x, r * sin(a), -r * cos(a));
-      const shade = nearest.tone * (0.6 + 0.29 * edge + 0.24 * bulge) * (0.44 + 0.43 * cos(a));
+      s.points.setXYZ(k, x, r * sin(a) + Math.sign(v) * margin * 2.95, -r * cos(a) - margin * 0.74);
+      const shade =
+        nearest.tone *
+        (0.6 + 0.29 * edge + 0.24 * bulge) *
+        (0.44 + 0.43 * cos(a)) *
+        (1 - 0.93 * smooth(0.0, 0.32, margin));
       s.color.setXYZ(k, shade * (1 - 0.66 * core), shade * (1 - 0.75 * core), shade * (1 + 0.11 * core));
     }
   }
@@ -166,6 +224,7 @@ export function circuitCell(): InteriorScene {
   });
   const carrying = new Set<T.Material>([blue]);
   let tracer: ReturnType<typeof carbonTracer> | undefined;
+  let food: ReturnType<typeof mealMarkers> | undefined;
   return {
     ...d,
     pick(ray) {
@@ -173,11 +232,17 @@ export function circuitCell(): InteriorScene {
         // A section of the exchanging wall is present only at its stop.
         // Hidden groups must not intercept the cells on the open route.
         if (object.parent && !object.parent.visible) continue;
-        return ["cell", "oxygen", "stream", "carbon"].includes(object.name) ? object.name : "wall";
+        return ["cell", "oxygen", "stream", "carbon", "cargo"].includes(object.name) ? object.name : "wall";
       }
     },
     update(f, _, __, target, ___, t = 0, _late, study) {
       const carbon = study?.carbonLoop ? t : undefined;
+      if (study?.kind === "meal-lung") {
+        const amino = study.bloodNutrient === "aminoAcids";
+        food ??= mealMarkers(d);
+        food(t, amino, mealInLung(f, amino));
+        t = airPass(t);
+      } else food?.(0, false, 0);
       if (carbon !== undefined) t = returnTime(carbon);
       const { low, filled, id, part, tint } = runSample(f, t);
       const load = id === "lung",

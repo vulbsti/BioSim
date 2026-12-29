@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [From muscle to breath](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=blood-ride~oxygen-loop!oxygen-loop%2521exercise%2521%2521held-540000&phase=.05&still=1) · [PR 903](https://github.com/vulbsti/BioSim/pull/903). Tap the amber carbon and follow it from the thigh through the right heart to the lung. Choose **Inside red cell** at the [lung end](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=blood-ride~oxygen-loop!oxygen-loop%2521exercise%2521%2521held-540000&phase=.918&still=1) and see how the carbon changes form. Tap the small body to return to this position on the larger route.
+**Current work.** [Pass the lung with the meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&trace=mealCirculating&angle=meal-route&bloodAt=.574&still=1&full=1) · [PR 904](https://github.com/vulbsti/BioSim/pull/904). Select the window. Follow a glucose ring in the plasma while oxygen enters the blood. Move the passage slider, return, then step forward to see the mitral valve. Try the same with [an amino acid](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&trace=proteinCirculating&angle=meal-route&bloodAt=.574&still=1&full=1).
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Show what happens to the meal sample as it passes through the lung. The whole-body route already reaches the lung, but the enlarged window stays on the pumping heart. Keep the time and nutrient when entering the tissue. Also verify the meal handoff with distinct selectors for heart and muscle windows.
+**Next visible work.** Keep the tissue windows on the body when the phone rotates to landscape. The muscle window can retain a portrait position below the screen until rendering catches up. Recheck the meal controls on a narrow phone, then review how someone gets from the meal overview into its working interior.
 
-**Verification so far.** The 900 suite passed 619 Body and 18 Pulse checks. The desktop walk advanced past the blood inputs and stopped at the meal route. The test treated every tissue window as a heart window. A full run is also in progress on 902. Twelve focused checks passed. Reviewed the route position and framing at 320, 390, 820, 1160 and 1366 pixels wide. Reopened a link inside the cell, returned to the chosen carbon and retraced the same location on the body. The marker projects a location. The illustrative capillary sections bridge gaps in the atlas. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 900 suite passed 619 Body and 18 Pulse checks. The full 904 suite is running. The 903 browser continuation passed the meal handoffs. It caught temporary overflow while turning a phone to landscape. The rest is running against 904. A separate desktop run on 902 still contains the outdated check for a single meal window. Nine focused checks passed. Inspected every visible meal marker at all 84 dial positions in the lung. Checked that the zero-minute sample lacked meal markers and retained oxygen. Repeated both nutrient routes, tap, local replay, shared link and return on desktop and phone layouts. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · See what crosses at the lung on the meal route · [PR 904](https://github.com/vulbsti/BioSim/pull/904)
+
+A tenth stop on the meal blood map puts a lung capillary between the pulmonary and mitral valve windows. The local replay uses the shared blood cell, lung oxygen profile, plasma symbols and pulmonary meal concentration. Oxygen enters from above as a portion of the meal passes by. Returning restores the nutrient, route and meal time. The browser check distinguishes the four tissue windows from the heart window and verifies which muscle sample replaces it.
 
 ### 29 December · Stay oriented between a cell and the body · [PR 903](https://github.com/vulbsti/BioSim/pull/903)
 

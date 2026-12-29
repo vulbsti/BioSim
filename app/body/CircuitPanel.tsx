@@ -5,6 +5,7 @@ import type { SceneClock } from "./SceneReplay";
 import { stopName } from "./circuitStops";
 import { carbonBalance, carbonForm, returnTime } from "./carbonStudy";
 import { runSample } from "./circuitStudy";
+import { mealInLung, mealGas } from "./mealLung";
 
 export function CarbonRates({ f }: { f: Frame }) {
   const scale = Math.max(1250, f.carbonMade, f.clearance);
@@ -334,6 +335,18 @@ export function CircuitReading({
   );
 }
 
+export function LungMealReading({ clock, f, amino }: { clock: SceneClock; f: Frame; amino: boolean }) {
+  useSyncExternalStore(clock.watch, clock.tick);
+  const amount = mealInLung(f, amino);
+  return (
+    <div className="mealLungLevels" data-amino={amino}>
+      <span>
+        {amino ? "Amino acids" : "Glucose"} {amount > 0 && amount < 0.05 ? "<0.1" : amount.toFixed(1)} mg/dL
+      </span>
+      <b>O₂ {mealGas(f, clock.current)} mL/L</b>
+    </div>
+  );
+}
 export function RideProgress({
   clock,
   f,
