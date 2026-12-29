@@ -57,6 +57,7 @@ export function gutUptake(f: Frame, k: Crossing) {
 // just before the handover to flowing blood or lymph.
 export const leaveCell = 0.45;
 export const lactealEntry = 0.625;
+export const capillaryEntry = 0.64;
 export const joinVessel = 0.685;
 export const absorptionEye = [0.79, 0.15, 1] as const;
 export const firstContact = 0.075;
@@ -137,14 +138,24 @@ export function crossingSteps(k: Crossing, edge = false): Moment[] {
         ? "The new package leaves the cell and crosses the tissue toward the central lymph vessel."
         : "The cell releases material on the tissue side. It still has to enter a tiny blood vessel.",
     },
-    ...(fat && !edge
+    ...(!edge
       ? [
-          {
-            start: 0.595,
-            at: lactealEntry,
-            name: "Between cells",
-            what: "One possible route into lymph. The gold package slips between overlapping cells in the vessel wall. The joining points at the sides stay attached.",
-          },
+          fat
+            ? {
+                start: 0.595,
+                at: lactealEntry,
+                name: "Between cells",
+                what: "One possible route into lymph. The gold package slips between overlapping cells in the vessel wall. The joining points at the sides stay attached.",
+              }
+            : {
+                start: 0.607,
+                at: capillaryEntry,
+                name: "Through a pore",
+                what:
+                  "One possible way into blood. The " +
+                  uptakeKinds[k].cue +
+                  " passes through a tiny window in the vessel lining. The opening is enlarged here.",
+              },
         ]
       : []),
     {
@@ -278,14 +289,21 @@ export function withCrossing(d: Study, id: Case, mixed: boolean, sample?: string
         color: "#a6ead0",
         note: "Overlapping edges of the cells lining the lacteal can let fluid and fat packages enter. The brighter patches show where the edges remain attached. This is one illustrated route.",
       });
+    else
+      sites.push({
+        id: "pore",
+        name: "Blood pore",
+        color: "#ffa994",
+        note: "This tiny opening in a capillary lining cell is called a fenestra. Small dissolved molecules can cross the wall here. A red blood cell is far too big to fit.",
+      });
     const active = sites.find((s) => s.id === picked);
     const inspection = crossingPart(active?.id);
     d = {
       ...d,
       sites,
-      ...(active?.id === "junction" && {
+      ...((active?.id === "junction" || active?.id === "pore") && {
         target: active.id,
-        title: "Lacteal entry flaps",
+        title: active.id === "junction" ? "Lacteal entry flaps" : "Capillary pore",
         note: active.note,
       }),
       ...(inspection &&

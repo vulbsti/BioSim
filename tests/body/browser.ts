@@ -37179,4 +37179,47 @@ async function inspectLocalReplays(
     assert.equal(await edge.count(), 0);
     assert.equal(new URL(p.url()).searchParams.get("t"), "48");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=gut&view=villus~~~glucose&phase=.585&angle=with-nutrient&full=1&still=1",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-extent=with-nutrient][data-crossing=glucose]");
+    const bar = p.getByLabel("Scrub absorption");
+    const pore = p.getByRole("button", { name: "Blood pore", exact: true });
+    await cv.waitFor();
+    await p.waitForTimeout(660);
+    const box = (await cv.boundingBox())!;
+    const pose = await cv.getAttribute("data-camera");
+    const span = Math.min(box.height, (box.width * 23.5) / 27);
+    const hole = { position: { x: box.width / 2 - 0.102 * span, y: box.height / 2 } };
+    if (p.viewportSize()!.width < 711) await cv.tap(hole);
+    else await cv.click(hole);
+    await cv.and(p.locator("canvas[data-target=pore]")).waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await pore.getAttribute("aria-pressed"), "true");
+    assert.equal(await bar.inputValue(), "59");
+    await click("Next replay step");
+    await bar.and(p.locator('[aria-valuetext="Through a pore"]')).waitFor();
+    assert.equal(await bar.inputValue(), "64");
+    await click("Next replay step");
+    await bar.and(p.locator('[aria-valuetext="Into blood"]')).waitFor();
+    await click("Previous replay step");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await cv.and(p.locator("canvas[data-target=pore]")).waitFor();
+    assert.equal(await bar.inputValue(), "64");
+    const material = p.getByLabel("Material to follow");
+    await material.selectOption("amino");
+    await p.locator("canvas[data-crossing=amino]").waitFor();
+    await pore.waitFor();
+    await material.selectOption("fat");
+    await p.locator("canvas[data-crossing=fat]").waitFor();
+    assert.equal(await pore.count(), 0);
+    assert.equal(new URL(p.url()).searchParams.get("t"), "48");
+    await p.getByRole("button", { name: "Entry flaps" }).waitFor();
+  }
 }

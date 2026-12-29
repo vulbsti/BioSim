@@ -44,7 +44,7 @@ export function trajectory(vein: Path, lacteal: Path) {
     // stop. Show the short passage across its wall at the end.
     const through = fat
       ? 0.31 * smooth(leaveCell, 0.583, t) + 0.69 * smooth(0.565, joinVessel, t)
-      : 0.53 * smooth(leaveCell, 0.653, t) + 0.47 * smooth(0.64, joinVessel, t);
+      : 0.53 * smooth(leaveCell, 0.653, t) + 0.47 * smooth(0.614, joinVessel, t);
     const p = centre.lerp(vessel, through);
     // Clear the red vessel on its far side. Approach the lacteal
     // radially so the parcel passes through the opening, not the seam.
@@ -63,7 +63,7 @@ export function illustrateCrossing(s: Section, position: ReturnType<typeof traje
       emissiveIntensity: intensity,
       roughness: 0.28,
       transparent: true,
-      depthWrite: false,
+      depthWrite: true,
       depthTest: false,
     });
     const mesh = s.add("uptake", new T.Mesh(g, material));
@@ -96,25 +96,28 @@ export function illustrateCrossing(s: Section, position: ReturnType<typeof traje
     // keep the ports readable even while the marker is in a carrier.
     const close = s.group.userData.zone === "at-enterocyte";
     const contact = 1 - smooth(0.013, 0.105, Math.min(Math.abs(t - 0.21), Math.abs(t - leaveCell)));
+    // Only the sample is enlarged at cell scale. Ease it back down
+    // at the open capillary so the rim and red cells stay legible.
+    const spread = 1 - 0.48 * smooth(0.552, 0.623, t) * smooth(0.729, 0.677, t);
     const w = close
       ? k === "glucose"
         ? 0.293 - 0.128 * contact
         : 0.34
-      : 0.94 - 0.36 * smooth(0.16, 0.28, t) + 0.14 * smooth(0.5, 0.7, t);
+      : (0.94 - 0.36 * smooth(0.16, 0.28, t) + 0.14 * smooth(0.5, 0.7, t)) * (k === "fat" ? 1 : spread);
     if (k === "glucose") {
       put(glucose, w);
       glucose.rotation.set(0.28 * sin(17 * t), 0.25 * sin(9 * t) - 0.11, t * 4);
     } else if (k === "amino") {
       amino.forEach((m, j) => {
         put(m, (1.55 - 0.21 * j) * w);
-        m.position.x += (j - 0.5) * 1.85;
-        m.position.y += (j - 0.5) * 1.42;
+        m.position.x += (j - 0.5) * 1.85 * spread;
+        m.position.y += (j - 0.5) * 1.42 * spread;
       });
     } else if (k === "water") {
       water.forEach((m, j) => {
         const a = t * 2 + j * pi * 0.5;
         put(m, (1.24 - 0.07 * j) * w);
-        m.position.add(v3(1.31 * cos(a), 1.22 * sin(a), 0.86 * sin(2 * a)));
+        m.position.add(v3(1.31 * cos(a), 1.22 * sin(a), 0.86 * sin(2 * a)).multiplyScalar(spread));
       });
     } else {
       packet(t, p, release, 2.79 * w, 2.62);

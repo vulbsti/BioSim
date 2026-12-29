@@ -1,6 +1,7 @@
 import { illustrateCrossing, trajectory } from "./absorptionSection";
 import { lactealWall } from "./lactealWall";
-import { lactealEntry } from "./absorptionStudy";
+import { capillaryWall } from "./capillaryWall";
+import { lactealEntry, capillaryEntry } from "./absorptionStudy";
 import type { Study } from "./depth";
 import { epithelium, edgePoint } from "./villusWall";
 import { capillaries, fluidExchange } from "./villusFlow";
@@ -86,8 +87,7 @@ export function villusScene(): InteriorScene {
   }
   function tube(name: string, points: number[][], width: number, material: T.Material) {
     const path = new T.CatmullRomCurve3(points.map(([x, y, z]) => v3(x, y, z)));
-    add(name, new T.Mesh(new T.TubeGeometry(path, max(20, points.length * 12), width, 11), material));
-    return path;
+    return add(name, new T.Mesh(new T.TubeGeometry(path, max(20, points.length * 12), width, 11), material));
   }
   const lymphPath = new T.CatmullRomCurve3(
     [
@@ -101,7 +101,7 @@ export function villusScene(): InteriorScene {
       [1.5, 28, 2],
     ].map(([x, y, z]) => v3(x, y, z)),
   );
-  const a = tube(
+  const inflow = tube(
     "blood",
     [
       [-81, -78, -12],
@@ -119,7 +119,7 @@ export function villusScene(): InteriorScene {
     2.08,
     vessel,
   );
-  const v = tube(
+  const outflow = tube(
     "blood",
     [
       [2, 37, 5],
@@ -137,6 +137,8 @@ export function villusScene(): InteriorScene {
     2.8,
     blood,
   );
+  const a = inflow.geometry.parameters.path,
+    v = outflow.geometry.parameters.path;
   const capillaryActivity = capillaries(section, a, v);
   // Lymph has a blind tip. The stream runs back down to the base,
   // alongside the capillary return. It cannot start at the blood loop.
@@ -207,6 +209,8 @@ export function villusScene(): InteriorScene {
   const routeOf = trajectory(v, lymphPath);
   const crossing = illustrateCrossing(section, routeOf);
   const entry = lactealWall(section, lymphPath, lymph, routeOf("fat", lactealEntry));
+  const capillary = capillaryWall(section, outflow, routeOf("glucose", capillaryEntry));
+  const poreCentre = routeOf("glucose", capillaryEntry).p;
   const bloodFocus = new Set<T.Material>(),
     lymphFocus = new Set<T.Material>();
   const subjects: T.Mesh[] = [];
@@ -226,7 +230,7 @@ export function villusScene(): InteriorScene {
         bloodFocus.add(part.material);
         lymphFocus.add(part.material);
       }
-      if (part.name === "blood" || part.name === "uptake" || part.userData.enterocyte)
+      if (part.name === "blood" || part.name === "pore" || part.name === "uptake" || part.userData.enterocyte)
         bloodFocus.add(part.material);
       if (
         part.name === "lymph" ||
@@ -242,6 +246,7 @@ export function villusScene(): InteriorScene {
   // already have zero instances while following the sample.
   const sample = new Set<T.Material>(subjects.map((m) => m.material as T.Material));
   const edges = group.children.filter((o) => o.name === "junction") as T.Mesh<T.BufferGeometry, T.Material>[];
+  const heldCapillary = new Set([...sample, capillary.rim.material]);
   const heldVessel = new Set([...sample, ...edges.map((o) => o.material)]);
   let showSample = false;
   function hit(ray: T.Raycaster) {
@@ -262,6 +267,14 @@ export function villusScene(): InteriorScene {
       // The collar is painted on a translucent cell wall. Let its
       // narrow free edges win over the wall, but never the package.
       if (edges[0]?.visible && ray.intersectObjects(edges, false).length) return "junction";
+      // An empty window is still an inspection target. Give the
+      // moving sample priority over the rim, just as on the lymph side.
+      if (
+        capillary.rim.visible &&
+        (ray.ray.distanceSqToPoint(group.localToWorld(poreCentre.clone())) < 1.98 ** 2 ||
+          ray.intersectObject(capillary.rim, false).length)
+      )
+        return "pore";
       // The membrane is transparent at the cut. Let a hit on the visible
       // nucleus, either face or the brush win over that outer skin.
       const hits = ray
@@ -295,11 +308,14 @@ export function villusScene(): InteriorScene {
     if (route && !target) {
       focus(route === "fat" ? "lymph-crossing" : "blood-crossing", route === "fat" ? lymphFocus : bloodFocus);
     } else if (route === "fat" && target === "lymph") focus("lymph", heldVessel);
+    else if (route && route !== "fat" && target === "blood") focus("blood", heldCapillary);
     else if (route && parts.has(target)) focus("uptake", parts.get(target));
     else focus(target, route ? sample : undefined);
     // Keep a faint continuous wall behind the selected flaps. They
     // are the edge of the vessel itself, not a separate floating ring.
     if (route === "fat" && target === "junction") lymph.opacity = 0.21;
+    capillary.show(!!route && route !== "fat");
+    if (target === "pore" && capillary.rim.visible) capillary.wall.opacity = 0.18;
     fillLacteal(f, local, cut);
     entry(route === "fat" ? elapsed : undefined);
     if (route) {

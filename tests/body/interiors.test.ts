@@ -6587,7 +6587,7 @@ test("Available uptake follows the run and only a mixed meal offers the lymph ex
     }
   }
 });
-import { absorptionEye, lactealEntry } from "../../app/body/absorptionStudy";
+import { absorptionEye, lactealEntry, capillaryEntry } from "../../app/body/absorptionStudy";
 test("The villus separates its protective film, moving contents and exposed brush", () => {
   const scene = villusScene();
   const liquid = scene.group.children.find((o) => o.userData.lumen && o.name === "contents") as T.Mesh<
@@ -15719,6 +15719,75 @@ test("The paired meal follows only a nutrient actually crossing the wall at this
   }
   const marked = readView(new URLSearchParams("still=1&phase=.43&across=.59&waveAt=.21"))!;
   assert.deepEqual(readView(new URL(viewLink("http://localhost/body/", marked)).searchParams), marked);
+});
+test("The villus has a fixed capillary window facing the cell for small solutes only", () => {
+  const room = villusScene(),
+    g = room.group;
+  const f = timeline("meal", 75, false, null, "mixed")[48],
+    drink = timeline("drink", 600)[48];
+  const pore = g.getObjectByName("pore") as T.Mesh<T.BufferGeometry, T.Material>;
+  const wall = g.children.filter(
+    (o): o is T.Mesh =>
+      o instanceof T.Mesh &&
+      o.name === "blood" &&
+      o.geometry.type === "BufferGeometry" &&
+      !(o instanceof T.InstancedMesh),
+  );
+  const trunk = (name: string) =>
+    g.children.find(
+      (o) =>
+        o instanceof T.Mesh &&
+        o.name === name &&
+        o.geometry instanceof T.TubeGeometry &&
+        o.geometry.parameters.radius >= 2.6,
+    ) as T.Mesh<T.TubeGeometry>;
+  const blood = trunk("blood"),
+    v = blood.geometry.parameters.path,
+    lymph = trunk("lymph").geometry.parameters.path;
+  const go = trajectory(v, lymph);
+  const { p, u, vessel } = go("glucose", capillaryEntry);
+  const axis = v.getTangentAt(u),
+    face = p.clone().sub(vessel).projectOnPlane(axis).normalize();
+  const ray = (angle: number) => {
+    const n = face.clone().applyAxisAngle(axis, angle);
+    return new T.Raycaster(
+      g.localToWorld(vessel.clone().addScaledVector(n, 8)),
+      n.negate().transformDirection(g.matrixWorld),
+      0,
+      8,
+    );
+  };
+  const positions = pore.geometry.getAttribute("position");
+  const rim = () => new T.Vector3().fromBufferAttribute(positions, 39);
+  const fixed = rim();
+  try {
+    for (const kind of ["glucose", "water", "amino", "fat", "glucose"] as const) {
+      const water = kind === "water",
+        fat = kind === "fat";
+      const d = studyFor("gut", "villus~passage~pore~" + kind, water ? "drink" : "meal", true)!;
+      assert.equal(d.target, fat ? "" : "pore");
+      assert.equal(stepsOf(d).filter((m) => m.name === "Through a pore").length, fat ? 0 : 1);
+      for (const t of [0.585, capillaryEntry, 0.76, capillaryEntry]) {
+        room.update(water ? drink : f, 0, 0, d.target, 1, t, false, d);
+        g.updateMatrixWorld(true);
+        assert.equal(pore.visible, !fat);
+        assert.equal(blood.visible, fat);
+        if (fat) continue;
+        assert.ok(pore.material.opacity > 0.8 && fixed.equals(rim()));
+        assert.equal(ray(0).intersectObjects([...wall, pore], false).length, 0);
+        for (const angle of [1.15, -1.15, Math.PI - 0.07])
+          assert.ok(ray(angle).intersectObjects(wall, false).length);
+        if (t === capillaryEntry) {
+          assert.ok(room.follow!.distanceTo(g.localToWorld(p.clone())) < 0.0001);
+          assert.equal(room.pick(ray(0)), "uptake");
+        }
+      }
+    }
+    room.update(f, 0, 0, "", 1);
+    assert.ok(!pore.visible && blood.visible);
+  } finally {
+    room.dispose();
+  }
 });
 test("A villus opens the lacteal between two attached edges, closes and restores the same passage", () => {
   const f = timeline("meal", 75, false, null, "mixed")[48];

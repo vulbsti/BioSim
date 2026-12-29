@@ -1,5 +1,5 @@
 import * as T from "three";
-import { type Section, scatter, spot } from "./cells";
+import { type Section, scatter, spot, disc } from "./cells";
 import { noise, v3, smooth, sat, pi, sin, cos, min, tissue } from "./tissue";
 import { villusLiquid, surfaceStream, fluidDrift } from "./villusLiquid";
 import { edgePoint } from "./villusWall";
@@ -26,21 +26,22 @@ export function crossingPoint(start: { p: T.Vector3; n: T.Vector3 }, to: T.Vecto
   const cell = start.p.clone().addScaledVector(start.n, 10.7 - 14.82 * smooth(0.01, 0.574, t));
   return cell.lerp(to, smooth(0.55, 0.8, t));
 }
-function disc() {
-  const g = new T.SphereGeometry(1, 14, 10);
-  const p = g.getAttribute("position");
-  for (let i = 0; i < p.count; i++) {
-    const r = p.getX(i) ** 2 + p.getZ(i) ** 2;
-    p.setY(i, p.getY(i) * (0.36 + 1.25 * r));
-  }
-  g.computeVertexNormals();
-  return g;
-}
 export function fluidExchange(s: Section, a: T.Curve<T.Vector3>, v: T.Curve<T.Vector3>) {
   const axis = v3(0, 1, 0);
   const lumen = villusLiquid(s);
   const endings = destinationsOn(a, v);
-  const red = scatter(s, "blood", disc(), tissue(0xdb4135, "fluid", 0.31), 48);
+  const erythrocyte = disc(32),
+    face = erythrocyte.getAttribute("position");
+  const tint = new T.BufferAttribute(new Float32Array(face.count * 3), 3);
+  for (let i = 0; i < face.count; i++) {
+    const r = face.getX(i) ** 2 + face.getZ(i) ** 2;
+    const shade = 0.52 + 0.55 * smooth(0.03, 0.55, r);
+    tint.setXYZ(i, shade, shade ** 2, shade ** 2);
+  }
+  erythrocyte.setAttribute("color", tint);
+  const cellPaint = tissue(0xe43831, "fluid", 0.28);
+  cellPaint.vertexColors = true;
+  const red = scatter(s, "blood", erythrocyte, cellPaint, 48);
   const sugar = scatter(s, "uptake", new T.TorusGeometry(0.77, 0.234, 5, 6), spot(0xffce52, 0.53), 108);
   const water = scatter(s, "uptake", new T.SphereGeometry(1, 12, 8), spot(0x64d8ff, 0.36), 108);
   const amino = scatter(s, "uptake", new T.CapsuleGeometry(0.45, 0.83, 3, 7), spot(0xff805a, 0.44), 108);
@@ -63,10 +64,10 @@ export function fluidExchange(s: Section, a: T.Curve<T.Vector3>, v: T.Curve<T.Ve
       const p = locus(u);
       const direction = bloodPath(u).getTangentAt(u % 1);
       const q = new T.Quaternion().setFromUnitVectors(axis, direction);
-      const tilt = new T.Quaternion().setFromAxisAngle(v3(1, 0, 0), 0.58 + 0.4 * sin(time + 8 * u + i));
+      const tilt = new T.Quaternion().setFromAxisAngle(v3(1, 0, 0), 0.68 + 0.47 * sin(time + 8 * u + i));
       const e = new T.Euler().setFromQuaternion(q.multiply(tilt), "ZYX");
       const r = (u < 1 ? 1.6 : 1.84) * Math.min(1, u * 34, (2 - u) * 34);
-      red.put(p.x, p.y, p.z, r, r * 0.69, r, e.z, e.x, e.y);
+      red.put(p.x, p.y, p.z, r, r, r, e.z, e.x, e.y);
     }
     red.end();
     const count = tracing ? 0 : Math.round(23 * state.flux);
@@ -187,8 +188,50 @@ export function capillaries(s: Section, a: T.Curve<T.Vector3>, v: T.Curve<T.Vect
    `,
       );
   };
-  for (const [i, p] of paths.rows.entries())
-    s.add("blood", new T.Mesh(new T.TubeGeometry(p, 52, 0.56 + 0.093 * sin(i), 10), tint));
+  // The flow curves connect centre lines. The actual side branches
+  // meet the translucent wall instead of continuing inside the blood.
+  const up = a.getSpacedPoints(600),
+    down = v.getSpacedPoints(600);
+  function meet(g: T.TubeGeometry, trunk: T.Vector3[], radius: number, end: boolean) {
+    const { tubularSegments: rows, radialSegments: sides, path } = g.parameters;
+    const start = path.getPointAt(Number(end));
+    const local = trunk.filter((p) => p.distanceToSquared(start) < 64);
+    const pos = g.getAttribute("position");
+    const idx = (j: number, i: number) => (end ? rows - i : i) * (sides + 1) + j;
+    function distance(p: T.Vector3) {
+      let near = Infinity;
+      for (const q of local) near = min(near, p.distanceToSquared(q));
+      return Math.sqrt(near) - radius;
+    }
+    for (let j = 0; j <= sides; j++) {
+      const inner = v3(),
+        outer = v3();
+      let last = distance(inner.fromBufferAttribute(pos, idx(j, 0)));
+      for (let i = 1; i <= rows / 2; i++) {
+        const d = distance(outer.fromBufferAttribute(pos, idx(j, i)));
+        if (d > 0) {
+          inner.lerp(outer, -last / (d - last));
+          // Spread the last few rings over the join, flush with the trunk.
+          const to = Math.min(rows / 2, i + 2);
+          outer.fromBufferAttribute(pos, idx(j, to));
+          for (let k = 0; k < to; k++) {
+            const at = inner.clone().lerp(outer, k / to);
+            pos.setXYZ(idx(j, k), at.x, at.y, at.z);
+          }
+          break;
+        }
+        inner.copy(outer);
+        last = d;
+      }
+    }
+  }
+  for (const [i, p] of paths.rows.entries()) {
+    const g = new T.TubeGeometry(p, 52, 0.56 + 0.093 * sin(i), 12);
+    meet(g, up, 2.08, false);
+    meet(g, down, 2.8, true);
+    g.computeVertexNormals();
+    s.add("blood", new T.Mesh(g, tint));
+  }
   const side = tissue(0xa0333b, "vessel", 0.31, 1.2, 0.045);
   for (const p of paths.edges) s.add("blood", new T.Mesh(new T.TubeGeometry(p, 16, 0.385, 9), side));
   return (t: number) => {
