@@ -9052,7 +9052,24 @@ test("One mouthful, filling and digestion agree at zero without a second dose", 
   assert.match(passageNote(swallowAt(11), true), /spread/);
   specimen.dispose();
 });
-import { biteState } from "../../app/body/bolus";
+import { biteState, findBite } from "../../app/body/bolus";
+test("Find a bite chooses a visible cluster and favours pieces breaking apart at this moment", () => {
+  for (const frames of [timeline("meal", 15), timeline("meal", 75, false, null, "mixed")]) {
+    for (const frame of frames) {
+      const load = gastricState(frame);
+      const current = Array.from({ length: 12 }, (_, i) => biteState(load, i + 1));
+      const id = findBite(load);
+      if (!id) {
+        assert.ok(current.every((s) => !s || s === "traces"));
+      } else {
+        const picked = current[id - 1];
+        assert.ok(picked && picked !== "traces");
+        if (current.includes("separating")) assert.equal(picked, "separating");
+      }
+    }
+  }
+  assert.equal(findBite(gastricState(timeline("drink", 600)[2])), undefined);
+});
 test("Bite stops follow the chosen pieces and skip changes too small to see", () => {
   const mixed = timeline("meal", 75, false, null, "mixed"),
     small = timeline("meal", 15);

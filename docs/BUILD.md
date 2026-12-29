@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [Watch circulation at a held wave](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~leaf-27321&angle=beside-leaf-27321&pose=0,0,1,0,0,0&phase=1&still=1&cut=86&full=1) · [PR 938](https://github.com/vulbsti/BioSim/pull/938). Press **Flow**, then pause. Select **Lymph** and play **Flow** again. The liquid edge and the folds stay still while gold packets move inside the green channel. **Slow wave** moves the liquid past the same villus.
+**Current work.** [Find a bite from Meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&live=1&still=1) · [PR 939](https://github.com/vulbsti/BioSim/pull/939). Tap the stomach window, choose **Enter stomach** then **Find a bite**. Pick **Follow this bite** to see the slower breakup, protein and path to the gut. For a single contraction, try **Watch food split** and **Ride flake**.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make the bite and gut journey discoverable from the opening Meal view. The app has two different kinds of breakup. Watch food split shows one contraction. The numbered menu hides the minutes-long breakup and the option to inspect protein. On a phone the next action after the single contraction sits beyond the right edge.
+**Next visible work.** Review the full lung and the exposed tissue beside the airway tree. The current surface reads like uniformly mottled matte tissue. Give it a moist surface and fine regional structure that stays attached through the breath, then make a local unit worth investigating. Compare with the atlas and keep illustrative detail distinct from named anatomy.
 
-**Verification so far.** The 925 suite passed 635 Body and 18 Pulse checks. The complete browser run on 937 is in progress after fixing the missing route labels. 47 focused tests passed. Checked moving red cells and fat with the same contact, vessel identity, liquid mesh, rim and meal time, and no packets after water. The 320 px trial and production desktop and phone checks covered replay, pause, share, the cell crossing, return and the slow wave. The second clock illustrates circulation. Its speed is independent of the meal time. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 925 suite passed 635 Body and 18 Pulse checks. The complete browser run on 937 is in progress after fixing the missing route labels. 15 focused tests passed. Trial widths included 320, 360, 390, 844 landscape and 1366. Production desktop and phone checks covered finding, following and changing bites, single contraction, visible onward ride and return. Compared the camera and picture bounds across selection. The first phone design resized the picture, which the revised layout fixes. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Find an active bite from the live body · [PR 939](https://github.com/vulbsti/BioSim/pull/939)
+
+The numbered menu required knowing which pieces were still visible. Suggest a visible cluster and favour one coming apart now. Select it on the stationary wall first. Keep the numbered list. Move Ride flake into the row of visible parts beside the larger and smaller pieces. Share two rows of controls across open and selected states on phones, keeping the wall and the time controls fixed.
 
 ### 29 December · Watch the vessels while the liquid edge holds still · [PR 938](https://github.com/vulbsti/BioSim/pull/938)
 
