@@ -110,7 +110,9 @@ export function atSample(d: Study, f: ColonState) {
           " g of the original 8 g remain in this sample. Choose Microbes to see what becomes of the rest.";
       else if (d.target === "fluid")
         d.note =
-          "The bright pool represents fluid still with the sample. Watch it recede as water crosses the wall. Try 8 hours to shorten the time for absorption.";
+          f.uptake > 0
+            ? "Watch the waterline move down the folds. A green pulse marks uptake along the wet lining. Choose Water uptake to follow it through the wall."
+            : "This fluid remains in the sample after transit. The uptake pulse has stopped. Rewind to hour 6 to see the lining at work.";
       else if (d.target === "sample")
         d.note =
           "The sample still holds " +

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [From effort to a sweat pore](http://localhost:3016/body/?case=run&dose=60&t=48&angle=surface&pose=0,.185,.234,0,.185,0&phase=.38&still=1&live=1&windows=off&full=1) · [PR 975](https://github.com/vulbsti/BioSim/pull/975). Tap just above an eyebrow, then **Sweat**. The patch stays on that side. Open **See beads → Hold a bead → Gland**. Return via **Skin → Body**. From farther away use **Pick a part → Forehead sweat**.
+**Current work.** [At the waterline](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=120&organ=gut&view=colon-path~colon-path!large!transverse~~inside&later=355&still=1&cut=23&angle=in-colon&pose=0,0,1,0,0,0&full=1) · [PR 976](https://github.com/vulbsti/BioSim/pull/976). Pick **Fluid**. Watch the green pulse move over the wet part of a fold. At hour 14 change **20 hours → 8 hours**. Liquid remains but uptake has stopped. Go back to hour 6 and follow **Water uptake → One crossing**.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Visit the colon from the inside. At the waterline the pool appears to end in a sharp ledge behind the material. Check how fluid, contents and the folds fit as the wall moves. Can a visitor see what actually changes during water uptake?
+**Next visible work.** Look inside Water uptake. In the open glands many of the lining cells appear to be isolated rounded blocks. Check references for crypts and goblet cells. Can the visitor see a continuous lining, a real opening and where mucus enters it?
 
-**Verification so far.** The 970 suite passed 659 Body and 18 Pulse tests. The 974 surface group passed 39 checks. The long browser walk resumed after correcting the list of body inputs. Some cold changes of system still take seconds. Checked forehead to gland and back at 1366, 390 and 320 px with a held 38% stride. The same side, camera, clock and bead phase return. Rechecked Heat through the forearm, patch test and gland on a desktop and a narrow screen. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 970 suite passed 659 Body and 18 Pulse tests. The full 975 suite and the long browser walk are running separately. Cold changes of system can still take seconds. Compared the wet edge at hours 6, 10 and 14 with and without selection. Checked the fitted wall before arrival, with a full sample and after water loss, then rewound. Walked through gas, fibre, the cells and back at 1366 and 390 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Keep the pool and uptake on the same moving colon lining · [PR 976](https://github.com/vulbsti/BioSim/pull/976)
+
+Continue the water beneath the wall so a fold can rise out of the pool. Use one wave for the free surface and the wet edge, account for contraction and reduce the distant reflections that read as a ledge. Select Fluid or Lining to see the uptake cue on wet tissue. The reading is still for the whole sample.
 
 ### 30 December · Connect a held forehead muscle to the overlying skin and one working sweat pore · [PR 975](https://github.com/vulbsti/BioSim/pull/975)
 

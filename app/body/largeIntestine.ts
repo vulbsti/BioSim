@@ -18,6 +18,7 @@ export function sampleShape(f: ColonState) {
   return {
     station,
     fluid,
+    depth: poolDepth(fluid, f.filled) * Math.pow(f.filled, 0.28),
     fibre,
     scale,
     from: Math.max(0.002, station - half),
@@ -66,12 +67,11 @@ export function largeIntestine(body?: BodyMeshes): InteriorScene {
     lower = 0,
     upper = 1;
   function place(f: ColonState) {
-    const { from, to, scale, station, fibre, fluid } = sampleShape(f);
+    const { from, to, scale, station, fibre, fluid, depth } = sampleShape(f);
     which = stretchAt(station).id;
     lower = from;
     upper = to;
     const wet = sat(fluid / Math.max(0.01, f.filled));
-    const depth = poolDepth(fluid, f.filled) * Math.pow(f.filled, 0.28);
     paint.roughness = 0.58 - wet * 0.385;
     pool.mesh.visible = depth > 0.002;
     for (let i = 0; i <= rows; i++) {
@@ -83,7 +83,7 @@ export function largeIntestine(body?: BodyMeshes): InteriorScene {
       const len = Math.max(0.01, Math.hypot(dx, dy));
       const nx = dx / len,
         ny = dy / len;
-      if (pool.mesh.visible) pool.fill(i, s, depth, nx, ny, t);
+      if (pool.mesh.visible) pool.fill(i, s, depth, nx, ny, t, inside);
       const taper = Math.pow(Math.max(0, sin(pi * h)), 0.27);
       const wave = cos(130 * s + 0.82 * sin(44 * s + t) - 1.14 * t);
       const slump = 0.09 + 0.56 * scale;
