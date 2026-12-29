@@ -42,17 +42,19 @@ export function trajectory(vein: Path, lacteal: Path) {
     centre.y += 3.9 * drift + 0.82 * smooth(0.265, 0.354, t) * smooth(0.448, 0.387, t);
     // Hold the sample in the space outside the vessel for the tissue
     // stop. Show the short passage across its wall at the end.
-    const through = 0.53 * smooth(leaveCell, 0.653, t) + 0.47 * smooth(0.64, joinVessel, t);
+    const through = fat
+      ? 0.31 * smooth(leaveCell, 0.583, t) + 0.69 * smooth(0.565, joinVessel, t)
+      : 0.53 * smooth(leaveCell, 0.653, t) + 0.47 * smooth(0.64, joinVessel, t);
     const p = centre.lerp(vessel, through);
-    // Approach the lacteal from behind the red vessel.
-    if (fat) p.z -= 1.86 * sin(pi * through);
+    // Clear the red vessel on its far side. Approach the lacteal
+    // radially so the parcel passes through the opening, not the seam.
+    if (fat) p.z -= 1.86 * sin(pi * through) * smooth(0.65, 0.27, through);
     return { p, u, vessel, cell };
   };
 }
 
-export function illustrateCrossing(s: Section, vein: Path, lacteal: Path) {
-  const position = trajectory(vein, lacteal),
-    lining = absorptiveCell(s);
+export function illustrateCrossing(s: Section, position: ReturnType<typeof trajectory>) {
+  const lining = absorptiveCell(s);
   const pieces: T.Mesh[] = [];
   function particle(g: T.BufferGeometry, color: number, intensity = 0.51) {
     const material = new T.MeshStandardMaterial({

@@ -6567,6 +6567,7 @@ test("Available uptake follows the run and only a mixed meal offers the lymph ex
       "Leave the carrier",
       "Pack inside a cell",
       "Into tissue fluid",
+      "Between cells",
       "Into lymph",
       "Down the lacteal",
     ],
@@ -6586,7 +6587,7 @@ test("Available uptake follows the run and only a mixed meal offers the lymph ex
     }
   }
 });
-import { absorptionEye } from "../../app/body/absorptionStudy";
+import { absorptionEye, lactealEntry } from "../../app/body/absorptionStudy";
 test("The villus separates its protective film, moving contents and exposed brush", () => {
   const scene = villusScene();
   const liquid = scene.group.children.find((o) => o.userData.lumen && o.name === "contents") as T.Mesh<
@@ -15719,6 +15720,60 @@ test("The paired meal follows only a nutrient actually crossing the wall at this
   const marked = readView(new URLSearchParams("still=1&phase=.43&across=.59&waveAt=.21"))!;
   assert.deepEqual(readView(new URL(viewLink("http://localhost/body/", marked)).searchParams), marked);
 });
+test("A villus opens the lacteal between two attached edges, closes and restores the same passage", () => {
+  const f = timeline("meal", 75, false, null, "mixed")[48];
+  const d = studyFor("gut", "villus~tunnel~junction~fat", "meal", true)!;
+  assert.equal(d.target, "junction");
+  assert.equal(studyFor("gut", "villus~tunnel~junction~glucose", "meal", true)!.target, "");
+  const room = villusScene(),
+    g = room.group;
+  const sides = g.children.filter((o) => o.userData.lactealLip) as T.Mesh<T.TubeGeometry>[];
+  const borders = g.children.filter((o) => o.name === "junction") as T.Mesh<T.BufferGeometry, T.Material>[];
+  assert.equal(sides.length, 2);
+  assert.equal(borders.length, 2);
+  const curve = sides[0].geometry.parameters.path;
+  const vein = g.children.find(
+    (o) => o instanceof T.Mesh && o.name === "blood" && o.geometry.parameters?.radius > 2.6,
+  ) as T.Mesh<T.TubeGeometry>;
+  const go = trajectory(vein.geometry.parameters.path, curve);
+  const { p, u, vessel } = go("fat", lactealEntry);
+  const up = curve.getTangentAt(u);
+  const face = p.clone().sub(vessel).projectOnPlane(up).normalize();
+  const at = (t: number, kind = d) => {
+    room.update(f, 0, 0, kind.target, 1, t, false, kind);
+    g.updateMatrixWorld(true);
+  };
+  const ray = (angle: number) => {
+    const normal = face.clone().applyAxisAngle(up, angle);
+    const start = g.localToWorld(vessel.clone().addScaledVector(normal, 11));
+    return new T.Raycaster(start, normal.negate().transformDirection(g.matrixWorld), 0, 11);
+  };
+  const rim = (row: number) =>
+    new T.Vector3().fromBufferAttribute(borders[0].geometry.getAttribute("position"), row * 5);
+  try {
+    at(0.45);
+    const end = rim(0),
+      lip = rim(19);
+    assert.ok(ray(0).intersectObjects(sides, false).length);
+    at(lactealEntry);
+    assert.ok(room.follow!.distanceTo(g.localToWorld(p.clone())) < 1e-5);
+    assert.ok(rim(0).distanceTo(end) < 0.01 && rim(19).distanceTo(lip) > 2);
+    assert.equal(ray(0).intersectObjects([...sides, ...borders], false).length, 0);
+    for (const a of [-1.39, 1.39, Math.PI]) assert.ok(ray(a).intersectObjects(sides, false).length);
+    assert.equal(room.pick(ray(0)), "uptake");
+    const held = rim(19);
+    at(0.79);
+    assert.ok(ray(0).intersectObjects(sides, false).length);
+    assert.ok(rim(19).distanceTo(lip) < 0.01);
+    at(lactealEntry);
+    assert.ok(held.distanceTo(rim(19)) < 0.01);
+    at(lactealEntry, studyFor("gut", "villus~~~glucose", "meal", true)!);
+    assert.ok(borders.every((m) => !m.visible));
+    assert.ok(ray(0).intersectObjects(sides, false).length);
+  } finally {
+    room.dispose();
+  }
+});
 test("A visitor can isolate a micelle, its products and the new package in front of the correct cell", () => {
   const frame = timeline("meal", 75, false, null, "mixed")[48];
   const room = villusScene(),
@@ -15740,8 +15795,17 @@ test("A visitor can isolate a micelle, its products and the new package in front
       if (t < 0.4) assert.ok(products.visible && paint(products) > 0.95);
       if (t > 0.45) assert.ok(coat.visible && paint(coat, 1) > 0.95);
     }
-    visible(0.79, "lymph");
-    assert.ok(paint(coat, 0) < 0.2 && paint(coat, 1) < 0.2);
+    const vessel = room.group.children.find((o) => o.userData.lactealLip) as T.Mesh<
+      T.BufferGeometry,
+      T.Material
+    >;
+    const blood = room.group.getObjectByName("blood") as T.Mesh<T.BufferGeometry, T.Material>;
+    // A selection preserves the replay subject, and fades the other vessel.
+    assert.equal(visible(0.79, "lymph"), "uptake");
+    assert.ok(paint(coat, 0) > 0.9 && paint(coat, 1) > 0.95);
+    assert.ok(vessel.material.opacity > 0.45 && blood.material.opacity < 0.1);
+    assert.equal(visible(0.79, "blood"), "uptake");
+    assert.ok(vessel.material.opacity < 0.1 && blood.material.opacity > 0.45);
     visible(0.79, "uptake");
     assert.ok(paint(coat, 0) > 0.9 && paint(coat, 1) > 0.95);
     const hidden = coat.getWorldPosition(new T.Vector3());

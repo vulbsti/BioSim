@@ -174,6 +174,8 @@ Meal type, amount, time, emptying and supported secretion state → changing con
 
 ## Small intestine
 
+**[Entry to the lymph vessel](TOURS.md#intestines-and-digestion).** Follow the gold fat package through an opening between two overlapping cells. Pick either edge to keep the opening and package in view. Compare with glucose entering blood.
+
 **[Hold one absorbing cell](TOURS.md#intestines-and-digestion).** On the villus replay, switch between the entire villus, the moving nutrient and **Frame cell**. The fixed frame stays on the brush, nucleus and exit even as the nutrient reaches blood. Tap either carrier, the bristles or the nucleus. The outline of the cell and travelling sample stay visible while other tissue fades. Step through the crossing. The replay names the current stage even with a part selected. At the same minute, switch to protein or fat and check that neither glucose carrier remains in the illustration.
 
 **[Where the blood journey starts](TOURS.md#intestines-and-digestion).** On the first stretch of either blood route, the moving gut section uses the same cell and receiving vessel as **Enter villus**. Check the same minute before and after opening the cell. At zero uptake there should be no route into an active example here.

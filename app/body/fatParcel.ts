@@ -49,9 +49,13 @@ export function fatParcel(room: Section, holder: T.Group, part: string, selectab
   salts.name = "bile-salts";
   function add(parent: T.Group, g: T.BufferGeometry, color: number, order = 7, opacity = 1) {
     const paint = spot(color, 0.16);
-    paint.depthTest = false;
+    // In the open villus the lymph wall is painted after this packet.
+    // Write its depth so the near face can cover it only once inside.
+    const depth = selectable && parent === packet;
+    paint.depthTest = depth;
+    if (depth) paint.depthFunc = T.AlwaysDepth;
     paint.transparent = true;
-    paint.depthWrite = false;
+    paint.depthWrite = depth;
     paint.opacity = opacity;
     const o = room.add(part, new T.Mesh(g, paint), parent);
     // The larger villus exposes these meshes as touch targets. The tunnel
