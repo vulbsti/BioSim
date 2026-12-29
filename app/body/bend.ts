@@ -1,5 +1,5 @@
 import * as T from "three";
-import { pylorusPieces, streamRidge, streamRadius, meniscus } from "./pylorus";
+import { pylorusPieces, streamRidge, streamRadius, meniscus, surfaceAt } from "./pylorus";
 import { washAtWall } from "./washAtWall";
 import { wallCurrent } from "./wallCurrent";
 import { bendVillus, wallVessels } from "./bendVillus";
@@ -504,7 +504,8 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
     }
   }
   const follow = v3();
-  const fleck = new T.Color(0xffbe6a);
+  const fleck = new T.Color(0xffdd9e),
+    husk = new T.Color(0xb4602b);
   function particles(a: Inlet) {
     let n = 0;
     const through = followingAllowed(a);
@@ -512,28 +513,37 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
     const flow = passing(carrier, a);
     follow.copy(carrier.p).addScaledVector(carrier.front, 0.6 * flow.depth);
     if (!a.water) {
-      // The same little cluster surfaces in each pulse. Its path is
-      // defined by the release time, not the screen refresh rate.
-      const putCrumb = (r: Ring, k: number, travel: number, front: boolean) => {
+      // A moving patch of small fragments follows the passing crest. Each
+      // starts at a slightly different instant in the open interval. A
+      // smaller delivery thins this patch without re-seeding the survivors.
+      const putCrumb = (r: Ring, k: number, travel: number, carried: boolean) => {
         const h = passing(r, a);
         if (h.fluid < 0.19) return;
         const u = r.s / end;
-        const angle = front
-          ? 0.23 * sin(travel * 9 + k * 2.6)
+        const bank = k * 2.4 + 0.39 * sin(6.1 * travel + k) - smooth(papillaAt, papillaAt + 64, r.s) * 1.44;
+        const angle = carried
+          ? 0.81 * sin(bank)
           : k * 17.31 + 0.66 * sin(5 * u + travel * 5 + k) - smooth(papillaAt, papillaAt + 64, r.s) * 2.2;
-        const w = front ? 0.97 + 0.045 * cos(k * 19) : 0.74 + 0.27 * noise(k * 52);
+        const w = 0.74 + 0.27 * noise(k * 52);
         const radius =
-          Math.min(0.32 + 0.82 * noise(k + 563), 0.31 * h.fluid) *
+          Math.min(carried ? 0.27 + 0.51 * noise(k + 563) : 0.32 + 0.82 * noise(k + 563), 0.31 * h.fluid) *
           (0.87 + 0.19 * sin(k * 1.4 + travel * 6.28)) *
           (1 - 0.24 * smooth(papillaAt, papillaAt + 57, r.s)) *
           smooth(0.19, 0.8, h.fluid);
+        // Settle passing fragments into the same moving relief as the
+        // flake. Pieces in the mixing pool circulate beneath it.
         const [x, z] = aboard
-          ? meniscus(h, Math.min(0.85, w) * sin(angle))
-          : [h.fluid * (1.08 * w * sin(angle) - 0.07), h.depth + h.fluid * (0.91 * w * cos(angle) - 0.045)];
+          ? meniscus(h, (carried ? 1 : Math.min(0.85, w)) * sin(angle))
+          : carried
+            ? surfaceAt(r.s, time, h, sin(angle), radius * 0.4)
+            : [h.fluid * (1.08 * w * sin(angle) - 0.07), h.depth + h.fluid * (0.91 * w * cos(angle) - 0.045)];
+        const rise = carried
+          ? 0.058 * h.fluid * streamRidge(r.s * 0.26 - time * 4.9, angle)
+          : 0.24 * h.fluid * (cos(angle) - 1);
         scratch.position
           .copy(r.p)
           .addScaledVector(r.side, x)
-          .addScaledVector(r.front, z + (aboard && !front ? 0.24 * h.fluid * (cos(angle) - 1) : 0));
+          .addScaledVector(r.front, z + (aboard ? rise : 0));
         scratch.rotation.set(travel * 3.71 + k, 1.1 * k + travel * 1.32, k);
         scratch.scale.set(
           (0.89 + 0.51 * noise(k + 71)) * radius,
@@ -542,16 +552,24 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
         );
         scratch.updateMatrix();
         debris.setMatrixAt(n, scratch.matrix);
-        debris.setColorAt(n++, tone.copy(front ? fleck : crumb).lerp(pale, noise(k + 5021)));
+        debris.setColorAt(
+          n++,
+          carried
+            ? tone.copy(k % 3 === 0 ? husk : fleck).lerp(crumb, 0.52 * noise(k + 5021))
+            : tone.copy(crumb).lerp(pale, noise(k + 5021)),
+        );
       };
       if (through)
         for (let beat = 0; beat <= 2; beat++) {
           const p = beat + a.motion.phase;
-          for (let k = 0; k < (atBodyScale ? 9 : 56); k++) {
-            const turn = p + (k === 0 ? 0 : (noise(k + 71) - 0.5) * (k < 7 ? 0.055 : 0.216));
+          const groupSize = Math.ceil((atBodyScale ? 9 : 56) * a.load.carried);
+          for (let k = 0; k < groupSize; k++) {
+            // Small fragments arrive ahead of the example flake. The
+            // space behind it carries pieces coming off its rim.
+            const turn = p + ((k * 0.618034) % 1) * 0.158;
             const ring = portionRing(turn);
             if (ring.s < 1 || ring.s >= end) continue;
-            putCrumb(ring, k, p, k < 7);
+            putCrumb(ring, k, p, true);
           }
         }
       // Other pieces circulate on their side of the gate. Coarse
@@ -696,7 +714,7 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
         currentPaint.color.setHex(0xcea677);
         currentPaint.opacity = a.water ? 0.52 : 0.76;
         currentPaint.depthWrite = true;
-        debris.material.opacity = 0.33;
+        debris.material.opacity = target === "flake" ? 0.56 : 0.33;
         if (orifice) orifice.material.opacity = 0.68;
         for (const duct of ducts) duct.tube.material.opacity = 0.54;
       }

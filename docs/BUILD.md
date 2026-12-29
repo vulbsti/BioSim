@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Open the stomach from the body](http://localhost:3016/body/?case=meal&dose=75&t=120&compare=retention&trace=stomach&food=mixed&organ=stomach&live=1&still=1&back=body) · [PR 964](https://github.com/vulbsti/BioSim/pull/964). Rotate a short phone sideways. Open the wall, inspect a part, and compare both marker series. **Ride inside** enters the cavity. The meal clock should remain reachable.
+**Current work.** [One pulse at 30 minutes](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=60&compare=retention&organ=gut&view=bend~antrum!cutaway&angle=one-portion&pose=-.196,-.059,.979,0,0,0&phase=.257&still=1&cut=100&full=1) · [PR 965](https://github.com/vulbsti/BioSim/pull/965). Switch **Scan** to **Model** and watch the small fragments beside the pale flake. At 120 minutes switch back. The example that delivers more per minute has changed. **Step inside** follows this passage.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review delivery before and after the outlet at 30 and 120 minutes. See what is legible in the moving pulse as opposed to the number beside the view. Keep the representative fragments identifiable, preserve the way back and check a minute without release.
+**Next visible work.** In the body view the magnifier still points near the middle of the pool when selecting a specific bite during filling. Tie its centre and lead line to the selected moving food. Verify closing and reopening the wall while the body camera and clock stay still.
 
-**Verification so far.** The full 962 suite passed 659 Body and 18 Pulse checks. The longer walk passed the body event group and stopped in local replays on 959. The remaining local replays are running on 963. Cold experiment changes can still take seconds on integrated graphics. Replayed the original failing path through the heart, stomach and cavity at 568 × 320, 844 × 390 and 320 × 600. Checked the pause and back controls, wall opening, camera and both clocks. With the meal scan active, the short landscape canvas is 255 × 175 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** 659 Body and 18 Pulse tests passed on 962. The continuation of the browser walk on 963 stopped on the bite tag after closing the wall. The remaining replays are running on 964. Cold experiment changes can still take seconds on integrated graphics. 70 focused tests passed. Checked geometry at the ring at 30 and 120 minutes, no flow at zero, water, and picking the moving flake and a fragment from its edge. In the browser at 1366 and 390 px checked both rates, the held camera and local wave, passage entry and leaving at time zero. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Connect the changing meal outflow to a visible group of fragments · [PR 965](https://github.com/vulbsti/BioSim/pull/965)
+
+Show delivery in the amount of mixture and small fragments passing a common illustrative squeeze. Keep the returning coarse piece with the stomach and keep the loose group ahead of the identifiable flake, clear of its shedding rim. The display samples represent relative transfer. No gate size or particle count is inferred from the fictional scan.
 
 ### 30 December · Fit the open stomach in the same landscape space as the heart · [PR 964](https://github.com/vulbsti/BioSim/pull/964)
 
