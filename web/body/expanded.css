@@ -5776,6 +5776,7 @@ dialog.circuitList {
    tissue controls in the same viewport as the standing body. */
 @media (min-width: 568px) and (min-height: 320px) and (max-height: 559px) {
   .whole.watchHome:has(.bodyScene.maximized),
+  .whole:has(.bodyScene.maximized > .foodJourney),
   .lab.whole:has(.bodyScene.study.maximized.immersed),
   .lab.whole[data-live-visit]:has(.bodyScene.study.maximized:not(.immersed)) {
     --edge: max(10px, env(safe-area-inset-left), env(safe-area-inset-right));
@@ -5839,7 +5840,8 @@ dialog.circuitList {
       }
     }
   }
-  .whole.watchHome:has(.bodyScene.maximized) {
+  .whole.watchHome:has(.bodyScene.maximized),
+  .whole:has(.bodyScene.maximized > .foodJourney) {
     grid-template-rows: 40px minmax(0, 1fr) 65px;
     & > header {
       flex-direction: row;
@@ -6203,6 +6205,61 @@ dialog.circuitList {
         & .shares button b {
           font-size: 11px;
           white-space: nowrap;
+        }
+      }
+    }
+  }
+
+  /* A trace can also be opened directly, without the experiment header.
+     Keep its route replay beside the body and its meal clock below. */
+  .whole:has(.bodyScene.maximized > .foodJourney) {
+    &:not(.watchHome) {
+      grid-template-rows: minmax(0, 1fr) 65px;
+      & > header {
+        display: none;
+      }
+    }
+    & > footer .readout > strong {
+      display: inline;
+      color: var(--green);
+    }
+    & .bodyScene.maximized.mealStage:not(.study) {
+      & > .mealSwitch {
+        right: 0;
+      }
+      & > .camera > span {
+        display: none;
+      }
+      & > .mealPeek.tributaries {
+        width: auto;
+        max-width: 40%;
+        & button {
+          font-size: 11px;
+        }
+        @media (max-width: 767px) {
+          inset: 12px auto auto 0;
+          display: grid;
+          height: auto;
+          border-radius: 16px;
+          padding: 4px;
+          gap: 2px;
+          & button {
+            min-height: 30px;
+          }
+        }
+      }
+      & > .balance.foodJourney {
+        width: min(46%, 370px);
+        & .tripReadout span {
+          white-space: normal;
+        }
+        @media (max-width: 639px) {
+          & .tripReadout span {
+            font-size: 10px;
+          }
+          & .tripReadout strong {
+            font-size: 12px;
+          }
         }
       }
     }

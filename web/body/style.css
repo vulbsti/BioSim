@@ -15283,7 +15283,11 @@ body:has(.whereAtlas[open]) {
   color: #182026;
   background: var(--dye);
 }
-.whole .foodJourney .playNutrient:disabled {
+.whole .foodJourney > button:not(.playNutrient):not(:disabled):hover {
+  color: var(--dye);
+  background: #293846;
+}
+.whole .foodJourney button:disabled {
   opacity: 0.4;
 }
 .whole .foodJourney svg {
@@ -15306,16 +15310,25 @@ body:has(.whereAtlas[open]) {
   white-space: nowrap;
 }
 .foodJourney label {
+  position: relative;
+  min-width: 0;
   display: flex;
-  grid-column: 1/-1;
-  gap: 9px;
   align-items: center;
 }
-.foodJourney label small {
-  color: var(--pale);
-  font-size: 11px;
+.foodJourney label > span {
+  position: absolute;
+  inset: 50% 7.5px auto;
+  pointer-events: none;
+}
+.foodJourney label i {
+  position: absolute;
+  width: 1px;
+  height: 9px;
+  top: -4.5px;
+  background: #fff3da72;
 }
 .whole .foodJourney label input {
+  outline-offset: -1px;
   flex: 1;
   width: 100%;
   min-width: 0;
