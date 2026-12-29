@@ -21273,3 +21273,68 @@ test("A cut exposes the tip before the base and still-covered cells block vessel
     s.dispose();
   }
 });
+
+test("Meal markers identify the inlet to each turn and preserve structure-specific readings", async () => {
+  const { carriesMeal, chamberStudy, mealPassage } = await import("../../app/body/chamberSection");
+  const f = timeline("meal", 75, false, null, "mixed");
+  for (const nutrient of ["aminoAcids", "glucose"] as const) {
+    const zero = f[0].mealBlood[nutrient];
+    for (const [place, pool] of [
+      ["rv", "returning"],
+      ["lv", "lungs"],
+      ["mitral", "lungs"],
+      ["tricuspid", "returning"],
+      ["pulmonary", "lungs"],
+      ["aortic", "arterial"],
+    ] as const) {
+      assert.equal(carriesMeal(zero, place), false);
+      assert.equal(carriesMeal({ ...zero, [pool]: 0.001 }, place), true);
+      assert.equal(carriesMeal({ ...f[48].mealBlood[nutrient], [pool]: 0 }, place), false);
+    }
+    for (const key of ["rv-blood", "lv-blood", "rv", "lv", "tricuspid", "pulmonary", "mitral", "aortic"]) {
+      const study = chamberStudy("blood-trip", key);
+      const read = mealPassage(study, nutrient);
+      assert.match(read(f[0]), /no tracer/);
+      assert.match(read(f[48]), nutrient === "glucose" ? /glucose/ : /amino acids/);
+    }
+    for (const key of ["FJ2421", "ridges", "tricuspid-front", "rv-cell", "supports"]) {
+      const study = chamberStudy("blood-trip", key);
+      assert.equal(study.target, key);
+      assert.equal(mealPassage(study, nutrient), study.reading);
+    }
+  }
+});
+test("The rolling liquid near the tip follows the retained cells, yields to tissue and stays out of the valve", () => {
+  const blood = valveBlood({});
+  const c = heartCycle({ heartRate: 72, strokeVolume: 70, map: 92, sympathetic: 0.4 });
+  const fluid = blood.group.getObjectByName("Liquid near the ventricular tip") as T.InstancedMesh<
+    T.BufferGeometry,
+    T.ShaderMaterial
+  >;
+  const cells = blood.group.getObjectByName("Blood near the ventricular tip") as T.InstancedMesh;
+  const { tipState, tipOrigin, tipBasis } = fluid.material.uniforms;
+  try {
+    for (const side of ["rv", "lv"] as const) {
+      const cell = new T.Matrix4();
+      for (const full of [true, false]) {
+        const amount = (full ? c.summary.endDiastolic : c.summary.endSystolic)[side];
+        const at = c.volume[side].indexOf(amount) / c.samples;
+        blood.update(c, at, side, side + "-blood", true);
+        assert.ok(fluid.visible && cells.visible);
+        assert.ok(Math.abs(tipState.value.y - (full ? 0 : 1)) < 1e-6);
+        assert.equal(tipState.value.z, +(side === "lv"));
+        assert.ok(Math.abs(tipBasis.value.determinant() - 1) < 1e-6);
+        for (let j = 0; j < cells.count; j++) {
+          cells.getMatrixAt(j, cell);
+          assert.ok(new T.Vector3().setFromMatrixPosition(cell).distanceTo(tipOrigin.value) < 15);
+        }
+      }
+      blood.update(c, 0.3, side, "ridges", true);
+      assert.ok(!fluid.visible && cells.visible);
+      blood.update(c, 0.72, side, side === "lv" ? "mitral" : "tricuspid");
+      assert.ok(!fluid.visible && !cells.visible);
+    }
+  } finally {
+    blood.dispose();
+  }
+});

@@ -3,7 +3,7 @@ import { VALVES, type Chamber, type HeartCycle, type Valve } from "../simulation
 import { motion } from "../surfaces/light";
 import { atrialCurrent, atrialCount } from "./atrialBlood";
 import { atrialReturn } from "./atrialReturn";
-import { turningBlood } from "./turningBlood";
+import { retainedLight, turningBlood } from "./turningBlood";
 import { valveRoute } from "../pulse/streams";
 import { isHead } from "../pulse/supports";
 import {
@@ -222,7 +222,8 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
   const group = new T.Group();
   group.name = "Flow through the valves";
   const fluid = { lv: turningBlood(shared, "lv"), rv: turningBlood(shared, "rv") };
-  group.add(fluid.lv.group, fluid.rv.group);
+  const held = retainedLight(shared);
+  group.add(fluid.lv.group, fluid.rv.group, held.mesh);
   const outlet = outletBlood(shared);
   group.add(outlet.group);
   // Use the ride profile at a lower tessellation for the surrounding sample.
@@ -354,7 +355,7 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
       const trace = sectionCells.value ? traceSide(focus) : undefined;
       if (trace) focus = trace;
       const height = sectionCells.value ? cutHeight : 100;
-      pool.visible = current.visible = returning.visible = false;
+      held.mesh.visible = pool.visible = current.visible = returning.visible = false;
       fluid.lv.group.visible = fluid.rv.group.visible = false;
       if (sectionCells.value) {
         current.visible = !focus || focus === "lv" || focus === "lv-blood";
@@ -450,7 +451,10 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
         sample.uniforms.keyId.value = bloodId;
         const flow = ventricularCurrent(current, c, room, t, scratch);
         if (!behind) fluid[room].show(flow);
-        if (tip) retainedBlood(pool, c, room, t, scratch);
+        if (tip) {
+          const sample = retainedBlood(pool, c, room, t, scratch);
+          if (!behind && !ride) held.show(sample);
+        }
       }
       group.visible = !!room || !!sectionCells.value;
       if (group.visible) for (const layer of layers) layer.update(c, t, room, focus, height, bloodId);
@@ -464,6 +468,7 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
       for (const light of scattering) light.dispose();
       outlet.dispose();
       veins.dispose();
+      held.dispose();
       fluid.lv.dispose();
       fluid.rv.dispose();
       ahead.dispose();
