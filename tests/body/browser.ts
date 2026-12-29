@@ -39366,4 +39366,62 @@ async function inspectLocalReplays(
       assert.deepEqual(await cv.boundingBox(), box);
     }
   }
+  {
+    // A belt sample accompanies the experiment through the chest and lung.
+    await p.goto(url + "?case=run&dose=60&t=48&organ=lungs&scope=body&live=1&still=1&phase=.42");
+    await ready();
+    const cv = p.locator(".bodyScene[data-state=ready] canvas[data-camera]");
+    await cv.waitFor();
+    const bar = p.getByLabel("Scrub one breath");
+    const relative = await bar.getAttribute("aria-valuetext");
+    const fromBody = await cv.getAttribute("data-camera");
+    await click("Body inputs");
+    await click("Lung inputs");
+    const panel = p.locator(".beltInput");
+    await panel.locator("svg.beltPreview").waitFor();
+    await click("Whole breath");
+    assert.equal(await panel.locator("svg.beltPreview").count(), 0);
+    await click("With belt");
+    await click("Show in body →");
+    const traces = p.getByRole("group", { name: "Compare lung timing" });
+    await traces.waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), fromBody);
+    assert.equal(await bar.getAttribute("aria-valuetext"), relative);
+    await click("Frame chest");
+    await click("Catch the lag");
+    await p.waitForTimeout(640);
+    const box = (await cv.boundingBox())!,
+      eye = await cv.getAttribute("data-camera");
+    assert.notEqual(eye, fromBody);
+    const at = {
+      position: { x: box.width / 2 - 0.126 * Math.min(box.width, box.height), y: box.height * 0.49 },
+    };
+    if (p.viewportSize()!.width < 711) await cv.tap(at);
+    else await cv.click(at);
+    const right = p
+      .getByRole("button", { name: "Right lung signal" })
+      .and(p.locator('[aria-pressed="true"]'));
+    await right.waitFor({ timeout: 4800 });
+    assert.equal(await cv.getAttribute("data-camera"), eye);
+    await click("Enter lungs");
+    await p.getByRole("button", { name: "Back to body", exact: true }).waitFor();
+    await right.waitFor();
+    assert.equal(await bar.inputValue(), "42");
+    await click("Whole only");
+    await click("Back to body");
+    await p.getByRole("button", { name: "Step back", exact: true }).waitFor();
+    await p.waitForTimeout(420);
+    assert.equal(await cv.getAttribute("data-camera"), eye);
+    assert.equal(await bar.inputValue(), "42");
+    assert.equal(await traces.locator("svg").count(), 0);
+    await click("Body inputs");
+    await panel.waitFor();
+    assert.equal(await panel.locator("svg.beltPreview").count(), 0);
+    await click("Close inputs");
+    await click("Add belt");
+    await click("‹ Airways");
+    await p.getByLabel("Choose an airway").selectOption("belt");
+    await traces.waitFor();
+    assert.equal(await bar.inputValue(), "42");
+  }
 }

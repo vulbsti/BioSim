@@ -2548,7 +2548,12 @@ export function paint(
     }
     if (inside && isolate && focus !== "skin" && k in interior && isolate !== k) dim = true;
     if (breathing && isolate === "diaphragm" && k !== "diaphragm") dim = true;
-    if (airways && k === "lungs") shell = 0.238;
+    if (airways && k === "lungs") {
+      // Abdominal experiments normally hide the lung shells. Keep them
+      // when inspecting the airways or a chest belt during that meal.
+      obj.visible = true;
+      shell = 0.238;
+    }
     if (airways && k === "diaphragm" && isolate !== "diaphragm") {
       ghost = 1;
       shell = 0.54;

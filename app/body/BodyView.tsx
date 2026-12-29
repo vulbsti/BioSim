@@ -564,7 +564,7 @@ export type InsideView = {
   visitCircuit: (stop: CircuitStop) => void;
   pauseRoute: () => number | undefined;
   openBlood: (ride: boolean) => void;
-  keepExerciseView: () => void;
+  showBody: (experiment: Case) => void;
   fromPreview: () => string;
   viewpoint: () => string | undefined;
   prepare: (view: string, fromOutlet?: boolean, viewpoint?: string) => void;
@@ -2687,7 +2687,7 @@ export function BodyView(props: Props) {
       showAll("meal-route");
       trip.enterPath(ride);
     },
-    keepExerciseView: () => showAll("run"),
+    showBody: showAll,
     // Enter at the opening the visitor was looking through. Edits in
     // the close section stay local when they return to the body.
     fromPreview() {
@@ -7776,7 +7776,10 @@ export function BodyView(props: Props) {
           }
         }
       }
-      if (focus === "lungs" && !live.current.depth) {
+      if (
+        (focus === "lungs" || (live.current.preview === "lungs" && !live.current.watch?.active)) &&
+        !live.current.depth
+      ) {
         const comparison = signalView(live.current.view);
         if (comparison) {
           const surface = meshes.get("lungs");
@@ -10670,7 +10673,10 @@ export function BodyView(props: Props) {
       if (lungSurface) {
         const u = lungSurface.material.uniforms;
         const comparison =
-          focus === "lungs" && !live.current.depth ? signalView(live.current.view) : undefined;
+          (focus === "lungs" || (live.current.preview === "lungs" && !live.current.watch?.active)) &&
+          !live.current.depth
+            ? signalView(live.current.view)
+            : undefined;
         const signals = beltAt(comparison?.sample, cycle.phase);
         u.belt.value.set(
           signals?.right.height ?? 0,
@@ -22465,6 +22471,7 @@ export function BodyView(props: Props) {
         </div>
       )}
       {lungWindow &&
+        !signalView(view) &&
         !together &&
         wallPart === undefined &&
         !depth &&
@@ -22585,6 +22592,7 @@ export function BodyView(props: Props) {
         )}
       {lungWindow && state === "ready" && (
         <LungsInPlace
+          view={view}
           panel={breathAtSac ? undefined : respiratoryBar}
           wall={wallPart}
           ribs={ribs}

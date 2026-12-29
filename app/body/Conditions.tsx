@@ -1,4 +1,5 @@
 import { ArrowRight, Check, X, ArrowUpRight, Droplet, HeartPulse, Dna, Waves, Activity } from "lucide-react";
+import { LungInputs, type LungInput } from "./LungSignals";
 import { RefluxInputs, type ProbeControl } from "./RefluxInputs";
 import { MealSamples, type RecordControl } from "./MealSamples";
 import { useState } from "react";
@@ -13,6 +14,7 @@ import { questions, condition, suggested, investigation, sceneFor, type Conditio
 
 export type ConditionsProps = {
   record: RecordControl;
+  breath: LungInput;
   probe: ProbeControl;
   duplex?: ValveView;
   collection?: SalivaSample;
@@ -101,6 +103,7 @@ function Evidence({ value }: { value: Condition }) {
 export function Conditions({
   record,
   probe,
+  breath,
   duplex,
   collection,
   series,
@@ -111,7 +114,9 @@ export function Conditions({
   pending,
 }: ConditionsProps) {
   const active = condition(series.trial);
-  const [local, showLocal] = useState(!!probe.current);
+  const [local, showLocal] = useState<"lungs" | "reflux" | null>(
+    breath.reading ? "lungs" : probe.current ? "reflux" : null,
+  );
   const [testing, showTests] = useState(record.shown);
   const [key, show] = useState<Condition>(record.shown ? "sensitivity" : (active ?? suggested(series.id)));
   const pics = usePreviews(true, false),
@@ -151,7 +156,7 @@ export function Conditions({
                 aria-label={entry.name + " inputs"}
                 aria-pressed={!local && q === entry}
                 onClick={() => {
-                  showLocal(false);
+                  showLocal(null);
                   if (q !== entry) show(use);
                 }}
               >
@@ -175,8 +180,8 @@ export function Conditions({
           <button
             type="button"
             aria-label="Reflux inputs"
-            aria-pressed={local}
-            onClick={() => showLocal(true)}
+            aria-pressed={local === "reflux"}
+            onClick={() => showLocal("reflux")}
           >
             <span>
               {pics["stomach-reflux"] ? (
@@ -190,8 +195,28 @@ export function Conditions({
             </b>
             {probe.current && <Check className="inUse" aria-label="In use" size={14} />}
           </button>
+          <button
+            type="button"
+            aria-label="Lung inputs"
+            aria-pressed={local === "lungs"}
+            onClick={() => showLocal("lungs")}
+          >
+            <span>
+              {pics["path-run-lungs-activity"] ? (
+                <img data-source="Lungs" src={pics["path-run-lungs-activity"]} alt="" />
+              ) : (
+                <Activity size={22} />
+              )}
+            </span>
+            <b>
+              Lungs<small>One breath</small>
+            </b>
+            {breath.reading?.sample && <Check className="inUse" aria-label="In use" size={14} />}
+          </button>
         </div>
-        {local ? (
+        {local === "lungs" ? (
+          <LungInputs control={breath} tidal={frame.tidal} close={close} pending={pending} />
+        ) : local === "reflux" ? (
           <RefluxInputs control={probe} close={close} pending={pending} />
         ) : (
           <div className="inputFocus">
