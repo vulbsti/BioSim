@@ -3782,7 +3782,23 @@
       right: 0;
       left: auto;
       transform: none;
+      /* In the two-column landscape layout the usable stage can be
+         much narrower than the viewport. Reserve the left half for
+         the dial, including its next-stop button. */
+      max-width: 50%;
+      flex-wrap: wrap;
+      justify-content: flex-end;
       gap: 1px;
+      & > span {
+        display: none;
+      }
+      & .viewHistory {
+        padding: 0;
+        margin-right: 2px;
+      }
+      & .viewHistory button:disabled {
+        display: none;
+      }
       & > button:not(.openSignal) {
         width: 30px;
         min-width: 30px;

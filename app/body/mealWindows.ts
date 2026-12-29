@@ -250,6 +250,19 @@ const uptakeWindows = [
   { ...windows[0], scale: 138, offset: [-3, 1, 0] },
   { ...windows[1], kind: "uptake", scale: 58, offset: [7, -4, 0], posed: true },
 ] as const;
+// In the journey hold two patches of the same muscle membrane. The
+// separate sensitivity comparison still pairs pancreas and muscle.
+const muscleWindows = [
+  {
+    ...uptakeWindows[1],
+    key: "muscle-receptor",
+    region: "muscle",
+    name: "Receptor",
+    scale: 37,
+    offset: [-26, 7, -1.4],
+  },
+  { ...uptakeWindows[1], name: "Muscle", scale: 53, offset: [12, -9.25, -0.4] },
+] as const;
 // Keep one window on the whole fibre while the other shows an
 // illustrative addition. Both lines lead to the same muscle.
 const additionWindows = [
@@ -292,7 +305,7 @@ const captureWindows = [
 export function insulinWindows(
   liver?: "in" | "out",
   valve?: keyof typeof chestWindows,
-  stop?: Metric,
+  stop?: Metric | "response",
   frame?: Frame,
   source?: import("./InsulinJourney").SignalReplay["source"],
   ring?: GlucoseSample,
@@ -300,7 +313,8 @@ export function insulinWindows(
 ) {
   if (valve) return chestWindows[valve];
   if (stop === "release" && frame && frame.release > 0) return releaseWindows;
-  if (stop === "action") {
+  if (stop === "action") return muscleWindows;
+  if (stop === "response") {
     if (!ring) return uptakeWindows;
     // Begin with the rising vesicle and move in on the same
     // membrane address in either run, even if no carrier arrives.
@@ -993,6 +1007,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
           mealPump ||
           heart ||
           items[0]?.kind === "insulin-capture" ||
+          items[0]?.key === "muscle-receptor" ||
           items[0]?.saveLens ||
           items[0]?.key === "lobule"
             ? Math.max(1.8, renderer.getPixelRatio())

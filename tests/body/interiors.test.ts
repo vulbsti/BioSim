@@ -1302,6 +1302,51 @@ test("A surface patch expands through a smooth neck without changing the vesicle
     assert.deepEqual(end, { r: m.edge, y: 0, theta: 0 });
   }
 });
+test("At the muscle stop, insulin binding and glucose uptake share a clock and keep distinct subjects", async () => {
+  const { insulinWindows } = await import("../../app/body/mealWindows");
+  const { signalIndex, signalProgress } = await import("../../app/body/InsulinJourney");
+  const { membraneSteps } = await import("../../app/body/recruitment");
+  const meal = timeline("meal", 75, false, null, "mixed");
+  const f = meal[48];
+  const [left, right] = insulinWindows(undefined, undefined, "action", f);
+  assert.equal(left.key, "muscle-receptor");
+  assert.equal(right.key, "muscle");
+  assert.equal(left.kind, "uptake");
+  assert.equal(right.kind, "uptake");
+  assert.deepEqual(left.point, right.point);
+  assert.equal(insulinWindows(undefined, undefined, "response", f)[0].kind, "islet");
+  const room = uptakeScene(),
+    g = room.group;
+  const part = (id: string) => g.getObjectByName(id) as T.Mesh<T.BufferGeometry, T.Material>;
+  const show = (at: number, site: string) => {
+    const phase = signalProgress(signalIndex(at), at);
+    room.update(f, 0, 0, site, 1, phase * deliverySeconds);
+    return membraneSteps(f, phase);
+  };
+  try {
+    assert.deepEqual(show(819, "pair-receptor"), ["Insulin binds", "Waiting"]);
+    const insulin = part("insulin");
+    const start = insulin.position.clone();
+    assert.ok(insulin.visible);
+    assert.equal(insulin.material.opacity, 1);
+    assert.equal(part("receptor").material.opacity, 1);
+    assert.ok(part("carrier").material.opacity < 0.2);
+    assert.deepEqual(show(834, "pair-receptor"), ["Signal inside", "Waiting"]);
+    assert.ok(start.distanceTo(insulin.position) > 4);
+    assert.deepEqual(show(854, "pair-carrier"), ["Insulin bound", "Sac rises"]);
+    assert.ok(insulin.material.opacity < 0.2 && part("receptor").material.opacity < 0.2);
+    assert.equal(part("carrier").material.opacity, 1);
+    assert.equal(part("glucose").material.opacity, 1);
+    assert.deepEqual(show(901, ""), ["Insulin bound", "Sugar crosses"]);
+    assert.equal(insulin.material.opacity, 1);
+    show(819, "pair-receptor");
+    assert.ok(start.equals(insulin.position));
+    assert.deepEqual(membraneSteps(meal[0], 0.95), ["At rest", "No extra carriers"]);
+    assert.deepEqual(membraneSteps({ ...f, taggedMuscle: 0 }, 0.95), ["Insulin bound", "Carriers added"]);
+  } finally {
+    room.dispose();
+  }
+});
 test("Insulin stays outside as GLUT4 enters the membrane and sugar passes inside", () => {
   const a = timeline("meal", 75),
     weak = timeline("meal", 75, false, "sensitivity")[120],

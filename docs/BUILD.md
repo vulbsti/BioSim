@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [Through a pore](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=villus~~~glucose&phase=.585&angle=with-nutrient&full=1&still=1) · [PR 912](https://github.com/vulbsti/BioSim/pull/912). Pick the opening next to the gold ring or choose **Blood pore**. Step ahead twice and rewind. Switch to amino acid and then to food fat. Which side of the villus receives it?
+**Current work.** [One signal at two sites](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&watch=insulin&still=1&signalAt=819&full=1) · [PR 913](https://github.com/vulbsti/BioSim/pull/913). Tap the receptor. Move the small slider until the inner ends come together. Select the purple carriers and watch where the arriving sac adds them. Use the captions to enter either patch, then return and rewind the meal clock.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review the whole-body insulin replay from the pancreas through the lungs to muscle. Check the picture at every handover, especially when the windows change scale or the signal moves to a new organ. Keep selection and camera travel separate.
+**Next visible work.** Check the handover from blood to muscle. The right-hand picture at the aortic stop is a storage view and gives the ending away before insulin has even reached the membrane. Show the matching supply at a capillary and explain where the signal meets tissue. Leave uncertainty in the transport mechanism visible.
 
-**Verification so far.** The 911 suites passed 628 Body and 18 Pulse checks. On the older 902 browser walk the byte comparison after rewinding the cerebral aqueduct failed. Repeated that section in isolation and it passed. The 906 full browser walk is still running. Thirty-six focused checks passed. Measured the clearance of each enlarged sample against the wall and rim. On phone and desktop, picked the opening, scrubbed through it, restored its shared link and changed materials. Retested the lymph route on both. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 911 suites passed 628 Body and 18 Pulse checks. The older 902 desktop walk failed a pixel comparison when rewinding the cerebral aqueduct. Its isolated replay passed. The 906 browser walk is still in progress. Nineteen focused tests passed. Checked selection, paired highlights, entry into each patch, return at the held position, camera restoration, sensitivity and a resting minute. Retested all nine signal stops. The landscape check caught the camera overlapping the next-stop arrow. Verified the corrected controls on a short wide screen as well as desktop and portrait. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Connect muscle insulin binding to glucose uptake · [PR 913](https://github.com/vulbsti/BioSim/pull/913)
+
+The insulin route holds two views on the same muscle membrane. Insulin stays on the outside at the left. The sac, carriers and entering sugar are visible at the right. Selecting either group pauses without moving the camera. Each caption enters the relevant close-up at the held phase. The ordinary sensitivity comparison keeps the pancreas. A short landscape layout now keeps camera buttons clear of the route arrows.
 
 ### 29 December · Show the passage from tissue fluid to moving blood · [PR 912](https://github.com/vulbsti/BioSim/pull/912)
 

@@ -37222,4 +37222,77 @@ async function inspectLocalReplays(
     assert.equal(new URL(p.url()).searchParams.get("t"), "48");
     await p.getByRole("button", { name: "Entry flaps" }).waitFor();
   }
+  {
+    const wide = p.viewportSize()!.width > 1060;
+    const routeUrl =
+      url + "?case=meal&food=mixed&dose=75&t=48&watch=insulin&still=1&signalAt=819" + (wide ? "&full=1" : "");
+    await p.goto(routeUrl);
+    await ready();
+    const rail = p.getByLabel("Follow insulin through blood");
+    const cv = p.locator(".bodyScene canvas");
+    const local = p.getByLabel("Scrub transporter delivery");
+    const binding = p.getByRole("button", { name: "Select receptor", exact: true });
+    const delivery = p.getByRole("button", { name: "Select glucose carriers", exact: true });
+    const receptor = p.locator('[data-muscle-step="receptor"]');
+    const sugar = p.locator('[data-muscle-step="entry"]');
+    await receptor.filter({ hasText: "Insulin binds" }).waitFor();
+    const pose = await cv.getAttribute("data-camera");
+    const select = async (site: string) => {
+      await p.locator('canvas[data-signal-site="' + site + '"]').waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+    };
+    await click("Select receptor");
+    await select("receptor");
+    assert.equal(await binding.getAttribute("aria-pressed"), "true");
+    assert.equal(await delivery.getAttribute("aria-pressed"), "false");
+    await rail.fill("834");
+    await receptor.filter({ hasText: "Signal inside" }).waitFor();
+    assert.equal(await sugar.innerText(), "Waiting");
+    await click("Inspect insulin binding");
+    await local.waitFor();
+    assert.equal(await p.getByLabel("Magnify muscle membrane").inputValue(), "binding");
+    assert.equal(await local.inputValue(), "19");
+    await click("Back to insulin route");
+    await select("receptor");
+    assert.equal(await rail.inputValue(), "834");
+    await click("Select glucose carriers");
+    await select("carrier");
+    await rail.fill("852");
+    await sugar.filter({ hasText: "Sac rises" }).waitFor();
+    await rail.fill("902");
+    await sugar.filter({ hasText: "Sugar crosses" }).waitFor();
+    await click("Enter glucose uptake");
+    await local.waitFor();
+    assert.equal(await p.getByLabel("Magnify muscle membrane").inputValue(), "cycle");
+    assert.equal(await local.inputValue(), "91");
+    await click("Back to insulin route");
+    await select("carrier");
+    await click("Clear membrane selection");
+    await click("Select glucose carriers");
+    await select("carrier");
+    if (wide) await click("Link to this view");
+    const link = new URL(wide ? await p.getByLabel("View link", { exact: true }).inputValue() : p.url());
+    assert.equal(link.searchParams.get("signalSite"), "carrier");
+    assert.equal(link.searchParams.get("signalAt"), "902");
+    await p.goto(link.href);
+    await ready();
+    await p.locator('canvas[data-signal-site="carrier"]').waitFor();
+    // View links round the direction vector. Direct picks above must
+    // preserve every camera digit. A restored pose can round by 0.001.
+    const saved = pose!.split(",").map(Number);
+    const current = (await cv.getAttribute("data-camera"))!.split(",").map(Number);
+    assert.equal(current.length, saved.length);
+    assert.ok(current.every((v, i) => Math.abs(v - saved[i]) < 0.002));
+    await click("Previous signal stop");
+    await cv.and(p.locator('canvas[data-signal-at="0.592"]')).waitFor();
+    assert.equal(await cv.getAttribute("data-signal-site"), null);
+    await click("Next signal stop");
+    await receptor.filter({ hasText: "Insulin binds" }).waitFor();
+    assert.equal(await binding.getAttribute("aria-pressed"), "false");
+    await p.goto(routeUrl.replace("&t=48", "&t=0"));
+    await ready();
+    await receptor.filter({ hasText: "At rest" }).waitFor();
+    assert.equal(await sugar.innerText(), "No extra carriers");
+    assert.equal(await rail.getAttribute("aria-valuetext"), "No extra carriers");
+  }
 }

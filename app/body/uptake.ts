@@ -63,6 +63,15 @@ export function uptakeScene(): InteriorScene {
   });
   const basal = add("glucose", new T.Mesh(ring, sugar));
   basal.position.set(-18, 9, 0);
+  // A whole-body lens isolates a working pair. Inside, visitors
+  // can still pick the two partners separately.
+  const bindingPair = new Set<T.Material>(),
+    entryPair = new Set<T.Material>();
+  group.traverse((o) => {
+    if (!(o instanceof T.Mesh)) return;
+    if (o.name === "insulin" || o.name === "receptor") bindingPair.add(o.material);
+    if (o.name === "glucose" || o.name === "carrier") entryPair.add(o.material);
+  });
   const centers = [
     ...cargo.map(({ id, molecule }) => ({ id, molecule, r: 1.28 })),
     ...cargo.map(({ id, channel }) => ({ id, molecule: channel, r: 1.32 })),
@@ -175,7 +184,16 @@ export function uptakeScene(): InteriorScene {
           if (c.molecule.position.z > plane) c.molecule.visible = false;
         }
       }
-      focus(target, target === "signal" ? relay.paint : selected?.materials);
+      focus(
+        target,
+        target === "pair-receptor"
+          ? bindingPair
+          : target === "pair-carrier"
+            ? entryPair
+            : target === "signal"
+              ? relay.paint
+              : selected?.materials,
+      );
       section?.(cut, m, proteins, !!target && target !== "membrane");
       if (selected) {
         for (const mesh of rim) mesh.material.opacity = 0.44;
