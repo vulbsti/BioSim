@@ -92,6 +92,7 @@ export function retainedBlood(
     mesh.setMatrixAt(i, scratch.matrix);
   }
   mesh.instanceMatrix.needsUpdate = true;
+  return { centre, along, across, normal, roll, empty, left };
 }
 
 // A sweeping path between the two valve samples, in the coordinate system

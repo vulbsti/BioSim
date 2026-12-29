@@ -38892,7 +38892,8 @@ async function inspectLocalReplays(
             x: b.x + 0.34 * b.width,
             y: b.y + 0.34 * b.height,
             width: 0.32 * b.width,
-            height: 0.32 * b.height,
+            // Stop above the nutrient control on short phones.
+            height: 0.18 * b.height,
           },
         });
       };
@@ -38916,5 +38917,70 @@ async function inspectLocalReplays(
     await click("Back to blood map");
     await p.locator('canvas[data-blood-at="0.43000"]').waitFor();
     assert.equal(await time.inputValue(), "48");
+  }
+  {
+    // Select blood in place and compare the material in the chamber after the outlet shuts.
+    const cv = p.locator(".bodyScene canvas"),
+      pose = () => cv.getAttribute("data-camera");
+    const sample = async (trace: string, label: string) => {
+      await p.goto(
+        url +
+          "?case=meal&dose=75&food=mixed&t=48&trace=mealCirculating&organ=heart&view=chambers~blood-trip~tricuspid&beat=0.7632093023255814&pose=0.789465,-0.2924648,0.5396382,0,0,0&angle=in-rv-tricuspid&cut=93&bloodAt=0.43&full=1&still=1".replace(
+            "mealCirculating",
+            trace,
+          ),
+      );
+      await ready();
+      const blood = p.getByRole("button", { name: "Inspect blood in the ventricle" });
+      await blood.waitFor();
+      assert.ok(await blood.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+      const at = await pose();
+      await blood.click();
+      await p.locator("canvas[data-target=rv-blood]").waitFor();
+      assert.equal(await pose(), at);
+      assert.equal(await blood.getAttribute("aria-pressed"), "true");
+      await click("Muscle tip");
+      const stops = p.getByRole("group", { name: "Compare blood in the ventricle" });
+      const marker = stops.locator("[data-meal-sample]");
+      await marker.getByText(label, { exact: true }).waitFor();
+      await p.waitForTimeout(680);
+      const held = await pose();
+      assert.notEqual(held, at);
+      const amount = async (name: string) => {
+        const b = stops.getByRole("button", { name });
+        await b.click();
+        await p.waitForTimeout(420);
+        assert.equal(await b.getAttribute("aria-pressed"), "true");
+        assert.equal(await pose(), held);
+        return Number(await b.locator("b").innerText());
+      };
+      const full = await amount("When the ventricle is full"),
+        left = await amount("Blood left after ejection");
+      assert.ok(left > 0 && left < full);
+      assert.equal(await marker.locator("[data-volume-change]").textContent(), full - left + " mL to lungs");
+      const parts = await stops
+        .locator("button,[data-meal-sample]")
+        .evaluateAll((nodes) => nodes.map((el) => el.getBoundingClientRect().toJSON()));
+      assert.ok(
+        parts.length === 3 && parts[0].right <= parts[1].left + 1 && parts[1].right <= parts[2].left + 1,
+      );
+      const b = (await cv.boundingBox())!;
+      return p.screenshot({
+        clip: {
+          x: b.x + 0.35 * b.width,
+          y: b.y + 0.37 * b.height,
+          width: 0.3 * b.width,
+          height: 0.15 * b.height,
+        },
+      });
+    };
+    const gold = await sample("mealCirculating", "Glucose"),
+      pink = await sample("proteinCirculating", "Amino acids");
+    assert.ok(await frameChanged(gold, pink), "The material should still be visible after ejection");
+    const poseAtTip = await pose();
+    await p.getByLabel("Inspect a heart structure", { exact: true }).selectOption("ridges");
+    await p.locator("canvas[data-target=ridges]").waitFor();
+    assert.equal(await pose(), poseAtTip);
+    assert.equal(await p.locator("[data-meal-sample]").count(), 0);
   }
 }

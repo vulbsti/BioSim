@@ -3,7 +3,8 @@ import { cavalVeins, pulmonaryVeins } from "./veinSites";
 import * as T from "three";
 import { isHead, heads, headKeys } from "../pulse/supports";
 import { valveOutlets } from "./valveOutlets";
-import { bloodRoom } from "./ventricularBlood";
+import { bloodRoom, type Ventricle } from "./ventricularBlood";
+import type { MealBlood } from "./mealBlood";
 import { traceSide, rideClock } from "./ventricularPassage";
 import { valveBlood } from "./valveBlood";
 import type { BodyMeshes } from "./anatomy";
@@ -279,6 +280,40 @@ export function valvePool(valve: Valve) {
   return valve === "tricuspid" ? "returning" : valve === "aortic" ? "arterial" : "lungs";
 }
 
+// The liquid already inside the turn can keep moving with both valves
+// shut. Use the inlet pool for its identity throughout a held beat.
+export function carriesMeal(levels: MealBlood, place: Ventricle | Valve) {
+  const inlet = place === "rv" ? "tricuspid" : place === "lv" ? "mitral" : place;
+  return levels[valvePool(inlet)] > 0;
+}
+
+export function mealPassage(study: Study, nutrient: NonNullable<Study["bloodNutrient"]>): Study["reading"] {
+  const key = study.target;
+  const side =
+    key === "lv-blood" || key === "lv" ? "lv" : key === "rv-blood" || key === "rv" ? "rv" : undefined;
+  const valve = VALVES.find((k) => k === key);
+  // Keep each flap, cord, named vessel and travelling cell's own explanation.
+  if (key && !side && !valve) return study.reading;
+  const label = nutrient === "glucose" ? "Gold follows glucose" : "Pink follows amino acids";
+  return (f) => {
+    const levels = f.mealBlood[nutrient];
+    if (side) {
+      if (!carriesMeal(levels, side))
+        return "The incoming blood has no tracer from this meal. Compare how much blood is here before and after pumping.";
+      return (
+        label +
+        " in the plasma between enlarged red cells. The inlet can close while blood inside keeps turning. Compare the full chamber with what remains after pumping."
+      );
+    }
+    if (valve && !carriesMeal(levels, valve))
+      return "There is no tracer from this meal in the adjacent blood sample. Watch the valve open and close as the pressures change.";
+    return (
+      label +
+      " in the plasma. Follow the liquid through an open valve. The map samples mixed blood pools at one meal minute."
+    );
+  };
+}
+
 export function cardiacSection(body?: BodyMeshes): InteriorScene {
   const group = new T.Group();
   const surface = body!.get("heart")!.geometry;
@@ -327,12 +362,16 @@ export function cardiacSection(body?: BodyMeshes): InteriorScene {
       const valve = signal ? valveFor(side).find((k) => info.pulse!.open[k][sample]) : undefined;
       // A marker identifies the moving current. Its colour carries identity,
       // not concentration. No marker if the adjacent blood pool is empty.
-      const tinted = signal && (!nutrient || (!!valve && f.mealBlood[nutrient][valvePool(valve)] > 0));
+      const tinted = signal && (!nutrient || (!!valve && carriesMeal(f.mealBlood[nutrient], valve)));
+      const turning =
+        inside && nutrient && (side === "rv" || side === "lv")
+          ? carriesMeal(f.mealBlood[nutrient], side)
+          : tinted;
       const tint = model.bloodMotion.tracerTint.value;
       if (nutrient === "glucose") tint.set(1, 0.72, 0.15);
       else if (nutrient === "aminoAcids") tint.set(1, 0.35, 0.55);
       else tint.set(0.095, 0.92, 0.81);
-      model.bloodMotion.tracerKeys.value.set(tinted && valve ? partId(valve) : 0, tinted ? partId(side) : 0);
+      model.bloodMotion.tracerKeys.value.set(tinted && valve ? partId(valve) : 0, turning ? partId(side) : 0);
       const trace = !inside && info.kind === "chambers" && !signal ? traceSide(target) : undefined;
       const journey = trace ? rideClock(info.pulse, trace).at(phase) : undefined;
       // Show the receiving space and its moving valve while the cell

@@ -1,7 +1,13 @@
 import * as T from "three";
 import { motion, lighting } from "../surfaces/light";
 import { cutGLSL, pickGLSL, sectionMotion } from "../pulse/section";
-import { turnRadius, turns, type Ventricle, type ventricularCurrent } from "./ventricularBlood";
+import {
+  turnRadius,
+  turns,
+  type Ventricle,
+  type retainedBlood,
+  type ventricularCurrent,
+} from "./ventricularBlood";
 
 // Sample light within the same bend and cross-sections as the enlarged
 // cells. The three radii are optical samples, not anatomical layers.
@@ -68,7 +74,9 @@ export function turningBlood(shared: Record<string, T.IUniform>, side: Ventricle
      ${cutGLSL}
      ${pickGLSL}
      uniform float left,sectionCells,sampleRadius,onRide;
-     uniform vec2 oxygenShade;
+     uniform vec2 oxygenShade,tracerKeys;
+     uniform vec3 tracerTint;
+     uniform float roomKey;
      varying vec3 local,viewDir;
      varying vec2 materialCoord;
      varying float u;
@@ -98,6 +106,17 @@ export function turningBlood(shared: Record<string, T.IUniform>, side: Ventricle
          c=shade*(.53+.83*wet)+glow*(.17*wet+.34*thread+.25*thread*fine);
          float depth=smoothstep(1.2,9.,length(viewDir));
          alpha=(.045+.14*wet+.18*thread)*depth*end*(1.-onRide*.34);
+         if(roomKey>0. && tracerKeys.y==roomKey && onRide<.5){
+           // Move with this parcel's station and spin. Keep both
+           // ends clear of the separate jets at the valves.
+           float strand=smoothstep(.37,.81,.41*wet+.25*thread+.34*tail);
+           // Soften the edge near the eye when looking straight back
+           // at a shut leaflet from within the turning stream.
+           strand*=smoothstep(1.5,9.,length(viewDir));
+           vec3 marked=tracerTint*(.64+.5*wet)+vec3(.46,.22,.15)*thread;
+           c=mix(c,marked,.81*strand);
+           alpha+=.105*strand*depth*end;
+         }
        }
        gl_FragColor=vec4(c,alpha);
      }`,
@@ -119,6 +138,107 @@ export function turningBlood(shared: Record<string, T.IUniform>, side: Ventricle
         mesh.geometry.dispose();
         mesh.material.dispose();
       }
+    },
+  };
+}
+
+// The turn above connects the two valves. A second, slower pool turns
+// near the tip. Its space, compression and phase come from the very same
+// sample as the cells. Three optical samples share a single draw call.
+export function retainedLight(shared: Record<string, T.IUniform>) {
+  const basis = new T.Matrix3(),
+    centre = new T.Vector3(),
+    state = new T.Vector3();
+  const paint = new T.ShaderMaterial({
+    transparent: true,
+    side: T.DoubleSide,
+    forceSinglePass: true,
+    depthWrite: false,
+    uniforms: {
+      ...shared,
+      tipBasis: { value: basis },
+      tipOrigin: { value: centre },
+      tipState: { value: state },
+    },
+    vertexShader: `
+    ${motion}
+    ${sectionMotion}
+    uniform vec3 tipState,tipOrigin;
+    uniform mat3 tipBasis;
+    uniform float squeeze,atrium;
+    varying vec3 place,eye;
+    varying float through;
+    void main(){
+      float roll=tipState.x,empty=tipState.y,left=tipState.z;
+      float r=.42+.275*float(gl_InstanceID);
+      vec3 q=position*r;
+      float cs=cos(roll),sn=sin(roll);
+      place=q;
+      place.xy=mat2(cs,-sn,sn,cs)*q.xy;
+      // Taper towards the tip. Compression displaces the centre of
+      // this sample in addition to the common wall deformation.
+      float d=-2.+6.8*q.y;
+      float w=6.6*q.x-1.-left;
+      w*=1.-.08*left*max(0.,d);
+      float lower=q.z*6.5+.36-left*1.99-(1.51+2.61*left)*empty;
+      if(left>.5)lower=max(-7.22+.21*d,lower);
+      vec3 p=tipOrigin+tipBasis*vec3(w,d,lower);
+      vec3 n=tipBasis*position;
+      deform(p,n,squeeze,atrium);
+      vec4 localEye=modelViewMatrix*vec4(p,1.);
+      eye=-localEye.xyz;
+      through=abs(dot(normalize(normalMatrix*n),normalize(eye)));
+      gl_Position=projectionMatrix*localEye;
+    }`,
+    fragmentShader: `
+    ${lighting}
+    ${pickGLSL}
+    uniform vec3 tipState,tracerTint;
+    uniform vec2 tracerKeys,oxygenShade;
+    uniform float roomKey;
+    varying vec3 place,eye;
+    varying float through;
+    void main(){
+      if(picking>.5)discard;
+      // Wind the highlights around the moving fluid instead of
+      // projecting a pattern onto the lining or the red cells.
+      vec3 p=place*vec3(1.7,1.7,2.4);
+      float radial=length(p.xy);
+      float eddy=field(p+vec3(1.22,.47,3.2));
+      vec3 course=vec3(radial*2.,p.z,eddy*1.9)+.48*p;
+      float curl=field(course*1.53+.62*eddy);
+      float fine=field(course*vec3(4.6,3.1,2.4)+1.65*curl);
+      float plume=smoothstep(.39,.79,.42*eddy+.32*curl+.26*fine);
+      float shine=smoothstep(.58,.85,.38*curl+.62*fine);
+      float dye=mix(oxygenShade.x,oxygenShade.y,tipState.z);
+      vec3 deep=mix(vec3(.42,.014,.06),vec3(.63,.04,.04),dye);
+      vec3 light=mix(vec3(.87,.11,.14),vec3(1.,.33,.13),dye);
+      float tint=step(.5,roomKey)*(1.-step(.5,abs(tracerKeys.y-roomKey)));
+      light=mix(light,tracerTint,tint);
+      vec3 c=mix(deep,light,.32+.64*plume)+shine*vec3(.43,.31,.2);
+      float weight=smoothstep(.08,.68,through)*smoothstep(1.7,6.,length(eye));
+      float alpha=weight*(.025+.16*plume+.22*shine)*(.75+.34*tint);
+      gl_FragColor=vec4(c,alpha);
+    }`,
+  });
+  const mesh = new T.InstancedMesh(new T.SphereGeometry(1, 36, 24), paint, 3);
+  mesh.name = "Liquid near the ventricular tip";
+  mesh.renderOrder = 3;
+  mesh.frustumCulled = false;
+  mesh.visible = false;
+  return {
+    mesh,
+    show(sample: ReturnType<typeof retainedBlood>) {
+      const { along: a, across: w, normal: n } = sample;
+      basis.set(w.x, a.x, n.x, w.y, a.y, n.y, w.z, a.z, n.z);
+      centre.copy(sample.centre);
+      state.set(sample.roll, sample.empty, +sample.left);
+      mesh.visible = true;
+    },
+    dispose() {
+      mesh.dispose();
+      mesh.geometry.dispose();
+      paint.dispose();
     },
   };
 }

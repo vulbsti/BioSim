@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Inside the tricuspid valve](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=mealCirculating&organ=heart&view=chambers~blood-trip~tricuspid&beat=0.7632093023255814&pose=0.789465,-0.2924648,0.5396382,0,0,0&angle=in-rv-tricuspid&cut=93&bloodAt=0.43&full=1&still=1) · [PR 949](https://github.com/vulbsti/BioSim/pull/949). Drag the heartbeat slider from filling into ejection. Look between the leaflets for the gold in the liquid. Repeat with [amino acids](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=proteinCirculating&organ=heart&view=chambers~blood-trip~tricuspid&beat=0.7632093023255814&pose=0.789465,-0.2924648,0.5396382,0,0,0&angle=in-rv-tricuspid&cut=93&bloodAt=0.43&full=1&still=1). Return the meal clock to its start to see the same valve working without a meal tracer.
+**Current work.** [Blood left after pumping](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=mealCirculating&organ=heart&view=chambers~blood-trip~rv-blood&beat=0.7632093023255814&pose=-0.4653757,0.4986169,-0.7313047,0,0,0&angle=in-rv-apex&cut=93&bloodAt=0.43&full=1&still=1) · [PR 950](https://github.com/vulbsti/BioSim/pull/950). Choose **Full** and then **After pumping**. The centre figure shows the volume sent onward. Watch the remaining blood roll near the tip. Select a muscle ridge, then the blood again without moving the camera.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** From the tricuspid valve select Blood in the right ventricle, then turn towards the muscle tip. Follow what the liquid does between inlet and outlet, even with the inlet closed. Keep the tissue descriptions and the local comparison legible on a phone.
+**Next visible work.** Open Exercise in a fresh browser and switch to Meal, Water and Meal again. The first digestive view can take several seconds. Compare the time until the body responds and each close-up becomes live. Check what a visitor can see and touch while the GPU prepares the surfaces. Preserve tissue detail.
 
-**Verification so far.** The full 947 suite passed 646 Body and 18 Pulse checks. The independent 946 browser walk is running. The first digestive cut still takes seconds on integrated graphics. Compared the centre of the valve on production at 1366 and 390 px. Glucose and amino acid images differ with 91 mL/s passing through and agree at closure. Checked the label at meal time zero, restored the meal, returned via the section to the same blood map sample and inspected the moving current at several filling phases. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 947 suite passed 646 Body and 18 Pulse checks. The 946 browser walk is ongoing. A fresh change to Meal can still take seconds on integrated graphics. Five focused checks passed. Compared glucose and amino acids at the same instant after ejection and tested selection, camera, both volume controls, the pumped amount and return to the wall at 1366 and 320 px. Rechecked the valve at closure and meal time zero. Inspected both ventricles and a narrow phone layout. Repeated both journeys at 390 px. The image comparison excludes the labels below the valve on small screens. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Watch the blood left in a ventricle after the valves close · [PR 950](https://github.com/vulbsti/BioSim/pull/950)
+
+Choose Blood directly beside a meal marker. Follow the liquid through the turn, then watch the slower pool beside the muscle tip. Sample light in the same rolling space as the enlarged cells. The inlet identifies the illustrated material. A closed valve stops flow through the gate while the liquid in the chamber can still turn. Restore the selected part’s own explanation when inspecting a leaflet, cord or lining.
 
 ### 30 December · Keep the nutrient visible between the moving heart leaflets · [PR 949](https://github.com/vulbsti/BioSim/pull/949)
 

@@ -5,6 +5,7 @@ import { lymphValveStudy } from "./lymphValveStudy";
 import { useStageLayout, liveSections, sectionInfo, type LiveSection } from "./WatchTogether";
 import { SlidersHorizontal } from "lucide-react";
 import { bloodInspection } from "./mealBlood";
+import { mealPassage } from "./chamberSection";
 import { inspectedPool } from "./FoodJourney";
 import { organNow } from "./organNow";
 import { exchangeStudy, showsExchange } from "./exchangeStudy";
@@ -1577,9 +1578,7 @@ export default function Body() {
     const amino = nutrient === "Protein";
     depth.back = "Back to blood map";
     depth.bloodNutrient = amino ? "aminoAcids" : "glucose";
-    depth.reading = () =>
-      (amino ? "Pink traces blood carrying amino acids." : "Gold traces blood carrying glucose.") +
-      " Follow the liquid through the open valve. This is an illustrated passage at one meal minute. The map samples mixed blood pools outside the chambers.";
+    depth.reading = mealPassage(depth, depth.bloodNutrient);
   }
   if (
     watch &&

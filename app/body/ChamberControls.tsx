@@ -18,7 +18,7 @@ import { atrialFlow } from "./atrialView";
 import { lungFlowAt } from "./pulmonaryFlow";
 import { outflowAt } from "./arterialCycle";
 import { across } from "../pulse/valveTiming";
-import { localHeartReading, valveIn, valvePressure, valvePool } from "./chamberSection";
+import { localHeartReading, valveIn, valvePressure, carriesMeal } from "./chamberSection";
 import type { MealBlood } from "./mealBlood";
 import { atPhase } from "../simulation/heart";
 import { bloodRoom, volumeStop, type Ventricle } from "./ventricularBlood";
@@ -143,7 +143,7 @@ export function updateChamberControl(
       if (button.getAttribute("aria-pressed") !== String(active))
         button.setAttribute("aria-pressed", String(active));
     });
-    const label = stops.querySelector("i");
+    const label = stops.querySelector("[data-volume-change]") ?? stops.querySelector("i");
     if (label) {
       const pumped = Math.round(cycle.summary.endDiastolic[side] - cycle.summary.endSystolic[side]);
       const text =
@@ -455,14 +455,45 @@ export function ChamberControls({
         ? "Pause beat"
         : "Play beat";
   const sample = bloodRoom(depth.target);
+  const room = ventricle ?? atrium;
+  const showBlood = room && (!depth.target || depth.target === room || sample === room);
+  const place = showBlood && ventricle ? ventricle : valve;
   const carried =
-    mealSample && valve && depth.bloodNutrient
-      ? mealSample[valvePool(valve)] > 0
+    mealSample && place && depth.bloodNutrient
+      ? carriesMeal(mealSample, place)
         ? depth.bloodNutrient
         : "empty"
       : undefined;
-  const room = ventricle ?? atrium;
-  const showBlood = room && (!depth.target || depth.target === room || sample === room);
+  const inspectBlood = !!(ventricle && carried && !showBlood && depth.target === valve);
+  const marker = (
+    <em
+      style={{
+        fontStyle: "normal",
+        color: carried === "glucose" ? "#ffdc81" : carried === "aminoAcids" ? "#ff9cb3" : "inherit",
+      }}
+    >
+      {carried === "glucose" ? "Glucose" : carried === "aminoAcids" ? "Amino acids" : "No tracer"}
+    </em>
+  );
+  const caption = carried ? (
+    <i
+      className={showBlood ? "cellCaption" : undefined}
+      style={showBlood ? { width: "auto", textAlign: "center" } : undefined}
+      data-meal-sample={carried}
+      title="The colour marks material carried in plasma. The red cells are enlarged."
+    >
+      {marker}
+      {showBlood ? (
+        <em style={{ fontStyle: "normal", display: "block" }} data-volume-change={tip ? "" : undefined}>
+          Cells enlarged
+        </em>
+      ) : (
+        " · Cells enlarged"
+      )}
+    </i>
+  ) : (
+    <i className="cellCaption">Cells enlarged</i>
+  );
   const balance = atrium && (!valve || sample === atrium || inletRoom(depth.target) === atrium);
   const right = depth.kind === "caval-mouths" || atrium === "ra";
   return (
@@ -517,7 +548,7 @@ export function ChamberControls({
           >
             Full <b>–</b> mL
           </button>
-          {showBlood && <i>Cells enlarged</i>}
+          {showBlood && caption}
           <button
             className="cordAction"
             type="button"
@@ -547,8 +578,20 @@ export function ChamberControls({
               >
                 Blood · <em>—</em> mL{sample ? " ×" : ""}
               </button>
-              <i className="cellCaption">Cells enlarged</i>
+              {caption}
             </>
+          ) : inspectBlood ? (
+            <button
+              type="button"
+              className="cordAction"
+              data-meal-sample={carried}
+              aria-label="Inspect blood in the ventricle"
+              aria-pressed={false}
+              title="Follow the plasma around the enlarged red cells"
+              onClick={() => change(variant(depth, depth.surfaceWall ? "wall" : "", ventricle + "-blood"))}
+            >
+              {marker} · Blood ›
+            </button>
           ) : showEnds ? (
             <button type="button" className="cordAction" onClick={showEnds}>
               See both ends
@@ -580,25 +623,7 @@ export function ChamberControls({
               ) : depth.target === "supports" ? (
                 "Valve supports"
               ) : carried ? (
-                <i
-                  data-meal-sample={carried}
-                  title="The colour marks material carried in plasma. The red cells are enlarged."
-                >
-                  <em
-                    style={{
-                      fontStyle: "normal",
-                      color:
-                        carried === "glucose" ? "#ffdc81" : carried === "aminoAcids" ? "#ff9cb3" : "inherit",
-                    }}
-                  >
-                    {carried === "glucose"
-                      ? "Glucose"
-                      : carried === "aminoAcids"
-                        ? "Amino acids"
-                        : "No tracer"}
-                  </em>{" "}
-                  · Cells enlarged
-                </i>
+                caption
               ) : (
                 "Red cells enlarged"
               )}
