@@ -39859,4 +39859,52 @@ async function inspectLocalReplays(
     const back = await at("Exercise at 8:00");
     assert.ok(await frameChanged(rest, back, 10));
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&angle=surface&pose=0,.185,.234,0,.185,0&phase=.38&still=1&live=1&windows=off&full=1",
+    );
+    const cv = p.locator(".bodyScene[data-state=ready] canvas[data-camera]");
+    const camera = () => cv.getAttribute("data-camera");
+    await cv.waitFor();
+    await p.waitForTimeout(600);
+    const body = await camera();
+    const b = (await cv.boundingBox())!,
+      x = b.x + 0.5 * b.width,
+      y = b.y + 0.384 * b.height;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.locator('canvas[data-part$="-frontalis"]').waitFor();
+    await click("Inspect forehead sweat");
+    const go = p.getByRole("button", { name: "See beads", exact: true });
+    await go.waitFor();
+    await p.locator('canvas[data-target^="surface~"][data-preview="skin"]').waitFor();
+    const patch = await cv.getAttribute("data-target");
+    assert.match(patch!, /^surface~-?20,1636,81$/);
+    assert.equal(await camera(), body);
+    await go.click();
+    const near = p.locator('canvas[data-extent="skin-near"]');
+    await near.waitFor();
+    await p.waitForTimeout(540);
+    const close = await camera();
+    assert.notEqual(close, body);
+    await click("Hold a bead");
+    const age = p.getByLabel("Life of this sweat bead");
+    const held = await age.inputValue();
+    await click("Gland");
+    await p.locator('canvas[data-extent="sweat-pore"]').waitFor();
+    await click("Back to skin");
+    await near.waitFor();
+    assert.equal(await age.inputValue(), held);
+    assert.equal(await camera(), close);
+    await click("Back to body");
+    await go.waitFor();
+    await p.locator('canvas[data-stride="0.38"]').waitFor();
+    assert.equal(await cv.getAttribute("data-target"), patch);
+    assert.equal(await camera(), body);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await p.getByLabel("Change anatomy").selectOption("forehead-sweat");
+    await go.waitFor();
+    assert.equal(await camera(), body);
+  }
 }

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Compare the face at rest and during effort](http://localhost:3016/body/?case=run&dose=60&t=48&angle=surface&pose=0,.185,.234,0,.185,0&phase=.08&still=1&live=1&windows=off&full=1) · [PR 974](https://github.com/vulbsti/BioSim/pull/974). Switch off the walking example with the footprints. Move from rest to eight minutes. Compare the forehead and cheeks. Turn motion on to see drops form and clear.
+**Current work.** [From effort to a sweat pore](http://localhost:3016/body/?case=run&dose=60&t=48&angle=surface&pose=0,.185,.234,0,.185,0&phase=.38&still=1&live=1&windows=off&full=1) · [PR 975](https://github.com/vulbsti/BioSim/pull/975). Tap just above an eyebrow, then **Sweat**. The patch stays on that side. Open **See beads → Hold a bead → Gland**. Return via **Skin → Body**. From farther away use **Pick a part → Forehead sweat**.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Connect the visible forehead response to the magnified skin and gland. Preserve the ability to identify the frontalis, eye and ear. Can a visitor inspect sweat from the Exercise body and return to the same minute and pose?
+**Next visible work.** Visit the colon from the inside. At the waterline the pool appears to end in a sharp ledge behind the material. Check how fluid, contents and the folds fit as the wall moves. Can a visitor see what actually changes during water uptake?
 
-**Verification so far.** The 970 suite passed 659 Body and 18 Pulse tests. The long browser walk resumed after the body input correction. First views of a new system can take seconds. Reviewed the front, both sides, full figure and narrow screens. Tested identical forehead crops without walking, ear to stirrup and back, and forehead to thigh and back at 1366 and 390 px. The two surface signals were checked independently. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 970 suite passed 659 Body and 18 Pulse tests. The 974 surface group passed 39 checks. The long browser walk resumed after correcting the list of body inputs. Some cold changes of system still take seconds. Checked forehead to gland and back at 1366, 390 and 320 px with a held 38% stride. The same side, camera, clock and bead phase return. Rechecked Heat through the forearm, patch test and gland on a desktop and a narrow screen. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Connect a held forehead muscle to the overlying skin and one working sweat pore · [PR 975](https://github.com/vulbsti/BioSim/pull/975)
+
+Keep the muscle selectable. Switch to sweat without moving the eye or the stride. Keep the face beneath the patch and use a smaller field when looking along the brow. Enlarge the sample deliberately, hold a bead and open its pore. This is a representative gland and the regional rate is not known.
 
 ### 30 December · See effort on the same moving face as the body turns · [PR 974](https://github.com/vulbsti/BioSim/pull/974)
 

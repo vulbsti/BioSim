@@ -420,7 +420,16 @@ import { bloodInput } from "../simulation/prepared";
 import { links, showPump, muscleShare } from "./explanation";
 import { SkinControls } from "./SkinControls";
 import { beadAge, beadPresent, beadStage, evaporates, skinClock } from "./skinSurface";
-import { atEmission, chosenSkin, pickSkin, skinName, studyBead } from "./skinSite";
+import {
+  atEmission,
+  chosenSkin,
+  pickSkin,
+  skinName,
+  studyBead,
+  onForehead,
+  showSkin,
+  browSkin,
+} from "./skinSite";
 import { transfers } from "./transfers";
 import { absorptionField } from "./absorbed";
 import { PortalSample } from "./MealMarker";
@@ -512,6 +521,7 @@ import {
   Plus,
   Crosshair,
   Footprints,
+  Droplets,
   Search,
   Play,
   Pause,
@@ -6469,7 +6479,11 @@ export function BodyView(props: Props) {
         const skin = focus === "skin" ? chosenSkin(live.current.view) : undefined;
         if (skin?.anchor && live.current.zone === "skin-near" && effects) {
           center.copy(effects.outer.nearest(skin.anchor).point);
-          size = Math.max(84, 103 / camera.aspect);
+          // The brow is a small patch. Framing the normal hand-sized
+          // area here extends through the bare openings for the eyes.
+          size = onForehead(skin.anchor)
+            ? Math.min(54, Math.max(45, 54 / camera.aspect))
+            : Math.max(84, 103 / camera.aspect);
         } else if (focus === "skin" && live.current.zone === "surface") {
           size = Math.max(1840, 1020 / camera.aspect);
         }
@@ -13080,6 +13094,10 @@ export function BodyView(props: Props) {
                   live.current.inspect("stomach", "surface~esophagus");
                   return;
                 }
+                if (e.target.value === "forehead-sweat") {
+                  props.skinPreview(showSkin("surface", browSkin()));
+                  return;
+                }
                 if (e.target.value === "sweat-bead") {
                   live.current.moving = false;
                   props.freeze();
@@ -13096,6 +13114,9 @@ export function BodyView(props: Props) {
                 {offerPair && !props.preview ? "Pick a part" : atStores ? "Body" : "Whole body"}
               </option>
               <option value="find-map">Find on map…</option>
+              {props.id === "run" && !organ && !depth && !props.watch?.active && !props.routeActive && (
+                <option value="forehead-sweat">Forehead sweat</option>
+              )}
               {props.id === "heat" &&
                 !organ &&
                 !depth &&
@@ -22782,6 +22803,22 @@ export function BodyView(props: Props) {
             </span>
           </button>
         ))}
+      {props.id === "run" &&
+        props.preview === "muscle" &&
+        !depth &&
+        !close &&
+        selection?.id.endsWith("-frontalis") && (
+          <button
+            className="partMove"
+            aria-label="Inspect forehead sweat"
+            onClick={() => props.skinPreview(showSkin("surface", browSkin(selection.id.includes("left"))))}
+          >
+            <Droplets size={19} aria-hidden />
+            <span>
+              Sweat <ChevronRight size={13} />
+            </span>
+          </button>
+        )}
       {routeFromSelection && (
         <button className="partMove" onClick={traceSelectedVessel}>
           <span>
