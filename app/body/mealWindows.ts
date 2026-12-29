@@ -1,4 +1,5 @@
 import * as T from "three";
+import { absorptionEye } from "./absorptionStudy";
 import { finalSite, type GlucoseSample } from "./recruitment";
 import type { Region } from "./organs";
 import { metabolicStudy } from "./metabolism";
@@ -172,6 +173,15 @@ const leftHeart = {
   offset: [21, -25, -7],
   name: "Left heart",
   point: [40, 1297, 12],
+} as const;
+export const gutEntryWindow = {
+  key: "food-gut",
+  kind: "villus",
+  point: [63, 1031, 78],
+  scale: 28,
+  follow: true,
+  posed: true,
+  direction: absorptionEye,
 } as const;
 export const mealLiverWindow = {
   key: "food-liver",
@@ -843,7 +853,10 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       // Reserve the beat control and the caption on short viewports.
       const footer = items[0]?.kind === "chambers" ? (w < 711 ? 157 : 184) : w < 711 ? 100 : 124;
       const mealPump =
-        items[0]?.key === "food-pump" || items[0]?.key === "food-liver" || items[0]?.key === "food-muscle";
+        items[0]?.key === "food-gut" ||
+        items[0]?.key === "food-pump" ||
+        items[0]?.key === "food-liver" ||
+        items[0]?.key === "food-muscle";
       const leg = items[0]?.key === "leg-tissue";
       const pump = leg && (items[0]?.kind === "chambers" || items[0]?.kind === "lung-loop");
       // The sweat overview and gastric inset both have a "gland"
@@ -1141,7 +1154,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
             const [x, y, z] = item.offset ?? [0, 0, 0];
             const at =
               item.follow && detail.follow
-                ? item.key === "absorb"
+                ? item.key === "absorb" || item.key === "food-gut"
                   ? frameAbsorption(spot, detail.follow)
                   : detail.follow
                 : spot.set(x, y, z);

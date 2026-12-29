@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [One in, one out](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&trace=proteinCirculating&angle=meal-route&pose=0,0,1,0,0,0&full=1&bloodAt=.966) · [PR 892](https://github.com/vulbsti/BioSim/pull/892). Open the moving window. Step back through the exchange to find the gold ring before it entered. Tap a molecule, then return to the map and enter the whole fibre.
+**Current work.** [From lining to blood](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&trace=mealCirculating&angle=meal-route&pose=0,0,1,0,0,0&full=1&bloodAt=.125) · [PR 893](https://github.com/vulbsti/BioSim/pull/893). Open **Enter villus** and step backward from the vessel into the cell. Check the same position on the [protein route](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&trace=proteinCirculating&angle=meal-route&pose=0,0,1,0,0,0&full=1&bloodAt=.125).
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Show the gut end of both blood routes. Let a visitor step from the portal map into a villus, see the material enter blood, and get back to the same sample. Check whether a first-time visitor can find the underlying event without knowing a saved address.
+**Next visible work.** In a villus, following a molecule down the blood vessel can put the cell off screen. Add an explicit way to hold the absorbing cell in view without changing the replay or moving the camera during selection. Check the entry and exit faces at this scale. Then step back and review discovery from the whole body.
 
-**Verification so far.** The 891 suite passed 615 Body and 18 Pulse checks. The longer 888 browser walk is running with the corrected atrial check. Tested a single occupied pocket, both directions, the empty minute, cut surfaces, taps and saved links, plus both returns to the blood map. Checked desktop and phone widths down to 320 px. Regenerated the coordinate file from its three sources. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 891 suite passed 615 Body and 18 Pulse checks. The longer 888 browser walk is running with the corrected atrial check. Checked both routes at the lining, inside the vessel and into the next stop, the zero minute, a direct saved view and a nested saved view through the brush border. Returned to the original map and minute on desktop and portrait. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · See where a nutrient joins the portal blood · [PR 893](https://github.com/vulbsti/BioSim/pull/893)
+
+The first stop offers an absorbing villus when the chosen nutrient is crossing. Its window and action open on the same phase. The receiving vessel leads toward the liver. The blood clock now follows the parent history of a saved view through the glucose carrier as well as direct visits to the gut, heart and muscle.
 
 ### 29 December · Watch a muscle cell trade two amino acids · [PR 892](https://github.com/vulbsti/BioSim/pull/892)
 

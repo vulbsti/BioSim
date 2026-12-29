@@ -1920,23 +1920,25 @@ function gutStudy(
               ? "Tap a projection on the wall to inspect it. Short streaks at the liquid surface mark uptake. Pick one or choose Uptake to see enlarged examples."
               : "Open the wall. Tap a projection above the moving liquid, or choose Villi. See what gets through its lining.")),
     back:
-      villus && (parent === "absorption-route" || parent.startsWith("absorption-route~"))
-        ? "Back to branches"
-        : villus && parent.startsWith("brush")
-          ? "Back to cell"
-          : villus
-            ? parent.startsWith("mixing~")
-              ? "Back to drop"
-              : parent.startsWith("bend")
-                ? "Back to bend"
-                : parent.startsWith("tunnel")
-                  ? "Back inside"
-                  : "Back to passage"
-            : inside && parent.startsWith("passage~")
-              ? "Back to cutaway"
-              : parent.startsWith("bend")
-                ? "Back to bend"
-                : "Back to intestine",
+      villus && bloodMapCargo(parent)
+        ? "Back to blood map"
+        : villus && (parent === "absorption-route" || parent.startsWith("absorption-route~"))
+          ? "Back to branches"
+          : villus && parent.startsWith("brush")
+            ? "Back to cell"
+            : villus
+              ? parent.startsWith("mixing~")
+                ? "Back to drop"
+                : parent.startsWith("bend")
+                  ? "Back to bend"
+                  : parent.startsWith("tunnel")
+                    ? "Back inside"
+                    : "Back to passage"
+              : inside && parent.startsWith("passage~")
+                ? "Back to cutaway"
+                : parent.startsWith("bend")
+                  ? "Back to bend"
+                  : "Back to intestine",
     opening: villus ? "Open villus" : kind === "passage" ? "Open intestinal wall" : undefined,
     metrics:
       villus && site?.id === "contents"

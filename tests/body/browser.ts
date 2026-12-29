@@ -36365,4 +36365,57 @@ async function inspectLocalReplays(
     await time.fill("48");
     await clock.waitFor();
   }
+  {
+    const lens = p.locator('[data-loupe="food-gut"][data-rect]');
+    const route = p.getByLabel("Scrub nutrient route");
+    const time = p.getByLabel("Experiment time");
+    const clock = p.getByLabel("Scrub absorption", { exact: true });
+    const villus = p.locator("canvas[data-tissue=villus][data-extent=with-nutrient]");
+    for (const protein of [false, true]) {
+      await p.goto(
+        url +
+          "?case=meal&dose=75&food=mixed&t=48&still=1&trace=mealCirculating&angle=meal-route&pose=0,0,1,0,0,0&full=1&bloodAt=.125".replace(
+            "mealCirculating",
+            protein ? "proteinCirculating" : "mealCirculating",
+          ),
+      );
+      await ready();
+      await lens.filter({ hasText: protein ? "Amino acid" : "Glucose" }).waitFor();
+      await lens.filter({ hasText: "Into blood" }).waitFor();
+      await route.fill("38");
+      await lens.filter({ hasText: "Across the lining" }).waitFor();
+      await route.fill("176");
+      await lens.filter({ hasText: "Out of the villus" }).waitFor();
+      await route.fill("125");
+      await click(protein ? "Enter villus" : "Enter intestinal absorption");
+      await villus.waitFor();
+      await clock.and(p.locator('[aria-valuetext="Into blood"]')).waitFor();
+      assert.equal(await clock.inputValue(), "71");
+      if (!protein) {
+        await click("Brush border");
+        await click("Glucose entry");
+        await p.locator("canvas[data-tissue=brush]").waitFor();
+      }
+      await click("Link to this view");
+      const link = await p.getByLabel("View link", { exact: true }).inputValue();
+      assert.equal(new URL(link).searchParams.get("bloodAt"), "0.125");
+      await p.goto(link);
+      await ready();
+      if (!protein) await click("Back to cell");
+      await villus.waitFor();
+      assert.equal(await clock.inputValue(), "71");
+      await click("Back to blood map");
+      await lens.filter({ hasText: protein ? "Amino acid" : "Glucose" }).waitFor();
+      assert.equal(await route.inputValue(), "125");
+      assert.equal(await time.inputValue(), "48");
+      await time.fill("0");
+      await lens.waitFor({ state: "detached" });
+      assert.equal(await p.getByRole("button", { name: "Enter villus", exact: true }).count(), 0);
+      await time.fill("48");
+      await lens.waitFor();
+      await click("Next nutrient stop");
+      await lens.waitFor({ state: "detached" });
+      await p.locator('[data-loupe="food-liver"][data-rect]').waitFor();
+    }
+  }
 }

@@ -320,6 +320,7 @@ import {
   widePhone,
   mealSamples,
   mealHeartWindow,
+  gutEntryWindow,
   exchangeWindow,
   muscleEntryWindow,
   mealLiverWindow,
@@ -411,6 +412,8 @@ import { FibreArrival, alignFibreSite } from "./FibreArrival";
 import { throughValve } from "../pulse/valveTiming";
 import {
   arrivalSite,
+  fromBloodMap,
+  gutMoment,
   exchangeMoment,
   muscleMoment,
   foodPassage,
@@ -3485,6 +3488,22 @@ export function BodyView(props: Props) {
   const livePump = runningLabels && !legTrace && !allLabels && offerPair && props.windows;
   const mealPump = trip.active && trip.available && props.windows;
   const arrival = arrivalSite(sensitivity?.half ? props.reference : props.frame);
+  const fromGut =
+    trip.active &&
+    trip.available &&
+    gutMoment(trip.clock.current) !== undefined &&
+    (intakeStudy?.transfer === "amino" || intakeStudy?.transfer === "glucose")
+      ? intakeStudy
+      : undefined;
+  const enterVillus = fromGut
+    ? () => {
+        const phase = gutMoment(trip.clock.current);
+        if (phase === undefined) return;
+        trip.pause();
+        trackNutrient(true);
+        study(address("villus", "blood-trip~" + fromGut.transfer) + "~~" + fromGut.transfer, phase);
+      }
+    : undefined;
   const foodSwap =
     mealPump &&
     portion === "Protein" &&
@@ -8240,6 +8259,14 @@ export function BodyView(props: Props) {
           : undefined;
       if (muscleAt !== undefined && !board.querySelector('[data-loupe="food-muscle"][data-rect]'))
         dirty = true;
+      const gutAt =
+        foodAt >= 0 &&
+        live.current.trip.available &&
+        live.current.windows &&
+        live.current.intakeStudy?.transfer
+          ? gutMoment(live.current.trip.clock.current)
+          : undefined;
+      if (gutAt !== undefined && !board.querySelector('[data-loupe="food-gut"][data-rect]')) dirty = true;
       const liverAt =
         foodAt >= 0 && live.current.trip.available && live.current.windows
           ? liverMoment(live.current.trip.clock.current)
@@ -11500,6 +11527,20 @@ export function BodyView(props: Props) {
           cellClock?.value,
           lumenAt,
         );
+      } else if (
+        gutAt !== undefined &&
+        live.current.intakeStudy?.replay &&
+        board.querySelector('[data-loupe="food-gut"]')
+      ) {
+        const q = responseSection("villus");
+        const d = live.current.intakeStudy;
+        q.update(f, 0, breath, "", 1, gutAt, false, d);
+        q.group.visible = false;
+        loupes ??= mealWindows(renderer, canvas);
+        loupes.draw(camera, board, f, 0, null, [gutEntryWindow], () => q);
+        const stage = board.querySelector("[data-gut-entry]");
+        const label = d.replay!.label(gutAt);
+        if (stage && stage.textContent !== label) stage.textContent = label;
       } else if (muscleAt !== undefined && board.querySelector('[data-loupe="food-muscle"]')) {
         const detailWindow = muscleRing ? muscleEntryWindow : exchangeWindow;
         const q = responseSection(detailWindow.kind);
@@ -12601,6 +12642,7 @@ export function BodyView(props: Props) {
           {trip.active ? (
             <FoodStop
               trip={trip}
+              villus={enterVillus}
               lobule={
                 fromLobule
                   ? () => {
@@ -12897,7 +12939,8 @@ export function BodyView(props: Props) {
                   ‹{" "}
                   {previousSide && inlets
                     ? "Atrium"
-                    : depth.parent === "blood-trip" || (depth.liverPass && bloodMapCargo(depth.parent))
+                    : depth.parent === "blood-trip" ||
+                        ((depth.liverPass || depth.kind === "villus") && bloodMapCargo(depth.parent))
                       ? "Blood map"
                       : depth.kind === "chambers" && depth.parent === "exercise"
                         ? "Exercise"
@@ -23177,6 +23220,26 @@ export function BodyView(props: Props) {
           </button>
         </div>
       )}
+      {state === "ready" && fromGut && props.windows && (
+        <div
+          className="liveTissue mealPump"
+          data-loupe="food-gut"
+          data-protein={fromGut.transfer === "amino"}
+        >
+          <i aria-hidden="true" />
+          <button
+            type="button"
+            className="glass"
+            aria-label="Enter intestinal absorption"
+            onClick={enterVillus}
+          >
+            <span className="insideGlass">
+              <span>Gut · {fromGut.transfer === "amino" ? "Amino acid" : "Glucose"} ↗</span>
+              <b data-gut-entry="" />
+            </span>
+          </button>
+        </div>
+      )}
       {state === "ready" && (foodRing || foodSwap) && (
         <div
           className="liveTissue mealPump"
@@ -23764,17 +23827,7 @@ export function BodyView(props: Props) {
                   props.freeze();
                 props.share.pause();
                 return viewLink(url.href, {
-                  bloodAt:
-                    trip.active ||
-                    depth?.parent === "blood-trip" ||
-                    (depth?.liverPass && bloodMapCargo(depth.parent)) ||
-                    ((depth?.liverSugar || depth?.kind === "lobule") &&
-                      bloodMapCargo(unpackStudy(depth.parent).parent)) ||
-                    (depth?.kind === "uptake" && unpackStudy(depth.parent).parent === "blood-trip") ||
-                    (depth?.storeRing &&
-                      unpackStudy(unpackStudy(depth.parent).parent).parent === "blood-trip")
-                      ? trip.clock.current / 1000
-                      : undefined,
+                  bloodAt: trip.active || fromBloodMap(depth?.parent) ? trip.clock.current / 1000 : undefined,
                   bloodFrom: fromLobule,
                   kneeCut: fromKnee ? (openings.joint ?? 0) : undefined,
                   sacView: lungSource
