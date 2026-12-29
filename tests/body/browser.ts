@@ -39342,4 +39342,28 @@ async function inspectLocalReplays(
     assert.equal(await range.inputValue(), "55");
     await p.getByLabel("Inspect breathing structure").waitFor();
   }
+  {
+    // The exposed lymphatic is visible through a translucent neighbour.
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~leaf-27321&angle=beside-leaf-27321&pose=0,0,1,0,0,0&phase=1&still=1&cut=100&full=1",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene[data-state=ready] canvas[data-extent=beside-leaf-27321][data-camera]");
+    await cv.waitFor();
+    await p.locator('[data-liquid-line="edge"]').first().waitFor();
+    const eye = await cv.getAttribute("data-camera");
+    const box = (await cv.boundingBox())!;
+    for (const [dx, what] of [
+      [-0.06, "lymph"],
+      [0.1, "blood"],
+    ] as const) {
+      const pos = { position: { x: box.width / 2 + box.height * dx, y: box.height * 0.471 } };
+      if (p.viewportSize()!.width < 711) await cv.tap(pos);
+      else await cv.click(pos);
+      await cv.and(p.locator('[data-target="leaf-27321-' + what + '"]')).waitFor({ timeout: 5000 });
+      assert.equal(await cv.getAttribute("data-camera"), eye);
+      assert.deepEqual(await cv.boundingBox(), box);
+    }
+  }
 }

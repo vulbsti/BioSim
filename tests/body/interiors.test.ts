@@ -21397,9 +21397,11 @@ test("A cut exposes the tip before the base and still-covered cells block vessel
         new T.Vector3(0, 0, passageEye.radius),
         new T.Vector3(2 * dx * half, 0.058 * half, -1).normalize(),
       );
-    const nearBase = ray(-0.052),
-      middle = ray(-0.018),
-      tip = ray(0.066);
+    // The longer blades put the capillary loop farther out. The
+    // lymphatic near the base sits behind a translucent neighbour.
+    const nearBase = ray(-0.06),
+      middle = ray(0.022),
+      tip = ray(0.1);
     const pin = s.group.getObjectByName("selected-villus")!;
     const at = (cut: number) => {
       s.update(f, 0, 0, d.target, cut, portionSeconds, false, {
