@@ -23440,7 +23440,7 @@ async function inspectTransfersAndMovement(
     const b = (await cv.boundingBox())!;
     // The next row sits above and to the right of the tip.
     // Horizontal distance scales with the vertical field of view.
-    const at = { position: { x: b.width * 0.5 + b.height * 0.12, y: b.height * 0.31 } };
+    const at = { position: { x: b.width * 0.5 + b.height * 0.12, y: b.height * 0.37 } };
     if (p.viewportSize()!.width < 711) await cv.tap(at);
     else await cv.click(at);
     await p.locator('canvas[data-target="leaf-27394"]').waitFor({ timeout: 4200 });
@@ -24191,7 +24191,7 @@ async function inspectTransfersAndMovement(
     assert.equal(await pose(), before);
     assert.deepEqual(await cv.boundingBox(), box);
     assert.ok(!partial.equals(await cv.screenshot()), "The second half reveals the rest of the vascular bed");
-    const where = { position: { x: box.width * 0.5 - box.height * 0.018, y: box.height * 0.47 } };
+    const where = { position: { x: box.width * 0.5 + box.height * 0.025, y: box.height * 0.46 } };
     if (p.viewportSize()!.width < 711) await cv.tap(where);
     else await cv.click(where);
     await p.locator('canvas[data-target="leaf-27321-blood"]').waitFor();
@@ -39134,5 +39134,37 @@ async function inspectLocalReplays(
     assert.equal(await rail.inputValue(), "172");
     await click("Landed");
     assert.doesNotMatch(await p.locator("body").innerText(), /trapped air rise/);
+  }
+  {
+    // The villus above this one is one of the smaller projections
+    // in the same patch. Its camera seat is still the original leaf.
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~leaf-27321&angle=beside-leaf-27321&pose=0,0,1,0,0,0&phase=.58&still=1&cut=0&full=1",
+    );
+    await ready();
+    const seat = p.locator("canvas[data-extent=beside-leaf-27321]");
+    await seat.waitFor();
+    const box = (await seat.boundingBox())!;
+    const eye = await seat.getAttribute("data-camera");
+    const at = { position: { x: box.width / 2, y: 0.31 * box.height } };
+    await p.waitForTimeout(520);
+    if (p.viewportSize()!.width < 711) await seat.tap(at);
+    else await seat.click(at);
+    await p.locator('canvas[data-target="leaf-127320"]').waitFor();
+    assert.equal(await seat.getAttribute("data-camera"), eye);
+    assert.deepEqual(await seat.boundingBox(), box);
+    await click("Open this villus");
+    await p.locator('canvas[data-extent=bend-tip][data-target="leaf-127320"]').waitFor();
+    await click("Back to folds");
+    await seat.waitFor();
+    await click("Link to this view");
+    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(saved);
+    await ready();
+    await seat.waitFor();
+    assert.equal(await seat.getAttribute("data-target"), "leaf-127320");
+    assert.equal(await p.getByLabel("Follow one portion").inputValue(), "580");
+    assert.equal(await seat.getAttribute("data-camera"), eye);
   }
 }

@@ -26,7 +26,7 @@ import {
   type Ring,
   type Inlet,
 } from "./inlet";
-import { bendGrid, bendIndex } from "./villusSite";
+import { bendGrid, bendIndex, bendRoot } from "./villusSite";
 
 // Local current in the two colored bands. Advect the highlights down
 // the moving surface. The transparent edge thins where the stream
@@ -630,7 +630,7 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
       travel.value = time;
       supply.x = aboard ? a.bile : 0;
       supply.y = aboard ? a.enzymes : 0;
-      const observer = aboard ? info?.wallSeat : undefined;
+      const observer = aboard ? (info?.atTip ? site : info?.wallSeat) : undefined;
       for (const m of external) m.visible = !aboard;
       const max = aboard ? 0 : opening * 1.32;
       const recut = lastCut !== max;
@@ -760,7 +760,8 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
       if (stream.visible) liquid.finish();
       particles(a);
       pieces?.(a, aboard, upstream);
-      const row = observer === undefined ? undefined : rows[Math.floor(observer / (lining.columns + 1))];
+      const row =
+        observer === undefined ? undefined : rows[Math.floor(bendRoot(observer) / (lining.columns + 1))];
       const lead = portionRing(time / squeezeSeconds).s;
       const angle = leaves?.move(row?.s ?? lead, aboard, site, observer);
       if (row && !angle) leaves?.move(lead, aboard, site);
@@ -773,12 +774,15 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
       else inverseTip.elements[15] = 0;
       const band = film?.(
         angle && !info?.atTip && observer !== undefined
-          ? Math.floor(observer / (lining.columns + 1))
+          ? Math.floor(bendRoot(observer) / (lining.columns + 1))
           : undefined,
         time,
         inverseTip,
       );
-      scene.group.userData.contact = wash?.(closeWall && stream.visible ? site : undefined, band);
+      scene.group.userData.contact = wash?.(
+        closeWall && stream.visible && site !== undefined ? bendRoot(site) : undefined,
+        band,
+      );
       turn?.(a, aboard, false, info?.atOpening, angle && row ? besideVillus(a, row, angle) : undefined);
       if (leaves && lookingThrough && target !== "villi" && target !== "folds" && !atLeaf) {
         leaves.leaves.material.depthWrite = true;

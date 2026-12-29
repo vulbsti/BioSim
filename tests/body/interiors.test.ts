@@ -17143,12 +17143,32 @@ test("Staying at the wall keeps a moving villus in place while the wash advances
     const cam = pin.parent!.matrix.clone(),
       where = pin.matrix.clone();
     // Same neighbouring projection as the browser tap, at +12% of
-    // the canvas height from centre and 31% down from the top.
+    // the canvas height from centre and 37% down from the top.
     const half = Math.tan((passageEye.fov * Math.PI) / 360);
     const ray = new T.Raycaster(
       new T.Vector3(0, 0, passageEye.radius),
-      new T.Vector3(0.24 * half, 0.38 * half, -1).normalize(),
+      new T.Vector3(0.24 * half, 0.26 * half, -1).normalize(),
     );
+    const small = s.pick(
+      new T.Raycaster(new T.Vector3(0, 0, passageEye.radius), new T.Vector3(0, 0.38 * half, -1).normalize()),
+    );
+    assert.equal(small, "leaf-127320");
+    at(0.58, small);
+    assert.ok(pin.parent!.matrix.equals(cam));
+    assert.ok(!pin.matrix.equals(where));
+    const nearby = pin.matrix.clone();
+    const extra = waveAtWall(127320),
+      primary = waveAtWall(27320);
+    assert.equal(extra.seat, 127320);
+    assert.equal(extra.start, primary.start);
+    assert.equal(extra.end, primary.end);
+    assert.equal(extra.at(0.58), primary.at(0.58));
+    assert.equal(bendIndex("leaf-427320"), undefined);
+    at(0.58);
+    assert.ok(pin.matrix.equals(where));
+    at(0.58, small);
+    assert.ok(pin.matrix.equals(nearby));
+    at(0.58);
     const next = s.pick(ray);
     assert.equal(next, "leaf-27394");
     at(0.58, next);
@@ -17160,7 +17180,7 @@ test("Staying at the wall keeps a moving villus in place while the wash advances
     const contact = pin.matrixWorld.clone();
     const visibleRay = new T.Raycaster(
       new T.Vector3(0, 0, passageEye.radius),
-      new T.Vector3(-0.036 * half, 0.06 * half, -1).normalize(),
+      new T.Vector3(0.05 * half, 0.08 * half, -1).normalize(),
     );
     assert.equal(s.pick(visibleRay), "blood");
     const core = pin.getObjectByName("villus-core")!;
