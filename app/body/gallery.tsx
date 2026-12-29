@@ -41,6 +41,7 @@ export const firstLook = [
   "heart-coronary-slice",
   "gallbladder-bile-pouch",
   "islet",
+  "insulin-arrival",
   "stomach-filling",
   "stomach-cavity",
   "stomach-flavor",
@@ -66,6 +67,7 @@ export const firstLook = [
 // Views from within the lumen. A cut face or a section alone doesn't belong here.
 export const insideViews = [
   "chamber-tip",
+  "heart-chambers",
   "stomach-cavity",
   "lungs-air-entry",
   "gut-tunnel",

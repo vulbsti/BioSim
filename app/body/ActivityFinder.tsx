@@ -178,6 +178,22 @@ export function Explore({
     others.sort((a, b) => (a === current ? -1 : b === current ? 1 : home(a) - home(b)));
   }
   const sites = mapping || (!inside && !place && !category && q.trim()) ? findLocations(q) : [];
+  // Offer the same search in Examples before clearing the question. Merely
+  // switching the list must never change a meal or introduce new inputs.
+  const otherCount =
+    shown &&
+    local &&
+    !example &&
+    !mapping &&
+    !inside &&
+    !place &&
+    !category &&
+    q.trim() &&
+    !sites.length &&
+    !visible.length
+      ? findScenes(q, null).length
+      : 0;
+  const canSwitch = local && (!!example || otherCount > 0);
   const locationFirst = !mapping && query.locating && sites.length > 0;
   const ordered = areas.slice().sort((a, b) => a.name.localeCompare(b.name));
   const here = target && sites.includes(target) ? target : sites[0];
@@ -464,8 +480,10 @@ export function Explore({
                       <b>
                         {mapping
                           ? "No matching organs"
-                          : example && local
-                            ? "Available as an example"
+                          : canSwitch
+                            ? otherCount > 1
+                              ? "Available in Examples"
+                              : "Available as an example"
                             : "No matching scenes"}
                       </b>
                       <p>
@@ -474,14 +492,14 @@ export function Explore({
                           : inside
                             ? "Switch off Step inside to see all matching views."
                             : local
-                              ? example
-                                ? "Switch to Examples to see this comparison. Your current body stays the same until you open it."
+                              ? canSwitch
+                                ? "Your experiment stays the same until you open an example."
                                 : "Try the examples or change your search."
                               : "Try another word such as blood, knee or acid."}
                       </p>
-                      {example && local ? (
+                      {canSwitch ? (
                         <button type="button" onClick={() => stay(false)}>
-                          Show this example
+                          {otherCount > 1 ? "Show matching examples" : "Show this example"}
                         </button>
                       ) : (
                         <button

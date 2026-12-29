@@ -5194,6 +5194,10 @@ test("questions lead to the relevant process without dropping an unknown qualifi
     ["how do my kidneys filter blood", "nephron"],
     ["Why am I sweating?", "heat-path"],
     ["What does insulin do?", "islet"],
+    ["How does insulin reach a muscle?", "insulin-arrival"],
+    ["How does insulin get from blood to my muscles?", "insulin-arrival"],
+    ["Where does insulin cross the capillary wall?", "insulin-arrival"],
+    ["Why do heart valves open?", "chambers"],
     ["How do muscles use sugar?", "glucose-crossing"],
     ["When I eat what happens?", "chew"],
     ["How are fats absorbed?", "fat-uptake"],
@@ -5205,6 +5209,14 @@ test("questions lead to the relevant process without dropping an unknown qualifi
   assert.deepEqual(findLocations("Where is my liver?"), ["liver"]);
   assert.deepEqual(findLocations("where are my kidneys located?"), ["kidneys"]);
   assert.deepEqual(find("why is my stomach aching?"), []);
+  assert.deepEqual(find("How does insulin reach a muscle in a migraine?"), []);
+  assert.deepEqual(findScenes("How does insulin reach a muscle?", null, "run"), []);
+  for (const mixed of [false, true]) {
+    const arrival = findScenes("How does insulin reach muscle?", "Fuel", "meal", mixed)[0];
+    assert.equal(previewId(arrival), "insulin-arrival");
+    assert.equal(studyFor("muscle", arrival.view, "meal", mixed)?.kind, "insulin-arrival");
+  }
+  assert.equal(findScenes("Why do heart valves close?", null, "run")[0]?.view, "chambers~~mitral");
   assert.deepEqual(findScenes("What happens to the fat in my stomach?", null, "run"), []);
   assert.ok(findScenes("Where does water go?", null, "drink").every((d) => d.preset !== "crossing"));
   assert.deepEqual(findScenes("What happens to food in my stomach?", "Senses"), []);

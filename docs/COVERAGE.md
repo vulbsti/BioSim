@@ -82,7 +82,7 @@ In **Insulin response**, the window at the thigh follows a vesicle up to the sur
 
 **What to check next**
 
-**[Between blood and muscle](TOURS.md#insulin-and-storage).** Use the capillary at the arterial stop to find the vessel lining and step into the tissue fluid. Select the muscle receptor and enter the binding view. The crossing itself stays hidden because the mechanism is uncertain.
+**[Between blood and muscle](TOURS.md#insulin-and-storage).** Search **Watch insulin reach a muscle** in Explore or use the capillary at the arterial stop to find the vessel lining and step into the tissue fluid. Select the muscle receptor and enter the binding view. The crossing itself stays hidden because the mechanism is uncertain.
 
 **[Insulin at muscle](TOURS.md#insulin-and-storage).** Stop at the muscle response. The two windows cover the same membrane at the same moment. Select the receptor or the glucose carriers without leaving the route. Each caption opens its corresponding close-up. At rest there should be no extra carriers or example of meal sugar entering.
 
