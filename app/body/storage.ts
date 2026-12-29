@@ -1,10 +1,30 @@
 import { muscleFuelScene } from "./muscleFuel";
 import * as T from "three";
-import { diorama, noise, smooth, sin, cos, pi, sat, sqrt, max, min, type InteriorScene } from "./tissue";
+import {
+  diorama,
+  tissue,
+  noise,
+  smooth,
+  sin,
+  cos,
+  pi,
+  sat,
+  sqrt,
+  max,
+  min,
+  type InteriorScene,
+} from "./tissue";
 import { scatter, fringe, spot, smallBall } from "./cells";
 import type { Study } from "./depth";
 import type { Frame } from "./model";
-import { buildPlates, sinusoid, hepaticPoint, plateTilt, type GranuleSite } from "./liverPlates";
+import {
+  buildPlates,
+  sinusoid,
+  hepaticPoint,
+  plateTilt,
+  granuleOffset,
+  type GranuleSite,
+} from "./liverPlates";
 import { liverCellNumber } from "./liverSites";
 
 export function storageState(f: Frame, muscle: boolean) {
@@ -13,10 +33,39 @@ export function storageState(f: Frame, muscle: boolean) {
   return {
     traced,
     total,
-    other: max(0, total - traced),
+    other: muscle ? max(0, total - traced) : f.otherLiver,
     change: muscle ? f.muscleChange : f.liverChange,
     source: muscle ? f.taggedArterial : f.taggedPortal,
   };
+}
+
+// An enlarged, uneven surface for a glycogen subparticle. The darker
+// seams help the aggregate read as a cluster when seen end-on.
+function particleSurface() {
+  const geometry = new T.IcosahedronGeometry(1, 1);
+  const p = geometry.getAttribute("position");
+  const color = new T.BufferAttribute(new Float32Array(3 * p.count), 3);
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i),
+      y = p.getY(i),
+      z = p.getZ(i);
+    const ridge = sin(5 * x + 3 * z) * cos(4 * y - 6 * z) + 0.48 * cos(8 * x - 5 * y);
+    const r = 1 + 0.105 * ridge;
+    p.setXYZ(i, x * r, y * r, z * r);
+    const light = 0.66 + 0.26 * z + 0.17 * ridge;
+    color.setXYZ(i, 0.35 + 0.65 * light, light, light * light);
+  }
+  geometry.setAttribute("color", color);
+  return geometry;
+}
+
+function particlePaint(color: number) {
+  const m = tissue(color, "vessel", 0.6, 7.6, 0.13);
+  m.side = T.FrontSide;
+  m.vertexColors = true;
+  m.emissive.setHex(color);
+  m.emissiveIntensity = 0.06;
+  return m;
 }
 
 // A magnified cluster of glycogen particles. Fixed positions on the
@@ -28,16 +77,18 @@ function rosette(s: ReturnType<typeof scatter>, site: GranuleSite, count: number
     const t = Math.min(1, count - i);
     const layer = sqrt(i / 30);
     const dir = a + i * 2.39996 + 0.13 * sin(i + a);
-    const d = r * (i === 0 ? 0 : 0.26 + 0.61 * layer + 0.057 * sin(3 * i + a));
-    const size = r * (0.312 - 0.116 * layer + 0.033 * cos(17 * i + a)) * Math.cbrt(t);
+    const d = r * (i === 0 ? 0 : 0.206 + 0.59 * layer + 0.049 * sin(3 * i + a));
+    const size = r * (0.35 - 0.128 * layer + 0.032 * cos(17 * i + a)) * Math.cbrt(t);
     s.put(
       p.x + d * cos(dir),
       p.y + d * sin(dir),
-      p.z + 0.29 + r * (0.65 - 0.41 * layer + 0.16 * sin(4.73 * i)),
+      p.z + 0.29 + r * (0.65 - 0.41 * layer + 0.128 * sin(4.73 * i)),
       size,
       size * 0.92,
       size * 0.94,
       dir,
+      0.38 * cos(i),
+      0.38 * sin(dir),
     );
   }
 }
@@ -48,10 +99,10 @@ export function storageScene(muscle = false): InteriorScene {
   group.rotation.copy(plateTilt);
   fringe(scene, "tissue", 0x5e2431);
   const { cells, surface, flow } = buildPlates(scene);
-  const ball = new T.SphereGeometry(1, 7, 5);
+  const ball = particleSurface();
   const drops = cells.map(({ c, own, sites }, i) => {
-    const tagged = scatter(scene, "glycogen", ball, spot(0xffaa19, 0.26), 7 * 30);
-    const existing = scatter(scene, "reserve", ball, spot(0x8c6489, 0.12), 7 * 30);
+    const tagged = scatter(scene, "glycogen", ball, particlePaint(0xffbe37), 7 * 30);
+    const existing = scatter(scene, "reserve", ball, particlePaint(0xb386bc), 7 * 30);
     const build = scatter(scene, "making", smallBall(), spot(0xffeda6, 0.38), 21);
     const split = scatter(scene, "breaking", smallBall(), spot(0xe3b3ef, 0.44), 21);
     const wave = scatter(scene, "action", new T.TorusGeometry(1, 0.111, 5, 14), spot(0x42beae, 0.32), 9);
@@ -119,6 +170,15 @@ export function storageScene(muscle = false): InteriorScene {
               visible.add(item.material);
         }
         focus(inside + "-" + target, visible);
+        // Keep the cut face behind a selected deposit. At minute zero
+        // the cell should still be visible even where the gold is absent.
+        if (related)
+          for (const m of row.own) {
+            const part = m.userData.cellPart;
+            if (part === "tissue") m.opacity = 0.56;
+            if (part === "brush" || part === "reticulum" || part === "mitochondria") m.opacity = 0.34;
+            if (part === "reserve" || part === "glycogen") m.opacity = visible.has(m) ? 1 : 0.43;
+          }
       } else focus(target, emphasis.get(target) ?? drops[liverCellNumber(target) - 1]?.own);
     }
     if (!dt && prev === f) return;
@@ -179,7 +239,7 @@ export function storageScene(muscle = false): InteriorScene {
       const [left, right] = c.contact!;
       if (changed) {
         for (let j = 0; j < 7; j++) {
-          const offset = ((i * 9 + j * 17) % 98) / 98;
+          const offset = granuleOffset(i, j);
           const units = (n: number) => Math.min(30, Math.max(0, n));
           rosette(tagged, sites[2 * j], units(6.3 * (mealLoad - offset)));
           rosette(existing, sites[2 * j + 1], units(other / 7 - offset));

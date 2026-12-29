@@ -12,8 +12,10 @@ function pane(canvas: HTMLCanvasElement, camera: T.PerspectiveCamera, lens: T.Pe
   const width = Math.floor(canvas.clientWidth / 2);
   const space = canvas.clientHeight;
   const height = Math.max(1, space - Math.min(73, Math.floor(space * 0.25)));
-  if (!extents.has(id)) extents.set(id, hepaticWindow(id));
-  const { width: w, height: h } = extents.get(id)!;
+  const granules = canvas.dataset.extent === id + "-granules";
+  const key = granules ? id + "-granules" : id;
+  if (!extents.has(key)) extents.set(key, hepaticWindow(id, granules));
+  const { width: w, height: h } = extents.get(key)!;
   lens.copy(camera);
   lens.aspect = width / height;
   lens.zoom *= Math.max(h, w / camera.aspect) / Math.max(h, w / lens.aspect);

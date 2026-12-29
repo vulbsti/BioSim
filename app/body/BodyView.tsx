@@ -3407,12 +3407,14 @@ export function BodyView(props: Props) {
       if (clip.playing || clip.current !== held) frameBranch("");
     });
   }, [props.clip, atBranch]);
+  const [granuleCell, showGranules] = useState(mark?.zone.match(/^(hepatocyte-\d+)-granules$/)?.[1]);
+  const nearStores = !!depth?.hepatocyte && granuleCell === depth.hepatocyte;
   const zone = atBranch
     ? "vessel-" + atBranch
     : depth?.isletNetwork
       ? "islet-network"
       : depth?.hepatocyte
-        ? depth.hepatocyte
+        ? depth.hepatocyte + (nearStores ? "-granules" : "")
         : depth?.kind === "bile-pouch" && depth.lumen
           ? "through-neck"
           : depth?.kind === "gas-cell"
@@ -4459,7 +4461,10 @@ export function BodyView(props: Props) {
   // A selected structure can explain itself immediately in the side
   // column or a passage with enough room around the central activity.
   useLayoutEffect(() => {
-    if (!maximized || !depth?.target || depth.kind === "oxygen-loop" || state !== "ready") return;
+    // A comparison requests both panes before the second run is ready.
+    // Don't open a temporary side panel across the eventual controls.
+    if (!maximized || !depth?.target || depth.kind === "oxygen-loop" || depth.cellPair || state !== "ready")
+      return;
     const info = root.current?.querySelector<HTMLDetailsElement>(".spotInfo");
     if (info && getComputedStyle(info).getPropertyValue("--room-for-detail").trim() === "1") info.open = true;
   }, [maximized, depth?.target, props.view, state]);
@@ -5569,7 +5574,7 @@ export function BodyView(props: Props) {
         center.set(-12, 1187, 32);
         camera.near = 0.31;
       } else if (mode === "lobule" && live.current.depth?.hepatocyte) {
-        const cell = hepaticWindow(live.current.depth.hepatocyte);
+        const cell = hepaticWindow(live.current.depth.hepatocyte, live.current.zone.endsWith("-granules"));
         center.copy(cell.center);
         size = Math.max(cell.height, cell.width / camera.aspect);
         camera.near = 0.07;
@@ -15370,16 +15375,21 @@ export function BodyView(props: Props) {
                 Inside cell
               </button>
             )}
-            {!!exchangingLiver && (
+            {(!!exchangingLiver || (depth.hepatocyte && props.id === "meal")) && (
               <button
                 type="button"
-                className="depthBack primaryVisit"
+                disabled={!exchangingLiver}
+                className={"depthBack glucoseDirection" + (exchangingLiver ? " primaryVisit" : "")}
                 onClick={() => {
                   seeWindow("with-solute");
                   study(address("sinusoid-wall", props.view));
                 }}
               >
-                {exchangingLiver > 0 ? "Follow glucose in" : "Follow glucose out"}
+                {!exchangingLiver
+                  ? "No net transfer"
+                  : exchangingLiver > 0
+                    ? "Follow glucose in"
+                    : "Follow glucose out"}
               </button>
             )}
             {enteringMuscle?.sugar && (
@@ -15400,6 +15410,23 @@ export function BodyView(props: Props) {
                 {atFibre && fibreProbe.index >= enteringMuscle.recruited
                   ? "Why outside?"
                   : "Follow glucose in"}
+              </button>
+            )}
+            {depth.hepatocyte && (
+              <button
+                type="button"
+                className="depthBack"
+                onClick={() => {
+                  showGranules(nearStores ? undefined : depth.hepatocyte);
+                  if (
+                    !nearStores &&
+                    depth.target &&
+                    !["glycogen", "reserve", "making", "breaking"].includes(depth.target)
+                  )
+                    study(variant(depth, depth.cellPair ? "pair" : "", ""));
+                }}
+              >
+                {nearStores ? "Whole cell" : "See granules"}
               </button>
             )}
             {(depth.kind === "lobule" || depth.kind === "reserve") && (
@@ -19588,7 +19615,7 @@ export function BodyView(props: Props) {
             ref={alongMucus ? juiceSites : undefined}
             data-juice-sites={alongMucus || undefined}
           >
-            {depth.hepatocyte && (
+            {depth.hepatocyte && !nearStores && (
               <select
                 className="airPocketPicker liverCellPicker"
                 aria-label="Inspect inside the liver cell"
@@ -20226,6 +20253,7 @@ export function BodyView(props: Props) {
                 )
                 .filter((s) => !atPits || s.id === depth.target || ["juice", "lining", "meal"].includes(s.id))
                 .filter((s) => !inAirway || depth.target === s.id || atAirway(opening, s.id))
+                .filter((s) => !nearStores || s.id === "glycogen" || s.id === "reserve")
                 .filter((s) => !profileDust || ["mucus", "cilia", "lining"].includes(s.id))
                 .filter(
                   (s) =>
@@ -20508,6 +20536,7 @@ export function BodyView(props: Props) {
                     <button
                       key={s.id}
                       data-cell-site={depth.hepatocyte ? s.id : undefined}
+                      data-granule={nearStores || undefined}
                       aria-pressed={
                         depth.target === s.id ||
                         s.id === depth.targetGroup ||
@@ -20555,7 +20584,7 @@ export function BodyView(props: Props) {
                       ) : (
                         s.color && <i style={{ background: s.color }} />
                       )}
-                      {s.name}
+                      {nearStores ? (s.id === "glycogen" ? "From meal" : "Other stores") : s.name}
                     </button>
                   ),
                 )
@@ -22222,12 +22251,16 @@ export function BodyView(props: Props) {
         <div
           className="dropLabels liverCellLabels"
           role="group"
-          aria-label="Stored from the meal across the whole liver"
+          aria-label={
+            depth?.target === "reserve"
+              ? "Stored from other sources across the whole liver"
+              : "Stored from the meal across the whole liver"
+          }
         >
           {[props.reference, props.frame].map((f, i) => (
             <span key={i}>
               {i ? "Half sensitivity" : "Usual"}
-              <b>{display(f, "mealLiver")} g · whole liver</b>
+              <b>{display(f, depth?.target === "reserve" ? "otherLiver" : "mealLiver")} g · whole liver</b>
               <small>Insulin effect {display(f, "action")}×</small>
             </span>
           ))}

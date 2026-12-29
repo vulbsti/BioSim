@@ -10504,7 +10504,7 @@ test("A granule opens before its contents reach the capillary, and a held membra
   assert.deepEqual(sample(0.76), open);
   s.dispose();
 });
-import { plates, granuleSites, hepaticWindow } from "../../app/body/liverPlates";
+import { plates, granuleSites, hepaticWindow, plateTilt, granuleOffset } from "../../app/body/liverPlates";
 import { liverCells } from "../../app/body/liverSites";
 import { insideCell as cellMargin } from "../../app/body/cellSection";
 test("Glycogen made and mobilised reconcile with the liver store independently of tracer and blood exchange", () => {
@@ -10536,6 +10536,16 @@ test("The selected hepatocyte keeps its position, nucleus and stores while its n
     const sites = granuleSites(c);
     assert.equal(sites.length, 14);
     for (const s of sites) assert.ok(cellMargin(c, s.x, s.d) > s.r);
+    const close = hepaticWindow(c.id, true);
+    assert.ok(close.width < hepaticWindow(c.id).width);
+    const near = sites.map((s) => {
+      const p = s.point.clone().applyEuler(plateTilt).sub(close.center);
+      return Math.hypot(p.x, p.y) + s.r <= close.width / 2;
+    });
+    assert.ok(
+      near.some((inView, i) => inView && i % 2 === 0 && granuleOffset(liverCells.indexOf(c.id), i / 2) < 0.2),
+    );
+    assert.ok(near.some((inView, i) => inView && i % 2 === 1));
     const d = studyFor("liver", address("lobule", "sinusoids", c.id), "meal", true)!;
     assert.equal(d.target, c.id);
     assert.equal(d.targetGroup, "tissue");
@@ -10598,6 +10608,11 @@ test("The selected hepatocyte keeps its position, nucleus and stores while its n
     assert.equal(pair.cellPair, true);
     const stores = studyFor("liver", targetAddress(pair, "glycogen"), "meal", true)!;
     assert.ok(stores.cellPair && stores.hepatocyte === id && stores.target === "glycogen");
+    const other = studyFor("liver", targetAddress(stores, "reserve"), "meal", true)!;
+    assert.ok(other.cellPair && other.hepatocyte === id);
+    assert.equal(other.metrics[0], "otherLiver");
+    assert.equal(other.sites.find((s) => s.id === "reserve")?.trace, "otherLiver");
+    assert.equal(stores.metrics[0], "mealLiver");
     assert.ok(!studyFor("liver", variant(stores, "", "glycogen"), "meal", true)!.cellPair);
     assert.ok(!studyFor("liver", address("lobule", "sinusoids", id) + "~pair", "meal", true)!.cellPair);
     s.update(t[120], 0, 0, "", 1, 0, false, cell);
