@@ -39602,4 +39602,58 @@ async function inspectLocalReplays(
     assert.equal(await level.innerText(), "Touching liquid");
     assert.match(await scan.innerText(), /94%/);
   }
+  {
+    // A stomach input must be usable on the receiving vessels too.
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=60&compare=retention&trace=taggedPortal&organ=vessels&scope=body&view=absorption-route&pose=0%2C0.0149983%2C0.9998875%2C0%2C0%2C0&angle=surface&full=1&still=1",
+    );
+    const cv = p.locator(".bodyScene[data-state=ready] canvas[data-camera]").first();
+    const time = p.getByLabel("Experiment time");
+    const menu = p.getByLabel("Jump to a meal sample or portal high");
+    const trace = p.locator(".plot.portalPair .wave path.portal");
+    const meal = p.locator(".rateLegend .taggedPortal strong");
+    const side = async (scan: boolean) => {
+      await ready();
+      await cv.waitFor();
+      await p.waitForTimeout(440);
+      const here = await cv.getAttribute("data-camera");
+      const start = async () => (await trace.getAttribute("d"))?.split("L")[0];
+      const axis = await start();
+      assert.ok(axis);
+      const old = await cv.screenshot();
+      assert.equal(await meal.innerText(), scan ? "83.9" : "20.3");
+      await click(scan ? "Use the meal scan" : "Use model emptying");
+      await ready();
+      await cv.waitFor();
+      await p.waitForTimeout(420);
+      assert.equal(await time.inputValue(), "60");
+      assert.equal(await cv.getAttribute("data-camera"), here);
+      assert.equal(await start(), axis, "same position for the same initial glucose");
+      assert.equal(await meal.innerText(), scan ? "20.3" : "83.9");
+      assert.ok(await frameChanged(old, await cv.screenshot(), 8));
+    };
+    await menu.waitFor({ timeout: 45000 });
+    const caption = p.getByText("In stomach", { exact: true }).and(p.locator(".retentionTimes > span"));
+    if (p.viewportSize()!.width <= 440) {
+      assert.ok(await caption.isVisible());
+      const panel = await menu.boundingBox();
+      assert.ok(panel && panel.x + panel.width <= p.viewportSize()!.width);
+    }
+    await side(false);
+    await menu.selectOption({ label: "Meal peak · 80:30" });
+    assert.equal(await time.inputValue(), "161");
+    await menu.selectOption({ label: "30 min" });
+    await click("Open liver branches");
+    await p.locator("canvas[data-target=portal]").waitFor();
+    await side(true);
+    await menu.selectOption({ label: "120 min" });
+    await ready();
+    assert.equal(await time.inputValue(), "240");
+    assert.equal(await meal.innerText(), "86.5");
+    await click("Back to route");
+    await ready();
+    assert.match(await p.getByRole("button", { name: "Use the meal scan" }).innerText(), /47%/);
+    assert.equal(await meal.innerText(), "86.5");
+  }
 }

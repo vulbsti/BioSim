@@ -317,6 +317,9 @@ function Plot({
         : "portal"
       : undefined;
   const extra = other ? data.frames.map((f) => f[other]) : [];
+  // Keep the portal scale fixed when switching emptying inputs. The other
+  // condition can have a higher total even when tracing only meal glucose.
+  const otherTotal = portalPair && marker && other ? data.reference.map((f) => f[other]) : [];
   const extraClass = waterRates ? "intoBlood" : other;
   const activeClass = portalPair ? k : undefined;
   const peaks = portalPair
@@ -327,8 +330,8 @@ function Plot({
     : [];
   const observed = samples && k === "glucose" ? sampledTimes(data) : [];
   const measured = observed.flatMap((o) => (o.glucose === null ? [] : [o.glucose]));
-  const lo = Math.min(...a, ...b, ...measured, ...extra),
-    hi = Math.max(...a, ...b, ...measured, ...extra),
+  const lo = Math.min(...a, ...b, ...measured, ...extra, ...otherTotal),
+    hi = Math.max(...a, ...b, ...measured, ...extra, ...otherTotal),
     pad = Math.max((hi - lo) * 0.1, Math.abs(hi) * 0.002, 0.001);
   const y = (n: number) => 54 - (50 * (n - lo + pad)) / (hi - lo + 2 * pad);
   const low = Math.min(...a),
@@ -481,6 +484,8 @@ function Plot({
             </button>
           ))}
         </div>
+      ) : marker && (portalPair || !moments.length) ? (
+        <MarkerTimes data={data} index={i} choose={marker} seek={seek} peaks={peaks} />
       ) : portalPair ? (
         <div className="ends portalPair" role="group" aria-label="Peak glucose in portal blood">
           {peaks.map(({ metric, at, label }) => (
@@ -497,8 +502,6 @@ function Plot({
             </button>
           ))}
         </div>
-      ) : marker && !moments.length ? (
-        <MarkerTimes data={data} index={i} choose={marker} seek={seek} />
       ) : moments.length ? (
         <div className="ends bodyMoments" role="group" aria-label="Moments in this experiment">
           {moments.map((m) => (
@@ -6823,7 +6826,9 @@ export default function Body() {
           </div>
           <Plot
             marker={
-              emptyingPair(data.trial) && (focus === "stomach" || focus === "gut") && !pending
+              emptyingPair(data.trial) &&
+              (focus === "stomach" || focus === "gut" || transfer || focus === "liver" || portalPair) &&
+              !pending
                 ? (withScan) => {
                     pauseClocks();
                     compare(withScan ? "retention" : "free-emptying");
