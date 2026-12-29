@@ -12376,7 +12376,7 @@ export function BodyView(props: Props) {
             ? " bandLinks"
             : "") +
         (organ || depth ? " study" : "") +
-        (wallKind === "chambers" || (depth?.kind === "chambers" && !immersed) ? " heartStudy" : "") +
+        (wallKind || (depth?.kind === "chambers" && !immersed) ? " wallStudy" : "") +
         (wallKind ? " dissection" + (wallKind === "chambers" ? " heartWall fittedRows" : "") : "") +
         (emptying ? " emptying" : stomachSurface ? " cavity" : "") +
         (gastricPanel || (passagePanel && !immersed)
