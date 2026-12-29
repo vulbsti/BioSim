@@ -7499,6 +7499,18 @@ test("Air continues through the same fork from either view and each arm stays in
       const y = arm === "upper" ? 26 : -26;
       assert.equal(a.pick(new T.Raycaster(new T.Vector3(70, y, 100), new T.Vector3(0, 0, -1))), arm);
     }
+    // Two smaller outlets beyond each duct. Switching to the inside
+    // restores the missing half of each ring without moving the fork.
+    const exits = parts.filter(
+      (m) => m.userData.fork && m.name === "rims" && m.parent?.parent?.name.endsWith("-duct"),
+    );
+    assert.equal(exits.length, 4);
+    const positions = exits.map((m) => {
+      const g = m.geometry;
+      assert.ok(m.visible);
+      assert.equal(g.drawRange.count, g.index!.count / 2);
+      return a.group.matrixWorld.clone().invert().multiply(m.matrixWorld);
+    });
     const pose = pocket("upper").parent!.matrix.clone();
     draw(true, phase, "upper");
     assert.deepEqual(pocket("upper").parent!.matrix, pose);
@@ -7508,7 +7520,12 @@ test("Air continues through the same fork from either view and each arm stays in
     assert.ok(passage("lower").material.opacity > 0.38 && passage("lower").material.opacity < 0.85);
     for (const arm of ["upper", "lower"]) {
       const ofArm = parts.filter((m) => m.userData.fork === arm);
-      assert.ok(!ofArm.find((m) => m.userData.layer === "dome")!.visible);
+      for (const [i, m] of exits.entries()) {
+        if (m.userData.fork !== arm) continue;
+        const relative = a.group.matrixWorld.clone().invert().multiply(m.matrixWorld);
+        assert.ok(relative.elements.every((v, j) => Math.abs(v - positions[i].elements[j]) < 1e-9));
+        assert.equal(m.geometry.drawRange.count, m.geometry.index!.count);
+      }
       assert.ok(ofArm.some((m) => m.name === "rims" && m.visible));
     }
     for (const arm of ["upper", "lower"]) touches(arm);
