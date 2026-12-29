@@ -178,7 +178,7 @@ import { InspectionHistory, type Visits } from "./InspectionHistory";
 import { BodyLocation } from "./BodyLocation";
 import { releasingAt } from "./glycogenStudy";
 import { liverCellNumber, liverCells } from "./liverSites";
-import { cargoAt } from "./sinusoidCargo";
+import { bloodMapCargo, cargoAt, crossingStudy } from "./sinusoidCargo";
 import { hepaticWindow } from "./liverPlates";
 import { betaNames, betaNumber } from "./isletSites";
 import { captureMoments } from "./insulinCaptureStudy";
@@ -319,6 +319,7 @@ import {
   widePhone,
   mealSamples,
   mealHeartWindow,
+  mealLiverWindow,
   insulinWindows,
   waterWindows,
   oxygenWindows,
@@ -404,7 +405,7 @@ import { unpackStudy } from "./studyAddress";
 import { drainageAddress } from "./renalDrain";
 import { FibreArrival, alignFibreSite } from "./FibreArrival";
 import { throughValve } from "../pulse/valveTiming";
-import { foodPassage, FoodJourney, FoodStop, useFoodJourney } from "./FoodJourney";
+import { foodPassage, liverMoment, FoodJourney, FoodStop, useFoodJourney } from "./FoodJourney";
 import { amount as mealAmount, mappedBed, mealFuel, used } from "./mealUse";
 import {
   liveSections,
@@ -3471,6 +3472,10 @@ export function BodyView(props: Props) {
   const livePump = runningLabels && !legTrace && !allLabels && offerPair && props.windows;
   const mealPump = trip.active && trip.available && props.windows;
   const foodHeart = mealPump ? foodPassage(trip.clock.current) : undefined;
+  const foodLiver =
+    mealPump && liverMoment(trip.clock.current) !== undefined
+      ? cargoAt(portion === "Protein" ? "amino" : "glucose", props.frame)
+      : undefined;
   const needsCycle =
     mealPump ||
     depth?.kind === "oxygen-loop" ||
@@ -8192,6 +8197,15 @@ export function BodyView(props: Props) {
         foodAt >= 0 && live.current.trip.available && live.current.windows
           ? foodPassage(live.current.trip.clock.current)
           : undefined;
+      const liverAt =
+        foodAt >= 0 && live.current.trip.available && live.current.windows
+          ? liverMoment(live.current.trip.clock.current)
+          : undefined;
+      const exchange =
+        liverAt !== undefined
+          ? cargoAt(live.current.nutrient === "Protein" ? "amino" : "glucose", f)
+          : undefined;
+      if (exchange?.direction && !board.querySelector('[data-loupe="food-liver"][data-rect]')) dirty = true;
       if (pumpPass && beatCycle.current)
         beatOnRoute = throughValve(beatCycle.current, pumpPass.valve, pumpPass.fraction);
       if (
@@ -10444,6 +10458,7 @@ export function BodyView(props: Props) {
         : zone === "insulin"
           ? live.current.metric
           : (sweatMetric ?? "");
+      if (canvas.dataset.liverAt && !exchange?.direction) delete canvas.dataset.liverAt;
       if (canvas.dataset.foodValve && !pumpPass) delete canvas.dataset.foodValve;
       if (foodAt >= 0) canvas.dataset.bloodAt = foodAt.toFixed(5);
       else if (canvas.dataset.bloodAt) delete canvas.dataset.bloodAt;
@@ -11438,6 +11453,23 @@ export function BodyView(props: Props) {
           cellClock?.value,
           lumenAt,
         );
+      } else if (
+        exchange?.direction &&
+        liverAt !== undefined &&
+        board.querySelector('[data-loupe="food-liver"]')
+      ) {
+        const q = responseSection("sinusoid-wall");
+        const view = crossingStudy("blood-trip~" + exchange.kind, "", exchange);
+        q.update(f, 0, breath, "", 1, liverAt, false, view);
+        q.group.visible = false;
+        loupes ??= mealWindows(renderer, canvas);
+        // Use the same cut plane as the channel itself. Otherwise the
+        // near wall and microvilli hide the crossing on the blood map.
+        const clipping = renderer.localClippingEnabled;
+        renderer.localClippingEnabled = true;
+        loupes.draw(camera, board, f, 0, null, [mealLiverWindow], () => q);
+        renderer.localClippingEnabled = clipping;
+        canvas.dataset.liverAt = liverAt.toFixed(4);
       } else if (
         pumpPass &&
         beatCycle.current &&
@@ -12790,7 +12822,7 @@ export function BodyView(props: Props) {
                   ‹{" "}
                   {previousSide && inlets
                     ? "Atrium"
-                    : depth.parent === "blood-trip"
+                    : depth.parent === "blood-trip" || (depth.liverPass && bloodMapCargo(depth.parent))
                       ? "Blood map"
                       : depth.kind === "chambers" && depth.parent === "exercise"
                         ? "Exercise"
@@ -23065,6 +23097,40 @@ export function BodyView(props: Props) {
           </button>
         </div>
       )}
+      {state === "ready" && !!foodLiver?.direction && (
+        <div
+          className="liveTissue mealPump"
+          data-loupe="food-liver"
+          data-protein={foodLiver.kind === "amino"}
+          data-out={foodLiver.direction < 0}
+        >
+          <i aria-hidden="true" />
+          <button
+            type="button"
+            className="glass"
+            aria-label="Enter liver exchange"
+            onClick={() => {
+              const phase = liverMoment(trip.clock.current);
+              if (phase === undefined) return;
+              trip.pause();
+              seeWindow("with-solute");
+              setOpenings((old) => ({ ...old, "sinusoid-wall": 100 }));
+              study(address("sinusoid-wall", "blood-trip~" + foodLiver.kind), phase);
+            }}
+          >
+            <span className="insideGlass">
+              <span>{foodLiver.kind === "amino" ? "Amino acid" : "Liver glucose"} ↗</span>
+              <b>
+                {foodLiver.kind === "amino"
+                  ? "To tissue fluid"
+                  : foodLiver.direction < 0
+                    ? "Net release"
+                    : "Net uptake"}
+              </b>
+            </span>
+          </button>
+        </div>
+      )}
       {state === "ready" && foodHeart && cycleState === "ready" && ridgeState === "ready" && (
         <div className="liveTissue mealPump" data-loupe="food-pump" data-protein={portion === "Protein"}>
           <i aria-hidden="true" />
@@ -23587,6 +23653,9 @@ export function BodyView(props: Props) {
                   bloodAt:
                     trip.active ||
                     depth?.parent === "blood-trip" ||
+                    (depth?.liverPass && bloodMapCargo(depth.parent)) ||
+                    ((depth?.liverSugar || depth?.kind === "lobule") &&
+                      bloodMapCargo(unpackStudy(depth.parent).parent)) ||
                     (depth?.kind === "uptake" && unpackStudy(depth.parent).parent === "blood-trip") ||
                     (depth?.storeRing &&
                       unpackStudy(unpackStudy(depth.parent).parent).parent === "blood-trip")

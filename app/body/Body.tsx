@@ -35,7 +35,7 @@ import { SodiumBalance } from "./SodiumBalance";
 import { RateComparison } from "./RateComparison";
 import { adrenalComparison } from "./explanation";
 import { readView, viewLink } from "./viewLink";
-import { cargoAt, crossingStudy } from "./sinusoidCargo";
+import { bloodMapCargo, cargoAt, crossingStudy } from "./sinusoidCargo";
 import { routeChamber, legWall } from "./legTrace";
 import { fromBronchus } from "./lungNeighbours";
 import { airwayNote, partEntry } from "./surfaceParts";
@@ -2126,6 +2126,19 @@ export default function Body() {
         return;
       }
     }
+    if (!focus && id === "meal" && next.startsWith("sinusoid-wall~blood-trip!") && contactAt !== undefined) {
+      const sample = studyFor("liver", next, id, mixed);
+      const cargo = sample && bloodMapCargo(sample.parent);
+      if (!sample?.liverPass || !cargo || !data || !cargoAt(cargo, data.frames[i]).direction) return;
+      pauseClocks();
+      choose("liver");
+      if (watchHome) rememberEntry("body");
+      if (currentTag) setPathTag(currentTag);
+      clockFor(replays, sample, false)?.seek(contactAt);
+      study(next);
+      pick(cargo === "amino" ? "proteinPortal" : "taggedPortal");
+      return;
+    }
     if (!focus && id === "meal" && /^chambers~blood-trip~(tricuspid|pulmonary|mitral|aortic)$/.test(next)) {
       pauseClocks();
       choose("heart");
@@ -2144,11 +2157,14 @@ export default function Body() {
     }
     if (
       id === "meal" &&
-      next === "blood-trip" &&
-      (depth?.kind === "reserve" || depth?.kind === "muscle-amino" || depth?.kind === "chambers")
+      ((next === "blood-trip" &&
+        (depth?.kind === "reserve" || depth?.kind === "muscle-amino" || depth?.kind === "chambers")) ||
+        (depth?.liverPass && next === depth.parent && bloodMapCargo(next)))
     ) {
       const m =
-        depth.kind === "muscle-amino" || depth.bloodNutrient === "aminoAcids"
+        depth.kind === "muscle-amino" ||
+        depth.liverPass?.kind === "amino" ||
+        depth.bloodNutrient === "aminoAcids"
           ? "proteinCirculating"
           : "mealCirculating";
       choose(null);
@@ -2578,7 +2594,7 @@ export default function Body() {
     if (depth?.liverPass)
       return depth.liverPass.kind === "glucose"
         ? { label: "See sugar storage", view: address("lobule", view) }
-        : { label: "Back to lobule", view: depth.parent };
+        : { label: depth.back, view: depth.parent };
     if (depth?.kind === "sinusoids" && id === "meal" && ["portal", "artery", "blood"].includes(depth.target))
       return {
         label: "Open blood channel",

@@ -100,7 +100,7 @@ import { ureterStudy } from "./ureterStudy";
 import { adrenalStudy } from "./adrenalStudy";
 import { splenicStudy } from "./splenicStudy";
 import { airwayStudy, ductStudy } from "./airwayStudy";
-import { crossingStudy, type LiverPass } from "./sinusoidCargo";
+import { bloodMapCargo, crossingStudy, type LiverPass } from "./sinusoidCargo";
 import { sinusoidStudy } from "./sinusoidStudy";
 import { captureStudy } from "./insulinCaptureStudy";
 import { uptakeStudy } from "./uptakeStudy";
@@ -918,6 +918,8 @@ export function inspectCrossing(d: Study, part?: CrossingPart) {
   return part ? path + "-" + part : path;
 }
 function liverCargo(parent: string) {
+  const sample = bloodMapCargo(parent);
+  if (sample) return sample;
   const origin = unpackStudy(parent);
   if (origin.name === "lobule") return "glucose";
   return origin.name === "sinusoids" ? lobuleCargo(origin.parent) : undefined;
