@@ -2,7 +2,7 @@ import * as T from "three";
 import { walkingReturn } from "./walkingReturn";
 import type { BodyMeshes } from "./anatomy";
 import { detailsFor, type Detail } from "./explore";
-import { right, left, head, pelvis, trunk, strideRig } from "./strideRig";
+import { right, left, head, pelvis, trunk, strideRig, forearmLink } from "./strideRig";
 import { signalMax, walkingSignal, smooth, type Signal, type Pace } from "./walking";
 import { diorama, v3, type InteriorScene } from "./tissue";
 
@@ -14,11 +14,12 @@ function segment(p: Detail, k: Limb) {
   if (/patella$/i.test(p.name)) return k.patella;
   if (/tibia$|fibula$/i.test(p.name)) return k.tibia;
   if (/humerus$/i.test(p.name)) return k.arm;
-  if (/radius$|ulna$/i.test(p.name)) return k.forearm;
+  if (/ulna$/i.test(p.name)) return k.forearm;
+  if (/radius$/i.test(p.name)) return k.hand;
   if (p.key === "bones") {
     if (/hip bone|sacrum|coccyx/i.test(p.name)) return pelvis;
     if (c.y < 84 && p.bounds.max.y < 130) return c.z >= 94 ? k.toes : k.foot;
-    if (w > 180 && c.y < 940) return k.forearm;
+    if (w > 180 && c.y < 940) return k.hand;
   }
   if (c.y > 1470) return head;
   return -1;
@@ -37,6 +38,7 @@ export function strideWeights(g: T.BufferGeometry, refined?: Detail) {
   };
   // A close-up has its own vertex indices, but the joint and side
   // still depend on the name and bounds of the selected atlas part.
+  const link = new T.Vector3();
   const segments = refined ? [{ ...refined, start: 0, count: index.count }] : detailsFor(g);
   for (const part of segments) {
     const centre = part.bounds.getCenter(v3()),
@@ -50,7 +52,8 @@ export function strideWeights(g: T.BufferGeometry, refined?: Detail) {
       /teres |deltoid|triceps brachii|biceps brachii|subscapularis/i.test(part.name);
     const triceps = /triceps brachii/i.test(part.name);
     const onScapula = triceps && /long head/i.test(part.name);
-    const flexor = /biceps brachii|brachialis/i.test(part.name);
+    const biceps = /biceps brachii/i.test(part.name);
+    const brachialis = /brachialis/i.test(part.name);
     const quad = /vastus/.test(part.name);
     const calf = /gastrocnemius/i.test(part.name);
     const soleus = /soleus/i.test(part.name);
@@ -67,9 +70,15 @@ export function strideWeights(g: T.BufferGeometry, refined?: Detail) {
       if (upper && centre.y > 660) {
         // The long triceps head crosses the shoulder, the other two
         // start on the arm. Carry their lower ends with the ulna.
-        if (triceps && y > 1220) set(i, k.arm, trunk, onScapula ? smooth(1290, 1365, y) : 0);
+        // The biceps tendon ends on the rotating radius, while the
+        // brachialis ends on the ulna. Keep the insertions distinct.
+        if (biceps && y <= 1180) set(i, k.hand, k.arm, smooth(1087, 1150, y));
+        else if (y < 1060) {
+          forearmLink(k, y, link);
+          set(i, link.x, link.y, link.z);
+        } else if (triceps && y > 1220) set(i, k.arm, trunk, onScapula ? smooth(1290, 1365, y) : 0);
         else if (triceps) set(i, k.forearm, k.arm, smooth(1128, 1208, y));
-        else if (flexor && y <= 1180) set(i, k.forearm, k.arm, smooth(1092, 1158, y));
+        else if (brachialis && y <= 1180) set(i, k.forearm, k.arm, smooth(1092, 1158, y));
         else if (y > 1220) set(i, trunk, k.arm, Math.max(smooth(133, 172, x), 1 - smooth(1220, 1375, y)));
         else set(i, k.forearm, k.arm, smooth(1060, 1150, y));
       } else if (y > 950) set(i, pelvis, trunk, smooth(950, 1110, y));

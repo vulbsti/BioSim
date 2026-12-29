@@ -67,6 +67,16 @@ export function pointAtBody(
       touch ? 480 : 185,
     );
   };
+  // A tap is already handled on pointerup. The subsequent compatibility
+  // click can land on a button that selection just placed under the finger.
+  // Keep buttons outside the 3D canvas and all pointer gestures independent.
+  canvas.addEventListener(
+    "touchstart",
+    (e) => {
+      if (e.cancelable) e.preventDefault();
+    },
+    { signal, passive: false },
+  );
   canvas.addEventListener(
     "pointerdown",
     (e) => {

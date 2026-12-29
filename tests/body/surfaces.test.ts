@@ -1631,6 +1631,15 @@ test("the assembled body retains every selectable range, group and connection", 
     let traveled = 0;
     for (const phase of [0, 0.12, 0.25, 0.38, 0.5, 0.64, 0.78, 0.92]) {
       walk.show(true, phase);
+      for (const sign of [-1, 1]) {
+        const palm = new T.Vector3(sign * 254, 847, 28);
+        const face = palm.clone().add(new T.Vector3(0, 0, 20));
+        const foot = new T.Vector3(sign * 94, 60, -23);
+        for (const point of [palm, face, foot]) walk.project(point, "skin");
+        assert.ok((face.x - palm.x) * sign < -15, "The palm turns toward this thigh");
+        assert.ok(palm.x * sign > 190, "The wrist stays clear of the pelvis");
+        if (phase === 0 || phase === 0.5) assert.ok(palm.z * foot.z < 0, "Arm opposes leg at heel strike");
+      }
       for (const hip of hips) {
         const i = muscles.geometry.index!.getX(hip.start);
         const point = muscles.getVertexPosition(i, new T.Vector3());
@@ -1673,6 +1682,9 @@ test("the assembled body retains every selectable range, group and connection", 
     // cursor at the frozen phase, including an ankle far from its rest pose.
     for (const [key, id] of [
       ["bones", "FJ3381"],
+      ["bones", "FJ3277"], // radius turns with the left wrist
+      ["bones", "FJ3391"], // ulna follows the right elbow
+      ["muscle", "FJ1487M"],
       ["vessels", "FJ2143"],
       ["veins", "FJ2171"],
     ] as const) {

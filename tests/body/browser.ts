@@ -39786,4 +39786,42 @@ async function inspectLocalReplays(
     await click("Back to lobule");
     await cv.waitFor();
   }
+  {
+    // A single tap on a passing muscle used to press its new Radius
+    // button as well. Enter through the actual skin at a held phase.
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&angle=surface&pose=.062,.037,.257,.062,.037,0&phase=.28&still=1&windows=off&full=1",
+    );
+    await ready();
+    const cv = p.locator('.bodyScene[data-state=ready] canvas[data-stride="0.28"]');
+    await cv.waitFor();
+    await p.waitForTimeout(500);
+    const b = (await cv.boundingBox())!,
+      x = b.x + b.width / 2,
+      y = b.y + b.height / 2;
+    const view = () => cv.getAttribute("data-camera");
+    const pose = await view();
+    const touch = await p.evaluate(() => navigator.maxTouchPoints > 0);
+    if (touch) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.locator("canvas[data-part=FJ1487M]").waitFor();
+    const title = async (name: string) => {
+      await p.waitForTimeout(360);
+      assert.equal(await p.locator("h1").first().innerText(), name);
+      assert.equal(await view(), pose);
+    };
+    await title("Left brachioradialis");
+    const radius = p.getByRole("button", { name: "Radius", exact: true });
+    if (touch) await radius.tap();
+    else await radius.click();
+    await title("Radius near the wrist");
+    await radius.click();
+    await title("Left brachioradialis");
+    await click("Show walking example");
+    await p.locator("canvas[data-part=FJ1487M]:not([data-stride])").waitFor();
+    await click("Show walking example");
+    await cv.waitFor();
+    assert.equal(await view(), pose);
+  }
 }
