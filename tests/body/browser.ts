@@ -24122,11 +24122,16 @@ async function inspectTransfersAndMovement(
       box = (await cv.boundingBox())!;
     assert.equal(await slider.inputValue(), "0");
     assert.equal(await cv.getAttribute("data-target"), "leaf-27321");
+    await slider.fill("45");
+    await p.waitForTimeout(430);
+    const partial = await cv.screenshot();
+    assert.equal(await pose(), before);
+    assert.ok(!outside.equals(partial), "Opening the tip changes the visible tissue");
     await slider.fill("95");
     await p.waitForTimeout(330);
     assert.equal(await pose(), before);
     assert.deepEqual(await cv.boundingBox(), box);
-    assert.ok(!outside.equals(await cv.screenshot()), "Opening the lining reveals the vascular bed");
+    assert.ok(!partial.equals(await cv.screenshot()), "The second half reveals the rest of the vascular bed");
     const where = { position: { x: box.width * 0.5 - box.height * 0.018, y: box.height * 0.47 } };
     if (p.viewportSize()!.width < 711) await cv.tap(where);
     else await cv.click(where);

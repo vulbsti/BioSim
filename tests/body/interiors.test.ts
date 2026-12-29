@@ -21098,3 +21098,43 @@ test("A protein example belongs to the mixed meal and keeps the selected bite on
   assert.equal(studyFor("stomach", sample, "meal")!.biteProtein, undefined);
   assert.equal(studyFor("stomach", sample, "drink")!.biteProtein, undefined);
 });
+
+test("A cut exposes the tip before the base and still-covered cells block vessel selection", () => {
+  const s = bendScene();
+  try {
+    const f = timeline("meal", 75, false, null, "mixed")[48];
+    const seat = 27321;
+    const d = studyFor("gut", "bend~antrum!cutaway~leaf-27321", "meal", true)!;
+    const half = Math.tan((passageEye.fov * Math.PI) / 360);
+    const ray = (dx: number) =>
+      new T.Raycaster(
+        new T.Vector3(0, 0, passageEye.radius),
+        new T.Vector3(2 * dx * half, 0.058 * half, -1).normalize(),
+      );
+    const nearBase = ray(-0.052),
+      middle = ray(-0.018),
+      tip = ray(0.066);
+    const pin = s.group.getObjectByName("selected-villus")!;
+    const at = (cut: number) => {
+      s.update(f, 0, 0, d.target, cut, portionSeconds, false, {
+        ...d,
+        lumen: true,
+        followPortion: true,
+        wallSeat: seat,
+      });
+      s.group.updateMatrixWorld(true);
+      assert.equal(s.group.userData.contact, "edge");
+      return [nearBase, middle, tip].map((r) => s.pick(r));
+    };
+    const covered = [d.target, d.target, d.target];
+    assert.deepEqual(at(0), covered);
+    const before = pin.matrixWorld.clone();
+    assert.deepEqual(at(0.24), [d.target, d.target, "blood"]);
+    assert.deepEqual(at(0.45), [d.target, "blood", "blood"]);
+    assert.deepEqual(at(1), ["lymph", "blood", "blood"]);
+    assert.deepEqual(at(0), covered);
+    assert.ok(pin.matrixWorld.equals(before));
+  } finally {
+    s.dispose();
+  }
+});
