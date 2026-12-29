@@ -2,6 +2,7 @@ import * as T from "three";
 import { VALVES, type Chamber, type HeartCycle, type Valve } from "../simulation/heart";
 import { motion } from "../surfaces/light";
 import { atrialCurrent, atrialCount } from "./atrialBlood";
+import { atrialReturn } from "./atrialReturn";
 import { turningBlood } from "./turningBlood";
 import { valveRoute } from "../pulse/streams";
 import { isHead } from "../pulse/supports";
@@ -227,6 +228,8 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
   // Use the ride profile at a lower tessellation for the surrounding sample.
   const cells = closeDisc(14, 20),
     scratch = new T.Object3D();
+  const veins = atrialReturn(cells, (left) => cellPaint(shared, left ? "mitral" : "tricuspid"));
+  group.add(veins.group);
   const layers = VALVES.map((k) => {
     const turns = k === "pulmonary" ? pulmonaryCells() : null;
     const count = turns ? 2 * branchSamples : inlet(k) ? 94 : 78;
@@ -336,6 +339,7 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
   const scattering = [pool, current, atrial, ahead, ...layers.map((l) => l.mesh)].map(bloodLight);
   return {
     group,
+    picking: veins.picking,
     update(
       c: HeartCycle,
       t: number,
@@ -365,6 +369,7 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
       const bloodId = room ? chamberPartId(`${room}-blood`) : undefined;
       if (room && focus === room + "-blood") focus = "";
       onRide.value = +(inside && !!ride);
+      veins.update(c, t, room, focus);
       rightAtrial.visible = !!sectionCells.value && (!focus || focus === "ra" || focus === "ra-blood");
       if (rightAtrial.visible) atrialCurrent(rightAtrial, c, "ra", t, scratch);
       atrial.visible = sectionCells.value
@@ -458,6 +463,7 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
       }
       for (const light of scattering) light.dispose();
       outlet.dispose();
+      veins.dispose();
       fluid.lv.dispose();
       fluid.rv.dispose();
       ahead.dispose();

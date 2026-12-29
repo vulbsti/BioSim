@@ -6358,3 +6358,83 @@ test("A tap on a fitted loop follows this section of the wall, including when it
   assert.equal(inspectTurn(g, 655), undefined);
   g.dispose();
 });
+
+import { inlets as atrialInlets } from "../../app/pulse/atrialInlets";
+import { fitInnerRim } from "../../app/pulse/valveSeat";
+import { seatFor as returnSeat, inSight as visibleInChamber } from "../../app/body/heartVisit";
+import { chamberPartId } from "../../app/pulse/section";
+
+test("The six returning streams cross the actual openings and reverse with the corresponding atrium", () => {
+  const g = decodeSurface(asset("heart")).translate(-20, -1332, -22);
+  fitInnerRim(g);
+  const { position, kind, rimShift } = g.attributes;
+  const q = new T.Vector3(),
+    m = new T.Matrix4();
+  for (let i = 0; i < position.count; i++) {
+    q.fromBufferAttribute(position, i).add(new T.Vector3().fromBufferAttribute(rimShift, i));
+    position.setXYZ(i, q.x, q.y, q.z);
+  }
+  g.setIndex(Array.from(g.index!.array).filter((i) => kind.getX(i) === 0));
+  const wall = new T.Mesh(g, new T.MeshBasicMaterial({ side: T.DoubleSide }));
+  const blood = valveBlood({});
+  try {
+    assert.equal(atrialInlets.length, 6);
+    for (const { id, room, axis, center, radius } of atrialInlets) {
+      const seat = returnSeat(id);
+      assert.equal(seat.from, room);
+      assert.ok(visibleInChamber(seat, id) && !visibleInChamber(returnSeat(room === "la" ? "ra" : "la"), id));
+      const outward = new T.Vector3().fromArray(axis).normalize();
+      const at = new T.Vector3().fromArray(center);
+      // A ray from the seat can enter the underlying vein without
+      // striking the wall first, even before the lights are drawn.
+      const ray = new T.Raycaster(
+        seat.eye.clone(),
+        at.clone().sub(seat.eye).normalize(),
+        0,
+        seat.eye.distanceTo(at) + 4,
+      );
+      assert.equal(ray.intersectObject(wall, false).length, 0, id);
+      const sample = blood.group.getObjectByName(id) as T.InstancedMesh<T.BufferGeometry, T.ShaderMaterial>;
+      assert.equal(sample.material.uniforms.keyId.value, chamberPartId(id));
+      const c = heartCycle({
+        heartRate: room === "la" ? 84 : 56,
+        strokeVolume: 77,
+        map: 93,
+        sympathetic: 0.45,
+      });
+      const vessel = room === "la" ? "toLeft" : "toRight";
+      const passed = c.passed[vessel];
+      const delta = Array.from(passed.slice(1), (x, i) => x - passed[i]);
+      const point = (i: number) => {
+        sample.getMatrixAt(i, m);
+        return new T.Vector3().setFromMatrixPosition(m).sub(at);
+      };
+      for (const sign of [1, -1, 0]) {
+        const a =
+          sign === 0 ? { ...c, passed: { ...c.passed, [vessel]: new Float32Array(passed.length) } } : c;
+        const start = sign === 0 ? 10 : delta.indexOf(sign > 0 ? Math.max(...delta) : Math.min(...delta));
+        const phase = (start + 0.15) / c.samples;
+        blood.update(a, phase, room, "");
+        assert.ok(sample.visible);
+        const saved = sample.instanceMatrix.array.slice();
+        const near = Array.from({ length: sample.count }, (_, i) => ({ i, d: point(i).dot(outward) })).filter(
+          ({ d }) => Math.abs(d) < 1.6,
+        );
+        assert.ok(near.length > 2);
+        blood.update(a, (start + 0.85) / c.samples, room, id);
+        for (const { i, d } of near) {
+          const p = point(i),
+            next = p.dot(outward);
+          assert.equal(Math.sign(d - next), sign, id);
+          assert.ok(p.addScaledVector(outward, -next).length() < radius, id);
+        }
+        blood.update(a, phase, room, id);
+        assert.deepEqual(sample.instanceMatrix.array, saved);
+      }
+    }
+  } finally {
+    blood.dispose();
+    g.dispose();
+    wall.material.dispose();
+  }
+});

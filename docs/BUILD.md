@@ -2,15 +2,15 @@
 
 Read the [experience and quality principles](VISION.md) first. This page keeps the current work, next steps and acceptance checks together. Find an organ in [system coverage](COVERAGE.md) or open a working example in [things to try](TOURS.md).
 
-## Resume here · 28 December 2026
+## Resume here · 29 December 2026
 
-**Current work.** [Stand below the closing mitral valve](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.31&still=1&cut=93&full=1&angle=in-lv-mitral) · [PR 884](https://github.com/vulbsti/BioSim/pull/884). Select a flap from below. Compare the same edge from the other side during filling and ejection.
+**Current work.** [Blood arriving in the left atrium](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.775&still=1&cut=93&full=1&angle=in-la-left) · [PR 885](https://github.com/vulbsti/BioSim/pull/885). Watch blood return, choose an opening and follow it to the vein. Compare combined arrival with blood leaving through the valve.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Turn from a valve to the incoming veins while holding a beat. Check where blood returns to each atrium and whether the tiny wall openings and their flow are visible and selectable from the same space.
+**Next visible work.** Start a mixed meal without a link. Follow the food to the intestinal wall, then follow glucose into the liver. Check where its identity, current state or way back first becomes unclear on a small screen. Fix that break before expanding the next organ.
 
-**Verification so far.** The 879 suite passed 609 Body and 17 Pulse checks. The 808 browser walk passed. The 878 browser walk is running. Verified the alignment of every closing edge, the thickness of five folded margins, the attachments, the open lumen and sampled blood clearances. Compared both sides of both inlets. Checked tap, opposite face, sharing and return at two widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 883 suite passed 610 Body and 18 Pulse checks. The 878 browser walk stopped on the timing of a gas crossing. Both gas journeys passed separately after sampling the middle of the wall. Checked the six clear paths, reversal and zero flow. Tapped all six in the browser at two widths. Checked both atria, the selected vein, camera, rates and phase on return and a reopened link after rotating. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Look back from a heart valve at the returning veins · [PR 885](https://github.com/vulbsti/BioSim/pull/885)
+
+Place the currents through all six venous openings. Turn in the same atrium and select an opening or its moving blood. Show the rates for the whole chamber. Approach one vein deliberately and return to the held view. The test for the air-sac wall now stops inside its moving boundaries.
 
 ### 28 December · See the cords join the folded edges of the heart valves · [PR 884](https://github.com/vulbsti/BioSim/pull/884)
 

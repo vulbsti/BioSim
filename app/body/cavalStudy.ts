@@ -1,3 +1,4 @@
+import { cavalVeins } from "./veinSites";
 import type { Study, Site } from "./depth";
 import { pumpSteps } from "./beat";
 const sites: Site[] = [
@@ -6,16 +7,7 @@ const sites: Site[] = [
     name: "Hepatic veins",
     note: "The liver has received blood from the gut and the hepatic artery. These veins collect it on the way out. Trace the branches inward to the large vein behind the liver.",
   },
-  {
-    id: "cava",
-    name: "Inferior vena cava",
-    note: "This vein already carries blood from below the liver. The hepatic veins join it just before it passes through the diaphragm into the right atrium.",
-  },
-  {
-    id: "upper",
-    name: "Superior vena cava",
-    note: "Blood returning from the head and arms enters the same chamber from above. The liver contributes to the lower vein.",
-  },
+  ...cavalVeins,
   {
     id: "ra",
     name: pumpSteps.ra.name,

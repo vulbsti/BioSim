@@ -1,3 +1,5 @@
+import { inletRoom } from "../pulse/atrialInlets";
+import { cavalVeins, pulmonaryVeins } from "./veinSites";
 import * as T from "three";
 import { isHead, heads, headKeys } from "../pulse/supports";
 import { valveOutlets } from "./valveOutlets";
@@ -121,6 +123,8 @@ const sites: Site[] = [
     name: "Papillary muscles and cords",
     note: "These muscles pull on the pale cords attached to the filling valves during contraction. The cords hold the leaflets in place as pressure rises.",
   },
+  ...cavalVeins,
+  ...pulmonaryVeins,
   ...flaps,
   ...headKeys.map((id) => ({ id, name: heads[id].name, note: heads[id].note })),
   {
@@ -133,7 +137,8 @@ export function chamberStudy(parent: string, target: string): Study {
   const part = sites.find((s) => s.id === target);
   const valve = leafletGroup(target);
   const artery = arteryRoom(target);
-  const room = artery ?? bloodRoom(target) ?? CHAMBERS.find((k) => k === target),
+  const inlet = inletRoom(target);
+  const room = inlet ?? artery ?? bloodRoom(target) ?? CHAMBERS.find((k) => k === target),
     left = room?.startsWith("l");
   return {
     kind: "chambers",
@@ -146,19 +151,23 @@ export function chamberStudy(parent: string, target: string): Study {
       "Dark blood returns from the body on the right side of the heart. Brighter blood arrives from the lungs on the left. Scrub the beat to see which valves open.",
     scope: valve
       ? valve + " valve · one beat"
-      : isHead(target)
-        ? heads[target].room === "rv"
-          ? "Right ventricle · tricuspid"
-          : "Left ventricle · mitral"
-        : artery
-          ? left
-            ? "Aorta · blood to the body"
-            : "Pulmonary trunk · blood to the lungs"
-          : room
+      : inlet
+        ? left
+          ? "From the lungs · left atrium"
+          : "From the body · right atrium"
+        : isHead(target)
+          ? heads[target].room === "rv"
+            ? "Right ventricle · tricuspid"
+            : "Left ventricle · mitral"
+          : artery
             ? left
-              ? "Blood going to the body"
-              : "Blood returning from the body"
-            : "Whole heart",
+              ? "Aorta · blood to the body"
+              : "Pulmonary trunk · blood to the lungs"
+            : room
+              ? left
+                ? "Blood going to the body"
+                : "Blood returning from the body"
+              : "Whole heart",
     metrics: room
       ? [left ? "content" : "venousContent", left ? "saturation" : "venousSaturation", "hemoglobin"]
       : ["heartRate", "output", "strokeVolume"],
@@ -173,32 +182,36 @@ export function chamberStudy(parent: string, target: string): Study {
               ? "Back to flow"
               : "Back to heart",
     opening: "Open the heart wall",
-    reading: traceSide(target)
+    reading: inlet
       ? () =>
-          "The enlarged cell can be seen through the wall. Its route illustrates one passage. Drag the curve to hold it at a valve. Blood flow through that valve controls its progress."
-      : valve
+          "The two rates cover the whole atrium. They compare all incoming veins with blood passing through the valve. The enlarged cells illustrate direction."
+      : traceSide(target)
         ? () =>
-            "Gold marks the moving edge. Teal marks where the flap attaches. Compare Filling and Ejection. The pressure and flow readings apply to the whole valve."
-        : isHead(target)
+            "The enlarged cell can be seen through the wall. Its route illustrates one passage. Drag the curve to hold it at a valve. Blood flow through that valve controls its progress."
+        : valve
           ? () =>
-              "The bright ends show where this bundle attaches. The graph shows atrial minus ventricular pressure across the valve. Cord tension is not measured."
-          : artery
+              "Gold marks the moving edge. Teal marks where the flap attaches. Compare Filling and Ejection. The pressure and flow readings apply to the whole valve."
+          : isHead(target)
             ? () =>
-                "The expanding lining is an illustration. Follow the pressure reading as the cell enters this artery."
-            : room
-              ? (f) =>
-                  "The shade follows oxygen saturation. This blood carries " +
-                  Math.round(left ? f.content : f.venousContent) +
-                  " mL of oxygen per litre. The beat slider tracks blood volume in the chamber."
-              : () =>
-                  "The red cells are enlarged. Try Filling, then Ejection. Tap a flap to check the pressure across it. Blood inside the chambers is translucent.",
+                "The bright ends show where this bundle attaches. The graph shows atrial minus ventricular pressure across the valve. Cord tension is not measured."
+            : artery
+              ? () =>
+                  "The expanding lining is an illustration. Follow the pressure reading as the cell enters this artery."
+              : room
+                ? (f) =>
+                    "The shade follows oxygen saturation. This blood carries " +
+                    Math.round(left ? f.content : f.venousContent) +
+                    " mL of oxygen per litre. The beat slider tracks blood volume in the chamber."
+                : () =>
+                    "The red cells are enlarged. Try Filling, then Ejection. Tap a flap to check the pressure across it. Blood inside the chambers is translucent.",
   };
 }
 export const valveIn = (key: string) => leafletGroup(key) ?? VALVES.find((v) => v === key);
 export const chamberIn = (key: string): Chamber =>
   isHead(key)
     ? heads[key].room
-    : (arteryRoom(key) ??
+    : (inletRoom(key) ??
+      arteryRoom(key) ??
       bloodRoom(key) ??
       CHAMBERS.find((h) => h === key) ??
       (valveIn(key) === "tricuspid" || valveIn(key) === "pulmonary" ? "rv" : "lv"));
@@ -266,9 +279,11 @@ export function cardiacSection(body?: BodyMeshes): InteriorScene {
     pick: () => undefined,
     pickPixel(renderer, scene, camera, x, y) {
       deep.visible = false;
+      blood.picking(true);
       try {
         return chamberParts[model.pick(renderer, scene, camera, x, y)] ?? undefined;
       } finally {
+        blood.picking(false);
         deep.visible = inside;
       }
     },
