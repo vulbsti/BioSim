@@ -19,6 +19,11 @@ export function bloodSamples(s: BodyState, kind: "glucose" | "aminoAcids") {
   };
 }
 export type MealBlood = ReturnType<typeof bloodSamples>;
+// A very small positive sample must not read as absent on one
+// label while the same compartment has tracer on another.
+export function tracerReading(value: number) {
+  return (value > 0 && value < 0.05 ? "<0.1" : value.toFixed(1)) + " mg/dL";
+}
 export const deliveryPins: Partial<
   Record<Region, { label: string; pool: keyof MealBlood; y: number; wideY: number }>
 > = {
@@ -60,10 +65,21 @@ vec4 mealStream(vec3 baseColor,float edge,vec3 normal){
     float crest=1.-smoothstep(.0,width,abs(age));
     float trail=smoothstep(-width,0.,age)*(1.-smoothstep(.026,.122,age));
     float strength=1.-exp(-max(0.,level)/12.);
-    float relief=clamp(.22+.83*shade+.29*edge,0.,1.);
-    vec3 dye=tint*(.72+.59*relief)+vec3(.62,.55,.48)*crest;
-    vec3 tracer=mix(tissue,dye,clamp((trail+.57*crest)*strength,0.,1.));
-    return vec4(tracer,clamp(.115+strength*(.72*trail+.55*crest+.086*edge),0.,1.));
+    // The same physical wall continues on either side of the moving
+    // sample. Use the usual blood colors, including the return from the
+    // lungs. Reserve gold and coral for material from this meal.
+    float major=smoothstep(.72,4.3,caliber);
+    float here=(1.-smoothstep(.021,.166,abs(age)))*strength;
+    vec3 blood=mix(vec3(.123,.398,.573),vec3(.663,.154,.155),circulation.y);
+    float gloss=pow(max(0.,dot(normal,normalize(vec3(-.26,.38,.89)))),18.);
+    vec3 wall=blood*(.39+.68*shade)+vec3(.12,.14,.15)*edge+.19*gloss;
+    float weight=mix(.46,1.,major);
+    float opacity=.054+.255*major+here*(.25+.29*major);
+    float relief=.37+.63*max(0.,dot(normal,normalize(vec3(-.4,.59,.71))));
+    vec3 colorant=protein?vec3(1.,.414,.301):vec3(1.,.705,.122);
+    vec3 dye=colorant*(.22+.91*relief)+vec3(.58,.53,.49)*crest*(.33+.67*relief)+.28*gloss;
+    vec3 tracer=mix(wall,dye,clamp((trail+.52*crest)*strength,0.,1.));
+    return vec4(tracer,clamp(opacity+weight*strength*(.64*trail+.58*crest),0.,1.));
   }
   vec3 color=tissue+tint*gain*(.59+front+.44*line+.17*edge)*(.49+.65*shade);
   color+=vec3(.47,.4,.17)*line*gain;
@@ -85,7 +101,7 @@ export function bloodInspection(
   const aa = key !== "mealCirculating",
     label = aa ? "amino acids" : "glucose";
   const amount = f.mealBlood[aa ? "aminoAcids" : "glucose"];
-  const at = (name: keyof MealBlood) => amount[name].toFixed(1) + " mg/dL";
+  const at = (name: keyof MealBlood) => tracerReading(amount[name]);
   const portal = aa ? "proteinPortal" : "taggedPortal",
     hepatic = aa ? "proteinHepatic" : "liverTracer",
     returning = aa ? "proteinVenous" : "taggedVenous",

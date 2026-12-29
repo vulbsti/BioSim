@@ -74,9 +74,11 @@ export function absorptionField(body: BodyMeshes) {
           float rim=1.-smoothstep(.0,.018,abs(age));
           float wake=smoothstep(-.018,0.,age)*(1.-smoothstep(.014,.078,age));
           float strength=1.-exp(-amount*7.);
-          vec3 dye=color*(.83+.54*h+.22*center)+vec3(.67,.6,.44)*rim;
-          tint=mix(wall,dye,clamp(strength*(wake+.72*rim),0.,1.));
-          a=.19+strength*(wake+.59*rim);
+          float here=(1.-smoothstep(.03,.162,abs(age)))*strength;
+          vec3 blood=vec3(.107,.423,.632)*(.56+.43*h+.24*center)+.18*pow(h,19.);
+          vec3 dye=color*(.34+.62*h+.14*center)+vec3(.51,.45,.39)*rim*(.63+.37*h)+.11*pow(h,23.);
+          tint=mix(blood,dye,clamp(strength*(wake+.56*rim),0.,1.));
+          a=mix(.4,.126,fine)+here*.48+strength*(.67*wake+.53*rim);
         }
         gl_FragColor=vec4(tint,clamp(a*tintStrength,0.,1.));
     }`,

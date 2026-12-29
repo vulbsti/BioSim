@@ -401,6 +401,8 @@ The chest joins 28 atlas vessel parts to the heart in place, including the arch 
 
 ## Vessels and blood
 
+**[Trace a meal through the body](TOURS.md#how-to-explore).** The vessel walls stay visible between the gut, liver, chest and limbs. Follow the brighter front through the named stops. Gold shows meal glucose and coral shows amino acids. At minute zero the vessel walls remain, while the active marker, moving light and close-up disappear. Moving the meal clock forward returns to the held stop. A very small positive reading is distinguished from zero on the pins, replay and organ description.
+
 **[Where does the blood go and what does it carry?](TOURS.md#heart-and-blood-vessels)** Follow one arch branch. Change the example’s hemoglobin and inspect a red cell. Compare a supplied narrowing with a risk marker alone.
 
 **What to check next**
