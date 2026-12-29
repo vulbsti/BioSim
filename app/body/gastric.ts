@@ -6,7 +6,16 @@ import { cutPit, cutSites } from "./gastricPits";
 import { gastricFilm } from "./gastricFilm";
 import { airFilm, waterSurface } from "./gastricWater";
 import { poolLevel, cavity, onPool, mealSurface, underFolds, surfaceSurge, floats } from "./stomachCavity";
-import { biteId, receiving, fillingInlet, batches, atArrival, incomingWater, arrivalWave } from "./receiving";
+import {
+  biteId,
+  receiving,
+  fillingInlet,
+  batches,
+  atArrival,
+  incomingWater,
+  arrivalPoint,
+  arrivalWave,
+} from "./receiving";
 import { biteAnchor, biteState, biteSlot, boluses, mixingPool } from "./bolus";
 import { serosa, serosaMap } from "./serosa";
 import { surfaceOil } from "./surfaceOil";
@@ -395,9 +404,9 @@ export function stomachScene(): InteriorScene {
   front.layers.enable(1);
   const waterFront = add("meal", new T.Mesh(liquid.g, lightWater));
   const intake = incomingWater();
-  const sip = add("meal", new T.Mesh(intake.g, lightWater));
-  sip.userData.intake = true;
   const waterSkin = waterSurface();
+  const sip = add("meal", new T.Mesh(intake.g, waterSkin.paint));
+  sip.userData.intake = true;
   const waterTop = add("meal", new T.Mesh(meniscus.g, waterSkin.paint));
   waterTop.userData.waterSurface = true;
   const crumbGeometry = new T.DodecahedronGeometry(1, 1);
@@ -424,6 +433,7 @@ export function stomachScene(): InteriorScene {
   crumbs.userData.suspended = flecksOfProtein.userData.suspended = true;
   const foam = add("meal", new T.InstancedMesh(sphere, airFilm(), 104));
   const ripples = add("meal", new T.InstancedMesh(sphere, airFilm(), 72));
+  ripples.userData.entrained = true;
   const tmp = new T.Object3D();
   // The slice goes through the middle of the liquid. At the outlet the
   // front of the advancing portion bulges out of that plane. Its back
@@ -615,6 +625,7 @@ export function stomachScene(): InteriorScene {
           (a ? n : 1 - n) * (b ? m : 1 - m),
         );
   }
+  const impact = arrivalPoint(v3(), 1, 0);
   const surfaceFood = mealSurface(meniscus);
   const oilFilm = surfaceOil(base, surfaceFood);
   const bites = boluses(
@@ -652,7 +663,6 @@ export function stomachScene(): InteriorScene {
     const { water, particles, amountVisible, fill } = load;
     const batch = arrival === undefined ? null : receiving(arrival);
     sip.visible = !!(batch && water && batch.through > 0 && batch.through < 0.98);
-    if (sip.visible && batch) intake.move(batch.through, poolLevel(fill));
     front.visible = !inside && amountVisible && !water;
     top.visible = amountVisible && !water;
     waterFront.visible = !inside && amountVisible && water;
@@ -749,6 +759,7 @@ export function stomachScene(): InteriorScene {
       }
     }
     meniscus.color.array.fill(1);
+    if (sip.visible && batch) intake.move(batch.through, surfaceLevel, surfaceFood.height);
     bites(load, phase, arrival);
     if (inside) {
       oilFilm.draw(load, true, phase);
@@ -836,6 +847,23 @@ export function stomachScene(): InteriorScene {
       else if (load.protein && noise(j + 437) < load.protein / load.amount)
         flecksOfProtein.setMatrixAt(proteinCount++, tmp.matrix);
       else crumbs.setMatrixAt(pieces++, tmp.matrix);
+    }
+    if (water && batch && disturbance) {
+      // Air dragged just under the surface returns through the
+      // expanding crest. Reuse the air already visible in the pool.
+      for (let i = 0; i < 22; i++) {
+        const life = sat((batch.through - 0.661 - 0.096 * noise(i + 57)) / (0.16 + 0.079 * noise(i + 17)));
+        if (life <= 0 || life >= 1) continue;
+        const a = i * 2.4 + 0.33 * life;
+        const r = sin(pi * life) ** 0.57 * (0.33 + 0.82 * noise(i + 234));
+        const reach = 1.9 + life * (4.6 + 6 * noise(i + 405));
+        tmp.position.set(impact.x + reach * cos(a), 0, impact.z + reach * sin(a));
+        tmp.position.y = surfaceFood.height(tmp.position) - 4.8 * (1 - life) ** 2 - 0.18 * r;
+        tmp.scale.set(r, r * (0.67 + 0.41 * life), r);
+        tmp.rotation.set(0, a, 0);
+        tmp.updateMatrix();
+        flecks.setMatrixAt(bubble++, tmp.matrix);
+      }
     }
     reset(crumbs, pieces);
     reset(oils, oil);

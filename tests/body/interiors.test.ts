@@ -11214,6 +11214,60 @@ test("Follow one arrival keeps the falling contents in view on a narrow phone", 
       assert.equal(previous, 100);
     }
 });
+test("A sip loses its boundary in the pool and chewed pieces settle at different speeds", () => {
+  const water = timeline("drink", 600)[0],
+    meal = timeline("meal", 75, false, null, "mixed")[0];
+  const s = stomachScene(),
+    d = studyFor("stomach", "swallow~body", "meal", true)!;
+  const jet = s.group.children.find((o) => o.userData.intake) as T.Mesh;
+  const exposure = jet.geometry.getAttribute("color");
+  const bubbles = s.group.children.find(
+    (o) => o instanceof T.InstancedMesh && o.name === "meal" && o.userData.entrained,
+  ) as T.InstancedMesh;
+  const crumbs = s.group.children.filter((o) => o.userData.crumb) as T.InstancedMesh[];
+  const update = (f: typeof meal, t: number, inside = true) =>
+    s.update(f, 0, 0, "", 0.48, 0, false, { ...d, arrival: t / 330, lumen: inside });
+  update(water, 165);
+  assert.ok(jet.visible && exposure.array.every((v) => v === 1));
+  const before = bubbles.count;
+  update(water, 173);
+  assert.ok(
+    exposure.array.some((v) => v === 0) &&
+      exposure.array.some((v) => v > 0 && v < 1) &&
+      exposure.array.some((v) => v === 1),
+  );
+  assert.ok(bubbles.count > before + 10 && bubbles.count <= bubbles.instanceMatrix.count);
+  const contact = exposure.array.slice();
+  update(water, 173, false);
+  assert.deepEqual(exposure.array, contact);
+  update(water, 180);
+  assert.ok(!jet.visible && bubbles.count < before + 5);
+  update(water, 173);
+  assert.deepEqual(contact, exposure.array);
+  const drop = (frame: number) => {
+    update(meal, frame);
+    assert.ok(!jet.visible && !bubbles.visible);
+    const a = new T.Matrix4(),
+      b = new T.Matrix4();
+    // During the second arrival, the new group precedes the original
+    // one in the instance array. Measure spacing in units of its size.
+    crumbs[0].getMatrixAt(0, a);
+    crumbs[7].getMatrixAt(0, b);
+    return {
+      rotation: new T.Quaternion().setFromRotationMatrix(new T.Matrix4().extractRotation(a)),
+      spacing:
+        new T.Vector3().setFromMatrixPosition(a).distanceTo(new T.Vector3().setFromMatrixPosition(b)) /
+        new T.Vector3().setFromMatrixScale(a).x,
+    };
+  };
+  const mouth = drop(12),
+    falling = drop(18),
+    impact = drop(23);
+  assert.ok(mouth.rotation.angleTo(falling.rotation) > 0.25);
+  assert.ok(impact.spacing > falling.spacing * 1.15);
+  assert.deepEqual(drop(12), mouth);
+  s.dispose();
+});
 test("Filling from inside keeps the incoming bite, liquid impact and wall in the section's coordinates", () => {
   const food = timeline("meal", 75, false, null, "mixed")[0],
     water = timeline("drink", 600)[0];

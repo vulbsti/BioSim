@@ -2034,7 +2034,7 @@ export function receivingStudy(
   const g = gastricStudy(id, "", target, mixed),
     water = id === "drink";
   const { through } = receiving(progress);
-  const { phase } = fillingInlet(through, late);
+  const { phase, travel } = fillingInlet(through, late);
   const portion = water ? "sip" : "bite";
   d.arrival = progress;
   d.sites = g.sites;
@@ -2043,7 +2043,11 @@ export function receivingStudy(
   d.title = g.target ? g.title : water ? "From sip to drink" : "From bite to meal";
   const notes: Record<string, string> = {
     meal: water
-      ? "The rising waterline shows successive sips entering the same space."
+      ? through >= 0.64 && through < 0.97
+        ? "The stream pushes the surface down. Watch the ripple spread and the trapped air rise."
+        : travel > 0.1 && through < 0.64
+          ? "Water gathers into a stream below the inlet. Follow the rounded tip down to the pool."
+          : "The rising waterline shows successive sips entering the same space."
       : "Each mouthful contains smaller pieces. Follow a group into the growing pool.",
     muscle: "The upper stomach relaxes to make room. Watch the wall expand while the inlet stays in place.",
     entry: phase.waiting

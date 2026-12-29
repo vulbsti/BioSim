@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Follow bite 7](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&arrival=1&swallow=265&filling=162&fillFrom=route&view=swallow~surface!esophagus!body&pose=0,0,1,0,0,0&angle=inside-filling&cut=8&full=1&still=1&followArrival=7) · [PR 953](https://github.com/vulbsti/BioSim/pull/953). Choose **At inlet**. Press **Try late** to hold the food above the folds. Try the usual timing and press Play. The view follows the mouthful down and stops once it lands. **All arrivals** returns to the full replay at that instant.
+**Current work.** [Catch the stream](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=stomach&arrival=1&swallow=265&filling=165&fillFrom=route&view=swallow~surface!esophagus!body&pose=0,0,1,0,0,0&angle=inside-filling&cut=8&full=1&still=1&followArrival=7) · [PR 954](https://github.com/vulbsti/BioSim/pull/954). Tap the water. Press Play to watch it enter the surface and lift a ring, then rewind slowly over the same contact. Compare [a bite](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&arrival=1&swallow=265&filling=162&fillFrom=route&view=swallow~surface!esophagus!body&pose=0,0,1,0,0,0&angle=inside-filling&cut=8&full=1&still=1&followArrival=7) landing on the earlier pieces.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Watch water and a mouthful meet the contents in slow motion. The stream still looks like a pointed rod and the chewed pieces fall as one rigid group. Improve the response at contact and check from the side as well as the pool. Then follow the next passage into the intestinal wall.
+**Next visible work.** Ride a flake to the wall and meet the lining. At the first bend the close view can look like a lone flattened flap. Check the angle, neighbouring villi and surface detail against human duodenum references. Make the way from the moving contents to an absorbing cell visually continuous.
 
-**Verification so far.** The full 951 suite passed 650 Body and 18 Pulse checks. The separate 946 browser walk continues. The first experiment switch can still take several seconds on integrated graphics. Four focused tests passed, including projecting the moving food and water against a narrow phone frame. Compared the views through impact. Tested selection, deliberate follow, late timing, a fractional saved link, cutaway return, landing and manual tilt at 1366 and 320 px. One Chromium run sampled 167 distinct moments in the six second replay. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full suite on 951 passed 650 Body and 18 Pulse checks. The separate 946 browser walk is in progress. The first experiment switch can still take several seconds on integrated graphics. Six tests passed for the filling surface, moving and settling food, submerged stream, air, camera and handoff into digestion. At 1366 and 390 px picked the stream, followed impact, changed to the cutaway and checked the explanation at landing. The earlier falling bite still accepts a direct pick. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · See water join the pool and chewed fragments settle separately · [PR 954](https://github.com/vulbsti/BioSim/pull/954)
+
+Round both ends of the water, change the stream as it stretches, and fade its surface at the local waterline. Catch narrow highlights on the falling liquid. Use the moving sheet to place the air returning behind the front. Give the chewed pieces rotation, slip and different moments of contact, preserving their original places when settled. The contact animation leaves filling amounts and digestion unchanged.
 
 ### 30 December · Slow down one mouthful on its way to the pool · [PR 953](https://github.com/vulbsti/BioSim/pull/953)
 

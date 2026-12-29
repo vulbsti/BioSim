@@ -39098,4 +39098,41 @@ async function inspectLocalReplays(
     assert.equal(await all.inputValue(), "30");
     assert.equal(await tilt.inputValue(), "31");
   }
+  {
+    // Pick the falling water itself, well above the free surface.
+    await p.goto(
+      url +
+        "?case=drink&dose=600&t=48&organ=stomach&arrival=1&swallow=265&filling=165&fillFrom=route&view=swallow~surface!esophagus!body&pose=0,0,1,0,0,0&angle=inside-filling&cut=8&full=1&still=1&followArrival=7",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-extent=inside-filling]"),
+      rail = p.getByLabel("Sip 7 arrival", { exact: true });
+    await cv.waitFor();
+    await p.waitForTimeout(540);
+    const box = (await cv.boundingBox())!,
+      eye = await cv.getAttribute("data-camera");
+    const x = box.x + 0.5 * box.width - 0.045 * box.height,
+      y = box.y + 0.39 * box.height;
+    if (await p.evaluate(() => navigator.maxTouchPoints > 0)) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.locator("canvas[data-target=meal]").waitFor();
+    await p
+      .getByText(/Water gathers into a stream/)
+      .filter({ visible: true })
+      .first()
+      .waitFor();
+    assert.equal(await rail.inputValue(), "165");
+    assert.equal(await cv.getAttribute("data-camera"), eye);
+    await rail.fill("172");
+    await p
+      .getByText(/trapped air rise/)
+      .filter({ visible: true })
+      .first()
+      .waitFor();
+    await click("Cutaway");
+    await p.locator("canvas[data-extent=filling][data-target=meal]").waitFor();
+    assert.equal(await rail.inputValue(), "172");
+    await click("Landed");
+    assert.doesNotMatch(await p.locator("body").innerText(), /trapped air rise/);
+  }
 }
