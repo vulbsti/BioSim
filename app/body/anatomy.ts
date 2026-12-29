@@ -46,6 +46,7 @@ import { liverParts, liverRanges } from "./liverSurface";
 import { heartRanges } from "./heartSurface";
 import { bowelRanges, kidneyRanges, surfaceParts } from "./surfaceParts";
 import { airwaySurface, type Breath } from "./breathing";
+import { pleuralLight } from "./lungSurface";
 import { opticIds } from "./visualStudy";
 import { armIds } from "./elbowStudy";
 import { rightLegIds } from "./movement";
@@ -423,6 +424,7 @@ uniform bool showPortrait, quietPortrait, showPituitary, showInlet;
  uniform float chosen;
 #endif
 #ifdef LUNG
+${pleuralLight}
 uniform float lungCut,servedLobe;
 varying float atLobe;
 #endif
@@ -1051,12 +1053,10 @@ if(atOutlet&&detail.x<14.5)discard;
  color=mix(color,vec3(.64,.435,.282),.36*field(.095*P)+.22*shadow);
  #endif
  #ifdef LUNG
- float stipple=field(P*.67);
- float patches=field(.125*P+.7*stipple);
- color=mix(vec3(.61,.272,.267),vec3(.87,.507,.44),.34+.42*patches);
- color*=.954+.09*stipple;
- #endif
+ vec3 c=lungSurface(P,E,N,shadow);
+ #else
  vec3 c=illuminate(P,E,N,color,coat,shadow,0.,-1.);
+ #endif
  #endif
 
  #ifdef BRONCHUS
@@ -1085,9 +1085,21 @@ if(atOutlet&&detail.x<14.5)discard;
    gl_FragColor=vec4(detailColor,1.);
    return;
   }
-  c=mix(c,c*vec3(.56,.77,.92)+vec3(.09,.09,.05),.75);
-  c=mix(c,fresh*(.48+.62*length(c)),.38*sqrt(speed));
-  c+=fresh*(crest*.75+.13*fringe)*(.065+speed*.8)*(1.-.42*edge);
+  // Let the near crest run over a warm wall. A continuous blue or
+ // gold wash would hide the cast and make the tubes look solid.
+ float fleck=field(.76*P);
+ float patches=field(.36*P+.41*fleck);
+ float proximal=1.-smoothstep(118.,204.,airwayTravel);
+ float plate=smoothstep(.29,.75,patches+.1*fleck);
+ vec3 wall=mix(vec3(.79,.407,.32),vec3(.972,.809,.638),
+      .35*proximal+.48*plate+.13);
+ vec3 key=normalize(vec3(-.43,.56,.81));
+ float light=clamp(.48+.57*dot(n,key),.28,1.);
+ float reflection=pow(max(0.,dot(n,normalize(v+key))),37.);
+ float wave=sqrt(speed)*(.11+.92*crest+.105*fringe);
+ vec3 rind=wall*(.90+.18*fleck);
+ c=mix(rind,fresh,.82*wave)*(light+.10*edge);
+ c+=vec3(.285,.246,.206)*reflection+fresh*wave*(.24-.11*edge);
  }
  #endif
  #ifdef DIAPHRAGM

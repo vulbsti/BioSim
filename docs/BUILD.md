@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [Find a bite from Meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&live=1&still=1) · [PR 939](https://github.com/vulbsti/BioSim/pull/939). Tap the stomach window, choose **Enter stomach** then **Find a bite**. Pick **Follow this bite** to see the slower breakup, protein and path to the gut. For a single contraction, try **Watch food split** and **Ride flake**.
+**Current work.** [Open a breathing lung](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=surface&angle=surface&pose=0.18,0,1,0,0,0&still=1&phase=.38&full=1) · [PR 940](https://github.com/vulbsti/BioSim/pull/940). Rotate the lung, open **Closed** halfway toward **Airways**, then move the breath from 21% to 71%. Follow a band on the warm airway wall, select a branch and try **Blood supply**.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review the full lung and the exposed tissue beside the airway tree. The current surface reads like uniformly mottled matte tissue. Give it a moist surface and fine regional structure that stays attached through the breath, then make a local unit worth investigating. Compare with the atlas and keep illustrative detail distinct from named anatomy.
+**Next visible work.** Investigate the recurring missed tap on the left forearm in Heat. Check a second instrumented browser run and how a hit actually resolves during loading. Then give the small tissue patches at a selected branch a view worth exploring instead of leaving them tiny in the round window.
 
-**Verification so far.** The 925 suite passed 635 Body and 18 Pulse checks. The complete browser run on 937 is in progress after fixing the missing route labels. 15 focused tests passed. Trial widths included 320, 360, 390, 844 landscape and 1366. Production desktop and phone checks covered finding, following and changing bites, single contraction, visible onward ride and return. Compared the camera and picture bounds across selection. The first phone design resized the picture, which the revised layout fixes. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 925 suite passed 635 Body and 18 Pulse checks. The 937 walk stopped at the intermittent forearm tap. A fresh 939 run records the pointer if this happens again. The last complete walk was on 906. 40 checks for the assembled body, breath, atlas and contact passed. Reviewed desktop and phone views across five depths and both directions of air movement. Production checks on both widths covered a covered lobe and an exposed branch at the same point, entry and return, reopening a link and returning to the same phase. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Carry the pleural surface into the cut through a breathing lung · [PR 940](https://github.com/vulbsti/BioSim/pull/940)
+
+At the surface a thin reflection moves across soft markings. Below it the same fine partitions meet darker porous tissue. The bands of air move along the branching walls without turning the entire cast blue or gold. Lobe outlines and named branches still come from the atlas. The partitions illustrate scale.
 
 ### 29 December · Find an active bite from the live body · [PR 939](https://github.com/vulbsti/BioSim/pull/939)
 
