@@ -2147,6 +2147,17 @@ export default function Body() {
       pick("output");
       return;
     }
+    if (!focus && id === "meal" && next.startsWith("uptake~blood-trip~")) {
+      const site = sampleAtSite(unpackStudy(next).target);
+      if (!site || !data || !fibreOutcome(data.frames[i], site).present) return;
+      pauseClocks();
+      choose("muscle");
+      if (watchHome) rememberEntry("body");
+      if (currentTag) setPathTag(currentTag);
+      study(next);
+      pick("mealMuscle");
+      return;
+    }
     if (!focus && id === "meal" && (next === "reserve~blood-trip" || next === "muscle-amino~blood-trip")) {
       run(false);
       choose("muscle");
@@ -2158,7 +2169,10 @@ export default function Body() {
     if (
       id === "meal" &&
       ((next === "blood-trip" &&
-        (depth?.kind === "reserve" || depth?.kind === "muscle-amino" || depth?.kind === "chambers")) ||
+        (depth?.kind === "reserve" ||
+          depth?.kind === "muscle-amino" ||
+          depth?.kind === "chambers" ||
+          (depth?.kind === "uptake" && depth.parent === "blood-trip"))) ||
         (depth?.liverPass && next === depth.parent && bloodMapCargo(next)))
     ) {
       const m =

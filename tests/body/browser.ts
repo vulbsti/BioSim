@@ -36258,4 +36258,51 @@ async function inspectLocalReplays(
     assert.equal(await rail.inputValue(), "873");
     await p.setViewportSize(prior);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&still=1&trace=mealCirculating&angle=meal-route&pose=0,0,1,0,0,0&full=1&bloodAt=.966",
+    );
+    await ready();
+    const lens = p.locator('[data-loupe="food-muscle"][data-sample="ring-6"][data-rect]');
+    const clock = p.getByLabel("Scrub nutrient route");
+    const time = p.getByLabel("Experiment time");
+    const cell = p.locator("canvas[data-extent=track-ring-6][data-target=ring-6]");
+    const move = p.getByLabel("Scrub transporter delivery");
+    const store = p.getByRole("button", { name: "Store glucose", exact: true });
+    await lens.filter({ hasText: "Inside cell" }).waitFor();
+    await clock.fill("876");
+    await lens.filter({ hasText: "Outside" }).waitFor();
+    await clock.fill("916");
+    await lens.filter({ hasText: "Crossing" }).waitFor();
+    await clock.fill("966");
+    await lens.filter({ hasText: "Inside cell" }).waitFor();
+    await click("Enter muscle glucose transport");
+    await cell.waitFor();
+    await move.and(p.locator('[aria-valuetext="Inside cell"]')).waitFor();
+    assert.equal(await move.inputValue(), "94");
+    assert.ok(await store.isEnabled());
+    await click("Half sensitivity");
+    await move.and(p.locator('[aria-valuetext="Stays outside"]')).waitFor();
+    assert.ok(await store.isDisabled());
+    assert.equal(await move.inputValue(), "94");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(link).searchParams.get("bloodAt"), "0.966");
+    await p.goto(link);
+    await ready();
+    await cell.waitFor();
+    await move.and(p.locator('[aria-valuetext="Stays outside"]')).waitFor();
+    await click("Back to blood map");
+    await lens.filter({ hasText: "Stays outside" }).waitFor();
+    assert.equal(await clock.inputValue(), "966");
+    assert.equal(await time.inputValue(), "48");
+    await time.fill("0");
+    await lens.waitFor({ state: "detached" });
+    await time.fill("48");
+    await lens.waitFor();
+    await clock.fill("790");
+    await lens.waitFor({ state: "detached" });
+    await p.getByRole("button", { name: "Enter the aortic valve", exact: true }).waitFor();
+  }
 }

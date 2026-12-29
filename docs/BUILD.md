@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [Nine stops in blood](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&trace=mealCirculating&angle=meal-route&pose=0,0,1,0,0,0&full=1&bloodAt=.05) · [PR 890](https://github.com/vulbsti/BioSim/pull/890). Step to the liver and through the four heart valves. The gold rail changes position along the route. The clock below changes the meal minute.
+**Current work.** [Arriving at the muscle](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&trace=mealCirculating&angle=meal-route&pose=0,0,1,0,0,0&full=1&bloodAt=.966) · [PR 891](https://github.com/vulbsti/BioSim/pull/891). Open the muscle window on the last stop. Switch to half sensitivity. Use Back to blood map to see which side of the membrane this ring now occupies. Enter muscle still opens the wider fibre.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Advance from the aorta to the thigh. The liver and valves have moving sections, while the last window disappears at muscle. Show a tissue event there. Keep the same illustrative glucose site for the two insulin settings and preserve the return path. Revisit amino acids and the gut end of the route.
+**Next visible work.** Finish the corresponding amino acid handoff into a muscle fibre. The protein route loses its tissue window after the aortic valve. Make the green carrier and its cargo readable. Then check the first stop on the gut side.
 
-**Verification so far.** The 888 suite passed 613 Body and 18 Pulse checks. The 888 browser walk is running with the corrected atrial view check. Checked the nine stops, return from liver exchange, last-stop behaviour, entry into muscle and a change of nutrient. Observed layouts at 568 × 320, 667 × 375, 844 × 390, 960 × 520 and in portrait. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 888 suite passed 613 Body and 18 Pulse checks. The 888 browser walk is running with the corrected atrial view check. Checked the ring on each side of the membrane at the same map position, both sensitivity settings on desktop and portrait, storage availability, a saved link, restoration of the map, the no-sample frame and handoff back to the aorta. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Follow glucose into the same muscle site from the blood route · [PR 891](https://github.com/vulbsti/BioSim/pull/891)
+
+The last arterial and muscle stretches reveal one additional carrier and its cargo. A local cut follows the numbered ring through the membrane. A change of sensitivity keeps the original site. When no illustrated delivery is supported, the window disappears. Entering, sharing and leaving the section retain the originating stop.
 
 ### 29 December · Step between the nine nutrient stops without losing the meal clock · [PR 890](https://github.com/vulbsti/BioSim/pull/890)
 

@@ -19948,3 +19948,38 @@ test("The two faces of a wet villus meet their own glucose sample and separate f
     gut.dispose();
   }
 });
+
+test("The muscle stop on the blood map holds the same site when insulin sensitivity changes", async () => {
+  const { arrivalSite, muscleMoment, foodPassage } = await import("../../app/body/FoodJourney");
+  const f = timeline("meal", 75, false, null, "mixed")[48],
+    h = timeline("meal", 75, false, "sensitivity", "mixed")[48];
+  const site = arrivalSite(f);
+  assert.equal(site.id, "ring-6");
+  assert.equal(muscleMoment(812, site), undefined);
+  assert.equal(muscleMoment(1001, site), undefined);
+  assert.equal(muscleMoment(813, site), 0.76);
+  for (let i = 814; i <= 1000; i++) {
+    assert.ok(muscleMoment(i, site)! > muscleMoment(i - 1, site)!);
+    assert.equal(foodPassage(i), undefined);
+  }
+  const d = studyFor("muscle", address("uptake", "blood-trip", site.id), "meal")!;
+  assert.equal(d.back, "Back to blood map");
+  assert.equal(d.parent, "blood-trip");
+  const sample = uptakeScene();
+  const ring = sample.group.children.find((m) => m.name === "glucose" && m.userData.sample === site.id)!;
+  const at = (value: number, frame: typeof f) => {
+    const phase = muscleMoment(value, site)!;
+    sample.update(frame, 0, 0, d.target, 1, phase * deliverySeconds, false, { ...d, ridingGlucose: site.id });
+    assert.ok(ring.visible);
+    assert.ok(Math.abs(sample.follow!.x - ring.position.x) < 0.1 || phase < 0.81);
+    return ring.position.y;
+  };
+  try {
+    assert.ok(at(825, f) > 0);
+    assert.ok(at(966, f) < 0);
+    assert.ok(at(966, h) > 0);
+    assert.ok(at(966, f) < 0);
+  } finally {
+    sample.dispose();
+  }
+});
