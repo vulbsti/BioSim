@@ -15204,7 +15204,21 @@ test("the mixed meal supplies muscle blood, a separate free pool and new protein
   assert.equal(JSON.stringify(now), before);
   cells.dispose();
 });
-import { bloodInspection } from "../../app/body/mealBlood";
+import { bloodInspection, tracerReading } from "../../app/body/mealBlood";
+
+test("Blood map readings distinguish an absent meal tracer from a small arrival", () => {
+  const [empty, first] = timeline("meal", 75, false, null, "mixed");
+  assert.equal(tracerReading(empty.mealBlood.glucose.muscle), "0.0 mg/dL");
+  for (const [metric, levels] of [
+    ["mealCirculating", first.mealBlood.glucose],
+    ["proteinCirculating", first.mealBlood.aminoAcids],
+  ] as const) {
+    assert.ok(levels.muscle > 0 && levels.muscle < 0.05);
+    assert.equal(tracerReading(levels.muscle), "<0.1 mg/dL");
+    assert.match(bloodInspection(first, metric, "muscle")!.note, /<0\.1 mg\/dL/);
+  }
+  assert.equal(tracerReading(6.47), "6.5 mg/dL");
+});
 test("a nutrient label always shows this meal in that compartment at the chosen instant", () => {
   const frames = timeline("meal", 75, false, null, "mixed"),
     f = frames[180];

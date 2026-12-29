@@ -24400,6 +24400,16 @@ async function inspectTransfersAndMovement(
     await time.fill("0");
     await readout.getByText("No meal tracer in blood").waitFor();
     assert.equal(await p.getByRole("button", { name: "Play nutrient route" }).isEnabled(), false);
+    assert.ok(await replay.isDisabled());
+    assert.equal(await sample.count(), 0);
+    assert.equal(await p.locator("[data-loupe^='food-']").count(), 0);
+    await time.fill("1");
+    await sample.filter({ hasText: "Muscle" }).waitFor();
+    // Current sample and dial describe the same small positive amount.
+    await readout.filter({ hasText: "<0.1 mg/dL" }).waitFor();
+    assert.match(await sample.innerText(), /<0\.1 mg\/dL/);
+    assert.equal(await replay.inputValue(), "975");
+    assert.ok(await replay.isEnabled());
     await time.fill("48");
     await click("Close nutrient replay");
     await p.getByRole("button", { name: "Beyond the liver" }).waitFor();

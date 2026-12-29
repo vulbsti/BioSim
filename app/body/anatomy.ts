@@ -2679,7 +2679,14 @@ export function paint(
           const accent = (at: number) => Math.exp(-(((bloodAt - at) / 0.065) ** 2));
           const gain =
             k === "heart" ? accent(0.42) + accent(0.677) : k === "liver" ? accent(0.25) : accent(0.55);
-          u.nearby.value *= 0.43 + 1.42 * gain;
+          const sample = f.mealBlood[nutrient === "Protein" ? "aminoAcids" : "glucose"];
+          const level =
+            k === "liver"
+              ? sample.portal
+              : k === "lungs"
+                ? sample.lungs
+                : Math.max(sample.returning, sample.arterial);
+          u.nearby.value *= 0.66 + 1.28 * gain * (1 - Math.exp(-level / 12));
         }
         obj.renderOrder = 1;
       } else if (k === "portal" || k === "hepatic" || k === "mesenteric" || k === "pancreaticV")

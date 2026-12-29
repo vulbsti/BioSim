@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, X } from "lucide-react";
 import type { Frame } from "./model";
 import { recruitment, glucoseSamples, crossingStops, type GlucoseSample } from "./recruitment";
-import type { MealBlood } from "./mealBlood";
+import { tracerReading, type MealBlood } from "./mealBlood";
 import type { Region } from "./organs";
 import { unpackStudy } from "./studyAddress";
 
@@ -213,7 +213,6 @@ export function FoodJourney({ trip, blood, protein }: { trip: Trip; blood: MealB
   }
   const nutrient = protein ? "Amino acids" : "Glucose";
   const amount = blood[pool];
-  const reading = amount > 0 && amount < 0.05 ? "<0.1" : amount.toFixed(1);
   return (
     <div
       className="balance foodJourney"
@@ -233,7 +232,9 @@ export function FoodJourney({ trip, blood, protein }: { trip: Trip; blood: MealB
       <div className="tripReadout" aria-live="polite">
         <strong>{available ? title : "No meal tracer in blood"}</strong>
         <span>
-          {available ? nutrient + " · " + where + " " + reading + " mg/dL" : "Move ahead on the meal clock"}
+          {available
+            ? nutrient + " · " + where + " " + tracerReading(amount)
+            : "Move ahead on the meal clock"}
         </span>
       </div>
       <button type="button" aria-label="Close nutrient replay" onClick={trip.close}>
@@ -262,7 +263,8 @@ export function FoodJourney({ trip, blood, protein }: { trip: Trip; blood: MealB
           max="1000"
           defaultValue={Math.round(clock.current)}
           aria-label="Scrub nutrient route"
-          aria-valuetext={title}
+          disabled={!available}
+          aria-valuetext={available ? title : "No meal tracer in blood"}
           onInput={(e) => trip.seek(+e.currentTarget.value)}
         />
       </label>

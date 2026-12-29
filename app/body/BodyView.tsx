@@ -421,7 +421,7 @@ import { atEmission, chosenSkin, pickSkin, skinName, studyBead } from "./skinSit
 import { transfers } from "./transfers";
 import { absorptionField } from "./absorbed";
 import { mealRoute, isDrainage, regionsOfBowel, sectionName, type Territory } from "./mealRoute";
-import { deliveryPins } from "./mealBlood";
+import { deliveryPins, tracerReading } from "./mealBlood";
 import { unpackStudy } from "./studyAddress";
 import { drainageAddress } from "./renalDrain";
 import { FibreArrival, alignFibreSite } from "./FibreArrival";
@@ -24000,7 +24000,7 @@ export function BodyView(props: Props) {
             : 1;
         const share = runningLabels && showOutput && k === "muscle";
         const bloodSpot = bloodMap ? deliveryPins[k] : undefined;
-        const atStop = trip.active && trip.region === k;
+        const atStop = trip.active && trip.available && trip.region === k;
         const sampling = atStop && bloodSpot && bloodSpot.pool !== trip.sample;
         const fluid = props.frame.mealBlood[portion === "Protein" ? "aminoAcids" : "glucose"];
         const rate =
@@ -24067,7 +24067,7 @@ export function BodyView(props: Props) {
                       : "Arteries"
                   : bloodSpot.label}
                 <small className={"travelName " + portion}>
-                  {fluid[sampling ? trip.sample : bloodSpot.pool].toFixed(1)} mg/dL
+                  {tracerReading(fluid[sampling ? trip.sample : bloodSpot.pool])}
                 </small>
               </>
             ) : k === "vessels" ? (

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [A crossing in the live villus](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&live=1&still=1) · [PR 944](https://github.com/vulbsti/BioSim/pull/944). Drag the right window from 21% to 45% to see the green and blue carriers. Continue to 64% for the capillary entrance, then repeat with **Fat** and watch which vessel takes the new package. On a tight screen, tap the circle for the step name.
+**Current work.** [From liver to heart](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&trace=mealCirculating&angle=meal-route&pose=0,0,1,0,0,0&full=1&bloodAt=.331) · [PR 945](https://github.com/vulbsti/BioSim/pull/945). Use the arrows below the body to advance one stop at a time. Move the meal clock to zero and then back to 24 minutes. The vessel walls remain, and the replay pauses and returns to the held stop.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** The nutrient map shows a bright front but the surrounding pathway nearly vanishes. Keep named vessels and receiving organs readable before and after the front. Compare blood returning from liver and lungs with blood going out to muscle. Verify glucose, amino acids and no tracer without changing meal time.
+**Next visible work.** On a 320 px screen the initial six stomach actions wrap the third button onto two lines. Picking Bite 3 shifts the camera surface, wave and time controls by 8 px. Hold selections still across the existing phone sweep and restart the browser walk. Then connect the returning blood to the beating chambers in the body view.
 
-**Verification so far.** The 943 suite passed 644 Body and 18 Pulse checks. The 939 browser walk continues beyond the earlier stops. The first digestive cut still takes seconds on integrated graphics. 36 focused checks passed. Checked glucose, amino acids, fat and water, direction changes, the empty interval and entering and returning at the held instant on desktop and phone. Compared the opening, cell crossing and vessel stages visually and reviewed captions from 320 to 1366 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 943 suite passed 644 Body and 18 Pulse checks. The 939 browser walk passed the forearm stop and caught an 8 px stomach layout shift at 320 px. Reproduced on 945. The first digestive cut still takes seconds on integrated graphics. Five focused checks passed. Scrubbed glucose and amino acids, inspected twelve stops, and tested saved and restored positions, muscle entry and return, zero and small positive amounts. On the phone, checked entry and return at the liver. At 390 px a return to minute 24 re-enabled the same stop. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Keep the nutrient route visible before and after delivery · [PR 945](https://github.com/vulbsti/BioSim/pull/945)
+
+Shade the portal vessels, liver drainage, pulmonary tree and arteries around a moving meal sample. Keep the signal distinct from the anatomy for glucose and amino acids. At minute zero remove the active stop, leave no tracer glow and hold the dial. Show a tiny positive amount consistently on pins, the replay and in-place organ descriptions. The colors show a sequence across one modelled instant.
 
 ### 30 December · See a crossing in the live intestinal window · [PR 944](https://github.com/vulbsti/BioSim/pull/944)
 
