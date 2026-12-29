@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [Follow insulin across a liver vessel](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&watch=insulin&still=1&signalAt=118&full=1) · [PR 924](https://github.com/vulbsti/BioSim/pull/924). Enter the liver window. Choose **Track insulin**. Move through the pore and down among the projections of a liver cell. Stop at the two coloured arms. Choose **Insulin uptake**. Scrub to see the surface fold around the receptor. **Follow blood out** switches to the insulin still in circulation.
+**Current work.** [Start at the whole body](http://localhost:3016/body/) · [PR 925](https://github.com/vulbsti/BioSim/pull/925). Open an exercise window while the body is loading. Switch to Meal and try a section, or pick the heart without leaving the body. The default visit now starts loading anatomy alongside the experiment. Direct links to a microscopic crossing still skip the full atlas.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Check the first visit and the cost of showing the whole working body. Measure time until it responds, including on a slower renderer. Keep the full details available when inspecting a part. Check the ordinary meal route again after any change.
+**Next visible work.** Try Exercise, Meal, Water and Heat from the first screen on a small phone and a full desktop. Watch for unexplained changes to the scene, the clock or selection as the tissue windows become live. Make the next step into the body easy to find from the ordinary opening.
 
-**Verification so far.** The 906 browser walk passed Body, fallback, Pulse and both oxygen routes. The 922 full run passed 634 Body and 18 Pulse checks. The 922 browser walk is separate. Eight related scene checks passed, including alignment of the receptor and occupied sites. Replayed four earlier blood and binding journeys at 1366 and 390 px. Checked the portal and wall cameras, the held receptor, link reopening and the trip onward at 1366, 390 and 320 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 906 browser walk passed Body, fallback, Pulse and both oxygen routes. The 922 full run passed 634 Body and 18 Pulse checks. The 922 browser walk and 925 full run are separate checks. Compared all 57 body pieces and 1,013 stored structures with the previous build. The triangle indices and 2,249 vertex attributes matched. Confirmed one atlas request, no full atlas for the microscopic link, heart selection, exercise to meal, uptake to liver and return at 1366 and 390 px. Pulse and the WebGL fallback passed. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Overlap the first exercise and anatomy load while keeping detailed meshes · [PR 925](https://github.com/vulbsti/BioSim/pull/925)
+
+The initial body request starts while the experiment is being calculated. Assembly yields between batches so controls can respond. Merging now fills sized index buffers. Subdivision registers each edge once. Both changes keep the original surfaces and picking ranges. The first draw and the live magnifiers can still stall on a cold renderer.
 
 ### 29 December · Keep the same binding site across the liver vessel and membrane views · [PR 924](https://github.com/vulbsti/BioSim/pull/924)
 

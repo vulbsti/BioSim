@@ -37977,4 +37977,33 @@ async function inspectLocalReplays(
     assert.equal(await rail.inputValue(), "301");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    // The entry screen shares one anatomy request. A link directly
+    // into a molecular view should not pay for a body download.
+    const requested: string[] = [];
+    const track = (r: { url: () => string }) => {
+      const path = new URL(r.url()).pathname;
+      if (path.startsWith("/models/body-") || path === "/models/atlas.json") requested.push(path);
+    };
+    p.on("request", track);
+    const visible = () =>
+      p.locator(".whole[data-updating=false] .bodyScene[data-state=ready]").waitFor({ timeout: 60000 });
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=48&organ=liver&watch=insulin&still=1&signalFrom=118&full=1&view=sinusoid-wall~sinusoids!body!portal!inflow",
+    );
+    await visible();
+    await p.getByLabel("Scrub sinusoid crossing").waitFor();
+    assert.equal(requested.length, 0);
+    await p.goto(url);
+    await visible();
+    assert.ok(requested.includes("/models/atlas.json") && requested.length > 2);
+    assert.equal(new Set(requested).size, requested.length);
+    await click("Freeze motion");
+    await click("Select in place · Heart");
+    const heart = p.locator("canvas[data-preview=heart]");
+    await heart.waitFor({ timeout: 60000 });
+    assert.equal(new Set(requested).size, requested.length);
+    p.off("request", track);
+  }
 }

@@ -10,9 +10,9 @@ export function refine(
 ) {
   const attr = source.getAttribute("position"),
     ids = new Map<string, number>(),
-    remap: number[] = [];
+    remap = new Uint32Array(attr.count);
   let points: T.Vector3[] = [],
-    faces: number[] = [];
+    faces = new Uint32Array(source.index!.count);
   for (let i = 0; i < attr.count; i++) {
     const v = new T.Vector3().fromBufferAttribute(attr, i),
       key = v.toArray().join(",");
@@ -26,16 +26,22 @@ export function refine(
       }
       points.push(v);
     }
-    remap.push(ids.get(key)!);
+    remap[i] = ids.get(key)!;
   }
-  for (const i of source.index!.array) faces.push(remap[i]);
+  for (let i = 0; i < faces.length; i++) faces[i] = remap[source.index!.array[i]];
   while (levels--) {
     const out = points.map((p) => p.clone()),
-      neighbors = points.map(() => new Set<number>()),
+      neighbors = points.map((): number[] => []),
       edges = new Map<number, number>(),
       incidence: number[] = [],
       fixed = new Set<number>(),
-      next: number[] = [];
+      next = new Uint32Array(faces.length * 4);
+    let write = 0;
+    function triangle(a: number, b: number, c: number) {
+      next[write++] = a;
+      next[write++] = b;
+      next[write++] = c;
+    }
     function edge(a: number, b: number, c: number) {
       const k = Math.min(a, b) * points.length + Math.max(a, b),
         e = edges.get(k);
@@ -44,8 +50,9 @@ export function refine(
         out[e].addScaledVector(points[c], 0.125);
         return e;
       }
-      neighbors[a].add(b);
-      neighbors[b].add(a);
+      // Only the first visit to this undirected edge registers neighbours.
+      neighbors[a].push(b);
+      if (a !== b) neighbors[b].push(a);
       const i = out.length;
       edges.set(k, i);
       midpoint?.(i, a, b);
@@ -60,7 +67,10 @@ export function refine(
         ab = edge(a, b, c),
         bc = edge(b, c, a),
         ca = edge(c, a, b);
-      next.push(a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca);
+      triangle(a, ab, ca);
+      triangle(ab, b, bc);
+      triangle(ca, bc, c);
+      triangle(ab, bc, ca);
     }
     // Loop's 3/8 + 3/8 + 1/8 + 1/8 stencil assumes two incident faces.
     // At an open seam or a junction keep the original boundary and bisect
@@ -75,7 +85,7 @@ export function refine(
       out[i].lerpVectors(points[a], points[b], 0.5);
     }
     for (let i = 0; i < points.length; i++) {
-      const n = neighbors[i].size;
+      const n = neighbors[i].length;
       if (fixed.has(i) || !n) continue;
       const w = n === 3 ? 3 / 16 : 3 / (8 * n);
       out[i].multiplyScalar(1 - n * w);
@@ -84,7 +94,9 @@ export function refine(
     points = out;
     faces = next;
   }
-  const g = new T.BufferGeometry().setFromPoints(points).setIndex(faces);
+  const g = new T.BufferGeometry()
+    .setFromPoints(points)
+    .setIndex(new T.BufferAttribute(points.length < 65536 ? new Uint16Array(faces) : faces, 1));
   g.computeVertexNormals();
   return g;
 }
