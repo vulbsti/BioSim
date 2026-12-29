@@ -5832,7 +5832,7 @@ dialog.circuitList {
    tissue controls in the same viewport as the standing body. */
 @media (min-width: 568px) and (min-height: 320px) and (max-height: 559px) {
   .whole.watchHome:has(.bodyScene.maximized),
-  .whole:has(.bodyScene.maximized > .foodJourney),
+  .whole:has(.bodyScene.maximized > :is(.foodJourney, .heldSample)),
   .lab.whole:has(.bodyScene.study.maximized.immersed),
   .lab.whole:is([data-live-visit], :has(.wallStudy)):has(.bodyScene.study.maximized:not(.immersed)) {
     --edge: max(10px, env(safe-area-inset-left), env(safe-area-inset-right));
@@ -5897,7 +5897,7 @@ dialog.circuitList {
     }
   }
   .whole.watchHome:has(.bodyScene.maximized),
-  .whole:has(.bodyScene.maximized > .foodJourney) {
+  .whole:has(.bodyScene.maximized > :is(.foodJourney, .heldSample)) {
     grid-template-rows: 40px minmax(0, 1fr) 65px;
     & > header {
       flex-direction: row;
@@ -6274,7 +6274,7 @@ dialog.circuitList {
 
   /* A trace can also be opened directly, without the experiment header.
      Keep its route replay beside the body and its meal clock below. */
-  .whole:has(.bodyScene.maximized > .foodJourney) {
+  .whole:has(.bodyScene.maximized > :is(.foodJourney, .heldSample)) {
     &:not(.watchHome) {
       grid-template-rows: minmax(0, 1fr) 65px;
       & > header {
@@ -6309,6 +6309,16 @@ dialog.circuitList {
             min-height: 30px;
           }
         }
+      }
+      &:has(> .heldSample) > .chestNav {
+        inset: 3px auto auto 0;
+      }
+      & > .balance.heldSample {
+        width: min(44%, 310px);
+        & p {
+          font-size: 11px;
+        }
+        font-size: 11px;
       }
       & > .balance.foodJourney {
         width: min(46%, 370px);

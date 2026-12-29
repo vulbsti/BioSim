@@ -5,6 +5,7 @@ import { lymphValveStudy } from "./lymphValveStudy";
 import { useStageLayout, liveSections, sectionInfo, type LiveSection } from "./WatchTogether";
 import { SlidersHorizontal } from "lucide-react";
 import { bloodInspection } from "./mealBlood";
+import { inspectedPool } from "./FoodJourney";
 import { organNow } from "./organNow";
 import { exchangeStudy, showsExchange } from "./exchangeStudy";
 import { fibreOutcome, sampleAtSite, recruitment } from "./recruitment";
@@ -602,6 +603,9 @@ export default function Body() {
     params.get("pair") === "1" && start.id === "meal" && params.get("watch") === "insulin",
   );
   const [wholeMetric, saveMetric] = useState<Metric | null>(launchMetric);
+  const [heldBlood, holdBlood] = useState(
+    initialFocus && params.get("scope") === "body" ? markedView?.bloodAt : undefined,
+  );
   const [pairLens, setPairLens] = useState(() =>
     paired ? (sampleAtSite(params.get("site") ?? "")?.id ?? "") : "",
   );
@@ -707,6 +711,10 @@ export default function Body() {
     if (currentTag) setPathTag(currentTag);
   }
   function inspect(r: Region, locating = false) {
+    // Pointing at an organ pauses the local replay. Remember its sample
+    // across neighbouring selections without advancing the meal clock.
+    const stop = enterInside.current?.pauseRoute();
+    if (!preview || stop !== undefined) holdBlood(stop);
     pinSection("");
     setPathTag(null);
     if (preview && focus === r && !locating) {
@@ -929,6 +937,7 @@ export default function Body() {
     return () => clearTimeout(t);
   }, [play, pending, i, focus, view, id, breakup]);
   function choose(r: Region | null) {
+    holdBlood(undefined);
     pinSection("");
     setPathTag(null);
     previewAt(false);
@@ -1636,7 +1645,11 @@ export default function Body() {
     focus === "brain" && !depth && !preview && (view === "activity" || view.endsWith("~activity"));
   const delivery =
     id === "meal" && preview && focus && !view && !watch && !step && !inPlace
-      ? bloodInspection(data.frames[i], wholeMetric, focus)
+      ? bloodInspection(data.frames[i], wholeMetric, focus, inspectedPool(focus, heldBlood))
+      : undefined;
+  const bloodVisit =
+    delivery && heldBlood !== undefined
+      ? { at: heldBlood, brief: delivery.brief, sample: delivery.sample }
       : undefined;
   const pouchSurface = focus === "gallbladder" && id === "meal" && !depth && !step;
   const waterBalance =
@@ -4999,11 +5012,13 @@ export default function Body() {
           {focus ? (
             <button className="back" onClick={returnToBody}>
               <ArrowLeft size={15} />
-              {entered
-                ? "Back to body"
-                : !preview && signalReplay.active
-                  ? "Back to insulin route"
-                  : "Whole body"}
+              {bloodVisit
+                ? "Back to blood map"
+                : entered
+                  ? "Back to body"
+                  : !preview && signalReplay.active
+                    ? "Back to insulin route"
+                    : "Whole body"}
             </button>
           ) : (
             <div className="eyebrow">
@@ -6060,6 +6075,7 @@ export default function Body() {
             if (site) study(site);
           }}
           nutrient={nutrient}
+          bloodVisit={bloodVisit}
           routeActive={!!transfer}
           territory={transfer ? territory : undefined}
           inspectRoute={inspectRoute}

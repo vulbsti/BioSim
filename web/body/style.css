@@ -714,6 +714,41 @@
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
+.balance.heldSample {
+  color: #c6d5df;
+  line-height: 1.32;
+  & > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  & button {
+    color: #a4eee0;
+    background: #132831;
+    border: 1px solid #7ad9c156;
+    display: inline-flex;
+    align-items: center;
+    border-radius: 18px;
+    min-height: 32px;
+    padding: 4px 10px 4px 5px;
+    font-size: 12px;
+  }
+  & button:hover {
+    background: #204044;
+  }
+  & b {
+    color: #ffda89;
+  }
+  &[data-protein="true"] b {
+    color: #ffafa0;
+  }
+  & p {
+    margin: 4px 0 0;
+    font-size: 13px;
+    line-height: 1.32;
+  }
+}
 .balance .sum,
 .balance .shares,
 .balance .stack {

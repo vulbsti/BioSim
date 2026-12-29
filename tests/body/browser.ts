@@ -38799,4 +38799,68 @@ async function inspectLocalReplays(
     assert.equal(await tip.inputValue(), chosen);
     assert.equal(await phase.inputValue(), instant);
   }
+  {
+    // The selected organ should describe the blood pool that was sampled.
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&still=1&trace=mealCirculating&angle=meal-route&pose=0,0,1,0,0,0&full=1&bloodAt=.430",
+    );
+    await ready();
+    const scene = p.locator(".bodyScene canvas");
+    const rail = p.getByLabel("Scrub nutrient route"),
+      time = p.getByLabel("Experiment time");
+    const pin = p.locator('[data-trip-stop="active"]:visible');
+    const sample = p.getByRole("group", { name: "Selected blood sample" });
+    const beat = p.getByLabel("Scrub one heartbeat");
+    await p.locator('canvas[data-food-valve="tricuspid"]').waitFor();
+    const pose = await scene.getAttribute("data-camera");
+    for (const [n, site, organ, value, side] of [
+      [430, "Heart in", "heart", "41.6", "Right"],
+      [654, "Lung veins", "heart", "41.5", "Left"],
+      [706, "Heart out", "heart", "41.2", "Left"],
+      [210, "Liver in", "liver", "73.6", ""],
+      [320, "Liver out", "liver", "60.3", ""],
+    ] as const) {
+      await rail.fill(String(n));
+      await p.locator('canvas[data-blood-at="' + (n / 1000).toFixed(5) + '"]').waitFor();
+      await pin.filter({ hasText: site }).waitFor();
+      if (n === 654 || n === 320) await pin.click();
+      else await click("Select " + organ);
+      await sample.filter({ hasText: value + " mg/dL" }).waitFor();
+      await pin.filter({ hasText: site }).waitFor();
+      assert.ok((await pin.innerText()).includes(value + " mg/dL"));
+      if (side) await p.locator('input[aria-valuetext^="' + side + ' ventricle"]').waitFor();
+      assert.equal(await scene.getAttribute("data-camera"), pose);
+      if (n === 706) {
+        await click("Link to this view");
+        const link = await p.getByLabel("View link", { exact: true }).inputValue();
+        assert.equal(new URL(link).searchParams.get("bloodAt"), "0.706");
+        await p.goto(link);
+        await ready();
+        await sample.filter({ hasText: "left ventricle" }).waitFor();
+        assert.equal(await scene.getAttribute("data-camera"), pose);
+        assert.match((await beat.getAttribute("aria-valuetext")) ?? "", /Left ventricle/);
+        const original = p.viewportSize()!;
+        await p.setViewportSize({ width: 568, height: 320 });
+        await p.waitForTimeout(530);
+        const back = sample.getByRole("button", { name: "Back to blood map" });
+        const a = (await back.boundingBox())!,
+          b = (await time.boundingBox())!;
+        assert.ok(a.y >= 0 && a.y + a.height <= b.y && b.y + b.height <= 320);
+        assert.ok(
+          await back.evaluate((el) => {
+            const r = el.getBoundingClientRect();
+            return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+          }),
+        );
+        await p.setViewportSize(original);
+        await p.waitForTimeout(500);
+      }
+      await click("Back to blood map");
+      await p.locator('canvas[data-blood-at="' + (n / 1000).toFixed(5) + '"]').waitFor();
+      assert.equal(await rail.inputValue(), String(n));
+      assert.equal(await time.inputValue(), "48");
+      assert.equal(await scene.getAttribute("data-camera"), pose);
+    }
+  }
 }

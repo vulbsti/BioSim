@@ -110,7 +110,8 @@ export function bloodInspection(
   f: Frame,
   key: Metric | null,
   organ: Region,
-): { note: string; next: Region; readings: Metric[] } | undefined {
+  pool?: keyof MealBlood,
+): { note: string; next: Region; readings: Metric[]; brief: string; sample: keyof MealBlood } | undefined {
   if (key !== "proteinCirculating" && key !== "mealCirculating" && key !== "proteinStored") return;
   const aa = key !== "mealCirculating",
     label = aa ? "amino acids" : "glucose";
@@ -122,8 +123,25 @@ export function bloodInspection(
     lung = aa ? "proteinPulmonary" : "taggedPulmonary",
     artery = aa ? "proteinArterial" : "taggedArterial",
     muscle = aa ? "proteinMuscle" : "taggedMuscle";
+  if (organ === "liver" && pool === "portal")
+    return {
+      brief: "Portal blood brings nutrients from the intestine into liver branches.",
+      sample: "portal",
+      note:
+        "Portal blood brings " +
+        at("portal") +
+        " of meal " +
+        label +
+        " from the gut. Blood leaving the liver carries " +
+        at("liver") +
+        ".",
+      next: "heart",
+      readings: [portal, hepatic, returning],
+    };
   if (organ === "liver")
     return {
+      brief: "Blood leaves the liver and joins other veins on the way to the right heart.",
+      sample: "liver",
       note:
         "Blood leaving the liver carries " +
         at("liver") +
@@ -133,8 +151,36 @@ export function bloodInspection(
       next: "heart",
       readings: [hepatic, portal, returning],
     };
+  if (organ === "heart" && pool === "arterial")
+    return {
+      brief: "The left ventricle sends blood through the aorta toward muscle.",
+      sample: "arterial",
+      note:
+        "The left ventricle pumps blood into the aorta. Arterial blood carries " +
+        at("arterial") +
+        " of meal " +
+        label +
+        " toward muscle and other tissues.",
+      next: "muscle",
+      readings: [artery, lung, muscle],
+    };
+  if (organ === "heart" && pool === "lungs")
+    return {
+      brief: "Blood from the lungs enters the left atrium and fills the left ventricle.",
+      sample: "lungs",
+      note:
+        "The lung blood pool carries " +
+        at("lungs") +
+        " of meal " +
+        label +
+        ". Blood returns through the pulmonary veins to the left atrium, then crosses the mitral valve.",
+      next: "muscle",
+      readings: [lung, artery, muscle],
+    };
   if (organ === "heart")
     return {
+      brief: "Returning blood fills the right heart before it travels to the lungs.",
+      sample: "returning",
       note:
         "Mixed blood entering the right heart carries " +
         at("returning") +
@@ -146,6 +192,8 @@ export function bloodInspection(
     };
   if (organ === "lungs")
     return {
+      brief: "Blood passes the air sacs and returns to the left heart with oxygen.",
+      sample: "lungs",
       note:
         "Blood in the lungs carries " +
         at("lungs") +
@@ -155,8 +203,27 @@ export function bloodInspection(
       next: "muscle",
       readings: [lung, artery, muscle],
     };
+  if (organ === "muscle" && pool === "arterial")
+    return {
+      brief: "Arteries carry the meal sample toward the tiny vessels beside muscle fibres.",
+      sample: "arterial",
+      note:
+        "Arterial blood brings " +
+        at("arterial") +
+        " of meal " +
+        label +
+        " toward muscle. Compare it with " +
+        at("muscle") +
+        " in muscle blood.",
+      next: "liver",
+      readings: [artery, muscle, aa ? "muscleAmino" : "mealMuscle"],
+    };
   if (organ === "muscle")
     return {
+      brief: aa
+        ? "Muscle can take up amino acids from nearby blood to build protein."
+        : "Muscle can take up glucose from nearby blood and store it as glycogen.",
+      sample: "muscle",
       note:
         "Muscle blood carries " +
         at("muscle") +

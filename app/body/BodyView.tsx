@@ -437,6 +437,8 @@ import {
   liverMoment,
   lungMoment,
   FoodJourney,
+  HeldSample,
+  type BloodVisit,
   FoodStop,
   useFoodJourney,
 } from "./FoodJourney";
@@ -557,7 +559,7 @@ const highlights: Record<Case, Partial<Record<Region, Metric>>> = {
 };
 export type InsideView = {
   visitCircuit: (stop: CircuitStop) => void;
-  pauseRoute: () => void;
+  pauseRoute: () => number | undefined;
   openBlood: (ride: boolean) => void;
   keepExerciseView: () => void;
   fromPreview: () => string;
@@ -580,6 +582,7 @@ type Props = {
     junctionAt?: number,
   ) => void;
   enterInside: Ref<InsideView>;
+  bloodVisit?: BloodVisit;
   guidedPassage: boolean;
   locate: (region: Region, partId?: string) => void;
   openMap: () => void;
@@ -2659,7 +2662,10 @@ export function BodyView(props: Props) {
         travelTrunk(0.5);
       }
     },
-    pauseRoute: () => trip.pause(),
+    pauseRoute: () => {
+      trip.pause();
+      return trip.active ? trip.clock.current / 1000 : undefined;
+    },
     openBlood(ride) {
       setFrame(undefined);
       showAll("meal-route");
@@ -4440,7 +4446,7 @@ export function BodyView(props: Props) {
     requiresAtlas,
     enterWall,
   };
-  const bloodMap = inBlood;
+  const bloodMap = inBlood || !!props.bloodVisit;
   const fullAmount = props.id === "drink" ? props.series.frames[0].water : props.series.frames[0].stomach;
   const intake = props.swallow?.received;
   const receivedSoFar = intake ? Math.round(fullAmount * intake.share * 10) / 10 : undefined;
@@ -10032,7 +10038,9 @@ export function BodyView(props: Props) {
                 : (dt * f.heartRate) / 60)) %
             1;
         if (c && live.current.heartWindow) {
-          const key = surfaceReading(selection?.id);
+          const key =
+            surfaceReading(selection?.id) ??
+            (live.current.bloodVisit?.sample === "returning" ? "rv" : undefined);
           const arch = key === "aortic" ? outflowAt(c, beatPhase.current) : undefined;
           if (arch) archLight = archMotion?.(arch);
           readBeat(pumpBar.current, c, beatPhase.current, key, arch);
@@ -12491,11 +12499,12 @@ export function BodyView(props: Props) {
             muscleNames = muscleGuide(host, muscle);
           muscleNames.align(camera, canvas);
         } else muscleNames = undefined;
+        const samplePins = delivery || !!live.current.bloodVisit;
         arr.forEach((button, i) => {
           const [k, side, baseY] = pins[i],
             using = foodPlace === "used",
             dir = using && k === "brain" ? -1 : side,
-            y = delivery
+            y = samplePins
               ? detail
                 ? deliveryPins[k]?.y
                 : deliveryPins[k]?.wideY
@@ -12571,12 +12580,22 @@ export function BodyView(props: Props) {
           if (k === "liver") p.x = -71;
           if (k === "kidneys") p.x = -62;
           if (k === "muscle") {
-            if (delivery) p.set(86.72, 822.33, 34.87);
+            if (samplePins) p.set(86.72, 822.33, 34.87);
             else if (using && detail) p.set(101.1, 981.3, 67.9);
             else p.set(75, 665, 34);
           }
-          if (delivery && k === "liver") p.set(-21.36, 1229.5, 22.76);
-          if (delivery && k === "heart") p.set(-8.64, 1310.64, 38.82);
+          if (samplePins && k === "liver") p.set(-21.36, 1229.5, 22.76);
+          if (samplePins && k === "heart") {
+            const trip = live.current.trip;
+            const pool =
+              (trip.active || live.current.bloodVisit) && trip.available && trip.region === "heart"
+                ? trip.sample
+                : "returning";
+            // The outlet and pulmonary return are on the left side.
+            if (pool === "arterial") p.set(13, 1335, 22);
+            else if (pool === "lungs") p.set(14, 1316, 0);
+            else p.set(-8.64, 1310.64, 38.82);
+          }
           if (stepping) walker?.project(p, k);
           p.project(camera);
           const w = canvas.clientWidth,
@@ -12594,13 +12613,15 @@ export function BodyView(props: Props) {
           const left = w / 2 + dir * Math.min(margin, w * 0.31, h * 0.265),
             // Leave the space below the heart reading for the leg sample.
             ty =
-              delivery && h < 495 && k === "heart"
-                ? Math.max(22, h * (h < 244 ? 0.118 : 0.15))
-                : delivery && h < 495 && k === "muscle"
-                  ? h * (h < 244 ? 0.68 : 0.76)
-                  : k === "heart" && legDetail && h < 312
-                    ? Math.max(29, h * 0.135)
-                    : (y * h) / 100;
+              live.current.bloodVisit && k === "muscle" && (h < 495 || w < 640)
+                ? h * (h < 330 ? 0.43 : 0.52)
+                : samplePins && h < 495 && k === "heart"
+                  ? Math.max(22, h * (h < 244 ? 0.118 : 0.15))
+                  : samplePins && h < 495 && k === "muscle"
+                    ? h * (h < 244 ? 0.68 : 0.76)
+                    : k === "heart" && legDetail && h < 312
+                      ? Math.max(29, h * 0.135)
+                      : (y * h) / 100;
           // Keep labels inside the new viewport during the frame between
           // a phone rotation and the next projection of the anatomy.
           button.style.left = (100 * left) / Math.max(1, w) + "%";
@@ -24016,7 +24037,7 @@ export function BodyView(props: Props) {
             : 1;
         const share = runningLabels && showOutput && k === "muscle";
         const bloodSpot = bloodMap ? deliveryPins[k] : undefined;
-        const atStop = trip.active && trip.available && trip.region === k;
+        const atStop = (trip.active || !!props.bloodVisit) && trip.available && trip.region === k;
         const sampling = atStop && bloodSpot && bloodSpot.pool !== trip.sample;
         const fluid = props.frame.mealBlood[portion === "Protein" ? "aminoAcids" : "glucose"];
         const rate =
@@ -24369,193 +24390,216 @@ export function BodyView(props: Props) {
           intake={() => props.trace("absorbed")}
         />
       )}
-      {state !== "loading" && showBar && !onTube && !trip.active && !rateSplit && (
-        <div className="balance">
-          <div className="sum">
-            {!bladderSection && props.id === "meal" && props.frame.fatIn > 0 ? (
-              <div className="portions" role="group" aria-label="Trace one nutrient">
-                {(["Carbs", "Protein", "Fat"] as const).map((n) => (
-                  <button
-                    key={n}
-                    aria-label={n === portion ? n + " · " + total.toFixed(0) + " g" : n}
-                    onClick={() =>
-                      props.trace(
-                        atStores
-                          ? storageFor(n)
-                          : n === "Carbs"
-                            ? "glucose"
-                            : n === "Fat"
-                              ? "stomachFat"
-                              : "stomachProtein",
-                      )
-                    }
-                    aria-pressed={portion === n}
-                  >
-                    {n}
-                    {n === portion && <span className="portionMass">{" · " + total.toFixed(0) + " g"}</span>}
-                  </button>
-                ))}
-              </div>
-            ) : offerRates && !drinking ? (
-              <button
-                type="button"
-                className="switchKidneys"
-                aria-label="See kidney flow"
-                onClick={() => inspectRate("gfr", 0)}
-              >
-                {total.toFixed(0)} mL · Kidney flow <ChevronRight size={13} />
-              </button>
-            ) : (
-              <b>
-                {heading} · {total.toFixed(props.focus || renalSplit || bladderSection ? 1 : 0)}{" "}
-                {readings[props.shares[0][0]][1]}
-              </b>
-            )}
-            {drinking && !props.focus && !props.preview && (
-              <button className="replayBite" onClick={() => props.trace("urine")}>
-                Kidneys
-              </button>
-            )}
-            {props.id === "heat" && !props.focus && !props.preview && (
-              <b className="sweatNow">
-                {props.metric === "runoff"
-                  ? "Runoff only · " +
-                    (props.frame.sweat * (1 - props.frame.efficiency)).toFixed(1) +
-                    " mL/min"
-                  : (props.metric === "vapor" || props.metric === "cooling"
-                      ? "Mist only"
-                      : Math.round(100 * props.frame.efficiency) + "% evaporates") +
-                    " · " +
-                    display(props.frame, "cooling") +
-                    " W"}
-              </b>
-            )}
-            {bladderSection && (
-              <button
-                className="replayBite"
-                onClick={props.bladderAction.trigger}
-                disabled={props.bladderAction.disabled}
-              >
-                {props.bladderAction.title}
-              </button>
-            )}
-            {state === "ready" && selectedPlace === "glycogen" && sensitivity ? (
-              <div
-                className="responseChoice compareStores"
-                role="group"
-                aria-label="Insulin sensitivity"
-                aria-busy={sensitivity.pending}
-              >
-                {[false, true].map((half) => (
-                  <button
-                    key={String(half)}
-                    type="button"
-                    aria-pressed={sensitivity.half === half}
-                    title={
-                      half ? "Model half the usual insulin sensitivity" : "Use the usual insulin sensitivity"
-                    }
-                    disabled={sensitivity.pending}
-                    onClick={() => {
-                      if (sensitivity.half !== half) sensitivity.change(half);
-                    }}
-                  >
-                    {half ? "Half sensitivity" : "Usual"}
-                  </button>
-                ))}
-              </div>
-            ) : state === "ready" && routeChoice ? (
-              <button className="toBlood" type="button" onClick={startBloodRoute}>
-                {portion === "Protein" ? "Track amino acids" : "Track glucose"} <ChevronRight size={14} />
-              </button>
-            ) : (
-              <>
-                {state === "ready" && !props.focus && !bladderSection && props.id === "meal" && (
-                  <button className="replayBite" onClick={() => study(address("chew", "body"))}>
-                    Chew
-                  </button>
-                )}
-                {state === "ready" &&
-                  !props.focus &&
-                  !renalSplit &&
-                  !bladderSection &&
-                  (props.id === "meal" || props.id === "drink") && (
-                    <>
-                      <button className="replayBite" onClick={() => props.startSwallow("body")}>
-                        Swallow
-                      </button>
-                      <button className="replayBite" onClick={() => props.seeDigestion("stomach")}>
-                        Emptying
-                      </button>
-                      {props.watchingHome && (
-                        <button
-                          className="replayBite gutEntry"
-                          aria-label="Inside gut"
-                          title="Inside the small intestine"
-                          onClick={() => props.seeDigestion("gut")}
-                        >
-                          <span>Inside </span>
-                          <span>gut</span>
-                        </button>
+      {state !== "loading" &&
+        showBar &&
+        !onTube &&
+        !trip.active &&
+        !rateSplit &&
+        props.maximized &&
+        props.bloodVisit && (
+          <HeldSample
+            visit={props.bloodVisit}
+            blood={mealBlood}
+            protein={portion === "Protein"}
+            leave={props.followBlood}
+          />
+        )}
+      {state !== "loading" &&
+        showBar &&
+        !onTube &&
+        !trip.active &&
+        !rateSplit &&
+        !(props.maximized && props.bloodVisit) && (
+          <div className="balance">
+            <div className="sum">
+              {!bladderSection && props.id === "meal" && props.frame.fatIn > 0 ? (
+                <div className="portions" role="group" aria-label="Trace one nutrient">
+                  {(["Carbs", "Protein", "Fat"] as const).map((n) => (
+                    <button
+                      key={n}
+                      aria-label={n === portion ? n + " · " + total.toFixed(0) + " g" : n}
+                      onClick={() =>
+                        props.trace(
+                          atStores
+                            ? storageFor(n)
+                            : n === "Carbs"
+                              ? "glucose"
+                              : n === "Fat"
+                                ? "stomachFat"
+                                : "stomachProtein",
+                        )
+                      }
+                      aria-pressed={portion === n}
+                    >
+                      {n}
+                      {n === portion && (
+                        <span className="portionMass">{" · " + total.toFixed(0) + " g"}</span>
                       )}
-                    </>
-                  )}
-              </>
-            )}
-            {state === "ready" && !props.focus && props.id !== "heat" && !props.watch && (
-              <button onClick={() => showAll(detail ? props.id : null)}>
-                {detail ? "Full body" : "Zoom to organs"}
-              </button>
-            )}
-          </div>
-          <div className="stack">
-            {props.shares.map(([key, , color]) => (
-              <i
-                key={key}
-                style={{
-                  width: total ? (100 * props.frame[key]) / total + "%" : "0",
-                  backgroundColor: color,
-                }}
-              />
-            ))}
-          </div>
-          <div className="shares" data-food={props.id === "meal" && !props.focus ? true : undefined}>
-            {props.shares.map(([key, name, color]) => (
-              <button
-                key={key}
-                aria-pressed={props.metric === key}
-                onClick={() =>
-                  props.trace(
-                    drinking && !props.preview && !props.focus && props.metric === key
-                      ? "urine"
-                      : props.id === "heat" && (key === "vapor" || key === "runoff") && props.metric === key
-                        ? "sweat"
-                        : selectedPlace && props.metric === key
-                          ? portion === "Carbs"
-                            ? "glucose"
-                            : portion === "Protein"
-                              ? "stomachProtein"
-                              : "stomachFat"
-                          : key,
-                  )
-                }
-              >
-                <span>
-                  <i style={{ backgroundColor: color }} />
-                  {name}
-                </span>
+                    </button>
+                  ))}
+                </div>
+              ) : offerRates && !drinking ? (
+                <button
+                  type="button"
+                  className="switchKidneys"
+                  aria-label="See kidney flow"
+                  onClick={() => inspectRate("gfr", 0)}
+                >
+                  {total.toFixed(0)} mL · Kidney flow <ChevronRight size={13} />
+                </button>
+              ) : (
                 <b>
-                  {props.id === "meal" &&
-                  readings[key][1] === "g" &&
-                  props.frame[key] > 0 &&
-                  props.frame[key] < 0.01
-                    ? mealAmount(props.frame[key])
-                    : display(props.frame, key) + " " + readings[key][1]}
+                  {heading} · {total.toFixed(props.focus || renalSplit || bladderSection ? 1 : 0)}{" "}
+                  {readings[props.shares[0][0]][1]}
                 </b>
-              </button>
-            ))}
+              )}
+              {drinking && !props.focus && !props.preview && (
+                <button className="replayBite" onClick={() => props.trace("urine")}>
+                  Kidneys
+                </button>
+              )}
+              {props.id === "heat" && !props.focus && !props.preview && (
+                <b className="sweatNow">
+                  {props.metric === "runoff"
+                    ? "Runoff only · " +
+                      (props.frame.sweat * (1 - props.frame.efficiency)).toFixed(1) +
+                      " mL/min"
+                    : (props.metric === "vapor" || props.metric === "cooling"
+                        ? "Mist only"
+                        : Math.round(100 * props.frame.efficiency) + "% evaporates") +
+                      " · " +
+                      display(props.frame, "cooling") +
+                      " W"}
+                </b>
+              )}
+              {bladderSection && (
+                <button
+                  className="replayBite"
+                  onClick={props.bladderAction.trigger}
+                  disabled={props.bladderAction.disabled}
+                >
+                  {props.bladderAction.title}
+                </button>
+              )}
+              {state === "ready" && selectedPlace === "glycogen" && sensitivity ? (
+                <div
+                  className="responseChoice compareStores"
+                  role="group"
+                  aria-label="Insulin sensitivity"
+                  aria-busy={sensitivity.pending}
+                >
+                  {[false, true].map((half) => (
+                    <button
+                      key={String(half)}
+                      type="button"
+                      aria-pressed={sensitivity.half === half}
+                      title={
+                        half
+                          ? "Model half the usual insulin sensitivity"
+                          : "Use the usual insulin sensitivity"
+                      }
+                      disabled={sensitivity.pending}
+                      onClick={() => {
+                        if (sensitivity.half !== half) sensitivity.change(half);
+                      }}
+                    >
+                      {half ? "Half sensitivity" : "Usual"}
+                    </button>
+                  ))}
+                </div>
+              ) : state === "ready" && routeChoice ? (
+                <button className="toBlood" type="button" onClick={startBloodRoute}>
+                  {portion === "Protein" ? "Track amino acids" : "Track glucose"} <ChevronRight size={14} />
+                </button>
+              ) : (
+                <>
+                  {state === "ready" && !props.focus && !bladderSection && props.id === "meal" && (
+                    <button className="replayBite" onClick={() => study(address("chew", "body"))}>
+                      Chew
+                    </button>
+                  )}
+                  {state === "ready" &&
+                    !props.focus &&
+                    !renalSplit &&
+                    !bladderSection &&
+                    (props.id === "meal" || props.id === "drink") && (
+                      <>
+                        <button className="replayBite" onClick={() => props.startSwallow("body")}>
+                          Swallow
+                        </button>
+                        <button className="replayBite" onClick={() => props.seeDigestion("stomach")}>
+                          Emptying
+                        </button>
+                        {props.watchingHome && (
+                          <button
+                            className="replayBite gutEntry"
+                            aria-label="Inside gut"
+                            title="Inside the small intestine"
+                            onClick={() => props.seeDigestion("gut")}
+                          >
+                            <span>Inside </span>
+                            <span>gut</span>
+                          </button>
+                        )}
+                      </>
+                    )}
+                </>
+              )}
+              {state === "ready" && !props.focus && props.id !== "heat" && !props.watch && (
+                <button onClick={() => showAll(detail ? props.id : null)}>
+                  {detail ? "Full body" : "Zoom to organs"}
+                </button>
+              )}
+            </div>
+            <div className="stack">
+              {props.shares.map(([key, , color]) => (
+                <i
+                  key={key}
+                  style={{
+                    width: total ? (100 * props.frame[key]) / total + "%" : "0",
+                    backgroundColor: color,
+                  }}
+                />
+              ))}
+            </div>
+            <div className="shares" data-food={props.id === "meal" && !props.focus ? true : undefined}>
+              {props.shares.map(([key, name, color]) => (
+                <button
+                  key={key}
+                  aria-pressed={props.metric === key}
+                  onClick={() =>
+                    props.trace(
+                      drinking && !props.preview && !props.focus && props.metric === key
+                        ? "urine"
+                        : props.id === "heat" && (key === "vapor" || key === "runoff") && props.metric === key
+                          ? "sweat"
+                          : selectedPlace && props.metric === key
+                            ? portion === "Carbs"
+                              ? "glucose"
+                              : portion === "Protein"
+                                ? "stomachProtein"
+                                : "stomachFat"
+                            : key,
+                    )
+                  }
+                >
+                  <span>
+                    <i style={{ backgroundColor: color }} />
+                    {name}
+                  </span>
+                  <b>
+                    {props.id === "meal" &&
+                    readings[key][1] === "g" &&
+                    props.frame[key] > 0 &&
+                    props.frame[key] < 0.01
+                      ? mealAmount(props.frame[key])
+                      : display(props.frame, key) + " " + readings[key][1]}
+                  </b>
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
-      )}
+        )}
       {state === "loading" && (
         <div className="waiting progressBody" role="status">
           {openingHome && together && !branchExample && !bloodTrial && !sugarSite && (
@@ -24839,7 +24883,10 @@ export function BodyView(props: Props) {
                   props.freeze();
                 props.share.pause();
                 return viewLink(url.href, {
-                  bloodAt: trip.active || fromBloodMap(depth?.parent) ? trip.clock.current / 1000 : undefined,
+                  bloodAt:
+                    trip.active || fromBloodMap(depth?.parent)
+                      ? trip.clock.current / 1000
+                      : props.bloodVisit?.at,
                   bloodFrom: fromLobule,
                   kneeCut: fromKnee ? (openings.joint ?? 0) : undefined,
                   sacView: lungSource

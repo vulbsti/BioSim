@@ -15219,6 +15219,34 @@ test("Blood map readings distinguish an absent meal tracer from a small arrival"
   }
   assert.equal(tracerReading(6.47), "6.5 mg/dL");
 });
+test("A held blood map inspection reads the active side of the sampled organ", async () => {
+  const { inspectedPool } = await import("../../app/body/FoodJourney");
+  const f = timeline("meal", 75, false, null, "mixed")[48];
+  for (const [at, organ, expected] of [
+    [0.211, "liver", "portal"],
+    [0.332, "liver", "liver"],
+    [0.415, "heart", "returning"],
+    [0.573, "lungs", "lungs"],
+    [0.616, "heart", "lungs"],
+    [0.692, "heart", "arterial"],
+    [0.844, "muscle", "arterial"],
+    [0.98, "muscle", "muscle"],
+  ] as const) {
+    const pool = inspectedPool(organ, at);
+    assert.equal(pool, expected);
+    for (const [metric, levels] of [
+      ["mealCirculating", f.mealBlood.glucose],
+      ["proteinCirculating", f.mealBlood.aminoAcids],
+    ] as const) {
+      const d: NonNullable<ReturnType<typeof bloodInspection>> = bloodInspection(f, metric, organ, pool)!;
+      assert.equal(d.sample, pool);
+      assert.equal(f[d.readings[0]], levels[expected]);
+      assert.ok(d.note.includes(tracerReading(levels[expected])));
+    }
+  }
+  assert.equal(inspectedPool("liver", 0.692), undefined);
+  assert.equal(inspectedPool("heart", undefined), undefined);
+});
 test("a nutrient label always shows this meal in that compartment at the chosen instant", () => {
   const frames = timeline("meal", 75, false, null, "mixed"),
     f = frames[180];
