@@ -6742,7 +6742,8 @@ test("The chosen lining cell, tissue space and both destinations remain connecte
   }
   scene.dispose();
 });
-import { juiceScene, nearAt, passingAt, pairWindow } from "../../app/body/juiceLife";
+import { wetSample } from "../../app/body/juiceStudy";
+import { currentWindow, juiceScene, nearAt, passingAt, pairWindow } from "../../app/body/juiceLife";
 import { gelLevel } from "../../app/body/juiceFlow";
 test("A moving gastric sample separates suspended material, surface motion and actual meal input", () => {
   const scene = juiceScene();
@@ -12321,6 +12322,34 @@ test("One pit keeps the phase of its gland, moving rim and meal contact in the p
   } finally {
     v.dispose();
     g.dispose();
+  }
+});
+test("The current beside a gastric pit is sampled above the mucus, separately from gland output", () => {
+  const room = glandScene();
+  const parent = address("antrum", "cutaway", "pit-8");
+  const gland = address("gland", parent, "juice");
+  const study = studyFor("stomach", gland, "meal", true)!;
+  assert.equal(wetSample(study), "juice");
+  for (const target of ["chief", "parietal", "pit", "protein", "mucus"]) {
+    assert.equal(wetSample(studyFor("stomach", address("gland", parent, target), "meal", true)), "");
+  }
+  const entry = studyFor("stomach", address("gastric-fluid", gland), "meal", true)!;
+  assert.equal(entry.back, "Back to gland");
+  assert.equal(entry.parent, gland);
+  try {
+    const f = timeline("meal", 75, false, null, "mixed")[48];
+    for (const phase of [0.03, 0.22, 0.47, 0.85]) {
+      room.update(f, 0, 0, "juice", 0.78, phase * squeezeSeconds, false, study);
+      room.group.updateMatrixWorld(true);
+      const a = currentWindow(room.group, "juice", 0.2),
+        b = currentWindow(room.group, "juice", 0.8);
+      assert.deepEqual(a.point, b.point);
+      assert.ok(new T.Vector3().fromArray(a.offset).distanceTo(new T.Vector3().fromArray(b.offset)) > 20);
+      const pos = room.group.worldToLocal(new T.Vector3().fromArray(a.point));
+      assert.ok(Math.abs(pos.x) > 25 && pos.y > 50 && pos.y < 72);
+    }
+  } finally {
+    room.dispose();
   }
 });
 test("Above the lining, gastric juice reaches food. pH changes pepsin, not liquid motion or meal time", () => {

@@ -34,6 +34,10 @@ export function pepsinOutline() {
 // Keep the folded wall and sample protein visible through the near face.
 export function glandContents(s: Section, crown: (x: number) => number) {
   const slab = sheet(104, 40);
+  // Sample the exposed near face, well to the side of the opening.
+  const sample = Math.round(0.69 * slab.rows) * (slab.columns + 1);
+  const juice = v3();
+  s.group.userData.wetEdge = { juice };
   const paint = tissue(0xb5743b, "fluid", 0.21, 0.91, 0.017);
   paint.transparent = true;
   paint.depthWrite = false;
@@ -109,6 +113,7 @@ export function glandContents(s: Section, crown: (x: number) => number) {
         slab.points.setXYZ(k, x, y, z);
       }
     }
+    juice.fromBufferAttribute(slab.points, sample);
     slab.finish();
     return full;
   };

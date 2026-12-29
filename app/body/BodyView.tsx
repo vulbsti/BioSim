@@ -11264,7 +11264,13 @@ export function BodyView(props: Props) {
                 f,
                 0,
                 null,
-                [{ ...lens, atPits: zone === "gastric-pits" }],
+                [
+                  {
+                    ...lens,
+                    atPits: zone === "gastric-pits" || mode === "gland",
+                    besidePit: mode === "gland",
+                  },
+                ],
                 () => sample!,
               );
           }
@@ -22471,7 +22477,7 @@ export function BodyView(props: Props) {
             onClick={openCurrent}
           >
             <span className="insideGlass">
-              <span>{patch === "juice" ? "Microbe" : "Mucus"} ↗</span>
+              <span>{depth?.kind === "gland" ? "In liquid" : patch === "juice" ? "Microbe" : "Mucus"} ↗</span>
             </span>
           </button>
         </div>

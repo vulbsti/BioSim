@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [Keep Sample 5](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=gland~antrum!cutaway!pit-1~coil-5&angle=food-level&phase=.12&still=1&pose=-.082,.131,.988,0,0,0&cut=100&full=1&compare=acidity) · [PR 909](https://github.com/vulbsti/BioSim/pull/909). Tap either circle, choose **See the link** and move the replay to **Release**. The outlined portion in each row still shows the meal at 24 min. Set the meal minute to 0 and compare them. **Back to gland** returns to the same numbered portion.
+**Current work.** [What is passing above the gland?](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=gland~antrum!cutaway!pit-1~juice&angle=surface&phase=.12&still=1&pose=0,0,1,0,0,0&cut=100&full=1) · [PR 910](https://github.com/vulbsti/BioSim/pull/910). Choose **Juice** and open **In liquid**. Move the current, then **Follow acid**. Try **Less bicarbonate**. Choose **Whole sample** and **Back to gland**. Open the liquid again.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** From the gland, stay with the liquid above the mucus. Enter its moving sample directly from Juice, make it clear which material came from the mouth, and verify the way back to the same pit, secretion and meal.
+**Next visible work.** At the intestinal lymph vessel, establish what the selected fat package crosses. Check that the rest of the tissue fades but the package stays visible. The current tube gives little indication of how it enters.
 
-**Verification so far.** The full 908 unit run and desktop walks on 902 and 906 are in progress. The later browser continuation on 906 passed through the final oxygen journeys. Walked the selected portion and a bite through the enzyme, the pH comparison and back on desktop and phone. Checked that pH 2 and pH 4 agree at zero and differ at 24 min for Sample 5. Checked wide, tablet, portrait and landscape positions of the controls. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 908 full run passed 625 of 626 Body checks. The remaining assertion expects the package to fade while the lacteal is selected. The traced sample was deliberately kept visible in 906. Review against the on-screen behaviour, update this check with a control for unrelated vessels, and rerun the full suites. Six focused checks passed. Entered the liquid from the gland, changed a local pulse, reopened at 69% with the secretion still at 12% and checked both water and no contents on desktop and phone. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Connect the gland to the current above it · [PR 910](https://github.com/vulbsti/BioSim/pull/910)
+
+The new magnifier follows a moving sample above the lining and away from the pit mouth. Enter the current where it was, then return to the same secretion, cut and meal minute. A drink can show the travelling microbe without a food fragment. An empty stomach offers no magnified sample here.
 
 ### 29 December · Keep the selected protein beside the molecular replay · [PR 909](https://github.com/vulbsti/BioSim/pull/909)
 
