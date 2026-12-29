@@ -38330,4 +38330,50 @@ async function inspectLocalReplays(
     assert.ok(!here.equals(await sample(215, 45)), "The liquid recedes");
     assert.ok(here.equals(await sample(48, 45)), "The same wave and inventory restore the same pool");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=48&organ=stomach&view=cutaway~cutaway!surface!meal~bite-7~inside&phase=.45&still=1&full=1&cut=95&angle=gastric-cavity&pose=0,0,1,0,0,0",
+    );
+    const outer = p.locator("canvas[data-extent=gastric-cavity][data-target=bite-7]");
+    await outer.waitFor({ timeout: 45000 });
+    const clock = p.getByLabel("Experiment time"),
+      wave = p.getByLabel("Scrub stomach contraction");
+    const open = p.getByRole("button", { name: "Follow Bite 7 inside the stomach" });
+    await open.waitFor();
+    const original = await outer.getAttribute("data-camera");
+    await open.click();
+    const close = p.locator("canvas[data-extent=at-bite-7][data-target=bite-7]");
+    await close.waitFor();
+    await p.waitForTimeout(600);
+    const box = (await close.boundingBox())!;
+    const frame = async (t: number) => {
+      await clock.fill(String(t));
+      await p.waitForTimeout(630);
+      await ready();
+      assert.equal(await wave.inputValue(), "45");
+      assert.equal(await clock.inputValue(), String(t));
+      assert.deepEqual(await close.boundingBox(), box);
+      return p.screenshot({
+        clip: {
+          x: box.x + 0.3 * box.width,
+          y: box.y + 0.31 * box.height,
+          width: box.width * 0.4,
+          height: box.height * 0.34,
+        },
+      });
+    };
+    const apart = await frame(48),
+      together = await frame(0),
+      splitting = await frame(16);
+    assert.ok(!apart.equals(together) && !together.equals(splitting) && !splitting.equals(apart));
+    assert.ok(apart.equals(await frame(48)), "Same wet fragments on rewind");
+    await click("Back inside");
+    await outer.waitFor();
+    await p.waitForTimeout(490);
+    assert.equal(await outer.getAttribute("data-camera"), original);
+    assert.equal(await clock.inputValue(), "48");
+    assert.equal(await p.getByLabel("Travel inside stomach").inputValue(), "95");
+    assert.equal(await p.getByLabel("Track a bite").inputValue(), "bite-7");
+  }
 }

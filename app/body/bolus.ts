@@ -1,6 +1,6 @@
 import * as T from "three";
 import { arrivalPoint, receiving, batches, biteId } from "./receiving";
-import { softEdge, looseCrumb, roundCrumb } from "./softCrumb";
+import { softEdge, looseCrumb, roundCrumb, wetBite } from "./softCrumb";
 import { portions, gatheredFood } from "./bite";
 import { noise, smooth, sin, cos, pi, sat, tissue, v3, type diorama } from "./tissue";
 import type { gastricState } from "./gastric";
@@ -100,12 +100,13 @@ export function boluses(
   const { paint, age, level } = gatheredFood();
   const loose = inside ? looseCrumb(scene, project) : undefined;
   const follow = loose ? new Set<T.Material>([loose.coat]) : undefined;
-  const lit = paint.clone();
+  const { lit, reset, wet } = wetBite(
+    paint,
+    contactLayer?.spots ?? Array.from({ length: 19 }, () => new T.Vector4()),
+  );
   // Keep selected, soaked fragments readable against the darker folds.
   lit.emissive.setHex(0x663012);
   lit.emissiveIntensity = 0.46;
-  lit.onBeforeCompile = paint.onBeforeCompile;
-  lit.customProgramCacheKey = paint.customProgramCacheKey;
   const slots: number[] = [];
   const transform = new T.Matrix4(),
     tint = new T.Color();
@@ -116,6 +117,7 @@ export function boluses(
   const pieces = portions().map(({ g, p }, j) => {
     g.translate(-p.x, -p.y, -p.z);
     const pos = g.getAttribute("position");
+    g.setAttribute("morsel", new T.BufferAttribute(new Float32Array(pos.count).fill(j), 1));
     // Round the chewed edges and roughen the exposed faces.
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i),
@@ -221,6 +223,7 @@ export function boluses(
   ) {
     slots.length = 0;
     loose?.start();
+    reset();
     if (wake) wake.w = 0;
     // Start as wet as the final frame on the tongue. Gastric breakup still starts at zero.
     age.value = 0.18 + 0.82 * load.broken;
@@ -283,7 +286,9 @@ export function boluses(
         axis.x += 0.21 * split * sin(2 * spin + seed);
         axis.y *= 0.79 - 0.24 * contact;
         axis.z *= 0.8 + 0.22 * split;
-        if (!inside) axis.set(axis.z, axis.x, axis.y);
+        // Both pools use y for height. Keep the same fracture layout in
+        // their x,z planes. Only the seat and local liquid level differ.
+        axis.set(axis.z, axis.x, axis.y);
         motion.position.copy(site).addScaledVector(axis, size);
         motion.rotation.set(
           tilt * sin(seed + spin),
@@ -307,7 +312,10 @@ export function boluses(
           motion.position.y += dy;
           motion.updateMatrix();
           center.y += dy;
-          if (selected === rank + 1) contactLayer.spots[j].set(center.x, center.y, center.z, r);
+          if (selected === rank + 1) {
+            contactLayer.spots[j].set(center.x, center.y, center.z, r);
+            wet(j, center, contactLayer.height);
+          }
           contactLayer.touch?.(center, r);
         }
         if (selected === rank + 1 && loose)
@@ -339,6 +347,10 @@ export function boluses(
   }
   return Object.assign(draw, { pick, focus });
 }
+
+// Share the viewing direction between the moving magnifier and the
+// close-up. Only deliberate orbiting should turn the food in the frame.
+export const biteSight = () => v3(0.25, 0.87, 0.44);
 
 // Look down onto the selected food, even when the surface appears
 // edge-on in the section. Fit its actual bounds with a fixed lower
@@ -382,9 +394,7 @@ export function biteWindow(group: T.Group) {
     center,
     // The cavity rotates the organ around its moving observer. Keep
     // looking down from above the food throughout the ride.
-    axis: group.matrixAutoUpdate
-      ? v3(0.16, 0.84, 0.52)
-      : v3(0.2, 0.93, 0.34).transformDirection(group.matrixWorld),
+    axis: biteSight().transformDirection(group.matrixWorld),
   } as const;
 }
 
@@ -573,16 +583,19 @@ ${
         if(nearBite>0.){
           for(int j=0;j<19;j++){
             vec3 d=(posLocal-flakes[j].xyz)/max(.06,flakes[j].w);
+            // The pool darkens under the piece as well as right at
+            // its edge. The cast shadow follows the moving scope.
+            ${inside ? "d.xz+=vec2(.32,-.26)*min(0.,d.y);d.y*=.64;" : ""}
             closest=min(closest,dot(d,d));
           }
         }
         float contact=sqrt(closest)+.12*(pores-.5);
-        float shade=1.-smoothstep(.51,1.35,contact);
+        float shade=1.-smoothstep(.56,1.71,contact);
         float wet=contact-.78;
         float lip=exp(-wet*wet*17.);
         float ripple=sin(6.*r+2.*swirl-t*2.);
         diffuseColor.a=mix(diffuseColor.a,${inside ? ".965" : ".65"},nearBite);
-        diffuseColor.rgb=diffuseColor.rgb*(.81-.52*shade+.056*ripple*nearBite)+vec3(.23,.145,.073)*nearBite*froth*lip;
+        diffuseColor.rgb=diffuseColor.rgb*(.87-.74*shade+.056*ripple*nearBite)+vec3(.23,.145,.073)*nearBite*froth*lip;
         bumpHeight+=nearBite*(.22*ripple+.79*lip-.5*shade);
         roughnessFactor=mix(roughnessFactor,.144,nearBite*(.53+.44*lip));
       }`,

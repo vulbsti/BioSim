@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [Hold the muscle response at 60 minutes](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&signalAt=873&still=1&compare=sensitivity&full=1) · [PR 931](https://github.com/vulbsti/BioSim/pull/931). Watch the right window as you move the route slider. The membrane step changes while the reading and its difference from usual stay together below it. Check the same tissue with **Usual**, then return to the half sensitivity example.
+**Current work.** [Stay with the selected bite](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=stomach&view=cutaway~cutaway!surface!meal~bite-7~inside&phase=.45&still=1&full=1&cut=95&angle=gastric-cavity&pose=0,0,1,0,0,0) · [PR 932](https://github.com/vulbsti/BioSim/pull/932). Open the round magnifier. Look for the same arrangement of small and large pieces. Try **Together**, **Splitting** and **Apart** on the experiment clock, then **Back inside**.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Keep a selected group of food recognisable from the stomach surface to the close-up. Align the torn pieces in both views, preserve the liquid contact and stop the moving meal from passing through a fixed hotspot. Check the same group at the start, when it splits and after it separates, and compare the still view before and after returning.
+**Next visible work.** Let a visitor watch a selected bite soften and break up without having to guess where to scrub a two-hour meal. Use its actual separation interval, keep the contraction distinct, make interruption and rewind obvious and check a portion too small to show the full sequence.
 
-**Verification so far.** The last complete 906 walk passed Body, fallback, Pulse and both oxygen routes. The 925 suite passed 635 Body and 18 Pulse checks. The 926 walk reached the glucose entry comparison and exposed the missing value. Replayed the failed comparison and the adjacent two-window route on desktop and phone. Verified that the event and the original response and difference all remain readable. Checked the enlarged layout at six sizes including phone landscape. The type check, production build and both production browser journeys passed. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The last complete 906 browser walk passed Body, fallback, Pulse and the oxygen routes. The 925 suite passed 635 Body and 18 Pulse checks. The 931 walk is running with the muscle comparison fixed. 46 focused geometry and motion checks passed, including eight combinations of food group, time and contraction. Compared the lens and close-up, the start, breakup and separated frames, a return to the outlet and a switch to a different bite. The build and phone and desktop production tests passed, including an exact rewind of the held centre image. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Recognise a torn mouthful when opening its close-up · [PR 932](https://github.com/vulbsti/BioSim/pull/932)
+
+The closer study used a different axis for separating the pieces. It also lit them from a fixed position along the outlet, which washed out the early frames. Keep the arrangement and view direction of the lens, move the light with the followed bite and shade contact with the local liquid and other pieces. The two fitted surfaces can still differ in height and scale.
 
 ### 29 December · Explain the percentage beside a moving membrane · [PR 931](https://github.com/vulbsti/BioSim/pull/931)
 

@@ -117,6 +117,8 @@ Eight front and seven rear selections on the body and in Parts, action cues for 
 
 ## Mouth, esophagus and stomach
 
+**[Is it the same group of food?](TOURS.md#mouth-and-stomach)** From above the pool, select a torn piece or pick Bite 7. Its lens and the closer study show the same fracture pattern. Follow it as the large pieces separate and the liquid reaches the newly exposed faces. Switch to a different bite without moving the observer, then choose Follow this bite if you want to change the view.
+
 **[Where can I stand inside?](TOURS.md#mouth-and-stomach)** The first drag on the outer stomach opens the lining in the same frame. The wall and the wave have separate controls. Selecting Folds or visible Contents adds a direct view along the lining or across the surface. These are two stops on the same route from the inlet. The inside view preserves the selection and the wave, even when the meal is held.
 
 **[Can I see the water move without emptying the stomach?](TOURS.md#mouth-and-stomach)** In Water, choose Contents and Over pool. One wave changes the surface under the bubbles at a held minute. Moving the experiment clock changes the amount. When the drink is gone the sheet disappears. On the same route after a mixed meal, clear curved bubbles sit alongside amber oil and rough fragments.
