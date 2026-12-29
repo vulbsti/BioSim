@@ -269,6 +269,7 @@ import { Heartbeat, HeartInPlace, readBeat, useCycle } from "./Heartbeat";
 import { heartLinks } from "./heartLinks";
 import { heartHit, heartNetwork, pumpLink, surfaceReading } from "./heartSurface";
 import { heartReturn } from "./pump";
+import { mealHeart } from "./mealPump";
 import { pumpKey, pumpSteps, routeBeat } from "./beat";
 import { choice, pointAtBody, type PointChoice } from "./pointing";
 import type { VesselGraph } from "../physical/vessel-flow";
@@ -3805,7 +3806,7 @@ export function BodyView(props: Props) {
       ? cargoAt(portion === "Protein" ? "amino" : "glucose", props.frame)
       : undefined;
   const needsCycle =
-    mealPump ||
+    (trip.active && trip.available) ||
     depth?.kind === "oxygen-loop" ||
     runningLabels ||
     !!legTrace ||
@@ -4734,6 +4735,7 @@ export function BodyView(props: Props) {
     let served: ReturnType<typeof suppliedLobe>;
     let supply: BranchMark[] | undefined;
     let pump: ReturnType<typeof heartReturn> | undefined;
+    let deliveryHeart: ReturnType<typeof mealHeart> | undefined;
     turn.current = () => {
       const delta = camera.position.clone().sub(orbit.target);
       delta.x *= -1;
@@ -8667,10 +8669,9 @@ export function BodyView(props: Props) {
       if ((canvas.dataset.drinkPlace ?? "") !== drinkPlace) dirty = true;
       const delivery = foodPlace === "portal" && (zone === "meal-route" || !detail);
       const foodAt = delivery ? live.current.trip.advance(dt) : -1;
-      const pumpPass =
-        foodAt >= 0 && live.current.trip.available && live.current.windows
-          ? foodPassage(live.current.trip.clock.current)
-          : undefined;
+      const chestPass =
+        foodAt >= 0 && live.current.trip.available ? foodPassage(live.current.trip.clock.current) : undefined;
+      const pumpPass = live.current.windows ? chestPass : undefined;
       const muscleRing =
         foodAt >= 0 &&
         live.current.trip.available &&
@@ -8714,8 +8715,8 @@ export function BodyView(props: Props) {
           ? cargoAt(live.current.nutrient === "Protein" ? "amino" : "glucose", f)
           : undefined;
       if (exchange?.direction && !board.querySelector('[data-loupe="food-liver"][data-rect]')) dirty = true;
-      if (pumpPass && beatCycle.current)
-        beatOnRoute = throughValve(beatCycle.current, pumpPass.valve, pumpPass.fraction);
+      if (chestPass && beatCycle.current)
+        beatOnRoute = throughValve(beatCycle.current, chestPass.valve, chestPass.fraction);
       if (
         pumpPass &&
         (oldCycle !== beatCycle.current || !board.querySelector('[data-loupe="food-pump"][data-rect]'))
@@ -10068,6 +10069,20 @@ export function BodyView(props: Props) {
           : undefined;
       const returnTiming = pairedFlow ? routeBeat(pairedFlow, oldBeat, "ra") : undefined;
       if (pump) pump.group.visible = !!(pumping && beatCycle.current);
+      if (chestPass && beatCycle.current && beatOnRoute !== undefined) {
+        if (!deliveryHeart) {
+          deliveryHeart = mealHeart(meshes.structures);
+          scene.add(deliveryHeart.group);
+        }
+        deliveryHeart.group.visible = true;
+        deliveryHeart.update(
+          beatCycle.current,
+          beatOnRoute,
+          chestPass,
+          f.mealBlood[aminoMeal ? "aminoAcids" : "glucose"],
+          aminoMeal,
+        );
+      } else if (deliveryHeart) deliveryHeart.group.visible = false;
       const carrying = zone === "delivery";
       const oxygenRoute = zone === "oxygen" && !live.current.preview;
       if ((carrying || oxygenRoute) && vessels) {
@@ -12613,6 +12628,7 @@ export function BodyView(props: Props) {
       enlarged?.geometry.dispose();
       enlarged?.material.dispose();
       pump?.dispose();
+      deliveryHeart?.dispose();
       joins?.dispose();
       pancreaticOutlet?.dispose();
       arrival?.dispose();

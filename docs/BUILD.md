@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Open the stomach](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway&cut=100&still=1&phase=.62&angle=surface&pose=0,0,1,0,0,0) · [PR 946](https://github.com/vulbsti/BioSim/pull/946). Choose **Find a bite**, then **Contents**, **Gastric juice** and **Folds**. The camera, opening, wave and meal controls hold their positions as the actions above the stomach change.
+**Current work.** [Through the right heart](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&trace=mealCirculating&angle=meal-route&pose=0,0,1,0,0,0&full=1&bloodAt=.430) · [PR 947](https://github.com/vulbsti/BioSim/pull/947). Advance to **Heart → lungs**. Follow the colour through the contracting chamber and into the fork above it. Open the valve and return to the same beat. Compare [amino acids](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&trace=proteinCirculating&angle=meal-route&pose=.61,-.08,.91,0,0,0&full=1&bloodAt=.663) on the way back from the lungs.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** On the blood map, follow the nutrient from the liver past the right heart between 376 and 532 on the replay. The bright cava ends below the atrium. Show its connection with the receiving chamber and the working ventricle at the same beat as the window. Check the left side, both materials and a minute with no tracer.
+**Next visible work.** At 70.6% on the blood map, select the heart. The camera stays still but the inspector changes from outgoing arterial blood to blood arriving on the right. Keep the sample and the appropriate side of the heart, offer a clear return, and restore the held stop in a shared link. Check the portal inlet and a different organ as counterexamples.
 
-**Verification so far.** The 943 suite passed 644 Body and 18 Pulse checks. The 939 walk stopped on the stomach alignment now corrected here. The first digestive cut still takes seconds on integrated graphics. The full 946 browser walk has restarted. The unchanged six-size browser check passed, with the same camera and rectangles on every selection. Compared ten widths around both layout changes in staging. After rotating an already selected bite from 710 to 320 px, the close-up could extend offscreen briefly while the scene resized. The settled view fit. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 943 suite passed 644 Body and 18 Pulse checks. The full browser walk on 946 continues. The first digestive cut still takes seconds on integrated graphics. All 39 assembled-body checks passed on a pinned copy. Examined the four valve passages on both sides and rotated the amino acid map. The production check entered a valve, restored a shared view and returned at the same beat across glucose and amino acids at 1366 and 390 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Follow a meal through the beating heart on the body map · [PR 947](https://github.com/vulbsti/BioSim/pull/947)
+
+Light the moving atrial and ventricular blood spaces that meet the incoming and outgoing vessels. Fit the ventricular necks to the fixed atlas roots and keep the same solved beat in the body, window and opened valve. Allow time between the incoming and outgoing highlights. The glucose and amino acid highlights use separate contrast scales. The readouts remain the modelled blood pools. Both beats illustrate a sequence at the same meal minute.
 
 ### 30 December · Hold the open stomach still on smaller screens · [PR 946](https://github.com/vulbsti/BioSim/pull/946)
 

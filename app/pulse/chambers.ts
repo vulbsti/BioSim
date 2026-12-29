@@ -61,6 +61,9 @@ export function cast(source: T.BufferGeometry, id: Chamber, grain: T.Texture) {
  #endif
  uniform sampler2D grain;
  uniform float selected,sideTint,alpha;
+ #ifdef FOOD_HEART
+ uniform vec3 passage;
+ #endif
  #ifdef LUNG_BLOOD
  uniform float oxygen;
  #endif
@@ -96,6 +99,23 @@ export function cast(source: T.BufferGeometry, id: Chamber, grain: T.Texture) {
  float band=pow(.5+.5*sin(6.283185*stream),4.);
  float fine=pow(.5+.5*cos(18.84956*stream+.19*atlas.z+.26*atlas.x),6.);
  c+=vec3(.32,.83,1.)*current.y*(.064+.38*band+.13*fine)*max(back,1.-smoothstep(7.,41.,min(y,84.-y)));
+ #endif
+ #ifdef FOOD_HEART
+ // The cast is in the valve frame. Sweep from the receiving atrium
+ // along its long axis, then clear the apex first during ejection.
+ float t=passage.x;
+ float z=clamp((pos.z+4.)/62.,0.,1.);
+ float before=mix(clamp((pos.y+40.)/58.,0.,1.),clamp(1.+pos.z/46.,0.,1.),sideTint);
+ float enter=mix(.05+.3*before,.24+.57*z,passage.y);
+ float leave=mix(.92,1.64-.47*z,passage.y);
+ float offset=.11*(coarse-.5);
+ float distanceToFront=min(t-enter,leave-t)+offset;
+ float front=1.-smoothstep(.0,.28,abs(distanceToFront));
+ float band=smoothstep(-.17,.14,distanceToFront);
+ vec3 tint=passage.z>.5?vec3(1.,.414,.301):vec3(1.,.705,.122);
+ vec3 dye=tint*(.36+.69*d+.25*rough)+vec3(.59,.54,.47)*front*(.35+.65*d);
+ dye+=vec3(.32*gloss+.16*edge);
+ c=mix(c,dye,.19+.81*band);
  #endif
  gl_FragColor=vec4(c,alpha);
  }`,
