@@ -2,7 +2,9 @@
 
 uv run --python 3.12 --with opencv-python-headless==4.11.0.86 --with numpy==2.2.6 scripts/surfaces/part_map.py muscle > app/body/muscleMap.json
 
-Add --bounds and redirect to app/body/muscleFit.json to rebuild the camera corrections.
+Use bones or vessels instead of muscle for the other two maps.
+Add --bounds to the muscle or bones command to rebuild the camera corrections
+in app/body/muscleFit.json or app/body/boneFit.json.
 For orientation only. Each part gets its own mask so the index also works
 for deep structures. The mask discards depth, holes and submillimetre edges.
 See public/ATTRIBUTION.md for the source atlases.

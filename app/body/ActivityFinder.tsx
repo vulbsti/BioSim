@@ -30,7 +30,15 @@ import { AnatomyMap, LocationRow, findLocations, mapArea, type Area } from "./Lo
 import { locationsList, type MapKey } from "./landmarks";
 import { SystemMark } from "./Systems";
 import { LayerMap } from "./LayerMap";
-import { muscleIndex, searchParts, type MapPart } from "./layerPicker";
+import {
+  layerLabels,
+  layerIndex,
+  mapLayer,
+  mapLayers,
+  searchParts,
+  type MapPart,
+  type Layer,
+} from "./layerPicker";
 
 export type BrowseHere = { open: () => void; map: () => void };
 export function Explore({
@@ -63,7 +71,7 @@ export function Explore({
   clock: string;
   pause: () => void;
   enter: (d: Destination, fromSelection: boolean) => void;
-  locate: (site: MapKey | "muscle", partId?: string) => void;
+  locate: (site: MapKey | Layer, partId?: string) => void;
   pulse: string;
 }) {
   const modal = useRef<HTMLDialogElement>(null),
@@ -76,25 +84,29 @@ export function Explore({
   const [place, chooseArea] = useState("");
   const [inside, showInside] = useState(false);
   const [local, stay] = useState(false);
-  const [muscles, showMuscles] = useState(false);
-  const [muscleList, setMuscleList] = useState<MapPart[]>();
-  const [indexError, showIndexError] = useState(false);
-  useEffect(() => {
-    if (shown && !muscleList)
-      muscleIndex()
-        .then(setMuscleList)
-        .catch(() => showIndexError(true));
-  }, [shown]);
+  const [layer, setLayer] = useState<Layer>();
+  const [indexes, setIndexes] = useState<Partial<Record<Layer, MapPart[]>>>({});
+  const [indexErrors, setErrors] = useState<Partial<Record<Layer, boolean>>>({});
   const [zone, chooseZone] = useState<Area>("Whole body");
   const [mapping, map] = useState(false),
     [target, highlight] = useState<MapKey>();
+  const needNames = shown && (mapping || !!q.trim());
+  useEffect(() => {
+    if (!needNames) return;
+    for (const key of mapLayers) {
+      if (!indexes[key] && !indexErrors[key])
+        layerIndex(key)
+          .then((items) => setIndexes((v) => ({ ...v, [key]: items })))
+          .catch(() => setErrors((v) => ({ ...v, [key]: true })));
+    }
+  }, [needNames]);
   const body = experiments[id].name + " · " + clock;
   const opener = useRef(open);
   opener.current = open;
   const origin = locationsList.find((k) => k === selected);
   function locateMode() {
     map(true);
-    showMuscles(!q.trim() && selected === "muscle");
+    setLayer(!q.trim() ? mapLayer(selected) : undefined);
     showInside(false);
     filter(null);
     chooseArea("");
@@ -112,7 +124,7 @@ export function Explore({
     stay(near);
     showInside(false);
     map(onMap);
-    showMuscles(onMap && selected === "muscle");
+    setLayer(onMap ? mapLayer(selected) : undefined);
     chooseZone(onMap && origin ? mapArea(origin) : "Whole body");
     highlight(onMap ? origin : undefined);
     pause();
@@ -219,15 +231,30 @@ export function Explore({
   const sites = (mapping || (!inside && !place && !category && q.trim()) ? findLocations(q) : []).filter(
     (k) => !mapping || zone === "Whole body" || mapArea(k) === zone,
   );
-  const named = useMemo(
-    () => (shown && muscleList && (mapping || q.trim()) ? searchParts(muscleList, q) : []),
-    [shown, muscleList, q, mapping],
-  );
-  // A specific name can be searched from either map. Keep the existing
-  // organ result first for ambiguous queries such as "chest".
-  const showLayer =
-    mapping &&
-    (muscles ? named.length > 0 || !sites.length : !!q.trim() && named.length > 0 && !sites.length);
+  const matching = useMemo(() => {
+    const found: Partial<Record<Layer, MapPart[]>> = {};
+    if (needNames)
+      for (const key of mapLayers) {
+        const items = indexes[key];
+        if (items) found[key] = searchParts(items, q);
+      }
+    return found;
+  }, [indexes, needNames, q]);
+  // A name from another layer can be entered directly. Prefer the current layer,
+  // then a matching organ, then an exact atlas name over a partial match.
+  const firstMatch = q.trim()
+    ? (mapLayers.find((k) => matching[k]?.[0]?.name.toLowerCase() === q.trim().toLowerCase()) ??
+      mapLayers.find((k) => matching[k]?.length))
+    : undefined;
+  const showLayer = !mapping
+    ? undefined
+    : layer && (!q.trim() || matching[layer]?.length || !indexes[layer])
+      ? layer
+      : sites.length
+        ? undefined
+        : (firstMatch ?? layer);
+  const resultsLayer = showLayer ?? firstMatch;
+  const named = (resultsLayer && matching[resultsLayer]) || [];
   const offerParts = !!(
     !mapping &&
     !place &&
@@ -237,15 +264,19 @@ export function Explore({
     named.length &&
     !sites.length &&
     !featured &&
-    (!visible.length || query.locating || /\b(biceps|triceps|deltoid|frontalis|gastrocnemius)\b/i.test(q))
+    (!visible.length ||
+      query.locating ||
+      /\b(biceps|triceps|deltoid|frontalis|gastrocnemius|artery|vein|femur|patella|kneecap|shin|bone)\b/i.test(
+        q,
+      ))
   );
-  const chooseMuscle = (p: MapPart) => {
+  const choosePart = (p: MapPart) => {
     modal.current?.close();
-    locate("muscle", p.id);
+    locate(p.layer, p.id);
   };
-  function openMuscles() {
+  function openParts() {
     locateMode();
-    showMuscles(true);
+    setLayer(firstMatch);
   }
   // Offer the same search in Examples before clearing the question. Merely
   // switching the list must never change a meal or introduce new inputs.
@@ -329,7 +360,7 @@ export function Explore({
                       type="button"
                       aria-pressed={!showLayer}
                       onClick={() => {
-                        showMuscles(false);
+                        setLayer(undefined);
                         search("");
                         chooseZone("Whole body");
                         highlight(undefined);
@@ -337,16 +368,20 @@ export function Explore({
                     >
                       Organs
                     </button>
-                    <button
-                      type="button"
-                      aria-pressed={showLayer}
-                      onClick={() => {
-                        showMuscles(true);
-                        if (!named.length) search("");
-                      }}
-                    >
-                      Muscles
-                    </button>
+                    {mapLayers.map((key) => (
+                      <button
+                        key={key}
+                        type="button"
+                        aria-pressed={showLayer === key}
+                        onClick={() => {
+                          setLayer(key);
+                          if (!matching[key]?.length) search("");
+                          chooseZone("Whole body");
+                        }}
+                      >
+                        {layerLabels[key]}
+                      </button>
+                    ))}
                   </div>
                 )}
                 {!mapping && (
@@ -387,8 +422,12 @@ export function Explore({
                     placeholder={
                       mapping
                         ? showLayer
-                          ? "Find a muscle, e.g. right biceps"
-                          : "Find an organ, muscle or area"
+                          ? showLayer === "bones"
+                            ? "Find a bone, e.g. kneecap"
+                            : showLayer === "vessels"
+                              ? "Find a vessel, e.g. femoral vein"
+                              : "Find a muscle, e.g. right biceps"
+                          : "Find an organ, muscle, bone or vessel"
                         : inside
                           ? "Search inside views"
                           : "Organ or question, e.g. “Why do I sweat?”"
@@ -459,22 +498,23 @@ export function Explore({
                 </span>
               </div>
               {shown && showLayer ? (
-                muscleList ? (
+                indexes[showLayer] ? (
                   <LayerMap
-                    key={partId}
-                    items={muscleList}
+                    key={showLayer + partId}
+                    layer={showLayer}
+                    items={indexes[showLayer]!}
                     matches={named}
                     q={q.trim()}
                     listRef={results}
                     clear={() => search("")}
-                    current={selected === "muscle" ? partId : undefined}
-                    choose={chooseMuscle}
+                    current={selected === showLayer ? partId : undefined}
+                    choose={choosePart}
                   />
                 ) : (
                   <div className="mapHeading" role="status">
-                    {indexError
-                      ? "Couldn’t load the muscle outlines. Choose Organs or reload to try again."
-                      : "Loading muscle outlines…"}
+                    {indexErrors[showLayer]
+                      ? "Couldn’t load these outlines. Try another layer or reload."
+                      : "Loading outlines…"}
                   </div>
                 )
               ) : (
@@ -528,11 +568,11 @@ export function Explore({
                       </a>
                     )}
                     {featured && visible.length > 0 && <div className="mapHeading">Related scenes</div>}
-                    {offerParts && (
-                      <button className="destination locationRow" onClick={openMuscles}>
+                    {offerParts && firstMatch && (
+                      <button className="destination locationRow" onClick={openParts}>
                         <Search size={16} />
                         <div>
-                          <strong>Find in muscles</strong>
+                          <strong>Find in {layerLabels[firstMatch].toLowerCase()}</strong>
                           <span>
                             {named[0].label}
                             {named.length > 1 ? " · " + (named.length - 1) + " more" : ""}

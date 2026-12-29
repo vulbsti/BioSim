@@ -1,3 +1,4 @@
+import boneFits from "./boneFit.json" with { type: "json" };
 import muscleFits from "./muscleFit.json" with { type: "json" };
 import { sacScale } from "./gallbladderProfile";
 import { attachChestMotion, ribIndex, layerNumber } from "./chestWall";
@@ -1768,12 +1769,14 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
     const g = mergeBodyParts(gs);
     if (sources.has(k)) {
       const groups = catalog(sources.get(k)!, k);
-      // Eight source bounds include unused vertices or detached specks.
-      // Fit the marker and magnifier to the visible body of the muscle.
+      // Some source bounds include unused vertices or detached specks.
+      // Fit the marker and magnifier to the visible part.
       // All original indices stay in the drawing and picking range.
-      if (k === "muscle")
+      const fits: Record<string, number[][]> | undefined =
+        k === "muscle" ? muscleFits : k === "bones" ? boneFits : undefined;
+      if (fits)
         for (const part of groups) {
-          const box = muscleFits[part.id as keyof typeof muscleFits];
+          const box = fits[part.id];
           if (!box) continue;
           part.bounds.min.fromArray(box[0]);
           part.bounds.max.fromArray(box[1]);

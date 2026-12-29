@@ -346,6 +346,39 @@ test("the assembled body retains every selectable range, group and connection", 
     assert.equal(matches("right biceps femoris").length, 2);
     assert.equal(matches("right adrenal gland").length, 0);
   });
+  await t.test("bone and vessel maps use the same side, name and target as the anatomy", async () => {
+    const { layerIndex, searchParts } = await import("../../app/body/layerPicker");
+    for (const layer of ["bones", "vessels"] as const) {
+      const items = await layerIndex(layer);
+      const keys = layer === "bones" ? (["bones"] as const) : (["vessels", "veins"] as const);
+      const parts = keys.flatMap((key) => detailsFor(body.get(key)!.geometry));
+      const byId = new Map(items.map((p) => [p.id, p]));
+      assert.equal(items.length, parts.length);
+      assert.equal(byId.size, parts.length);
+      assert.equal(new Set(items.map((p) => p.label)).size, items.length);
+      for (const part of parts) {
+        const map = byId.get(part.id)!;
+        assert.equal(map.layer, layer);
+        assert.equal(map.key, part.key);
+        assert.equal(map.name, part.name);
+        assert.ok(map.width > 0 && map.height > 0, part.name);
+        const c = part.bounds.getCenter(new T.Vector3());
+        assert.ok(Math.hypot(map.x - 450 - c.x, map.y - 1735 + c.y) < 4, part.name);
+      }
+      const pick = (q: string) => searchParts(items, q)[0]?.name;
+      if (layer === "bones") {
+        assert.equal(pick("right kneecap"), "Right patella");
+        assert.equal(pick("Where is my left shin bone?"), "Left tibia");
+        assert.equal(pick("right shoulder blade"), "Right scapula");
+        assert.equal(pick("thigh artery"), undefined);
+      } else {
+        assert.equal(pick("right vein behind knee"), "Right popliteal vein");
+        assert.equal(pick("left femoral artery"), "Left femoral artery");
+        assert.equal(pick("right radial artery"), "Right radial artery");
+        assert.equal(pick("right thigh bone"), undefined);
+      }
+    }
+  });
   await t.test("the muscle layer explains its visible entries without confusing similar labels", async () => {
     const { muscleActions } = await import("../../app/body/muscleActions");
     const layer = detailsFor(body.get("muscle")!.geometry);
@@ -1608,12 +1641,46 @@ test("the assembled body retains every selectable range, group and connection", 
       walk.project(pin, "heart");
       assert.ok(point.applyMatrix4(heart.matrix).distanceTo(pin) < 0.001);
     }
+    // Both the loupe and the marker must use the geometry under the
+    // cursor at the frozen phase, including an ankle far from its rest pose.
+    for (const [key, id] of [
+      ["bones", "FJ3381"],
+      ["vessels", "FJ2143"],
+      ["veins", "FJ2171"],
+    ] as const) {
+      const source = body.get(key)!;
+      const part = detailsFor(source.geometry).find((d) => d.id === id)!;
+      const mesh = new T.Mesh(closeUp(source.geometry, part, false), source.material.clone());
+      try {
+        for (const t of [0.08, 0.72]) {
+          walk.show(true, t, mesh, key, part);
+          assert.equal(mesh.frustumCulled, false);
+          const fitted = new T.Box3();
+          walk.fitPart(part, t, fitted);
+          const v = new T.Vector3(),
+            shown = new T.Box3(),
+            data = mesh.geometry.getAttribute("position");
+          for (let i = 0; i < data.count; i++) {
+            v.fromBufferAttribute(data, i);
+            walk.project(v, key, mesh, i);
+            shown.expandByPoint(v);
+          }
+          assert.ok(
+            shown.min.distanceTo(fitted.min) < 0.001 && shown.max.distanceTo(fitted.max) < 0.001,
+            part.name,
+          );
+        }
+      } finally {
+        mesh.geometry.dispose();
+        mesh.material.dispose();
+      }
+    }
     const vastus = detailsFor(muscles.geometry).find((part) => part.id === "FJ1443")!;
     const enlarged = new T.Mesh(closeUp(muscles.geometry, vastus, true), muscles.material.clone());
     const point = new T.Vector3(),
       box = new T.Box3();
     for (const phase of [0.12, 0.74972]) {
-      walk.fitMuscle(vastus, phase, box);
+      walk.fitPart(vastus, phase, box);
       walk.show(true, phase, enlarged, "muscle", vastus);
       assert.equal(enlarged.material.uniforms.takingStep.value, true);
       assert.equal(enlarged.material.defines.STEP, 1);

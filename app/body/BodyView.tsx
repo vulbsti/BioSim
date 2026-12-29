@@ -351,7 +351,16 @@ import { inGap, onStripe } from "../simulation/coneLight";
 import { enterCone, compareCone, signalCone } from "./coneSignalStudy";
 import { TargetDistance } from "./FocusPanel";
 import { walkRead, WalkControl, Signals } from "./StrideControls";
-import { calfMoment, legSample, legWall, heartEnd, lungEnd, routeChamber, type LegTrace } from "./legTrace";
+import {
+  calfMoment,
+  legSample,
+  legWall,
+  vesselRoute,
+  heartEnd,
+  lungEnd,
+  routeChamber,
+  type LegTrace,
+} from "./legTrace";
 import {
   LegChoice,
   LegInspection,
@@ -568,7 +577,7 @@ type Props = {
   ) => void;
   enterInside: Ref<InsideView>;
   guidedPassage: boolean;
-  locate: (region: Region) => void;
+  locate: (region: Region, partId?: string) => void;
   openMap: () => void;
   otherRun: string;
   seekExperiment: (index: number) => void;
@@ -1666,15 +1675,22 @@ export function BodyView(props: Props) {
   );
   const storeTrace = props.visits.here.wholeMetric;
   const mealResponse = props.id === "meal" && props.series.trial === "sensitivity" && portion === "Carbs";
-  const inspectingMuscle = props.preview === "muscle" && !props.watch?.active;
+  const onLayer =
+    !props.watch?.active &&
+    !props.routeActive &&
+    (props.preview === "muscle" || props.preview === "bones" || props.preview === "vessels")
+      ? props.preview
+      : null;
+  const inspectingMuscle = onLayer === "muscle";
+  const partName = onLayer === "bones" ? "bone" : onLayer === "vessels" ? "vessel" : "muscle";
   const options = useMemo(
     () =>
-      layer || inspectingMuscle
-        ? parts.filter((p) => region(p.key) === (inspectingMuscle ? "muscle" : organ))
+      layer || onLayer
+        ? parts.filter((p) => region(p.key) === (onLayer ?? organ))
         : surfaceRegion === "lungs" || breathing
           ? groupBranches(parts.filter((p) => p.key === "bronchi"))
           : [],
-    [parts, layer, organ, surfaceRegion, breathing, inspectingMuscle],
+    [parts, layer, organ, surfaceRegion, breathing, onLayer],
   );
   const tracingBlood = organ === "vessels" && !depth && view.split("~")[0] === "activity";
   const bed = traceRegion(view);
@@ -1826,8 +1842,7 @@ export function BodyView(props: Props) {
     props.focus === "gut" &&
     selection?.key === "gut" &&
     closeId.replace(/~activity$/, "") === selection.id.replace(/~activity$/, "");
-  const close =
-    !inspectingMuscle && !!selection && (savedClose.current || closeId === selection.id || sameLoop);
+  const close = !onLayer && !!selection && (savedClose.current || closeId === selection.id || sameLoop);
   const partPicker = layer || isolated === "bronchi";
   const actionCue = !props.pullSite && !close ? muscleCue(selection) : undefined;
   const familyCue =
@@ -3124,6 +3139,23 @@ export function BodyView(props: Props) {
   const [allLabels, labelAnatomy] = useState(false);
   const [traceLeg, setTraceLeg] = useState<LegTrace | undefined>(mark?.leg);
   const directWall = useRef(false);
+  const [sourceVessel, returnVessel] = useState("");
+  const routeFromSelection =
+    onLayer === "vessels" && selection && props.id === "run" ? vesselRoute(selection.id) : undefined;
+  function traceSelectedVessel() {
+    if (!routeFromSelection || !selection) return;
+    returnVessel(selection.id);
+    directWall.current = false;
+    labelAnatomy(false);
+    props.select(null);
+    pickLegWall(routeFromSelection.wall.id);
+    setTraceLeg(routeFromSelection.direction);
+  }
+  function finishRoute() {
+    followLeg();
+    if (sourceVessel) props.locate("vessels", sourceVessel);
+    returnVessel("");
+  }
   function chooseLegSite(site: string) {
     if (!site && directWall.current) {
       directWall.current = false;
@@ -3557,7 +3589,7 @@ export function BodyView(props: Props) {
   );
   // The landmarks and live tissue windows share the same margins.
   // A link with the other tissue clock came from the two-window view.
-  const naming = inspectingMuscle || lungWindow;
+  const naming = !!onLayer || lungWindow;
   const [namedWindows, setNamedWindows] = useState<boolean | undefined>(
     (props.preview === "muscle" || props.preview === "lungs") && mark?.fibreAt !== undefined
       ? true
@@ -3793,6 +3825,10 @@ export function BodyView(props: Props) {
   const pairChoice = together && props.changeCondition ? conditionFor(props.series) : undefined;
   const tissueAtLeg = useMemo(() => legSample(legTrace, legSite, stepping), [legTrace, legSite, stepping]);
   function followLeg(next?: LegTrace) {
+    if (sourceVessel && next && next === legTrace) {
+      finishRoute();
+      return;
+    }
     directWall.current = false;
     const matching =
       next && next !== legTrace
@@ -3818,13 +3854,14 @@ export function BodyView(props: Props) {
     } else setClose("");
     if (!depth) returnToPart.current = "";
     setFilter("");
-  }, [selection, inside, inspectingMuscle]);
+  }, [selection, inside, onLayer]);
   // Keep cuts, context and chosen viewpoints through cross-organ jumps.
   // Starting an experiment again clears both the fittings and the controls.
   const formerExperiment = useRef(props.experiment);
   useEffect(() => {
     if (formerExperiment.current === props.experiment) return;
     formerExperiment.current = props.experiment;
+    returnVessel("");
     trip.close();
     setOpenings({});
     labelAnatomy(false);
@@ -4107,7 +4144,7 @@ export function BodyView(props: Props) {
     !props.pullSite;
   function approachMuscle() {
     if (!selection) return;
-    if (inspectingMuscle) {
+    if (onLayer) {
       savedClose.current = true;
       props.enter();
     }
@@ -4277,8 +4314,7 @@ export function BodyView(props: Props) {
   const receivedSoFar = intake ? Math.round(fullAmount * intake.share * 10) / 10 : undefined;
   const total = props.shares.reduce((a, [key]) => a + props.frame[key], 0);
   const showBar =
-    !props.swallow?.sequence &&
-    (onTube || (props.shares.length > 0 && (!inside || inspectingMuscle) && !monitoring));
+    !props.swallow?.sequence && (onTube || (props.shares.length > 0 && (!inside || onLayer) && !monitoring));
   const renalSplit = props.id === "drink" && renalSection;
   const lowFilter = props.series.trial === "filtration";
   const offerRates = props.waterBalance !== null;
@@ -4683,12 +4719,12 @@ export function BodyView(props: Props) {
         const { selection, zone } = live.current;
         if (selection && zone === "close") {
           if (selection.key === "muscle" && live.current.stepping && walker)
-            walker.fitMuscle(selection, strideAt.current, box);
+            walker.fitPart(selection, strideAt.current, box);
           else box.copy(selection.bounds);
           if (pull?.tendon) {
             if (live.current.stepping && walker) {
               const end = new T.Box3();
-              walker.fitMuscle(pull.tendon, strideAt.current, end);
+              walker.fitPart(pull.tendon, strideAt.current, end);
               box.union(end);
             } else box.union(pull.tendon.bounds);
           }
@@ -7842,9 +7878,17 @@ export function BodyView(props: Props) {
       const nearHead =
         headSkin && ray.ray.distanceSqToPoint(headSkin.localToWorld(new T.Vector3(0, 1586, -12))) < 151 * 151;
       const limbsOnly = working && !!live.current.preview && live.current.preview !== "muscle";
+      const pickLayer =
+        !focus &&
+        !live.current.watch?.active &&
+        !live.current.routeActive &&
+        (live.current.preview === "bones" || live.current.preview === "vessels")
+          ? live.current.preview
+          : null;
       const candidates = [...meshes.values()].filter((m) => {
         if (!m.visible) return false;
         const key = m.name as Piece;
+        if (pickLayer) return region(key) === pickLayer;
         if (key === "skin" && nearHead) return true;
         if (isLayer(focus)) return region(key) === focus;
         if (storing)
@@ -7870,6 +7914,14 @@ export function BodyView(props: Props) {
         );
       });
       const contacts = focus === "lungs" ? [] : ray.intersectObjects(candidates);
+      // A named layer on the body has the same hit targets as its isolated view.
+      // Do this before checking any of the experiment overlays behind it.
+      if (pickLayer) {
+        const first = contacts[0];
+        if (!first) return;
+        const item = picked((first.object as T.Mesh).geometry, first.faceIndex ?? -1);
+        return item ? path(title(item), item.id === selection?.id ? "" : item.id) : undefined;
+      }
       // In the digestion window the liver is cut away exactly over
       // the stomach. Skip it only when both the mask and overlap exist.
       const stomachLayer = meshes.get("stomach")?.material;
@@ -8711,7 +8763,7 @@ export function BodyView(props: Props) {
         if (
           oldSelection !== selection ||
           oldZone !== zone ||
-          (!!walker?.active !== stepping && selection?.key === "muscle")
+          (!!walker?.active !== stepping && selection && stridePieces.has(selection.key))
         ) {
           pull?.dispose();
           pull = selection?.key === "muscle" && !mode ? musclePull(scene, meshes, selection.id) : undefined;
@@ -8791,11 +8843,12 @@ export function BodyView(props: Props) {
               for (let i = 0; i < contact.count; i++) contact.setX(i, contact.getX(i) * 0.37);
             }
             if (selection.key === "bronchi" && zone !== "close") protectSelection(material);
-            if (selection.key === "muscle") {
+            if (selection.key === "muscle" || isLayer(live.current.preview)) {
               // Draw after the faded layers. Otherwise stacked translucent
               // surfaces obscure a deep muscle, particularly in the neck.
               enlarged.renderOrder = 2;
               material.transparent = true;
+              if (selection.key !== "muscle") material.uniforms.context.value = 0.18;
             }
             scene.add(enlarged);
             const family = branchLens.current?.dataset.lobe ?? branchLens.current?.dataset.segment;
@@ -12077,7 +12130,7 @@ export function BodyView(props: Props) {
         );
       }
       const partLens = fibreLens.current ?? muscleLens.current;
-      if (partLens && enlarged && selection?.key === "muscle" && !mode && zone !== "close") {
+      if (partLens && enlarged && selection && !mode && zone !== "close") {
         let fibres;
         if (fibreLens.current) {
           if (moving) passage.current = wrap(passage.current + dt / passageSeconds(f.muscleFlow));
@@ -12098,7 +12151,8 @@ export function BodyView(props: Props) {
           }
           fibres.update(f, 0, breath, "", 1, passage.current, false);
         }
-        if (stepping && walker) walker.fitMuscle(selection, strideAt.current, lensBounds);
+        if (stepping && walker && stridePieces.has(selection.key))
+          walker.fitPart(selection, strideAt.current, lensBounds);
         else lensBounds.copy(selection.bounds);
         loupes ??= mealWindows(renderer, canvas);
         loupes.part(
@@ -12122,8 +12176,9 @@ export function BodyView(props: Props) {
         // The atlas centre can still be on screen when the upper
         // half of the heart is cropped by the abdominal view.
         organProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-        if (where === "muscle" && selection?.key === "muscle") {
-          if (stepping && walker) walker.fitMuscle(selection, strideAt.current, organBounds);
+        if (isLayer(where) && selection) {
+          if (stepping && walker && stridePieces.has(selection.key))
+            walker.fitPart(selection, strideAt.current, organBounds);
           else organBounds.copy(selection.bounds);
         } else organBounds.copy(reference.geometry.boundingBox!);
         organBounds.applyMatrix4(organProjection);
@@ -12139,14 +12194,13 @@ export function BodyView(props: Props) {
           p.z <= 1;
         if (!cue.hidden) {
           const cropped = Math.abs(p.y) < 1.12;
-          const top =
-            where === "muscle"
-              ? p.y < 0
-                ? 0.72
-                : 0.24
-              : p.y > 0 && cropped
-                ? Math.min(0.4, 0.5 * (1 - min.y) + 0.09)
-                : 0.17;
+          const top = isLayer(where)
+            ? p.y < 0
+              ? 0.72
+              : 0.24
+            : p.y > 0 && cropped
+              ? Math.min(0.4, 0.5 * (1 - min.y) + 0.09)
+              : 0.17;
           cue.style.top = canvas.offsetTop + Math.max(40, canvas.clientHeight * top) + "px";
           cue.style.setProperty("--toward", Math.atan2(p.x * camera.aspect, p.y) + "rad");
         }
@@ -12230,6 +12284,7 @@ export function BodyView(props: Props) {
               !!board.querySelector('[data-loupe="exercise-heart"]:is([data-rect],[data-shortcut])')) ||
             (!!pair && (canvas.clientWidth < 730 || pair.some(({ region }) => k === region))) ||
             ((!!slice || (!!inset && canvas.clientWidth < 940)) && dir > 0) ||
+            (isLayer(live.current.preview) && live.current.preview !== "muscle") ||
             (selection?.key === "muscle" && (live.current.preview === "muscle" || k === "muscle")) ||
             !!branch ||
             zone === "oxygen" ||
@@ -12620,7 +12675,7 @@ export function BodyView(props: Props) {
                   return;
                 }
                 const next = (e.target.value as Region) || null;
-                if (!next || (isLayer(next) && next !== "muscle")) props.select(next);
+                if (!next) props.select(null);
                 else props.locate(next);
               }}
             >
@@ -12904,23 +12959,27 @@ export function BodyView(props: Props) {
         options.length > 0 && (
           <MuscleGuide host={guideHost} parts={options} choose={muscleParts ? study : props.musclePreview} />
         )}
-      {state === "ready" && inspectingMuscle && (
-        <div className="mealSwitch muscleChoice" role="group" aria-label="Inspect a muscle in place">
+      {state === "ready" && onLayer && (
+        <div
+          className="mealSwitch muscleChoice"
+          role="group"
+          aria-label={"Inspect a " + partName + " in place"}
+        >
           <button
             className="partSearch"
-            title="Find a muscle"
-            aria-label="Find a muscle"
+            title={"Find a " + partName}
+            aria-label={"Find a " + partName}
             aria-haspopup="dialog"
             onClick={props.openMap}
           >
             <Search size={15} />
           </button>
           <select
-            aria-label="Choose a muscle"
+            aria-label={"Choose a " + partName}
             value={selection?.id ?? ""}
-            onChange={(e) => props.musclePreview(e.target.value)}
+            onChange={(e) => (inspectingMuscle ? props.musclePreview(e.target.value) : study(e.target.value))}
           >
-            <option value="">All muscles</option>
+            <option value="">All {partName}s</option>
             {options.map((part) => (
               <option key={part.id} value={part.id}>
                 {part.name}
@@ -12928,7 +12987,7 @@ export function BodyView(props: Props) {
             ))}
           </select>
           {selection ? (
-            <button onClick={() => props.musclePreview("")}>Show all</button>
+            <button onClick={() => (inspectingMuscle ? props.musclePreview("") : study(""))}>Show all</button>
           ) : (
             !together && (
               <button aria-label="Turn body around" onClick={() => turn.current()}>
@@ -12936,7 +12995,7 @@ export function BodyView(props: Props) {
               </button>
             )
           )}
-          <button onClick={() => props.inspect("muscle")}>Full body</button>
+          <button onClick={() => props.inspect(onLayer)}>Full body</button>
         </div>
       )}
       {state === "ready" && props.routeActive && (
@@ -13185,6 +13244,12 @@ export function BodyView(props: Props) {
             }
           >
             {!depth.bladderView &&
+              !(
+                props.returnToBody &&
+                depth.back === "Back to body" &&
+                depth.parent.endsWith("~body") &&
+                ["knee", "joint", "elbow"].includes(depth.kind)
+              ) &&
               !(
                 maximized &&
                 props.returnToBody &&
@@ -22006,13 +22071,13 @@ export function BodyView(props: Props) {
         !depth &&
         ((localArea && !(localArea === "abdomen" && detail)) ||
           ((heartWindow || lungWindow) && !chest) ||
-          (inspectingMuscle && selection?.key === "muscle")) && (
+          (onLayer && selection)) && (
           <button
             ref={beyond}
             className="offscreenOrgan"
             hidden
             onClick={() => {
-              if (inspectingMuscle) {
+              if (onLayer) {
                 if (detail) showAll(props.id);
                 else zoom.current(0);
               } else if (localArea === "abdomen" && (props.id === "meal" || props.id === "drink"))
@@ -22022,7 +22087,7 @@ export function BodyView(props: Props) {
             }}
           >
             <span aria-hidden="true">↑</span>
-            {inspectingMuscle ? "Show on body" : "Show " + organs[props.preview][0].toLowerCase()}
+            {onLayer ? "Show on body" : "Show " + organs[props.preview][0].toLowerCase()}
           </button>
         )}
       {!lungWindow &&
@@ -22044,8 +22109,8 @@ export function BodyView(props: Props) {
       {!depth &&
         !close &&
         !props.pullSite &&
-        selection?.key === "muscle" &&
-        (organ === "muscle" || inspectingMuscle) &&
+        selection &&
+        ((selection.key === "muscle" && organ === "muscle") || onLayer) &&
         (sampledMuscle ? (
           <div className="muscleLens fibrePreview" ref={fibreLens}>
             <i aria-hidden />
@@ -22099,7 +22164,14 @@ export function BodyView(props: Props) {
             </span>
           </button>
         ))}
-      {inspectingMuscle && props.id === "run" && selection && (
+      {routeFromSelection && (
+        <button className="partMove" onClick={traceSelectedVessel}>
+          <span>
+            Follow flow <ChevronRight size={13} />
+          </span>
+        </button>
+      )}
+      {((inspectingMuscle && props.id === "run") || onLayer === "bones") && selection && (
         <MovementLink
           part={selection.id}
           selected={movingAttachment(selection.id, props.pullSite)}
@@ -23024,9 +23096,15 @@ export function BodyView(props: Props) {
               onRoute
             />
           ) : legTrace ? (
-            <LegInspection trace={legTrace} site={legSite} pick={chooseLegSite} close={() => followLeg()} />
+            <LegInspection
+              trace={legTrace}
+              site={legSite}
+              pick={chooseLegSite}
+              returning={!!sourceVessel}
+              close={finishRoute}
+            />
           ) : (
-            !inspectingMuscle &&
+            !onLayer &&
             !lungWindow &&
             !heartWindow &&
             inBodyDrop === undefined &&

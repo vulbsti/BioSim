@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [Find a specific muscle in a meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&live=1&still=1) · [PR 927](https://github.com/vulbsti/BioSim/pull/927). Open **Explore** and type **Where is my right biceps?** Choose **Find in muscles**, then an upper arm entry. Use the magnifying glass beside its name to find **right calf**. Turn the figure and select the calf. **Show on body** widens the picture on request. Enter, choose **Close-up**, then go back.
+**Current work.** [Find a kneecap and follow blood through the thigh](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1&organ=bones&scope=body&view=FJ3381&phase=.4) · [PR 928](https://github.com/vulbsti/BioSim/pull/928). Choose **Bend knee**, change the angle, open **Joint view**, then go back. Use the magnifying glass to find **right femoral artery**. Choose **Follow flow** and switch from **To legs** to **To heart**. **Back to vessel** restores the artery. Try the same selection by tapping the skeleton after **Show all**.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Carry the same in-place workflow to named bones and blood vessels. Prioritise a useful next action from a selected structure, such as motion at the knee or following blood through the thigh. Do not infer branch-level flow, loading or disease from the location alone.
+**Next visible work.** Start at the ordinary Meal and Water screens without a deep link. Compare what the visitor sees at the body, first wall opening and deepest position. Keep the same material and point of view intelligible as a passage opens. Verify the inactive case alongside the active one and keep shortcuts out of the way on phones.
 
-**Verification so far.** The 925 full run passed 635 Body and 18 Pulse checks. The 926 browser rerun includes the repair for the mitral search. The last complete 906 walk passed Body, fallback, Pulse and both oxygen routes. The assembled-body group passed 37 checks including every muscle outline, name and selection centre. Verified selecting a calf on the reversed map, keeping the abdominal camera fixed until Show on body, entering and returning at the same minute, neck and biceps selection in Water and Heat, stride, elbow, glycogen and protein at 1366 and 390 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 925 full run passed 635 Body and 18 Pulse checks. The 926 browser rerun includes the repair for the mitral search. The last complete 906 walk passed Body, fallback, Pulse and both oxygen routes. All 38 assembled-body checks passed, including part positions, names and moving geometry. Checked the organ and muscle routes, knee bend, artery, matched vein, close-up and restoration of camera, canvas, stride and minute at 1366 and 390 px. A direct pick of the thigh bone and a change to the upper arm also reached the intended parts. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Select bones and vessels in place and reach a working joint or blood route · [PR 928](https://github.com/vulbsti/BioSim/pull/928)
+
+The map adds all 320 skeletal and 1,065 vascular entries in the current atlas. A tap in the 3D body, map shape, name or search result selects the same structure. Other layers recede. The lens and the held walking pose follow the same geometry. Supported bones lead to the elbow or right knee. In Exercise, the named leg circuit connects the selected vessel to the pump, lung, pelvic junction or a tissue example. Returning restores the original vessel even after switching sides of the circuit. The map simplifies surfaces and preserves overlap in a single reference pose. Values for the whole circulation or tissue do not measure a named vessel.
 
 ### 29 December · Find an individual muscle in place across all four experiments · [PR 927](https://github.com/vulbsti/BioSim/pull/927)
 

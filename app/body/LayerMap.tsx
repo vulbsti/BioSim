@@ -1,7 +1,7 @@
 import { ChevronRight, RotateCw } from "lucide-react";
 import { useLayoutEffect, useMemo, useState, type RefObject } from "react";
 import { locationPaths } from "./locationGuide";
-import type { Group, MapPart } from "./layerPicker";
+import { layerLabels, partNoun, type Layer, type Group, type MapPart } from "./layerPicker";
 
 const frames = {
   "Whole body": "82 -10 736 1780",
@@ -22,6 +22,7 @@ function fit(list: MapPart[], group: Area) {
 }
 
 export function LayerMap({
+  layer,
   items,
   matches,
   q,
@@ -30,6 +31,7 @@ export function LayerMap({
   listRef,
   clear,
 }: {
+  layer: Layer;
   items: MapPart[];
   matches: MapPart[];
   q: string;
@@ -53,7 +55,17 @@ export function LayerMap({
   );
   const showing = useMemo(() => new Set(results), [results]);
   const selected = target && showing.has(target) ? target : q ? results[0] : undefined;
-  const heading = results.length === 1 ? "1 muscle" : results.length + " muscle entries";
+  const noun = partNoun(layer);
+  const heading = results.length === 1 ? "1 " + noun + " entry" : results.length + " " + noun + " entries";
+  const vascular = layer === "vessels";
+  const tint = (p: MapPart) =>
+    p.key === "veins"
+      ? "#75adf2"
+      : p.key === "vessels"
+        ? "#f38276"
+        : p.key === "bones"
+          ? "#e5dbc4"
+          : "#df8d7b";
   const order = useMemo(() => (back ? [...items].reverse() : items), [items, back]);
   const crop = fit(q ? results : [], zone);
   const [x, y, width, height] = crop.split(" ").map(Number);
@@ -62,7 +74,8 @@ export function LayerMap({
     const list = listRef.current;
     if (!list) return;
     list.scrollTop = 0;
-    const row = !q && current ? list.querySelector<HTMLElement>('[data-muscle-id="' + current + '"]') : null;
+    const row =
+      !q && current ? list.querySelector<HTMLElement>('[data-structure-id="' + current + '"]') : null;
     if (row)
       list.scrollTop = Math.max(
         0,
@@ -88,6 +101,11 @@ export function LayerMap({
                 <stop offset=".69" stopColor="#d97e69" />
                 <stop offset="1" stopColor="#89433d" />
               </linearGradient>
+              <linearGradient id="boneShade">
+                <stop offset="0" stopColor="#928070" />
+                <stop offset=".45" stopColor="#efe8d5" />
+                <stop offset="1" stopColor="#b8a897" />
+              </linearGradient>
             </defs>
             <g transform={back ? "translate(900) scale(-1 1)" : undefined}>
               <path className="figureBorder" d={locationPaths.skin} />
@@ -99,12 +117,31 @@ export function LayerMap({
                     <path
                       d={p.d}
                       key={p.id}
-                      data-piece={p.id}
-                      fill={hit ? "url(#fibreShade)" : "#745661"}
+                      data-piece={q && p === selected ? undefined : p.id}
+                      fill={
+                        hit
+                          ? vascular
+                            ? tint(p)
+                            : layer === "bones"
+                              ? "url(#boneShade)"
+                              : "url(#fibreShade)"
+                          : "#526679"
+                      }
                       fillOpacity={lit ? 0.95 : hit ? 0.49 : 0.34}
-                      stroke={lit ? "#4f2620" : "#46333a"}
+                      stroke={
+                        vascular
+                          ? hit
+                            ? tint(p)
+                            : "#577080"
+                          : lit
+                            ? layer === "bones"
+                              ? "#625849"
+                              : "#4f2620"
+                            : "#3c4555"
+                      }
+                      strokeOpacity={lit ? 1 : hit ? 0.52 : 0.4}
                       vectorEffect="non-scaling-stroke"
-                      strokeWidth={lit ? 0.5 : 0.32}
+                      strokeWidth={vascular ? (lit ? 1.03 : 0.56) : lit ? 0.5 : 0.32}
                       className={hit ? "organContour" : undefined}
                       pointerEvents={hit ? "visiblePainted" : "none"}
                       onPointerMove={(e) => {
@@ -118,11 +155,14 @@ export function LayerMap({
                   <path
                     d={selected.d}
                     data-highlighted={selected.id}
+                    data-piece={q ? selected.id : undefined}
+                    className={q ? "organContour" : undefined}
+                    onClick={() => choose(selected)}
                     fill="#64f5d6"
                     stroke="#affff2"
                     vectorEffect="non-scaling-stroke"
-                    strokeWidth="1.35"
-                    pointerEvents="none"
+                    strokeWidth={vascular ? 2.25 : 1.35}
+                    pointerEvents={q ? "visiblePainted" : "none"}
                   />
                 )}
               </g>
@@ -139,7 +179,11 @@ export function LayerMap({
             <RotateCw size={13} />
             {back ? "Back view" : "Front view"}
           </button>
-          <select aria-label="Muscle area" value={zone} onChange={(e) => browse(e.target.value as Area)}>
+          <select
+            aria-label={noun[0].toUpperCase() + noun.slice(1) + " area"}
+            value={zone}
+            onChange={(e) => browse(e.target.value as Area)}
+          >
             {Object.keys(frames).map((a) => (
               <option key={a}>{a}</option>
             ))}
@@ -149,7 +193,8 @@ export function LayerMap({
       <div className="discoveries" ref={listRef}>
         {results.length === 0 ? (
           <div className="mapHeading">
-            No matching muscles. <button onClick={() => browse("Whole body")}>Show all muscles</button>
+            No matches.{" "}
+            <button onClick={() => browse("Whole body")}>Show all {layerLabels[layer].toLowerCase()}</button>
           </div>
         ) : (
           <div className="mapCount">
@@ -161,7 +206,8 @@ export function LayerMap({
           <button
             className="destination locationRow"
             key={p.id}
-            data-muscle-id={p.id}
+            data-structure-id={p.id}
+            data-muscle-id={layer === "muscle" ? p.id : undefined}
             data-near={p === selected || undefined}
             onClick={() => choose(p)}
             onPointerMove={(e) => {
@@ -170,7 +216,13 @@ export function LayerMap({
             onFocus={() => mark(p)}
           >
             <svg className="siteMark" aria-hidden="true" viewBox={p.box}>
-              <path d={p.d} fill={p === selected ? "#91ffdc" : "#df8d7b"} />
+              <path
+                d={p.d}
+                fill={p === selected ? "#91ffdc" : tint(p)}
+                stroke={p === selected ? "#91ffdc" : tint(p)}
+                strokeWidth=".9"
+                vectorEffect="non-scaling-stroke"
+              />
             </svg>
             <div>
               <strong>{p.label}</strong>

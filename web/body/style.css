@@ -18221,3 +18221,22 @@ body:has(.whereAtlas[open]) {
     display: none;
   }
 }
+
+@media (max-width: 710px) {
+  .explorer .exploreTop:has(.locateTypes) > h2 {
+    position: absolute;
+    clip-path: inset(50%);
+    height: 1px;
+    width: 1px;
+    overflow: hidden;
+  }
+  .explorer .exploreTop .locateTypes {
+    margin-left: 0;
+    flex: 1;
+  }
+  .explorer .exploreTop .locateTypes button {
+    flex: 1;
+    min-height: 30px;
+    padding: 4px 3px;
+  }
+}
