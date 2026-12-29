@@ -39167,4 +39167,38 @@ async function inspectLocalReplays(
     assert.equal(await p.getByLabel("Follow one portion").inputValue(), "580");
     assert.equal(await seat.getAttribute("data-camera"), eye);
   }
+  {
+    // Both sides of the first handoff are already in view. Pick the
+    // sugar and then the receiving brush without changing scale or time.
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~bend!antrum%2521cutaway!leaf-27321!open~leaf-27321~glucose-1000000&angle=gut-contact-track-bend&cut=100&phase=.075&full=1&still=1",
+    );
+    await ready();
+    const cv = p.locator('canvas[data-extent="gut-contact-track-bend"]');
+    await cv.waitFor();
+    const bar = p.getByLabel("Scrub contact");
+    await p.waitForTimeout(540);
+    const box = (await cv.boundingBox())!;
+    const eye = await cv.getAttribute("data-camera"),
+      time = await bar.inputValue();
+    const thumb = p.viewportSize()!.width < 711;
+    const pick = async (x: number, y: number, part: string) => {
+      const at = {
+        position: {
+          x: box.width / 2 + x * Math.min(box.height, (box.width * 0.59) / 0.69),
+          y: box.height / 2 + y * Math.min(box.height, (box.width * 0.59) / 0.69),
+        },
+      };
+      if (thumb) await cv.tap(at);
+      else await cv.click(at);
+      await cv.and(p.locator('[data-crossing-part="' + part + '"]')).waitFor({ timeout: 6000 });
+      assert.equal(await bar.inputValue(), time);
+      assert.equal(await cv.getAttribute("data-camera"), eye);
+      assert.deepEqual(await cv.boundingBox(), box);
+    };
+    await pick(-0.334, -0.014, "cargo");
+    await pick(0.208, -0.066, "brush");
+    assert.equal(await p.getByLabel("Inspect at the lining").inputValue(), "brush");
+  }
 }
