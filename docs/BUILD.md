@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [From the chest to one lung](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&scope=body&live=1&still=1&phase=.42&view=activity~belt) · [PR 961](https://github.com/vulbsti/BioSim/pull/961). Choose **Frame chest** and **Catch the lag**, pick a side, then **Enter**. Remove the belt with **Whole only**. Returning to the body should preserve that choice, camera and phase. Find the example in **Inputs → Lungs** during any experiment.
+**Current work.** [Same meal at one hour](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&live=1&still=1&compare=retention&trace=stomach) · [PR 962](https://github.com/vulbsti/BioSim/pull/962). Switch **Emptying** between **Model** and **Scan**. Compare the space above the food with the amount moving across the intestinal lining. Move the clock to two hours. **Inputs → Stomach** shows the fictional readings and removes the comparison.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Connect a prepared observation of how much solid meal remains to the moving stomach and its downstream effects. Compare at the same meal, camera and minute. Distinguish the recorded marker, interpolation, simulated nutrient split and a local replay. Include an unchanged water case.
+**Next visible work.** Keep the comparison within reach when selecting the stomach and entering the cutaway. Preserve the visible food surface, local squeeze phase and selected part as the input changes. Check what delivery looks like early and late in the duodenum.
 
-**Verification so far.** The full 960 unit suite and the remainder of the 959 browser walk are running. The first experiment switch can still take seconds on integrated graphics. At 1366, 390 and 320 px checked the input choices, a tap on the chest, entry, removal, exact return and restoration from the airway selector. Reviewed the same change from a mixed meal and checked that the legibility of the framed chest survives a short portrait viewport. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 960 suite passed 657 Body and 18 Pulse checks. The remaining browser groups are running on 959. The first experiment switch can still take seconds on integrated graphics. Eight targeted model tests passed, including conservation, unchanged water, every sample time, removal on a second meal and a later reversal in delivery rate. From the input chooser at 1366, 390 and 320 px switched the comparison without moving the camera, checked both live readings, reopened a model-only link and removed the record. Reviewed the rendered fill difference. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Carry solid marker readings through the stomach, intestine and meal response · [PR 962](https://github.com/vulbsti/BioSim/pull/962)
+
+Use a fictional two-hour series for the fraction of solid tracer remaining. A smooth interpolation transfers the difference once from the stomach into the existing nutrient pathways. Leave water independent. Put the readings and limits in Body inputs. Flip two cached runs at the same meal and minute, keep comparison values in fixed rows and restore either side from a link. In the mixed example at 60 minutes, 58.5 vs 23.5 g of carbs remain. Absorption is 0.35 vs 0.59 g/min. The split by nutrient and these outcomes are illustrative.
 
 ### 30 December · Carry the example chest belt into the body and back · [PR 961](https://github.com/vulbsti/BioSim/pull/961)
 

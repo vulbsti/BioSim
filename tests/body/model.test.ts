@@ -863,3 +863,68 @@ test("Both urine charts visit the actual two rate peaks, including after a bladd
     assert.equal(new Set(same.map((m) => m.at)).size, same.length);
   }
 });
+
+import { remainingAt, slowMeal, solidExit } from "../../app/simulation/retention";
+import { usualEmptying } from "../../app/body/model";
+import { fatResidual, carbohydrateResidual } from "../../app/simulation/engine";
+test("Solid marker readings anchor a continuous meal with no new material or implied water delay", () => {
+  for (const { minute, percent } of slowMeal) assert.equal(remainingAt(slowMeal, minute), percent);
+  assert.equal(remainingAt(slowMeal, -1), undefined);
+  assert.equal(remainingAt(slowMeal, 121), undefined);
+  assert.equal(solidExit(slowMeal, 7200, 1), undefined);
+  let previous = 100;
+  for (let tick = 0; tick <= 7200; tick++) {
+    const next = remainingAt(slowMeal, tick / 60)!;
+    assert.ok(next <= previous && next >= 47);
+    previous = next;
+  }
+  const scan = createBody(),
+    control = createBody();
+  const food = { carbs: 75, protein: 24, fat: 18, water: 380, sodium: 0 };
+  for (const s of [scan, control]) applyAction(s, { kind: "meal", meal: food });
+  scan.gastric.marker = slowMeal;
+  for (const { minute, percent } of slowMeal.slice(1)) {
+    for (const s of [scan, control]) advance(s, minute * 60 - s.time);
+    for (const key of ["carbs", "protein", "fat"] as const)
+      assert.ok(Math.abs(scan.stomach[key] - (food[key] * percent) / 100) < 1e-7);
+    assert.equal(scan.stomach.water, control.stomach.water);
+    for (const residual of [proteinResidual, carbohydrateResidual, fatResidual])
+      assert.ok(Math.abs(residual(scan)) < 1e-6);
+  }
+  applyAction(scan, { kind: "meal", meal: food });
+  assert.equal(scan.gastric.marker, undefined);
+});
+
+test("A solid marker changes intestinal delivery and timing without changing meal composition or the comparison", () => {
+  for (const name of ["retention", "free-emptying"]) {
+    const query = new URLSearchParams({ compare: name });
+    assert.equal(parseTrial("meal", query), name);
+    for (const other of ["run", "drink", "heat"] as const) assert.equal(parseTrial(other, query), null);
+  }
+  const data = simulate({ id: "meal", trial: "retention", recipe: "mixed", dose: 75 });
+  const { frames: f, reference: r } = data;
+  assert.deepEqual(f[0], r[0]);
+  const hour = steps / 2;
+  assert.ok(Math.abs(f[hour].stomach - 58.5) < 1e-6);
+  assert.ok(f[hour].stomach > r[hour].stomach && f[hour].absorption < r[hour].absorption);
+  assert.ok(f[hour].gut < r[hour].gut && f[hour].mealStored < r[hour].mealStored);
+  assert.ok(
+    f.at(-1)!.emptying > r.at(-1)!.emptying,
+    "Later the slower example can be delivering more each minute",
+  );
+  let passed = 0;
+  for (const frame of f) {
+    passed += (frame.emptying * 120) / steps;
+    assert.ok(Math.abs(frame.stomach + passed - 75) < 1e-7);
+    assert.ok(
+      Math.abs(
+        frame.mealDigest + frame.mealStored + frame.mealUsed + frame.mealCirculating + frame.mealLost - 75,
+      ) < 0.0001,
+    );
+  }
+  const inverse = usualEmptying(data);
+  assert.equal(inverse.frames, r);
+  assert.equal(inverse.reference, f);
+  assert.equal(inverse.recipe, "mixed");
+  assert.equal(inverse.trial, "free-emptying");
+});

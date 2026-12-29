@@ -39424,4 +39424,54 @@ async function inspectLocalReplays(
     await traces.waitFor();
     assert.equal(await bar.inputValue(), "42");
   }
+  {
+    // Switch the single solid-marker input. Compare the stomach and
+    // uptake at the same meal, local wave, clock and camera.
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=48&live=1&still=1");
+    await ready();
+    await click("Body inputs");
+    await click("Stomach inputs");
+    await p
+      .getByText(/Between readings/)
+      .first()
+      .waitFor();
+    await click("See at 60 min →");
+    await ready();
+    const time = p.getByLabel("Experiment time");
+    const cv = p.locator(".bodyScene[data-state=ready] canvas[data-camera]").first();
+    const toggle = p.getByRole("button", { name: "Emptying · Scan" });
+    const stomach = p.locator(".sameTime").filter({ hasText: "58.5 g" }).first();
+    const villus = p.locator(".sameTime").filter({ hasText: "0.35 g/min" }).first();
+    await stomach.waitFor();
+    assert.equal(await time.inputValue(), "120");
+    await villus.waitFor();
+    assert.equal(await toggle.getAttribute("aria-pressed"), "true");
+    await p.waitForTimeout(650);
+    const before = await cv.getAttribute("data-camera");
+    const scan = await cv.screenshot();
+    assert.match(await stomach.locator("b").innerText(), /58\.5/);
+    assert.match(await villus.locator("b").innerText(), /0\.35/);
+    await click("Emptying · Model");
+    await ready();
+    await p.waitForTimeout(260);
+    assert.equal(await cv.getAttribute("data-camera"), before);
+    assert.equal(await time.inputValue(), "120");
+    assert.match(await stomach.locator("b").innerText(), /23\.5/);
+    assert.match(await villus.locator("b").innerText(), /0\.59/);
+    assert.ok(await frameChanged(scan, await cv.screenshot(), 8));
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(link).searchParams.get("compare"), "free-emptying");
+    await p.goto(link);
+    await ready();
+    await stomach.waitFor();
+    assert.match(await stomach.locator("b").innerText(), /23\.5/);
+    await click("Emptying · Scan");
+    await click("Body inputs");
+    await click("Remove scan");
+    await ready();
+    await p.getByRole("button", { name: /75 g carbs · Mixed/ }).waitFor();
+    assert.equal(await toggle.count(), 0);
+    assert.equal(await time.inputValue(), "120");
+  }
 }

@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { FlaskConical } from "lucide-react";
 import { Conditions, type ConditionsProps } from "./Conditions";
 import { condition } from "./inputScenes";
-import type { Frame } from "./model";
+import { emptyingPair, type Frame } from "./model";
 
 export function Inputs({ pause, ...props }: Omit<ConditionsProps, "close"> & { pause: () => void }) {
   const panel = useRef<HTMLDialogElement>(null);
@@ -22,6 +22,7 @@ export function Inputs({ pause, ...props }: Omit<ConditionsProps, "close"> & { p
           props.record.shown ||
           !!props.probe.current ||
           !!props.breath.reading?.sample ||
+          emptyingPair(props.series.trial) ||
           !!condition(props.series.trial)
         }
         aria-haspopup="dialog"
@@ -35,6 +36,7 @@ export function Inputs({ pause, ...props }: Omit<ConditionsProps, "close"> & { p
         {(props.record.shown ||
           !!props.probe.current ||
           !!props.breath.reading?.sample ||
+          emptyingPair(props.series.trial) ||
           condition(props.series.trial)) && <i />}
       </button>
       {host &&
