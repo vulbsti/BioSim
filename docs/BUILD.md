@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Which side of the heart?](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&trace=mealCirculating&angle=meal-route&pose=0,0,1,0,0,0&full=1&bloodAt=.706) · [PR 948](https://github.com/vulbsti/BioSim/pull/948). Pick **Heart out** or **Select heart** and compare the amount at the pin with the graph. Use **Blood map** to return. Go back one stop and pick the heart again. The blood sample now comes from the lungs.
+**Current work.** [Inside the tricuspid valve](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=mealCirculating&organ=heart&view=chambers~blood-trip~tricuspid&beat=0.7632093023255814&pose=0.789465,-0.2924648,0.5396382,0,0,0&angle=in-rv-tricuspid&cut=93&bloodAt=0.43&full=1&still=1) · [PR 949](https://github.com/vulbsti/BioSim/pull/949). Drag the heartbeat slider from filling into ejection. Look between the leaflets for the gold in the liquid. Repeat with [amino acids](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=proteinCirculating&organ=heart&view=chambers~blood-trip~tricuspid&beat=0.7632093023255814&pose=0.789465,-0.2924648,0.5396382,0,0,0&angle=in-rv-tricuspid&cut=93&bloodAt=0.43&full=1&still=1). Return the meal clock to its start to see the same valve working without a meal tracer.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Enter the tricuspid valve from the meal route, then go inside it. The coloured current vanishes as soon as the camera enters the ventricle. Carry the same material into the moving liquid. Preserve the view of red cells and the leaflets. At closure, at meal time zero and after leaving the route check for light leaking across the valve.
+**Next visible work.** From the tricuspid valve select Blood in the right ventricle, then turn towards the muscle tip. Follow what the liquid does between inlet and outlet, even with the inlet closed. Keep the tissue descriptions and the local comparison legible on a phone.
 
-**Verification so far.** On 947, 39 assembled-body checks passed. The full 947 suite and the separate 946 browser walk are running. The first digestive cut still takes seconds on integrated graphics. Five focused checks passed, including both meal materials and all sampled pools. Verified the camera, the pin and graph, the two ventricles, a saved selection, both sides of liver exchange and return at the same instant. Ran the production check at 1366 and 390 px including rotation to 568 × 320. Inspected the layouts for heart, lungs and liver in both orientations. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 947 suite passed 646 Body and 18 Pulse checks. The independent 946 browser walk is running. The first digestive cut still takes seconds on integrated graphics. Compared the centre of the valve on production at 1366 and 390 px. Glucose and amino acid images differ with 91 mL/s passing through and agree at closure. Checked the label at meal time zero, restored the meal, returned via the section to the same blood map sample and inspected the moving current at several filling phases. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Keep the nutrient visible between the moving heart leaflets · [PR 949](https://github.com/vulbsti/BioSim/pull/949)
+
+Carry the meal marker from the body and cutaway into the liquid flowing through an open valve. Identify the nutrient beside the flow rate and keep the enlarged cells visible. The tint matches the chosen material and disappears from the crossing when the gate shuts or the sampled pool is empty.
 
 ### 30 December · Take the blood sample with you when inspecting an organ · [PR 948](https://github.com/vulbsti/BioSim/pull/948)
 

@@ -38863,4 +38863,58 @@ async function inspectLocalReplays(
       assert.equal(await scene.getAttribute("data-camera"), pose);
     }
   }
+  {
+    // The marker travels in the liquid through an open valve. A shut leaflet stops both colours.
+    const beat = p.getByLabel("Scrub one heartbeat"),
+      time = p.getByLabel("Experiment time");
+    const view = async (trace: string, material: string) => {
+      await p.goto(
+        url +
+          "?case=meal&dose=75&food=mixed&t=48&trace=mealCirculating&organ=heart&view=chambers~blood-trip~tricuspid&beat=0.7632093023255814&pose=0.789465,-0.2924648,0.5396382,0,0,0&angle=in-rv-tricuspid&cut=93&bloodAt=0.43&full=1&still=1".replace(
+            "mealCirculating",
+            trace,
+          ),
+      );
+      await ready();
+      await p.locator('[data-meal-sample="' + material + '"]').waitFor();
+      const sample = async (at: number, rate: number) => {
+        await beat.fill(String(at));
+        const cv = p.locator('canvas[data-target=tricuspid][data-beat="' + (at / 1000).toFixed(3) + '"]');
+        await cv.waitFor();
+        await p
+          .locator(".valveRates")
+          .getByText("Tricuspid " + rate + " mL/s", { exact: true })
+          .waitFor();
+        await p.waitForTimeout(460);
+        const b = (await cv.boundingBox())!;
+        return p.screenshot({
+          clip: {
+            x: b.x + 0.34 * b.width,
+            y: b.y + 0.34 * b.height,
+            width: 0.32 * b.width,
+            height: 0.32 * b.height,
+          },
+        });
+      };
+      return { open: await sample(763, 91), closed: await sample(161, 0) };
+    };
+    const glucose = await view("mealCirculating", "glucose"),
+      amino = await view("proteinCirculating", "aminoAcids");
+    assert.ok(
+      await frameChanged(glucose.open, amino.open),
+      "Changing nutrient must change the current through the open inlet",
+    );
+    assert.ok(!(await frameChanged(glucose.closed, amino.closed)), "No tracer should cross the shut inlet");
+    await time.fill("0");
+    await ready();
+    await beat.fill("763");
+    await p.locator("[data-meal-sample=empty]").waitFor();
+    await time.fill("48");
+    await ready();
+    await p.locator("[data-meal-sample=aminoAcids]").waitFor();
+    await click("Back to section");
+    await click("Back to blood map");
+    await p.locator('canvas[data-blood-at="0.43000"]').waitFor();
+    assert.equal(await time.inputValue(), "48");
+  }
 }

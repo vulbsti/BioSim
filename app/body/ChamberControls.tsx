@@ -18,7 +18,8 @@ import { atrialFlow } from "./atrialView";
 import { lungFlowAt } from "./pulmonaryFlow";
 import { outflowAt } from "./arterialCycle";
 import { across } from "../pulse/valveTiming";
-import { localHeartReading, valveIn, valvePressure } from "./chamberSection";
+import { localHeartReading, valveIn, valvePressure, valvePool } from "./chamberSection";
+import type { MealBlood } from "./mealBlood";
 import { atPhase } from "../simulation/heart";
 import { bloodRoom, volumeStop, type Ventricle } from "./ventricularBlood";
 import { transport } from "./beat";
@@ -406,6 +407,7 @@ export function ChamberControls({
   playing,
   toggle,
   depth,
+  mealSample,
   change,
   seek,
   enter,
@@ -425,6 +427,7 @@ export function ChamberControls({
   playing: boolean;
   toggle: () => void;
   depth: Study;
+  mealSample?: MealBlood;
   change: (view: string) => void;
   seek: (phase: number) => void;
   enter?: () => void;
@@ -452,6 +455,12 @@ export function ChamberControls({
         ? "Pause beat"
         : "Play beat";
   const sample = bloodRoom(depth.target);
+  const carried =
+    mealSample && valve && depth.bloodNutrient
+      ? mealSample[valvePool(valve)] > 0
+        ? depth.bloodNutrient
+        : "empty"
+      : undefined;
   const room = ventricle ?? atrium;
   const showBlood = room && (!depth.target || depth.target === room || sample === room);
   const balance = atrium && (!valve || sample === atrium || inletRoom(depth.target) === atrium);
@@ -570,6 +579,26 @@ export function ChamberControls({
                 "Cord attachments"
               ) : depth.target === "supports" ? (
                 "Valve supports"
+              ) : carried ? (
+                <i
+                  data-meal-sample={carried}
+                  title="The colour marks material carried in plasma. The red cells are enlarged."
+                >
+                  <em
+                    style={{
+                      fontStyle: "normal",
+                      color:
+                        carried === "glucose" ? "#ffdc81" : carried === "aminoAcids" ? "#ff9cb3" : "inherit",
+                    }}
+                  >
+                    {carried === "glucose"
+                      ? "Glucose"
+                      : carried === "aminoAcids"
+                        ? "Amino acids"
+                        : "No tracer"}
+                  </em>{" "}
+                  · Cells enlarged
+                </i>
               ) : (
                 "Red cells enlarged"
               )}
