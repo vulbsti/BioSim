@@ -18571,3 +18571,64 @@ body:has(.whereAtlas[open]) {
     padding: 4px 7px;
   }
 }
+
+.whole .timeline:has(.retentionTimes) {
+  container-type: inline-size;
+}
+.whole .timeline .ends.retentionTimes {
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  & > button {
+    border-radius: 12px;
+    padding: 1px 7px;
+    min-height: 21px;
+    color: #dbe7f1;
+    border: 1px solid #3a4a58;
+    font-variant-numeric: tabular-nums;
+  }
+  & > button::after {
+    inset: -4px -3px;
+  }
+  & > button[aria-pressed="true"] {
+    color: #a2f4e2;
+    background: #1b333a;
+    border-color: #498378;
+  }
+  & > div {
+    display: flex;
+    gap: 13px;
+    margin-left: auto;
+  }
+  & button[aria-current="time"] {
+    color: #fff;
+  }
+}
+@container (max-width:442px) {
+  .whole .timeline .ends.retentionTimes > div {
+    display: none;
+  }
+}
+@container (max-width:270px) {
+  .whole .timeline .ends.retentionTimes > button {
+    padding: 1px 5px;
+    font-size: 10px;
+  }
+  .whole .timeline .ends.retentionTimes > span {
+    font-size: 10px;
+  }
+}
+@container (max-width:221px) {
+  .whole .timeline .ends.retentionTimes > span {
+    display: none;
+  }
+}
+@media (min-width: 711px) and (max-width: 960px) {
+  .whole .timeline:has(.retentionTimes) + .readout > strong {
+    display: inline;
+    color: var(--green);
+    white-space: nowrap;
+    font-size: 12px;
+  }
+}

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Same meal at one hour](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&live=1&still=1&compare=retention&trace=stomach) · [PR 962](https://github.com/vulbsti/BioSim/pull/962). Switch **Emptying** between **Model** and **Scan**. Compare the space above the food with the amount moving across the intestinal lining. Move the clock to two hours. **Inputs → Stomach** shows the fictional readings and removes the comparison.
+**Current work.** [Beside one villus](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=60&compare=retention&organ=gut&view=bend~antrum!cutaway~leaf-27321&angle=beside-leaf-27321&pose=0,0,1,0,0,0&phase=1&still=1&cut=100&full=1) · [PR 963](https://github.com/vulbsti/BioSim/pull/963). Switch **Scan** to **Model** below the graph. Watch the level relative to the villus and the local contact label. In the [stomach](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&still=1&compare=retention&trace=stomach&organ=stomach&view=cutaway&phase=.46&cut=100&angle=surface&pose=0,0,1,0,0,0&full=1), tap **Contents** and compare again, then choose **Over pool**.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Keep the comparison within reach when selecting the stomach and entering the cutaway. Preserve the visible food surface, local squeeze phase and selected part as the input changes. Check what delivery looks like early and late in the duodenum.
+**Next visible work.** Look at the delivery pulse through the stomach outlet from both sides. Distinguish a change in flow from an observation of the ring or a directly observed villus. Check early and late delivery as well as a time with no release.
 
-**Verification so far.** The full 960 suite passed 657 Body and 18 Pulse checks. The remaining browser groups are running on 959. The first experiment switch can still take seconds on integrated graphics. Eight targeted model tests passed, including conservation, unchanged water, every sample time, removal on a second meal and a later reversal in delivery rate. From the input chooser at 1366, 390 and 320 px switched the comparison without moving the camera, checked both live readings, reopened a model-only link and removed the record. Reviewed the rendered fill difference. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 960 suite passed 657 Body and 18 Pulse checks. Wider tests of 962 and the remaining browser groups on 959 are running. The first experiment switch can take seconds on integrated graphics. At 1366, 390 and 320 px compared the selected contents, the view over the pool and one held villus. The camera, time, selected structures and local replay stayed fixed. At minute 30 the villus was above the liquid with the scan input and touching it with modeled emptying. Reviewed the graph on a short landscape viewport. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Switch the meal input from inside the stomach and intestine · [PR 963](https://github.com/vulbsti/BioSim/pull/963)
+
+Keep the model and fictional marker series available with the meal clock at the selected stomach and intestinal sites. Display both retained fractions. Mark estimates between samples and jump to sample times when there is space. Keep dedicated bite and specialist plot controls in their usual places.
 
 ### 30 December · Carry solid marker readings through the stomach, intestine and meal response · [PR 962](https://github.com/vulbsti/BioSim/pull/962)
 

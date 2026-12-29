@@ -39474,4 +39474,66 @@ async function inspectLocalReplays(
     assert.equal(await toggle.count(), 0);
     assert.equal(await time.inputValue(), "120");
   }
+  {
+    // Change the driving input without leaving the selected pool or villus.
+    const cv = p.locator(".bodyScene[data-state=ready] canvas[data-camera]").first();
+    const model = p.getByRole("button", { name: "Use model emptying" });
+    const scan = p.getByRole("button", { name: "Use the meal scan" });
+    const time = p.getByLabel("Experiment time");
+    const local = p.getByLabel("Scrub stomach contraction");
+    const swap = async (target: string, applyScan: boolean) => {
+      await cv.waitFor();
+      await p.waitForTimeout(450);
+      const here = async () => [
+        await cv.getAttribute("data-camera"),
+        await cv.getAttribute("data-target"),
+        await time.inputValue(),
+        await (target === "meal" ? local : p.getByLabel("Follow one portion")).inputValue(),
+      ];
+      const before = await here();
+      assert.equal(before[1], target);
+      const portrait = await cv.screenshot();
+      const side = applyScan ? scan : model;
+      assert.equal(await side.getAttribute("aria-pressed"), "false");
+      await side.click();
+      await ready();
+      await p.waitForTimeout(350);
+      assert.equal(await side.getAttribute("aria-pressed"), "true");
+      assert.deepEqual(await here(), before);
+      assert.ok(await frameChanged(portrait, await cv.screenshot(), 8));
+    };
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=120&still=1&compare=retention&trace=stomach&organ=stomach&view=cutaway&phase=.46&cut=100&angle=surface&pose=0,0,1,0,0,0&full=1",
+    );
+    await ready();
+    await cv.waitFor();
+    await click("Contents");
+    await p.locator('canvas[data-target="meal"]').waitFor();
+    assert.match(await scan.innerText(), /78%/);
+    assert.match(await model.innerText(), /31%/);
+    await swap("meal", false);
+    await click("Look across the contents");
+    await p.getByRole("button", { name: "By folds", exact: true }).waitFor();
+    await swap("meal", true);
+    assert.equal(await local.inputValue(), "46");
+    const jump = p.getByRole("button", { name: "Visit meal scan at 120 minutes" });
+    if (await jump.isVisible()) {
+      await jump.click();
+      assert.equal(await time.inputValue(), "240");
+      assert.match(await scan.innerText(), /47%/);
+      assert.equal(await local.inputValue(), "46");
+    }
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=60&compare=retention&organ=gut&view=bend~antrum!cutaway~leaf-27321&angle=beside-leaf-27321&pose=0,0,1,0,0,0&phase=1&still=1&cut=100&full=1",
+    );
+    await ready();
+    await cv.waitFor();
+    const level = p.locator("[data-liquid-line]").first();
+    assert.equal(await level.innerText(), "Above liquid");
+    await swap("leaf-27321", false);
+    assert.equal(await level.innerText(), "Touching liquid");
+    assert.match(await scan.innerText(), /94%/);
+  }
 }
