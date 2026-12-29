@@ -89,35 +89,55 @@ export function arrivalWave(through: number, water: boolean) {
 }
 
 export function incomingWater() {
-  const tube = sheet(40, 20),
+  const tube = sheet(76, 32),
     a = v3(),
     b = v3(),
     cross = v3(),
     p = v3();
-  function move(through: number, height: number) {
+  function center(out: typeof a, t: number, y: number) {
+    arrivalPoint(out, t, y);
+    // Carry the leading edge a little below the surface as the
+    // impact displaces it. The rest of the stream follows that edge.
+    out.y -= 3.8 * smooth(0.83, 1, t);
+  }
+  function move(through: number, height: number, level: (p: typeof a) => number) {
     const front = fallPosition(through, true);
     for (let i = 0, k = 0; i <= tube.rows; i++) {
-      const q = i / tube.rows,
-        u = front - 0.44 * q;
-      const t = sat(u);
-      arrivalPoint(p, t, height);
-      arrivalPoint(a, t - 0.014, height);
-      arrivalPoint(b, t + 0.014, height);
+      // Put more rings at the rounded ends. A layer leaving the
+      // mouth of the tube stretches on the fall and gathers at impact.
+      const q = (1 - cos((pi * i) / tube.rows)) * 0.5;
+      const t = sat(front - 0.44 * q);
+      center(p, t, height);
+      center(a, t - 0.006, height);
+      center(b, t + 0.006, height);
       cross.set(a.y - b.y, b.x - a.x, 0).normalize();
+      const cap = Math.sqrt(1 - (1 - sat(q / 0.061)) ** 2);
+      const neck = 1 - 0.57 * bump((q - 0.78) / 0.083) * smooth(0.28, 0.64, t);
+      const tail = Math.sqrt(1 - sat((q - 0.915) / 0.085) ** 2);
+      const spread = smooth(0.82, 0.965, t);
       const w =
-        sin(pi * q) ** 0.42 *
-        (4.3 - 1.73 * smooth(0.33, 0.65, t) + 2 * smooth(0.87, 1, t)) *
-        smooth(0, 0.12, t) *
+        cap *
+        neck *
+        (3.46 + 1.27 * bump((q - 0.106) / 0.12) - 1.08 * smooth(0.32, 0.69, t) + 1.22 * spread) *
+        tail *
+        smooth(0, 0.105, t) *
         smooth(1, 0.95, t);
       for (let j = 0; j <= tube.columns; j++, k++) {
         const turn = (2 * pi * j) / tube.columns;
-        const r = w * (1 + 0.115 * sin(q * 15 + turn * 3) + 0.05 * cos(turn * 5 - 18 * q));
-        tube.points.setXYZ(
-          k,
-          p.x + r * cross.x * cos(turn),
-          p.y + r * cross.y * cos(turn),
-          p.z + r * sin(turn),
-        );
+        const curl = q * 13 - 9 * t;
+        const r =
+          w *
+          (1 +
+            0.12 * sin(2 * turn + curl) +
+            0.068 * cos(3 * turn - 23 * q + 4 * t) +
+            0.043 * sin(5 * turn + 38 * q + 2 * sin(curl)) +
+            0.024 * cos(8 * turn - 63 * q));
+        a.set(p.x + r * cross.x * cos(turn), p.y + r * cross.y * cos(turn), p.z + r * sin(turn));
+        tube.points.setXYZ(k, a.x, a.y, a.z);
+        // Fade the air-water boundary where it joins the moving
+        // surface. There is no second water skin below the pool.
+        const exposed = t < 0.735 ? 1 : smooth(-0.54, 1.4, a.y - level(a));
+        tube.color.setXYZ(k, exposed, exposed, exposed);
       }
     }
     tube.finish();

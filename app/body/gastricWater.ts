@@ -63,7 +63,8 @@ export function waterSurface() {
           "#include <normal_fragment_maps>",
           `
       #include <normal_fragment_maps>
-      vec2 at=poolPoint.xz;
+      // Include height for water still falling into the surface.
+      vec2 at=poolPoint.xz + poolPoint.y*vec2(.24,-.56);
       float bend=sin(dot(at,vec2(.35,-.21))+poolWave);
       float swell=sin(dot(at,vec2(.66,.19))+1.5*bend-2.*poolWave);
       float wake=cos(dot(at,vec2(-.74,.53))+.77*swell+3.*poolWave);
@@ -92,7 +93,14 @@ export function waterSurface() {
       outgoingLight=.31*outgoingLight+vec3(.004,.049,.072)
         +mix(warmth,vec3(.18,.37,.46),.08+.73*rim)
         +vec3(.91,.98,1.)*light;
-      diffuseColor.a*=min(1.51,.72+1.12*rim+.72*light);
+      // Tall folds of water catch narrow reflections from the
+      // opening and the warmer walls around the stream.
+      float slope=1.-abs(normalize(cross(dFdx(poolPoint),dFdy(poolPoint))).y);
+      float glint=exp(-pow(abs(mirror.x+.17*mirror.y-.27)*26.,2.))*smoothstep(-.41,.61,mirror.y);
+      float line=exp(-pow(abs(mirror.z-.13*mirror.x-.34)*47.,2.))*smoothstep(-.21,.5,-mirror.x);
+      float vertical=smoothstep(.1,.75,slope);
+      outgoingLight+=vertical*(vec3(.13,.036,.014)*pow(crease,2.)+vec3(1.,.93,.86)*(1.3*glint+.82*line));
+      diffuseColor.a*=vColor.r*min(1.51,.72+1.12*rim+.72*light+vertical*(.92*glint+.72*line-.17));
       #include <opaque_fragment>
       `,
         );

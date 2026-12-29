@@ -284,9 +284,19 @@ export function boluses(
         size = size * landing + inletSize * (1 - landing);
       }
       if ((intake && size < 0.17) || size <= 0) continue;
-      const { spin, spread } = b;
+      // Unwind as the mouthful leaves the ring. The lowest fragments
+      // meet the fluid first, fan out and settle into the ordinary
+      // meal pose. A body projection supplies its own transport.
+      const falling = !seat && incoming !== undefined ? incoming : 1;
+      const turn = (1 - smooth(0.16, 0.84, falling)) * (0.72 + 0.47 * noise(i + 944));
+      const spin = b.spin + turn,
+        spread = b.spread;
       drag.setFromEuler(
-        motion.rotation.set(0.22 * sin(spin + i), 0.66 * sin(spin) + i * 0.93, 0.39 * cos(spin) + i * 0.67),
+        motion.rotation.set(
+          0.22 * sin(spin + i) + 0.57 * turn,
+          0.66 * sin(spin) + i * 0.93,
+          0.39 * cos(spin) + i * 0.67 - 0.84 * turn,
+        ),
       );
       const contact = smooth(32, 14, b.z);
       if (selected === rank + 1 && wake && (!contactLayer?.floats || contactLayer.floats(i)))
@@ -309,6 +319,16 @@ export function boluses(
         // Both pools use y for height. Keep the same fracture layout in
         // their x,z planes. Only the seat and local liquid level differ.
         axis.set(axis.z, axis.x, axis.y);
+        if (falling < 1) {
+          const contactAt = 0.665 + 0.077 * axis.y + 0.022 * noise(seed + 711);
+          const flatten =
+            smooth(contactAt - 0.027, contactAt + 0.049, falling) * (1 - smooth(0.76, 1, falling));
+          const slip = smooth(0.29, 0.62, falling) * (1 - smooth(0.68, 0.9, falling));
+          axis.x *= 1 + 0.49 * flatten;
+          axis.z *= 1 + 0.3 * flatten;
+          axis.y *= 1 + 0.29 * slip - 0.34 * flatten;
+          axis.y += 0.18 * slip * (noise(seed + 716) - 0.5);
+        }
         motion.position.copy(site).addScaledVector(axis, size);
         motion.rotation.set(
           tilt * sin(seed + spin),
