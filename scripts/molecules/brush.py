@@ -10,6 +10,22 @@ from iron import source, point, pieces, pdb, xyz, direction, projection
 from amylase import align
 
 
+def moving_traces(common, aligned, helices, mid, view):
+    traces = [[projection((s[i] - mid) @ view) for i in common] for s in aligned]
+    # Do not draw across gaps, even when a different structure resolves them.
+    breaks = [j for j in range(1, len(common)) if common[j] != common[j-1]+1 or
+              any(np.linalg.norm(s[common[j]] - s[common[j-1]]) > 5 for s in aligned)]
+    ends = [0] + breaks + [len(common)]
+    chains = []
+    for a, b in zip(ends, ends[1:]):
+        if b-a < 2:
+            continue
+        chains.append({"trace": [t[a:b] for t in traces],
+                       "helices": [[max(i-common[a], 0), min(k-common[a], b-a-1)]
+                                   for i, k in helices if i < common[b-1] and k > common[a]]})
+    return chains
+
+
 def coordinates():
     mg = source("2QMJ")
     maltase, h = pdb(mg, "A")
@@ -42,18 +58,7 @@ def coordinates():
     z = direction(np.cross(ref[453] - ref[101], y))
     view = np.array([np.cross(y, z), y, z]).T
     assert (out @ view)[1] > 0
-    traces = [[projection((s[i] - mid) @ view) for i in common] for s in aligned]
-    # Do not draw across gaps, even when a different structure resolves them.
-    breaks = [j for j in range(1, len(common)) if common[j] != common[j-1]+1 or
-              any(np.linalg.norm(s[common[j]] - s[common[j-1]]) > 5 for s in aligned)]
-    ends = [0] + breaks + [len(common)]
-    chains = []
-    for a, b in zip(ends, ends[1:]):
-        if b-a < 2:
-            continue
-        chains.append({"trace": [t[a:b] for t in traces],
-                       "helices": [[max(i-common[a], 0), min(k-common[a], b-a-1)]
-                                   for i, k in helices if i < common[b-1] and k > common[a]]})
+    chains = moving_traces(common, aligned, helices, mid, view)
     gates = {str(i): [projection((s[i] - mid) @ view) for s in aligned]
              for i in [98, 101, 453, 290, 396, 77, 296]}
     return {"maltase": enzyme, "transporter": chains, "gates": gates}

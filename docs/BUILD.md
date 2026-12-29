@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [Arriving at the muscle](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&trace=mealCirculating&angle=meal-route&pose=0,0,1,0,0,0&full=1&bloodAt=.966) · [PR 891](https://github.com/vulbsti/BioSim/pull/891). Open the muscle window on the last stop. Switch to half sensitivity. Use Back to blood map to see which side of the membrane this ring now occupies. Enter muscle still opens the wider fibre.
+**Current work.** [One in, one out](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&trace=proteinCirculating&angle=meal-route&pose=0,0,1,0,0,0&full=1&bloodAt=.966) · [PR 892](https://github.com/vulbsti/BioSim/pull/892). Open the moving window. Step back through the exchange to find the gold ring before it entered. Tap a molecule, then return to the map and enter the whole fibre.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Finish the corresponding amino acid handoff into a muscle fibre. The protein route loses its tissue window after the aortic valve. Make the green carrier and its cargo readable. Then check the first stop on the gut side.
+**Next visible work.** Show the gut end of both blood routes. Let a visitor step from the portal map into a villus, see the material enter blood, and get back to the same sample. Check whether a first-time visitor can find the underlying event without knowing a saved address.
 
-**Verification so far.** The 888 suite passed 613 Body and 18 Pulse checks. The 888 browser walk is running with the corrected atrial view check. Checked the ring on each side of the membrane at the same map position, both sensitivity settings on desktop and portrait, storage availability, a saved link, restoration of the map, the no-sample frame and handoff back to the aorta. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 891 suite passed 615 Body and 18 Pulse checks. The longer 888 browser walk is running with the corrected atrial check. Tested a single occupied pocket, both directions, the empty minute, cut surfaces, taps and saved links, plus both returns to the blood map. Checked desktop and phone widths down to 320 px. Regenerated the coordinate file from its three sources. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Watch a muscle cell trade two amino acids · [PR 892](https://github.com/vulbsti/BioSim/pull/892)
+
+The muscle stop on the amino acid map and the wider fibre open a single LAT1 exchange. A cut through the membrane exposes a pocket that takes one amino acid in and carries another out. Three human backbone structures guide the carrier shape. Cargo identities, paths and timing are illustrative. Neither the example nor the local replay changes the meal totals.
 
 ### 29 December · Follow glucose into the same muscle site from the blood route · [PR 891](https://github.com/vulbsti/BioSim/pull/891)
 

@@ -191,6 +191,12 @@ export const muscleEntryWindow = {
   posed: true,
   direction: [0.022, 0.08, 1],
 } as const;
+export const exchangeWindow = {
+  ...muscleEntryWindow,
+  kind: "amino-exchange",
+  scale: 10.3,
+  direction: [0, 0, 1],
+} as const;
 export function mealHeartWindow(side: "rv" | "lv") {
   return { ...(side === "rv" ? rightHeart : leftHeart), key: "food-pump" } as const;
 }

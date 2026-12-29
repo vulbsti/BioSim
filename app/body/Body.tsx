@@ -6,6 +6,7 @@ import { useStageLayout, liveSections, sectionInfo, type LiveSection } from "./W
 import { SlidersHorizontal } from "lucide-react";
 import { bloodInspection } from "./mealBlood";
 import { organNow } from "./organNow";
+import { exchangeStudy, showsExchange } from "./exchangeStudy";
 import { fibreOutcome, sampleAtSite } from "./recruitment";
 import { canStoreLiverSugar, reachesStorage } from "./storageStudy";
 import { liverCells } from "./liverSites";
@@ -1303,30 +1304,32 @@ export default function Body() {
       ? studyFor("vessels", heldCircuit(requestedDepth.parent)!.view, id)
       : requestedDepth?.cellFuel && !passage.f.breakdown
         ? studyFor("gut", requestedDepth.cellFuel.source, id, mixed)
-        : requestedDepth?.storeRing && !reachesStorage(data.frames[i], requestedDepth.storeRing)
-          ? studyFor("muscle", requestedDepth.parent, id, mixed)
-          : requestedDepth?.lipaseSite && !data.frames[i].fatBlood
-            ? fatStudy(
-                "adipose",
-                focus === "gut",
-                mixed,
-                requestedDepth.parent,
-                requestedDepth.target,
-                "site-" + requestedDepth.lipaseSite,
-                false,
-              )
-            : requestedDepth?.kind === "lymph-valve" && !data.frames[i].lymphOutflow
-              ? lymphValveStudy(requestedDepth.parent, requestedDepth.target, false)
-              : requestedDepth?.liverPass
-                ? crossingStudy(
-                    requestedDepth.parent,
-                    requestedDepth.target,
-                    cargoAt(requestedDepth.liverPass.kind, data.frames[i]),
-                  )
-                : (requestedDepth?.oilPair && trial !== "lipase") ||
-                    (requestedDepth?.cellPair && trial !== "sensitivity")
-                  ? studyFor(focus, variant(requestedDepth, "", requestedDepth.target), id, mixed)
-                  : requestedDepth;
+        : requestedDepth?.kind === "amino-exchange" && !showsExchange(data.frames[i])
+          ? exchangeStudy(requestedDepth.parent, requestedDepth.target, false)
+          : requestedDepth?.storeRing && !reachesStorage(data.frames[i], requestedDepth.storeRing)
+            ? studyFor("muscle", requestedDepth.parent, id, mixed)
+            : requestedDepth?.lipaseSite && !data.frames[i].fatBlood
+              ? fatStudy(
+                  "adipose",
+                  focus === "gut",
+                  mixed,
+                  requestedDepth.parent,
+                  requestedDepth.target,
+                  "site-" + requestedDepth.lipaseSite,
+                  false,
+                )
+              : requestedDepth?.kind === "lymph-valve" && !data.frames[i].lymphOutflow
+                ? lymphValveStudy(requestedDepth.parent, requestedDepth.target, false)
+                : requestedDepth?.liverPass
+                  ? crossingStudy(
+                      requestedDepth.parent,
+                      requestedDepth.target,
+                      cargoAt(requestedDepth.liverPass.kind, data.frames[i]),
+                    )
+                  : (requestedDepth?.oilPair && trial !== "lipase") ||
+                      (requestedDepth?.cellPair && trial !== "sensitivity")
+                    ? studyFor(focus, variant(requestedDepth, "", requestedDepth.target), id, mixed)
+                    : requestedDepth;
   if (depth?.kind === "oxygen-loop") showCircuitBranch(depth, branches);
   if (depth?.kind === "bile-route") depth.bileQuiet = data.frames[i].bileRelease <= 0.005;
   if (depth?.oilPair && !depth.target && data.frames[i].gutFat <= 0.05)
@@ -2147,6 +2150,18 @@ export default function Body() {
       pick("output");
       return;
     }
+    if (!focus && id === "meal" && next === "amino-exchange~blood-trip" && contactAt !== undefined) {
+      const sample = studyFor("muscle", next, id, mixed);
+      if (!sample || !data || !showsExchange(data.frames[i])) return;
+      pauseClocks();
+      choose("muscle");
+      if (watchHome) rememberEntry("body");
+      if (currentTag) setPathTag(currentTag);
+      clockFor(replays, sample, false)?.seek(contactAt);
+      study(next);
+      pick("muscleAminoBlood");
+      return;
+    }
     if (!focus && id === "meal" && next.startsWith("uptake~blood-trip~")) {
       const site = sampleAtSite(unpackStudy(next).target);
       if (!site || !data || !fibreOutcome(data.frames[i], site).present) return;
@@ -2171,12 +2186,14 @@ export default function Body() {
       ((next === "blood-trip" &&
         (depth?.kind === "reserve" ||
           depth?.kind === "muscle-amino" ||
+          depth?.kind === "amino-exchange" ||
           depth?.kind === "chambers" ||
           (depth?.kind === "uptake" && depth.parent === "blood-trip"))) ||
         (depth?.liverPass && next === depth.parent && bloodMapCargo(next)))
     ) {
       const m =
         depth.kind === "muscle-amino" ||
+        depth.kind === "amino-exchange" ||
         depth.liverPass?.kind === "amino" ||
         depth.bloodNutrient === "aminoAcids"
           ? "proteinCirculating"
@@ -2326,6 +2343,7 @@ export default function Body() {
         "juice-path",
         "bile-route",
         "trypsin-start",
+        "amino-exchange",
         "ribosome",
         "lipase-cut",
         "lymph-valve",

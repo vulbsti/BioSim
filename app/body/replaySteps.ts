@@ -35,6 +35,7 @@ import { voidSteps } from "./voidingStudy";
 import { ovarianSteps } from "./ovarianStudy";
 import { sweatDuctSteps } from "./sweatDuctStudy";
 import { coilSteps } from "./sweatCoilStudy";
+import { exchangeSteps } from "./exchangeStudy";
 import { ribosomeSteps } from "./ribosomeStudy";
 import { exportSteps, pumpSteps } from "./grooveStudy";
 import { foamSteps } from "./foamStudy";
@@ -182,6 +183,7 @@ export function stepsOf(d: Study): Moment[] {
   if (d.kind === "acid-gate") return acidGateSteps(!!d.blocked);
   if (d.patch) return sweatDuctSteps(d.patch);
   if (d.kind === "sweat-coil") return coilSteps(!!d.blocked);
+  if (d.kind === "amino-exchange") return exchangeSteps;
   if (d.kind === "ribosome") return ribosomeSteps;
   if (d.kind === "foam-cell") return foamSteps;
   if (d.liverSugar) return liverStorageSteps;

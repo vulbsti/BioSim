@@ -19983,3 +19983,59 @@ test("The muscle stop on the blood map holds the same site when insulin sensitiv
     sample.dispose();
   }
 });
+
+test("The muscle exchanger takes turns with a single pocket and leaves the meal totals alone", async () => {
+  const { exchangeMoment, foodPassage } = await import("../../app/body/FoodJourney");
+  const { exchangePose, exchangeScene } = await import("../../app/body/exchanger");
+  const { exchangeSteps, showsExchange } = await import("../../app/body/exchangeStudy");
+  const frames = timeline("meal", 75, false, null, "mixed");
+  const f = frames[48],
+    waiting = frames[0];
+  const start = [f.muscleAminoBlood, f.muscleAmino, f.proteinStored];
+  assert.ok(showsExchange(f));
+  assert.ok(!showsExchange(waiting));
+  assert.ok(!showsExchange({ ...f, muscleAmino: 0 }));
+  assert.equal(exchangeMoment(812), undefined);
+  assert.equal(exchangeMoment(1001), undefined);
+  assert.equal(studyFor("muscle", "amino-exchange", "meal"), null);
+  const d = studyFor("muscle", "amino-exchange~blood-trip", "meal", true)!;
+  assert.equal(d.back, "Back to blood map");
+  assert.equal(d.replay!.label(exchangeMoment(966)!), "Blue binds");
+  for (let i = 813; i <= 1000; i++) {
+    const t = exchangeMoment(i)!;
+    assert.ok(t >= 0 && t <= 1 && (i === 813 || t > exchangeMoment(i - 1)!));
+    assert.equal(foodPassage(i), undefined);
+    const q = exchangePose(t);
+    assert.ok(q.outer * q.inner === 0);
+    assert.ok(Math.abs(q.incoming.y) > 2 || Math.abs(q.outgoing.y) > 2);
+  }
+  const s = exchangeScene();
+  const incoming = s.group.getObjectByName("incoming")!,
+    outgoing = s.group.getObjectByName("outgoing")!;
+  const coat = s.group.getObjectByName("carrier") as T.Mesh;
+  function at(index: number, target = "", frame = f) {
+    s.update(frame, 0, 0, target, 1, exchangeSteps[index].at);
+    s.group.updateMatrixWorld(true);
+    return [incoming.parent!.position.y, outgoing.parent!.position.y];
+  }
+  try {
+    const initial = at(0);
+    assert.ok(initial[0] > 3 && initial[1] < -3);
+    assert.equal(at(2)[0], 0);
+    assert.deepEqual(coat.morphTargetInfluences, [0, 0]);
+    assert.ok(at(3)[0] < 0);
+    assert.ok(coat.morphTargetInfluences![1] > 0.98);
+    assert.equal(at(4, "outgoing")[1], 0);
+    assert.ok((coat.material as T.Material).opacity < 0.2);
+    const done = at(6);
+    assert.ok(done[0] < -3 && done[1] > 3);
+    assert.deepEqual(at(0), initial);
+    at(2, "", waiting);
+    assert.ok(!incoming.visible && !outgoing.visible);
+    at(2);
+    assert.ok(incoming.visible && outgoing.visible);
+    assert.deepEqual([f.muscleAminoBlood, f.muscleAmino, f.proteinStored], start);
+  } finally {
+    s.dispose();
+  }
+});

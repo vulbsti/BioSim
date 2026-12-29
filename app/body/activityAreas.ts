@@ -78,7 +78,7 @@ export const areas = [
   area(
     "Muscle",
     ["muscle"],
-    "stride calf-section duplex fibres muscle-passage sarcomere mitochondrion crista synthase reserve muscle-sugar uptake glucose-crossing cell-signal ribosome muscle-amino",
+    "stride calf-section duplex fibres muscle-passage sarcomere mitochondrion crista synthase reserve muscle-sugar uptake glucose-crossing cell-signal ribosome muscle-amino amino-exchange",
     "muscles",
   ),
   area("Arm & hand", ["muscle", "bones"], "elbow palm", "arm forearm movement hand wrist"),
