@@ -1,5 +1,6 @@
 import * as T from "three";
 import { lighting } from "../surfaces/light";
+import { lobules } from "./lungSurface";
 import { picked, type Detail } from "./explore";
 import { respiratoryPose, respiratoryHits } from "./breathing";
 import { contour, section } from "./incision";
@@ -36,24 +37,27 @@ const tissueMaterial = () =>
     }`,
     fragmentShader: `
     ${lighting}
+    ${lobules}
     uniform float expansion, dim;
     varying vec3 point, eye, facing;
     void main(){
       vec3 view=normalize(eye), n=normalize(facing);
       if(!gl_FrontFacing)n=-n;
-      float flock=field(point*.159+.23*field(point*.48));
+      vec3 unit=pulmonaryPartition(point);
+      float flock=field(point*.147+.28*field(point*.39));
       float strand=field(point*.48+.57*field(point*.14));
       float granules=field(point*1.48+strand);
-      float holes=1.-smoothstep(.24,.51+.042*expansion,granules);
+      float level=1.-smoothstep(.27,1.66,length(fwidth(point)));
+      float holes=(1.-smoothstep(.25,.48+.038*expansion,granules))*(.48+.52*level);
       float rims=smoothstep(.43,.54,granules)*(1.-smoothstep(.55,.70,granules));
-      float seam=1.-smoothstep(.012,.068,abs(flock-.52));
-      float ridge=.32*strand+.15*granules-.18*holes+.077*seam;
+      float seam=unit.y+.32*unit.z;
+      float ridge=.16*strand+.096*granules-.13*holes+.096*seam;
       vec3 dp=dFdx(point),dq=dFdy(point);
       float area=max(.125,sqrt(length(cross(dp,dq))));
       n=normalize(n-vec3(dFdx(ridge),dFdy(ridge),0.)/(area+.075));
-      vec3 pink=mix(vec3(.46,.156,.177),vec3(.94,.514,.475),.44*flock+.56*strand);
-      pink*=.9+.18*granules-.35*holes;
-      pink+=vec3(.181,.114,.092)*(.64*seam+.45*rims);
+      vec3 pink=mix(vec3(.40,.123,.158),vec3(.90,.466,.411),.29*flock+.29*strand+.42*unit.x);
+      pink*=.93+.12*granules-.38*holes;
+      pink+=vec3(.34,.26,.194)*(.94*seam+.14*rims);
       pink=mix(pink,vec3(.87,.53,.46),expansion*.065);
       vec3 c=illuminate(point,eye,n,pink,.53,.03,0.,-1.);
       gl_FragColor=vec4(c,1.-dim*.88);
