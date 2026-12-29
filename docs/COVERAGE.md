@@ -25,6 +25,8 @@ Track **anatomy → motion → inspection → connected response → reviewed** 
 
 ## Whole body
 
+**[Can I find the selected path on the body?](TOURS.md#intestines-and-digestion)** With a mixed meal, select **Portal vein**, then switch to **Fat** and **Full body**. Check the named duct against the lungs and the highlighted route. Keep those landmarks on a shared link. On the separate vessel map the branch picker needs the same space, so the organ labels stay hidden there.
+
 **[Find a part on the body](TOURS.md#how-to-explore).** Enlarge a region and select the tissue in the front view. When organs overlap, use the matching shapes and names beside it. The map uses simplified projections of atlas surfaces. It can show a small gland behind its neighbour without estimating the depth or size of that gland in a particular person.
 
 **[Choose a nutrient](TOURS.md#how-to-explore).** From Meal, follow glucose, amino acids or fat. Come back to the same minute and switch to another material. The mixed meal adds the last two choices. In Explore, search **LAT1** for the exchange at the muscle membrane.

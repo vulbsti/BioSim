@@ -738,6 +738,23 @@ const lymphPins: Partial<Record<Region, number>> = {
   kidneys: 71,
   bladder: 87,
 };
+// In Full body, leave the selected path and the controls below it clear.
+// Tapping the route a second time restores all the surrounding landmarks.
+const portalRoutePins: Partial<Record<Region, number>> = {
+  heart: 16,
+  liver: 26,
+  stomach: 36,
+  vessels: 51,
+  gut: 59,
+  muscle: 73,
+};
+const lymphRoutePins: Partial<Record<Region, number>> = {
+  vessels: 14,
+  lungs: 34,
+  heart: 19,
+  stomach: 40,
+  gut: 61,
+};
 const placement: Partial<Record<Case, Partial<Record<Region, number>>>> = {
   meal: { liver: 17, stomach: 24, pancreas: 40, gut: 59, vessels: 65 },
   drink: { stomach: 16, vessels: 17, kidneys: 36, gut: 48, bladder: 68 },
@@ -12347,7 +12364,9 @@ export function BodyView(props: Props) {
                   : detail || id === "heat"
                     ? placement[id]?.[k]
                     : id === "meal"
-                      ? (live.current.nutrient === "Fat" ? lymphPins : mealPins)[k]
+                      ? onRoute
+                        ? (live.current.nutrient === "Fat" ? lymphRoutePins : portalRoutePins)[k]
+                        : (live.current.nutrient === "Fat" ? lymphPins : mealPins)[k]
                       : id === "run"
                         ? tracedRoom && k === "heart"
                           ? canvas.clientHeight < 310
@@ -12369,7 +12388,7 @@ export function BodyView(props: Props) {
               !!board.querySelector('[data-loupe="exercise-heart"]:is([data-rect],[data-shortcut])')) ||
             (!!pair && (canvas.clientWidth < 730 || pair.some(({ region }) => k === region))) ||
             ((!!slice || (!!inset && canvas.clientWidth < 940)) && dir > 0) ||
-            (isLayer(live.current.preview) && live.current.preview !== "muscle") ||
+            (!onRoute && isLayer(live.current.preview) && live.current.preview !== "muscle") ||
             (selection?.key === "muscle" && (live.current.preview === "muscle" || k === "muscle")) ||
             !!branch ||
             zone === "oxygen" ||

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [Open one wet villus from the tip](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~leaf-27321&angle=beside-leaf-27321&pose=0,0,1,0,0,0&phase=1&still=1&cut=49&full=1) · [PR 936](https://github.com/vulbsti/BioSim/pull/936). Slide to **Surface**, then slowly toward **Vessels**. The lining opens first near the tip. Tap a red capillary or choose **Lymph**. **Slow wave** moves the contact edge.
+**Current work.** [Compare the two routes from an hour-old meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120) · [PR 937](https://github.com/vulbsti/BioSim/pull/937). Pick **Protein**, then tap **Portal vein**. Switch to **Fat** and choose **Full body**. Trace **Lymph duct** from the gut to the vein above the lungs. **Follow the duct** opens the next view.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Restore the missing whole-body route labels. A repeatable regression hides Portal vein or Lymph duct when previewing a nutrient route on the vessels layer. Keep the standalone vessel atlas uncluttered. Then separate flow through the open villus from movement of the wave, and check discoverability from the opening screen.
+**Next visible work.** Separate movement inside an exposed villus from the wave in the gut. At a held contact, play the circulation, inspect blood and lymph, and seek the portion again. Then see how easily someone can find this experience from the opening screen without a saved link.
 
-**Verification so far.** The last complete 906 browser walk passed Body, fallback, Pulse and the oxygen routes. The 925 suite passed 635 Body and 18 Pulse checks. The 933 walk cleared the forearm tap and stopped on a missing Lymph duct label in Full body. 12 focused tests passed, including three touch points with concealed and exposed vessels. Compared desktop and phone views at multiple depths. Production build and desktop and phone checks covered the visible food contact, opening in place, blood and lymph selection, return and water with no fat uptake. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 925 suite passed 635 Body and 18 Pulse checks. The 933 browser walk reached the mixed-meal route and caught the missing label. The last complete walk was on 906. Reproduced the hidden labels before the fix. The route, link, branch and return checks passed at 1366, 390 and 320 pixels in preview. The separate vessel picker passed at desktop and phone widths. Production checks covered the portal trunk tap, change to fat, Full body labels, saved route and return at both widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Keep nutrient paths visible on the whole body · [PR 937](https://github.com/vulbsti/BioSim/pull/937)
+
+The standalone vessel picker hid the labels for an active nutrient route too. Keep the selected route and its landmarks visible, with space for the branch selectors below. In the separate vessel map, those labels still give way to the vessel picker.
 
 ### 29 December · Open the tip of a wet villus before the base · [PR 936](https://github.com/vulbsti/BioSim/pull/936)
 

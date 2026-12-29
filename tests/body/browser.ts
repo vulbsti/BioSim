@@ -5857,7 +5857,9 @@ try {
     await click("Protein");
     await p.locator('canvas[data-nutrient="Protein"]').waitFor();
     // Hit the projected portal trunk, outside the rectangular tag.
-    const spot = await p.locator(".tag[aria-label='Portal vein'] i").evaluate((el) => {
+    const portal = p.locator(".tag[aria-label='Portal vein']");
+    await portal.waitFor({ state: "visible" });
+    const spot = await portal.locator("i").evaluate((el) => {
       const line = el.getBoundingClientRect();
       return [line.right, line.top];
     });
@@ -5872,20 +5874,31 @@ try {
     await click("Back to route");
     await p.locator('canvas[data-absorption="selected"]').waitFor();
     assert.equal(await cv.getAttribute("data-camera"), origin);
+    await portal.waitFor({ state: "visible" });
     await click("Fat");
     await p.locator('canvas[data-nutrient="Fat"]').waitFor();
     await heading("Lymph duct");
     assert.equal(await cv.getAttribute("data-camera"), origin);
     assert.match(await p.locator(".measures").first().innerText(), /3.87 g/);
     await click("Full body");
+    await p.getByRole("button", { name: "Full body", exact: true, pressed: true }).waitFor();
     await p.waitForTimeout(630);
     const full = await cv.getAttribute("data-camera");
     assert.notEqual(full, origin);
     assert.equal(await cv.getAttribute("data-nutrient"), "Fat");
     const duct = p.locator(".tag[aria-label='Lymph duct']");
-    const box = (await duct.boundingBox())!,
-      lung = (await p.locator(".tag[aria-label='Lungs']").boundingBox())!;
+    const lungs = p.locator(".tag[aria-label='Lungs']");
+    await duct.waitFor({ state: "visible" });
+    await lungs.waitFor({ state: "visible" });
+    const box = await duct.boundingBox(),
+      lung = await lungs.boundingBox();
+    assert.ok(box && lung, "The selected duct and a nearby organ remain labelled in Full body");
     assert.ok(box.y + box.height <= lung.y, "Lymph label clears Lungs");
+    assert.equal(
+      await p.locator(".tag[aria-label='Bladder']").isVisible(),
+      false,
+      "Leave room for the route controls",
+    );
     await click("Follow the duct");
     await p.locator("canvas[data-tissue=lymph]").waitFor();
     await click("Back to route");
@@ -5896,6 +5909,7 @@ try {
     await p.goto(link);
     await ready();
     await p.locator('canvas[data-absorption="selected"][data-nutrient="Fat"]').waitFor();
+    await duct.waitFor({ state: "visible" });
     await click("Digestion");
     await p.waitForTimeout(510);
     await click("Carbs");
