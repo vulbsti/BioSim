@@ -1,5 +1,5 @@
 import { remainingAt, slowMeal } from "../simulation/retention";
-import { emptyingPair, experiments, steps, type Series, type Frame, type Trial } from "./model";
+import { emptyingPair, experiments, steps, timeLabel, type Series, type Frame, type Trial } from "./model";
 
 const dots = slowMeal.map(({ minute, percent }) => [minute, 100 - percent]);
 const path = Array.from(
@@ -118,12 +118,14 @@ export function MarkerTimes({
   data,
   index,
   choose,
+  peaks,
   seek,
 }: {
   data: Series;
   index: number;
   choose: (withScan: boolean) => void;
   seek: (index: number) => void;
+  peaks: { metric: "portal" | "taggedPortal"; label: string; at: number }[];
 }) {
   const on = data.trial === "retention";
   const current = data.frames[index],
@@ -161,6 +163,33 @@ export function MarkerTimes({
       <span>In stomach</span>
       {option(false, "Model")}
       {option(true, "Scan")}
+      <select
+        aria-label={peaks.length ? "Jump to a meal sample or portal high" : "Jump to a meal sample"}
+        className={peaks.length ? "withPeaks" : undefined}
+        value=""
+        onChange={(e) => seek(Number(e.target.value))}
+      >
+        <option value="" disabled>
+          Go to
+        </option>
+        <optgroup label="Stomach scan">
+          {slowMeal.slice(1).map(({ minute }) => (
+            <option value={Math.round((minute * steps) / experiments.meal.minutes)} key={minute}>
+              {minute} min
+            </option>
+          ))}
+        </optgroup>
+        {peaks.length > 0 && (
+          <optgroup label="Highest in portal blood during this meal">
+            {peaks.map(({ metric, at, label }) => (
+              <option key={metric} value={at} disabled={data.frames[at][metric] === data.frames[0][metric]}>
+                {at === steps ? (metric === "portal" ? "Total at end" : "Meal at end") : label} ·{" "}
+                {timeLabel(data.frames[at].time)}
+              </option>
+            ))}
+          </optgroup>
+        )}
+      </select>
       <div>
         {slowMeal.slice(1).map((p) => (
           <button

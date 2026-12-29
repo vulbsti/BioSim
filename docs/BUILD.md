@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [The same bite at two acidities](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=stomach&view=antrum~cutaway~bite-7~coil-5&phase=.45&still=1&full=1&angle=at-bite-7&compare=acidity) · [PR 968](https://github.com/vulbsti/BioSim/pull/968). Switch from **pH 4** to **pH 2** and back. Sample 5 is split in one view. Change the sample or step into the bond and back to check the framing.
+**Current work.** [From the blue exit to the liver](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=60&compare=retention&organ=gut&view=bend~bend!antrum%2521cutaway%2521flake!leaf-27321!open~leaf-27321~glucose-1000000-base&pose=-0.1085323,0.1213589,0.9866574,0,0,0&angle=gut-contact-track-bend&cut=100&phase=.45&full=1&still=1) · [PR 969](https://github.com/vulbsti/BioSim/pull/969). Choose **To portal vein**. Switch **Scan** to **Model**. Watch the gold veins brighten. **Open liver branches** and **One lobule** keep the same comparison. The percentages are the solids remaining in the stomach.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow glucose from uptake through the portal branches. Keep the fictional gastric scan available at the liver so a visitor can see how much of the original meal is arriving at the same minute.
+**Next visible work.** The full Body run stopped on an old assertion that picking a bite must never move the magnifier. Verify all twelve magnified positions against the actual food and check that selection leaves the body and pieces in place. Then improve the visibility of the selected structure and blood route on phones.
 
-**Verification so far.** The full 962 suite passed 659 Body and 18 Pulse checks. A full 967 run is in progress. The remainder of the Body browser walk including WebGL fallback and the Pulse walk passed on 966. A cold switch between experiments can take seconds. Checked the new round trip, clocks, two samples, bond and shared view at 1366, 390 and 320 px. Visually reviewed the two lenses at all three sizes. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 967 full suite stopped at an obsolete lens assertion. The remaining browser groups, WebGL fallback, Pulse and both oxygen journeys passed on 966. The whole walk is running on 968. A cold experiment change can take seconds. 42 targeted tests passed. Checked real pixel and reading changes in the route and liver, clock holds, time jumps, return and a fixed plot scale at 1366, 390 and 320 px. Continued from the villus to the lobule and compared views down to 320 px and in landscape. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Keep the gastric input available on the route to the liver · [PR 969](https://github.com/vulbsti/BioSim/pull/969)
+
+Carry the same switch through the portal veins and liver views with an experiment clock. Hold the chart scale across the two inputs, keep the peak and scan times under Go to, and give the stomach percentages a labelled row on small phones. A high at the end of the window is identified at the end. These are fictional inputs. All downstream values are modelled.
 
 ### 30 December · Check the same bite before, between and after pH trials · [PR 968](https://github.com/vulbsti/BioSim/pull/968)
 

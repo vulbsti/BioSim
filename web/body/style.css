@@ -18604,24 +18604,73 @@ body:has(.whereAtlas[open]) {
   & button[aria-current="time"] {
     color: #fff;
   }
+  & select {
+    display: none;
+    width: 58px;
+    color: var(--pale);
+    border: 1px solid #3a4a58;
+    border-radius: 12px;
+    min-height: 23px;
+    padding: 0 3px;
+    background: #14232e;
+    font: inherit;
+    cursor: pointer;
+  }
+  & select.withPeaks {
+    display: block;
+  }
 }
 @container (max-width:442px) {
+  .whole .timeline .ends.retentionTimes > select {
+    display: block;
+  }
   .whole .timeline .ends.retentionTimes > div {
     display: none;
   }
 }
 @container (max-width:270px) {
+  .whole .timeline .ends.retentionTimes > select {
+    width: 50px;
+    font-size: 10px;
+  }
   .whole .timeline .ends.retentionTimes > button {
-    padding: 1px 5px;
+    padding: 1px 4px;
     font-size: 10px;
   }
   .whole .timeline .ends.retentionTimes > span {
     font-size: 10px;
   }
 }
-@container (max-width:221px) {
+@container (max-width:279px) {
   .whole .timeline .ends.retentionTimes > span {
     display: none;
+  }
+}
+/* On narrow phones make the scan a full row. Beside the clock the
+   percentages lose their label, especially away from the stomach. */
+@media (max-width: 440px) {
+  .whole .timeline:has(.retentionTimes) {
+    display: contents;
+    & .plot {
+      grid-column: 2;
+      grid-row: 1;
+    }
+    & .ends.retentionTimes {
+      grid-column: 1 / -1;
+      gap: 7px;
+      & > div {
+        display: none;
+      }
+      & > select,
+      & > button {
+        display: block;
+        min-height: 28px;
+        font-size: 11px;
+      }
+      & > select {
+        width: 61px;
+      }
+    }
   }
 }
 @media (min-width: 711px) and (max-width: 960px) {
