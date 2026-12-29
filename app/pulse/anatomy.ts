@@ -30,7 +30,8 @@ import type { Atlas } from "../anatomy";
 import { decodeModelResponse } from "../model-download";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { HeartCycle, Valve } from "../simulation/heart";
-import { atPhase, type Chamber } from "../simulation/heart";
+import { atPhase, transport, type Chamber } from "../simulation/heart";
+import { inlets } from "./atrialInlets";
 import { pulse, stroke, type Circulation } from "./model";
 
 const vertexShader = `
@@ -168,6 +169,30 @@ vec3 endocardium(vec3 p,vec3 E,vec3 N){
 uniform float deficit,highlight,chest,section,sideGlow,lensOn,roomKey,outletDepth,linedOutlet;
 uniform vec3 seatCenter,seatNormal;
 uniform vec3 selectedCenter;
+
+#ifdef SURFACE
+uniform vec2 returning;
+// Colour and pick the original moving wall at a vein mouth. Work
+// in rest coordinates so the edge and the sample contract together.
+void mouth(vec3 p,vec3 axis,float radius,float code,inout vec3 best){
+ float along=dot(p,axis);
+ float radial=length(p-along*axis);
+ float d=length(vec2(radial,along*.66));
+ float extent=radius+3.7;
+ float glow=1.-smoothstep(extent*.77,extent*1.66,d);
+ if(glow>best.x)best=vec3(glow,along,code);
+}
+vec3 arrival(vec3 p){
+ vec3 closest=vec3(0.);
+ ${inlets
+   .map(
+     ({ room, id, center, axis, radius }) =>
+       `if(roomKey==${partId(room)}.)mouth(p-vec3(${center.join(",")}),vec3(${axis.join(",")}),${radius},${chamberPartId(id)}.,closest);`,
+   )
+   .join("\n")}
+ return closest;
+}
+#endif
 void main(){
  vec3 n=normalize(norm);
  vec3 view=normalize(eye);
@@ -215,9 +240,29 @@ void main(){
  float keyId=roomKey==0.&&plane<15.&&tissue<.5?chamber(pos):1.;
  #endif
  if(lensOn>.5)keyId=6.;
+ vec3 mouthData=vec3(0.);
+ #ifdef SURFACE
+ if(roomKey==${partId("la")}.||roomKey==${partId("ra")}.){
+  mouthData=arrival(pos);
+  if(mouthData.x>.18)keyId=mouthData.z;
+ }
+ #endif
  if(picking>.5){gl_FragColor=idColor(keyId);return;}
  if(roomKey>0.){
-    gl_FragColor=vec4(inBlood(endocardium(pos,eye,norm),eye,roomKey),emphasis(keyId));
+    vec3 wall=endocardium(pos,eye,norm);
+   #ifdef SURFACE
+   if(mouthData.x>0.){
+     float curl=field(pos*.54)+.33*field(pos*1.66);
+     float current=.5+.5*sin(.65*mouthData.y+curl*3.+returning.x*18.84956);
+     float highlight=pow(current,3.)*smoothstep(0.,240.,abs(returning.y));
+     float shine=mouthData.x*(.09+.19*curl+.24*highlight+.19*float(focus==mouthData.z));
+     wall+=vec3(.961,.427,.267)*shine;
+   }
+   #endif
+   float opacity=emphasis(keyId);
+   if(mouthData.x>0. && focus>1. && focus==mouthData.z)
+      opacity=mix(.17,1.,smoothstep(.0,1.,mouthData.x));
+   gl_FragColor=vec4(inBlood(wall,eye,roomKey),opacity);
     return;
  }
  vec3 c=illuminate(pos,eye,norm,pigment(tissue),.65,baked.x,baked.y,tissue);
@@ -350,6 +395,7 @@ function prepareHeart(surface: T.BufferGeometry | null) {
     section: { value: 0 },
     sideGlow: { value: 1 },
     roomKey: { value: 0 },
+    returning: { value: new T.Vector2() },
     // Only the insulin journey tags a valve and the receiving or ejecting chamber.
     tracerKeys: { value: new T.Vector2() },
     tracerTint: { value: new T.Vector3(0.095, 0.92, 0.81) },
@@ -650,6 +696,10 @@ function prepareHeart(surface: T.BufferGeometry | null) {
       uniforms.sideGlow.value = +(room[0] === "l");
       oxygenShades(uniforms.oxygenShade.value, model.gases);
       uniforms.roomKey.value = model.inRoom ? partId(model.inRoom) : 0;
+      if (model.inRoom === "la" || model.inRoom === "ra") {
+        const flow = transport(cycle, model.inRoom === "la" ? "toLeft" : "toRight", phase);
+        uniforms.returning.value.set(flow.progress, flow.flux);
+      }
       section.group.visible = sectional && wall < 100;
       section.update(planeHeight);
       muscles.visible = sectional;

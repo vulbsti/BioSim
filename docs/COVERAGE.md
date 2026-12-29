@@ -287,6 +287,8 @@ Two distinct layouts carried from the small airway into their 48 pockets, the se
 
 ## Heart
 
+From either atrium, turn between the incoming veins and the valve. Tap an opening between passing cells, then tap its neighbour. The chamber turns only on an explicit choice. With the opening selected, **At vein** approaches it. **Back to atrium** restores the same view and beat. Inflow combines the returning veins in that chamber. Outflow passes through its valve. The atrium can empty while blood is still coming in.
+
 At either inlet the flaps now have a folded margin. Look from the upper chamber as the edges meet. From below, the branches of the cords spread into the ventricular surface. The silhouettes, folds and texture follow the same opening as the flow sample. Compare **Filling** and **Ejection** with one flap selected, then repeat on its other side. The dimensions and folds are [illustrative](PHYSIOLOGY_MODEL.md).
 
 **[How do moving walls and valves send blood forward?](TOURS.md#heart-and-blood-vessels)** Hold a beat, open a chamber and follow a cell through an outlet. Look back as the valve closes, return to the same cell and compare the other side.

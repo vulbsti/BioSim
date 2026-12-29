@@ -1,3 +1,4 @@
+import { inlets, inletRoom } from "../pulse/atrialInlets";
 import { isHead, heads, type Head } from "../pulse/supports";
 import { leafletGroup } from "../pulse/valveParts";
 import { arteryRoom } from "../pulse/section";
@@ -106,19 +107,38 @@ export function heldRide(value: string) {
   if (!match || +match[2] > 1e6) return;
   return { zone: match[1], phase: +match[2] / 1e6, view: address("chambers", parent, target) };
 }
-const allSeats = [...viewsInHeart, ...fansInHeart, ...rides];
+// Turn from the valve toward the incoming blood without leaving the
+// atrium. Face both openings of a lung or a single large body vein.
+function faceReturn(from: "la" | "ra", end: string, name: string, ids: string[]) {
+  const eye = eyes[from],
+    aim = new Vector3();
+  for (const inlet of inlets)
+    if (ids.includes(inlet.id)) aim.add(new Vector3().fromArray(inlet.center).sub(eye).normalize());
+  const view = position(from, undefined, from === "la" ? 73 : 63, eye, eye.clone().add(aim));
+  return { ...view, zone: "in-" + from + "-" + end, ids, label: name };
+}
+export const returnViews = [
+  faceReturn("la", "left", "Left veins", ["leftUpper", "leftLower"]),
+  faceReturn("la", "right", "Right veins", ["rightUpper", "rightLower"]),
+  faceReturn("ra", "above", "Above", ["upper"]),
+  faceReturn("ra", "below", "Below", ["cava"]),
+];
+const allSeats = [...viewsInHeart, ...returnViews, ...fansInHeart, ...rides];
 export const heartSeat = (zone: string) => allSeats.find((s) => s.zone === zone);
 export const seatFor = (target: string) =>
+  returnViews.find((s) => s.ids.includes(target)) ??
   viewsInHeart.find((s) =>
     target === "ridges"
       ? !s.to
       : isHead(target)
         ? s.from === heads[target].room && s.to === heads[target].valve
-        : s.from === target || s.to === (leafletGroup(target) ?? target),
-  ) ?? viewsInHeart[0];
+        : s.from === (inletRoom(target) ?? target) || s.to === (leafletGroup(target) ?? target),
+  ) ??
+  viewsInHeart[0];
 // Only offer selections in this blood space. A different valve or
 // chamber remains one explicit viewpoint change away.
 export function inSight(visit: (typeof viewsInHeart)[number], id: string) {
+  if (inletRoom(id)) return visit.from === inletRoom(id);
   if (arteryRoom(id)) return visit.from === arteryRoom(id);
   if (id === visit.from + "-cell") return visit.zone === "cell-" + visit.from;
   if (!id || id === visit.from || id === visit.from + "-blood" || id === "wall" || id === "supports")

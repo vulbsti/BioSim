@@ -1,3 +1,4 @@
+import { pulmonaryVeins } from "./veinSites";
 import type { Site, Study } from "./depth";
 import { airwaySite } from "./bronchialRoutes";
 import { companion, fromBronchus } from "./lungNeighbours";
@@ -35,26 +36,7 @@ const sites: Site[] = [
     name: "Left lung",
     note: "The heart fits into a hollow in this lung. Look inside an air sac to see oxygen cross into blood and carbon dioxide pass the other way.",
   },
-  {
-    id: "rightUpper",
-    name: "Right superior pulmonary vein",
-    note: "This vein brings oxygenated blood to the upper right inlet on the back of the left atrium. Return combines the veins of both lungs.",
-  },
-  {
-    id: "rightLower",
-    name: "Right inferior pulmonary vein",
-    note: "Blood from the lower lobe of the right lung returns to the left atrium through this lower inlet.",
-  },
-  {
-    id: "leftUpper",
-    name: "Left superior pulmonary vein",
-    note: "This upper inlet receives blood from the upper lobe of the left lung, including the tongue-shaped lingula.",
-  },
-  {
-    id: "leftLower",
-    name: "Left inferior pulmonary vein",
-    note: "This vein collects blood from the lower lobe of the left lung and enters the back of the left atrium.",
-  },
+  ...pulmonaryVeins,
   {
     id: "la",
     name: "Left atrium",

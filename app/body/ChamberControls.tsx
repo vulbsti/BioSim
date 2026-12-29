@@ -1,9 +1,10 @@
+import { inletRoom } from "../pulse/atrialInlets";
 import { heartBandAt } from "./heartBandStudy";
 import { myocyteLabel } from "./myocyteStudy";
 import { leafletGroup } from "../pulse/valveParts";
 import { isHead, heads, supportedLeaves, type Head } from "../pulse/supports";
 import { Play, Pause, ChevronDown } from "lucide-react";
-import { viewsInHeart } from "./heartVisit";
+import { returnViews, viewsInHeart } from "./heartVisit";
 import { rideClock, rideRoom } from "./ventricularPassage";
 import { showBeatTrace, rideReading } from "./beatTrace";
 import type { RefObject } from "react";
@@ -112,7 +113,10 @@ export function updateChamberControl(
           ? "Filling"
           : "Emptying";
     const status = stage + " · " + amount + " · In " + a + " mL/s · Out " + b + " mL/s";
-    if (slider.getAttribute("aria-valuetext") !== status) {
+    if (
+      slider.getAttribute("aria-valuetext") !== status ||
+      label.querySelector("small")!.textContent !== "Atrial volume"
+    ) {
       label.dataset.stage = stage;
       label.querySelector("strong")!.textContent = stage;
       label.querySelector("output")!.textContent = amount;
@@ -254,6 +258,7 @@ export function HeartViewpoint({
 }) {
   const ride = rideRoom(visit.zone);
   const ventricle = (visit.from === "lv" || visit.from === "rv") && !visit.fan;
+  const atrial = visit.from === "la" || visit.from === "ra";
   const inlet = visit.from === "lv" ? "mitral" : "tricuspid";
   const outlet = visit.from === "lv" ? "aortic" : "pulmonary";
   return (
@@ -266,7 +271,7 @@ export function HeartViewpoint({
               : "To lungs"
             : visit.fan
               ? heads[visit.fan].short + " · attachments"
-              : visit.name + (ventricle ? "" : " → " + visit.to)}{" "}
+              : visit.name}{" "}
           <ChevronDown size={13} />
         </span>
         <select aria-label="Heart viewpoint" value={visit.zone} onChange={(e) => turn(e.target.value)}>
@@ -278,12 +283,42 @@ export function HeartViewpoint({
               </option>
             ))}
           </optgroup>
+          <optgroup label="Look towards returning veins">
+            {returnViews.map((v) => (
+              <option key={v.zone} value={v.zone}>
+                {v.name} → {v.label}
+              </option>
+            ))}
+          </optgroup>
           <optgroup label="Travel with a red cell">
             <option value="cell-lv">Ride a cell to the aorta</option>
             <option value="cell-rv">Ride a cell toward the lungs</option>
           </optgroup>
         </select>
       </div>
+      {atrial && (
+        <div className="roomTurns" role="group" aria-label={"View from the " + visit.name.toLowerCase()}>
+          {returnViews
+            .filter((v) => v.from === visit.from)
+            .map((v) => (
+              <button
+                type="button"
+                key={v.zone}
+                aria-pressed={v.zone === visit.zone}
+                onClick={() => turn(v.zone)}
+              >
+                {v.label}
+              </button>
+            ))}
+          <button
+            type="button"
+            aria-pressed={!!visit.to}
+            onClick={() => turn(visit.from === "la" ? "in-la-mitral" : "in-ra-tricuspid")}
+          >
+            Valve
+          </button>
+        </div>
+      )}
       {ventricle && (
         <div className="roomTurns" role="group" aria-label={"View from the " + visit.name.toLowerCase()}>
           {(
@@ -367,7 +402,7 @@ export function ChamberControls({
   const sample = bloodRoom(depth.target);
   const room = ventricle ?? atrium;
   const showBlood = room && (!depth.target || depth.target === room || sample === room);
-  const balance = atrium && sample === atrium;
+  const balance = atrium && (!valve || sample === atrium || inletRoom(depth.target) === atrium);
   const right = depth.kind === "caval-mouths" || atrium === "ra";
   return (
     <div
@@ -658,7 +693,7 @@ export function ChamberControls({
         <small>
           {depth.kind === "lung-loop" || depth.kind === "lung-outlet"
             ? "Pulmonary pressure"
-            : depth.kind === "vein-mouths" || depth.kind === "caval-mouths"
+            : balance || depth.kind === "vein-mouths" || depth.kind === "caval-mouths"
               ? "Atrial volume"
               : depth.kind === "aorta" || depth.kind === "head-supply"
                 ? "Arterial pressure"

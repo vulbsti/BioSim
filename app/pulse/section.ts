@@ -1,4 +1,5 @@
 import * as T from "three";
+import { inlets } from "./atrialInlets";
 import { wallGrain, sampleGrain } from "./wallGrain";
 import { leafletIds } from "./valveParts";
 import { headKeys, heads } from "./supports";
@@ -42,6 +43,7 @@ export const chamberParts = [
   "ra-blood",
   "aorta-lining",
   "trunk-lining",
+  ...inlets.map((p) => p.id),
 ] as const;
 export const arteryRoom = (key: string) =>
   key === "aorta-lining" ? "lv" : key === "trunk-lining" ? "rv" : undefined;

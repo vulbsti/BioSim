@@ -12113,8 +12113,9 @@ try {
     await p.waitForTimeout(400);
     const start = await camera();
     for (const [gas, from, to, wall] of [
-      ["O₂", "air", "blood", "71"],
-      ["CO₂", "blood", "air", "28"],
+      // Sample the middle of the wall. Its boundaries move slightly with the breath.
+      ["O₂", "air", "blood", "79"],
+      ["CO₂", "blood", "air", "25"],
     ]) {
       await click(gas);
       assert.equal(await camera(), start);
@@ -35903,5 +35904,92 @@ async function followEventsFromBody(
     await p.locator(".entryClock input[disabled]").waitFor({ state: "attached" });
     await p.locator(".entryClock span").filter({ hasText: "At rest" }).waitFor();
     await held.waitFor({ state: "detached" });
+  }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.775&still=1&cut=93&full=1&angle=in-la-left",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas"),
+      camera = () => cv.getAttribute("data-camera");
+    const menu = p.getByLabel("Inspect a heart structure");
+    const view = p.getByLabel("Heart viewpoint");
+    const clock = p.getByLabel("Scrub one heartbeat");
+    const phase = p.getByLabel("Experiment time");
+    const spot = async (dx: number, dy: number) => {
+      const box = (await cv.boundingBox())!;
+      const ratio = box.width / box.height;
+      const mobile = ratio < 1 && box.width <= 740,
+        at = mobile ? 0.397 : 0.5;
+      const spread = ratio < 1 ? 1 / ratio : 1;
+      const x = box.x + box.width / 2 + (dx * box.height) / spread,
+        y = box.y + box.height * (at + dy / spread);
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+    };
+    const entrances = [
+      ["in-la-left", "leftUpper", 0.155, -0.27, "la-left"],
+      ["in-la-left", "leftLower", -0.09, 0.209, "la-left"],
+      ["in-la-right", "rightUpper", -0.095, -0.235, "la-right"],
+      ["in-la-right", "rightLower", 0.117, 0.163, "la-right"],
+      ["in-ra-above", "upper", 0, 0, "ra-inlets"],
+      ["in-ra-below", "cava", 0, 0, "ra-inlets"],
+    ] as const;
+    const inside = (zone: string, id: string) =>
+      p.locator('canvas[data-extent="' + zone + '"][data-target="' + id + '"]').waitFor();
+    const rates = p.locator(".chamberDial .atriumRates b");
+    await view.waitFor();
+    for (const [zone, id, x, y, to] of entrances) {
+      if ((await view.inputValue()) !== zone) await view.selectOption(zone);
+      await p.locator('canvas[data-extent="' + zone + '"]').waitFor();
+      await p.waitForTimeout(420);
+      const original = await camera();
+      await spot(x, y);
+      await inside(zone, id);
+      assert.equal(await menu.inputValue(), id);
+      assert.equal(await camera(), original);
+      assert.equal(await clock.inputValue(), "775");
+      if (id === "leftUpper" || id === "rightLower") continue;
+      const held = await rates.allTextContents();
+      assert.equal(held.length, 2);
+      if (id === "leftLower") {
+        const { x, y, width, height } = (await cv.boundingBox())!;
+        await p.mouse.move(x + width * 0.51, y + height * 0.44);
+        await p.mouse.down();
+        await p.mouse.move(x + width * 0.55, y + height * 0.47, { steps: 9 });
+        await p.mouse.up();
+        await p.waitForTimeout(540);
+        assert.notEqual(await camera(), original);
+      }
+      const pose = await camera();
+      await click("At vein");
+      await inside(to, id);
+      assert.equal(await clock.inputValue(), "775");
+      assert.deepEqual(await rates.allTextContents(), held);
+      await click("Back to atrium");
+      await inside(zone, id);
+      assert.equal(await camera(), pose);
+      assert.equal(await clock.inputValue(), "775");
+      assert.equal(await p.locator(".chamberDial small").innerText(), "Atrial volume");
+      assert.equal(await phase.inputValue(), "48");
+      if (id === "leftLower") {
+        await click("Link to this view");
+        const link = await p.getByLabel("View link", { exact: true }).inputValue();
+        await p.goto(link);
+        await ready();
+        await inside(zone, id);
+        assert.equal(await camera(), pose);
+        assert.equal(await clock.inputValue(), "775");
+      }
+    }
+    await click("Valve");
+    await p.locator('canvas[data-extent="in-ra-tricuspid"]').waitFor();
+    await click("Above");
+    await click("At veins");
+    await p.locator('canvas[data-extent="ra-inlets"]').waitFor();
+    await click("Back to atrium");
+    await p.locator('canvas[data-extent="in-ra-above"]').waitFor();
+    assert.equal(await clock.inputValue(), "775");
   }
 }
