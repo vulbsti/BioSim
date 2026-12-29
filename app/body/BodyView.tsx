@@ -11128,6 +11128,7 @@ export function BodyView(props: Props) {
         mode === "sinusoid-wall" ||
         mode === "filter-wall" ||
         mode === "flora" ||
+        mode === "colon-wall" ||
         mode === "kidney" ||
         mode === "voiding" ||
         zone === "adh" ||

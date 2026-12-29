@@ -13874,6 +13874,39 @@ test("The crypt field opens into circulation. Tagged water stops at exit and per
   assert.ok(!late.flow && !late.ions && draw(16).flow);
   assert.notDeepEqual(late.red, draw(16, true, false, 1.8).red);
   assert.deepEqual(draw(6), wet);
+  // Open the same gland from front to centre. The cut faces follow
+  // the plane even as it crosses a nucleus or a pale mucus cup.
+  const section = (opening: number) => {
+    draw(6, false, true, 1, opening);
+    scene.group.updateMatrixWorld(true);
+    const pieces = scene.group.children.filter(
+      (m) => m.visible && m.userData.section === "crypt",
+    ) as T.Mesh[];
+    const depth = 35.5 - 35.45 * opening;
+    let n = 0;
+    for (const { geometry: g } of pieces) {
+      const p = g.getAttribute("position");
+      n += g.drawRange.count;
+      for (let i = 0; i < g.drawRange.count; i++) {
+        const offset = p.getZ(i) - depth;
+        assert.ok(offset >= 0 && offset < 0.33);
+      }
+    }
+    assert.ok(n > 0);
+    return n;
+  };
+  const pick = (x: number, y: number) =>
+    scene.pick(new T.Raycaster(new T.Vector3(x, y, 100), new T.Vector3(0, 0, -1)));
+  const open = section(1);
+  assert.equal(pick(12, -4), "goblet");
+  assert.equal(pick(12, 4), "crypt");
+  assert.equal(pick(10, 4), "goblet", "a removed cell must not intercept the cut");
+  assert.equal(pick(25, 19), "cells");
+  assert.notEqual(section(0.89), open);
+  assert.equal(pick(-16, -26), "crypt");
+  assert.equal(pick(-16, 16), "goblet");
+  assert.equal(section(1), open);
+  assert.equal(pick(10, 4), "goblet");
   for (const site of wall.sites) {
     assert.ok(showing(site.id), site.name);
     const selected = studyFor("gut", targetAddress(wall, site.id), "meal", true)!;

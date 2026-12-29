@@ -1,4 +1,5 @@
 import * as T from "three";
+import { sectionCells, type LayerCell } from "./glandSlice";
 import { smallBall, spot, type Section } from "./cells";
 import { v3, tissue, sheet, sin, cos, pi, noise, smooth } from "./tissue";
 
@@ -8,55 +9,71 @@ export const glandX = [-52, 0, 52];
 export const ridge = (x: number, z: number) =>
   24 + 1.13 * sin(x * 0.168 + z * 0.15) + 0.53 * cos(0.46 * x - 0.14 * z);
 
-type Item = { matrix: T.Matrix4; color: T.Color; z: number };
 const up = v3(0, 1, 0);
-function layer(d: Section, id: string, shape: T.BufferGeometry, paint: T.MeshStandardMaterial) {
-  const batch: Item[] = [];
-  function put(p: T.Vector3, axis: T.Vector3, r: number, h: number, shade = 1, depth = r) {
-    const rotation = new T.Quaternion().setFromUnitVectors(up, axis);
+function layer(
+  d: Section,
+  id: string,
+  shape: T.BufferGeometry,
+  paint: T.MeshStandardMaterial,
+  interior?: number,
+  inset = 0,
+) {
+  const batch: LayerCell[] = [];
+  const pos = shape.getAttribute("position");
+  const cut = new T.Plane(v3(0, 0, -1), 0);
+  paint.clippingPlanes = [cut];
+  function put(p: T.Vector3, axis: T.Vector3, r: number, h: number, shade = 1, depth = r, side?: T.Vector3) {
+    const rotation = side
+      ? new T.Quaternion().setFromRotationMatrix(
+          new T.Matrix4().makeBasis(v3().crossVectors(axis, side), axis, side),
+        )
+      : new T.Quaternion().setFromUnitVectors(up, axis);
     const matrix = new T.Matrix4().compose(p, rotation, v3(r, h, depth));
     // Occlusion inside the deep tube leaves a dark central recess.
     const shadeInside = p.y < 15 ? 0.33 + 0.67 * smooth(-10, -1, p.z) : 1;
     const tint = shade * shadeInside;
-    // Keep staggered rows at the front lip so the shoulders of the gland meet the surface.
-    batch.push({ matrix, color: new T.Color().setRGB(tint, tint, tint), z: p.z });
+    const m = matrix.elements;
+    let near = -Infinity,
+      far = Infinity;
+    for (let i = 0; i < pos.count; i++) {
+      const z = m[2] * pos.getX(i) + m[6] * pos.getY(i) + m[10] * pos.getZ(i) + m[14];
+      near = Math.max(near, z);
+      far = Math.min(far, z);
+    }
+    batch.push({ matrix, color: new T.Color().setRGB(tint, tint, tint), near, far });
   }
   function bake() {
-    batch.sort((a, b) => a.z - b.z);
+    batch.sort((a, b) => a.far - b.far);
     const mesh = d.add(id, new T.InstancedMesh(shape, paint, batch.length));
-    const order = new Float32Array(batch.length);
-    batch.forEach(({ matrix, color, z }, i) => {
+    const face = interior ? sectionCells(d, id, shape, batch, interior, inset) : undefined;
+    batch.forEach(({ matrix, color }, i) => {
       mesh.setColorAt(i, color);
       mesh.setMatrixAt(i, matrix);
-      order[i] = z;
     });
     return (z: number) => {
-      let a = 0,
-        b = order.length;
-      while (a < b) {
-        const mid = (a + b) >> 1;
-        if (order[mid] <= z + 2.24) a = mid + 1;
-        else b = mid;
-      }
-      mesh.count = a;
-      mesh.visible = a > 0;
+      cut.constant = z;
+      let n = 0;
+      while (n < batch.length && batch[n].far < z) n++;
+      mesh.count = n;
+      mesh.visible = n > 0;
+      face?.(z, n);
     };
   }
   return { put, bake };
 }
-function columnBody() {
+function columnBody(deep = false) {
   const g = new T.LatheGeometry(
     [
       [0, -1],
-      [0.67, -0.94],
-      [0.92, -0.74],
-      [0.98, -0.39],
-      [1.0, 0.12],
-      [1.015, 0.48],
-      [0.979, 0.57],
-      [0.998, 0.61],
-      [0.79, 0.89],
-      [0.61, 0.977],
+      [0.76, -0.98],
+      [0.95, -0.89],
+      [0.99, -0.69],
+      [1.0, -0.19],
+      [0.965, 0.15],
+      [0.94, 0.4],
+      [0.89, 0.79],
+      [0.82, 0.948],
+      [0.74, 0.987],
       [0, 1],
     ].map(([r, h]) => new T.Vector2(r, h)),
     24,
@@ -68,17 +85,47 @@ function columnBody() {
       z = p.getZ(i);
     const bulge =
       1 + 0.068 * sin(2.4 * y + x * 2.2) * cos(3 * z + 1.5 * x) + 0.046 * cos(9 * Math.atan2(x, z) + 2.7 * y);
-    p.setXYZ(i, x * bulge + 0.06 * (1 - y * y), y + 0.02 * sin(x * 3 + 4 * z), z * bulge);
+    p.setXYZ(
+      i,
+      x * bulge + 0.06 * (1 - y * y),
+      y + 0.02 * sin(x * 3 + 4 * z),
+      z * bulge * (deep ? 0.77 - 0.28 * y : 1),
+    );
   }
   g.computeVertexNormals();
   return g;
+}
+
+// The apical cup is wider than the stem and narrows at the opening.
+function mucusCup() {
+  return new T.LatheGeometry(
+    [
+      [0, -1],
+      [0.43, -0.948],
+      [0.78, -0.79],
+      [0.93, -0.54],
+      [1, 0.03],
+      [0.98, 0.36],
+      [0.91, 0.59],
+      [0.69, 0.76],
+      [0.55, 0.9],
+      [0.48, 0.975],
+      [0, 1],
+    ].map(([r, h]) => new T.Vector2(r, h)),
+    18,
+  );
 }
 
 // Curved wet surface on the lumen side of each tubular gland. As the
 // section opens the near half is removed, keeping the far recess in view.
 function recess(d: Section, cx: number) {
   const wall = sheet(46, 36);
-  d.add("crypt", new T.Mesh(wall.g, tissue(0x8d4440, "mucosa", 0.25, 1.6, 0.12)));
+  const coat = tissue(0x8e5551, "mucosa", 0.202, 2.1, 0.085);
+  coat.transparent = true;
+  coat.opacity = 0.55;
+  coat.depthWrite = false;
+  coat.forceSinglePass = true;
+  d.add("crypt", new T.Mesh(wall.g, coat));
   return (z: number) => {
     for (let i = 0, k = 0; i <= wall.rows; i++) {
       const h = i / wall.rows;
@@ -106,17 +153,19 @@ export function cryptField(d: Section) {
   const recesses = glandX.map((cx) => recess(d, cx));
   const capsule = columnBody(),
     ball = smallBall();
-  const column = layer(d, "cells", capsule, tissue(0xc57865, "vessel", 0.33, 3.5, 0.077));
-  const gland = layer(d, "crypt", capsule, tissue(0xb86257, "vessel", 0.38, 2.52, 0.09));
-  const nuclei = layer(d, "cells", ball, tissue(0x854257, "vessel", 0.26, 1.7));
-  const deep = layer(d, "crypt", ball, tissue(0x763b54, "vessel", 0.29, 2, 0.08));
-  const base = layer(d, "goblet", capsule, tissue(0x688e89, "vessel", 0.29, 2));
-  const cups = layer(d, "goblet", ball, tissue(0x84bcad, "vessel", 0.21, 2.7, 0.11));
+  const column = layer(d, "cells", capsule, tissue(0xc57865, "vessel", 0.33, 3.5, 0.077), 0xb76152);
+  const gland = layer(d, "crypt", columnBody(true), tissue(0xad564c, "vessel", 0.38, 2.52, 0.09), 0xb85e53);
+  const nuclei = layer(d, "cells", ball, tissue(0x854257, "vessel", 0.26, 1.7), 0x643561, 0.16);
+  const deep = layer(d, "crypt", ball, tissue(0x763b54, "vessel", 0.29, 2, 0.08), 0x633257, 0.16);
+  const base = layer(d, "goblet", columnBody(true), tissue(0xb37368, "vessel", 0.34, 2), 0xc88878);
+  const cups = layer(d, "goblet", mucusCup(), tissue(0x76afa4, "vessel", 0.24, 2.7, 0.11), 0x80bfb7, 0.152);
+  const stems = layer(d, "goblet", ball, tissue(0x763b54, "vessel", 0.34, 2.3), 0x552b4e, 0.165);
   const granules = layer(d, "goblet", new T.IcosahedronGeometry(1, 0), spot(0xa2d8c7, 0.03));
   const brush = layer(d, "cells", new T.CapsuleGeometry(1, 1.4, 2, 5), spot(0xffb282, 0.025));
   const openings: T.Vector3[] = [];
   let index = 0;
-  function cell(apex: T.Vector3, inward: T.Vector3, r: number, len: number, inner: boolean) {
+  function cell(apex: T.Vector3, inward: T.Vector3, r: number, len: number, side?: T.Vector3, span = r) {
+    const inner = !!side;
     const n = ++index * 15;
     const haze = (0.84 + 0.26 * noise(n + 1)) * (inner ? 0.86 : 1);
     const place = (h: number) => apex.clone().addScaledVector(inward, -h);
@@ -127,26 +176,28 @@ export function cryptField(d: Section) {
     // Keep the two examples of salt uptake on the surface absorptive cells.
     const absorbing = !inner && Math.abs(Math.abs(apex.x) - 26) < 8;
     if (!absorbing && noise(n + 4) < (inner ? 0.31 : 0.21)) {
-      base.put(place(len * 0.61), inward, r * 0.79, 0.44 * len, haze);
-      cups.put(place(0.3 * len), inward, r * 1.1, len * 0.33, haze);
+      base.put(place(len * 0.5), inward, r, 0.5 * len, haze, span, side);
+      cups.put(place(0.302 * len), inward, r * 0.81, len * 0.342, haze, span * (inner ? 0.52 : 0.86), side);
+      stems.put(place(0.797 * len), inward, 0.43 * r, 0.108 * len, haze, 0.4 * span, side);
       if (!inner) openings.push(apex);
       for (let i = 0; i < 12; i++) {
         const a = i * 2.4,
-          rr = r * 0.83 * Math.sqrt(i / 12);
+          rr = r * 0.42 * Math.sqrt(i / 12);
         const p = place(0.1 * rr * rr + noise(n + i) * 0.56)
           .addScaledVector(width, rr * cos(a))
           .addScaledVector(lateral, rr * sin(a));
-        granules.put(p, inward, 0.55, 0.62, haze);
+        granules.put(p, inward, 0.34, 0.49, haze);
       }
     } else {
-      (inner ? gland : column).put(place(0.5 * len), inward, r, 0.5 * len, haze);
+      (inner ? gland : column).put(place(0.5 * len), inward, r, 0.5 * len, haze, span, side);
       (inner ? deep : nuclei).put(
-        place(0.68 * len).add(v3(0, 0, r * 0.43)),
+        place((0.7 + 0.048 * noise(n + 2)) * len),
         inward,
-        0.54 * r,
-        0.189 * len,
+        0.49 * r,
+        0.175 * len,
         haze,
-        0.41 * r,
+        0.49 * span,
+        side,
       );
       if (!inner)
         for (let i = 0; i < 12; i++) {
@@ -165,43 +216,58 @@ export function cryptField(d: Section) {
       // Three midline columns between the two crypts have a cut face
       // matching the absorption route, drawn by uptakeSection.
       if (j === 0 && i >= 4 && i <= 6) continue;
-      if (glandX.some((cx) => Math.hypot(x - cx, z) < 12.2)) continue;
+      const cx = glandX.reduce((a, b) => (Math.abs(x - a) < Math.abs(x - b) ? a : b));
+      const distance = Math.hypot(x - cx, z);
+      if (distance < 14.15) continue;
+      // At the shoulder, leave room below the surface for the cells
+      // that turn into the crypt. Their basal ends would otherwise cross.
+      const lip = 1 - smooth(16.8, 20.5, distance);
       cell(
         v3(x, ridge(x, z), z),
-        v3(0.08 * sin(x), 1, 0.08 * cos(z)).normalize(),
-        3.1,
-        11.7 + 0.62 * noise(seed + 9),
-        false,
+        v3(
+          0.08 * sin(x) + (0.19 * lip * (cx - x)) / distance,
+          1,
+          0.08 * cos(z) - (0.19 * lip * z) / distance,
+        ).normalize(),
+        3.1 - 0.37 * lip,
+        11.7 + 0.62 * noise(seed + 9) - 5.6 * lip,
       );
     }
   for (const cx of glandX) {
     // Rotate the apical faces from the flat surface to the inward-facing
     // gland wall and then around the closed bottom.
+    // Allow the cells to fan out at the blind end and taper round the
+    // mouth. A narrower lateral face packs the inside of each ring.
     for (let row = 0; row < 15; row++) {
       const bend = (Math.max(0, row - 10) * pi) / 8;
-      const tilt = row === 0 ? 0.76 : bend + 0.09 * sin(row * 0.59 + cx);
-      const count = Math.max(1, Math.round((row === 0 ? 18 : 15) * cos(bend)));
+      const tilt = row === 0 ? 0.97 : row === 1 ? 0.194 : bend + 0.048 * sin(row * 0.59 + cx);
+      const count = Math.max(1, 2 * Math.round((row === 0 ? 10 : 8) * cos(bend)));
       for (let j = 0; j < count; j++) {
-        const a = ((j + 0.34 * (row % 2)) * 2 * pi) / count;
+        const a = ((j + 0.105 * sin(2.67 * row + cx + j)) * 2 * pi) / count;
         const r =
-          (row === 0 ? 10.2 : 7.4 + 0.53 * sin(row * 0.59 + cx) + 0.46 * noise(row + cx + j)) * cos(bend);
+          (row === 0 ? 10.6 : 7.4 + 0.53 * sin(row * 0.59 + cx) + 0.46 * noise(row + cx + j)) * cos(bend);
         const z = r * sin(a);
         const x = cx + r * cos(a) + 1.26 * sin(row * 0.46 + cx);
         const y =
           row === 0
-            ? ridge(x, z) - 1.2
-            : 21.1 - 4.95 * Math.min(row, 10) - 7.4 * sin(bend) + 0.53 * sin(3 * a + cx + 0.66 * row);
+            ? ridge(x, z) - 0.96
+            : 21.1 -
+              4.95 * Math.min(row, 10) -
+              7.4 * sin(bend) +
+              0.78 * sin(3 * a + cx + 0.79 * row) +
+              0.33 * cos(0.34 * cx + 1.22 * row - 3 * a);
         cell(
           v3(x, y, z),
           v3(-cos(a) * cos(tilt), sin(tilt), -sin(a) * cos(tilt)),
-          row === 0 ? 3.74 : 3.15,
-          9.26 + 1.2 * noise(3 * j + row),
-          true,
+          row === 0 ? 3.12 : row > 10 ? 3.47 : 2.71 + 0.25 * noise(row + j + cx),
+          row === 0 ? 6.85 : 8.9 + 1.14 * noise(3 * j + row),
+          v3(-sin(a), 0, cos(a)),
+          row === 0 ? 2.7 : 3.63,
         );
       }
     }
   }
-  const batches = [column, gland, nuclei, deep, base, cups, granules, brush].map((b) => b.bake());
+  const batches = [column, gland, nuclei, deep, base, cups, stems, granules, brush].map((b) => b.bake());
   let last = Infinity;
   return {
     openings,
