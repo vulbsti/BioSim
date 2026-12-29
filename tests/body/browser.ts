@@ -34022,6 +34022,26 @@ async function inspectLocalReplays(
     };
     const start = await check("Air sac");
     await p.setViewportSize({ width: 844, height: 390 });
+    // The live windows must move with the canvas even before another frame
+    // paints. A portrait position put the muscle control below the footer.
+    const turned = await canvas.evaluate((c) => {
+      const box = c.getBoundingClientRect();
+      return Array.from(c.parentElement!.querySelectorAll(".fieldGlass[data-preview]"), (el) => {
+        const b = el.getBoundingClientRect();
+        return [
+          Math.round(b.left - box.left),
+          Math.round(box.right - b.right),
+          Math.round(box.bottom - b.bottom),
+        ];
+      });
+    });
+    assert.equal(turned.length, 2);
+    assert.equal(turned[0][0], 4);
+    assert.equal(turned[1][1], 4);
+    assert.ok(
+      turned.every(([, , space]) => space >= 80),
+      JSON.stringify(turned),
+    );
     assert.equal(await check("Air sac"), start);
     await click("Select in place · Air sac");
     assert.equal(await check("Air sac"), start);
