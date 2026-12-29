@@ -31,6 +31,16 @@ export function liverMoment(value: number) {
   return 0.08 + (0.9 * (value - inlet)) / (heart - inlet);
 }
 
+// Spend the arterial stretch on arrival and the final stop on the swap.
+export function exchangeMoment(value: number) {
+  const start = stops[7][0],
+    destination = stops[8][0];
+  if (!(value >= start && value <= 1000)) return;
+  return value < destination
+    ? 0.04 + (0.2 * (value - start)) / (destination - start)
+    : 0.24 + (0.73 * (value - destination)) / (1000 - destination);
+}
+
 // The trip and the membrane use different clocks. During the last
 // arterial run and the stop at muscle expose one representative
 // GLUT4 passage. Match a site in the usual run before changing the

@@ -320,6 +320,7 @@ import {
   widePhone,
   mealSamples,
   mealHeartWindow,
+  exchangeWindow,
   muscleEntryWindow,
   mealLiverWindow,
   insulinWindows,
@@ -393,6 +394,7 @@ import {
   type Study,
   type StudyKind,
 } from "./depth";
+import { exchangeLabel, showsExchange } from "./exchangeStudy";
 import { ParotidChoice } from "./ParotidRecord";
 import { bloodInput } from "../simulation/prepared";
 import { links, showPump, muscleShare } from "./explanation";
@@ -409,6 +411,7 @@ import { FibreArrival, alignFibreSite } from "./FibreArrival";
 import { throughValve } from "../pulse/valveTiming";
 import {
   arrivalSite,
+  exchangeMoment,
   muscleMoment,
   foodPassage,
   liverMoment,
@@ -3482,6 +3485,11 @@ export function BodyView(props: Props) {
   const livePump = runningLabels && !legTrace && !allLabels && offerPair && props.windows;
   const mealPump = trip.active && trip.available && props.windows;
   const arrival = arrivalSite(sensitivity?.half ? props.reference : props.frame);
+  const foodSwap =
+    mealPump &&
+    portion === "Protein" &&
+    exchangeMoment(trip.clock.current) !== undefined &&
+    showsExchange(props.frame);
   const foodRing =
     mealPump &&
     portion !== "Protein" &&
@@ -5094,6 +5102,10 @@ export function BodyView(props: Props) {
           center.set(0, 1174, 18);
         }
         camera.near = 0.3;
+      } else if (mode === "amino-exchange") {
+        size = Math.max(13.15, 9.15 / camera.aspect);
+        center.set(0, -0.14, 0);
+        camera.near = 0.018;
       } else if (mode === "muscle-amino") {
         size = Math.max(101, 143 / camera.aspect);
         center.set(0, -1, 0);
@@ -8217,7 +8229,15 @@ export function BodyView(props: Props) {
         recruitment(f, 1).sugar
           ? arrivalSite(live.current.sensitivity?.half ? live.current.reference : f)
           : undefined;
-      const muscleAt = muscleRing && muscleMoment(live.current.trip.clock.current, muscleRing);
+      const muscleAt = muscleRing
+        ? muscleMoment(live.current.trip.clock.current, muscleRing)
+        : foodAt >= 0 &&
+            live.current.trip.available &&
+            live.current.windows &&
+            live.current.nutrient === "Protein" &&
+            showsExchange(f)
+          ? exchangeMoment(live.current.trip.clock.current)
+          : undefined;
       if (muscleAt !== undefined && !board.querySelector('[data-loupe="food-muscle"][data-rect]'))
         dirty = true;
       const liverAt =
@@ -10433,6 +10453,7 @@ export function BodyView(props: Props) {
         );
       }
       renderer.localClippingEnabled =
+        mode === "amino-exchange" ||
         mode === "joint" ||
         !!slice ||
         mode === "gland" ||
@@ -11479,19 +11500,25 @@ export function BodyView(props: Props) {
           cellClock?.value,
           lumenAt,
         );
-      } else if (muscleRing && muscleAt !== undefined && board.querySelector('[data-loupe="food-muscle"]')) {
-        const q = responseSection("uptake");
-        const view = studyFor("muscle", address("uptake", "blood-trip", muscleRing.id), "meal")!;
-        q.update(f, 0, breath, muscleRing.id, 1, muscleAt * deliverySeconds, false, {
-          ...view,
-          ridingGlucose: muscleRing.id,
-        });
+      } else if (muscleAt !== undefined && board.querySelector('[data-loupe="food-muscle"]')) {
+        const detailWindow = muscleRing ? muscleEntryWindow : exchangeWindow;
+        const q = responseSection(detailWindow.kind);
+        if (muscleRing) {
+          const view = studyFor("muscle", address("uptake", "blood-trip", muscleRing.id), "meal")!;
+          q.update(f, 0, breath, muscleRing.id, 1, muscleAt * deliverySeconds, false, {
+            ...view,
+            ridingGlucose: muscleRing.id,
+          });
+        } else q.update(f, 0, breath, "", 1, muscleAt);
         q.group.visible = false;
         loupes ??= mealWindows(renderer, canvas);
-        loupes.draw(camera, board, f, 0, null, [muscleEntryWindow], () => q);
+        const clipping = renderer.localClippingEnabled;
+        if (!muscleRing) renderer.localClippingEnabled = true;
+        loupes.draw(camera, board, f, 0, null, [detailWindow], () => q);
+        renderer.localClippingEnabled = clipping;
         canvas.dataset.muscleAt = muscleAt.toFixed(4);
         const stage = board.querySelector("[data-muscle-entry]");
-        const label = windowStep(f, muscleAt, muscleRing);
+        const label = muscleRing ? windowStep(f, muscleAt, muscleRing) : exchangeLabel(muscleAt);
         if (stage && stage.textContent !== label) stage.textContent = label;
       } else if (
         exchange?.direction &&
@@ -14591,6 +14618,11 @@ export function BodyView(props: Props) {
                   Keep link
                 </button>
               </>
+            )}
+            {depth.kind === "muscle-amino" && (
+              <button className="depthBack" onClick={() => study(address("amino-exchange", props.view))}>
+                See exchange
+              </button>
             )}
             {depth.kind === "muscle-amino" && (
               <button className="depthBack" onClick={() => study(address("ribosome", props.view))}>
@@ -23145,14 +23177,25 @@ export function BodyView(props: Props) {
           </button>
         </div>
       )}
-      {state === "ready" && foodRing && (
-        <div className="liveTissue mealPump" data-loupe="food-muscle" data-sample={arrival.id}>
+      {state === "ready" && (foodRing || foodSwap) && (
+        <div
+          className="liveTissue mealPump"
+          data-loupe="food-muscle"
+          data-sample={foodSwap ? "exchange" : arrival.id}
+        >
           <i aria-hidden="true" />
           <button
             type="button"
             className="glass"
-            aria-label="Enter muscle glucose transport"
+            aria-label={foodSwap ? "Enter muscle amino acid exchange" : "Enter muscle glucose transport"}
             onClick={() => {
+              if (foodSwap) {
+                const phase = exchangeMoment(trip.clock.current);
+                if (phase === undefined) return;
+                trip.pause();
+                study("amino-exchange~blood-trip", phase);
+                return;
+              }
               const phase = muscleMoment(trip.clock.current, arrival);
               if (phase === undefined) return;
               trip.pause();
@@ -23162,7 +23205,7 @@ export function BodyView(props: Props) {
             }}
           >
             <span className="insideGlass">
-              <span>Muscle · {arrival.name} ↗</span>
+              <span>Muscle · {foodSwap ? "Exchange" : arrival.name} ↗</span>
               <b data-muscle-entry="" />
             </span>
           </button>

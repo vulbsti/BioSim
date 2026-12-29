@@ -175,6 +175,10 @@ The [extraction script](../scripts/molecules/amylase.py) and [display coordinate
 
 The blue envelope approximates volume around the trace. Five glucose rings are copies of a ring from chain B of 1B2Y, placed along the inhibitor in the pancreatic groove and reused as a spatial guide in the salivary example. This is an illustrated starch fragment, with simplified bridges, omitted atoms and rigid turns for clarity. It does not depict the inhibitor itself or an experimentally observed sequence. The display condenses the net reaction, including water, into one step.
 
+## Amino acid exchange in muscle
+
+The [coordinate reduction](../scripts/molecules/lat1.py) uses three [public PDB structures](https://www.rcsb.org/pages/usage-policy) from [the LAT1 study](https://doi.org/10.1038/s41467-025-56903-w). The [display file](../app/body/lat1.json) keeps matching backbone positions in chain B of [8KDN](https://www.rcsb.org/structure/8KDN), [8KDH](https://www.rcsb.org/structure/8KDH) and [8KDJ](https://www.rcsb.org/structure/8KDJ). It omits the heavy chain. The gold shape uses phenylalanine B601 of 8KDN. The blue shape borrows a histidine side chain from the same entry for illustration.
+
 ## Intestinal brush border
 
 The [reduction script](../scripts/molecules/brush.py) reads four [CC0 PDB entries](https://www1.rcsb.org/pages/usage-policy) into a [display file](../app/body/brush.json). Sim and Rose, [2QMJ](https://www.rcsb.org/structure/2QMJ) A, the N-terminal catalytic domain of human maltase-glucoamylase. A bound acarbose atom orients the groove. Maltose is illustrative, the stalk and relative arrangement on the membrane are schematic, and the second domain is omitted.

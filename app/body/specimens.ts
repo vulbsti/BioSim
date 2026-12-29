@@ -110,6 +110,7 @@ import { junctionScene } from "./junction";
 import { swallowScene } from "./swallowScene";
 import { intestineScene } from "./intestine";
 import { muscleAminoScene } from "./muscleAmino";
+import { exchangeScene } from "./exchanger";
 import { ribosomeScene } from "./ribosome";
 import { shiftScene } from "./redCellShift";
 import { bsepScene } from "./bsep";
@@ -282,6 +283,7 @@ export const specimens: Record<
   villus: villusScene,
   islet: isletScene,
   "beta-release": betaReleaseScene,
+  "amino-exchange": exchangeScene,
   ribosome: ribosomeScene,
   "muscle-amino": muscleAminoScene,
   canaliculus: grooveScene,

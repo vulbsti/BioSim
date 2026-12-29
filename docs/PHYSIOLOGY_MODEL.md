@@ -231,6 +231,12 @@ The [muscle section](../app/body/muscleAmino.ts) reads the existing meal tracer.
 
 The capillary and fibre membrane are separate surfaces. The [human amino acid transport study](https://doi.org/10.1152/ajpendo.00092.2004) distinguishes the intervening space from the interior of the muscle fibre. This engine combines them into one tissue amount. The rocking carriers represent membrane transport in general. The enlarged [ribosomes](#one-link-in-a-protein) share an illustrated messenger RNA. Old material is coral. Gold highlights the meal contribution, with saturating visual scales to make small amounts visible. The separate amounts drive the capillary, tissue and growing chains. Neither an individual strand nor a location on the body has a measured quantity. Compare the [physiology review](https://pmc.ncbi.nlm.nih.gov/articles/PMC4942869/).
 
+#### One in, one out
+
+[Human muscle contains LAT1](https://pmc.ncbi.nlm.nih.gov/articles/PMC8624011/). Its [exchange mechanism](https://pmc.ncbi.nlm.nih.gov/articles/PMC11497297/) lets the fibre take up an amino acid while giving up another. [Phenylalanine in and histidine out](https://www.degruyterbrill.com/document/doi/10.1515/mr-2026-0046/html) illustrate one possible pair. Direction depends on the available substrates. This exchange alone cannot explain a net gain of amino acids.
+
+The [section](../app/body/exchanger.ts) combines an outward-facing structure with phenylalanine, an enclosed structure obtained with BCH and an inward-open structure without cargo. See the [three human structures and credit](../public/ATTRIBUTION.md#amino-acid-exchange-in-muscle). The moving ribbons interpolate corresponding points. Cargo paths, enlargement, the return trip and timing are drawn for explanation. No histidine binding pose is inferred. Only when both muscle blood and free supply contain meal tracer does the blood map show this example. The experiment estimates neither individual amino acid concentrations nor flux through LAT1. Playing the exchange leaves those totals unchanged.
+
 #### One link in a protein
 
 In the [muscle ribosome](../app/body/ribosome.ts), the incoming transfer RNA brings the next amino acid. Peptide transfer leaves the growing chain on that incoming carrier. The carriers shift and the message advances by one codon. See [From RNA to Protein](https://www.ncbi.nlm.nih.gov/books/NBK26829/) for the mechanism.

@@ -36305,4 +36305,64 @@ async function inspectLocalReplays(
     await lens.waitFor({ state: "detached" });
     await p.getByRole("button", { name: "Enter the aortic valve", exact: true }).waitFor();
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&still=1&trace=proteinCirculating&angle=meal-route&pose=0,0,1,0,0,0&full=1&bloodAt=.966",
+    );
+    await ready();
+    const lens = p.locator('[data-loupe="food-muscle"][data-sample="exchange"][data-rect]');
+    const route = p.getByLabel("Scrub nutrient route");
+    const time = p.getByLabel("Experiment time");
+    const section = p.locator("canvas[data-tissue=amino-exchange]");
+    const clock = p.getByLabel("One exchange", { exact: true });
+    await lens.filter({ hasText: "Blue binds" }).waitFor();
+    await route.fill("825");
+    await lens.filter({ hasText: "Outside" }).waitFor();
+    await route.fill("941");
+    await lens.filter({ hasText: "Gold enters" }).waitFor();
+    await route.fill("966");
+    await lens.filter({ hasText: "Blue binds" }).waitFor();
+    await click("Enter muscle amino acid exchange");
+    await section.waitFor();
+    await clock.and(p.locator('[aria-valuetext="Blue binds"]')).waitFor();
+    assert.equal(await clock.inputValue(), "61");
+    const camera = await section.getAttribute("data-camera");
+    const bb = (await section.boundingBox())!;
+    await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height * 0.509);
+    await section.and(p.locator("[data-target=outgoing]")).waitFor();
+    assert.equal(await section.getAttribute("data-camera"), camera);
+    await click("Next replay step");
+    await clock.and(p.locator('[aria-valuetext="Return"]')).waitFor();
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(link).searchParams.get("bloodAt"), "0.966");
+    await p.goto(link);
+    await ready();
+    await section.and(p.locator("[data-target=outgoing]")).waitFor();
+    await clock.and(p.locator('[aria-valuetext="Return"]')).waitFor();
+    await click("Back to blood map");
+    await lens.filter({ hasText: "Blue binds" }).waitFor();
+    assert.equal(await route.inputValue(), "966");
+    assert.equal(await time.inputValue(), "48");
+    await click("Enter muscle");
+    await click("See exchange");
+    await section.waitFor();
+    await click("Back to fibre");
+    await p.locator("canvas[data-tissue=muscle-amino]").waitFor();
+    await click("Back to blood map");
+    await lens.waitFor();
+    await time.fill("0");
+    await lens.waitFor({ state: "detached" });
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=0&trace=proteinCirculating&organ=muscle&view=amino-exchange~blood-trip&pose=0,0,1,0,0,0&angle=surface&cut=100&phase=0.605&bloodAt=0.966&full=1&still=1",
+    );
+    await ready();
+    await section.waitFor();
+    await time.waitFor();
+    assert.equal(await clock.count(), 0);
+    await time.fill("48");
+    await clock.waitFor();
+  }
 }
