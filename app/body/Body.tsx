@@ -5467,6 +5467,7 @@ export default function Body() {
           )}
         </section>
         <BodyView
+          switchingTo={switchTo}
           watchingHome={!!watchHome}
           followFinding={
             selectedExample &&

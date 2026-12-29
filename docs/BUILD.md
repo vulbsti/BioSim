@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Blood left after pumping](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=mealCirculating&organ=heart&view=chambers~blood-trip~rv-blood&beat=0.7632093023255814&pose=-0.4653757,0.4986169,-0.7313047,0,0,0&angle=in-rv-apex&cut=93&bloodAt=0.43&full=1&still=1) · [PR 950](https://github.com/vulbsti/BioSim/pull/950). Choose **Full** and then **After pumping**. The centre figure shows the volume sent onward. Watch the remaining blood roll near the tip. Select a muscle ridge, then the blood again without moving the camera.
+**Current work.** [First switch](http://localhost:3016/body/) · [PR 951](https://github.com/vulbsti/BioSim/pull/951). Let both windows in Exercise open. Pick **Meal** and then **Water**, including a change of mind while preparation is still visible. Look at the clock, the walls and which samples become live. Choose Meal again and select the stomach.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Open Exercise in a fresh browser and switch to Meal, Water and Meal again. The first digestive view can take several seconds. Compare the time until the body responds and each close-up becomes live. Check what a visitor can see and touch while the GPU prepares the surfaces. Preserve tissue detail.
+**Next visible work.** Watch a swallow from inside the stomach. Look back up at the inlet while another bite and a sip pass. The opening looks like a fixed round hole, a pale patch shows above the rim, and the replay percentage says little about what is passing. Make the junction respond to the same swallow, let a visitor inspect its action and check what happens at rest and in delayed entry.
 
-**Verification so far.** The full 947 suite passed 646 Body and 18 Pulse checks. The 946 browser walk is ongoing. A fresh change to Meal can still take seconds on integrated graphics. Five focused checks passed. Compared glucose and amino acids at the same instant after ejection and tested selection, camera, both volume controls, the pumped amount and return to the wall at 1366 and 320 px. Rechecked the valve at closure and meal time zero. Inspected both ventricles and a narrow phone layout. Repeated both journeys at 390 px. The image comparison excludes the labels below the valve on small screens. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The last full suite on 947 passed 646 Body and 18 Pulse checks. The full 951 suite and separate 946 browser walk are running. Three focused checks passed. Held a Meal request, chose Water, delivered the old result late and switched through Meal, Heat and Exercise at 1366 and 390 px. In a matched pair of fresh Chromium runs on integrated graphics, the first Meal linked 38 programs instead of 41. The longest frame gap fell from 4.1 to 2.3 seconds. Both previews gave way to live tissue after 7.4 seconds compared with 8.9. A first switch can still take several seconds and the timings vary. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Prepare the digestive walls while the experiment is calculated · [PR 951](https://github.com/vulbsti/BioSim/pull/951)
+
+Ask the graphics driver for the new cut surfaces while the worker calculates the requested meal or water experiment. Keep the running body unchanged until that request wins. Share the wall programs across the three esophageal sections in the body. The separate level marker remains available in the close-up. Meshes and shading detail are unchanged.
 
 ### 30 December · Watch the blood left in a ventricle after the valves close · [PR 950](https://github.com/vulbsti/BioSim/pull/950)
 

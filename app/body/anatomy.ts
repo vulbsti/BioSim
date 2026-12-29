@@ -1319,6 +1319,11 @@ function showDigestiveInterior(m: T.ShaderMaterial, id: Case) {
   else delete m.defines.WALL_ONLY;
   m.needsUpdate = true;
 }
+export function initialPaint(k: Piece, transparent: boolean) {
+  const special = (surfaces as readonly string[]).includes(k);
+  const shaded = ["bones", "skin", "muscle", "lungs"].includes(k);
+  return new T.ShaderMaterial({ ...surfaceProgram(k, special, shaded), transparent });
+}
 // Start linking programs while the atlas is still downloading. These
 // meshes are never drawn. They share the renderer cache with the real
 // materials, which take over the references on the first paint.
@@ -1332,9 +1337,7 @@ export function startBodyPrograms(
     geometry = new T.BufferGeometry();
   const materials: T.ShaderMaterial[] = [];
   function prepare(k: Piece, transparent = true) {
-    const special = (surfaces as readonly string[]).includes(k);
-    const shaded = ["bones", "skin", "muscle", "lungs"].includes(k);
-    const m = new T.ShaderMaterial({ ...surfaceProgram(k, special, shaded), transparent });
+    const m = initialPaint(k, transparent);
     // Match the flags added on first use, including insertion order in
     // Three's cache key. The unfitted wall is never drawn during a step.
     if (stride?.has(k)) m.defines.STEP = 1;
