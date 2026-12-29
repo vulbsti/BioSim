@@ -41,7 +41,7 @@ All experiment selectors mark the body currently on screen. While a new run is b
 
 **What to check next**
 
-Switch from Meal to Water and back after both tissue windows are moving. The first visit can show a preview while each 3D scene starts. On return the live tissue should appear directly. Check the experiment clock as you enter the bladder and return. In Water, use **Kidneys** to see flow per minute and **Drink** to return to the amounts in the stomach, intestine and body.
+From Exercise, pick Meal. While it prepares, choose Water and check that the clock, organ and close-ups all belong to the same experiment. Switch from Meal to Water and back after both tissue windows are moving. The first visit can show a preview while each 3D scene starts. On return the live tissue should appear directly. Check the experiment clock as you enter the bladder and return. In Water, use **Kidneys** to see flow per minute and **Drink** to return to the amounts in the stomach, intestine and body.
 
 Turn to the side on the Exercise overview. There is a limited cutaway through the nearby tissue, so a vessel passing behind the other leg goes out of sight. Check a tap there selects the near calf. Trace **To legs** or **To heart** to see a chosen path across both limbs. These are display choices. The thickness of visible tissue is not a measurement.
 

@@ -34969,6 +34969,9 @@ async function inspectLocalReplays(
 
     await pairs.filter({ hasText: "Air sac" }).waitFor();
     await clock.fill("82");
+    const outside = p.locator(".bodyScene canvas");
+    await outside.waitFor();
+    const pose = await outside.getAttribute("data-camera");
     // Hold a request across a second choice, then release it in the
     // wrong order. No fractional-second race with the worker is needed.
     await p.evaluate(() => {
@@ -34997,6 +35000,9 @@ async function inspectLocalReplays(
     });
     await click("Meal");
     await p.locator("body[data-request-held]").waitFor();
+    // Preparing a digestive cut must leave the running body intact.
+    assert.equal(await outside.getAttribute("data-gullet"), null);
+    assert.equal(await outside.getAttribute("data-camera"), pose);
     assert.equal(await lab.getAttribute("data-switching"), "meal");
     assert.equal(await lab.getAttribute("data-experiment"), "run");
     assert.equal(await clock.inputValue(), "82");

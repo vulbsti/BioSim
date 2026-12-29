@@ -232,7 +232,9 @@ function passageLayers(add: ReturnType<typeof diorama>["add"], root: T.Group, wh
       });
       const make = (m: T.MeshStandardMaterial, segs = whole ? 32 : 56) => {
         const surface = sheet(n, segs);
-        if (a === 14) markLevel(m, marker);
+        // Only the close-up can pin a level along the tube. In the body
+        // all three spans can share the same wall programs.
+        if (!whole && a === 14) markLevel(m, marker);
         const mesh = add(name, new T.Mesh(surface.g, m), root);
         if (a === 14) mesh.userData.wallSpan = [a, b];
         return { ...surface, mesh };

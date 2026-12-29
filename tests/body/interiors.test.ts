@@ -21338,3 +21338,33 @@ test("The rolling liquid near the tip follows the retained cells, yields to tiss
     blood.dispose();
   }
 });
+
+test("The digestive overview shares its wall finishes while a close-up still marks one level", async () => {
+  const { bodyEsophagus } = await import("../../app/body/swallowScene");
+  const g = new T.BufferGeometry(),
+    outside = bodyEsophagus(g),
+    inside = swallowScene();
+  const keys = (group: T.Group) =>
+    group
+      .getObjectsByProperty("name", "tube")
+      .filter(
+        (v): v is T.Mesh<T.BufferGeometry, T.MeshStandardMaterial> =>
+          v instanceof T.Mesh && !!v.userData.wallSpan,
+      )
+      .map((v) => v.material.customProgramCacheKey());
+  try {
+    outside.update(1, null, false);
+    const shared = keys(outside.group);
+    assert.deepEqual(shared, ["swallow-lining", "tissue", "wall-section", "wall-section"]);
+    assert.deepEqual(
+      keys(inside.group),
+      shared.map((key) => key + "-level"),
+    );
+    outside.update(0, null, true);
+    assert.deepEqual(keys(outside.group), shared);
+  } finally {
+    outside.dispose();
+    inside.dispose();
+    g.dispose();
+  }
+});

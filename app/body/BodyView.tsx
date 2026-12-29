@@ -525,6 +525,7 @@ import {
   paint,
   protectSelection,
   startBodyPrograms,
+  initialPaint,
   type BodyMeshes,
 } from "./anatomy";
 import {
@@ -567,6 +568,7 @@ export type InsideView = {
   prepare: (view: string, fromOutlet?: boolean, viewpoint?: string) => void;
 };
 type Props = {
+  switchingTo?: Case;
   watchingHome: boolean;
   followFinding?: { key: import("./inputScenes").Condition; metric: Metric; inspect: () => void };
   maximized: boolean;
@@ -3775,6 +3777,12 @@ export function BodyView(props: Props) {
   // Keep the first whole-body draw independent of up to three
   // detailed scenes. The previews are already usable. Entering a
   // view goes straight there, even while the pictures are loading.
+  const warmDigestive = useRef<((drink: boolean) => void) | null>(null);
+  useEffect(() => {
+    const next = props.switchingTo;
+    if (next !== "drink" && next !== "meal") return;
+    warmDigestive.current?.(next === "drink");
+  }, [props.switchingTo]);
   const warmSection = useRef<((n: number) => (() => boolean) | undefined) | null>(null);
   const livePump = runningLabels && !legTrace && !allLabels && offerPair && props.windows;
   const mealPump = trip.active && trip.available && props.windows;
@@ -8354,6 +8362,7 @@ export function BodyView(props: Props) {
     const inletCell = studyFor("pancreas", "islet~~~network", "meal")!;
     const inletStudy = studyFor("liver", signalStops[1].inside.view, "meal")!;
     let shown = -1;
+    let releaseCut: (() => void) | undefined;
     let releasePrograms: (() => void) | undefined;
     // Use the same pose both to discover the visible materials and
     // to draw the live window. Warming never advances the local clock.
@@ -8420,6 +8429,41 @@ export function BodyView(props: Props) {
       detail.group.visible = false;
       loupes ??= mealWindows(renderer, canvas);
       return loupes.prepare(detail.group);
+    };
+    // The requests for the first two digestive walls can link while
+    // the worker prepares this experiment. Reuse the actual sections
+    // on entry, with no change to the scene still on screen.
+    warmDigestive.current = (drink) => {
+      const stomach = meshes.get("stomach");
+      const gut = meshes.get("gut");
+      if (!stomach || !gut || swallowTube || firstBend) return;
+      swallowTube = bodyEsophagus(stomach.geometry);
+      firstBend = bodyBend();
+      scene.add(swallowTube.group, firstBend.group);
+      try {
+        swallowTube.update(1, null, drink);
+        firstBend.group.visible = true;
+        firstBend.update(live.current.frame, 0, 0, "", 1, 0);
+        // The stomach and intestine still show their outer walls in
+        // Exercise. Request the two cut surfaces with the same lights
+        // as the new sections, without changing the visible materials.
+        const bowl = initialPaint("stomach", false),
+          bowel = initialPaint("gut", true);
+        releaseCut = () => {
+          bowl.dispose();
+          bowel.dispose();
+        };
+        compileVisible(
+          renderer,
+          camera,
+          swallowTube.group,
+          firstBend.group,
+          new T.Mesh(stomach.geometry, bowl),
+          new T.Mesh(gut.geometry, bowel),
+        );
+      } finally {
+        swallowTube.group.visible = firstBend.group.visible = false;
+      }
     };
     let requestedVessels = false;
     function requestVessels() {
@@ -11227,6 +11271,10 @@ export function BodyView(props: Props) {
         delete canvas.dataset.villusDock;
         delete canvas.dataset.villusSide;
       }
+      if (releaseCut && !live.current.switchingTo) {
+        releaseCut();
+        releaseCut = undefined;
+      }
       if (releasePrograms && meshes.size) {
         releasePrograms();
         releasePrograms = undefined;
@@ -12639,6 +12687,8 @@ export function BodyView(props: Props) {
       ctl.abort();
       renderer.setAnimationLoop(null);
       warmSection.current = null;
+      warmDigestive.current = null;
+      releaseCut?.();
       releasePrograms?.();
       observer.disconnect();
       orbit.dispose();
