@@ -1,3 +1,4 @@
+import { strideJointCount } from "./strideRig";
 import boneFits from "./boneFit.json" with { type: "json" };
 import muscleFits from "./muscleFit.json" with { type: "json" };
 import { sacScale } from "./gallbladderProfile";
@@ -136,7 +137,7 @@ varying float chestPart;
 #ifdef STEP
 attribute vec3 strideLink;
 uniform bool takingStep;
-uniform mat4 walkingJoints[17];
+uniform mat4 walkingJoints[${strideJointCount}];
 #endif
 ${motion}
 ${tubeVertex}

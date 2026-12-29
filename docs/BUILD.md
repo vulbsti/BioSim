@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [See a meal in liver blood](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=60&compare=free-emptying&trace=taggedPortal&organ=liver&view=sinusoids%7Eliver-cut%21sugar-body%21portal%7Eportal&pose=0.0728763%2C-0.1575704%2C0.984815%2C0%2C0%2C0&angle=lobule-map&full=1&still=1) · [PR 972](https://github.com/vulbsti/BioSim/pull/972). Switch **Model** to **Scan** at the same minute. The fictional stomach scan leaves less of this meal in the portal blood at 30 minutes. Look for the gold thinning while each red cell stays put. **Resume motion** follows the flow.
+**Current work.** [Inspect the passing forearm](http://localhost:3016/body/?case=run&dose=60&t=48&angle=surface&pose=.062,.037,.257,.062,.037,0&phase=.28&still=1&windows=off&full=1) · [PR 973](https://github.com/vulbsti/BioSim/pull/973). Tap the muscle in the middle. A separate tap on **Radius** selects the attachment. Tap again, then compare standing and walking with the footprints.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Revisit the first Exercise screen. In motion do the shoulders, elbows and open palms still look posed for the atlas? Assess front and side views and keep the illustrated upper body distinct from the recorded leg cycle. Verify held selection and leg contact across views.
+**Next visible work.** Check the default Exercise head from the front, side and at arm’s length. It can still look like a mannequin. Inspect facial detail at both scales while keeping eye, lid and ear selection aligned.
 
-**Verification so far.** The 970 suite passed 659 Body and 18 Pulse tests. The long browser walk resumed after correcting the input list and is still running. Initial digestive switches can still take seconds. 32 liver and related checks passed. Inspected time zero, the three vessel labels, channels in motion, both inputs and a red cell. The browser samples colour inside the tissue, changes back at the same pose and follows glucose to the wall and back at 1366, 390 and 320 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 970 suite passed 659 Body and 18 Pulse tests. The long browser walk resumed after the body input correction and is still running. Initial digestive switches can still take seconds. The first arm pass put the biceps tendon 8.25 mm from its fixed radial landmark. Corrected both sides and sampled 96 phases, keeping all 14 arm attachment pairs below the existing 3 mm tolerance. Inspected front, side, wrist and thigh at multiple phases. Checked palm direction against the step, held selection, attachment, return and recovery at 1366 and 390 px. Verified a single tap, a deliberate second tap, hold, drag and pinch in a touch browser. Upper limb angles are illustrative. Local tissue intersections remain possible. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Relax the hands during walking and keep one tap to one selection · [PR 973](https://github.com/vulbsti/BioSim/pull/973)
+
+The forearm in the standing atlas carried open palms through the stride. Turn the shoulder, let the elbow follow and rotate the radius and hand around the fitted forearm axis. Spread the twist through softer layers. Use the same joints for the whole body, Walk, held selections, lighting and picks. On touch screens the browser sometimes pressed a new control under a finger after a canvas tap. Consume that compatibility click at its source.
 
 ### 30 December · Make the liver’s response to the stomach scan visible inside the lobule · [PR 972](https://github.com/vulbsti/BioSim/pull/972)
 

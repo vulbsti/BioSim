@@ -1,7 +1,7 @@
 import * as T from "three";
 import type { BodyMeshes } from "./anatomy";
 import type { Detail, Piece } from "./explore";
-import { head, left, right, pelvis, trunk, strideRig } from "./strideRig";
+import { head, left, right, pelvis, trunk, strideRig, forearmLink } from "./strideRig";
 import { strideWeights, strideFloor } from "./walkingAnatomy";
 import { smooth, walkingSignal, signalIntensity } from "./walking";
 
@@ -39,7 +39,7 @@ function outer(x: number, y: number, z: number, link: T.Vector3) {
     return link.set(trunk, k.arm, smooth(151 - 21 * span, 162 + 32 * span, w));
   }
   if (y > 690 && w > 157 + 35 * (1 - smooth(920, 1110, y)))
-    return link.set(k.forearm, k.arm, smooth(1060, 1145, y));
+    return y < 1060 ? forearmLink(k, y, link) : link.set(k.forearm, k.arm, smooth(1060, 1145, y));
   if (y > 950) return link.set(pelvis, trunk, smooth(950, 1110, y));
   if (y > 660)
     return link.set(
