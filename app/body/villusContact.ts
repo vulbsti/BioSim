@@ -3,7 +3,7 @@ import * as T from "three";
 import { sheet, tissue, v3, sat, smooth, noise, sin, cos, pi } from "./tissue";
 import { scatter, spot, type Section } from "./cells";
 import type { Crossing, CrossingPart } from "./absorptionStudy";
-import { glucoseShapes } from "./starch";
+import { glucose } from "./glucoseMolecule";
 import { entryCell } from "./villusPatch";
 import { columnFrame, exchangeLens } from "./absorbingCell";
 import { type villusNetwork } from "./selectedVillus";
@@ -289,11 +289,11 @@ export function washContact(
     paint.depthWrite = false;
     return paint;
   };
-  // Reuse the ring shown when starch breaks down. Keep the same gold
-  // cue, with enough shading to read the molecule in the closer view.
-  const molecule = glucoseShapes(0.42);
-  const sugar = add(new T.Mesh(molecule.skeleton, trace(0xffc347, 0.47)));
-  const oxygen = add(new T.Mesh(molecule.oxygen, trace(0xfa6746, 0.35)));
+  // The free sugar has the same conformation as in liver and muscle.
+  const gold = trace(0xffffff, 0.28);
+  gold.vertexColors = true;
+  gold.emissive.setHex(0xffaf19);
+  const sugar = add(new T.Mesh(glucose(0.119), gold));
   const clusters = scatter(scene, "selectedVillus", new T.SphereGeometry(1, 14, 9), trace(0xffffff, 0.28), 8);
   const paint = clusters.mesh.material as T.MeshStandardMaterial;
   active.add(clusters.mesh);
@@ -302,7 +302,7 @@ export function washContact(
   active.add(lipid);
   const packet = fatParcel(scene, lipid, "selectedVillus"),
     release = v3();
-  for (const obj of [sugar, oxygen, clusters.mesh]) obj.renderOrder = 5;
+  for (const obj of [sugar, clusters.mesh]) obj.renderOrder = 5;
   const center = v3(),
     sample = v3(),
     cursor = v3(),
@@ -417,7 +417,7 @@ export function washContact(
     const faded = !!part && part !== "cargo";
     amber.opacity = (isolated ? 0.87 : 0.84) * (part ? 0.43 : 1);
     // Keep the ring visible while locating its way in through the brush.
-    sugar.material.opacity = oxygen.material.opacity = part === "brush" ? 0.7 : faded ? 0.22 : 1;
+    sugar.material.opacity = part === "brush" ? 0.7 : faded ? 0.22 : 1;
     paint.opacity = faded ? 0.22 : 1;
     columnFrame(brushSpace.value, m, entryCell().pose);
     const cellHeight = sample.setFromMatrixColumn(brushSpace.value, 1).length();
@@ -445,10 +445,6 @@ export function washContact(
     sugar.position.copy(cursor);
     sugar.scale.setScalar(size);
     sugar.rotation.set(0.28 * sin(17 * t), 0.25 * sin(9 * t) - 0.11, t * 4);
-    oxygen.position.copy(sugar.position);
-    oxygen.scale.copy(sugar.scale);
-    oxygen.rotation.copy(sugar.rotation);
-    oxygen.visible = sugar.visible;
     if (fat) {
       const d = 1 - 0.165 / 0.21;
       stream(-1.71 * d, 0.42 * d);
@@ -514,7 +510,6 @@ export function washContact(
       const q = sugar.getWorldPosition(v3());
       if (ray.ray.distanceToPoint(q) < sugar.getWorldScale(v3()).x * 0.093) return "cargo";
       T.Mesh.prototype.raycast.call(sugar, ray, hits);
-      T.Mesh.prototype.raycast.call(oxygen, ray, hits);
     }
     if (clusters.mesh.count) T.InstancedMesh.prototype.raycast.call(clusters.mesh, ray, hits);
     lipid.traverseVisible((item) => {

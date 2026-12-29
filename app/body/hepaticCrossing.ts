@@ -5,6 +5,7 @@ import { v3, pi, smooth, noise, sin, cos, tissue } from "./tissue";
 import { point, endpoint, thickness, targetHeight } from "./sinusoidalWall";
 import type { Frame } from "./model";
 import type { LiverPass } from "./sinusoidCargo";
+import { glucose as glucoseMolecule } from "./glucoseMolecule";
 import prediction from "./glut2Surface.json" with { type: "json" };
 
 const tip = endpoint();
@@ -51,7 +52,8 @@ export function transporter() {
   return g;
 }
 
-// Enlarged visual symbols. They intentionally use different silhouettes.
+// Low detail for the surrounding pool. Only the tracked glucose
+// uses the complete set of non-hydrogen atoms in the close view.
 function solute(amino: boolean) {
   const components: T.BufferGeometry[] = [];
   if (!amino) {
@@ -142,6 +144,30 @@ function projection(s: Section, blade: T.Plane) {
   };
 }
 
+// Treat a tap through the ring as a tap on the molecule. Report the
+// real depth to the picker so nearer tissue can still intercept it.
+function includeRingCenter(mesh: T.Mesh) {
+  const center = new T.Sphere();
+  const point = v3();
+  const surface = mesh.raycast;
+  mesh.raycast = function (ray, hits) {
+    const before = hits.length;
+    surface.call(this, ray, hits);
+    if (before !== hits.length) return;
+    center.center.setFromMatrixPosition(this.matrixWorld);
+    center.radius = 0.44 * this.matrixWorld.getMaxScaleOnAxis();
+    if (!ray.ray.intersectSphere(center, point)) return;
+    const distance = ray.ray.origin.distanceTo(point);
+    if (distance >= ray.near && distance <= ray.far)
+      hits.push({ point: point.clone(), distance, object: this });
+  };
+}
+export function liverZoom(pass: LiverPass, t: number) {
+  // As the illustrated ring scales down to fit the carrier, bring
+  // the camera closer. The cell, membrane and sugar stay together.
+  if (!pass.direction || pass.kind !== "glucose") return 1;
+  return 1 + 0.82 * smooth(0.55, 0.8, pass.direction < 0 ? 1 - t : t);
+}
 export function cargoScene(s: Section, blade: T.Plane) {
   const blue = new T.MeshStandardMaterial({
     color: 0xabeaff,
@@ -156,7 +182,9 @@ export function cargoScene(s: Section, blade: T.Plane) {
   const loads = [false, true].map((amino) => {
     const paint = spot(amino ? 0xff7253 : 0xffd545, 0.82);
     const g = solute(amino);
-    const hero = s.add("cargo", new T.Mesh(g, paint));
+    paint.vertexColors = !amino;
+    const hero = s.add("cargo", new T.Mesh(amino ? g : glucoseMolecule(), paint));
+    if (!amino) includeRingCenter(hero);
     const dust = scatter(s, "pool", g, spot(amino ? 0xf68666 : 0xf5ac27, 0.45), 60);
     return { hero, dust, paint };
   });
@@ -174,9 +202,9 @@ export function cargoScene(s: Section, blade: T.Plane) {
       hero.position.copy(where);
       hero.scale.setScalar(0.58 - 0.31 * inPlane);
       hero.rotation.set(0.39 * cos(u * 8) * (1 - inPlane), 0.57 * sin(u * 15) * (1 - inPlane), u * 12);
-      paint.color.setHex(i ? 0xff714a : pass.direction < 0 ? 0xb996ff : 0xffd52d);
-      paint.emissive.copy(paint.color);
-      if (i) paint.emissive.setHex(0xff8765);
+      paint.color.setHex(i ? 0xff714a : pass.direction < 0 ? 0x684b9b : 0xffffff);
+      paint.emissive.setHex(i ? 0xff8765 : pass.direction < 0 ? 0x9566ff : 0xffaf19);
+      paint.emissiveIntensity = i || pass.direction < 0 ? 0.82 : 0.28;
       const amount = i ? f.proteinHepatic : f.liverTracer;
       const n = Math.min(60, Math.round(42 * Math.sqrt(amount / (i ? 68 : 87))));
       for (let j = 0; j < n; j++) {

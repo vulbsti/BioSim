@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [Inside the liver on the blood map](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&trace=mealCirculating&angle=meal-route&pose=0,0,1,0,0,0&full=1&bloodAt=.273) · [PR 887](https://github.com/vulbsti/BioSim/pull/887). Enter the round window at the liver and inspect the crossing. Back to blood map restores the replay. Hold the gold slider while changing meal time from 24 minutes to 4 minutes.
+**Current work.** [Glucose at the liver carrier](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=taggedPortal&organ=liver&view=sinusoid-wall~sinusoids!liver-cut%2521sugar-body%2521FJ1893&cut=100&phase=.84&still=1&angle=with-solute&pose=.035,.0856,.9957,0,0,0&full=1) · [PR 888](https://github.com/vulbsti/BioSim/pull/888). Tap the gold ring as it passes the blue protein. Slide back through the pore or compare the ring with the one leaving the gut and arriving at muscle.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow the visible sugar at the intestinal brush, in the liver channel and in muscle. The three shapes change between sites. Keep a consistent shape for free glucose at these scales while distinguishing a net release from an uptake. Check clearance at the pore and visibility at body scale.
+**Next visible work.** At the wet intestinal lining the cell has a transparent shell. Its cut neighbours end abruptly. Show the two different faces of this cell and make the passage into tissue readable. Include the browser correction for the four new atrial angles.
 
-**Verification so far.** The 885 suite passed 611 Body and 18 Pulse checks. The 885 browser walk is running. Compared the incoming and outgoing glucose paths and the amino acid in the actual window. Tested entry at the held moment, link restoration, no crossing at minute zero and the handoff to a heart valve on desktop and a phone viewport. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 885 suite passed 611 Body and 18 Pulse checks. The longer 885 walk saw 12 heart views against an old expectation of eight. The corrected heart block passed separately on desktop and portrait. Checked each vertex against the liver pore in both directions, viewed the two blood map windows and tapped the ring on desktop and phone viewports. Replayed the crossing, storage and return to a villus. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Keep free glucose recognizable at the gut, liver and muscle · [PR 888](https://github.com/vulbsti/BioSim/pull/888)
+
+One ligand geometry now serves the free glucose samples. A tap through the central opening can identify the ring. On the way from a liver pore to the carrier the camera moves closer as the molecule gets smaller. Violet still distinguishes net release. Stored sugar and the distant pool keep their own forms.
 
 ### 29 December · Enter a liver channel as the blood map reaches the liver · [PR 887](https://github.com/vulbsti/BioSim/pull/887)
 

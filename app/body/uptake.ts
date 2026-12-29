@@ -13,7 +13,8 @@ import {
   recruitment,
   membraneProfile,
 } from "./recruitment";
-import { glucose, strands } from "./muscleProteins";
+import { strands } from "./muscleProteins";
+import { glucose } from "./glucoseMolecule";
 import { carrierRibbon, carrierStep, turnCarrier, passRing } from "./glutCycle";
 
 export function uptakeScene(): InteriorScene {
