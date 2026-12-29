@@ -7379,6 +7379,20 @@ test("The whole colon and its enlarged sample share one later clock and keep all
   assert.equal(quick.station, long.station);
 });
 import { pocketId } from "../../app/body/airwayStudy";
+import { airwayOrigin } from "../../app/body/bronchialRoutes";
+test("A duct, its sac and its red cell retain the current named airway across nested views", () => {
+  const origin = "activity~FJ2453";
+  const tube = address("bronchiole", origin, "lower");
+  const duct = address("alveoli", tube, "pocket-17-red-2");
+  const sac = address("air-sac", duct, "red-2");
+  for (const view of [origin, tube, duct, sac, address("hemoglobin", sac, "iron") + "~here"]) {
+    assert.equal(airwayOrigin(view), "FJ2453");
+  }
+  const changed = address("air-entry", origin) + "~~to-FJ2458";
+  assert.equal(airwayOrigin(address("bronchiole", changed)), "FJ2458");
+  assert.equal(airwayOrigin(address("bronchiole", "activity~FJ90000")), "");
+  assert.equal(airwayOrigin(address("air-sac", "surface")), "");
+});
 test("Each rim opens on the actual picked geometry with a reversible route into the representative exchange wall", () => {
   for (const arm of ["upper", "lower"] as const) {
     const d = alveolarScene(arm),

@@ -3,13 +3,12 @@ import { useMemo, useState, type RefObject } from "react";
 import { PassageTravel } from "./PassageTravel";
 import { lumen, outer } from "./bronchiole";
 import { chamber, limitNarrowing, inspiration, type Airway } from "../simulation/smallAirway";
-import { branches } from "./bronchialRoutes";
+import { airwayOrigin } from "./bronchialRoutes";
 
 export function useSmallAirway(active: boolean, params: URLSearchParams, rate: number, view: string) {
   // The sample belongs to one named tree. Keep its setting through
   // entry and return, never transfer it to the neighbouring bronchus.
-  const part = /(?:^|[~!])activity[~!](FJ\d+)(?:$|[~!])/.exec(view)?.[1];
-  const site = part && branches.some((b) => b.id === part) ? part : "";
+  const site = airwayOrigin(view);
   const [selected, sample] = useState(() => (params.get("tip") === "1" ? site : ""));
   const here = !!site && selected === site;
   const showing = here && view.startsWith("activity~");
@@ -28,16 +27,16 @@ export function useSmallAirway(active: boolean, params: URLSearchParams, rate: n
     unit,
     constrict: change,
     tip:
-      site && view.startsWith("activity~")
+      site && (view.startsWith("activity~") || (active && here))
         ? {
-            unit: showing ? unit : undefined,
+            unit: here ? unit : undefined,
             set: (n: number | undefined) => {
               sample(n === undefined ? "" : site);
               constrict(n ?? 0);
             },
           }
         : undefined,
-    query: (here ? "&tip=1" : "") + (enabled && loss ? "&narrow=" + loss : ""),
+    query: (here ? "&tip=1" : "") + ((enabled || here) && loss ? "&narrow=" + loss : ""),
   };
 }
 export function Narrow({ unit, change }: { unit: Airway; change: (n: number) => void }) {

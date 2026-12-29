@@ -2638,6 +2638,7 @@ export function BodyView(props: Props) {
   const strip = useRef<HTMLDivElement>(null);
   const nasal = depth?.kind === "air-entry";
   const airway = depth?.kind === "bronchiole";
+  const compareSacs = airway && !!props.airwayTip?.unit?.narrow;
   const downTube = airway && tubeView === "bore";
   const ridingDust = airway ? fleckId(tubeView) : 0;
   const profileDust = airway ? filmFleck(tubeView) : 0;
@@ -2747,6 +2748,13 @@ export function BodyView(props: Props) {
   const [gasLens, seeGas] = useState(mark?.zone === "cross-wall" || mark?.zone === "cross-sac");
   const localSac = atSac && !!depth.branch && !wallClose && !seat && !gasLens;
   const fillingPair = localSac && compareFilling;
+  function enterSac(pair: boolean, cell = 0) {
+    showFilling(pair);
+    seeWall(false);
+    boardCell(0);
+    seeGas(false);
+    study(address("air-sac", props.view, cell ? "red-" + cell : ""));
+  }
   const gasChoice =
     atSac && (depth.target === "oxygen" || depth.target === "carbon") ? depth.target : undefined;
   const gasValue =
@@ -16042,10 +16050,7 @@ export function BodyView(props: Props) {
                     At rim
                   </button>
                 )}
-                <button
-                  className="depthBack"
-                  onClick={() => study(address("air-sac", props.view, wallCell ? "red-" + wallCell : ""))}
-                >
+                <button className="depthBack" onClick={() => enterSac(false, wallCell)}>
                   Air sac ›
                 </button>
               </>
@@ -16082,8 +16087,8 @@ export function BodyView(props: Props) {
                 >
                   Duct
                 </button>
-                <button className="depthBack" onClick={() => study(address("air-sac", props.view))}>
-                  Air sac ›
+                <button className="depthBack" onClick={() => enterSac(compareSacs)}>
+                  {compareSacs ? "Compare sacs" : "Air sac ›"}
                 </button>
               </>
             ) : props.sound?.micro ? (

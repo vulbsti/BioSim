@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [A small airway still filling](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&scope=body&live=1&still=1&phase=.477&angle=chest&pose=0,.015,1,0,0,0&view=activity~FJ2453&tip=1&narrow=40) · [PR 898](https://github.com/vulbsti/BioSim/pull/898). The chest is exhaling. Choose **Reopen**, then **Narrow 40%**. Follow the two sets of air sacs in **Inspect tube** and through the fork in **Look down**.
+**Current work.** [See the same breath in two sets of sacs](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&tip=1&narrow=40&view=air-sac%7Ebronchiole%21activity%2521FJ2453&angle=paired-filling&phase=.477&full=1&still=1&cut=100&pose=0,0,1,0,0,0) · [PR 899](https://github.com/vulbsti/BioSim/pull/899). From [the named branch](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&scope=body&live=1&still=1&phase=.21&angle=chest&pose=0,.015,1,0,0,0&view=activity~FJ2453), choose **See delay → Inspect tube → Compare sacs**. Return and try **Duct → Air sac → Compare air**.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow the narrowed sample into the individual duct and air sac, then return. Check that the branch, narrowing, time and local breath survive the deeper views and a saved link.
+**Next visible work.** Can someone see how far a wall has moved without comparing two almost identical shapes from memory? Show the open contour on the affected air space and keep the tissue selectable. Then follow the consequences through the whole body.
 
-**Verification so far.** The 895 suite passed 618 Body and 18 Pulse checks. The full 888 browser walk is still running. Checked the open and narrowed sample on desktop and phone layouts. Picked both ends of the fork and followed the passage into the duct. Verified that the four new outlets hold their positions between section and axial views. Checked that reopening leaves the camera, chest volume and phase alone. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 895 suite passed 618 Body and 18 Pulse checks. The full 888 browser walk is still running. Reproduced the reset on the route from the chest. Repeated it on 320, 390 and 1366 px layouts with the fix. Checked that the two sac motions differ at a held breath, that a link restores them and that reopening the airway reaches the correct branch on return. Tested nested addresses and switching branches. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Hold the narrowing all the way to the air sac · [PR 899](https://github.com/vulbsti/BioSim/pull/899)
+
+Entering the duct or sac from a named airway was dropping a local 40% narrowing back to zero. Deeper views now recover the named tree through each enclosing view. The current bronchus takes precedence when it differs from the return path. Compare sacs opens the corresponding pair directly from a narrowed example. Changing diameter or copying a link at the sac keeps the setting with that branch.
 
 ### 29 December · Keep the air sacs and the next fork visible from the chest · [PR 898](https://github.com/vulbsti/BioSim/pull/898)
 
