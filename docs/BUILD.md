@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Watch from below](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&arrival=1&swallow=265&filling=0&fillFrom=route&view=swallow~surface!esophagus!body&pose=0,0,1,0,0,0&angle=inside-filling&cut=8&full=1&still=1) · [PR 952](https://github.com/vulbsti/BioSim/pull/952). Select **Inlet**. Ease the filling slider forward. The ring opens before food comes through and gathers into folds again. Compare the [delayed opening](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&arrival=1&swallow=265&filling=6&fillFrom=route&view=swallow~surface!esophagus!body&pose=0,0,1,0,0,0&angle=inside-filling&cut=8&full=1&still=1&inlet=late) and look down at the rising pool.
+**Current work.** [Follow bite 7](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&arrival=1&swallow=265&filling=162&fillFrom=route&view=swallow~surface!esophagus!body&pose=0,0,1,0,0,0&angle=inside-filling&cut=8&full=1&still=1&followArrival=7) · [PR 953](https://github.com/vulbsti/BioSim/pull/953). Choose **At inlet**. Press **Try late** to hold the food above the folds. Try the usual timing and press Play. The view follows the mouthful down and stops once it lands. **All arrivals** returns to the full replay at that instant.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make one arrival slow enough to inspect. Let the visitor follow an individual bite or sip from the ring to the rising pool, compare a late release and resume the whole filling at that moment. Count the illustrated mouthfuls in place of playback percentage.
+**Next visible work.** Watch water and a mouthful meet the contents in slow motion. The stream still looks like a pointed rod and the chewed pieces fall as one rigid group. Improve the response at contact and check from the side as well as the pool. Then follow the next passage into the intestinal wall.
 
-**Verification so far.** The full 951 suite passed 650 Body and 18 Pulse checks. The separate 946 browser walk is in progress. The first experiment switch can still take several seconds on integrated graphics. Three focused tests passed for wall depth, opening, food, liquid and continuity into digestion. Compared the closed and open views, a falling bite and a delayed stream. Picked the folds and inlet on the canvas, checked the delayed explanation through release and closure and retained the view at 1366 and 390 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 951 suite passed 650 Body and 18 Pulse checks. The separate 946 browser walk continues. The first experiment switch can still take several seconds on integrated graphics. Four focused tests passed, including projecting the moving food and water against a narrow phone frame. Compared the views through impact. Tested selection, deliberate follow, late timing, a fractional saved link, cutaway return, landing and manual tilt at 1366 and 320 px. One Chromium run sampled 167 distinct moments in the six second replay. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Slow down one mouthful on its way to the pool · [PR 953](https://github.com/vulbsti/BioSim/pull/953)
+
+Replace the percentage with the number of illustrated bites or sips already in the pool and the action under way. Follow one arrival in slow motion with the same clock in the cutaway and inside. The view follows the path of the bite or the leading water only on request. Keep fractional moments, the late contrast and the selected interval in a shared link. Returning to all arrivals or taking over the tilt leaves the instant intact.
 
 ### 30 December · See the stomach inlet open for each arrival · [PR 952](https://github.com/vulbsti/BioSim/pull/952)
 

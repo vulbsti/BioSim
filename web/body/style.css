@@ -2089,6 +2089,22 @@
   color: var(--green);
   background: #71cbb514;
 }
+.whole .swallowPlayer[data-filling] .swallowRail button {
+  display: inline-block;
+  min-height: 30px;
+}
+@media (min-width: 711px) {
+  .whole .swallowPlayer[data-filling] .readout button {
+    min-height: 22px;
+  }
+}
+.whole .swallowPlayer[data-filling] .followArrival,
+.whole .swallowPlayer[data-filling] .readout button:last-child {
+  color: var(--green);
+}
+.whole .swallowPlayer[data-filling] .readout button[aria-pressed="true"] {
+  color: #ffc197;
+}
 .whole .swallowPlayer .readout strong {
   display: block;
   color: var(--green);

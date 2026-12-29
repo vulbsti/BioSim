@@ -39035,4 +39035,67 @@ async function inspectLocalReplays(
     assert.equal(await cv.getAttribute("data-camera"), eye);
     assert.deepEqual(await cv.boundingBox(), box);
   }
+  {
+    // Follow only on request. Pause on one arrival, change the timing,
+    // cross the section and resume the whole meal at the same instant.
+    const q =
+      "?case=meal&dose=75&food=mixed&t=48&organ=stomach&arrival=1&swallow=265&filling=165&fillFrom=route&view=swallow~surface!esophagus!body&pose=0,0,1,0,0,0&angle=inside-filling&cut=8&full=1&still=1";
+    const tilt = p.getByLabel("Look around the filling stomach");
+    const inside = p.locator("canvas[data-extent=inside-filling]");
+    const rail = p.getByLabel("Bite 7 arrival", { exact: true }),
+      all = p.getByLabel("Stomach filling", { exact: true });
+    await p.goto(url + q);
+    await ready();
+    await inside.waitFor();
+    await click("Inlet");
+    await p.locator("canvas[data-target=entry]").waitFor();
+    await click("Follow bite 7");
+    await click("At inlet");
+    assert.equal(await rail.inputValue(), "156");
+    assert.equal(await tilt.inputValue(), "5");
+    assert.ok(!(await inside.getAttribute("data-target")));
+    assert.match((await rail.getAttribute("aria-valuetext")) ?? "", /6 of 12/);
+    await click("Try late");
+    assert.match((await rail.getAttribute("aria-valuetext")) ?? "", /Bite 7 waits/);
+    assert.equal(await tilt.inputValue(), "5");
+    await click("Falling");
+    assert.equal(await rail.inputValue(), "165");
+    assert.ok(Number(await tilt.inputValue()) > 60);
+    await rail.fill("164.3");
+    const held = await tilt.inputValue();
+    await click("Link to this view");
+    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(saved).searchParams.get("followArrival"), "7");
+    await p.goto(saved);
+    await ready();
+    await inside.waitFor();
+    assert.equal(await rail.inputValue(), "164.3");
+    assert.equal(await tilt.inputValue(), held);
+    await click("Cutaway");
+    await p.locator("canvas[data-extent=filling]").waitFor();
+    assert.equal(await rail.inputValue(), "164.3");
+    await click("Watch inside");
+    await inside.waitFor();
+    assert.equal(await tilt.inputValue(), held);
+    await click("All arrivals");
+    assert.equal(await all.inputValue(), "164.3");
+    assert.equal(await tilt.inputValue(), held);
+    await p.goto(
+      url + q.replace("meal&dose=75&food=mixed", "drink&dose=600").replace("filling=165", "filling=0"),
+    );
+    await ready();
+    await inside.waitFor();
+    await click("Follow sip 2");
+    const sip = p.getByLabel("Sip 2 arrival", { exact: true });
+    await p.waitForFunction(
+      () => Number(document.querySelector<HTMLInputElement>('[aria-label="Sip 2 arrival"]')?.value) > 5,
+    );
+    await click("Landed");
+    assert.equal(await sip.inputValue(), "30");
+    assert.equal(await tilt.inputValue(), "100");
+    assert.match((await sip.getAttribute("aria-valuetext")) ?? "", /2 of 12/);
+    await tilt.fill("31");
+    assert.equal(await all.inputValue(), "30");
+    assert.equal(await tilt.inputValue(), "31");
+  }
 }

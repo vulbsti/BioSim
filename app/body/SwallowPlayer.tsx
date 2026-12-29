@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { timeLabel } from "./model";
-import { batches, biteId, receiving } from "./receiving";
+import { batches, biteId, receiving, fillingInlet, arrivalView } from "./receiving";
 import { visibleBites } from "./bodyIntake";
 import { RotateCcw, Play, Pause } from "lucide-react";
 import {
@@ -13,6 +13,8 @@ import {
 } from "./swallow";
 
 const oralEnd = 60;
+const stride = end / (batches - 1);
+const startOf = (mouthful: number) => (mouthful - 2) * stride;
 export function useSwallow(
   active: boolean,
   params: URLSearchParams,
@@ -31,7 +33,7 @@ export function useSwallow(
   );
   const previous = params.get("fillFrom") ?? "route";
   const at = Number(params.get("filling"));
-  const beginFilling = active && params.has("filling") && Number.isInteger(at) && at >= 0 && at <= end;
+  const beginFilling = active && params.has("filling") && Number.isInteger(at * 10) && at >= 0 && at <= end;
   const prior = useRef({
     frame: Number.isInteger(number) && number >= 0 && number <= end ? number : 0,
     zone: views.includes(previous) ? previous : "route",
@@ -52,6 +54,33 @@ export function useSwallow(
     return active && v && views.includes(v) ? v : "route";
   });
   const filling = zone === "filling";
+  // First mouthful is already in the pool. Each later one occupies
+  // one interval on the same rail, including the final landing.
+  const [single, follow] = useState(() => {
+    const n = Number(params.get("followArrival"));
+    return beginFilling &&
+      !inBody &&
+      Number.isInteger(n) &&
+      n >= 2 &&
+      n <= batches &&
+      at >= startOf(n) &&
+      at <= startOf(n) + stride
+      ? n
+      : 0;
+  });
+  const following = active && filling && !inBody ? single : 0;
+  const first = following ? startOf(following) : 0,
+    stop = following ? first + stride : end;
+  function leaveArrival() {
+    play(false);
+    follow(0);
+  }
+  function watchArrival(n: number) {
+    slow(false);
+    setFrame(startOf(n));
+    follow(n);
+    play(true);
+  }
   // The first landing of the swallow replay is also the first batch
   // of the filling replay. Share this instant at the join in both directions.
   const [arrival, setArrival] = useState(active && params.get("arrival") === "1");
@@ -104,6 +133,7 @@ export function useSwallow(
   const [inside, seeInside] = useState(beginFilling && params.get("angle") === "inside-filling");
   function lookAt(name: string) {
     if (name === zone) return;
+    follow(0);
     if (name === "at-wall") {
       wallFrom.current = zone;
       keepInstant(frame);
@@ -127,9 +157,10 @@ export function useSwallow(
   function seek(value: number) {
     play(false);
     slow(false);
-    setFrame(value);
+    setFrame(following ? Math.max(first, Math.min(stop, value)) : value);
   }
   function start(collected = false) {
+    follow(0);
     seeInside(false);
     anchorAt(undefined);
     setZone(collected ? "follow" : "route");
@@ -164,12 +195,33 @@ export function useSwallow(
   }, [active]);
   useEffect(() => {
     if (!playing || !active || !ready) return;
-    const fps = inBody && !filling ? 21 : oral ? 12 : brief ? (fixed ? 10 : 15) : filling ? 22 : 30,
-      last = inBody && !filling ? (late ? 325 : 265) : (steps?.after ?? (oral ? oralEnd : brief ? 84 : end));
+    const fps = following
+        ? 5
+        : inBody && !filling
+          ? 21
+          : oral
+            ? 12
+            : brief
+              ? fixed
+                ? 10
+                : 15
+              : filling
+                ? 22
+                : 30,
+      last = following
+        ? stop
+        : inBody && !filling
+          ? late
+            ? 325
+            : 265
+          : (steps?.after ?? (oral ? oralEnd : brief ? 84 : end));
     const start = performance.now() - (frame * 1000) / fps;
     let req = requestAnimationFrame(tick);
     function tick(t: number) {
-      const i = Math.max(0, Math.round(((t - start) * fps) / 1000));
+      // Slow playback uses tenths of a frame so the camera
+      // turns smoothly during the short fall.
+      const scale = following ? 10 : 1;
+      const i = Math.max(first, Math.round(((t - start) * fps * scale) / 1000) / scale);
       setFrame(Math.min(i, last));
       if (i >= last) {
         if (arrivalHere && !filling) {
@@ -181,7 +233,7 @@ export function useSwallow(
       } else req = requestAnimationFrame(tick);
     }
     return () => cancelAnimationFrame(req);
-  }, [active, playing, ready, brief, filling, steps, oral, inBody, late, arrivalHere]);
+  }, [active, playing, ready, brief, filling, steps, oral, inBody, late, arrivalHere, following]);
   const wasActive = useRef(active);
   useEffect(() => {
     if (inBody && !arrivalHere && !wasActive.current) {
@@ -192,7 +244,9 @@ export function useSwallow(
     wasActive.current = active;
   }, [active, inBody]);
   function toggle() {
-    if (arrivalHere && !filling && frame >= landedFrame) {
+    if (following) {
+      if (frame >= stop) setFrame(first);
+    } else if (arrivalHere && !filling && frame >= landedFrame) {
       if (!playing) advanceToFilling();
     } else if (arrivalHere && filling && frame === end) {
       setZone("route");
@@ -208,6 +262,16 @@ export function useSwallow(
     frame,
     filling,
     trackBite,
+    watchArrival,
+    follow: following
+      ? {
+          item: following,
+          first,
+          stop,
+          tilt: arrivalView((frame - first) / stride, drink, late),
+          leave: leaveArrival,
+        }
+      : undefined,
     received: active && filling ? receiving(frame / end) : undefined,
     held,
     bites: onBody ? { selected, present, settled, trackBite } : undefined,
@@ -283,6 +347,7 @@ export function useSwallow(
         "&swallow=" +
         (filling ? prior.current.frame + "&filling=" + frame + "&fillFrom=" + prior.current.zone : frame) +
         (late ? "&inlet=late" : "") +
+        (following ? "&followArrival=" + following : "") +
         (fixed || anchor !== undefined ? "&wallAt=" + level : "") +
         (fixed ? "&wallFrom=" + wallFrom.current : "")
       : "",
@@ -474,55 +539,121 @@ export function BodySwallow({ s, water }: { s: Replay; water: boolean }) {
     </div>
   );
 }
+function FillingPlayer({ s, water, collect }: { s: Replay; water: boolean; collect: () => void }) {
+  const item = water ? "sip" : "bite",
+    full = water ? "drink" : "meal";
+  const { batch, through, landed } = s.received!;
+  const count = 1 + Math.floor(landed);
+  const follow = s.follow,
+    number = follow?.item ?? batch + 2;
+  const name = (water ? "Sip " : "Bite ") + number;
+  const { phase, travel } = fillingInlet(through, s.late);
+  const finished = s.frame === (follow?.stop ?? end);
+  const label =
+    finished || through >= 0.94
+      ? follow
+        ? name + " in pool"
+        : count === batches
+          ? "Full " + full
+          : name + " in pool"
+      : phase.waiting
+        ? name + " waits"
+        : through >= 0.65
+          ? name + " lands"
+          : travel > 0.26
+            ? name + " falls"
+            : travel > 0.083
+              ? name + " enters"
+              : phase.open > 0.03
+                ? "Inlet opens"
+                : "Inlet closed";
+  const next = (Math.floor(s.frame / stride + 0.5) + 0.5) * stride;
+  const PlayIcon = s.playing ? Pause : finished ? RotateCcw : Play;
+  return (
+    <footer className="swallowPlayer" data-filling role="group" aria-label="Filling before minute zero">
+      <div className="transport">
+        <button
+          className="pause"
+          title={
+            follow
+              ? (s.playing ? "Pause " : finished ? "Replay " : "Play ") + name
+              : s.playing
+                ? "Pause filling"
+                : "Play filling"
+          }
+          onClick={s.toggle}
+        >
+          <PlayIcon fill={finished ? "none" : "currentColor"} />
+        </button>
+        <div>
+          <b>
+            {count}/{batches}
+          </b>
+          <small>{water ? "Sips" : "Bites"} in pool</small>
+        </div>
+      </div>
+      <div className="swallowRail">
+        <input
+          type="range"
+          min={follow?.first ?? 0}
+          max={follow?.stop ?? end}
+          step={follow || !Number.isInteger(s.frame) ? 0.1 : 1}
+          aria-label={follow ? name + " arrival" : "Stomach filling"}
+          value={s.frame}
+          aria-valuetext={label + ". " + count + " of " + batches + " in the pool before minute zero."}
+          onChange={(e) => s.seek(+e.target.value)}
+        />
+        <div>
+          {follow ? (
+            <>
+              <button onClick={() => s.seek(follow.first)}>Start</button>
+              <button onClick={() => s.seek(follow.first + stride * 0.2)}>At inlet</button>
+              <button onClick={() => s.seek(follow.first + stride * 0.5)}>Falling</button>
+              <button onClick={() => s.seek(follow.stop)}>Landed</button>
+            </>
+          ) : (
+            <>
+              <button onClick={() => s.seek(0)}>One {item}</button>
+              <button
+                className="followArrival"
+                onClick={() => {
+                  collect();
+                  s.watchArrival(number);
+                }}
+              >
+                Follow {item} {number}
+              </button>
+              <button onClick={() => s.seek(end)}>Full {full}</button>
+            </>
+          )}
+        </div>
+      </div>
+      <div className="readout">
+        <b>{label}</b>
+        {follow ? (
+          <>
+            <button aria-pressed={s.late} onClick={() => s.compare(!s.late)}>
+              {s.late ? "Try usual" : "Try late"}
+            </button>
+            <button onClick={follow.leave}>All arrivals</button>
+          </>
+        ) : (
+          <button className="lagToggle" onClick={() => s.seek(next < end ? next : stride / 2)}>
+            {next < end ? "Next" : "First"} arrival
+          </button>
+        )}
+      </div>
+    </footer>
+  );
+}
+
 export function SwallowPlayer({ s, water, collect }: { s: Replay; water: boolean; collect: () => void }) {
   const ride = water && s.zone === "with-bite";
   const byGate = ride && s.frame >= 36 && s.frame <= 84;
   const last = s.wall?.after ?? (s.oral ? oralEnd : end);
   const atEnd = s.frame >= last;
   const PlayIcon = s.playing ? Pause : atEnd ? RotateCcw : Play;
-  if (s.filling) {
-    const item = water ? "sip" : "bite",
-      full = water ? "drink" : "meal";
-    const step = end / (batches - 1),
-      next = Math.floor(s.frame / step + 0.5) + 0.5;
-    return (
-      <footer className="swallowPlayer">
-        <div className="transport">
-          <button className="pause" title={s.playing ? "Pause filling" : "Play filling"} onClick={s.toggle}>
-            <PlayIcon fill={atEnd ? "none" : "currentColor"} />
-          </button>
-          <div>
-            <b>{Math.round((100 * s.frame) / end)}%</b>
-            <small>Filling replay</small>
-          </div>
-        </div>
-        <div className="swallowRail">
-          <input
-            type="range"
-            min="0"
-            max={end}
-            aria-label="Stomach filling"
-            value={s.frame}
-            aria-valuetext={Math.round((100 * s.frame) / end) + "% through the illustration"}
-            onChange={(e) => s.seek(+e.target.value)}
-          />
-          <div>
-            <button onClick={() => s.seek(0)}>One {item}</button>
-            <button onClick={() => s.seek(end)}>Full {full}</button>
-          </div>
-        </div>
-        <div className="readout">
-          <b>{s.frame === end ? "Full " + full : "Before minute zero"}</b>
-          <button
-            className="lagToggle"
-            onClick={() => s.seek(next * step < end ? Math.round(next * step) : Math.round(step / 2))}
-          >
-            {next * step < end ? "Next" : "First"} arrival
-          </button>
-        </div>
-      </footer>
-    );
-  }
+  if (s.filling) return <FillingPlayer s={s} water={water} collect={collect} />;
   return (
     <footer
       className="swallowPlayer"
