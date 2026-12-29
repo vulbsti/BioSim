@@ -1541,14 +1541,26 @@ export function BodyView(props: Props) {
                             : props.swallow?.filling
                               ? "cutaway"
                               : depth?.kind;
-  const opening = depth?.transfer
-    ? 100
-    : depth?.bladderView
-      ? 0
-      : openingKey
-        ? (openings[openingKey] ?? (wallVillus ? 0 : startingDepth))
-        : 100;
+  // Remember the actual tilt for free exploration and the switch
+  // into digestion. Selecting a structure can pause the trip in place.
+  const arrivalTilt = props.swallow?.inside ? props.swallow.follow?.tilt : undefined;
+  useLayoutEffect(() => {
+    if (arrivalTilt !== undefined)
+      setOpenings((prev) =>
+        prev["arrival-view"] === arrivalTilt ? prev : { ...prev, "arrival-view": arrivalTilt },
+      );
+  }, [arrivalTilt]);
+  const opening =
+    arrivalTilt ??
+    (depth?.transfer
+      ? 100
+      : depth?.bladderView
+        ? 0
+        : openingKey
+          ? (openings[openingKey] ?? (wallVillus ? 0 : startingDepth))
+          : 100);
   const cut = (n: number) => {
+    if (arrivalTilt !== undefined) props.swallow?.follow?.leave();
     if (openingKey) setOpenings((prev) => ({ ...prev, [openingKey]: n }));
   };
   const waterPlayback = useWaterPlayback(

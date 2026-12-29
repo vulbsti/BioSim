@@ -1,5 +1,5 @@
 import * as T from "three";
-import { arrivalPoint, receiving, batches, biteId } from "./receiving";
+import { fallPosition, arrivalPoint, receiving, batches, biteId } from "./receiving";
 import { softEdge, looseCrumb, roundCrumb, wetBite } from "./softCrumb";
 import { portions, gatheredFood } from "./bite";
 import { noise, smooth, sin, cos, pi, sat, tissue, v3, type diorama } from "./tissue";
@@ -278,7 +278,7 @@ export function boluses(
         // down to its seat in the pool, where digestion will continue.
         const y = -63 + 52 * load.fill;
         const landing = smooth(0.74, 1, incoming);
-        arrivalPoint(axis, incoming / 0.745, y - 1.4);
+        arrivalPoint(axis, fallPosition(incoming, false), y - 1.4);
         site.lerp(axis, 1 - landing);
         const inletSize = (4.68 + 1.92 * smooth(0.26, 0.44, incoming)) * smooth(0, 0.094, incoming);
         size = size * landing + inletSize * (1 - landing);

@@ -43,6 +43,17 @@ export function atArrival(initial: Frame, progress: number) {
   };
 }
 
+// Measure passage along the same route as the bite or the leading
+// end of the stream. The camera follows a little behind the water tip.
+export function fallPosition(travel: number, water: boolean) {
+  return water ? travel * 1.47 : travel / 0.745;
+}
+export function arrivalView(through: number, water: boolean, late: boolean) {
+  const { travel } = fillingInlet(through, late);
+  const u = fallPosition(travel, water) - (water ? 0.14 : 0);
+  return Math.round(5 + 95 * smooth(0.275, 0.87, u));
+}
+
 // Coordinates in the displayed gastric section. Keep the centre of
 // the stream between the two walls, and finish at the current surface.
 export function arrivalPoint(out: ReturnType<typeof v3>, at: number, y: number) {
@@ -84,7 +95,7 @@ export function incomingWater() {
     cross = v3(),
     p = v3();
   function move(through: number, height: number) {
-    const front = through * 1.47;
+    const front = fallPosition(through, true);
     for (let i = 0, k = 0; i <= tube.rows; i++) {
       const q = i / tube.rows,
         u = front - 0.44 * q;

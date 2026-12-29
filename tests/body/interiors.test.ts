@@ -11189,6 +11189,31 @@ test("Looking up from the pool, the inlet opens for each swallow without exposin
   }
   s.dispose();
 });
+import { arrivalView, fallPosition } from "../../app/body/receiving";
+test("Follow one arrival keeps the falling contents in view on a narrow phone", () => {
+  const camera = new T.PerspectiveCamera(85, 390 / 752, 0.02, 500);
+  camera.position.z = 0.23;
+  camera.updateMatrixWorld();
+  for (const late of [true, false])
+    for (const water of [true, false]) {
+      let previous = 0;
+      for (let j = 0; j <= 300; j++) {
+        const t = j / 300,
+          tilt = arrivalView(t, water, late);
+        assert.ok(tilt >= previous && tilt <= previous + 5);
+        previous = tilt;
+        const { travel } = fillingInlet(t, late);
+        const at = fallPosition(travel, water) - (water ? 0.14 : 0);
+        if (at < 0.13 || at > 1) continue;
+        for (const fill of [0.04, 0.64, 1]) {
+          const p = arrivalPoint(new T.Vector3(), at, -63 + 52 * fill);
+          p.applyMatrix4(intakeEye(tilt / 100, fill).frame).project(camera);
+          assert.ok(Math.abs(p.x) < 0.52 && Math.abs(p.y) < 0.45 && p.z < 1);
+        }
+      }
+      assert.equal(previous, 100);
+    }
+});
 test("Filling from inside keeps the incoming bite, liquid impact and wall in the section's coordinates", () => {
   const food = timeline("meal", 75, false, null, "mixed")[0],
     water = timeline("drink", 600)[0];
