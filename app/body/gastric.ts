@@ -6,7 +6,7 @@ import { cutPit, cutSites } from "./gastricPits";
 import { gastricFilm } from "./gastricFilm";
 import { airFilm, waterSurface } from "./gastricWater";
 import { poolLevel, cavity, onPool, mealSurface, underFolds, surfaceSurge, floats } from "./stomachCavity";
-import { biteId, receiving, atArrival, incomingWater, arrivalWave } from "./receiving";
+import { biteId, receiving, fillingInlet, batches, atArrival, incomingWater, arrivalWave } from "./receiving";
 import { biteAnchor, biteState, biteSlot, boluses, mixingPool } from "./bolus";
 import { serosa, serosaMap } from "./serosa";
 import { surfaceOil } from "./surfaceOil";
@@ -101,6 +101,8 @@ function crossSection(i: number) {
     wall: (2.2 + 1.2 * smooth(2, 5, t) + 1.1 * gate) / width,
     stomach: smooth(2, 3.6, t) * (1 - smooth(12, 14, t)),
     gate,
+    inlet: smooth(0.46, 1.1, t) * (1 - smooth(1.48, 2.14, t)),
+    close: 0,
     stretch: 1,
     throat: 1,
     fold: 1,
@@ -280,7 +282,7 @@ export function stomachScene(): InteriorScene {
     { grid: side[1], first: 0 },
     { grid: lips[0], first: 0 },
     { grid: lips[1], first: count },
-  ].map((spec) => ({ ...spec, shape: new Float32Array(spec.grid.points.count * 5) }));
+  ].map((spec) => ({ ...spec, shape: new Float32Array(spec.grid.points.count * 6) }));
   function carve(opening: number) {
     const rebuild = opening !== lastAngle;
     for (const { grid, first, shape } of grids) {
@@ -291,7 +293,7 @@ export function stomachScene(): InteriorScene {
       for (let i = 0; i <= grid.rows; i++) {
         const s = rows[first + (cap ? 0 : i)];
         for (let j = 0; j <= grid.columns; j++, k++) {
-          const offset = k * 5;
+          const offset = k * 6;
           if (rebuild) {
             const a = edge
               ? grid === side[0]
@@ -305,13 +307,20 @@ export function stomachScene(): InteriorScene {
             if (grid === skin) skinUV.setXY(k, s.t / end, (a + pi / 2) / (2 * pi));
             const skinR =
               1 + 0.011 * sin(a * 7 + 0.12 * s.t) * cos(s.t * 4.2 + 2 * a) + 0.01 * cos(3 * a + 2 * s.t);
-            const f = fold(s.t, a, s.stomach);
+            const pleat =
+              s.inlet * (0.5 + 0.5 * cos(7 * a + 0.32 * sin(3 * a + 1.17 * s.t) + 0.3 * s.t)) ** 2;
+            const f = fold(s.t, a, s.stomach) + pleat;
             const fraction = edge ? j / grid.columns : cap ? i / grid.rows : grid === skin ? 0 : 1;
             shape[offset] = s.dx * c;
             shape[offset + 1] = s.dy * c;
             shape[offset + 2] = -s.r * z;
             shape[offset + 3] = f;
             shape[offset + 4] = skinR * (1 - fraction);
+            // The radial vector becomes tangent to the wall where the
+            // fundus turns back over the inlet. Offset the lining into
+            // the cavity there to keep the two layers from crossing.
+            shape[offset + 5] =
+              fraction * smooth(1.78, 2.39, s.t) * (1 - smooth(2.7, 3.66, s.t)) * smooth(0.48, 0.91, c);
             if (cap || edge) {
               const v = bandColors[Math.round(fraction * 9)],
                 atten = 0.76 + 0.2 * sin(s.t * 12 + 4 * fraction) ** 2 + 0.1 * sin(s.t * 42 - 12 * fraction);
@@ -328,9 +337,11 @@ export function stomachScene(): InteriorScene {
           }
           const fraction = edge ? j / grid.columns : cap ? i / grid.rows : grid === skin ? 0 : 1;
           const r = s.stretch * shape[offset + 4] + fraction * radius(s, shape[offset + 3]);
-          p[k * 3] = s.x + r * shape[offset];
-          p[k * 3 + 1] = s.y + r * shape[offset + 1];
-          p[k * 3 + 2] = s.z + r * shape[offset + 2];
+          const bend = shape[offset + 5],
+            closed = s.close * fraction;
+          p[k * 3] = s.x + r * shape[offset] * (1 - 0.65 * closed) + 1.05 * bend;
+          p[k * 3 + 1] = s.y + r * shape[offset + 1] * (1 - 0.65 * closed) - 1.5 * bend;
+          p[k * 3 + 2] = s.z + r * shape[offset + 2] * (1 - 0.964 * closed);
         }
       }
       grid.finish();
@@ -841,6 +852,7 @@ export function stomachScene(): InteriorScene {
   let travelling = false,
     tracked = 0;
   let previous: Frame | undefined,
+    previousDelay: boolean | undefined,
     previousCut = -1;
   function update(
     f: Frame,
@@ -864,6 +876,7 @@ export function stomachScene(): InteriorScene {
       f === previous &&
       opening === previousCut &&
       arrival === previousArrival &&
+      _late === previousDelay &&
       byPool === facingInlet &&
       tracked === follow &&
       travelling === inside
@@ -872,6 +885,7 @@ export function stomachScene(): InteriorScene {
     travelling = inside;
     tracked = follow;
     previousArrival = arrival;
+    previousDelay = _late;
     facingInlet = byPool;
     previous = f;
     previousCut = opening;
@@ -881,6 +895,10 @@ export function stomachScene(): InteriorScene {
     phase = motion.phase;
     const { strength, wave, gate } = motion;
     const entering = arrival === undefined ? null : receiving(arrival);
+    const inlet = entering && fillingInlet(entering.through, _late);
+    // The tour down the esophagus needs an open passage. Viewed
+    // from the pool, the junction rests closed between swallows.
+    const closure = byPool ? 1 - (inlet?.phase.open ?? 0) : 0;
     for (const s of rows) {
       const distal = smooth(8, 12.4, s.t);
       s.pulse =
@@ -889,14 +907,16 @@ export function stomachScene(): InteriorScene {
       // attachments fixed, even when it empties.
       s.stretch =
         1 + (0.19 * load.fill - 0.109) * s.stomach - strength * s.pulse * (1 + 0.39 * distal) - 0.04 * s.gate;
-      if (entering) {
-        const t = entering.through,
-          inlet = smooth(0, 0.09, t) * smooth(0.61, 0.34, t);
+      if (inlet) {
+        const t = inlet.travel,
+          stretch = smooth(0, 0.09, t) * smooth(0.61, 0.34, t);
         const ring = bump((s.t - 7.6 * t + 0.56) / 0.94);
         s.stretch +=
-          inlet * (0.091 * ring - 0.122 * bump((s.t - 7.6 * t + 1.6) / 0.66)) * smooth(0, 0.52, s.t);
+          stretch * (0.091 * ring - 0.122 * bump((s.t - 7.6 * t + 1.6) / 0.66)) * smooth(0, 0.52, s.t);
       }
-      s.fold = (0.07 + 0.13 * s.stomach) * (1 - 0.31 * load.fill);
+      s.close = closure * s.inlet;
+      s.stretch += 0.085 * s.inlet * (inlet?.phase.open ?? 0) - 0.09 * s.close;
+      s.fold = (0.07 + 0.13 * s.stomach) * (1 - 0.31 * load.fill) + s.inlet * (0.02 + 0.14 * s.close);
       // The terminal squeeze draws the inner folds closer together.
       // The outer contour travels less than the lining. The same throat
       // radius constrains the liquid section at the ring.
@@ -905,7 +925,11 @@ export function stomachScene(): InteriorScene {
     if (!follow || group.matrixAutoUpdate) moveThrough(inside, opening, load, byPool);
     carve(inside ? pi / 2 : ((1 - opening) * pi) / 2);
     move(load, phase);
-    const surface = pool(load, arrival, inside);
+    // Only the approach changes. Landing, inventory and impact
+    // always use the original progress, including at batch boundaries.
+    const visibleArrival =
+      entering && inlet && entering.through < 0.5 ? (entering.batch + inlet.travel) / (batches - 1) : arrival;
+    const surface = pool(load, visibleArrival, inside);
     // The liquid extends beneath the folds to seal its edges. Keep
     // those occlusions when isolating streams or floating oil. Otherwise
     // the translucent sheet can draw straight through the wall.

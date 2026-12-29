@@ -1444,7 +1444,7 @@ export default function Body() {
     replay.lookAt("filling");
   }
   if (depth?.kind === "swallow" && replay.filling) {
-    receivingStudy(depth, id, mixed, replay.frame / lastSwallowFrame, view.split("~")[2] ?? "");
+    receivingStudy(depth, id, mixed, replay.frame / lastSwallowFrame, view.split("~")[2] ?? "", replay.late);
     if (replay.inside) {
       depth.lumen = true;
       depth.opening = "Look around the filling stomach";

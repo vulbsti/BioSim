@@ -11137,6 +11137,58 @@ test("Through the inlet uses the opened stomach’s own folds, fluid, secretion 
 });
 import { intakeEye } from "../../app/body/stomachCavity";
 import { arrivalWave, arrivalPoint } from "../../app/body/receiving";
+import { fillingInlet } from "../../app/body/receiving";
+test("Looking up from the pool, the inlet opens for each swallow without exposing the outside wall", () => {
+  const meal = timeline("meal", 75, false, null, "mixed")[0],
+    water = timeline("drink", 600)[0];
+  const s = stomachScene(),
+    d = studyFor("stomach", "swallow~body", "meal", true)!;
+  const camera = new T.PerspectiveCamera(85, 930 / 642, 0.02, 500);
+  camera.position.set(0, 0, 0.23);
+  camera.updateMatrixWorld();
+  const ray = new T.Raycaster();
+  function view(frame: number, late = false, f = meal) {
+    s.update(f, 0, 0, "", 0.08, 0, late, { ...d, lumen: true, arrival: frame / 330 });
+    s.group.updateMatrixWorld(true);
+    function first(y: number) {
+      ray.setFromCamera(new T.Vector2(472 / 465 - 1, 1 - y / 321), camera);
+      return ray
+        .intersectObjects(s.group.children, true)
+        .find(
+          (h) =>
+            h.object.visible && (h.object as T.Mesh<T.BufferGeometry, T.Material>).material?.opacity > 0.02,
+        )!;
+    }
+    assert.equal(first(206).object.name, "lining");
+    return first(290);
+  }
+  const rest = view(0),
+    open = view(6),
+    held = view(6, true);
+  assert.equal(rest.object.name, "entry");
+  assert.equal(open.object.name, "entry");
+  assert.ok(open.distance > rest.distance + 5);
+  assert.ok(Math.abs(held.distance - rest.distance) < 0.01);
+  // Compare with the start of the next swallow. The eye rises with the pool.
+  assert.ok(Math.abs(view(28).distance - view(30).distance) < 0.01);
+  const sip = s.group.children.find((o) => o.userData.intake)!;
+  view(6, true, water);
+  assert.equal(sip.visible, false);
+  view(12, true, water);
+  assert.equal(sip.visible, true);
+  for (const late of [true, false]) {
+    let prev = 0;
+    for (let j = 0; j <= 300; j++) {
+      const t = j / 300,
+        { travel, phase } = fillingInlet(t, late);
+      assert.ok(travel >= prev);
+      if (phase.waiting && phase.open === 0) assert.equal(travel, 0);
+      if (t >= 0.5) assert.equal(travel, t);
+      prev = travel;
+    }
+  }
+  s.dispose();
+});
 test("Filling from inside keeps the incoming bite, liquid impact and wall in the section's coordinates", () => {
   const food = timeline("meal", 75, false, null, "mixed")[0],
     water = timeline("drink", 600)[0];

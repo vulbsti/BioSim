@@ -38989,4 +38989,50 @@ async function inspectLocalReplays(
     assert.equal(await pose(), poseAtTip);
     assert.equal(await p.locator("[data-meal-sample]").count(), 0);
   }
+  {
+    // Tap the folds over the inlet, then the inlet itself. Watch the
+    // delayed meal at the same position without a camera jump.
+    const cv = p.locator(".bodyScene canvas[data-extent=inside-filling]");
+    const filling = p.getByLabel("Stomach filling", { exact: true });
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&arrival=1&swallow=265&filling=0&fillFrom=route&view=swallow~surface!esophagus!body&pose=0,0,1,0,0,0&angle=inside-filling&cut=8&full=1&still=1&inlet=late",
+    );
+    await ready();
+    await cv.waitFor();
+    await p.waitForTimeout(560);
+    const box = (await cv.boundingBox())!,
+      eye = await cv.getAttribute("data-camera");
+    const tap = async (y: number) => {
+      const x = box.x + box.width / 2 + 0.011 * box.height,
+        top = box.y + y * box.height;
+      if (await p.evaluate(() => navigator.maxTouchPoints > 0)) await p.touchscreen.tap(x, top);
+      else await p.mouse.click(x, top);
+    };
+    await tap(0.32);
+    await p.locator("canvas[data-target=lining]").waitFor();
+    await tap(0.452);
+    await p.locator("canvas[data-target=entry]").waitFor();
+    assert.equal(await p.locator("h1").first().textContent(), "Inlet");
+    await filling.fill("6");
+    await p
+      .getByText(/bite is waiting just above/)
+      .filter({ visible: true })
+      .first()
+      .waitFor();
+    await filling.fill("12");
+    await p
+      .getByText(/between the folds of the relaxed ring/)
+      .filter({ visible: true })
+      .first()
+      .waitFor();
+    await filling.fill("27");
+    await p
+      .getByText(/holds the walls together/)
+      .filter({ visible: true })
+      .first()
+      .waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), eye);
+    assert.deepEqual(await cv.boundingBox(), box);
+  }
 }

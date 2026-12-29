@@ -1,4 +1,5 @@
 import type { Frame } from "./model";
+import { swallowAt } from "./swallow";
 import { sat, smooth, bump, sheet, v3, pi, sin, cos } from "./tissue";
 
 // Compress the intervals between swallows. These are representative
@@ -11,6 +12,25 @@ export function receiving(progress: number) {
   const landed = batch + smooth(0.54, 0.94, through);
   return { batch, through, landed, share: (1 + landed) / batches };
 }
+// Both views replay the same abbreviated esophageal transit. The
+// first part of the stomach path starts just above the distal ring.
+// Rejoin the original fall before it touches the pool, so the surface
+// disturbance and the amount received stay on the same clock.
+export function fillingInlet(through: number, late = false) {
+  const t = through;
+  const throat = late ? 0.17 : 0.225;
+  const seconds =
+    t < throat
+      ? 1.37 + (5.58 * t) / throat
+      : late && t < 0.255
+        ? 6.95 + (2 * (t - 0.17)) / 0.085
+        : (late ? 8.95 : 6.95) + (2 * (t - (late ? 0.255 : 0.225))) / 0.553;
+  const phase = swallowAt(seconds, late);
+  const atRing = 0.2 * smooth(208, 281, phase.place) * phase.open;
+  const travel = t >= 0.5 ? t : atRing + (t - atRing) * smooth(0.36, 0.5, t);
+  return { seconds, phase, travel };
+}
+
 export function atArrival(initial: Frame, progress: number) {
   const { share } = receiving(progress);
   if (share === 1) return initial;
