@@ -778,15 +778,16 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         culled = part.frustumCulled,
         visible = sample?.group.visible;
       if (sample) {
-        const { offset, scale } = airway ? { offset: [-10, 0, 0], scale: 134 } : oxygenWindows[1];
+        const { offset, scale } = airway ? { offset: [42, 0, 0], scale: 244 } : oxygenWindows[1];
         magnifier.position.fromArray(offset);
         magnifier.position.z += scale / (2 * Math.tan((magnifier.fov * Math.PI) / 360));
         magnifier.quaternion.identity();
         if (airway) {
-          magnifier.position.z *= 0.92;
-          magnifier.position.x -= magnifier.position.z * 0.39;
-          magnifier.lookAt(-10, 0, 0);
-          magnifier.rotateZ(-0.28);
+          // Keep both sets of sacs in frame at peak filling. A fixed
+          // distance preserves their change in size through a breath.
+          magnifier.position.x -= magnifier.position.z * 0.16;
+          magnifier.lookAt(offset[0], 0, 0);
+          magnifier.rotateZ(-0.37);
         }
         sample.group.visible = true;
       }

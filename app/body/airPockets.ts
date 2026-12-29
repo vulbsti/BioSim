@@ -453,7 +453,7 @@ export function sleeve(d: Section, parent: T.Group, reduced = false, overview = 
     return n;
   };
 }
-function outlet(side: number) {
+export function outlet(side: number) {
   const group = new T.Group();
   const radius = side === 1 ? 0.464 : 0.412;
   group.scale.set(0.455, side * radius, radius);
@@ -635,23 +635,40 @@ function junction(group: T.Group, side: number) {
     }
   }
   g.finish();
+  // Lay out the far half first so the same lining works for the axial
+  // view and for a section through the middle of both outlets.
+  const index = g.g.index!;
+  const order: number[] = [];
+  for (const near of [false, true]) {
+    for (let j = 0; j < g.columns; j++) {
+      if (cos((tau * (j + 0.5)) / g.columns) < 0 !== near) continue;
+      for (let i = 0; i < g.rows; i++) {
+        const start = (i * g.columns + j) * 6;
+        for (let k = 0; k < 6; k++) order.push(index.getX(start + k));
+      }
+    }
+  }
+  g.g.setIndex(order);
   return g.g;
 }
-// In the axial view the lumen continues past the section into two
-// smaller ducts. Join their lining to the final ring of the first duct.
+// Two smaller ducts share the final ring of the first duct.
 export function branches(d: Section, parent: T.Group) {
   const p = new T.Vector3(),
-    children: T.Mesh[] = [];
+    children: T.Mesh[] = [],
+    split: T.BufferGeometry[] = [],
+    cuts: ReturnType<typeof sleeve>[] = [];
   for (const side of [-1, 1]) {
     const group = outlet(side);
     parent.add(group);
-    sleeve(d, group, true, false, side === 1 ? 87 : 126)(0);
+    cuts.push(sleeve(d, group, true, false, side === 1 ? 87 : 126));
     for (const child of group.children) {
       const obj = child as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>;
       obj.material.color.setScalar(0.368);
       children.push(obj);
     }
-    children.push(d.add("rims", new T.Mesh(junction(group, side), vascular(true)), parent));
+    const lining = junction(group, side);
+    split.push(lining);
+    children.push(d.add("rims", new T.Mesh(lining, vascular(true)), parent));
     const cap = sheet(8, 60);
     for (let i = 0; i <= 8; i++)
       for (let j = 0; j <= 60; j++) {
@@ -665,7 +682,9 @@ export function branches(d: Section, parent: T.Group) {
     cap.finish();
     children.push(d.add("pockets", new T.Mesh(cap.g, tissue(0xffffff, "mucosa", 0.85, 13, 0.004)), group));
   }
-  return (visible: boolean) => {
+  return (visible: boolean, section = false) => {
     for (const child of children) child.visible = visible;
+    for (const cut of cuts) cut(section ? 1 : 0, visible);
+    for (const g of split) g.setDrawRange(0, g.index!.count / (section ? 2 : 1));
   };
 }

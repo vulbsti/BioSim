@@ -4860,9 +4860,9 @@ export function BodyView(props: Props) {
               ? Math.max(7.2, 8.6 / camera.aspect)
               : lining
                 ? Math.max(12.8, 20 / camera.aspect)
-                : Math.max(106, 226 / camera.aspect);
+                : Math.max(115, 244 / camera.aspect);
         if (lining) center.set(-30, -5, -12);
-        else center.set(profile || downAirway || riding ? 0 : 25, 0, 0);
+        else center.set(profile || downAirway || riding ? 0 : 36, 0, 0);
         camera.near = 0.12;
         if (profile) {
           orbit.enablePan = false;
@@ -11838,9 +11838,17 @@ export function BodyView(props: Props) {
           exampleAirway.branch = example;
           small.update(f, 0, breath, "", 1, 0, false, exampleAirway, cycle);
         }
-        if (branchLens.current.dataset.flow !== direction) {
+        const sacs = !example
+          ? ""
+          : direction === "Still"
+            ? "Sacs still"
+            : direction === "Air in"
+              ? "Sacs filling"
+              : "Sacs emptying";
+        if (branchLens.current.dataset.flow !== direction || branchLens.current.dataset.sacs !== sacs) {
+          branchLens.current.dataset.sacs = sacs;
           branchLens.current.dataset.flow = direction;
-          branchLens.current.querySelector("small")!.textContent = direction;
+          branchLens.current.querySelector("small")!.textContent = sacs || direction;
         }
 
         lensBounds.copy(lobar?.bounds ?? selection.bounds);
@@ -21610,7 +21618,7 @@ export function BodyView(props: Props) {
             <em>
               {props.airwayTip?.unit ? (
                 <>
-                  One small airway
+                  Small airway
                   <br />
                   {props.airwayTip.unit.narrow ? props.airwayTip.unit.narrow + "% narrower" : "Open"}
                 </>

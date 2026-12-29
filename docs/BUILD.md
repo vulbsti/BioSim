@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [Ride a cell at the mitral valve](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers~exercise&beat=.7006193&still=1&cut=93&full=1&angle=cell-lv) · [PR 897](https://github.com/vulbsti/BioSim/pull/897). Tap the small heart to see the position on the full section. **Ride inside** brings you back at that beat. Compare [the right side](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers~exercise&beat=.2618363&still=1&cut=93&full=1&angle=cell-rv).
+**Current work.** [A small airway still filling](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&scope=body&live=1&still=1&phase=.477&angle=chest&pose=0,.015,1,0,0,0&view=activity~FJ2453&tip=1&narrow=40) · [PR 898](https://github.com/vulbsti/BioSim/pull/898). The chest is exhaling. Choose **Reopen**, then **Narrow 40%**. Follow the two sets of air sacs in **Inspect tube** and through the fork in **Look down**.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Walk from the lung lobes into the branches and an air sac without a saved URL. Check whether a person can see the part supplied by a branch, tell what the airway wall is doing and explore the change when it narrows.
+**Next visible work.** Follow the narrowed sample into the individual duct and air sac, then return. Check that the branch, narrowing, time and local breath survive the deeper views and a saved link.
 
-**Verification so far.** The 895 suite passed 618 Body and 18 Pulse checks. The full 888 browser walk is still running. Reviewed the two paths at seven positions each. Checked the control layout from 320 to 1366 pixels, including short landscape. Verified entry and exit, phase, flow and reverse scrubbing on phone and desktop viewports. The prior exercise, atrial, arterial and section traces also passed. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 895 suite passed 618 Body and 18 Pulse checks. The full 888 browser walk is still running. Checked the open and narrowed sample on desktop and phone layouts. Picked both ends of the fork and followed the passage into the duct. Verified that the four new outlets hold their positions between section and axial views. Checked that reopening leaves the camera, chest volume and phase alone. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Keep the air sacs and the next fork visible from the chest · [PR 898](https://github.com/vulbsti/BioSim/pull/898)
+
+The small window holds its scale as the airway narrows and the sacs change size. It names the local motion beside the whole breath. The section now continues through both smaller branches instead of closing each duct with a cap. Currents divide again and reverse along the same routes. The anatomy and local comparison remain illustrative.
 
 ### 29 December · Keep the whole heart visible on a red cell ride · [PR 897](https://github.com/vulbsti/BioSim/pull/897)
 

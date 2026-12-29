@@ -16346,6 +16346,10 @@ body:has(.whereAtlas[open]) {
 .whole .bodyScene .branchLens[data-short] em {
   display: none;
 }
+.whole .bodyScene .branchLens[data-short] small[data-example] {
+  padding-inline: 4px;
+  font-size: 10.5px;
+}
 .whole .bodyScene .branchLens[data-short] small[data-example]:before {
   content: attr(data-example) " · ";
   color: #ddecf2;

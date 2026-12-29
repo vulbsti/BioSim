@@ -191,14 +191,15 @@ export function air(scene: Section, point: Surface, fork: Surface) {
       if (!o.visible) continue;
       for (let j = 0; j <= g.rows; j++) {
         const t = j / g.rows;
-        const u = 1.5 * peak + (t - 0.73) * 0.33 * Math.sign(flow);
+        const end = 1.73;
+        const u = end * peak + (t - 0.73) * 0.33 * Math.sign(flow);
         const a = i * 2.37 + 0.38 * sin(i + Math.min(1, u) * 6);
         const space = r(Math.max(0, Math.min(1, u)), a) - 2;
         const d = (0.29 + 0.39 * noise(i * 5 + 239)) * space;
-        const width = Math.min(space * 0.18, 2.1 - 1.53 * smooth(1, 1.28, u));
-        const v = Math.min(1, smooth(0, 0.055, u), smooth(0, 0.068, 1.5 - u));
+        const width = Math.min(space * 0.18, 2.1 - 1.37 * smooth(1, 1.28, u) - 0.22 * smooth(1.43, 1.58, u));
+        const v = Math.min(1, smooth(0, 0.055, u), smooth(0, 0.068, end - u));
         const k = Math.pow(sin(pi * t), 0.82) * (0.12 + 0.88 * t) * v * (selected === "stream" ? 1.35 : 1);
-        if (u > 1) fork(Math.min(1, 2 * (u - 1)), a, d, p);
+        if (u > 1) fork(2 * (Math.min(end, u) - 1), a, d, p);
         else point(Math.max(0, u), a, d, p);
         for (let l = 0; l <= g.columns; l++) {
           const offset = (l / g.columns) * 2 * pi;

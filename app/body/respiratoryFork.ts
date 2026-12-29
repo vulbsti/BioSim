@@ -3,7 +3,7 @@ import { sheet, tissue, cos, sin, smooth, pi, v3 } from "./tissue";
 import type { Section } from "./cells";
 import type { Surface } from "./clearance";
 import { airwayLining } from "./airwayLining";
-import { branches, sleeve, ductLength, ductLayout } from "./airPockets";
+import { branches, sleeve, ductLength, ductLayout, outlet } from "./airPockets";
 
 type Wall = (u: number, a: number, loss: number) => number;
 type Panel = ReturnType<typeof sheet>;
@@ -23,8 +23,7 @@ export function respiratoryFork(d: Section, point: Surface, lumen: Wall, outer: 
     const tilt = side === 1 ? 0.37 : -0.27;
     section.rotation.set(0, side === 1 ? 0.104 : -0.094, tilt);
     const peel = sleeve(d, section, true, true, ductLayout(arm));
-    // From the lumen, look into the same smaller ducts that the
-    // magnified view opens. The exterior keeps its cutaway cap.
+    // Keep the next two exits open in both views.
     for (const wall of section.children) if (wall instanceof T.Mesh) wall.material.color.multiplyScalar(0.42);
     const onward = new T.Group();
     section.add(onward);
@@ -32,7 +31,7 @@ export function respiratoryFork(d: Section, point: Surface, lumen: Wall, outer: 
     const recess: T.MeshStandardMaterial[] = [];
     onward.traverse((o) => {
       if (o instanceof T.Mesh) {
-        o.material.color.multiplyScalar(0.18);
+        o.material.color.multiplyScalar(o.name === "rims" && o.parent === onward ? 0.46 : 0.86);
         recess.push(o.material);
       }
     });
@@ -64,8 +63,6 @@ export function respiratoryFork(d: Section, point: Surface, lumen: Wall, outer: 
     const coat = panel(34, 142, tissue(0xa73735, "muscle", 0.48, 0.77), "muscle");
     const cuts = [0, 1].map(() => panel(34, 11, tissue(0xd77d69, "edge", 0.41, 0.77), "cut"));
     const cuffs = panel(142, 9, tissue(0xe1856f, "edge", 0.44, 0.84), "cuff");
-    const end = panel(23, 76, tissue(0xffdfcc, "mucosa", 0.38, 13, 0.008), "dome", section);
-    const cap = panel(23, 76, tissue(0xdc927e, "muscle", 0.43, 11, 0.01), "cover", section);
     const arcAxis = v3(),
       q = v3(),
       dest = v3(),
@@ -139,37 +136,30 @@ export function respiratoryFork(d: Section, point: Surface, lumen: Wall, outer: 
       }
       panel.finish();
     }
-    // Close the ends of the two teaching branches with a group of
-    // outpouchings. Their number and relative sizes are illustrative.
-    function capAt(panel: Panel, arc: number, outer: boolean) {
-      for (let j = 0; j <= panel.columns; j++) {
-        const a = ((j / panel.columns) * 2 - 1) * arc;
-        for (let i = 0; i <= panel.rows; i++) {
-          const t = i / panel.rows,
-            h = (t * pi) / 2;
-          const roll = 0.5 + 0.5 * cos(6 * a + side + 0.46 * sin(a * 3));
-          const lobe = 0.61 * roll * sin(t * pi * 1.55) ** 2 * (1 - t);
-          const radius = cos(h) * (1 + 0.24 * sin(h) + (outer ? 0.46 : 0.14) * sin(pi * t) + lobe);
-          const s = ductLength + (outer ? 1.89 : 1.74) * sin(h) + 0.85 * lobe;
-          const k = i * (panel.columns + 1) + j;
-          const shade = (outer ? 0.78 : 0.57) * (0.49 + 0.54 * roll + 0.28 * cos(10 * h));
-          panel.points.setXYZ(k, s, radius * sin(a) + 0.13 * sin(5.6), -radius * cos(a) - 0.08 * sin(3.6));
-          panel.color.setXYZ(k, shade, shade * 0.42, shade * 0.32);
-        }
-      }
-      panel.finish();
-    }
     let lastArc = 0;
     // Finish each flow cue through the daughter on its own side of
     // the divider. The far end follows the expanding ring of pockets.
-    const tail = v3();
+    const tail = v3(),
+      next = v3();
+    const exits = [outlet(-1).matrix, outlet(1).matrix];
     const trace = (s: number, a: number, radius: number, p: T.Vector3) => {
       const k = Math.min(1, s * 2.37);
       point(1, a, radius, p);
       const h = 0.47 * sin(a * 3),
         zz = -0.42 * cos(a);
-      const along = ductLength * Math.max(0, 1.73 * s - 0.73);
-      tail.set(along, h, zz).applyMatrix4(section.matrix);
+      const along = ductLength * Math.max(0, 1.73 * Math.min(s, 1) - 0.73);
+      tail.set(along, h, zz);
+      // Steer to one side of the next ridge before passing it. Keep
+      // each stroke on the same route when scrubbing backwards.
+      const sign = h >= 0 ? 1 : -1;
+      tail.y += sign * 0.24 * smooth(0.82, 1, s);
+      if (s > 1) {
+        next
+          .set(ductLength * smooth(1.13, 1.46, s), h * 0.65, zz * 0.75)
+          .applyMatrix4(exits[sign > 0 ? 1 : 0]);
+        tail.lerp(next, smooth(1, 1.13, s));
+      }
+      tail.applyMatrix4(section.matrix);
       p.x += (tail.x - p.x) * k;
       p.y += (tail.y - p.y) * smooth(0, 1, k);
       p.z += (tail.z - p.z) * smooth(0, 1, k);
@@ -204,8 +194,7 @@ export function respiratoryFork(d: Section, point: Surface, lumen: Wall, outer: 
         // A transparent mucosa should not expose the silhouette of
         // the external muscle coat when looking down the lumen.
         coat.mesh.visible = cuffs.mesh.visible = !bore;
-        end.mesh.visible = cap.mesh.visible = !bore;
-        divide(bore);
+        divide(true, !bore);
         const arc = pi * (bore ? 1 : 0.536);
         const radius = (side === 1 ? 9.22 : 8.69) * scale;
         // Keep the same proportions from the side, along the lumen and in the magnified duct.
@@ -226,8 +215,6 @@ export function respiratoryFork(d: Section, point: Surface, lumen: Wall, outer: 
         join(cuffs.panel, (i) => inside.panel.rows * stride + i);
         if (lastArc !== arc) {
           peel(bore ? 0 : 1);
-          capAt(end.panel, arc, false);
-          capAt(cap.panel, arc, true);
           lastArc = arc;
         }
       },

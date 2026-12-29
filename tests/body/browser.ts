@@ -34748,6 +34748,7 @@ async function inspectLocalReplays(
       box = await cv.boundingBox();
     await click("See delay");
     await p.locator('.branchLens[data-tip="40"][data-flow="Air in"]').waitFor();
+    assert.equal(await glass.locator("small").textContent(), "Sacs filling");
     await p.locator('.lungPhase[data-direction="out"]').waitFor();
     const at = await bar.inputValue(),
       reading = await bar.getAttribute("aria-valuetext");
@@ -34756,6 +34757,7 @@ async function inspectLocalReplays(
     const narrowed = await cv.screenshot();
     await click("Reopen");
     await p.locator('.branchLens[data-tip="0"][data-flow="Air out"]').waitFor();
+    assert.equal(await glass.locator("small").textContent(), "Sacs emptying");
     assert.equal(await bar.inputValue(), at);
     assert.equal(await bar.getAttribute("aria-valuetext"), reading);
     assert.equal(await cv.getAttribute("data-camera"), camera);
