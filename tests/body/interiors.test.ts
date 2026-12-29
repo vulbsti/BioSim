@@ -21080,3 +21080,21 @@ test("Watch breakup follows only the interval this mouthful takes to come apart"
   assert.equal(breakupInterval(timeline("meal", 15), "bite-3"), undefined);
   assert.equal(breakupInterval(timeline("drink", 600), "bite-1"), undefined);
 });
+
+test("A protein example belongs to the mixed meal and keeps the selected bite on a round trip", () => {
+  const from = address("antrum", address("cutaway", "surface", "bite-7"), "bite-7");
+  const visit = (view: string) => studyFor("stomach", view, "meal", true)!;
+  const sample = variant(visit(from), "coil-5", "bite-7");
+  const lens = visit(sample);
+  assert.equal(lens.biteProtein, 5);
+  assert.equal(lens.target, "bite-7");
+  assert.equal(siteTrace(lens), "stomachPeptides");
+  assert.equal(visit(address("pepsin", sample, "bond")).parent, sample);
+  assert.equal(variant(lens, "", lens.target), from);
+  assert.equal(visit(targetAddress(lens, "wall")).biteProtein, undefined);
+  assert.equal(visit(targetAddress(lens, "bite-8")).biteProtein, undefined);
+  assert.equal(visit(from + "~coil-11").biteProtein, undefined);
+  assert.equal(visit("antrum~cutaway~meal~coil-5").biteProtein, undefined);
+  assert.equal(studyFor("stomach", sample, "meal")!.biteProtein, undefined);
+  assert.equal(studyFor("stomach", sample, "drink")!.biteProtein, undefined);
+});

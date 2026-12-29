@@ -99,6 +99,7 @@ import { arteryInput, bloodInput } from "../simulation/prepared";
 import { links, phase, comparison, explain, question, insight, muscleShare, showPump } from "./explanation";
 import { AcidTrace } from "./AcidTrace";
 import { passageNote, lastSwallowFrame, swallowLocation } from "./swallow";
+import { cutShare } from "./glandStudy";
 import { describeBite, biteMoments, breakupInterval } from "./gastric";
 import { FirstMouthful, SwallowCompare, SwallowPlayer, SwallowStatus, useSwallow } from "./SwallowPlayer";
 import { Trend } from "./Trend";
@@ -495,12 +496,12 @@ function Plot({
               key={m.at}
               data-moment={m.at}
               title={m.note || "Hold the beat at this phase and change the experiment time"}
-              aria-label={m.note ? m.name + " · " + m.clock : "Body time · " + m.name}
+              aria-label={m.note ? m.name + (m.clock ? " · " + m.clock : "") : "Body time · " + m.name}
               aria-current={i === m.at ? "time" : undefined}
               onClick={() => seek(m.at)}
             >
               {m.name}
-              {m.note && m.at > 0 && m.at < steps ? <span> · {m.clock}</span> : null}
+              {m.note && m.clock && m.at > 0 && m.at < steps ? <span> · {m.clock}</span> : null}
             </button>
           ))}
         </div>
@@ -1475,6 +1476,22 @@ export default function Body() {
   }
   if (depth?.targetGroup === "meal") {
     describeBite(depth, data.frames[i]);
+    if (depth.biteProtein) {
+      const meal = data.frames[i];
+      depth.title = "Meal protein · " + depth.title;
+      const split = (f: typeof meal) => Math.round(100 * cutShare(f)) + "%";
+      depth.note =
+        meal.stomachProtein <= 0.025
+          ? "Only traces of protein remain here. Rewind the meal to compare how much has been cut."
+          : data.trial === "acidity"
+            ? "Of the protein left in the stomach, " +
+              split(data.reference[i]) +
+              " is in shorter chains at pH 2 and " +
+              split(meal) +
+              " at pH 4. Tap a sample to see one cut."
+            : split(meal) +
+              " of the protein left in the stomach is in shorter chains. Try pH 4 to compare at this minute.";
+    }
     if (breakup?.view === view && i < breakup.to)
       depth.note =
         "Watch the small flakes come free. The meal advances to " +
@@ -3445,18 +3462,29 @@ export default function Body() {
     selectedBite && depth?.kind === "antrum" && !depth.submerged
       ? breakupInterval(data.frames, depth.target)
       : undefined;
-  const moments = selectedBite
-    ? biteMoments(data.frames, depth.target)
-    : insideBeat && id !== "run" && data.trial !== "walk"
-      ? [0, steps / 2, steps].map((at) => ({
-          at,
-          clock: timeLabel(data.frames[at].time),
-          name: at === 0 ? "Start" : (experiments[data.id].minutes * at) / steps + " min",
-          note: "",
-        }))
-      : (pouchSurface || (!focus && !watch && !step)) && !pending
-        ? experimentMoments(data, k)
-        : [];
+  const moments =
+    depth?.biteProtein && selectedBite
+      ? [0, 12, 24, 45, 70].map((minute) => {
+          const at = Math.round((steps * minute) / experiments.meal.minutes);
+          return {
+            at,
+            name: minute === 0 ? "Start" : minute + " min",
+            clock: "",
+            note: "Compare the protein left in the stomach at this minute.",
+          };
+        })
+      : selectedBite
+        ? biteMoments(data.frames, depth.target)
+        : insideBeat && id !== "run" && data.trial !== "walk"
+          ? [0, steps / 2, steps].map((at) => ({
+              at,
+              clock: timeLabel(data.frames[at].time),
+              name: at === 0 ? "Start" : (experiments[data.id].minutes * at) / steps + " min",
+              note: "",
+            }))
+          : (pouchSurface || (!focus && !watch && !step)) && !pending
+            ? experimentMoments(data, k)
+            : [];
   const momentNote = !insideBeat && !play ? moments.find((m) => m.at === i)?.note : undefined;
   const readingName = (m: Metric) =>
     m === "content" && (depth?.kind === "air-sac" || depth?.kind === "alveoli" || depth?.lungCell)

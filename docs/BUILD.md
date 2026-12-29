@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [Watch a bite come apart](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=stomach&view=antrum~cutaway~bite-7&phase=.45&still=1&full=1&angle=at-bite-7) · [PR 933](https://github.com/vulbsti/BioSim/pull/933). Choose **Watch breakup**. Bite 7 splits while the contraction stays still. At 12 minutes, try **One wave** to see how the separated crumbs move at that moment. Compare with [a bite in a smaller meal](http://localhost:3016/body/?case=meal&dose=15&t=8&organ=stomach&view=antrum~cutaway~bite-3&phase=.45&still=1&full=1&angle=at-bite-3).
+**Current work.** [Compare protein samples above the same food](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=stomach&view=antrum~cutaway~bite-7~coil-5&phase=.45&still=1&full=1&angle=at-bite-7&compare=acidity) · [PR 934](https://github.com/vulbsti/BioSim/pull/934). At **24 min** compare the two views of sample 5. At **Start** both are joined. Return to 24 minutes and try sample 10. Tap either chain for the pepsin replay. Use **Back inside** and **Bite** to return.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Connect physical breakup to chemical digestion. From the followed bite inspect a representative protein and compare the assumed stomach pH at the same minute. Keep the food and the molecular scale distinct. Return to the same location, phase, camera and time. Then follow a passing flake into absorption.
+**Next visible work.** Walk from the selected food past the outlet to an absorbing cell. Make the outgoing example and the next available tissue interaction evident from inside on a phone. Preserve time, scale and the original bite on return. Then compare this path with the first experience from the whole body.
 
-**Verification so far.** The last complete 906 browser walk passed Body, fallback, Pulse and the oxygen routes. The 925 suite passed 635 Body and 18 Pulse checks. The 931 walk is running with the muscle comparison fixed. Checked all 12 bite intervals in the mixed example and the incomplete small-portion case. The production build and phone and desktop checks passed, including pause and resume, stopping on the first Apart frame, interruption on seek or selection, and no replay where a complete split is missing. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 906 browser walk passed Body, fallback, Pulse and oxygen routes. The 925 suite passed 635 Body and 18 Pulse checks. A later walk stopped on a forearm tap. Its preceding duct and skin sequence passed separately. A fresh walk is running on 933. 12 focused tests passed. Checked phone, landscape, tablet and desktop captions. Entering from a bite, switching pH, minute and sample, opening a cut, returning to the same camera and wave and reopening a shared link passed at 320, 390, 844 and 1366 px. Production build and desktop and phone checks passed. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Keep the bite visible through a change of scale · [PR 934](https://github.com/vulbsti/BioSim/pull/934)
+
+The meal now shows what changes under the two pH assumptions while the physical pieces stay in place. Choose Meal protein on a followed mixed bite. Tap a numbered example for the molecular reaction. The samples represent the share of the remaining stomach protein in shorter chains. We cannot assign a chain to a particular crumb. One successful cut is a separate replay.
 
 ### 29 December · Watch breakup on the meal clock at the selected site · [PR 933](https://github.com/vulbsti/BioSim/pull/933)
 

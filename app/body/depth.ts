@@ -137,7 +137,7 @@ import { swallowStudy } from "./swallow";
 import { pepsinStudy } from "./pepsinStudy";
 import { lipaseStudy } from "./lipaseStudy";
 import { lymphValveStudy } from "./lymphValveStudy";
-import { glandStudy } from "./glandStudy";
+import { glandStudy, portionNumber } from "./glandStudy";
 import { heatStudy } from "./heatControl";
 import { sweatDuctStudy } from "./sweatDuctStudy";
 import { coilStudy } from "./sweatCoilStudy";
@@ -583,6 +583,7 @@ export type Study = {
   fuelStep?: boolean;
   cellFuel?: { source: string; at: number };
   followBite?: number;
+  biteProtein?: number;
   archPosition?: number;
   aboveCusps?: string;
   outletView?: { side: import("./trunkView").OutletView; position: number };
@@ -1319,6 +1320,7 @@ export function studyFor(
     if ((sample === "below" || sample === "crust") && id === "meal")
       return underMealStudy(cut, parent, target, sample === "crust");
     const pit = pitNumber(target);
+    const biteProtein = (mixed && cut.targetGroup === "meal" && portionNumber(sample ?? "")) || undefined;
     const sites = cut.sites
       .filter((s) => s.id !== "entry")
       .map((s) =>
@@ -1348,7 +1350,20 @@ export function studyFor(
     return {
       ...cut,
       kind: name,
-      sites,
+      biteProtein,
+      sites: biteProtein
+        ? sites.map((s) => (s.id === "meal" ? { ...s, trace: "stomachPeptides" as const } : s))
+        : sites,
+      metrics: biteProtein
+        ? ["stomachPeptides", "intactProtein", "stomachProtein", "activePepsin"]
+        : cut.metrics,
+      reading: biteProtein
+        ? (f) =>
+            display(f, "stomachPeptides") +
+            " g of the " +
+            display(f, "stomachProtein") +
+            " g of protein still in the stomach is in shorter chains."
+        : cut.reading,
       title: pit ? "Juice · Pit " + pit : (site?.name ?? "Inside the stomach"),
       back: parent.startsWith("activity")
         ? "Back to transfer"

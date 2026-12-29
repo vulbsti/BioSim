@@ -117,6 +117,8 @@ Eight front and seven rear selections on the body and in Parts, action cues for 
 
 ## Mouth, esophagus and stomach
 
+**[Is a crumb breaking off the same as protein splitting?](TOURS.md#mouth-and-stomach)** Keep a mixed meal bite in place. **Meal protein** compares the same numbered sample under two fixed pH assumptions. The amounts are for the whole stomach. Open a chain for one successful pepsin reaction. Return to the original fragments at the same time and squeeze.
+
 **[Can I watch the pieces come apart?](TOURS.md#mouth-and-stomach)** While following one bite, Watch breakup slows down just that interval of the meal. The squeeze stays put until you move it. The replay stops at Apart and disappears for an incomplete interval. See how the timing changes with another group, and try holding a moment to inspect a fragment.
 
 **[Is it the same group of food?](TOURS.md#mouth-and-stomach)** From above the pool, select a torn piece or pick Bite 7. Its lens and the closer study show the same fracture pattern. Follow it as the large pieces separate and the liquid reaches the newly exposed faces. Switch to a different bite without moving the observer, then choose Follow this bite if you want to change the view.
