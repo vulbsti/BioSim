@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [Find a kneecap and follow blood through the thigh](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1&organ=bones&scope=body&view=FJ3381&phase=.4) · [PR 928](https://github.com/vulbsti/BioSim/pull/928). Choose **Bend knee**, change the angle, open **Joint view**, then go back. Use the magnifying glass to find **right femoral artery**. Choose **Follow flow** and switch from **To legs** to **To heart**. **Back to vessel** restores the artery. Try the same selection by tapping the skeleton after **Show all**.
+**Current work.** [Open the stomach and look along the folds](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=surface&phase=.45&still=1&full=1) · [PR 929](https://github.com/vulbsti/BioSim/pull/929). Drag from **Closed** to **Open** in one motion. Select **Folds → By folds** and return to the cut. Try **Contents → Over pool** in [Water](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=stomach&view=surface&phase=.45&still=1&full=1). The two controls move the wall and the viewpoint respectively.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Start at the ordinary Meal and Water screens without a deep link. Compare what the visitor sees at the body, first wall opening and deepest position. Keep the same material and point of view intelligible as a passage opens. Verify the inactive case alongside the active one and keep shortcuts out of the way on phones.
+**Next visible work.** Make the stomach waterline and bubbles read as liquid. Compare meal, plain water and a nearly empty stomach over the same local wave. Keep the surface attached to the moving lining, preserve the contraction and return to the same selected site.
 
-**Verification so far.** The 925 full run passed 635 Body and 18 Pulse checks. The 926 browser rerun includes the repair for the mitral search. The last complete 906 walk passed Body, fallback, Pulse and both oxygen routes. All 38 assembled-body checks passed, including part positions, names and moving geometry. Checked the organ and muscle routes, knee bend, artery, matched vein, close-up and restoration of camera, canvas, stride and minute at 1366 and 390 px. A direct pick of the thigh bone and a change to the upper arm also reached the intended parts. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 925 full run passed 635 Body and 18 Pulse checks. The 926 browser rerun includes the repair for the mitral search. The last complete 906 walk passed Body, fallback, Pulse and both oxygen routes. Dragged the wall through intermediate cuts and its full range on desktop and phone, checked a short landscape viewport, entered through the lining and contents and returned to the same cut. The production build, type check and both production browser scenarios passed. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Open the stomach without a jump and look from the selected surface · [PR 929](https://github.com/vulbsti/BioSim/pull/929)
+
+Opening a stomach from its outer surface moved the slider into a different rail as soon as the pointer moved. The wall slider keeps the same footprint for the entire drag, including when space is tight. Selecting a lining or the contents now offers a direct view by that surface. The same cut, contraction, meal time and selected structure await on return.
 
 ### 29 December · Select bones and vessels in place and reach a working joint or blood route · [PR 928](https://github.com/vulbsti/BioSim/pull/928)
 

@@ -38215,4 +38215,81 @@ async function inspectLocalReplays(
     await click("Back to body");
     await located("FJ2144");
   }
+  {
+    // Changing the node's value would miss the cut moving out from under a pointer.
+    const viewport = p.viewportSize()!,
+      phone = viewport.width < 711;
+    const client = phone ? await p.context().newCDPSession(p) : undefined;
+    for (const size of phone ? [viewport, { width: 568, height: 320 }] : [viewport]) {
+      await p.setViewportSize(size);
+      const water = size.width === 568;
+      await p.goto(
+        url +
+          "?case=" +
+          (water ? "drink&dose=600" : "meal&dose=75&food=mixed") +
+          "&t=48&organ=stomach&view=surface&phase=.45&still=1&full=1",
+      );
+      const wall = p.getByLabel("Open stomach wall", { exact: true }),
+        scene = p.locator(".bodyScene[data-state=ready] canvas[data-camera]");
+      const wave = p.getByLabel("Scrub stomach contraction");
+      await scene.waitFor({ timeout: 45000 });
+      await wall.waitFor();
+      await p.waitForTimeout(450);
+      const rail = (await wall.boundingBox())!,
+        box = await scene.boundingBox(),
+        pose = await scene.getAttribute("data-camera");
+      assert.ok(rail.height >= 26 && rail.width >= (phone ? 98 : 160));
+      const check = async () => {
+        assert.deepEqual(await wall.boundingBox(), rail);
+        assert.deepEqual(await scene.boundingBox(), box);
+        assert.equal(await scene.getAttribute("data-camera"), pose);
+        assert.equal(await wave.inputValue(), "45");
+        assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+      };
+      const x = (f: number) => rail.x + 8 + (rail.width - 16) * f;
+      const y = rail.y + rail.height / 2;
+      if (client)
+        await client.send("Input.dispatchTouchEvent", {
+          type: "touchStart",
+          touchPoints: [{ x: x(0), y, id: 1 }],
+        });
+      else {
+        await p.mouse.move(x(0), y);
+        await p.mouse.down();
+      }
+      for (const value of [0.19, 0.65, 0.97]) {
+        if (client)
+          await client.send("Input.dispatchTouchEvent", {
+            type: "touchMove",
+            touchPoints: [{ x: x(value), y, id: 1 }],
+          });
+        else await p.mouse.move(x(value), y, { steps: 4 });
+        await p.locator("canvas[data-tissue=cutaway]").waitFor();
+        await p.waitForTimeout(270);
+        await check();
+        assert.ok(Math.abs(Number(await wall.inputValue()) - value * 100) < 5);
+      }
+      if (client) await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      else await p.mouse.up();
+      await click("Close the stomach wall");
+      assert.equal(await wall.inputValue(), "0");
+      await click("Expose the full lining");
+      assert.equal(await wall.inputValue(), "100");
+      await wall.fill("68");
+      const part = water ? "meal" : "lining";
+      await click(water ? "Contents" : "Folds");
+      await p.locator("canvas[data-target=" + part + "]").waitFor();
+      await check();
+      await click(water ? "Look across the contents" : "Look along the folds");
+      await p.locator("canvas[data-extent=gastric-cavity][data-target=" + part + "]").waitFor();
+      assert.equal(await p.getByLabel("Travel inside stomach").inputValue(), water ? "95" : "57");
+      await click("Back to cutaway");
+      await p.locator("canvas[data-tissue=cutaway][data-target=" + part + "]").waitFor();
+      await p.waitForTimeout(540);
+      await check();
+      assert.equal(await wall.inputValue(), "68");
+    }
+    await client?.detach();
+    await p.setViewportSize(viewport);
+  }
 }
