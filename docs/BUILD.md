@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [One pulse at 30 minutes](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=60&compare=retention&organ=gut&view=bend~antrum!cutaway&angle=one-portion&pose=-.196,-.059,.979,0,0,0&phase=.257&still=1&cut=100&full=1) · [PR 965](https://github.com/vulbsti/BioSim/pull/965). Switch **Scan** to **Model** and watch the small fragments beside the pale flake. At 120 minutes switch back. The example that delivers more per minute has changed. **Step inside** follows this passage.
+**Current work.** [Bite 7 as it lands](http://localhost:3016/body/?case=meal&food=mixed&dose=75&live=1&still=1&t=48&organ=stomach&scope=body&view=surface~esophagus&angle=body-landing&pose=0,0,1,0,0,0&swallow=265&filling=165&fillFrom=route&arrival=1&mouthful=bite-7) · [PR 966](https://github.com/vulbsti/BioSim/pull/966). Select **Bite 1**, then **Bite 7**. The enlarged view follows the chosen piece. Scrub to the end to compare the other ten. **Watch inside** keeps the selection in the larger view.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** In the body view the magnifier still points near the middle of the pool when selecting a specific bite during filling. Tie its centre and lead line to the selected moving food. Verify closing and reopening the wall while the body camera and clock stay still.
+**Next visible work.** Revisit the magnified glucose crossing. The remaining browser walk hit the space just beyond the green carrier. Check both faces and which structure opens on a phone. Review what a visitor can follow through entry, the cell and the exit without guessing the direction.
 
-**Verification so far.** 659 Body and 18 Pulse tests passed on 962. The continuation of the browser walk on 963 stopped on the bite tag after closing the wall. The remaining replays are running on 964. Cold experiment changes can still take seconds on integrated graphics. 70 focused tests passed. Checked geometry at the ring at 30 and 120 minutes, no flow at zero, water, and picking the moving flake and a fragment from its edge. In the browser at 1366 and 390 px checked both rates, the held camera and local wave, passage entry and leaving at time zero. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 962 suite passed 659 Body and 18 Pulse checks, with 70 targeted tests on 965. A later part of the browser walk on 964 stopped at the brush border. The remaining groups are running on 965. The first experiment switch can still take seconds on integrated graphics. Reviewed each of the 12 groups at full stomach volume. At 1366, 390 and 320 px selected a piece, verified the pointer moved, switched inside, returned to it, restored a link, rewound and closed and reopened the wall. Checked the first bite and the first sip at desktop and phone widths. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Centre the magnifier on the selected moving food in the body · [PR 966](https://github.com/vulbsti/BioSim/pull/966)
+
+While the stomach fills, use the moving coordinates and scale of the selected fragment group for the lens and its leader. The previous window stayed centred on the landing area even when the visitor chose a different piece. Keep the first swallow and water views. After closing the wall, wait for the rendered frame at that time and check that reopening leaves the selection clear.
 
 ### 30 December · Connect the changing meal outflow to a visible group of fragments · [PR 965](https://github.com/vulbsti/BioSim/pull/965)
 

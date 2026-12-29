@@ -369,10 +369,14 @@ export function bodyIntake(scene: Scene, cavity: T.BufferGeometry) {
     },
     focus(target: string) {
       const id = biteId(target);
-      const see = root.visible && pieces.visible && id > 0 && bites.value[id - 1].w > 0.17;
+      const spot = bites.value[id - 1];
+      const see = root.visible && pieces.visible && spot?.w > 0.17;
       food?.focus(see ? target : "");
       for (const { sleeve, top } of pools)
         sleeve.material.uniforms.veil.value = top.material.uniforms.veil.value = see ? 0.15 : 1;
+      // Reuse the location already used to shade the liquid around this
+      // fragment cluster. Its centre changes as later bites displace it.
+      return see ? spot : undefined;
     },
     dispose() {
       for (const p of pools) {
