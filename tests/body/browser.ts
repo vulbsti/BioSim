@@ -17761,8 +17761,11 @@ async function followThroughTissues(
       const first = await glass.screenshot();
       await at(end);
       assert.ok(!first.equals(await glass.screenshot()), key + " close-up changed shape");
-      if (key === "muscle")
-        assert.match(await p.locator("[data-loupe=muscle]").innerText(), /2\.35× response\s*↓ 19% vs usual/);
+      if (key === "muscle") {
+        const label = p.locator("[data-loupe=muscle] .insideGlass");
+        assert.match(await label.innerText(), /Membranes join\s*2\.35× response\s*↓ 19% vs usual/);
+        assert.equal(await label.locator("[data-muscle-step]").innerText(), "Membranes join");
+      }
       const expectPhase = () =>
         p.waitForFunction(
           ([label, value]) =>
