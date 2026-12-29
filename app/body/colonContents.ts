@@ -13,6 +13,15 @@ type Sheet = ReturnType<typeof sheet>;
 export function poolDepth(water: number, arrived: number) {
   return 0.96 * Math.pow(sat(water / Math.max(0.002, arrived)), 0.76);
 }
+
+// Distance down from the centre in local wall radii. Both the free
+// surface and the film on the lining sample this same travelling wave.
+export function waterLine(s: number, h: number, depth: number, t: number) {
+  if (h <= 0 || h >= 1 || depth <= 0.002) return 1.04;
+  const swell = sin(s * 105 + 0.62 * sin(29 * h - t) - 1.14 * t);
+  const taper = Math.pow(1 - Math.pow(2 * h - 1, 6), 0.68);
+  return 1.04 - (depth + 0.066) * taper * (1 + 0.025 * swell + 0.023 * sin(24 * h - 1.4 * t));
+}
 // Small caps form directly on the moving wet surface. The activity
 // comes from fibre use in the later assay. Sizes, sites, lifetimes
 // and numbers are illustrative, not a volume or a gas measurement.
@@ -87,7 +96,7 @@ export function colonPool(d: Stage, wall: Wall, rows: number) {
   const gas = surfaceBubbles(d, pool);
   // A thin reflective surface over the submerged fibres. The free surface
   // is the upper half of this swept volume. Let folds remain visible below.
-  const gloss = tissue(0xb4894a, "fluid", 0.19, 1.54, 0.057);
+  const gloss = tissue(0xb4894a, "fluid", 0.214, 1.54, 0.033);
   gloss.vertexColors = true;
   gloss.transparent = true;
   gloss.depthWrite = false;
@@ -108,7 +117,7 @@ export function colonPool(d: Stage, wall: Wall, rows: number) {
           `
         float along=surfaceUV.x;
         float across=cos(surfaceUV.y*6.283185);
-        float top=smoothstep(.472,.52,surfaceUV.y);
+        float top=smoothstep(.5,.535,surfaceUV.y);
         float curl=6.*across+along*49.+medium*3.-1.09*drift;
         float ripples=sin(194.*along+.86*cos(curl)-drift*2.1);
         float ring=sin(56.*across+3.*sin(curl)+1.22*drift);
@@ -122,13 +131,17 @@ export function colonPool(d: Stage, wall: Wall, rows: number) {
         vec3 eye=normalize(vViewPosition);
         vec3 ray=reflect(-eye,normal);
         float graze=pow(1.-abs(dot(normal,eye)),2.4);
-        float lights=pow(max(0.,dot(ray,normalize(vec3(.22,.46,-.72)))),42.);
+        float lights=pow(max(0.,dot(ray,normalize(vec3(.22,.46,-.72)))),38.);
+        lights*=.48+.52*smoothstep(.31,.67,medium+.24*ripples+.09*ring);
         float broad=pow(max(0.,dot(ray,normalize(vec3(-.81,.41,.12)))),5.);
-        float rim=smoothstep(.81,.994,abs(across));
-        vec3 liquid=vec3(.055,.28,.245)*(.36+.42*graze+.16*broad)+vec3(.22,.108,.021)*medium;
+        float rim=smoothstep(.72,.997,abs(across));
+        float nearEye=1.-smoothstep(14.,62.,length(vViewPosition));
+        vec3 liquid=vec3(.053,.143,.112)*(.36+.36*graze+.19*broad)+vec3(.22,.108,.021)*medium;
         outgoingLight=mix(outgoingLight,liquid,.43*top+.14);
-        outgoingLight+=top*(.115*rim+.125*graze+.11*broad+1.29*lights)*vec3(.96,.97,.86);
-        diffuseColor.a*=(.24+.76*smoothstep(.065,.705,poolDepth))*min(.92,.121+top*(.25+.16*graze+.52*lights+.17*rim+.08*broad));
+        outgoingLight+=top*nearEye*(.053*rim+.068*graze+.08*broad+1.17*lights)*vec3(1.,.96,.85);
+        outgoingLight*=.29+.71*nearEye;
+        outgoingLight/=1.+.45*outgoingLight;
+        diffuseColor.a*=(.24+.76*smoothstep(.065,.705,poolDepth))*min(.9,.091+top*(.17+.098*graze+.45*nearEye*lights+.13*rim+.08*broad));
         #include <opaque_fragment>
       `,
         );
@@ -137,30 +150,32 @@ export function colonPool(d: Stage, wall: Wall, rows: number) {
   mesh.visible = false;
   mesh.renderOrder = 2;
   const p = v3();
-  function fill(i: number, s: number, amount: number, nx: number, ny: number, t: number) {
+  function fill(i: number, s: number, amount: number, nx: number, ny: number, t: number, inside: boolean) {
     // A shallow meniscus bows up the wall. Close the low surface against
     // the same local wall profile instead of placing a horizontal plane.
     drift.value = t;
     depth.value = amount;
     const h = i / rows;
     const roll = sin(s * 129 + 0.72 * sin(51 * h - t) - 1.14 * t);
-    const taper = Math.pow(Math.max(0, 1 - Math.pow(2 * h - 1, 6)), 0.68);
-    const level = 0.97 - amount * taper * (1 + 0.061 * roll + 0.051 * sin(36 * h - 1.4 * t));
-    const half = Math.sqrt(Math.max(0, 0.97 * 0.97 - level * level));
+    // Continue the edge just under the lining so the moving folds,
+    // rather than an exposed side of the mesh, bound the pool. The cut
+    // overview still needs the entire volume inside the outer specimen.
+    const radius = inside ? 1.04 : 0.98;
+    const level = Math.min(radius, waterLine(s, h, amount, t));
+    const half = Math.sqrt(Math.max(0, radius * radius - level * level));
     for (let j = 0; j <= cols; j++) {
       const k = i * (cols + 1) + j,
         b = (j * 2 * pi) / cols,
         a = cos(b);
       const ripple =
-        0.017 * sin(47 * h + 5 * a + cos(23 * h - 1.1 * t) + 1.15 * t) +
-        0.011 * cos(10 * a + 11 * h + 1.2 * t);
-      const low =
-        sin(b) > 0
-          ? level + (0.97 - level) * sin(b)
-          : level + amount * taper * (ripple - 0.092 * Math.pow(a, 8) - 0.041 * sin(68 * h + 0.77 * t) * a);
+        0.008 * sin(47 * h + 5 * a + cos(23 * h - 1.1 * t) + 1.15 * t) +
+        0.006 * cos(10 * a + 11 * h + 1.2 * t);
       const cross = half * a;
-      const fit = Math.max(1, Math.hypot(low, cross) / 0.984);
-      wall.place((nx * low - ny * cross) / fit, (ny * low + nx * cross) / fit, p);
+      const low =
+        j < cols / 2
+          ? Math.sqrt(Math.max(0, radius * radius - cross * cross))
+          : level + (radius - level) * (ripple - 0.032 * Math.pow(a, 8) - 0.015 * sin(35 * h + 0.77 * t) * a);
+      wall.place(nx * low - ny * cross, ny * low + nx * cross, p);
       pool.points.setXYZ(k, p.x, p.y, p.z);
       const light = 0.79 + 0.15 * roll + 0.11 * cos(18 * h - 2 * a + sin(31 * h));
       pool.color.setXYZ(k, light, light * 0.92, light * 0.82);

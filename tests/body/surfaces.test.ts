@@ -1947,6 +1947,33 @@ test("the assembled body retains every selectable range, group and connection", 
       };
       const early = showAt(6, false, true);
       assert.ok(early > 20 && caps.visible && water.material.transparent && !water.material.depthWrite);
+      // The illuminated band must follow the part of the folded
+      // surface actually under water. The dry wall stays unmarked.
+      const lining = d.group.getObjectByName("lining") as T.Mesh<T.BufferGeometry>;
+      const contact = () => {
+        const level = lining.geometry.getAttribute("line"),
+          wall = lining.geometry.getAttribute("slope");
+        let wet = 0,
+          deepest = 0;
+        for (let i = 0; i < level.count; i++) {
+          const depth = wall.getX(i) - level.getX(i);
+          if (depth > 0) {
+            assert.ok(wall.getX(i) > 0, "dry roof marked as wet");
+            deepest = Math.max(deepest, depth);
+            wet++;
+          }
+        }
+        return { wet, deepest };
+      };
+      const high = contact();
+      assert.ok(high.deepest > 0.61 && high.wet > 100);
+      showAt(20, false, true);
+      const low = contact();
+      assert.ok(low.wet > 0 && low.wet < high.wet * 0.62 && low.deepest < high.deepest * 0.5);
+      showAt(4, false, true);
+      assert.equal(contact().wet, 0);
+      showAt(6, false, true);
+      assert.deepEqual(contact(), high);
       const hit = new T.Vector3(),
         matrix = new T.Matrix4();
       let gas = false;

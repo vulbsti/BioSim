@@ -1,4 +1,5 @@
 import * as T from "three";
+import { waterLine } from "./colonContents";
 import { passageEye } from "./insideBend";
 import { colonAxis, type colonWall } from "./colonWall";
 import { cos, sin, sat, sheet, tissue, v3, type diorama } from "./tissue";
@@ -102,12 +103,19 @@ function innerWall(d: Stage, wall: Wall) {
   const skin = sheet(rows, cols);
   const p = v3(),
     origin = v3();
+  const level = new T.BufferAttribute(new Float32Array((rows + 1) * (cols + 1)), 1).setUsage(
+    T.DynamicDrawUsage,
+  );
+  const slope = new T.BufferAttribute(new Float32Array((rows + 1) * (cols + 1) * 2), 2);
   const crest = new T.BufferAttribute(new Float32Array((rows + 1) * (cols + 1)), 1);
   const radial = new T.BufferAttribute(new Float32Array((rows + 1) * (cols + 1) * 3), 3);
   for (let i = 0; i <= rows; i++) {
     const s = i / rows;
     wall.frame(s);
     wall.place(0, 0, origin);
+    const x = wall.u.dot(lowSide),
+      y = wall.v.dot(lowSide),
+      len = Math.max(0.01, Math.hypot(x, y));
     for (let j = 0; j <= cols; j++) {
       const a = (2 * Math.PI * j) / cols,
         k = i * (cols + 1) + j;
@@ -118,6 +126,10 @@ function innerWall(d: Stage, wall: Wall) {
       wall.place(sin(a) * r, cos(a) * r, p);
       skin.points.setXYZ(k, p.x, p.y, p.z);
       crest.setX(k, roll);
+      // A fold may be dry while its recess is still submerged. Carry
+      // the radial distance and its change per mm of contraction.
+      const down = (r * (sin(a) * x + cos(a) * y)) / len;
+      slope.setXY(k, down, down / Math.max(0.01, p.distanceTo(origin)));
       p.sub(origin).normalize();
       radial.setXYZ(k, p.x, p.y, p.z);
       const k0 = 0.91 + 0.11 * cos(3 * a + 30 * s) + 0.056 * cos(11 * a - 151 * s) + 0.13 * roll;
@@ -126,6 +138,8 @@ function innerWall(d: Stage, wall: Wall) {
   }
   skin.finish();
   skin.g.setAttribute("ridge", crest);
+  skin.g.setAttribute("line", level);
+  skin.g.setAttribute("slope", slope);
   skin.g.setAttribute("radial", radial);
   const coat = tissue(0xe58b80, "mucosa", 0.287, 1.5, 0.055);
   const network = vesselTint();
@@ -133,7 +147,8 @@ function innerWall(d: Stage, wall: Wall) {
   const phase = { value: 0 },
     here = { value: -1 },
     selected = { value: 0 },
-    absorb = { value: 0 };
+    absorb = { value: 0 },
+    watching = { value: 0 };
   const bind = coat.onBeforeCompile;
   coat.customProgramCacheKey = () => "colon-mucosa";
   coat.onBeforeCompile = (s, r) => {
@@ -143,12 +158,13 @@ function innerWall(d: Stage, wall: Wall) {
       sampleAt: here,
       locate: selected,
       absorption: absorb,
+      followWater: watching,
       stain: { value: network },
     });
-    const shared = "uniform float peristalsis,sampleAt;varying float bulge;\n";
+    const shared = "uniform float peristalsis,sampleAt;varying float bulge,immersion;\n";
     s.vertexShader =
       shared +
-      "attribute vec3 radial;attribute float ridge;\n" +
+      "attribute vec3 radial;attribute float ridge,line;attribute vec2 slope;\n" +
       s.vertexShader.replace(
         "#include <begin_vertex>",
         `
@@ -157,12 +173,14 @@ function innerWall(d: Stage, wall: Wall) {
       float surge=.5+.5*cos(2.68*peristalsis-56.*s);
       bulge=ridge;
       float vicinity=exp(-pow(abs(s-sampleAt)*8.,2.));
-      transformed-=radial*surge*(.17+ridge)*(.39+1.08*vicinity);
+      float contraction=surge*(.17+ridge)*(.39+1.08*vicinity);
+      transformed-=radial*contraction;
+      immersion=slope.x-line-slope.y*contraction;
     `,
       );
     s.fragmentShader =
       shared +
-      "uniform float locate,absorption;uniform sampler2D stain;\n" +
+      "uniform float locate,absorption,followWater;uniform sampler2D stain;\n" +
       s.fragmentShader.replace(
         "#include <roughnessmap_fragment>",
         `
@@ -171,11 +189,18 @@ function innerWall(d: Stage, wall: Wall) {
       float vessel=texture2D(stain,atlas).r;
       diffuseColor.rgb*=1.-vec3(.37,.79,.64)*vessel;
       float around=surfaceUV.x;
-      float contact=exp(-pow(abs(around-sampleAt)*9.,4.))*absorption;
+      float wet=smoothstep(-.018,.016,immersion);
+      float edge=1.-smoothstep(.002,.018,abs(immersion+.009*(medium-.53)));
       float film=.5+.5*cos(1.86*peristalsis-around*139.+medium*2.+smoothstep(.3,.6,pores));
-      float glint=contact*film;
-      roughnessFactor*=1.-.38*glint;
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.33,.105),.26*glint);
+      float glint=wet*absorption*film;
+      // A pulse travels down the submerged slope then fades. This
+      // contrast aid stops after transit, even where liquid remains.
+      float pulse=pow(.5+.5*cos(25.*immersion-3.76*peristalsis+medium*3.+21.*around),4.);
+      float uptake=followWater*wet*absorption*pulse*(1.-smoothstep(.11,.56,immersion));
+      roughnessFactor*=1.-.26*wet-.18*edge-.19*glint;
+      diffuseColor.rgb*=1.-wet*vec3(.32,.15,.13);
+      totalEmissiveRadiance+=edge*vec3(.149,.128,.082)*(.25+.75*film)+glint*vec3(.009,.038,.04);
+      totalEmissiveRadiance+=uptake*vec3(.027,.24,.22);
       float focus=locate>1.5?1.-smoothstep(.03,.65,bulge):smoothstep(.04,.45,bulge);
       if(locate>0.){
         diffuseColor.rgb*=.25+1.04*focus;
@@ -187,10 +212,21 @@ function innerWall(d: Stage, wall: Wall) {
   const mesh = d.add("lining", new T.Mesh(skin.g, coat));
   return {
     mesh,
-    update(t: number, station: number, uptake: number, target: string) {
+    update(t: number, bounds: Bounds & { depth: number }, uptake: number, target: string) {
+      const { station, from, to, depth } = bounds;
+      for (let i = 0; i <= rows; i++) {
+        const s = i / rows;
+        level.array.fill(
+          waterLine(s, (s - from) / (to - from), depth, t),
+          i * (cols + 1),
+          (i + 1) * (cols + 1),
+        );
+      }
+      level.needsUpdate = true;
       phase.value = t;
       here.value = station;
       absorb.value = sat(uptake / 13);
+      watching.value = target === "fluid" || target === "lining" ? 1 : 0;
       selected.value = target === "folds" ? 1 : target === "lining" ? 2 : 0;
       coat.opacity = 1;
       coat.transparent = false;
@@ -235,7 +271,14 @@ export function insideColon(
       if (hit.object === packet) return "sample";
       return hit.uv && fold(hit.uv.x, hit.uv.y * Math.PI * 2) > 0.1 ? "folds" : "lining";
     },
-    pose(live: boolean, bounds: Bounds, opening: number, t: number, rate: number, target: string) {
+    pose(
+      live: boolean,
+      bounds: Bounds & { depth: number },
+      opening: number,
+      t: number,
+      rate: number,
+      target: string,
+    ) {
       if (live !== riding) {
         lights.forEach((l, i) => (l.intensity = remembered[i] * (live ? 0.17 : 1)));
         if (live) {
@@ -252,7 +295,7 @@ export function insideColon(
         const seat = colonSeat(wall, bounds, opening);
         holder.matrix.copy(seat.frame);
         holder.matrixWorldNeedsUpdate = true;
-        tissue.update(t, bounds.station, rate, target);
+        tissue.update(t, bounds, rate, target);
         scene.userData.station = seat.s;
       }
     },
