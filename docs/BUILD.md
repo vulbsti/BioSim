@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Compare the two sides at end inhale](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=activity~belt&angle=surface&pose=0,0,1,0,0,0&still=1&phase=.42&full=1) · [PR 959](https://github.com/vulbsti/BioSim/pull/959). The right signal is falling and the left is still rising. Tap either side of the chest, slide across the traces and use **Whole only**. Only a total remains. Use **Add belt** and **Catch the lag** to return to the split.
+**Current work.** [Touch a vessel through the cut](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~leaf-27321&angle=beside-leaf-27321&pose=0,0,1,0,0,0&phase=1&still=1&cut=100&full=1) · [PR 960](https://github.com/vulbsti/BioSim/pull/960). Tap the green lymphatic toward the base, then the red blood loop at the tip. Try sliding back toward Surface. A region that is still covered should stop responding as a vessel. When resizing the stomach outlet, a wide-screen caption should leave the controls clear.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Correct a blocked pick near the base of the open duodenal villus. Check whether the denser translucent leaves can intercept a tap on the exposed vessel. Then let people reach regional lung timing through Body inputs and the body view without losing the breath.
+**Next visible work.** Bring the two regional lung signals into Body inputs and the chest view. Preserve the breath and position on removal and while choosing a side, then check the return from the enlarged lungs.
 
-**Verification so far.** The full 958 suite found one failed pick near the villus base after 654 Body checks passed. The remaining 957 browser groups are running. The first experiment switch can still take seconds on integrated graphics. Nine targeted checks passed for the airways, belt samples and removal. At 1366, 390 and 320 px tested entry, end inhale, both lungs via the canvas, camera hold, shared link, removing and adding the readings, dragging to a peak and returning to airways. Reviewed small-screen and wide renders. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 958 suite flagged a blocked pick at the villus base. The 957 browser pass reproduced a caption blocking the stomach on resize. Both are addressed here. The remaining groups are running on 959. The first experiment switch can still take seconds on integrated graphics. All 26 villus tests passed. At 1366, 390 and 320 px selected lymph and blood via the canvas without moving it. Resized the outlet from 320 × 560 through three landscape sizes and back to portrait, tested both fragments and the return from Watch sorting. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Reach the selected tissue through translucent neighbours and on compact screens · [PR 960](https://github.com/vulbsti/BioSim/pull/960)
+
+Give the pinned villus priority over a faint neighbouring sleeve only where the inspected surface is visible through it. Preserve first contact with opaque tissue and fluid. Test the longer blade at the lymphatic, middle and tip through four openings. Fold the expanded side caption when a resize would place it on top of the activity. Keep manual caption control on the small screen.
 
 ### 30 December · Inspect two regional signals at the same point in a breath · [PR 959](https://github.com/vulbsti/BioSim/pull/959)
 

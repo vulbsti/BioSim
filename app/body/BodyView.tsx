@@ -4679,7 +4679,20 @@ export function BodyView(props: Props) {
       room.addEventListener("change", fit);
       return () => room.removeEventListener("change", fit);
     }
-    if (info && getComputedStyle(info).getPropertyValue("--room-for-detail").trim() === "1") info.open = true;
+    if (!info) return;
+    // The wide caption is a side column. On a smaller viewport it
+    // covers the tissue and its controls, so relinquish that space
+    // once on crossing the breakpoint. Manual opening still works.
+    const fits = () => getComputedStyle(info).getPropertyValue("--room-for-detail").trim() === "1";
+    let wide = fits();
+    if (wide) info.open = true;
+    const fit = () => {
+      const next = fits();
+      if (wide && !next) info.open = false;
+      wide = next;
+    };
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
   }, [maximized, depth?.target, props.view, state]);
   useEffect(() => {
     replayReady?.(state === "ready");

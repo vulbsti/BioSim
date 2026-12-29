@@ -587,7 +587,15 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
     },
     pick(ray) {
       if (patch?.group.visible) return patch.pick(ray);
-      const hit = scene.firstHit(ray);
+      const hits = scene.hits(ray);
+      let hit = hits[0];
+      if (leaves?.pinned.visible && leaves.close.material.transparent && hit?.object === leaves.close) {
+        // A faint neighbouring leaf can pass in front of the inspection.
+        // Give the pinned surface precedence only within its silhouette,
+        // never through liquid or an intervening opaque wall.
+        const behind = hits.find((h) => h.object !== leaves.close);
+        if (behind?.object === leaves.pinned) hit = behind;
+      }
       if (hit && hit.object === leaves?.pinned) {
         const part = vessels?.pick(ray, hit.point);
         if (part) return part;

@@ -198,6 +198,8 @@ Meal type, amount, time, emptying and supported secretion state → changing con
 
 ## Small intestine
 
+**[A vessel behind the neighbouring villus](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~leaf-27321&angle=beside-leaf-27321&pose=0,0,1,0,0,0&phase=1&still=1&cut=100&full=1)** In the first bend, try the green lymphatic near the base and the red loop near the tip. The neighbouring leaves are faint context inside this silhouette. The cut must reach a vessel before a tap can select it. Outside the chosen leaf, neighbours remain selectable.
+
 **[From brush to blood or lymph](TOURS.md#how-to-explore).** In Meal the live window moves in for the crossing. Trace the gold glucose ring from the green entrance to the blue exit, then find its passage into blood. With fat, the wider view holds the incoming cluster until the contents separate. Watch for the package inside the cell and the vessel that receives it. Tap the circle for the step on a tight screen. These are enlarged examples. The rate is for the whole intestine.
 
 **[Under a villus](TOURS.md#intestines-and-digestion).** Beside a selected villus move from Surface to Vessels. The cell tops recede from the tip, exposing the capillaries and central lymph channel. The rear tissue and the position of the liquid remain visible. Try the same spot with its lining closed and open.
