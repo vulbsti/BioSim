@@ -1,6 +1,7 @@
 import * as T from "three";
 import { diorama, tissue, v3, sin, cos, pi, smooth, noise, type InteriorScene } from "./tissue";
-import { cellGeometry, oxygenSites, oxygenPerPair } from "./micro";
+import { cellGeometry, markerVertices, oxygenPerPair } from "./micro";
+import { flexibleCell, cupAt } from "./capillaryCell";
 import { exchangeTissue, exchangeWindow } from "./circuitExchange";
 import { returnTime } from "./carbonStudy";
 import { carbonTracer } from "./carbonTrail";
@@ -12,9 +13,26 @@ export function circuitCell(): InteriorScene {
   const d = diorama();
   const air = exchangeTissue(d, true),
     muscle = exchangeTissue(d, false);
-  const profile = cellGeometry(),
-    seat = oxygenSites(profile);
-  const face = tissue(0xcc2010, "vessel", 0.39, 9.3, 0.008);
+  // Tilt the disc into the current as it enters a narrow reach. The
+  // labels stay at the same five material points as the rim bends.
+  const profile = flexibleCell(),
+    seats = markerVertices(profile, [
+      [0.145, 0.31],
+      [0.855, 0.31],
+      [0, 0.257],
+      [0.055, 0.48],
+      [0.945, 0.48],
+    ]);
+  const coords = profile.getAttribute("position");
+  const pigment = new T.BufferAttribute(new Float32Array(coords.count * 3), 3);
+  for (let i = 0; i < coords.count; i++) {
+    const r = Math.hypot(coords.getX(i), coords.getZ(i));
+    const light = 0.37 + 0.63 * smooth(0.025, 0.365, r);
+    pigment.setXYZ(i, light, light ** 1.4, light);
+  }
+  profile.setAttribute("color", pigment);
+  const face = tissue(0xcc2010, "vessel", 0.344, 9.3, 0.003);
+  face.vertexColors = true;
   const cell = d.add("cell", new T.Mesh(profile, face));
   const arterial = new T.Color(0xcb2615),
     spent = new T.Color(0x540125);
@@ -59,7 +77,7 @@ export function circuitCell(): InteriorScene {
   // Now the surroundings are other red cells passing through
   // a much wider lumen. The density of this field is illustrative.
   const behind = tissue(0x922317, "vessel", 0.46, 8.3, 0.006);
-  const company = d.add("stream", new T.InstancedMesh(profile, behind, 26));
+  const company = d.add("stream", new T.InstancedMesh(cellGeometry(), behind, 26));
   const drift = new T.Object3D();
   const origins = lining.map((m) => m.position.clone());
   function surround(t: number, id: string, part: number) {
@@ -105,6 +123,17 @@ export function circuitCell(): InteriorScene {
     company.instanceMatrix.needsUpdate = true;
   }
   const spot = v3();
+  function pass(m: T.Mesh, bend: number, t: number, neighbour = 0) {
+    cupAt(m, bend, 0);
+    const tilt = (-1.13 + 0.221 * sin(t * 3 + neighbour)) * (1 - bend) + (-0.61 + 0.09 * neighbour) * bend;
+    m.rotation.set(
+      tilt,
+      (0.185 * cos(2 * t + neighbour) + neighbour * 0.35) * (1 - bend),
+      0.26 * cos(t * 2 + neighbour) * (1 - bend) - (pi * 0.5 - 0.085 * cos(t * 5)) * bend,
+      "ZXY",
+    );
+    m.updateMatrix();
+  }
   let tracer: ReturnType<typeof carbonTracer> | undefined;
   return {
     ...d,
@@ -125,21 +154,18 @@ export function circuitCell(): InteriorScene {
       surround(t, id, part);
       for (const [i, m] of others.entries()) {
         m.position.set(
-          (i ? 1 : -1) * (0.91 + 0.09 * sin(4 * angle + i)),
-          0.07 * (1 - 0.9 * bend) * cos(angle * 3 + i) - side * bend * 0.241,
-          -0.165 - 0.21 * sin(angle * 2 + i),
+          (i ? 1 : -1) * (1.023 + 0.061 * sin(4 * angle + i)),
+          0.051 * (1 - bend) * cos(angle * 3 + i) - side * bend * 0.254,
+          (-0.16 - 0.21 * sin(angle * 2 + i)) * (1 - bend),
         );
-        m.scale.setScalar(1 - 0.313 * bend);
-        m.rotation.set(0.67 * sin(angle * 2 + i), 0.32, 0.74 + 0.38 * cos(i + angle * 3));
+        pass(m, bend, angle, i ? 1 : -1);
       }
       cell.position.set(
         0.026 * cos(angle * 5),
-        0.044 * (1 - 0.76 * bend) * sin(angle * 3) - side * bend * 0.216,
-        0.046 * cos(angle * 4),
+        0.04 * (1 - bend) * sin(angle * 3) - side * bend * 0.254,
+        0.046 * cos(angle * 4) * (1 - bend),
       );
-      cell.rotation.set(1.05 + 0.296 * sin(angle * 3), angle * 2, 0.21 * cos(angle * 2));
-      cell.scale.set(1 - 0.296 * bend, 1 - 0.15 * bend, 1 - 0.334 * bend);
-      cell.updateMatrix();
+      pass(cell, bend, angle);
       if (carbon !== undefined) tracer ??= carbonTracer(d);
       tracer?.(carbon, cell);
       // A positive remainder can be less than half a symbol. Preserve
@@ -158,9 +184,9 @@ export function circuitCell(): InteriorScene {
         pair.visible = carbon === undefined && j < full && gap < 0.997;
         if (!pair.visible) continue;
         pair.scale.setScalar(Math.sqrt(moving ? lost / given : retained / kept));
-        seat(cell, j, spot).applyMatrix4(cell.matrix);
+        cell.getVertexPosition(seats[j], spot).applyMatrix4(cell.matrix);
         pair.position.copy(spot);
-        pair.position.z += 0.025;
+        pair.position.z += 0.039;
         if (exchange && gap > 0) {
           // Cross the exposed face of the section, staying visible
           // beyond the cell. In muscle, finish in the striped tissue.

@@ -26055,8 +26055,11 @@ async function traceMaterialsAcrossScales(
       "the result is covered by the close-up switch",
     );
     await inputs.click();
-    await click("Ferritin alone");
-    await click("Apply here");
+    // The blood comparison behind the dialog has its own Ferritin
+    // alone button. Use the one belonging to the input example.
+    const dialog = p.getByRole("dialog", { name: "Body inputs" });
+    await dialog.getByRole("button", { name: "Ferritin alone", exact: true }).click();
+    await dialog.getByRole("button", { name: "Apply here", exact: true }).click();
     await samePlace();
     assert.match(await outcome.innerText(), /Hb unknown/);
     await inputs.click();

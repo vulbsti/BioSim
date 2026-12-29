@@ -50,8 +50,8 @@ export function flexibleCell() {
   return g;
 }
 
-export function cupAt(m: T.Mesh, amount: number) {
-  const u = stages * (0.105 + 0.895 * amount);
+export function cupAt(m: T.Mesh, amount: number, restingBend = 0.105) {
+  const u = stages * (restingBend + (1 - restingBend) * amount);
   const a = Math.floor(u),
     weights = m.morphTargetInfluences!;
   weights.fill(0);

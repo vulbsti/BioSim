@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [Compare the outline of one air space](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&tip=1&narrow=40&view=air-sac%7Ebronchiole%21activity%2521FJ2453&angle=paired-filling&phase=.24&full=1&still=1&cut=100&pose=0,0,1,0,0,0) · [PR 900](https://github.com/vulbsti/BioSim/pull/900). Touch a space next to the blood. The broken line follows the wall with an open airway. Drag the breath to 69%, then lower **Diameter loss** to zero.
+**Current work.** [A red cell in the working thigh](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=oxygen-loop~oxygen-map&phase=.548&still=1) · [PR 901](https://github.com/vulbsti/BioSim/pull/901). Move from the large artery into the muscle and back out through the vein. The cell bends into a cup and recovers as the lumen opens. Try the [lung end](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=oxygen-loop~oxygen-map&phase=.09&still=1) too.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Try following oxygen from an ordinary exercise session, including the return from the tissue sample to the whole body. Check whether the blood changes visibly in transit and whether changes to a supplied input can be understood at the same instant.
+**Next visible work.** Let someone travel with the cell, inspect the bending rim and the oxygen on it, then step back onto the same body route. Check the return through muscle and the lung with and without the hemoglobin example.
 
-**Verification so far.** The 895 suite passed 618 Body and 18 Pulse checks. The full 888 browser walk is still running. Checked both positions of the reference across one breath and measured it against the shared channel. Verified selection, return and zero narrowing on 320, 360, 390 and 1366 px layouts. Rechecked the phone labels after finding a divider over the tissue. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 895 suite passed 618 Body and 18 Pulse checks. The 900 suite is running. The 888 browser walk reached the blood inputs where a click hit a control behind the open dialog. The remaining scenarios are running on 900 with the click scoped to the dialog. Checked 24 stops visually. Measured the mesh at 1,001 positions. Its volume varied by less than 0.33% and area by less than 1%. It stayed on the blood side of the exchange wall. Tested entry and return through nine sites on desktop and phone layouts. These checks cover the illustrative geometry. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Carry a folding red cell through both exchange beds · [PR 901](https://github.com/vulbsti/BioSim/pull/901)
+
+The oxygen lens now follows a red disc that turns and bends at the exchanging wall. The same shape keys drive the enlarged capillary. Oxygen markers move with the rim. A geometry test checks every vertex against the moving boundary. The blood input browser check now chooses Ferritin alone inside the open dialog.
 
 ### 29 December · Show where this same air space would be with the tube open · [PR 900](https://github.com/vulbsti/BioSim/pull/900)
 
