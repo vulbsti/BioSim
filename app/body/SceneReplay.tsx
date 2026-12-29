@@ -177,11 +177,11 @@ const villusCaptions = (["glucose", "fat", "amino"] as const).map((kind) => ({
     </div>
   )),
 }));
-// The pump shares a clock with glucose but has different pause points.
-// Reserve the same space for either set before the first pick.
-const uptakeCaptions = ([undefined, "sodium"] as const).map((part) =>
+// Selecting either the pump or the exit changes the pauses, not the clock.
+// Reserve the space before selection so the cell stays under the finger.
+const uptakeCaptions = ([undefined, "sodium", "base"] as const).map((part) =>
   crossingSteps("glucose", true, part).map(({ start, name, what }) => (
-    <div aria-hidden="true" key={`other-${start}`}>
+    <div aria-hidden="true" key={`other-${part}-${start}`}>
       <strong>{name}</strong>
       <p>{what}</p>
     </div>
@@ -293,7 +293,7 @@ export function ReplayPlayer({
         {atLining &&
           d.transfer === "glucose" &&
           d.kind !== "villus" &&
-          uptakeCaptions[selected === "sodium" ? 0 : 1]}
+          uptakeCaptions.filter((_, i) => i !== (selected === "sodium" ? 1 : selected === "base" ? 2 : 0))}
         {atLining &&
           (Object.keys(crossingParts) as CrossingPart[])
             .filter((part) => part !== "sodium" || (d.transfer === "glucose" && d.kind !== "villus"))

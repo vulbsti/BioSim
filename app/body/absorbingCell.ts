@@ -152,8 +152,12 @@ export function glucoseFaces(add: <M extends T.Mesh>(m: M, part: "brush" | "base
       forceSinglePass: true,
       emissive: apical ? 0x5ce29c : 0x59bbef,
     });
+    // Deepen the illustrative section near contact, leaving the back of
+    // the carrier around the sugar. This plane also clips the pick ray.
+    const cut = { value: 0 };
     material.customProgramCacheKey = () => "glucose-faces";
     material.onBeforeCompile = (s) => {
+      s.uniforms.sectionPlane = cut;
       s.vertexShader =
         "varying float sectionX;\n" +
         s.vertexShader.replace(
@@ -161,14 +165,15 @@ export function glucoseFaces(add: <M extends T.Mesh>(m: M, part: "brush" | "base
           "#include <project_vertex>\nsectionX=transformed.x;",
         );
       s.fragmentShader =
-        "varying float sectionX;\n" +
+        "uniform float sectionPlane; varying float sectionX;\n" +
         s.fragmentShader.replace(
           "#include <roughnessmap_fragment>",
-          "if(sectionX>0.)discard;\n#include <roughnessmap_fragment>",
+          "if(sectionX>sectionPlane)discard;\n#include <roughnessmap_fragment>",
         );
     };
     const mesh = new T.Mesh(g, material);
     mesh.userData.transport = tag;
+    mesh.userData.sectionPlane = cut;
     mesh.position.y = y;
     mesh.renderOrder = 3;
     mesh.scale.set(r, 0.395 * r, r);
@@ -193,7 +198,8 @@ export function glucoseFaces(add: <M extends T.Mesh>(m: M, part: "brush" | "base
       ] as const) {
         const muted = !!part && part !== key && part !== "cell";
         const contact = 1 - smooth(0.009, 0.082, Math.abs(t - at));
-        protein.material.emissiveIntensity = part === key ? 0.62 : 0.065 + 0.41 * contact;
+        protein.userData.sectionPlane.value = -(key === "brush" ? 0.86 : 0.47) * contact;
+        protein.material.emissiveIntensity = part === key ? 0.48 : 0.065 + 0.24 * contact;
         // The freestanding villus uses its own material selection pass.
         if (part === null) continue;
         protein.material.opacity = muted ? 0.21 : 1;
@@ -294,7 +300,8 @@ export function exchangeLens(scene: Section, parent: T.Group, cell: T.Matrix4) {
     if (gates?.entry.visible) {
       for (const m of [gates.entry, gates.exit]) {
         T.Mesh.prototype.raycast.call(m, ray, hits);
-        if (hits.some((h) => m.worldToLocal(h.point).x <= 0)) return m === gates.entry ? "brush" : "base";
+        if (hits.some((h) => m.worldToLocal(h.point).x <= m.userData.sectionPlane.value))
+          return m === gates.entry ? "brush" : "base";
         hits.length = 0;
       }
     }

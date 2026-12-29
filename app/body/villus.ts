@@ -282,7 +282,11 @@ export function villusScene(): InteriorScene {
           openCell.filter((m) => m.visible),
           false,
         )
-        .filter((h) => !h.object.userData.transport || h.object.worldToLocal(h.point).x <= 0);
+        .filter(
+          (h) =>
+            !h.object.userData.sectionPlane ||
+            h.object.worldToLocal(h.point).x <= h.object.userData.sectionPlane.value,
+        );
       if (hits.length) return (hits.find((h) => h.object.name !== "cell") ?? hits[0]).object.name;
     }
     return pick(ray);
