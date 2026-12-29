@@ -42,6 +42,10 @@ export function bloodSection(s: VesselGraph["segments"][number]) {
   if (s.circuit === "pulmonary-venous") return 3;
   return s.circuit === "arterial" ? 4 : 0;
 }
+// Illustration contrast in mg/dL. The same gain in vessel and chamber
+// keeps the weaker amino acid sample visible. Use the readouts to compare
+// quantities across nutrients. Zero must stay dark for either material.
+export const tracerScale = { glucose: 12, aminoAcids: 4 };
 export const foodLight = `
 #ifdef CIRCULATION
 uniform vec4 foodBlood;
@@ -60,11 +64,21 @@ vec4 mealStream(vec3 baseColor,float edge,vec3 normal){
   // signalPosition is signed along each registered blood vessel. The
   // portal wall feeds the hepatic outlet at the same dial position.
   if(signalTime>=0.){
-    float age=signalTime-signalPosition;
+    // Leave room for the sample to cross each side of the heart.
+    // The vena cava reaches the right atrium at .398 of the replay
+    // and the pulmonary veins reach the left at .636. Only retime
+    // the nutrient light on the shared walls, never the insulin clock.
+    float place=signalPosition;
+    if(segment<=2.&&circulation.z<.5)place=mix(.249,.338,(place-.249)/.136);
+    else if(segment==2.)place=mix(.410,.49,(place-.395)/.095);
+    else if(segment==3.)place=mix(.49,.541,(place-.49)/.088);
+    else if(segment==4.)place=mix(.616,.85,(place-.594)/.256);
+    float age=signalTime-place;
     float width=segment<4.?.019:.023;
     float crest=1.-smoothstep(.0,width,abs(age));
-    float trail=smoothstep(-width,0.,age)*(1.-smoothstep(.026,.122,age));
-    float strength=1.-exp(-max(0.,level)/12.);
+    float tail=circulation.z<.5?.071:.122;
+    float trail=smoothstep(-width,0.,age)*(1.-smoothstep(.019,tail,age));
+    float strength=1.-exp(-max(0.,level)/(protein?${tracerScale.aminoAcids.toFixed(1)}:${tracerScale.glucose.toFixed(1)}));
     // The same physical wall continues on either side of the moving
     // sample. Use the usual blood colors, including the return from the
     // lungs. Reserve gold and coral for material from this meal.

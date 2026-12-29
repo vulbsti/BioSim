@@ -5024,6 +5024,55 @@ test("the assembled body retains every selectable range, group and connection", 
     }
     const circuit = heartReturn(body.structures, graph);
     const a = heartCycle({ heartRate: 72, strokeVolume: 70, map: 92, sympathetic: 0.15 });
+    await t.test("the meal sample crosses each receiving chamber and the outlet stays seated", async () => {
+      const { mealHeart } = await import("../../app/body/mealPump");
+      const { foodPassage } = await import("../../app/body/FoodJourney");
+      const { throughValve } = await import("../../app/pulse/valveTiming");
+      const heart = mealHeart(body.structures);
+      const sample = { portal: 58, liver: 49, returning: 42, lungs: 40, arterial: 39, muscle: 32 };
+      const room = (name: string) =>
+        heart.group.getObjectByName(name) as T.Mesh<T.BufferGeometry, T.ShaderMaterial>;
+      const at = (step: number, protein = false, levels = sample) => {
+        const pass = foodPassage(step)!;
+        heart.update(a, throughValve(a, pass.valve, pass.fraction)!, pass, levels, protein);
+        heart.group.updateMatrixWorld(true);
+        return ["ra", "rv", "la", "lv"].filter((k) => room(k).visible);
+      };
+      try {
+        assert.deepEqual(at(394), ["ra"]);
+        assert.deepEqual(at(430), ["ra", "rv"]);
+        const size = room("rv").scale.clone();
+        assert.deepEqual(at(505), ["rv"]);
+        assert.ok(room("rv").scale.z < size.z);
+        // Before the fit the contracting cast pulled over 10 mm away
+        // from the pulmonary trunk. Include the shader's axial twist.
+        const rv = room("rv"),
+          points = rv.geometry.getAttribute("position");
+        const mouth = body.structures.get("FJ2966")!.getAttribute("position");
+        const axis = new T.Vector3(0, 0, 1),
+          q = new T.Vector3(),
+          ring = new T.Vector3();
+        let gap = Infinity;
+        for (let i = 0; i < points.count; i++) {
+          q.fromBufferAttribute(points, i);
+          q.applyAxisAngle(axis, rv.material.uniforms.turn.value * q.z).applyMatrix4(rv.matrixWorld);
+          if (q.y < 1333) continue;
+          for (let j = 0; j < mouth.count; j++)
+            gap = Math.min(gap, q.distanceToSquared(ring.fromBufferAttribute(mouth, j)));
+        }
+        assert.ok(gap < 4, "the pulmonary root should still meet the ejection surface");
+        assert.deepEqual(at(630, true), ["la"]);
+        assert.deepEqual(at(654, true), ["la", "lv"]);
+        assert.deepEqual(at(743, true), ["lv"]);
+        assert.equal(room("lv").material.uniforms.passage.value.z, 1);
+        assert.deepEqual(at(743, true, { ...sample, arterial: 0 }), []);
+        assert.deepEqual(at(430, false, { ...sample, returning: 0 }), []);
+        assert.deepEqual(at(430), ["ra", "rv"]);
+        assert.ok(room("rv").scale.equals(size));
+      } finally {
+        heart.dispose();
+      }
+    });
     await t.test("the same named branch supplies the window, opening and replay", async () => {
       const { wallWindow } = await import("../../app/body/wallWindow");
       const { showWall } = await import("../../app/body/wallStudy");
