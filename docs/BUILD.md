@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [Blood arriving in the left atrium](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.775&still=1&cut=93&full=1&angle=in-la-left) · [PR 885](https://github.com/vulbsti/BioSim/pull/885). Watch blood return, choose an opening and follow it to the vein. Compare combined arrival with blood leaving through the valve.
+**Current work.** [At the edge of the meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway!flake~flake&angle=in-bend&pose=0,0,1,0,0,0&phase=1&still=1&cut=100&full=1) · [PR 886](https://github.com/vulbsti/BioSim/pull/886). Start from the body with Meal → Mixed, tap the stomach and choose Enter stomach → Past the outlet → Follow food → Step inside. At Folds, choose Meet the lining → Follow uptake.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Start a mixed meal without a link. Follow the food to the intestinal wall, then follow glucose into the liver. Check where its identity, current state or way back first becomes unclear on a small screen. Fix that break before expanding the next organ.
+**Next visible work.** On the whole body blood replay, look at the liver as the portal branches brighten. Show what happens to the incoming nutrient in a liver channel, then allow entry at that instant. Keep both the stage of the trip and the meal minute when returning.
 
-**Verification so far.** The 883 suite passed 610 Body and 18 Pulse checks. The 878 browser walk stopped on the timing of a gas crossing. Both gas journeys passed separately after sampling the middle of the wall. Checked the six clear paths, reversal and zero flow. Tapped all six in the browser at two widths. Checked both atria, the selected vein, camera, rates and phase on return and a reopened link after rotating. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 885 suite passed 611 Body and 18 Pulse checks. The 885 browser walk is running. Followed glucose without a prepared link from the body through stomach, folds and liver to the original camera, villus, replay instant and stomach selection at 360 and 1366 pixels. Checked fat, amino acids, water and a direct cell inspection separately. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Keep the selected villus and the way home through a trip to the liver · [PR 886](https://github.com/vulbsti/BioSim/pull/886)
+
+Show the lining and return controls together on a narrow screen. Follow uptake opens on the moving sample. Direct inspection of the exposed liquid keeps the wider camera. Remember the original body selection through the portal and lymph routes. A visit to the liver previously discarded it and more than doubled the apparent magnification on return to a small phone.
 
 ### 29 December · Look back from a heart valve at the returning veins · [PR 885](https://github.com/vulbsti/BioSim/pull/885)
 

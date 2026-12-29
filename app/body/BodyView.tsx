@@ -972,14 +972,16 @@ export function BodyView(props: Props) {
   const tipPhase = useRef(firstContact);
   const followNutrient = (key: Crossing) => {
     if (!depth) return;
+    // Choosing to follow a material is a camera move. A tap on the
+    // exposed wall below still inspects it in the current frame.
     if (depth.kind === "bend" && depth.targetGroup === "villi") {
-      followContact(false);
+      followContact(true);
       study(
         bendCrossing(depth, key, elapsedPart(gastricTime.current)),
         depth.atTip ? tipPhase.current : firstContact,
       );
     } else if (depth.kind === "tunnel" && depth.targetGroup === "villi" && !depth.transfer) {
-      followContact(false);
+      followContact(true);
       study(address("tunnel", props.view, villusPart(depth.target).key) + "~" + key, firstContact);
     } else if (depth.kind === "tunnel" || depth.kind === "bend")
       study(address("villus", props.view) + "~~" + key);
@@ -12647,6 +12649,7 @@ export function BodyView(props: Props) {
           <div
             className={
               "depthTop" +
+              (depth.kind === "bend" && withinBend(zone) ? " bendTools" : "") +
               (depth.kind === "chew" && !depth.papilla ? " chewingTools" : "") +
               (nasal ||
               depth.kind === "chew" ||
