@@ -37694,4 +37694,85 @@ async function inspectLocalReplays(
     }
     await client?.detach();
   }
+  {
+    // Follow the wall's gold tracer into a channel, including a time
+    // with no transfer. A sideways phone used to lose the tissue here.
+    const original = p.viewportSize()!;
+    if (original.width < 711) await p.setViewportSize({ width: 568, height: 320 });
+    const cv = p.locator(".bodyScene canvas[data-camera]");
+    const minute = p.getByLabel("Experiment time");
+    const visible = async () => {
+      await p.waitForTimeout(480);
+      const box = (await cv.boundingBox())!;
+      assert.ok(
+        box.height >= 160 && box.y >= 0 && box.y + box.height <= p.viewportSize()!.height,
+        JSON.stringify(box),
+      );
+      assert.equal(await p.evaluate(() => window.scrollY), 0);
+      return cv.getAttribute("data-camera");
+    };
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=48&live=1&still=1&organ=liver&scope=body");
+    await p.locator(".whole[data-updating=false] .bodyScene[data-state=ready]").waitFor({ timeout: 60000 });
+    await click("Enter liver");
+    const cut = p.getByLabel("Dissect the liver"),
+      branch = p.getByLabel("Inspect liver branch");
+    await cut.fill("88");
+    await click("Portal vein");
+    await branch.selectOption("FJ3074");
+    await p.locator("canvas[data-target=FJ3074]").waitFor();
+    const wall = await visible();
+    await click("One lobule");
+    const sample = p.locator("[data-lobule-sample=portal]");
+    await sample.waitFor();
+    const whole = await visible();
+    assert.match((await sample.getAttribute("aria-label"))!, /Meal sugar, 73\.6 mg\/dL/);
+    await minute.fill("0");
+    await p.locator('[data-lobule-sample=portal][aria-label*="0.0 mg/dL"]').waitFor();
+    assert.equal(await visible(), whole);
+    await click("At the edge");
+    const inlet = p.locator("[data-tract=portal]");
+    await inlet.waitFor();
+    const edge = await visible();
+    const bottom = await inlet.boundingBox(),
+      lower = await p.locator("[data-tract=artery]").boundingBox();
+    assert.ok(bottom && lower && bottom.y + bottom.height <= lower.y);
+    await click("Track glucose");
+    await p.locator(".bodyScene .spot").filter({ hasText: "Waiting for transfer" }).waitFor();
+    await visible();
+    assert.ok(await p.getByRole("button", { name: "Follow glucose", exact: true }).isDisabled());
+    await click("Back to lobule");
+    await inlet.waitFor();
+    await minute.fill("48");
+    assert.equal(await visible(), edge);
+    assert.match(await inlet.innerText(), /73\.6 mg\/dL/);
+    await click("Track glucose");
+    await click("Follow glucose");
+    await p.getByLabel("Scrub nutrient crossing").fill("98");
+    await p.locator("canvas[data-extent=with-solute]").waitFor();
+    await visible();
+    await click("Back to lobule");
+    await inlet.waitFor();
+    assert.equal(await visible(), edge);
+    await click("Back to section");
+    await branch.waitFor();
+    assert.equal(await branch.inputValue(), "FJ3074");
+    assert.equal(await cut.inputValue(), "88");
+    assert.equal(await visible(), wall);
+    assert.equal(await minute.inputValue(), "48");
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=48&live=1&still=1&organ=pancreas&scope=body");
+    await p.locator(".whole[data-updating=false] .bodyScene[data-state=ready]").waitFor({ timeout: 60000 });
+    await click("Enter pancreas");
+    const section = p.getByLabel("Dissect the pancreas");
+    await section.fill("94");
+    await click("Islets");
+    await click("Islet");
+    await p.locator("canvas[data-tissue=islet]").waitFor();
+    const group = await visible();
+    await click("One channel");
+    assert.equal(await visible(), group);
+    await click("Back to section");
+    await p.locator("canvas[data-target=hormone]").waitFor();
+    assert.equal(await section.inputValue(), "94");
+    await p.setViewportSize(original);
+  }
 }

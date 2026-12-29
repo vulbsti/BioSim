@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [Enter the liver](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&live=1&still=1&organ=liver&scope=body) or [the pancreas](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&live=1&still=1&organ=pancreas&scope=body) · [PR 920](https://github.com/vulbsti/BioSim/pull/920). Drag from closed to open in one movement. Pick **Portal vein** in the liver or **Islets** in the pancreas. The organ and your slider stay in place.
+**Current work.** [Begin at the portal branch](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=liver&view=liver-cut~surface~FJ3074~wall&cut=88&still=1&full=1) · [PR 921](https://github.com/vulbsti/BioSim/pull/921). Choose **One lobule** and **At the edge**. Change from minute zero to minute 24. Follow the gold into **Track glucose**, then **Follow glucose**, or choose **Follow blood out** on the lobule to find the same outflow on the body.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Stay with a selected branch from **One lobule** to **At the edge** and the blood channel, and try the corresponding pancreatic islet. In a short landscape view, the next scale puts the tissue below the controls. Check where the chosen inlet went and what is happening there, including what happens at a minute with no meal in the blood.
+**Next visible work.** Take a crossing all the way to Store this sugar. Check the handoff to the receiving cell and what a visitor can see when changing the minute, comparing sensitivity or returning to the same opening. Compare that to the visible signal at the pancreatic source.
 
-**Verification so far.** The latest full run passed 633 Body and 18 Pulse tests. The 906 desktop walk passed the aqueduct rewind and continued through the meal and hormone routes. A mouse drag that used to close the liver at 14% now reaches the far end. Tested continuous mouse and touch gestures on both organs. Checked the slider and camera across branch selection, closure and a turn to 568 × 320. Also checked ordinary and narrow portrait layouts and wide screens. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The latest completed full run passed 633 Body and 18 Pulse checks. The 906 browser walk passed the aqueduct rewind and continued through the meal, hormone and pulmonary routes. Replayed the wall and named branch, the labelled inlets, an inactive and active channel, return to the same cut, an islet and a single pancreatic channel. Checked desktop and phone views, the 568 × 320 sideways layout and the handoff from a lobule to blood and back. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Keep the meal visible from the open liver to a cell · [PR 921](https://github.com/vulbsti/BioSim/pull/921)
+
+From the liver wall, select a blood supply or the vein carrying blood away. The next scale now opens on the matching structure and carries the glucose signal into the lobule and channel. The labels refer to whole-liver samples. The crossing illustrates the direction of total glucose exchange. A duct keeps its own path. On short landscape screens, the lobule, islet and waiting channel now leave room for the clock and the tissue.
 
 ### 29 December · Keep the wall under the pointer when the first tissue appears · [PR 920](https://github.com/vulbsti/BioSim/pull/920)
 

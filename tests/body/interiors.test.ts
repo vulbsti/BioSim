@@ -12694,6 +12694,31 @@ test("Corresponding liver branches lead to their own opening and keep readings a
   }
 });
 
+test("Open liver vessels carry meal sugar into the corresponding lobule and on to the channel", () => {
+  for (const [branch, role] of [
+    ["portal", "portal"],
+    ["FJ3074", "portal"],
+    ["FJ3075", "artery"],
+    ["FJ2414", "central"],
+    ["FJ3072", "bile"],
+    ["ducts", "bile"],
+    ["tissue", "tissue"],
+  ]) {
+    const origin = address("liver-cut", "surface~lateral", branch) + "~wall";
+    const section = studyFor("liver", origin, "meal", true)!;
+    const path = lobuleFromSection(section, origin);
+    const lobule = studyFor("liver", path, "meal", true)!;
+    const channel = studyFor("liver", address("sinusoid-wall", path), "meal", true)!;
+    const blood = ["portal", "artery", "central"].includes(role);
+    assert.equal(lobule.target, role);
+    assert.equal(lobule.parent, origin);
+    assert.equal(lobule.portalCargo, blood ? "glucose" : undefined);
+    assert.equal(channel.liverPass?.kind, lobule.portalCargo);
+    assert.equal(studyFor("liver", path, "run")?.portalCargo, undefined);
+    if (blood) assert.equal(lobule.scope, "From this meal · whole liver");
+  }
+});
+
 test("The organ beside the body uses the same structure IDs as the entered section", () => {
   const heart = activitySample("heart", "run", true, "chambers.lv")!;
   assert.equal(heart.study.target, "lv");

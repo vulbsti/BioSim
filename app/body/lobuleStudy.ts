@@ -1,3 +1,4 @@
+import { namedBranch } from "./hepaticBranches";
 import { branchContext } from "./liverConnections";
 import { display, type Case, type Metric } from "./model";
 import type { Site, Study } from "./depth";
@@ -14,6 +15,12 @@ export function lobuleCargo(parent: string): Study["portalCargo"] {
   if (source.name !== "liver-cut") return;
   if (source.parent === "protein-body") return "amino";
   if (source.parent === "sugar-body") return "glucose";
+  // The open wall already shows glucose from this meal. Keep that tracer
+  // at the next scale for blood vessels, including named atlas branches.
+  if (source.sample === "wall") {
+    const role = namedBranch(source.target)?.[1] ?? source.target;
+    if (role === "portal" || role === "supply" || role === "hepatic") return "glucose";
+  }
 }
 
 // The bright front is a visual guide through continuously flowing

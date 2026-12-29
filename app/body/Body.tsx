@@ -4675,6 +4675,14 @@ export default function Body() {
         "lab whole" + (watchHome ? " watchHome" : "") + (step ? " journey" : "") + (clip ? " localScene" : "")
       }
       data-live-visit={
+        (onStage &&
+          !clip &&
+          !step &&
+          !watch &&
+          depth &&
+          ["liver-cut", "pancreas-cut", "sinusoids", "sinusoid-wall", "islet", "lobule"].includes(
+            depth.kind,
+          )) ||
         (visitingFromHome &&
           !watch &&
           (depth
