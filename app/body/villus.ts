@@ -235,6 +235,10 @@ export function villusScene(): InteriorScene {
         lymphFocus.add(part.material);
     }
   });
+  // A replay follows one sample. Preserve it as the user isolates the
+  // cell, one face or the receiving vessel. The other uptake streams
+  // already have zero instances while following the sample.
+  const sample = new Set<T.Material>(subjects.map((m) => m.material as T.Material));
   let showSample = false;
   function hit(ray: T.Raycaster) {
     // Enlarged symbols are drawn in front of the translucent section.
@@ -283,8 +287,8 @@ export function villusScene(): InteriorScene {
     showSample = !!route;
     if (route && !target) {
       focus(route === "fat" ? "lymph-crossing" : "blood-crossing", route === "fat" ? lymphFocus : bloodFocus);
-    } else if (route && parts.has(target)) focus("cell-" + target, parts.get(target));
-    else focus(target);
+    } else if (route && parts.has(target)) focus("uptake", parts.get(target));
+    else focus(target, route ? sample : undefined);
     fillLacteal(f, local, cut);
     if (route) {
       lipid.visible = false;

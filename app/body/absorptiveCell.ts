@@ -131,6 +131,9 @@ export function absorptiveCell(scene: Section) {
     strands.count = glucose ? clear : total;
     gates.update(phase !== undefined && glucose, phase ?? 0, null);
     if (phase !== undefined) {
+      // Many layers of neighbouring villi need a much lower opacity
+      // than this single cut surface. Leave its rim around the sample.
+      paint.opacity = Math.max(paint.opacity, 0.34);
       paint.emissiveIntensity = 0.06 + 0.13 * smooth(0.12, 0.22, phase) * smooth(0.54, 0.44, phase);
       tips.emissive.setHex(0xffaf68);
       tips.emissiveIntensity = 0.08 + 0.56 * smooth(0.135, 0.2, phase) * smooth(0.32, 0.224, phase);

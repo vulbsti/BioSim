@@ -189,7 +189,7 @@ export function crossingCaption(part: CrossingPart, k: Crossing, t: number) {
       return fat
         ? "The short bristles face the meal. Fat fragments leave the carrier here."
         : k === "glucose"
-          ? "The bristles are microvilli. SGLT1 takes up glucose with sodium. Open Glucose entry to watch."
+          ? "The bristles are microvilli. Green SGLT1 brings glucose and sodium into the cell."
           : "Tiny projections called microvilli give the cell more surface for absorption.";
     case "cell":
       return fat
@@ -205,7 +205,7 @@ export function crossingCaption(part: CrossingPart, k: Crossing, t: number) {
       return fat
         ? "The package leaves here. It crosses tissue fluid before reaching lymph."
         : k === "glucose"
-          ? "GLUT2 lets glucose out into tissue fluid. The ring still has to cross into a blood vessel."
+          ? "Blue GLUT2 lets glucose out into tissue fluid. The ring still has to cross into a blood vessel."
           : "The cell releases material here. Tissue fluid separates it from blood.";
     case "blood":
       return fat
@@ -246,10 +246,18 @@ export function withCrossing(d: Study, id: Case, mixed: boolean, sample?: string
   // Only the active replay opens a cell. Validate the transfer before
   // accepting a link to its contents or its tissue-facing edge.
   if (d.kind === "villus") {
+    // The inspection card identifies the structure. The replay explains
+    // what happens to the selected material there.
+    const info = {
+      cell: "One cell spans the lining. Its brush faces the passing liquid. Its opposite end faces tissue fluid.",
+      nucleus:
+        "Look for the purple oval near the tissue side of the cell. Keep it in view as you move the sample from one face to the other.",
+      base: "This folded edge faces the vessels inside the villus. A layer of tissue separates it from them.",
+    };
     const extra = (["cell", "nucleus", "base"] as const).map((id) => ({
       id,
       name: id === "base" ? "Exit face" : liningChoices[id],
-      note: crossingCaption(id, k, 0),
+      note: info[id],
     }));
     const sites = [...d.sites, ...extra];
     const active = sites.find((s) => s.id === picked);
@@ -257,11 +265,12 @@ export function withCrossing(d: Study, id: Case, mixed: boolean, sample?: string
     d = {
       ...d,
       sites,
-      ...(inspection && {
-        target: inspection,
-        title: crossingParts[inspection],
-        note: crossingCaption(inspection, k, 0),
-      }),
+      ...(inspection &&
+        active && {
+          target: inspection,
+          title: crossingParts[inspection],
+          note: active.note,
+        }),
     };
   }
   const metrics: Metric[] = [metric, ...d.metrics.filter((key) => key !== metric)];

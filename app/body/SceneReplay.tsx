@@ -187,7 +187,9 @@ export function ReplayPlayer({ d, clock, continueSugar }: Clip & { continueSugar
   const selected = atLining ? d.crossingPart : undefined;
   const sideBranch = d.kind === "oxygen-loop" && d.branches?.has(d.target);
   const wall = d.kind === "vessel-wall" && !!d.target;
-  const label = selected ? crossingParts[selected] : d.replay!.label(clock.current);
+  // Keep the time control about the travelling sample. The selected
+  // structure already has a title and can span several replay steps.
+  const label = d.replay!.label(clock.current);
   const position = clock.current * 100;
   const stopped = !!d.cellFuel && d.noGradient;
   return (
@@ -210,7 +212,7 @@ export function ReplayPlayer({ d, clock, continueSugar }: Clip & { continueSugar
           <span>
             {sideBranch ? "Trip" : "Step"} {index + 1} of {event.length}
           </span>
-          <strong title={label} data-repeated={event[index].name === label}>
+          <strong title={label} data-repeated={!selected && event[index].name === label}>
             {label}
           </strong>
         </div>
