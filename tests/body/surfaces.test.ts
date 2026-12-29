@@ -6,6 +6,9 @@ import {
 } from "../../app/body/pancreaticJourney";
 import { ductEnds } from "../../app/body/inletGeometry";
 import { followAirway, suppliedLobe, lobeWindow } from "../../app/body/LungGuide";
+import { branchParent, patchView, selectedPatch, filling } from "../../app/body/BranchEnds";
+import { pickPatch, centreOfPatch, examplePatch } from "../../app/body/branchTissue";
+import { chamber } from "../../app/simulation/smallAirway";
 import { airwayTips } from "../../app/body/arbor";
 import { prepareCast, onBranch, splitStops, bearings } from "../../app/body/bronchialCast";
 import { branches, segmentEntry } from "../../app/body/bronchialRoutes";
@@ -3936,6 +3939,48 @@ test("the assembled body retains every selectable range, group and connection", 
           assert.equal(tissue.material.uniforms.breath.value, amount);
           assert.ok(lens.group.matrix.equals(matrix));
         }
+        // A local narrowing changes only its own patch. The branch and
+        // every other sample keep following the same whole-lung breath.
+        const phase = 0.46,
+          unit = chamber(23, 40);
+        const cycle = breathAt({ tidal: 990, breaths: 23 }, phase);
+        const sample = filling(null, cycle, unit);
+        assert.ok(cycle.flow < 0 && sample.flow > 0);
+        assert.equal(filling(null, cycle, chamber(23, 0)).fill, cycle.full);
+        lens.update(matrix, cycle.full * 1.98, cycle.full, cycle.flow);
+        lens.group.updateMatrixWorld(true);
+        const camera = new T.PerspectiveCamera(27, 0.8, 1, 4000);
+        const centre = choice.bounds.getCenter(new T.Vector3()).applyMatrix4(matrix);
+        camera.position.copy(centre).add(new T.Vector3(-47, 5, 320));
+        camera.lookAt(centre);
+        camera.updateMatrixWorld();
+        const patches = lens.patches!;
+        const i = examplePatch(patches, camera);
+        assert.ok(i >= 0 && i < n);
+        const where = (index: number) => {
+          const point = new T.Vector3();
+          const radius = centreOfPatch(patches, index, point, pose);
+          return { point, radius };
+        };
+        const j = (i + 1) % n,
+          before = where(i),
+          other = where(j);
+        lens.inspect(i, sample.fill * 1.98, sample.flow);
+        const after = where(i);
+        assert.ok(after.radius < before.radius);
+        assert.deepEqual(where(j), other);
+        assert.equal(patches.material.uniforms.breath.value, cycle.full * 1.98);
+        assert.equal(patches.material.uniforms.flow.value, sample.flow);
+        lens.inspect(i, cycle.full * 1.98, cycle.flow);
+        assert.deepEqual(where(i), before);
+        const ray = new T.Raycaster(camera.position, before.point.clone().sub(camera.position).normalize());
+        assert.equal(pickPatch(patches, ray, 0), i);
+        const base = "activity~" + branch.id + "~wall~BP3D3-FMA" + branch.group.slice(5);
+        const marked = patchView(base, i);
+        assert.equal(selectedPatch(marked, n), i);
+        assert.equal(branchParent(marked), base);
+        assert.equal(selectedPatch(patchView(marked, n), n), -1);
+        assert.equal(selectedPatch(base, n), undefined);
       } finally {
         lens.dispose();
       }

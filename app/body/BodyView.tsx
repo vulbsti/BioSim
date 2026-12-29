@@ -2,6 +2,8 @@ import { brushEntry, heldBrush } from "./brushStudy";
 import { fromSmallDuct } from "./pancreaticJourneyStudy";
 import { BowelRing, drawRing, inspectTurn, inTurn, ringWindow } from "./BowelRing";
 import { dischargePeak } from "./gallbladderStudy";
+import { BranchEnds, branchParent, selectedPatch, patchView, filling as patchFilling } from "./BranchEnds";
+import { tissueSites, pickPatch, centreOfPatch, examplePatch } from "./branchTissue";
 import { LungGuide, lungGuide, branchCue, lobeWindow, followAirway, suppliedLobe } from "./LungGuide";
 import { MuscleGuide, muscleGuide, muscleCue } from "./MuscleGuide";
 import { enzymeSite, lipaseTarget } from "./lipids";
@@ -914,7 +916,7 @@ export function BodyView(props: Props) {
   const resumePhase = (kind: StudyKind, fallback: number) =>
     props.depth?.kind === kind ? (mark?.moment ?? fallback) : fallback;
   const returnToPart = useRef("");
-  const savedClose = useRef(mark?.zone === "close");
+  const savedClose = useRef(mark?.zone === "close" && branchParent(props.view) === props.view);
   const [available, setAvailable] = useState<Set<Piece>>(new Set()),
     [parts, setParts] = useState<Detail[]>([]),
     [closeId, setClose] = useState(""),
@@ -1865,12 +1867,27 @@ export function BodyView(props: Props) {
     props.focus === "gut" &&
     selection?.key === "gut" &&
     closeId.replace(/~activity$/, "") === selection.id.replace(/~activity$/, "");
-  const close = !onLayer && !!selection && (savedClose.current || closeId === selection.id || sameLoop);
+  const patchCount = useMemo(
+    () =>
+      organ === "lungs" &&
+      breathing &&
+      selection?.key === "bronchi" &&
+      branchId &&
+      branchTo(branchId) === branchId
+        ? tissueSites(selection).length
+        : 0,
+    [organ, breathing, selection, branchId],
+  );
+  const airwayPatchId = selectedPatch(view, patchCount);
+  const atPatches = airwayPatchId !== undefined;
+  const close =
+    !onLayer && !!selection && (atPatches || savedClose.current || closeId === selection.id || sameLoop);
   const partPicker = layer || isolated === "bronchi";
   const actionCue = !props.pullSite && !close ? muscleCue(selection) : undefined;
   const familyCue =
     lungWindow && !depth && !close && branchId.startsWith("tree-") ? branchCue(branchId) : undefined;
-  const regionCue = !depth && !close && (airwayWindow || breathing) ? branchCue(branchId) : undefined;
+  const regionCue =
+    !depth && (!close || atPatches) && (airwayWindow || breathing) ? branchCue(branchId) : undefined;
   const spaceOverview = useMemo(
     () => (cast && !selection ? fluidOverview(surfaces, view) : null),
     [cast, selection, surfaces, view],
@@ -1947,7 +1964,7 @@ export function BodyView(props: Props) {
   // Keep the input mounted across the very first opening as well as
   // subsequent picks. A range drag may go out to the wall and back.
   const lungWall = !!(organ === "lungs" && breathing && view.split("~")[2] === "wall");
-  const lungPanel = lungWall || (organ === "lungs" && !depth && !close && lens === "Surface");
+  const lungPanel = !atPatches && (lungWall || (organ === "lungs" && !depth && !close && lens === "Surface"));
   const [lungAt, slideLung] = useState(lungWall ? Math.max(1, mark?.cut ?? 100) : 100);
   function dissectLungs(amount: number) {
     if (amount === 0) {
@@ -3578,71 +3595,77 @@ export function BodyView(props: Props) {
                         ? "pleural-section"
                         : cast && !close
                           ? "ventricles"
-                          : lungWall
-                            ? "surface"
-                            : depth?.elbow
-                              ? (depth.elbow.left ? "left-arm" : "right-arm") +
-                                (depth.elbow.turn !== undefined ? "-turn" : depth.elbow.zoom ? "-joint" : "")
-                              : depth?.kind === "ribosome"
-                                ? withUnit
-                                  ? "amino-ride"
-                                  : "ribosome"
-                                : depth?.waterStep
-                                  ? "one-crossing"
-                                  : fitMeal
-                                    ? "meal-route"
-                                    : fitDuct
-                                      ? "duct-route"
-                                      : depth?.followFat
-                                        ? "with-fat"
-                                        : oilPair
-                                          ? "paired-drops"
-                                          : depth?.kind === "taste-path"
-                                            ? atEar
-                                              ? "taste-ear"
-                                              : "taste-path"
-                                            : depth?.kind === "smell-contact"
-                                              ? "smell-contact"
-                                              : depth?.kind === "smell-relay"
-                                                ? "smell-relay"
-                                                : depth?.kind === "smell-bulb"
-                                                  ? closeBulb
-                                                    ? "bulb-detail"
-                                                    : "smell-bulb"
-                                                  : branch
-                                                    ? atBed
-                                                      ? cellClock
-                                                        ? "cell-pair"
-                                                        : "muscle-pair"
-                                                      : lumenAt !== undefined
-                                                        ? "lumen-pair"
-                                                        : "artery-pair"
-                                                    : nasal
-                                                      ? "air-" + depth.airwayView
-                                                      : depth?.kind === "salivary"
-                                                        ? "in-parotid"
-                                                        : depth?.papilla
-                                                          ? "at-papilla"
-                                                          : depth?.kind === "chew" && depth.cheek
-                                                            ? "cheek"
-                                                            : depth?.kind === "chew" && aboveJaw
-                                                              ? "above-jaw"
-                                                              : heartVisit
-                                                                ? heartVisit.zone
-                                                                : fillingPair
-                                                                  ? "paired-filling"
-                                                                  : atSac && gasLens && !seat
-                                                                    ? wallClose
-                                                                      ? "cross-wall"
-                                                                      : "cross-sac"
-                                                                    : atSac && seat
-                                                                      ? "aboard-" +
-                                                                        (wallClose ? "wall-" : "sac-") +
-                                                                        seat
-                                                                      : depth?.kind === "vessel-wall" &&
-                                                                          depth.lumen
-                                                                        ? "wall-current"
-                                                                        : viewpoint;
+                          : atPatches
+                            ? "close"
+                            : lungWall
+                              ? "surface"
+                              : depth?.elbow
+                                ? (depth.elbow.left ? "left-arm" : "right-arm") +
+                                  (depth.elbow.turn !== undefined
+                                    ? "-turn"
+                                    : depth.elbow.zoom
+                                      ? "-joint"
+                                      : "")
+                                : depth?.kind === "ribosome"
+                                  ? withUnit
+                                    ? "amino-ride"
+                                    : "ribosome"
+                                  : depth?.waterStep
+                                    ? "one-crossing"
+                                    : fitMeal
+                                      ? "meal-route"
+                                      : fitDuct
+                                        ? "duct-route"
+                                        : depth?.followFat
+                                          ? "with-fat"
+                                          : oilPair
+                                            ? "paired-drops"
+                                            : depth?.kind === "taste-path"
+                                              ? atEar
+                                                ? "taste-ear"
+                                                : "taste-path"
+                                              : depth?.kind === "smell-contact"
+                                                ? "smell-contact"
+                                                : depth?.kind === "smell-relay"
+                                                  ? "smell-relay"
+                                                  : depth?.kind === "smell-bulb"
+                                                    ? closeBulb
+                                                      ? "bulb-detail"
+                                                      : "smell-bulb"
+                                                    : branch
+                                                      ? atBed
+                                                        ? cellClock
+                                                          ? "cell-pair"
+                                                          : "muscle-pair"
+                                                        : lumenAt !== undefined
+                                                          ? "lumen-pair"
+                                                          : "artery-pair"
+                                                      : nasal
+                                                        ? "air-" + depth.airwayView
+                                                        : depth?.kind === "salivary"
+                                                          ? "in-parotid"
+                                                          : depth?.papilla
+                                                            ? "at-papilla"
+                                                            : depth?.kind === "chew" && depth.cheek
+                                                              ? "cheek"
+                                                              : depth?.kind === "chew" && aboveJaw
+                                                                ? "above-jaw"
+                                                                : heartVisit
+                                                                  ? heartVisit.zone
+                                                                  : fillingPair
+                                                                    ? "paired-filling"
+                                                                    : atSac && gasLens && !seat
+                                                                      ? wallClose
+                                                                        ? "cross-wall"
+                                                                        : "cross-sac"
+                                                                      : atSac && seat
+                                                                        ? "aboard-" +
+                                                                          (wallClose ? "wall-" : "sac-") +
+                                                                          seat
+                                                                        : depth?.kind === "vessel-wall" &&
+                                                                            depth.lumen
+                                                                          ? "wall-current"
+                                                                          : viewpoint;
   const inStep = heldStride && props.focus === "muscle" && !depth;
   const treadmill =
     props.id === "run" &&
@@ -4204,6 +4227,8 @@ export function BodyView(props: Props) {
   const approach = useRef<HTMLInputElement>(null),
     approachValue = useRef(0),
     travelTo = useRef((percent: number) => {});
+  const patchPanel = useRef<HTMLDivElement>(null);
+  const findPatch = useRef<() => number>(() => -1);
   const respiratoryBar = useRef<HTMLDivElement>(null),
     airPhase = useRef(
       depth?.kind === "pleural-film" ||
@@ -4228,6 +4253,7 @@ export function BodyView(props: Props) {
   const marker = useRef<HTMLDivElement>(null);
   const [nearTorso, showTorso] = useState(false);
   const frameTorso = useRef(() => {});
+  const patchLens = useRef<HTMLButtonElement>(null);
   const branchLens = useRef<HTMLElement>(null);
   const mountLens = (el: HTMLElement | null) => {
     branchLens.current = el;
@@ -4319,7 +4345,8 @@ export function BodyView(props: Props) {
       normalPulse,
       tubeSite,
       seeArrival,
-      lungWall,
+      lungWall: lungWall && !atPatches,
+      airwayPatchId,
       stomachSurface,
       requiresAtlas,
       enterWall,
@@ -4405,7 +4432,8 @@ export function BodyView(props: Props) {
     normalPulse,
     tubeSite,
     seeArrival,
-    lungWall,
+    lungWall: lungWall && !atPatches,
+    airwayPatchId,
     stomachSurface,
     requiresAtlas,
     enterWall,
@@ -4737,6 +4765,7 @@ export function BodyView(props: Props) {
     let activePull = "";
     let enlarged: T.Mesh<T.BufferGeometry, T.ShaderMaterial> | undefined;
     let lobar: ReturnType<typeof lobeWindow>;
+    findPatch.current = () => (lobar?.patches ? examplePatch(lobar.patches, camera) : -1);
     let sliceWindow: ReturnType<typeof ringWindow> | undefined;
     // A passage can be much taller than a landscape viewport. Store
     // panning in fixed anatomy coordinates and zoom relative to the
@@ -4798,6 +4827,7 @@ export function BodyView(props: Props) {
       kidneyAnchor = new T.Vector3();
     const organBounds = new T.Box3(),
       organProjection = new T.Matrix4();
+    const patchPose = new T.Matrix4();
     const lensBounds = new T.Box3(),
       lensSpan = new T.Vector3();
     const center = new T.Vector3(),
@@ -4842,6 +4872,12 @@ export function BodyView(props: Props) {
           }
           // Leave room for both daughters of the short left main.
           if (selection.id === "surface~left-main") box.expandByScalar(10);
+          if (live.current.airwayPatchId !== undefined) {
+            const w = box.getSize(new T.Vector3());
+            const size = Math.max(w.x, w.y, w.z);
+            box.min.y -= size * 0.21; // allow room for the lower tips to descend
+            box.expandByScalar(4);
+          }
         } else {
           const include: Piece[] = [focus];
           if (focus === "lungs") include.push("airway");
@@ -7204,7 +7240,11 @@ export function BodyView(props: Props) {
       if (
         (!meshes.size && live.current.requiresAtlas) ||
         (stage > 0 && zone !== "pump" && zone !== "delivery" && !live.current.depth) ||
-        (zone === "close" && !live.current.depth && !pull && !live.current.ringSection)
+        (zone === "close" &&
+          !live.current.depth &&
+          !pull &&
+          !live.current.ringSection &&
+          live.current.airwayPatchId === undefined)
       )
         return;
       const b = canvas.getBoundingClientRect();
@@ -7244,6 +7284,19 @@ export function BodyView(props: Props) {
         new T.Vector2(((e.clientX - b.left) * 2) / b.width - 1, 1 - ((e.clientY - b.top) * 2) / b.height),
         camera,
       );
+      if (live.current.airwayPatchId !== undefined && lobar?.patches && lobar.group.visible) {
+        const gap =
+          (2 * Math.tan((camera.fov * Math.PI) / 360) * (e.pointerType === "touch" ? 8 : 3)) / b.height;
+        const n = pickPatch(lobar.patches, ray, gap);
+        if (n >= 0 || live.current.airwayPatchId >= 0) {
+          const clear = live.current.airwayPatchId === n || n < 0;
+          return choice(clear ? "All patches" : "Tissue patch " + (n + 1), () => {
+            if ((live.current.airwayPatchId ?? -1) >= 0) live.current.airwayTip?.set(undefined);
+            study(patchView(live.current.view, clear ? -1 : n));
+          });
+        }
+        return;
+      }
       if (live.current.ringSection && enlarged?.visible && selection?.key === "gut") {
         // Pick the visible section, even through an overlying faded loop.
         const hit = ray.intersectObject(enlarged)[0];
@@ -8288,6 +8341,7 @@ export function BodyView(props: Props) {
     const packetSteps = betaSteps(false);
     const releaseCell = studyFor("pancreas", signalStops[0].inside.view, "meal")!;
     const exampleAirway = studyFor("lungs", "bronchiole~activity", "run")!;
+    let openAirway: ReturnType<typeof chamber> | undefined;
     const inletCell = studyFor("pancreas", "islet~~~network", "meal")!;
     const inletStudy = studyFor("liver", signalStops[1].inside.view, "meal")!;
     let shown = -1;
@@ -8964,12 +9018,16 @@ export function BodyView(props: Props) {
               if (selection.key !== "muscle") material.uniforms.context.value = 0.18;
             }
             scene.add(enlarged);
-            const family = branchLens.current?.dataset.lobe ?? branchLens.current?.dataset.segment;
+            const family =
+              live.current.airwayPatchId !== undefined
+                ? selection.id
+                : (branchLens.current?.dataset.lobe ?? branchLens.current?.dataset.segment);
             if (family) {
               lobar = lobeWindow(meshes, family);
-              // A single branch already has a selected atlas mesh. Only the
-              // magnifier needs a separate wall around it.
-              if (lobar && !lobar.segment) scene.add(lobar.group);
+              // Ordinarily only the lens has the backing and attached patches.
+              // Enlarge this exact group for explicit inspection of the ends.
+              if (lobar && (!lobar.segment || live.current.airwayPatchId !== undefined))
+                scene.add(lobar.group);
             }
             // The center of a curved branch's bounding box can be empty space.
             // Place the small-target cue on the nearest actual vertex.
@@ -10998,12 +11056,21 @@ export function BodyView(props: Props) {
         }
       }
       if (lobar && enlarged) {
-        lobar.group.visible = !!branchLens.current && enlarged.visible;
+        const index = live.current.airwayPatchId;
+        lobar.group.visible = (!!branchLens.current || index !== undefined) && enlarged.visible;
         if (lobar.group.visible) {
           // Keep both views in the selected lobe's frame during a stride.
           enlarged.updateMatrixWorld();
           lobar.update(enlarged.matrixWorld, breath * Math.min(2, f.tidal / 500), breath, cycle.flow);
-          if (!lobar.segment) enlarged.visible = false;
+          if (index !== undefined) {
+            const sample = patchFilling(
+              patchPanel.current,
+              cycle,
+              index >= 0 ? live.current.airwayTip?.unit : undefined,
+            );
+            lobar.inspect(index, sample.fill * Math.min(2, f.tidal / 500), sample.flow);
+          }
+          if (!lobar.segment || index !== undefined) enlarged.visible = false;
         }
       }
       if (pull && enlarged) {
@@ -12205,6 +12272,24 @@ export function BodyView(props: Props) {
           );
         }
       }
+      const lungPatch = live.current.airwayPatchId;
+      if (
+        patchLens.current &&
+        lungPatch !== undefined &&
+        lungPatch >= 0 &&
+        lobar?.patches &&
+        lobar.group.visible &&
+        !mode
+      ) {
+        if (openAirway?.breaths !== f.breaths) openAirway = chamber(f.breaths, 0);
+        const unit = live.current.airwayTip?.unit ?? openAirway;
+        const small = responseSection("bronchiole");
+        exampleAirway.branch = unit;
+        small.update(f, 0, breath, "", 1, 0, false, exampleAirway, cycle);
+        centreOfPatch(lobar.patches, lungPatch, p, patchPose);
+        loupes ??= mealWindows(renderer, canvas);
+        loupes.part(camera, patchLens.current, lobar.group, lobar.bounds, 1, true, p, small);
+      }
       if (branchLens.current && enlarged && selection && (lobar || selection.key === "bronchi") && !mode) {
         const strength = breath * Math.min(2, f.tidal / 500);
         const example = live.current.airwayTip?.unit;
@@ -12554,6 +12639,7 @@ export function BodyView(props: Props) {
         (depth?.kind === "oxygen-loop" ? " circuitRoom" : "") +
         (showSurface ? " outerInspection" : "") +
         (lungPanel ? " dissection lungWall fittedRows" : "") +
+        (atPatches ? " atBranchEnds" : "") +
         (bowelPanel || renalPanel || brainPanel ? " dissection cycleWall" : "") +
         (depth?.kind === "reservoir" ? " bladderRoom" : "") +
         (depth?.kind === "capacity"
@@ -22225,6 +22311,7 @@ export function BodyView(props: Props) {
       )}
       {(airwayWindow || (organ === "lungs" && breathing)) &&
         !depth &&
+        !atPatches &&
         regionCue &&
         selection?.key === "bronchi" &&
         branchTo(branchId) === branchId &&
@@ -22326,10 +22413,52 @@ export function BodyView(props: Props) {
           onInput={scrubBreath}
         />
       )}
+      {atPatches && airwayPatchId >= 0 && state === "ready" && (
+        <button
+          className="branchLens patchLens"
+          ref={patchLens}
+          type="button"
+          aria-label="Inspect the airway feeding this patch"
+          onClick={() => {
+            setTube("section");
+            study(address("bronchiole", view));
+          }}
+        >
+          <i aria-hidden="true" />
+          <span>
+            Inspect tube <ChevronRight size={13} aria-hidden />
+          </span>
+        </button>
+      )}
+      {atPatches && state === "ready" && (
+        <BranchEnds
+          panel={patchPanel}
+          patch={airwayPatchId}
+          count={patchCount}
+          back={() => study(branchParent(view))}
+          select={(n) => {
+            if (airwayPatchId >= 0) props.airwayTip?.set(undefined);
+            study(patchView(view, n));
+          }}
+          narrow={props.airwayTip?.unit?.narrow ?? 0}
+          change={(n) => {
+            scrubBreath(airPhase.current);
+            props.airwayTip?.set(n);
+          }}
+          delay={() => {
+            const chosen = findPatch.current();
+            if (chosen < 0) return;
+            scrubBreath(betweenPeaks(chamber(props.frame.breaths, 40)));
+            props.airwayTip?.set(40);
+            study(patchView(view, chosen));
+          }}
+        />
+      )}
       {(breathing || lungPanel) && state === "ready" && (
         <BreathControls
           wall={lungWall ? "section" : lungPanel ? "surface" : undefined}
           panel={respiratoryBar}
+          tips={atPatches ? true : patchCount ? () => study(patchView(view)) : undefined}
           target={selection?.id ?? (airTarget === "diaphragm" ? "diaphragm" : "")}
           parts={tree ? [tree, ...options] : options}
           onChoose={(id) => study(lungWall ? lungView(view, id) : breathingView(id))}

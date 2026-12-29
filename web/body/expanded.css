@@ -8070,3 +8070,83 @@ dialog.circuitList {
     row-gap: 4px;
   }
 }
+
+/* Keep a selected tree in place. The visitor chooses to open its tips. */
+.lab.whole .airControl > .openBranchEnds,
+.lab.whole .branchEnds :is(button, select) {
+  border: 1px solid #52787e;
+  border-radius: 18px;
+  font: inherit;
+  font-size: clamp(11px, 3vw, 12px);
+  color: #bafff2;
+  background: #112633;
+  padding: 5px 10px;
+  min-height: 33px;
+  white-space: nowrap;
+}
+.lab.whole .airControl > .openBranchEnds {
+  position: absolute;
+  bottom: calc(100% + 5px);
+  left: 0;
+}
+.lab.whole .bodyScene.study.dissection.lungWall > .airControl .openBranchEnds {
+  inset: 0 0 auto auto;
+  max-width: 43%;
+}
+.lab.whole .branchEnds button:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+.lab.whole .airControl > .openBranchEnds:is(:hover, :focus-visible),
+.lab.whole .branchEnds button:enabled:is(:hover, :focus-visible) {
+  background: #9af3da;
+  color: #112633;
+}
+.lab.whole .bodyScene.atBranchEnds {
+  & > .airControl {
+    width: min(95%, 346px);
+    bottom: 44px;
+  }
+  & > .branchEnds {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(97%, 346px);
+    bottom: 77px;
+    z-index: 4;
+    display: grid;
+    gap: 5px;
+    & > div {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    & > div:last-child {
+      justify-content: center;
+      min-height: 20px;
+      gap: 13px;
+      font-size: 12px;
+      color: #ccdae3;
+      text-shadow: 0 1px 3px #07111d;
+    }
+    & select {
+      min-width: 0;
+      background: #13222f;
+      color: #fff;
+      flex: 1;
+    }
+    & output {
+      font: inherit;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: #e0f1ef;
+    }
+    &[data-flow="Filling"] output {
+      color: #93ecfc;
+    }
+    &[data-flow="Emptying"] output {
+      color: #ffbd78;
+    }
+  }
+}

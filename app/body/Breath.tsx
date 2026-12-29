@@ -23,6 +23,7 @@ export function updateBreath(control: HTMLDivElement | null, b: Breath) {
 }
 export function BreathControls({
   wall,
+  tips,
   panel,
   target,
   parts,
@@ -31,6 +32,7 @@ export function BreathControls({
 }: {
   panel: RefObject<HTMLDivElement | null>;
   wall?: "surface" | "section";
+  tips?: (() => void) | true;
   target: string;
   parts: Detail[];
   onChoose: (id: string) => void;
@@ -38,7 +40,7 @@ export function BreathControls({
 }) {
   return (
     <div ref={panel} className="airControl">
-      {wall !== "surface" && (
+      {wall !== "surface" && tips !== true && (
         <>
           <select
             aria-label="Inspect breathing structure"
@@ -53,7 +55,18 @@ export function BreathControls({
               </option>
             ))}
           </select>
-          <small>Fine branches illustrated</small>
+          {tips ? (
+            <button
+              type="button"
+              className="openBranchEnds"
+              onClick={tips}
+              title="See tissue at the ends of the illustrated branches"
+            >
+              Branch tips ›
+            </button>
+          ) : (
+            <small>Fine branches illustrated</small>
+          )}
         </>
       )}
       <BreathRange onInput={onInput} />

@@ -318,7 +318,10 @@ Drag open the liver and pancreas from their surfaces. A continuous gesture shoul
 
 ## Lungs
 
+**[Which tissue fills late?](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=activity~FJ2453~wall&cut=76&angle=surface&pose=0,0,1,0,0,0&still=1&phase=.38&full=1)** Use **Branch tips** and touch a pink patch. The tree stays fixed. Compare **Narrow 40%** with **Reopen** at the same breath phase. Try **See delay** with no patch selected to find the turn. The percentage describes one illustrated example. The mL reading covers both lungs.
+
 **[Open the moving lung](TOURS.md#lungs-and-oxygen)** Turn one lobe in the light. Watch the surface markings move with the lobe as it expands. Open the wall halfway. The cut exposes porous tissue and a wave along the tubes. Reverse the breath and look for a change of direction on the same branches. The named airways and lobes come from the atlas. Fine partitions are a scale illustration.
+
 **[Take a meal through the lung](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&trace=mealCirculating&angle=meal-route&bloodAt=.574&still=1&full=1).** Follow the blood past the pulmonary valve into the capillary and on to the mitral valve. The air sac window opens a local replay. Check that the meal marker stays in the blood while blue oxygen pairs cross. At zero meal time, the meal marker and the route window should be absent. The capillary is representative. It cannot track individual molecules through the atlas vessels.
 
 

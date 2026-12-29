@@ -2,15 +2,15 @@
 
 Read the [experience and quality principles](VISION.md) first. This page keeps the current work, next steps and acceptance checks together. Find an organ in [system coverage](COVERAGE.md) or open a working example in [things to try](TOURS.md).
 
-## Resume here · 29 December 2026
+## Resume here · 30 December 2026
 
-**Current work.** [Try Heat at the forearm](http://localhost:3016/body/?case=heat&dose=36&t=192) · [PR 941](https://github.com/vulbsti/BioSim/pull/941). Touch the forearm on the right of the screen. Switch to a leg. To follow a plume, tap it in the air beyond the skin.
+**Current work.** [Follow one lung branch to its tissue](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=activity~FJ2453~wall&cut=76&angle=surface&pose=0,0,1,0,0,0&still=1&phase=.38&full=1) · [PR 942](https://github.com/vulbsti/BioSim/pull/942). Try **Branch tips → See delay**. Check **Filling** against **Exhale**, then **Reopen** without moving the breath. Inspect the tube or tap a neighbouring patch.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Carry a named branch into a larger view of the tissue it supplies. Let a visitor touch a patch in place, narrow its small airway and compare the direction of air with the rest of the chest. Preserve the cut, phase and camera on return. A first version is being checked on phones and desktop.
+**Next visible work.** A first switch from Exercise to Meal or Water can pause the view for seconds. Measure the response to a click, when the new simulation reaches the page and the longest gaps between frames. Address the largest user-visible cause, keeping all the tissue detail. Review the four opening scenes in the process.
 
-**Verification so far.** The 940 suite passed 643 Body and 18 Pulse checks. The instrumented 939 walk passed the earlier forearm and route labels on this attempt and is continuing. The forearm miss reproduced independently after navigating the sweat duct. 38 focused checks passed. An incremental TypeScript run overflowed its stack, then the standard check passed with a fresh build cache. In the same 160-frame sweep the abdomen took 42 mouse taps before the change and none afterwards. Tested the same pose at phone width, including a neighbouring runoff trail. Verified body to forearm, leg, pore and back, and a separate off-body plume through evaporation and runoff on desktop and phone. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 940 suite passed 643 Body and 18 Pulse checks. The 939 browser walk has passed the two earlier stops and continues in the background. The 941 forearm and off-body plume checks passed on desktop and phone. 38 focused checks passed, including patch position, selection and local filling across every named segment. Tested phone and desktop picking via the visible end of the leader, a held narrowing comparison, entering the tube, a return through the cut and sharing the same patch. Also viewed 320-wide and landscape layouts. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Trace a small airway into a chosen patch of breathing tissue · [PR 942](https://github.com/vulbsti/BioSim/pull/942)
+
+Branch tips opens the tissue already visible in the small window. Touch a cluster to see its feeding airway, with the other patches translucent. Change the bore, compare the local filling direction with the two lungs and enter the tube. Revisit the same phase, cut and branch. The sample uses the local airway calculation. Patch positions, numbers and shapes are illustrations. The example does not change the volume of the whole breath.
 
 ### 29 December · Keep skin selectable while mist passes across a limb · [PR 941](https://github.com/vulbsti/BioSim/pull/941)
 

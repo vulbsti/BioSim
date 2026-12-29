@@ -131,6 +131,20 @@ export function lobeWindow(meshes: BodyMeshes, key: string) {
   return {
     group,
     segment: site,
+    patches,
+    inspect(index: number, local: number, flow: number) {
+      if (!patches) return;
+      const m = patches.material;
+      m.uniforms.inspect.value = true;
+      m.uniforms.chosen.value = index;
+      m.uniforms.local.value = local;
+      m.uniforms.flow.value = flow;
+      m.transparent = index >= 0;
+      m.depthWrite = index < 0;
+      // Keep the inactive tissue translucent around a clear inlet.
+      patches.renderOrder = index < 0 ? 0 : 3;
+      if (neighbours) neighbours.visible = index < 0;
+    },
     bounds: site ? tree.bounds : shell.bounds,
     update(matrix: T.Matrix4, strength: number, breath: number, flow: number) {
       group.matrix.copy(matrix);
