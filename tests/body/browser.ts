@@ -35164,6 +35164,19 @@ async function inspectLocalReplays(
     else await menu.selectOption("bite-7");
     await at(7);
     assert.equal(await pose(), held);
+    // The line and the magnified scene follow the actual selected piece.
+    // The body and the filling clock should not come along for the ride.
+    const marker = p.locator('[data-loupe="mouthful"][data-rect] > i');
+    const lead = () => marker.evaluate((e) => e.style.transform);
+    const seventh = await lead();
+    await menu.selectOption("bite-1");
+    await at(1);
+    assert.notEqual(await lead(), seventh);
+    assert.equal(await pose(), held);
+    await menu.selectOption("bite-7");
+    await at(7);
+    assert.equal(await lead(), seventh);
+    assert.equal(await seq.inputValue(), "374");
     await seq.fill("398");
     await p.locator("canvas[data-gullet=fill-189]").waitFor();
     await at(7);
@@ -35197,7 +35210,16 @@ async function inspectLocalReplays(
     await at(1);
     await click("Show outer wall");
     await menu.waitFor({ state: "hidden" });
+    // Menu removal can precede the next WebGL frame. Require the
+    // original time and identity of the rendered wall after that frame.
+    await p.locator("canvas[data-gullet=fill-106]:not([data-mouthful])").waitFor();
+    await marker.waitFor({ state: "hidden" });
+    await click("Show contents");
+    await menu.waitFor();
+    assert.equal(await menu.inputValue(), "");
     assert.equal(await cv.getAttribute("data-mouthful"), null);
+    assert.equal(await seq.inputValue(), "315");
+    assert.equal(await pose(), held);
   }
   {
     await p.goto(

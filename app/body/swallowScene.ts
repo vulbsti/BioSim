@@ -765,16 +765,20 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
 // Follow the first swallow down the open wall. At the inlet look
 // slightly down onto the landing area. Follow that surface through
 // the quicker series of subsequent swallows, including a backward seek.
-function arrivalWindow(s: number, drink: boolean, filling: boolean, level: number) {
+function arrivalWindow(s: number, drink: boolean, filling: boolean, level: number, held?: T.Vector4) {
   const bend = filling ? 1 : smooth(221, 304, s);
   const settle = filling ? 1 : smooth(287, 319, s);
   const rise = smooth(1131, 1191, level);
-  const landing = v3(30 + 25 * rise, level + 6.8 - 11 * rise, 70 - 24 * rise);
+  const landing = held
+    ? v3(held.x, held.y, held.z)
+    : v3(30 + 25 * rise, level + 6.8 - 11 * rise, 70 - 24 * rise);
   const anchor = filling ? landing.clone() : landmark(s, drink);
   const center = anchor.clone();
   center.y = Math.min(1447, center.y);
   center.lerp(landing, settle);
-  const scale = (drink ? 86 : 65) + (drink ? 8 : 18) * bend + (-25 + 26 * rise) * settle;
+  const scale = held
+    ? Math.max(35, 4.1 * held.w)
+    : (drink ? 86 : 65) + (drink ? 8 : 18) * bend + (-25 + 26 * rise) * settle;
   const axis = v3(-0.125 * bend, 0.49 * settle, 1);
   return { key: "mouthful", kind: "swallow", scale, point: anchor.toArray(), axis, center } as const;
 }
@@ -851,9 +855,11 @@ export function bodyEsophagus(stomach: T.BufferGeometry) {
         first ? s : undefined,
       );
     } else if (intake) intake.root.visible = false;
-    intake?.focus(filling && opening > 0 ? target : "");
+    const held = intake?.focus(filling && opening > 0 ? target : "");
     windowAt =
-      frame === null || opening === 0 ? undefined : arrivalWindow(s, drink, !!path, liquidLevel ?? 1131);
+      frame === null || opening === 0
+        ? undefined
+        : arrivalWindow(s, drink, !!path, liquidLevel ?? 1131, held);
     const inView = frame !== null && s + length > 0 && (drink || !initial || s < releaseAtInlet);
     food.visible = inView && !drink;
     sip.visible = inView && drink;
