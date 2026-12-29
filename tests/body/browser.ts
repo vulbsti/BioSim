@@ -36201,4 +36201,61 @@ async function inspectLocalReplays(
       assert.equal(await bar.getAttribute("aria-valuetext"), label);
     }
   }
+  {
+    const prior = p.viewportSize()!;
+    await p.setViewportSize({ width: 844, height: 390 });
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&still=1&trace=mealCirculating&angle=meal-route&pose=0,0,1,0,0,0&full=1&bloodAt=.05",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-blood-at]");
+    const rail = p.getByLabel("Scrub nutrient route");
+    const time = p.getByLabel("Experiment time");
+    const back = p.getByLabel("Previous nutrient stop");
+    const next = p.getByLabel("Next nutrient stop");
+    const check = async () => {
+      assert.ok(await p.evaluate(() => document.documentElement.scrollHeight <= innerHeight));
+      for (const el of [rail, time, back, next]) {
+        const box = (await el.boundingBox())!;
+        assert.ok(box.y >= 0 && box.y + box.height <= p.viewportSize()!.height);
+        assert.ok(box.x >= 0 && box.x + box.width <= p.viewportSize()!.width);
+      }
+      assert.equal(await time.inputValue(), "48");
+    };
+    await rail.waitFor();
+    assert.ok(await back.isDisabled());
+    await check();
+    const hop = async (key: string, span: string) => {
+      await next.click();
+      await cv.and(p.locator('[data-blood-at="' + (Number(key) / 1000).toFixed(5) + '"]')).waitFor();
+      assert.equal(await rail.inputValue(), key);
+      await p.locator("[data-trip-stop=active]").filter({ hasText: span }).waitFor();
+      await check();
+    };
+    await hop("235", "Liver in");
+    await click("Enter liver exchange");
+    await p.getByLabel("Scrub nutrient crossing").waitFor();
+    await click("Back to blood map");
+    await rail.waitFor();
+    assert.equal(await rail.inputValue(), "235");
+    await hop("331", "Liver out");
+    await hop("419", "Heart in");
+    await p.getByRole("button", { name: "Enter the tricuspid valve" }).waitFor();
+    await p.setViewportSize({ width: 568, height: 320 });
+    await p.waitForTimeout(452);
+    for (const [at, place] of [
+      ["518", "Lungs"],
+      ["633", "Lung veins"],
+      ["753", "Heart out"],
+      ["873", "Arteries"],
+      ["966", "Muscle"],
+    ]) {
+      await hop(at, place);
+    }
+    assert.ok(await next.isDisabled());
+    await back.click();
+    assert.equal(await rail.inputValue(), "873");
+    await p.setViewportSize(prior);
+  }
 }

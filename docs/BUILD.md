@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [One sugar crossing a living fold](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~bend!antrum%2521cutaway%2521flake!leaf-27321!open~leaf-27321~glucose-1000000&pose=-0.1085323,0.1213589,0.9866574,0,0,0&angle=gut-contact-track-bend&cut=100&phase=.33&full=1&still=1) · [PR 889](https://github.com/vulbsti/BioSim/pull/889). Use the previous arrow to see glucose enter. Step twice from there to see it leave. Tap the green or blue protein without moving the camera. Glucose entry shows the effect of local sodium availability.
+**Current work.** [Nine stops in blood](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&trace=mealCirculating&angle=meal-route&pose=0,0,1,0,0,0&full=1&bloodAt=.05) · [PR 890](https://github.com/vulbsti/BioSim/pull/890). Step to the liver and through the four heart valves. The gold rail changes position along the route. The clock below changes the meal minute.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** On a 844 by 390 viewport follow the nutrient route and try to hold the blood map and experiment clock together. Both sliders fall below the visible area. Check the body map during the turn into the liver and the handoff to a heart valve, then come back at the same instant.
+**Next visible work.** Advance from the aorta to the thigh. The liver and valves have moving sections, while the last window disappears at muscle. Show a tissue event there. Keep the same illustrative glucose site for the two insulin settings and preserve the return path. Revisit amino acids and the gut end of the route.
 
-**Verification so far.** The 888 suite passed 613 Body and 18 Pulse checks. The 888 browser walk is running with the corrected atrial view check. Verified the sample at both membrane centres, loss of the carriers for other nutrients, taps, two extra stops, the brush replay with sodium removed and the return path on desktop and a phone viewport. Checked the 12 heart views separately. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 888 suite passed 613 Body and 18 Pulse checks. The 888 browser walk is running with the corrected atrial view check. Checked the nine stops, return from liver exchange, last-stop behaviour, entry into muscle and a change of nutrient. Observed layouts at 568 × 320, 667 × 375, 844 × 390, 960 × 520 and in portrait. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Step between the nine nutrient stops without losing the meal clock · [PR 890](https://github.com/vulbsti/BioSim/pull/890)
+
+Each arrow holds one representative moment in the next or previous named stretch of the route. The same control works for amino acids. A sideways phone now has both sliders in reach, with the organ actions moved off the muscle label at narrow widths.
 
 ### 29 December · Open both faces of the absorptive cell on the selected villus · [PR 889](https://github.com/vulbsti/BioSim/pull/889)
 

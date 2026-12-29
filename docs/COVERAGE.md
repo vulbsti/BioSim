@@ -25,6 +25,8 @@ Track **anatomy → motion → inspection → connected response → reviewed** 
 
 ## Whole body
 
+**[Move one stop at a time on the blood map](TOURS.md#how-to-explore).** For glucose and amino acids, choose either neighbour of the displayed stop. A trip holds the meal minute and supports continuous scrubbing. Turning a phone sideways keeps both sliders available and moves the organ actions beside the body.
+
 The first experiment switch can still stall on a cold graphics context. In a loaded browser on integrated graphics the first visit to Meal spent several seconds waiting for new GPU programs. A repeat switch reused them. Early preparation of the esophagus and batching programs at draw time did not yield a consistent improvement. Keep these separate from the time to compute the experiment.
 
 All experiment selectors mark the body currently on screen. While a new run is being prepared the current choice holds. The highlighted tab changes with the experiment and its readings, including when another choice overtakes a slow request.

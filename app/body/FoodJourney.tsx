@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronRight, Pause, Play, RotateCcw, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, X } from "lucide-react";
 import type { MealBlood } from "./mealBlood";
 import type { Region } from "./organs";
 
@@ -148,6 +148,11 @@ type Trip = ReturnType<typeof useFoodJourney>;
 export function FoodJourney({ trip, blood, protein }: { trip: Trip; blood: MealBlood; protein: boolean }) {
   const { clock, playing, slider, index, available } = trip;
   const [, title, , pool, where] = stops[index];
+  // Stop inside the named stretch. At a boundary a valve may be
+  // closed or the sample still upstream of the tissue in the window.
+  function step(i: number) {
+    trip.seek(Math.round((stops[i][0] + (stops[i + 1]?.[0] ?? 1000)) / 2));
+  }
   const nutrient = protein ? "Amino acids" : "Glucose";
   const amount = blood[pool];
   const reading = amount > 0 && amount < 0.05 ? "<0.1" : amount.toFixed(1);
@@ -176,8 +181,21 @@ export function FoodJourney({ trip, blood, protein }: { trip: Trip; blood: MealB
       <button type="button" aria-label="Close nutrient replay" onClick={trip.close}>
         <X />
       </button>
+      <button
+        type="button"
+        aria-label="Previous nutrient stop"
+        title={stops[index - 1]?.[1]}
+        disabled={!available || !index}
+        onClick={() => step(index - 1)}
+      >
+        <ChevronLeft />
+      </button>
       <label>
-        <small>Replay</small>
+        <span aria-hidden="true">
+          {stops.slice(1).map(([at]) => (
+            <i key={at} style={{ left: at / 10 + "%" }} />
+          ))}
+        </span>
         <input
           style={{ "--at": clock.current / 10 + "%" } as React.CSSProperties}
           ref={slider}
@@ -190,6 +208,15 @@ export function FoodJourney({ trip, blood, protein }: { trip: Trip; blood: MealB
           onInput={(e) => trip.seek(+e.currentTarget.value)}
         />
       </label>
+      <button
+        type="button"
+        aria-label="Next nutrient stop"
+        title={stops[index + 1]?.[1]}
+        disabled={!available || index === stops.length - 1}
+        onClick={() => step(index + 1)}
+      >
+        <ChevronRight />
+      </button>
     </div>
   );
 }
