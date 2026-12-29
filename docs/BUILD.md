@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [From the blue exit to the liver](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=60&compare=retention&organ=gut&view=bend~bend!antrum%2521cutaway%2521flake!leaf-27321!open~leaf-27321~glucose-1000000-base&pose=-0.1085323,0.1213589,0.9866574,0,0,0&angle=gut-contact-track-bend&cut=100&phase=.45&full=1&still=1) · [PR 969](https://github.com/vulbsti/BioSim/pull/969). Choose **To portal vein**. Switch **Scan** to **Model**. Watch the gold veins brighten. **Open liver branches** and **One lobule** keep the same comparison. The percentages are the solids remaining in the stomach.
+**Current work.** [The landing in the body](http://localhost:3016/body/?case=meal&food=mixed&dose=75&live=1&still=1&t=48&organ=stomach&scope=body&view=surface~esophagus&angle=body-landing&pose=0,0,1,0,0,0&swallow=265&filling=165&fillFrom=route&arrival=1&mouthful=bite-7) · [PR 970](https://github.com/vulbsti/BioSim/pull/970). Nudge the lower clock slightly to the right. The selected group turns as it clears the inlet. Its lower faces wet first, then gleam and darken as the crest passes. Choose another bite and return without moving the body.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** The full Body run stopped on an old assertion that picking a bite must never move the magnifier. Verify all twelve magnified positions against the actual food and check that selection leaves the body and pieces in place. Then improve the visibility of the selected structure and blood route on phones.
+**Next visible work.** On small phones the selected name on the gut vessels can be reduced to a single letter. Keep the name, details and route to the liver or thoracic duct readable. Make clear how much glucose in the portal sample came from the meal.
 
-**Verification so far.** The 967 full suite stopped at an obsolete lens assertion. The remaining browser groups, WebGL fallback, Pulse and both oxygen journeys passed on 966. The whole walk is running on 968. A cold experiment change can take seconds. 42 targeted tests passed. Checked real pixel and reading changes in the route and liver, clock holds, time jumps, return and a fixed plot scale at 1366, 390 and 320 px. Continued from the villus to the lobule and compared views down to 320 px and in landscape. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 967 suite stopped on the old fixed-window check. The revised assembled-body check passed. A new full run on 970 and a full browser walk pinned to 968 are in progress. Cold switches can still take seconds. Checked the clump centres and magnified pieces for all twelve bites. Swept 661 samples for each of two inlet timings against the stomach volume and checked the vertex handoff. Reviewed twelve frames around the landing. Picked, scrubbed, entered, returned, restored and closed the wall at 1366, 390 and 320 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Meet the surface with the same nineteen torn fragments · [PR 970](https://github.com/vulbsti/BioSim/pull/970)
+
+The selected food in the body looked dry under liquid. Each face now uses the moving surface height and nearby pieces for wetting and shadow. The group turns on release and tilts on the passing crest. Keep the trailing pieces in the flexible passage until they clear the inlet. Replace the old fixed-window check with tests against the actual selected fragments and the untouched body coordinates. These are visual cues within the filling replay. The measured input and simulated digestion clocks are unchanged.
 
 ### 30 December · Keep the gastric input available on the route to the liver · [PR 969](https://github.com/vulbsti/BioSim/pull/969)
 
