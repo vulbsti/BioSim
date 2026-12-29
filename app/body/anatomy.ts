@@ -1,3 +1,4 @@
+import { portraitShade } from "./portraitShade";
 import { strideJointCount } from "./strideRig";
 import boneFits from "./boneFit.json" with { type: "json" };
 import muscleFits from "./muscleFit.json" with { type: "json" };
@@ -586,29 +587,7 @@ if(showPortrait && context>=0.){
   float collar=smoothstep(1308.,1496.,P.y+.24*min(168.,abs(P.x)))*max(side,back);
   float mantle=max(collar,smoothstep(1374.,1492.,P.y));
   shade=mix(shade,warm,mantle*.79);
-  // Keep these details in atlas coordinates as the head turns.
-    if(head>.001) {
-      float front=smoothstep(28.,58.,P.z);
-      float scale=1.-smoothstep(.7,2.8,length(fwidth(P)));
-      vec2 orbit=vec2(abs(P.x+.65)-30.4,P.y-1595.85);
-      float brow=orbit.y-(14.6-.016*orbit.x*orbit.x+.087*orbit.x);
-      float bed=1.-smoothstep(1.7,4.4,abs(brow)+.008*orbit.x*orbit.x);
-      float fiber=field(vec3(.45*orbit.x-.66*brow,brow*1.93,.2*P.z));
-      float hairs=smoothstep(.13,.96,fiber);
-      float arch=bed*front*smoothstep(-24.,-13.,orbit.x)*(1.-smoothstep(16.,27.,orbit.x));
-      float pores=field(P*2.9+.63*field(P*.34));
-      float flush=front*(1.-smoothstep(1.,24.,length(orbit-vec2(7.,-22.))));
-      float socket=front*(1.-smoothstep(7.,22.,length(orbit*vec2(.76,1.2))));
-      vec2 nostril=vec2(abs(P.x)-7.4,P.y-1558.6);
-      float nose=front*(1.-smoothstep(.75,4.2,length(vec2(nostril.x,1.51*nostril.y-.32*nostril.x))));
-      float grain=field(P*.138+pores*.58);
-      shade*=1.+head*(.066*(grain-.49)+.108*scale*(pores-.49));
-      shade+=vec3(.051,-.035,-.021)*flush;
-      shade*=1.-.21*socket-.46*nose;
-      shade=mix(shade,vec3(.175,.107,.087)*(.68+.67*light),arch*(.38+.56*mix(.42,hairs,scale)));
-      vec3 h=normalize(normalize(vec3(-.46,.62,.73))+v);
-      shade+=.053*pow(max(0.,dot(n,h)),21.)*(.64+.61*pores);
-    }
+  ${portraitShade}
     shade*=1.-.54*ao;
     shade*=1.-.56*smoothstep(.46,.98,behindEar);
   float alpha=mix(.054,.04,area)+.22*edgeLight;
@@ -1269,8 +1248,11 @@ if(atOutlet&&detail.x<14.5)discard;
    vec3 skin=mix(vec3(.37,.191,.144),vec3(.955,.725,.603),.14+.82*light)*(.935+.14*tissue);
    if(type==4){
      float lip=1.-smoothstep(1544.,1567.,P.y);
-     vec3 lid=mix(c,skin*.83,.77);
-     vec3 mouth=mix(c,skin*vec3(.87,.57,.57),.47);
+     float lidShade=smoothstep(1593.,1599.,P.y);
+     vec3 lid=mix(c,skin*(.865-.134*lidShade),.81);
+     float seam=1535.25-.004*P.x*P.x;
+     float crease=1.-smoothstep(.4,2.1,abs(P.y-seam));
+     vec3 mouth=mix(c,skin*vec3(.924,.715,.715),.82)*(.98-.178*crease);
      c=mix(lid,mouth,lip);
    }else if(type==9)c=mix(c,skin*vec3(1.,.89,.86),.52);
    else if(type==2){
@@ -3009,7 +2991,7 @@ export function paint(
       const activeSkin = (focus === "skin" && lens !== "Inside") || preview === "skin";
       const patch = activeSkin ? selectedSkin?.point : undefined;
       u.skinHeat.value.set(
-        activeSkin || heatMap
+        activeSkin || heatMap || portrait
           ? Math.min(1, Math.max(0, (f.skinFlow / Math.max(0.001, rest.skinFlow) - 1) / 0.48))
           : -1,
         heatMap ? -2 : selectedSkin?.anchor ? 1 : lens === "Activity" && focus === "skin" ? -1 : 0,

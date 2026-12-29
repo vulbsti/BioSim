@@ -6173,6 +6173,32 @@ test("the assembled body retains every selectable range, group and connection", 
   assert.equal(body.get("heart")!.material.depthWrite, true);
   const exerciseSkin = body.get("skin")!.material;
   assert.ok(exerciseSkin.depthTest && exerciseSkin.depthWrite);
+  // Hold motion and muscle flow fixed. The two skin cues must be
+  // independently driven by the frame, including at a shared pose.
+  const faceAt = (ratio: number, sweat: number) => {
+    paint(
+      body,
+      null,
+      { ...rest, muscleFlow: 7.68, skinFlow: rest.skinFlow * ratio, sweat },
+      rest,
+      0,
+      0,
+      -1,
+      "run",
+      false,
+    );
+    assert.ok(exerciseSkin.uniforms.showPortrait.value);
+    return (exerciseSkin.uniforms.skinHeat.value as T.Vector3).clone();
+  };
+  const dry = faceAt(1, 0.3);
+  const wet = faceAt(1, 7.5);
+  const warm = faceAt(1.16, 7.5);
+  assert.equal(dry.x, 0);
+  assert.equal(dry.x, wet.x);
+  assert.ok(wet.z > dry.z);
+  assert.ok(warm.x > wet.x);
+  assert.equal(warm.z, wet.z);
+  assert.deepEqual(faceAt(1, 0.3), dry);
   const firstSkin = body.skinDepth!;
   assert.ok(firstSkin.visible && firstSkin.material.depthWrite && !firstSkin.material.colorWrite);
   assert.equal(firstSkin.geometry, body.get("skin")!.geometry);
