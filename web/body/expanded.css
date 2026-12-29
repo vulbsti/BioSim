@@ -6342,6 +6342,14 @@ dialog.circuitList {
   .lab.whole:is([data-live-visit], :has(.wallStudy)):has(.bodyScene.study.maximized:not(.immersed)) {
     --rail: clamp(288px, 44vw, 415px);
     grid-template-rows: minmax(0, 1fr) 67px;
+    /* Keep this footer at the same height as in the neighbouring heart. The
+       stomach's wider standalone controls have their own minimum height. */
+    &:has(.stomachWall) {
+      grid-template-rows: minmax(0, 1fr) 67px;
+      & > footer {
+        min-height: 0;
+      }
+    }
     & > header {
       display: none;
     }
@@ -6352,9 +6360,11 @@ dialog.circuitList {
     & .bodyScene.study.maximized.gastricPanel:is(.stomachWall, :has(> canvas[data-tissue="cutaway"])) {
       grid-template-columns: minmax(0, 1fr) var(--rail);
       column-gap: 5px;
+      /* The camera lives under the organ in the left column. Only the
+         four occupied rows share the control column at every width. */
+      grid-template-rows: repeat(4, auto);
+      align-content: stretch;
       @media (min-width: 961px), (min-height: 521px) {
-        grid-template-rows: repeat(4, auto);
-        align-content: stretch;
         & > :is(.opening, .gastricCycle) {
           place-self: center;
         }
