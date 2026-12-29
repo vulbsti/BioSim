@@ -3,10 +3,10 @@ import { Vector3 } from "three";
 import { CHAMBERS, atPhase, type Chamber, type HeartCycle, type Valve, VALVES } from "../simulation/heart";
 import { valveOrigin } from "../pulse/valveSeat";
 import { inMovingHeart, heartCellAt } from "./ventricularPassage";
-import { chamberCenters, cutAt, fourChamberNormal, viewForValve } from "../pulse/section";
+import { chamberCenters, fourChamberNormal, viewForValve } from "../pulse/section";
 import { stroke } from "../pulse/model";
 import { pumpSteps } from "./beat";
-import { localHeartReading } from "./chamberSection";
+import { localHeartReading, chamberCut } from "./chamberSection";
 
 // Inlet and outlet lie at different depths. Keep a named opening in
 // view while the beat advances, even just after the leaflets close.
@@ -14,6 +14,14 @@ export function sectionValve(selected: string, opening: number) {
   const match = (id: Valve) =>
     opening >= 100 - viewForValve(id) - 5 &&
     opening <= 100 - viewForValve(id) + (id === "mitral" || id === "tricuspid" ? 7 : 5);
+  // The outlets appear at different depths. Identify the one the
+  // visitor has exposed, even before they know a valve's name.
+  if (!selected) {
+    return (["pulmonary", "aortic"] as const).find((id) => {
+      const centre = 100 - viewForValve(id);
+      return opening >= centre - 4 && opening <= centre + 1;
+    });
+  }
   const valve = VALVES.find((id) => id === selected);
   if (valve) return match(valve) ? valve : undefined;
   const chamber = CHAMBERS.find((id) => id === selected);
@@ -118,6 +126,9 @@ export function ChamberLabels({
               {valve[0].toUpperCase() + valve.slice(1)}
               <span> valve</span>
             </span>
+            {(valve === "pulmonary" || valve === "aortic") && (
+              <span>{valve === "pulmonary" ? "To lungs" : "To body"}</span>
+            )}
             <small />
           </button>
         </div>
@@ -149,9 +160,14 @@ function alignValve(
     y = (1 - point.y) * h * 0.5;
   const right = id === "aortic" || id === "mitral";
   const width = Math.min(133, Math.max(64, margin - 6));
-  const edge = right ? w - Math.max(width + 4, margin) : Math.max(width + 4, margin);
+  // On shallow screens the two chamber buttons leave too little room
+  // between them. Use the space beyond the column when available.
+  const outer = h < 280 && margin >= width + 151;
+  const gap = Math.max(width + 4, margin - (outer ? 147 : 0));
+  const edge = right ? w - gap : gap;
+  const fromFront = offset && (id === "pulmonary" || id === "aortic") && -eye.dot(anterior) > 0.958;
   if (
-    face < 0.92 ||
+    (!fromFront && face < 0.92) ||
     h < 150 ||
     size < 142 ||
     w < 240 ||
@@ -167,6 +183,7 @@ function alignValve(
   panel.style.width = w + "px";
   panel.style.height = h + "px";
   panel.dataset.small = String(width < 104);
+  panel.dataset.tight = String(!outer && h < 256);
   const live = !!cycle.open[id][Math.floor(t * cycle.samples) % cycle.samples];
   panel.dataset.open = String(live);
   const button = panel.querySelector("button")!;
@@ -279,7 +296,7 @@ export function alignChambers(
     panel.hidden = true;
     return;
   }
-  const height = cutAt(100 - opening),
+  const height = chamberCut(100 - opening),
     lift = (1 - stroke(cycle, t)) / 0.61;
   const full = Math.max(...Object.values(cycle.summary.endDiastolic));
   const labelWidth = Math.min(139, edge - 7);
@@ -315,6 +332,7 @@ export function alignChambers(
   panel.style.width = w + "px";
   panel.style.height = h + "px";
   panel.dataset.small = String(labelWidth < 112);
+  panel.dataset.corners = String(corners);
   panel.dataset.actions = String((!corners || h > 384) && h >= 282 && labelWidth >= 93);
   for (const { id, x, y, left, vent } of positions) {
     const node = panel.querySelector<HTMLElement>('[data-room="' + id + '"]')!;
@@ -325,14 +343,20 @@ export function alignChambers(
             ? h < 324
               ? 0.84
               : 0.895
-            : 0.16
+            : h < 324
+              ? 0.16
+              : 0.105
           : fromSurface
             ? vent
               ? 0.795
               : 0.36
             : vent
-              ? 0.755
-              : 0.266) * h,
+              ? h < 256
+                ? 0.812
+                : 0.755
+              : h < 256
+                ? 0.188
+                : 0.266) * h,
       startX = left ? w - edge : edge;
     button.style.width = labelWidth + "px";
     button.style.left = (left ? startX : startX - labelWidth) + "px";

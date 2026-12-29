@@ -3,7 +3,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import type { Chamber, HeartCycle } from "../simulation/heart";
 import { motion, lighting } from "../surfaces/light";
 import { valveNormal, valveOrigin } from "../pulse/valveSeat";
-import { sectionMotion, partId, chamberPartId, pickGLSL } from "../pulse/section";
+import { sectionMotion, partId, chamberPartId, pickGLSL, cutGLSL } from "../pulse/section";
 import { arterialPanels } from "./arteryWalls";
 import { pulmonaryLining } from "./pulmonaryOutlet";
 import { outflowAt } from "./arterialCycle";
@@ -54,6 +54,7 @@ function build(k: Outlet, shared: Record<string, T.IUniform>) {
       origin: { value: valveOrigin(k) },
       stretch: { value: 0 },
       projected: { value: -1 },
+      inSection: { value: 0 },
     },
     side: T.DoubleSide,
     transparent: true,
@@ -62,24 +63,27 @@ function build(k: Outlet, shared: Record<string, T.IUniform>) {
     ${sectionMotion}
     attribute vec3 full;
     uniform float stretch,squeeze,atrium;
-    varying vec3 P,N,E;
+    varying vec3 P,N,E,local;
     void main(){
       P=position;
       vec3 p=position+stretch*(full-position),n=normal;
       deform(p,n,squeeze,atrium);
+      local=p;
       vec4 q=modelViewMatrix*vec4(p,1.);
       E=-q.xyz;N=normalMatrix*n;gl_Position=projectionMatrix*q;
     }`,
     fragmentShader: `
     ${lighting}
     ${pickGLSL}
-    varying vec3 P,N,E;
+    varying vec3 P,N,E,local;
     uniform vec3 axis,origin;
-    uniform float keyId,liningId,projected;
+    ${cutGLSL}
+    uniform float keyId,liningId,projected,inSection;
     void main(){
       float h=dot(P-origin,axis);
       float lower=${k === "pulmonary" ? "-15.2" : "-11.8"};
       if(h<lower)discard;
+      if(inSection>.5 && (acrossCut(local)>0. || h>18. || length(P-origin-h*axis)>${k === "pulmonary" ? "21." : "17."}))discard;
       // At the hinge, a tap still identifies the valve. Beyond
       // its root the lining belongs to the artery.
       float selected=h>5.?liningId:keyId;
@@ -107,6 +111,17 @@ function build(k: Outlet, shared: Record<string, T.IUniform>) {
       float sparkle=pow(max(0.,dot(n,normalize(v+softKey))),26.);
       c*=.54+.42*max(0.,dot(n,softKey))+.11*base;
       c+=vec3(.94,.67,.5)*sparkle*(.22+.18*fine);
+      // In the cut, light the same root as in the chamber. Keep the cusps
+      // attached to the wall through ejection and clip both at the same plane.
+      if(inSection>.5){
+        float depth=-acrossCut(local);
+        float join=smoothstep(lower,lower+4.,h)*(1.-smoothstep(10.,18.,h));
+        if(join<.02)discard;
+        c*=.65+.35*exp(-depth*.074);
+        c+=vec3(.33,.155,.086)*(1.-smoothstep(.07,.9,depth));
+        gl_FragColor=vec4(c,emphasis(keyId)*join);
+        return;
+      }
       // During a section trace, reveal this same moving root beyond
       // the cut as the cell turns toward it. Let its far end fade.
       if(projected>=0.){
@@ -147,25 +162,33 @@ export function valveOutlets(shared: Record<string, T.IUniform>) {
       focus: string,
       inspect = false,
       trace?: number,
+      height?: number,
     ) {
-      group.visible = !!room;
-      if (!room) return;
-      const k = room[0] === "l" ? "aortic" : "pulmonary";
-      let m = roots.get(k);
-      if (!m) {
-        m = build(k, shared);
-        roots.set(k, m);
-        group.add(m);
+      const inSection = height !== undefined && !room;
+      group.visible = !!room || inSection;
+      if (!group.visible) return;
+      for (const mesh of roots.values()) mesh.visible = false;
+      for (const k of ["aortic", "pulmonary"] as const) {
+        if (room) {
+          if ((room[0] === "l") !== (k === "aortic")) continue;
+        } else if (height === undefined || height < (k === "aortic" ? -26 : -9) || height > 50) continue;
+        let m = roots.get(k);
+        if (!m) {
+          m = build(k, shared);
+          roots.set(k, m);
+          group.add(m);
+        }
+        m.visible = true;
+        const paint = m.material;
+        paint.uniforms.inSection.value = +inSection;
+        m.renderOrder = trace === undefined ? 0 : 57;
+        paint.uniforms.projected.value = trace === undefined ? -1 : T.MathUtils.smoothstep(trace, 0.48, 0.76);
+        paint.uniforms.stretch.value =
+          k === "aortic" ? outflowAt(c, t).stretch : smooth(7, 48, lungFlowAt(c, t).pressure);
+        const wall = k === "aortic" ? "aorta-lining" : "trunk-lining";
+        paint.uniforms.liningId.value = inspect && room?.endsWith("v") ? chamberPartId(wall) : partId(k);
+        paint.depthWrite = !focus || focus === k || focus === room || focus === wall;
       }
-      for (const mesh of group.children) mesh.visible = mesh === m;
-      const paint = m.material;
-      m.renderOrder = trace === undefined ? 0 : 57;
-      paint.uniforms.projected.value = trace === undefined ? -1 : T.MathUtils.smoothstep(trace, 0.48, 0.76);
-      paint.uniforms.stretch.value =
-        k === "aortic" ? outflowAt(c, t).stretch : smooth(7, 48, lungFlowAt(c, t).pressure);
-      const wall = k === "aortic" ? "aorta-lining" : "trunk-lining";
-      paint.uniforms.liningId.value = inspect && room.endsWith("v") ? chamberPartId(wall) : partId(k);
-      paint.depthWrite = !focus || focus === k || focus === room || focus === wall;
     },
     dispose() {
       for (const mesh of roots.values()) {

@@ -166,7 +166,7 @@ vec3 endocardium(vec3 p,vec3 E,vec3 N){
  float depth=smoothstep(9.,61.,length(E));
  return mix(c,vec3(.083,.012,.016),.73*depth);
 }
-uniform float deficit,highlight,chest,section,sideGlow,lensOn,roomKey,outletDepth,linedOutlet;
+uniform float deficit,highlight,chest,section,sideGlow,lensOn,roomKey,outletDepth,linedOutlet,sectionRoots;
 uniform vec3 seatCenter,seatNormal;
 uniform vec3 selectedCenter;
 
@@ -210,6 +210,16 @@ void main(){
  // From above the outlet, keep the inner arterial lining in place of
  // closed triangles on the outer atlas at the vessel attachment.
  if(outletDepth>.5&&dot(pos-seatCenter,seatNormal)>-outletDepth)discard;
+ // The closed ends of the two original atlas shells run through
+ // the working outlets. Only trim within the roots replaced in a cut.
+ if(sectionRoots>.5 && tissue>.5 && tissue<2.5){
+   bool left=tissue<1.5;
+   vec3 delta=pos-(left?vec3(${valveOrigin("aortic").toArray().join(",")}):vec3(${valveOrigin("pulmonary").toArray().join(",")}));
+   vec3 axis=left?vec3(${valveNormal("aortic").toArray().join(",")}):vec3(${valveNormal("pulmonary").toArray().join(",")});
+   float z=dot(delta,axis);
+   float r=length(delta-axis*z);
+   if(left?z> -11.&&z<10.&&r<12.7:z> -4.&&z<8.&&r<14.7) discard;
+ }
  // A second lining continues from this chamber into the artery. Trim
  // only the overlapping part of the simplified ventricular wall.
  if(linedOutlet>.5){
@@ -380,6 +390,7 @@ function prepareHeart(surface: T.BufferGeometry | null) {
     lensOn: { value: 0 },
     outletDepth: { value: 0 },
     linedOutlet: { value: 0 },
+    sectionRoots: { value: 0 },
     seatCenter: { value: new T.Vector3() },
     seatNormal: { value: new T.Vector3() },
     focus: { value: 0 },
@@ -661,6 +672,7 @@ function prepareHeart(surface: T.BufferGeometry | null) {
         inRoom?: Chamber;
         outlet?: Valve;
         linedOutlet?: "aortic" | "pulmonary";
+        rootCut?: number;
         externalRoot?: boolean;
       },
       cycle: HeartCycle,
@@ -679,6 +691,7 @@ function prepareHeart(surface: T.BufferGeometry | null) {
       // The arch's intact sleeve ends 13 mm behind its valve. Stop
       // the adjacent ventricular surface just inside that lining.
       uniforms.outletDepth.value = model.outlet ? (model.externalRoot ? 12.5 : 5) : 0;
+      uniforms.sectionRoots.value = +(model.rootCut !== undefined);
       uniforms.linedOutlet.value = model.linedOutlet === "aortic" ? 2 : +!!model.linedOutlet;
       const seat = lens ?? model.outlet ?? model.linedOutlet;
       if (seat) {
@@ -689,7 +702,7 @@ function prepareHeart(surface: T.BufferGeometry | null) {
       }
       const sectional = inside && !volumes;
       emphasize(lens ? detail : sectional ? chamberPartId(focus) : 0);
-      const planeHeight = sectional ? cutAt(wall) : 200;
+      const planeHeight = sectional ? (model.rootCut ?? cutAt(wall)) : 200;
       uniforms.plane.value = planeHeight;
       uniforms.section.value = +sectional;
       uniforms.selectedCenter.value.copy(chamberCenters[room]);

@@ -37392,4 +37392,52 @@ async function inspectLocalReplays(
     await click("Insulin arrival");
     await p.locator("canvas[data-tissue=insulin-arrival]").waitFor();
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.706&cut=62&still=1&full=1");
+    await ready();
+    const cv = p.locator('.bodyScene canvas[data-tissue="chambers"][data-camera]');
+    const beat = p.getByLabel("Scrub one heartbeat");
+    const cut = p.getByLabel("Open the heart wall");
+    const list = p.getByLabel("Inspect a heart structure");
+    const side = p.getByLabel("Heart viewpoint");
+    const markers = p.locator(".valveLabel");
+    await cv.waitFor({ timeout: 60000 });
+    const step = async (n: number, id: string, state: boolean) => {
+      await p.locator('.valveLabel[data-valve="' + id + '"][data-open="' + state + '"] button').waitFor();
+      assert.equal(await cut.inputValue(), String(n));
+    };
+    await step(62, "pulmonary", false);
+    for (const [n, id, to, inside] of [
+      [62, "pulmonary", "To lungs", "in-rv-pulmonary"],
+      [77, "aortic", "To body", "in-lv-aortic"],
+    ] as const) {
+      await beat.fill("706");
+      await cut.fill(String(n));
+      await step(n, id, false);
+      const tag = markers.getByRole("button", { name: "Inspect " + id + " valve" });
+      assert.ok((await tag.innerText()).includes(to));
+      assert.equal(await list.inputValue(), "");
+      await beat.fill("246");
+      await step(n, id, true);
+      const camera = await cv.getAttribute("data-camera");
+      await tag.click();
+      await p.locator('canvas[data-target="' + id + '"]').waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), camera);
+      assert.equal(await beat.inputValue(), "246");
+      assert.equal(await cut.inputValue(), String(n));
+      assert.equal(await list.inputValue(), id);
+      await click("Enter");
+      await side.waitFor();
+      assert.equal(await side.inputValue(), inside);
+      await click("Back to section");
+      await side.waitFor({ state: "detached" });
+      await step(n, id, true);
+      assert.equal(await beat.inputValue(), "246");
+      assert.equal(await cv.getAttribute("data-camera"), camera);
+      await list.selectOption("");
+    }
+    await cut.fill("93");
+    await markers.waitFor({ state: "hidden" });
+    await p.getByRole("group", { name: "Blood in the chambers" }).waitFor();
+  }
 }
