@@ -72,7 +72,7 @@ export function glandStudy(id: Case, mixed: boolean, parent: string, target: str
     {
       id: "juice",
       name: "Juice",
-      note: "Gastric juice flows up the pit into the liquid above the green mucus. The pale swirls show mixing. The colours and thickness are illustrative.",
+      note: "Juice flows up the pit. The pale swirls show mixing above the green mucus. The enlarged microbe is an example that travelled in with a swallow. The colours and thickness are illustrative.",
     },
   ];
   if (mixed)

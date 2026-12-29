@@ -840,6 +840,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         reuse?: boolean;
         companion?: boolean;
         atPits?: boolean;
+        besidePit?: boolean;
         follow?: boolean;
         below?: boolean;
         mark?: readonly number[];
@@ -1042,31 +1043,34 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
                               ? inset
                               : inStomach && w > 740
                                 ? w - Math.max(side * 0.5 + 16, w * 0.14)
-                                : opposite
-                                  ? spot.fromArray(item.point).project(camera).x < 0
-                                    ? w - inset
-                                    : inset
-                                  : mealPump
-                                    ? Math.min(w - Math.max(side * 0.5 + 8, 53), w * 0.83)
-                                    : leg
-                                      ? Math.max(w * 0.814, w * 0.5 + side * 0.67)
-                                      : together
-                                        ? i
-                                          ? w - together.left
-                                          : together.left
-                                        : bite || outlet
-                                          ? inset
-                                          : section
-                                            ? Math.min(w - side / 2 - 6, w * 0.68 + side * 0.33)
-                                            : item.below
-                                              ? w * 0.5 + (items.length < 2 ? 0 : (i ? 1 : -1) * side * 0.75)
-                                              : w / 2 +
-                                                (i ? 1 : -1) *
-                                                  (swallow
-                                                    ? Math.min(w * 0.32, w * 0.17 + side * 0.65)
-                                                    : blood
-                                                      ? w * 0.305
-                                                      : Math.min(w * 0.322, side * 0.65 + w * 0.152)),
+                                : item.besidePit
+                                  ? w - inset
+                                  : opposite
+                                    ? spot.fromArray(item.point).project(camera).x < 0
+                                      ? w - inset
+                                      : inset
+                                    : mealPump
+                                      ? Math.min(w - Math.max(side * 0.5 + 8, 53), w * 0.83)
+                                      : leg
+                                        ? Math.max(w * 0.814, w * 0.5 + side * 0.67)
+                                        : together
+                                          ? i
+                                            ? w - together.left
+                                            : together.left
+                                          : bite || outlet
+                                            ? inset
+                                            : section
+                                              ? Math.min(w - side / 2 - 6, w * 0.68 + side * 0.33)
+                                              : item.below
+                                                ? w * 0.5 +
+                                                  (items.length < 2 ? 0 : (i ? 1 : -1) * side * 0.75)
+                                                : w / 2 +
+                                                  (i ? 1 : -1) *
+                                                    (swallow
+                                                      ? Math.min(w * 0.32, w * 0.17 + side * 0.65)
+                                                      : blood
+                                                        ? w * 0.305
+                                                        : Math.min(w * 0.322, side * 0.65 + w * 0.152)),
           ),
           cy = Math.round(
             leaf

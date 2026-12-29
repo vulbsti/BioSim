@@ -121,6 +121,9 @@ export const sampleSteps = (target: string) =>
 // A surface selection remains in place until the visitor explicitly
 // enters. Only offer a solid-food sample when that meal is present.
 export function wetSample(d?: Study | null): "juice" | "lining" | "" {
+  // The sample belongs to swallowed material above the surface.
+  // A pit or a secreting cell alone is never a source of microbes.
+  if (d?.kind === "gland" && d.target === "juice") return "juice";
   if (!(d?.kind === "cutaway" && d.arrival === undefined) && !(d?.kind === "antrum" && !d.submerged))
     return "";
   return d.target === "juice" || d.target === "lining" ? d.target : "";
@@ -216,15 +219,17 @@ export function juiceStudy(id: Case, parent: string, target: string, sample?: st
     opening: "Open the mucus layer",
     back: byGel
       ? "Whole sample"
-      : parent.startsWith("barrier")
-        ? "Back to mucus"
-        : trackedPit(parent.split("~")[3])
-          ? "Back to stream"
-          : parent.startsWith("cutaway") && parent.split("~")[3] === "inside"
-            ? "Back to pool"
-            : parent.startsWith("cutaway")
-              ? "Back to cutaway"
-              : "Back inside",
+      : parent.startsWith("gland~")
+        ? "Back to gland"
+        : parent.startsWith("barrier")
+          ? "Back to mucus"
+          : trackedPit(parent.split("~")[3])
+            ? "Back to stream"
+            : parent.startsWith("cutaway") && parent.split("~")[3] === "inside"
+              ? "Back to pool"
+              : parent.startsWith("cutaway")
+                ? "Back to cutaway"
+                : "Back inside",
     title: chosen?.name ?? (byGel ? "Acid at the gel" : "Carried in gastric juice"),
     note:
       chosen?.note ??

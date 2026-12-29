@@ -37077,4 +37077,64 @@ async function inspectLocalReplays(
     assert.equal(await p.getByLabel("Inspect a protein sample").inputValue(), "5");
     assert.equal(await p.getByLabel("Scrub gastric secretion").inputValue(), "12");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=gland~antrum!cutaway!pit-1&angle=surface&phase=.12&still=1&pose=0,0,1,0,0,0&cut=72&full=1",
+    );
+    await ready();
+    const tube = p.getByRole("button", { name: "Return to Pit 1" });
+    const liquid = p.getByRole("button", { name: "Open the magnified current" });
+    const cv = p.locator("canvas[data-tissue=gland]");
+    await tube.waitFor();
+    await p.waitForTimeout(530);
+    const location = await cv.getAttribute("data-camera");
+    const size = await cv.boundingBox();
+    await click("Juice");
+    await p.locator('[data-loupe="gastric-fluid"][data-read=juice][data-rect]').waitFor();
+    await p.waitForTimeout(470);
+    assert.equal(await cv.getAttribute("data-camera"), location);
+    assert.deepEqual(await cv.boundingBox(), size);
+    const a = await tube.boundingBox(),
+      b = await liquid.boundingBox();
+    assert.ok(a && b && a.x + a.width < b.x);
+    await liquid.click();
+    const current = p.getByLabel("Scrub the current");
+    await current.waitFor();
+    await current.fill("69");
+    await click("Back to gland");
+    await liquid.waitFor();
+    await p.waitForTimeout(490);
+    assert.equal(await p.getByLabel("Open gastric gland").inputValue(), "72");
+    assert.equal(await p.getByLabel("Scrub gastric secretion").inputValue(), "12");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    assert.equal(await cv.getAttribute("data-camera"), location);
+    await liquid.click();
+    await current.waitFor();
+    assert.equal(await current.inputValue(), "69");
+    await click("Follow acid");
+    await click("Less bicarbonate");
+    await click("Whole sample");
+    await click("Back to gland");
+    await liquid.waitFor();
+    await click("Chief");
+    await liquid.waitFor({ state: "detached" });
+    await tube.waitFor();
+    await p.goto(
+      url +
+        "?case=drink&dose=600&t=48&organ=stomach&view=gland~antrum!cutaway!pit-1~juice&angle=surface&phase=.12&still=1&pose=0,0,1,0,0,0&cut=100&full=1",
+    );
+    await ready();
+    await liquid.waitFor();
+    await liquid.click();
+    await current.waitFor();
+    assert.equal(await p.getByRole("button", { name: "Meal fragment" }).count(), 0);
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=stomach&view=gland~antrum!cutaway!pit-1~juice&angle=surface&phase=.12&still=1&pose=0,0,1,0,0,0&cut=100&full=1",
+    );
+    await ready();
+    await tube.waitFor();
+    assert.equal(await liquid.count(), 0);
+  }
 }

@@ -109,6 +109,8 @@ Eight front and seven rear selections on the body and in Parts, action cues for 
 
 **[Where does the liquid on the fold come from?](TOURS.md#mouth-and-stomach)** The descent looks across a bank of folds. At **By folds**, the **Juice source** label follows the opening of Pit 8 on the moving lining. Compare a meal with water. Tap to see the gland beneath that spot, then follow the pale film. The opening is an enlarged example. Its pace and size do not measure acid output.
 
+Selecting **Juice** opens a live view of the swallowed material above the lining. **In liquid** opens that magnified current. The pair beside the mucus and the one passing above it are illustrative. The gland and its secretion do not supply these microbes. Check that the magnifier clears with no meal or drink. Each local replay keeps its own position while the experiment time stays fixed.
+
 Open either circle for a protein sample. The close-up shows one successful cut. At the held minute, the rows show ten equal portions of the remaining protein, with the selected one outlined. Under the pH 4 assumption you see pH 2 for comparison. Replaying the cut leaves those rows untouched. Changing meal time updates them.
 
 In **One gland**, select **Juice** to follow fluid through both branches and out into the contents above the mucus. Check a mixed meal, a drink and just the coating. At **Food level** select a strand through the fluid. Compare the same numbered portion under the two fixed pH assumptions. Opening the comparison keeps the position of the gland and its controls. A local release moves the material without changing the amount of protein cut.

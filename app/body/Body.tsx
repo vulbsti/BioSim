@@ -2012,7 +2012,8 @@ export default function Body() {
     }
     if (
       (depth?.kind === "cutaway" && next.startsWith("gastric-fluid~cutaway")) ||
-      (depth?.kind === "antrum" && contactAt !== undefined && next.startsWith("gastric-fluid~antrum"))
+      (depth?.kind === "antrum" && contactAt !== undefined && next.startsWith("gastric-fluid~antrum")) ||
+      (depth?.kind === "gland" && contactAt !== undefined && next.startsWith("gastric-fluid~gland"))
     ) {
       const sample = studyFor("stomach", next, id, mixed);
       const current = clockFor(replays, sample, false);
