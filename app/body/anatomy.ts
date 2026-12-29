@@ -190,7 +190,7 @@ varying float support;
 #endif
 attribute float lobe;
 #ifdef LUNG
- varying float atLobe;
+ varying float atLobe, beltLevel;
 #endif
 #ifdef SHADED
  attribute float contact;
@@ -321,6 +321,9 @@ mainSupply=coronaryPath;
     } else p+=normal*(.51+.82*(1.-smoothstep(742.,1220.,p.y)))*width;
  }
  #endif
+ #ifdef LUNG
+ beltLevel=p.y;
+ #endif
  #ifdef CHEST
  p+=chestShift.xyz*(chestMotion.x/16.);
  chestPart=chestShift.w;
@@ -426,7 +429,7 @@ uniform bool showPortrait, quietPortrait, showPituitary, showInlet;
 #ifdef LUNG
 ${pleuralLight}
 uniform float lungCut,servedLobe;
-varying float atLobe;
+varying float atLobe, beltLevel;
 #endif
 #ifdef CRANIAL
 uniform float brainClip;
@@ -436,6 +439,9 @@ uniform float neckOpacity;
 #endif
 #ifdef KIDNEY
 uniform vec2 renalClip;
+#endif
+#if defined(LUNG) || defined(BRONCHUS)
+uniform vec4 belt;
 #endif
 uniform vec2 signalCue;
 #ifdef PANCREAS
@@ -463,6 +469,25 @@ void main(){
  if(P.z>(P.x>0.?renalClip.x:renalClip.y))discard;
  #endif
  #ifdef LUNG
+ if(belt.w>.5){
+   // One soft band at the chest plane. Pigment follows the deformed
+   // surface. It carries a single value on each side, no local pixels.
+   bool right=P.x<0.;
+   float rise=right?belt.x:belt.y;
+   float plane=abs(beltLevel-1277.);
+   float band=1.-smoothstep(7.,31.,plane);
+   vec3 hue=right?vec3(.20,.93,.92):vec3(1.,.65,.18);
+   float light=clamp(.60+.4*dot(n,normalize(vec3(-.35,.63,.57))),.25,1.);
+   float grain=field(.28*P+.35*field(.95*P));
+   float rim=smoothstep(.68,1.,edge);
+   vec3 wall=vec3(.87,.40,.38)*(light*(.65+.5*grain)+.35*edge);
+   vec3 tint=mix(vec3(.07,.13,.20), hue, .10+.90*rise)*(.57*light+.38*grain+.38);
+   vec3 paint=mix(wall,tint,band)+hue*.61*exp(-abs(plane-23.)*1.2)+rim*.14;
+   float focus=belt.z*sign(P.x)<-.5?.21:1.;
+   float cover=mix(.21+.18*light+.38*edge,.41+.3*light,band);
+   gl_FragColor=vec4(paint,cover*focus);
+   return;
+ }
  if(context<0.&&abs(atLobe-servedLobe)<.25){
   // Tissue served by the chosen bronchus. Keep the whole lobe in
   // context, with no estimate of a segment's share of ventilation.
@@ -1264,6 +1289,13 @@ if(atOutlet&&detail.x<14.5)discard;
    return;
  }
  #endif
+ #ifdef BRONCHUS
+ if(belt.w>.5){
+   // Keep the visible branches in the background of the observation.
+   float other=1.-smoothstep(-22.,-5.,P.x*belt.z);
+   c=mix(c*.72,vec3(.108,.148,.186)+c*.11,other);
+ }
+ #endif
  if(signalCue.y>0.){
    vec3 light=vec3(.09,.93,.82)*(.26+.32*max(0.,dot(n,normalize(vec3(-.43,.6,.74))))+.5*edge);
    c=mix(c,c*.85+light,signalCue.y);
@@ -1903,6 +1935,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
         shell: { value: -1 },
         lungCut: { value: 200 },
         servedLobe: { value: 0 },
+        belt: { value: new T.Vector4(0, 0, 0, 0) },
         brainClip: { value: 200 },
         renalClip: { value: new T.Vector2(200, 200) },
         context: { value: 0 },

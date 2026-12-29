@@ -320,6 +320,8 @@ Drag open the liver and pancreas from their surfaces. A continuous gesture shoul
 
 ## Lungs
 
+**[Can one breath hide a difference?](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=activity~belt&angle=surface&pose=0,0,1,0,0,0&still=1&phase=.42&full=1)** The two bands follow fictional regional impedance readings. Tap a side or scrub the graph to see the timing at the same chest level. **Whole only** removes both readings and colors without moving the camera or changing the model volume. The branch restriction below is a separate experiment.
+
 **[Which tissue fills late?](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=activity~FJ2453~wall&cut=76&angle=surface&pose=0,0,1,0,0,0&still=1&phase=.38&full=1)** Use **Branch tips** and touch a pink patch. The tree stays fixed. Compare **Narrow 40%** with **Reopen** at the same breath phase. Try **See delay** with no patch selected to find the turn. The percentage describes one illustrated example. The mL reading covers both lungs.
 
 **[Open the moving lung](TOURS.md#lungs-and-oxygen)** Turn one lobe in the light. Watch the surface markings move with the lobe as it expands. Open the wall halfway. The cut exposes porous tissue and a wave along the tubes. Reverse the breath and look for a change of direction on the same branches. The named airways and lobes come from the atlas. Fine partitions are a scale illustration.

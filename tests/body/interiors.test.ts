@@ -21638,3 +21638,35 @@ test("Sodium and glucose enter together, then only the ions visit the lateral pu
     s.dispose();
   }
 });
+
+import { exampleBelt, beltAt } from "../../app/simulation/regionalBreath";
+import { signalView, sideView } from "../../app/body/LungSignals";
+
+test("A regional breath can still rise when its partner falls. Neither local reading is computed from tidal volume", () => {
+  assert.equal(beltAt(undefined, 0.42), undefined);
+  const split = beltAt(exampleBelt, 0.42)!;
+  assert.equal(split.left.trend, 1);
+  assert.equal(split.right.trend, -1);
+  assert.ok(Math.abs(split.left.height - 0.724) < 1e-8);
+  assert.ok(Math.abs(split.right.height - 0.798) < 1e-8);
+  const other = beltAt({ left: exampleBelt.right, right: exampleBelt.left }, 0.42)!;
+  assert.deepEqual(other.left, split.right);
+  assert.deepEqual(other.right, split.left);
+  for (const phase of [0, 1]) {
+    for (const signal of Object.values(beltAt(exampleBelt, phase)!)) {
+      assert.equal(signal.height, 0);
+      assert.equal(signal.trend, 0);
+    }
+  }
+  assert.equal(beltAt(exampleBelt, 0.55)!.left.trend, 0);
+  assert.equal(beltAt(exampleBelt, 0.3)!.right.trend, 0);
+});
+
+test("A belt observation does not survive its removal or become a branch setting", () => {
+  assert.equal(signalView(sideView("left"))?.side, "left");
+  assert.equal(signalView(sideView("left", "left"))?.side, undefined);
+  assert.equal(signalView(sideView("right", "left"))?.sample, exampleBelt);
+  assert.equal(signalView("activity~breath-total")?.sample, undefined);
+  for (const view of ["activity", "activity~FJ2453~wall", "activity~belt-left~wall", "activity~belt-other"])
+    assert.equal(signalView(view), undefined);
+});

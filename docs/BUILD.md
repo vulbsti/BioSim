@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Follow sodium at the lining](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~bend!antrum%2521cutaway!leaf-27321!open~leaf-27321~glucose-1000000-sodium&angle=gut-contact-track-bend&cut=100&phase=.21&full=1&still=1) · [PR 958](https://github.com/vulbsti/BioSim/pull/958). Use the step arrows. Two blue ions accompany the gold ring into the cell. Watch the ring head toward its own exit while three blue ions leave at the purple pump. Step once more to count the pink ions returning. **Clear** restores the glucose steps at the same time.
+**Current work.** [Compare the two sides at end inhale](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=activity~belt&angle=surface&pose=0,0,1,0,0,0&still=1&phase=.42&full=1) · [PR 959](https://github.com/vulbsti/BioSim/pull/959). The right signal is falling and the left is still rising. Tap either side of the chest, slide across the traces and use **Whole only**. Only a total remains. Use **Add belt** and **Catch the lag** to return to the split.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Use the lungs to connect a prepared regional observation with a visible body response. Show what a whole-breath result can and cannot locate. Keep a regional signal separate from the existing airway diameter experiment. Check that removing the local sample removes its visual effect.
+**Next visible work.** Correct a blocked pick near the base of the open duodenal villus. Check whether the denser translucent leaves can intercept a tap on the exposed vessel. Then let people reach regional lung timing through Body inputs and the body view without losing the breath.
 
-**Verification so far.** The full 954 suite passed 653 Body and 18 Pulse checks. The 958 suite is running. After fixing the muscle handoff, the remaining browser groups are running separately on 957. The first experiment switch can still take several seconds on integrated graphics. Nine tests cover pump binding and return, wet tissue, selection, differences between nutrients, continuous paths, angles and rewind. At 1366, 390 and 320 px picked the pump, held the view, stepped through both directions of exchange, reopened a link and changed to fat. Verified brush, nucleus, exit and blood picking on the updated villus. Reviewed the first bend and a later fold. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 958 suite found one failed pick near the villus base after 654 Body checks passed. The remaining 957 browser groups are running. The first experiment switch can still take seconds on integrated graphics. Nine targeted checks passed for the airways, belt samples and removal. At 1366, 390 and 320 px tested entry, end inhale, both lungs via the canvas, camera hold, shared link, removing and adding the readings, dragging to a peak and returning to airways. Reviewed small-screen and wide renders. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Inspect two regional signals at the same point in a breath · [PR 959](https://github.com/vulbsti/BioSim/pull/959)
+
+Show an illustrative pair of chest belt signals across the moving lung surfaces. Compare timing relative to each side’s own peak. Pick either lung in place, move along the graph, remove the readings or return to airways with the current breath held. Keep the model’s whole volume and the separate small-airway experiment independent of these fictional readings.
 
 ### 30 December · Follow sodium and glucose through their separate exits at a villus · [PR 958](https://github.com/vulbsti/BioSim/pull/958)
 

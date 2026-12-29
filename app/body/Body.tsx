@@ -1,3 +1,4 @@
+import { signalNote } from "./LungSignals";
 import { heldBrush } from "./brushStudy";
 import { movingAttachment, pullSites } from "./MusclePull";
 import { fatStudy } from "./lipids";
@@ -4153,7 +4154,8 @@ export default function Body() {
                                 ? "Blue travels in and amber travels out. Drag through a breath and pick a branch. The volume covers both lungs."
                                 : view.split("~")[2] === "wall"
                                   ? "Each pink cut follows a lobe. Touch it to find its airways, or pick an exposed branch and enter it. The fine tips and tissue grain are illustrations."
-                                  : "Watch the diaphragm descend as the lungs fill. Drag through a breath to reverse the flow. Tap an airway to follow its movement."
+                                  : (signalNote(view) ??
+                                    "Watch the diaphragm descend as the lungs fill. Drag through a breath to reverse the flow. Tap an airway to follow its movement.")
                               : brainBlood
                                 ? "Fade the surface and pick an artery. The pulse follows each heartbeat. Brighter pulses mean more oxygen delivered to the whole brain."
                                 : focus === "heart" && preview && !watch
