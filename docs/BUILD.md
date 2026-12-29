@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Touch a vessel through the cut](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~leaf-27321&angle=beside-leaf-27321&pose=0,0,1,0,0,0&phase=1&still=1&cut=100&full=1) · [PR 960](https://github.com/vulbsti/BioSim/pull/960). Tap the green lymphatic toward the base, then the red blood loop at the tip. Try sliding back toward Surface. A region that is still covered should stop responding as a vessel. When resizing the stomach outlet, a wide-screen caption should leave the controls clear.
+**Current work.** [From the chest to one lung](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&scope=body&live=1&still=1&phase=.42&view=activity~belt) · [PR 961](https://github.com/vulbsti/BioSim/pull/961). Choose **Frame chest** and **Catch the lag**, pick a side, then **Enter**. Remove the belt with **Whole only**. Returning to the body should preserve that choice, camera and phase. Find the example in **Inputs → Lungs** during any experiment.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Bring the two regional lung signals into Body inputs and the chest view. Preserve the breath and position on removal and while choosing a side, then check the return from the enlarged lungs.
+**Next visible work.** Connect a prepared observation of how much solid meal remains to the moving stomach and its downstream effects. Compare at the same meal, camera and minute. Distinguish the recorded marker, interpolation, simulated nutrient split and a local replay. Include an unchanged water case.
 
-**Verification so far.** The full 958 suite flagged a blocked pick at the villus base. The 957 browser pass reproduced a caption blocking the stomach on resize. Both are addressed here. The remaining groups are running on 959. The first experiment switch can still take seconds on integrated graphics. All 26 villus tests passed. At 1366, 390 and 320 px selected lymph and blood via the canvas without moving it. Resized the outlet from 320 × 560 through three landscape sizes and back to portrait, tested both fragments and the return from Watch sorting. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 960 unit suite and the remainder of the 959 browser walk are running. The first experiment switch can still take seconds on integrated graphics. At 1366, 390 and 320 px checked the input choices, a tap on the chest, entry, removal, exact return and restoration from the airway selector. Reviewed the same change from a mixed meal and checked that the legibility of the framed chest survives a short portrait viewport. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Carry the example chest belt into the body and back · [PR 961](https://github.com/vulbsti/BioSim/pull/961)
+
+Compare a total with two fictional chest belt signals from Body inputs. Keep the bands, graph and selection in the chest while the experiment stays put. An explicit visit from the abdominal experiment now includes the chest and retains the lung surfaces. Respect removal when returning from the enlarged lungs. Keep the band visible above the plot on a short phone.
 
 ### 30 December · Reach the selected tissue through translucent neighbours and on compact screens · [PR 960](https://github.com/vulbsti/BioSim/pull/960)
 

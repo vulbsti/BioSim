@@ -357,6 +357,8 @@ Select a named airway above the cut. Look for the fine tips in the receiving tis
 
 Breath phase, tidal volume and aggregate exchange → air entering, oxygen entering blood and carbon dioxide returning to air. Continue to the heart.
 
+**[From a local observation to the chest](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&scope=body&live=1&still=1&phase=.42&view=activity~belt)** The **Lungs** example in Body inputs adds an illustrative pair of impedance curves to the current experiment. Try it from a Meal close-up and from Exercise. The sampled region should stay on the lungs as the chest turns. Remove the belt in the organ and come back to verify that both traces and their colors are still absent.
+
 <details>
 <summary>Detailed inventory</summary>
 

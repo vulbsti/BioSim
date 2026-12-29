@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { exampleBelt, type BeltSample, type beltAt } from "../simulation/regionalBreath";
 
 type Side = keyof BeltSample;
@@ -129,4 +130,100 @@ export function showSignals(
     const label = (trend > 0 ? "↗ " : trend < 0 ? "↘ " : "– ") + Math.round(height * 100) + "%";
     if (entry.textContent !== label) entry.textContent = label;
   }
+}
+
+export type LungInput = {
+  reading: ReturnType<typeof signalView>;
+  inOrgan: boolean;
+  show: (target: string) => void;
+};
+
+function peakAt(samples: readonly number[]) {
+  const index = samples.indexOf(Math.max(...samples));
+  return Math.round((100 * index) / (samples.length - 1)) + "%";
+}
+
+export function LungInputs({
+  control,
+  tidal,
+  close,
+  pending,
+}: {
+  control: LungInput;
+  tidal: number;
+  close: () => void;
+  pending: boolean;
+}) {
+  const [showBelt, include] = useState(control.reading ? !!control.reading.sample : true);
+  return (
+    <div className="inputFocus beltInput">
+      <div className="inputOptions" role="group" aria-label="Available breath readings">
+        <button type="button" aria-pressed={!showBelt} onClick={() => include(false)}>
+          Whole breath
+        </button>
+        <button type="button" aria-pressed={showBelt} onClick={() => include(true)}>
+          With belt
+        </button>
+      </div>
+      <div className="inputMoment">This experiment · {Math.round(tidal)} mL per breath · model</div>
+      <h3>Do both sides fill together?</h3>
+      {showBelt ? (
+        <>
+          <div className="beltKeys">
+            <span className="right">Right peak · {peakAt(exampleBelt.right)}</span>
+            <span className="left">Left peak · {peakAt(exampleBelt.left)}</span>
+          </div>
+          <svg
+            className="beltPreview"
+            viewBox="0 0 100 30"
+            preserveAspectRatio="none"
+            role="img"
+            aria-label="Two chest belt signals over one breath"
+          >
+            <polyline className="right" points={tracePoints(exampleBelt.right)} />
+            <polyline className="left" points={tracePoints(exampleBelt.left)} />
+          </svg>
+          <small>Peak times as a percentage of the breath</small>
+          <p>
+            The right side peaks first. The two fictional belt signals are each scaled to their own peak. They
+            cover one chest level and can’t identify a narrow airway.
+          </p>
+          <a
+            className="inputSource"
+            href="https://thorax.bmj.com/content/early/2016/09/05/thoraxjnl-2016-208357"
+            target="_blank"
+            rel="noreferrer"
+          >
+            How the belt works (EIT) ↗
+          </a>
+        </>
+      ) : (
+        <p>
+          One volume covers both lungs. It gives no timing for either side alone. With just this value, the
+          chest will have no colored bands.
+        </p>
+      )}
+      <div className="inputApply">
+        <button
+          type="button"
+          className="inputGo"
+          disabled={pending}
+          onClick={() => {
+            const next = showBelt
+              ? control.reading?.side
+                ? sideView(control.reading.side)
+                : "activity~belt"
+              : "activity~breath-total";
+            control.show(next);
+            close();
+          }}
+        >
+          {control.inOrgan ? "Show on lungs" : "Show in body"} →
+        </button>
+      </div>
+      <small className="inputHint">
+        Switch readings without changing the experiment. The belt is local to this view.
+      </small>
+    </div>
+  );
 }

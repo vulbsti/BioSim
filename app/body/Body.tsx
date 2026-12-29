@@ -1,4 +1,4 @@
-import { signalNote } from "./LungSignals";
+import { signalNote, signalView } from "./LungSignals";
 import { heldBrush } from "./brushStudy";
 import { movingAttachment, pullSites } from "./MusclePull";
 import { fatStudy } from "./lipids";
@@ -3853,6 +3853,13 @@ export default function Body() {
       if (replay.filling) replay.seeInside(false);
       else replay.lookAt("route");
     }
+    // Returning from the same breathing study must not resurrect a
+    // discarded belt sample or switch back to the other lung.
+    if (
+      entered === "lungs" &&
+      (signalView(view) || (signalView(enteredPatch.current) && view === "activity"))
+    )
+      enteredPatch.current = view;
     inspect(entered, true);
     pinSection(pin);
   }
@@ -4151,7 +4158,8 @@ export default function Body() {
                             (carrying ? deliveryIntro : pumping ? pumpIntro : step?.note) ??
                             (breathing
                               ? preview
-                                ? "Blue travels in and amber travels out. Drag through a breath and pick a branch. The volume covers both lungs."
+                                ? (signalNote(view) ??
+                                  "Blue travels in and amber travels out. Drag through a breath and pick a branch. The volume covers both lungs.")
                                 : view.split("~")[2] === "wall"
                                   ? "Each pink cut follows a lobe. Touch it to find its airways, or pick an exposed branch and enter it. The fine tips and tissue grain are illustrations."
                                   : (signalNote(view) ??
@@ -4676,6 +4684,19 @@ export default function Body() {
   const visitingFromHome = liveStage && (entered || watch) && !!focus && !preview;
   const bodyInputs = (
     <Inputs
+      breath={{
+        reading: focus === "lungs" && !depth ? signalView(view) : undefined,
+        inOrgan: focus === "lungs" && !preview,
+        show: (target) => {
+          if (focus === "lungs" && !step && (!preview || !watch)) study(target);
+          else {
+            // An explicit request from an abdominal experiment should
+            // include the chest. Selecting inside a lung keeps the camera.
+            if (id === "meal" || id === "drink") enterInside.current?.showBody(id);
+            locate("lungs", target);
+          }
+        },
+      }}
       probe={{
         current: depth?.esophagus?.kind,
         moment: depth?.esophagus ? clip?.current : undefined,
@@ -4740,7 +4761,7 @@ export default function Body() {
       pause={pauseClocks}
       change={(next) => {
         if (arteryInput(next) && !arteryInput(data.trial) && !focus && !watch)
-          enterInside.current?.keepExerciseView();
+          enterInside.current?.showBody("run");
         compare(next);
         if (!focus) {
           pick(null);

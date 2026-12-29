@@ -841,6 +841,8 @@ At minute 60, compare the [pancreatic islet](http://localhost:3016/body/?case=me
 
 ## Lungs and oxygen
 
+[Where and when does each side fill?](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&scope=body&live=1&still=1&phase=.42) · Open **Inputs → Lungs**. Compare **Whole breath** with **With belt**. Choose **Show in body**, then **Frame chest**. The shaded bands show relative readings from a single level. Try **Catch the lag**, select a lung, then **Enter**. Switch to **Whole only** before returning to the body. The total stays, and the side readings are gone.
+
 [Compare two sides of a breath](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=activity&angle=surface&pose=0,0,1,0,0,0&still=1&phase=.22&full=1) · Select **Compare sides**, then **Catch the lag**. The volume reads end inhale. One belt trace is already falling and the other still rising. Slide on the graph. Touch a lung to isolate it, then use **Whole only**. Which side's timing can you still tell from the combined volume?
 
 [Follow one airway into the tissue](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=activity~FJ2453~wall&cut=76&angle=surface&pose=0,0,1,0,0,0&still=1&phase=.38&full=1) · Select **Branch tips** and try **See delay**. The tubes in the wider tree turn gold on exhalation. The highlighted patch is still filling. **Reopen** leaves the breath still so you can compare the two directions. Try **Inspect tube → Compare sacs**, return to the same patch, then pick a neighbour. The pink patches and their numbers are illustrations. [What the percentage means](PHYSIOLOGY_MODEL.md) differs from the whole breath in mL.

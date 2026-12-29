@@ -109,13 +109,20 @@ export function BreathRange({ onInput }: { onInput: (phase: number) => void }) {
 export function LungVolume({
   panel,
   onInput,
+  compare,
 }: {
+  compare?: { view: string; choose: (view: string) => void };
   panel: RefObject<HTMLDivElement | null>;
   onInput: (phase: number) => void;
 }) {
+  const reading = compare && signalView(compare.view);
   return (
     <div ref={panel} className="lungPhase">
-      <small>Both lungs</small>
+      {reading && compare ? (
+        <LungSignals reading={reading} choose={compare.choose} hold={onInput} />
+      ) : (
+        <small>Both lungs</small>
+      )}
       <BreathRange onInput={onInput} />
     </div>
   );
@@ -123,6 +130,7 @@ export function LungVolume({
 /** Switch between a lobe and its conducting airways in body coordinates. */
 export function LungsInPlace({
   panel,
+  view,
   branches,
   wall,
   ribs,
@@ -134,6 +142,7 @@ export function LungsInPlace({
   leave,
 }: {
   panel?: RefObject<HTMLDivElement | null>;
+  view: string;
   branches: boolean;
   wall?: string;
   ribs: Detail[];
@@ -158,14 +167,16 @@ export function LungsInPlace({
                   ? "Choose an airway"
                   : "Lobes & windpipe"
           }
-          value={wall ?? target}
+          value={signalView(view) ? "belt" : (wall ?? target)}
           onChange={(e) =>
             choose(
-              wall !== undefined
-                ? ribView(e.target.value)
-                : branches
-                  ? breathingView(e.target.value)
-                  : e.target.value,
+              e.target.value === "belt"
+                ? "activity~belt"
+                : wall !== undefined
+                  ? ribView(e.target.value)
+                  : branches
+                    ? breathingView(e.target.value)
+                    : e.target.value,
             )
           }
         >
@@ -180,6 +191,7 @@ export function LungsInPlace({
               {wall !== undefined ? "Ribs & cartilage" : branches ? "All airways" : "Lobes & windpipe"}
             </option>
           )}
+          {wall === undefined && panel && <option value="belt">Compare sides</option>}
           {branches && <option value="diaphragm">Diaphragm</option>}
           {(wall !== undefined ? ribs : parts).map((part) => (
             <option key={part.id} value={part.id}>
@@ -206,7 +218,7 @@ export function LungsInPlace({
           Full body
         </button>
       </div>
-      {panel && <LungVolume panel={panel} onInput={onInput} />}
+      {panel && <LungVolume panel={panel} onInput={onInput} compare={{ view, choose }} />}
     </div>
   );
 }
