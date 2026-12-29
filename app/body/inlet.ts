@@ -55,7 +55,8 @@ export function passing(r: Ring, a: Inlet) {
     (0.21 + 0.12 * a.amount + 0.39 * Math.sqrt(load.out) * pulse + 0.061 * sin(2 * pi * turn)) * a.amount;
   const upstream = (load.amountVisible ? before : 0) * (a.continued ? 1 : smooth(0, 7, r.s));
   const wet = upstream * smooth(0, -11, d) + downstream * smooth(0, 9, d);
-  const throat = a.fed ? Math.min(0.9, pulse) * (0.28 + 0.65 * Math.sqrt(load.out)) * bump(d / 8) : 0;
+  const jet = a.water ? 0.28 + 0.65 * Math.sqrt(load.out) : 0.12 + 0.87 * Math.sqrt(load.out);
+  const throat = a.fed ? Math.min(0.9, pulse) * jet * bump(d / 8) : 0;
   const fluid =
     inside * Math.min(0.86, wet + throat) * (a.continued ? 1 : smooth(bendLength, bendLength - 6, r.s));
   // Leave a shallow layer on the rear lining between fuller pulses.

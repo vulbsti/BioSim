@@ -24,7 +24,7 @@ export function streamRidge(phase: number, a: number) {
 export function streamRadius(wide: number, phase: number, a: number, ridge: number) {
   return wide * (1 + 0.091 * ridge + 0.053 * Math.cos(5 * a + phase));
 }
-function surfaceAt(s: number, time: number, h: ReturnType<typeof passing>, w: number, radius: number) {
+export function surfaceAt(s: number, time: number, h: ReturnType<typeof passing>, w: number, radius: number) {
   const phase = s * 0.26 - time * 4.9,
     a = Math.asin(w);
   const y = streamRadius(h.fluid, phase, a, streamRidge(phase, a));

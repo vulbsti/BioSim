@@ -4004,9 +4004,9 @@ test("One gate and advancing portion for the cut, along the passage and around t
         exit = passing(ring, a);
       assert.equal(a.received, load.rate);
       assert.ok(Math.abs(exit.pulse - t) < 1e-8);
-      // Convert phase through display seconds before comparing. At the leading edge
-      // 0.46 * 4.4 / 4.4 can be one representable step past the boundary.
-      assert.ok(Math.abs(a.motion.gate - t * (0.27 + 0.73 * Math.sqrt(load.out))) < 1e-12);
+      // The ring follows the same normalized cycle in every section.
+      const open = gastricMotion(load, releasePhase * squeezeSeconds).gate;
+      assert.ok(open > 0 && Math.abs(a.motion.gate - t * open) < 1e-12);
       assert.equal(t === 0, exit.fluid < 1e-6);
       assert.ok(Math.abs(gatePulse(phase + 0.25, pulseSpan * 0.25) - t) < 1e-9);
     }
@@ -7941,8 +7941,8 @@ test("A portion follows the advancing pulse across the open outlet, the papilla 
     }
   }
   // Check the rendered positions at the gate as well as the timing function.
-  const nearRing = (phase: number) => {
-    bend.update(mixed[48], 0, 0, "", 1, phase * squeezeSeconds);
+  const nearRing = (phase: number, frame = mixed[48]) => {
+    bend.update(frame, 0, 0, "", 1, phase * squeezeSeconds);
     const v = new T.Vector3(),
       m = new T.Matrix4();
     let count = 0;
@@ -7956,6 +7956,25 @@ test("A portion follows the advancing pulse across the open outlet, the papilla 
   assert.equal(nearRing(0.39), 0);
   assert.ok(nearRing(0.68) > 0);
   assert.equal(nearRing(0.92), 0);
+  // The tracer constrains delivery, not the opening or the fragment size.
+  // Check the actual patch of fragments at the ring in both directions.
+  const slow = timeline("meal", 75, false, "retention", "mixed");
+  const open = (frame: (typeof mixed)[number]) => entryAt(frame, releasePhase * squeezeSeconds);
+  for (const [faster, slower] of [
+    [mixed[60], slow[60]],
+    [slow[240], mixed[240]],
+  ]) {
+    const fast = open(faster),
+      low = open(slower);
+    assert.ok(fast.received > low.received && low.received > 0);
+    assert.equal(fast.motion.gate, low.motion.gate);
+    assert.equal(passing(seat, fast).inside, passing(seat, low).inside);
+    assert.ok(passing(seat, fast).fluid > passing(seat, low).fluid);
+    const count = nearRing(releasePhase, faster);
+    assert.ok(count > nearRing(releasePhase, slower));
+    assert.equal(nearRing(releasePhase, faster), count);
+  }
+  assert.equal(nearRing(releasePhase, slow[0]), 0);
   bend.dispose();
 });
 import { lookAlongBend, passageEye } from "../../app/body/insideBend";

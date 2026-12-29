@@ -159,15 +159,20 @@ export function gastricState(f: Frame) {
   const amount = water ? f.water : meal;
   const rate = water ? f.drinkOutflow : food.leaving;
   const fraction = sat(amount / (water ? 900 : 120));
+  const amountVisible = amount > (water ? 0.2 : 0.02);
   return {
     water,
     fat: f.stomachFat,
     protein: f.stomachProtein,
     amount,
     rate,
-    amountVisible: amount > (water ? 0.2 : 0.02),
+    amountVisible,
     particles: water ? 0 : Math.min(105, Math.round(98 * Math.sqrt(fraction))),
     out: sat(rate / (water ? 54 : 2.5)),
+    // Display density for the stream of small fragments. One normalized
+    // signal drives both faces of the outlet. The large piece that turns
+    // back belongs to the stomach pool, not to the delivered portion.
+    carried: water || !amountVisible ? 0 : sat(rate / 1.95),
     fill: Math.sqrt(fraction),
     mix: water ? 1 : f.mixing,
     // A display transition from clumps to crumbs. Stagger the separation of
@@ -188,11 +193,13 @@ export { squeezeSeconds, pulseSpan, gatePulse };
 export function gastricMotion(load: ReturnType<typeof gastricState>, seconds: number) {
   const phase = (seconds / squeezeSeconds) % 1;
   const wave = 5.35 + 10.1 * phase;
-  const gate = gatePulse(phase) * (0.27 + 0.73 * sqrt(load.out));
+  // The solid marker constrains delivery. It cannot tell us the diameter
+  // of the pylorus. Keep a common ring motion for the two meal examples.
+  const gate = gatePulse(phase) * (load.water ? 0.27 + 0.73 * sqrt(load.out) : 0.82);
   const strength = load.water
     ? 0.42 * (load.amountVisible ? 0.21 : 0.043)
     : load.amountVisible
-      ? 0.2 + 0.036 * smooth(0.2, 0.78, load.fill)
+      ? 0.226
       : 0.041;
   return { phase, wave, gate, strength };
 }
@@ -510,13 +517,14 @@ export function stomachScene(): InteriorScene {
       for (let i = 0; i < 22; i++) {
         const round = phase + 0.018 * (noise(i) - 0.5);
         const coarse = i < 11;
+        if (!coarse && i - 11 >= 11 * load.carried) continue;
         const lead = smooth(0.09, 0.73, phase) * (1 - smooth(0.75, 0.997, phase));
         const t = coarse
           ? 11.5 + noise(i + 91) * 0.81 + 1.03 * lead + 0.083 * sin(i + 2 * pi * round)
           : exit + (pulseSpan / 10.9) * (((round + 0.82 + 0.22 * (noise(i + 49) - 0.5)) % 1) - 0.5);
         if (t < 11.34 || t > 16.92) continue;
         const { half, center } = cross(t);
-        const amount = (coarse ? 1.27 : 0.84) * (0.64 + 0.76 * noise(12 * i + 4)) * sat(load.out * 5);
+        const amount = (coarse ? 1.27 : 0.84) * (0.64 + 0.76 * noise(12 * i + 4)) * (coarse ? load.fill : 1);
         const size =
           amount * smooth(11.34, 11.9, t) * (1 - smooth(16.35, 16.92, t)) * smooth(0.03, 0.39, half);
         if (size < 0.02) continue;

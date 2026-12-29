@@ -44,7 +44,7 @@ export function bendStudy(id: Case, mixed: boolean, parent: string, target: stri
       trace: rate,
       note: water
         ? "Water passes the stomach outlet in pulses. Choose Follow water to ride one pulse toward the intestinal lining."
-        : "The stomach delivers a mixture called chyme. Watch small fragments turn in it as squeezes mix the contents. The readings describe the whole transfer.",
+        : "Each squeeze pushes a little of the mixture, called chyme, through the outlet. Watch the smaller fragments ride the surge. A denser group means more food is leaving per minute.",
     },
     {
       id: "papilla",
