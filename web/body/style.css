@@ -7457,6 +7457,12 @@
       padding-inline: 5px;
       font-size: 11px;
     }
+    /* Between the phone grid and the wide layout keep all six
+       actions on the same line as the four after a selection. */
+    &:has(button:nth-of-type(6)) button.depthBack {
+      padding-inline: 3px;
+      font-size: clamp(10px, 1.95vw, 11px);
+    }
   }
 }
 @media (max-width: 520px) {
@@ -7480,7 +7486,12 @@
       grid-column: span 3;
     }
     &:has(button:nth-of-type(6)) {
-      grid-template-columns: repeat(2, 1.14fr) repeat(2, 1fr) repeat(2, 0.86fr);
+      /* Size both rows from their labels. Find a bite leaves room for
+         Watch food split, even before selecting a bite on narrow phones. */
+      grid-template-columns: auto auto auto;
+      & button.depthBack {
+        grid-column: auto;
+      }
     }
   }
 

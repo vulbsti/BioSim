@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [From liver to heart](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&trace=mealCirculating&angle=meal-route&pose=0,0,1,0,0,0&full=1&bloodAt=.331) · [PR 945](https://github.com/vulbsti/BioSim/pull/945). Use the arrows below the body to advance one stop at a time. Move the meal clock to zero and then back to 24 minutes. The vessel walls remain, and the replay pauses and returns to the held stop.
+**Current work.** [Open the stomach](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway&cut=100&still=1&phase=.62&angle=surface&pose=0,0,1,0,0,0) · [PR 946](https://github.com/vulbsti/BioSim/pull/946). Choose **Find a bite**, then **Contents**, **Gastric juice** and **Folds**. The camera, opening, wave and meal controls hold their positions as the actions above the stomach change.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** On a 320 px screen the initial six stomach actions wrap the third button onto two lines. Picking Bite 3 shifts the camera surface, wave and time controls by 8 px. Hold selections still across the existing phone sweep and restart the browser walk. Then connect the returning blood to the beating chambers in the body view.
+**Next visible work.** On the blood map, follow the nutrient from the liver past the right heart between 376 and 532 on the replay. The bright cava ends below the atrium. Show its connection with the receiving chamber and the working ventricle at the same beat as the window. Check the left side, both materials and a minute with no tracer.
 
-**Verification so far.** The 943 suite passed 644 Body and 18 Pulse checks. The 939 browser walk passed the forearm stop and caught an 8 px stomach layout shift at 320 px. Reproduced on 945. The first digestive cut still takes seconds on integrated graphics. Five focused checks passed. Scrubbed glucose and amino acids, inspected twelve stops, and tested saved and restored positions, muscle entry and return, zero and small positive amounts. On the phone, checked entry and return at the liver. At 390 px a return to minute 24 re-enabled the same stop. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 943 suite passed 644 Body and 18 Pulse checks. The 939 walk stopped on the stomach alignment now corrected here. The first digestive cut still takes seconds on integrated graphics. The full 946 browser walk has restarted. The unchanged six-size browser check passed, with the same camera and rectangles on every selection. Compared ten widths around both layout changes in staging. After rotating an already selected bite from 710 to 320 px, the close-up could extend offscreen briefly while the scene resized. The settled view fit. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Hold the open stomach still on smaller screens · [PR 946](https://github.com/vulbsti/BioSim/pull/946)
+
+The extra Find a bite action left too little space for Watch food split. Size both rows by their labels on narrow phones. Fit all six actions in one row when the layout widens. The existing selection check caught an 8 px jump at 320 px and a 34 px change in canvas height at 521 px.
 
 ### 30 December · Keep the nutrient route visible before and after delivery · [PR 945](https://github.com/vulbsti/BioSim/pull/945)
 
