@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Follow one lung branch to its tissue](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=activity~FJ2453~wall&cut=76&angle=surface&pose=0,0,1,0,0,0&still=1&phase=.38&full=1) · [PR 942](https://github.com/vulbsti/BioSim/pull/942). Try **Branch tips → See delay**. Check **Filling** against **Exhale**, then **Reopen** without moving the breath. Inspect the tube or tap a neighbouring patch.
+**Current work.** [Exercise to Meal](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1) · [PR 943](https://github.com/vulbsti/BioSim/pull/943). Select **Meal**. Watch the preview give way to moving food and a cell. Switch to **Water**, then back to **Meal**. Both live views should be available immediately on the return.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** A first switch from Exercise to Meal or Water can pause the view for seconds. Measure the response to a click, when the new simulation reaches the page and the longest gaps between frames. Address the largest user-visible cause, keeping all the tissue detail. Review the four opening scenes in the process.
+**Next visible work.** Watch one glucose crossing in the small live villus window. At phone size the cell and its cargo are hard to distinguish. Keep the receiving vessel in context. Improve visibility from brush to exit, then check fat, water and amino acids, a minute without uptake and entry into the same held instant.
 
-**Verification so far.** The 940 suite passed 643 Body and 18 Pulse checks. The 939 browser walk has passed the two earlier stops and continues in the background. The 941 forearm and off-body plume checks passed on desktop and phone. 38 focused checks passed, including patch position, selection and local filling across every named segment. Tested phone and desktop picking via the visible end of the leader, a held narrowing comparison, entering the tube, a return through the cut and sharing the same patch. Also viewed 320-wide and landscape layouts. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** 643 Body and 18 Pulse checks passed on 940. The 939 browser walk continues past the earlier stops. Branch-tip selection, narrowing, tube entry and return passed on 942. In matching Chromium runs on integrated graphics, the first Meal drawing callback took 3.3 s, down from 4.5–4.7 s. Meal linked 41 programs, down from 52. There was no consistent gain in time until both windows became live. Tested three focused checks, a delayed Meal overtaken by Water and return through the other experiments. Reviewed the opening pictures on desktop and at 390 px, including a run without parallel shader support. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Prepare the visible tissue at the first experiment change · [PR 943](https://github.com/vulbsti/BioSim/pull/943)
+
+Start each tissue window in the pose it will show. Submit the digestive walls and their contents together so the browser can request the programs before drawing the body. The organs, materials and detail levels are unchanged. Cold graphics can still take seconds.
 
 ### 30 December · Trace a small airway into a chosen patch of breathing tissue · [PR 942](https://github.com/vulbsti/BioSim/pull/942)
 

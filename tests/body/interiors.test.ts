@@ -15153,7 +15153,7 @@ test("one translation step preserves the meal and respects the open subunits whe
   cells.dispose();
 });
 import { muscleAminoScene, muscleAminoState } from "../../app/body/muscleAmino";
-import { mealSamples as tissueWindows } from "../../app/body/mealWindows";
+import { compileVisible, mealSamples as tissueWindows } from "../../app/body/mealWindows";
 import { mealLocation } from "../../app/body/balance";
 test("the mixed meal supplies muscle blood, a separate free pool and new protein", () => {
   const seq = timeline("meal", 75, false, null, "mixed");
@@ -15236,6 +15236,39 @@ test("a nutrient label always shows this meal in that compartment at the chosen 
 });
 
 import { livePicture, liveSections, sectionCue } from "../../app/body/WatchTogether";
+
+test("live windows link the posed surfaces with their lights and leave the other cuts alone", () => {
+  const body = new T.Scene(),
+    wall = new T.Group(),
+    section = new T.Group(),
+    concealed = new T.Group();
+  const lining = new T.Mesh(),
+    distant = new T.Mesh(),
+    key = new T.DirectionalLight();
+  section.add(lining, key, concealed);
+  concealed.add(distant);
+  concealed.visible = false;
+  body.add(wall, section);
+  const linked: T.Object3D[] = [];
+  const camera = new T.PerspectiveCamera();
+  const renderer = {
+    info: { programs: ["body"] },
+    compile(group: T.Group, lens: T.Camera) {
+      assert.equal(lens, camera);
+      group.traverse((node) => {
+        if (node.type === "Mesh" || node.type === "DirectionalLight") linked.push(node);
+      });
+      this.info.programs.push("lining");
+    },
+  };
+  const work = compileVisible(renderer as unknown as T.WebGLRenderer, camera, wall, undefined, section);
+  assert.deepEqual(work, ["lining"]);
+  assert.deepEqual(linked, [lining, key]);
+  assert.equal(wall.parent, body);
+  assert.equal(section.parent, body);
+  assert.equal(distant.parent, concealed);
+  assert.equal(concealed.visible, false);
+});
 test("Loading a close-up keeps drink, meal, and the current villus material distinct", () => {
   const drink = timeline("drink", 100),
     food = timeline("meal", 75, false, null, "mixed");

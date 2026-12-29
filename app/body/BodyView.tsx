@@ -322,6 +322,7 @@ import { calfPhase } from "./calf";
 import { sinusWindow } from "./calfSection";
 import {
   mealWindows,
+  compileVisible,
   widePhone,
   mealSamples,
   mealHeartWindow,
@@ -8346,6 +8347,50 @@ export function BodyView(props: Props) {
     const inletStudy = studyFor("liver", signalStops[1].inside.view, "meal")!;
     let shown = -1;
     let releasePrograms: (() => void) | undefined;
+    // Use the same pose both to discover the visible materials and
+    // to draw the live window. Warming never advances the local clock.
+    function posePreview(
+      kind: LiveSection["kind"],
+      dt: number,
+      cycle: ReturnType<typeof breathAt>,
+      pairedUptake: Study | null | undefined,
+    ) {
+      let q = details.get(kind);
+      if (!q) {
+        q = specimens[kind](meshes);
+        q.group.visible = false;
+        details.set(kind, q);
+        scene.add(q.group);
+      }
+      if (kind === "villus") q.group.userData.zone = "";
+      if (kind === "nephron") q.group.userData.zone = "tracking";
+      q.update(
+        live.current.frame,
+        dt,
+        cycle.full,
+        kind === "sinusoids" && live.current.nutrient === "Protein" ? "portal-amino" : "",
+        1,
+        kind === "lymph-valve"
+          ? lastJunction
+          : kind === "villus" && pairedUptake
+            ? lastAcross
+            : kind === "cutaway"
+              ? lastWave
+              : kind === "reservoir"
+                ? travel + tubeOffset
+                : kind === "fibres"
+                  ? passage.current
+                  : kind === "sweat" || kind === "nephron"
+                    ? kind === "nephron"
+                      ? lastFiltrate
+                      : filmAt.current
+                    : undefined,
+        false,
+        kind === "reservoir" ? floorSample : kind === "villus" ? (pairedUptake ?? undefined) : undefined,
+        cycle,
+      );
+      return q;
+    }
     // Prepare one live lens between frames. Keep its still clickable
     // until the programs for that window have finished linking.
     warmSection.current = (i) => {
@@ -8360,10 +8405,11 @@ export function BodyView(props: Props) {
       const k = i === 2 ? "chambers" : pair[i].kind;
       if (details.has(k) || !meshes.size) return;
       if (k === "chambers" && (!ridgesReady() || !live.current.runningLabels)) return;
-      const detail = specimens[k](meshes);
+      const detail =
+        k === "chambers"
+          ? responseSection(k)
+          : posePreview(k, 0, breathAt(live.current.frame, airPhase.current), live.current.intakeStudy);
       detail.group.visible = false;
-      details.set(k, detail);
-      scene.add(detail.group);
       loupes ??= mealWindows(renderer, canvas);
       return loupes.prepare(detail.group);
     };
@@ -8859,6 +8905,7 @@ export function BodyView(props: Props) {
                     ? (pumpKey(live.current.view.split("~")[1]) ?? "")
                     : (depth?.target ?? "");
       const restart = experiment !== live.current.experiment;
+      const switchingCases = oldCase !== undefined && oldCase !== id;
       const changed =
         restart ||
         was !== focus ||
@@ -11109,7 +11156,24 @@ export function BodyView(props: Props) {
           f,
           oldDrop,
         );
-      } else if (!showPair) renderer.render(scene, camera);
+      } else if (!showPair) {
+        // A first digestive cut introduces two new walls and a stream.
+        // Ask for all their programs before any draw can queue a large
+        // body mesh ahead of the next uniforms query.
+        if (switchingCases && onTract && swallowTube && firstBend) {
+          const fresh = compileVisible(
+            renderer,
+            camera,
+            swallowTube.group,
+            firstBend.group,
+            meshes.get("stomach"),
+            meshes.get("gut"),
+            mealField?.group,
+          );
+          for (const q of fresh) q.getUniforms();
+        }
+        renderer.render(scene, camera);
+      }
       if (
         depth?.targetGroup === "villi" &&
         (mode === "passage" || (mode === "tunnel" && (zone === "gut-lining" || zone === "gut-passage")))
@@ -11925,47 +11989,7 @@ export function BodyView(props: Props) {
           moving ? dt : 0,
           pickedWindow,
           shown === 1 ? pair.slice(0, 1) : pair,
-          (kind) => {
-            let q = details.get(kind);
-            if (!q) {
-              q = specimens[kind](meshes);
-              q.group.visible = false;
-              details.set(kind, q);
-              scene.add(q.group);
-            }
-            if (kind === "villus") q.group.userData.zone = "";
-            if (kind === "nephron") q.group.userData.zone = "tracking";
-            q.update(
-              f,
-              moving ? dt : 0,
-              breath,
-              kind === "sinusoids" && live.current.nutrient === "Protein" ? "portal-amino" : "",
-              1,
-              kind === "lymph-valve"
-                ? lastJunction
-                : kind === "villus" && pairedUptake
-                  ? lastAcross
-                  : kind === "cutaway"
-                    ? lastWave
-                    : kind === "reservoir"
-                      ? travel + tubeOffset
-                      : kind === "fibres"
-                        ? passage.current
-                        : kind === "sweat" || kind === "nephron"
-                          ? kind === "nephron"
-                            ? lastFiltrate
-                            : filmAt.current
-                          : undefined,
-              false,
-              kind === "reservoir"
-                ? floorSample
-                : kind === "villus"
-                  ? (pairedUptake ?? undefined)
-                  : undefined,
-              cycle,
-            );
-            return q;
-          },
+          (kind) => posePreview(kind, moving ? dt : 0, cycle, pairedUptake),
           false,
           breath,
           undefined,

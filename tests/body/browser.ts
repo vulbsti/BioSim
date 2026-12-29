@@ -34954,7 +34954,7 @@ async function inspectLocalReplays(
     await ready();
     const lab = p.locator(".whole"),
       clock = p.getByLabel("Experiment time"),
-      pairs = p.locator(".bodyScene[data-state=ready] .fieldGlass[data-rect]"),
+      pairs = p.locator(".bodyScene[data-state=ready] .fieldGlass[data-rect]:not(:has(.sampleStill))"),
       labels = p.locator(".timeline");
 
     await pairs.filter({ hasText: "Air sac" }).waitFor();
@@ -35011,6 +35011,16 @@ async function inspectLocalReplays(
     assert.match(await lab.innerText(), /Blood glucose/i);
     assert.equal(await lab.getAttribute("data-experiment"), "meal");
     assert.equal(await lab.getAttribute("data-marked"), "Meal");
+    assert.equal(await pairs.count(), 2);
+    await p.locator("canvas[data-gullet=wall][data-camera]").waitFor();
+    await click("Heat");
+    await ready();
+    await pairs.filter({ hasText: "Skin surface" }).waitFor();
+    assert.equal(await p.locator("canvas[data-gullet]").count(), 0);
+    await click("Exercise");
+    await ready();
+    await pairs.filter({ hasText: "Muscle fibres" }).waitFor();
+    assert.equal(await pairs.count(), 2);
   }
   {
     await p.goto(url + "?case=meal&dose=75&t=48&live=1&still=1&food=mixed");
