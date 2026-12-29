@@ -4057,113 +4057,118 @@ export default function Body() {
   const atOrgan = delivery ?? contextNow;
   const relatedOrgan =
     atOrgan && (atOrgan.next === "vessels" ? mealRoute(nutrient).pin : organs[atOrgan.next][0]);
-  const note = tissueMatch
-    ? matchNote(tissueMatch, normal, reduced)
-    : transfer
-      ? transfer.note(frame)
-      : oxygenOverview
-        ? oxygenNote(frame)
-        : waterOverview
-          ? regulationNote(frame, k)
-          : selectedMuscle
-            ? muscleResponseNote(frame, showingStores) +
-              (ringHere ? " " + muscleRing!.name + " · " + fibreOutcome(frame, muscleRing!).note : "")
-            : hormoneOverview
-              ? signalReplay.active
-                ? signalReplay.stage.metric === "mealMuscle" && frame.mealMuscle < 0.005
-                  ? "The model shows less than 0.01 g stored from this meal. Move the meal clock forward to see how a muscle stores sugar. The route slider only moves through the illustrated steps."
-                  : signalReplay.stage.metric === "action" && !recruitment(frame, 1).active
-                    ? "The purple carriers already at the surface can work at rest. Move the meal clock forward to check when an additional response begins."
-                    : signalReplay.stage.metric === "action" && !recruitment(frame, 1).sugar
-                      ? "A signal can bring more carriers to the surface before the model shows meal sugar going into muscle storage. The extra gold rings are absent at this minute."
-                      : signalReplay.stage.note
-                : compareInsulin
-                  ? responseNote(normal, reduced, k, pairMode)
-                  : k === "action"
-                    ? "Insulin in blood and its effect can differ. Half sensitivity halves the change in action above baseline for a given signal. Blood insulin itself can change."
-                    : k === "portalInsulin"
-                      ? "Insulin reaches the liver first. The liver removes some of it. Both blood readings use the same reference, the resting arterial level."
-                      : "Watch the pancreas release insulin into blood. Compare the signal with muscle’s response. Gold marks sugar. Tap either sample to locate it on the body."
-              : depth || inPlace
-                ? (depth ?? inPlace)?.kind === "reservoir" && emptyAt && !(depth ?? inPlace)?.target
-                  ? (emptyMode === "open"
-                      ? "Both runs empty at "
-                      : (emptyMode === "weak" ? "Weak squeeze" : "Narrow passage") +
-                        " leaves " +
-                        data.frames[emptyAt].bladder.toFixed(1) +
-                        " mL at ") +
-                    timeLabel(data.frames[emptyAt].time) +
-                    ". Scrub across the mark to see filling resume. Undo removes this event."
-                  : (depth ?? inPlace)!.note
-                : currentPart
-                  ? wallTarget !== undefined
-                    ? ribWork(currentPart.name, wallTarget)
-                    : currentPart.key === "muscle" && preview && !watch && foodAt === "glycogen"
-                      ? "Gold marks glycogen made from this meal. Open a muscle fibre to follow sugar into a growing branch. The reading combines all skeletal muscles."
-                      : currentPart.key === "muscle" && preview && !watch && foodAt === "proteinStore"
-                        ? "Gold tracks amino acids from this meal joining muscle protein. Open a fibre to follow them in from blood. The rate covers all skeletal muscles."
-                        : focus === "vessels"
-                          ? (vesselRoute(currentPart.id)?.wall.note ?? functionOf(currentPart))
-                          : (attached?.note ?? airwayNote(currentPart, breathing) ?? functionOf(currentPart))
-                  : wallTarget !== undefined
-                    ? ribWork("", wallTarget)
-                    : preview && focus === "stomach" && !watch && (id === "drink" || id === "meal")
-                      ? swallowSample
-                        ? localInfo!.text
-                        : "Open the wall and watch the stomach squeeze. Tap the bend at its exit to follow " +
-                          (id === "drink" ? "the water" : "a portion of food") +
-                          " into the intestine."
-                      : focus === "gut" &&
-                          (preview || view === "activity") &&
-                          (id === "drink" || id === "meal")
-                        ? !frame.time
-                          ? "The stomach still holds this " +
-                            (id === "meal" ? "meal" : "drink") +
-                            ". Move the clock forward to see what arrives in the folds."
-                          : id === "drink"
-                            ? "Blue pockets show water from the drink. Watch the rings mix it, then compare how much remains with how much has crossed the wall."
-                            : "Rings of muscle mix the meal against the folds. The cut shows the mixture. The readings follow " +
-                              (bowel?.element ?? "food") +
-                              " across the small intestine."
-                        : (localInfo?.text ??
-                          (carrying ? deliveryIntro : pumping ? pumpIntro : step?.note) ??
-                          (breathing
-                            ? preview
-                              ? "Blue travels in and amber travels out. Drag through a breath and pick a branch. The volume covers both lungs."
-                              : view.split("~")[2] === "wall"
-                                ? "Each pink cut follows a lobe. Touch it to find its airways, or pick an exposed branch and enter it. The fine tips and tissue grain are illustrations."
-                                : "Watch the diaphragm descend as the lungs fill. Drag through a breath to reverse the flow. Tap an airway to follow its movement."
-                            : brainBlood
-                              ? "Fade the surface and pick an artery. The pulse follows each heartbeat. Brighter pulses mean more oxygen delivered to the whole brain."
-                              : focus === "heart" && preview && !watch
-                                ? "Touch the wall or one of the large vessels. Try Flow to see which side receives blood from the lungs. The small clock slows down one beat."
-                                : focus === "kidneys" && !preview && !depth && (!view || view === "surface")
-                                  ? "Slide toward Drainage and touch a gold branch. The striped tissue around each cup is illustrated. Section opens a separate reference kidney."
-                                  : focus === "lungs" && !preview && !depth && (!view || view === "surface")
-                                    ? "Drag the lower slider to uncover the airways. Pause on a breath with the upper slider, then follow an exposed branch toward an air sac."
-                                    : focus === "lungs" && preview && !watch
-                                      ? "Tap a lobe. Choose Branches to see air move through it, or drag through one breath to see the lungs expand."
-                                      : circulation
-                                        ? flowNote(traceRegion(view))
-                                        : focus === "skin" &&
-                                            !preview &&
-                                            (!view ||
-                                              view.startsWith("surface") ||
-                                              view.startsWith("activity"))
-                                          ? "Tap the skin to inspect this spot. Droplets show sweat leaving the surface. Warm color follows blood flow to the skin. Open Gland to see how sweat forms."
-                                          : studyText(focus, view)) ??
-                          (id === "meal" && focus === "muscle"
-                            ? "Muscles store sugar as glycogen and use fuel when working. Compare what came from this meal with all muscle glycogen."
-                            : undefined) ??
-                          (id === "drink" && focus === "gut"
-                            ? "Water moves from the intestine into plasma. The absorbed amount is the running total that has crossed over."
-                            : id === "drink" && focus === "kidneys"
-                              ? "Select a kidney or a branch. Activity shows blood entering in red, blood returning in blue and urine in gold. The readings combine both kidneys."
-                              : focus
-                                ? organs[focus][1]
-                                : pending
-                                  ? "Updating the body and comparison…"
-                                  : (explain(data, i, k) ?? p.note)));
+  const branchPatches = !preview && !!branch.tip && /~tips(?:-\d+)?$/.test(view);
+  const note = branchPatches
+    ? "Touch a pink cluster. Narrow its small airway and drag through a breath. Compare when the patch and the whole chest begin to empty. The clusters illustrate tissue beyond the mapped branches."
+    : tissueMatch
+      ? matchNote(tissueMatch, normal, reduced)
+      : transfer
+        ? transfer.note(frame)
+        : oxygenOverview
+          ? oxygenNote(frame)
+          : waterOverview
+            ? regulationNote(frame, k)
+            : selectedMuscle
+              ? muscleResponseNote(frame, showingStores) +
+                (ringHere ? " " + muscleRing!.name + " · " + fibreOutcome(frame, muscleRing!).note : "")
+              : hormoneOverview
+                ? signalReplay.active
+                  ? signalReplay.stage.metric === "mealMuscle" && frame.mealMuscle < 0.005
+                    ? "The model shows less than 0.01 g stored from this meal. Move the meal clock forward to see how a muscle stores sugar. The route slider only moves through the illustrated steps."
+                    : signalReplay.stage.metric === "action" && !recruitment(frame, 1).active
+                      ? "The purple carriers already at the surface can work at rest. Move the meal clock forward to check when an additional response begins."
+                      : signalReplay.stage.metric === "action" && !recruitment(frame, 1).sugar
+                        ? "A signal can bring more carriers to the surface before the model shows meal sugar going into muscle storage. The extra gold rings are absent at this minute."
+                        : signalReplay.stage.note
+                  : compareInsulin
+                    ? responseNote(normal, reduced, k, pairMode)
+                    : k === "action"
+                      ? "Insulin in blood and its effect can differ. Half sensitivity halves the change in action above baseline for a given signal. Blood insulin itself can change."
+                      : k === "portalInsulin"
+                        ? "Insulin reaches the liver first. The liver removes some of it. Both blood readings use the same reference, the resting arterial level."
+                        : "Watch the pancreas release insulin into blood. Compare the signal with muscle’s response. Gold marks sugar. Tap either sample to locate it on the body."
+                : depth || inPlace
+                  ? (depth ?? inPlace)?.kind === "reservoir" && emptyAt && !(depth ?? inPlace)?.target
+                    ? (emptyMode === "open"
+                        ? "Both runs empty at "
+                        : (emptyMode === "weak" ? "Weak squeeze" : "Narrow passage") +
+                          " leaves " +
+                          data.frames[emptyAt].bladder.toFixed(1) +
+                          " mL at ") +
+                      timeLabel(data.frames[emptyAt].time) +
+                      ". Scrub across the mark to see filling resume. Undo removes this event."
+                    : (depth ?? inPlace)!.note
+                  : currentPart
+                    ? wallTarget !== undefined
+                      ? ribWork(currentPart.name, wallTarget)
+                      : currentPart.key === "muscle" && preview && !watch && foodAt === "glycogen"
+                        ? "Gold marks glycogen made from this meal. Open a muscle fibre to follow sugar into a growing branch. The reading combines all skeletal muscles."
+                        : currentPart.key === "muscle" && preview && !watch && foodAt === "proteinStore"
+                          ? "Gold tracks amino acids from this meal joining muscle protein. Open a fibre to follow them in from blood. The rate covers all skeletal muscles."
+                          : focus === "vessels"
+                            ? (vesselRoute(currentPart.id)?.wall.note ?? functionOf(currentPart))
+                            : (attached?.note ??
+                              airwayNote(currentPart, breathing) ??
+                              functionOf(currentPart))
+                    : wallTarget !== undefined
+                      ? ribWork("", wallTarget)
+                      : preview && focus === "stomach" && !watch && (id === "drink" || id === "meal")
+                        ? swallowSample
+                          ? localInfo!.text
+                          : "Open the wall and watch the stomach squeeze. Tap the bend at its exit to follow " +
+                            (id === "drink" ? "the water" : "a portion of food") +
+                            " into the intestine."
+                        : focus === "gut" &&
+                            (preview || view === "activity") &&
+                            (id === "drink" || id === "meal")
+                          ? !frame.time
+                            ? "The stomach still holds this " +
+                              (id === "meal" ? "meal" : "drink") +
+                              ". Move the clock forward to see what arrives in the folds."
+                            : id === "drink"
+                              ? "Blue pockets show water from the drink. Watch the rings mix it, then compare how much remains with how much has crossed the wall."
+                              : "Rings of muscle mix the meal against the folds. The cut shows the mixture. The readings follow " +
+                                (bowel?.element ?? "food") +
+                                " across the small intestine."
+                          : (localInfo?.text ??
+                            (carrying ? deliveryIntro : pumping ? pumpIntro : step?.note) ??
+                            (breathing
+                              ? preview
+                                ? "Blue travels in and amber travels out. Drag through a breath and pick a branch. The volume covers both lungs."
+                                : view.split("~")[2] === "wall"
+                                  ? "Each pink cut follows a lobe. Touch it to find its airways, or pick an exposed branch and enter it. The fine tips and tissue grain are illustrations."
+                                  : "Watch the diaphragm descend as the lungs fill. Drag through a breath to reverse the flow. Tap an airway to follow its movement."
+                              : brainBlood
+                                ? "Fade the surface and pick an artery. The pulse follows each heartbeat. Brighter pulses mean more oxygen delivered to the whole brain."
+                                : focus === "heart" && preview && !watch
+                                  ? "Touch the wall or one of the large vessels. Try Flow to see which side receives blood from the lungs. The small clock slows down one beat."
+                                  : focus === "kidneys" && !preview && !depth && (!view || view === "surface")
+                                    ? "Slide toward Drainage and touch a gold branch. The striped tissue around each cup is illustrated. Section opens a separate reference kidney."
+                                    : focus === "lungs" && !preview && !depth && (!view || view === "surface")
+                                      ? "Drag the lower slider to uncover the airways. Pause on a breath with the upper slider, then follow an exposed branch toward an air sac."
+                                      : focus === "lungs" && preview && !watch
+                                        ? "Tap a lobe. Choose Branches to see air move through it, or drag through one breath to see the lungs expand."
+                                        : circulation
+                                          ? flowNote(traceRegion(view))
+                                          : focus === "skin" &&
+                                              !preview &&
+                                              (!view ||
+                                                view.startsWith("surface") ||
+                                                view.startsWith("activity"))
+                                            ? "Tap the skin to inspect this spot. Droplets show sweat leaving the surface. Warm color follows blood flow to the skin. Open Gland to see how sweat forms."
+                                            : studyText(focus, view)) ??
+                            (id === "meal" && focus === "muscle"
+                              ? "Muscles store sugar as glycogen and use fuel when working. Compare what came from this meal with all muscle glycogen."
+                              : undefined) ??
+                            (id === "drink" && focus === "gut"
+                              ? "Water moves from the intestine into plasma. The absorbed amount is the running total that has crossed over."
+                              : id === "drink" && focus === "kidneys"
+                                ? "Select a kidney or a branch. Activity shows blood entering in red, blood returning in blue and urine in gold. The readings combine both kidneys."
+                                : focus
+                                  ? organs[focus][1]
+                                  : pending
+                                    ? "Updating the body and comparison…"
+                                    : (explain(data, i, k) ?? p.note)));
   const readingScope =
     (transfer ? (id === "drink" ? "Whole intestine" : "From this meal") : undefined) ??
     depth?.scope ??

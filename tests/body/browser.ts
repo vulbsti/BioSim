@@ -38678,4 +38678,99 @@ async function inspectLocalReplays(
     await ready();
     await ride.waitFor({ state: "hidden" });
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=lungs&view=activity~FJ2453~wall&cut=76&angle=surface&pose=0,0,1,0,0,0&still=1&phase=.38&full=1",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas"),
+      tip = p.getByLabel("Inspect a tissue patch", { exact: true }),
+      phase = p.getByLabel("Scrub one breath"),
+      local = p.locator(".branchEnds output"),
+      wall = p.getByLabel("Open the lungs"),
+      lens = p.locator(".patchLens");
+    await wall.waitFor();
+    await p.waitForTimeout(510);
+    const camera = () => cv.getAttribute("data-camera");
+    const lungs = await camera();
+    await click("Branch tips ›");
+    await tip.waitFor();
+    await p.waitForTimeout(550);
+    const tree = await camera(),
+      box = await cv.boundingBox();
+    assert.notEqual(tree, lungs);
+    assert.equal(await phase.inputValue(), "38");
+    assert.equal(await tip.inputValue(), "-1");
+    await click("See delay");
+    const held = async () => {
+      await local.filter({ hasText: "Filling" }).waitFor();
+      await p.locator('.airControl[data-direction="out"]').waitFor();
+      await p.waitForTimeout(340);
+      assert.equal(await camera(), tree);
+      assert.deepEqual(await cv.boundingBox(), box);
+    };
+    await held();
+    const chosen = await tip.inputValue(),
+      instant = await phase.inputValue();
+    const volume = await p.locator(".airControl output").textContent();
+    assert.ok(+chosen >= 0 && +instant > 42);
+    const airway = await cv.screenshot();
+    await click("Reopen");
+    await local.filter({ hasText: "Emptying" }).waitFor();
+    await p.waitForTimeout(325);
+    assert.equal(await camera(), tree);
+    assert.equal(await phase.inputValue(), instant);
+    assert.equal(await p.locator(".airControl output").textContent(), volume);
+    assert.ok(await frameChanged(airway, await cv.screenshot()));
+    await click("Narrow 40%");
+    await held();
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.keyboard.press("Escape");
+    const q = new URL(link).searchParams;
+    assert.equal(q.get("view"), "activity~FJ2453~wall~tips-" + (+chosen + 1));
+    assert.equal(q.get("narrow"), "40");
+    assert.equal(q.get("cut"), "76");
+    await click("Inspect the airway feeding this patch");
+    await p.locator('canvas[data-tissue="bronchiole"]').waitFor();
+    await p.getByRole("button", { name: "Compare sacs", exact: true }).waitFor();
+    await click("Back to lungs");
+    await held();
+    assert.equal(await tip.inputValue(), chosen);
+    // Use the visible end of the leader to tap the actual patch, then
+    // choose it again after it has blended back into the field.
+    const line = lens.locator("i");
+    await line.waitFor();
+    const [x, y] = await line.evaluate((el) => {
+      if (!(el instanceof HTMLElement)) throw Error("Missing patch leader");
+      const b = el.getBoundingClientRect(),
+        m = new DOMMatrix(getComputedStyle(el).transform);
+      return [
+        b.x + b.width / 2 + (m.a * el.offsetWidth) / 2,
+        b.y + b.height / 2 + (m.b * el.offsetWidth) / 2,
+      ];
+    });
+    const tap = () => (p.viewportSize()!.width > 710 ? p.mouse.click(x, y) : p.touchscreen.tap(x, y));
+    await tap();
+    await lens.waitFor({ state: "hidden" });
+    assert.equal(await tip.inputValue(), "-1");
+    await p.waitForTimeout(330);
+    await tap();
+    await lens.waitFor();
+    assert.equal(await tip.inputValue(), chosen);
+    await local.filter({ hasText: "Emptying" }).waitFor();
+    assert.equal(await camera(), tree);
+    await click("Return to lungs");
+    await wall.waitFor();
+    await p.waitForTimeout(500);
+    assert.equal(await camera(), lungs);
+    assert.equal(await wall.inputValue(), "76");
+    assert.equal(await phase.inputValue(), instant);
+    await p.goto(link);
+    await ready();
+    await held();
+    assert.equal(await tip.inputValue(), chosen);
+    assert.equal(await phase.inputValue(), instant);
+  }
 }
