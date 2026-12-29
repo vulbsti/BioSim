@@ -8,6 +8,7 @@ export function bendStudy(id: Case, mixed: boolean, parent: string, target: stri
     meal = id === "meal";
   const [from, , held] = parent.split("~");
   const bite = meal && from === "cutaway" ? biteId(held ?? "") : 0;
+  const followed = meal && from === "antrum" && biteId(held ?? "");
   const rate = water ? "drinkOutflow" : "emptying";
   const sites: Site[] = [
     {
@@ -88,7 +89,9 @@ export function bendStudy(id: Case, mixed: boolean, parent: string, target: stri
         name: "Small flake",
         trace: rate,
         color: "#ffeaad",
-        note: "Watch the pale edge shed crumbs. At Folds, look for Meet the lining or pick a villus yourself. Dissolved nutrients can cross this surface. The flake stays in the intestine.",
+        note: followed
+          ? "This example could come from any bite. It passes the outlet and the ducts. At Folds, choose Meet the lining to see where dissolved nutrients can cross. The flake itself stays inside the gut."
+          : "Watch the pale edge shed crumbs. At Folds, look for Meet the lining or pick a villus yourself. Dissolved nutrients can cross this surface. The flake stays in the intestine.",
       },
     );
   const single = bendIndex(target) !== undefined;
@@ -139,7 +142,9 @@ export function bendStudy(id: Case, mixed: boolean, parent: string, target: stri
     title:
       target === "sorting" && meal
         ? "Which piece gets through?"
-        : (detail?.title ?? site?.name ?? "The first bend"),
+        : followed && target === "flake"
+          ? "Example flake"
+          : (detail?.title ?? site?.name ?? "The first bend"),
     note:
       detail?.note ??
       (single && open

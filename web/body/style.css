@@ -15009,6 +15009,7 @@ body:has(.whereAtlas[open]) {
 }
 
 /* The most relevant action is determined by the structure, independent of button order. */
+.whole .bodyScene .sites button.rideFromBite,
 .whole .bodyScene button:is(.depthEntry, .airTravel, .depthBack).primaryVisit,
 .whole .bodyScene.study > .depthTop .depthBack.primaryVisit {
   color: #0a2724;
