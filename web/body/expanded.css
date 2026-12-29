@@ -4293,8 +4293,11 @@
         & button.depthBack {
           grid-column: span 2;
         }
-        & button.depthBack:nth-of-type(-n + 2) {
+        &:not(:has(button:nth-of-type(6))) button.depthBack:nth-of-type(-n + 2) {
           grid-column: span 3;
+        }
+        &:has(button:nth-of-type(6)) {
+          grid-template-columns: repeat(2, 1.12fr) repeat(2, 1fr) repeat(2, 0.88fr);
         }
       }
       & > .sites {

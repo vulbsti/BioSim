@@ -23459,6 +23459,49 @@ async function inspectTransfersAndMovement(
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
   {
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=48&live=1&still=1");
+    await ready();
+    await click("Enter · Stomach");
+    const stomach = p.locator('canvas[data-tissue="cutaway"]');
+    await stomach.waitFor({ timeout: 60000 });
+    await p.waitForTimeout(600);
+    const time = p.getByLabel("Experiment time");
+    const origin = await stomach.getAttribute("data-camera"),
+      frame = await stomach.boundingBox();
+    const accessible = async (name: string) => {
+      const button = p.getByRole("button", { name, exact: true });
+      await button.waitFor();
+      assert.ok(
+        await button.evaluate((el) => {
+          const r = el.getBoundingClientRect();
+          const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+          return r.left >= 0 && r.right <= innerWidth && el.contains(hit);
+        }),
+        name + " is reachable without scrolling",
+      );
+    };
+    await accessible("Find a bite");
+    await click("Find a bite");
+    await p.locator("[data-loupe=bite]:visible").waitFor();
+    const choice = p.getByLabel("Track a bite"),
+      id = await choice.inputValue();
+    assert.match(id, /^bite-\d+$/);
+    await p.waitForTimeout(520);
+    assert.equal(await time.inputValue(), "48");
+    assert.equal(await stomach.getAttribute("data-camera"), origin);
+    assert.deepEqual(await stomach.boundingBox(), frame);
+    await accessible("Follow this bite");
+    await click("Follow this bite");
+    await p.locator("canvas[data-extent=at-" + id + "][data-target=" + id + "]").waitFor();
+    await accessible("Watch breakup");
+    await accessible("Meal protein");
+    await accessible("Ride flake");
+    await click("Back to cutaway");
+    await stomach.waitFor();
+    assert.equal(await choice.inputValue(), id);
+    await choice.selectOption("bite-7");
+    await p.locator("canvas[data-target=bite-7]").waitFor();
+    assert.equal(await time.inputValue(), "48");
     await p.goto(url + "?case=run&live=1&t=48");
     await ready();
     await p.locator('.whole .bodyScene[data-state="ready"]').waitFor();
@@ -23467,6 +23510,7 @@ async function inspectTransfersAndMovement(
     await click("Enter · Stomach");
     await p.locator(".maximized canvas[data-tissue=cutaway]").waitFor();
     const minute = await p.getByLabel("Experiment time").inputValue();
+    await accessible("Watch food split");
     await click("Watch food split");
     const wave = p.getByLabel("Scrub stomach contraction");
     const cv = p.locator('canvas[data-extent="meal-current"]');
@@ -23478,6 +23522,7 @@ async function inspectTransfersAndMovement(
     await p.getByRole("button", { name: "Play contraction" }).waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), minute);
     assert.equal(await p.getByLabel("Move below the meal surface").inputValue(), "72");
+    await accessible("Ride flake");
     await click("Ride flake");
     const flow = p.getByLabel("Follow one portion");
     await flow.waitFor();

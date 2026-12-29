@@ -119,6 +119,8 @@ Eight front and seven rear selections on the body and in Parts, action cues for 
 
 ## Mouth, esophagus and stomach
 
+**[Find a bite from Meal](TOURS.md#mouth-and-stomach)** Open the stomach window and choose **Find a bite**. The wall and camera should stay fixed. The magnifier is on a visible cluster, favouring one coming apart at the current meal time. Use **Follow this bite** for the slower breakup, protein and passage into the gut. When only traces remain the suggestion goes away. The numbered picker still lets you investigate a particular bite. For a single squeeze use **Watch food split**, then **Ride flake** beside the tissue labels.
+
 **[Is a crumb breaking off the same as protein splitting?](TOURS.md#mouth-and-stomach)** Keep a mixed meal bite in place. **Meal protein** compares the same numbered sample under two fixed pH assumptions. The amounts are for the whole stomach. Open a chain for one successful pepsin reaction. Return to the original fragments at the same time and squeeze.
 
 **[Can I watch the pieces come apart?](TOURS.md#mouth-and-stomach)** While following one bite, Watch breakup slows down just that interval of the meal. The squeeze stays put until you move it. The replay stops at Apart and disappears for an incomplete interval. See how the timing changes with another group, and try holding a moment to inspect a fragment.

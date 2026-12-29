@@ -63,6 +63,26 @@ export function biteState(load: Load, id: number) {
   if (b.scale < 0.96 && b.spread > 0.94) return "traces";
   return b.spread < 0.06 ? "together" : b.spread < 0.94 ? "separating" : "apart";
 }
+// Find a recognisable cluster on this frame. Prefer one coming apart
+// now, then the largest remaining example, at a fixed contraction phase
+// so a passing wave cannot change the choice under the pointer.
+export function findBite(load: Load) {
+  let pick: number | undefined,
+    size = 0,
+    splitting = false;
+  for (let id = 1; id <= batches; id++) {
+    const state = biteState(load, id);
+    if (!state || state === "traces") continue;
+    const active = state === "separating";
+    const { scale } = biteAnchor(id, load, 0);
+    if (splitting && !active) continue;
+    if (active === splitting && scale <= size) continue;
+    pick = id;
+    size = scale;
+    splitting = active;
+  }
+  return pick;
+}
 export type Mouthful = ReturnType<typeof mouthfulAt>;
 type Project = (bite: Mouthful, k: number, out: T.Vector3) => number;
 // A torn corner in the dry bread becomes a rounded, wet edge. Relax
