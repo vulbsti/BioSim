@@ -132,7 +132,10 @@ export function skinWater(outer: Surface) {
       const depth = ray.origin.distanceTo(sample);
       if (depth > skinDepth + 2.8 || depth < camera.near || r < 0.2) return;
       const distance = Math.sqrt(ray.distanceSqToPoint(sample));
-      if (distance > r + pad * pixel * depth) return;
+      // A distant bead can shrink below one pixel when a different
+      // patch is selected. Keep its reach proportional to what is drawn.
+      const reach = pad * pixel * depth;
+      if (distance > r + (Number.isFinite(skinDepth) ? Math.min(r, reach) : reach)) return;
       const rank = distance / (pixel * depth) - Math.min(1.2, r / (pixel * depth)) + 0.006 * depth;
       if (rank >= best) return;
       best = rank;
@@ -152,6 +155,10 @@ export function skinWater(outer: Surface) {
       ray.distanceSqToSegment(start, end, nearest, sample);
       offer(runoff[i], "Runoff", dirY.setFromMatrixColumn(axes, 0).length());
     }
+    // Water on the skin can be selected here. Mist is an enlarged
+    // illustration in the surrounding air. Its curl can drift in front
+    // of another limb and otherwise steal a tap from that surface.
+    if (Number.isFinite(skinDepth)) return found;
     for (let i = 0; i < vapor.count; i++) {
       vapor.getMatrixAt(i, axes);
       const id = mist[i],

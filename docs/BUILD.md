@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [Open a breathing lung](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=surface&angle=surface&pose=0.18,0,1,0,0,0&still=1&phase=.38&full=1) · [PR 940](https://github.com/vulbsti/BioSim/pull/940). Rotate the lung, open **Closed** halfway toward **Airways**, then move the breath from 21% to 71%. Follow a band on the warm airway wall, select a branch and try **Blood supply**.
+**Current work.** [Try Heat at the forearm](http://localhost:3016/body/?case=heat&dose=36&t=192) · [PR 941](https://github.com/vulbsti/BioSim/pull/941). Touch the forearm on the right of the screen. Switch to a leg. To follow a plume, tap it in the air beyond the skin.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Investigate the recurring missed tap on the left forearm in Heat. Check a second instrumented browser run and how a hit actually resolves during loading. Then give the small tissue patches at a selected branch a view worth exploring instead of leaving them tiny in the round window.
+**Next visible work.** Carry a named branch into a larger view of the tissue it supplies. Let a visitor touch a patch in place, narrow its small airway and compare the direction of air with the rest of the chest. Preserve the cut, phase and camera on return. A first version is being checked on phones and desktop.
 
-**Verification so far.** The 925 suite passed 635 Body and 18 Pulse checks. The 937 walk stopped at the intermittent forearm tap. A fresh 939 run records the pointer if this happens again. The last complete walk was on 906. 40 checks for the assembled body, breath, atlas and contact passed. Reviewed desktop and phone views across five depths and both directions of air movement. Production checks on both widths covered a covered lobe and an exposed branch at the same point, entry and return, reopening a link and returning to the same phase. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 940 suite passed 643 Body and 18 Pulse checks. The instrumented 939 walk passed the earlier forearm and route labels on this attempt and is continuing. The forearm miss reproduced independently after navigating the sweat duct. 38 focused checks passed. An incremental TypeScript run overflowed its stack, then the standard check passed with a fresh build cache. In the same 160-frame sweep the abdomen took 42 mouse taps before the change and none afterwards. Tested the same pose at phone width, including a neighbouring runoff trail. Verified body to forearm, leg, pore and back, and a separate off-body plume through evaporation and runoff on desktop and phone. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Keep skin selectable while mist passes across a limb · [PR 941](https://github.com/vulbsti/BioSim/pull/941)
+
+A moving plume from the abdomen could take taps on the left forearm. In phone views faint trails on the leg still had the touch area of a full drop. Prioritise the skin and liquid on it whenever the ray intersects the body. Limit the extra reach of a drop or trail on skin to its radius. Keep mist selectable in the surrounding air.
 
 ### 29 December · Carry the pleural surface into the cut through a breathing lung · [PR 940](https://github.com/vulbsti/BioSim/pull/940)
 
