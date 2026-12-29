@@ -231,6 +231,8 @@ A cut through the receiving cell from fine brush tips to the rounded base, packe
 
 ## Pancreas, liver and biliary system
 
+**[What crosses a liver channel?](TOURS.md#how-to-explore)** In the whole body, choose **Blood + tissue → Track glucose**. A magnified sample crosses one enlarged pore as the map passes the liver. The local view follows the sign of the model’s net glucose exchange. Change the meal minute while holding the small replay slider still. The gold inward path can reverse to a violet outward path. Choosing protein shows an amino acid ending in tissue fluid. When the transfer is inactive, the window disappears.
+
 On wide stages the two pancreatic and muscle samples now sit side by side. On phones they stack. In **Carriers**, the same gold glucose example is marked in both muscles. Its outcome follows the carrier present at its own site. When extra carrier counts differ the guide picks one of the differing sites. When they match, or when a visitor selects a different site, both rings may finish on the same side. The counts illustrate a model response. At baseline there is no meal ring to follow.
 
 **[How do digestive secretions and the insulin signal differ?](TOURS.md#pancreas-and-liver)** Find the duct and the nearby blood supply. Follow bile and pancreatic juice into the first bend. Separately, trace insulin through the liver to muscle and compare sensitivity.

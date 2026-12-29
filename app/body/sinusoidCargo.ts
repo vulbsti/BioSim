@@ -5,6 +5,12 @@ import { mg } from "./hepaticFuel";
 
 export type LiverPass = { kind: "glucose" | "amino"; direction: -1 | 0 | 1 };
 
+// Only these two channels can return to the whole-body blood replay.
+export function bloodMapCargo(parent: string): LiverPass["kind"] | undefined {
+  if (parent === "blood-trip~glucose") return "glucose";
+  if (parent === "blood-trip~amino") return "amino";
+}
+
 export function cargoAt(kind: LiverPass["kind"], f: Frame): LiverPass {
   const net = f.liverFuel?.exchange ?? 0;
   if (kind === "amino") return { kind, direction: f.proteinHepatic >= 0.05 ? 1 : 0 };
@@ -159,7 +165,11 @@ export function crossingStudy(parent: string, target: string, state: LiverPass):
   return {
     kind: "sinusoid-wall",
     parent,
-    back: parent.split("~")[0] === "lobule" ? "Back to storage" : "Back to lobule",
+    back: bloodMapCargo(parent)
+      ? "Back to blood map"
+      : parent.split("~")[0] === "lobule"
+        ? "Back to storage"
+        : "Back to lobule",
     opening: "Open blood channel",
     sites,
     liverPass: state,

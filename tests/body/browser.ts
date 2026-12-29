@@ -13704,6 +13704,7 @@ try {
   await inspectTransfersAndMovement(p, click, ready, heading);
   await traceMaterialsAcrossScales(p, click, ready, heading);
   await followEventsFromBody(p, click, ready, heading);
+  await inspectLocalReplays(p, click, ready, heading, frameChanged);
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
@@ -32723,6 +32724,17 @@ async function followEventsFromBody(
     const link = new URL(await p.getByLabel("View link", { exact: true }).inputValue());
     assert.equal(Number(link.searchParams.get("phase")), 0.33);
   }
+}
+
+// Keep independent replay journeys in a separate control-flow graph.
+// All groups run in sequence on the same browser page.
+async function inspectLocalReplays(
+  p: import("@playwright/test").Page,
+  click: (name: string) => Promise<void>,
+  ready: () => Promise<unknown>,
+  heading: (name: string) => Promise<void>,
+  frameChanged: (before: Buffer, after: Buffer, tolerance?: number) => Promise<boolean>,
+) {
   {
     const side = p.viewportSize()!.width === 390 ? "left" : "right",
       part = "surface~ureter-" + side;
@@ -36057,5 +36069,67 @@ async function followEventsFromBody(
     await click("Back to body");
     await p.locator("canvas[data-preview=stomach]").waitFor();
     assert.equal(await minute.inputValue(), held);
+  }
+  {
+    const replay = p.getByLabel("Scrub nutrient route");
+    const minute = p.getByLabel("Experiment time");
+    const sample = p.locator('[data-loupe="food-liver"][data-rect]');
+    const bar = p.getByLabel("Scrub nutrient crossing");
+    const at = async (u: string) => {
+      await replay.fill(u);
+      await p.locator('canvas[data-blood-at="' + (Number(u) / 1000).toFixed(5) + '"]').waitFor();
+    };
+    for (const [metric, caption] of [
+      ["mealCirculating", "Net uptake"],
+      ["proteinCirculating", "To tissue fluid"],
+    ]) {
+      await p.goto(
+        url +
+          "?case=meal&dose=75&food=mixed&t=48&still=1&trace=" +
+          metric +
+          "&angle=meal-route&pose=0,0,1,0,0,0&full=1&bloodAt=.273",
+      );
+      await ready();
+      await sample.waitFor();
+      assert.ok((await sample.innerText()).includes(caption));
+      const inlet = await sample.screenshot();
+      await at("344");
+      await p.locator('canvas[data-liver-at="0.8300"]').waitFor();
+      assert.ok(await frameChanged(inlet, await sample.screenshot()));
+      await click("Enter liver exchange");
+      await p.locator("canvas[data-tissue=sinusoid-wall][data-extent=with-solute]").waitFor();
+      assert.equal(await bar.inputValue(), "83");
+      await bar.fill("49");
+      await click("Link to this view");
+      const link = await p.getByLabel("View link", { exact: true }).inputValue();
+      assert.equal(Number(new URL(link).searchParams.get("bloodAt")), 0.344);
+      await p.goto(link);
+      await ready();
+      await bar.waitFor();
+      assert.equal(await bar.inputValue(), "49");
+      await click("Back to blood map");
+      await sample.waitFor();
+      assert.equal(await replay.inputValue(), "344");
+      assert.equal(await minute.inputValue(), "48");
+      if (metric === "mealCirculating") {
+        await minute.fill("8");
+        await sample.filter({ hasText: "Net release" }).waitFor();
+        await click("Enter liver exchange");
+        await p.locator(".bodyScene .spotInfo").filter({ hasText: "Glucose leaves the liver" }).waitFor();
+        assert.equal(await bar.inputValue(), "83");
+        await click("Back to blood map");
+        await sample.waitFor();
+        assert.equal(await minute.inputValue(), "8");
+        await minute.fill("0");
+        await sample.waitFor({ state: "detached" });
+        await minute.fill("48");
+        await sample.waitFor();
+      }
+      await at("180");
+      await sample.waitFor({ state: "detached" });
+      await at("380");
+      await p.getByRole("button", { name: "Enter the tricuspid valve" }).waitFor();
+      assert.equal(await sample.count(), 0);
+    }
   }
 }

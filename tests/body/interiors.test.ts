@@ -19860,3 +19860,23 @@ test("A cut at the carrier clears the foreground and leaves an intact membrane a
     s.dispose();
   }
 });
+
+test("The liver crossing and the blood map meet at the liver and yield to the first valve", async () => {
+  const { liverMoment, foodPassage } = await import("../../app/body/FoodJourney");
+  const { bloodMapCargo } = await import("../../app/body/sinusoidCargo");
+  assert.equal(liverMoment(183), undefined);
+  assert.equal(liverMoment(184), 0.08);
+  for (let i = 185; i < 376; i++) {
+    assert.ok(liverMoment(i)! > liverMoment(i - 1)!);
+    assert.equal(foodPassage(i), undefined);
+  }
+  assert.equal(liverMoment(376), undefined);
+  assert.equal(foodPassage(376)?.valve, "tricuspid");
+  assert.equal(bloodMapCargo("blood-trip~fat"), undefined);
+  for (const kind of ["amino", "glucose"]) {
+    const channel = studyFor("liver", address("sinusoid-wall", "blood-trip~" + kind), "meal", true)!;
+    assert.equal(channel.liverPass?.kind, kind);
+    assert.equal(channel.back, "Back to blood map");
+    assert.equal(bloodMapCargo(channel.parent), kind);
+  }
+});

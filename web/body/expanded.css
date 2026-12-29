@@ -5107,6 +5107,9 @@ dialog.circuitList {
 }
 
 .whole .liveTissue.mealPump {
+  &[data-out="true"] {
+    color: #e5baff;
+  }
   position: absolute;
   pointer-events: none;
   z-index: 1;

@@ -20,6 +20,15 @@ const stops = [
 function foodStop(value: number) {
   return stops.reduce((best, [at], i) => (value >= at ? i : best), 0);
 }
+// Stretch one representative crossing over the liver portion of the
+// blood replay. The two clocks express order, never transit seconds.
+export function liverMoment(value: number) {
+  const inlet = stops[1][0],
+    heart = stops[3][0];
+  if (!(value >= inlet && value < heart)) return;
+  return 0.08 + (0.9 * (value - inlet)) / (heart - inlet);
+}
+
 // These are representative beats along the same illustrated trip.
 // Stay on the heart's clock for the local opening, never advance meal time.
 const valves = ["tricuspid", "pulmonary", "mitral", "aortic"] as const;
