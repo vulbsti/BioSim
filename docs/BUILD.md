@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [Try Explore](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1) · [PR 918](https://github.com/vulbsti/BioSim/pull/918). Ask **How does insulin reach a muscle?**. Choose **This experiment** during a run, then **Show this example**. Opening the picture takes you to the lining. During a meal, the same question can open the capillary at your current minute. Ask **Why do heart valves open?** to see pressures across the mitral valve.
+**Current work.** [Start at the runner’s heart](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1&organ=heart&scope=body) · [PR 919](https://github.com/vulbsti/BioSim/pull/919). Choose **Enter heart** and pull the slider to 62%. Pick the pulmonary valve and go inside. Turn a phone sideways and come **Back to section**. Try **Restore panels** and open the other outlet at 77%.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Turn a phone sideways in an organ. Recheck a heart wall cut and opening the mitral valve both from the body and a saved link. In a short viewport, using the controls scrolled part of the heart off the screen. Keep the moving structures, selection and time in view together.
+**Next visible work.** Open the liver and pancreas from the meal with a pointer. In the wide liver view, the wall slider moved from the center to the far right when the tissue appeared. It covered the branch controls. Keep both ends of the drag in place, make the branch choices usable and test the same path on a phone.
 
-**Verification so far.** The last completed full run on 915 passed 631 Body and 18 Pulse tests. The 906 desktop walk passed the aqueduct rewind and continued into later journeys. Rebuilt the gallery from rendered scenes on the preview server. Checked the single answer and multiple results on a phone viewport. Verified keyboard entry from a run, preview without switching, direct entry from a separate meal at minute 42, selecting the vessel lining without moving the camera, and opening the valve view on desktop and phone. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The latest full run passed 633 Body and 18 Pulse tests. The 906 desktop walk passed the aqueduct rewind and continued through the meal and hormone routes. Checked the cut, slider, camera and controls at 844 × 390 and 568 × 320, restored panels, entered the aortic valve and returned. Verified the first exercise approach to the pulmonary valve from the body against the return camera. Replayed five neighboring desktop routes for the heart, stride and blood map. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Hold the heart still when you turn a phone or leave a valve · [PR 919](https://github.com/vulbsti/BioSim/pull/919)
+
+The chamber cut, wall and beat controls now fit side by side on short landscape screens, from either a saved cut or a live visit. Restoring panels puts the experiment below the picture. The first camera fit now releases the runner’s last stride before measuring organs. The return to the section keeps the same angle, distance and target.
 
 ### 29 December · Find the capillary and the working valve by asking a question · [PR 918](https://github.com/vulbsti/BioSim/pull/918)
 

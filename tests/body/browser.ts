@@ -37553,4 +37553,78 @@ async function inspectLocalReplays(
       .locator('.valvePressure[data-pressure-at="mitral"][data-state="Open"]')
       .waitFor({ timeout: 60000 });
   }
+  {
+    const original = p.viewportSize()!;
+    await p.setViewportSize({ width: 844, height: 390 });
+    await p.goto(url + "?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.706&cut=62&still=1&full=1");
+    const cut = p.getByLabel("Open the heart wall");
+    const beat = p.getByLabel("Scrub one heartbeat");
+    const cv = p.locator("canvas[data-tissue=chambers][data-camera]");
+    const controls = async (expanded: boolean) => {
+      await cv.waitFor({ timeout: 60000 });
+      await p.waitForFunction(() => document.querySelector(".bodyScene canvas")!.clientHeight >= 165);
+      const boxes = await p.evaluate(() => {
+        const boxes = [".bodyScene canvas", ".chamberDial", ".depthTop", ".opening", ".camera"].map(
+          (selector) => document.querySelector(selector)!.getBoundingClientRect(),
+        );
+        return [
+          window.scrollY,
+          document.documentElement.scrollWidth - window.innerWidth,
+          boxes.every(
+            (r) => r.left >= 0 && r.top >= 0 && r.bottom <= innerHeight + 1 && r.right <= innerWidth + 1,
+          ),
+          boxes[0].width >= 240 && boxes[0].height >= 165,
+          boxes[0].right <= boxes[1].left,
+          boxes[2].bottom <= boxes[1].top,
+          boxes[1].bottom <= boxes[3].top,
+        ];
+      });
+      assert.deepEqual(boxes, [0, 0, true, true, true, true, true]);
+      if (expanded)
+        assert.equal(await p.evaluate(() => document.documentElement.scrollHeight), p.viewportSize()!.height);
+      assert.equal(await beat.inputValue(), "706");
+    };
+    await controls(true);
+    await cut.fill("77");
+    await click("Restore panels");
+    await p.locator(".bodyScene:not(.maximized) canvas").waitFor();
+    await controls(false);
+    await p.setViewportSize({ width: 568, height: 320 });
+    await controls(false);
+    const pose = await cv.getAttribute("data-camera");
+    await p.getByLabel("Inspect a heart structure").selectOption("aortic");
+    await p.locator("canvas[data-target=aortic]").waitFor();
+    await controls(false);
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Enter");
+    await p.getByLabel("Heart viewpoint").waitFor();
+    await controls(false);
+    await click("Back to section");
+    await cut.waitFor();
+    await controls(false);
+    assert.equal(await cut.inputValue(), "77");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Expand anatomy");
+    await p.locator(".maximized canvas").waitFor();
+    await controls(true);
+    await p.goto(url + "?case=run&dose=60&t=48&live=1&still=1&organ=heart&scope=body");
+    await p.locator("canvas[data-stride]").waitFor({ timeout: 60000 });
+    await click("Enter heart");
+    await cut.waitFor();
+    await cut.fill("62");
+    await cv.waitFor();
+    await click("Inspect pulmonary valve");
+    await p.locator("canvas[data-target=pulmonary]").waitFor();
+    const fromRun = await cv.getAttribute("data-camera");
+    await click("Enter");
+    await p.getByLabel("Heart viewpoint").waitFor();
+    await click("Back to section");
+    await cut.waitFor();
+    await p.waitForFunction(
+      (saved) => document.querySelector(".bodyScene canvas")?.getAttribute("data-camera") === saved,
+      fromRun,
+    );
+    assert.equal(await cut.inputValue(), "62");
+    await p.setViewportSize(original);
+  }
 }

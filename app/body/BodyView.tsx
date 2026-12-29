@@ -8899,6 +8899,9 @@ export function BodyView(props: Props) {
 
         oldStage = stage;
         canvas.dataset.stage = String(stage);
+        // The last stride tilts rigid organs with the torso. Remove that pose
+        // before measuring the organ, just as on return from a chamber.
+        if (!stepping && walker?.active) walker.show(false, strideAt.current);
         if (reframe || resized || (movedLeg && zone === "close"))
           frame(focus, !reframe || (carryLens && !back));
         if (reframe && entryPoint?.pose && live.current.view === entryPoint.view)
@@ -12373,7 +12376,7 @@ export function BodyView(props: Props) {
             ? " bandLinks"
             : "") +
         (organ || depth ? " study" : "") +
-        (wallKind === "chambers" || (depth?.kind === "chambers" && !heartVisit) ? " heartStudy" : "") +
+        (wallKind === "chambers" || (depth?.kind === "chambers" && !immersed) ? " heartStudy" : "") +
         (wallKind ? " dissection" + (wallKind === "chambers" ? " heartWall fittedRows" : "") : "") +
         (emptying ? " emptying" : stomachSurface ? " cavity" : "") +
         (gastricPanel || (passagePanel && !immersed)
