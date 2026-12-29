@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Start at the right vastus medialis](http://localhost:3016/body/?case=run&dose=50&t=37&organ=muscle&scope=body&view=FJ1443&still=1) · [PR 957](https://github.com/vulbsti/BioSim/pull/957). In the views grid try **Turn ATP synthase**, then **Ride behind a red cell**. Choose **Step outside** and **Back to muscles**. Compare [glucose entering the other thigh](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=muscle&scope=body&view=FJ1433M&still=1) after a meal.
+**Current work.** [Follow sodium at the lining](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~bend!antrum%2521cutaway!leaf-27321!open~leaf-27321~glucose-1000000-sodium&angle=gut-contact-track-bend&cut=100&phase=.21&full=1&still=1) · [PR 958](https://github.com/vulbsti/BioSim/pull/958). Use the step arrows. Two blue ions accompany the gold ring into the cell. Watch the ring head toward its own exit while three blue ions leave at the purple pump. Step once more to count the pink ions returning. **Clear** restores the glucose steps at the same time.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Return to glucose uptake at the intestinal villus. Make the two sodium ions visible beside glucose at entry. Show where their paths diverge, with enough room to inspect the sodium pump and the glucose exit separately.
+**Next visible work.** Use the lungs to connect a prepared regional observation with a visible body response. Show what a whole-breath result can and cannot locate. Keep a regional signal separate from the existing airway diameter experiment. Check that removing the local sample removes its visual effect.
 
-**Verification so far.** The full 954 suite passed 653 Body and 18 Pulse checks. The 946 browser walk stopped at the muscle activity handoff. Its remaining groups are running on 957. The first experiment switch can still take several seconds on integrated graphics. Checked muscle routes and both sides in the model. At 1366 and 390 px replayed the failing activity, verified the related airway sequence, then held the atlas download while opening the motor and returned via the red cell to the original thigh and exercise time. Also checked entry and storage for a left thigh after a meal. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full 954 suite passed 653 Body and 18 Pulse checks. The 958 suite is running. After fixing the muscle handoff, the remaining browser groups are running separately on 957. The first experiment switch can still take several seconds on integrated graphics. Nine tests cover pump binding and return, wet tissue, selection, differences between nutrients, continuous paths, angles and rewind. At 1366, 390 and 320 px picked the pump, held the view, stepped through both directions of exchange, reopened a link and changed to fat. Verified brush, nucleus, exit and blood picking on the updated villus. Reviewed the first bend and a later fold. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Follow sodium and glucose through their separate exits at a villus · [PR 958](https://github.com/vulbsti/BioSim/pull/958)
+
+Place the existing three-state sodium–potassium pump in the lateral membrane of the magnified absorbing cell. Bring two sodium ions in through the brush with glucose. Include a separate ion from the cell for an illustrative pump cycle. Tapping the pump or ions changes the pause points in place and shows the role of ATP. Keep both exchange faces visible through potassium return. Carry the inspection through links and hide this illustration in the other nutrient routes. These proteins have independent cycles in tissue.
 
 ### 30 December · Keep the selected muscle when looking inside it, even on a cold start · [PR 957](https://github.com/vulbsti/BioSim/pull/957)
 

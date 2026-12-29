@@ -10460,7 +10460,9 @@ export function BodyView(props: Props) {
         // A cell is much thinner than a villus. Narrow the field while
         // the tracer crosses its two faces. Orbit and pan stay independent.
         const entering = T.MathUtils.smoothstep(t, 0.074, 0.258);
-        const leaving = T.MathUtils.smoothstep(t, 0.405, 0.679);
+        // Keep the lateral pump and returning potassium in view as
+        // glucose leaves the opposite face, even on a wide screen.
+        const leaving = T.MathUtils.smoothstep(t, 0.405, depth?.transfer === "glucose" ? 0.552 : 0.679);
         // Leave both ends of the column in frame half way across it.
         // A wide camera already starts closer than a tall one.
         const wide = T.MathUtils.smoothstep(camera.aspect, 0.57, 1.12);
@@ -20551,11 +20553,13 @@ export function BodyView(props: Props) {
                   }}
                 >
                   <option value="">{depth.crossingPart ? "Clear" : "Inspect"}</option>
-                  {Object.entries(liningChoices).map(([id, name]) => (
-                    <option key={id} value={id}>
-                      {name}
-                    </option>
-                  ))}
+                  {Object.entries(liningChoices)
+                    .filter(([id]) => id !== "sodium" || depth.transfer === "glucose")
+                    .map(([id, name]) => (
+                      <option key={id} value={id}>
+                        {name}
+                      </option>
+                    ))}
                 </select>
                 <span className="crossingExit">{onwardRoute}</span>
               </>

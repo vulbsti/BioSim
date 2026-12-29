@@ -8,6 +8,7 @@ import shapes from "./principal.json" with { type: "json" };
 
 const apical = -5.8,
   basal = 8.2;
+export { basal as pumpOriginX };
 const nano = (p: number[]) => v3().fromArray(p).multiplyScalar(0.01);
 const site = (p: number[]) => nano(p).add(v3(basal, 0, 0));
 const sodium = shapes.sodium.map(site),

@@ -62,7 +62,54 @@ export const joinVessel = 0.685;
 export const absorptionEye = [0.79, 0.15, 1] as const;
 export const firstContact = 0.075;
 export const crossingSeconds = 9;
-export function crossingSteps(k: Crossing, edge = false): Moment[] {
+// Choosing the pump keeps the same clock and changes only the points
+// where the step arrows stop. The two transporters have no fixed ratio.
+const sodiumSteps: Moment[] = [
+  {
+    start: 0,
+    at: 0.11,
+    name: "Meet the brush",
+    what: "Two blue sodium ions approach the green carrier. The purple pump keeps sodium low inside.",
+  },
+  {
+    start: 0.174,
+    at: 0.21,
+    name: "In with glucose",
+    what: "The green carrier brings in two sodium ions with one glucose. Sodium moves down its gradient.",
+  },
+  {
+    start: 0.246,
+    at: 0.27,
+    name: "Separate paths",
+    what: "Glucose heads for the blue exit. Two blue ions join sodium already inside the cell.",
+  },
+  {
+    start: 0.337,
+    at: 0.37,
+    name: "Power the pump",
+    what: "One ATP powers the purple pump. It turns to release three sodium ions into tissue fluid.",
+  },
+  {
+    start: 0.404,
+    at: 0.44,
+    name: "Three out",
+    what: "Three sodium ions leave. Two pink potassium ions approach from the tissue side.",
+  },
+  {
+    start: 0.472,
+    at: 0.53,
+    name: "Two in",
+    what: "The pump turns back, bringing both potassium ions into the cell.",
+  },
+  {
+    start: 0.554,
+    at: 0.7,
+    name: "Ready again",
+    what: "Removing sodium helps the cell take up more glucose. The pump and the green carrier run independently.",
+  },
+];
+export function crossingSteps(k: Crossing, edge = false, part?: CrossingPart): Moment[] {
+  if (k === "glucose" && edge && part === "sodium") return sodiumSteps;
   const fat = k === "fat",
     water = k === "water";
   const approach: Moment[] = fat
@@ -85,15 +132,18 @@ export function crossingSteps(k: Crossing, edge = false): Moment[] {
           start: 0,
           at: 0.08,
           name: "At the surface",
-          what: edge
-            ? "Find the " +
-              uptakeKinds[k].cue +
-              " beside this fold. The replay holds the lining still while liquid moves past."
-            : water
-              ? "The blue cluster represents some of the water bathing this cell. Water moves with the absorption of dissolved substances."
-              : "Find the " +
-                uptakeKinds[k].cue +
-                " in the fluid beside the right edge. The short bristles belong to a lining cell.",
+          what:
+            edge && k === "glucose"
+              ? "The gold ring is glucose. Tap the green carrier for entry or the purple pump to follow sodium."
+              : edge
+                ? "Find the " +
+                  uptakeKinds[k].cue +
+                  " beside this fold. The replay holds the lining still while liquid moves past."
+                : water
+                  ? "The blue cluster represents some of the water bathing this cell. Water moves with the absorption of dissolved substances."
+                  : "Find the " +
+                    uptakeKinds[k].cue +
+                    " in the fluid beside the right edge. The short bristles belong to a lining cell.",
         },
       ];
   const twoFaces = k === "glucose";
@@ -184,6 +234,7 @@ export function crossingSteps(k: Crossing, edge = false): Moment[] {
 // nutrient in transit, the projection or the position of the camera.
 export const crossingParts = {
   brush: "Brush border",
+  sodium: "Sodium pump",
   cell: "Absorptive cell",
   nucleus: "Nucleus",
   base: "Tissue side",
@@ -194,6 +245,7 @@ export const crossingParts = {
 export type CrossingPart = keyof typeof crossingParts;
 export const liningChoices: Record<CrossingPart, string> = {
   brush: "Brush",
+  sodium: "Sodium",
   cell: "Cell",
   nucleus: "Nucleus",
   base: "Exit",
@@ -213,6 +265,8 @@ export function crossingCaption(part: CrossingPart, k: Crossing, t: number) {
         : k === "glucose"
           ? "The bristles are microvilli. Green SGLT1 brings glucose and sodium into the cell."
           : "Tiny projections called microvilli give the cell more surface for absorption.";
+    case "sodium":
+      return sodiumSteps.reduce((what, step) => (t >= step.start ? step.what : what), sodiumSteps[0].what);
     case "cell":
       return fat
         ? "Inside this cell, fat is rebuilt and packed for the journey into lymph."
@@ -264,7 +318,7 @@ export function withCrossing(d: Study, id: Case, mixed: boolean, sample?: string
     return d;
   const { name, metric, cue } = uptakeKinds[k],
     fat = k === "fat",
-    steps = crossingSteps(k, edge);
+    steps = crossingSteps(k, edge, part);
   // Only the active replay opens a cell. Validate the transfer before
   // accepting a link to its contents or its tissue-facing edge.
   if (d.kind === "villus") {
@@ -318,7 +372,8 @@ export function withCrossing(d: Study, id: Case, mixed: boolean, sample?: string
   return {
     ...d,
     transfer: k,
-    crossingPart: d.kind === "villus" ? crossingPart(d.target) : part,
+    crossingPart:
+      d.kind === "villus" ? crossingPart(d.target) : part === "sodium" && k !== "glucose" ? undefined : part,
     back: selectedTip ? "Back to selected villus" : edge ? "Back to folds" : d.back,
     metrics,
     opening: undefined,
@@ -328,28 +383,36 @@ export function withCrossing(d: Study, id: Case, mixed: boolean, sample?: string
         ? d.title
         : name + (fat ? " into lymph" : " into blood"),
     note:
-      edge && k === "glucose"
-        ? "Follow the enlarged ring from the thin film into this villus. Tap either carrier to inspect it. The arrows stop at both faces of the cell."
-        : selectedTip
-          ? "Follow the " +
-            cue +
-            " across a cell on this villus. A thin film shows a possible crossing here. Travel with it to see the enlarged " +
-            (k === "fat" ? "fat package." : k === "glucose" ? "ring." : k === "water" ? "cluster." : "pair.")
-          : edge
-            ? "Track the " +
+      part === "sodium" && k === "glucose"
+        ? "Follow the blue sodium ions. Use the arrows to pause at the green carrier, the purple pump and the return of potassium. The two events run independently in living tissue."
+        : edge && k === "glucose"
+          ? "Follow the gold ring into this villus. Tap the purple pump to see why sodium can help glucose enter. The arrows pause at each step."
+          : selectedTip
+            ? "Follow the " +
               cue +
-              " from the liquid through the highlighted cell. Travel with it for a closer look. The symbol changes size to fit the view."
-            : d.target && d.target !== "uptake"
-              ? d.note
-              : d.target === "uptake"
-                ? fat
-                  ? "The green carrier stays outside. The pink backbone and gold chains enter the lining. A new gold coat forms inside the cell."
-                  : "The " +
+              " across a cell on this villus. A thin film shows a possible crossing here. Travel with it to see the enlarged " +
+              (k === "fat"
+                ? "fat package."
+                : k === "glucose"
+                  ? "ring."
+                  : k === "water"
+                    ? "cluster."
+                    : "pair.")
+            : edge
+              ? "Track the " +
+                cue +
+                " from the liquid through the highlighted cell. Travel with it for a closer look. The symbol changes size to fit the view."
+              : d.target && d.target !== "uptake"
+                ? d.note
+                : d.target === "uptake"
+                  ? fat
+                    ? "The green carrier stays outside. The pink backbone and gold chains enter the lining. A new gold coat forms inside the cell."
+                    : "The " +
+                      cue +
+                      " shows one enlarged example. Drag the replay to trace it from the lining to flowing blood."
+                  : "Tap the " +
                     cue +
-                    " shows one enlarged example. Drag the replay to trace it from the lining to flowing blood."
-                : "Tap the " +
-                  cue +
-                  " to pause and isolate this enlarged example. Drag the replay to follow each stage.",
+                    " to pause and isolate this enlarged example. Drag the replay to follow each stage.",
     reading: (f) =>
       gutUptake(f, k) + " across the whole intestine. The replay illustrates one route at this minute.",
     sites: d.sites.map((s) =>
