@@ -882,15 +882,22 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
           el.dataset.shortcut = heart.shortcut ?? "corner";
         return;
       }
-      const together = items[0]?.region
-        ? pairedLayout(
-            w,
-            h,
-            window.innerWidth < 1120,
-            items[0].key === "mix" || items[0].key === "sugar-usual",
-            sideways,
-          )
-        : undefined;
+      // Reserve room beside both circles for the captions in every
+      // stop, even when the two lenses show different organs.
+      const shortRoute =
+        matchMedia(widePhone).matches &&
+        container.classList.contains("maximized") &&
+        !!container.querySelector(".signalReplay");
+      const together =
+        items[0]?.region || shortRoute
+          ? pairedLayout(
+              w,
+              h,
+              window.innerWidth < 1120,
+              items[0].key === "mix" || items[0].key === "sugar-usual",
+              sideways || shortRoute,
+            )
+          : undefined;
       const swallow = !!items[0]?.axis;
       const section = items[0]?.key === "section";
       const mouth = items[0]?.key === "mouthful";
@@ -1179,7 +1186,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
           } else {
             // Already posed by the central scene when the window shows
             // the outgoing or incoming side of a stomach contraction.
-            if (!together && !transfer && !item.posed) {
+            if (!items[0]?.region && !transfer && !item.posed) {
               const target =
                 item.kind === "sinusoids"
                   ? "hormone"
