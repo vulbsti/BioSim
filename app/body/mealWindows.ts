@@ -472,6 +472,18 @@ export function pairedLayout(w: number, h: number, compact: boolean, digestion =
   };
 }
 
+function cellLayout(w: number, h: number, full: boolean) {
+  const flat = h < 375 && w > h * 1.25;
+  const top = full ? (flat ? 46 : w >= 1120 ? 72 : 99) : 7;
+  const side = Math.max(52, Math.floor(Math.min(208, w * 0.295, h * 0.313, h - top - (flat ? 94 : 100))));
+  return {
+    side,
+    cx: w - side * 0.5 - Math.max(9, Math.min(36, w * 0.028)),
+    cy: top + side * 0.5,
+    shortcut: undefined,
+  };
+}
+
 // The exercise view already has the gas exchange and muscle samples.
 // Use the gap to the right of the torso on wide screens, or the corner
 // above muscle on a phone. If the diagram will not fit, the ride
@@ -562,19 +574,26 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       transparent: true,
       depthWrite: false,
       depthTest: false,
-      uniforms: { drawing: { value: target.texture }, muted: { value: 0 }, displayCoded: { value: 0 } },
+      uniforms: {
+        drawing: { value: target.texture },
+        locator: { value: 0 },
+        muted: { value: 0 },
+        displayCoded: { value: 0 },
+      },
       vertexShader: `varying vec2 at;void main(){at=uv;gl_Position=vec4(position.xy,0.,1.);}`,
       fragmentShader: `
  varying vec2 at;
  uniform sampler2D drawing;
- uniform float muted; uniform float displayCoded;
+ uniform float muted; uniform float displayCoded;uniform float locator;
  void main(){
   float r=2.*length(at-vec2(.5));
   if(r>1.)discard;
   vec4 c=texture2D(drawing,at);
           // The custom Pulse shaders emit display colour directly. Convert
           // it to linear light before the shared transfer at the end.
-          if(displayCoded>.5) c.rgb=mix(c.rgb/12.92,pow((c.rgb+.055)/1.055,vec3(2.4)),step(vec3(.04045),c.rgb));
+          // Lift the faint cut surfaces on the small, translucent heart map.
+        if(locator>.5)c.rgb+=.98*c.rgb*(1.-c.rgb);
+        if(displayCoded>.5) c.rgb=mix(c.rgb/12.92,pow((c.rgb+.055)/1.055,vec3(2.4)),step(vec3(.04045),c.rgb));
   vec3 color=c.rgb+vec3(.018,.03,.04)*(1.-c.a);
   color*=1.-.52*smoothstep(.68,1.,r);
   gl_FragColor=vec4(color,(1.-smoothstep(.984,1.,r))*(1.-.73*muted));
@@ -780,6 +799,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         renderer.setRenderTarget(null);
         renderer.setViewport(x, h - y - size, size, size);
         renderer.autoClear = false;
+        face.material.uniforms.locator.value = 0;
         face.material.uniforms.displayCoded.value = sample ? 0 : 1;
         face.material.uniforms.muted.value = 0;
         renderer.render(face, plane);
@@ -827,11 +847,13 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       const w = canvas.clientWidth,
         h = canvas.clientHeight;
       const sideways = matchMedia(widePhone).matches && !!canvas.closest(".watchHome");
-      const heart =
-        items[0]?.key === "exercise-heart"
+      const locating = items[0]?.key === "cell-section";
+      const heart = locating
+        ? cellLayout(w, h, container.classList.contains("maximized"))
+        : items[0]?.key === "exercise-heart"
           ? heartLayout(w, h, window.innerWidth < 1120, sideways)
           : undefined;
-      if (heart && heart.side < 63) {
+      if (heart && !locating && heart.side < 63) {
         const el = container.querySelector<HTMLElement>('[data-loupe="exercise-heart"]');
         if (el && el.dataset.shortcut !== (heart.shortcut ?? "corner"))
           el.dataset.shortcut = heart.shortcut ?? "corner";
@@ -1110,7 +1132,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         const link = el.firstElementChild as HTMLElement;
         positionLens(el, left, top, x, y, side, h, i, !!together);
         if (mealPump) el.toggleAttribute("data-tight", h < 244);
-        pointToSite(link, spot, dx, dy, side);
+        if (!locating) pointToSite(link, spot, dx, dy, side);
         if (rail && bite && (cy + dy >= rail.offsetTop || cy + dy < ceiling)) link.hidden = true;
         if (!reuse) {
           const detail = together && first && item.kind === items[0].kind ? first : get(item.kind);
@@ -1193,7 +1215,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
               button.style.top = (1 - spot.y) * 50 + "%";
             }
           }
-          if (section || mouth) {
+          if (section || mouth || locating) {
             center.set(cx, cy);
             const mark = el.querySelector<HTMLElement>("[data-crosshair]");
             if (mark && item.mark) {
@@ -1209,6 +1231,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         renderer.setViewport(x, h - y - side, side, side);
         face.material.uniforms.displayCoded.value =
           item.kind === "chambers" || (leg && item.kind === "lung-loop") ? 1 : 0;
+        face.material.uniforms.locator.value = +locating;
         face.material.uniforms.muted.value = preview && preview !== (item.region ?? item.key) ? 1 : 0;
         renderer.render(face, plane);
       }

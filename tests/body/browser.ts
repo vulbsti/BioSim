@@ -36602,4 +36602,71 @@ async function inspectLocalReplays(
     await click("Back to meal");
     await p.getByRole("button", { name: "Track fat" }).waitFor();
   }
+  {
+    // The dot lives on the same cut and beat as the large tracing view.
+    for (const [side, entry, outlet] of [
+      ["lv", "Mitral valve", "Aortic valve"],
+      ["rv", "Tricuspid valve", "Pulmonary valve"],
+    ] as const) {
+      const path = side === "lv" ? "chambers~exercise" : "chambers~activity~~wall";
+      await p.goto(
+        url +
+          "?case=run&dose=60&t=48&organ=heart&view=" +
+          path +
+          "&beat=.94&still=1&cut=93&full=1&angle=cell-" +
+          side,
+      );
+      await ready();
+      const cell = p.getByRole("button", { name: "Locate cell in the heart" });
+      const map = cell.locator("[data-crosshair]");
+      const cv = p.locator(".bodyScene canvas[data-camera]");
+      const dial = p.getByLabel("Scrub one red cell passage");
+      const place = p.locator(".cellPlace");
+      const pose = () =>
+        map.evaluate((el: HTMLElement) => [parseFloat(el.style.left), parseFloat(el.style.top)]);
+      await cell.waitFor();
+      const box = (await cell.boundingBox())!;
+      const frame = (await cv.boundingBox())!;
+      assert.ok(box.x > frame.x + frame.width * 0.6 && box.x + box.width <= frame.x + frame.width);
+      assert.ok(box.width >= 60 && box.y >= frame.y);
+      await dial.fill("150");
+      await place.filter({ hasText: entry }).waitFor();
+      const inlet = await pose();
+      await dial.fill("515");
+      await place.filter({ hasText: /ventricle/ }).waitFor();
+      const bottom = await pose();
+      assert.ok(bottom[1] > inlet[1] + 8);
+      await dial.fill("829");
+      await place.filter({ hasText: outlet }).waitFor();
+      const exit = await pose();
+      assert.ok(exit[1] + 5 < bottom[1]);
+      assert.ok(side === "lv" ? inlet[0] > exit[0] : inlet[0] < exit[0]);
+      const beat = () => cv.getAttribute("data-beat");
+      const clock = await beat();
+      const rate = await p.locator(".chamberDial output").innerText();
+      if (p.viewportSize()!.width < 711) await cell.tap();
+      else await cell.click();
+      await p.locator('canvas[data-extent="four-chambers"][data-target="' + side + '-cell"]').waitFor();
+      await p.locator(".heartCellPin button").filter({ hasText: outlet }).waitFor();
+      assert.equal(await beat(), clock);
+      assert.equal(await dial.inputValue(), "829");
+      assert.equal(await p.locator(".chamberDial output").innerText(), rate);
+      await click("Ride beside the marked cell");
+      await cell.waitFor();
+      await place.filter({ hasText: outlet }).waitFor();
+      assert.equal(await beat(), clock);
+      assert.deepEqual(await pose(), exit);
+      await click("Hide controls");
+      await cell.waitFor({ state: "hidden" });
+      await click("Show controls");
+      await cell.waitFor();
+      assert.deepEqual(await pose(), exit);
+      await dial.fill("150");
+      await place.filter({ hasText: entry }).waitFor();
+      assert.deepEqual(await pose(), inlet);
+      await click("Back to section");
+      await p.locator(".heartCellPin button").filter({ hasText: entry }).waitFor();
+      assert.equal(await dial.inputValue(), "150");
+    }
+  }
 }

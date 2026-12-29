@@ -236,7 +236,7 @@ import { CoronaryLabels, alignSupply } from "./CoronaryLabels";
 import { connectSupply, forkView, supplySelected, type BranchMark } from "./coronarySurface";
 import { coronaryMotion } from "./coronaryTiming";
 import { ArchLabels, alignArch } from "./ArchLabels";
-import { ChamberLabels, alignChambers, HeartCellLabel } from "./ChamberLabels";
+import { ChamberLabels, alignChambers, HeartCellLabel, cellSection, CellSection } from "./ChamberLabels";
 import { inTrunk } from "./trunkView";
 import { OutletLabels, trunkMarks } from "./OutletLabels";
 import { atrialPeak } from "./atrialMuscle";
@@ -1116,6 +1116,13 @@ export function BodyView(props: Props) {
   const canTrace = depth?.kind === "chambers" && !heartVisit && !depth.surfaceWall;
   const tracing = canTrace ? traceSide(depth.target) : undefined;
   const passageSide = riding ?? tracing;
+  function locateCell() {
+    if (!riding || !depth) return;
+    setHeartTime(beatPhase.current);
+    if (depth.surfaceWall) setOpenings((old) => ({ ...old, chambers: 93 }));
+    goInHeart("");
+    study(variant(depth, "", riding + "-cell"));
+  }
   function traceCell() {
     if (!depth) return;
     const c = beatCycle.current;
@@ -4390,6 +4397,11 @@ export function BodyView(props: Props) {
     let swallowTube: ReturnType<typeof bodyEsophagus> | undefined;
     const details = new Map<StudyKind, InteriorScene>();
     let loupes: ReturnType<typeof mealWindows> | undefined;
+    // Separate copy for the fixed cut. Recutting the moving chamber
+    // twice per frame would also disturb hit tests in the main view.
+    let locatorHeart: InteriorScene | undefined;
+    let mapVisible = false,
+      mapAt = -Infinity;
     let pumpLens: ReturnType<typeof mealWindows> | undefined,
       pumpAt = -Infinity;
     let chestGlass: { id: string; item: ReturnType<typeof chestLens> } | undefined;
@@ -8356,6 +8368,13 @@ export function BodyView(props: Props) {
         dirty = true;
       }
       const overviewPump = live.current.overviewPump;
+      const locatingCell =
+        mode === "chambers" && !board.classList.contains("sceneOnly") ? rideRoom(zone) : undefined;
+      if (mapVisible !== !!locatingCell) {
+        mapVisible = !!locatingCell;
+        mapAt = -Infinity;
+        dirty = true;
+      }
       const runningBody = live.current.runningLabels;
       if (runningBody && oldCycle !== beatCycle.current) dirty = true;
       if (
@@ -11221,6 +11240,21 @@ export function BodyView(props: Props) {
         loupes ??= mealWindows(renderer, canvas);
         loupes.draw(camera, board, f, 0, target || null, emptyingWindows, (kind) => details.get(kind)!);
       }
+      if (locatingCell && depth && beatCycle.current) {
+        const cycle = beatCycle.current;
+        const panel = { ...cellSection(cycle, locatingCell, oldBeat), reuse: moving && now - mapAt < 42 };
+        pumpLens ??= mealWindows(renderer, canvas);
+        pumpLens.draw(camera, board, f, 0, null, [panel], () => {
+          const q = (locatorHeart ??= specimens.chambers(meshes));
+          mapAt = now;
+          q.update(f, 0, breath, locatingCell + "-cell", 0.93, oldBeat, false, {
+            ...depth,
+            surfaceWall: false,
+            pulse: cycle,
+          });
+          return q;
+        });
+      }
       if (overviewPump && beatCycle.current) {
         // This small window has its own colour buffer. Reproject the line
         // on every step but sample the four-second beat at ~20 fps.
@@ -12090,6 +12124,7 @@ export function BodyView(props: Props) {
       effects?.dispose();
       mealField?.dispose();
       pumpLens?.dispose();
+      locatorHeart?.dispose();
       branchOverview.current?.dispose();
       branchOverview.current = null;
       bloodOverview.current?.dispose();
@@ -12955,16 +12990,7 @@ export function BodyView(props: Props) {
                   className="depthBack"
                   aria-label="Back to section"
                   onClick={() => {
-                    if (
-                      riding &&
-                      !depth.surfaceWall &&
-                      (beforeCell.current === "section" || !beforeCell.current)
-                    ) {
-                      setHeartTime(beatPhase.current);
-                      goInHeart("");
-                      study(variant(depth, "", riding + "-cell"));
-                      return;
-                    }
+                    if (riding && !depth.surfaceWall) return locateCell();
                     goInHeart("");
                     const parent =
                       inletRoom(depth.target) ??
@@ -22069,6 +22095,7 @@ export function BodyView(props: Props) {
           choose={(id) => study(targetAddress(depth, id))}
         />
       )}
+      {riding && !quietRoom && <CellSection select={locateCell} />}
       {tracing ? (
         <HeartCellLabel side={tracing} enter={rideTracedCell} />
       ) : (
