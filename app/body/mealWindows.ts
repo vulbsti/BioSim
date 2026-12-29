@@ -1,18 +1,26 @@
 import * as T from "three";
-import { absorptionEye } from "./absorptionStudy";
+import { absorptionEye, leaveCell } from "./absorptionStudy";
 import { finalSite, type GlucoseSample } from "./recruitment";
 import type { Region } from "./organs";
 import { metabolicStudy } from "./metabolism";
 import type { InteriorScene } from "./tissue";
 import { addingMealSugar, type Frame, type Metric } from "./model";
 
-// In the shared meal view hold the brush, cell and receiving
-// vessels in one frame. Once the sample descends, travel with it.
+// Approach the brush with the sample, hold the cell still through
+// uptake and release, then travel down the vessel.
 // Only the lens moves. The tracked point remains the true cargo.
 export function frameAbsorption(out: T.Vector3, sample: T.Vector3) {
   const descent = T.MathUtils.smoothstep(16 - sample.y, 0, 23);
-  const approach = T.MathUtils.smoothstep(sample.x, 22.4, 39.3);
-  return out.set(16.8 + 10 * approach, 17.6, 1.4).lerp(sample, descent);
+  const approach = T.MathUtils.clamp(sample.x - 22.4, 0, 16.9);
+  return out.set(16.65 + 0.806 * approach, 17.55, 0.1).lerp(sample, descent);
+}
+
+// Keep the incoming micelle in view until its contents separate. Hold
+// the framing through the cell, then widen to include the right vessel.
+export function crossingSpan(t: number, fat: boolean) {
+  const { smoothstep, lerp } = T.MathUtils;
+  const enter = fat ? smoothstep(t, 0.13, 0.315) : smoothstep(t, 0.045, 0.21);
+  return lerp(fat ? 33 : 31, 16.7, enter * (1 - smoothstep(t, leaveCell, 0.665)));
 }
 
 // Same live tissue objects as the corresponding detail views. Draw them

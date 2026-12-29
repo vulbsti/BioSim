@@ -15447,20 +15447,34 @@ test("The absorption glass holds the cell while the visible sample moves to eith
       ["Fat", "fat"],
       ["Water", "water"],
     ] as const) {
+      let at = 0;
       const drink = part === "Water",
-        sample = liveSections(drink ? "drink" : "meal", drink ? "Carbs" : part, true, false, drink)[1];
+        sample = liveSections(
+          drink ? "drink" : "meal",
+          drink ? "Carbs" : part,
+          true,
+          false,
+          drink,
+          () => at,
+        )[1];
       assert.ok(sample.key === "absorb" && sample.direction);
       const d = studyFor("gut", "villus~~~" + kind, drink ? "drink" : "meal", true)!;
       const frame = drink ? timeline("drink", 600)[48] : f;
-      const held = new T.Vector3();
+      const held = new T.Vector3(),
+        entry = new T.Vector3();
+      const wide = sample.scale;
       let right = 0,
         left = 0;
-      for (const n of [0, 13, 21, 31, 45, 51, 60, 69, 73, 75, 77, 81, 90, 100, 32]) {
-        scene.update(frame, 0, 0, "", 1, n / 100, false, d);
+      for (const n of [0, 13, 16, 19, 21, 24, 31, 34, 40, 45, 51, 60, 64, 69, 73, 75, 77, 81, 90, 100, 32]) {
+        at = n / 100;
+        scene.update(frame, 0, 0, "", 1, at, false, d);
         const cargo = scene.follow!.clone(),
           target = frameAbsorption(new T.Vector3(), scene.follow!);
         assert.ok(scene.follow!.equals(cargo));
-        if (n === 21) held.copy(target);
+        if (n === 21) {
+          held.copy(target);
+          entry.copy(cargo);
+        }
         if (n >= 21 && n <= 69) assert.ok(held.distanceTo(target) < 1e-6);
         lens.position
           .fromArray(sample.direction)
@@ -15471,6 +15485,14 @@ test("The absorption glass holds the cell while the visible sample moves to eith
         cargo.project(lens);
         assert.ok(Math.hypot(cargo.x, cargo.y) < 0.78, kind + " clipped at " + n);
         if (n === 21) right = cargo.x;
+        // Both faces in the same frame. They should span about half
+        // the diameter and the exit should still be inside the rim.
+        if (n === 45) {
+          const brush = entry.clone().project(lens);
+          assert.ok(brush.x - cargo.x > 0.9 && brush.x < 0.8);
+          assert.ok(sample.scale < wide * 0.62);
+        }
+        if (n === 69) assert.equal(sample.scale, wide);
         if (n === 69) left = cargo.x;
       }
       assert.ok(right > 0.2 && left < -0.2);

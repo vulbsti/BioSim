@@ -105,8 +105,11 @@ export function illustrateCrossing(s: Section, position: ReturnType<typeof traje
         : 0.34
       : (0.94 - 0.36 * smooth(0.16, 0.28, t) + 0.14 * smooth(0.5, 0.7, t)) * (k === "fat" ? 1 : spread);
     if (k === "glucose") {
-      put(glucose, w);
-      glucose.rotation.set(0.28 * sin(17 * t), 0.25 * sin(9 * t) - 0.11, t * 4);
+      // The circular view comes closer during entry. Leave the carrier
+      // visible around the enlarged sample and keep the ring recognizable as it turns.
+      const windowed = s.group.userData.zone === "window";
+      put(glucose, windowed ? w * (1 - 0.47 * contact) : w);
+      glucose.rotation.set(0.28 * sin(17 * t), 0.25 * sin(9 * t) + (windowed ? 0.61 : -0.11), t * 4);
     } else if (k === "amino") {
       amino.forEach((m, j) => {
         put(m, (1.55 - 0.21 * j) * w);

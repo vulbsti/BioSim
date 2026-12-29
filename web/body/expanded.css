@@ -2715,6 +2715,21 @@
     font-size: inherit;
   }
 }
+/* Keep the caption for the selected window in a tight layout. */
+.whole .maximized .fieldGlass[data-tight]:not(.focused) .sampleCue {
+  display: none;
+}
+@media (max-width: 790px) {
+  .whole .maximized .fieldGlass .sampleCue {
+    & > .movingNutrient {
+      display: block;
+      color: #85e0cd;
+    }
+    & > .nutrientBreak {
+      display: none;
+    }
+  }
+}
 .whole .maximized .fieldGlass.focused .fieldCaption button {
   background: color-mix(in srgb, currentColor 14%, #0e1924);
   border-color: currentColor;
@@ -4710,7 +4725,11 @@
   min-width: 90px;
   text-align: left;
 }
-.whole .bodyScene.maximized .fieldGlass[data-loupe="mix"] .fieldScrub input:focus-visible {
+.whole
+  .bodyScene.maximized
+  .fieldGlass:is([data-loupe="mix"], [data-loupe="absorb"])
+  .fieldScrub
+  input:focus-visible {
   outline-offset: -1px;
 }
 @media (max-width: 1119px) and (min-height: 710px) {
