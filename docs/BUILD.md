@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [Pass the lung with the meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&trace=mealCirculating&angle=meal-route&bloodAt=.574&still=1&full=1) · [PR 904](https://github.com/vulbsti/BioSim/pull/904). Select the window. Follow a glucose ring in the plasma while oxygen enters the blood. Move the passage slider, return, then step forward to see the mitral valve. Try the same with [an amino acid](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&trace=proteinCirculating&angle=meal-route&bloodAt=.574&still=1&full=1).
+**Current work.** [Turn the phone with the body open](http://localhost:3016/body/?case=run&dose=60&t=48&live=1&still=1) · [PR 905](https://github.com/vulbsti/BioSim/pull/905). Wait for both windows to come alive. Turn the phone sideways, select the air sac and enter the lung. Return to the body, switch to Meal and select the stomach. The clock and anatomy should hold still on selection.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Keep the tissue windows on the body when the phone rotates to landscape. The muscle window can retain a portrait position below the screen until rendering catches up. Recheck the meal controls on a narrow phone, then review how someone gets from the meal overview into its working interior.
+**Next visible work.** Investigate the open intestinal cell. A tap near the green glucose carrier can select the cell, where the older test expected microvilli. Check both visible targets and the tissue side on mobile and desktop. Then review finding the interior from the meal overview.
 
-**Verification so far.** The 900 suite passed 619 Body and 18 Pulse checks. The full 904 suite is running. The 903 browser continuation passed the meal handoffs. It caught temporary overflow while turning a phone to landscape. The rest is running against 904. A separate desktop run on 902 still contains the outdated check for a single meal window. Nine focused checks passed. Inspected every visible meal marker at all 84 dial positions in the lung. Checked that the zero-minute sample lacked meal markers and retained oxygen. Repeated both nutrient routes, tap, local replay, shared link and return on desktop and phone layouts. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 900 suite passed 619 Body and 18 Pulse checks. A full 904 run and the earlier 902 desktop browser run are under way. The 904 browser continuation reached an outdated brush tap in the intestinal villus. Reproduced the 88 px overflow, then measured zero overflow on the first frame through five alternating turns. Checked live placement, selection, camera and clock in four experiments at 390 × 844, 844 × 390, 568 × 320 and 667 × 375. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Keep the two working tissue windows in reach as the phone turns · [PR 905](https://github.com/vulbsti/BioSim/pull/905)
+
+The landscape layout now places live tissue controls and previews at the same edges of the canvas during a resize. The old muscle control could sit 88 px below the phone until a new frame arrived. The narrowest layout has room for Pick a part beside the meal comparison. The browser test checks both windows directly after turning.
 
 ### 29 December · See what crosses at the lung on the meal route · [PR 904](https://github.com/vulbsti/BioSim/pull/904)
 

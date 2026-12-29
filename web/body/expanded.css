@@ -6086,17 +6086,16 @@ dialog.circuitList {
       & > button.labelChoice {
         display: none;
       }
-      /* Match pairedLayout while the local renderer is starting up. During a
-         turn a preview can still have its tall-screen coordinates until
-         the canvas has painted its next frame. */
-      & > .liveTissue.fieldGlass:has(.sampleStill) {
-        --still-side: min(calc((100vw - var(--edge) * 2) * 0.17), 100dvh - 235px, 192px);
-        width: var(--still-side) !important;
-        height: var(--still-side) !important;
-        top: calc((100% - 84px - var(--still-side)) / 2) !important;
+      /* Keep the preview and its live hit target in pairedLayout's side
+         seats through a phone turn, even before the next GPU frame. */
+      & > .liveTissue.fieldGlass[data-preview] {
+        --pair-side: min(calc((100vw - var(--edge) * 2) * 0.17), 100dvh - 235px, 192px);
+        width: var(--pair-side) !important;
+        height: var(--pair-side) !important;
+        top: calc((100% - 84px - var(--pair-side)) / 2) !important;
         left: 4px !important;
       }
-      & > .liveTissue.fieldGlass + .fieldGlass:has(.sampleStill) {
+      & > .liveTissue.fieldGlass + .fieldGlass[data-preview] {
         left: auto !important;
         right: 4px;
       }
@@ -6162,8 +6161,15 @@ dialog.circuitList {
         & .spot:not(:has(.enterOrgan)) {
           max-width: 42%;
           font-size: 10px;
+          & select {
+            min-width: 80px;
+          }
+          & .pairCondition {
+            gap: 4px;
+          }
         }
         & .spot:not(:has(.enterOrgan)) button {
+          min-width: 39px;
           padding-inline: 6px;
           font-size: 10.5px;
         }
