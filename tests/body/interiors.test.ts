@@ -20937,3 +20937,53 @@ test("Both pressure readings, the sign and the moving valve come from the same b
     }
   }
 });
+
+test("Air follows the moving water and food surface inside the dimmed stomach", () => {
+  const drink = timeline("drink", 600),
+    meal = timeline("meal", 75, false, null, "mixed");
+  const s = stomachScene(),
+    d = studyFor("stomach", "cutaway~cutaway~meal~inside", "drink", true)!;
+  const caps = s.group.children.find((m) => m.userData.airCaps) as T.InstancedMesh<
+    T.SphereGeometry,
+    T.MeshStandardMaterial
+  >;
+  const wall = s.group.getObjectByName("lining") as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>;
+  const tone = wall.material.color.clone(),
+    mat = new T.Matrix4(),
+    up = new T.Vector3(),
+    point = new T.Vector3();
+  const probe = new T.MeshBasicMaterial({ side: T.DoubleSide });
+  try {
+    assert.ok(caps.material.transparent && !caps.material.depthWrite);
+    assert.ok(caps.geometry.parameters.thetaLength < Math.PI * 0.6);
+    for (const f of [drink[3], drink[48], meal[48]]) {
+      const pool = s.group.children.find((m) =>
+        f.water ? m.userData.waterSurface : m.userData.mealSurface,
+      ) as T.Mesh;
+      const surface = new T.Mesh(pool.geometry, probe);
+      for (const phase of [0.15, 0.45, 0.78]) {
+        s.update(f, 0, 0, "meal", 0.95, squeezeSeconds * phase, false, d);
+        assert.ok(pool.visible && caps.visible && caps.count > 0);
+        assert.ok(wall.material.depthWrite && !wall.material.transparent);
+        assert.ok(wall.material.color.r < tone.r);
+        surface.geometry.computeBoundingSphere();
+        for (let i = 0; i < caps.count; i++) {
+          caps.getMatrixAt(i, mat);
+          up.setFromMatrixColumn(mat, 1).normalize();
+          point.setFromMatrixPosition(mat).add(up);
+          const hit = new T.Raycaster(point, up.negate()).intersectObject(surface)[0];
+          assert.ok(hit && Math.abs(hit.distance - 1) < 0.001, "cap base touches the final sheet");
+          assert.ok(Math.abs(up.dot(hit.face!.normal)) > 0.99, "cap follows local slope");
+        }
+      }
+    }
+    s.update(drink[215], 0, 0, "meal", 0.95, 0, false, d);
+    assert.ok(!caps.visible && !s.group.children.find((m) => m.userData.waterSurface)!.visible);
+    s.update(drink[48], 0, 0, "meal", 0.68, 0);
+    assert.ok(!caps.visible && wall.material.transparent && !wall.material.depthWrite);
+    assert.deepEqual(wall.material.color, tone);
+  } finally {
+    probe.dispose();
+    s.dispose();
+  }
+});

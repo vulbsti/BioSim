@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [Open the stomach and look along the folds](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=surface&phase=.45&still=1&full=1) · [PR 929](https://github.com/vulbsti/BioSim/pull/929). Drag from **Closed** to **Open** in one motion. Select **Folds → By folds** and return to the cut. Try **Contents → Over pool** in [Water](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=stomach&view=surface&phase=.45&still=1&full=1). The two controls move the wall and the viewpoint respectively.
+**Current work.** [Look across a drink](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=stomach&view=cutaway~cutaway!surface!meal~meal~inside&phase=.45&still=1&full=1&cut=95&angle=gastric-cavity&pose=0,0,1,0,0,0) · [PR 930](https://github.com/vulbsti/BioSim/pull/930). Drag the small wave control. See how the wall interrupts the surface and watch the reflections change. Move the experiment clock to 4½ minutes, then past 100 minutes. Compare with [a meal at the same stage](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=stomach&view=cutaway~cutaway!surface!meal~meal~inside&phase=.45&still=1&full=1&cut=95&angle=gastric-cavity&pose=0,0,1,0,0,0).
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make the stomach waterline and bubbles read as liquid. Compare meal, plain water and a nearly empty stomach over the same local wave. Keep the surface attached to the moving lining, preserve the contraction and return to the same selected site.
+**Next visible work.** The long 926 browser walk stopped on the insulin route. At the muscle membrane the moving label displaces the response being compared and leaves a percentage with no named quantity. Keep the local step and the quantity together. Check side by side, portrait and landscape. Then follow the selected bite from Over pool to its close-up and improve continuity.
 
-**Verification so far.** The 925 full run passed 635 Body and 18 Pulse checks. The 926 browser rerun includes the repair for the mitral search. The last complete 906 walk passed Body, fallback, Pulse and both oxygen routes. Dragged the wall through intermediate cuts and its full range on desktop and phone, checked a short landscape viewport, entered through the lining and contents and returned to the same cut. The production build, type check and both production browser scenarios passed. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 925 run passed 635 Body and 18 Pulse checks. The 926 walk passed the repaired search and stopped at the muscle comparison on the insulin route. The last complete 906 walk passed Body, fallback, Pulse and both oxygen routes. 30 stomach and related geometry checks passed. Every sampled cap base was on the final sheet in the meal and drink examples. Production browser checks at 1366 and 390 px confirmed that the contraction changes a held frame, an empty drink clears it and rewinding restores the same image. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Keep food and water within the stomach folds and watch the surface respond · [PR 930](https://github.com/vulbsti/BioSim/pull/930)
+
+Selecting Contents exposed the hidden extension of the pool through the back wall. In the cavity the lining now darkens and masks that extension, including food behind the wall. Clear caps sit on the final deformed triangles, with separate air below, warm oil and suspended food. Fine changes of light follow the same wave as the surface. The tint, air and light are illustrative. Only the amount comes from the prepared example.
 
 ### 29 December · Open the stomach without a jump and look from the selected surface · [PR 929](https://github.com/vulbsti/BioSim/pull/929)
 
