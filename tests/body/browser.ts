@@ -39201,4 +39201,43 @@ async function inspectLocalReplays(
     await pick(0.208, -0.066, "brush");
     assert.equal(await p.getByLabel("Inspect at the lining").inputValue(), "brush");
   }
+  {
+    // The activity list works even before the renderer knows the
+    // muscle's label. Exercise the race deliberately on a shared link.
+    let release!: () => void;
+    const held = new Promise<void>((done) => {
+      release = done;
+    });
+    const pauseAtlas = async (route: import("@playwright/test").Route) => {
+      await held;
+      await route.continue();
+    };
+    const open = async (key: string) => {
+      await click("Explore Muscles activities");
+      await p
+        .locator('.explorer.fromSelection button.destination:has([data-scene="' + key + '"])')
+        .first()
+        .click();
+      await ready();
+    };
+    await p.route("**/models/atlas.json", pauseAtlas, { times: 1 });
+    try {
+      const started = p.waitForRequest("**/models/atlas.json");
+      await p.goto(url + "?case=run&dose=50&t=37&organ=muscle&scope=body&view=FJ1443&still=1");
+      await ready();
+      await started;
+      await open("muscle-synthase");
+      await p.waitForURL((u) => u.searchParams.get("view")?.startsWith("synthase~") === true);
+      assert.ok(new URL(p.url()).searchParams.get("view")?.includes("FJ1443"), p.url());
+    } finally {
+      release();
+    }
+    await p.locator("canvas[data-tissue=synthase]").waitFor();
+    await open("muscle-passage");
+    await p.locator('canvas[data-extent="behind-wall-1"]').waitFor();
+    await click("Step outside");
+    await click("Back to muscles");
+    await heading("Right vastus medialis");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "37");
+  }
 }
