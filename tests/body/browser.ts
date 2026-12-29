@@ -36476,4 +36476,70 @@ async function inspectLocalReplays(
     await p.locator('[data-loupe="food-gut"][data-rect]').waitFor();
     assert.equal(await p.getByLabel("Scrub nutrient route").inputValue(), "125");
   }
+  {
+    // Enter each route directly from the meal. No saved path or organ.
+    await p.goto(url);
+    await ready();
+    await click("Meal");
+    await ready();
+    const time = p.getByLabel("Experiment time");
+    const route = p.getByLabel("Scrub nutrient route");
+    const first = p.getByRole("button", { name: "First bite", exact: true });
+    await first.waitFor();
+    const minute = await time.inputValue();
+    const follow = async (part: string) => {
+      const item = p.getByRole("button", { name: "Track " + part, exact: true });
+      await item.waitFor();
+      for (const b of [first, item]) {
+        const box = (await b.boundingBox())!;
+        assert.ok(box.x >= 0 && box.x + box.width <= p.viewportSize()!.width);
+        await b.click({ trial: true });
+      }
+      await item.click();
+      assert.equal(await time.inputValue(), minute);
+    };
+    await follow("glucose");
+    await route.fill("125");
+    const sample = p.locator('[data-loupe="food-gut"][data-rect]');
+    await sample.filter({ hasText: "Glucose" }).waitFor();
+    await click("Back to meal");
+    await first.waitFor();
+    await click("75 g carbs · Mixed");
+    await ready();
+    await click("Protein");
+    await follow("amino acids");
+    await route.fill("966");
+    await p.getByRole("button", { name: "Enter muscle amino acid exchange" }).waitFor();
+    await click("Back to meal");
+    await first.waitFor();
+    await p.getByRole("button", { name: "Track amino acids" }).waitFor();
+    await click("Fat");
+    await follow("fat");
+    await p.locator("canvas[data-absorption=selected][data-nutrient=Fat][data-extent=duct-route]").waitFor();
+    assert.equal(await route.count(), 0);
+    await click("Follow the duct");
+    await p.locator("canvas[data-tissue=lymph]").waitFor();
+    await click("Back to route");
+    await click("Back to meal");
+    await first.waitFor();
+    await p.getByRole("button", { name: "Track fat" }).waitFor();
+    assert.equal(await time.inputValue(), minute);
+  }
+  {
+    await p.goto(url);
+    await ready();
+    await click("Explore");
+    await p.getByLabel("Search activities").fill("LAT1");
+    const card = p.locator(".explorer .destination").filter({ hasText: "Exchange two amino acids" });
+    await card.waitFor();
+    await card.click();
+    await ready();
+    await p.locator("canvas[data-tissue=amino-exchange]").waitFor();
+    await p
+      .getByLabel("One exchange", { exact: true })
+      .and(p.locator('[aria-valuetext="Gold binds"]'))
+      .waitFor();
+    await click("Back to fibre");
+    await p.locator("canvas[data-tissue=muscle-amino]").waitFor();
+  }
 }
