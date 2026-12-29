@@ -23,7 +23,7 @@ export type WatchResponse = {
   switch: (show: boolean) => void;
   addSugar?: () => void;
   releasePacket?: () => void;
-  fromIslet?: (id: string) => void;
+  fromIslet?: () => void;
   open: (
     organ:
       "pancreas" | "liver" | "heart" | "muscle" | "pituitary" | "kidneys" | "bladder" | "lungs" | "vessels",
@@ -76,6 +76,8 @@ export function ResponseWindows({
         const onMembrane = kind === "uptake" && watch.replay?.stage.metric === "action";
         const site = binding ? "receptor" : "carrier";
         const selected = onMembrane ? watch.replay?.site === site : undefined;
+        const backToSac =
+          id === "pancreas" && watch.replay?.stage.metric === "portalInsulin" && watch.replay.release;
         const key =
           id === "muscle-receptor"
             ? "muscle"
@@ -133,37 +135,39 @@ export function ResponseWindows({
             <button
               className="insideGlass"
               aria-label={
-                oxygen
-                  ? i
-                    ? "Enter muscle fibre"
-                    : "Enter air sac"
-                  : water
+                backToSac
+                  ? "Back to release"
+                  : oxygen
                     ? i
-                      ? "Enter collecting duct"
-                      : "Enter pituitary"
-                    : kind === "insulin-arrival"
-                      ? "Enter muscle capillary"
-                      : kind === "caval-return" || kind === "chambers" || kind === "lung-loop"
-                        ? "Enter " + name.toLowerCase()
-                        : binding
-                          ? "Inspect insulin binding"
-                          : id === "receptor"
-                            ? "Follow liver receptor"
-                            : kind === "pancreas-cut"
-                              ? "Return to " + name.toLowerCase()
-                              : kind === "beta-release"
-                                ? "Enter one insulin release"
-                                : kind === "branch-tip"
-                                  ? "Enter one glycogen branch"
-                                  : watch.replay?.active && watch.replay.stage.organ === key
-                                    ? "Enter " + watch.replay.stage.inside.label.toLowerCase()
-                                    : kind === "uptake"
-                                      ? "Enter glucose uptake"
-                                      : key === "muscle"
-                                        ? "Enter muscle storage"
-                                        : key === "liver"
-                                          ? "Enter liver lobule"
-                                          : "Enter pancreatic islet"
+                      ? "Enter muscle fibre"
+                      : "Enter air sac"
+                    : water
+                      ? i
+                        ? "Enter collecting duct"
+                        : "Enter pituitary"
+                      : kind === "insulin-arrival"
+                        ? "Enter muscle capillary"
+                        : kind === "caval-return" || kind === "chambers" || kind === "lung-loop"
+                          ? "Enter " + name.toLowerCase()
+                          : binding
+                            ? "Inspect insulin binding"
+                            : id === "receptor"
+                              ? "Follow liver receptor"
+                              : kind === "pancreas-cut"
+                                ? "Return to " + name.toLowerCase()
+                                : kind === "beta-release"
+                                  ? "Enter one insulin release"
+                                  : kind === "branch-tip"
+                                    ? "Enter one glycogen branch"
+                                    : watch.replay?.active && watch.replay.stage.organ === key
+                                      ? "Enter " + watch.replay.stage.inside.label.toLowerCase()
+                                      : kind === "uptake"
+                                        ? "Enter glucose uptake"
+                                        : key === "muscle"
+                                          ? "Enter muscle storage"
+                                          : key === "liver"
+                                            ? "Enter liver lobule"
+                                            : "Enter pancreatic islet"
               }
               onClick={
                 onMembrane
@@ -178,7 +182,7 @@ export function ResponseWindows({
               }
             >
               <span>
-                {binding ? name : kind === "uptake" ? "Glucose entry" : name}
+                {backToSac ? "Back to release" : binding ? name : kind === "uptake" ? "Glucose entry" : name}
                 <ArrowUpRight size={13} />
               </span>
               <b

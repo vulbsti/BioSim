@@ -177,7 +177,12 @@ const villusCaptions = (["glucose", "fat", "amino"] as const).map((kind) => ({
     </div>
   )),
 }));
-export function ReplayPlayer({ d, clock, continueSugar }: Clip & { continueSugar?: () => void }) {
+export function ReplayPlayer({
+  d,
+  clock,
+  continueSugar,
+  followInsulin,
+}: Clip & { continueSugar?: () => void; followInsulin?: () => void }) {
   useSyncExternalStore(clock.watch, clock.tick);
   const event = stepsOf(d),
     index = stepAt(event, clock.current);
@@ -310,15 +315,25 @@ export function ReplayPlayer({ d, clock, continueSugar }: Clip & { continueSugar
             aria-hidden={wall || !!sideBranch || !!selected || i !== index}
           >
             <strong>{moment.name}</strong>
-            {continueSugar && i === event.length - 1 ? (
+            {(continueSugar || followInsulin) && i === event.length - 1 ? (
               <div className="sugarHandoff">
                 <p>
-                  {d.liverSugar || d.storeRing
-                    ? "UDP leaves. The sugar stays on the chain."
-                    : "The ring is inside. It could join glycogen."}
+                  {followInsulin
+                    ? "Insulin is in the blood."
+                    : d.liverSugar || d.storeRing
+                      ? "UDP leaves. The sugar stays on the chain."
+                      : "The ring is inside. It could join glycogen."}
                 </p>
-                <button type="button" tabIndex={i === index ? 0 : -1} onClick={continueSugar}>
-                  {d.liverSugar || d.storeRing ? "See stores" : "Store this sugar"}
+                <button
+                  type="button"
+                  tabIndex={i === index ? 0 : -1}
+                  onClick={followInsulin ?? continueSugar}
+                >
+                  {followInsulin
+                    ? "Follow to liver"
+                    : d.liverSugar || d.storeRing
+                      ? "See stores"
+                      : "Store this sugar"}
                   <ChevronRight size={14} aria-hidden />
                 </button>
               </div>

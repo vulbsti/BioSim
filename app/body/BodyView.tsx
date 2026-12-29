@@ -5580,7 +5580,7 @@ export function BodyView(props: Props) {
         camera.near = 0.07;
       } else if (mode === "lobule" || mode === "reserve" || mode === "islet") {
         size =
-          zone === "islet-network"
+          live.current.zone === "islet-network"
             ? Math.max(257, 309 / camera.aspect)
             : mode === "islet"
               ? Math.max(147, 251 / camera.aspect)
@@ -15519,7 +15519,7 @@ export function BodyView(props: Props) {
                 {depth.targetGroup === "hormone" &&
                 props.watch?.fromIslet &&
                 props.watch.replay?.source?.id !== depth.target ? (
-                  <button className="depthBack" onClick={() => props.watch?.fromIslet?.(depth.target)}>
+                  <button className="depthBack" onClick={() => props.watch?.fromIslet?.()}>
                     Follow insulin
                   </button>
                 ) : (

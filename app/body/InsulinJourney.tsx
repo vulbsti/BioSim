@@ -6,6 +6,8 @@ import { display, type Frame, type Metric } from "./model";
 import type { Region } from "./organs";
 import type { Valve, HeartCycle } from "../simulation/heart";
 import { isletAt } from "./pancreasSites";
+import { unpackStudy } from "./studyAddress";
+import { betaSteps } from "./betaReleaseStudy";
 import { throughValve } from "../pulse/valveTiming";
 
 // Positions belong to an explanatory replay at ONE meal instant.
@@ -153,6 +155,38 @@ export function signalBookmark(params: URLSearchParams) {
   return Number(raw);
 }
 
+// A whole islet can supply a named vein. A release may also come from
+// the general islet example, where no particular branch was selected.
+type Origin = {
+  source?: NonNullable<ReturnType<typeof isletAt>> & { view: string };
+  release?: { view: string; phase: number };
+};
+
+export function signalOrigin(view: string, phase?: number): Origin | undefined {
+  const d = unpackStudy(view);
+  const sampleAt = (section: string) => {
+    const part = unpackStudy(section);
+    const sample = part.name === "pancreas-cut" ? isletAt(part.target) : undefined;
+    return sample ? { ...sample, view: section } : undefined;
+  };
+  if (d.name === "pancreas-cut" && phase === undefined) {
+    const source = sampleAt(view);
+    return source ? { source } : undefined;
+  }
+  if (
+    d.name !== "beta-release" ||
+    d.sample ||
+    phase === undefined ||
+    !Number.isFinite(phase) ||
+    phase < betaSteps(false).at(-1)!.start ||
+    phase > 1
+  )
+    return;
+  const islet = unpackStudy(d.parent || "islet");
+  if (islet.name !== "islet") return;
+  return { release: { view, phase }, source: sampleAt(islet.parent) };
+}
+
 type SignalSite = "receptor" | "carrier";
 export function useSignalReplay(
   initial: number | undefined,
@@ -162,15 +196,18 @@ export function useSignalReplay(
   metric: Metric | null,
   select: (k: Metric) => void,
   motion: (run: boolean) => void,
-  comparing = false,
-  initialIslet?: string | null,
-  initialWall?: string | null,
-  initialSite?: string | null,
+  comparing: boolean,
+  params: URLSearchParams,
 ) {
-  const [source, from] = useState(() => {
-    const sample = initial === undefined ? undefined : isletAt("cluster-" + initialIslet);
-    return sample ? { ...sample, view: "pancreas-cut~~" + sample.id } : undefined;
+  const initialWall = params.get("signalWall"),
+    initialSite = params.get("signalSite");
+  const [origin, from] = useState(() => {
+    if (initial === undefined) return;
+    const release = params.get("releaseView");
+    if (release) return signalOrigin(release, Number(params.get("releasePhase")));
+    return signalOrigin("pancreas-cut~~cluster-" + params.get("islet"));
   });
+  const source = origin?.source;
   const [index, show] = useState(initial === undefined ? -1 : signalIndex(initial));
   const [running, play] = useState(false);
   const [site, selectSite] = useState<SignalSite | undefined>(
@@ -249,14 +286,16 @@ export function useSignalReplay(
     suspended: enabled && !!stage && comparing,
     chest: active ? valveAt(index) : undefined,
     source,
-    follow(id: string, view: string) {
-      const sample = isletAt(id);
-      if (!sample) return;
-      from({ ...sample, view });
+    release: origin?.release,
+    follow(start: Origin) {
+      from(start);
+      setWall(undefined);
       place(signalStops[1].at);
-      // Respect a held picture even when changing the spatial scale.
-      play(moving);
-      motion(moving);
+      // The release hands off at a held meal instant. Let the visitor
+      // find the outlet before continuing towards the liver.
+      const go = moving && !start.release;
+      play(go);
+      motion(go);
     },
     playing,
     stage,
