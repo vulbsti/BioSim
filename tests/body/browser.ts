@@ -36731,4 +36731,56 @@ async function inspectLocalReplays(
     await p.locator('.branchLens[data-segment="FJ2453"][data-tip="0"][data-flow="Air out"]').waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    const rail = p.getByLabel("One oxygen circuit");
+    const ride = p.locator('canvas[data-tissue="blood-ride"][data-camera]');
+    const sample = p.locator(".rideOxygen span");
+    const route = p.locator('canvas[data-tissue="oxygen-loop"][data-camera]');
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=vessels&view=oxygen-loop~exercise~vein&phase=.54&still=1&compare=hemoglobin",
+    );
+    await ready();
+    await route.waitFor();
+    await click("Ride cell");
+    await ride.waitFor();
+    await heading("With a red cell");
+    assert.equal(await rail.inputValue(), "54");
+    await sample.filter({ hasText: "83 mL/L" }).waitFor();
+    const same = await ride.getAttribute("data-camera");
+    const box = (await ride.boundingBox())!;
+    const x = box.x + box.width / 2 + box.height * 0.025,
+      y = box.y + box.height * 0.37;
+    if (await p.evaluate(() => navigator.maxTouchPoints > 0)) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.getByRole("button", { name: "Red cell", exact: true, pressed: true }).waitFor();
+    assert.equal(await ride.getAttribute("data-camera"), same);
+    await click("Enter at red cell");
+    await p.locator('canvas[data-extent="along-wall"]').waitFor();
+    await click("Link to this view");
+    const share = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.match(new URL(share).searchParams.get("view")!, /blood-ride!.*cell!held-540000/);
+    await p.goto(share);
+    await ready();
+    await p.locator('canvas[data-extent="along-wall"]').waitFor();
+    await click("Back to oxygen trip");
+    await ride.waitFor();
+    await p.getByRole("button", { name: "Red cell", exact: true, pressed: true }).waitFor();
+    assert.equal(await rail.inputValue(), "54");
+    await sample.filter({ hasText: "83 mL/L" }).waitFor();
+    await rail.fill("9");
+    const here = (await sample.innerText()).match(/\d+/)![0];
+    await click("Inspect this step");
+    await p.locator('canvas[data-extent="aboard-wall-1"]').waitFor();
+    await p.locator('.cellLoad[data-content="' + here + '"]').waitFor();
+    await click("Back to oxygen trip");
+    await ride.waitFor();
+    assert.equal(await rail.inputValue(), "9");
+    await click("Back to trip");
+    await route.waitFor();
+    await heading("Veins");
+    assert.equal(await rail.inputValue(), "9");
+    assert.equal(new URL(p.url()).searchParams.get("t"), "48");
+    assert.equal(new URL(p.url()).searchParams.get("compare"), "hemoglobin");
+  }
 }

@@ -31,7 +31,10 @@ export function stopName(id: string, part?: number) {
 // or cell transit. A bookmark inside a structure must work in a new tab.
 export function holdCircuit(d: Study, at: number) {
   return (
-    address("oxygen-loop", d.parent, d.target) + (d.target ? "~" : "~~") + "held-" + Math.round(1e6 * at)
+    address(d.kind === "blood-ride" ? "blood-ride" : "oxygen-loop", d.parent, d.target) +
+    (d.target ? "~" : "~~") +
+    "held-" +
+    Math.round(1e6 * at)
   );
 }
 export function visitStop(d: Study, at: number, selected: boolean) {
@@ -80,9 +83,12 @@ export function visitStop(d: Study, at: number, selected: boolean) {
 }
 export type CircuitStop = ReturnType<typeof visitStop>;
 export function heldCircuit(view: string) {
-  if (!view.startsWith("oxygen-loop~")) return;
+  if (!view.startsWith("oxygen-loop~") && !view.startsWith("blood-ride~")) return;
   const { parent, target, sample } = unpackStudy(view);
   const hit = /^held-(\d{1,7})$/.exec(sample ?? "");
   if (!hit || +hit[1] > 1e6) return;
-  return { at: +hit[1] / 1e6, view: address("oxygen-loop", parent, target) };
+  return {
+    at: +hit[1] / 1e6,
+    view: address(view.startsWith("blood-ride~") ? "blood-ride" : "oxygen-loop", parent, target),
+  };
 }

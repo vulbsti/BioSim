@@ -461,7 +461,7 @@ import { BileGuide } from "./BileGuide";
 import { exchangeSeat } from "./carbonCellStudy";
 import { CircuitBranches } from "./CircuitBranches";
 import { branchKey, type CircuitAtlas } from "./circuitNetwork";
-import { CircuitGlass, CircuitReading, CarbonRates } from "./CircuitPanel";
+import { CircuitGlass, CircuitReading, CarbonRates, RideProgress } from "./CircuitPanel";
 import { circuitCell } from "./circuitCell";
 import { bloodSample, bloodWindows } from "./bloodSample";
 import { Samples } from "./Delivery";
@@ -4943,6 +4943,14 @@ export function BodyView(props: Props) {
           camera.aspect < 0.94 ? Math.max(9.6, 5.85 / camera.aspect) : Math.max(4.95, 9.85 / camera.aspect);
         center.set(0, 0, 0);
         camera.near = 0.025;
+      } else if (mode === "blood-ride") {
+        center.set(0, 0, 0);
+        size = Math.max(1.68, 1.57 / camera.aspect);
+        camera.near = 0.009;
+        orbit.minAzimuthAngle = -0.54;
+        orbit.maxAzimuthAngle = 0.54;
+        orbit.minPolarAngle = 1.23;
+        orbit.maxPolarAngle = 1.91;
       } else if (mode === "oxygen-loop") {
         size = Math.max(851, 551 / camera.aspect);
         center.set(camera.aspect < 1 ? 73 : 12, 1098, -5);
@@ -6387,6 +6395,7 @@ export function BodyView(props: Props) {
           .copy(camera.aspect < 0.94 ? new T.Vector3(-0.18, 0.57, 1) : new T.Vector3(-0.63, 0.14, 1))
           .setLength(distance)
           .add(center);
+      else if (mode === "blood-ride") camera.position.set(0, 0, distance).add(center);
       else if (mode === "oxygen-loop") camera.position.set(-0.177, 0.082, 1).setLength(distance).add(center);
       else if (mode === "lung-loop")
         camera.position
@@ -14385,6 +14394,9 @@ export function BodyView(props: Props) {
                 ))}
               </div>
             )}
+            {depth.kind === "blood-ride" && props.clip && (
+              <RideProgress clock={props.clip} f={props.frame} enter={props.inspectCircuit} />
+            )}
             {maximized && depth.kind === "oxygen-loop" && (
               <button type="button" className="depthBack circuitEntry" onClick={props.follow}>
                 {branchKey(depth.target)
@@ -21441,6 +21453,7 @@ export function BodyView(props: Props) {
             clock={props.clip}
             f={props.frame}
             enter={props.inspectCircuit}
+            ride={() => study(address("blood-ride", props.view))}
             carbon={depth.carbonLoop}
           />
         </>

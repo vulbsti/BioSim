@@ -25,10 +25,13 @@ export function exchangeTissue(d: Section, lung: boolean) {
   const ball = new T.SphereGeometry(1, 24, 13);
   const purple = tissue(0x652039, "vessel", 0.29, 7.1, 0.008);
   const colors = new T.Color();
+  // Keep the cut continuous past both edges on a wide or turned view.
+  // Reserve most of the resolution for the exchange in the middle.
+  const across = (u: number) => 1.86 * u + 1.68 * u ** 7;
   // The margin includes a gently rolled edge over the open cut.
   function band(key: string, from: number, to: number, tone: number, z: number) {
     const flat = to - from > 0.3;
-    const s = sheet(flat ? 38 : 10, flat ? 162 : 114);
+    const s = sheet(flat ? 38 : 10, flat ? 214 : 172);
     const paint = tissue(
       0xffffff,
       !flat ? "edge" : lung ? "mucosa" : "muscle",
@@ -39,7 +42,7 @@ export function exchangeTissue(d: Section, lung: boolean) {
     for (let i = 0, k = 0; i <= s.rows; i++) {
       const u = i / s.rows;
       for (let j = 0; j <= s.columns; j++, k++) {
-        const x = ((2 * j) / s.columns - 1) * 1.55;
+        const x = across((2 * j) / s.columns - 1);
         const v = from + (to - from) * u;
         const y = boundary(x) + v;
         let depth = z + 0.009 * sin(17 * x + u * 0.9);
@@ -73,8 +76,8 @@ export function exchangeTissue(d: Section, lung: boolean) {
   band("basal", 0.069, 0.09, 0xffc396, 0.312);
   band(cross, 0.086, lung ? 0.151 : 0.121, lung ? 0xf89677 : 0xe89064, 0.314);
   band(cross, lung ? 0.14 : 0.11, 1.31, lung ? 0x24637b : 0xbb3623, 0.24);
-  for (let i = 0; i < 6; i++) {
-    const x = -1.36 + i * 0.47 + 0.052 * sin(i);
+  for (let i = 0; i < 12; i++) {
+    const x = -2.77 + i * 0.49 + 0.092 * sin(i * 7.85);
     const m = d.add("nucleus", new T.Mesh(ball, purple), field);
     const ep = lung && i % 2 === 1;
     m.position.set(x, side * (boundary(x) + (ep ? 0.116 : 0.034)), 0.323);
@@ -83,35 +86,41 @@ export function exchangeTissue(d: Section, lung: boolean) {
   }
   if (lung) {
     // A thin polished film sits along the side facing the air.
-    const border = Array.from({ length: 64 }, (_, j) => {
-      const x = (j / 63 - 0.5) * 2.9;
+    const border = Array.from({ length: 149 }, (_, j) => {
+      const x = across(j / 74 - 1);
       return new T.Vector3(x, 0.153 + boundary(x), 0.324);
     });
     const film = tissue(0x98edea, "fluid", 0.12, 8.2, 0.003);
     d.add(
       cross,
-      new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(border), 94, 0.011, 9, false), film),
+      new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(border), 182, 0.009, 9, false), film),
       field,
     );
   } else {
     const flesh = tissue(0xeb8b33, "vessel", 0.4, 6, 0.016);
     const fold = tissue(0x9e4418, "vessel", 0.38, 8, 0.016);
     const unit = new T.Object3D();
-    const pleats = d.add("cristae", new T.InstancedMesh(ball, fold, 9 * 7), field);
-    for (let i = 0; i < 9; i++) {
-      const x = (i - 4) * 0.276;
-      const y = -0.235 - boundary(x) + 0.019 * sin(34 * i);
+    const pleats = d.add("cristae", new T.InstancedMesh(ball, fold, 19 * 7), field);
+    for (let i = 0; i < 19; i++) {
+      const x = (i - 9) * 0.275 + 0.03 * sin(i * 1.47);
+      const y = -0.224 - boundary(x) - 0.124 * noise(21 + i);
+      const width = 0.075 + 0.059 * noise(811 + i);
+      const height = 0.044 + 0.018 * noise(96 + i);
       const m = d.add("mitochondrion", new T.Mesh(ball, flesh), field);
-      const a = 0.2 * cos(i * 3);
+      const a = 0.41 * cos(i * 1.94);
       m.position.set(x, y, 0.304);
-      m.scale.set(0.123, 0.063, 0.034);
+      m.scale.set(width, height, 0.034);
       m.rotation.z = a;
       for (let j = 0; j < 7; j++) {
         const u = (j - 3) / 4,
           v = 0.013 * (1 - 2 * (j % 2));
-        unit.scale.set(0.009, 0.037 * Math.sqrt(1 - u * u), 0.011);
-        unit.rotation.z = a + 0.13 * sin(76 * i + j);
-        unit.position.set(x + 0.119 * u * cos(a) - v * sin(a), y + 0.119 * u * sin(a) + v * cos(a), 0.337);
+        unit.scale.set(width * 0.065, height * 0.63 * Math.sqrt(1 - u * u), 0.011);
+        unit.rotation.z = a + 0.225 * sin(76 * i + j);
+        unit.position.set(
+          x + 0.96 * width * u * cos(a) - v * sin(a),
+          y + 0.96 * width * u * sin(a) + v * cos(a),
+          0.337,
+        );
         unit.updateMatrix();
         pleats.setMatrixAt(7 * i + j, unit.matrix);
       }

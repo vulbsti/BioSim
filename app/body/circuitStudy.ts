@@ -128,6 +128,51 @@ export const circuitSites: Site[] = [
     note: "An artery takes blood away from the heart. Here that blood still needs oxygen. Follow it to the lung to complete the loop.",
   },
 ];
+const bloodParts: Site[] = [
+  {
+    id: "cell",
+    name: "Red cell",
+    color: "#ff897b",
+    note: "This red cell turns and bends as the passage narrows. Watch the rim fold around the thinner middle. The disc opens out again in a wider vessel.",
+  },
+  {
+    id: "oxygen",
+    name: "Oxygen",
+    color: "#70daff",
+    note: "Blue pairs stand for oxygen carried in a litre of blood. Watch them arrive at the lung and leave at the muscle. The binding sites are inside the cell. The large symbols on its surface keep the transfer visible.",
+  },
+  {
+    id: "wall",
+    name: "Vessel wall",
+    color: "#ffb995",
+    note: "At the lung, look above the cell for the thin barrier beside an air space. At the thigh, the striped tissue below is muscle. Oxygen crosses the wall while the red cell stays in blood.",
+  },
+  {
+    id: "stream",
+    name: "Other cells",
+    color: "#ea8170",
+    note: "Nearby red cells turn into line through the narrow reaches. Where the passage opens, blood can move many cells abreast. The number shown is illustrative.",
+  },
+];
+
+export function rideStudy(parent: string, target: string): Study {
+  const part = bloodParts.find((s) => s.id === target);
+  const origin = parent.startsWith("oxygen-loop~") ? parent : "oxygen-loop~oxygen-map";
+  return {
+    ...circuitStudy("oxygen-map", ""),
+    parent: origin,
+    kind: "blood-ride",
+    sites: bloodParts,
+    title: part?.name ?? "With a red cell",
+    note:
+      part?.note ??
+      "Watch the disc fold against the narrow passage. Follow the oxygen pairs across the upper wall in the lung and the lower wall at the thigh. Tap the cell or the wall to inspect it.",
+    target: part?.id ?? "",
+    back: "Back to trip",
+    reading: () =>
+      "The enlarged cell shows oxygen per litre at this step. At the right heart the sample includes the return from other organs. Shape and timing are illustrative.",
+  };
+}
 export function circuitStudy(parent: string, target: string): Study {
   const site = circuitSites.find((s) => s.id === target);
   const from = parent.startsWith("delivery") ? parent : parent === "exercise" ? "exercise" : "oxygen-map";
@@ -143,7 +188,7 @@ export function circuitStudy(parent: string, target: string): Study {
       from === "exercise" ? "Back to exercise" : from === "oxygen-map" ? "Back to oxygen" : "Back to route",
     note:
       site?.note ??
-      "Watch the blue oxygen pairs load in the lung and leave at the thigh. Tap a part to isolate it. Open the circle to look inside at this step.",
+      "Watch the blue oxygen pairs load in the lung and leave at the thigh. Tap a part to isolate it. Choose Ride cell to travel with the blood, or tap the circle to enter this organ.",
     reading: () =>
       "The circle shows oxygen per litre. At the right heart the sample includes blood from other organs. Timing and small vessels are illustrated.",
     replay: {

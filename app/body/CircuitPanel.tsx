@@ -334,15 +334,32 @@ export function CircuitReading({
   );
 }
 
+export function RideProgress({ clock, f, enter }: { clock: SceneClock; f: Frame; enter: () => void }) {
+  useSyncExternalStore(clock.watch, clock.tick);
+  const { id, part, content, mixed } = runSample(f, clock.current);
+  return (
+    <div className="rideOxygen">
+      <span aria-label="Oxygen in this sample">
+        {mixed && id !== "lung" ? "Mixed · " : ""}O₂ {Math.round(content)} mL/L
+      </span>
+      <button type="button" className="depthBack primaryVisit" onClick={enter} aria-label="Enter at red cell">
+        {stopName(id, part)} ↗
+      </button>
+    </div>
+  );
+}
+
 export function CircuitGlass({
   clock,
   f,
   enter,
+  ride,
   carbon,
 }: {
   clock: SceneClock;
   f: Frame;
   enter: () => void;
+  ride: () => void;
   carbon?: boolean;
 }) {
   useSyncExternalStore(clock.watch, clock.tick);
@@ -356,6 +373,11 @@ export function CircuitGlass({
           <strong>{stopName(id, part)} ↗</strong>
         </span>
       </button>
+      {!carbon && (
+        <button type="button" className="rideCellStart" onClick={ride}>
+          Ride cell
+        </button>
+      )}
     </div>
   );
 }

@@ -18440,7 +18440,8 @@ test("carbon return changes form in the cell and visits the corresponding anatom
   };
   const start = pose(0.052);
   assert.equal(start.length, 2);
-  assert.ok(start.every((p) => p[1] < -0.29));
+  assert.ok(start.every((p) => p[1] < -0.29 && Math.abs(p[0]) < 0.44));
+  assert.ok(Math.abs(start[0][0] - start[1][0]) > 0.33);
   assert.ok(pose(0.121).every((p) => Math.abs(p[0]) < 0.2));
   assert.ok(pose(0.44).every((p) => Math.abs(p[0]) > 0.35));
   assert.ok(pose(0.86).every((p) => Math.abs(p[0]) < 0.2));
@@ -20198,5 +20199,64 @@ test("The villus section keeps both glucose passages registered to the same abso
     assert.ok(entry.visible && exit.visible && fringe.count === count);
   } finally {
     s.dispose();
+  }
+});
+
+test("The red cell ride keeps the selected part, clock and body stop independent", () => {
+  const cache = new Map<StudyKind, SceneClock>();
+  const path = "oxygen-loop~exercise~vein";
+  const route = studyFor("vessels", path, "run")!;
+  const ride = studyFor("vessels", address("blood-ride", path), "run")!;
+  assert.equal(ride.parent, path);
+  const clock = clockFor(cache, route, false)!;
+  assert.equal(clockFor(cache, ride, false), clock);
+  for (const part of ["wall", "cell", "oxygen", "stream"]) {
+    const chosen = targetAddress(ride, part);
+    const zoom = studyFor("vessels", chosen, "run")!;
+    assert.equal(zoom.target, part);
+    for (const stage of oxygenCourse) {
+      clock.seek(stage.at);
+      const stop = visitStop(zoom, clock.current, true);
+      assert.equal(stop.key, stage.id);
+      const inside = studyFor(stop.organ, stop.view, "run")!;
+      assert.deepEqual(heldCircuit(inside.parent), { at: stage.at, view: chosen });
+    }
+  }
+  assert.equal(studyFor("vessels", address("blood-ride", path, "bad"), "run")!.target, "");
+});
+
+test("In the red cell ride the visible surface picks the part in place and other tissues fade", () => {
+  const ride = circuitCell();
+  const f = timeline("run", 60)[48];
+  const item = (key: string) => ride.group.getObjectByName(key) as T.Mesh<T.BufferGeometry, T.Material>;
+  const ray = (x: number, y: number) => new T.Raycaster(new T.Vector3(x, y, 3.5), new T.Vector3(0, 0, -1));
+  const view = (target: string, phase = 0.54) => {
+    ride.update(f, 0, 0, target, 1, phase);
+    ride.group.updateMatrixWorld(true);
+  };
+  try {
+    view("");
+    const matrix = item("cell").matrixWorld.clone();
+    assert.equal(ride.pick(ray(0.04, 0.24)), "cell");
+    assert.equal(ride.pick(ray(0, -0.62)), "wall");
+    const pair = ride.group.getObjectsByProperty("name", "oxygen").find((p) => p.parent!.visible)!;
+    const at = pair.getWorldPosition(new T.Vector3());
+    assert.equal(ride.pick(ray(at.x, at.y)), "oxygen");
+    view("cell");
+    assert.deepEqual(item("cell").matrixWorld, matrix);
+    assert.equal(item("cell").material.opacity, 1);
+    assert.equal(item("oxygen").material.opacity, 1);
+    assert.ok(item("endothelium").material.opacity < 0.2);
+    assert.ok(item("stream").material.opacity < 0.2);
+    view("wall");
+    assert.equal(item("endothelium").material.opacity, 1);
+    assert.ok(item("cell").material.opacity < 0.2);
+    view("", 0.35);
+    assert.equal(ride.pick(ray(0, 0)), "cell");
+    assert.equal(item("cell").material.opacity, 1);
+    view("");
+    assert.deepEqual(item("cell").matrixWorld, matrix);
+  } finally {
+    ride.dispose();
   }
 });
