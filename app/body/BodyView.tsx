@@ -105,6 +105,7 @@ import { brainSection, brainInteriorParts, deepBrainSite, brainDepth, fluidSite 
 import { ventricularCast, fluidBeat, fluidOverview } from "./ventricles";
 import { tissueBlock } from "./liverSurface";
 import { namedBranch } from "./hepaticBranches";
+import { liverZoom } from "./hepaticCrossing";
 import { BarrierProbe } from "./BarrierProbe";
 import { tractAt } from "./lobularPaths";
 import {
@@ -9803,6 +9804,8 @@ export function BodyView(props: Props) {
         }
       }
       let lensZoom = kidneyFrame?.zoom ?? 1;
+      if (zone === "with-solute" && depth?.liverPass && replay)
+        lensZoom = liverZoom(depth.liverPass, replay.current);
       if (zone === "with-flake" && mode === "gastric-fluid") {
         const spread = details.get(mode)?.group.userData.tearSpan || 0;
         const start = Math.max(27, 31 / camera.aspect);
@@ -11467,7 +11470,15 @@ export function BodyView(props: Props) {
         // near wall and microvilli hide the crossing on the blood map.
         const clipping = renderer.localClippingEnabled;
         renderer.localClippingEnabled = true;
-        loupes.draw(camera, board, f, 0, null, [mealLiverWindow], () => q);
+        loupes.draw(
+          camera,
+          board,
+          f,
+          0,
+          null,
+          [{ ...mealLiverWindow, scale: mealLiverWindow.scale / liverZoom(exchange, liverAt) }],
+          () => q,
+        );
         renderer.localClippingEnabled = clipping;
         canvas.dataset.liverAt = liverAt.toFixed(4);
       } else if (

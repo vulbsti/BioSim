@@ -19880,3 +19880,34 @@ test("The liver crossing and the blood map meet at the liver and yield to the fi
     assert.equal(bloodMapCargo(channel.parent), kind);
   }
 });
+
+test("The free glucose ring clears the liver pore in either direction", async () => {
+  const { cargoAt, crossingStudy } = await import("../../app/body/sinusoidCargo");
+  const { liverZoom } = await import("../../app/body/hepaticCrossing");
+  const f = timeline("meal", 75, false, null, "mixed");
+  const incoming = cargoAt("glucose", f[48]),
+    outgoing = cargoAt("glucose", f[8]);
+  const scan = sinusoidScene();
+  const v = new T.Vector3();
+  for (const moment of [8, 48]) {
+    const state = moment === 8 ? outgoing : incoming;
+    const d = crossingStudy("blood-trip~glucose", "", state);
+    for (let j = 37; j <= 60; j++) {
+      const u = j / 100;
+      const t = state.direction < 0 ? 1 - u : u;
+      scan.update(f[moment], 0, 0, "", 1, t, false, d);
+      scan.group.updateMatrixWorld();
+      const m = scan.group.children.find((m) => m.visible && m.name === "cargo") as T.Mesh;
+      const pos = m.geometry.getAttribute("position");
+      let radius = 0;
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i).applyMatrix4(m.matrix);
+        radius = Math.max(radius, Math.hypot(v.x, v.z));
+      }
+      assert.ok(radius > 0.3 && radius < 1, "ring radius " + radius);
+      assert.ok(Math.abs(liverZoom(incoming, u) - liverZoom(outgoing, 1 - u)) < 1e-6);
+    }
+  }
+  assert.equal(liverZoom(incoming, 0.84), liverZoom(outgoing, 0.16));
+  assert.ok(liverZoom(incoming, 0.84) > liverZoom(incoming, 0.49));
+});

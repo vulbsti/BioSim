@@ -36132,4 +36132,22 @@ async function inspectLocalReplays(
       assert.equal(await sample.count(), 0);
     }
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&trace=taggedPortal&organ=liver&view=sinusoid-wall~sinusoids!liver-cut%2521sugar-body%2521FJ1893&cut=100&phase=.84&still=1&angle=with-solute&pose=.035,.0856,.9957,0,0,0&full=1",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas[data-extent=with-solute][data-camera]");
+    await cv.waitFor();
+    const pose = await cv.getAttribute("data-camera");
+    const box = (await cv.boundingBox())!;
+    const x = box.x + box.width / 2,
+      y = box.y + box.height / 2;
+    if (await p.evaluate(() => navigator.maxTouchPoints > 0)) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.locator("canvas[data-target=cargo]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await p.getByLabel("Scrub nutrient crossing").inputValue(), "84");
+  }
 }
