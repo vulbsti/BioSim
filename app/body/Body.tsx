@@ -54,7 +54,7 @@ import { airwayNote, partEntry } from "./surfaceParts";
 import { fromBrainInlet } from "./headSupplyStudy";
 import { activitySample, bodySection, fromSection } from "./BodySection";
 import { ureterDestination } from "./ureterStudy";
-import { aboutSkin, chosenSkin, atEmission } from "./skinSite";
+import { aboutSkin, chosenSkin, atEmission, onForehead, showSkin } from "./skinSite";
 import { SweatPatchReading } from "./SweatPatchReading";
 import { DuplexTrace } from "./DuplexTrace";
 import { clockFor, ReplaySteps, ReplayPlayer, type SceneClock } from "./SceneReplay";
@@ -3898,68 +3898,76 @@ export default function Body() {
             study(atEmission(emission.point!, emission.source!, true));
           },
         }
-      : swallowSample
+      : emission?.point && onForehead(emission.point) && id === "run"
         ? {
-            label: replay.filling ? "Watch inside" : "Follow swallow",
+            label: "See beads",
             open: () => {
-              run(false);
-              replay.seek(replay.frame);
-              if (replay.filling) replay.seeInside(true);
-              else replay.lookAt("route");
-              enteredPatch.current = view;
-              rememberEntry("stomach");
-              previewAt(false);
-              study(address("swallow", view + "~body", replay.held));
+              enter();
+              study(showSkin(view, emission.point, emission.point));
             },
           }
-        : preview &&
-            id === "drink" &&
-            focus === "kidneys" &&
-            currentPart?.key === "ureters" &&
-            frame.urine > 0
+        : swallowSample
           ? {
-              label: "Ride wave",
+              label: replay.filling ? "Watch inside" : "Follow swallow",
               open: () => {
-                const destination = view + "~activity";
                 run(false);
-                animate(false);
-                enter();
-                enterInside.current?.prepare(destination, false, "urine-ride");
-                study(destination);
+                replay.seek(replay.frame);
+                if (replay.filling) replay.seeInside(true);
+                else replay.lookAt("route");
+                enteredPatch.current = view;
+                rememberEntry("stomach");
+                previewAt(false);
+                study(address("swallow", view + "~body", replay.held));
               },
             }
-          : direct
+          : preview &&
+              id === "drink" &&
+              focus === "kidneys" &&
+              currentPart?.key === "ureters" &&
+              frame.urine > 0
             ? {
-                label: direct.label,
+                label: "Ride wave",
                 open: () => {
+                  const destination = view + "~activity";
+                  run(false);
+                  animate(false);
                   enter();
-                  navigateStudy(direct.destination);
+                  enterInside.current?.prepare(destination, false, "urine-ride");
+                  study(destination);
                 },
               }
-            : currentPart && facial
-              ? { label: facial.label, open: enterActivity }
-              : currentPart &&
-                  focus === "muscle" &&
-                  !watch &&
-                  (foodAt === "glycogen" || foodAt === "proteinStore")
-                ? {
-                    label: foodAt === "glycogen" ? "See glycogen" : "Build protein",
-                    open: () => {
-                      enter();
-                      study(address(foodAt === "glycogen" ? "reserve" : "muscle-amino", view));
-                      pick(foodAt === "glycogen" ? "mealMuscle" : "proteinGain");
-                    },
-                  }
-                : currentPart && focus === "muscle" && id === "run"
+            : direct
+              ? {
+                  label: direct.label,
+                  open: () => {
+                    enter();
+                    navigateStudy(direct.destination);
+                  },
+                }
+              : currentPart && facial
+                ? { label: facial.label, open: enterActivity }
+                : currentPart &&
+                    focus === "muscle" &&
+                    !watch &&
+                    (foodAt === "glycogen" || foodAt === "proteinStore")
                   ? {
-                      label: "See oxygen",
+                      label: foodAt === "glycogen" ? "See glycogen" : "Build protein",
                       open: () => {
                         enter();
-                        study(address("fibres", view));
-                        pick("muscleUse");
+                        study(address(foodAt === "glycogen" ? "reserve" : "muscle-amino", view));
+                        pick(foodAt === "glycogen" ? "mealMuscle" : "proteinGain");
                       },
                     }
-                  : undefined;
+                  : currentPart && focus === "muscle" && id === "run"
+                    ? {
+                        label: "See oxygen",
+                        open: () => {
+                          enter();
+                          study(address("fibres", view));
+                          pick("muscleUse");
+                        },
+                      }
+                    : undefined;
   const bodySelection =
     inPlace ||
     (focus === "skin" && aboutSkin(view)) ||

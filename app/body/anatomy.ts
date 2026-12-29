@@ -31,7 +31,7 @@ import { mealInterior, mealSeats } from "./mealInterior";
 import { drinkIntake, mealLocation } from "./balance";
 import { mappedBed, mealFuel, used } from "./mealUse";
 import { glandEntries } from "./glandSurface";
-import type { chosenSkin } from "./skinSite";
+import { onForehead, type chosenSkin } from "./skinSite";
 import { isMusclePart } from "./inspect";
 import { hepaticBranches } from "./hepaticBranches";
 import { gastricState, gastricMotion } from "./gastric";
@@ -604,7 +604,13 @@ if(showPortrait && context>=0.){
  if(workload<=0.)alpha+=.047+.123*area;
  if(quietPortrait) {
    // Keep the head as one silhouette while attention moves to the torso.
-   shade=mix(shade,vec3(.093,.17,.235)+vec3(.29,.36,.408)*dot(shade,vec3(.26,.59,.15)),.83);
+   vec3 muted=mix(shade,vec3(.093,.17,.235)+vec3(.29,.36,.408)*dot(shade,vec3(.26,.59,.15)),.83);
+   // Keep the face intact when selecting sweat above the eyes.
+   if(skinSpot.w>0.){
+     float d=distance(P,skinSpot.xyz)/skinSpot.w;
+     shade=mix(shade,muted,smoothstep(.81,1.08,d));
+     shade=mix(shade,vec3(.54,1.,.89),.8*(1.-smoothstep(.012,.082,abs(d-.94))));
+   }else shade=muted;
    alpha*=.61+.21*area;
  }
   float cover=mix(alpha,.988+.012*edgeLight,head);
@@ -2140,6 +2146,8 @@ export function paint(
   // A selection below the neck should leave the head in the same pose.
   // The brain, throat, skin and outer layers have their own cutaways.
   const torsoPreview = !!preview && neighborsWithPortrait.includes(preview);
+  const browPreview =
+    id === "run" && preview === "skin" && onForehead(selectedSkin?.point) && !selectedSkin?.anchor;
   const portrait =
     !focus &&
     !close &&
@@ -2147,6 +2155,7 @@ export function paint(
     !supply &&
     (preview
       ? torsoPreview ||
+        browPreview ||
         selectedResponse ||
         (oxygenResponse && preview === "muscle") ||
         (waterResponse && preview === "pituitary")
@@ -2857,7 +2866,10 @@ export function paint(
     }
     m.depthTest = true;
     u.workload.value = exercising && !selection ? f.muscleFlow : 0;
-    u.showPortrait.value = portrait && (k === "skin" || k === "face");
+    // Looking across a patch of real skin can bring the lids, lips or
+    // ears back into view. Keep the surfaces that close these openings.
+    const faceInPatch = k === "face" && focus === "skin" && !inside && !!selectedSkin?.anchor;
+    u.showPortrait.value = faceInPatch || (portrait && (k === "skin" || k === "face"));
     u.quietPortrait.value = u.showPortrait.value && !!preview;
     u.showPituitary.value = u.showPortrait.value && waterResponse;
     u.showInlet.value = u.showPortrait.value && lungWindow && !chestWall;
@@ -3001,7 +3013,7 @@ export function paint(
         patch?.x ?? 0,
         patch?.y ?? 0,
         patch?.z ?? 0,
-        patch ? (selectedSkin?.anchor ? 48 : 68) : 0,
+        patch ? (browPreview ? 19 : selectedSkin?.anchor ? 48 : 68) : 0,
       );
       if (activeSkin || heatMap) {
         ghost = 1;

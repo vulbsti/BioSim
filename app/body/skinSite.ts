@@ -10,9 +10,16 @@ export const landmarksOnSkin = [
   { name: "Hand", point: new Vector3(282, 815, 53) },
   { name: "Lower leg", point: new Vector3(113, 337, 12) },
 ];
+// One reproducible position on each side of the forehead. Keep the
+// coordinates on the standing atlas so a held step can be restored.
+export const browSkin = (left = true) => new Vector3(left ? 20 : -20, 1636, 81);
+export function onForehead(p?: Vector3) {
+  return !!p && p.y >= 1620 && p.y <= 1665 && Math.abs(p.x) < 57 && p.z > 48;
+}
 export function skinName(p: Vector3) {
   const side = p.x > 0 ? "Left " : "Right ",
     x = Math.abs(p.x);
+  if (onForehead(p)) return "Forehead";
   if (p.y > 1490) return "Head";
   if (p.y > 1420 && x < 91) return "Neck";
   if (p.y > 675 && x >= (p.y < 1210 ? 192 : 163)) {
@@ -84,11 +91,14 @@ export function aboutSkin(view: string) {
     };
   if (!chosen?.point) return;
   const name = skinName(chosen.point);
-  const where = name.endsWith("forearm")
-    ? "Compare two fictional forearm patches. Their salt readings belong to those samples alone."
-    : name === "Upper back"
-      ? "The temperature pathway starts on the upper back. Trace the signal to the brain and back to a gland."
-      : "Use Close-up to see a bead form. Open Gland to see how fluid reaches the surface.";
+  const where =
+    name === "Forehead"
+      ? "The colour follows blood flow through the skin. The small drops show sweat. Open a patch to see one grow. The rate is for the whole body."
+      : name.endsWith("forearm")
+        ? "Compare two fictional forearm patches. Their salt readings belong to those samples alone."
+        : name === "Upper back"
+          ? "The temperature pathway starts on the upper back. Trace the signal to the brain and back to a gland."
+          : "Use Close-up to see a bead form. Open Gland to see how fluid reaches the surface.";
   return {
     name,
     text: chosen.anchor
