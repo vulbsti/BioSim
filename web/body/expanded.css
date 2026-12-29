@@ -7488,6 +7488,26 @@ dialog.circuitList {
   }
 }
 
+.whole .bodyScene .wetVillus.juiceSource:not([hidden]) {
+  color: #ffdfaa;
+  &::before {
+    width: 21px;
+    height: 21px;
+    border-width: 1.5px;
+    box-shadow:
+      0 0 0 1px #29110899,
+      0 0 12px #ffc48b85;
+  }
+  & span {
+    white-space: nowrap;
+    padding: 7px 10px;
+    border-color: #ffcf948c;
+  }
+}
+.whole .bodyScene.sceneOnly .juiceSource:not([hidden]) {
+  display: none;
+}
+
 .whole .bodyScene .wetVillus[data-food]:not([hidden]) {
   transform: translate(-50%, clamp(34px, 6vh, 57px));
   width: 96px;

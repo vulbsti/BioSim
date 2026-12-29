@@ -37,10 +37,12 @@ export function stomachEye(u: number, fill: number) {
     [-20, 32, -3],
     [0, 22, -3],
     [26, 16, -8],
-    [35, 11, -24],
-    [26, 5, -24],
-    [14, -1, -26],
-    [16, level + 5, -21],
+    // Aim across the near bank of folds on the way down. At By folds
+    // keep the source of the stream in view, even in portrait.
+    [32, 12, -24],
+    [16, 10, -26],
+    [5.5, 6, -26],
+    [13, level + 6, -21],
     [12, level + 1, -9],
     [12, level, -4],
     [4, level - 1, -3],

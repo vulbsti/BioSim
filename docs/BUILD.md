@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 29 December 2026
 
-**Current work.** [Hold the sample at the brush](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=villus~~~glucose&phase=.33&angle=with-nutrient&full=1&still=1) · [PR 906](https://github.com/vulbsti/BioSim/pull/906). Tap the green carrier on the right. Choose Frame cell and move back one step to see the gold ring in the brush. Step forward twice to see the sample leave through the blue side. Try selecting the nucleus, then changing to fat.
+**Current work.** [Find the juice source](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~cutaway~~inside&angle=gastric-cavity&pose=0,0,1,0,0,0&phase=.45&still=1&full=1&cut=57) · [PR 907](https://github.com/vulbsti/BioSim/pull/907). From the opening Meal view choose the stomach, Ride inside, then By folds. Tap Juice source. Gland shows what sits beneath this opening. Follow juice takes you to the meal. Choose In meal, Food edge and Follow edge.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow the first visit from Meal to the stomach, the larger interior and the outlet. Compare what the cut shows with what the visitor sees inside. Make the local work and its consequence visible without a saved link.
+**Next visible work.** At gland scale, secretions currently appear to spray into empty space. Show their meeting with the fluid above the lining, keep all ten food samples inspectable, and distinguish the assumed effect of pH from the speed and appearance of an illustrative release.
 
-**Verification so far.** The full 904 run passed 624 Body and 18 Pulse tests. The desktop run on 902 includes superseded meal and villus checks. The 904 continuation stopped at the former brush touch, now covered on 906. Eight focused checks passed, including sample position, opacity and picking for glucose, amino acid, water and fat. Inspected the brush, carrier and exit at both cell scales. Checked in-place selection, stepping, material change and shared return at 1366, 390 and 320 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 904 run passed 624 Body and 18 Pulse checks. A full desktop browser run and a continuation at the villus are running on 906. A run on 902 predates the meal and villus test corrections. Six focused tests passed. In 330 projections at five fill levels and six viewport sizes, all 242 visible cues matched the actual opening by raycast. Checked the gland handoff and both directions of travel, the food edge, hidden controls and return on desktop and phone layouts. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 29 December · Show where gastric juice enters during the ride · [PR 907](https://github.com/vulbsti/BioSim/pull/907)
+
+The downward view turns toward a visible pit before reaching the meal. A small in-place target stays on that opening as the fold moves. Selecting it reveals the matching gland and local secretion without a jump. Shorter phones keep the opening in frame and leave the explanation on the information button. Hiding controls, turning away and descending to the pool remove the cue.
 
 ### 29 December · Keep the meal sample visible through in-place inspection · [PR 906](https://github.com/vulbsti/BioSim/pull/906)
 
