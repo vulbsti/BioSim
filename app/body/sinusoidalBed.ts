@@ -19,11 +19,18 @@ export function cutChannels(paths: Flow[]) {
     shares: number[] = [];
   const field = new Float32Array(n * n),
     weight = new Float32Array(n * n),
+    progress = new Float32Array(n * n),
     height = new Float32Array(n * n);
   for (const [index, f] of paths.entries()) {
     if (f.role === "bile") continue;
     const points = f.curve.getSpacedPoints(Math.ceil(f.curve.getLength() * scale));
+    // Advance along bends in each channel, not in rings around the
+    // outlet. Shared endpoints have the same phase at every junction.
+    const start = Math.hypot(points[0].x, points[0].y);
+    const last = points[points.length - 1];
+    const step = (start - Math.hypot(last.x, last.y)) / (points.length - 1);
     for (const [k, p] of points.entries()) {
+      const span = 53 - start + k * step;
       const x0 = origin + p.x * scale,
         y0 = origin + p.y * scale;
       const w =
@@ -44,11 +51,13 @@ export function cutChannels(paths: Flow[]) {
           weight[idx] += q;
           if (f.role === "artery") arteryWeight[idx] += q;
           height[idx] += p.z * q;
+          progress[idx] += span * q;
         }
     }
   }
   const pos: number[] = [],
     uv: number[] = [],
+    flow: number[] = [],
     color: number[] = [],
     indices: number[] = [];
   const refs = new Int32Array(n * n);
@@ -68,6 +77,7 @@ export function cutChannels(paths: Flow[]) {
     owners.push(paths[nearest[i]]);
     shares.push(arteryWeight[i] / weight[i]);
     uv.push(53 - Math.hypot(x, y), r);
+    flow.push(progress[i] / weight[i]);
     color.push(shade, shade, shade);
     refs[i] = ++count;
     const a = refs[i - n - 1],
@@ -83,6 +93,7 @@ export function cutChannels(paths: Flow[]) {
   g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
   g.setAttribute("arterialMix", new T.Float32BufferAttribute(shares, 1));
   g.setAttribute("color", new T.Float32BufferAttribute(color, 3));
+  g.setAttribute("mealProgress", new T.Float32BufferAttribute(flow, 1));
   g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
   g.setIndex(indices);
   g.computeVertexNormals();

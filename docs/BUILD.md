@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. This page keeps t
 
 ## Resume here · 30 December 2026
 
-**Current work.** [Read the portal vein](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=60&trace=taggedPortal&organ=vessels&scope=body&view=absorption-route&pose=0%2C0.0149983%2C0.9998875%2C0%2C0%2C0&angle=surface&full=1&still=1) · [PR 971](https://github.com/vulbsti/BioSim/pull/971). Open **Portal vein** beside the anatomy picker. The gold portion is the contribution of this meal to the total. Choose **Try slower emptying**, then switch between the two rows. The stomach scan is fictional.
+**Current work.** [See a meal in liver blood](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=60&compare=free-emptying&trace=taggedPortal&organ=liver&view=sinusoids%7Eliver-cut%21sugar-body%21portal%7Eportal&pose=0.0728763%2C-0.1575704%2C0.984815%2C0%2C0%2C0&angle=lobule-map&full=1&still=1) · [PR 972](https://github.com/vulbsti/BioSim/pull/972). Switch **Model** to **Scan** at the same minute. The fictional stomach scan leaves less of this meal in the portal blood at 30 minutes. Look for the gold thinning while each red cell stays put. **Resume motion** follows the flow.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Inside a liver lobule the sugar concentration changes substantially with the scan but the amber channels barely change. Check which moving surfaces can carry the incoming colour from the portal and arterial openings into the central vein. Keep red-cell speed distinct from sugar concentration.
+**Next visible work.** Revisit the first Exercise screen. In motion do the shoulders, elbows and open palms still look posed for the atlas? Assess front and side views and keep the illustrated upper body distinct from the recorded leg cycle. Verify held selection and leg contact across views.
 
-**Verification so far.** The 970 suite passed 659 Body and 18 Pulse tests. The 968 browser walk stopped at the old input count. The next groups are running on 970. Cold switches can still take seconds. The complete inputs scenario passed at 1366 and 390 px. Tested the portal sample, chart proportions, rotation, return and removal from 320 through 1366 px with two landscape sizes. Reviewed labels for the gut, portal blood, lymph, amino acids and water. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The 970 suite passed 659 Body and 18 Pulse tests. The long browser walk resumed after correcting the input list and is still running. Initial digestive switches can still take seconds. 32 liver and related checks passed. Inspected time zero, the three vessel labels, channels in motion, both inputs and a red cell. The browser samples colour inside the tissue, changes back at the same pose and follows glucose to the wall and back at 1366, 390 and 320 px. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -114,6 +114,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 30 December · Make the liver’s response to the stomach scan visible inside the lobule · [PR 972](https://github.com/vulbsti/BioSim/pull/972)
+
+Follow glucose or amino acids through the channels themselves. Colour occupies more of the plasma at higher concentrations. Progress follows the bend of each tributary and meets at its junctions. Keep the insulin front on its own radial clock and red cells on their original trajectories. At time zero the meal adds no colour.
 
 ### 30 December · Inspect the glucose from this meal inside the total in portal blood · [PR 971](https://github.com/vulbsti/BioSim/pull/971)
 

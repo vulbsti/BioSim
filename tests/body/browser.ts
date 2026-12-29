@@ -39735,4 +39735,55 @@ async function inspectLocalReplays(
     assert.equal(await sample.count(), 0);
     assert.match(await p.locator(".spotInfo section").innerText(), /Fat in lymph/);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=60&compare=free-emptying&trace=taggedPortal&organ=liver&view=sinusoids%7Eliver-cut%21sugar-body%21portal%7Eportal&pose=0.0728763%2C-0.1575704%2C0.984815%2C0%2C0%2C0&angle=lobule-map&full=1&still=1",
+    );
+    const cv = p
+      .locator(".bodyScene[data-state=ready] canvas[data-tissue=sinusoids][data-target=portal]")
+      .first();
+    const sample = async (value: string) => {
+      await ready();
+      await p
+        .getByRole("button", { name: "Portal in, Meal sugar, " + value + " mg/dL", exact: true })
+        .waitFor();
+      await cv.waitFor();
+      await p.waitForTimeout(480);
+      // Look only inside the tissue. A changing legend or number must not pass.
+      const box = (await cv.boundingBox())!;
+      const { x, y, width, height } = box;
+      const src = await p.screenshot({
+        clip: { x: x + width * 0.42, y: y + height * 0.42, width: width * 0.16, height: height * 0.16 },
+      });
+      return p.evaluate(async (data) => {
+        const img = new Image();
+        img.src = "data:image/png;base64," + data;
+        await img.decode();
+        const c = document.createElement("canvas");
+        c.width = img.width;
+        c.height = img.height;
+        const ctx = c.getContext("2d")!;
+        ctx.drawImage(img, 0, 0);
+        const v = ctx.getImageData(0, 0, c.width, c.height).data;
+        let gold = 0;
+        for (let i = 0; i < v.length; i += 4)
+          if (v[i + 1] > 96 && v[i] > 1.15 * v[i + 1] && v[i + 1] > 1.43 * v[i + 2]) gold++;
+        return gold / (c.width * c.height);
+      }, src.toString("base64"));
+    };
+    const normal = await sample("83.9");
+    const pose = await cv.getAttribute("data-camera");
+    await click("Use the meal scan");
+    const scan = await sample("20.3");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "60");
+    await click("Use model emptying");
+    const restored = await sample("83.9");
+    assert.ok(normal > scan + 0.035 && restored > scan + 0.035);
+    await click("Track glucose");
+    await p.locator("canvas[data-tissue=sinusoid-wall]").waitFor();
+    await click("Back to lobule");
+    await cv.waitFor();
+  }
 }

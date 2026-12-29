@@ -223,9 +223,11 @@ export function lobularStudy(parent: string, target: string, id: Case, sample?: 
     const notes: Record<string, [Metric, string]> = {
       portal: [
         incoming,
-        "Blood from the gut enters through the larger openings. Look for " +
+        "Follow the " +
           (amino ? "coral" : "gold") +
-          " in the channels leading to the centre. Select one to follow a red cell.",
+          " from the larger openings toward the centre. Stronger colour means more " +
+          solute +
+          " from this meal. Select a channel to follow a red cell.",
       ],
       artery: [
         artery,
