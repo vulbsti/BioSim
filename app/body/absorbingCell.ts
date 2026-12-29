@@ -139,7 +139,7 @@ function cutFace() {
 // The glucose sample crosses y=+1 and -1. Both proteins sit in the
 // section plane, using the same shapes as the close transport studies.
 // Retain the far half so the path remains visible in the opened cell.
-function glucoseFaces(add: <M extends T.Mesh>(m: M) => M) {
+export function glucoseFaces(add: <M extends T.Mesh>(m: M, part: "brush" | "base") => M) {
   function protein(g: T.BufferGeometry, y: number, r: number, tag: string) {
     const apical = y > 0;
     const material = new T.MeshStandardMaterial({
@@ -166,12 +166,12 @@ function glucoseFaces(add: <M extends T.Mesh>(m: M) => M) {
           "if(sectionX>0.)discard;\n#include <roughnessmap_fragment>",
         );
     };
-    const mesh = add(new T.Mesh(g, material));
+    const mesh = new T.Mesh(g, material);
     mesh.userData.transport = tag;
     mesh.position.y = y;
     mesh.renderOrder = 3;
     mesh.scale.set(r, 0.395 * r, r);
-    return mesh;
+    return add(mesh, apical ? "brush" : "base");
   }
   const entry = protein(carrierTrace(), 1, 0.224, "SGLT1");
   const exit = protein(transporter(), -1, 0.44, "GLUT2");
@@ -180,7 +180,7 @@ function glucoseFaces(add: <M extends T.Mesh>(m: M) => M) {
   return {
     entry,
     exit,
-    update(visible: boolean, t: number, part?: CrossingPart) {
+    update(visible: boolean, t: number, part?: CrossingPart | null) {
       entry.visible = exit.visible = visible;
       if (!visible) return;
       const q = carrierPose(0.44 + 0.56 * smooth(0.167, 0.306, t), false);
@@ -193,6 +193,8 @@ function glucoseFaces(add: <M extends T.Mesh>(m: M) => M) {
         const muted = !!part && part !== key && part !== "cell";
         const contact = 1 - smooth(0.009, 0.082, Math.abs(t - at));
         protein.material.emissiveIntensity = part === key ? 0.62 : 0.065 + 0.41 * contact;
+        // The freestanding villus uses its own material selection pass.
+        if (part === null) continue;
         protein.material.opacity = muted ? 0.21 : 1;
         protein.material.depthWrite = !muted;
       }

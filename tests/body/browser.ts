@@ -36418,4 +36418,62 @@ async function inspectLocalReplays(
       await p.locator('[data-loupe="food-liver"][data-rect]').waitFor();
     }
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&still=1&trace=mealCirculating&angle=meal-route&pose=0,0,1,0,0,0&full=1&bloodAt=.125",
+    );
+    await ready();
+    const scene = p.locator(".bodyScene canvas");
+    const watching = p.locator("canvas[data-extent=at-enterocyte]");
+    const phase = p.getByLabel("Scrub absorption");
+    const camera = () => scene.getAttribute("data-camera");
+    await click("Enter villus");
+    await phase.and(p.locator('[aria-valuetext="Into blood"]')).waitFor();
+    await click("Frame cell");
+    await watching.waitFor();
+    assert.equal(await phase.inputValue(), "71");
+    await phase.fill("33");
+    await phase.and(p.locator('[aria-valuetext="Across the lining"]')).waitFor();
+    await p.waitForTimeout(380);
+    const origin = await camera();
+    const box = (await watching.boundingBox())!;
+    for (const [dx, target] of [
+      [-0.306, "base"],
+      [0.318, "brush"],
+    ] as const) {
+      await p.mouse.click(box.x + box.width * (0.5 + dx), box.y + box.height * 0.5);
+      await watching.and(p.locator('[data-target="' + target + '"]')).waitFor();
+      assert.equal(await camera(), origin);
+      assert.equal(await phase.inputValue(), "33");
+    }
+    await click("Glucose entry");
+    await p.locator("canvas[data-tissue=brush]").waitFor();
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(link).searchParams.get("bloodAt"), "0.125");
+    await p.goto(link);
+    await ready();
+    await click("Back to cell");
+    await watching.and(p.locator("[data-target=brush]")).waitFor();
+    assert.equal(await camera(), origin);
+    await click("Brush border");
+    await watching.and(p.locator('[data-target=""]')).waitFor();
+    await click("Previous replay step");
+    await phase.and(p.locator('[aria-valuetext="Through the brush"]')).waitFor();
+    assert.equal(await phase.inputValue(), "21");
+    await click("Next replay step");
+    await click("Next replay step");
+    await phase.and(p.locator('[aria-valuetext="Out of the cell"]')).waitFor();
+    assert.equal(await phase.inputValue(), "45");
+    assert.equal(await camera(), origin);
+    await click("Travel with it");
+    await p.locator("canvas[data-extent=with-nutrient]").waitFor();
+    assert.equal(await phase.inputValue(), "45");
+    await click("Whole villus");
+    await p.getByRole("button", { name: "Frame cell", exact: true }).waitFor();
+    await click("Back to blood map");
+    await p.locator('[data-loupe="food-gut"][data-rect]').waitFor();
+    assert.equal(await p.getByLabel("Scrub nutrient route").inputValue(), "125");
+  }
 }

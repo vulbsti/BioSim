@@ -236,7 +236,7 @@ export function tissue(
   return m;
 }
 
-export function diorama() {
+export function diorama(contextOpacity = 0.135) {
   const group = new T.Group();
   const key = new T.DirectionalLight(0xffe0c9, 2.25);
   key.position.set(-3, 6, 6);
@@ -269,7 +269,7 @@ export function diorama() {
     last = name;
     for (const [m, orig] of paints) {
       const dim = !!name && name !== orig.name && !included?.has(m);
-      m.opacity = orig.opacity * (dim ? 0.135 : 1);
+      m.opacity = orig.opacity * (dim ? contextOpacity : 1);
       m.transparent = dim || orig.transparent;
       m.depthWrite = !dim && orig.depthWrite;
       m.needsUpdate = true;

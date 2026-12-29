@@ -80,7 +80,7 @@ export function illustrateCrossing(s: Section, vein: Path, lacteal: Path) {
   const water = Array.from({ length: 4 }, () => particle(drop, 0x68daff));
   return (k: Crossing | undefined, t: number) => {
     for (const object of pieces) object.visible = false;
-    lining(k ? t : undefined);
+    lining(k ? t : undefined, k === "glucose");
     if (k !== "fat") packet(undefined, release, release, 0, 0);
     if (!k) return;
     const { p, u } = position(k, t);
@@ -90,7 +90,15 @@ export function illustrateCrossing(s: Section, vein: Path, lacteal: Path) {
       m.position.copy(at);
       m.scale.setScalar(r);
     };
-    const w = 0.94 - 0.36 * smooth(0.16, 0.28, t) + 0.14 * smooth(0.5, 0.7, t);
+    // Enlarge the crossing for the whole-villus view. At the cell
+    // keep the ports readable even while the marker is in a carrier.
+    const close = s.group.userData.zone === "at-enterocyte";
+    const contact = 1 - smooth(0.013, 0.105, Math.min(Math.abs(t - 0.21), Math.abs(t - leaveCell)));
+    const w = close
+      ? k === "glucose"
+        ? 0.293 - 0.128 * contact
+        : 0.34
+      : 0.94 - 0.36 * smooth(0.16, 0.28, t) + 0.14 * smooth(0.5, 0.7, t);
     if (k === "glucose") {
       put(glucose, w);
       glucose.rotation.set(0.28 * sin(17 * t), 0.25 * sin(9 * t) - 0.11, t * 4);

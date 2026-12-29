@@ -94,7 +94,7 @@ export function crossingSteps(k: Crossing, edge = false): Moment[] {
                 " in the fluid beside the right edge. The short bristles belong to a lining cell.",
         },
       ];
-  const twoFaces = edge && k === "glucose";
+  const twoFaces = k === "glucose";
   if (twoFaces)
     approach.push({
       start: 0.178,

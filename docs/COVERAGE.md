@@ -164,6 +164,8 @@ Meal type, amount, time, emptying and supported secretion state → changing con
 
 ## Small intestine
 
+**[Hold one absorbing cell](TOURS.md#intestines-and-digestion).** On the villus replay, switch between the entire villus, the moving nutrient and **Frame cell**. The fixed frame stays on the brush, nucleus and exit even as the nutrient reaches blood. Selecting a part should only dim its neighbours. At the same minute, switch to protein or fat and check that neither glucose carrier remains in the illustration.
+
 **[Where the blood journey starts](TOURS.md#intestines-and-digestion).** On the first stretch of either blood route, the moving gut section uses the same cell and receiving vessel as **Enter villus**. Check the same minute before and after opening the cell. At zero uptake there should be no route into an active example here.
 
 **[Two faces of a lining cell](TOURS.md#intestines-and-digestion).** The arrows on the moving fold stop at the food-facing brush, in the cytoplasm and at the tissue-facing carrier. Select either carrier in place. The green and blue structures are specific to this example of glucose transport. Switch to fat and the same site instead shows assembly of a new particle bound for lymph.
