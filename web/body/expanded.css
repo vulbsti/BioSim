@@ -5832,7 +5832,7 @@ dialog.circuitList {
    tissue controls in the same viewport as the standing body. */
 @media (min-width: 568px) and (min-height: 320px) and (max-height: 559px) {
   .whole.watchHome:has(.bodyScene.maximized),
-  .whole:has(.bodyScene.maximized > :is(.foodJourney, .heldSample)),
+  .whole:has(.bodyScene.maximized > :is(.foodJourney, .heldSample, .spot[data-drainage])),
   .lab.whole:has(.bodyScene.study.maximized.immersed),
   .lab.whole:is([data-live-visit], :has(.wallStudy)):has(.bodyScene.study.maximized:not(.immersed)) {
     --edge: max(10px, env(safe-area-inset-left), env(safe-area-inset-right));
@@ -5897,7 +5897,7 @@ dialog.circuitList {
     }
   }
   .whole.watchHome:has(.bodyScene.maximized),
-  .whole:has(.bodyScene.maximized > :is(.foodJourney, .heldSample)) {
+  .whole:has(.bodyScene.maximized > :is(.foodJourney, .heldSample, .spot[data-drainage])) {
     grid-template-rows: 40px minmax(0, 1fr) 65px;
     & > header {
       flex-direction: row;
@@ -6267,6 +6267,103 @@ dialog.circuitList {
         & .shares button b {
           font-size: 11px;
           white-space: nowrap;
+        }
+      }
+    }
+  }
+
+  /* Keep the gut on the left, with the sample and branch controls
+     to the right. Opening the sample must not cover the vessel. */
+  .lab.whole:has(.bodyScene.maximized > .spot[data-drainage]) {
+    &:not(.watchHome) {
+      grid-template-rows: minmax(0, 1fr) 65px;
+      & > header {
+        display: none;
+      }
+    }
+    & > footer .readout.rateKey {
+      min-width: max-content;
+      width: auto;
+    }
+    & > footer .readout.rateKey .rateLegend {
+      width: auto;
+      & :is(small, b, strong) {
+        font-size: 10px;
+      }
+      gap: 1px 4px;
+      grid-template-columns: 1fr auto;
+      & b {
+        justify-content: start;
+        gap: 4px;
+      }
+    }
+    & .bodyScene.maximized:not(.study) {
+      --rail: clamp(288px, 48%, 415px);
+      & > canvas {
+        width: calc(100% - var(--rail) - 4px);
+        height: 100%;
+      }
+      & > .spot[data-drainage] {
+        left: auto;
+        right: 0;
+        width: var(--rail);
+        max-width: none;
+        justify-content: space-between;
+        & select {
+          max-width: 36%;
+          width: 110px;
+        }
+        & .spotInfo {
+          flex-shrink: 0;
+        }
+        & .enterOrgan {
+          position: static;
+          min-height: 28px;
+          padding: 4px 7px;
+        }
+        & .longDestination {
+          display: none;
+        }
+        & .shortDestination {
+          display: block;
+        }
+      }
+      & > .mealSwitch {
+        left: 0;
+        right: auto;
+        max-width: calc(100% - var(--rail) - 6px);
+        overflow-x: auto;
+      }
+      & > .mealPeek.tributaries {
+        inset: 6px 0 auto auto;
+        width: var(--rail);
+        max-width: none;
+        justify-content: space-evenly;
+        & button {
+          font-size: 11px;
+          padding: 6px 3px;
+        }
+      }
+      & > .balance {
+        width: var(--rail);
+        right: 0;
+        left: auto;
+        bottom: 44px;
+        & .sum .portionMass {
+          display: none;
+        }
+      }
+      & > .tag {
+        font-size: 10px;
+      }
+      & > .camera {
+        max-width: var(--rail);
+        gap: 2px;
+        & > span {
+          display: none;
+        }
+        & button {
+          padding: 3px 5px;
         }
       }
     }

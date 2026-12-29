@@ -3559,6 +3559,10 @@ export default function Body() {
     else if (leg) knee.seek(knee.f.flexion);
     if (later) passage.seek(passage.minute);
   };
+  function changeEmptying(scan: boolean | null) {
+    pauseClocks();
+    compare(scan === null ? null : scan ? "retention" : "free-emptying");
+  }
   // An example can include a fictional finding. A local visit keeps the
   // observations and selected anatomy already under inspection.
   function visitAddress(d: Destination) {
@@ -5562,10 +5566,7 @@ export default function Body() {
             position || recordShown
               ? undefined
               : emptyingPair(trial)
-                ? () => {
-                    pauseClocks();
-                    compare(trial === "retention" ? "free-emptying" : "retention");
-                  }
+                ? () => changeEmptying(trial !== "retention")
                 : id === "meal"
                   ? toggleComposition
                   : () => compare(trial !== null ? null : id === "heat" ? "runoff" : dose)
@@ -6143,6 +6144,11 @@ export default function Body() {
           nutrient={nutrient}
           bloodVisit={bloodVisit}
           routeActive={!!transfer}
+          changeEmptying={
+            transfer && !position && !recordShown && (trial === null || emptyingPair(trial))
+              ? changeEmptying
+              : undefined
+          }
           territory={transfer ? territory : undefined}
           inspectRoute={inspectRoute}
           followBlood={followBlood}
@@ -6829,10 +6835,7 @@ export default function Body() {
               emptyingPair(data.trial) &&
               (focus === "stomach" || focus === "gut" || transfer || focus === "liver" || portalPair) &&
               !pending
-                ? (withScan) => {
-                    pauseClocks();
-                    compare(withScan ? "retention" : "free-emptying");
-                  }
+                ? changeEmptying
                 : undefined
             }
             waterRates={waterRates}

@@ -5668,7 +5668,9 @@ try {
     const dlg = p.locator("dialog.inputsPanel"),
       finding = dlg.locator(".caseEvidence");
     await dlg.waitFor();
-    assert.equal(await dlg.locator(".inputChoices button").count(), 6);
+    for (const name of ["Blood", "Artery", "Insulin", "Kidneys", "Sweat", "Reflux", "Lung", "Stomach"]) {
+      assert.ok(await dlg.getByRole("button", { name: name + " inputs", exact: true }).isVisible());
+    }
     const top = await dlg.locator(".inputChoices").boundingBox();
     await click("Ferritin alone");
     assert.match(await finding.innerText(), /Unknown/);
@@ -39655,5 +39657,82 @@ async function inspectLocalReplays(
     await ready();
     assert.match(await p.getByRole("button", { name: "Use the meal scan" }).innerText(), /47%/);
     assert.equal(await meal.innerText(), "86.5");
+  }
+  {
+    // A portal sample is a part of a total. Adding, comparing and
+    // removing a stomach input must preserve the view of the vein.
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=60&trace=taggedPortal&organ=vessels&scope=body&view=absorption-route&pose=0%2C0.0149983%2C0.9998875%2C0%2C0%2C0&angle=surface&full=1&still=1",
+    );
+    const cv = p.locator(".bodyScene[data-state=ready] canvas[data-camera]").first();
+    await cv.waitFor({ timeout: 60000 });
+    await ready();
+    const name = p.locator(".spotInfo summary");
+    const readable = async (title: string) => {
+      await p.locator(".spotInfo summary").filter({ hasText: title }).waitFor();
+      assert.equal(await name.getAttribute("aria-label"), "About " + title);
+      assert.ok(await name.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+    };
+    await readable("Portal vein");
+    await name.click();
+    const sample = p.getByRole("group", { name: "Glucose in portal blood", exact: true });
+    assert.match(await sample.innerText(), /83\.9 of 195\.7/);
+    await p.waitForTimeout(500);
+    const before = await cv.getAttribute("data-camera");
+    const check = async (value: string) => {
+      await ready();
+      await p.waitForTimeout(430);
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "60");
+      assert.equal(await cv.getAttribute("data-camera"), before);
+      assert.equal(await p.locator(".rateLegend .taggedPortal strong").innerText(), value);
+      assert.ok(await sample.isVisible());
+    };
+    await click("Try slower emptying · fictional scan");
+    await check("20.3");
+    const size = p.viewportSize()!;
+    if (size.height <= 559 && size.width >= 568) {
+      const box = await cv.boundingBox(),
+        card = await sample.boundingBox();
+      assert.ok(box && card && card.x >= box.x + box.width);
+      for (const tag of await p.locator(".bodyScene .tag:visible").all()) {
+        const rect = await tag.boundingBox();
+        assert.ok(rect && rect.x >= box.x - 1 && rect.x + rect.width <= box.x + box.width + 1);
+      }
+      const clock = await p.getByLabel("Experiment time").boundingBox();
+      assert.ok(clock && clock.y + clock.height <= size.height);
+    }
+    const scan = sample.getByRole("button", { name: /^Scan/ });
+    const model = sample.getByRole("button", { name: /^Model/ });
+    assert.equal(await scan.getAttribute("aria-pressed"), "true");
+    assert.match(await scan.innerText(), /20\.3 of 114\.0/);
+    const bars = await sample
+      .locator(".portalGauge")
+      .evaluateAll((items) =>
+        items.map((bar) => [
+          bar.getBoundingClientRect().width,
+          bar.querySelector("i")!.getBoundingClientRect().width,
+          bar.querySelector("i i")!.getBoundingClientRect().width,
+        ]),
+      );
+    assert.equal(bars.length, 2);
+    assert.ok(bars[0][0] > 24 && Math.abs(bars[0][0] - bars[1][0]) < 0.1);
+    assert.ok(Math.abs(bars[1][2] / bars[1][1] - 20.3 / 114) < 0.01);
+    assert.ok(Math.abs(bars[0][2] / bars[0][1] - 83.9 / 195.7) < 0.01);
+    await model.click();
+    await check("83.9");
+    await scan.click();
+    await check("20.3");
+    await click("Remove fictional stomach scan");
+    await check("83.9");
+    await name.click();
+    await click("Jejunum");
+    await readable("Jejunum");
+    await click("All branches");
+    await click("Fat");
+    await readable("Lymph duct");
+    await name.click();
+    assert.equal(await sample.count(), 0);
+    assert.match(await p.locator(".spotInfo section").innerText(), /Fat in lymph/);
   }
 }

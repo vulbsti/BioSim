@@ -1,5 +1,14 @@
 import { remainingAt, slowMeal } from "../simulation/retention";
-import { emptyingPair, experiments, steps, timeLabel, type Series, type Frame, type Trial } from "./model";
+import {
+  display,
+  emptyingPair,
+  experiments,
+  steps,
+  timeLabel,
+  type Series,
+  type Frame,
+  type Trial,
+} from "./model";
 
 const dots = slowMeal.map(({ minute, percent }) => [minute, 100 - percent]);
 const path = Array.from(
@@ -203,6 +212,80 @@ export function MarkerTimes({
           </button>
         ))}
       </div>
+    </div>
+  );
+}
+
+// The meal label tracks a subset of the glucose in portal blood.
+// Keep both conditions on one scale throughout the experiment.
+export function PortalSample({
+  data,
+  frame,
+  reference,
+  change,
+  pending,
+}: {
+  data: Series;
+  frame: Frame;
+  reference: Frame;
+  change?: (scan: boolean | null) => void;
+  pending: boolean;
+}) {
+  const paired = emptyingPair(data.trial);
+  const scan = data.trial === "retention";
+  const scale = Math.max(
+    1,
+    ...data.frames.map((f) => f.portal),
+    ...(paired ? data.reference.map((f) => f.portal) : []),
+  );
+  const sample = (f: Frame) => (
+    <>
+      <span className="portalGauge" aria-hidden="true">
+        <i style={{ width: (100 * f.portal) / scale + "%" }}>
+          <i style={{ width: (f.portal > 0 ? (100 * f.taggedPortal) / f.portal : 0) + "%" }} />
+        </i>
+      </span>
+      <span>
+        <b>{display(f, "taggedPortal")}</b> of {display(f, "portal")}
+      </span>
+    </>
+  );
+  return (
+    <div className="portalSample" role="group" aria-label="Glucose in portal blood" aria-busy={pending}>
+      <div>
+        <b>Meal glucose</b> / total · mg/dL
+      </div>
+      {paired ? (
+        [false, true].map((useScan) => (
+          <button
+            key={String(useScan)}
+            type="button"
+            aria-pressed={useScan === scan}
+            disabled={pending || !change}
+            onClick={() => {
+              if (useScan !== scan) change?.(useScan);
+            }}
+          >
+            <span>{useScan ? "Scan" : "Model"}</span>
+            {sample(useScan === scan ? frame : reference)}
+          </button>
+        ))
+      ) : (
+        <div className="onlySample">
+          <span>Now</span>
+          {sample(frame)}
+        </div>
+      )}
+      {change && (
+        <button
+          className="tryMarker"
+          type="button"
+          disabled={pending}
+          onClick={() => change(paired ? null : true)}
+        >
+          {paired ? "Remove fictional stomach scan" : "Try slower emptying · fictional scan"}
+        </button>
+      )}
     </div>
   );
 }
